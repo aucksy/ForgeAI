@@ -28,14 +28,20 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
@@ -47,7 +53,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
@@ -274,17 +282,34 @@ internal fun WatchScreen(
  */
 @Composable
 private fun Clock(px: Px, color: Color) {
-  val time = TimeTextDefaults.timeSource(TimeTextDefaults.timeFormat()).currentTime
+  val fixed = LocalClockNow.current
+  val time = if (fixed != null) {
+    val format = TimeTextDefaults.timeFormat()
+    remember(fixed, format) { android.text.format.DateFormat.format(format, fixed).toString() }
+  } else {
+    TimeTextDefaults.timeSource(TimeTextDefaults.timeFormat()).currentTime
+  }
   Box(Modifier.fillMaxSize().padding(top = px.dp(CLOCK_TOP)), contentAlignment = Alignment.TopCenter) {
     Line(time, px, 20f, FontWeight.SemiBold, color, spacing = 0.02f, tabular = true, tag = "clock")
   }
 }
+
+/**
+ * 30 Nov 2026 G5 round 3 (critic: before and after pictures at different clock times hid real moves): the render
+ * tests set a fixed time here and the rest screens' clock shows it; null (the app) = the watch's own clock.
+ */
+internal val LocalClockNow = staticCompositionLocalOf<Long?> { null }
 
 // ------------------------------------------------------------------ text
 
 /**
  * One centred line in Manrope. [spacing] and [lineHeight] are in em (0 = the font's own);
  * [outlined]: ambient big numerals (no fill, a 1.5 px light outline); [maxWidth] px, then "…".
+ * 30 Nov 2026 G5 round 3 (both reviewers, MUST FIX: "Set 2" read as crossed out): Manrope's letters are built
+ * from overlapping pieces, and a plain outline draws every piece's edge, also the ones inside the letter. Now the
+ * outline is drawn twice as wide and everything inside the letters is then cut out (the filled letters drawn on
+ * top with DstOut in the line's own layer), so only the letters' outer 1.5 px edge is left: same look, no lines
+ * through the letters, no new font (OutlineTextRenderTest).
  */
 @Composable
 internal fun Line(
@@ -325,7 +350,7 @@ internal fun Line(
       lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
     )
   }
-  if (outlined) style = style.copy(drawStyle = Stroke(width = outlinePx))
+  if (outlined) style = style.copy(drawStyle = Stroke(width = outlinePx * 2f))
   if (balanced) style = style.copy(lineBreak = LineBreak.Heading)
   return style
   }
@@ -347,6 +372,18 @@ internal fun Line(
   var m = modifier
   if (maxWidth > 0f) m = m.widthIn(max = px.dp(maxWidth))
   if (tag.isNotEmpty()) m = m.testTag(tag)
+  val laidOut = remember { LaidOut() }
+  if (outlined) {
+    // A layer of its own (a little larger than the line, so the outline's outer edge is never cut), so the cut-out
+    // removes only this line's ink, never what is drawn under it.
+    m = m.drawWithContent {
+      val pad = outlinePx * 4f
+      drawIntoCanvas { it.saveLayer(Rect(-pad, -pad, this.size.width + pad, this.size.height + pad), Paint()) }
+      drawContent()
+      laidOut.result?.let { drawText(it, color = Color.Black, drawStyle = Fill, blendMode = BlendMode.DstOut) }
+      drawIntoCanvas { it.restore() }
+    }
+  }
   BasicText(
     text,
     m,
@@ -354,13 +391,28 @@ internal fun Line(
     overflow = TextOverflow.Ellipsis,
     softWrap = maxLines > 1,
     maxLines = maxLines,
-    onTextLayout = { r -> if (tag.isNotEmpty()) TextFit.cut[tag] = r.hasVisualOverflow },
+    onTextLayout = { r ->
+      laidOut.result = r
+      if (tag.isNotEmpty()) {
+        TextFit.cut[tag] = r.hasVisualOverflow
+        TextFit.shown[tag] = r.layoutInput.text.text
+      }
+    },
   )
 }
 
-/** Test hook (R-368): for each tagged line, whether its last layout still ran out of room ("…"). */
+/** The outlined line's last layout, for cutting out the letters' inside (a plain holder: no recomposition). */
+private class LaidOut {
+  var result: TextLayoutResult? = null
+}
+
+/**
+ * Test hook (R-368): for each tagged line, whether its last layout still ran out of room ("…"); round 3: and the
+ * text it showed (the frozen clock check).
+ */
 internal object TextFit {
   val cut = mutableMapOf<String, Boolean>()
+  val shown = mutableMapOf<String, String>()
 }
 
 /**
@@ -480,7 +532,7 @@ internal object RestTimerSizes {
   const val STATUS = 22f
 }
 
-/** Rest timer (screen 1; 4b without the heart line; 5a with "♥ —"). */
+/** Rest timer (screen 1; 4b without the heart line; 5a with "♥ Finding pulse", round 3; was "♥ —"). */
 @Composable
 internal fun RestTimerScreen(
   card: SetCard,
@@ -668,6 +720,14 @@ internal fun BetweenRestsScreen(card: SetCard, heart: WatchCopy.HeartLine?, ambi
  * colour on the logging screens, so it never outshines the clock). Each screen keeps its heart where its bright
  * form has it. Pure parts here so WatchLayoutTest checks them.
  */
+/**
+ * 30 Nov 2026 G5 round 3 (critic: an orange heart beside "Off wrist" on L36, grey on 18e): every heart mark,
+ * bright and dim, is its [live] colour only while it reads; with no reading ([WatchCopy.HeartLine.waiting]) grey.
+ */
+internal object HeartInk {
+  fun mark(live: Color, grey: Color, waiting: Boolean): Color = if (waiting) grey else live
+}
+
 internal object DimHeart {
   val WEIGHT = FontWeight.SemiBold
 
@@ -683,20 +743,21 @@ internal object DimHeart {
    */
   const val MARK_SHARE = 1.0f
 
-  fun markInk(pal: Palette): Color = pal.text
+  /** Round 3 (critic: a live-looking heart beside "Off wrist"): the grey with no reading ([HeartInk]). */
+  fun markInk(pal: Palette, waiting: Boolean): Color = HeartInk.mark(pal.text, pal.grey, waiting)
 
   fun numberInk(pal: Palette): Color = pal.grey
 }
 
 /**
- * The dim heart line: the mark, then the number (or "—" while searching or off the wrist). The row reads to the
+ * The dim heart line: the mark, then the number (or the words while searching or off the wrist, round 3). The row reads to the
  * accessibility tree as one text "♥ 128", the same words the bright rest line has (the cloud watch checks
  * watch_dim_aod_off_uat.sh D-dim-heart and watch_feel.sh read it there).
  */
 @Composable
 internal fun DimHeartLine(heart: WatchCopy.HeartLine, px: Px, size: Float, modifier: Modifier = Modifier) {
   val pal = palette(true)
-  val mark = DimHeart.markInk(pal)
+  val mark = DimHeart.markInk(pal, heart.waiting)
   Row(
     modifier.clearAndSetSemantics { text = AnnotatedString(heart.text) },
     verticalAlignment = Alignment.CenterVertically,

@@ -250,7 +250,7 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
   @Test fun dimHeartRateRest() = both("L29-dim-heart-rate-rest", Shot(resting(), bpm = 128.0, ring = true, present = listOf("heart")))
 
   @Test fun dimHeartRateSearching() =
-    shot("L30-dim-heart-rate-searching-ambient", Shot(nextSet(), bpm = 128.0, status = HeartRate.Status.WAITING, present = listOf("heart"), greyHeart = true), ambient = true)
+    shot("L30-dim-heart-rate-searching-ambient", Shot(nextSet(), bpm = 128.0, status = HeartRate.Status.WAITING, present = listOf("heart"), whole = listOf("heart"), greyHeart = true), ambient = true)
 
   @Test fun dimHeartRateOffWrist() =
     shot("L31-dim-heart-rate-off-wrist-ambient", Shot(nextSet(), bpm = null, status = HeartRate.Status.OFF_WRIST, present = listOf("heart"), greyHeart = true, whole = listOf("heart")), ambient = true)
@@ -259,7 +259,7 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
   // no picture there); off the body says "♥ Check strap" bright and dim, whole at the largest text too (round 3: inside
   // the ring the time + heart row is drawn a little smaller when the words would touch it).
   @Test fun dimHeartRateRestSearching() =
-    shot("L34-dim-heart-rate-rest-searching-ambient", Shot(resting(), bpm = 128.0, ring = true, status = HeartRate.Status.WAITING, present = listOf("heart"), greyHeart = true), ambient = true)
+    shot("L34-dim-heart-rate-rest-searching-ambient", Shot(resting(), bpm = 128.0, ring = true, status = HeartRate.Status.WAITING, present = listOf("heart"), whole = listOf("heart"), greyHeart = true), ambient = true)
 
   @Test fun dimHeartRateRestOffWrist() =
     shot("L35-dim-heart-rate-rest-off-wrist-ambient", Shot(resting(), bpm = null, ring = true, status = HeartRate.Status.OFF_WRIST, present = listOf("heart"), greyHeart = true, whole = listOf("heart")), ambient = true)

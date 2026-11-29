@@ -50,7 +50,11 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.dp
 import java.util.Date
 import kotlin.math.ceil
@@ -62,7 +66,8 @@ import kotlin.math.ceil
  * 6 exercise done, 7 not saved; each has its always-on (dim) form: black, ink #BDBDBD, grey
  * #7A7A7A, outlines only, no fills, no seconds, no buttons; R-636 (28 Nov 2026, owner: "not capturing the
  * heart rate when it's dim"): the live heart rate next to the time while the sensor reads (before: none);
- * 30 Nov 2026 G5 feel review: "♥ —" there while it searches or is off the wrist, and the dim heart is the one
+ * 30 Nov 2026 G5 feel review: words there while it searches or is off the wrist (round 3: "♥ Finding pulse",
+ * "♥ Check strap"), and the dim heart is the one
  * small filled grey-white mark every dim screen uses (DimHeartLine), the only fill on a dim screen.
  * The flow itself (what each tap does) is pure, in WatchLog.kt; MainActivity keeps its state.
  */
@@ -173,6 +178,32 @@ internal object LogLayout {
 
   fun topBarBottom(k: Float): Float = TOP_BAR + topBarText(k) * 1.2f
 
+  /**
+   * 30 Nov 2026 G5 round 3: the time + heart row's room (px at 456) at text [size]: the chord across the screen
+   * at the row's letter tops (TOP_BAR + a quarter of the size), inside the rest ring's inner edge ([ring], 201 px
+   * from the centre, less 1.5) or the glass (less 5.5, the 2 dp the edge check keeps clear on the small watch).
+   */
+  fun topRowRoom(size: Float, ring: Boolean): Float {
+    val reach = if (ring) RingMath.RADIUS - RingMath.STROKE / 2f - 1.5f else RingMath.DESIGN_PX / 2f - 5.5f
+    val dy = RingMath.DESIGN_PX / 2f - (TOP_BAR + size * 0.25f)
+    return 2f * kotlin.math.sqrt((reach * reach - dy * dy).coerceAtLeast(0f))
+  }
+
+  /**
+   * Round 3 (words in the heart's place, both reviewers): the row's text size. Unchanged when the row fits
+   * ([widthAt] gives its width in px at 456 for a size); else the largest size, in 0.5 px steps down, that fits
+   * [topRowRoom]; never below 70 % of [size]. Only the rest screen's row inside the ring needs it today.
+   */
+  fun topRowSize(size: Float, ring: Boolean, widthAt: (Float) -> Float): Float {
+    val floor = size * 0.7f
+    var s = size
+    while (s > floor) {
+      if (widthAt(s) <= topRowRoom(s, ring)) return s
+      s -= 0.5f
+    }
+    return floor
+  }
+
   /** Next set: the top of the name / set / Previous stack, its reserved height (a two-line name), the pills' bottom. */
   fun nextSetTop(k: Float): Float = topBarBottom(k) + 2f
 
@@ -225,17 +256,39 @@ private fun fillIcon(d: String, color: Color): ImageVector =
 /**
  * Time and heart rate, top centre (22 px / 600, was 20; the heart in the accent), its top at
  * [LogLayout.TOP_BAR] on every logging screen (R-354). R-636 (owner, 28 Nov 2026: "not capturing the heart
- * rate when it's dim"): dim, the time and the live heart rate while the sensor reads, "♥ —" while it searches or
+ * rate when it's dim"): dim, the time and the live heart rate while the sensor reads, words while it searches or
  * is off the wrist ([WatchCopy.heartLine]). 30 Nov 2026 G5 feel review: the dim heart is [DimHeartLine], the
  * same grey-white filled heart and SemiBold grey number as the dim rest screens (was a thin orange outline with
  * a bold white number brighter than the clock).
+ * Round 3 (both reviewers, MUST FIX): "♥ Finding pulse" / "♥ Check strap", and the heart grey with no reading
+ * ([HeartInk], the bright one was the accent). Words are wider than a number: inside the rest ring ([ring]) the
+ * whole row is drawn a little smaller when it would touch the ring ([LogLayout.topRowSize]); elsewhere it fits.
  */
 @Composable
-private fun TopBar(px: Px, now: Long, heart: WatchCopy.HeartLine?, ambient: Boolean, timeInk: Color, ink: LogInk) {
+private fun TopBar(px: Px, now: Long, heart: WatchCopy.HeartLine?, ambient: Boolean, timeInk: Color, ink: LogInk, ring: Boolean = false) {
   val ctx = LocalContext.current
   val minute = now / 60_000L
   val time = remember(minute) { android.text.format.DateFormat.getTimeFormat(ctx).format(Date(now)) }
-  val size = LogLayout.topBarText(px.labelScale)
+  val full = LogLayout.topBarText(px.labelScale)
+  val measurer = rememberTextMeasurer()
+  val density = LocalDensity.current
+  val word = heart?.text?.removePrefix(WatchCopy.HEART)?.trim()
+  val size = remember(time, word, ambient, full, ring, density, px) {
+    val perDesignPx = with(density) { px.dp(1f).toPx() }
+    fun width(text: String, s: Float, weight: FontWeight, spacing: Float): Float =
+      measurer.measure(
+        text,
+        TextStyle(fontSize = px.sp(s), fontWeight = weight, fontFamily = Manrope, letterSpacing = spacing.em, fontFeatureSettings = "tnum"),
+        softWrap = false,
+        maxLines = 1,
+      ).size.width / perDesignPx
+    LogLayout.topRowSize(full, ring) { s ->
+      val clock = width(time, s, FontWeight.SemiBold, 0.02f)
+      if (word == null) clock
+      else if (ambient) clock + 12f + s * DimHeart.MARK_SHARE + s * 0.2f + width(word, s, DimHeart.WEIGHT, 0f)
+      else clock + 12f + 16f + 4f + width(word, s, FontWeight.Bold, 0f)
+    }
+  }
   Centered(px, LogLayout.TOP_BAR) {
     Row(verticalAlignment = Alignment.CenterVertically) {
       Line(time, px, size, FontWeight.SemiBold, timeInk, spacing = 0.02f, lineHeight = 1.2f, tabular = true, tag = "clock")
@@ -244,7 +297,8 @@ private fun TopBar(px: Px, now: Long, heart: WatchCopy.HeartLine?, ambient: Bool
         if (ambient) {
           DimHeartLine(heart, px, size)
         } else {
-          StrokeIcon(px.dp(16f), "heartIcon", "heartFill", ink.acc) { fillIcon(HEART_FILL, ink.acc) }
+          val mark = HeartInk.mark(ink.acc, ink.grey, heart.waiting)
+          StrokeIcon(px.dp(16f), "heartIcon", "heartFill", mark) { fillIcon(HEART_FILL, mark) }
           Spacer(Modifier.width(px.dp(4f)))
           Line(heart.text.removePrefix(WatchCopy.HEART).trim(), px, size, FontWeight.Bold, if (heart.waiting) ink.grey else ink.ink, tabular = true, tag = "heart")
         }
@@ -606,7 +660,7 @@ private fun RestScreen(
 ) {
   val ink = logInk(ambient)
   Ring(RingMath.RADIUS, if (ambient) RingMath.AMBIENT_STROKE else RingMath.STROKE, ink.track, ink.acc, RestText.fractionLeft(now, rest.startedAt, rest.endsAt), "ring")
-  TopBar(px, now, heart, ambient, ink.grey, ink)
+  TopBar(px, now, heart, ambient, ink.grey, ink, ring = true)
   val savedChip = LogFlow.showSaved(ui, now)
   // R-354: the small lines 2 px bigger at the normal text size (as before at the largest).
   val k = px.labelScale

@@ -367,11 +367,21 @@ object WatchCopy {
     return "−" + RestText.clock(sec)
   }
 
-  /** The heart-rate line: [text] is "♥ 132", "♥ —" while [waiting] for a reading, or "♥ Off wrist". */
+  /**
+   * The heart-rate line: [text] is "♥ 132", or words while [waiting] (no reading): "♥ Finding pulse" ([FINDING]),
+   * "♥ Check strap" ([OFF_WRIST]), or "♥ —" (bright only: the sensor is not running).
+   */
   data class HeartLine(val text: String, val waiting: Boolean)
 
-  /** R-636 round 2: the words after the heart while the watch is off the wrist (or too loose to read). */
-  const val OFF_WRIST = "Off wrist"
+  /**
+   * R-636 round 2: the words after the heart while the watch is off the wrist (or too loose to read). Round 3
+   * (30 Nov 2026, both reviewers, MUST FIX): "Off wrist" was false for someone wearing a loose watch and did not say
+   * what to do; "Check strap" is true either way and is the fix.
+   */
+  const val OFF_WRIST = "Check strap"
+
+  /** Round 3 (both reviewers, MUST FIX: a bare "♥ —" meant nothing): the words while the sensor looks for a pulse. */
+  const val FINDING = "Finding pulse"
 
   /**
    * Null (no line, the column re-centres) when the member said no or the watch has no sensor. Bright: the
@@ -382,16 +392,19 @@ object WatchCopy {
    * screen shows (an empty space looked like a watch with no sensor, and the screen jumped when a reading came or
    * went); never the old number. Unavailable, or READING with 0 or no number: no line.
    * Round 2 (30 Nov 2026, both fresh reviewers, MUST FIX): off the wrist is not "searching": bright and dim say
-   * "♥ Off wrist" ([OFF_WRIST]), so the member can tell "wait" from "the watch is loose".
+   * their own words, so the member can tell "wait" from "the watch is loose".
+   * Round 3 (30 Nov 2026, both reviewers, MUST FIX): words, not a dash. Searching (WAITING) says "♥ Finding pulse"
+   * ([FINDING]) bright and dim, never a number left over; off the body "♥ Check strap" ([OFF_WRIST]). The bright
+   * "♥ —" stays only where nothing is searching (the sensor is off, or no number yet with no live status).
    */
   fun heartLine(allowed: Boolean, status: HeartRate.Status, bpm: Double?, ambient: Boolean): HeartLine? {
     if (!allowed || status == HeartRate.Status.NO_SENSOR) return null
     if (status == HeartRate.Status.OFF_WRIST) return HeartLine("$HEART $OFF_WRIST", waiting = true)
+    if (status == HeartRate.Status.WAITING) return HeartLine("$HEART $FINDING", waiting = true)
     val value = RestText.bpm(bpm)
     if (ambient) {
       return when (status) {
         HeartRate.Status.READING -> if (value != "—") HeartLine("$HEART $value", waiting = false) else null
-        HeartRate.Status.WAITING -> HeartLine("$HEART —", waiting = true)
         else -> null
       }
     }
@@ -399,7 +412,7 @@ object WatchCopy {
   }
 
   /**
-   * The sensor status the screen is drawn with (30 Nov 2026, with the dim "♥ —"): while the sensor is off (the
+   * The sensor status the screen is drawn with (30 Nov 2026, with the dim searching words): while the sensor is off (the
    * watch's own dim with Always-on ON, a let-go, SelfDim.measureHeart false) its last status is stale, so the
    * screen gets UNAVAILABLE: no dim line, never a dash or a number from a sensor that is not running (Always-on
    * ON dim stays as before: no heart line). No sensor stays no sensor. Bright screens with a heart line always

@@ -139,7 +139,7 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
   @Test fun dimHeartBetweenRests() = shot("16-dim-heart-between-rests-ambient", Shot(workout("Bench Press", betweenSet), ring = true, bpm = 128.0, present = listOf("heart")), ambient = true)
 
   @Test fun dimHeartSearching() =
-    shot("17-dim-heart-searching-ambient", Shot(resting(), ring = true, bpm = 128.0, hrStatus = HeartRate.Status.WAITING, present = listOf("heart")), ambient = true)
+    shot("17-dim-heart-searching-ambient", Shot(resting(), ring = true, bpm = 128.0, hrStatus = HeartRate.Status.WAITING, present = listOf("heart"), whole = listOf("heart")), ambient = true)
 
   @Test fun dimHeartOffWrist() =
     shot("18-dim-heart-off-wrist-ambient", Shot(workout("Bench Press", betweenSet), ring = true, bpm = null, hrStatus = HeartRate.Status.OFF_WRIST, present = listOf("heart"), whole = listOf("heart")), ambient = true)
@@ -178,7 +178,7 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
   @Test fun heartRateDeclined() = both("10-heart-rate-declined", Shot(resting(), ring = true, bpm = null, hrAllowed = false))
 
   @Test fun heartRateWaiting() =
-    both("11-heart-rate-waiting", Shot(resting(), ring = true, bpm = null, hrStatus = HeartRate.Status.WAITING))
+    both("11-heart-rate-waiting", Shot(resting(), ring = true, bpm = null, hrStatus = HeartRate.Status.WAITING, present = listOf("heart"), whole = listOf("heart")))
 
   // UAT 1 Nov 2026: this used a running rest, which (0.61.0 review) beats "Phone not connected", so the
   // screen itself was never photographed or checked. Now: no workout, and the rest case on its own.
