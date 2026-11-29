@@ -1,0 +1,131 @@
+{
+  "id": "R-697",
+  "framework": 3,
+  "title": "The launch screen takes the gym logo's own background colour so the logo sits in no box, and shows MettleUp's logo small with the gym's",
+  "lane": "full",
+  "family": "The app draws a gym's logo on a background it chose itself without reading the logo's own edge, so a logo on its own box shows that box at launch; and the launch screen carries one brand only",
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "findings": [
+    "F261",
+    "F262"
+  ],
+  "approved_by": "Request, not an approval of this design: owner phone notes O-31 and O-32 (docs/OWNER-OBSERVATIONS.md, 27 Nov 2026): 'Splash screen: detect the background of an uploaded gym logo so it blends in.' and 'After a gym is connected, show both the MettleUp logo and the gym logo at launch.' The design waits on his answers H1-H4 in docs/designs/R-697.md.",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/components/BrandOpening.tsx",
+    "apps/mobile/src/theme/gymTheme.ts",
+    "apps/mobile/src/theme/themeMirror.ts",
+    "apps/mobile/src/theme/bootTheme.ts",
+    "apps/mobile/src/theme/logoPrefetch.ts",
+    "apps/mobile/src/app/_layout.tsx (the blank frame's colour only; also held by R-634 and R-680; waits until R-680 is done with it)",
+    "apps/mobile/src/tracker/phone/native.ts (the splash and logo reading type lines only)",
+    "apps/mobile/src/lib/whatsNew.ts (one new line; also held by R-658, R-669, R-673)",
+    "apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/ForgePhoneModule.kt",
+    "apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/ShortcutArt.kt",
+    "apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/LogoStage.kt (new, only if the reading does not fit in ShortcutArt.kt)",
+    "apps/mobile/modules/forge-phone/android/src/test/java/com/forgeai/phone/ShortcutArtTest.kt",
+    "apps/mobile/modules/forge-phone/android/src/test/java/com/forgeai/phone/LogoStageTest.kt (new)",
+    "apps/mobile/android/app/src/main/res/values-v33/splash_plain.xml",
+    "apps/mobile/android/app/src/main/res/values/colors.xml",
+    "apps/mobile/android/app/src/main/res/values-night/colors.xml",
+    "apps/mobile/android/app/src/main/res/raw/keep.xml",
+    "apps/mobile/android/app/src/main/res/values/public.xml (new, fixed look numbers; only if the build needs it)",
+    "packages/theme/src/shortcutIcon.ts (exports only)",
+    "packages/theme/src/logoStage.ts (new)",
+    "packages/theme/src/index.ts",
+    "apps/dashboard/src/crm/brand/BrandingScreen.tsx (the line 681 words only)",
+    "deploy/panel/helpArticles.js (the branding article line only; also held by R-634; never deployed by this card)",
+    "docs/ios/PARITY.yaml (one new entry; also held by R-633, R-695)",
+    "apps/mobile/test/theme/r697*.test.ts (new)",
+    "apps/mobile/test/theme/logoStage.test.ts (new)",
+    "apps/mobile/test/theme/gymTheme.test.ts",
+    "apps/mobile/qa/brand-theme.yaml",
+    "apps/mobile/qa/uat-rel-r697*.yaml (new)",
+    "apps/mobile/qa/run-device-qa.sh (added lines only; also held by R-632, R-634, R-657, R-658, R-673, R-680)",
+    "apps/mobile/qa/qa_gyms.py",
+    "apps/mobile/qa/uat_logo.py",
+    "apps/mobile/qa/ (new QA test logo pictures)",
+    ".github/workflows/qa-device.yml (only if the new flow needs a shard; also held by R-634, R-680)",
+    "scripts/ci/qa_shards.py (only if the new flow needs a shard; also held by R-632, R-634, R-637, R-690)",
+    "docs/changes/R-697.json",
+    "docs/designs/R-697.md"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/designs/R-697.md section 2: how launch works today (system screen, blank frame, the opening, where the logo is uploaded and kept, the phone's theme mirror and picture cache for an offline start); 7 siblings in scope (the opening's stage colour, the blank frame's colour, the Android 13+ system screen look, MettleUp's logo on the opening, the panel branding line and help article, What's new, the iPhone parity entry); every other logo use checked and listed with file and line as out of scope with a reason (tab header marks, full-size viewer, welcome, invite, share, QA look page, words-only uses, panel uses, public web pages, link preview); watch and server functions have none; the home-screen shortcut already blends and is reused. Searched with git grep for logoUrl, logo_url, brand_logo, gym-logos, splash, splashPlain, BrandOpening, OPENING_MS, setSplashScreenTheme, readIconEdge, findBackground, cleanLogo, every hit read. A family guard test is planned."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-697.md (sections 1-12, implementation plan, file boundary with shared files and build order, one (HIM) list H1-H4 each with at most 2 options and my view)",
+      "checks": {
+        "moment": "A member opens the app at the gym, phone in hand, between sets or at the door, wanting the workout screen; they give the launch screen under 2 seconds and take in only 'this is my gym's app'. A box around the logo makes the app look unfinished.",
+        "picture": "Today: the whole screen in the gym's tone, a square box (for example white) with the gym's mark inside in the middle, the gym name small under it. After (H1 a): the whole screen in the logo's own edge colour so the box cannot be seen, the gym logo the same size a little above the middle, the gym name small under it in a readable ink, MettleUp's logo about 20 dp tall at the bottom above the gesture bar. Pictures owed at G5 for every logo kind at his phone size and the largest text, light and dark.",
+        "leader": ""
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": "Waiting: the main chat runs the three goldfish reviewers on docs/designs/R-697.md; nothing is built until G2 and G3 close."
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "gate_log": [
+    {
+      "gate": "G0_family",
+      "date": "2026-11-30",
+      "by": "helper of chat 939ae594",
+      "note": "family listed in the design note section 2"
+    },
+    {
+      "gate": "G1_design",
+      "date": "2026-11-30",
+      "by": "helper of chat 939ae594",
+      "note": "docs/designs/R-697.md written"
+    }
+  ]
+}
