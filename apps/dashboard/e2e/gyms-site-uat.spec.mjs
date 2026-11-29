@@ -197,7 +197,8 @@ test('G2 account-deletion page for Google Play, phone', async ({ page }) => {
   for (const h of ['Delete it in the app', 'No app any more? Email us', 'What we delete', 'What is kept, and for how long']) {
     await expect(page.getByRole('heading', { name: h })).toBeVisible();
   }
-  await expect(page.getByText('Settings', { exact: true })).toBeVisible();
+  // R-680: the page names Settings twice (the steps list, then the one-go erase line); check the list's first step.
+  await expect(page.locator('ol').getByText('Settings', { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'contact@mettleup.fit' }).first()).toHaveAttribute('href', /^mailto:contact@mettleup\.fit/);
   await noSideways(page);
   await page.screenshot({ path: `${DIR}/delete-account-phone.png`, fullPage: true });

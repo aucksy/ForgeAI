@@ -26,6 +26,7 @@
     "docs/legal/privacy-hi.body.html",
     "apps/dashboard/public/privacy.html",
     "apps/dashboard/public/delete-account.html",
+    "apps/dashboard/e2e/gyms-site-uat.spec.mjs",
     "docs/legal/data-flows.json",
     "apps/mobile/src/components/settings/DataCard.tsx",
     "apps/mobile/src/components/settings/AccountCard.tsx",
