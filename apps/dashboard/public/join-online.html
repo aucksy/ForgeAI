@@ -298,8 +298,10 @@
       waQrLabel: 'QR code that opens WhatsApp with the message ready',
       waWaiting: 'Waiting for your WhatsApp message…',
       waChecking: 'Checking your number… This takes a few seconds.',
+      waStillChecking: 'Still checking for your message…',
       waSlowTitle: 'We have not got your message yet',
       waSlowBody: 'In WhatsApp, check that the message to MettleUp was sent. If it was not, tap “Open WhatsApp again” and tap Send.',
+      waSlowBodyComputer: 'On your phone, check that the message to MettleUp was sent in WhatsApp. If it was not, scan the code again and tap Send.',
       checkedLine: 'Number checked: {phone}', change: 'Change number',
       wrong_number: 'That message came from a different WhatsApp number. Send it from the WhatsApp on {phone}.',
       no_code: 'We got your message, but the code was missing. Tap "Open WhatsApp again" and send the message without changes.',
@@ -391,8 +393,10 @@
       waQrLabel: 'QR कोड, जो मैसेज के साथ WhatsApp खोलता है',
       waWaiting: 'आपके WhatsApp मैसेज का इंतज़ार है…',
       waChecking: 'आपका नंबर जाँचा जा रहा है… इसमें बस कुछ सेकंड लगते हैं।',
+      waStillChecking: 'हम अभी भी आपके मैसेज की जाँच कर रहे हैं…',
       waSlowTitle: 'आपका मैसेज अभी तक नहीं मिला',
       waSlowBody: 'WhatsApp में देखें कि MettleUp को मैसेज गया या नहीं। अगर नहीं गया, तो “WhatsApp फिर से खोलें” दबाएँ और Send दबाएँ।',
+      waSlowBodyComputer: 'अपने फ़ोन के WhatsApp में देखें कि MettleUp को मैसेज गया या नहीं। अगर नहीं गया, तो कोड फिर से स्कैन करें और Send दबाएँ।',
       checkedLine: 'नंबर वेरिफ़ाई हो गया: {phone}', change: 'नंबर बदलें',
       wrong_number: 'यह मैसेज किसी दूसरे WhatsApp नंबर से आया। इसे {phone} वाले WhatsApp से भेजें।',
       no_code: 'आपका मैसेज मिला, पर उसमें कोड नहीं था। "WhatsApp फिर से खोलें" दबाएँ और मैसेज बिना बदले भेजें।',
@@ -700,15 +704,23 @@
     if (ok) $('checked-line').textContent = t('checkedLine', { phone: phoneWords(d) });
     var waiting = !ok && S.wa && S.wa.expiresAt > Date.now() && (S.waState === 'waiting' || S.waState === 'wrong_number' || S.waState === 'no_code');
     show('wa', !!waiting);
+    show('verify', true);
     if (waiting) {
       $('wa-open').href = 'https://wa.me/' + S.wa.waNumber + '?text=' + encodeURIComponent(S.wa.waText);
       // R-658 (F292): back from WhatsApp, for 20 seconds: "Checking your number…", no how-to line and no button, so
       // nobody sends twice. Then, still no message: what to check and "Open WhatsApp again". The QR code stays.
+      // A computer (the QR code shows) hides nothing: the member scans and sends from their phone. "Verify with
+      // WhatsApp" hides too while checking: it starts a new code, and the message just sent would no longer count.
+      // The slow look says "still checking", never "waiting" next to "not got yet". A wrong-number or no-code line
+      // (under the box) replaces the waiting line.
       var ph = waPhase();
-      show('wa-how', ph !== 'checking');
-      show('wa-open', ph !== 'checking');
-      show('wa-manual', ph !== 'checking');
-      $('wa-wait-line').textContent = t(ph === 'checking' ? 'waChecking' : 'waWaiting');
+      var hideNow = ph === 'checking' && !onComputer();
+      show('verify', !hideNow);
+      show('wa-how', !hideNow);
+      show('wa-open', !hideNow);
+      show('wa-manual', !hideNow);
+      show('wa-wait', S.waState === 'waiting');
+      $('wa-wait-line').textContent = t(ph === 'checking' ? 'waChecking' : ph === 'slow' ? 'waStillChecking' : 'waWaiting');
       var how = $('wa-how');
       how.textContent = '';
       if (ph === 'slow') {
@@ -716,7 +728,7 @@
         title.style.display = 'block';
         title.textContent = t('waSlowTitle');
         how.appendChild(title);
-        how.appendChild(document.createTextNode(t('waSlowBody')));
+        how.appendChild(document.createTextNode(t(onComputer() ? 'waSlowBodyComputer' : 'waSlowBody')));
       } else how.textContent = t('waHow');
       $('wa-open').textContent = t(S.waState === 'waiting' && ph === 'send' ? 'waOpen' : 'waOpenAgain');
       $('wa-manual').textContent = t('waManual', { text: 'MettleUp code ' + S.wa.code, num: waNumberWords(S.wa.waNumber) });
@@ -940,6 +952,10 @@
   function waPhase() {
     if (S.waState !== 'waiting' || !waBackAt) return 'send';
     return Date.now() - waBackAt < WA_CHECK_MS ? 'checking' : 'slow';
+  }
+  // The same test as the stylesheet rule that shows the QR code (.wa-qr).
+  function onComputer() {
+    return !!(window.matchMedia && window.matchMedia('(min-width:720px) and (hover:hover) and (pointer:fine)').matches);
   }
   function waStartAgain() { waAway = false; waBackAt = 0; clearTimeout(waSlowTimer); }
   document.addEventListener('visibilitychange', function () {

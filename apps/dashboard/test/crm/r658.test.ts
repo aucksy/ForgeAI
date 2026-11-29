@@ -22,7 +22,10 @@ describe('what each phase of the WhatsApp check draws', () => {
   });
 
   it('back for 20 seconds with no message: the "not got it yet" title, what to check, and the button again', () => {
-    expect(waitLook(waitPhase(1_000, 21_000))).toEqual({ title: 'slow', messageBox: true, statusLine: 'waiting', slowNote: true, openButton: true, startAgain: true });
+    expect(waitLook(waitPhase(1_000, 21_000))).toEqual({ title: 'slow', messageBox: true, statusLine: 'still', slowNote: true, openButton: true, startAgain: true });
+    // Feel review (G5): the slow look never says "Waiting…" next to "We have not got your message yet".
+    expect(waitLook('slow', false).statusLine).toBe('still');
+    expect(WAIT_WORDS.stillChecking).toBe('Still checking for your message…');
   });
 
   it('on a computer (QR code) nothing is hidden: the person still needs the code; only the lines change', () => {
@@ -66,18 +69,29 @@ describe('the online join page (join-online.html) has the same phases', () => {
   const page = readFileSync(resolve(__dirname, '../../public/join-online.html'), 'utf8');
 
   it('the new lines exist in English and in Hindi', () => {
-    for (const key of ['waChecking', 'waSlowTitle', 'waSlowBody']) expect(page.split(`${key}: '`).length - 1, key).toBe(2);
+    for (const key of ['waChecking', 'waSlowTitle', 'waSlowBody', 'waSlowBodyComputer', 'waStillChecking']) expect(page.split(`${key}: '`).length - 1, key).toBe(2);
     expect(page).toContain("waChecking: 'Checking your number… This takes a few seconds.'");
     expect(page).toContain("waSlowTitle: 'We have not got your message yet'");
   });
 
   it('back from WhatsApp: the button and the how-to line hide for 20 seconds; the QR code never hides', () => {
     expect(page).toContain('var WA_CHECK_MS = 20000');
-    expect(page).toContain("show('wa-open', ph !== 'checking');");
-    expect(page).toContain("show('wa-how', ph !== 'checking');");
+    // A computer hides nothing (feel review, G5): the member scans and sends from their own phone.
+    expect(page).toContain("var hideNow = ph === 'checking' && !onComputer();");
+    expect(page).toContain("show('wa-open', !hideNow);");
+    expect(page).toContain("show('wa-how', !hideNow);");
+    // "Verify with WhatsApp" would start a new code: hidden while checking.
+    expect(page).toContain("show('verify', !hideNow);");
+    expect(page).toContain("'(min-width:720px) and (hover:hover) and (pointer:fine)'");
     expect(page).toContain("if (S.waState !== 'waiting' || !waBackAt) return 'send';");
     const phaseCode = page.slice(page.indexOf('var ph = waPhase();'), page.indexOf('drawWaQr($(\'wa-open\').href);'));
     expect(phaseCode).not.toContain('wa-qr');
+  });
+
+  it('slow: "still checking", never "waiting" next to "not got yet"; a computer gets the scan-again note; a wrong number hides the waiting line', () => {
+    expect(page).toContain("ph === 'slow' ? 'waStillChecking' : 'waWaiting'");
+    expect(page).toContain("t(onComputer() ? 'waSlowBodyComputer' : 'waSlowBody')");
+    expect(page).toContain("show('wa-wait', S.waState === 'waiting');");
   });
 
   it('a new check starts at the send look again', () => {

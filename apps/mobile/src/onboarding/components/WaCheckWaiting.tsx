@@ -104,6 +104,12 @@ export function WaCheckWaiting({ phase, start, title, body, error, openLabel, st
           {phase === 'slow' ? WA_CHECK_WORDS.slowTitle : title}
         </Text>
         <Text style={line}>{phase === 'slow' ? (noAnswer ? WA_CHECK_WORDS.offlineBody : WA_CHECK_WORDS.slowBody) : body}</Text>
+        {phase === 'slow' && !noAnswer ? (
+          <View testID="wa-check-still" style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+            <ActivityIndicator size="small" color={color.accent} />
+            <Text style={small}>{WA_CHECK_WORDS.stillChecking}</Text>
+          </View>
+        ) : null}
         <Text style={small}>{`To ${showWaNumber(start.waNumber)}: MettleUp code ${start.code}`}</Text>
         <InlineError message={error} />
         <PrimaryButton label={phase === 'slow' ? WA_CHECK_WORDS.openAgain : openLabel} onPress={onOpen} />

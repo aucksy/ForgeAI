@@ -76,6 +76,9 @@ describe('the words (member-words, R-658)', () => {
   it('slow: says what to check and offers the app again', () => {
     expect(WA_CHECK_WORDS.slowTitle).toBe('We have not got your message yet');
     expect(WA_CHECK_WORDS.slowBody).toContain('Open WhatsApp again');
+    // Feel review (G5): the slow look says the app is still checking (not when there is no internet).
+    expect(WA_CHECK_WORDS.stillChecking).toBe('Still checking for your message…');
+    expect(read('onboarding/components/WaCheckWaiting.tsx')).toContain("phase === 'slow' && !noAnswer ?");
     expect(WA_CHECK_WORDS.openAgain).toBe('Open WhatsApp again');
   });
 });

@@ -39,6 +39,8 @@ export const WA_CHECK_WORDS = {
   slowTitle: 'We have not got your message yet',
   slowBody: 'In WhatsApp, check that the message to MettleUp was sent. If it was not, tap “Open WhatsApp again” and tap Send.',
   openAgain: 'Open WhatsApp again',
+  /** Phase 3: a small line with a spinner, so nobody thinks the app gave up (feel review, G5). */
+  stillChecking: 'Still checking for your message…',
   /** Phase 3 when the last check got no answer at all (no internet): never "check that it was sent". */
   offlineBody: 'The app cannot connect right now. Check your internet. We will keep trying.',
 } as const;

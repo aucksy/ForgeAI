@@ -200,6 +200,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Checking your number…': 'Aapka number check ho raha hai…',
   'This takes a few seconds.': 'Isme bas kuch second lagte hain.',
   'Checking your number… The code works for {time} more minutes.': 'Aapka number check ho raha hai… Code {time} minute aur chalega.',
+  'Still checking for your message…': 'Aapka message abhi bhi check ho raha hai…',
+  'Still checking for your message. The code works for {time} more minutes.': 'Aapka message abhi bhi check ho raha hai. Code {time} minute aur chalega.',
   'We have not got your message yet': 'Aapka message abhi tak nahi mila',
   'In WhatsApp, check that the message to MettleUp was sent. If it was not, tap “Open WhatsApp again” and tap Send.':
     'WhatsApp mein dekho ki MettleUp ko message gaya ya nahi. Agar nahi gaya, to “WhatsApp dobara kholo” dabao aur Send dabao.',

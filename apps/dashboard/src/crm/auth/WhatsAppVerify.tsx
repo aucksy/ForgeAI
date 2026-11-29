@@ -57,6 +57,9 @@ export const WAIT_WORDS = {
   checkingTitle: 'Checking your number…',
   checkingBody: 'This takes a few seconds.',
   checkingDesk: 'Checking your number… The code works for {time} more minutes.',
+  /** The slow look's status line: never "Waiting…" next to "We have not got your message yet". */
+  stillChecking: 'Still checking for your message…',
+  stillCheckingDesk: 'Still checking for your message. The code works for {time} more minutes.',
   slowTitle: 'We have not got your message yet',
   slowNotePhone: 'In WhatsApp, check that the message to MettleUp was sent. If it was not, tap “Open WhatsApp again” and tap Send.',
   slowNoteDesk: 'On your phone, check that the message to MettleUp was sent in WhatsApp. If it was not, scan the code again and tap Send.',
@@ -66,7 +69,7 @@ export interface WaitLook {
   /** The heading: the send title, the "not got it yet" title, or none. */
   title: 'send' | 'slow' | null;
   messageBox: boolean;
-  statusLine: 'waiting' | 'checking';
+  statusLine: 'waiting' | 'checking' | 'still';
   slowNote: boolean;
   openButton: boolean;
   /** "Use a different number": the way out stays in every phase. */
@@ -79,9 +82,9 @@ export interface WaitLook {
  * QR code layout) nothing is hidden: the person still needs the QR code; only the lines change. PURE.
  */
 export function waitLook(phase: WaitPhase, phone = true): WaitLook {
-  if (!phone) return { title: phase === 'slow' ? 'slow' : 'send', messageBox: true, statusLine: phase === 'checking' ? 'checking' : 'waiting', slowNote: phase === 'slow', openButton: true, startAgain: true };
+  if (!phone) return { title: phase === 'slow' ? 'slow' : 'send', messageBox: true, statusLine: phase === 'checking' ? 'checking' : phase === 'slow' ? 'still' : 'waiting', slowNote: phase === 'slow', openButton: true, startAgain: true };
   if (phase === 'checking') return { title: null, messageBox: false, statusLine: 'checking', slowNote: false, openButton: false, startAgain: true };
-  if (phase === 'slow') return { title: 'slow', messageBox: true, statusLine: 'waiting', slowNote: true, openButton: true, startAgain: true };
+  if (phase === 'slow') return { title: 'slow', messageBox: true, statusLine: 'still', slowNote: true, openButton: true, startAgain: true };
   return { title: 'send', messageBox: true, statusLine: 'waiting', slowNote: false, openButton: true, startAgain: true };
 }
 
@@ -361,7 +364,11 @@ export function WhatsAppWaiting({
       {phone ? (
         <div style={{ display: 'grid', gap: 2 }}>
           <span style={{ fontFamily: font.body, fontSize: 15, fontWeight: 600, color: color.ink }}>
-            {look.statusLine === 'checking' ? t(WAIT_WORDS.checkingTitle) : t('Waiting for your message')}
+            {look.statusLine === 'checking'
+              ? t(WAIT_WORDS.checkingTitle)
+              : look.statusLine === 'still'
+                ? t(WAIT_WORDS.stillChecking)
+                : t('Waiting for your message')}
           </span>
           <span style={small}>
             {look.statusLine === 'checking' ? t(WAIT_WORDS.checkingBody) : t('This code works for {time} more minutes.', { time: left })}
@@ -371,7 +378,9 @@ export function WhatsAppWaiting({
         <span style={{ ...small, fontSize: 14, color: color.ink }}>
           {look.statusLine === 'checking'
             ? t(WAIT_WORDS.checkingDesk, { time: left })
-            : t('Waiting for your message. The code works for {time} more minutes.', { time: left })}
+            : look.statusLine === 'still'
+              ? t(WAIT_WORDS.stillCheckingDesk, { time: left })
+              : t('Waiting for your message. The code works for {time} more minutes.', { time: left })}
         </span>
       )}
     </div>
