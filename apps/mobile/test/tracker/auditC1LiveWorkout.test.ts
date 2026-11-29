@@ -55,7 +55,7 @@ import { editLeftOutText, idlePauseAt, untickedCounts, untickedQuestion, unticke
 import { checkIdlePause } from '@/tracker/services/idlePause';
 import { afterTick } from '@/tracker/services/tickFollowUp';
 import { vsLastTimeText } from '@/tracker/services/vsLastTime';
-import { draftToRichSets, withoutUntickedSaved } from '@/tracker/services/draftSets';
+import { correctionRows, draftToRichSets, withoutUntickedSaved } from '@/tracker/services/draftSets';
 import { NO_PAUSE } from '@/tracker/services/workoutPause';
 import { fillForSet, prevForSet, toPrevSet, useActiveWorkout, type DraftExercise, type DraftSet, type PrevSet } from '@/tracker/store/activeWorkoutStore';
 import { useRestTimer } from '@/tracker/store/restTimerStore';
@@ -184,8 +184,11 @@ describe('C1-4: editing a saved workout — a saved set the member unticks is le
       [50, 10],
     ]);
     expect(editLeftOutText(untickedSavedCounts(ex))).toBe('1 set unticked: it will be left out. Tick it to keep it.');
-    // The store's save and the screen's Save button use the same rule.
-    expect(read('src/tracker/store/activeWorkoutStore.ts')).toMatch(/draftToRichSets\(withoutUntickedSaved\(s\.exercises\), \{ stampLoadMode: true \}\)/);
+    // The store's save and the screen's Save button use the same rule. Save calls the one shared
+    // rule (correctionRows, which the R-688 running total uses too); it keeps exactly these rows.
+    expect(correctionRows(ex)).toEqual(rows);
+    expect(read('src/tracker/store/activeWorkoutStore.ts')).toMatch(/const flat = correctionRows\(s\.exercises\);/);
+    expect(read('src/tracker/services/draftSets.ts')).toMatch(/draftToRichSets\(withoutUntickedSaved\(exercises\), \{ stampLoadMode: true \}\)/);
     expect(read('src/app/session/active.tsx')).toMatch(/hasWorkingSet\(draftToRichSets\(withoutUntickedSaved\(exercises\)\)\)/);
   });
 });
