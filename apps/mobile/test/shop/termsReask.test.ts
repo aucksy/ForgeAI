@@ -14,9 +14,11 @@ import {
   pendingTickRecord,
   reaskNeeded,
   setTermsPaused,
+  setUnder18Hold,
   sharingFromPrefs,
   termsPaused,
   tickPartsToSend,
+  under18Held,
 } from '@/shop/termsReask';
 
 const repo = (p: string) => readFileSync(resolve(__dirname, '../../../..', p), 'utf8');
@@ -59,10 +61,41 @@ describe('R-630 3d: who is asked again', () => {
 describe('R-630 3d: sharing pauses until the tick', () => {
   it('starts paused (safe side) and opens only when told', () => {
     expect(termsPaused()).toBe(true);
+    expect(under18Held()).toBe(true);
+    setUnder18Hold(false);
+    expect(termsPaused()).toBe(true);
     setTermsPaused(false);
     expect(termsPaused()).toBe(false);
     setTermsPaused(true);
     expect(termsPaused()).toBe(true);
+  });
+
+  // G5 code review (29 Nov 2026): after the under-18 delete, the leaderboard was still sent and a join tick lifted
+  // the pause for the other three.
+  it('an under-18 member: no tick opens the pause, and the leaderboard stops too', () => {
+    setUnder18Hold(true);
+    setTermsPaused(false);
+    expect(termsPaused()).toBe(true);
+    setUnder18Hold(false);
+    expect(termsPaused()).toBe(false);
+    setTermsPaused(true);
+    const board = src('shop/leaderboardSync.ts');
+    const push = board.slice(board.indexOf('export function pushBoard'));
+    expect(push.indexOf('under18Held()')).toBeGreaterThan(0);
+    expect(push.indexOf('under18Held()')).toBeLessThan(push.indexOf('pusher.push('));
+    // Set from the saved age at every open, and at "Delete and continue".
+    expect(src('shop/termsTickRun.ts')).toMatch(/setUnder18Hold\(under18\)/);
+    const ask = src('cloud/under18Ask.ts');
+    const after = ask.slice(ask.indexOf('export async function afterUnder18Confirmed'));
+    expect(after.indexOf('setUnder18Hold(true)')).toBeGreaterThan(0);
+    expect(after.indexOf('setUnder18Hold(true)')).toBeLessThan(after.indexOf('startUnder18Delete('));
+  });
+
+  it('an untick closes the pause again and leaves nothing to send', () => {
+    const t = src('shop/useTermsAgreement.ts');
+    expect(t).toContain('setTermsPaused(!agreed)');
+    expect(t).not.toContain('if (agreed) setTermsPaused(false)');
+    expect(t).toMatch(/setMeta\(TICK_PENDING_KEY, agreed \? pendingTickRecord\([^]*?\) : ''\)/);
   });
 
   it('the trainer summary, machine use and the pop-up code all wait while paused; switching off still goes through', () => {
@@ -106,6 +139,9 @@ describe('R-630 3d: the sheet', () => {
     expect(REASK_WORDS.when).toContain('29 Nov 2026');
     expect(REASK_WORDS.changed.length).toBeGreaterThanOrEqual(3);
     expect(REASK_WORDS.until).toMatch(/check-ins/i);
+    // G5 code review: the leaderboard keeps going while paused (the notice: "Always"), so the line says so.
+    expect(REASK_WORDS.until).toMatch(/only your leaderboard numbers/);
+    expect(REASK_WORDS.until).not.toMatch(/nothing new/);
     for (const l of [REASK_WORDS.title, REASK_WORDS.when, REASK_WORDS.until, ...REASK_WORDS.changed]) {
       expect(l.split(/\s+/).length, l).toBeLessThanOrEqual(30);
     }

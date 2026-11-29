@@ -9,7 +9,7 @@ import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 import { useGymShop } from './gymStore';
 import { AGREED_KEY, agreementKept, agreementRecord, TERMS_AGREED_VERSION } from './joinTerms';
 import { applyJoinSharing, type SharingChoice } from './joinSharing';
-import { parsePendingTick, pendingTickRecord, reaskNeeded, setTermsPaused, TICK_PENDING_KEY, tickPartsToSend } from './termsReask';
+import { parsePendingTick, pendingTickRecord, reaskNeeded, setTermsPaused, setUnder18Hold, TICK_PENDING_KEY, tickPartsToSend } from './termsReask';
 import type { GymLink } from './types';
 
 async function gymLinkNow(): Promise<GymLink | null> {
@@ -80,7 +80,9 @@ export async function sendPendingTick(): Promise<void> {
 export async function startTermsCheck(): Promise<void> {
   try {
     const { profileUnder18 } = await import('@/cloud/copySync');
-    if (await profileUnder18()) return; // the under-18 sheet and delete come first; nothing is shared meanwhile
+    const under18 = await profileUnder18();
+    setUnder18Hold(under18);
+    if (under18) return; // the under-18 sheet and delete come first; nothing is shared, then or after
     await sendPendingTick();
     const link = await gymLinkNow();
     const signedIn = await signedInNow();
@@ -116,12 +118,10 @@ export async function startTermsCheck(): Promise<void> {
 /** "Agree and continue" on the sheet: the tick, the sharing choice (in a gym), and the server copy. Never throws. */
 export async function agreeFromReask(choice: SharingChoice | null): Promise<void> {
   try {
+    // G5 code review: the member's choice first, so nothing they said no to goes out once the pause opens.
+    if (choice) applyJoinSharing(choice, usePhonePrefs.getState());
     const { saveTermsAgreed } = await import('./useTermsAgreement');
     await saveTermsAgreed(true, 'reask');
-    if (choice) {
-      const { trainerServerLive } = await import('./trainerSync');
-      applyJoinSharing(choice, usePhonePrefs.getState(), { trainersLive: await trainerServerLive() });
-    }
     resumeSharing();
     await sendPendingTick();
   } catch (e) {

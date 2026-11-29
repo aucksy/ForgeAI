@@ -29,7 +29,7 @@ import { afterJoinPath, codeFromInvite, gymInitial, inviteStanding, previewError
 import { GymNotFoundCard } from './GymNotFoundCard';
 import { joinFromInvite } from './gymActions';
 import { JoinAgreement } from './JoinAgreement';
-import { applyJoinSharing, SHARING_NONE, type SharingChoice } from './joinSharing';
+import { applyJoinSharing, SHARING_NONE, UNDER18_JOIN_WORDS, type SharingChoice } from './joinSharing';
 import { JoinSharingBox } from './JoinSharingBox';
 import { agreementWords } from './joinTerms';
 import { saveTermsAgreed } from './useTermsAgreement';
@@ -64,20 +64,6 @@ export function InviteScreen() {
     takePendingInvite();
   }, []);
 
-  // F109 (#46): "Your gym's trainers see your workouts" only once the gym's server has the trainer view (0050).
-  const [trainersLive, setTrainersLive] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    void import('./trainerSync')
-      .then((m) => m.trainerServerLive())
-      .then((v) => {
-        if (alive) setTrainersLive(v);
-      })
-      .catch((e: unknown) => console.warn('[trainer] join line check', e));
-    return () => {
-      alive = false;
-    };
-  }, []);
 
   const ask = useCallback(async () => {
     if (!code) return;
@@ -121,10 +107,20 @@ export function InviteScreen() {
       setError(notAgreed);
       return;
     }
-    // D7: the same tick as "Continue with Google": remembered, so a later sign-in does not ask again.
-    void saveTermsAgreed(true);
     setBusy(true);
     setError(null);
+    // G5 code review (29 Nov 2026): a member whose saved age is under 18 does not join (nothing is sent).
+    const { profileUnder18 } = await import('@/cloud/copySync');
+    if (await profileUnder18()) {
+      setBusy(false);
+      setError(UNDER18_JOIN_WORDS);
+      return;
+    }
+    // R-630 3e + G5 code review: the member's choice is set BEFORE the join, because the join itself starts the
+    // pop-up code and the other sends; afterwards was too late for a "no".
+    applyJoinSharing(sharing, usePhonePrefs.getState());
+    // D7: the same tick as "Continue with Google": remembered, so a later sign-in does not ask again.
+    void saveTermsAgreed(true);
     // UAT U-G1: a switch leaves the old gym, so its open orders are asked about and cancelled first.
     const gymName = look.state === 'found' ? look.gym.gymName : code;
     const words = standing === 'other' ? await askAndSwitchGym(code, name, gymName) : await joinFromInvite(code, name);
@@ -134,9 +130,6 @@ export function InviteScreen() {
       setError(words);
       return;
     }
-    // R-630 3e: what the member chose in the sharing box, and nothing more (before, joining turned the trainer
-    // summary on by itself and the other two were on by default).
-    applyJoinSharing(sharing, usePhonePrefs.getState(), { trainersLive });
     // R-630 3d: the tick goes to the new gym's member record now (resent at the next open if this fails).
     void sendPendingTick();
     if (sharing.messages) {

@@ -27,6 +27,9 @@ export function askUnder18(): Promise<boolean> {
 /** After "Delete and continue" and the age is saved: start the delete job. Never throws. */
 export async function afterUnder18Confirmed(): Promise<void> {
   try {
+    // G5 code review: from now on nothing more goes to the gym, not even the leaderboard (termsReask.ts).
+    const { setUnder18Hold } = await import('@/shop/termsReask');
+    setUnder18Hold(true);
     const { startUnder18Delete } = await import('./under18Run');
     await startUnder18Delete(useGymShop.getState().link ?? null);
   } catch (e) {

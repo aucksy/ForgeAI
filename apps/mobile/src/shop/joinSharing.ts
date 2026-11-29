@@ -49,17 +49,20 @@ export interface SharingPrefs {
 
 /**
  * After a join: every switch set to the member's choice, so the old "on by default" never carries over. The trainer
- * switch is set only while the gym's server has the trainer view (0050), as Settings shows it only then; it is marked
- * pending so the gym hears it at once (trainerSync.ts deletes a summary when it is off). PURE apart from the setters.
+ * switch is set always (G5 code review, 29 Nov 2026: before, it was skipped while the trainer view looked off, so a
+ * "no" was lost offline and an old gym's "yes" carried over). It is marked pending so the gym hears it at once
+ * (trainerSync.ts deletes a summary when it is off). PURE apart from the setters.
  */
-export function applyJoinSharing(c: SharingChoice, prefs: SharingPrefs, o: { trainersLive: boolean }): void {
-  if (o.trainersLive) {
-    prefs.setShareWithTrainers(c.trainers);
-    prefs.setTrainerSharePending(true);
-  }
+export function applyJoinSharing(c: SharingChoice, prefs: SharingPrefs): void {
+  prefs.setShareWithTrainers(c.trainers);
+  prefs.setTrainerSharePending(true);
   prefs.setShareMachineUse(c.machines);
   prefs.setGymMessagesOn(c.messages);
 }
+
+/** The join screen, when the saved age is under 18 (G5 code review, 29 Nov 2026). Says why, and the way out. */
+export const UNDER18_JOIN_WORDS =
+  'MettleUp is for people 18 and older, and your profile says you are under 18. If your age is wrong, change it in Settings, then join.';
 
 export const SHARING_WORDS = {
   // member-words, fresh reader 29 Nov 2026: say what is shared, keep "getting news" apart from sharing, and say the

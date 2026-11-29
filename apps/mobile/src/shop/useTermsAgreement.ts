@@ -30,10 +30,11 @@ export async function readTermsAgreed(): Promise<boolean> {
  * tick also opens the sharing pause and is kept to send to the server (termsTickRun.sendPendingTick), as `how`.
  */
 export async function saveTermsAgreed(agreed: boolean, how: TickHow = 'join'): Promise<void> {
-  if (agreed) setTermsPaused(false);
+  // G5 code review: an untick takes the tick back fully: the pause closes again and nothing is left to send.
+  setTermsPaused(!agreed);
   try {
     await setMeta(AGREED_KEY, agreed ? agreementRecord(Date.now()) : '');
-    if (agreed) await setMeta(TICK_PENDING_KEY, pendingTickRecord({ v: TERMS_AGREED_VERSION, how, gymSent: null, accountSent: false }));
+    await setMeta(TICK_PENDING_KEY, agreed ? pendingTickRecord({ v: TERMS_AGREED_VERSION, how, gymSent: null, accountSent: false }) : '');
   } catch (e) {
     console.warn('[terms] could not save the tick', e);
   }

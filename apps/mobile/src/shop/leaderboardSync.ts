@@ -16,6 +16,7 @@ import { apiBoard, apiBoardPush } from './gymApi';
 import { boardDays, boardFromDay, type Board } from './leaderboard';
 import { createBoardPusher, type PushOutcome, type PushTrigger, type SendResult } from './leaderboardPush';
 import { useGymShop } from './gymStore';
+import { under18Held } from './termsReask';
 import type { GymLink } from './types';
 
 /** The saved gym link, read once the phone has read it back (an app start asks before that). */
@@ -66,6 +67,8 @@ const pusher = createBoardPusher({
 
 /** Send the day totals if the rules say so (leaderboardPush.ts). Never throws. */
 export function pushBoard(trigger: PushTrigger): Promise<PushOutcome> {
+  // G5 code review (29 Nov 2026): after the under-18 delete the phone must not send the numbers again.
+  if (under18Held()) return Promise.resolve('stopped');
   return pusher.push(trigger);
 }
 

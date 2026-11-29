@@ -17,9 +17,19 @@ import type { SharingChoice } from './joinSharing';
  * current or nothing leaves the phone. A tick (join, Google, the sheet) opens it at once.
  */
 let paused = true;
-export const termsPaused = (): boolean => paused;
+/**
+ * R-630 G5 code review (29 Nov 2026): a member whose age is under 18 shares NOTHING with the gym, not even the
+ * leaderboard, and no tick lifts that (a join tick or the sheet only lifts `paused`). Starts on (the safe side);
+ * startTermsCheck sets it from the saved age at every open, and the under-18 sheet's "Delete and continue" sets it.
+ */
+let under18Hold = true;
+export const termsPaused = (): boolean => paused || under18Hold;
 export function setTermsPaused(v: boolean): void {
   paused = v;
+}
+export const under18Held = (): boolean => under18Hold;
+export function setUnder18Hold(v: boolean): void {
+  under18Hold = v;
 }
 
 // ---------------------------------------------------------------- who is asked
@@ -95,7 +105,9 @@ export const REASK_WORDS = {
   ],
   // Words checked by a fresh reader (29 Nov 2026): "the box" was unclear with two boxes on the sheet, and "Not now"
   // did not say what happens next.
-  until: `Until you tick "I'm 18 or older, and I agree" below, your gym gets nothing new from the app. Check-ins and payments still work.`,
+  // G5 code review: the leaderboard numbers come with being in the gym and keep going, so the line names only the
+  // three things that wait.
+  until: `Until you tick "I'm 18 or older, and I agree" below, the app shares only your leaderboard numbers with your gym. Check-ins and payments still work.`,
   agree: 'Agree and continue',
   later: 'Not now',
   laterNote: 'If you choose "Not now", you can keep using the app. We will ask again the next time you open it.',

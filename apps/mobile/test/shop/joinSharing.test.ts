@@ -10,6 +10,7 @@ import { BOARD_WORDS } from '@/shop/boardWords';
 import {
   SHARING_NONE,
   SHARING_WORDS,
+  UNDER18_JOIN_WORDS,
   applyJoinSharing,
   boxState,
   fromBox,
@@ -17,6 +18,8 @@ import {
 } from '@/shop/joinSharing';
 import { NOTICE_SWITCH_TITLE } from '@/shop/noticeAlertWords';
 import { TRAINER_WORDS } from '@/shop/trainerShare';
+
+const srcOf = (p: string) => readFileSync(resolve(__dirname, '../../src', p), 'utf8');
 
 function fakePrefs(): SharingPrefs & { calls: string[] } {
   const calls: string[] = [];
@@ -47,23 +50,49 @@ describe('R-630 3e: the sharing box at joining', () => {
 
   it('joining applies exactly what was chosen', () => {
     const p = fakePrefs();
-    applyJoinSharing({ trainers: false, machines: true, messages: false }, p, { trainersLive: true });
+    applyJoinSharing({ trainers: false, machines: true, messages: false }, p);
     expect(p.calls).toEqual(['trainers=false', 'trainersPending=true', 'machines=true', 'messages=false']);
   });
 
   it('joining with nothing ticked switches every sharing off (old defaults were on)', () => {
     const p = fakePrefs();
-    applyJoinSharing(SHARING_NONE, p, { trainersLive: true });
+    applyJoinSharing(SHARING_NONE, p);
     expect(p.calls).toContain('trainers=false');
     expect(p.calls).toContain('machines=false');
     expect(p.calls).toContain('messages=false');
   });
 
-  it('the trainer summary is not touched while the gym server has no trainer view', () => {
+  // G5 code review (29 Nov 2026): before, the trainer switch was skipped while the trainer view looked off (offline,
+  // or before the check came back), so a "no" was lost and an old gym's "yes" carried over.
+  it('the trainer switch is always set to the choice, also offline', () => {
     const p = fakePrefs();
-    applyJoinSharing(fromBox(true), p, { trainersLive: false });
-    expect(p.calls.some((c) => c.startsWith('trainers'))).toBe(false);
-    expect(p.calls).toEqual(['machines=true', 'messages=true']);
+    applyJoinSharing(SHARING_NONE, p);
+    expect(p.calls).toEqual(['trainers=false', 'trainersPending=true', 'machines=false', 'messages=false']);
+    expect(srcOf('shop/joinSharing.ts')).not.toMatch(/trainersLive/);
+    expect(srcOf('shop/InviteScreen.tsx')).not.toMatch(/trainersLive/);
+    expect(srcOf('shop/termsTickRun.ts')).not.toMatch(/trainerServerLive/);
+  });
+
+  it('the choice is set before the join, and before the sheet opens the pause', () => {
+    const invite = srcOf('shop/InviteScreen.tsx');
+    const at = (s: string, w: string) => s.indexOf(w);
+    expect(at(invite, 'applyJoinSharing(')).toBeGreaterThan(0);
+    expect(at(invite, 'applyJoinSharing(')).toBeLessThan(at(invite, 'void saveTermsAgreed(true)'));
+    expect(at(invite, 'applyJoinSharing(')).toBeLessThan(at(invite, 'joinFromInvite(code, name)'));
+    const tick = srcOf('shop/termsTickRun.ts');
+    const reask = tick.slice(at(tick, 'export async function agreeFromReask'));
+    expect(at(reask, 'applyJoinSharing(')).toBeGreaterThan(0);
+    expect(at(reask, 'applyJoinSharing(')).toBeLessThan(at(reask, 'saveTermsAgreed(true'));
+  });
+
+  it('a saved age under 18 stops the join before anything is sent, and says why and what to do', () => {
+    const invite = srcOf('shop/InviteScreen.tsx');
+    expect(invite.indexOf('profileUnder18()')).toBeGreaterThan(0);
+    expect(invite.indexOf('profileUnder18()')).toBeLessThan(invite.indexOf('applyJoinSharing('));
+    expect(invite).toContain('setError(UNDER18_JOIN_WORDS)');
+    expect(UNDER18_JOIN_WORDS).toMatch(/18 and older/);
+    expect(UNDER18_JOIN_WORDS).toMatch(/Settings/);
+    expect(UNDER18_JOIN_WORDS.split(/\s+/).length).toBeLessThanOrEqual(30);
   });
 
   it('the three switches use the same names as Settings, so the member can find them later', () => {
