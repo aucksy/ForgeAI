@@ -1,0 +1,58 @@
+{
+  "id": "R-694",
+  "framework": 3,
+  "title": "Admin app screen test r579: the member-page share button check waits for the computer layout before it measures",
+  "lane": "light",
+  "family": "a screen test reads a box position once, right after a size change, before the page has laid out",
+  "touches": [
+    "none"
+  ],
+  "findings": [
+    "CI 46301749352 (30 Nov 2026) failed at apps/dashboard/e2e/r579-uat.spec.mjs:107: box is null. boundingBox() ran right after setViewportSize, before the member page re-laid out for the computer width. The same test passed on the next run 46302351965: a flake, not an app fault."
+  ],
+  "approved_by": "Light lane: no yes needed. Overnight 29 Nov ~22:17 IST: 'you keep implementing the fixes basis your best decisions'. Built on my pick - review.",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/r579-uat.spec.mjs (the computer-width share-button check only)",
+    "docs/changes/R-694.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: boundingBox() read once, right after a viewport change; it returns null while the element is re-laid out. Siblings searched: git grep -n -B4 \"boundingBox()\" origin/main -- apps/dashboard/e2e, then the hits with setViewportSize in the 4 lines before: 2 places. assistant-uat.spec.mjs:703 already waits with expect.poll first; r579-uat.spec.mjs:105-106 does not. Family = r579 only. Fix: measure inside expect.poll, so the test waits until both boxes exist and line up."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Light lane: no design note (test only). Sees: the r579 test waits for the layout, then checks the share button sits in the Member card column, under it. Must NOT see: a weaker check (same 2 px column rule and below-the-card rule)."
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": "Light lane: not needed."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Light lane: tests-first not required. The change is itself the test."
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "Light lane: screens only. No screen changes (test only)."
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": "Test only: nothing to deliver to members."
+    }
+  },
+  "escapes": []
+}

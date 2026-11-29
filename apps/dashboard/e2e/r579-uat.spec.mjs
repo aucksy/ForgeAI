@@ -102,10 +102,22 @@ test('R579-1 the member page: "Share app link" for every member, the smart link 
   // A computer, light then dark: the button sits with Check in, Archive member and Member card.
   await page.setViewportSize(COMPUTER);
   await expect(shareButton(page)).toBeVisible();
-  const box = await shareButton(page).boundingBox();
-  const card = await page.getByRole('button', { name: 'Member card', exact: true }).boundingBox();
-  expect(Math.abs(box.x - card.x), 'in the same column as Member card').toBeLessThanOrEqual(2);
-  expect(box.y).toBeGreaterThan(card.y);
+  // R-694: measure only once the computer layout is drawn. A single boundingBox() right after the size change
+  // could read null while the page re-laid out (CI 46301749352). Same rules: Member card's column, under it.
+  const memberCard = page.getByRole('button', { name: 'Member card', exact: true });
+  await expect(memberCard).toBeVisible();
+  await expect
+    .poll(
+      async () => {
+        const box = await shareButton(page).boundingBox();
+        const card = await memberCard.boundingBox();
+        if (!box || !card) return 'not laid out yet';
+        if (Math.abs(box.x - card.x) > 2) return `column off by ${Math.round(Math.abs(box.x - card.x))} px`;
+        return box.y > card.y ? 'under Member card' : 'above Member card';
+      },
+      { message: 'the share button sits in the same column as Member card, under it', timeout: 10_000 },
+    )
+    .toBe('under Member card');
   await shot(page, 'member-page-computer-light');
   await setLook(page, 'dark');
   await expect(shareButton(page)).toBeVisible({ timeout: 15_000 });
