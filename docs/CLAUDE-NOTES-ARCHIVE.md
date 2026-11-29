@@ -2,6 +2,43 @@
 
 Older entries moved out of docs/CLAUDE-NOTES.md by scripts/trim_notes.py. Newest on top.
 
+## R-608 The AI Assistant stops asking for birthday wishes the app already sends (16-17 Nov 2026)
+- Owner: "the birthdays are set to be automated but the AI assistant is still suggesting that" (his gym has the
+  automatic birthday wish ON; "Today for you" still said "Birthdays today: N · Write birthday wishes"). He approved the
+  direction: count only the members the automatic wish will not reach.
+- How the wish really works: the member's phone shows it at 9:30 am only when the server gives it the birthday:
+  member_auto_reminders (0029) -> member_membership (0055): the app member's proven number (checkin_phone) is on
+  exactly one member of the list (not archived; shared = refused) and the first names match (_first_name_key).
+- First build (cffc7f03..2551a70e) used the list member's appUserId. REVIEW BLOCKER (coordinator, 16 Nov): nothing on
+  the server writes appUserId (Crispy Curves: 2 list members, 2 app members, 0 linked), so every birthday still
+  counted, labelled "not in the app". Fixed forward, no server change:
+  - logic/autoWish.ts mirrors the server rule with what the panel already loads: owner_app_members' `phone` (every
+    server step that proves a number writes checkin_phone and phone together since 0016; leaving clears both), one
+    list member with that number among those not archived, firstNameKey = _first_name_key. appUserId = extra yes (R-609: dropped, the server never reads it).
+    Gap (no server change allowed): an old row whose `phone` was typed but never proven (0015 era, or an old app
+    passing p_phone at join) would count as wished when the server does not wish it.
+  - shop/birthdayAuto.ts reads the switch AND the app members (one store, 5-minute re-read while a screen uses it,
+    a late answer for a gym the owner left is dropped, the reminders page passes on each save). Online and not
+    answered yet: 'waiting' = no birthday idea / row for that moment (no count that jumps). Offline, demo, a failed or
+    old server, switch off: as before.
+  - Words (fresh-reader pass twice; "not in the app" was wrong for an app member without a proven number):
+    idea "Birthdays today, no automatic wish: N" + "Write birthday wishes"; See who title "Birthdays today, no
+    automatic wish"; plain "whose birthday is today?" rows say "Gets the automatic wish at 9:30 am" / "No automatic
+    wish", button "Wish {names}" (4+: "Wish the other {n}"); Today "N members get no automatic birthday wish today".
+    Hinglish in lang/hinglish.ts (old "not in the app" lines removed).
+- Left as is: the "Birthdays today" count tile on Today (a fact, not a nudge); Messages > "Birthday wish" still lists
+  every birthday member (a tool he opens on purpose); a message the AI drafts for the whole group "birthday_today"
+  when he types that himself.
+- Tests: awayIdea.test.ts R-608 block (app member with matching number and first name; no proven number like Crispy's
+  Digvijay = NOT wished; name mismatch; shared number; archived not sharing; appUserId (R-609: alone = not wished); waiting = no idea; off;
+  unknown; plain list). e2e r608-uat.spec.mjs: Asha in the app with her number, Ravi in the app with no number (still
+  counted); all wished = no idea; off = both; 390, 360, 1280. First build: CI 43934148340 green. Fix: CI below.
+- Also fixed whatsNew.test order checks left stale by R-607 (58aa692f).
+- Proposed What's new (not added; the coordinator adds it at the deploy): "Birthday wishes: when the automatic birthday
+  wish is on, the AI Assistant and Today ask you to wish only the members who will not get it. A member gets the
+  automatic wish on their phone at 9:30 am once they use the MettleUp app with the same mobile number and first name
+  as on your member list."
+
 ## R-607 0098 is LIVE; bell news moved to What's new for the panel deploy (16 Nov 2026)
 - Owner: "yes 0098", then "retry 0098", "lets go with 1", "go 0098" (16 Nov).
 - apply_migration was "declined" twice: the desktop app hides Supabase MCP's own SQL confirmation form and answers no.
