@@ -9,7 +9,7 @@
   ],
   "findings": [],
   "approved_by": "Light lane: no yes needed. Main audit chat order, 29 Nov 2026: 'First add the cheap method fixes T17 (heart-rate line on each picture), T19 (drop-set moment), T20 (20-minute left-alone run) and T23 to the watch run, under a new v3 card. Then score the watch again with a fresh blind scorer'.",
-  "status": "active",
+  "status": "done",
   "session_id": "bdfb8df3-9c5f-40cb-8508-179a8da15afa",
   "also_sessions": [],
   "project_path": "d:/apps/_wt_watch2",
@@ -48,33 +48,33 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Test files only, no app code. Commit c2b7b3494 adds to scripts/ci/watch_feel.sh and .github/workflows/watch-feel.yml: T17 a heart-rate line per picture in watch-facts.md, T19 the drop-set moment b7, T20 the 20-minute left-alone run a6 with a picture at 1, 2, 5, 10, 15 and 20 minutes and the app-in-front fact every minute, T23 a wake by a finger touch next to the key wake (a5-touch-wake, a6-touch-wake). Commit fa34ca296 fixes the heart reader: it now reads past the empty heart picture between the clock and the number."
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Fresh reviewers who never saw the blind list or round 1: fresh-eyes-screens 25 findings (FE1-FE25), screen-critic 24 (SC1-SC24). A separate fresh scorer saw only the two findings files and the 8 blind items. Result: strict 2 of 8 (25%), loose 6 of 8 (75%), loose without word luck 4 of 8 (50%); round 1 was 6% and 38%.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": ""
+        "pictures": "Run 46265921542 (sha c2b7b3494): 68 pictures in feel/, read by both reviewers.",
+        "screen_facts": "watch-facts.md with the heart line made again from the run's own screen trees with the fixed reader before any review. SC24 checks it against the pictures: the heart number is read a moment apart from the picture, recorded as T21 again in the report.",
+        "feel_review": "FE1-FE25 and SC1-SC24, condensed into the report as W8-W13.",
+        "words": "The watch words were read by both reviewers: no 'Drop set' label (FE7, SC2), no 'bpm' (FE24), the effort scale has no unit (FE20), 'Turn the dial' against 'crown' (SC21)."
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Run 46265921542 passed. T17, T19, T20 and T23 each gave the pictures they were made for. The T11 and T12 phone proof run 46258175072 (sha 0f09c9a68) passed: 36 controls tapped, each on a fresh screen tree, and the sideways picture shows the app.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
-        "paired": ""
+        "life_events": "a2 watch home, a3 dim, a4 rest over, a5 always-on and key wake and touch wake, a6 20 minutes left alone with the arm down and a touch wake, b5 largest text.",
+        "regression_30d": "The round 1 moments a1-a5 and b1-b6 run again unchanged next to the new ones, so round 1 and round 2 compare one to one.",
+        "untested_neighbours": "The watch home (a2-home) and the dim and always-on screens are in the pictures next to the set and rest screens.",
+        "new_person": "Both reviewers were fresh, with no part in the run or round 1.",
+        "paired": "This run has one watch and no phone. O-01, F226b and O-05 move to card R-666 with three ways and their cost."
       }
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "docs/system-map/PILOT-WATCH-WORKOUT.md has the Round 2 section (method fixes, score table with round 1 beside it, the 50% ceiling with no phone, W8-W13, the T11 and T12 phone proof, T25 and T26, honesty notes). Card R-666 holds the phone-and-watch items. No app code changed; W1-W13 go to the main audit chat's fix cards."
     }
   },
   "escapes": []

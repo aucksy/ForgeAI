@@ -1,0 +1,114 @@
+{
+  "id": "R-666",
+  "framework": 3,
+  "title": "Audit pilot, watch: prove the phone-and-watch items (O-01, F226b, O-05) that no single-watch picture round can show; three ways with their cost, a shared message test first",
+  "lane": "light",
+  "family": "the watch feel rounds (R-663, R-665) run one watch with no phone. Three of the 8 blind items need the phone and the watch together: O-01 (a warm-up edited on the watch does not reach the phone), F226b (the effort picked on the watch does not reach the phone) and O-05 (the watch app goes to the background by itself during a long workout). With no phone the best possible picture score is 4 of 8 (50%), under the 60% pass mark",
+  "touches": [
+    "watch",
+    "links"
+  ],
+  "findings": [
+    "O-01",
+    "F226b",
+    "O-05"
+  ],
+  "approved_by": "Light lane: no yes needed. Main audit chat order, 29 Nov 2026: 'do NOT build T16 (paired phone + watch in the cloud) yet ... If the score still fails only on items that need a paired phone (O-01, F226b, O-05), write T16 up as its own card with a cost estimate, and stop there.'",
+  "status": "later",
+  "session_id": "bdfb8df3-9c5f-40cb-8508-179a8da15afa",
+  "also_sessions": [],
+  "project_path": "d:/apps/_wt_watch2",
+  "dark": false,
+  "file_boundary": [
+    "scripts/ci/watch_feel.sh",
+    ".github/workflows/watch-feel.yml",
+    "apps/mobile/modules/forge-rest/android/src/test/",
+    "apps/mobile/test/tracker/watchBridge.test.ts",
+    "apps/mobile/android/wear/src/test/",
+    "docs/changes/R-666.json",
+    "docs/system-map/PILOT-WATCH-WORKOUT.md"
+  ],
+  "options": {
+    "B_shared_message_test": {
+      "what": "The watch's own tests write the exact messages the watch sends (a warm-up Done with its weight and reps, the effort, the warm-up and effort flags) to shared example files. The phone's reader test (WearWireTest) and the app's watch bridge test (watchBridge.test.ts) read the same files and check each field arrives with the same value.",
+      "covers": "O-01 and F226b at the message level: a field that is dropped, renamed or read with the wrong type. It does not cover delivery or timing.",
+      "cost": "No money. The normal CI minutes, about 10-15 minutes a run. No sign-in. About one small session of work.",
+      "risk": "Low. Test files only."
+    },
+    "C_real_phone_and_watch": {
+      "what": "A 10-minute check on the owner's own phone and watch at the next release check: edit a warm-up on the watch and press Done, pick an effort, then look at the phone for both values. Then leave the watch in a workout for 20 minutes, arm down, and see if the app is still in front.",
+      "covers": "O-01, F226b and O-05 on real hardware with real delivery.",
+      "cost": "No money. About 10 minutes of the owner's time with his phone and watch, joined to the release check he does in any case.",
+      "risk": "Low. It needs his hardware, so only he can do it."
+    },
+    "A_paired_emulators_in_the_cloud": {
+      "what": "One cloud job starts a phone emulator and a watch emulator, pairs them, installs both apps, and runs the warm-up edit, the effort pick and a 20-minute left-alone run with pictures of both screens.",
+      "covers": "O-01 and F226b in full. O-05 only in part: an emulator does not copy the battery and screen rules of a real watch.",
+      "cost": "Pairing is driven through screens (Android Studio's pairing assistant and the Wear OS app on the phone); no command-line way to pair is documented. The phone emulator needs the Play Store image (API 30 or higher), the Wear OS companion app and a Google sign-in with a throwaway test account, which only the owner can do and which carries an account risk. The standard runner for a private repo has 2 cores and about 7 GB, which is tight for two emulators. A 4-core larger runner costs about $0.012 a minute (about $1.10 for a 90-minute run) and needs a GitHub Team or Enterprise plan (about $4 a user a month). Expect 2-4 cloud rounds to make the pairing repeat each time, and about the tokens of one full card the size of R-665.",
+      "risk": "High. Screen-driven pairing breaks easily, and a sign-in on a test account can trigger Google's security checks."
+    },
+    "pick": "B first, then C at the next release check. A only if B and C disagree, because A costs money, a sign-in and several risky rounds, and still copies O-05 only in part.",
+    "sources": [
+      "https://developer.android.com/training/wearables/get-started/connect-phone",
+      "https://docs.github.com/en/billing/reference/actions-runner-pricing",
+      "https://resources.github.com/actions/2026-pricing-changes-for-github-actions/"
+    ]
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: every watch feel run shows one watch with no phone, so a fault in the path between the watch and the phone has no picture that can show it. Family: O-01 and F226b (a value sent from the watch does not arrive on the phone) and O-05 (the watch app leaves the front in a long workout). Family guard: one shared set of message examples that the watch tests write and the phone tests read (option B), so every later field added to a watch message gets the same check on both sides."
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "moment": "",
+        "picture": "",
+        "leader": ""
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
