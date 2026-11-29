@@ -294,48 +294,53 @@ function deviceSteps(): EraseStep[] {
         const { GYM_SHOP_STORAGE_KEY, useGymShop } = await import('@/shop/gymStore');
         const key = useGymShop.getState().link?.memberKey ?? null;
         useGymShop.getState().unlink(null);
-        const { GYM_INBOX_STORAGE_KEY, useGymInbox } = await import('@/shop/inboxStore');
-        useGymInbox.getState().clear();
-        const AsyncStorage = (await import('@react-native-async-storage/async-storage')).default;
-        await AsyncStorage.removeItem(GYM_SHOP_STORAGE_KEY);
-        await AsyncStorage.removeItem(GYM_INBOX_STORAGE_KEY);
-        // A gym link waiting for setup to finish (C6-7) goes too.
-        const { PENDING_LINK_STORAGE_KEY } = await import('@/shop/pendingInvite');
-        await AsyncStorage.removeItem(PENDING_LINK_STORAGE_KEY);
-        // A Join's kept id (C6-6) too.
-        const { JOIN_TRY_STORAGE_KEY } = await import('@/shop/gym');
-        await AsyncStorage.removeItem(JOIN_TRY_STORAGE_KEY);
-        // Which gyms were offered the home-screen logo (OWNER-INBOX #11): a fresh start offers again.
-        const { SHORTCUT_OFFERED_KEY } = await import('@/shop/gymShortcut');
-        await AsyncStorage.removeItem(SHORTCUT_OFFERED_KEY);
-        // F56 MettleUp Plus (R-461): the staff and gym unlock and what Google Play said (the free month's first day stays).
-        const { forgetOnErase } = await import('@/plan/memberPlanStore');
-        forgetOnErase();
-        // "My membership"'s kept answer (OWNER-INBOX #6).
-        const { MEMBERSHIP_STORAGE_KEY } = await import('@/shop/membership');
-        await AsyncStorage.removeItem(MEMBERSHIP_STORAGE_KEY);
-        // The workout offer's consent record, a pending "Leave the offer" and the kept card (#49).
-        const { OFFER_STORAGE_KEYS } = await import('@/shop/offer');
-        for (const k of OFFER_STORAGE_KEYS) await AsyncStorage.removeItem(k);
-        // R-86: the gym's automatic reminders: cancelled on Android and their kept answers forgotten.
-        const { forgetGymReminders } = await import('@/shop/gymReminders');
-        await forgetGymReminders();
-        // Which gym plans already made a folder (a deleted one never comes back): a fresh start forgets.
-        const { GYM_PLANS_KNOWN_KEY } = await import('@/tracker/services/gymPlansSync');
-        await AsyncStorage.removeItem(GYM_PLANS_KNOWN_KEY);
-        // F148: the trainer's video links kept on the phone.
-        const { forgetTrainerVideos } = await import('@/tracker/services/trainerVideos');
-        await forgetTrainerVideos();
-        // R-120: the gym's measurements and diet plans kept on the phone.
-        const { GYM_MEASURES_KEY, GYM_DIETS_KEY } = await import('@/tracker/services/gymBodySync');
-        await AsyncStorage.removeItem(GYM_MEASURES_KEY);
-        await AsyncStorage.removeItem(GYM_DIETS_KEY);
-        // R-124: the gym's opening hours kept on the phone.
-        const { GYM_HOURS_KEY } = await import('@/shop/gymTimingsSync');
-        await AsyncStorage.removeItem(GYM_HOURS_KEY);
-        if (key) {
-          const { leaveOnServer } = await import('@/shop/pendingLeave');
-          await leaveOnServer(key);
+        // R-632: the gym is told the member left even when a clean-up below throws (finally), so a broken
+        // clean-up never leaves the member's number with the gym. The step is still named as failed.
+        try {
+          const { GYM_INBOX_STORAGE_KEY, useGymInbox } = await import('@/shop/inboxStore');
+          useGymInbox.getState().clear();
+          const AsyncStorage = (await import('@react-native-async-storage/async-storage')).default;
+          await AsyncStorage.removeItem(GYM_SHOP_STORAGE_KEY);
+          await AsyncStorage.removeItem(GYM_INBOX_STORAGE_KEY);
+          // A gym link waiting for setup to finish (C6-7) goes too.
+          const { PENDING_LINK_STORAGE_KEY } = await import('@/shop/pendingInvite');
+          await AsyncStorage.removeItem(PENDING_LINK_STORAGE_KEY);
+          // A Join's kept id (C6-6) too.
+          const { JOIN_TRY_STORAGE_KEY } = await import('@/shop/gym');
+          await AsyncStorage.removeItem(JOIN_TRY_STORAGE_KEY);
+          // Which gyms were offered the home-screen logo (OWNER-INBOX #11): a fresh start offers again.
+          const { SHORTCUT_OFFERED_KEY } = await import('@/shop/gymShortcut');
+          await AsyncStorage.removeItem(SHORTCUT_OFFERED_KEY);
+          // F56 MettleUp Plus (R-461): the staff and gym unlock and what Google Play said (the free month's first day stays).
+          const { forgetOnErase } = await import('@/plan/memberPlanStore');
+          forgetOnErase();
+          // "My membership"'s kept answer (OWNER-INBOX #6).
+          const { MEMBERSHIP_STORAGE_KEY } = await import('@/shop/membership');
+          await AsyncStorage.removeItem(MEMBERSHIP_STORAGE_KEY);
+          // The workout offer's consent record, a pending "Leave the offer" and the kept card (#49).
+          const { OFFER_STORAGE_KEYS } = await import('@/shop/offer');
+          for (const k of OFFER_STORAGE_KEYS) await AsyncStorage.removeItem(k);
+          // R-86: the gym's automatic reminders: cancelled on Android and their kept answers forgotten.
+          const { forgetGymReminders } = await import('@/shop/gymReminders');
+          await forgetGymReminders();
+          // Which gym plans already made a folder (a deleted one never comes back): a fresh start forgets.
+          const { GYM_PLANS_KNOWN_KEY } = await import('@/tracker/services/gymPlansSync');
+          await AsyncStorage.removeItem(GYM_PLANS_KNOWN_KEY);
+          // F148: the trainer's video links kept on the phone.
+          const { forgetTrainerVideos } = await import('@/tracker/services/trainerVideos');
+          await forgetTrainerVideos();
+          // R-120: the gym's measurements and diet plans kept on the phone.
+          const { GYM_MEASURES_KEY, GYM_DIETS_KEY } = await import('@/tracker/services/gymBodySync');
+          await AsyncStorage.removeItem(GYM_MEASURES_KEY);
+          await AsyncStorage.removeItem(GYM_DIETS_KEY);
+          // R-124: the gym's opening hours kept on the phone.
+          const { GYM_HOURS_KEY } = await import('@/shop/gymTimingsSync');
+          await AsyncStorage.removeItem(GYM_HOURS_KEY);
+        } finally {
+          if (key) {
+            const { leaveOnServer } = await import('@/shop/pendingLeave');
+            await leaveOnServer(key);
+          }
         }
       },
     },

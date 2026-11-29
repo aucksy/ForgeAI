@@ -121,7 +121,8 @@
     "apps/mobile/src/backup/backupCoverage.ts",
     "apps/mobile/qa/run-device-qa.sh",
     "apps/mobile/qa/uat-rel-r632-erase.yaml",
-    "scripts/ci/qa_shards.py"
+    "scripts/ci/qa_shards.py",
+    "apps/mobile/test/onboarding/demoSandbox.test.ts"
   ],
   "gates": {
     "G0_family": {

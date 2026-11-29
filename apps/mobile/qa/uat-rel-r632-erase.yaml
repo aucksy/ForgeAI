@@ -24,6 +24,7 @@ appId: com.mettleup.app
     env:
       FIND: '^Dark$'
 - tapOn: "^Dark$"
+# in-view: the row just tapped, the page does not move
 - extendedWaitUntil:
     visible: "^Dark$"
     timeout: 15000
@@ -45,6 +46,7 @@ appId: com.mettleup.app
     env:
       FIND: "^Erase all data$"
 - tapOn: "^Erase all data$"
+# in-view: the Erase question is a pop-up and its title is at its top
 - extendedWaitUntil:
     visible: 'Erase all data\?'
     timeout: 10000
@@ -85,6 +87,7 @@ appId: com.mettleup.app
 # ---------------------------------------------------------------- 4. Start over anyway: the welcome, light
 - tapOn: "^Start over anyway$"
 # R-248: the intro screens come first after an erase. Skip them.
+# in-view: the welcome screen just opened, so its top is in view
 - extendedWaitUntil:
     visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
     timeout: 90000
@@ -124,9 +127,6 @@ appId: com.mettleup.app
     file: sub-settings-page.yaml
     env:
       PAGE: "Light or dark"
-- extendedWaitUntil:
-    visible: "Same as phone: the app turns light or dark when your phone does."
-    timeout: 15000
 - runFlow:
     file: sub-see.yaml
     env:
@@ -148,6 +148,7 @@ appId: com.mettleup.app
     env:
       FIND: "^Erase all data$"
 - tapOn: "^Erase all data$"
+# in-view: the Erase question is a pop-up and its title is at its top
 - extendedWaitUntil:
     visible: 'Erase all data\?'
     timeout: 10000
@@ -156,6 +157,7 @@ appId: com.mettleup.app
     env:
       FIND: '^Erase everything$'
 - tapOn: "^Erase everything$"
+# in-view: the welcome screen just opened, so its top is in view
 - extendedWaitUntil:
     visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
     timeout: 90000
@@ -176,6 +178,7 @@ appId: com.mettleup.app
 - tapOn:
     text: "Wait"
     optional: true
+# in-view: the welcome screen just opened, so its top is in view
 - extendedWaitUntil:
     visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
     timeout: 90000

@@ -69,7 +69,10 @@ describe('every saved key', () => {
     for (const k of [...scanned, ...SESSION, OTHER_APP]) mem.set(k, '{"v":1}');
     await eraseDeviceData();
     const left = [...mem.keys()].sort();
-    expect(left).toEqual([...KEPT_AFTER.filter((k) => scanned.includes(k)), OTHER_APP].sort());
+    // Only kept keys and the other app's key remain (the plan note is written again by the gym step with the
+    // free month's first day only, so it may be there even when the source scan did not seed it).
+    expect(left.filter((k) => !KEPT_AFTER.includes(k))).toEqual([OTHER_APP]);
+    for (const k of KEPT_AFTER.filter((x) => scanned.includes(x))) expect(left).toContain(k);
   });
 
   it('the test list and the app list agree on what is kept', () => {
@@ -84,6 +87,8 @@ describe('every saved key', () => {
 
 describe('the gym', () => {
   it('is still told the member left: the settings step never empties the gym store before the gym step', async () => {
+    // In this test lane some gym clean-ups cannot load (no network library), so the gym step itself fails: the
+    // gym must still be told, which is the point (a clean-up that throws never keeps the member's number there).
     useGymShop.setState({ link: { memberKey: 'mk-1' } as never });
     await eraseDeviceData();
     expect(gym.left).toEqual(['mk-1']);

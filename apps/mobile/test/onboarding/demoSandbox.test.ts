@@ -224,6 +224,10 @@ describe('DS-13 / EX-04: erase clears what lives outside the database', () => {
     expect(deleted).toEqual([
       'file:///docs/exercise-media/',
       'file:///docs/workout-photos/',
+      // R-632: the member's photo folders go in their own step (named in the left-behind line when one fails).
+      'file:///docs/progress-photos/',
+      'file:///docs/photo-backup/',
+      'file:///docs/profile-photo/',
       'file:///docs/forgeai-workouts-2026-10-01.xlsx',
       'file:///cache/DocumentPicker',
       'file:///cache/forgeai-data-2026.db',
