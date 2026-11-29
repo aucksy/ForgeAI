@@ -28,26 +28,60 @@
   "FN-L5-phone-tracker-services-2-01"
  ],
  "approved_by": "his words, 27 Nov 2026: \"Okay go ahead with these 5 fixes\" (after the list of five)",
- "status": "waiting",
- "session_id": "",
+ "status": "active",
+ "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
  "dark": false,
- "file_boundary": [],
+ "file_boundary": [
+  "packages/theme/src/memberPlan.ts",
+  "apps/mobile/src/plan/memberPlan.ts",
+  "apps/mobile/src/plan/memberPlanStore.ts",
+  "apps/mobile/src/plan/planSync.ts",
+  "apps/mobile/src/plan/playBilling.ts",
+  "apps/mobile/src/plan/planWords.ts",
+  "apps/mobile/src/plan/plusServer.ts",
+  "apps/mobile/src/app/plus.tsx",
+  "apps/mobile/modules/forge-billing/android/src/main/java/com/forgeai/billing/ForgeBillingModule.kt",
+  "apps/mobile/modules/forge-billing/index.ts",
+  "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WearSync.kt",
+  "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/ForgeRestModule.kt",
+  "apps/mobile/src/tracker/store/targetStore.ts",
+  "apps/mobile/src/tracker/components/ExerciseMetricChart.tsx",
+  "apps/mobile/src/shop/gymAddedYouApi.ts",
+  "apps/mobile/src/shop/gymAddedYou.ts",
+  "supabase/migrations/0124_plus_purchases.sql",
+  "supabase/tests/0124_plus_purchases.sql",
+  "supabase/functions/plus-check/index.ts",
+  "supabase/functions/plus-check/verdict.ts",
+  "apps/mobile/test/plan/r633-*.test.ts",
+  "docs/designs/R-633.md",
+  "docs/changes/R-633.json",
+  "docs/system-map/findings.jsonl",
+  "apps/mobile/src/app/(tabs)/profile.tsx",
+  "apps/mobile/src/app/stats.tsx",
+  "apps/mobile/src/cloud/limitsFlag.ts",
+  "apps/mobile/src/cloud/limitsPrompt.ts",
+  "apps/mobile/src/onboarding/phoneSignInApi.ts",
+  "apps/mobile/src/shop/StaffDoorCard.tsx",
+  "docs/legal/data-flows.json",
+  "supabase/tests/security.sql",
+  "supabase/config.toml"
+ ],
  "gates": {
   "G0_family": {
    "done": true,
    "evidence": "docs/system-map/FAMILIES.md sub-families A-06, A-47"
   },
   "G1_design": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "docs/designs/R-633.md"
   },
   "G2_goldfish": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "docs/designs/R-633.md section G2 round 1 (A1-A17); owner's reader cut (29 Nov 2026, 'cut both for now') arrived after this round had already run all three readers: not re-run; G5 feel review = 1 fresh-eyes-screens reader only (no new screen)"
   },
   "G3_tests_first": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "apps/mobile/test/plan/r633-plan.test.ts, r633-billing.test.ts, r633-verdict.test.ts, r633-limits.test.ts (it.failing); supabase/tests/0124_plus_purchases.sql (expected-to-fail branch until 0124 exists)"
   },
   "G4_build": {
    "done": false,
@@ -66,5 +100,57 @@
    "evidence": ""
   }
  },
- "escapes": []
+ "escapes": [],
+ "touches": [
+  "screen",
+  "words",
+  "numbers",
+  "watch"
+ ],
+ "him_questions": [
+  "(HIM-1) Privacy notice (English and Hindi) needs a line about MettleUp Plus purchase records our server keeps with the account, and that Erase all data keeps the free month's first day, before payments go live. Wording is his.",
+  "(HIM-2) Free month: built as one per MettleUp account; a person who never signs in still gets a new month after reinstalling. Keep, or require sign-in?",
+  "(HIM-3) Staff without phone sign-in re-prove with the admin PIN every 30 days to keep free Plus. Built: 30 days.",
+  "(HIM-4) Terms and refund pages say members never pay MettleUp; Plus needs its own terms (renewal, cancel, refunds) before payments go live.",
+  "(HIM-5) Website, sign-up screen and store listing say the app is free always and list Plus features as free; wording before payments go live."
+ ],
+ "not_here": [
+  "Switching a subscription to lifetime (buy buttons are hidden once owned)",
+  "HQ page of buyers, amounts and refunds (needs the amount from Google's order data)",
+  "Trainers get free Plus by phone sign-in though the help says owners and desk staff (older promise mismatch)",
+  "A phone number that changes hands carries the old MettleUp account",
+  "Deleting and re-making an account gives a second free month",
+  "Play's account tag on the purchase (obfuscatedAccountId) to bind a purchase at buy time"
+ ],
+ "gate_log": {
+  "G0_family": {
+   "start": "27 Nov 2026",
+   "end": "27 Nov 2026",
+   "A": 0,
+   "B": 0,
+   "C": 0
+  },
+  "G1_design": {
+   "start": "2026-11-29 16:57 IST",
+   "end": "2026-11-29 17:10 IST",
+   "A": 0,
+   "B": 0,
+   "C": 0
+  },
+  "G2_goldfish": {
+   "start": "2026-11-29 17:12 IST",
+   "end": "2026-11-29 17:35 IST",
+   "A": 17,
+   "B": 9,
+   "C": 6,
+   "note": "one round (newcomer 14, critic 20, promises 15 findings); no second round: A fixes proven by tests"
+  },
+  "G3_tests_first": {
+   "start": "2026-11-29 17:36 IST",
+   "end": "2026-11-29 17:55 IST",
+   "A": 0,
+   "B": 0,
+   "C": 0
+  }
+ }
 }
