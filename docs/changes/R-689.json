@@ -56,28 +56,28 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Built in cd064ffd2 with R-674 slice 1 (LogUi baseW / baseR and LogFlow.fromPhone in WatchLog.kt, called on every phone snapshot in MainActivity.kt), tests first in 761791530 (WatchR689Test). Cloud: Wear OS build 46296343027 on 0b034cfcf: green (step 8 watch unit tests and rendered screens on 9 watch sizes, the watch and phone APK build, and the 3 watch UAT jobs) (WatchR689Test in step 8)."
     },
     "G5_review": {
       "done": false,
-      "evidence": "",
+      "evidence": "Code review at high of cd064ffd2 (shared with R-674): no finding on fromPhone. Feel review owed to the main chat (needs an Agent).",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
+        "pictures": "The same before/after sets as R-674: before 46260594145 artifact 15309299885 (2466 pictures), after 46296343027 artifact 15323673785. The change is in what the boxes hold, not how they look: L01 next set and L02 warm-up show the numbers the phone sent.",
+        "screen_facts": "By eye on L01, L02, L03, L07 at 198dp: no text twice, each number has its kg or x next to it.",
         "feel_review": "",
-        "words": ""
+        "words": "No new or changed words on this card."
       }
     },
     "G6_proven": {
       "done": false,
-      "evidence": "",
+      "evidence": "WatchR689Test written first in 761791530 (it calls LogFlow.fromPhone, which did not exist before cd064ffd2) and green in Wear OS build 46296343027 step 8. Watch UAT: Wear OS build 46296343027, 3 watch emulators (API 34 large round, API 35 large round, API 34 small round) all green: the new APK installs and keeps a workout in front with the screen on, the dim countdown, always-on off, and largest text. These emulator legs do not drive the crown pick or the Done time; the unit tests above cover those.",
       "checks": {
         "life_events": "",
         "regression_30d": "",
         "untested_neighbours": "",
-        "new_person": "",
-        "paired": ""
+        "new_person": "This change makes no link, QR code or share.",
+        "paired": "Contract: WatchR689Test (phone change after a watch tap shows, the watch's own change on the other box is kept, the phone's later change to the same box wins, Done sends the merged numbers). Named 2-minute check on his watch before the release: open a workout, tap the reps on the watch, then change the weight on the phone; the watch shows the new weight within a few seconds and Done saves it."
       }
     },
     "G7_delivered": {
@@ -110,6 +110,22 @@
       "B": 0,
       "C": 0,
       "note": "WatchR689Test written before the build"
+    },
+    {
+      "at": "2026-11-30T00:30+05:30",
+      "gate": "G4",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "built with R-674 slice 1"
+    },
+    {
+      "at": "2026-11-30T00:30+05:30",
+      "gate": "G5",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "code review shared with R-674; feel review owed to the main chat"
     }
   ],
   "notes": [

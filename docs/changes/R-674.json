@@ -88,28 +88,28 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Slice 1 in small commits on main: 761791530 (tests first), cd064ffd2 (slice 1 code, 17 files, all on the boundary), eb9af197a (code review fixes), 0b034cfcf (a long 'Previous workout' line shrinks to fit). Cloud: Wear OS build 46295003307 on eb9af197a was red at step 8 only in veryLongNameResting on all 9 watch sizes (43 text pixels on the rest ring on the 198dp watch: item 11 made the Previous line longer); fixed in 0b034cfcf; Wear OS build 46296343027 on 0b034cfcf: green (step 8 watch unit tests and rendered screens on 9 watch sizes, the watch and phone APK build, and the 3 watch UAT jobs). CI 46295003258 (eb9af197a) and 46296343079 (0b034cfcf): database and Razorpay jobs green; 'Unit tests (mobile)' ran 481 test files, all passed (6054 tests), and the step still exits red on unhandled errors thrown in test/cloud/restoreChoice.test.ts by onboardingStore (an expo-file-system mock): another card's files, red on main before this card's commits too (CI 46293552810 on c8e4af15a)."
     },
     "G5_review": {
       "done": false,
-      "evidence": "",
+      "evidence": "Code review at high of cd064ffd2 by a reader that did not write it: 8 findings. Fixed in eb9af197a (each with its test in WatchR674Test or by the render tests): (1) a grey Done showed 'Turn the crown' and never said why, now the missing-number line wins; (3) the watch started a rest the phone did not have when the Done time was older than the rest, now LogMath.restFrom follows the phone rule; (4) the rest screen named the set just done as Next, now only after the phone moved on (LogMath.nextKnown); (6) crown hint on the dim screen removed; (7) an empty reps box is read out as 'reps, empty'; (8) the arrow button is named 'Next'. Written down (card notes): (2) timed and distance sets carry no Done time, (5) with the app open the set time is stamped on arrival. A screen fault found by the pictures was fixed in 0b034cfcf (long Previous line on the ring). Feel review owed to the main chat (needs an Agent).",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
+        "pictures": "Before: Wear OS build 46260594145 (032dde816, before this card) artifact watch-screens 15309299885, 2466 pictures. After: Wear OS build 46295003307 (eb9af197a) artifact watch-screens 15323662023, 2448 pictures, and 46296343027 artifact 15323673785 (0b034cfcf, the fix). 9 watch sizes from 198dp to 233dp plus largest text, normal and dim, each also as a round copy. Read by eye before/after on 198dp (the smallest): L01 next set, L02 warm-up, L03 adjust weight, L07 rest, L09 rest over, L15 largest-text rest, L21 long-name rest, x3 very long name rest.",
+        "screen_facts": "By eye on the pictures above (the project's screen-facts script is planned in AUDIT-METHOD-V2 P3): no text twice on the log screens; the reps box carries the orange outline by default and the weight box after a tap; 'Turn the crown' shows only on the picked number; the rest line reads 'Next: set 3 of 4, 20 kg × 16' and the step buttons '−15s' / '+15s'. Found: 'Previous workout 22.5 kg each × 10' ran onto the ring on 198dp (fixed in 0b034cfcf). Written down: on the older rest screen 'Next: Set 2 of 4' and 'Next 22.5 kg each × 11' both start with Next (same before this card); a very long name on the log rest screen ends in '…' (same before).",
         "feel_review": "",
-        "words": ""
+        "words": "member-words brief and read-back of all 12 new or changed lines (Rest over, Turn the crown, Tap a number then turn the crown, Warm-up, the three 'Next: ...' rest lines, the three 'Set ... first' lines, −15s / +15s, reps, Done): 0 rewrites, no banned word, no 'Last' or 'Today'. Gemini not used (the owner did not ask for it in this chat; the skill keeps it off for short lines)."
       }
     },
     "G6_proven": {
       "done": false,
-      "evidence": "",
+      "evidence": "Tests written first in 761791530 (they call LogMath.outlined, withLog at=, WatchCopy.restNext, SetEntry.wNeed and the phone's watchRestStart, none of which existed before cd064ffd2, so they could not pass before it). Green after: Wear OS build 46296343027 step 8 (810+ watch unit tests and the rendered screens, WatchR674Test, WatchWordPicksTest, WatchR689Test, WearWireTest) and CI 'Unit tests (mobile)' 481 files passed (restDone, offlineTick, liveCard, phase2RestTimer). The render test veryLongNameResting failed in 46295003307 and passes in 46296343027. Watch UAT: Wear OS build 46296343027, 3 watch emulators (API 34 large round, API 35 large round, API 34 small round) all green: the new APK installs and keeps a workout in front with the screen on, the dim countdown, always-on off, and largest text. These emulator legs do not drive the crown pick or the Done time; the unit tests above cover those.",
       "checks": {
         "life_events": "",
         "regression_30d": "",
         "untested_neighbours": "",
-        "new_person": "",
-        "paired": ""
+        "new_person": "This change makes no link, QR code or share (touches has no 'links').",
+        "paired": "Contract tests green (G3 item_kinds: WatchR674Test withLog 'at', WearWireTest keeps 'at' and wNeed, restDone.test.ts reads 'at', liveCard.test.ts wNeed). Named 2-minute check on his watch before the release: start a workout, on the watch tap the weight, turn the crown, tap Done; the phone's rest and the watch's rest show the same time left; a warm-up with no weight shows 'Set weight first' under a grey Done."
       }
     },
     "G7_delivered": {
@@ -149,6 +149,22 @@
       "B": 0,
       "C": 0,
       "note": "slices: 1 = crown pick, Done time 'at', wNeed, the 7 words, Warm-up pill, rest next line, -15s/+15s; 2 = effort waits + send at once, Undo, count up, Updated from phone, held -15s/+15s, reps label; 3 = the phone REPS header. Warm-up family: F226b (effort lost by the 4 s close) is this card's slice 2; F246/O-02 when the weight is missing is this card's wNeed; F245/O-01 and F246/O-02 after a phone edit have another cause and go on R-689."
+    },
+    {
+      "at": "2026-11-30T00:30+05:30",
+      "gate": "G4",
+      "A": 1,
+      "B": 0,
+      "C": 1,
+      "note": "slice 1 built in 4 commits; the long Previous line on the ring (A) fixed in 0b034cfcf; the mobile unit-test step's red is another card's (C)"
+    },
+    {
+      "at": "2026-11-30T00:30+05:30",
+      "gate": "G5",
+      "A": 6,
+      "B": 2,
+      "C": 0,
+      "note": "code review high: 8 findings, 6 fixed in eb9af197a, 2 written down; pictures read by eye; feel review owed to the main chat"
     }
   ],
   "escapes": [],
@@ -159,6 +175,8 @@
     "Timers left after the change (they show news, never act for him): Undo 3 s, Saved 2 s, Effort 8 saved 1 s, Updated from phone 5 s, the big Rest over screen 5 s (then the set screen counts up), Not saved after 10 s.",
     "Phone rest start: the set message carries the watch Done time (log.at); inside the existing rule (at most 10 min old, at most 60 s in the future, a future time counts as now) both rests start at it, app open (restTimerStore) and app closed (OfflineTick).",
     "29 Nov 2026, watch helper a88d (session 939ae594-17ee-4dc6-9ba6-f9f5273f9acf) owns this card from now (copied from worktree agent-aa0f4320bfde76371, which is not edited). The 9 files above are on the boundary (main chat's pick overnight, owner to review), plus liveCard.test.ts for the wNeed test.",
-    "Slice 1 keeps the 4 s effort close (EFFORT_MS): a question that waits for him without the set going at once would leave a set unsent when he walks away. The waiting question ships together with send-at-once in slice 2."
+    "Slice 1 keeps the 4 s effort close (EFFORT_MS): a question that waits for him without the set going at once would leave a set unsent when he walks away. The waiting question ships together with send-at-once in slice 2.",
+    "30 Nov 2026, watch helper a88d: code review findings written down, not fixed in slice 1. (2) Timed and distance sets carry no Done time: withLog returns the row unchanged without numbers and the phone's watchLog / parseWatchLog drop a log with no w and no r, so those rests start when the phone hears the set (the effort wait plus send time later). Slice 2 (send at once) removes most of that gap. (5) With the app open, tickFromWatch stamps the set's time on arrival while the rest starts at the Done time.",
+    "30 Nov 2026: slices 2 (effort waits + send at once, Undo, count up, Updated from phone, held -15s/+15s, reps label) and 3 (the phone REPS header in ExerciseLogCard.tsx, fetch and rebase first) are open on this card."
   ]
 }
