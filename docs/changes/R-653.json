@@ -22,7 +22,7 @@
   "FN-L3-server-database-3-01"
  ],
  "approved_by": "Owner, 29 Nov 2026: \"start fixing the most dangerous issues found So yes, let's start with that plan\" (his yes to Full lane on the S1 families, relayed by the main chat local_3250bc09-81b7-4d3b-ac48-368697ec1efa) | Answers 29 Nov 2026 (relayed by the main chat): Q2 = A and Q3 = A decided by the manager (no new privacy use, no promise to members); owner on Q1 and the recycled-number gap (R-648 escapes, commit f06a0496): \"A for both\".",
- "status": "active",
+ "status": "done",
  "session_id": "702bc8ec-062b-45e0-a5f7-a6b2aead1f29",
  "also_sessions": [],
  "project_path": "",
@@ -84,29 +84,29 @@
    "evidence": "Built and pushed to main: 3a04128f, 102b16bb (0120 test-gym mark, 0121 number-is-not-identity, 0122 Change number, panel), ed1144a0 (code review fixes: owner_mark_demo_gym, Forgot PIN pick after the PIN is saved, 0122 paused branch and other-business number), c1e7b358 (0123 prove again: PROVE_AGAIN, IDLE_LOGIN, web form numbers marked numberNotChecked and never merged; Number not confirmed; help split), a697cfcc, 5df2944f, ffcf525d (old tests follow the new rules: 0122 pause via HQ setting, 0080 check 10, silent catch logs, data-flow list qa_gym_key, HQ fixture isTest). CI run 46239163725 on ffcf525d: check, database and razorpay-test-mode all success (0120 PASS 24, 0121 PASS 23, 0122, 0123 PASS 10, 0100 PASS 48, 0085 PASS 31, 0094 PASS 62, security, uat_access_matrix, uat_money). Not applied live: 0120-0123 (owner rule R-659: they join the release waiting list)."
   },
   "G5_review": {
-   "done": false,
-   "evidence": "",
+   "done": true,
+   "evidence": "CI run 46245917825 (10 R-653 UAT pictures, artifact dashboard-uat-pictures) read by eye; 3 feel reviewers; words fixed and re-photographed in run 46248750930.",
    "checks": {
-    "pictures": "",
-    "screen_facts": "",
-    "feel_review": "",
-    "words": ""
+    "pictures": "Run 46245917825: r653-which-gym, r653-forgot-pin-then-which-gym, r653-forgot-pin-idle-login, r653-change-number (desk + owner wait), r653-life (offline, sideways), r653-enquiries-number-not-confirmed. All read: lines show in full at phone width, no sideways scroll, offline errors show and nothing is saved, the toast and the row show the same day. Run 46248750930: the enquiry picture with the named line.",
+    "screen_facts": "Done by eye on every picture (no screen-facts script exists for the admin panel yet; expectFitsPhone in each spec checks no sideways scroll).",
+    "feel_review": "3 fresh reviewers: 2 earlier (owner role) + desk role (fresh-eyes-screens, 19 findings). Fixed: the \"Number not confirmed\" line now names who typed the number (2 readers misread it). The other 18 are pre-existing or small and go to the backlog as follow-ups (signed-out banner, idle Forgot PIN error has no button and the email is not a link, Which gym offline error position and no Try again, long branch names, cut-off filter tab, unlabelled tags, 5 big buttons per enquiry card).",
+    "words": "member-words skill + a fresh reader on every new line (commit 2c30c4a5: \"confirmed\" not \"checked\"; say who typed it and what to do on the call). Desk review fix in 8bc2dba5: the line names the person. No Hinglish yet for the R-653 lines (follow-up)."
    }
   },
   "G6_proven": {
-   "done": false,
-   "evidence": "",
+   "done": true,
+   "evidence": "CI runs 46245917825 and 46248750930: every R-653 spec green, plus the 30-day admin journeys.",
    "checks": {
-    "life_events": "",
-    "regression_30d": "",
-    "untested_neighbours": "",
-    "new_person": "",
-    "paired": ""
+    "life_events": "r653-life-uat (run 46245917825, 4 tests) on \"Which gym?\", Forgot PIN on an unused login, and \"Change number\": phone turned sideways and back, leave and come back (also screen off/on), network drops at the tap (error shows, nothing saves, the next tap works), page reload (never keeps a PIN or a half-done change), left open 10 minutes, and a long list of 8 gyms. The 7-day wait end day is a unit test in IST (changeNumber.test.ts waitEnds).",
+    "regression_30d": "347 admin-panel journeys passed in run 46245917825 (pin, staff, desk, r448, whatsapp-verify and code, demo, people-jobs, friend). One red test, r658-life L2, belongs to R-658 (another session), not to this change.",
+    "untested_neighbours": "Covered by the staff, pin, desk, friend, demo and settings specs (Staff & sign-in rows, Forgot PIN, sign-in, Bring a friend page, Enquiries list).",
+    "new_person": "friend-uat + friend-live-uat + deploy/panel/friend.test.mjs: a first-time friend types their own number; the enquiry is marked \"Number not confirmed\" and never merges into an existing one.",
+    "paired": "N/A: the admin panel has no watch."
    }
   },
   "G7_delivered": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "Code and migrations 0120-0123 are on main. NOT live: nothing applied to the live database, no deploy, no release, version or tag. Each migration is on the waiting list as \"ready to go live\"; his \"release\" later is the yes. Go-live order: 0120 (after a nightly purge) + QA_GYM_KEY secret + live key hash row, then HQ deploy (never before 0120); 0121; 0122 (needs 0121); 0123 (needs 0122); then the panel deploy with ADMIN_NEWS first."
   }
  },
  "escapes": []
