@@ -89,11 +89,19 @@ describe('R-632: every file left behind is named', () => {
 
 describe('eraseLeftBehindText', () => {
   it('names one thing left behind', () => {
-    expect(eraseLeftBehindText(['ai-keys'])).toBe('Your workouts were erased, but not your AI keys. Tap Try again below.');
+    expect(eraseLeftBehindText(['ai-keys'])).toBe('Everything else was erased, but not your AI keys. Tap Try again below.');
+  });
+  it('a photo that stayed is called the app\'s own copy, not the phone\'s Gallery (R-632 item 10)', () => {
+    expect(eraseLeftBehindText(['progress-photos'])).toBe(
+      "Everything else was erased, but not your progress and profile photos (the app's own copies, not your phone's Gallery). Tap Try again below.",
+    );
+    expect(eraseLeftBehindText(['ai-keys', 'exercise-media'])).toBe(
+      "Everything else was erased, but not your AI keys and exercise photos and videos (the app's own copies, not your phone's Gallery). Tap Try again below.",
+    );
   });
   it('names several, joined in plain English', () => {
     expect(eraseLeftBehindText(['ai-keys', 'drive-link', 'gym-link'])).toBe(
-      'Your workouts were erased, but not your AI keys, Google Drive link and gym sign-in. Tap Try again below.',
+      'Everything else was erased, but not your AI keys, Google Drive link and gym sign-in. Tap Try again below.',
     );
   });
   it('an unknown step keeps its own name', () => {

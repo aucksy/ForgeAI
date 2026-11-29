@@ -45,6 +45,9 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: "^Erase all data$"
+# Before any failure the grey promise is there (R-632 item 10 hides it only after a part failure).
+# in-view: it is the line right under "Erase all data", which sub-find just centred
+- assertVisible: 'Deletes everything on this phone and starts over from the welcome screen\.'
 - tapOn: "^Erase all data$"
 # in-view: the Erase question is a pop-up and its title is at its top
 - extendedWaitUntil:
@@ -58,12 +61,15 @@ appId: com.mettleup.app
       FIND: '^Erase everything$'
 - tapOn: "^Erase everything$"
 - extendedWaitUntil:
-    visible: 'Your workouts were erased, but not your progress and profile photos\. Tap Try again below\.'
+    visible: 'Everything else was erased, but not your progress and profile photos \(the app.s own copies, not your phone.s Gallery\)\. Tap Try again below\.'
     timeout: 60000
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'Your workouts were erased, but not your progress and profile photos\. Tap Try again below\.'
+      FIND: 'Everything else was erased, but not your progress and profile photos \(the app.s own copies, not your phone.s Gallery\)\. Tap Try again below\.'
+# R-632 item 10: in the failure state the grey promise above is hidden (it sits just above this line, so it
+# would be on screen here).
+- assertNotVisible: 'Deletes everything on this phone and starts over from the welcome screen\.'
 - runFlow:
     file: sub-find.yaml
     env:
@@ -76,6 +82,8 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: 'Takes you to the welcome screen\. What could not be erased stays on this phone\.'
+# R-632 item 10: the bottom line (right under this one when shown) is hidden in the failure state.
+- assertNotVisible: 'Your training is stored on this phone\.'
 # Negative: no other step is named.
 - assertNotVisible: '.*other saved settings.*'
 - assertNotVisible: '.*Could not erase your data.*'
@@ -85,7 +93,7 @@ appId: com.mettleup.app
 - launchApp:
     stopApp: false
 - extendedWaitUntil:
-    visible: 'Your workouts were erased, but not your progress and profile photos\. Tap Try again below\.'
+    visible: 'Everything else was erased, but not your progress and profile photos \(the app.s own copies, not your phone.s Gallery\)\. Tap Try again below\.'
     timeout: 20000
 - runFlow:
     file: sub-find.yaml
@@ -169,7 +177,7 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
     timeout: 90000
-- assertNotVisible: 'Your workouts were erased, but not your.*'
+- assertNotVisible: 'Everything else was erased, but not your.*'
 - tapOn:
     text: "^Skip$"
     optional: true

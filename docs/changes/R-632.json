@@ -164,7 +164,7 @@
         "pictures": "Before: runs 46266595592 (his phone) and 46266617145 (largest text). After: runs 46269970914 and 46269974500, 8 pictures each, rel-r632-01 to 08 (qa-out/uat-release): Dark chosen, the left-behind line, the same line after Home and back, the welcome after Start over anyway, Same as phone, the welcome after a full erase and after a reopen.",
         "screen_facts": "feel-r632/screen-facts.md in run 46269970914: 0 facts over 1 tree.",
         "feel_review": "fresh-eyes-screens, role member, on the before pictures: A 2 / B 6 / C 12. Both A fixed and approved by the owner; B written in the design note; C on the card's not_here list.",
-        "words": "abe8ed79a (the left-behind line names progress and profile photos) and 783dd54f7 (\"Tap Try again below.\", the \"Try again\" button, \"Takes you to the welcome screen. What could not be erased stays on this phone.\"), approved by the owner 29 Nov 2026 19:31 IST. Unit tests eraseLeftBehind and workoutPhotosReal hold the exact words; the phone flow finds each line."
+        "words": "abe8ed79a (the left-behind line names progress and profile photos) and 783dd54f7 (\"Tap Try again below.\", the \"Try again\" button, \"Takes you to the welcome screen. What could not be erased stays on this phone.\"), approved by the owner 29 Nov 2026 19:31 IST. Unit tests eraseLeftBehind and workoutPhotosReal hold the exact words; the phone flow finds each line. Item 10 (owner yes 29 Nov 2026 20:16 IST): the red line now starts \"Everything else was erased\" and, when a photo or video stayed, adds \"(the app's own copies, not your phone's Gallery)\"; the grey promise and the bottom line are hidden after a part failure."
       }
     },
     "G6_proven": {
@@ -287,7 +287,7 @@
       "A": 4,
       "B": 13,
       "C": 12,
-      "note": "Code review: one fresh review (A 2, B 7, C 0). Feel review: 1 fresh-eyes-screens only (owner cut, 29 Nov 2026); no screen-critic, no new screen. Started while the G4 full unit run was still proving the build (G4 closed 18:40). Feel review (fresh-eyes-screens): A 2 / B 6 / C 12; totals A 4 / B 13 / C 12. Both feel A fixed in 783dd54f7, approved by the owner (\"Yes to all\", 29 Nov 2026 19:31 IST)."
+      "note": "Code review: one fresh review (A 2, B 7, C 0). Feel review: 1 fresh-eyes-screens only (owner cut, 29 Nov 2026); no screen-critic, no new screen. Started while the G4 full unit run was still proving the build (G4 closed 18:40). Feel review (fresh-eyes-screens): A 2 / B 6 / C 12; totals A 4 / B 13 / C 12. Both feel A fixed in 783dd54f7, approved by the owner (\"Yes to all\", 29 Nov 2026 19:31 IST). Owner item 10 (20:16 IST): B findings a, b, c built on his yes; d not built."
     },
     {
       "gate": "G6",
@@ -306,6 +306,12 @@
       "words": "Yes to all",
       "covers": "G5 feel fixes in 783dd54f7: the \"Try again\" button in the part-erase state, the line ending \"Tap Try again below.\", and the line under \"Start over anyway\" (\"Takes you to the welcome screen. What could not be erased stays on this phone.\").",
       "rule": "Owner hard rule, 29 Nov 2026: every screen or word fix goes to him first; later UX findings are reported, not fixed."
+    },
+    {
+      "date": "2026-11-29 20:16 IST",
+      "words": "I am okay with the rest",
+      "covers": "Approval item 10 (the failed-erase findings), with the coordinator's picks: a YES (hide the grey line \"Deletes everything on this phone and starts over from the welcome screen.\" after a part failure), b YES (hide \"Your training is stored on this phone.\" after a part failure), c YES (red line: \"Everything else was erased, but not your progress and profile photos (the app's own copies, not your phone's Gallery). Tap Try again below.\"), d NO (no \"Last tried\" time). The other later-slice findings are not approved: each goes to him as its own item first.",
+      "rule": "All UI/UX changes go through the owner (29 Nov 2026)."
     }
   ]
 }

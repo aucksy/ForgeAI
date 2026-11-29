@@ -269,7 +269,11 @@ export function DataCard() {
         label={working === 'erase' ? 'Erasing…' : working === 'demo' ? 'Loading demo…' : 'Erase all data'}
         onPress={() => void onErase()}
       />
-      <Text style={caption()}>Deletes everything on this phone and starts over from the welcome screen.</Text>
+      {/* R-632 item 10 (owner yes, 29 Nov 2026): after a part failure the grey promise and the bottom line are
+          hidden, so they never contradict the red line that says what stayed. */}
+      {leftBehind ? null : (
+        <Text style={caption()}>Deletes everything on this phone and starts over from the welcome screen.</Text>
+      )}
       {choosing ? (
         <View testID="erase-choice" style={{ marginTop: space.md, gap: space.sm }}>
           <Text accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
@@ -295,13 +299,15 @@ export function DataCard() {
         </View>
       ) : null}
 
-      <Pressable
-        onLongPress={() => void onHiddenDemo()}
-        delayLongPress={DEMO_SWITCH_HOLD_MS}
-        accessible={false}
-      >
-        <Text style={caption()}>Your training is stored on this phone.</Text>
-      </Pressable>
+      {leftBehind ? null : (
+        <Pressable
+          onLongPress={() => void onHiddenDemo()}
+          delayLongPress={DEMO_SWITCH_HOLD_MS}
+          accessible={false}
+        >
+          <Text style={caption()}>Your training is stored on this phone.</Text>
+        </Pressable>
+      )}
     </Card>
   );
 }

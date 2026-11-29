@@ -85,8 +85,14 @@ export function eraseStepWords(name: string): string {
 export function eraseLeftBehindText(failed: readonly string[]): string {
   const words = [...new Set(failed.map(eraseStepWords))];
   const list = words.length <= 1 ? (words[0] ?? 'some data') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`;
-  return `Your workouts were erased, but not your ${list}. Tap Try again below.`;
+  // R-632 item 10 (owner yes, 29 Nov 2026): when a photo or video stayed, say they are the app's own copies, so
+  // the member does not fear for the pictures in the phone's Gallery.
+  const media = failed.some((f) => MEDIA_STEPS.has(f)) ? " (the app's own copies, not your phone's Gallery)" : '';
+  return `Everything else was erased, but not your ${list}${media}. Tap Try again below.`;
 }
+
+/** Erase steps whose files are photos or videos the app keeps in its own folders (never the phone's Gallery). */
+const MEDIA_STEPS = new Set(['exercise-media', 'workout-photos', 'pending-pick', 'progress-photos']);
 
 /** Files the app wrote into the documents folder for the member to share (spreadsheets). */
 export function isExportFile(name: string): boolean {
