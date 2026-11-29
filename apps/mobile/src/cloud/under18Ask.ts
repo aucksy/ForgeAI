@@ -3,20 +3,25 @@
  * starts. Shared by onboarding, Settings -> Profile and the first open after the update (3b). Words need the owner's
  * yes before release (R-630 HIM question 3).
  */
+import { Platform } from 'react-native';
+
 import { askConfirm } from '@/components/ui/confirmStore';
 import { useGymShop } from '@/shop/gymStore';
 
+import { under18SheetBody, type PhoneOs } from './ageRule';
+
+/** This phone's platform, for the backup words (Google backup on Android, iCloud on iPhone). */
+export const thisPhoneOs = (): PhoneOs => (Platform.OS === 'ios' ? 'ios' : 'android');
+
 export const UNDER18_SHEET = {
   title: 'MettleUp is for people 18 and older',
-  body:
-    'If you are under 18, MettleUp deletes everything it keeps about you on its server, and your workouts stay only on this phone.',
   confirmLabel: 'Delete and continue',
   cancelLabel: 'Cancel',
 } as const;
 
 /** Ask the member. true = "Delete and continue". */
 export function askUnder18(): Promise<boolean> {
-  return askConfirm({ ...UNDER18_SHEET, destructive: true });
+  return askConfirm({ ...UNDER18_SHEET, body: under18SheetBody(thisPhoneOs()), destructive: true });
 }
 
 /** After "Delete and continue" and the age is saved: start the delete job. Never throws. */

@@ -8,7 +8,7 @@
  *
  * The plan and the words are PURE (tested in test/cloud/under18Job.test.ts); `runUnder18Job` does the calls.
  */
-import type { Under18DeleteState } from './ageRule';
+import { under18DeleteWords, type PhoneOs, type Under18DeleteState } from './ageRule';
 
 export const UNDER18_JOB_KEY = 'under18_delete_job';
 
@@ -91,6 +91,31 @@ export async function stepJob(job: Under18Job, deps: JobDeps): Promise<Under18Jo
   }
   next.last = stop;
   return next;
+}
+
+/**
+ * The gym delete's answer as a job outcome. PURE. BAD_KEY = the gym no longer knows this member key: the member left
+ * (leaving fires the delete triggers of 0037, 0038 and 0050) or the gym removed them (those rows cascade). Either way
+ * nothing of theirs is left there, so it is done; before, it counted as a failure and was retried for ever.
+ */
+export function gymDeleteOutcome(
+  r: { ok: true; data: unknown } | { ok: false; missing: true } | { ok: false; error: { kind: string } },
+): 'done' | 'offline' | 'missing' | 'failed' {
+  if (r.ok) return 'done';
+  if ('missing' in r) return 'missing';
+  if (r.error.kind === 'BAD_KEY') return 'done';
+  return r.error.kind === 'offline' || r.error.kind === 'timeout' ? 'offline' : 'failed';
+}
+
+/**
+ * R-630: "Erase all data" empties `meta`, and with it this job; the server would keep the copy for ever. So the erase
+ * waits while a part is still to do. Null = the erase may go on; else the line to show. PURE.
+ */
+export function eraseWaitsForUnder18(job: Under18Job | null, os: PhoneOs = 'android'): string | null {
+  if (!job || (job.gym !== 'todo' && job.account !== 'todo')) return null;
+  const state = jobState(job);
+  const now = state === 'staff' || state === 'deleted' ? 'pending' : state;
+  return `${under18DeleteWords(now, os)} Try again after that, so nothing is left behind on MettleUp.`;
 }
 
 /** The words for the 'staff' state. Needs the owner's yes before release (R-630 HIM question 3). */

@@ -153,7 +153,8 @@ export const useAccount = create<AccountState>()((set, get) => ({
           const state = await runUnder18Job(useGymShop.getState().link ?? null);
           const { under18DeleteWords } = await import('@/cloud/ageRule');
           const { STAFF_LOGIN_WORDS } = await import('@/cloud/under18Job');
-          const words = state === 'staff' ? STAFF_LOGIN_WORDS : under18DeleteWords(state);
+          const { thisPhoneOs } = await import('@/cloud/under18Ask');
+          const words = state === 'staff' ? STAFF_LOGIN_WORDS : under18DeleteWords(state, thisPhoneOs());
           // Signed out again when the delete went through; still signed in (and sending nothing) when it must retry.
           const { getStoredAccount } = await import('@/cloud/accountMeta');
           set({ account: await getStoredAccount(), note: words });

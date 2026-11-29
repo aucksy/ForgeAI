@@ -6,7 +6,7 @@ import { getMeta, setMeta } from '@/db';
 import type { GymLink } from '@/shop/types';
 
 import { getStoredAccount, LAST_USER_KEY, MERGE_PENDING_KEY } from './accountMeta';
-import { jobState, newJob, parseJob, stepJob, UNDER18_JOB_KEY, type Under18Job } from './under18Job';
+import { gymDeleteOutcome, jobState, newJob, parseJob, stepJob, UNDER18_JOB_KEY, type Under18Job } from './under18Job';
 
 async function saveJob(job: Under18Job): Promise<void> {
   await setMeta(UNDER18_JOB_KEY, JSON.stringify(job));
@@ -38,10 +38,7 @@ export async function runUnder18Job(link: GymLink | null): Promise<ReturnType<ty
   const next = await stepJob(job, {
     gymDelete: async () => {
       if (!link) return 'done'; // left the gym since: the key is gone, and the leave already ended the sharing
-      const r = await apiGymUnder18Delete(link.memberKey);
-      if (r.ok) return 'done';
-      if ('missing' in r) return 'missing';
-      return r.error.kind === 'offline' || r.error.kind === 'timeout' ? 'offline' : 'failed';
+      return gymDeleteOutcome(await apiGymUnder18Delete(link.memberKey));
     },
     accountDelete: signedIn
       ? async () => {

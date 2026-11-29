@@ -67,6 +67,20 @@ export function eraseBody(
 }
 
 /** The hidden demo switch's confirm body: exactly what is replaced. PURE. */
+/**
+ * R-630: an unfinished under-18 delete is kept in `meta`, which "Erase all data" and "Load demo data" empty; the
+ * server would then keep the copy for ever. Try the delete once more; null = it is done (or was never needed), else
+ * the line that says why nothing was erased.
+ */
+async function under18DeleteStillToDo(): Promise<string | null> {
+  const { readUnder18Job, runUnder18Job } = await import('@/cloud/under18Run');
+  const { eraseWaitsForUnder18 } = await import('@/cloud/under18Job');
+  const { thisPhoneOs } = await import('@/cloud/under18Ask');
+  if (!eraseWaitsForUnder18(await readUnder18Job())) return null;
+  await runUnder18Job(useGymShop.getState().link ?? null);
+  return eraseWaitsForUnder18(await readUnder18Job(), thisPhoneOs());
+}
+
 export function loadDemoBody(ownWorkouts: number): string {
   const yours =
     ownWorkouts > 0
@@ -117,6 +131,12 @@ export function DataCard() {
     setWorking('erase');
     setLeftBehind(false);
     try {
+      const waits = await under18DeleteStillToDo();
+      if (waits) {
+        thud();
+        setProblem(waits);
+        return;
+      }
       if (scope === 'phone-and-account') {
         // The same delete as Settings → Backup → "Delete my account". It needs the internet: if it
         // fails, nothing is erased, so the member never ends up with an empty phone and a full account.
@@ -208,6 +228,12 @@ export function DataCard() {
     setWorking('demo');
     setProblem(null);
     try {
+      const waits = await under18DeleteStillToDo();
+      if (waits) {
+        thud();
+        setProblem(waits);
+        return;
+      }
       await loadDemo();
       success();
     } catch {

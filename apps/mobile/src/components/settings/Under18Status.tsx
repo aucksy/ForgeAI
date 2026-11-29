@@ -4,7 +4,7 @@
  */
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 
 import { under18DeleteWords } from '@/cloud/ageRule';
 import { jobState, STAFF_LOGIN_WORDS } from '@/cloud/under18Job';
@@ -47,7 +47,7 @@ export function Under18Status({ state, onChanged }: { state: Shown; onChanged: (
       setBusy(false);
     }
   };
-  const line = state === 'staff' ? STAFF_LOGIN_WORDS : under18DeleteWords(state);
+  const line = state === 'staff' ? STAFF_LOGIN_WORDS : under18DeleteWords(state, Platform.OS === 'ios' ? 'ios' : 'android');
   return (
     <Card>
       <Text accessibilityLiveRegion="polite" style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 19 }}>

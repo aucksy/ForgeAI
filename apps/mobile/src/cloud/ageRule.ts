@@ -45,14 +45,28 @@ export function ageNeedsAsk(newAge: number | null | undefined, alreadyConfirmed:
 /** Where the under-18 delete stands, for the backup line. */
 export type Under18DeleteState = 'pending' | 'offline' | 'signInNeeded' | 'deleted' | 'failed';
 
+/** The phone's own backup service, by platform (R-631 D5 A: say it wherever "on this phone" is said). PURE. */
+export type PhoneOs = 'android' | 'ios';
+export function phoneBackupWords(os: PhoneOs): string {
+  return os === 'ios' ? 'in your iCloud backup if that is on' : 'in your phone’s own Google backup if that is on';
+}
+
 /**
- * The backup line for each state. "Deleted" only once the server confirmed it. Words need the owner's yes before
- * release (R-630 HIM question 3).
+ * The sheet before an age under 18 is saved (design note 3a). Not "only on this phone": Android's own backup (or
+ * iCloud) may hold a copy in the member's own account, which MettleUp cannot delete. PURE.
  */
-export function under18DeleteWords(s: Under18DeleteState): string {
+export function under18SheetBody(os: PhoneOs): string {
+  return `If you are under 18, MettleUp deletes everything it keeps about you on its server. Your workouts stay on this phone, and ${phoneBackupWords(os)}.`;
+}
+
+/**
+ * The backup line for each state. "Deleted" only once the server confirmed it. Words finalized by Claude with a
+ * fresh review (owner rule 27 Nov 2026: he does not read privacy words).
+ */
+export function under18DeleteWords(s: Under18DeleteState, os: PhoneOs = 'android'): string {
   switch (s) {
     case 'deleted':
-      return 'Deleted. MettleUp no longer keeps your workouts or account. Your gym still keeps its own member record of you. Your workouts are only on this phone.';
+      return `Deleted. MettleUp no longer keeps your workouts or account. Your gym still keeps its own member record of you. Your workouts are on this phone, and ${phoneBackupWords(os)}.`;
     case 'offline':
       return 'Waiting for internet to delete your saved copy.';
     case 'signInNeeded':
