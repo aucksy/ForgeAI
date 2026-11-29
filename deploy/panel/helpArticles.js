@@ -504,6 +504,9 @@ export const ALL_HELP_ARTICLES = [
       '3. Tap "Make sign-in code", then "Copy the code" or "Send on WhatsApp". The code works once, for a few minutes. ' +
       'The same code lets you use a new phone. ' +
       '"Set my PIN" lets you sign in with your mobile number and a PIN. "Sign out other devices" signs you out elsewhere. ' +
+      'To change someone’s mobile number, tap "Change number" on their row. They are signed out. To sign in again, they tap "Forgot your PIN?" and use the new number, or you make them a sign-in code. ' +
+      'For your own number, the new one starts working when you confirm it with "Forgot your PIN?" within 7 days. Until then, your current number still works. ' +
+      'You cannot change another owner’s number. They change it themselves. ' +
       'Forgot your PIN? On the sign-in screen, tap "Forgot your PIN?" and confirm your number on WhatsApp. ' +
       'If your number is added to more than one gym, pick the gym: each gym has its own PIN. ' +
       'The new PIN signs you out on every other phone and computer, and the gym owners see a notice in the bell. ' +

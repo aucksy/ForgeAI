@@ -54,6 +54,10 @@ export interface PersonRow extends Person {
    * (the panel then shows the one kept on this browser, logic/staffJobs.ts).
    */
   job?: string | null;
+  /** R-653 (0122): the owner's own new number while it waits for "Forgot your PIN?" (7 days), else null. */
+  phoneWaiting?: string | null;
+  /** R-653 (0122): epoch ms the wait ends, or null. */
+  phoneWaitingUntil?: number | null;
 }
 
 /** 0034: this device's own PIN, as staff_pin_status tells it (never the PIN itself). */
@@ -231,6 +235,9 @@ export function peopleFromRows(raw: unknown): PersonRow[] {
       hasPin: typeof r.hasPin === 'boolean' ? r.hasPin : null,
       pinLockedUntil: epoch(r.pinLockedUntil),
       ...('job' in r ? { job: typeof r.job === 'string' && r.job.trim() ? r.job.trim() : null } : {}),
+      ...(typeof r.phoneWaiting === 'string' && /^[6-9]\d{9}$/.test(r.phoneWaiting)
+        ? { phoneWaiting: r.phoneWaiting, phoneWaitingUntil: epoch(r.phoneWaitingUntil) }
+        : {}),
     });
   }
   return out;
@@ -294,6 +301,9 @@ export type AuthErrorCode =
   | 'NO_PERSON'
   // F187 (0061): Create my gym with a number that was not checked by a WhatsApp code.
   | 'PHONE_CHECK'
+  // R-653 (0122): Change number on Staff & sign-in.
+  | 'OTHER_OWNER'
+  | 'SAME_PHONE'
   // Billing step 1 (0062): the plan ran out (basic mode, read-only) or the plan lacks a Pro extra.
   | PlanRefusal
   // UAT work package 3 (0021): the server's receipt rules.
@@ -329,7 +339,7 @@ export const PLAN_REFUSALS: readonly PlanRefusal[] = ['PLAN_READ_ONLY', 'PLAN_BA
 const CODES: readonly AuthErrorCode[] = [
   'BAD_PHONE', 'NO_CODE', 'WRONG_CODE', 'TOO_MANY_TRIES', 'PHONE_TAKEN', 'OWNER_ONLY', 'SELF',
   'LAST_OWNER', 'TOO_MANY', 'GONE', 'BAD_KEY', 'EMPTY', 'BUSY', 'SUSPENDED', 'STAFF_ELSEWHERE',
-  'BAD_PIN', 'WEAK_PIN', 'NEED_CURRENT', 'WRONG_PIN', 'NO_PERSON', 'PHONE_CHECK', ...RECEIPT_REFUSALS, ...PLAN_REFUSALS,
+  'BAD_PIN', 'WEAK_PIN', 'NEED_CURRENT', 'WRONG_PIN', 'NO_PERSON', 'PHONE_CHECK', 'OTHER_OWNER', 'SAME_PHONE', ...RECEIPT_REFUSALS, ...PLAN_REFUSALS,
 ];
 
 /** Launch audit 3 Nov 2026: MettleUp's support email, shown wherever a gym is told to contact us. */
@@ -490,6 +500,10 @@ export function authErrorWords(err: unknown): string {
       return 'This is not in your gym’s MettleUp plan right now. The owner can change the plan in Settings, under Pay MettleUp.';
     case 'PHONE_TAKEN':
       return 'This mobile number is already on the list.';
+    case 'OTHER_OWNER':
+      return 'Only that owner can change their own number.';
+    case 'SAME_PHONE':
+      return 'That is already their number.';
     case 'OWNER_ONLY':
       return 'Only an owner can do this.';
     case 'SELF':

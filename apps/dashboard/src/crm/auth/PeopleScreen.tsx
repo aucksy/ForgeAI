@@ -58,6 +58,8 @@ import { useAuth } from './AuthProvider';
 import { staffRightsWords } from './permissions';
 import { useBranches } from '../branches/context';
 import { SetPinSheet } from './PinForms';
+import { usePhoneCodeMode } from './ForgotPin';
+import { CHANGE_NUMBER_WORDS, canChangeNumber, numberProblem, waitDay } from './changeNumber';
 import {
   authErrorCode,
   authErrorWords,
@@ -118,6 +120,9 @@ export function PeopleScreen() {
   // #41: with branches, this list is the OPEN branch's (owners are on every branch's list).
   const { multi: multiBranch } = useBranches();
   const trainers = useTrainerSetup();
+  // R-653 (0122): the owner's own new number is confirmed with "Forgot your PIN?" by WhatsApp, so his own row offers
+  // "Change number" only while that works here.
+  const whatsAppOn = usePhoneCodeMode() !== 'off';
 
   const [people, setPeople] = useState<PersonRow[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -126,6 +131,7 @@ export function PeopleScreen() {
     | { kind: 'code'; code: MadeCode }
     | { kind: 'remove'; person: PersonRow }
     | { kind: 'signout'; person: PersonRow }
+    | { kind: 'phone'; person: PersonRow }
     | { kind: 'me-signout' }
     | { kind: 'pin' }
     | null
@@ -234,6 +240,21 @@ export function PeopleScreen() {
       void load();
     } finally {
       setBusyId(null);
+    }
+  };
+
+  // R-653 (0122): the owner's own number change, cancelled (the server takes his current number as "no change").
+  const cancelWait = async (p: PersonRow) => {
+    setBusyId(p.staffId);
+    setRowError(null);
+    try {
+      await authApi.changePersonPhone(key, p.staffId, p.phone);
+      setToast(t(CHANGE_NUMBER_WORDS.cancelled));
+    } catch (e) {
+      setRowError(fail(e));
+    } finally {
+      setBusyId(null);
+      void load();
     }
   };
 
@@ -349,6 +370,18 @@ export function PeopleScreen() {
                   {pinWords(p)}
                   {p.codeUntil ? ` · Code works till ${clock(p.codeUntil)}` : ''}
                 </p>
+                {p.phoneWaiting && p.phoneWaitingUntil && (
+                  <div style={{ marginTop: space.sm }}>
+                    <p style={{ ...bodyText, color: color.ink }}>
+                      {t(CHANGE_NUMBER_WORDS.waiting, { phone: formatMobile(p.phoneWaiting), day: waitDay(p.phoneWaitingUntil) })}
+                    </p>
+                    <div style={{ marginTop: space.xs }}>
+                      <Button variant="quiet" disabled={busyId !== null} onClick={() => void cancelWait(p)}>
+                        {t(CHANGE_NUMBER_WORDS.cancel)}
+                      </Button>
+                    </div>
+                  </div>
+                )}
                 {/* F109: the Trainer tick (hidden until the gym's server has the trainer view, 0050). */}
                 <TrainerTick staffId={p.staffId} setup={trainers.setup} save={trainers.save} />
                 <div style={{ marginTop: space.md }}>
@@ -360,6 +393,11 @@ export function PeopleScreen() {
                     {(p.devices > (p.me ? 1 : 0) || (!p.me && p.hasPin === true)) && (
                       <Button variant="ghost" onClick={() => setSheet({ kind: 'signout', person: p })}>
                         {p.me ? 'Sign out other devices' : 'Sign out everywhere'}
+                      </Button>
+                    )}
+                    {canChangeNumber(p, whatsAppOn) && (
+                      <Button variant="ghost" onClick={() => setSheet({ kind: 'phone', person: p })}>
+                        {t(CHANGE_NUMBER_WORDS.button)}
                       </Button>
                     )}
                     {!p.me && (
@@ -439,6 +477,21 @@ export function PeopleScreen() {
             await load();
             // Signing yourself out of other devices clears your PIN (0034): show it.
             if (sheet.person.me) await loadPin();
+          }}
+          fail={fail}
+        />
+      )}
+
+      {sheet?.kind === 'phone' && (
+        <ChangeNumberSheet
+          person={sheet.person}
+          people={people ?? []}
+          onClose={closeSheet}
+          change={(ten) => authApi.changePersonPhone(key, sheet.person.staffId, ten)}
+          onChanged={async (waiting) => {
+            setSheet(null);
+            setToast(waiting ? t(CHANGE_NUMBER_WORDS.doneMe) : t(CHANGE_NUMBER_WORDS.doneOther, { name: sheet.person.name }));
+            await load();
           }}
           fail={fail}
         />
@@ -578,6 +631,102 @@ function AddPersonSheet({
           error={jobError}
           autoFocus
         />
+      )}
+    </Sheet>
+  );
+}
+
+/**
+ * R-653 (0122): "Change number", two steps: type the new number, then "Is this number right?" with the number in big
+ * digits (a typo on the owner's own row would otherwise wait 7 days for nothing; on a desk row it signs them out).
+ */
+function ChangeNumberSheet({
+  person,
+  people,
+  onClose,
+  change,
+  onChanged,
+  fail,
+}: {
+  person: PersonRow;
+  people: readonly PersonRow[];
+  onClose: () => void;
+  change: (ten: string) => Promise<{ waiting: boolean }>;
+  onChanged: (waiting: boolean) => Promise<void>;
+  fail: (e: unknown) => string;
+}) {
+  const [phone, setPhone] = useState('');
+  const [sure, setSure] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const W = CHANGE_NUMBER_WORDS;
+
+  const next = () => {
+    const ten = normalizeMobile(phone);
+    if (!ten) return setError(t('Type a 10-digit mobile number, like 98290 12345.'));
+    const problem = numberProblem(ten, person, people);
+    if (problem) return setError(problem);
+    setError(null);
+    setSure(ten);
+  };
+  const save = async () => {
+    if (!sure) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await change(sure);
+      await onChanged(r.waiting);
+    } catch (e) {
+      setError(fail(e));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Sheet
+      title={sure ? t(W.confirmTitle) : person.me ? t(W.titleMe) : t(W.titleOther, { name: person.name })}
+      onClose={onClose}
+      footer={
+        sure ? (
+          <>
+            <Button variant="ghost" disabled={busy} onClick={() => setSure(null)}>
+              {t(W.back)}
+            </Button>
+            <Button disabled={busy} onClick={() => void save()}>
+              {busy ? t('Saving…') : t(W.save)}
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button variant="ghost" onClick={onClose}>
+              {t('Cancel')}
+            </Button>
+            <Button onClick={next}>{t(W.next)}</Button>
+          </>
+        )
+      }
+    >
+      {error && <ErrorBanner>{error}</ErrorBanner>}
+      {sure ? (
+        <div
+          aria-label={`+91 ${formatMobile(sure)}`}
+          style={{ textAlign: 'center', fontFamily: font.mono, fontSize: 32, fontWeight: 800, color: color.ink, padding: `${space.lg}px 0` }}
+        >
+          +91 {formatMobile(sure)}
+        </div>
+      ) : (
+        <>
+          <TextField
+            label={t(W.label)}
+            prefix="+91"
+            inputMode="tel"
+            value={phone}
+            onChange={(v) => setPhone(mobileInput(phone, v))}
+            placeholder="98290 12345"
+            autoFocus
+          />
+          <p style={{ ...bodyText, marginTop: space.sm }}>{person.me ? t(W.lineMe) : t(W.lineOther, { name: person.name })}</p>
+        </>
       )}
     </Sheet>
   );

@@ -697,6 +697,10 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
         text: 'Members who joined in the app now link to a member on your list only after they confirm their mobile number in the app. Until then, message them on WhatsApp. Messages to “Everyone” still reach every member in the app.',
         go: { label: 'Open Joined in the app', path: '/members/app' },
       },
+      {
+        text: 'Staff & sign-in: you can now change a person’s mobile number. They sign in with the new number and set a new PIN with “Forgot your PIN?”. For your own number, confirm it the same way within 7 days.',
+        go: { label: 'Open Staff & sign-in', path: '/settings/people' },
+      },
     ],
   },
   {

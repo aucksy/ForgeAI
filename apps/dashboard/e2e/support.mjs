@@ -121,6 +121,8 @@ export class FakeServer {
     this.products = [];
     /** phone -> { staffId, name, phone, role, code, lastSeenAt } */
     this.people = new Map();
+    /** R-653 (0122): every Change number call, in order ({ staffId, phone }). */
+    this.phoneChanges = [];
     /** session key -> staffId: one per signed-in device. */
     this.sessions = new Map();
     /** Old owner keys (a shop turned on before sign-in) that still open the gym. */
@@ -853,7 +855,36 @@ export class FakeServer {
           ...(this.pinServer
             ? { hasPin: Boolean(p.pin), pinLockedUntil: p.pinLocked ? new Date(NOW.getTime() + 15 * 60_000).toISOString() : null }
             : {}),
+          // R-653 (0122): the owner's own new number while it waits for "Forgot your PIN?".
+          ...(p.phoneWaiting ? { phoneWaiting: p.phoneWaiting, phoneWaitingUntil: new Date(NOW.getTime() + 7 * 86_400_000).toISOString() } : {}),
         }));
+      }
+      // R-653 (0122): Change number. A desk row changes now (PIN cleared, signed out); his own row waits.
+      case 'owner_change_person_phone': {
+        const me = this.ownerOnly(args.p_key);
+        const p = this.personById(args.p_staff);
+        if (!p) throw new Refusal('GONE');
+        const ph = String(args.p_phone ?? '');
+        if (!/^[6-9]\d{9}$/.test(ph)) throw new Refusal('BAD_PHONE');
+        this.phoneChanges.push({ staffId: p.staffId, phone: ph });
+        if (p.role === 'owner') {
+          if (p.phone !== me.phone) throw new Refusal('OTHER_OWNER');
+          if (ph === p.phone) {
+            if (!p.phoneWaiting) throw new Refusal('SAME_PHONE');
+            p.phoneWaiting = null;
+            return { ok: true, waiting: false };
+          }
+          if (this.people.has(ph)) throw new Refusal('PHONE_TAKEN');
+          p.phoneWaiting = ph;
+          return { ok: true, waiting: true, until: new Date(NOW.getTime() + 7 * 86_400_000).toISOString() };
+        }
+        if (ph === p.phone) throw new Refusal('SAME_PHONE');
+        if (this.people.has(ph)) throw new Refusal('PHONE_TAKEN');
+        this.people.delete(p.phone);
+        Object.assign(p, { phone: ph, pin: null, pinTries: 0, pinLocked: false, code: null });
+        this.people.set(ph, p);
+        for (const [k, id] of [...this.sessions]) if (id === p.staffId) this.endSession(k);
+        return { ok: true, waiting: false };
       }
       case 'owner_add_person': {
         this.ownerOnly(args.p_key);

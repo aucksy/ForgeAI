@@ -1,0 +1,86 @@
+/**
+ * R-653 (A-02 part 2, supabase 0122): "Change number" on Staff & sign-in. PURE (no React, no network).
+ *
+ * Only an owner sees it, on a front-desk person's row and on his own row; never on another owner's row (that owner
+ * changes his own). A desk person's number changes at once: they are signed out and their PIN stops working. The
+ * owner's own new number WAITS next to the old one until he confirms it with "Forgot your PIN?" (WhatsApp checks the
+ * number), within 7 days; until then the old number still signs in, so a typo never locks him out.
+ */
+
+import type { PersonRow } from './signin';
+
+/** Words (member-words, plus one fresh-reader check: "save" is not a second "Change number", the 7 days say what happens after, a wait has its own Cancel). `{name}` / `{phone}` / `{day}` are filled in. */
+export const CHANGE_NUMBER_WORDS = {
+  button: 'Change number',
+  titleOther: 'Change {name}’s number',
+  titleMe: 'Change your number',
+  label: 'New mobile number',
+  lineOther:
+    'When you save, {name} is signed out on every phone and computer, and their PIN stops working. To sign in again, they tap “Forgot your PIN?” on the sign-in page and use the new number. Or tap “Make sign-in code” and give them the code.',
+  lineMe:
+    'Keep using your current number until you confirm the new one. To confirm it, sign out, tap “Forgot your PIN?” on the sign-in page, and type the new number. You check the number on WhatsApp and set a new PIN. If you do not confirm it within 7 days, the new number is cancelled and your current number keeps working.',
+  next: 'Next',
+  confirmTitle: 'Is this number right?',
+  back: 'Back',
+  save: 'Yes, save it',
+  doneOther: '{name}’s number is changed. {name} is now signed out.',
+  doneMe: 'Saved. To finish, sign out and tap “Forgot your PIN?” on the sign-in page within 7 days.',
+  waiting:
+    'Your new number +91 {phone} is not active yet. To make it active, tap “Forgot your PIN?” on the sign-in page by {day}. Until then, sign in with your current number.',
+  cancel: 'Cancel new number',
+  cancelled: 'The new number is cancelled. You keep your current number.',
+  taken: '{name} already uses this number.',
+  same: 'This is already {name}’s number.',
+  sameMe: 'This is already your number.',
+} as const;
+
+/** Fill `{name}`-style blanks. PURE. */
+export function fill(words: string, values: Record<string, string>): string {
+  return words.replace(/\{(\w+)\}/g, (m, k: string) => (k in values ? values[k]! : m));
+}
+
+/**
+ * Does this row get "Change number"? A desk row always; his own row only while "Forgot your PIN?" by WhatsApp works
+ * here (else the new number could never be confirmed); another owner's row never. PURE.
+ */
+export function canChangeNumber(p: Pick<PersonRow, 'role' | 'me'>, whatsAppOn: boolean): boolean {
+  if (p.role !== 'owner') return true;
+  return p.me && whatsAppOn;
+}
+
+/** The answer of owner_change_person_phone. PURE. */
+export interface PhoneChange {
+  /** True: his own new number waits for "Forgot your PIN?". False: changed now, or a wait was cancelled. */
+  waiting: boolean;
+  /** Epoch ms the wait ends, or null. */
+  until: number | null;
+}
+
+export function phoneChangeFrom(raw: unknown): PhoneChange {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const until = typeof r.until === 'string' ? Date.parse(r.until) : typeof r.until === 'number' ? r.until : NaN;
+  return { waiting: r.waiting === true, until: Number.isFinite(until) ? until : null };
+}
+
+/** "6 Dec" in India time. PURE. */
+export function waitDay(ms: number): string {
+  const ist = new Date(ms + 330 * 60_000);
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return `${ist.getUTCDate()} ${months[ist.getUTCMonth()]}`;
+}
+
+/**
+ * The panel's own check before it asks the server, with the person's name (the server only says PHONE_TAKEN /
+ * SAME_PHONE). null = nothing wrong that the panel can see. PURE.
+ */
+export function numberProblem(
+  ten: string,
+  person: Pick<PersonRow, 'staffId' | 'name' | 'phone' | 'me'>,
+  people: readonly Pick<PersonRow, 'staffId' | 'name' | 'phone'>[],
+): string | null {
+  if (ten === person.phone) {
+    return person.me ? CHANGE_NUMBER_WORDS.sameMe : fill(CHANGE_NUMBER_WORDS.same, { name: person.name });
+  }
+  const other = people.find((p) => p.staffId !== person.staffId && p.phone === ten);
+  return other ? fill(CHANGE_NUMBER_WORDS.taken, { name: other.name }) : null;
+}

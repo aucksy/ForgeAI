@@ -629,6 +629,10 @@ export function makeDemoServer(showcase: DemoShowcase, today: DateISO, now: () =
         return { ok: true, links: friends.length * 3 + 5, asked: friends.length, joined: friends.filter((e) => e.status === 'joined').length };
       }
 
+      // R-653 (0122): Change number is not acted out in the sample gym (the demo's own words).
+      case 'owner_change_person_phone':
+        throw new Error(`${DEMO_REFUSED}: ${DEMO_LOCKED_WORDS}`);
+
       // Members' "Renew my plan" / "Pause my plan" from the app
       case 'owner_plan_requests':
         return requests;

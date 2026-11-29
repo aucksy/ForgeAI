@@ -7,6 +7,7 @@ import type { CrmCloudApi, CrmRecord } from '../data/cloud';
 import { call } from '../shop/api';
 import { isMissingFunction } from '../branches/api';
 import { pickGymFrom } from './gymPick';
+import { phoneChangeFrom, type PhoneChange } from './changeNumber';
 import {
   madeCodeFromRow,
   peopleFromRows,
@@ -161,6 +162,14 @@ export async function removePerson(key: string, staffId: string): Promise<void> 
 
 export async function makeCode(key: string, staffId: string): Promise<MadeCode> {
   return madeCodeFromRow(await call<Row>('owner_make_signin_code', { p_key: key, p_staff: staffId }));
+}
+
+/**
+ * R-653 (0122): change a person's mobile number (owner only). A desk person's number changes at once; the owner's own
+ * new number waits until he confirms it with "Forgot your PIN?". Refusals are thrown (PHONE_TAKEN, OTHER_OWNER, ...).
+ */
+export async function changePersonPhone(key: string, staffId: string, phone: string): Promise<PhoneChange> {
+  return phoneChangeFrom(await call<unknown>('owner_change_person_phone', { p_key: key, p_staff: staffId, p_phone: phone }));
 }
 
 export async function signOutPerson(key: string, staffId: string): Promise<void> {
