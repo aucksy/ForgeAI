@@ -127,7 +127,12 @@ export function forgetVolumeContext(): void {
 // Audit Phase 8 review: a failed (rolled-back) write — nothing read while it ran is trusted.
 onWriteFailed(forgetVolumeContext);
 
-async function getBaseContext(exerciseIds: readonly string[]): Promise<Omit<VolumeContext, 'setModes'>> {
+/**
+ * The exercises' settings and the body-weight timeline, without the per-set counting lookup
+ * (`getSetModes` walks every set of these lifts across all history). For a caller whose rows carry
+ * their own counting, as the workout screen's running total (R-688) does.
+ */
+export async function getBaseContext(exerciseIds: readonly string[]): Promise<Omit<VolumeContext, 'setModes'>> {
   // A write that starts during the read makes what it read unkeepable (its rows may roll back).
   const mark = writeQueueMark();
   const stamp = await dataStamp().catch(() => null);

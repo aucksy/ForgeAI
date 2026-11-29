@@ -630,8 +630,8 @@ export default function ActiveWorkoutScreen() {
             R-149: the feedback button lives in that 42 dp slot here (clear of ticks, rest timer, Finish). */}
         <FeedbackHeaderButton screen="session/active" />
       </View>
-      {/* R-688 (F225): the running total, as Hevy (kg lifted and sets of the ticked working sets). */}
-      <LiveTotal exercises={exercises} dateISO={liveTotalDateISO(startedAt ?? Date.now(), editDateISO)} />
+      {/* R-688 (F225): the running total, as Hevy (kg lifted and sets of the working sets Save keeps). */}
+      <LiveTotal exercises={exercises} dateISO={liveTotalDateISO(startedAt ?? Date.now(), editDateISO)} correcting={isEditing} />
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}

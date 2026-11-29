@@ -28,6 +28,7 @@
  */
 
 import { displayUnits, M_PER_MILE, weightUnitOf, wNum } from '@/lib/units';
+import type { UnitSystem } from '@/types/models';
 
 export type LogType = 'weight_reps' | 'reps' | 'weighted' | 'assisted' | 'time' | 'distance' | 'time_distance';
 
@@ -215,8 +216,8 @@ export function fmtDistance(m: number, unit: DistUnit): string {
 }
 
 /** A total over several exercises: "5.2 km", or "800 m" under a kilometre ("3.2 mi" under lb, miles). */
-export function fmtTotalDistance(m: number): string {
-  if (displayUnits() === 'imperial' && m >= M_PER_MILE / 10) return `${String(Math.round((m / M_PER_MILE) * 10) / 10)} mi`;
+export function fmtTotalDistance(m: number, u: UnitSystem = displayUnits()): string {
+  if (u === 'imperial' && m >= M_PER_MILE / 10) return `${String(Math.round((m / M_PER_MILE) * 10) / 10)} mi`;
   return m >= 1000 ? `${String(Math.round(m / 100) / 10)} km` : `${Math.round(m)} m`;
 }
 

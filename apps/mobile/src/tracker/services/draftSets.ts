@@ -142,6 +142,16 @@ export function withoutUntickedSaved<E extends { sets: readonly { saved?: true; 
 }
 
 /**
+ * The rows a correction (an edit of a saved workout, or a past workout being logged) saves: every
+ * typed row, ticked or not ("Type a set to save"), minus the saved sets the member unticked, each
+ * with its card's counting. The ONE rule: Save (saveEdits) writes these rows and the workout
+ * screen's running total counts them (R-688), so the line equals history after Save. PURE.
+ */
+export function correctionRows(exercises: readonly DraftExercise[]): RichSet[] {
+  return draftToRichSets(withoutUntickedSaved(exercises), { stampLoadMode: true });
+}
+
+/**
  * A session must contain at least one WORKING set. A warm-up-only session is
  * invisible to history and to the PREVIOUS column (both exclude warm-ups), so it
  * would look like a workout that silently vanished.

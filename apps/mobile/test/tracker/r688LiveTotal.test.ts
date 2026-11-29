@@ -1,6 +1,7 @@
 /**
  * R-688 (F225): the workout screen's running total — "1,470 kg lifted · 3 sets" under the clock,
- * from the first moment ("0 kg lifted · 0 sets"), the way Hevy shows volume and sets while you train.
+ * the way Hevy shows volume and sets while you train. The line is hidden until the first working set
+ * is ticked (G5 feel review, 29 Nov 2026): "0 kg lifted · 0 sets" is never on screen.
  *
  * Owner's find (18 Nov 2026): exercises added to an empty workout showed no total. The saved totals
  * already counted them; the live screen had no workout total at all, and the kg line beside a lift
@@ -61,15 +62,16 @@ beforeAll(() => setDisplayUnits('metric'));
 afterAll(() => setDisplayUnits('metric'));
 
 describe('R-688: the running total, worked by hand', () => {
-  it('an empty workout reads 0 kg lifted · 0 sets (never a blank line)', () => {
+  it('an empty workout totals 0, and the line is hidden until the first working set is ticked', () => {
     const t = liveTotal([], RULES, BW);
     expect(t).toEqual({ kg: 0, sets: 0, distanceM: 0 });
-    expect(liveTotalText(t, 'metric')).toBe('0 kg lifted · 0 sets');
+    expect(liveTotalShown(t)).toBe(false);
   });
 
-  it('typed but not ticked counts nothing (Finish leaves unticked rows out too)', () => {
+  it('typed but not ticked counts nothing in a live workout (Finish leaves unticked rows out too); the line stays hidden', () => {
     const t = liveTotal([card('bench', [{ w: 60, r: 10, done: false }])], RULES, BW);
     expect(t).toEqual({ kg: 0, sets: 0, distanceM: 0 });
+    expect(liveTotalShown(t)).toBe(false);
   });
 
   it('one set: 60 kg x 10 = 600 kg', () => {
@@ -159,7 +161,13 @@ describe('R-688: the running total, worked by hand', () => {
   it('lb members read pounds: 600 kg = 1,323 lb', () => {
     const t = liveTotal([card('bench', [{ w: 60, r: 10 }])], RULES, BW);
     expect(liveTotalText(t, 'imperial')).toBe('1,323 lb lifted · 1 set');
-    expect(liveTotalText({ kg: 0, sets: 0, distanceM: 0 }, 'imperial')).toBe('0 lb lifted · 0 sets');
+  });
+
+  it('the units given decide the distance too, so the line never mixes lb with km: 5 km = 3.1 mi', () => {
+    // The app is set to kg here (beforeAll); the words follow the units handed in.
+    const run = liveTotal([card('run', [{ d: 5000 }])], RULES, BW);
+    expect(liveTotalText(run, 'imperial')).toBe('3.1 mi · 1 set');
+    expect(liveTotalText(run, 'metric')).toBe('5 km · 1 set');
   });
 
   it('the screen reader hears it as one sentence', () => {
@@ -173,7 +181,9 @@ describe('R-688: which day the body weight is read for (Asia/Kolkata)', () => {
     process.env.TZ = 'Asia/Kolkata';
   });
   afterAll(() => {
-    process.env.TZ = before;
+    // An unset TZ must go back to unset: assigning undefined stores the text "undefined".
+    if (before === undefined) delete process.env.TZ;
+    else process.env.TZ = before;
   });
 
   it('a workout started at 23:30 IST on 30 Nov belongs to 30 Nov, even after midnight (as Finish saves it)', () => {
@@ -203,7 +213,7 @@ describe('R-688: which day the body weight is read for (Asia/Kolkata)', () => {
 describe('R-688 G5 fix: correcting a saved workout or logging a past one counts what Save keeps', () => {
   // Save of a correction keeps every typed row, ticked or not ("Type a set to save"), and leaves
   // out only a saved set the member unticked. The line must equal history after Save.
-  it.fails('a typed but unticked 60 kg x 10 is in the line (Save keeps it): 600 + 600 = 1,200 kg, 2 sets', () => {
+  it('a typed but unticked 60 kg x 10 is in the line (Save keeps it): 600 + 600 = 1,200 kg, 2 sets', () => {
     const t = liveTotal([card('bench', [{ w: 60, r: 10, saved: true }, { w: 60, r: 10, done: false }])], RULES, BW, { correcting: true });
     expect(t).toEqual({ kg: 1200, sets: 2, distanceM: 0 });
     expect(liveTotalText(t, 'metric')).toBe('1,200 kg lifted · 2 sets');

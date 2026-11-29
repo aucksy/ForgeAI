@@ -64,7 +64,10 @@ async function tick(exerciseId: string, sets: { w: number | null; r: number }[])
   });
 }
 
-/** What the workout screen shows now: the running total, worked out as LiveTotal.tsx does. */
+/**
+ * What the workout screen shows now: the running total, worked out as LiveTotal.tsx does. `shown`
+ * is false (the line is hidden, its row kept blank) until the first working set is ticked.
+ */
 async function screenTotal() {
   const aw = await store();
   const s = aw.getState();
@@ -74,7 +77,7 @@ async function screenTotal() {
   const total = lt.liveTotal(s.exercises, rules, lt.liveBodyweight(bw, lt.liveTotalDateISO(s.startedAt ?? Date.now(), s.editDateISO)), {
     correcting: isCorrecting(s),
   });
-  return { ...total, text: lt.liveTotalText(total, 'metric') };
+  return { ...total, shown: lt.liveTotalShown(total), text: lt.liveTotalText(total, 'metric') };
 }
 
 /** Finish, then every saved total of that workout. */
@@ -106,7 +109,8 @@ describe('R-688: the running total agrees with every saved total, three ways', (
     const day = db.all<{ id: string }>('SELECT id FROM plan_days WHERE plan_id = ?', [plan])[0].id;
     const aw = await store();
     await aw.getState().startFromPlanDay(day);
-    expect((await screenTotal()).text).toBe('0 kg lifted · 0 sets');
+    // At the start the line is hidden: no "0 kg lifted · 0 sets".
+    expect((await screenTotal()).shown).toBe(false);
     await tick(bench, [{ w: 60, r: 10 }, { w: 60, r: 8 }, { w: 65, r: 6 }]);
     const live = await screenTotal();
     expect(live).toMatchObject({ kg: 1470, sets: 3, text: '1,470 kg lifted · 3 sets' });
@@ -124,7 +128,7 @@ describe('R-688: the running total agrees with every saved total, three ways', (
   it('2. an empty workout with a library exercise: 2 x (60 x 10) = 1,200 kg, 2 sets', async () => {
     const aw = await store();
     aw.getState().startEmpty();
-    expect((await screenTotal()).text).toBe('0 kg lifted · 0 sets');
+    expect((await screenTotal()).shown).toBe(false);
     await aw.getState().addExercise(await exercise(bench));
     await tick(bench, [{ w: 60, r: 10 }, { w: 60, r: 10 }]);
     const live = await screenTotal();
@@ -189,7 +193,7 @@ describe('R-688: the running total agrees with every saved total, three ways', (
 });
 
 describe('R-688 G5 fix: correcting a saved workout, the line equals history after Save', () => {
-  it.fails('a typed but unticked 60 kg x 10 added while correcting is in the line and in history: 1,200 kg, 2 sets', async () => {
+  it('a typed but unticked 60 kg x 10 added while correcting is in the line and in history: 1,200 kg, 2 sets', async () => {
     const aw = await store();
     aw.getState().startEmpty();
     await aw.getState().addExercise(await exercise(bench));

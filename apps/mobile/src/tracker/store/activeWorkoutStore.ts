@@ -71,7 +71,7 @@ import { computeEditedTiming, dayDeltaMs } from '@/tracker/services/sessionTimin
 import { NO_PAUSE, pauseAt, pauseFromDraft, resumeAt, savedEnd, type PauseSpan } from '@/tracker/services/workoutPause';
 import { reconcilePrsForExercises } from '@/tracker/services/prRebuild';
 import { checkMinutes, checkStartTime } from '@/tracker/services/editFields';
-import { draftToRichSets, hasWorkingSet, isCommittable, withoutUntickedSaved } from '@/tracker/services/draftSets';
+import { correctionRows, draftToRichSets, hasWorkingSet, isCommittable } from '@/tracker/services/draftSets';
 import { cardsToRestore, readRemembered, rememberFromCards, withoutPrefill, writeRemembered } from '@/tracker/services/emptyWorkoutMemory';
 import { tickValues, type TickMissing } from '@/tracker/services/setTick';
 import {
@@ -3234,8 +3234,9 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
       // Review fix: the card's counting goes on every row (rows added after a Counting change too).
       // 16 Oct 2026 audit (C1-4): an edit opens with every saved set ticked, so a saved set the
       // member UNticks is left out of the save (the screen says how many). Rows typed while
-      // correcting are saved, ticked or not, as before ("Type a set to save").
-      const flat = draftToRichSets(withoutUntickedSaved(s.exercises), { stampLoadMode: true });
+      // correcting are saved, ticked or not, as before ("Type a set to save"). R-688: the workout
+      // screen's running total counts these same rows (one rule, correctionRows).
+      const flat = correctionRows(s.exercises);
       // Emptying a workout is a DELETE, not a save — the screen offers that instead.
       if (!hasWorkingSet(flat)) return null;
       if (s.pastLog) return savePastWorkout(s, flat);
