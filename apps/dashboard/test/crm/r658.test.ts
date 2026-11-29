@@ -97,4 +97,10 @@ describe('the online join page (join-online.html) has the same phases', () => {
   it('a new check starts at the send look again', () => {
     expect(page).toContain('waStartAgain();');
   });
+
+  it('G6 life event: a reload while a check waits means they came back, so "Checking your number…" at once', () => {
+    expect(page).toContain("if (S.waState === 'waiting') waCameBack();");
+    // Leaving and coming back uses the same helper, so the two ways back can never drift apart.
+    expect(page.match(/waCameBack\(\);/g)?.length).toBeGreaterThanOrEqual(2);
+  });
 });

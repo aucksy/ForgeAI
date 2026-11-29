@@ -927,7 +927,12 @@
     if (step >= 2 && !proofOk()) step = 1;
     if (step === 3 && !picked()) step = 2;
     goStep(step, false);
-    if (!proofOk() && S.wa && S.wa.expiresAt > Date.now()) startPolling();
+    if (!proofOk() && S.wa && S.wa.expiresAt > Date.now()) {
+      // R-658 G6 (life event): a phone browser often reloads the page while the person is in WhatsApp. A check
+      // still waiting after a reload means they came back: "Checking your number…", never the send look again.
+      if (S.waState === 'waiting') waCameBack();
+      startPolling();
+    }
   }
 
   // ---------------------------------------------------------------- step 1: name, number, WhatsApp check
@@ -958,15 +963,18 @@
     return !!(window.matchMedia && window.matchMedia('(min-width:720px) and (hover:hover) and (pointer:fine)').matches);
   }
   function waStartAgain() { waAway = false; waBackAt = 0; clearTimeout(waSlowTimer); }
-  document.addEventListener('visibilitychange', function () {
-    if (!timer) return;
-    if (document.visibilityState === 'hidden') { waAway = true; return; }
-    if (!waAway) return;
+  function waCameBack() {
     waAway = false;
     waBackAt = Date.now();
     clearTimeout(waSlowTimer);
     waSlowTimer = setTimeout(drawVerify, WA_CHECK_MS + 50);
     drawVerify();
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!timer) return;
+    if (document.visibilityState === 'hidden') { waAway = true; return; }
+    if (!waAway) return;
+    waCameBack();
   });
   function stopPolling() { if (timer) { clearInterval(timer); timer = null; } }
   function startPolling() { stopPolling(); timer = setInterval(check, 2500); check(); }
