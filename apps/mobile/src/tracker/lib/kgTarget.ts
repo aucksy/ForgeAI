@@ -119,30 +119,36 @@ export function beatPlan(t: TargetIn, lastSets: readonly KgSet[]): KgPlan | null
 }
 
 /**
- * R-673 (7f): the plan once the member ticked the first set at the old weight on a step-up day (`beatRows`
- * `notStepped`): no planned-lower day and no heavier-weight reason, the box follows the weight really used.
- * Unchanged when `stayed` is false. PURE.
- */
-/**
- * R-673 (7c, waits for the owner's yes): the opened box says the plan ONCE, on its "Suggested:" line. The
- * engine's reason (italic under it) loses only the words that repeat those numbers: the set goals list
- * (": 15, 13, 11, 15" / " × 12, 10") and a sentence left as nothing but "Move up to 22.5 kg.". Every other
- * sentence stays word for word (owner 20:44 IST: no reason line is removed). The coach chat keeps the
- * whole reason. PURE.
+ * R-673 (7c, owner yes 29 Nov 2026 ~20:56 IST): the opened box says the plan ONCE, on its "Suggested:" line,
+ * and the heavier-weight line once. The engine's reason (italic under it) loses only the words the box
+ * already says: the set goals list (": 15, 13, 11, 15" / " x 12, 10"), a sentence left as nothing but
+ * "Move up to 22.5 kg.", and its "Heavier weight, ..." sentence when a heavier-weight line is already in
+ * the box (`boxLines`). Every other sentence stays word for word (owner 20:44 IST: no reason line is
+ * removed). The coach chat keeps the whole reason. PLAN_SAID_ONCE = false brings back the old italic. PURE.
  */
 export const PLAN_SAID_ONCE = true;
-export function reasonPlanOnce(reason: string, goals: readonly number[] | null | undefined): string {
-  if (!PLAN_SAID_ONCE || !goals || goals.length < 2) return reason;
-  const list = goals.join(', ').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const stripped = reason.replace(new RegExp(`(?::| ×) ${list}(?=\\.)`, 'g'), '');
-  return stripped
+export function reasonPlanOnce(reason: string, goals: readonly number[] | null | undefined, boxLines: readonly string[] = []): string {
+  if (!PLAN_SAID_ONCE) return reason;
+  const heavierInBox = boxLines.some((l) => l.startsWith('Heavier weight'));
+  let text = reason;
+  if (goals && goals.length >= 2) {
+    const list = goals.join(', ').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    text = text.replace(new RegExp(`(?::| ×) ${list}(?=\\.)`, 'g'), '');
+  }
+  if (text === reason && !heavierInBox) return reason;
+  return text
     .replace(/\.\s+(?=[A-Z])/g, '.\n')
     .split('\n')
-    .filter((s) => !/^Move up to [^:]+\.$/.test(s.trim()))
+    .filter((s) => !/^Move up to [^:]+\.$/.test(s.trim()) && !(heavierInBox && s.trim().startsWith('Heavier weight')))
     .join(' ')
     .trim();
 }
 
+/**
+ * R-673 (7f): the plan once the member ticked the first set at the old weight on a step-up day (`beatRows`
+ * `notStepped`): no planned-lower day and no heavier-weight reason, the box follows the weight really used.
+ * Unchanged when `stayed` is false. PURE.
+ */
 export function stayedPlan(p: KgPlan, stayed: boolean): KgPlan {
   if (!stayed) return p;
   const rest: KgPlan = { ...p };

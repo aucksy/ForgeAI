@@ -379,8 +379,8 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
     [kgPlanned, kgLine, target],
   );
   const whyLinesShown = why.map((w) => whyText(w, (kg) => fmtWeight(kg, units)));
-  // R-673 (7c): the opened box's italic reason without the numbers its Suggested line already says.
-  const reasonShown = target?.reason ? reasonPlanOnce(target.reason, target.setGoals) : '';
+  // R-673 (7c): the opened box's italic reason without what the box already says (the plan, the heavier line).
+  const reasonShown = target?.reason ? reasonPlanOnce(target.reason, target.setGoals, whyLinesShown) : '';
   const markedSets = useMemo(() => new Set(whySets(why)), [why]);
   // The "i" stands out until this reason is opened; a new reason (a set came up short) stands out again.
   const [seenWhy, setSeenWhy] = useState<string | null>(null);

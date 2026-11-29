@@ -1,7 +1,7 @@
 {
   "id": "R-673",
   "framework": 3,
-  "title": "Workout screen target box follow-ups from the R-660 picture review (approval item 7: b, f, g, a pushed; h, c held for his yes) plus item 6 (no drop-set sentence)",
+  "title": "Workout screen target box follow-ups from the R-660 picture review (approval item 7: b, f, g, a, h, c) plus item 6 (no drop-set sentence)",
   "lane": "full",
   "family": "R-660 G5 picture review findings on the workout screen target box and the finish line: the box and the finish words are worked out from the plan, not from what the member really logged, and the box text is built from separate pieces that each restate the plan",
   "touches": [
@@ -20,7 +20,7 @@
     "7c: the target box says the plan two or three times",
     "6: the drop-set sentence in the target box explains how the target is worked out (owner 29 Nov 2026 20:28 IST: remove it, members see the answer, not the math)"
   ],
-  "approved_by": "Owner, 29 Nov 2026 19:57 IST \"I am good with rest\", confirmed 20:16 IST \"This means I am okay with the rest.\" (docs/CLAUDE-NOTES.md R-672): approval item 7 with the picks b, f, g, h first, then a, c; not d, e. New words for h and c go to him (via the main chat) before they go in. Item 6 decided 29 Nov 2026 20:28 IST (\"You handle the calculation, you keep it accurate, and that's it.\"). Item 12 list A: owner 20:44 IST, remove none. 7h and 7c words wait for his yes (local commit only).",
+  "approved_by": "Owner, 29 Nov 2026 19:57 IST \"I am good with rest\", confirmed 20:16 IST \"This means I am okay with the rest.\" (docs/CLAUDE-NOTES.md R-672): approval item 7 with the picks b, f, g, h first, then a, c; not d, e. New words for h and c go to him (via the main chat) before they go in. Item 6 decided 29 Nov 2026 20:28 IST (\"You handle the calculation, you keep it accurate, and that's it.\"). Item 12 list A: owner 20:44 IST, remove none. 7h and 7c words wait for his yes (local commit only). Owner 29 Nov 2026 ~20:56 IST via the main chat: \"rest of item 12 is okay\" (7h Every target met. in green, no tip; 7c plan said once, heavier line once; no reason line removed).",
   "status": "active",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],

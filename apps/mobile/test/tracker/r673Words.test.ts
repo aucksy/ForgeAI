@@ -1,5 +1,5 @@
 /**
- * R-673 (29 Nov 2026), the two word changes that wait for the owner's yes (design docs/designs/R-673.md):
+ * R-673 (29 Nov 2026), the two word changes the owner approved at ~20:56 IST (design docs/designs/R-673.md):
  *   7h: the finish screen says "Every target met." (green, no sleep / protein tip) on a lighter day when every
  *       target box of the workout was reached; every other lighter day stays as it was.
  *   7c: the opened target box says the plan once: the italic reason drops only the numbers its Suggested line
@@ -175,9 +175,21 @@ describe('R-673 7c: the opened box says the plan once', () => {
     expect(reasonPlanOnce(r, [9, 9, 8])).toBe(r);
   });
 
+  it('the heavier-weight line once: the box\'s own heavier line stays, the reason\'s heavier sentence goes', () => {
+    const box = ['Heavier weight, so the target total is lower than your previous total.'];
+    const reason = 'All sets reached 15. Move up to 22.5 kg: 15, 13, 11, 15. Heavier weight, so each set aims for fewer reps. Your range is 10-15, so no set aims past 15.';
+    expect(reasonPlanOnce(reason, [15, 13, 11, 15], box)).toBe('All sets reached 15. Your range is 10-15, so no set aims past 15.');
+    // The nearest-dumbbell line (owner: kept) stays; only its heavier sentence, said in the box, goes.
+    expect(reasonPlanOnce('22.5 kg is the nearest dumbbell to your previous 10 kg. Heavier weight, so each set aims for fewer reps: 12, 10, 9.', [12, 10, 9], box)).toBe(
+      '22.5 kg is the nearest dumbbell to your previous 10 kg.',
+    );
+    // No heavier line in the box (another reason shown there): the reason keeps its heavier sentence.
+    expect(reasonPlanOnce(reason, [15, 13, 11, 15], ['Set 2 fell short, so it aims again.'])).toContain('Heavier weight, so each set aims for fewer reps.');
+  });
+
   it('the card shows the trimmed reason under the Suggested line; the engine reason (coach chat) is untouched', () => {
     const card = src('src/tracker/components/ExerciseLogCard.tsx');
-    expect(card).toContain('const reasonShown = target?.reason ? reasonPlanOnce(target.reason, target.setGoals) : \'\';');
+    expect(card).toContain('const reasonShown = target?.reason ? reasonPlanOnce(target.reason, target.setGoals, whyLinesShown) : \'\';');
     expect(card).toContain('{reasonShown}');
     expect(card).not.toContain('{target.reason}');
   });
