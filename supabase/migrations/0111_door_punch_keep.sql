@@ -1,4 +1,5 @@
--- (NOT APPLIED) - needs the owner's "release" (R-659); apply right AFTER 0058 (0058 is not applied yet either).
+-- (NOT APPLIED) - needs the owner's "release" (R-659); apply after 0058, which IS live (checked 29 Nov 2026: its
+-- tables and gate_save_punches exist; 0 machines, 0 punches, 0 machine visits, so the first nightly run deletes 0 rows).
 -- 0111: R-631 D7 (owner "Yes to all your views", 27 Nov 2026): door punches are kept 13 months, then deleted.
 -- ADDITIVE and re-runnable. Test: supabase/tests/0111_door_punch_keep.sql (CI runs it after every migration).
 --
