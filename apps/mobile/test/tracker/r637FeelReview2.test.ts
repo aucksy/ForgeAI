@@ -152,8 +152,8 @@ describe('findings 19 and 23: menu sub-labels sit under their item; the picker X
     expect(row).toMatch(/flexDirection: 'row', flexWrap: 'wrap'/);
     expect(row).not.toContain("marginLeft: 'auto'");
   });
-  it('(review item 6) every other sheet keeps the shared row, as before R-637', () => {
-    expect(sheet).toContain("export { SheetRow } from '@/components/ui/Sheet';");
+  it('(review item 6, round 3 C3) other sheets keep the shared row, except a row with a value: it wraps', () => {
+    expect(sheet).toContain('props.value ? <MenuRow {...props} /> : <SharedRow {...props} />');
   });
   it('the rest picker puts its line under the title row, so the X sits beside the title alone', () => {
     expect(picker).toContain('subtitleBelow');

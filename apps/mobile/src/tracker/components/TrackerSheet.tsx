@@ -12,13 +12,19 @@
 import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { Sheet, type SheetRowProps } from '@/components/ui/Sheet';
+import { Sheet, SheetRow as SharedRow, type SheetRowProps } from '@/components/ui/Sheet';
 import { color, radius, space, type } from '@/theme/tokens';
 
 import { DoneSheet } from './DoneSheet';
 
-/** Every other sheet keeps the shared row, as before R-637 (review item 6, 30 Nov 2026). */
-export { SheetRow } from '@/components/ui/Sheet';
+/**
+ * R-637 round 3 (C3, 30 Nov 2026): a row that shows a value beside its label ("Join superset A" + "Leg Curl + Leg
+ * Extension") broke the label mid-word at the largest text ("Join supe / rset A") in the shared row. Every sheet built
+ * on this one now gets the wrapping row for those; a row without a value keeps the shared row, unchanged.
+ */
+export function SheetRow(props: SheetRowProps) {
+  return props.value ? <MenuRow {...props} /> : <SharedRow {...props} />;
+}
 
 /**
  * One tappable row of the exercise card's ••• menu: leading glyph, label, optional value. 48 dp tall. The same
@@ -28,7 +34,7 @@ export { SheetRow } from '@/components/ui/Sheet';
  * ("Counti / ng"): its label takes `flex: 1` and its value never shrinks, so a long value squeezes the label
  * narrower than one word. Here label and value share a wrapping line: when both do not fit, the value moves
  * under the label, and a long label wraps between words. Round 2 (finding 19): a value that moved down sits at
- * the left, under its label (it sat far right, on its own). Review item 6: only the card menu uses this row.
+ * the left, under its label (it sat far right, on its own). Round 3 (C3): every sheet's row with a value uses it.
  */
 export function MenuRow({ label, value, leading, danger, onPress, selected }: SheetRowProps) {
   return (

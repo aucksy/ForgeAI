@@ -38,7 +38,7 @@ function pressableWith(src: string, label: string): string {
 }
 
 describe('C3: no sheet row breaks a label mid-word at the largest text', () => {
-  it.fails('every sheet row that shows a value uses the wrapping row; a row without one keeps the shared row', () => {
+  it('every sheet row that shows a value uses the wrapping row; a row without one keeps the shared row', () => {
     expect(sheet).not.toContain("export { SheetRow } from '@/components/ui/Sheet';");
     expect(sheet).toMatch(/export function SheetRow\(props: SheetRowProps\)/);
     expect(sheet).toContain('props.value ? <MenuRow {...props} /> : <SharedRow {...props} />');
