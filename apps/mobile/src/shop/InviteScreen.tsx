@@ -23,15 +23,17 @@ import { InlineError } from '@/components/ui/InlineError';
 import { getProfile } from '@/db/repos/userRepo';
 import { color, radius, space, type } from '@/theme/tokens';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
+import { ensureAlertPermission } from '@/tracker/services/workoutAlerts';
 
 import { afterJoinPath, codeFromInvite, gymInitial, inviteStanding, previewErrorText, type GymPreview } from './gym';
 import { GymNotFoundCard } from './GymNotFoundCard';
 import { joinFromInvite } from './gymActions';
 import { JoinAgreement } from './JoinAgreement';
+import { applyJoinSharing, SHARING_NONE, type SharingChoice } from './joinSharing';
+import { JoinSharingBox } from './JoinSharingBox';
 import { agreementWords } from './joinTerms';
 import { saveTermsAgreed } from './useTermsAgreement';
 import { BOARD_WORDS } from './boardWords';
-import { TRAINER_WORDS } from './trainerShare';
 import { askAndSwitchGym } from './leaveFlow';
 import { apiPreview } from './gymApi';
 import { useGymShop } from './gymStore';
@@ -52,6 +54,8 @@ export function InviteScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [agreed, setAgreed] = useState(false);
+  // R-630 3e: empty at first; nothing is shared with the gym until the member ticks.
+  const [sharing, setSharing] = useState<SharingChoice>(SHARING_NONE);
   const nameTouched = useRef(false);
 
   // This screen is open: a code kept from the welcome flow (app/_layout.tsx) has done its job.
@@ -129,11 +133,12 @@ export function InviteScreen() {
       setError(words);
       return;
     }
-    if (trainersLive) {
-      // F109 (R-296): the member read "Your gym and your trainer see your workouts" above the button, so sharing starts.
-      const prefs = usePhonePrefs.getState();
-      prefs.setShareWithTrainers(true);
-      prefs.setTrainerSharePending(true);
+    // R-630 3e: what the member chose in the sharing box, and nothing more (before, joining turned the trainer
+    // summary on by itself and the other two were on by default).
+    applyJoinSharing(sharing, usePhonePrefs.getState(), { trainersLive });
+    if (sharing.messages) {
+      // Chosen by the member: the one moment the app may ask for notifications for the gym's messages.
+      void ensureAlertPermission().catch((e: unknown) => console.warn('[ForgeErr] gym notices: asking for notifications', e));
     }
     // C6-16: opened from the check-in poster → straight back to the check-in, not the Shop.
     router.replace(afterJoinPath(code, params.then));
@@ -173,7 +178,6 @@ export function InviteScreen() {
               </Text>
               {/* R-133 (owner, 26 Oct: automatic + a line at join): said before joining, as the privacy notice does. */}
               <Text style={body()}>{BOARD_WORDS.joinNote}</Text>
-              {trainersLive ? <Text style={body()}>{TRAINER_WORDS.joinNote}</Text> : null}
               <View>
                 <Text style={label()}>Your name</Text>
                 <TextInput
@@ -193,6 +197,7 @@ export function InviteScreen() {
                   style={shopInputStyle()}
                 />
               </View>
+              <JoinSharingBox choice={sharing} onChange={setSharing} />
               <JoinAgreement agreed={agreed} onChange={(v) => { setAgreed(v); setError(null); }} />
               <InlineError message={error ?? null} />
               <PrimaryButton
