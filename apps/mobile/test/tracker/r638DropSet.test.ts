@@ -65,7 +65,7 @@ import * as storeMod from '@/tracker/store/activeWorkoutStore';
 import { beatRows, fillForSet, useActiveWorkout, type DraftExercise, type DraftSet } from '@/tracker/store/activeWorkoutStore';
 import { useRestTimer } from '@/tracker/store/restTimerStore';
 
-const BUILT = false;
+const BUILT = true;
 const check = BUILT ? it : it.fails;
 
 // The new pieces, reached without naming them in types until they exist.

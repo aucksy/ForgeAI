@@ -15,7 +15,7 @@ import { fillForSet } from '@/tracker/store/activeWorkoutStore';
 import type { DraftExercise, DraftSet } from '@/tracker/store/activeWorkoutStore';
 
 /** R-638 tests first: flips to true with the build. */
-const R638_BUILT = false;
+const R638_BUILT = true;
 
 let n = 0;
 function set(patch: Partial<DraftSet> = {}): DraftSet {

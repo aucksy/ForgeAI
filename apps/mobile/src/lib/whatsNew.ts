@@ -86,6 +86,9 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
       },
       // R-669 (F234): the shop order says whether it is paid. Owner's yes on these exact words, 29 Nov 2026.
       { text: 'My orders now shows if each order is paid, for example “Collected · Paid”.' },
+      // R-638 (approval item 4b, 29 Nov 2026): "Add drop set" and no rest before a drop set. member-words rules, no
+      // Gemini pass (not asked). "Outside a superset" stays until the owner approves item 8c (supersets keep their rest).
+      { text: 'In a workout, tap ⋯ on an exercise, then “Add drop set”. No rest timer runs before it, except in a superset.' },
     ],
   },
   {

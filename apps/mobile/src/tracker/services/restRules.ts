@@ -7,9 +7,12 @@
  *
  *  - Each exercise may carry its own rest length (`restSec`); `null`/absent means
  *    "use the default", `0` means "no timer for this exercise".
- *  - EVERY ticked set starts the same rest — warm-up, drop, failure or normal (owner, 13 Oct
- *    2026: "rest timer should behave exactly the same across all types"; it used to skip
- *    warm-ups and the set before a drop set, which read as a broken timer).
+ *  - Every ticked set starts the same rest — warm-up, drop, failure or normal (owner, 13 Oct
+ *    2026: "rest timer should behave exactly the same across all types") — EXCEPT the set right
+ *    before a drop set: no rest there (R-638, owner 28 Nov 2026: "If there's a drop set after a
+ *    set, then there should not be no rest timer there"). The card says why under that set
+ *    ("Drop set next · no rest", `dropNextLine`), so the missing rest never reads as a broken timer.
+ *    A superset keeps its round rule below until the owner approves item 8c (stay on A's drop).
  *  - Supersets rest per ROUND, not per exercise: ticking A1 jumps to B1 with no
  *    timer; ticking the last exercise of the round starts the rest and points back
  *    at the first exercise that still has a set to do.
@@ -71,6 +74,44 @@ export interface RestDecision {
 
 const NONE: RestDecision = { restSec: null, nextExKey: null };
 
+type Row = DraftExercise['sets'][number];
+
+/** R-638: the row right after `setKey` in these sets is a drop set not yet ticked. PURE. */
+export function dropSetNext(sets: readonly Row[], setKey: string): boolean {
+  const i = sets.findIndex((s) => s.key === setKey);
+  const next = i >= 0 ? sets[i + 1] : undefined;
+  return next != null && !next.done && !next.isWarmup && next.setType === 'drop';
+}
+
+function inSuperset(exercises: readonly DraftExercise[], ex: DraftExercise): boolean {
+  const group = ex.supersetGroup ?? null;
+  return group != null && exercises.filter((e) => (e.supersetGroup ?? null) === group).length >= 2;
+}
+
+/**
+ * R-638: ticking this set starts no rest, because its own drop set comes next. Not in a superset yet
+ * (approval item 8c): there the round rule still moves to the partner. The one rule behind the phone's
+ * rest bar, the app-closed plan (notification and watch) and the card's line. PURE.
+ */
+export function skipsRestForDrop(exercises: readonly DraftExercise[], exKey: string, setKey: string): boolean {
+  const ex = exercises.find((e) => e.key === exKey);
+  return ex != null && !inSuperset(exercises, ex) && dropSetNext(ex.sets, setKey);
+}
+
+/** R-638 (approval item 4b): the line where the rest would show, under a set with its drop set next. */
+export const DROP_NEXT_LINE = 'Drop set next · no rest';
+
+/**
+ * R-638: `DROP_NEXT_LINE` under this set when it is ticked and its rest was skipped for the drop set
+ * after it; null otherwise (not ticked yet, the drop is ticked or gone, or a past workout is being
+ * corrected, which has no rest timer at all). PURE.
+ */
+export function dropNextLine(exercises: readonly DraftExercise[], exKey: string, setKey: string, correcting: boolean): string | null {
+  if (correcting) return null;
+  const set = exercises.find((e) => e.key === exKey)?.sets.find((s) => s.key === setKey);
+  return set?.done && skipsRestForDrop(exercises, exKey, setKey) ? DROP_NEXT_LINE : null;
+}
+
 function hasOpenWorkingSet(ex: DraftExercise): boolean {
   return ex.sets.some((s) => !s.done && !s.isWarmup);
 }
@@ -113,6 +154,9 @@ export function afterSetCompleted(
   if (setIndex < 0) return NONE;
   const set = ex.sets[setIndex];
   if (!set) return NONE;
+
+  // R-638: its own drop set is next, so no rest (and an older rest still running ends).
+  if (skipsRestForDrop(exercises, exKey, setKey)) return NONE;
 
   const rest = effectiveRestSec(ex, defaultSec);
   const restSec = rest > 0 ? rest : null;

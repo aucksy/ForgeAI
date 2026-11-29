@@ -41,10 +41,10 @@ import { supersetLabel } from '../lib/superset';
 import { alternativesFor, type Alternative } from '../plans/builder';
 import { swapContextFor } from '../services/plansService';
 import { earlierCards, liveRecordFlags } from '../services/liveRecords';
-import { effectiveRestSec, fmtRest } from '../services/restRules';
+import { DROP_NEXT_LINE, dropNextLine, effectiveRestSec, fmtRest } from '../services/restRules';
 import { computeWarmups, warmupBarFor } from '../services/warmupMath';
 import { moveKind, supersetChoices } from '../services/workoutOrder';
-import { beatRows, fillForSet, prevForSet, useActiveWorkout } from '../store/activeWorkoutStore';
+import { beatRows, canAddDropSet, fillForSet, prevForSet, useActiveWorkout } from '../store/activeWorkoutStore';
 import type { DraftExercise } from '../store/activeWorkoutStore';
 import { useRestTimer } from '../store/restTimerStore';
 import { useTrackerPrefs } from '../store/trackerPrefsStore';
@@ -140,6 +140,14 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
   const addSet = useActiveWorkout((s) => s.addSet);
   const removeExercise = useActiveWorkout((s) => s.removeExercise);
   const insertWarmupSets = useActiveWorkout((s) => s.insertWarmupSets);
+  const addDropSet = useActiveWorkout((s) => s.addDropSet);
+  // R-638: the sets whose rest was skipped for the drop set after them (they show "Drop set next · no rest").
+  // A string, so the card redraws only when that list changes.
+  const dropNextKeys = useActiveWorkout((s) => {
+    const correcting = s.editingSessionId != null || s.pastLog;
+    const me = s.exercises.find((e) => e.key === exercise.key);
+    return me ? me.sets.filter((x) => dropNextLine(s.exercises, me.key, x.key, correcting) != null).map((x) => x.key).join('|') : '';
+  });
   const setSupersetGroup = useActiveWorkout((s) => s.setSupersetGroup);
   const setExerciseNote = useActiveWorkout((s) => s.setExerciseNote);
   const setRestSec = useActiveWorkout((s) => s.setRestSec);
@@ -170,6 +178,11 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
   const units = useUnits();
 
   const [sheet, setSheet] = useState<SheetName>(null);
+  // R-638: one "Add drop set" per opening of the menu (a second tap while it closes adds nothing).
+  const dropTapped = useRef(false);
+  useEffect(() => {
+    if (sheet === 'menu') dropTapped.current = false;
+  }, [sheet]);
   const [restSaveError, setRestSaveError] = useState<string | null>(null);
   // R-637 G5 + feel pilot (29 Nov 2026): the rest button's drawn width, so the source + rest part of the row moves
   // under the superset chip when it cannot keep the rest button AND about "Previous: 22 Feb" beside the chip.
@@ -892,6 +905,20 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
             whyMark={r.planNo != null && markedSets.has(r.planNo)}
             onOpenWhy={openWhy}
           />
+          {/* R-638: no rest after this set, because its drop set is next; say so where the rest would show. */}
+          {dropNextKeys !== '' && dropNextKeys.split('|').includes(r.set.key) ? (
+            <Text
+              style={{
+                paddingLeft: rowLayout.padX + rowLayout.setW + rowLayout.gap,
+                paddingVertical: 2,
+                fontFamily: type.body,
+                fontSize: type.size.caption,
+                color: color.inkMuted,
+              }}
+            >
+              {DROP_NEXT_LINE}
+            </Text>
+          ) : null}
           {/* F64: a treadmill's speed and incline, a bike's / rower's level — only on those machines. */}
           {machineFields.length > 0 ? (
             <MachineDetailsRow
@@ -954,6 +981,19 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
               onPress={() => {
                 setSheet(null);
                 onWarmup();
+              }}
+            />
+          ) : null}
+          {/* R-638 (approval item 4b, 29 Nov 2026): one empty drop row after the last set. */}
+          {canAddDropSet(exercise, compact) ? (
+            <SheetRow
+              label="Add drop set"
+              leading={<Icon name="plus" size={20} color={color.accent} />}
+              onPress={() => {
+                setSheet(null);
+                if (dropTapped.current) return;
+                dropTapped.current = true;
+                addDropSet(exercise.key);
               }}
             />
           ) : null}

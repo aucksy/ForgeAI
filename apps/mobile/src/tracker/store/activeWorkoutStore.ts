@@ -538,6 +538,8 @@ export interface ActiveWorkoutState {
   setRestSec: (exKey: string, restSec: number | null) => Promise<boolean>;
   /** Prepend computed warm-up rows (isWarmup) to an exercise. */
   insertWarmupSets: (exKey: string, rows: { weightKg: number; reps: number }[]) => void;
+  /** R-638: the menu's "Add drop set": one empty drop row after the last set (`withDropSet`), when `canAddDropSet`. */
+  addDropSet: (exKey: string) => void;
   /** Remove a set but stash it for undo (drives the snackbar). */
   deleteSetWithUndo: (exKey: string, setKey: string) => void;
   undoDelete: () => void;
@@ -1788,6 +1790,29 @@ export function withWarmups(
   return [...kept.slice(0, at), ...warm, ...kept.slice(at)];
 }
 
+/**
+ * R-638 (owner, 28 Nov 2026; approval item 4b, 29 Nov 2026): "Add drop set" adds ONE empty drop row after the
+ * last set: after the last working row and any drops after it, so it never lands between a set and its own drops.
+ * A trailing warm-up row (a Hevy import can end with one) stays after it. PURE.
+ */
+export function withDropSet(sets: readonly DraftSet[], makeKey: () => string): DraftSet[] {
+  let last = -1;
+  sets.forEach((s, i) => {
+    if (!s.isWarmup) last = i;
+  });
+  const row: DraftSet = { key: makeKey(), weightKg: null, reps: null, isWarmup: false, done: false, setType: 'drop' };
+  return [...sets.slice(0, last + 1), row, ...sets.slice(last + 1)];
+}
+
+/**
+ * R-638: the menu shows "Add drop set" only on a weight × reps exercise that has a set to drop from (a normal or
+ * failure set; warm-ups alone are not one), and never on the compact card. PURE.
+ */
+export function canAddDropSet(ex: Pick<DraftExercise, 'sets' | 'logType'>, compact = false): boolean {
+  if (compact || (ex.logType ?? 'weight_reps') !== 'weight_reps') return false;
+  return ex.sets.some((s) => !s.isWarmup && s.setType !== 'drop');
+}
+
 /** The saved "Count it" span, only when it is still one of the workout's pauses. PURE. */
 function autoSpanFromDraft(raw: unknown, pauses: readonly PauseSpan[] | undefined): PauseSpan | null {
   const s = raw as { from?: unknown; to?: unknown } | null | undefined;
@@ -2344,6 +2369,14 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
       // Prepending shifts array indices — invalidate any pending undo for this exercise.
       if (get().lastDeleted?.exKey === exKey) set({ lastDeleted: null });
       mutate((list) => list.map((e) => (e.key === exKey ? { ...e, sets: withWarmups(e.sets, rows, uuid) } : e)));
+    },
+
+    addDropSet: (exKey) => {
+      const ex = get().exercises.find((e) => e.key === exKey);
+      if (!ex || !canAddDropSet(ex)) return;
+      // A new row shifts the positions an undo would restore to (as with warm-ups): drop that undo.
+      if (get().lastDeleted?.exKey === exKey) set({ lastDeleted: null });
+      mutate((list) => list.map((e) => (e.key === exKey ? { ...e, sets: withDropSet(e.sets, uuid) } : e)));
     },
 
     deleteSetWithUndo: (exKey, setKey) => {
