@@ -1,0 +1,120 @@
+/**
+ * R-658 (F292): the one waiting view of the WhatsApp number check, used by every phone screen that runs it
+ * (phone sign-in on the welcome screen, Find my gym, phone backup in Settings). The rule and the words are in
+ * waCheckPhase.ts; design: docs/designs/R-658.md.
+ *
+ *  - 'send':     the screen's own title and line, the message to send, the big "Open WhatsApp", "Start again";
+ *  - 'checking': back from WhatsApp, for 20 seconds: a spinner and "Checking your number…", and a small "Start
+ *                again" (a way out for someone who came back without sending);
+ *  - 'slow':     still nothing 20 seconds after coming back: "We have not got your message yet", what to check,
+ *                the message, the big "Open WhatsApp again", "Start again".
+ */
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, AppState, Text, View } from 'react-native';
+
+import { Card, GhostButton, PrimaryButton } from '@/components/ui';
+import { InlineError } from '@/components/ui/InlineError';
+import { showWaNumber, type CheckStart } from '@/shop/findGym';
+import { color, space, type } from '@/theme/tokens';
+
+import { CHECK_MS, NOT_AWAY, WA_CHECK_WORDS, awayAfter, waCheckPhase, type Away, type WaCheckPhase } from '../waCheckPhase';
+
+/**
+ * The phase of the check while `active` (a check is waiting for the message): notes when the app goes to the
+ * background and comes back, and moves from 'checking' to 'slow' on time. `problem`: a line from the server is on
+ * screen. A new check (active off and on) starts at 'send' again.
+ */
+export function useWaCheckPhase(active: boolean, problem: boolean): WaCheckPhase {
+  const [away, setAway] = useState<Away>(NOT_AWAY);
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!active) {
+      setAway(NOT_AWAY);
+      return;
+    }
+    const sub = AppState.addEventListener('change', (st) => {
+      const at = Date.now();
+      setNow(at);
+      setAway((s) => awayAfter(s, st, at));
+    });
+    return () => sub.remove();
+  }, [active]);
+
+  // While checking, wake once when the 20 seconds are up.
+  const backAt = active ? away.backAt : null;
+  useEffect(() => {
+    if (backAt === null) return;
+    const left = backAt + CHECK_MS - Date.now();
+    if (left <= 0) return;
+    const timer = setTimeout(() => setNow(Date.now()), left + 50);
+    return () => clearTimeout(timer);
+  }, [backAt]);
+
+  return waCheckPhase(backAt, Math.max(now, Date.now()), problem);
+}
+
+type Props = {
+  phase: WaCheckPhase;
+  start: CheckStart;
+  /** The screen's own words for the send look. */
+  title: string;
+  body: string;
+  error: string | null;
+  openLabel: string;
+  startAgainLabel: string;
+  onOpen: () => void;
+  onStartAgain: () => void;
+  /** The last check got no answer at all (no internet): phase 3 says so instead of "check that it was sent". */
+  noAnswer?: boolean;
+  /** After the message arrived, while the screen saves (phone backup): a spinner with this line beats every phase. */
+  busyLine?: string | null;
+  /** 'card' on the welcome and Find my gym screens; 'plain' inside Settings. */
+  frame?: 'card' | 'plain';
+  testID?: string;
+};
+
+export function WaCheckWaiting({ phase, start, title, body, error, openLabel, startAgainLabel, onOpen, onStartAgain, noAnswer, busyLine, frame = 'card', testID }: Props) {
+  const heading = { fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink } as const;
+  const line = { fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary } as const;
+  const small = { fontFamily: type.body, fontSize: type.size.caption, lineHeight: 17, color: color.inkMuted } as const;
+
+  const inside = busyLine ? (
+    <View testID="wa-check-saving" accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+      <ActivityIndicator color={color.accent} />
+      <Text style={{ ...line, flex: 1, color: color.ink }}>{busyLine}</Text>
+    </View>
+  ) : phase === 'checking' ? (
+      <>
+        <View testID="wa-check-checking" accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+          <ActivityIndicator color={color.accent} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={heading}>{WA_CHECK_WORDS.checkingTitle}</Text>
+            <Text style={line}>{WA_CHECK_WORDS.checkingBody}</Text>
+          </View>
+        </View>
+        <GhostButton label={startAgainLabel} onPress={onStartAgain} />
+      </>
+    ) : (
+      <>
+        <Text accessibilityRole="header" style={heading} testID={phase === 'slow' ? 'wa-check-slow' : undefined}>
+          {phase === 'slow' ? WA_CHECK_WORDS.slowTitle : title}
+        </Text>
+        <Text style={line}>{phase === 'slow' ? (noAnswer ? WA_CHECK_WORDS.offlineBody : WA_CHECK_WORDS.slowBody) : body}</Text>
+        <Text style={small}>{`To ${showWaNumber(start.waNumber)}: MettleUp code ${start.code}`}</Text>
+        <InlineError message={error} />
+        <PrimaryButton label={phase === 'slow' ? WA_CHECK_WORDS.openAgain : openLabel} onPress={onOpen} />
+        <GhostButton label={startAgainLabel} onPress={onStartAgain} />
+      </>
+    );
+
+  return frame === 'card' ? (
+    <Card style={{ gap: space.sm }} testID={testID}>
+      {inside}
+    </Card>
+  ) : (
+    <View style={{ gap: space.sm }} testID={testID}>
+      {inside}
+    </View>
+  );
+}

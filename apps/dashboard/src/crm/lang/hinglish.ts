@@ -196,12 +196,15 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Open WhatsApp': 'WhatsApp kholo',
   'WhatsApp did not open? Send "{text}" to {number} yourself.': 'WhatsApp nahi khula? "{text}" khud {number} par bhejo.',
   // R-448: back on the page after WhatsApp.
-  'Checking your message…': 'Aapka message check ho raha hai…',
-  'Checking your message… The code works for {time} more minutes.': 'Aapka message check ho raha hai… Code {time} minute aur chalega.',
-  'We have not got your message yet. In WhatsApp, check that the message to MettleUp was sent. If it was not, tap “Open WhatsApp again” and tap Send.':
-    'Aapka message abhi tak nahi mila. WhatsApp mein dekho ki MettleUp ko message gaya ya nahi. Agar nahi gaya, to “WhatsApp dobara kholo” dabao aur Send dabao.',
-  'We have not got your message yet. On your phone, check that the message to MettleUp was sent in WhatsApp. If it was not, scan the code again and tap Send.':
-    'Aapka message abhi tak nahi mila. Apne phone par WhatsApp mein dekho ki MettleUp ko message gaya ya nahi. Agar nahi gaya, to code dobara scan karo aur Send dabao.',
+  // R-658: the "came back" phases (WhatsAppVerify.tsx WAIT_WORDS).
+  'Checking your number…': 'Aapka number check ho raha hai…',
+  'This takes a few seconds.': 'Isme bas kuch second lagte hain.',
+  'Checking your number… The code works for {time} more minutes.': 'Aapka number check ho raha hai… Code {time} minute aur chalega.',
+  'We have not got your message yet': 'Aapka message abhi tak nahi mila',
+  'In WhatsApp, check that the message to MettleUp was sent. If it was not, tap “Open WhatsApp again” and tap Send.':
+    'WhatsApp mein dekho ki MettleUp ko message gaya ya nahi. Agar nahi gaya, to “WhatsApp dobara kholo” dabao aur Send dabao.',
+  'On your phone, check that the message to MettleUp was sent in WhatsApp. If it was not, scan the code again and tap Send.':
+    'Apne phone par WhatsApp mein dekho ki MettleUp ko message gaya ya nahi. Agar nahi gaya, to code dobara scan karo aur Send dabao.',
   'Use a different number': 'Doosra number daalo',
   'QR code that opens WhatsApp with the message ready': 'QR code jo WhatsApp mein likha hua message kholta hai',
   'Scan with the phone that has {phone}': 'Us phone se scan karo jismein {phone} hai',

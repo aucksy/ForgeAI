@@ -151,9 +151,11 @@ describe('the QA stand-in link', () => {
     ]);
   });
   it('none=1 = not found; no gym = no made-up answer (the real check); on=0 = off', () => {
-    expect(qaSignInFromUrl('mettleup://qa-signin?on=1&none=1')).toEqual({ on: true, answer: [] });
-    expect(qaSignInFromUrl('mettleup://qa-signin?on=1')).toEqual({ on: true, answer: null });
-    expect(qaSignInFromUrl('mettleup://qa-signin?on=0')).toEqual({ on: false, answer: null });
+    expect(qaSignInFromUrl('mettleup://qa-signin?on=1&none=1')).toEqual({ on: true, answer: [], wait: false });
+    expect(qaSignInFromUrl('mettleup://qa-signin?on=1')).toEqual({ on: true, answer: null, wait: false });
+    expect(qaSignInFromUrl('mettleup://qa-signin?on=0')).toEqual({ on: false, answer: null, wait: false });
+    // R-658: &wait=1 = the real waiting screen with a made-up code, for the cloud phone test.
+    expect(qaSignInFromUrl('mettleup://qa-signin?on=1&wait=1')).toEqual({ on: true, answer: null, wait: true });
     expect(qaSignInFrom({ gym: 'Iron Gym', code: 'IRON01', role: 'owner' }).answer?.[0].role).toBe('owner');
   });
   it('any other link is not one (a gym invite stays an invite)', () => {
@@ -161,7 +163,7 @@ describe('the QA stand-in link', () => {
     expect(qaSignInFromUrl('mettleup://qa-plan?gate=1')).toBeNull();
     expect(qaSignInFromUrl('https://app.mettleup.fit/qa-signin?on=1')).toBeNull();
     expect(qaSignInFromUrl(null)).toBeNull();
-    expect(qaSignInFromUrl('mettleup://qa-signin?on=1&gym=%E0%A4')).toEqual({ on: true, answer: null });
+    expect(qaSignInFromUrl('mettleup://qa-signin?on=1&gym=%E0%A4')).toEqual({ on: true, answer: null, wait: false });
   });
 });
 

@@ -10,11 +10,12 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Text, TextInput, View } from 'react-native';
 
 import { PHONE_ACCOUNT_WORDS } from '@/cloud/phoneAccount';
-import { GhostButton, PrimaryButton } from '@/components/ui';
+import { PrimaryButton } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
+import { useWaCheckPhase, WaCheckWaiting } from '@/onboarding/components/WaCheckWaiting';
 import { success, warn } from '@/lib/haptics';
 import { SIGN_IN, SIGN_IN_PHONE_ERROR } from '@/onboarding/phoneSignIn';
-import { checkProblemWords, firstNameOf, mobile10, showWaNumber, stateWords, whatsAppLink, type CheckStart } from '@/shop/findGym';
+import { checkProblemWords, firstNameOf, mobile10, stateWords, whatsAppLink, type CheckStart } from '@/shop/findGym';
 import { checkStatus, startCheck } from '@/shop/findGymApi';
 import { useAccount } from '@/store/accountStore';
 import { color, radius, space, type } from '@/theme/tokens';
@@ -61,6 +62,10 @@ export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
     }
   };
 
+  // R-658: back from WhatsApp, "Checking your number…" at once; after 20 s with nothing, "not got it yet".
+  const [noAnswer, setNoAnswer] = useState(false);
+  const phase = useWaCheckPhase(start !== null, error !== null);
+
   // Waiting for the member's message: ask every few seconds while the app is open, and at once when it comes back.
   useEffect(() => {
     if (!start) return;
@@ -70,7 +75,10 @@ export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
       asking.current = true;
       try {
         const s = await checkStatus(start.id);
-        if (!live || !s) return;
+        if (!live) return;
+        // R-658: no answer at all (no internet) is said calmly at the 20 seconds.
+        setNoAnswer(!s);
+        if (!s) return;
         if (s.state === 'verified' && s.proof) {
           live = false;
           const mobile = mobile10(typed.current) ?? '';
@@ -107,22 +115,24 @@ export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
 
   if (start) {
     return (
-      <View style={{ gap: space.sm }} testID="phone-backup-waiting">
-        <Text accessibilityRole="header" style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>
-          {SIGN_IN.waitingTitle}
-        </Text>
-        <Text style={body}>{busy ? PHONE_ACCOUNT_WORDS.saving : PHONE_ACCOUNT_WORDS.waitingBody}</Text>
-        <Text style={small}>{`To ${showWaNumber(start.waNumber)}: MettleUp code ${start.code}`}</Text>
-        <InlineError message={error} />
-        <PrimaryButton label={SIGN_IN.openWhatsApp} loading={busy} onPress={() => openWhatsApp(start)} />
-        <GhostButton
-          label={SIGN_IN.startAgain}
-          onPress={() => {
-            setError(null);
-            setStart(null);
-          }}
-        />
-      </View>
+      <WaCheckWaiting
+        phase={phase}
+        start={start}
+        title={SIGN_IN.waitingTitle}
+        body={PHONE_ACCOUNT_WORDS.waitingBody}
+        error={error}
+        noAnswer={noAnswer}
+        busyLine={busy ? PHONE_ACCOUNT_WORDS.saving : null}
+        openLabel={SIGN_IN.openWhatsApp}
+        startAgainLabel={SIGN_IN.startAgain}
+        onOpen={() => openWhatsApp(start)}
+        onStartAgain={() => {
+          setError(null);
+          setStart(null);
+        }}
+        frame="plain"
+        testID="phone-backup-waiting"
+      />
     );
   }
 

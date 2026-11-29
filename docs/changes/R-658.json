@@ -1,0 +1,122 @@
+{
+  "id": "R-658",
+  "framework": 3,
+  "title": "Back from WhatsApp, the check screen says \"Checking...\" at once and the big Open WhatsApp button goes away; only after 20 s with no message does it say so and offer Open WhatsApp again",
+  "lane": "full",
+  "family": "the WhatsApp number check keeps its 'before you send' look until the server has the message: the screen never notes that the person came back (3 phone screens have no 'came back' phase; the admin panel has one but keeps the send title and the big button)",
+  "touches": [
+    "screen",
+    "words",
+    "links"
+  ],
+  "findings": [
+    "F292",
+    "R-656"
+  ],
+  "approved_by": "Owner, 29 Nov 2026 (relayed by the main chat): \"yes you can run it\"",
+  "status": "active",
+  "session_id": "e1487a2b-9d28-4b4f-8121-da1d67c9a679",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/onboarding/components/WelcomePhone.tsx",
+    "apps/mobile/src/app/find-gym.tsx",
+    "apps/mobile/src/components/settings/PhoneBackup.tsx",
+    "apps/mobile/src/onboarding/waCheckPhase.ts",
+    "apps/mobile/src/onboarding/components/WaCheckWaiting.tsx",
+    "apps/mobile/src/onboarding/phoneSignIn.ts",
+    "apps/mobile/src/shop/findGym.ts",
+    "apps/mobile/src/cloud/phoneAccount.ts",
+    "apps/mobile/test/onboarding/waCheckPhase.test.ts",
+    "apps/mobile/test/**/*WhatsApp*.test.ts*",
+    "apps/mobile/qa/uat-*wa-check*.yaml",
+    "apps/mobile/qa/run-device-qa.sh",
+    "apps/dashboard/src/crm/auth/WhatsAppVerify.tsx",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/test/**/WhatsAppVerify*.test.ts*",
+    "apps/dashboard/test/crm/r658.test.ts",
+    "apps/dashboard/test/crm/r448.test.ts",
+    "apps/dashboard/e2e/**/*whatsapp*",
+    "docs/designs/R-658.md",
+    "docs/changes/R-658.json",
+    "apps/dashboard/public/join-online.html",
+    "apps/dashboard/e2e/r448-uat.spec.mjs",
+    "apps/dashboard/e2e/r658-uat.spec.mjs",
+    "apps/mobile/test/cloud/phoneAccount.test.ts",
+    "apps/mobile/test/onboarding/welcomeIntro.test.ts",
+    "apps/mobile/test/onboarding/phoneSignIn.test.ts",
+    "apps/mobile/src/onboarding/phoneSignInApi.ts",
+    "apps/mobile/src/app/qa-signin.tsx",
+    "apps/mobile/qa/fixtures/**",
+    "apps/mobile/src/lib/whatsNew.ts",
+    "apps/mobile/test/lib/whatsNew*.test.ts",
+    "apps/dashboard/e2e/selfjoin-uat.spec.mjs",
+    "apps/dashboard/test/crm/selfJoin.test.ts"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: the WhatsApp number check keeps its before-send look until the server has the message; the screen never notes the return. Searched: grep waitingTitle|Open WhatsApp|checkStatus in apps/mobile/src and apps/dashboard/src. 5 screens (the 5th found by the G2 critic with grep -rlnE \"Open WhatsApp\" apps --include=*.html): WelcomePhone.tsx (no return phase), app/find-gym.tsx (none), components/settings/PhoneBackup.tsx (none), dashboard crm/auth/WhatsAppVerify.tsx (R-448 waitPhase exists but keeps the send title, message box and green button), dashboard public/join-online.html (no return phase). Table in docs/designs/R-658.md section 2. Guard: one pure phone rule waCheckPhase.ts + one shared view WaCheckWaiting.tsx used by all 3 phone screens, a test per screen, r448.test.ts extended.",
+      "siblings": [
+        "WelcomePhone.tsx waiting step",
+        "app/find-gym.tsx waiting step",
+        "components/settings/PhoneBackup.tsx waiting block",
+        "apps/dashboard/src/crm/auth/WhatsAppVerify.tsx (partly fixed by R-448)",
+        "apps/dashboard/public/join-online.html (online join page)"
+      ]
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-658.md (Full note: 6 phases, Sees / Must NOT see, risks, runs owed, tests, plan).",
+      "checks": {
+        "moment": "Person who just tapped Send in WhatsApp and switched back, often a new member at the front desk with the owner beside them; one or two second glance for 'did it work?'; anything saying 'send' reads as failed (R-658.md section 3).",
+        "picture": "Mock of today / after 0-20 s / after 20 s with the changes marked: docs/designs/R-658.md section 3.",
+        "leader": "Not owed: touches has no workout_flow. Closest model noted in R-658.md section 3 (send-a-WhatsApp sign-in pages show a spinner with Verifying on return)."
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Round 1, 3 fresh helpers on docs/designs/R-658.md: goldfish-critic 10 findings (5th screen join-online.html; offline on return; no way out for 20 s; backup saving vs 20 s; no redraw at 20 s; computer QR layout; tests outside the file list; no RN renderer; QA stand-in jumps over the waiting screen; app picker), goldfish-newcomer 12 (screen count, offline rule clash, admin words, 'came back' per platform, picture vs Start again, missing Must NOT see lines, glossary, QA option name, test edit rule, phone size, grep -E), goldfish-promises 6 (join page in card, payment step after return, r448-uat expects old words, What's new guarantee wording, member What's new, help text payment line). All taken into R-658.md (sections 2, 4, 4b, 12) and the card's file_boundary, except the help-text line (outside this change, sent to the main chat). One round was enough: no open question."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Every Sees / Must NOT see line of docs/designs/R-658.md is a test. Phone (vitest): apps/mobile/test/onboarding/waCheckPhase.test.ts - phases at 0 / 19 999 / 20 000 ms, a server problem wins, clock jumping back, background-then-active only (notification shade is not leaving), each return restarts the 20 s, the exact words, the banned-words list, the offline line at 20 s, all 3 screens (WelcomePhone, find-gym, PhoneBackup) draw the shared WaCheckWaiting view, the checking part has the way out and no big button; fails on the old code (no waCheckPhase module, screens have no WaCheckWaiting). apps/mobile/test/onboarding/phoneSignIn.test.ts - the QA &wait=1 link. Admin panel (vitest): apps/dashboard/test/crm/r658.test.ts - waitLook per phase on a phone (checking hides title, box and green button, keeps 'Use a different number'), computer layout hides nothing, the phone layout source uses look.*, no old 'Checking your message' words, a Hinglish copy for every new line, join-online.html has the 3 new lines in English and Hindi, hides the button and how-to line only while checking, never touches the QR code, restarts on a new check; fails on the old code (no waitLook / WAIT_WORDS exports, no waChecking in the page). Browser UAT updated to the new words and the hidden send look: apps/dashboard/e2e/r448-uat.spec.mjs (phone, Hinglish, computer), apps/dashboard/e2e/whatsapp-verify-uat.spec.mjs. Tests run in the cloud CI (no local runs: laptop rule).",
+      "checks": {
+        "examples": "Not owed: touches has no numbers (no number is worked out or compared).",
+        "item_kinds": "Not owed: touches has no watch (the watch has no WhatsApp check)."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

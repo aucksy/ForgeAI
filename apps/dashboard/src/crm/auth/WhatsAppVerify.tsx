@@ -49,6 +49,42 @@ export function waitPhase(backAt: number | null, now: number): WaitPhase {
   return now - backAt < CHECK_MS ? 'checking' : 'slow';
 }
 
+/**
+ * R-658 (F292, 29 Nov 2026): the words of the two "came back" phases, the same as the phone app's
+ * (apps/mobile/src/onboarding/waCheckPhase.ts WA_CHECK_WORDS). Hinglish in lang/hinglish.ts.
+ */
+export const WAIT_WORDS = {
+  checkingTitle: 'Checking your number…',
+  checkingBody: 'This takes a few seconds.',
+  checkingDesk: 'Checking your number… The code works for {time} more minutes.',
+  slowTitle: 'We have not got your message yet',
+  slowNotePhone: 'In WhatsApp, check that the message to MettleUp was sent. If it was not, tap “Open WhatsApp again” and tap Send.',
+  slowNoteDesk: 'On your phone, check that the message to MettleUp was sent in WhatsApp. If it was not, scan the code again and tap Send.',
+} as const;
+
+export interface WaitLook {
+  /** The heading: the send title, the "not got it yet" title, or none. */
+  title: 'send' | 'slow' | null;
+  messageBox: boolean;
+  statusLine: 'waiting' | 'checking';
+  slowNote: boolean;
+  openButton: boolean;
+  /** "Use a different number": the way out stays in every phase. */
+  startAgain: boolean;
+}
+
+/**
+ * R-658: what each phase draws. On a phone, back from WhatsApp, only the checking line (and the way out) for 20
+ * seconds: no send title, no message box, no green button, so nobody sends twice. On a computer (`phone` false, the
+ * QR code layout) nothing is hidden: the person still needs the QR code; only the lines change. PURE.
+ */
+export function waitLook(phase: WaitPhase, phone = true): WaitLook {
+  if (!phone) return { title: phase === 'slow' ? 'slow' : 'send', messageBox: true, statusLine: phase === 'checking' ? 'checking' : 'waiting', slowNote: phase === 'slow', openButton: true, startAgain: true };
+  if (phase === 'checking') return { title: null, messageBox: false, statusLine: 'checking', slowNote: false, openButton: false, startAgain: true };
+  if (phase === 'slow') return { title: 'slow', messageBox: true, statusLine: 'waiting', slowNote: true, openButton: true, startAgain: true };
+  return { title: 'send', messageBox: true, statusLine: 'waiting', slowNote: false, openButton: true, startAgain: true };
+}
+
 const GREEN = '#25D366';
 const ON_GREEN = '#07240F';
 
@@ -218,7 +254,7 @@ export function WhatsAppWaiting({
   const [status, setStatus] = useState<InboundStatus>({ state: 'waiting' });
   const [offline, setOffline] = useState(false);
   const [now, setNow] = useState(() => Date.now());
-  // R-448: when the person came back from WhatsApp (or their phone's camera), for "Checking your message…".
+  // R-448: when the person came back from WhatsApp (or their phone's camera), for "Checking your number…".
   const [backAt, setBackAt] = useState<number | null>(null);
   const verified = useRef(onVerified);
   useEffect(() => {
@@ -274,7 +310,7 @@ export function WhatsAppWaiting({
       schedule();
     };
     // Back from WhatsApp: ask at once. Hidden: no asking (the timer is not set again).
-    // R-448: a return after the page was hidden or lost focus also shows "Checking your message…".
+    // R-448: a return after the page was hidden or lost focus also shows "Checking your number…" (R-658 words).
     let away = false;
     const leave = () => {
       away = true;
@@ -317,6 +353,7 @@ export function WhatsAppWaiting({
   const short = shortInboundText(start.code);
   // A problem line says what is wrong; then the waiting line just waits.
   const phase: WaitPhase = problem ? 'waiting' : waitPhase(backAt, now);
+  const look = waitLook(phase, phone);
 
   const waitingLine = !ended && (
     <div role="status" style={{ display: 'flex', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.sm, background: color.accentSoft }}>
@@ -324,14 +361,16 @@ export function WhatsAppWaiting({
       {phone ? (
         <div style={{ display: 'grid', gap: 2 }}>
           <span style={{ fontFamily: font.body, fontSize: 15, fontWeight: 600, color: color.ink }}>
-            {phase === 'checking' ? t('Checking your message…') : t('Waiting for your message')}
+            {look.statusLine === 'checking' ? t(WAIT_WORDS.checkingTitle) : t('Waiting for your message')}
           </span>
-          <span style={small}>{t('This code works for {time} more minutes.', { time: left })}</span>
+          <span style={small}>
+            {look.statusLine === 'checking' ? t(WAIT_WORDS.checkingBody) : t('This code works for {time} more minutes.', { time: left })}
+          </span>
         </div>
       ) : (
         <span style={{ ...small, fontSize: 14, color: color.ink }}>
-          {phase === 'checking'
-            ? t('Checking your message… The code works for {time} more minutes.', { time: left })
+          {look.statusLine === 'checking'
+            ? t(WAIT_WORDS.checkingDesk, { time: left })
             : t('Waiting for your message. The code works for {time} more minutes.', { time: left })}
         </span>
       )}
@@ -339,11 +378,17 @@ export function WhatsAppWaiting({
   );
 
   // R-448: back on the page for 20 seconds and still no message: what to do, calmly (not a red error).
-  const slowNote = !ended && phase === 'slow' && (
+  // R-658: on a phone the title says "We have not got your message yet"; the note says only what to do.
+  const slowNote = !ended && look.slowNote && (
     <p role="note" style={{ ...small, padding: space.md, borderRadius: radius.sm, border: `1px solid ${color.borderStrong}`, color: color.ink }}>
-      {phone
-        ? t('We have not got your message yet. In WhatsApp, check that the message to MettleUp was sent. If it was not, tap “Open WhatsApp again” and tap Send.')
-        : t('We have not got your message yet. On your phone, check that the message to MettleUp was sent in WhatsApp. If it was not, scan the code again and tap Send.')}
+      {phone ? (
+        t(WAIT_WORDS.slowNotePhone)
+      ) : (
+        <>
+          <strong style={{ display: 'block', marginBottom: 4 }}>{t(WAIT_WORDS.slowTitle)}</strong>
+          {t(WAIT_WORDS.slowNoteDesk)}
+        </>
+      )}
     </p>
   );
 
@@ -405,19 +450,27 @@ export function WhatsAppWaiting({
     <section aria-label={t('Verify with WhatsApp')} style={{ display: 'grid', gap: space.md, marginTop: space.md }}>
       {!ended && (
         <>
-          <h4 style={{ margin: 0, fontFamily: font.display, fontSize: 18, fontWeight: 700, color: color.ink }}>{t('Send the message in WhatsApp')}</h4>
-          <p style={{ ...small, fontSize: 15, lineHeight: '22px' }}>{t('Send it from {phone} to the MettleUp number. Then come back here.', { phone: `+91 ${formatMobile(ten)}` })}</p>
-          <div style={{ display: 'grid', gap: 6, padding: 14, borderRadius: radius.sm, border: `1px dashed ${color.borderStrong}`, background: color.surfaceSunken }}>
-            <span style={tiny}>{t('The message')}</span>
-            <span style={{ fontFamily: font.body, fontSize: 17, fontWeight: 600, color: color.ink }}>{start.waText}</span>
-            <span style={tiny}>{t('To: MettleUp, {number}', { number })}</span>
-          </div>
+          {look.title && (
+            <h4 style={{ margin: 0, fontFamily: font.display, fontSize: 18, fontWeight: 700, color: color.ink }}>
+              {look.title === 'slow' ? t(WAIT_WORDS.slowTitle) : t('Send the message in WhatsApp')}
+            </h4>
+          )}
+          {look.title === 'send' && (
+            <p style={{ ...small, fontSize: 15, lineHeight: '22px' }}>{t('Send it from {phone} to the MettleUp number. Then come back here.', { phone: `+91 ${formatMobile(ten)}` })}</p>
+          )}
+          {look.messageBox && (
+            <div style={{ display: 'grid', gap: 6, padding: 14, borderRadius: radius.sm, border: `1px dashed ${color.borderStrong}`, background: color.surfaceSunken }}>
+              <span style={tiny}>{t('The message')}</span>
+              <span style={{ fontFamily: font.body, fontSize: 17, fontWeight: 600, color: color.ink }}>{start.waText}</span>
+              <span style={tiny}>{t('To: MettleUp, {number}', { number })}</span>
+            </div>
+          )}
           {waitingLine}
           {slowNote}
         </>
       )}
       {problemBox}
-      {!ended && (
+      {!ended && look.openButton && (
         <>
           <a href={link} target="_blank" rel="noopener noreferrer" style={greenStyle}>
             <WhatsAppMark />

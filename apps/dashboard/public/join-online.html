@@ -146,11 +146,11 @@
           <button class="btn ghost" type="button" id="verify" data-t="verify">Verify with WhatsApp</button>
         </div>
         <div class="wa hide" id="wa">
-          <p data-t="waHow">Tap the button below. WhatsApp opens with the message ready. Tap Send, then come back to this page.</p>
+          <p id="wa-how" data-t="waHow">Tap the button below. WhatsApp opens with the message ready. Tap Send, then come back to this page.</p>
           <a class="btn" id="wa-open" href="#" target="_blank" rel="noopener" data-t="waOpen">Open WhatsApp</a>
           <p class="help" id="wa-manual"></p>
           <div class="wa-qr" id="wa-qr-box"><div class="qr" id="wa-qr" role="img"></div><p data-t="waComputer">Scan this QR code with the phone that has WhatsApp for this number. WhatsApp opens with a message to MettleUp ready. Send the message, and your number is checked.</p></div>
-          <div class="wait" id="wa-wait"><span class="dot"></span><span data-t="waWaiting">Waiting for your WhatsApp message…</span></div>
+          <div class="wait" id="wa-wait"><span class="dot"></span><span id="wa-wait-line" data-t="waWaiting">Waiting for your WhatsApp message…</span></div>
         </div>
         <div class="checked hide" id="checked">
           <span class="ok" id="checked-line"></span>
@@ -297,6 +297,9 @@
       waComputer: 'Scan this QR code with the phone that has WhatsApp for this number. WhatsApp opens with a message to MettleUp ready. Send the message, and your number is checked.',
       waQrLabel: 'QR code that opens WhatsApp with the message ready',
       waWaiting: 'Waiting for your WhatsApp message…',
+      waChecking: 'Checking your number… This takes a few seconds.',
+      waSlowTitle: 'We have not got your message yet',
+      waSlowBody: 'In WhatsApp, check that the message to MettleUp was sent. If it was not, tap “Open WhatsApp again” and tap Send.',
       checkedLine: 'Number checked: {phone}', change: 'Change number',
       wrong_number: 'That message came from a different WhatsApp number. Send it from the WhatsApp on {phone}.',
       no_code: 'We got your message, but the code was missing. Tap "Open WhatsApp again" and send the message without changes.',
@@ -387,6 +390,9 @@
       waComputer: 'जिस फ़ोन में इस नंबर का WhatsApp है, उससे यह QR कोड स्कैन करें। WhatsApp में MettleUp को भेजने के लिए मैसेज तैयार मिलेगा। मैसेज भेजें, और आपका नंबर जाँच लिया जाएगा।',
       waQrLabel: 'QR कोड, जो मैसेज के साथ WhatsApp खोलता है',
       waWaiting: 'आपके WhatsApp मैसेज का इंतज़ार है…',
+      waChecking: 'आपका नंबर जाँचा जा रहा है… इसमें बस कुछ सेकंड लगते हैं।',
+      waSlowTitle: 'आपका मैसेज अभी तक नहीं मिला',
+      waSlowBody: 'WhatsApp में देखें कि MettleUp को मैसेज गया या नहीं। अगर नहीं गया, तो “WhatsApp फिर से खोलें” दबाएँ और Send दबाएँ।',
       checkedLine: 'नंबर वेरिफ़ाई हो गया: {phone}', change: 'नंबर बदलें',
       wrong_number: 'यह मैसेज किसी दूसरे WhatsApp नंबर से आया। इसे {phone} वाले WhatsApp से भेजें।',
       no_code: 'आपका मैसेज मिला, पर उसमें कोड नहीं था। "WhatsApp फिर से खोलें" दबाएँ और मैसेज बिना बदले भेजें।',
@@ -696,7 +702,23 @@
     show('wa', !!waiting);
     if (waiting) {
       $('wa-open').href = 'https://wa.me/' + S.wa.waNumber + '?text=' + encodeURIComponent(S.wa.waText);
-      $('wa-open').textContent = t(S.waState === 'waiting' ? 'waOpen' : 'waOpenAgain');
+      // R-658 (F292): back from WhatsApp, for 20 seconds: "Checking your number…", no how-to line and no button, so
+      // nobody sends twice. Then, still no message: what to check and "Open WhatsApp again". The QR code stays.
+      var ph = waPhase();
+      show('wa-how', ph !== 'checking');
+      show('wa-open', ph !== 'checking');
+      show('wa-manual', ph !== 'checking');
+      $('wa-wait-line').textContent = t(ph === 'checking' ? 'waChecking' : 'waWaiting');
+      var how = $('wa-how');
+      how.textContent = '';
+      if (ph === 'slow') {
+        var title = document.createElement('strong');
+        title.style.display = 'block';
+        title.textContent = t('waSlowTitle');
+        how.appendChild(title);
+        how.appendChild(document.createTextNode(t('waSlowBody')));
+      } else how.textContent = t('waHow');
+      $('wa-open').textContent = t(S.waState === 'waiting' && ph === 'send' ? 'waOpen' : 'waOpenAgain');
       $('wa-manual').textContent = t('waManual', { text: 'MettleUp code ' + S.wa.code, num: waNumberWords(S.wa.waNumber) });
       drawWaQr($('wa-open').href);
     }
@@ -913,6 +935,23 @@
   });
 
   var timer = null;
+  // R-658 (F292): when the person came back from WhatsApp (the page was hidden, then shown again) while we wait.
+  var WA_CHECK_MS = 20000, waAway = false, waBackAt = 0, waSlowTimer = null;
+  function waPhase() {
+    if (S.waState !== 'waiting' || !waBackAt) return 'send';
+    return Date.now() - waBackAt < WA_CHECK_MS ? 'checking' : 'slow';
+  }
+  function waStartAgain() { waAway = false; waBackAt = 0; clearTimeout(waSlowTimer); }
+  document.addEventListener('visibilitychange', function () {
+    if (!timer) return;
+    if (document.visibilityState === 'hidden') { waAway = true; return; }
+    if (!waAway) return;
+    waAway = false;
+    waBackAt = Date.now();
+    clearTimeout(waSlowTimer);
+    waSlowTimer = setTimeout(drawVerify, WA_CHECK_MS + 50);
+    drawVerify();
+  });
   function stopPolling() { if (timer) { clearInterval(timer); timer = null; } }
   function startPolling() { stopPolling(); timer = setInterval(check, 2500); check(); }
   function check() {
@@ -962,6 +1001,7 @@
         if (a.status === 200 && b.ok && b.id) {
           S.wa = { id: b.id, code: b.code, waNumber: b.waNumber, waText: b.waText, expiresAt: Number(b.expiresAt) || Date.now() + 600000, phone: d };
           S.waState = 'waiting'; save();
+          waStartAgain();
           drawVerify();
           startPolling();
           $('wa-open').focus();

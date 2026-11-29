@@ -7,7 +7,7 @@
 //     signed-in phone, computer or browser; another owner; MettleUp after a call). With WhatsApp off, "Forgot your
 //     PIN?" opens the same ways. The backup way end to end: a code made on the owner's other phone, then
 //     "Choose a new PIN?" right after signing in with it (no old PIN needed); "Keep my old PIN" keeps it.
-//  3. The WhatsApp check page: coming back from WhatsApp says "Checking your message…"; after 20 seconds with no
+//  3. The WhatsApp check page: coming back from WhatsApp says "Checking your number…" (R-658: and hides the send look); after 20 seconds with no
 //     message, a calm line on what to do.
 // The MettleUp Worker's /api/phone-code/* is faked (as in whatsapp-verify-uat.spec.mjs); the gym server is
 // support.mjs FakeServer. Fake numbers only.
@@ -315,7 +315,7 @@ test.describe('R448-2 Forgot your PIN: WhatsApp first, then the other ways', () 
 test.describe('R448-3 Verify with WhatsApp: coming back to the page', () => {
   test.use({ viewport: PHONE });
 
-  test('phone: the message says to come back; back on the page "Checking your message…"; 20 s later what to do', async ({ page }) => {
+  test('phone: the message says to come back; back on the page "Checking your number…" and no send look; 20 s later what to do', async ({ page }) => {
     const { w } = await signedOutOwner(page);
     await forgotButton(page).click();
     const forgot = page.getByRole('form', { name: 'Forgot your PIN?' });
@@ -329,12 +329,20 @@ test.describe('R448-3 Verify with WhatsApp: coming back to the page', () => {
     await expect(forgot).toContainText(`MettleUp code ${CODE}. After you send this, go back to the MettleUp page.`);
     await expect(forgot).toContainText(`WhatsApp did not open? Send "MettleUp code ${CODE}" to +91 90000 99999 yourself.`);
     const status = forgot.getByRole('status');
-    await expect(status).toContainText(/Waiting for your message|Checking your message…/);
+    await expect(status).toContainText('Waiting for your message');
+    await expect(forgot.getByRole('heading', { name: 'Send the message in WhatsApp' })).toBeVisible();
     await shot(page, 'phone-verify-before', true);
 
     // Back from WhatsApp.
     await leaveAndComeBack(page);
-    await expect(status).toContainText('Checking your message…');
+    await expect(status).toContainText('Checking your number…');
+    await expect(status).toContainText('This takes a few seconds.');
+    // R-658: for 20 seconds nothing says "send": no send title, no message box, no green button. The way out stays.
+    await expect(forgot.getByRole('heading', { name: 'Send the message in WhatsApp' })).toHaveCount(0);
+    await expect(forgot.getByRole('link', { name: /Open WhatsApp/ })).toHaveCount(0);
+    await expect(forgot).not.toContainText('To: MettleUp,');
+    await expect(forgot).not.toContainText('WhatsApp did not open?');
+    await expect(forgot.getByRole('button', { name: 'Use a different number' })).toBeVisible();
     await expect(forgot.getByRole('note')).toHaveCount(0);
     await shot(page, 'phone-verify-checking');
     // Negative: nothing calm-but-worried before 20 seconds.
@@ -342,7 +350,9 @@ test.describe('R448-3 Verify with WhatsApp: coming back to the page', () => {
     await expect(forgot.getByRole('note')).toHaveCount(0);
     await wait(page, 6_000);
     const note = forgot.getByRole('note');
-    await expect(note).toHaveText('We have not got your message yet. In WhatsApp, check that the message to MettleUp was sent. If it was not, tap “Open WhatsApp again” and tap Send.');
+    await expect(forgot.getByRole('heading', { name: 'We have not got your message yet' })).toBeVisible();
+    await expect(note).toHaveText('In WhatsApp, check that the message to MettleUp was sent. If it was not, tap “Open WhatsApp again” and tap Send.');
+    await expect(forgot.getByRole('link', { name: 'Open WhatsApp again' })).toBeVisible();
     await expect(status).toContainText('Waiting for your message');
     await expect(forgot.getByRole('alert')).toHaveCount(0);
     await expectFitsPhone(page, 'with the no-message-yet line');
@@ -378,14 +388,15 @@ test.describe('R448-3 Verify with WhatsApp: coming back to the page', () => {
     await expect(page.getByText(`MettleUp code ${CODE}. Yeh bhejne ke baad MettleUp page par wapas jao.`)).toBeVisible();
     await leaveAndComeBack(page);
     const hiForm = page.getByRole('form', { name: 'PIN bhool gaye?' });
-    await expect(hiForm.getByRole('status')).toContainText('Aapka message check ho raha hai…');
+    await expect(hiForm.getByRole('status')).toContainText('Aapka number check ho raha hai…');
     await shot(page, 'phone-verify-checking-hinglish');
     await wait(page, 21_000);
-    await expect(hiForm.getByRole('note')).toContainText('Aapka message abhi tak nahi mila.');
+    await expect(hiForm.getByRole('heading', { name: 'Aapka message abhi tak nahi mila' })).toBeVisible();
+    await expect(hiForm.getByRole('note')).toContainText('WhatsApp mein dekho ki MettleUp ko message gaya ya nahi.');
     await shot(page, 'phone-verify-still-nothing-hinglish', true);
   });
 
-  test('computer: QR code; back on the page "Checking your message…", then what to do', async ({ page }) => {
+  test('computer: QR code; back on the page "Checking your number…" with the code still there, then what to do', async ({ page }) => {
     await signedOutOwner(page);
     await page.setViewportSize(COMPUTER);
     await forgotButton(page).click();
@@ -398,12 +409,14 @@ test.describe('R448-3 Verify with WhatsApp: coming back to the page', () => {
     await expect(status).toContainText(/Waiting for your message\. The code works for (10:00|9:\d\d) more minutes\./);
     await shot(page, 'computer-verify-before', true);
     await leaveAndComeBack(page);
-    await expect(status).toContainText(/Checking your message… The code works for (10:00|9:\d\d) more minutes\./);
+    await expect(status).toContainText(/Checking your number… The code works for (10:00|9:\d\d) more minutes\./);
+    // R-658: on a computer nothing is hidden: the person still needs the QR code.
+    await expect(forgot.getByRole('img', { name: 'QR code that opens WhatsApp with the message ready' })).toBeVisible();
     await shot(page, 'computer-verify-checking', true);
     await wait(page, 21_000);
-    await expect(forgot.getByRole('note')).toHaveText(
-      'We have not got your message yet. On your phone, check that the message to MettleUp was sent in WhatsApp. If it was not, scan the code again and tap Send.',
-    );
+    const deskNote = forgot.getByRole('note');
+    await expect(deskNote).toContainText('We have not got your message yet');
+    await expect(deskNote).toContainText('On your phone, check that the message to MettleUp was sent in WhatsApp. If it was not, scan the code again and tap Send.');
     await shot(page, 'computer-verify-still-nothing', true);
   });
 });

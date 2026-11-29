@@ -20,6 +20,7 @@ import { Card, GhostButton, PrimaryButton, Screen } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { getProfile } from '@/db/repos/userRepo';
 import { tinyDateWithYear, todayISO } from '@/lib/date';
+import { useWaCheckPhase, WaCheckWaiting } from '@/onboarding/components/WaCheckWaiting';
 import { getMemberPhone } from '@/onboarding/db/dataActions';
 import { PlusPageGate } from '@/plan/PlusPageGate';
 import {
@@ -31,7 +32,6 @@ import {
   firstNameOf,
   leadFrom,
   mobile10,
-  showWaNumber,
   stateWords,
   tellGymMessage,
   whatsAppLink,
@@ -153,6 +153,9 @@ function FindGymScreen() {
 
   // Waiting for the member's message: ask every few seconds while the app is open, and at once when it comes back.
   const waiting = step.kind === 'waiting' ? step.start : null;
+  // R-658: back from WhatsApp, "Checking your number…" at once; after 20 s with nothing, "not got it yet".
+  const [noAnswer, setNoAnswer] = useState(false);
+  const phase = useWaCheckPhase(waiting !== null, error !== null);
   useEffect(() => {
     if (!waiting) return;
     let live = true;
@@ -161,7 +164,10 @@ function FindGymScreen() {
       asking.current = true;
       try {
         const s = await checkStatus(waiting.id);
-        if (!live || !s) return;
+        if (!live) return;
+        // R-658: no answer at all (no internet) is said calmly at the 20 seconds.
+        setNoAnswer(!s);
+        if (!s) return;
         if (s.state === 'verified' && s.proof) {
           live = false;
           await search(s.proof, firstNameOf(name));
@@ -259,16 +265,19 @@ function FindGymScreen() {
         ) : null}
 
         {step.kind === 'waiting' ? (
-          <Card style={{ gap: space.sm }}>
-            <Text accessibilityRole="header" style={heading}>
-              {FIND_GYM.waitingTitle}
-            </Text>
-            <Text style={body}>{FIND_GYM.waitingBody}</Text>
-            <Text style={small}>{`To ${showWaNumber(step.start.waNumber)}: MettleUp code ${step.start.code}`}</Text>
-            <InlineError message={error} />
-            <PrimaryButton label={FIND_GYM.openWhatsApp} onPress={() => openWhatsApp(step.start)} />
-            <GhostButton label={FIND_GYM.startAgain} onPress={restart} />
-          </Card>
+          <WaCheckWaiting
+            phase={phase}
+            start={step.start}
+            title={FIND_GYM.waitingTitle}
+            body={FIND_GYM.waitingBody}
+            error={error}
+            noAnswer={noAnswer}
+            openLabel={FIND_GYM.openWhatsApp}
+            startAgainLabel={FIND_GYM.startAgain}
+            onOpen={() => openWhatsApp(step.start)}
+            onStartAgain={restart}
+            testID="find-gym-waiting"
+          />
         ) : null}
 
         {step.kind === 'checking' ? <Text style={body}>{FIND_GYM.checking}</Text> : null}

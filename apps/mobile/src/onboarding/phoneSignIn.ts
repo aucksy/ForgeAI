@@ -137,6 +137,18 @@ export interface QaSignIn {
   on: boolean;
   /** The made-up answer for the next check; null = none set (the real check runs). */
   answer: SignInMatch[] | null;
+  /**
+   * R-658 (&wait=1): the next check shows the real waiting screen with a made-up code and asks no server, so the cloud
+   * phone test can leave the app, come back and see "Checking your number…" and, 20 s later, "not got it yet".
+   */
+  wait: boolean;
+}
+
+/** R-658: the made-up check a &wait=1 link starts (QA builds only; never sent to a server). */
+export const QA_WAIT_ID = 'qa-wait';
+
+export function qaWaitStart(now: number): { id: string; code: string; waNumber: string; waText: string; expiresAt: number } {
+  return { id: QA_WAIT_ID, code: '123456', waNumber: '919000099999', waText: 'MettleUp code 123456. After you send this, go back to the MettleUp app.', expiresAt: now + 10 * 60_000 };
 }
 
 /**
@@ -165,16 +177,17 @@ export function qaSignInFromUrl(url: string | null | undefined): QaSignIn | null
 /** The same from the link's words (the route mettleup://qa-signin hands them over as params). PURE. */
 export function qaSignInFrom(p: Record<string, string | undefined>): QaSignIn {
   const on = p.on !== '0';
-  if (p.none === '1') return { on, answer: [] };
+  const wait = p.wait === '1';
+  if (p.none === '1') return { on, answer: [], wait };
   const rows: unknown[] = [];
   for (const n of ['', '2', '3']) {
     const gym = p[`gym${n}`];
     if (!gym) continue;
     rows.push({ gymId: `qa-signin-${n || '1'}`, gymName: gym, joinCode: p[`code${n}`] ?? 'QAGYM1', role: p[`role${n}`] ?? 'member', endsOn: p[`ends${n}`] ?? null, pass: p[`pass${n}`] === '1', brand: null });
   }
-  if (rows.length === 0) return { on, answer: null };
+  if (rows.length === 0) return { on, answer: null, wait };
   const a = signInAnswerFrom({ ok: true, matches: rows });
-  return { on, answer: a.ok ? a.matches : null };
+  return { on, answer: a.ok ? a.matches : null, wait };
 }
 
 // ------------------------------------------------------------------ the words (member-words skill, 15 Nov 2026)

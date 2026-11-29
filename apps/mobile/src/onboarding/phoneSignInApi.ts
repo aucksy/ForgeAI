@@ -26,9 +26,10 @@ import { saveWelcomeResume } from './welcomeResume';
 interface QaState {
   on: boolean;
   answer: SignInMatch[] | null;
+  wait: boolean;
 }
 
-const useQaSignIn = create<QaState>(() => ({ on: false, answer: null }));
+const useQaSignIn = create<QaState>(() => ({ on: false, answer: null, wait: false }));
 
 /** This build carries the QA stand-in (QA builds for the cloud phone test only). */
 export function isQaSignInBuild(): boolean {
@@ -58,9 +59,14 @@ export function applyQaSignInLink(url: string | null | undefined): boolean {
 /** The same, from the link's words already read (the qa-signin route). Ignored outside a QA build. */
 export function applyQaSignIn(qa: QaSignIn): boolean {
   if (!isQaSignInBuild()) return false;
-  useQaSignIn.setState({ on: qa.on, answer: qa.answer });
-  console.log(`[QA] phone sign-in: on=${qa.on} answer=${qa.answer ? qa.answer.length : 'none'}`);
+  useQaSignIn.setState({ on: qa.on, answer: qa.answer, wait: qa.wait });
+  console.log(`[QA] phone sign-in: on=${qa.on} answer=${qa.answer ? qa.answer.length : 'none'} wait=${qa.wait}`);
   return true;
+}
+
+/** R-658: a QA link asked for the waiting screen with a made-up code (always false outside a QA build). */
+export function qaSignInWait(): boolean {
+  return isQaSignInBuild() && useQaSignIn.getState().wait;
 }
 
 /** The made-up answer a QA link set, or null (always null outside a QA build). */

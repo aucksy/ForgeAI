@@ -30,7 +30,7 @@ import { tinyDateWithYear, todayISO } from '@/lib/date';
 import { ACCOUNT_WORDS } from '@/cloud/accountWords';
 import { PHONE_ACCOUNT_WORDS } from '@/cloud/phoneAccount';
 import { useMemberAccess } from '@/plan/memberPlanStore';
-import { firstNameOf, mobile10, showWaNumber, stateWords, whatsAppLink, type CheckStart } from '@/shop/findGym';
+import { firstNameOf, mobile10, stateWords, whatsAppLink, type CheckStart } from '@/shop/findGym';
 import { checkStatus, startCheck } from '@/shop/findGymApi';
 import { gymInitial } from '@/shop/gym';
 import { JoinAgreement } from '@/shop/JoinAgreement';
@@ -41,6 +41,8 @@ import { color, radius, space, type } from '@/theme/tokens';
 import {
   goesStraightIn,
   foundBody,
+  QA_WAIT_ID,
+  qaWaitStart,
   foundLine,
   plusLine,
   severalLine,
@@ -52,8 +54,9 @@ import {
   straightInMatch,
   type SignInMatch,
 } from '../phoneSignIn';
-import { findMe, goStraightIn, notePicked, qaSignInAnswer } from '../phoneSignInApi';
+import { findMe, goStraightIn, notePicked, qaSignInAnswer, qaSignInWait } from '../phoneSignInApi';
 import { useOnboarding } from '../store/onboardingStore';
+import { useWaCheckPhase, WaCheckWaiting } from './WaCheckWaiting';
 
 type Step =
   | { kind: 'form' }
@@ -198,6 +201,14 @@ export function WelcomePhone({
       // R-587: a found member may be joined to the gym at once, so the 18+ and terms box comes first.
       const notAgreed = await agreement.check();
       if (notAgreed) return setError(notAgreed);
+      if (qaSignInWait()) {
+        // R-658 QA only: the real waiting screen with a made-up code and no server (said on screen).
+        setQa(true);
+        const start = qaWaitStart(Date.now());
+        setStep({ kind: 'waiting', start });
+        openWhatsApp(start);
+        return;
+      }
       const stand = qaSignInAnswer();
       if (stand) {
         setQa(true);
@@ -220,15 +231,22 @@ export function WelcomePhone({
 
   // Waiting for the member's message: ask every few seconds while the app is open, and at once when it comes back.
   const waiting = step.kind === 'waiting' ? step.start : null;
+  // R-658: back from WhatsApp, "Checking your number…" at once; after 20 s with nothing, "not got it yet".
+  const [noAnswer, setNoAnswer] = useState(false);
+  const phase = useWaCheckPhase(waiting !== null, error !== null);
   useEffect(() => {
-    if (!waiting) return;
+    // The QA made-up check (R-658) asks no server: the screen just waits.
+    if (!waiting || waiting.id === QA_WAIT_ID) return;
     let live = true;
     const look = async (): Promise<void> => {
       if (asking.current || !live) return;
       asking.current = true;
       try {
         const s = await checkStatus(waiting.id);
-        if (!live || !s) return;
+        if (!live) return;
+        // R-658: no answer at all (no internet) is said calmly at the 20 seconds, never "check that it was sent".
+        setNoAnswer(!s);
+        if (!s) return;
         if (s.state === 'verified' && s.proof) {
           live = false;
           await backUp(s.proof, firstNameOf(name));
@@ -335,16 +353,19 @@ export function WelcomePhone({
       ) : null}
 
       {step.kind === 'waiting' ? (
-        <Card style={{ gap: space.sm }}>
-          <Text accessibilityRole="header" style={heading}>
-            {SIGN_IN.waitingTitle}
-          </Text>
-          <Text style={body}>{SIGN_IN.waitingBody}</Text>
-          <Text style={small}>{`To ${showWaNumber(step.start.waNumber)}: MettleUp code ${step.start.code}`}</Text>
-          <InlineError message={error} />
-          <PrimaryButton label={SIGN_IN.openWhatsApp} onPress={() => openWhatsApp(step.start)} />
-          <GhostButton label={SIGN_IN.startAgain} onPress={restart} />
-        </Card>
+        <WaCheckWaiting
+          phase={phase}
+          start={step.start}
+          title={SIGN_IN.waitingTitle}
+          body={SIGN_IN.waitingBody}
+          error={error}
+          noAnswer={noAnswer}
+          openLabel={SIGN_IN.openWhatsApp}
+          startAgainLabel={SIGN_IN.startAgain}
+          onOpen={() => openWhatsApp(step.start)}
+          onStartAgain={restart}
+          testID="welcome-phone-waiting"
+        />
       ) : null}
 
       {step.kind === 'saving' ? (

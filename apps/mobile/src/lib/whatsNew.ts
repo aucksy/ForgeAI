@@ -74,7 +74,11 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
     // the version and date when the owner says "release". F239 / R-629 "A gym added you" (owner, 26 Nov 2026).
     version: '0.81.0',
     date: '26 Nov',
-    lines: [{ text: 'If your gym adds your number after you sign up, the Workout tab now tells you and helps you join.' }],
+    lines: [
+      { text: 'If your gym adds your number after you sign up, the Workout tab now tells you and helps you join.' },
+      // R-658 (F292): the WhatsApp number check after coming back from WhatsApp.
+      { text: 'After you send the WhatsApp message to check your number, the app now says “Checking your number…” at once.' },
+    ],
   },
   {
     // Owner's release, 25 Nov 2026 ~18:45 IST ("This has to go now, today. And plan it properly and build it and release
