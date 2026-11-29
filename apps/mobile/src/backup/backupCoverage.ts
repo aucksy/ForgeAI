@@ -28,6 +28,8 @@ export const META_LEFT_OUT: Readonly<Record<string, string>> = {
   // R-630: the under-18 delete still to finish on the server; belongs to this phone, like the sign-in.
   under18_delete_job: 'under-18 server delete still to finish (this phone only)',
   terms_agreed: 'D7: the 18+ / terms tick given on this phone (a restore on another phone asks again)',
+  // R-630 slice B: the tick still to send to the server (gym member record, account); this phone's own errand.
+  terms_tick_pending: 'R-630: the terms tick still to send to the server (this phone only)',
   cloud_identity: 'gym membership key of this phone',
   cloud_client_version: 'gym server bookkeeping',
   drive_linked: 'Google Drive link of this phone',
