@@ -82,6 +82,22 @@ vi.mock('@/tracker/store/trackerPrefsStore', () => ({
   useTrackerPrefs: { getState: () => ({ setBodyFigure: (f: 'male' | 'female') => (prefs.figure = f) }) },
 }));
 
+// R-632: the phone clean-up after an erase (reminders, Health Connect, widgets, shortcuts), the pop-ups
+// waiting or shown, and the pop-up address retried at start.
+const phone = vi.hoisted(() => ({ afterErase: 0, retries: 0 }));
+vi.mock('@/tracker/phone/phoneSync', () => ({
+  phoneAfterErase: async () => {
+    phone.afterErase += 1;
+  },
+}));
+vi.mock('@/onboarding/eraseDevice', () => ({
+  retryForgetPushAddress: async () => {
+    phone.retries += 1;
+  },
+}));
+vi.mock('expo-notifications', async () => (await import('./eraseFakes')).fakeNative);
+
+import { notifications, resetFakes } from './eraseFakes';
 import { useOnboarding } from '@/onboarding/store/onboardingStore';
 import type { OnboardingInput } from '@/onboarding/form';
 
@@ -250,5 +266,39 @@ describe('erase / loadDemo', () => {
     h.state.demo = false;
     await useOnboarding.getState().refreshDemoFlag();
     expect(useOnboarding.getState().demo).toBe(false);
+  });
+});
+
+describe('R-632: the phone after an erase', () => {
+  beforeEach(() => {
+    phone.afterErase = 0;
+    phone.retries = 0;
+    resetFakes();
+  });
+
+  it.failing('the phone clean-up runs even when the workout reset before it fails (before: one try skipped it)', async () => {
+    useOnboarding.setState({ status: 'ready' });
+    failing.discard = true;
+    await useOnboarding.getState().erase();
+    expect(phone.afterErase).toBe(1);
+  });
+
+  it.failing('every waiting reminder is cancelled and every shown pop-up cleared', async () => {
+    useOnboarding.setState({ status: 'ready' });
+    await useOnboarding.getState().erase();
+    expect(notifications.cancelAllScheduledNotificationsAsync).toHaveBeenCalledTimes(1);
+    expect(notifications.dismissAllNotificationsAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('finishing the welcome screen never cancels pop-ups (a gym joined there sets its reminders)', async () => {
+    await useOnboarding.getState().complete(INPUT);
+    expect(notifications.cancelAllScheduledNotificationsAsync).not.toHaveBeenCalled();
+  });
+
+  it.failing('each start tries again to drop a pop-up address an offline erase left', async () => {
+    h.state.hasProfile = true;
+    await useOnboarding.getState().boot();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(phone.retries).toBe(1);
   });
 });

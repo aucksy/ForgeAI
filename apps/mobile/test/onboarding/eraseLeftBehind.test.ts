@@ -15,7 +15,14 @@ vi.mock('@/lib/keys', () => ({
   },
 }));
 
-import { eraseDeviceData, eraseLeftBehindText, eraseStepWords, runEraseSteps } from '@/onboarding/eraseDevice';
+import {
+  eraseDeviceData,
+  eraseLeftBehindText,
+  eraseStepWords,
+  fileEraseSteps,
+  isPrivateCacheEntry,
+  runEraseSteps,
+} from '@/onboarding/eraseDevice';
 
 describe('runEraseSteps', () => {
   it('logs each failed step with the ForgeErr tag, and nothing when all pass', async () => {
@@ -40,6 +47,43 @@ describe('the AI-keys step', () => {
     keys.groqFails = false;
     expect(await eraseDeviceData()).not.toContain('ai-keys');
     warn.mockRestore();
+  });
+});
+
+/** R-632: folders and files on a stand-in phone; any path containing `fails` cannot be deleted. */
+function fakeFiles(fails: string, cacheFiles: string[] = []) {
+  return {
+    documentDirectory: 'docs/',
+    cacheDirectory: 'cache/',
+    deleteAsync: async (uri: string) => {
+      if (uri.includes(fails)) throw new Error('file is busy');
+    },
+    readDirectoryAsync: async (uri: string) => (uri === 'cache/' ? cacheFiles : []),
+  };
+}
+
+describe('R-632: every file left behind is named', () => {
+  it.failing('a progress photo or the profile photo that could not be deleted (before: "erased" while it stayed)', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    expect(await runEraseSteps(fileEraseSteps(fakeFiles('profile-photo/')))).toContain('progress-photos');
+    expect(await runEraseSteps(fileEraseSteps(fakeFiles('progress-photos/')))).toContain('progress-photos');
+    warn.mockRestore();
+  });
+
+  it.failing('a shared or imported file that could not be deleted (before: the cache step swallowed it)', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    expect(await runEraseSteps(fileEraseSteps(fakeFiles('cache/share', ['share'])))).toContain('cache');
+    warn.mockRestore();
+  });
+
+  it.failing('the Google Drive upload copies are the member\'s own files', () => {
+    expect(isPrivateCacheEntry('drive-upload')).toBe(true);
+    expect(isPrivateCacheEntry('drive-upload/')).toBe(true);
+  });
+
+  it.failing('the new parts have plain words, never a raw step name', () => {
+    expect(eraseStepWords('progress-photos')).toBe('progress photos and profile photo');
+    expect(eraseStepWords('saved-keys')).toBe('other saved settings');
   });
 });
 
