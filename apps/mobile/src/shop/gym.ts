@@ -579,17 +579,22 @@ export type OrderPayState = 'paid' | 'unpaid' | 'waiting' | 'unknown';
 
 /** The order's payment state from its own shop requests and what the phone knows this visit. PURE. */
 export function orderPayState(
-  o: Pick<GymOrder, 'status'>,
+  o: Pick<GymOrder, 'status' | 'createdAt'>,
   requests: readonly Pick<MemberPayRequest, 'status'>[],
-  known: { reached: boolean; full: boolean },
+  known: { reached: boolean; full: boolean; at?: number },
 ): OrderPayState {
   if (o.status === 'collected') return 'paid';
   if (requests.some((r) => r.status === 'paid')) return 'paid';
   if (o.status === 'cancelled' || !known.reached) return 'unknown';
   if (requests.some((r) => r.status === 'open')) return 'waiting';
   if (requests.length === 0 && known.full) return 'unknown';
+  // The server lists only the last 30 days: an older order's payment may have dropped off (G5 review).
+  if (requests.length === 0 && known.at != null && Date.parse(o.createdAt) < known.at - PAY_WINDOW_MS) return 'unknown';
   return 'unpaid';
 }
+
+/** The payment server's `mine` looks back 30 days (deploy/panel/pay.js); one day less, for clock slack. */
+const PAY_WINDOW_MS = 29 * 86_400_000;
 
 /** The pill: the pickup word, then the payment when the phone knows it ("Collected · Paid"). PURE. */
 export function orderPill(o: Pick<GymOrder, 'status'>, s: OrderPayState): string {
@@ -617,9 +622,14 @@ export function orderPayLine(o: Pick<GymOrder, 'status'>, s: OrderPayState): str
   return gymPayText(o);
 }
 
-/** "Pay for this order" (or the open request's QR) only while the order is still to be collected and not paid. PURE. */
-export function showOrderPay(o: Pick<GymOrder, 'status'>, s: OrderPayState): boolean {
-  return (o.status === 'ordered' || o.status === 'ready') && (s === 'unpaid' || s === 'waiting');
+/**
+ * "Pay for this order" (or the open request's QR) only while the order is still to be collected and not paid. When the
+ * server answered but this order's payment is not in its list (list of 20 full, order older than 30 days) the button
+ * stays, as before R-669: the server hands back the order's own request, so a paid one turns the card Paid. PURE.
+ */
+export function showOrderPay(o: Pick<GymOrder, 'status'>, s: OrderPayState, known?: { reached: boolean }): boolean {
+  if (o.status !== 'ordered' && o.status !== 'ready') return false;
+  return s === 'unpaid' || s === 'waiting' || (s === 'unknown' && known?.reached === true);
 }
 
 /** "Cancel order": the server's rule (Ordered only), and never on a paid order (the member asks the desk). PURE. */

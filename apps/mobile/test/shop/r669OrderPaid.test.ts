@@ -86,7 +86,8 @@ const EXPECT: Record<OrderStatus, Record<string, [string, string, string | null,
   ordered: {
     'not reached': ['unknown', 'Ordered', 'Not paid yet? Pay at the desk when you collect it.', false, true],
     'reached, nothing asked': ['unpaid', 'Ordered · Not paid', 'Pay at the desk when you collect it.', true, true],
-    'reached, list full, order not in it': ['unknown', 'Ordered', 'Not paid yet? Pay at the desk when you collect it.', false, true],
+    // The pay button stays when the server answered (as before R-669): it hands back the order's own request.
+    'reached, list full, order not in it': ['unknown', 'Ordered', 'Not paid yet? Pay at the desk when you collect it.', true, true],
     'open request': ['waiting', 'Ordered', 'Paid by UPI? The desk confirms it when you collect.', true, true],
     'paid request': ['paid', 'Ordered · Paid', 'Paid. The gym can see it.', false, false],
     'cancelled request': ['unpaid', 'Ordered · Not paid', 'Pay at the desk when you collect it.', true, true],
@@ -95,7 +96,7 @@ const EXPECT: Record<OrderStatus, Record<string, [string, string, string | null,
   ready: {
     'not reached': ['unknown', 'Ready', 'Not paid yet? Pay at the desk when you collect it.', false, false],
     'reached, nothing asked': ['unpaid', 'Ready · Not paid', 'Pay when you collect it.', true, false],
-    'reached, list full, order not in it': ['unknown', 'Ready', 'Not paid yet? Pay at the desk when you collect it.', false, false],
+    'reached, list full, order not in it': ['unknown', 'Ready', 'Not paid yet? Pay at the desk when you collect it.', true, false],
     'open request': ['waiting', 'Ready', 'Paid by UPI? The desk confirms it when you collect.', true, false],
     'paid request': ['paid', 'Ready · Paid', 'Paid. The gym can see it.', false, false],
     'cancelled request': ['unpaid', 'Ready · Not paid', 'Pay when you collect it.', true, false],
@@ -126,7 +127,7 @@ describe('R-669 every pickup state with every payment state', () => {
         expect(s).toBe(state);
         expect(g.orderPill(o, s)).toBe(pill);
         expect(g.orderPayLine(o, s)).toBe(line);
-        expect(g.showOrderPay(o, s)).toBe(showPay);
+        expect(g.showOrderPay(o, s, c.known)).toBe(showPay);
         expect(g.canCancelOrder(o, s)).toBe(canCancel);
       });
     }
@@ -152,6 +153,15 @@ describe('R-669 the rules that must always hold', () => {
       const o = order(status);
       expect(g.orderPill(o, g.orderPayState(o, [req('open')], REACHED))).not.toMatch(/Not paid/);
     }
+  });
+
+  check('an order older than the server's 30 days, with no request in the list, is not called "Not paid"', () => {
+    const at = Date.parse('2026-12-30T12:00:00.000Z'); // 31 days after the order
+    const known = { reached: true, full: false, at };
+    expect(g.orderPayState(order('ready'), [], known)).toBe('unknown');
+    expect(g.showOrderPay(order('ready'), 'unknown', known)).toBe(true);
+    // A day later it is still inside the window: no request = not paid.
+    expect(g.orderPayState(order('ready'), [], { ...known, at: Date.parse('2026-11-30T12:00:00.000Z') })).toBe('unpaid');
   });
 
   check('a paid request wins over a newer open or cancelled one', () => {
@@ -230,6 +240,16 @@ describe('R-669 what the phone remembers during one visit', () => {
     const paid = p.withPayRequest(opened, req('paid'));
     expect(p.shopRequestsFor(paid, 'o1').map((r: MemberPayRequest) => r.status)).toEqual(['paid']);
     expect(p.shopRequestsFor(p.withPayRequest(paid, req('open')), 'o1').map((r: MemberPayRequest) => r.status)).toEqual(['paid']);
+  });
+
+  check('a new request goes first, so the card shows the newest open one (a changed total makes a new one)', () => {
+    const k = p.mergePayAnswer(empty, { requests: [req('open', 'r1')], gymUpi: null });
+    const next = p.withPayRequest(k, req('open', 'r2'));
+    expect(p.shopRequestsFor(next, 'o1').find((r: MemberPayRequest) => r.status === 'open').id).toBe('r2');
+  });
+
+  check('the server answer remembers when it came (its 30 days count back from then)', () => {
+    expect(p.mergePayAnswer(empty, { requests: [], gymUpi: null }, 1234).at).toBe(1234);
   });
 
   check('fees are never read as an order payment', () => {

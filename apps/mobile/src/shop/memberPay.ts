@@ -145,6 +145,8 @@ export const MINE_LIMIT = 20;
 export interface PayKnown {
   reached: boolean;
   full: boolean;
+  /** When the server last answered (ms): it lists 30 days back from then. */
+  at?: number;
   requests: MemberPayRequest[];
 }
 
@@ -159,19 +161,22 @@ function keepPaid(old: MemberPayRequest | undefined, fresh: MemberPayRequest): M
  * The server's new answer over the last one. A failed call (null) keeps the last answer, so a known "Paid" does not
  * vanish on weak gym wifi; a paid request that dropped off the list of 20 is kept. PURE.
  */
-export function mergePayAnswer(old: PayKnown, fresh: MinePayAnswer | null): PayKnown {
+export function mergePayAnswer(old: PayKnown, fresh: MinePayAnswer | null, nowMs: number = Date.now()): PayKnown {
   if (!fresh) return old;
   const byId = new Map(old.requests.map((r) => [r.id, r]));
   const requests = fresh.requests.map((r) => keepPaid(byId.get(r.id), r));
   const seen = new Set(requests.map((r) => r.id));
   for (const r of old.requests) if (r.status === 'paid' && !seen.has(r.id)) requests.push(r);
-  return { reached: true, full: fresh.requests.length >= MINE_LIMIT, requests };
+  return { reached: true, full: fresh.requests.length >= MINE_LIMIT, at: nowMs, requests };
 }
 
-/** One fresh request (pay started, or checked again on return from the UPI app) merged in. PURE. */
+/**
+ * One fresh request (pay started, or checked again on return from the UPI app) merged in. A new one goes first, as
+ * the server lists newest first, so the card shows the newest open request (a changed total makes a new one). PURE.
+ */
 export function withPayRequest(old: PayKnown, r: MemberPayRequest): PayKnown {
   const at = old.requests.findIndex((x) => x.id === r.id);
-  if (at < 0) return { ...old, reached: true, requests: [...old.requests, r] };
+  if (at < 0) return { ...old, reached: true, requests: [r, ...old.requests] };
   const requests = old.requests.slice();
   requests[at] = keepPaid(old.requests[at], r);
   return { ...old, reached: true, requests };

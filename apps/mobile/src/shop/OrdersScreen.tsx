@@ -70,36 +70,44 @@ function GymOrders() {
     },
     [],
   );
+  // Counts the single-request news (pay started, checked again). A list answer asked before such news is dropped, so
+  // it cannot take away the QR the member just opened; the next ask (at most 30 s) reads the list again (G5 review).
+  const payNews = useRef(0);
   const loadPay = useCallback(async () => {
     if (!memberKey) return;
+    const asked = payNews.current;
     const a = await apiPayMine(memberKey);
-    if (mounted.current) setPay((old) => mergePayAnswer(old, a));
+    if (mounted.current && asked === payNews.current) setPay((old) => mergePayAnswer(old, a));
   }, [memberKey]);
-  const onPayChange = useCallback((r: MemberPayRequest) => setPay((old) => withPayRequest(old, r)), []);
+  const onPayChange = useCallback((r: MemberPayRequest) => {
+    payNews.current += 1;
+    setPay((old) => withPayRequest(old, r));
+  }, []);
   // On open, then every 30 s while an order is still Ordered or Ready (the desk may record a payment meanwhile).
+  // Back from the UPI app or the payment page: ask again, so "Paid" shows without a refresh (as My membership does);
+  // only while My orders is the page on screen.
   useFocusEffect(
     useCallback(() => {
       void loadPay();
       const t = setInterval(() => {
         if (ordersRef.current.some((o) => o.status === 'ordered' || o.status === 'ready')) void loadPay();
       }, PAY_POLL_MS);
-      return () => clearInterval(t);
-    }, [loadPay]),
+      const sub = AppState.addEventListener('change', (st) => {
+        if (st !== 'active' || !memberKey) return;
+        void loadPay();
+        const open = payRef.current.requests.filter((r) => r.kind === 'shop' && r.status === 'open' && r.url);
+        for (const r of open) {
+          void apiPayCheck(memberKey, r.id).then((fresh) => {
+            if (fresh && mounted.current) onPayChange(fresh);
+          });
+        }
+      });
+      return () => {
+        clearInterval(t);
+        sub.remove();
+      };
+    }, [loadPay, memberKey, onPayChange]),
   );
-  // Back from the UPI app or the payment page: ask again, so "Paid" shows without a refresh (as My membership does).
-  useEffect(() => {
-    const sub = AppState.addEventListener('change', (st) => {
-      if (st !== 'active' || !memberKey) return;
-      void loadPay();
-      const open = payRef.current.requests.filter((r) => r.kind === 'shop' && r.status === 'open' && r.url);
-      for (const r of open) {
-        void apiPayCheck(memberKey, r.id).then((fresh) => {
-          if (fresh && mounted.current) setPay((old) => withPayRequest(old, fresh));
-        });
-      }
-    });
-    return () => sub.remove();
-  }, [loadPay, memberKey]);
   // "Order 12 placed…" is said once, on the My orders the bag opened: read it here, clear it in
   // the store (state, not a cleanup, so React's double effect run in development keeps it).
   const [flash, setFlash] = useState(() => useGymShop.getState().flash);
@@ -202,7 +210,7 @@ function GymOrders() {
               foot={orderPayLine(o, ps)}
             >
               <InlineError message={problems[o.id] ?? null} />
-              {memberKey && showOrderPay(o, ps) ? (
+              {memberKey && showOrderPay(o, ps, pay) ? (
                 <OrderPay memberKey={memberKey} orderId={o.id} known={openReq} onChange={onPayChange} />
               ) : null}
               {canCancelOrder(o, ps) ? (
