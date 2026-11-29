@@ -1,10 +1,12 @@
 # Cross-role journey 1, member step 3: the owner handed it over, "Collected (paid)" (XJ1c).
 # My orders shows Collected, and nothing more to do: no pay line, no Cancel.
+# R-669 (F234): the pill says "Collected · Paid" (Collected is always paid: the desk's only button is "Collected (paid)").
+# The screen reader label is "Collected, paid", so both spellings match.
 appId: com.mettleup.app
 ---
 - runFlow: xj-sub-my-orders.yaml
 - extendedWaitUntil:
-    visible: "^Collected$"
+    visible: "^Collected[ ·,]+[Pp]aid$"
     timeout: 60000
 - assertVisible: '2 × QA Shaker'
 - assertNotVisible: "^Collect it at the desk$"

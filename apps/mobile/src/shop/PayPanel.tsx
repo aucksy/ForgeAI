@@ -140,8 +140,22 @@ export function MembershipPayPanel({ link }: { link: GymLink }) {
   );
 }
 
-/** "Pay for this order" on My orders (gym shop). Shown only when the gym's server has online payments on. */
-export function OrderPay({ memberKey, orderId, known }: { memberKey: string; orderId: string; known: MemberPayRequest | null }) {
+/**
+ * "Pay for this order" on My orders (gym shop). Shown only when the gym's server has online payments on.
+ * R-669: it tells the order card about a new or changed request (`onChange`), so the pill says "Paid"; once paid the
+ * card hides this part and its grey line says "Paid. The gym can see it." (said once, not twice).
+ */
+export function OrderPay({
+  memberKey,
+  orderId,
+  known,
+  onChange,
+}: {
+  memberKey: string;
+  orderId: string;
+  known: MemberPayRequest | null;
+  onChange?: (r: MemberPayRequest) => void;
+}) {
   const [req, setReq] = useState<MemberPayRequest | null>(known);
   const [busy, setBusy] = useState(false);
   const [notOn, setNotOn] = useState(false);
@@ -158,9 +172,11 @@ export function OrderPay({ memberKey, orderId, known }: { memberKey: string; ord
       return;
     }
     setReq(r);
+    onChange?.(r);
   };
 
-  if (req && req.status === 'paid') return <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.goodText }}>{W.orderPaid}</Text>;
+  // Paid: the card's pill and grey line say it (R-669); nothing more here.
+  if (req && req.status === 'paid') return null;
   if (req && req.status === 'open') return <PayRequestView r={req} />;
   if (notOn) return <Text style={small()}>{W.orderNotOn}</Text>;
   return <GhostButton label={busy ? 'Opening…' : W.orderPay} onPress={() => void start()} />;

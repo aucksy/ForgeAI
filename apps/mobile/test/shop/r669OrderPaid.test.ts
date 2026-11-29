@@ -11,7 +11,8 @@
  *   waiting  = an OPEN request (the member started paying; a UPI payment the desk has not confirmed);
  *   paid     = a paid request, or Collected (the desk's only hand-over button is "Collected (paid)").
  *
- * Tests first: BUILT = false lands these as it.fails (shared main CI stays green); the build flips it to true.
+ * Tests first: BUILT = false landed these as it.fails (commit b9c834595, shared main CI stayed green); the build
+ * (G4) flipped it to true.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -20,7 +21,7 @@ import * as pay from '@/shop/memberPay';
 import type { MemberPayRequest } from '@/shop/memberPay';
 import type { GymOrder, OrderStatus } from '@/shop/types';
 
-const BUILT = false;
+const BUILT = true;
 const check = BUILT ? it : it.fails;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

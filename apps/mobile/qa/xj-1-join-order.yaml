@@ -92,6 +92,7 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^The gym is getting it ready$"
     timeout: 20000
-- assertVisible: "^Ordered$"
+# R-669: "Ordered · Not paid" when the phone reached the payment server, plain "Ordered" when it did not.
+- assertVisible: "^Ordered([ ·,]+([Nn]ot )?[Pp]aid)?$"
 - assertVisible: '2 × QA Shaker'
 - takeScreenshot: xj1-05-ordered

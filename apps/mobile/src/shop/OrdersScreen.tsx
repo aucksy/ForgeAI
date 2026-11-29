@@ -7,7 +7,7 @@
  */
 import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { RefreshControl, ScrollView, Text, View } from 'react-native';
+import { AppState, RefreshControl, ScrollView, Text, View } from 'react-native';
 
 import { EmptyState, GhostButton, Screen, askConfirm } from '@/components/ui';
 import { Badge } from '@/components/LookBadge';
@@ -15,14 +15,14 @@ import { InlineError } from '@/components/ui/InlineError';
 import { useAnnounce } from '@/components/ui/useAnnounce';
 import { color, radius, space, type } from '@/theme/tokens';
 
-import { canCancelGymOrder, gymPayText, gymStatusBadge, gymStatusText, visibleFlash } from './gym';
+import { canCancelOrder, gymStatusText, orderPayLine, orderPayState, orderPill, orderPillSpoken, showOrderPay, visibleFlash } from './gym';
 import { cancelGymOrder, refreshOrders } from './gymActions';
 import { GymOnly } from './GymOnly';
 import { useGymShop } from './gymStore';
 import { displayName, itemsText, orderTimeText, rupees } from './money';
 import { QuietLine, leave } from './ShopParts';
-import { apiPayMine } from './memberPayApi';
-import type { MemberPayRequest } from './memberPay';
+import { apiPayCheck, apiPayMine } from './memberPayApi';
+import { PAY_UNKNOWN, mergePayAnswer, shopRequestsFor, withPayRequest, type MemberPayRequest, type PayKnown } from './memberPay';
 import { OrderPay } from './PayPanel';
 import type { GymOrder, Order, OrderLine } from './types';
 
@@ -35,6 +35,9 @@ const STATUS_TONE: Record<Order['status'], 'accent' | 'good' | 'neutral'> = {
 
 /** How often an open My orders asks the gym for news (ms). */
 const POLL_MS = 10000;
+
+/** R-669: how often an open My orders asks the payment server again while an order is still Ordered or Ready (ms). */
+const PAY_POLL_MS = 30000;
 
 /** R-77: only with a gym joined (GymOnly): no gym, no orders page (the sample shop is gone). */
 export function OrdersScreen() {
@@ -52,24 +55,51 @@ function GymOrders() {
   const navigation = useNavigation();
   const orders = useGymShop((s) => s.orders);
   // F79 (R-328): "Pay for this order" only when the gym's server has online payments on.
+  // R-669 (F234): the same answers say whether each order is paid ("Collected · Paid"). A failed call keeps the last
+  // answer and a Paid never goes back within a visit (memberPay.ts mergePayAnswer).
   const memberKey = useGymShop((s) => s.link?.memberKey ?? null);
-  const [pay, setPay] = useState<{ on: boolean; byOrder: Record<string, MemberPayRequest> }>({ on: false, byOrder: {} });
+  const [pay, setPay] = useState<PayKnown>(PAY_UNKNOWN);
+  const payRef = useRef(pay);
+  payRef.current = pay;
+  const ordersRef = useRef(orders);
+  ordersRef.current = orders;
+  const mounted = useRef(true);
+  useEffect(
+    () => () => {
+      mounted.current = false;
+    },
+    [],
+  );
+  const loadPay = useCallback(async () => {
+    if (!memberKey) return;
+    const a = await apiPayMine(memberKey);
+    if (mounted.current) setPay((old) => mergePayAnswer(old, a));
+  }, [memberKey]);
+  const onPayChange = useCallback((r: MemberPayRequest) => setPay((old) => withPayRequest(old, r)), []);
+  // On open, then every 30 s while an order is still Ordered or Ready (the desk may record a payment meanwhile).
   useFocusEffect(
     useCallback(() => {
-      let live = true;
-      if (memberKey) {
-        void apiPayMine(memberKey).then((a) => {
-          if (!live) return;
-          const byOrder: Record<string, MemberPayRequest> = {};
-          for (const r of a?.requests ?? []) if (r.kind === 'shop' && r.ref && !byOrder[r.ref]) byOrder[r.ref] = r;
-          setPay({ on: a != null, byOrder });
+      void loadPay();
+      const t = setInterval(() => {
+        if (ordersRef.current.some((o) => o.status === 'ordered' || o.status === 'ready')) void loadPay();
+      }, PAY_POLL_MS);
+      return () => clearInterval(t);
+    }, [loadPay]),
+  );
+  // Back from the UPI app or the payment page: ask again, so "Paid" shows without a refresh (as My membership does).
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st !== 'active' || !memberKey) return;
+      void loadPay();
+      const open = payRef.current.requests.filter((r) => r.kind === 'shop' && r.status === 'open' && r.url);
+      for (const r of open) {
+        void apiPayCheck(memberKey, r.id).then((fresh) => {
+          if (fresh && mounted.current) setPay((old) => withPayRequest(old, fresh));
         });
       }
-      return () => {
-        live = false;
-      };
-    }, [memberKey]),
-  );
+    });
+    return () => sub.remove();
+  }, [loadPay, memberKey]);
   // "Order 12 placed…" is said once, on the My orders the bag opened: read it here, clear it in
   // the store (state, not a cleanup, so React's double effect run in development keeps it).
   const [flash, setFlash] = useState(() => useGymShop.getState().flash);
@@ -92,11 +122,12 @@ function GymOrders() {
     if (running.current) return;
     running.current = true;
     if (byPull) setPulling(true);
+    if (byPull) void loadPay();
     const words = await refreshOrders();
     running.current = false;
     setStale(words);
     setPulling(false);
-  }, []);
+  }, [loadPay]);
 
   // On open, then every 10 s while this page is the one on screen.
   useFocusEffect(
@@ -151,24 +182,30 @@ function GymOrders() {
             <GhostButton label="Browse the shop" onPress={() => leave(router, '/shop')} />
           </View>
         ) : (
-          orders.map((o) => (
+          orders.map((o) => {
+            const reqs = shopRequestsFor(pay, o.id);
+            const ps = orderPayState(o, reqs, pay);
+            // The open request the pay part shows (the server sends the newest first).
+            const openReq = reqs.find((r) => r.status === 'open') ?? null;
+            return (
             <OrderCard
               key={o.id}
               title={`Order ${o.orderNo}`}
               when={orderTimeText(o.createdAt)}
-              badge={gymStatusBadge(o)}
+              badge={orderPill(o, ps)}
+              badgeSpoken={orderPillSpoken(o, ps)}
               tone={STATUS_TONE[o.status]}
               sentence={gymStatusText(o)}
               lines={o.lines}
               totalP={o.totalP}
               cancelled={o.status === 'cancelled'}
-              foot={gymPayText(o)}
+              foot={orderPayLine(o, ps)}
             >
               <InlineError message={problems[o.id] ?? null} />
-              {pay.on && memberKey && (o.status === 'ordered' || o.status === 'ready' || pay.byOrder[o.id]?.status === 'paid') ? (
-                <OrderPay memberKey={memberKey} orderId={o.id} known={pay.byOrder[o.id] ?? null} />
+              {memberKey && showOrderPay(o, ps) ? (
+                <OrderPay memberKey={memberKey} orderId={o.id} known={openReq} onChange={onPayChange} />
               ) : null}
-              {canCancelGymOrder(o) ? (
+              {canCancelOrder(o, ps) ? (
                 <GhostButton
                   label={cancelling === o.id ? 'Cancelling…' : 'Cancel order'}
                   accessibilityLabel={cancelling === o.id ? `Cancelling order ${o.orderNo}` : `Cancel order ${o.orderNo}`}
@@ -178,7 +215,8 @@ function GymOrders() {
                 />
               ) : null}
             </OrderCard>
-          ))
+            );
+          })
         )}
       </ScrollView>
     </Screen>
@@ -192,6 +230,7 @@ function OrderCard({
   title,
   when,
   badge,
+  badgeSpoken,
   tone,
   sentence,
   demoLine = null,
@@ -204,6 +243,8 @@ function OrderCard({
   title: string | null;
   when: string;
   badge: string;
+  /** What a screen reader says for the pill ("Ready, paid"), without the dot. */
+  badgeSpoken?: string;
   tone: 'accent' | 'good' | 'neutral';
   sentence: string | null;
   demoLine?: string | null;
@@ -229,7 +270,9 @@ function OrderCard({
           {title ? <Text style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>{title}</Text> : null}
           <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.inkSecondary }}>{when}</Text>
         </View>
-        <Badge label={badge} tone={tone} />
+        <View accessible accessibilityLabel={badgeSpoken ?? badge}>
+          <Badge label={badge} tone={tone} />
+        </View>
       </View>
       {sentence ? (
         <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: tone === 'good' ? color.goodText : tone === 'accent' ? color.accentBright : color.inkSecondary, lineHeight: 22 }}>

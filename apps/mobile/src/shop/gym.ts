@@ -9,6 +9,7 @@
 import { packOf, parseGymBrand, sameBrand, type GymBrand } from '@forgeai/theme';
 
 import { SHOP_CATEGORIES } from './catalog';
+import { PAY_WORDS, type MemberPayRequest } from './memberPay';
 import { lineKey, lineName, priceBag, rupees } from './money';
 import { INVITE_HOSTS, inviteCodeFromUrl } from './pendingInvite';
 import type { ArtKind, BagLine, GymLink, GymOrder, OrderLine, OrderStatus, Product, ProductOption, ShopCategory } from './types';
@@ -556,6 +557,74 @@ export function gymPayText(o: Pick<GymOrder, 'status'>): string | null {
 /** The member cancels only while the gym has not got it ready (the server's own rule). PURE. */
 export function canCancelGymOrder(o: Pick<GymOrder, 'status'>): boolean {
   return o.status === 'ordered';
+}
+
+// ------------------------------------------------------------------ is the order paid (R-669)
+
+/**
+ * R-669 (F234, owner 18 Nov 2026): the order's payment, next to its pickup state. The order row has no paid column;
+ * the payment lives in the order's shop pay requests on MettleUp's web server (memberPay.ts). Owner's yes on the
+ * words: 29 Nov 2026 (docs/designs/R-669.md section 13).
+ *   paid    = a paid request, or Collected: the desk's only hand-over button is "Collected (paid)", so Collected
+ *             means the gym has the money. If the gym ever gets "collect now, pay later", this rule must change.
+ *   waiting = an OPEN request: the member started paying (maybe by UPI, which the desk confirms). Never "Not paid",
+ *             so nobody is pushed to pay twice.
+ *   unpaid  = the phone reached the payment server and the order has no open or paid request.
+ *   unknown = nothing to say: never reached the server this visit (offline, an older server), its list of 20 is full
+ *             and this order is not in it, or a cancelled order nobody paid for.
+ * A test payment marked paid counts as paid: the desk can record real money on a request whose company link is in
+ * test mode, so the phone cannot trust "test" (G2, 29 Nov 2026).
+ */
+export type OrderPayState = 'paid' | 'unpaid' | 'waiting' | 'unknown';
+
+/** The order's payment state from its own shop requests and what the phone knows this visit. PURE. */
+export function orderPayState(
+  o: Pick<GymOrder, 'status'>,
+  requests: readonly Pick<MemberPayRequest, 'status'>[],
+  known: { reached: boolean; full: boolean },
+): OrderPayState {
+  if (o.status === 'collected') return 'paid';
+  if (requests.some((r) => r.status === 'paid')) return 'paid';
+  if (o.status === 'cancelled' || !known.reached) return 'unknown';
+  if (requests.some((r) => r.status === 'open')) return 'waiting';
+  if (requests.length === 0 && known.full) return 'unknown';
+  return 'unpaid';
+}
+
+/** The pill: the pickup word, then the payment when the phone knows it ("Collected · Paid"). PURE. */
+export function orderPill(o: Pick<GymOrder, 'status'>, s: OrderPayState): string {
+  const word = gymStatusBadge(o);
+  if (s === 'paid') return `${word} · Paid`;
+  if (s === 'unpaid') return `${word} · Not paid`;
+  return word;
+}
+
+/** The pill as a screen reader says it, without the dot: "Ready, paid". PURE. */
+export function orderPillSpoken(o: Pick<GymOrder, 'status'>, s: OrderPayState): string {
+  const word = gymStatusBadge(o);
+  if (s === 'paid') return `${word}, paid`;
+  if (s === 'unpaid') return `${word}, not paid`;
+  return word;
+}
+
+/** The grey line under the order, about paying. Never contradicts the pill; null when there is nothing to say. PURE. */
+export function orderPayLine(o: Pick<GymOrder, 'status'>, s: OrderPayState): string | null {
+  if (o.status === 'cancelled') return s === 'paid' ? PAY_WORDS.orderCancelledPaid : null;
+  if (o.status === 'collected') return null;
+  if (s === 'paid') return PAY_WORDS.orderPaid;
+  if (s === 'waiting') return PAY_WORDS.orderWaiting;
+  if (s === 'unknown') return PAY_WORDS.orderUnknown;
+  return gymPayText(o);
+}
+
+/** "Pay for this order" (or the open request's QR) only while the order is still to be collected and not paid. PURE. */
+export function showOrderPay(o: Pick<GymOrder, 'status'>, s: OrderPayState): boolean {
+  return (o.status === 'ordered' || o.status === 'ready') && (s === 'unpaid' || s === 'waiting');
+}
+
+/** "Cancel order": the server's rule (Ordered only), and never on a paid order (the member asks the desk). PURE. */
+export function canCancelOrder(o: Pick<GymOrder, 'status'>, s: OrderPayState): boolean {
+  return canCancelGymOrder(o) && s !== 'paid';
 }
 
 /**

@@ -129,7 +129,58 @@ export const PAY_WORDS = {
   orderPay: 'Pay for this order',
   orderPaid: 'Paid. The gym can see it.',
   orderNotOn: 'Online payment is not set up at this gym yet. Pay at the desk.',
+  // R-669 (owner's yes, 29 Nov 2026): the grey line under a shop order, by its payment state (gym.ts orderPayLine).
+  orderWaiting: 'Paid by UPI? The desk confirms it when you collect.',
+  orderUnknown: 'Not paid yet? Pay at the desk when you collect it.',
+  orderCancelledPaid: 'You paid for this order. Ask the desk about your money.',
 } as const;
+
+/** The server sends at most this many requests (fees and shop together, last 30 days: deploy/panel/pay.js mine). */
+export const MINE_LIMIT = 20;
+
+/**
+ * R-669: what My orders knows about payments during one visit. `reached` = the payment server answered at least once;
+ * `full` = its last answer hit MINE_LIMIT, so an order with no request in it may simply have dropped off.
+ */
+export interface PayKnown {
+  reached: boolean;
+  full: boolean;
+  requests: MemberPayRequest[];
+}
+
+export const PAY_UNKNOWN: PayKnown = { reached: false, full: false, requests: [] };
+
+/** One request over the one we had: a Paid never goes back within a visit (a late answer started before it). PURE. */
+function keepPaid(old: MemberPayRequest | undefined, fresh: MemberPayRequest): MemberPayRequest {
+  return old && old.status === 'paid' && fresh.status !== 'paid' ? old : fresh;
+}
+
+/**
+ * The server's new answer over the last one. A failed call (null) keeps the last answer, so a known "Paid" does not
+ * vanish on weak gym wifi; a paid request that dropped off the list of 20 is kept. PURE.
+ */
+export function mergePayAnswer(old: PayKnown, fresh: MinePayAnswer | null): PayKnown {
+  if (!fresh) return old;
+  const byId = new Map(old.requests.map((r) => [r.id, r]));
+  const requests = fresh.requests.map((r) => keepPaid(byId.get(r.id), r));
+  const seen = new Set(requests.map((r) => r.id));
+  for (const r of old.requests) if (r.status === 'paid' && !seen.has(r.id)) requests.push(r);
+  return { reached: true, full: fresh.requests.length >= MINE_LIMIT, requests };
+}
+
+/** One fresh request (pay started, or checked again on return from the UPI app) merged in. PURE. */
+export function withPayRequest(old: PayKnown, r: MemberPayRequest): PayKnown {
+  const at = old.requests.findIndex((x) => x.id === r.id);
+  if (at < 0) return { ...old, reached: true, requests: [...old.requests, r] };
+  const requests = old.requests.slice();
+  requests[at] = keepPaid(old.requests[at], r);
+  return { ...old, reached: true, requests };
+}
+
+/** The shop requests for one order (a fee is never an order payment). PURE. */
+export function shopRequestsFor(k: PayKnown, orderId: string): MemberPayRequest[] {
+  return k.requests.filter((r) => r.kind === 'shop' && r.ref === orderId);
+}
 
 /** "Monthly plan: ₹1,500" — what the gym asked for. PURE. */
 export function askLine(r: MemberPayRequest): string {

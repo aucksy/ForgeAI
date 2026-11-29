@@ -64,7 +64,7 @@
     },
     "G4_build": {
       "done": false,
-      "evidence": ""
+      "evidence": "Built exactly the 7 approved lines (owner yes 29 Nov 2026 ~19:08 IST). gym.ts: orderPayState (paid/unpaid/waiting/unknown; Collected = paid; a paid request wins; cancelled or not reached = unknown; open = waiting; full list of 20 with no request = unknown), orderPill, orderPillSpoken, orderPayLine, showOrderPay, canCancelOrder. memberPay.ts: 3 new PAY_WORDS lines, PayKnown, mergePayAnswer (failed call keeps last answer, Paid sticky, dropped paid kept), withPayRequest, shopRequestsFor. OrdersScreen.tsx: pill + spoken pill + grey line from the one rule; pay reloaded on open, every 30 s while Ordered/Ready, on pull, on return from UPI app; no Cancel when paid. PayPanel.tsx: OrderPay reports a new request (onChange) and shows nothing once paid (the grey line says it once). whatsNew.ts: the approved line in the 0.81.0 draft. QA flows xj-1-collected/ready/join-order, xc-2c-orders-closed accept the new pill. Tests flipped BUILT = true. Local vitest cannot run (no esbuild binary); cloud CI is the gate."
     },
     "G5_review": {
       "done": false,

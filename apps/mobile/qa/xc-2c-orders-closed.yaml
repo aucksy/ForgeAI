@@ -15,10 +15,10 @@ appId: com.mettleup.app
     visible: "^My orders$"
     timeout: 20000
 - extendedWaitUntil:
-    notVisible: "^Ordered$"
+    notVisible: "^Ordered([ ·,]+([Nn]ot )?[Pp]aid)?$"
     timeout: 60000
 - runFlow:
     file: xc-sub-find.yaml
     env:
-      FIND: "^Collected$"
+      FIND: "^Collected[ ·,]+[Pp]aid$"
 - takeScreenshot: xc2c-03-orders-collected

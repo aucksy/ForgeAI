@@ -84,6 +84,8 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
         text: 'With “Previous numbers” on “Same routine”, an exercise new to a routine now gets its target from your other workouts.',
         go: { label: 'Open Previous numbers', href: '/settings/last-time' },
       },
+      // R-669 (F234): the shop order says whether it is paid. Owner's yes on these exact words, 29 Nov 2026.
+      { text: 'My orders now shows if each order is paid, for example “Collected · Paid”.' },
     ],
   },
   {
