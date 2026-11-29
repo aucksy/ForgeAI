@@ -1,0 +1,128 @@
+{
+  "id": "R-667",
+  "framework": 3,
+  "title": "A release counts as Live only when Google Play really serves it: a machine read of Play decides Live on the tracker, and the release run ends with what each Play track really holds",
+  "lane": "full",
+  "family": "D-01 release-shipping-not-verified: releases are recorded as shipped without checking what the store actually serves",
+  "touches": [
+    "words"
+  ],
+  "findings": [
+    "FN-B-alerts-server-ci-workflows-b-01",
+    "FN-H5-phone-cloud-backup-ai-01",
+    "FN-H5-phone-components-2-01",
+    "FN-H5-watch-app-01",
+    "FN-H5-watch-app-02"
+  ],
+  "approved_by": "Owner, 29 Nov 2026: \"start fixing the most dangerous issues found\" (the S1 families, D-01 among them)",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "scripts/ci/store_truth.py",
+    "scripts/ci/test_store_truth.py",
+    "scripts/ci/fixtures/store_truth/*",
+    ".github/workflows/store-truth.yml",
+    ".github/workflows/play-upload.yml (one verify step at the end; the upload steps unchanged)",
+    ".github/workflows/ci.yml (one step: live claims match the store)",
+    "docs/release/store-truth.json (written only by the store-truth workflow)",
+    "scripts/owner_inbox_page.py (mark_shipped only; --absorb and the page output unchanged)",
+    "PROGRESS.md (the Waiting-for-release header rule line only)",
+    "docs/designs/R-667.md",
+    "docs/changes/R-667.json",
+    "docs/CLAUDE-NOTES.md (R-667 heading only)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: nothing reads what Google Play really serves before something is called shipped or Live. Searched: grep 'D-01' in docs/system-map/FAMILIES.json (5 members) and each id in findings.jsonl; then every place that writes Live/released/shipped: grep -n 'Live|Released in|mark_shipped' scripts/owner_inbox_page.py; .github/workflows/play-upload.yml + release-apk.yml + scripts/ci/play_upload.py (warn paths lines 279-341); PROGRESS.md '## Waiting for release' header; docs/system-map/LIVE-STATE.md 'Play app' row; docs/system-map/_sources/machine/play-report.md (a hand Play Console read, 21 Nov); apps/mobile/src/lib/whatsNew.ts entry comments; ios-release.yml; deploy/ (panel, hq, gate workers: grep version|BUILD, none served); findings.jsonl status values (2510 open, no fixed state). Web check: Google issue tracker 208842993 says Play's API reports a release 'completed' while it waits for Publish under managed publishing, so the API alone cannot prove live; the public Play page (fetched once 29 Nov: '141':[[['0.80.0']]) can, for phone production. Siblings with this cause: S1 owner_inbox_page.py mark_shipped flips a backlog row to Live when a v* TAG contains its commit (a tag is not Play) [fix here]; S2 play_upload.py: a closed/open track Play refuses or lacks is only a yellow warning, the run ends green, no list of tracks reached, fallback notes only warn (FN-B-01) [fix here: verify step reads every track back]; S3 testing releases committed under managed publishing wait for Publish while every record says the testers have them (FN-H5-watch-app-02) [fix here: the read says 'on Play, live not provable'; pressing Publish is a Play Console step]; S4 fixes and features counted as released at the tag (FN-H5-phone-cloud-backup-ai-01, FN-H5-phone-components-2-01) [fix here via S1 + the claims check]; S5 PROGRESS.md moves lines to RELEASED when they are inside a tag [header rule changed; free text, checked by hand]; S6 LIVE-STATE.md and play-report.md Play rows are hand reads that go stale [C: audit files; store-truth.json is now their machine source]; S7 What's new on the phone names the watch app while Wear production has none (FN-H5-watch-app-01) [C: family A-16 availability list; store-truth.json gives it the Wear production fact]; S8 panel/HQ/website deploys are recorded by hand with no served build stamp (LIVE-STATE 'Put live by hand, no version label') and panel-only backlog rows are flipped Live by a phone tag [C: later card, needs a served build stamp at deploy]; S9 iPhone/Apple Watch: ios-release.yml is a draft with no key, nothing is recorded as shipped [n/a until TestFlight is used; then App Store Connect must be read the same way]. Family guard: docs/release/store-truth.json is written ONLY by a machine read (store-truth.yml: public Play page + read-only Play API track list), and ci.yml's 'Live claims match the store' step fails any backlog row that says Released in a version Play does not serve."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-667.md: problem in the owner's terms, family table S1-S9, what the owner and the main chat see (tracker status words, the release-run track table, the store-read line), questions answered ([F]: truth file written only by store-truth.yml; live = lower of the public page and the newest completed production release; fresh = 7 days; own concurrency group), lens sweep, promises, copies of data, pre-mortem, tests, plan and file boundary.",
+      "checks": {
+        "moment": "The owner glances at his tracker page (phone or laptop) to know whether members have a feature now; the main chat reads the end of a release run to tell him which testers got the build. One glance, no log reading.",
+        "picture": "n/a: touches = words only; no screen layout changes (status words on the existing tracker page and a run-summary table).",
+        "leader": "n/a: no member screen. Reference behaviour is Google's own: the public Play page is what members get; under managed publishing the API's 'completed' is not live (Google issue tracker 208842993)."
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "One round, two fresh readers in parallel on docs/designs/R-667.md. goldfish-critic: 12 findings; goldfish-promises: 10 findings (6 overlap with the critic). A, fixed in the note: watch closed/open refused while Google reviews the phone build gets its own wording (not a bare MISSING) and the release stays red until the re-run; stale/missing/unknown truth moves nothing either way and is a CI notice only; the tracker reads the newer of origin/main and the local copy and prints its age; flip back only the exact auto form 'Released in vX.Y.Z. ' (F66-style hand rows untouched, owner moves untouched, each flip-back printed); live = lower of public page and newest completed production release, so staged rollouts and releases waiting for Publish never count; numeric version compare; 'Varies with device' = unknown; Admin app rows and watch rows held back from the phone flip; the build or a newer one = reached on a re-run; fixed reason phrases, page text never stored; bot push retries with pull --rebase; a red upload makes the release run red (test-lab's auto start never fired anyway: accepted, written in section 6). B, fixed: play-upload.yml warning comments reworded; the Publish line says testing may be published by the main chat, production only after the owner's quoted release. C: hand-marked Live rows without 'Released in vX' words, and CLAUDE.md's 'move it when it ships' line (outside this card's boundary) -> later card with S8."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "scripts/ci/test_store_truth.py: 33 tests (page parse, code->version, numeric compare, live = lower of page and completed production, staged rollout, waiting for Publish, freshness, newer copy wins, commit-or-heartbeat, verify rows incl. wear:closed resolution, newer = reached, draft not reached, stand-in notes, review wording, mark_shipped flips/holds/flip-backs incl. F66-style hand rows, Admin app and watch rows held, claims check incl. the real inbox). Landed as @unittest.expectedFailure (local run: 33 expected failures, 0.19 s); the ci.yml step 'Live claims match the store' runs them.",
+      "checks": {
+        "examples": "Synthetic histories in the tests: live 0.80.0 vs tag 0.81.0, a 20% staged 0.81.0, an approved 0.81.0 waiting for Publish, an 8-day-old read, 'Varies with device', a watch closed track refused during review.",
+        "item_kinds": "Rows: phone feature, watch feature, Admin app feature, auto-flipped Live, hand-written Live, owner-moved Live, a row outside the backlog. Tracks: internal, closed, open, wear internal/closed/open, production, wear production."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "gate": "G0",
+      "time": "2026-11-29",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "9 siblings found; 5 fixed here (S1-S5), 3 to later cards (S6-S8), 1 n/a (S9)"
+    },
+    {
+      "gate": "G1",
+      "time": "2026-11-29",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "design note written"
+    },
+    {
+      "gate": "G2",
+      "time": "2026-11-29",
+      "A": 19,
+      "B": 2,
+      "C": 1,
+      "note": "critic 12 (A11, C1) + promises 10 (A8, B2); 14 distinct A after overlap; all A and B folded into the note"
+    },
+    {
+      "gate": "G3",
+      "time": "2026-11-29",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "33 tests first, expected failures"
+    }
+  ],
+  "escapes": []
+}

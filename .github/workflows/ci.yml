@@ -79,6 +79,14 @@ jobs:
           git cat-file -e "$base^{commit}" 2>/dev/null || git fetch --quiet --depth=200 origin "$base" || true
           python3 scripts/ci/card_check.py --base "$base" --head "${{ github.sha }}" --summary "$GITHUB_STEP_SUMMARY"
 
+      # R-667 (family D-01): a backlog row may say Live + "Released in vX" only when Google Play really serves vX
+      # to every member (docs/release/store-truth.json, written only by store-truth.yml from the public Play page
+      # and Play's track list). A missing, stale or unknown store read is a notice and passes. Seconds.
+      - name: Live claims match the store
+        run: |
+          python3 -m unittest discover -s scripts/ci -p 'test_store_truth.py'
+          if [ -f scripts/ci/store_truth.py ]; then python3 scripts/ci/store_truth.py --check-claims; fi
+
       # R-339 (5 Nov 2026, docs/ios/RESEARCH.md E6): every Android-only piece (native function,
       # permission, plugin, Gradle library, Android switch in TS, the Wear app) needs its iPhone twin
       # or a line in docs/ios/PARITY.yaml saying what iPhone does instead. Seconds; pyyaml is above.
