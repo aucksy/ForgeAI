@@ -35,6 +35,7 @@
     "apps/mobile/test/app/r634Slice1.test.ts",
     "apps/mobile/test/tracker/r691SaveDay.test.ts (new, G2)",
     "apps/mobile/qa/uat-rel-r634-*.yaml (arming counts and new words only)",
+    "apps/mobile/qa/run-device-qa.sh (part_u634 only: clear the phone log after the last flow, as part_u632 does; phone run 46312356383)",
     "docs/designs/R-691.md",
     "docs/changes/R-691.json"
   ],

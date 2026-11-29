@@ -2437,6 +2437,9 @@ part_u634() {
   [ "$rc" = 0 ] && { uat_flow uatr634d uat-rel-r634-d-photos.yaml && feel_shot r634-d-photos-failed || rc=1; }
   [ "$rc" = 0 ] && { uat_flow uatr634e uat-rel-r634-e-save.yaml && feel_shot r634-e-save-refused || rc=1; }
   [ "$rc" = 0 ] && { uat_flow uatr634f uat-rel-r634-f-saved.yaml && feel_shot r634-f-saved || rc=1; }
+  # The deliberate errors are excused only in each part's own log (qa_report.py); clear the phone log so the
+  # run's final logcat does not list the last part's ones again as new errors (R-691, run 46312356383).
+  adb logcat -c 2>/dev/null || true
   cp "$OUT"/feel/r634-* "$OUT/feel-r634/" 2>/dev/null || true
   python3 "$QA_DIR/feel_facts.py" facts "$OUT/feel-r634" > "$OUT/feel-r634/screen-facts.md" 2>> "$OUT/feel-r634/facts.err" || true
   mkdir -p "$OUT/uat-release"
