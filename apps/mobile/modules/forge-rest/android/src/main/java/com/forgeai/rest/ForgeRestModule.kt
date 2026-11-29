@@ -304,6 +304,8 @@ class ForgeRestModule : Module() {
     Function("setWatchLock") { title: String?, text: String? ->
       val c = ctx ?: return@Function false
       WearSync.setLock(c, title, text)
+      // R-633 (A7): the watch switches between its locked screen and the workout at once, not at the next set.
+      WearSync.resendWorkout(c)
       true
     }
 

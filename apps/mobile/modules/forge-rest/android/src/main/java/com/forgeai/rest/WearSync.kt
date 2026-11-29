@@ -86,6 +86,20 @@ object WearSync {
    */
   @Volatile private var lastWorkout: List<Any>? = null
 
+  /**
+   * R-633 (A7): the arguments of the last [workout] call, kept in memory (the process lives while a workout
+   * runs), so a change of the MettleUp Plus lock can send the same workout again at once ([resendWorkout]).
+   */
+  private data class WorkoutArgs(
+    val active: Boolean,
+    val title: String,
+    val text: String,
+    val done: String,
+    val lines: WatchLines,
+    val saved: Boolean,
+  )
+  @Volatile private var lastArgs: WorkoutArgs? = null
+
   /** U-W2: the latest state per path not yet put successfully. */
   private val outbox = WearOutbox()
   @Volatile private var restored = false
@@ -173,6 +187,7 @@ object WearSync {
     lines: WatchLines = WatchLines.NONE,
     saved: Boolean = false,
   ) {
+    lastArgs = WorkoutArgs(active, title, text, done, lines, saved)
     // F56 (R-461): on the free part the watch shows "needs MettleUp Plus" in place of the workout: no sets,
     // no "Complete set", no logging on the watch. The words come from the app (src/plan/planWords.ts).
     val locked = if (active) lock(ctx) else null
@@ -258,6 +273,25 @@ object WearSync {
         .putString("lockTitle", title.orEmpty()).putString("lockText", text.orEmpty()).apply()
     } catch (e: Exception) {
       Log.w(TAG, "watch lock not saved", e)
+    }
+  }
+
+  /**
+   * R-633 (A7, FN-L5-phone-tracker-services-2-01): after the lock changed ([setLock]), the last workout goes to
+   * the watch again at once, past the "same as last time" check, so the watch switches between "needs MettleUp
+   * Plus" and the workout now instead of at the next set. Nothing when there was no workout in this process, or
+   * the last one is closed (a closed workout looks the same locked or not; sending it again would show "Workout
+   * saved" a second time). Ticks from the watch are untouched: a set ticked on the watch is always saved.
+   */
+  fun resendWorkout(ctx: Context) {
+    val a = lastArgs ?: return
+    if (!a.active) return
+    try {
+      lastWorkout = null
+      Log.i(TAG, "watch lock changed: workout sent again")
+      workout(ctx, a.active, a.title, a.text, a.done, a.lines, a.saved)
+    } catch (e: Exception) {
+      Log.w(TAG, "workout not sent again after the lock changed", e)
     }
   }
 
