@@ -100,3 +100,39 @@ describe('R-630 3e: the invite screen uses the box, not an automatic trainer sha
     expect(src).not.toContain('TRAINER_WORDS.joinNote');
   });
 });
+
+// R-630 G5 feel review (29 Nov 2026, finding a): the join screen said "your gym sees ... the weight you lift" and the
+// box said its workout summary was a choice, so a member could not tell what the box adds. The join line names what
+// joining ALWAYS sends (the leaderboard's 2 day numbers, as the notice's "Always" row says); the box names only what
+// it adds (each exercise, the heaviest sets). This fails when the three texts drift apart.
+describe('R-630 G5: the join line, the share box and the privacy notice agree', () => {
+  const notice = readFileSync(resolve(__dirname, '../../../../docs/legal/privacy.body.html'), 'utf8');
+  const boardSrc = readFileSync(resolve(__dirname, '../../src/shop/leaderboard.ts'), 'utf8');
+
+  it('the join line names the 2 day numbers the leaderboard really sends, and nothing from the box', () => {
+    const note = BOARD_WORDS.joinNote;
+    expect(note).toMatch(/leaderboard/);
+    expect(note).toMatch(/2 numbers for each day/);
+    expect(note).toMatch(/how many workouts/);
+    expect(note).toMatch(/total weight/);
+    // The phone sends exactly a day, a workout count and a weight total (leaderboard.ts BoardDay).
+    expect(boardSrc).toMatch(/export interface BoardDay \{\s*d: string;\s*w: number;\s*kg: number;\s*\}/);
+    expect(note).not.toMatch(/trainer|exercise|heaviest|machine/i);
+  });
+
+  it('the box names only what it adds, never the leaderboard numbers', () => {
+    expect(SHARING_WORDS.info.trainers).toMatch(/exercises/);
+    expect(SHARING_WORDS.info.trainers).toMatch(/heaviest/);
+    expect(SHARING_WORDS.info.trainers).not.toMatch(/how often|total weight|weights you lift/i);
+  });
+
+  it('the notice says the same: leaderboard numbers always, the trainer summary only when ticked', () => {
+    expect(notice).toMatch(/Leaderboard numbers: how many workouts you logged and kg you lifted, each day[^<]*<\/td><td>[^<]*<\/td><td>Always</);
+    expect(notice).toMatch(/one box lets you share it[^<]*It is off unless you tick/);
+  });
+
+  it('the join screen shows the join line next to the box', () => {
+    const invite = readFileSync(resolve(__dirname, '../../src/shop/InviteScreen.tsx'), 'utf8');
+    expect(invite).toContain('{BOARD_WORDS.joinNote}');
+  });
+});

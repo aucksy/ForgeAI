@@ -20,8 +20,9 @@ export const BOARD_WORDS = {
       : 'You hit the goal. Show this screen at the desk.',
   // Settings → Your gym → What my gym can see
   // The join screen (R-133, owner 26 Oct: automatic + a line at join).
+  // R-630 G5 feel review (29 Nov 2026): say what joining alone sends, so it never reads as the share box's summary.
   joinNote:
-    'Your gym sees how many workouts you log and the weight you lift, for challenges. Other members see your name only if you switch it on.',
+    "When you join, your gym's leaderboard gets 2 numbers for each day: how many workouts you did and the total weight you lifted. Other members see your name only if you switch it on.",
   seesRow: 'What my gym can see',
   seesRowSub: 'Your name on the leaderboard',
   seesRowSubOn: 'Your name shows on the leaderboard',

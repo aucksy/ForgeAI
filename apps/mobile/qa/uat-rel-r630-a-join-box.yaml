@@ -10,6 +10,12 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Gym code ${CODE}"
     timeout: 60000
+# G5 feel review 29 Nov 2026 (finding a): the join line says what joining alone sends, apart from the box
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^When you join, your gym's leaderboard gets 2 numbers for each day: how many workouts you did and the total weight you lifted\\. Other members see your name only if you switch it on\\.$"
+- takeScreenshot: rel-r630-a-0-join-note
 - runFlow:
     file: sub-see.yaml
     env:
@@ -113,6 +119,12 @@ appId: com.mettleup.app
     element: "^Join this gym$"
     centerElement: true
     timeout: 15000
+# G5 feel review 29 Nov 2026 (finding g): a picture of the button the member taps
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Join this gym$"
+- takeScreenshot: rel-r630-a-5b-join-button
 - tapOn: "^Join this gym$"
 - extendedWaitUntil:
     notVisible: "Your name"

@@ -141,7 +141,8 @@ describe('member words', () => {
 
   it('nothing is long: each line fits a phone line or two (the page intro is a short paragraph)', () => {
     for (const [k, v] of Object.entries(BOARD_WORDS)) {
-      if (typeof v === 'string') expect(v.length, v).toBeLessThanOrEqual(k.startsWith('seesIntro') ? 330 : 160);
+      // joinNote: read once while joining, and it must name both numbers the gym always gets (R-630 G5, 29 Nov 2026).
+      if (typeof v === 'string') expect(v.length, v).toBeLessThanOrEqual(k.startsWith('seesIntro') ? 330 : k === 'joinNote' ? 190 : 160);
     }
   });
 });
