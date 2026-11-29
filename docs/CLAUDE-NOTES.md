@@ -28,6 +28,14 @@ STATE 19:30 (resume here; chat compacts at 20% now; after it, read these notes b
 - Order: 1 S1 families not done; 2 his finds broken today ([Fix] Planned rows + open O-rows that are bugs), regressions/money/data loss first; 3 one screen at a time (active workout first: R-660, R-661, R-636, R-637, R-638; then the 4 other main screens from AUDIT-METHOD-V2.md) with feel + his finds + audit findings; 4 S2 families in FIX-PLAN wave order; 5 his features and ideas, then polish. In-progress cards show as Doing on top.
 - Helpers: R-632 a026e3709a9b3acad, R-634 aca7c672154872380 (waiting on phone run), R-660 a126fa597dabc8d93 (waiting on 2 runs), R-665 a4f3e3a3a50c45821 (F234), R-667 a67308bbb676301f9 (D-01) + feel-audit-pilot session (T17/T19/T20/T23 rescore) = 6 of 6. Guard cron 7be750dc at 19:27 (re-arm if work runs).
 
+## R-671. Owner on approval items 6-10 — 29 Nov 2026 ~20:40 IST
+
+- Chat compacts at 20% now; after it, read these notes before saying we never discussed or he never approved something.
+- His words: "My concern with number 6 is if I replace a set with drop set, the weight that I lift in that drop set will that not count towards my total session volume target?" and "I am good with rest".
+- Answer from code (origin/main): YES it counts. kgTarget.ts kgProgress: a ticked drop row adds kg x reps to "Done" ("drop sets too: they help, never block"). engine/volume.ts setVolumeKg: the workout total leaves out only warm-ups, so drop sets count in the finish screen and stats. What changes: the drop row takes no plan place, so the exercise target counts the planned sets left (2, not 3). Previous next time counts working sets only (drop sets out).
+- My view sent: item 6 words should also say the drop set still counts, since his own question shows the line reads as if it does not. Proposed: "Your drop set replaced a set, so the target counts 2 sets, not 3. Its kg still count in Done." (two drop sets: "Your drop sets replaced 2 sets, so the target counts 1 set, not 3. Their kg still count in Done."). Drafted fix 2a39e733 is NOT landed; it needs these new words + his yes.
+- "I am good with rest": I read it as "the rest" = yes to my view on items 7, 8, 9, 10 (7: b, f, g, h first, then a, c; 8: 8a yes, 8b not now, 8c yes; 9: a, c, d, e first, then i, j, k, l, n, o, then f, g; h later; 10: a, b, c yes, d no). I asked him to confirm it is not "yes to the 8b Rest button". Until he confirms, build nothing from 7-10. Every layout pick still gets Today + After pictures before building.
+
 ## State 29 Nov 2026 20:30 IST: R-666 fixed; admin test helper started; approval page v7 (item 10)
 
 - Chat compacts at 20% now; after it, read these notes before saying we never discussed or he never approved something.
