@@ -215,14 +215,15 @@ features:
       files: [src/components/KeyboardRoom.tsx]
 
   - id: back-button
-    name: Android back-button intercepts (live workout, plan builder, first routine, intro, welcome) [2a]
+    name: Android back-button intercepts (live workout, plan builder, first routine, intro, welcome, erase card while erasing) [2a]
     android: done
     ios: todo
     reason: iPhone has no back button; the swipe-back gesture skips these guards. Each screen needs its stack gesture switched off or handled.
     blocking: false
     covers:
       files: [src/app/session/active.tsx, src/app/plan/build.tsx, src/app/routines/first.tsx,
-              src/onboarding/components/IntroSlides.tsx, src/onboarding/components/WelcomeScreen.tsx]
+              src/onboarding/components/IntroSlides.tsx, src/onboarding/components/WelcomeScreen.tsx,
+              src/components/settings/DataCard.tsx]
       app_json_android: [predictiveBackGestureEnabled]
 
   - id: app-identity

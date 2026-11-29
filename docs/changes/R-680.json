@@ -29,6 +29,7 @@
     "apps/dashboard/e2e/gyms-site-uat.spec.mjs",
     "docs/legal/data-flows.json",
     "apps/mobile/src/components/settings/DataCard.tsx",
+    "docs/ios/PARITY.yaml",
     "apps/mobile/src/components/settings/AccountCard.tsx",
     "apps/mobile/src/components/RestoreChoiceHost.tsx",
     "apps/mobile/src/app/_layout.tsx",
