@@ -3204,9 +3204,66 @@ part_feel() {
     adb shell input swipe 540 1800 540 800 400 >/dev/null 2>&1; sleep 1
   done
   log "FEEL: $n controls tapped (qa-out/feel/taps.txt)"
+  # 2b. R-662 T7: every sheet and menu of the screen opened ON PURPOSE (round 1 reached the "i" text,
+  # the rest, RPE, set-type and pause sheets only by luck or never: the clock sits above the tap
+  # pass's top line). A picture of it open, then one swipe inside it (a long sheet hides its bottom).
+  # sheets.txt names the exact control tapped, for the picture brief (T1).
+  : > "$OUT/feel/sheets.txt"; n=0
+  for pat in 'aims this way$' '^Target .*Tap for why' '^More for ' '^Rest timer .*Change$' \
+             '^Add RPE for |RPE [0-9.]+\. Change$' 'Change set type$' 'Workout duration .*Tap to pause' \
+             '^Show how to do ' '^Note for '; do
+    n=$((n + 1)); feel_back_to_workout; feel_scroll_top; row=""
+    for i in 0 1 2 3 4 5 6 7; do
+      feel_shot _find
+      row=$(python3 "$QA_DIR/feel_facts.py" find "$(feel_tree _find)" "$pat")
+      [ -n "$row" ] && break
+      adb shell input swipe 540 1800 540 1000 400 >/dev/null 2>&1; sleep 1
+    done
+    [ -z "$row" ] && { log "FEEL: no control on the workout screen matches /$pat/"; continue; }
+    xy=$(echo "$row" | cut -f1); label=$(echo "$row" | cut -f2)
+    adb shell input tap $xy; sleep 3
+    k=$(printf 'feel-k%02d' "$n")
+    feel_shot "$k-open"
+    printf '%s-open\t%s\t%s\n' "$k" "$xy" "$label" >> "$OUT/feel/sheets.txt"
+    adb shell input swipe 540 1900 540 1100 400 >/dev/null 2>&1; sleep 2
+    feel_shot "$k-inside-scrolled"
+    if [ "$(python3 "$QA_DIR/feel_facts.py" sig "$(feel_tree "$k-open")")" = "$(python3 "$QA_DIR/feel_facts.py" sig "$(feel_tree "$k-inside-scrolled")")" ]; then
+      rm -f "$OUT/feel/$k-inside-scrolled".*   # nothing more inside: the first picture shows it all
+    else
+      printf '%s-inside-scrolled\t%s\t%s, then one swipe up inside what opened\n' "$k" "$xy" "$label" >> "$OUT/feel/sheets.txt"
+    fi
+    [ "$(python3 "$QA_DIR/feel_facts.py" sig "$(feel_tree "$k-open")")" = "$(python3 "$QA_DIR/feel_facts.py" sig "$(feel_tree _find)")" ] \
+      || { adb shell input keyevent KEYCODE_BACK; sleep 2; }
+  done
+  log "FEEL: $(wc -l < "$OUT/feel/sheets.txt" | tr -d ' ') sheet pictures (qa-out/feel/sheets.txt)"
   feel_back_to_workout; feel_scroll_top
-  # 3. Life events, each with a before and an after picture.
-  feel_shot feel-L1-before; feel_rotate 1; feel_shot feel-L1-sideways; feel_rotate 0; feel_shot feel-L1-after
+  # 3. Life events, each with a before and an after picture. T8: each before picture must be the
+  # live workout screen, or the event tests the wrong screen; the log says so when it is not.
+  # L1 (R-662 T10): the app asks for upright, and Android obeys it, so round 1's turn never turned.
+  # ignore-orientation-request makes Android turn the app anyway, as a phone with auto-rotate and
+  # a big-screen mode does; the log reads the sideways picture's size to prove it turned.
+  feel_on_workout || log "FEEL: L1 starts off the live workout screen"
+  adb shell wm set-ignore-orientation-request true >/dev/null 2>&1 || true
+  feel_shot feel-L1-before; feel_rotate 1; sleep 2; feel_shot feel-L1-sideways
+  set -- $(python3 "$QA_DIR/feel_facts.py" size "$OUT/feel/feel-L1-sideways.png") \
+         $(python3 "$QA_DIR/feel_facts.py" span "$(feel_tree feel-L1-sideways)")
+  if [ "${1:-0}" -le "${2:-0}" ]; then log "FEEL: L1 did NOT turn: the sideways picture is ${1:-0} x ${2:-0}"
+  elif [ "${3:-0}" -gt "${4:-0}" ]; then log "FEEL: L1 turned: picture $1 x $2, the app itself $3 x $4 (wide)"
+  else log "FEEL: L1 turned the phone, but the app stayed upright inside it (app $3 x $4 in a $1 x $2 picture)"; fi
+  adb shell input swipe 1200 800 1200 300 400 >/dev/null 2>&1; sleep 1; feel_shot feel-L1-sideways-scrolled
+  feel_rotate 0; adb shell wm set-ignore-orientation-request false >/dev/null 2>&1 || true; sleep 2
+  feel_scroll_top; feel_shot feel-L1-after
+  # L9 (R-662 T10): the app's window made wide and back, as on a phone that turns, a fold phone opened
+  # or a split screen. A turn may leave the app upright (L1), so this is the sure way to make the
+  # screen measure its rows wide and then narrow again. Same scroll place for before and after.
+  local wsize
+  wsize=$(adb shell wm size | tr -d '\r' | sed -n 's/^Override size: //p')
+  feel_shot feel-L9-before
+  adb shell wm size 1800x2400 >/dev/null 2>&1; sleep 4; feel_shot feel-L9-wide
+  if [ -n "$wsize" ]; then adb shell wm size "$wsize" >/dev/null 2>&1; else adb shell wm size reset >/dev/null 2>&1; fi
+  sleep 4; feel_shot feel-L9-after
+  log "FEEL: L9 window made wide ($(python3 "$QA_DIR/feel_facts.py" span "$(feel_tree feel-L9-wide)")) and back ($(python3 "$QA_DIR/feel_facts.py" span "$(feel_tree feel-L9-after)"))"
+  feel_back_to_workout; feel_scroll_top
   feel_shot feel-L2-before
   adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1; sleep 2; feel_rotate 1
   adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 3; feel_rotate 0
@@ -3221,10 +3278,19 @@ part_feel() {
   feel_shot feel-L6-before; adb shell svc wifi disable; adb shell svc data disable; sleep 5; feel_shot feel-L6-offline
   adb shell svc wifi enable; adb shell svc data enable; sleep 5; feel_shot feel-L6-after
   # L7: the last exercise's name row held and dragged to the top edge; held there 4 s (does the list scroll?).
+  # R-662 T10: at the very bottom the last name row is often above the screen (run 46238865199 found
+  # none), so step back up a little at a time until a name row shows low enough to drag up.
+  feel_back_to_workout
   for i in 1 2 3 4 5 6 7 8 9 10 11 12; do adb shell input swipe 540 1800 540 600 150 >/dev/null 2>&1; done; sleep 1
-  feel_shot feel-L7-before
-  row=$(python3 "$QA_DIR/feel_facts.py" taps "$(feel_tree feel-L7-before)" | grep -i 'open its history' | tail -1 | cut -f1)
+  row=""
+  for i in 1 2 3 4 5 6 7 8; do
+    feel_shot feel-L7-before
+    row=$(python3 "$QA_DIR/feel_facts.py" find "$(feel_tree feel-L7-before)" 'Open its history' 900 | cut -f1)
+    [ -n "$row" ] && break
+    adb shell input swipe 540 1000 540 1500 400 >/dev/null 2>&1; sleep 1
+  done
   if [ -n "$row" ]; then
+    log "FEEL: L7 drags the name row at $row"
     set -- $row
     adb shell input motionevent DOWN "$1" "$2"; sleep 1.5
     t0=$2
@@ -3246,6 +3312,7 @@ part_feel() {
   feel_rotate 0; adb shell settings put system accelerometer_rotation 1 >/dev/null 2>&1 || true
   rm -f "$OUT/feel"/_probe.* "$OUT/feel"/_page*
   python3 "$QA_DIR/feel_facts.py" facts "$OUT/feel" > "$OUT/feel/screen-facts.md" 2>> "$OUT/feel/facts.err" || true
+  python3 "$QA_DIR/feel_facts.py" brief "$OUT/feel" > "$OUT/feel/picture-brief.md" 2>> "$OUT/feel/facts.err" || true
   log "FEEL: $(ls "$OUT/feel"/*.png 2>/dev/null | wc -l | tr -d ' ') pictures, $(head -4 "$OUT/feel/screen-facts.md" | tail -1)"
   adb shell settings put system font_scale "${BASE_FONT:-1.0}" >/dev/null 2>&1 || true
 }
