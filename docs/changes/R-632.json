@@ -158,24 +158,24 @@
       "evidence": "Slice 1 built: f994045e4 (erase reaches every saved key, the three photo folders and the pop-up address; settings put back one by one), abe8ed79a (left-behind line names progress and profile photos), 043ab92cb (G5 review fixes), 4f8de7bef (the gym is told the member left in a finally, even when a gym clean-up throws). The it.fails tests from G3 were flipped to plain tests in f994045e4. The first full unit run (46262888470) found 3 red R-632 tests: one real bug (A: gym not told when a clean-up threw, fixed in 4f8de7bef, proven by eraseCoverage \"the gym\") and two expectations behind the code (B: demoSandbox DS-13, eraseCoverage \"every saved key\"). Proven green on main CI run 46265309904 (0d298f310), Asia/Kolkata unit pass: 472 of 472 test files, 5853 tests passed, eraseCoverage 7 and demoSandbox 17 green. Frozen files untouched; no schema change."
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Slice 1. Code review: one fresh review, A 2 / B 7 / C 0, fixed in 043ab92cb. Feel review: one fresh-eyes-screens reader (owner cut, 29 Nov 2026), A 2 / B 6 / C 12 (docs/designs/R-632.md section \"G5 feel review\"). Both feel A fixed in 783dd54f7 (a \"Try again\" button in the failure state, the line \"Tap Try again below.\", a line under \"Start over anyway\"); the owner approved them, \"Yes to all\" (29 Nov 2026 19:31 IST, owner_approvals). Proven on phone runs 46269970914 (his phone) and 46269974500 (largest text, 360 dp), both green.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": ""
+        "pictures": "Before: runs 46266595592 (his phone) and 46266617145 (largest text). After: runs 46269970914 and 46269974500, 8 pictures each, rel-r632-01 to 08 (qa-out/uat-release): Dark chosen, the left-behind line, the same line after Home and back, the welcome after Start over anyway, Same as phone, the welcome after a full erase and after a reopen.",
+        "screen_facts": "feel-r632/screen-facts.md in run 46269970914: 0 facts over 1 tree.",
+        "feel_review": "fresh-eyes-screens, role member, on the before pictures: A 2 / B 6 / C 12. Both A fixed and approved by the owner; B written in the design note; C on the card's not_here list.",
+        "words": "abe8ed79a (the left-behind line names progress and profile photos) and 783dd54f7 (\"Tap Try again below.\", the \"Try again\" button, \"Takes you to the welcome screen. What could not be erased stays on this phone.\"), approved by the owner 29 Nov 2026 19:31 IST. Unit tests eraseLeftBehind and workoutPhotosReal hold the exact words; the phone flow finds each line."
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Slice 1. Phone flow uat-rel-r632-erase.yaml green on runs 46269970914 (his phone) and 46269974500 (largest text, 360 dp); neighbour part ud plus u630 green on run 46266923833; unit tests green on main CI 46265309904 (472 of 472 files) and 46269946285 (472 of 472 files, 5859 tests).",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
-        "paired": ""
+        "life_events": "Home and back with the left-behind line on screen (flow step 3, picture rel-r632-04): the line stays. App stopped and opened again after a full erase (flow step 6): still the welcome. Largest text at 360 dp: run 46269974500. Phone turn: the app is portrait only (app.json). Offline and a kill during the erase: erasePhoneCleanUp.test.ts and onboardingStore.test.ts (the pop-up-address retry and the gym leave both run at the next start). A real Firebase token delete cannot run on the cloud emulator; the unit tests prove the address is dropped.",
+        "regression_30d": "The erase flow covers the Data card, Erase all data and the welcome; part ud (run 46266923833) covers Remove demo data and the hidden demo hold, the neighbours changed this month.",
+        "untested_neighbours": "\"Start over anyway\" after a partial erase is driven in the phone flow (step 4). The under-18 ask before erase: under18Job.test.ts (\"says why, what erasing now means, and where to ask later\") and dataActions.test.ts (the under-18 job is kept by Remove demo data), green in CI 46269946285. The gym leave after an erase: eraseCoverage.test.ts \"the gym\". Signed-in choices need a real account, which the cloud emulator does not hold; the unit tests cover them.",
+        "new_person": "Not owed: touches has no links.",
+        "paired": "Not owed: touches has no watch."
       }
     },
     "G7_delivered": {
@@ -283,11 +283,21 @@
       "gate": "G5",
       "slice": 1,
       "start": "2026-11-29 17:46 IST",
-      "end": "",
-      "A": 2,
-      "B": 7,
+      "end": "2026-11-29 19:55 IST",
+      "A": 4,
+      "B": 13,
+      "C": 12,
+      "note": "Code review: one fresh review (A 2, B 7, C 0). Feel review: 1 fresh-eyes-screens only (owner cut, 29 Nov 2026); no screen-critic, no new screen. Started while the G4 full unit run was still proving the build (G4 closed 18:40). Feel review (fresh-eyes-screens): A 2 / B 6 / C 12; totals A 4 / B 13 / C 12. Both feel A fixed in 783dd54f7, approved by the owner (\"Yes to all\", 29 Nov 2026 19:31 IST)."
+    },
+    {
+      "gate": "G6",
+      "slice": 1,
+      "start": "2026-11-29 18:50 IST",
+      "end": "2026-11-29 19:55 IST",
+      "A": 1,
+      "B": 0,
       "C": 0,
-      "note": "Code review: one fresh review (A 2, B 7, C 0). Feel review: 1 fresh-eyes-screens only (owner cut, 29 Nov 2026); no screen-critic, no new screen. Started while the G4 full unit run was still proving the build (G4 closed 18:40)."
+      "note": "The first phone runs (46263335186, 46264129619) stopped on a missing helper, fixed in b89ebb167; runs 46266595592 and 46266617145 passed the flow but the run's final phone log listed the deliberate photo error again (A, fixed in 5ba06839e with a log clear after the part)."
     }
   ],
   "owner_approvals": [
