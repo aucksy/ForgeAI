@@ -232,7 +232,13 @@ describe('erase / loadDemo', () => {
   it('audit H1: leaves for the welcome screen only after a full erase', async () => {
     useOnboarding.setState({ status: 'ready', demo: true });
     const left: string[] = [];
-    await expect(useOnboarding.getState().erase({ beforeWelcome: () => left.push(useOnboarding.getState().status) })).resolves.toEqual([]);
+    await expect(
+      useOnboarding.getState().erase({
+        beforeWelcome: () => {
+          left.push(useOnboarding.getState().status);
+        },
+      }),
+    ).resolves.toEqual([]);
     // The screen was left while the app was still showing (before the welcome screen replaced it).
     expect(left).toEqual(['ready']);
     expect(useOnboarding.getState().status).toBe('welcome');
@@ -245,7 +251,7 @@ describe('erase / loadDemo', () => {
     await expect(useOnboarding.getState().erase({ beforeWelcome: leave })).resolves.toEqual(['ai-keys', 'drive-link']);
     expect(leave).not.toHaveBeenCalled();
     expect(useOnboarding.getState()).toMatchObject({ status: 'ready', demo: false, busy: false });
-    // "Start over anyway": then the welcome screen, after leaving.
+    // R-680: "Try again" failed too: the welcome screen follows, after leaving (the step is kept for the next start).
     await useOnboarding.getState().welcomeAfterErase(leave);
     expect(leave).toHaveBeenCalledTimes(1);
     expect(useOnboarding.getState().status).toBe('welcome');

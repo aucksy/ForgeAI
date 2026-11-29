@@ -8,7 +8,7 @@ declare
   u6 uuid := gen_random_uuid();
   ga uuid; r jsonb; n int; e bigint; fails text := ''; checks int := 0;
   now_ms bigint := (extract(epoch from clock_timestamp()) * 1000)::bigint;
-  old_ms bigint := now_ms - 86400000 * 30;
+  old_ms bigint := now_ms - 86400000::bigint * 30;
 begin
   insert into auth.users(id, email) values (u1, 'r680-a@example.test'), (u2, 'r680-b@example.test'), (u3, 'r680-c@example.test');
   insert into public.gyms(name, join_code) values ('R680 Gym', 'R680GY') returning gym_id into ga;

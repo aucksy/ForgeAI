@@ -270,8 +270,8 @@
       "platform": "Android, iPhone",
       "who_sees": "only the member; MettleUp only to fix a fault or when the law makes it",
       "why": "workouts come back on a new phone or after a reinstall",
-      "keep_for": "until the account is deleted; a deleted item leaves only an empty marker",
-      "how_deleted": "Settings, Your data, Backup and restore, 'Delete my account' (member_account_delete); under 18: member_under18_delete; backup copies expire within 7 days",
+      "keep_for": "until the account is deleted; a deleted item leaves only an empty marker; after 'Delete my account' or 'Don't restore' a hidden copy is kept 7 days (row member-copy-trash)",
+      "how_deleted": "Settings, Your data, Backup and restore, 'Delete my account' (member_account_delete); 'Don't restore' after a sign-in (member_copy_start_fresh); under 18: member_under18_delete; backup copies expire within 7 days",
       "switch": "signing in (Continue with Google, or proving the phone number); refused for under 18",
       "live_or_test": "live",
       "under18": "delete",
@@ -281,6 +281,26 @@
       "code": {
         "tables": ["supabase:public.member_items", "supabase:public.profiles"],
         "markers": [{ "file": "apps/mobile/src/cloud/copySync.ts", "has": "profileUnder18" }]
+      }
+    },
+    {
+      "id": "member-copy-trash",
+      "what": "A hidden copy of the saved data emptied by 'Delete my account' or by 'Don't restore' after a sign-in: the same items as the account copy, the account id, and a one-way code (SHA-256) of the sign-in, so support can find it when the member writes in",
+      "from": "gym server (member_account_delete, member_copy_start_fresh)",
+      "to": "gym server (Supabase member_copy_trash); no app or sign-in can read it",
+      "platform": "Android, iPhone",
+      "who_sees": "nobody through the app; MettleUp support only to bring it back when the member asks within 7 days",
+      "why": "a member who tapped by mistake can write to us and get the data back",
+      "keep_for": "7 days, then deleted permanently by an hourly job (mettleup-copy-trash-purge); the nightly backup copy can keep it up to 7 more days",
+      "how_deleted": "on its own after 7 days; sooner when the member writes to us (member_copy_trash_clear); under 18: deleted at once with the account copy",
+      "switch": "only when the member taps 'Delete my account' or 'Delete and start fresh'",
+      "live_or_test": "not deployed",
+      "under18": "delete",
+      "notice_section_en": "keep, delete",
+      "notice_section_hi": "hi-keep, hi-delete",
+      "source_link": "supabase/migrations/0125_copy_start_fresh.sql",
+      "code": {
+        "tables": ["supabase:public.member_copy_trash"]
       }
     },
     {

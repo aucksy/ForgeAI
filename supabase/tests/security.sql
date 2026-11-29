@@ -168,7 +168,9 @@ declare
     -- 0101 (R-630): the under-18 delete of the caller's own account (auth.uid() only; refuses staff logins).
     'member_under18_delete',
     -- 0110 (R-630 slice B): the caller's own account terms tick, and reading it back (auth.uid() only).
-    'member_account_terms_tick','member_account_terms'];
+    'member_account_terms_tick','member_account_terms',
+    -- 0125 (R-680): "Don't restore" empties the caller's own saved copy (auth.uid() only; kept 7 days in the trash).
+    'member_copy_start_fresh'];
   fails text := ''; checks int := 0; x text; n bigint; t record;
   ga uuid; gb uuid; ka text := 'sec-test-owner-a'; kb text := 'sec-test-owner-b'; km text := 'sec-test-member-a';
   r jsonb; v bigint;
