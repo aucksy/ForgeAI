@@ -114,7 +114,8 @@ describe('R-631 9a: everything the code sends out or keeps is on the data-flow l
     expect(backup.length).toBeGreaterThanOrEqual(20);
     // Known items each reader must find, so a broken pattern fails loudly.
     expect(hosts.some((h) => h.key === 'api.sarvam.ai' && h.file === 'deploy/panel/assist.js')).toBe(true);
-    expect(hosts.some((h) => h.key === 'fonts.googleapis.com' && h.file === 'apps/dashboard/index.html')).toBe(true);
+    // (Was Google Fonts in apps/dashboard/index.html; R-631 D2 serves the fonts from our own site.)
+    expect(hosts.some((h) => h.key === 'api.groq.com' && h.file === 'deploy/panel/voice.js')).toBe(true);
     expect(packages.some((p) => p.key === '@anthropic-ai/sdk')).toBe(true);
     expect(packages.some((p) => p.key.startsWith('kt:com.google.android.gms.wearable'))).toBe(true);
     expect(tables.find((t) => t.key === 'supabase:public.gym_members')?.columns).toContain('phone');
