@@ -28,7 +28,7 @@ import { useRestTimer } from '@/tracker/store/restTimerStore';
 import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
 
 import { bootFailureFrom, type BootFailure } from '../bootFailure';
-import { forgetPushRetryNote, retryForgetPushAddress } from '../eraseDevice';
+import { forgetPushRetryNote, keepEraseLeft, retryEraseLeft, retryForgetPushAddress } from '../eraseDevice';
 import { initMemberSchema } from '../db/memberSchema';
 import type { OnboardingInput } from '../form';
 import {
@@ -71,17 +71,24 @@ export interface OnboardingState {
    * ([] = all gone, and the app is back on the welcome screen). With a failed step the app
    * stays where it is, so the screen can say what was left (audit H1). `beforeWelcome` runs
    * only on full success, just before the welcome screen replaces the app (it leaves Settings).
+   * R-680 `lastTry` (the member's "Try again"): what still fails is kept for the next start
+   * (keepEraseLeft) and the welcome screen follows anyway, so the member is never stuck.
+   * `beforeWelcome` gets what was kept (on the last try) and may take its time: the screen shows its short
+   * done line there, then leaves.
    * Throws when the database could not be wiped: nothing was deleted.
    */
-  erase: (opts?: { beforeWelcome?: () => void }) => Promise<string[]>;
+  erase: (opts?: { beforeWelcome?: (kept: readonly string[]) => void | Promise<void>; lastTry?: boolean }) => Promise<string[]>;
   /** After a partial erase, the member chose to go on: the welcome screen. */
   welcomeAfterErase: (beforeWelcome?: () => void) => Promise<void>;
 }
 
 /** Leave the current screen, and give the navigator a moment to take it before it unmounts. */
-async function leaveFirst(beforeWelcome?: () => void): Promise<void> {
+async function leaveFirst(
+  beforeWelcome?: (kept: readonly string[]) => void | Promise<void>,
+  kept: readonly string[] = [],
+): Promise<void> {
   if (!beforeWelcome) return;
-  beforeWelcome();
+  await beforeWelcome(kept);
   await new Promise((r) => setTimeout(r, LEAVE_SETTLE_MS));
 }
 
@@ -243,6 +250,9 @@ export const useOnboarding = create<OnboardingState>()((set, get) => ({
     try {
       const [profile, demo] = await Promise.all([hasMemberProfile(), isDemoData()]);
       set({ status: profile ? 'ready' : 'welcome', demo, bootError: null });
+      // R-680: an erase that kept failing is finished now: its old files always, other steps only while the
+      // phone is empty. Never waited for, never throws.
+      void retryEraseLeft({ hasProfile: profile });
     } catch (e) {
       // NEVER fall back to 'welcome': a transient read failure on a device full of
       // real training would present a first-run screen over it. Show a retry
@@ -305,15 +315,17 @@ export const useOnboarding = create<OnboardingState>()((set, get) => ({
       } catch (e) {
         console.warn('[ForgeErr] erase: body figure not reset', e);
       }
-      if (failed.length > 0) {
-        // The database is empty, but something outside it stayed: stay put and say what.
+      if (failed.length > 0 && !opts?.lastTry) {
+        // The database is empty, but something outside it stayed: stay put; the screen offers "Try again".
         set({ demo: false, busy: false });
         return failed;
       }
-      await leaveFirst(opts?.beforeWelcome);
+      // R-680: on the last try, what still stays is kept and finished at the next start.
+      if (failed.length > 0) await keepEraseLeft(failed);
+      await leaveFirst(opts?.beforeWelcome, failed);
       set({ status: 'welcome', demo: false, busy: false });
       await showFreshLook();
-      return [];
+      return failed;
     } catch (err) {
       set({ busy: false });
       throw err;

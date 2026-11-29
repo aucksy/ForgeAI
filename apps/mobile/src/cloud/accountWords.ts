@@ -31,7 +31,8 @@ export const ACCOUNT_WORDS = {
   signOutBody: 'Your workouts stay on this phone. New workouts are not saved on MettleUp until you sign in again.',
   deleteAccount: 'Delete my account',
   deleteTitle: 'Delete your MettleUp account?',
-  deleteBody: 'This deletes your account and everything saved on MettleUp’s server. The workouts on this phone stay.',
+  // R-680: the account's saved copy is kept 7 days, then deleted permanently; said the same way as Start fresh.
+  deleteBody: 'Your MettleUp account is deleted. Everything saved in it is deleted permanently after 7 days. To get it back, write to contact@mettleup.fit within those 7 days. The workouts on this phone stay.',
   deleteConfirm: 'Delete account',
   deleted: 'Your account and everything saved on MettleUp are deleted. Your workouts are still on this phone.',
   deletedKeptSignIn:

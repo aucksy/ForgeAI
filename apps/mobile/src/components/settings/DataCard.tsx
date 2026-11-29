@@ -6,9 +6,13 @@
  *   Remove demo data → only while the demo is loaded; the member's own workouts stay (DS-06)
  *   Erase all data   → back to a brand-new install (never reseeds), with a confirm that says
  *                      in one line what goes (DS-13) and that Health Connect copies stay (PH-05).
- *                      R-319 item 5: signed in to a MettleUp account, the member first chooses
- *                      "Erase this phone only" or "... and delete my MettleUp account"; Google
+ *                      R-680 (owner, 29 Nov 2026): signed in to a MettleUp account, the member first chooses
+ *                      "Start over on this phone" or "Delete my account", each with one plain line; Google
  *                      Drive used here adds "Your backup file in Google Drive stays" (eraseWords.ts).
+ *                      Start over sends the latest changes first and says what does not come back.
+ *                      A failure says only "Something went wrong. Please try again." with "Try again"
+ *                      (owner: "do not explain to the user what you're doing"); the second failure goes on
+ *                      to the welcome screen and the rest is finished at the next start (eraseDevice).
  *
  * HIDDEN SALES SWITCH (for gym sales demos — do not advertise to members): press and HOLD the
  * line "Your training is stored on this phone." under the buttons for 2 seconds. It offers "Load demo
@@ -16,18 +20,21 @@
  * button: nothing on screen hints at it, so no member taps it by curiosity (DS-07 / SH-12).
  */
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { DangerLink } from '@/components/DangerLink';
 import { Card, GhostButton, askConfirm } from '@/components/ui';
 import { Badge } from '@/components/LookBadge';
+import { LAST_USER_KEY } from '@/cloud/accountMeta';
+import { copyNow, copyStatus } from '@/cloud/copySync';
+import { getMeta } from '@/db';
 import { FEATURES } from '@/lib/features';
 import { success, thud, warn } from '@/lib/haptics';
 import { countOwnWorkouts } from '@/onboarding/db/dataActions';
 import { confirmAndRemoveDemo } from '@/onboarding/demoRemoval';
-import { eraseGymNote, eraseLeftBehindText, healthConnectWasUsed } from '@/onboarding/eraseDevice';
-import { ERASE_WORDS, eraseConfirmBody, eraseNeedsChoice, type EraseScope } from '@/onboarding/eraseWords';
+import { eraseGymNote, healthConnectWasUsed, phoneHasMediaNotInCopy } from '@/onboarding/eraseDevice';
+import { ERASE_WORDS, eraseConfirmBody, eraseDoneLine, eraseNeedsChoice, type EraseScope } from '@/onboarding/eraseWords';
 import { useAccount } from '@/store/accountStore';
 import { driveUsedOnThisPhone } from '@/store/backupStore';
 import { useGymShop } from '@/shop/gymStore';
@@ -46,18 +53,21 @@ const caption = () => ({
 /** How long the hidden demo switch must be held. */
 export const DEMO_SWITCH_HOLD_MS = 2000;
 
-/** R-632 G5: under "Start over anyway" after a partial erase, so the member knows what the tap leaves. */
-export const LEFT_BEHIND_START_OVER_SUB = 'Takes you to the welcome screen. What could not be erased stays on this phone.';
+/** R-680: how long the short done line stays before the welcome screen. */
+export const DONE_LINE_MS = 1200;
+
+/** R-680: how long Start over waits for the latest changes to reach the account before it asks. */
+export const SEND_FIRST_MS = 15_000;
 
 /**
  * The erase confirm's body: what goes, in one line, plus the Drive file when Drive was used, plus
  * Health Connect when used, plus the gym the member leaves (C6-2: told now, or the next time the
- * app is online). `scope`: the signed-in member's choice (R-319 item 5), null when not signed in. PURE.
+ * app is online). `scope`: the signed-in member's choice (R-680), null when not signed in. PURE.
  */
 export function eraseBody(
   healthConnectUsed: boolean,
   gymName: string | null = null,
-  opts: { driveUsed?: boolean; scope?: EraseScope | null } = {},
+  opts: { driveUsed?: boolean; scope?: EraseScope | null; hasMedia?: boolean; unsent?: boolean; neverSaved?: boolean } = {},
 ): string {
   return eraseConfirmBody({
     scope: opts.scope ?? null,
@@ -66,10 +76,12 @@ export function eraseBody(
     driveUsed: opts.driveUsed === true,
     healthConnectUsed,
     gymNote: eraseGymNote(gymName),
+    hasMedia: opts.hasMedia === true,
+    unsent: opts.unsent === true,
+    neverSaved: opts.neverSaved === true,
   });
 }
 
-/** The hidden demo switch's confirm body: exactly what is replaced. PURE. */
 /**
  * R-630: an unfinished under-18 delete is kept in `meta`, which "Erase all data" and "Load demo data" empty; the
  * server would then keep the copy for ever. Try the delete once more. If a part is still to do, ask the member: the
@@ -88,6 +100,7 @@ async function under18AskFirst(action: 'erase' | 'demo'): Promise<{ go: true } |
   return ok ? { go: true } : { go: false, waits: ask.waits };
 }
 
+/** The hidden demo switch's confirm body: exactly what is replaced. PURE. */
 export function loadDemoBody(ownWorkouts: number): string {
   const yours =
     ownWorkouts > 0
@@ -96,19 +109,35 @@ export function loadDemoBody(ownWorkouts: number): string {
   return `Fills the app with a sample member and 13 weeks of made-up training. ${yours} and cannot be brought back.`;
 }
 
+/** R-680: Start over first sends what is not in the account yet (at most SEND_FIRST_MS), then reads what is left. */
+async function sendFirst(): Promise<{ unsent: boolean; hasMedia: boolean }> {
+  try {
+    await Promise.race([copyNow('before start over', { force: true }), new Promise((r) => setTimeout(r, SEND_FIRST_MS))]);
+    const unsent = (await copyStatus()).waiting > 0;
+    return { unsent, hasMedia: await phoneHasMediaNotInCopy() };
+  } catch (e) {
+    // In doubt, the member is told: both lines show.
+    console.warn('[ForgeErr] start over: could not check what is saved in the account', e);
+    return { unsent: true, hasMedia: true };
+  }
+}
+
 export function DataCard() {
   const router = useRouter();
   const demo = useOnboarding((s) => s.demo);
   const loadDemo = useOnboarding((s) => s.loadDemo);
   const erase = useOnboarding((s) => s.erase);
   const refreshDemoFlag = useOnboarding((s) => s.refreshDemoFlag);
-  const [working, setWorking] = useState<null | 'demo' | 'erase' | 'remove'>(null);
+  const [working, setWorking] = useState<null | 'demo' | 'erase' | 'remove' | 'saving'>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  // An erase emptied the workouts but left something outside them (named in `problem`).
-  const [leftBehind, setLeftBehind] = useState(false);
-  const welcomeAfterErase = useOnboarding((s) => s.welcomeAfterErase);
-  // R-319 item 5: a signed-in member chooses what goes; what the confirm needs is read once, here.
+  // R-680: after a failure, "Try again" runs the same erase once more (the choice is not asked again).
+  const [retry, setRetry] = useState<{ scope: EraseScope | null } | null>(null);
+  // R-680: the short line shown for a moment once everything is gone, before the welcome screen.
+  const [done, setDone] = useState<string | null>(null);
+  // R-319 item 5 / R-680: a signed-in member chooses what goes; what the confirm needs is read once, here.
   const [choosing, setChoosing] = useState<{ hc: boolean; driveUsed: boolean; gymName: string | null } | null>(null);
+  // A fast double tap must not open two questions (A5 audit): set before the first await.
+  const asking = useRef(false);
 
   // A Drive restore or a history import can have replaced demo data with real data
   // since boot; re-read so the badge and the buttons tell the truth.
@@ -133,91 +162,123 @@ export function DataCard() {
     }
   };
 
-  /** Erase the phone (the account, when chosen, is deleted first). */
-  const runErase = async (scope: EraseScope | null): Promise<void> => {
+  /**
+   * Erase the phone (on "Delete my account", the account is deleted first). `lastTry` = the member's "Try again":
+   * what still fails then is finished at the next start, and the welcome screen follows.
+   */
+  const runErase = async (scope: EraseScope | null, opts: { lastTry?: boolean } = {}): Promise<void> => {
+    const lastTry = opts.lastTry === true;
     setWorking('erase');
-    setLeftBehind(false);
+    setProblem(null);
+    setRetry(null);
     try {
-      const first = await under18AskFirst('erase');
-      if (!first.go) {
-        setProblem(first.waits);
-        return;
+      // The under-18 question was answered before the first try; "Try again" does not ask it twice.
+      if (!lastTry) {
+        const first = await under18AskFirst('erase');
+        if (!first.go) {
+          setProblem(first.waits);
+          return;
+        }
       }
-      if (scope === 'phone-and-account') {
+      if (scope === 'phone-and-account' && useAccount.getState().account != null) {
         // The same delete as Settings → Backup → "Delete my account". It needs the internet: if it
         // fails, nothing is erased, so the member never ends up with an empty phone and a full account.
         await useAccount.getState().deleteAccount();
         if (useAccount.getState().account != null) {
           thud();
           setProblem(ERASE_WORDS.accountNotDeleted);
+          setRetry({ scope });
           return;
         }
       }
-      // Audit H1: leave Settings only once everything is gone (just before the navigator
-      // unmounts, so a re-onboarded member lands on Workout, not here). Anything left behind
-      // is said here, by name.
-      const failed = await erase({ beforeWelcome: () => router.dismissTo('/workout') });
-      if (failed.length === 0) {
-        success();
-        return;
+      // Audit H1: leave Settings only once the erase is over (just before the navigator unmounts,
+      // so a re-onboarded member lands on Workout, not here). All gone: the short done line first.
+      const beforeWelcome = async (kept: readonly string[]): Promise<void> => {
+        if (kept.length === 0) {
+          success();
+          setDone(eraseDoneLine(scope));
+          await new Promise((r) => setTimeout(r, DONE_LINE_MS));
+        }
+        router.dismissTo('/workout');
+      };
+      const failed = await erase({ beforeWelcome, lastTry });
+      if (failed.length > 0 && !lastTry) {
+        // Already tried twice inside; the screen never says what or why.
+        thud();
+        setProblem(ERASE_WORDS.failed);
+        setRetry({ scope });
       }
-      thud();
-      setLeftBehind(true);
-      setProblem(eraseLeftBehindText(failed));
     } catch (e) {
       console.warn('[ForgeErr] erase all data failed', e);
       thud();
-      setProblem('Could not erase your data. Nothing was deleted. Please try again.');
+      setProblem(ERASE_WORDS.failed);
+      setRetry({ scope });
     } finally {
       setWorking(null);
     }
   };
 
   const onErase = async (): Promise<void> => {
-    if (working) return;
-    setProblem(null);
-    const hc = await healthConnectWasUsed();
-    const driveUsed = await driveUsedOnThisPhone();
-    const gymName = useGymShop.getState().link?.gymName ?? null;
-    await useAccount
-      .getState()
-      .init()
-      .catch((e: unknown) => console.warn('[ForgeErr] erase: could not read the MettleUp account', e));
-    if (eraseNeedsChoice(useAccount.getState().account != null)) {
-      setChoosing({ hc, driveUsed, gymName });
-      return;
+    if (working || asking.current) return;
+    asking.current = true;
+    try {
+      setProblem(null);
+      setRetry(null);
+      const hc = await healthConnectWasUsed();
+      const driveUsed = await driveUsedOnThisPhone();
+      const gymName = useGymShop.getState().link?.gymName ?? null;
+      await useAccount
+        .getState()
+        .init()
+        .catch((e: unknown) => console.warn('[ForgeErr] erase: could not read the MettleUp account', e));
+      if (eraseNeedsChoice(useAccount.getState().account != null)) {
+        setChoosing({ hc, driveUsed, gymName });
+        return;
+      }
+      // Never signed in on this phone: nothing is saved in an account, so nothing can come back.
+      const neverSaved = !(await getMeta(LAST_USER_KEY).catch(() => 'unknown'));
+      const ok = await askConfirm({
+        title: ERASE_WORDS.title,
+        body: eraseBody(hc, gymName, { driveUsed, neverSaved }),
+        confirmLabel: ERASE_WORDS.confirm,
+        destructive: true,
+      });
+      if (ok) await runErase(null);
+    } finally {
+      asking.current = false;
     }
-    const ok = await askConfirm({
-      title: ERASE_WORDS.title,
-      body: eraseBody(hc, gymName, { driveUsed }),
-      confirmLabel: ERASE_WORDS.confirm,
-      destructive: true,
-    });
-    if (!ok) return;
-    await runErase(null);
   };
 
-  /** R-319 item 5: the signed-in member's choice, then one last question with exactly what goes. */
+  /** R-680: the signed-in member's choice, then one last question with exactly what goes. */
   const onChoose = async (scope: EraseScope): Promise<void> => {
-    if (working || !choosing) return;
-    const ok = await askConfirm({
-      title: scope === 'phone' ? ERASE_WORDS.title : ERASE_WORDS.withAccountTitle,
-      body: eraseBody(choosing.hc, choosing.gymName, { driveUsed: choosing.driveUsed, scope }),
-      confirmLabel: scope === 'phone' ? ERASE_WORDS.confirm : ERASE_WORDS.withAccountConfirm,
-      destructive: true,
-    });
-    if (!ok) return;
-    setChoosing(null);
-    await runErase(scope);
+    if (working || asking.current || !choosing) return;
+    asking.current = true;
+    try {
+      let left = { unsent: false, hasMedia: false };
+      if (scope === 'phone') {
+        setWorking('saving');
+        left = await sendFirst();
+        setWorking(null);
+      }
+      const startOver = scope === 'phone';
+      const ok = await askConfirm({
+        title: startOver ? ERASE_WORDS.startOverTitle : ERASE_WORDS.deleteTitle,
+        body: eraseBody(choosing.hc, choosing.gymName, { driveUsed: choosing.driveUsed, scope, ...left }),
+        confirmLabel: startOver ? ERASE_WORDS.startOverConfirm : ERASE_WORDS.deleteConfirm,
+        destructive: true,
+      });
+      if (!ok) return;
+      setChoosing(null);
+      await runErase(scope);
+    } finally {
+      asking.current = false;
+    }
   };
 
-  // After a partial erase: the member can still start over without what was left behind.
-  // LEFT_BEHIND_START_OVER_SUB (below the button) says so before the tap.
-  const onStartOver = (): void => {
-    if (working) return;
-    setProblem(null);
-    setLeftBehind(false);
-    void welcomeAfterErase(() => router.dismissTo('/workout'));
+  /** R-680: the same erase once more, without asking again. */
+  const onTryAgain = (): void => {
+    if (working || !retry) return;
+    void runErase(retry.scope, { lastTry: true });
   };
 
   // The hidden sales switch (see the header).
@@ -250,6 +311,9 @@ export function DataCard() {
     }
   };
 
+  const eraseLabel =
+    working === 'erase' ? 'Erasing…' : working === 'saving' ? 'Saving your workouts…' : working === 'demo' ? 'Loading demo…' : 'Erase all data';
+
   return (
     <Card>
       {demo ? (
@@ -265,49 +329,45 @@ export function DataCard() {
         </>
       ) : null}
 
-      <DangerLink
-        label={working === 'erase' ? 'Erasing…' : working === 'demo' ? 'Loading demo…' : 'Erase all data'}
-        onPress={() => void onErase()}
-      />
-      {/* R-632 item 10 (owner yes, 29 Nov 2026): after a part failure the grey promise and the bottom line are
-          hidden, so they never contradict the red line that says what stayed. */}
-      {leftBehind ? null : (
-        <Text style={caption()}>Deletes everything on this phone and starts over from the welcome screen.</Text>
-      )}
+      <DangerLink label={eraseLabel} onPress={() => void onErase()} />
+      <Text style={caption()}>Deletes everything on this phone and starts over from the welcome screen.</Text>
       {choosing ? (
         <View testID="erase-choice" style={{ marginTop: space.md, gap: space.sm }}>
           <Text accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
             {ERASE_WORDS.chooseTitle}
           </Text>
-          <Text style={{ ...caption(), marginTop: 0 }}>{ERASE_WORDS.chooseBody}</Text>
-          <GhostButton label={ERASE_WORDS.phoneOnly} onPress={() => void onChoose('phone')} />
-          <Text style={{ ...caption(), marginTop: 0 }}>{ERASE_WORDS.phoneOnlySub}</Text>
-          <GhostButton label={ERASE_WORDS.withAccount} icon="trash" onPress={() => void onChoose('phone-and-account')} />
-          <Text style={{ ...caption(), marginTop: 0 }}>{ERASE_WORDS.withAccountSub}</Text>
+          <GhostButton label={ERASE_WORDS.startOver} onPress={() => void onChoose('phone')} />
+          <Text style={{ ...caption(), marginTop: 0 }}>{ERASE_WORDS.startOverSub}</Text>
+          <GhostButton label={ERASE_WORDS.deleteAccount} icon="trash" onPress={() => void onChoose('phone-and-account')} />
+          <Text style={{ ...caption(), marginTop: 0 }}>{ERASE_WORDS.deleteAccountSub}</Text>
           {choosing.driveUsed ? <Text style={{ ...caption(), marginTop: 0 }}>{ERASE_WORDS.driveStays}</Text> : null}
           <GhostButton label={ERASE_WORDS.cancel} icon="close" onPress={() => setChoosing(null)} />
         </View>
       ) : null}
-      {problem ? <Text style={{ ...caption(), color: color.criticalText }}>{problem}</Text> : null}
-      {leftBehind ? (
-        // R-632 G5 (fresh-eyes, A): "Erase all data" above reads as a title, so the way to try again is a real
-        // button here, first; "Start over anyway" says what it leaves behind.
-        <View style={{ marginTop: space.sm, gap: space.sm }}>
-          <GhostButton label="Try again" icon="trash" onPress={() => void onErase()} />
-          <GhostButton label="Start over anyway" onPress={onStartOver} />
-          <Text style={{ ...caption(), marginTop: 0 }}>{LEFT_BEHIND_START_OVER_SUB}</Text>
+      {done ? (
+        <Text accessibilityLiveRegion="polite" style={{ ...caption(), color: color.ink }}>
+          {done}
+        </Text>
+      ) : null}
+      {problem ? (
+        <Text accessibilityLiveRegion="polite" style={{ ...caption(), color: color.criticalText }}>
+          {problem}
+        </Text>
+      ) : null}
+      {retry ? (
+        // R-632 G5 (fresh-eyes, A): "Erase all data" above reads as a title, so the way to try again is a real button.
+        <View style={{ marginTop: space.sm }}>
+          <GhostButton label={ERASE_WORDS.tryAgain} onPress={onTryAgain} />
         </View>
       ) : null}
 
-      {leftBehind ? null : (
-        <Pressable
-          onLongPress={() => void onHiddenDemo()}
-          delayLongPress={DEMO_SWITCH_HOLD_MS}
-          accessible={false}
-        >
-          <Text style={caption()}>Your training is stored on this phone.</Text>
-        </Pressable>
-      )}
+      <Pressable
+        onLongPress={() => void onHiddenDemo()}
+        delayLongPress={DEMO_SWITCH_HOLD_MS}
+        accessible={false}
+      >
+        <Text style={caption()}>Your training is stored on this phone.</Text>
+      </Pressable>
     </Card>
   );
 }

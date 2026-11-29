@@ -17,8 +17,6 @@ vi.mock('@/lib/keys', () => ({
 
 import {
   eraseDeviceData,
-  eraseLeftBehindText,
-  eraseStepWords,
   fileEraseSteps,
   isPrivateCacheEntry,
   runEraseSteps,

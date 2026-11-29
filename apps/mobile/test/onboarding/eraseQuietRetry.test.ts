@@ -37,9 +37,13 @@ const { fileEraseSteps, keepEraseLeft, retryEraseLeft, runEraseSteps } = eraseDe
 
 const src = (rel: string): string => readFileSync(join(__dirname, '../../src', rel), 'utf8');
 
-/** A stand-in phone: folders hold files; a path containing one of `busy` cannot be deleted. Deletes are recorded. */
-function phoneFiles(folders: Record<string, string[]>, busy: string[] = []) {
+/**
+ * A stand-in phone: folders hold files; a path containing one of `busy` cannot be deleted. Deletes are recorded.
+ * The documents and cache folders themselves always exist (empty unless given), as on a real phone.
+ */
+function phoneFiles(given: Record<string, string[]>, busy: string[] = []) {
   const deleted: string[] = [];
+  const folders: Record<string, string[]> = { 'docs/': [], 'cache/': [], ...given };
   const files = {
     documentDirectory: 'docs/',
     cacheDirectory: 'cache/',

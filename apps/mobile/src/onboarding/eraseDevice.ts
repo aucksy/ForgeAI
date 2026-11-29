@@ -21,8 +21,14 @@
  * Every step is tried even when one before it fails — one stuck file must not leave the AI
  * keys behind. Device modules are imported lazily so the database layer stays light (and the
  * pure-TS tests can load it).
+ *
+ * R-680 (owner, 29 Nov 2026: "you may keep a try again button, but do not explain to the user what you're
+ * doing"): a failed step is tried once more at once, quietly. The screen never names a step; it says only
+ * "Something went wrong. Please try again." What still fails after "Try again" is kept in a note
+ * (ERASE_LEFT_KEY) and finished at the next start: the old file names always, other steps only while the
+ * phone is still empty (retryEraseLeft).
  */
-import { PHOTO_FOLDERS, PUSH_FORGET_KEY, SESSION_KEY, erasesSavedKey } from './eraseList';
+import { ERASE_LEFT_KEY, PHOTO_FOLDERS, PUSH_FORGET_KEY, SESSION_KEY, erasesSavedKey } from './eraseList';
 
 export interface EraseStep {
   name: string;
@@ -30,8 +36,9 @@ export interface EraseStep {
 }
 
 /**
- * Run every step; return the names of the ones that failed. Each failure is logged, and the
- * names reach the Erase button, which says what was left behind (silent-failure audit H1).
+ * Run every step; return the names of the ones that failed. A failed step is tried once more at once
+ * (R-680: a busy file or a locked key store often works a moment later). Each failure is logged with
+ * [ForgeErr] (silent-failure audit H1); the names never reach the screen.
  */
 export async function runEraseSteps(steps: readonly EraseStep[]): Promise<string[]> {
   const failed: string[] = [];
@@ -39,60 +46,26 @@ export async function runEraseSteps(steps: readonly EraseStep[]): Promise<string
     try {
       await step.run();
     } catch (e) {
-      console.warn(`[ForgeErr] erase step "${step.name}" failed`, e);
-      failed.push(step.name);
+      console.warn(`[ForgeErr] erase step "${step.name}" failed, trying once more`, e);
+      try {
+        await step.run();
+      } catch (again) {
+        console.warn(`[ForgeErr] erase step "${step.name}" failed again`, again);
+        failed.push(step.name);
+      }
     }
   }
   return failed;
 }
 
-/** What each erase step clears, in the member's words. */
-const STEP_WORDS: Record<string, string> = {
-  'exercise-media': 'exercise photos and videos',
-  'workout-photos': 'workout photos',
-  exports: 'saved spreadsheets',
-  cache: 'shared and imported files',
-  'ai-keys': 'AI keys',
-  'gym-link': 'gym sign-in',
-  'member-account': 'MettleUp sign-in',
-  'drive-link': 'Google Drive link',
-  settings: 'settings',
-  shop: 'shop bag and orders',
-  'gym-shop': 'gym shop',
-  'pending-pick': 'picked photo',
-  'progress-photos': 'progress and profile photos',
-  'saved-keys': 'other saved settings',
-};
-
 /**
  * PURE (C6-2). The line the Erase confirm adds while the phone is in a gym: the gym is told the
- * member left — at once, or the next time the app is online. Empty when in no gym.
+ * member left — at once, or when the phone is back online. Empty when in no gym.
  */
 export function eraseGymNote(gymName: string | null | undefined): string {
   if (!gymName) return '';
-  return `You also leave ${gymName}. With no internet, the gym is told the next time the app is online.`;
+  return `You also leave ${gymName}. If you are offline, the gym is told when your phone is back online.`;
 }
-
-/** PURE. A failed step's name in plain words. */
-export function eraseStepWords(name: string): string {
-  return STEP_WORDS[name] ?? name;
-}
-
-/**
- * PURE (audit H1). The message under "Erase all data" when the workouts went but some steps
- * did not: it names what is still on the phone and how to finish.
- */
-export function eraseLeftBehindText(failed: readonly string[]): string {
-  const words = [...new Set(failed.map(eraseStepWords))];
-  const list = words.length <= 1 ? (words[0] ?? 'some data') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`;
-  // R-632 item 10 (owner yes, 29 Nov 2026): when a photo or video stayed, say they are the app's own copies, so
-  // the member does not fear for the pictures in the phone's Gallery.
-  const media = failed.some((f) => MEDIA_STEPS.has(f)) ? " (the app's own copies, not your phone's Gallery)" : '';
-  return `Everything else was erased, but not your ${list}${media}. Tap Try again below.`;
-}
-
-/** Erase steps whose files are photos or videos the app keeps in its own folders (never the phone's Gallery). */
-const MEDIA_STEPS = new Set(['exercise-media', 'workout-photos', 'pending-pick', 'progress-photos']);
 
 /** Files the app wrote into the documents folder for the member to share (spreadsheets). */
 export function isExportFile(name: string): boolean {
@@ -146,8 +119,8 @@ export function fileEraseSteps(fs: FileApi): EraseStep[] {
           const failed = left.find((r): r is PromiseRejectedResult => r.status === 'rejected');
           if (failed) throw failed.reason;
         };
-        // The cloud phone test (QA build only, mettleup://qa-fail?at=erase/progress-photos) fails this step
-        // once on purpose, to photograph the left-behind line. Other builds just remove.
+        // The cloud phone test (QA build only, mettleup://qa-fail?at=erase/progress-photos*2) fails this step
+        // on purpose (twice: the quiet retry too), to photograph "Something went wrong". Other builds just remove.
         const qa = await import('@/lib/qaFault').catch(() => null);
         await (qa ? qa.qaRead('erase/progress-photos', remove) : remove());
       },
@@ -451,16 +424,128 @@ export async function eraseExerciseMedia(): Promise<void> {
   if (fs.documentDirectory) await fs.deleteAsync(`${fs.documentDirectory}exercise-media/`, { idempotent: true });
 }
 
+/** The phone's file calls, or null where there are none (tests). */
+async function phoneFiles(): Promise<FileApi | null> {
+  try {
+    return await import('expo-file-system/legacy');
+  } catch {
+    return null;
+  }
+}
+
 /** Clear everything outside the database. Never throws. */
 export async function eraseDeviceData(): Promise<string[]> {
-  let files: EraseStep[] = [];
+  const fs = await phoneFiles();
+  // no file system (tests): the other steps still run
+  return runEraseSteps([...(fs ? fileEraseSteps(fs) : []), ...deviceSteps()]);
+}
+
+/** R-680: what an erase could not finish, kept for the next start. Never anything about the person. */
+interface EraseLeftNote {
+  /** Steps to run again, only while the phone is still empty. */
+  steps: string[];
+  /** The old files to delete, by their full names: always safe, a new member's files have other names. */
+  files: string[];
+}
+
+/** The folders (inside documents) each photo step clears, so a stuck one keeps its old file names. */
+const STEP_FOLDERS: Record<string, readonly string[]> = {
+  'exercise-media': ['exercise-media/'],
+  'workout-photos': ['workout-photos/'],
+  'progress-photos': PHOTO_FOLDERS,
+};
+
+async function writeEraseLeft(note: EraseLeftNote): Promise<void> {
+  const AsyncStorage = (await import('@react-native-async-storage/async-storage')).default;
+  if (note.steps.length === 0 && note.files.length === 0) await AsyncStorage.removeItem(ERASE_LEFT_KEY);
+  else await AsyncStorage.setItem(ERASE_LEFT_KEY, JSON.stringify(note));
+}
+
+/**
+ * R-680: after "Try again" still failed, keep what is left for the next start. A photo step keeps the names of
+ * the files still in its folders (so a new member's photos are never touched later); a folder that cannot even
+ * be read, and every other step, keeps the step's name. Never throws.
+ */
+export async function keepEraseLeft(failed: readonly string[], fs?: FileApi): Promise<void> {
   try {
-    const fs = await import('expo-file-system/legacy');
-    files = fileEraseSteps(fs);
-  } catch {
-    // no file system (tests); the other steps still run
+    const files = fs ?? (await phoneFiles());
+    const docs = files?.documentDirectory ?? '';
+    const note: EraseLeftNote = { steps: [], files: [] };
+    for (const name of new Set(failed)) {
+      const folders = STEP_FOLDERS[name];
+      if (!folders || !files || !docs) {
+        note.steps.push(name);
+        continue;
+      }
+      let read = false;
+      for (const folder of folders) {
+        try {
+          for (const entry of await files.readDirectoryAsync(`${docs}${folder}`)) note.files.push(`${docs}${folder}${entry}`);
+          read = true;
+        } catch {
+          // this folder is gone (or unreadable); the others may still list their files
+        }
+      }
+      if (!read) note.steps.push(name);
+    }
+    await writeEraseLeft(note);
+  } catch (e) {
+    console.warn('[ForgeErr] erase: what was left could not be kept for the next start', e);
   }
-  return runEraseSteps([...files, ...deviceSteps()]);
+}
+
+/** No profile, no gym link and no sign-in: nobody new uses this phone yet. */
+async function phoneStillEmpty(hasProfile: boolean): Promise<boolean> {
+  if (hasProfile) return false;
+  const AsyncStorage = (await import('@react-native-async-storage/async-storage')).default;
+  if ((await AsyncStorage.getAllKeys()).some((k) => SESSION_KEY.test(k))) return false;
+  const { useGymShop } = await import('@/shop/gymStore');
+  if (!useGymShop.persist.hasHydrated()) await useGymShop.persist.rehydrate();
+  return !useGymShop.getState().link;
+}
+
+/**
+ * R-680, at every start: finish what an erase left. The old files go always (by name). Other steps run again
+ * only while the phone is still empty; once a new member has a profile, a gym link or a sign-in, they are
+ * dropped and logged, never run over the new member's data. Never throws.
+ */
+export async function retryEraseLeft(opts: { hasProfile: boolean; fs?: FileApi }): Promise<void> {
+  try {
+    const AsyncStorage = (await import('@react-native-async-storage/async-storage')).default;
+    const raw = await AsyncStorage.getItem(ERASE_LEFT_KEY);
+    if (!raw) return;
+    let parsed: Partial<EraseLeftNote> | null = null;
+    try {
+      parsed = JSON.parse(raw) as Partial<EraseLeftNote>;
+    } catch {
+      console.warn('[ForgeErr] erase: the note of what was left could not be read; dropped');
+    }
+    const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+    const left: EraseLeftNote = { steps: strings(parsed?.steps), files: strings(parsed?.files) };
+    const fs = opts.fs ?? (await phoneFiles());
+    const files: string[] = [];
+    for (const file of left.files) {
+      try {
+        if (!fs) throw new Error('no file system');
+        await fs.deleteAsync(file, { idempotent: true });
+      } catch (e) {
+        console.warn('[ForgeErr] erase: an old file is still busy; tried again at the next start', e);
+        files.push(file);
+      }
+    }
+    let steps: string[] = [];
+    if (left.steps.length > 0) {
+      if (await phoneStillEmpty(opts.hasProfile)) {
+        const all = [...(fs ? fileEraseSteps(fs) : []), ...deviceSteps()];
+        steps = await runEraseSteps(all.filter((s) => left.steps.includes(s.name)));
+      } else {
+        console.warn(`[ForgeErr] erase: dropped ${left.steps.join(', ')}: someone new uses this phone now`);
+      }
+    }
+    await writeEraseLeft({ steps, files });
+  } catch (e) {
+    console.warn('[ForgeErr] erase: finishing what was left failed; tried again at the next start', e);
+  }
 }
 
 /**
@@ -473,5 +558,38 @@ export async function healthConnectWasUsed(): Promise<boolean> {
     return usePhonePrefs.getState().healthConnect === true;
   } catch {
     return false;
+  }
+}
+
+/** The phone's own tables a MettleUp account does not copy: a sign-in will not bring these back. */
+const NOT_COPIED_TABLES = ['meals', 'progress_photos', 'workout_photos'] as const;
+
+/**
+ * R-680: does this phone hold progress photos, workout photos, exercise videos or meals? Start over then says they
+ * do not come back with a sign-in. A table never made on this phone counts as empty; any other doubt says yes,
+ * so the member is told rather than surprised. Never throws.
+ */
+export async function phoneHasMediaNotInCopy(): Promise<boolean> {
+  try {
+    const { getDb } = await import('@/db');
+    const db = getDb();
+    for (const table of NOT_COPIED_TABLES) {
+      try {
+        if (await db.getFirstAsync<{ n: number }>(`SELECT 1 AS n FROM ${table} LIMIT 1`)) return true;
+      } catch (e) {
+        if (!/no such table/i.test(String(e))) throw e;
+      }
+    }
+    const fs = await phoneFiles();
+    const docs = fs?.documentDirectory;
+    if (fs && docs) {
+      // No folder (nothing ever added) reads as empty.
+      const videos = await fs.readDirectoryAsync(`${docs}exercise-media/`).catch(() => [] as string[]);
+      if (videos.length > 0) return true;
+    }
+    return false;
+  } catch (e) {
+    console.warn('[ForgeErr] erase: could not check for photos and meals; the line about them is shown', e);
+    return true;
   }
 }

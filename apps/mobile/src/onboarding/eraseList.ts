@@ -16,6 +16,8 @@ export interface KeptPlace {
 
 /** The pop-up address still to drop after an erase with no internet: the erase date only, nothing about the person. */
 export const PUSH_FORGET_KEY = 'mettleup-push-forget';
+/** R-680: the erase steps that still failed after Try again (and the old file names of a file step), kept until they finish. */
+export const ERASE_LEFT_KEY = 'mettleup-erase-left';
 
 /** Saved keys the erase keeps. Everything else with an app prefix goes. */
 export const KEPT_STORAGE_KEYS: Readonly<Record<string, KeptPlace>> = {
@@ -29,6 +31,7 @@ export const KEPT_STORAGE_KEYS: Readonly<Record<string, KeptPlace>> = {
   },
   'forgeai-widget-token': { why: "the home-screen widget's own key; nothing about the person", flow: 'phone-local-db' },
   [PUSH_FORGET_KEY]: { why: 'the date of an offline erase, until the pop-up address is dropped', flow: 'member-push-token' },
+  [ERASE_LEFT_KEY]: { why: 'the erase steps still to finish, and the old file names they delete; nothing about the person', flow: 'phone-local-db' },
 };
 
 /** Keys the app owns: every key it writes starts with one of these. */
