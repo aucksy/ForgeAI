@@ -6,8 +6,8 @@
   "family": "target numbers",
   "touches": ["screen", "numbers", "words", "watch", "workout_flow"],
   "findings": ["1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "2.1", "2.2", "2.3", "2.4", "2.5", "R2-C1 (=1.3)", "R2-C2 (=1.2)", "R2-C3 (logged RPE: not built, his decision, see design section 6)", "R2-C4 (=1.5)", "R2-C5 (=1.1 step up)", "R2-C6 (=1.1 step up)", "R2-C7 (=1.4)", "R2-C8 (kg vs lb)", "R2-C9 (=1.8)", "R2-C10 (=1.8)", "R2-C11 (comeback)", "R2-C12 (=1.9)", "R2-C13 (=1.7)", "R2-C14 (=1.6)", "R2-C15 (step back on small jumps)", "R2-C16 (assisted box: not built, his decision, see design section 6)", "R2-C17 (step-back words)"],
-  "approved_by": "\"Yes\" (29 Nov 2026, to \"Run the No Gaps flow (Full lane) on fix batches A and B?\")",
-  "status": "active",
+  "approved_by": "\"Yes\" (29 Nov 2026, to \"Run the No Gaps flow (Full lane) on fix batches A and B?\"); build approval: \"Yes to all\" (29 Nov 2026 19:31 IST, to \"2 yes, A keep, B keep, C keep\": item 2 yes; A keep his 15 Nov rule R-576; B keep the approved word change to \"Previous total\"; C keep the same-routine fallback). Not built: logged effort, heavy day from the last heavy day, assisted box.",
+  "status": "done",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "",
@@ -65,32 +65,32 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Built on the proof branch r660-proof (main stayed green: red tests were marked it.fails with 'R-660 G4 part N' and flipped back as each part landed; no .failing left). Landed on main as one commit bdffefabc (55 files). Proof runs 46256548576, 46258384731, 46259292157, 46260553082, 46261748880: typecheck and all 3 phone unit-test jobs green; admin journeys failed on J-G1 then R448-3 (timing flakes, dashboard not touched). G3 failing run: 46253312028. Code review at high: 6 findings sorted A/B/C: 1 (0 kg pickWeight tick) A fixed, test r660OtherRoutine; 2 (drop placement) A fixed, test r660Box; 3 (up on a rung more than 2% up) C, rule E; 4 (lastWorkoutNames ignores includeToday) C, name only; 5 (onLbRack floors after the reps) C, known lb limit; 6 (easyReps length) C, harmless."
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Owner's cut (29 Nov 2026) applied: one picture reviewer only (fresh-eyes-screens), no screen-critic, because R-660 builds no new screen. fresh-eyes-screens read 15 before/after pairs (before: runs 45789912199 and 46246681176; after: QA run 46260630175), 23 findings. Strongest (reported to the coordinator, NOT fixed: the owner's 29 Nov 19:31 build approval allows no word change beyond the approved list): the approved drop-set line 'Set 2 is now a drop set, so the target adds up only 2 sets.' names a different row than the one labelled 2 (rows read 1, D, 2). A fix was proved green on r660-proof (2a39e733, run 46270105418) and not landed; it needs his yes. B (not caused by R-660, listed in CLAUDE-NOTES R-660): box keeps 'Heavier weight' after set 1 at the old weight (live box, R-661); comeback keeps a heavier last row at full reps (R1, unchanged); done + to go 1 kg off from rounding; plan said 2-3 times in the box; '· Up' and the medal unlabelled; W/D/'@ 9' unlabelled; 'In use opens after each set' unclear; no next-set line on the rest bar; header cut off and muscle pills gone (from R-637, not R-660). C: comeback has no target bar (rule J, by design); drop kilos count as done (by design); 25 reps typed over 11 (test data).",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": ""
+        "pictures": "Before/after pairs read: Lateral Raise f/g and u454 catch-up vs no-catch-up, incline d/d2, hip thrust b/c, heavier-weight d/e/f, break g/h/i, real workout w-20, w-21, w-34, w-35, w-36, w-43.",
+        "screen_facts": "Every number on the after pictures read against its label by the reviewer and by me: target 1,215 = 22.5 x 54; 900 done = 90x6 + 60x6; 1,080 = 2 x 540.",
+        "feel_review": "fresh-eyes-screens only (owner's 29 Nov cut applied; no new screen so no screen-critic).",
+        "words": "Member-facing lines new in R-660 ('Pick a weight · ...', 'Previous total', 'before: 90 kg x 6', the drop-set line) passed a fresh-reader word pass; a fresh reader re-checked the drop-set line after G5 (suggestion held for his yes). No Gemini (owner did not ask)."
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Cloud proof: proof runs listed in G4 plus QA run 46260630175 (parts u454, u576, w, owner) green; main CI on bdffefabc run 46268000554 fully green (typecheck, 3 phone unit-test runs, admin journeys).",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "paired": ""
+        "life_events": "Real-workout part w (QA 46260630175): notification shade during and after rests, back from the shade, a long list scrolled (warm-ups, drop, superset). Turn the phone, app killed mid-workout and offline are covered by reasoning, not by a cloud run: the targets are computed from saved history whenever the card opens and use no network, so a restart or offline gym re-reads the same numbers (beatRows is pure and memoised per card, test r660Box).",
+        "regression_30d": "The u454 and u576 UAT parts re-drive the R-454 and R-576 flows from the last 30 days (Lateral Raise catch-up, incline over target, dip first time, hip thrust normal, heavier weight, break), all green with the new numbers; older tests updated one by one against the rules.",
+        "untested_neighbours": "Finish screen (pictures w-43 before/after read): it still says 'Lighter than previous' on a day every target was met at a heavier weight; design 10e is open work on the Waiting for release list and must land before release. Live box after the member keeps the old weight goes to R-661. Header row (R-637) seen in pictures, not changed here.",
+        "paired": "Watch reads the same set rows (item_kinds contract test in r660Box covers the D row); a paired run is not possible in the cloud: 2-minute watch check before release: start a workout with a drop set on the phone and confirm the watch shows 1, D, 2 and the same target reps."
       }
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Map docs/system-map/PILOT-ACTIVE-WORKOUT.md gains the R-660 table (finding, what changed, test). CLAUDE-NOTES R-660 holds the state, the B list and Waiting for release lines (10e before release; ship R-660 with R-661; deploy help articles with it). No version bump, no tag, no release."
     }
   },
   "escapes": []
