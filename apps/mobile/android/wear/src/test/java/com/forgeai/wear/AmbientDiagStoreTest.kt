@@ -5,23 +5,46 @@ import android.os.PowerManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 
-/** R-353: the on-watch diary really stores, caps and reads the watch's state (Robolectric). */
+/**
+ * R-353: the watch's state line reads the watch (Robolectric). R-695 (owner, 27 Nov 2026: remove the watch screen
+ * log): the diary is no longer kept on the watch, an old one is deleted, and the /forge/diag item carries only the
+ * "watch is here" time the phone's update pop-up reads (R-575), never the diary text.
+ */
 @RunWith(AndroidJUnit4::class)
 class AmbientDiagStoreTest {
   private val ctx: Context = ApplicationProvider.getApplicationContext()
+  private fun oldStore() = ctx.getSharedPreferences("forgeai_watch_diag", Context.MODE_PRIVATE)
 
   @Test
-  fun diaryKeepsLinesAcrossCallsAndCapsThem() {
-    for (i in 1..(AmbientDiag.MAX_LINES + 10)) AmbientDiag.note(ctx, "e$i")
-    val lines = AmbientDiag.Lines.split(AmbientDiag.text(ctx))
-    assertEquals(AmbientDiag.MAX_LINES, lines.size)
-    assertTrue(lines.last().endsWith(" e${AmbientDiag.MAX_LINES + 10}"))
-    assertTrue(lines.first().endsWith(" e11"))
+  fun aNoteNoLongerKeepsTheDiaryOnTheWatch() {
+    AmbientDiag.note(ctx, "stop", "blackout=1")
+    AmbientDiag.note(ctx, "create")
+    assertNull(oldStore().getString("log", null))
+  }
+
+  @Test
+  fun anOldDiaryIsDeletedWhenTheWatchAppStarts() {
+    oldStore().edit().putString("log", "11-10 09:00:00.000 create").commit()
+    AmbientDiag.clean(ctx)
+    assertNull(oldStore().getString("log", null))
+    // Again with nothing there: no harm.
+    AmbientDiag.clean(ctx)
+    assertNull(oldStore().getString("log", null))
+  }
+
+  @Test
+  fun theItemCarriesOnlyTheTime() {
+    val req = AmbientDiag.presenceItem(1_700_000_000_000L)
+    assertEquals(AmbientDiag.PATH, req.uri.path)
+    assertEquals(1_700_000_000_000L, req.dataMap.getLong("at"))
+    assertFalse(req.dataMap.containsKey("log"))
   }
 
   @Test

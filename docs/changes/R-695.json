@@ -13,7 +13,7 @@
     "F242"
   ],
   "approved_by": "Owner, 27 Nov 2026 ~20:00 IST: 'we need to remove that watch screen log switch. That was just for my one time assessment'",
-  "status": "waiting",
+  "status": "active",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "",
@@ -37,18 +37,15 @@
     "apps/mobile/android/wear/src/main/java/com/forgeai/wear/DiagSend.kt (delete)",
     "apps/mobile/android/wear/src/main/java/com/forgeai/wear/ForgeListenerService.kt (drop the diag-ask line)",
     "apps/mobile/android/wear/src/main/AndroidManifest.xml (drop the diag-ask filter)",
-    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/AmbientDiag.kt (push 'at' only, stop storing the diary, wipe the old store once; keep the logcat line)",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/AmbientDiag.kt (item with 'at' only, stop storing the diary, delete the old file on every start if there; keep the logcat line)",
     "apps/mobile/android/wear/src/test/java/com/forgeai/wear/AmbientDiagStoreTest.kt (tests follow the new behaviour)",
     "apps/mobile/android/wear/src/main/java/com/forgeai/wear/SelfDim.kt (comment only)",
-    "docs/legal/privacy.body.html (wording; release waits for his yes)",
-    "docs/legal/privacy-hi.body.html (wording; release waits for his yes)",
-    "apps/dashboard/public/privacy.html (rebuilt by scripts/legal_pages.py only; never deployed by this card)",
-    "docs/legal/data-flows.json",
-    "docs/legal/PRIVACY-AUDIT-2026-11-10.md (a dated note only)",
+    "apps/mobile/android/wear/src/test/java/com/forgeai/wear/AmbientDiagTest.kt (drop the line-cap test)",
+    "apps/mobile/android/wear/src/test/java/com/forgeai/wear/SelfDimTest.kt (drop the check that opens watchDiag.ts; the heart-rate check stays)",
+    "docs/legal/data-flows.json (only the watch-screen-log row's code marker and source link move to scripts/feedback_inbox.py; its words stay)",
     "docs/ios/PARITY.yaml",
-    "scripts/feedback.py (drop the watch command)",
+    "scripts/feedback.py (drop the watch command; keep the 'watch-diary' filter)",
     "docs/launch/FEEDBACK.md (drop the watch screen log section)",
-    "deploy/panel/feedback.js (only if he says yes to refusing old 'watch-diary' sends; deploy waits for his yes)",
     "docs/changes/R-695.json",
     "docs/designs/R-695.md"
   ],
@@ -62,20 +59,20 @@
       "evidence": "docs/designs/R-695.md (sections 1-12, implementation plan, file boundary, one (HIM) list H1-H5)",
       "checks": {
         "moment": "A member (or the owner) opens Help and feedback from Settings, or taps the floating Feedback button, to write to the team: unhurried, usually outside a set, reading 10-30 seconds; a 'screen log' switch there makes them wonder what is collected.",
-        "picture": "Today the row \"Add my watch's screen log\" with its caption sits in its own card under the message box on the Help and feedback page, and under the message box in the Feedback button sheet, only when the phone holds a watch diary (no cloud picture has it: no paired watch). After: the row is gone and nothing else moves. Before and after pictures at his phone size and largest text are owed at G5 with a stand-in diary.",
+        "picture": "Today the row \"Add my watch's screen log\" with its caption sits in its own card under the message box on the Help and feedback page, and under the message box in the Feedback button sheet, only when the phone holds a watch diary. The cloud phones have no paired watch, so the row never shows there: no before picture with the row is taken (a stand-in diary would need test code in files this card deletes; Built on my pick - review). G5 pictures: both screens after the change at his phone size and largest text, dark mode once, showing no empty card; the real before and after is his paired-watch check (H5).",
         "leader": ""
       }
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": "Running: three fresh goldfish reviewers (newcomer, critic, promises) started 30 Nov 2026 02:13 IST on docs/designs/R-695.md. Card set to waiting meanwhile: nothing of R-695 is built until G2 is folded into the note; the card goes back to active in the same commit that closes G2 and G3. Also waits on the owner's H1-H5 answers in the note (H1/H2 are live changes; H3 privacy words need his yes before release)."
+      "done": true,
+      "evidence": "Three fresh reviewers read docs/designs/R-695.md on 30 Nov 2026: newcomer 15 findings, critic 14, promises 15 (one of them: no money path). All folded into the note, round 1, with the main chat's decisions (marked Built on my pick - review). What changed: (1) no privacy file lands in this build: a new notice date re-asks every member to tick again and any panel deploy would publish the page early; exact English and Hindi wording is a draft in section 8 (two versions), and H3 is now one question: batch with R-680 and R-691 into one re-ask, or a change-log line with no new date; Hindi has 2 places, not 3; the draft lists everything a diary really holds and never says 'off unless switched on'. (2) data-flows.json: only the watch-screen-log row's code marker and source link move off the deleted helper file to scripts/feedback_inbox.py; its words stay. (3) H2 quotes the line old-app members see: refuse = red 'Your message was sent, but the watch screen log was not. Try again later.' after every send; accept and quietly drop = 'Your watch screen log was sent too.'; view: accept and drop on the feedback path only. The abuse claim is gone. (4) H1 now covers under-18 rows, the control room's inflated new counts, Cloudflare's point-in-time copy and the lack of per-person erasure. (5) H4 is built on my pick: the watch deletes its old diary file on every start (no done-once flag) and writes a time-only item. (6) Boundary adds SelfDimTest.kt and AmbientDiagTest.kt (they read the removed parts); the system map is listed as stale; the watch-path and 'at' key check moved into the new guard test before watchDiag.test.ts goes; the 'watch-diary' filter in scripts/feedback.py stays. (7) Order: R-636 has already edited the helper file and its G5 is open, so this build waits until R-636's G5 is done; R-674, R-633, R-689, R-680, R-691 and R-631 explained in one line each. (8) Before pictures dropped, with the reason. (9) Words: the after-Send line now matches the code (the sent line, or no line when the reply shows on the page; the sent line with the reply in the sheet); push timing corrected (on screen stop, at most once a minute, and on a forced rebuild); the floating-button switch and Your questions are must-still-see; a no tick-again prompt line and a no stray English in Hindi line added; data copies add the never-updated watch, the unpaired watch and Cloudflare's point-in-time copy; every shorthand defined; 'note' kept for on-screen messages. Older gaps flagged for the owner, not this card: Anthropic reads feedback rows through the reader script; the watch link may pass through Google's cloud. A fix from review is proven by its test, not by another review round."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Written before the code; they fail today because the parts they forbid still exist. apps/mobile/test/lib/r695NoWatchLog.test.ts (new, vitest): the switch component, helper file and DiagSend.kt do not exist (all three exist today); no phone source names the screen log (WatchLogSwitch, sendWatchLog and 'screen log' are in src today); after Send the page uses setNote(r.reply ? null : sent) and the sheet has no logNote (today both send the log line); the module has no watchDiag function and the wire and sync files have no ask path or diary text (present today); the watch manifest has no diag-ask and the listener no DiagSend (present today); the watch stores no diary, has no MAX_LINES and deletes OLD_STORE on start (today it stores 150 lines); the system-log line and the watch-dim test stay; the watch and phone item path and 'at' key match and the phone reads only the time (moved from watchDiag.test.ts, passes today and must keep passing); scripts/feedback.py keeps its filter and loses its watch command (the command exists today); the data-flows row keeps its words and no marker or source link names watchDiag (today both do); PARITY.yaml has no forge-rest.watchDiag (it does today). apps/mobile/android/wear/src/test/java/com/forgeai/wear/AmbientDiagStoreTest.kt (rewritten, Robolectric in the cloud): a diary line stores nothing in forgeai_watch_diag (today it stores it); AmbientDiag.clean(ctx) deletes an old file holding a diary and is harmless twice (clean does not exist today, so the watch tests fail to compile); AmbientDiag.presenceItem(now) carries 'at' and no 'log' (does not exist today). Every Sees and Must NOT see line in section 4 maps to one of these checks, or to the G5 pictures for the no-empty-card line. The cloud run of this commit is the red proof.",
       "checks": {
-        "examples": "",
-        "item_kinds": ""
+        "examples": "Not owed: the change touches no numbers (touches are screen, words, watch).",
+        "item_kinds": "One item kind crosses the phone-watch link: the /forge/diag data item, in two shapes. Old watch app: keys 'at' (time) and 'log' (diary text). New watch app: 'at' only. The phone reads both through getLong(WearWire.KEY_DIAG_AT) in WatchSignalRead.kt and never reads 'log' (guard test: same path and key on both sides, no KEY_DIAG_LOG in the reader). The watch test checks the new shape carries 'at' and no 'log'. No other item, message or set kind changes; the /forge/diag-ask message is removed on both sides together (guard test)."
       }
     },
     "G4_build": {
@@ -121,6 +118,18 @@
       "date": "2026-11-30",
       "by": "helper of chat 939ae594",
       "note": "docs/designs/R-695.md written"
+    },
+    {
+      "gate": "G2_goldfish",
+      "date": "2026-11-30",
+      "by": "helper of chat 939ae594",
+      "note": "3 reports (44 findings) folded into the note in one round"
+    },
+    {
+      "gate": "G3_tests_first",
+      "date": "2026-11-30",
+      "by": "helper of chat 939ae594",
+      "note": "r695NoWatchLog.test.ts and AmbientDiagStoreTest.kt written red; card back to active; build waits for R-636 G5"
     }
   ]
 }
