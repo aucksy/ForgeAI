@@ -11,9 +11,10 @@ appId: com.mettleup.app
     notVisible: "^Could not save$"
     timeout: 10000
 # The page is still scrolled down to Save (flow e), so the weight box is above the screen: scroll back up to it
-# (runs 46267539715 and 46269615327 looked without scrolling and failed while the weight was kept).
+# (runs 46267539715 and 46269615327 looked without scrolling and failed while the weight was kept). The box holds
+# " 81.5" (flow e types a space first), and a check matches the whole text (run 46272478453), hence \s*.
 - scrollUntilVisible:
-    element: "81\\.5"
+    element: "\\s*81\\.5"
     direction: UP
     timeout: 20000
 - runFlow:
