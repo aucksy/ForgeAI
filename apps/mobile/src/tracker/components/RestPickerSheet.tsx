@@ -69,6 +69,8 @@ function NumBox({ value, onChange, label, a11y }: { value: string; onChange: (t:
         onChangeText={(t) => onChange(t.replace(/[^0-9]/g, '').slice(0, 2))}
         keyboardType="number-pad"
         maxLength={2}
+        // R-637 round 2: a tap selects the number already there, so typing replaces it ("2" never becomes "22").
+        selectTextOnFocus
         accessibilityLabel={a11y}
         placeholder="0"
         placeholderTextColor={color.inkFaint}

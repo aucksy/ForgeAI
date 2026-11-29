@@ -89,6 +89,9 @@ describe('finding 12: the rest picker times are an even grid', () => {
   it('the picker draws the grid with equal-width cells; Default and Custom are full-width rows', () => {
     expect(picker).toContain('restGridRows(restTimeChoices(defaultSec, value), columns)');
     expect(picker).toContain('restGridColumns(gridW, fontScale)');
+    // The custom boxes: a tap selects the old number, so the typed one replaces it (Device QA 46309258826 typed
+    // "2" in front of "2" and got 22 min).
+    expect(picker).toContain('selectTextOnFocus');
     // R-690's family rule: the grid's own measured width, never the window's.
     expect(picker).toContain('onLayout={(e) => setGridW(e.nativeEvent.layout.width)}');
     expect(picker).not.toMatch(/const \{[^}]*\bwidth\b[^}]*\} = useWindowDimensions\(\)/);
