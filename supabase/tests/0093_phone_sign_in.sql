@@ -90,15 +90,17 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t93_is('2desk', (r->'matches'->1->>'gymName') || '/' || (r->'matches'->1->>'role'), 'T93 Core/desk');
   checks := checks + 1; fails := fails || pg_temp.t93_is('2nobrand', r->'matches'->1->'brand'->>'accent', null);
 
-  -- 3. A member: the first name must match (a recycled number shows no gym); no name skips members only.
+  -- 3. A member: the proven number alone finds the gym (0103, owner 29 Nov 2026: "It has to be just the phone
+  -- number"). Any typed name, or none, finds the same gym; the name only breaks a tie between list rows.
   r := public.phone_sign_in_find(pg_temp.t93_proof('member', mona_ph, repeat('3', 32)), 'Mona');
   checks := checks + 1; fails := fails || pg_temp.t93_is('3mona', (r->'matches'->0->>'gymName') || '/' || (r->'matches'->0->>'role'), 'T93 Delta/member');
   r := public.phone_sign_in_find(pg_temp.t93_proof('member', mona_ph, repeat('4', 32)), 'Rahul');
-  checks := checks + 1; fails := fails || pg_temp.t93_is('3othername', jsonb_array_length(r->'matches')::text, '0');
+  checks := checks + 1; fails := fails || pg_temp.t93_is('3othername', (jsonb_array_length(r->'matches')::text) || '/' || (r->'matches'->0->>'gymName'), '1/T93 Delta');
+  checks := checks + 1; fails := fails || pg_temp.t93_is('3othernameonly', (r::text ~* 'Ravi|9000093')::text, 'false');
   r := public.phone_sign_in_find(pg_temp.t93_proof('member', mona_ph, repeat('5', 32)), '  ');
-  checks := checks + 1; fails := fails || pg_temp.t93_is('3noname', jsonb_array_length(r->'matches')::text, '0');
+  checks := checks + 1; fails := fails || pg_temp.t93_is('3noname', (jsonb_array_length(r->'matches')::text) || '/' || (r->'matches'->0->>'gymName'), '1/T93 Delta');
   r := public.phone_sign_in_find(pg_temp.t93_proof('member', vik_ph, repeat('6', 32)), null);
-  checks := checks + 1; fails := fails || pg_temp.t93_is('3nonamestaff', (jsonb_array_length(r->'matches')::text) || '/' || (r->'matches'->0->>'role'), '1/owner');
+  checks := checks + 1; fails := fails || pg_temp.t93_is('3nonamestaff', (jsonb_array_length(r->'matches')::text) || '/' || (r->'matches'->0->>'role') || '/' || (r->'matches'->1->>'role'), '2/owner/member');
 
   -- 4. Never listed: a suspended gym's staff, a removed person, an unknown number.
   r := public.phone_sign_in_find(pg_temp.t93_proof('member', dev_ph, repeat('7', 32)), 'Dev');

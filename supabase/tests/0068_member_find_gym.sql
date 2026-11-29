@@ -69,19 +69,20 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t68_is('1unused',
     (select count(*) from public.phone_proofs_used where nonce = repeat('1', 32))::text, '0');
 
-  -- 2. Another first name on the same number finds nothing (a recycled number shows no gym).
+  -- 2. 0103 (owner, 29 Nov 2026: "It has to be just the phone number"): the proven number alone finds the gym,
+  --    whatever first name is typed.
   r := public.member_find_gyms(pg_temp.t68_proof('member', old_ph, repeat('2', 32)), 'Rahul');
-  checks := checks + 1; fails := fails || pg_temp.t68_is('2n', jsonb_array_length(r->'gyms')::text, '0');
+  checks := checks + 1; fails := fails || pg_temp.t68_is('2n', jsonb_array_length(r->'gyms')::text, '1');
   r := public.member_find_gyms(pg_temp.t68_proof('member', old_ph, repeat('2', 32)), 'Meena');
   checks := checks + 1; fails := fails || pg_temp.t68_is('2meena', r->'gyms'->0->>'gymName', 'T68 Alpha');
 
-  -- 3. A cancelled plan, an unknown number: nothing. No name: NAME_NEEDED.
+  -- 3. A cancelled plan, an unknown number: nothing. No name typed: the number alone still finds the gyms (0103).
   r := public.member_find_gyms(pg_temp.t68_proof('member', ravi_ph, repeat('3', 32)), 'Ravi');
   checks := checks + 1; fails := fails || pg_temp.t68_is('3cancelled', jsonb_array_length(r->'gyms')::text, '0');
   r := public.member_find_gyms(pg_temp.t68_proof('member', nobody_ph, repeat('4', 32)), 'Asha');
   checks := checks + 1; fails := fails || pg_temp.t68_is('3nobody', jsonb_array_length(r->'gyms')::text, '0');
   r := public.member_find_gyms(pg_temp.t68_proof('member', asha_ph, repeat('5', 32)), '  ');
-  checks := checks + 1; fails := fails || pg_temp.t68_is('3noname', r->>'error', 'NAME_NEEDED');
+  checks := checks + 1; fails := fails || pg_temp.t68_is('3noname', jsonb_array_length(r->'gyms')::text, '2');
 
   -- 4. Proofs that must fail: another purpose, a wrong signature, expired, a typed number with no proof.
   r := public.member_find_gyms(pg_temp.t68_proof('pin', asha_ph, repeat('6', 32)), 'Asha');
@@ -128,17 +129,18 @@ begin
   r := public.member_membership(km);
   checks := checks + 1; fails := fails || pg_temp.t68_is('7membership', r->>'ok', 'true');
 
-  -- 8. Link refused: another first name in the app (proof kept), a number not on this gym's list.
+  -- 8. 0103: another first name in the app still links on the proven number (proof used); a number not on this
+  --    gym's list is refused and leaves the saved number as it was.
   insert into public.gym_members(gym_id, name, key_hash) values (ga, 'Ravi', public._hash_key(kr)) returning member_id into mid;
   p := pg_temp.t68_proof('member', asha_ph, repeat('b', 32));
   r := public.member_claim_phone(kr, p);
-  checks := checks + 1; fails := fails || pg_temp.t68_is('8name', r->>'error', 'NAME_MISMATCH');
+  checks := checks + 1; fails := fails || pg_temp.t68_is('8name', r->>'ok', 'true');
   checks := checks + 1; fails := fails || pg_temp.t68_is('8kept',
-    (select count(*) from public.phone_proofs_used where nonce = repeat('b', 32))::text, '0');
+    (select count(*) from public.phone_proofs_used where nonce = repeat('b', 32))::text, '1');
   r := public.member_claim_phone(kr, pg_temp.t68_proof('member', ravi_ph, repeat('c', 32)));
   checks := checks + 1; fails := fails || pg_temp.t68_is('8roster', r->>'error', 'NOT_ON_ROSTER');
   checks := checks + 1; fails := fails || pg_temp.t68_is('8untouched',
-    (select coalesce(checkin_phone, 'none') from public.gym_members where member_id = mid), 'none');
+    (select coalesce(checkin_phone, 'none') from public.gym_members where member_id = mid), '+91' || asha_ph);
   -- A bad member key is refused by _member.
   begin
     perform public.member_claim_phone('t68-no-such-key', p);

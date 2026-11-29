@@ -141,7 +141,7 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t100_is('2n', jsonb_array_length(r->'matches')::text, '1');
   checks := checks + 1; fails := fails || pg_temp.t100_is('2role', r->'matches'->0->>'role', 'trainer');
 
-  -- 3. Member with a running plan; wrong first name finds nothing; no data of other members.
+  -- 3. Member with a running plan; any typed first name finds her own gym (0103: the number alone); no data of others.
   perform pg_temp.t100_as(u_mona);
   r := public.phone_account_gyms('Mona');
   checks := checks + 1; fails := fails || pg_temp.t100_is('3role', r->'matches'->0->>'role', 'member');
@@ -149,7 +149,7 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t100_is('3ends', r->'matches'->0->>'endsOn', later);
   checks := checks + 1; fails := fails || pg_temp.t100_is('3noprice', (strpos(r::text, 'price') = 0)::text, 'true');
   r := public.phone_account_gyms('Priya');
-  checks := checks + 1; fails := fails || pg_temp.t100_is('3name', jsonb_array_length(r->'matches')::text, '0');
+  checks := checks + 1; fails := fails || pg_temp.t100_is('3name', (jsonb_array_length(r->'matches')::text) || '/' || (r->'matches'->0->>'gymName'), '1/T100 Delta');
 
   -- 4. Lapsed: ended 5 days ago -> found, lapsed; ended 20 days ago -> not; starts in 3 days -> not yet.
   perform pg_temp.t100_as(u_lap);
@@ -159,11 +159,11 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t100_is('4lapsed', r->'matches'->0->>'lapsed', 'true');
   checks := checks + 1; fails := fails || pg_temp.t100_is('4ends', r->'matches'->0->>'endsOn', ended5);
 
-  -- 5. Only the caller's OWN number counts: Vik typing Mona's name gets nothing (never Mona's Delta),
+  -- 5. Only the caller's OWN number counts: Vik typing Mona's name gets his own Iron only (never Mona's Delta),
   -- and no answer ever carries a number.
   perform pg_temp.t100_as(u_vik);
   r := public.phone_account_gyms('Mona');
-  checks := checks + 1; fails := fails || pg_temp.t100_is('5own', jsonb_array_length(r->'matches')::text, '0');
+  checks := checks + 1; fails := fails || pg_temp.t100_is('5own', (jsonb_array_length(r->'matches')::text) || '/' || (r->'matches'->0->>'gymName') || '/' || (r->'matches'->0->>'role'), '1/T100 Iron/owner');
   checks := checks + 1; fails := fails || pg_temp.t100_is('5nonumber', (r::text ~ '90001000')::text, 'false');
   perform pg_temp.t100_as(u_mona);
   r := public.phone_account_gyms('Mona');
@@ -249,11 +249,12 @@ begin
   r := public.phone_account_gyms('Dev');
   checks := checks + 1; fails := fails || pg_temp.t100_is('16desk', (r->'matches'->0->>'gymName') || '/' || (r->'matches'->0->>'role'), 'T100 Delta/desk');
 
-  -- 17. Recycled number, new holder not signed in yet: the old holder (still the newest account) types his own name
-  -- and learns nothing about the new holder's staff job.
+  -- 17. Recycled number, new holder not signed in yet. Before 0103 the first name hid the new holder's staff job from
+  -- the old holder (still the newest account). 0103 (number alone) shows the gym name and role: an OPEN GAP, written
+  -- on card R-648 (escapes) for the owner's decision. Until then: the answer never carries the new holder's name or number.
   perform pg_temp.t100_as(u_sam);
   r := public.phone_account_gyms('Sam');
-  checks := checks + 1; fails := fails || pg_temp.t100_is('17recycled', jsonb_array_length(r->'matches')::text, '0');
+  checks := checks + 1; fails := fails || pg_temp.t100_is('17recycled', (r::text ~* 'Kiran|90001000')::text, 'false');
 
   -- 18. A phone-account e-mail on an account the Edge Function did not make: refused.
   perform pg_temp.t100_as(u_fake);
