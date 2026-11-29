@@ -7,6 +7,24 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## R-664. No Gaps: no question for any lane; cut 2 weak reviewers for now - 29 Nov 2026
+
+He said (29 Nov 2026): "You don't have to ask me to run the no gaps framework to all the fixes that you're doing or
+future implementations. That should be default." Then asked for a short deck on how No Gaps works on one fix and
+whether it spirals. Deck: D:/Apps/No-Gaps-How-It-Works.pptx (R-653 example: audit found 10, No Gaps found 37 more;
+no spiral; waste = newcomer reader 17/40 points and 2 picture reviewers 29 points with 3 fixed).
+
+He said (29 Nov 2026), on cutting the 2 weakest steps: "Yes, cut both for now. we can bring them back when we have
+real members and gyms onboarded with stakes are high".
+
+Done: skill change-360 SKILL.md G2 = critic + promises (newcomer only for a NEW screen), one round unless money,
+privacy, data loss or lock-out; anti-spiral A/B/C sort + gate_log written into the skill. G5 feel review = 1 picture
+reviewer, screen-critic only for a NEW screen. Brain note no-fix-without-the-no-gaps-framework.md updated (times_said 5).
+Running helpers R-632, R-633, R-634, R-660 told. Bring the cut readers back once real members and gyms are on.
+Also fixed: the change_360.py commit hook crashed on a git add of a file on another drive (C: vs D:) and on JSON with a
+BOM; both fixed, 40 of 40 self-tests pass, error log emptied (backup change_360.py.bak-2026-11-29-relpath).
+R-630 (privacy): point 9 fixed (36c55e4d), G6 closed on green main CI 46255915156 (card 55f544d4e). Nothing live; G7 open.
+
 ## R-660. Fix batches A and B from the feel pilot (Full lane) - 29 Nov 2026
 
 He said: "Yes" (29 Nov, to "Run the No Gaps flow (Full lane) on fix batches A and B?"). This is his Full-lane yes for both.
