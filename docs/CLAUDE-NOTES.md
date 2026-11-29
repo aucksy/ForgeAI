@@ -28,6 +28,12 @@ STATE 19:30 (resume here; chat compacts at 20% now; after it, read these notes b
 - Order: 1 S1 families not done; 2 his finds broken today ([Fix] Planned rows + open O-rows that are bugs), regressions/money/data loss first; 3 one screen at a time (active workout first: R-660, R-661, R-636, R-637, R-638; then the 4 other main screens from AUDIT-METHOD-V2.md) with feel + his finds + audit findings; 4 S2 families in FIX-PLAN wave order; 5 his features and ideas, then polish. In-progress cards show as Doing on top.
 - Helpers: R-632 a026e3709a9b3acad, R-634 aca7c672154872380 (waiting on phone run), R-660 a126fa597dabc8d93 (waiting on 2 runs), R-665 a4f3e3a3a50c45821 (F234), R-667 a67308bbb676301f9 (D-01) + feel-audit-pilot session (T17/T19/T20/T23 rescore) = 6 of 6. Guard cron 7be750dc at 19:27 (re-arm if work runs).
 
+## R-681. State at 22:08 IST 29 Nov 2026
+- Voice repeat fix (card V-2) is DONE and live. Backup: ~/.claude/smart-speak/smart_speak.py.bak-2026-11-29-v2. Each open question is said once per chat; a helper-started reply that re-asks it in new words stays silent for 6 h; a reply to his own message is always said (unless the exact same line within 30 min); a reply that a Stop hook blocked is dropped. Tests: test_repeat.py + test_tail_and_waiting.py ALL PASS.
+- Erase/restore change (R-680) is with a helper (worktree). It opens card docs/changes/R-680.json, writes docs/designs/R-680.md, builds, and runs UAT in the cloud. It must stop and report if Start fresh needs any server change.
+- Other helpers still running: R-638 Add drop set (waits on device runs); Batch A target numbers R-660 (waits on CI 46282133922, then phone tests); approval items 14-16 drafts (then I publish approval page v14).
+- Open My view for him: what Start fresh does to the saved copy (my pick: delete it for good after one clear warning, like WhatsApp Skip).
+
 ## R-680. Erase and start over: his yes and his design (29 Nov 2026 ~21:45 IST)
 - His words: "if you anticipate a scenario where while they are trying to start over on their phone or deleting their data from the app, if you anticipate an issue, then you may keep a try again button, but do not explain to the user what you're doing, okay?"
 - "So start over on this phone and delete my account. Yes, those two options look good, and both give them a concise, simple to understand line what it does."
