@@ -321,6 +321,45 @@ describe('R-638 (8c): a superset stays on the exercise for its own drop set', ()
   });
 });
 
+// ------------------------------------------------------------------ the drop set's name (approval item 8a)
+// Item 8a (owner yes, 29 Nov 2026 20:16 IST): on the watch and in the phone's workout notification a drop set
+// reads "Set 4 of 4 · drop" (exact words), so the member knows the next set is the drop. Tests first:
+// BUILT_8A = false lands these as it.fails; the 8a build flips it to true.
+const BUILT_8A = false;
+const check8a = BUILT_8A ? it : it.fails;
+
+describe('R-638 (8a): a drop set reads "Set 4 of 4 · drop" on the watch and in the notification', () => {
+  check8a('the drop row of 3 sets + D is "Set 4 of 4 · drop"; the other rows are unchanged', async () => {
+    const { setPosition } = await import('@/tracker/services/liveCard');
+    const a = card('a', [warm('w1'), row('s1'), row('s2'), row('s3'), drop('d1')]);
+    expect(setPosition(a, 'd1')).toBe('Set 4 of 4 · drop');
+    expect(setPosition(a, 's3')).toBe('Set 3 of 4');
+    expect(setPosition(a, 'w1')).toBe('Warm-up 1 of 1');
+  });
+
+  check8a('the notification line and the watch both name the drop set next', () => {
+    const a = card('a', [row('s1', { weightKg: 60, reps: 8, done: true, doneAt: 1 }), drop('d1', { weightKg: 40, reps: 10 })], { name: 'Hip Thrust Machine' });
+    const c = liveCardContent({ startedAt: 1, exercises: [a] }, (ex, k) => fillForSet(ex, k), 'metric');
+    expect(c.done?.setKey).toBe('d1');
+    expect(c.text.startsWith('Set 2 of 2 · drop · ')).toBe(true);
+    expect(c.watch?.set).toBe('Set 2 of 2 · drop');
+  });
+
+  check8a('the app-closed plan names the drop set the same way (notification and watch while the app is closed)', () => {
+    const a = card('a', [row('s1', { weightKg: 60, reps: 8 }), drop('d1', { weightKg: 40, reps: 10 })], { restSec: 120 });
+    const p = livePlan({ startedAt: 1, exercises: [a] }, (ex, k) => fillForSet(ex, k), 'metric', 90);
+    const sets = (p?.steps ?? []).map((s) => s.watch?.set ?? null);
+    expect(sets).toContain('Set 1 of 2');
+    expect(sets).toContain('Set 2 of 2 · drop');
+  });
+
+  it('the watch still reads the set number and count from "Set 4 of 4 · drop" (its parser finds "Set N of M")', () => {
+    const kt = read('android/wear/src/main/java/com/forgeai/wear/WatchLayout.kt');
+    expect(kt).toContain('Regex("Set +([0-9]+) +of +([0-9]+)")');
+    expect(/Set +([0-9]+) +of +([0-9]+)/.exec('Set 4 of 4 · drop')?.slice(1)).toEqual(['4', '4']);
+  });
+});
+
 // ------------------------------------------------------------------ app closed (notification / watch ticks)
 describe('R-638: the app-closed plan (notification and watch ticks) has no rest before a drop', () => {
   check('the planned rest after the set before a drop is 0; after the drop it is the normal rest', () => {
