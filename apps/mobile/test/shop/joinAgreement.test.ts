@@ -69,7 +69,8 @@ describe('D7: the 18+ / terms tick at Google sign-in', () => {
     const raw = agreementRecord(1_762_000_000_000);
     expect(JSON.parse(raw)).toEqual({ v: TERMS_AGREED_VERSION, at: 1_762_000_000_000 });
     expect(agreementKept(raw)).toBe(true);
-    expect(TERMS_AGREED_VERSION).toBe('2026-11-10');
+    // R-630 slice B: raised with the 29 Nov 2026 privacy notice (termsReask.test.ts ties it to the notice date).
+    expect(TERMS_AGREED_VERSION).toBe('2026-11-29');
     expect(AGREED_KEY).toBe('terms_agreed');
   });
   it('nothing saved, an untick, or anything unreadable asks again', () => {
