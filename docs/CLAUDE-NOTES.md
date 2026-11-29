@@ -154,6 +154,10 @@ STATE 19:30 (resume here; chat compacts at 20% now; after it, read these notes b
 - 30 Nov ~01:00 IST (LAST SAVE before compaction). Chat compacts at 20% now; after it, read these notes before saying we never discussed or he never approved something.
   - NEW card R-693 (Light, my pick): phone Dues row says 'due for 70 days' (dueForWords in Money.tsx; desk table keeps ageLabel under its Due for header); J14 asserts it. Pushed in the commit after 01ab0ed80. Next: read its CI (dashboard e2e J14), then G4 evidence, G5 = fresh-eyes on the Dues pictures, G6 = that CI run.
   - F242 (remove the watch screen log switch) = Full lane (privacy words): files feedback.tsx, FeedbackButton.tsx, WatchLogSwitch.tsx, lib/watchDiag.ts, wear DiagSend.kt + privacy/help pages. Give it to a helper when a slot frees.
+- 30 Nov ~01:05 IST save: code review (non-author) of R-692 and R-690's check: no behaviour finding. Next: harden qa/r690_boxes.py (density must be read, boxes missing from the before tree, same label twice, assisted / weighted labels) and give branches/logic.ts the shared late list (R-692 family); then one non-author review of both diffs and one u690 phone run.
+- R-687's 7b54f38d1 fixed the dashboard typecheck stop that b32cffbe7 caused. a042 (R-680) reads CI 46301039370 on 1d4c09111 for its G4.
+- Helpers at 01:05: a88d (R-636 chain), ac3c (R-687), a042 and a39e (each waits on its own runs), aec0 = R-691 G2 goldfish-critic, a0c1 = R-691 G2 goldfish-promises (note D:/Apps/_wt_r634b/docs/designs/R-691.md). 6 of 6.
+- Morning item for him: R-692 'Dues 0' can sit over one 'not started yet' row (only a future plan owes). My pick: keep it.
 ## R-686. Overnight: build on my best decisions (29 Nov 2026 ~22:20 IST)
 - His words ~22:18 IST: "Yo, I'm going to sleep, so you keep implementing the fixes basis your best decisions. I'll review them in the morning"
 - Meaning: tonight, items marked 'Waits for your yes' are built on my pick, pushed to main, NOT released. Each one goes on the approval page as 'Built on my pick - review' with Before/After, so he can review in the morning and undo any. Release rule unchanged (R-659): no bump, no tag, no upload.
