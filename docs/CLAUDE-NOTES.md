@@ -42,6 +42,7 @@ STATE 19:30 (resume here; chat compacts at 20% now; after it, read these notes b
 - For Aakash: watch_feel.sh in CI fakes a rest that started 20 s ago with a full length, so the ring picture looks wrong. That script belongs to R-666 (other chat).
 - Still waiting on him: items 11 and 12, and the voice A/B answer (A = "he is waiting" sign + voice reads only the end of the log; B = only the log fix; my pick A).
 - Running in the cloud at 20:45: R-669 CI 46274664753 (a57c99226); R-634 device QA 46275549631 and 46275554025 (a8fa9f13a). Helpers still running: a12d (R-638 8a/8c), a126 (R-660), a026 (R-632), aa0f (R-674).
+- Usage guard ~20:35 IST: 5-hour 10%, weekly 24%; next one-shot guard cron 03e134e0 at 21:37 IST. Next for me: read the 3 cloud runs when done, G2 reviewers on R-674 note when aa0f sends its path, send a126/aa0f his yes on items 12/11 when he gives it.
 
 ## R-672. Owner: "rest are okay" IS a yes; approval page needs jump buttons; explain the drop-set problem — 29 Nov 2026 20:16 IST
 - Chat compacts at 20% now; after it, read these notes before saying we never discussed or he never approved something.
