@@ -56,7 +56,7 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "Commits on main: 500f5ac58 (running total, tests, card), 3c572c742 (a JSX comment lost its closing brace: CI run 46290829623 caught it at the parse check), 5e7aed563 (the tests' own setup: cards carried no exercise type; the custom exercise reused a library name; CI run 46291200328 showed 6 red, 14 + 3 green). CI run 46291832871 on 5e7aed563: Typecheck (mobile) green; Unit tests (mobile) green in UTC, Asia/Kolkata and America/New_York, including all 20 + 5 R-688 tests. The run's one red step is the admin panel's 'Admin journeys' (1 of 352: e2e/r579-uat.spec.mjs R579-1, a null box on the member page); R-688 touched no panel or dashboard file. Only files in the file boundary changed."
+      "evidence": "Commits on main: 500f5ac58 (running total, tests, card), 3c572c742 (a JSX comment lost its closing brace: CI run 46290829623 caught it at the parse check), 5e7aed563 (the tests' own setup: cards carried no exercise type; the custom exercise reused a library name; CI run 46291200328 showed 6 red, 14 + 3 green). CI run 46291832871 on 5e7aed563: Typecheck (mobile) green; Unit tests (mobile) green in UTC, Asia/Kolkata and America/New_York, including all 20 + 5 R-688 tests. The run's one red step is the admin panel's 'Admin journeys' (1 of 352: e2e/r579-uat.spec.mjs R579-1, a null box on the member page); R-688 touched no panel or dashboard file. Only files in the file boundary changed. G5 fix cf5394340 (line hidden until the first ticked working set): CI run 46298366004, Promise ratchet, Typecheck (mobile) and Unit tests (mobile) green in UTC, Asia/Kolkata and America/New_York."
     },
     "G5_review": {
       "done": false,
