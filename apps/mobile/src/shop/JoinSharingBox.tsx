@@ -50,7 +50,7 @@ export function JoinSharingBox({
             }}
           >
             {state !== 'off' ? (
-              <Text style={{ color: color.onAccent, fontFamily: type.bodySemi, fontSize: 16, lineHeight: 18 }}>{ticked ? '✓' : '–'}</Text>
+              <Text allowFontScaling={false} style={{ color: color.onAccent, fontFamily: type.bodySemi, fontSize: 16, lineHeight: 18 }}>{ticked ? '✓' : '–'}</Text>
             ) : null}
           </View>
           <Text style={{ ...textStyle, flex: 1 }}>{SHARING_WORDS.box}</Text>

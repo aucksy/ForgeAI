@@ -1,78 +1,78 @@
 {
- "id": "R-630",
- "title": "An under-18 stop removes saved data, and every member has a dated age and consent record",
- "lane": "full",
- "family": "consent, age and terms are not recorded or enforced (M22)",
- "sub_families": [
-  "D-02",
-  "A-20",
-  "D-65"
- ],
- "findings": [
-  "FN-B-time-phone-cloud-backup-ai-02",
-  "FN-B-truth-phone-cloud-backup-ai-b-01",
-  "FN-B-time-phone-components-2-01",
-  "FN-L12-panel-assistant-01",
-  "FN-L4-panel-forms-01",
-  "FN-L4-phone-shop-2-03",
-  "FN-L4-server-database-1-03",
-  "FN-B-switch-panel-auth-data-01",
-  "FN-B-time-phone-shop-2-01",
-  "FN-B-words-panel-auth-data-01",
-  "FN-B-words-phone-screens-2-02"
- ],
- "approved_by": "his words, 27 Nov 2026: \"Okay go ahead with these 5 fixes\" (after the list of five)",
- "status": "active",
- "session_id": "5ba0a91d-d1e9-4d07-b1ec-217f78c933fd",
- "dark": false,
- "file_boundary": [
-  "apps/mobile/src/cloud/",
-  "apps/mobile/src/shop/",
-  "apps/mobile/src/db/",
-  "apps/mobile/src/store/accountStore.ts",
-  "apps/mobile/src/components/settings/",
-  "apps/mobile/src/onboarding/",
-  "apps/mobile/src/ai/system.ts",
-  "supabase/functions/phone-account/",
-  "supabase/migrations/0101_member_consent.sql",
-  "supabase/tests/0101_member_consent.sql",
-  "apps/dashboard/src/crm/",
-  "apps/dashboard/public/",
-  "deploy/hq/"
- ],
- "gates": {
-  "G0_family": {
-   "done": true,
-   "evidence": "docs/system-map/FAMILIES.md sub-families D-02, A-20, D-65"
+  "id": "R-630",
+  "title": "An under-18 stop removes saved data, and every member has a dated age and consent record",
+  "lane": "full",
+  "family": "consent, age and terms are not recorded or enforced (M22)",
+  "sub_families": [
+    "D-02",
+    "A-20",
+    "D-65"
+  ],
+  "findings": [
+    "FN-B-time-phone-cloud-backup-ai-02",
+    "FN-B-truth-phone-cloud-backup-ai-b-01",
+    "FN-B-time-phone-components-2-01",
+    "FN-L12-panel-assistant-01",
+    "FN-L4-panel-forms-01",
+    "FN-L4-phone-shop-2-03",
+    "FN-L4-server-database-1-03",
+    "FN-B-switch-panel-auth-data-01",
+    "FN-B-time-phone-shop-2-01",
+    "FN-B-words-panel-auth-data-01",
+    "FN-B-words-phone-screens-2-02"
+  ],
+  "approved_by": "his words, 27 Nov 2026: \"Okay go ahead with these 5 fixes\" (after the list of five)",
+  "status": "active",
+  "session_id": "5ba0a91d-d1e9-4d07-b1ec-217f78c933fd",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/cloud/",
+    "apps/mobile/src/shop/",
+    "apps/mobile/src/db/",
+    "apps/mobile/src/store/accountStore.ts",
+    "apps/mobile/src/components/settings/",
+    "apps/mobile/src/onboarding/",
+    "apps/mobile/src/ai/system.ts",
+    "supabase/functions/phone-account/",
+    "supabase/migrations/0101_member_consent.sql",
+    "supabase/tests/0101_member_consent.sql",
+    "apps/dashboard/src/crm/",
+    "apps/dashboard/public/",
+    "deploy/hq/"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/system-map/FAMILIES.md sub-families D-02, A-20, D-65"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-630.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "round 1: goldfish-newcomer, goldfish-critic, goldfish-promises (30 findings); round 2: goldfish-critic (8 findings); all answered in docs/designs/R-630.md v3, 27 Nov 2026"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "slice A, written before the build: apps/mobile/test/cloud/ageRule.test.ts, supabase/tests/0101_member_under18.sql. Slices B and C add theirs before their build. Slice B (3d re-ask + 0110): apps/mobile/test/shop/termsReask.test.ts and supabase/tests/0110_member_terms_tick.sql, pushed before the build (e6747182, f315b2d8); proofs: proof-r630-3d-before run 46234964999 fails only on the missing termsReask module, proof-r630-0110-before run 46234185087 fails only on 0110_member_terms_tick.sql and the new security.sql line."
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "slice A part 1 pushed (6b4b0389; CI: 0101 test PASS 17 checks; old version pins fixed in part 2). Part 2: delete calls (copyApi, gymApi), the kept delete job (cloud/under18Job.ts + test, under18Run.ts), the sheet in Settings -> Profile (under18Ask.ts, ProfileCard), the check at every open (root layout), the delete line in place of the backup card (Under18Status). Still to build: 'Sign in once' button that runs the delete then signs out, BAD_KEY handling of the gym part, About rows. Slice B pushed 29 Nov 2026: b036c8b0 (sheet app/terms-changed, termsReask, termsTickRun, sharing pause, ticks to 0110), 0f94582d (sheet words after a fresh reader), 978194c2 (scroll list), 93afb9b5 (help article, unreleased), 818a8f28 (backup list), 5e7112c9 (notice + data-flow row for the tick). CI: 0110 test PASS on main 12eb6c12 (run 46234181323); mobile unit tests 452/452 files green in 3 time zones on check tag run 46237836941 (main + other cards' typecheck/ratchet reds set aside; their reds are R-658, R-653, R-600)."
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "Feel review 29 Nov 2026 on u630 UAT pictures (runs 46243841672 and 46246379070 on e4e8046a, 20 pictures each: join box none/open/some/all/joined; terms sheet normal and short phone 1080x1920 at font 2.0). fresh-eyes-screens 15 findings, screen-critic 14 findings. Fixed 3: share box opening ticked now says it stays on from before and how to stop (e4e8046a); missing-tick message now photographed while shown (e4e8046a); tick mark cut to a slash at the largest text (allowFontScaling false on both boxes). Written down for the main chat: join-screen line on what the gym already sees vs the share box, long i text, three names for gym messages, no saved message after Agree, Not now/Agree land on different tabs, Agree far down at big text. Code review: not run here."
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
   },
-  "G1_design": {
-   "done": true,
-   "evidence": "docs/designs/R-630.md"
-  },
-  "G2_goldfish": {
-   "done": true,
-   "evidence": "round 1: goldfish-newcomer, goldfish-critic, goldfish-promises (30 findings); round 2: goldfish-critic (8 findings); all answered in docs/designs/R-630.md v3, 27 Nov 2026"
-  },
-  "G3_tests_first": {
-   "done": true,
-   "evidence": "slice A, written before the build: apps/mobile/test/cloud/ageRule.test.ts, supabase/tests/0101_member_under18.sql. Slices B and C add theirs before their build. Slice B (3d re-ask + 0110): apps/mobile/test/shop/termsReask.test.ts and supabase/tests/0110_member_terms_tick.sql, pushed before the build (e6747182, f315b2d8); proofs: proof-r630-3d-before run 46234964999 fails only on the missing termsReask module, proof-r630-0110-before run 46234185087 fails only on 0110_member_terms_tick.sql and the new security.sql line."
-  },
-  "G4_build": {
-   "done": false,
-   "evidence": "slice A part 1 pushed (6b4b0389; CI: 0101 test PASS 17 checks; old version pins fixed in part 2). Part 2: delete calls (copyApi, gymApi), the kept delete job (cloud/under18Job.ts + test, under18Run.ts), the sheet in Settings -> Profile (under18Ask.ts, ProfileCard), the check at every open (root layout), the delete line in place of the backup card (Under18Status). Still to build: 'Sign in once' button that runs the delete then signs out, BAD_KEY handling of the gym part, About rows. Slice B pushed 29 Nov 2026: b036c8b0 (sheet app/terms-changed, termsReask, termsTickRun, sharing pause, ticks to 0110), 0f94582d (sheet words after a fresh reader), 978194c2 (scroll list), 93afb9b5 (help article, unreleased), 818a8f28 (backup list), 5e7112c9 (notice + data-flow row for the tick). CI: 0110 test PASS on main 12eb6c12 (run 46234181323); mobile unit tests 452/452 files green in 3 time zones on check tag run 46237836941 (main + other cards' typecheck/ratchet reds set aside; their reds are R-658, R-653, R-600)."
-  },
-  "G5_review": {
-   "done": false,
-   "evidence": ""
-  },
-  "G6_proven": {
-   "done": false,
-   "evidence": ""
-  },
-  "G7_delivered": {
-   "done": false,
-   "evidence": ""
-  }
- },
- "escapes": []
+  "escapes": []
 }

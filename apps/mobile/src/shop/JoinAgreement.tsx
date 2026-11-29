@@ -35,7 +35,7 @@ export function JoinAgreement({ agreed, onChange }: { agreed: boolean; onChange:
             justifyContent: 'center',
           }}
         >
-          {agreed ? <Text style={{ color: color.onAccent, fontFamily: type.bodySemi, fontSize: 16, lineHeight: 18 }}>✓</Text> : null}
+          {agreed ? <Text allowFontScaling={false} style={{ color: color.onAccent, fontFamily: type.bodySemi, fontSize: 16, lineHeight: 18 }}>✓</Text> : null}
         </View>
         <Text style={{ flex: 1, fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 20 }}>{AGREE_LABEL}</Text>
       </Pressable>

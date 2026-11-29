@@ -121,6 +121,8 @@ describe('R-630 3d: the sheet', () => {
     expect(reaskOptionalLine({ trainers: true, machines: false, messages: false })).toMatch(/Part of this.*Choose one by one/);
     expect(reaskOptionalLine({ trainers: false, machines: false, messages: false })).toBe(SHARING_WORDS.optionalReask);
     expect(screen).toContain('<JoinAgreement');
+    // G5 feel review 29 Nov 2026: at the largest text the tick grew past its fixed 24 dp box and showed as a slash.
+    for (const f of ['shop/JoinSharingBox.tsx', 'shop/JoinAgreement.tsx']) expect(src(f), f).toContain('<Text allowFontScaling={false}');
     expect(screen).toContain('<JoinSharingBox');
     expect(screen).toContain('agreeFromReask(');
   });
