@@ -109,7 +109,8 @@ appId: com.mettleup.app
     text: "More for .*Leg Extension.*"
     index: 0
     waitToSettleTimeoutMs: 300
-# The menu opens with its note row on top (in view without scrolling); the body part is no longer a line in it.
+# The menu opens with its note row on top; the body part is no longer a line in it.
+# in-view: the note row is the sheet's first row, so it shows without scrolling the moment the menu opens.
 - extendedWaitUntil:
     visible: '^(Add note|Edit note)$'
     timeout: 10000
