@@ -50,6 +50,14 @@ export const PLUS_WORDS = {
   failed: 'The payment did not go through. Nothing was charged. Try again.',
   noStore: 'Google Play is not available right now. Try again later.',
   thanks: `Thank you! ${PLUS_NAME} is open.`,
+  // R-633: while the page asks Google Play (and our server) what this account already has, before any Buy button.
+  checking: 'Checking what you already have...',
+  // R-633: Google Play says this account already has Plus (also the answer to a Buy tap on a plan already owned).
+  owned: `You already have ${PLUS_NAME}. Every feature is open.`,
+  // R-633: the connection broke while paying, so money may have moved: never "nothing was charged".
+  unclear: `Google Play did not answer in time. We are checking your payment: if it went through, ${PLUS_NAME} opens by itself.`,
+  // R-633: a payment is still waiting at Google Play (UPI or cash at a shop); no Buy buttons meanwhile.
+  waiting: `Your payment is still waiting at Google Play. ${PLUS_NAME} opens when it goes through.`,
 } as const;
 
 /** The buy button's words, with the price Google Play shows (else ours). PURE. */
@@ -78,7 +86,10 @@ export function accessLine(a: MemberAccess, today: string): string {
       }
       return `${a.gymName} gives you every feature free, because you are a member there.`;
     case 'bought':
-      return a.option === 'lifetime' ? `You have ${PLUS_NAME} for life. Thank you!` : `You have ${PLUS_NAME}, paid every ${a.option === 'monthly' ? 'month' : 'year'}. Thank you!`;
+      if (a.option === 'lifetime') return `You have ${PLUS_NAME} for life. Thank you!`;
+      // R-633: a plan type Google named but we do not know: never say "every month" or "every year".
+      if (a.known === false) return `You have ${PLUS_NAME}. Thank you!`;
+      return `You have ${PLUS_NAME}, paid every ${a.option === 'monthly' ? 'month' : 'year'}. Thank you!`;
     case 'free':
       if (a.gymEnded) return `Your plan at ${a.gymEnded.gymName} has ended. Renew there to get every feature free again, or get ${PLUS_NAME}.`;
       return 'Your free month has ended. Everything under "Free for everyone" stays free.';

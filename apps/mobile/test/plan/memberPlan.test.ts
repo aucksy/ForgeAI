@@ -38,8 +38,9 @@ describe('the kept blob', () => {
       seenSoon: '2026-12-11',
     });
     expect(good.trialStartedOn).toBe('2026-11-12');
-    expect(good.bought).toEqual({ option: 'yearly' });
-    expect(good.staff).toEqual({ gymName: 'Iron Temple', joinCode: 'IRON01' });
+    // R-633: the note also carries whether the plan type is known, the paid-up end, the check day and the account.
+    expect(good.bought).toEqual({ option: 'yearly', known: false, until: null, checkedOn: null, by: null });
+    expect(good.staff).toEqual({ gymName: 'Iron Temple', joinCode: 'IRON01', via: 'pin', checkedOn: null });
     expect(good.gym).toEqual({ memberId: 'm1', gymName: 'Iron Temple', endsOn: null, lockAfterEnd: false });
     expect(cleanPlan({ gym: { memberId: 'm1', endsOn: 'soon' } }).gym).toBeNull();
   });

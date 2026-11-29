@@ -85,7 +85,7 @@ export const findMe = apiPhoneSignIn;
  */
 export function notePicked(m: SignInMatch, proof: string | null): void {
   try {
-    if (isGymPerson(m.role)) noteStaff(m.gymName, m.joinCode);
+    if (isGymPerson(m.role)) noteStaff(m.gymName, m.joinCode, 'phone'); // R-633 (A3): rechecked by later answers
     else if (proof) rememberFound(proof, foundGymOf(m));
   } catch (e) {
     console.warn('[phone sign-in] the found gym could not be kept', e);

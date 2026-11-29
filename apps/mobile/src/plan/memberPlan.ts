@@ -4,7 +4,7 @@
  * are shared with the admin app: packages/theme/src/memberPlan.ts. memberPlanStore.ts keeps the blob.
  * Shared code: Android and iPhone alike.
  */
-import { MEMBER_PLAN_GATE_ON, PLUS_OPTIONS, memberAccess, planDay, type GymUnlockFacts, type MemberAccess, type PlusOption } from '@forgeai/theme';
+import { MEMBER_PLAN_GATE_ON, PLUS_OPTIONS, memberAccess, planClockToday, planDay, type GymUnlockFacts, type MemberAccess, type PlusOption } from '@forgeai/theme';
 
 import type { MembershipAnswer } from '@/shop/membership';
 
@@ -12,10 +12,17 @@ import type { MembershipAnswer } from '@/shop/membership';
 export interface PlanBlob {
   /** The free month's first day on this phone; null = not started. Erase all data keeps it (the plan's clock). */
   trialStartedOn: string | null;
-  /** What Google Play last said this account owns (or the QA stand-in store). */
-  bought: { option: PlusOption } | null;
-  /** Owner or desk staff (proved with the admin-app PIN on "Do you run a gym on MettleUp?"). */
-  staff: { gymName: string; joinCode: string } | null;
+  /**
+   * What Google Play or our server (R-633) last said this account owns (or the QA stand-in store). `known` false =
+   * the plan type was not recognised; `until` = the paid-up end (from the server); `checkedOn` = the last good
+   * check; `by` = the MettleUp account the server checked it for (null = Google Play on this phone only, A2).
+   */
+  bought: PlanBought | null;
+  /**
+   * Owner, trainer or desk staff. `via` 'pin' = proved with the admin-app PIN on "Do you run a gym on MettleUp?";
+   * 'phone' = the gym's list for this phone number (rechecked by every fresh answer, A3). `checkedOn` = last proof.
+   */
+  staff: PlanStaff | null;
   /** The joined gym's list showed a plan or pass for this member (memberId = the link it was read for). */
   gym: (GymUnlockFacts & { memberId: string }) | null;
   /** The free month whose "ends soon" / "has ended" pop-up was shown (its last day), so each shows once. */
@@ -24,6 +31,23 @@ export interface PlanBlob {
   /** QA builds only (mettleup://qa-plan): the test switch and a made-up today. */
   qaGateOn: boolean;
   qaToday: string | null;
+  /** R-633 (A11): the server's India day at the last answer; the plan clock never runs more than a day behind it. */
+  serverDay: string | null;
+}
+
+export interface PlanBought {
+  option: PlusOption;
+  known: boolean;
+  until: string | null;
+  checkedOn: string | null;
+  by: string | null;
+}
+
+export interface PlanStaff {
+  gymName: string;
+  joinCode: string;
+  via: 'pin' | 'phone';
+  checkedOn: string | null;
 }
 
 export const EMPTY_PLAN: PlanBlob = {
@@ -35,6 +59,7 @@ export const EMPTY_PLAN: PlanBlob = {
   seenEnded: null,
   qaGateOn: false,
   qaToday: null,
+  serverDay: null,
 };
 
 export const MEMBER_PLAN_STORAGE_KEY = 'mettleup-member-plan';
@@ -42,11 +67,33 @@ export const MEMBER_PLAN_STORAGE_KEY = 'mettleup-member-plan';
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const text = (v: unknown, max = 80): string => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
-/** A saved blob, checked field by field (anything odd is dropped, never trusted). PURE. */
-export function cleanPlan(raw: unknown): PlanBlob {
+/**
+ * A saved blob, checked field by field (anything odd is dropped, never trusted). PURE.
+ * R-633 (A15): `today` (the load day) fills a missing check day on a kept bought or staff note, so a note from
+ * before R-633 is bounded from now on instead of counting forever.
+ */
+export function cleanPlan(raw: unknown, today?: string): PlanBlob {
   if (!isObj(raw)) return EMPTY_PLAN;
-  const bought = isObj(raw.bought) && (PLUS_OPTIONS as readonly unknown[]).includes(raw.bought.option) ? { option: raw.bought.option as PlusOption } : null;
-  const staff = isObj(raw.staff) && text(raw.staff.joinCode) ? { gymName: text(raw.staff.gymName) || 'your gym', joinCode: text(raw.staff.joinCode, 12) } : null;
+  const fill = planDay(today ?? null);
+  let bought: PlanBought | null = null;
+  if (isObj(raw.bought) && (PLUS_OPTIONS as readonly unknown[]).includes(raw.bought.option)) {
+    bought = {
+      option: raw.bought.option as PlusOption,
+      known: raw.bought.known === true,
+      until: planDay(raw.bought.until),
+      checkedOn: planDay(raw.bought.checkedOn) ?? fill,
+      by: typeof raw.bought.by === 'string' && raw.bought.by ? raw.bought.by.slice(0, 64) : null,
+    };
+  }
+  const staff: PlanStaff | null =
+    isObj(raw.staff) && text(raw.staff.joinCode)
+      ? {
+          gymName: text(raw.staff.gymName) || 'your gym',
+          joinCode: text(raw.staff.joinCode, 12),
+          via: raw.staff.via === 'phone' ? 'phone' : 'pin',
+          checkedOn: planDay(raw.staff.checkedOn) ?? fill,
+        }
+      : null;
   let gym: PlanBlob['gym'] = null;
   if (isObj(raw.gym) && text(raw.gym.memberId, 200)) {
     const endsOn = raw.gym.endsOn === null ? null : planDay(raw.gym.endsOn);
@@ -68,7 +115,30 @@ export function cleanPlan(raw: unknown): PlanBlob {
     seenEnded: planDay(raw.seenEnded),
     qaGateOn: raw.qaGateOn === true,
     qaToday: planDay(raw.qaToday),
+    serverDay: planDay(raw.serverDay),
   };
+}
+
+/**
+ * R-633 (A3): the staff unlock after a FRESH answer from the gym's list for this phone number (never a cached one).
+ * `staffGyms` = every gym in the answer that names this person owner, trainer or desk staff; `newHere` = that kind
+ * of match for the gym this phone is joined to (or null). A PIN unlock is never dropped by the list (the PIN proved
+ * it; it ends STAFF_RECHECK_DAYS after the PIN). A phone unlock is renewed while the list still shows it, and gone
+ * when it does not. With nothing kept, staff of the joined gym is kept. PURE.
+ */
+export function staffAfterAnswer(
+  prev: PlanStaff | null,
+  staffGyms: readonly { gymName: string; joinCode: string }[],
+  newHere: { gymName: string; joinCode: string } | null,
+  today: string,
+): PlanStaff | null {
+  if (prev?.via === 'pin') return prev;
+  if (prev) {
+    const still = staffGyms.find((g) => g.joinCode === prev.joinCode);
+    if (still) return { ...prev, checkedOn: today };
+  }
+  if (newHere) return { gymName: newHere.gymName, joinCode: newHere.joinCode, via: 'phone', checkedOn: today };
+  return null;
 }
 
 /**
@@ -104,7 +174,7 @@ export function plusPagesOpen(qaBuild: boolean, gateOn: boolean = MEMBER_PLAN_GA
 
 /** Who gets what, for this blob on `realToday` (a QA build's made-up today wins there). PURE. */
 export function accessOf(b: PlanBlob, realToday: string, qaBuild: boolean, gateOn: boolean = MEMBER_PLAN_GATE_ON): MemberAccess {
-  const today = qaBuild && b.qaToday ? b.qaToday : realToday;
+  const today = planToday(b, realToday, qaBuild);
   return memberAccess({
     today,
     gateOn: gateOn || (qaBuild && b.qaGateOn),
@@ -115,9 +185,13 @@ export function accessOf(b: PlanBlob, realToday: string, qaBuild: boolean, gateO
   });
 }
 
-/** The day the app counts as today for this blob. PURE. */
+/**
+ * The day the app counts as today for this blob: a QA build's made-up day, else the phone day but never earlier
+ * than the server's India day minus 1 (R-633, A11: a clock set back reopens nothing). PURE.
+ */
 export function planToday(b: PlanBlob, realToday: string, qaBuild: boolean): string {
-  return qaBuild && b.qaToday ? b.qaToday : realToday;
+  if (qaBuild && b.qaToday) return b.qaToday;
+  return planClockToday(realToday, b.serverDay ?? null);
 }
 
 /** Which one-time pop-up is due now, if any (each free month shows each once). PURE. */
@@ -144,8 +218,12 @@ export function qaPlanFrom(b: PlanBlob, p: Record<string, string | undefined>, r
     out.seenSoon = null;
     out.seenEnded = null;
   }
-  if (p.bought !== undefined) out.bought = (PLUS_OPTIONS as readonly string[]).includes(p.bought) ? { option: p.bought as PlusOption } : null;
-  if (p.staff !== undefined) out.staff = p.staff ? { gymName: p.staff.slice(0, 80), joinCode: 'QAGYM1' } : null;
+  if (p.bought !== undefined) {
+    out.bought = (PLUS_OPTIONS as readonly string[]).includes(p.bought)
+      ? { option: p.bought as PlusOption, known: true, until: null, checkedOn: null, by: null }
+      : null;
+  }
+  if (p.staff !== undefined) out.staff = p.staff ? { gymName: p.staff.slice(0, 80), joinCode: 'QAGYM1', via: 'pin', checkedOn: null } : null;
   if (p.gym !== undefined) {
     out.gym = p.gym
       ? { memberId: 'qa', gymName: p.gym.slice(0, 80), endsOn: p.ends ? planDay(p.ends) : null, lockAfterEnd: p.lock === '1' ? true : p.lock === '0' ? false : null }

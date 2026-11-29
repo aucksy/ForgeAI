@@ -23,7 +23,7 @@ import { getStoredAccount } from '@/cloud/accountMeta';
 import { getMeta, setMeta } from '@/db';
 import { getProfile } from '@/db/repos/userRepo';
 import { enqueueWrite } from '@/db/writeQueue';
-import { noteStaff } from '@/plan/memberPlanStore';
+import { noteStaff, noteStaffAnswer } from '@/plan/memberPlanStore';
 
 import { firstNameOf } from './findGym';
 import {
@@ -118,16 +118,17 @@ function currentGym(link: GymLink | null): CurrentGym | null {
   return link ? { gymId: link.gymId, joinCode: link.joinCode, gymName: link.gymName } : null;
 }
 
-/** Work out the card from what is kept and the gym the phone is in now; the member's own gym as staff is noted. */
-function redraw(s: AddedState): void {
+/**
+ * Work out the card from what is kept and the gym the phone is in now. R-633 (A3): the staff unlock follows ONLY a
+ * fresh answer (`fresh` = its matches): a kept, cached answer never renews it, so a person the gym removed loses
+ * the unlock at the next answer instead of keeping it forever.
+ */
+function redraw(s: AddedState, fresh: AddedMatch[] | null = null): void {
   const link = useGymShop.getState().link;
   const { show, staffHere } = pickShown({ matches: s.matches, current: currentGym(link), state: s, now: nowMs() });
-  if (staffHere) {
-    try {
-      noteStaff(staffHere.gymName, staffHere.joinCode);
-    } catch (e) {
-      console.warn(TAG, 'could not keep the gym staff unlock', e);
-    }
+  if (fresh) {
+    const staffGyms = fresh.filter((m) => m.role !== 'member').map((m) => ({ gymName: m.gymName, joinCode: m.joinCode }));
+    noteStaffAnswer(staffGyms, staffHere ? { gymName: staffHere.gymName, joinCode: staffHere.joinCode } : null);
   }
   useGymAddedYou.setState({ shown: show, currentGym: link && show.length > 0 ? link.gymName : null, qa: qaAdded != null });
 }
@@ -166,7 +167,7 @@ async function checkNow(trigger: CheckTrigger): Promise<void> {
     const r = afterCheck(state, { kind: 'answer', answer: { ok: true, off: false, matches: qaAdded.answer } }, now);
     state = r.state;
     await saveState(state);
-    redraw(state);
+    redraw(state, qaAdded.answer);
     return;
   }
   if (!GYM_ADDED_YOU_ON) {
@@ -197,7 +198,8 @@ async function checkNow(trigger: CheckTrigger): Promise<void> {
   console.log(TAG, r.log);
   state = r.state;
   if (result.kind !== 'offline') await saveState(state);
-  redraw(state);
+  // R-633 (A3): only a real answer from the gym server (its switch on) counts for the staff unlock.
+  redraw(state, result.kind === 'answer' && result.answer.ok && !result.answer.off ? result.answer.matches : null);
 }
 
 // ------------------------------------------------------------------ the card's buttons
@@ -212,7 +214,7 @@ let claim: { gymId: string; joinCode: string; until: number } | null = null;
 export function noteJoinTap(m: AddedMatch): void {
   try {
     if (m.role === 'member') claim = { gymId: m.gymId, joinCode: m.joinCode, until: Date.now() + CLAIM_MS };
-    else noteStaff(m.gymName, m.joinCode);
+    else noteStaff(m.gymName, m.joinCode, 'phone');
     console.log(TAG, `join tapped (${m.role})`);
   } catch (e) {
     console.warn(TAG, 'the join tap could not be kept', e);

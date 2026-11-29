@@ -12,12 +12,22 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import { canUse, type MemberAccess, type PaidFeature, type PlusOption } from '@forgeai/theme';
+import { canUse, planDay, type MemberAccess, type PaidFeature, type PlusOption } from '@forgeai/theme';
 
 import { todayISO } from '@/lib/date';
 import type { MembershipAnswer } from '@/shop/membership';
 
-import { accessOf, cleanPlan, EMPTY_PLAN, gymFactsFrom, MEMBER_PLAN_STORAGE_KEY, planToday, qaPlanFrom, type PlanBlob } from './memberPlan';
+import {
+  accessOf,
+  cleanPlan,
+  EMPTY_PLAN,
+  gymFactsFrom,
+  MEMBER_PLAN_STORAGE_KEY,
+  planToday,
+  qaPlanFrom,
+  staffAfterAnswer,
+  type PlanBlob,
+} from './memberPlan';
 
 interface PlanState extends PlanBlob {
   setBlob: (b: Partial<PlanBlob>) => void;
@@ -42,8 +52,10 @@ export const useMemberPlan = create<PlanState>()(
         seenEnded: s.seenEnded,
         qaGateOn: s.qaGateOn,
         qaToday: s.qaToday,
+        serverDay: s.serverDay,
       }),
-      merge: (persisted, current) => ({ ...current, ...cleanPlan(persisted) }),
+      // R-633 (A15): a kept note from before R-633 gets today as its check day, so it is bounded from now on.
+      merge: (persisted, current) => ({ ...current, ...cleanPlan(persisted, todayISO()) }),
     },
   ),
 );
@@ -137,15 +149,71 @@ export function forgetGym(): void {
   if (blob().gym) useMemberPlan.getState().setBlob({ gym: null });
 }
 
-/** "Do you run a gym on MettleUp?" proved this person is the gym's owner or desk staff. */
-export function noteStaff(gymName: string, joinCode: string): void {
-  useMemberPlan.getState().setBlob({ staff: { gymName: gymName.trim().slice(0, 80) || 'your gym', joinCode } });
+/**
+ * Proved staff of this gym: `via` 'pin' = "Do you run a gym on MettleUp?" (the admin-app PIN); 'phone' = the
+ * gym's list for this proven phone number, just now (a tap on a fresh match, or phone sign-in). R-633 (A3): the
+ * proof day is kept, so the unlock counts STAFF_RECHECK_DAYS from it and a fresh answer renews or ends it.
+ */
+export function noteStaff(gymName: string, joinCode: string, via: 'pin' | 'phone' = 'pin'): void {
+  const prev = blob().staff;
+  // A PIN proof is never replaced by a phone-list one (the PIN is the stronger proof, and the list cannot end it).
+  if (via === 'phone' && prev?.via === 'pin' && prev.joinCode === joinCode) return;
+  useMemberPlan.getState().setBlob({
+    staff: { gymName: gymName.trim().slice(0, 80) || 'your gym', joinCode, via, checkedOn: todayISO() },
+  });
 }
 
-/** What Google Play (or the QA stand-in store) says this account owns now; null = nothing. */
-export function noteBought(option: PlusOption | null): void {
-  const prev = blob().bought?.option ?? null;
-  if (prev !== option) useMemberPlan.getState().setBlob({ bought: option ? { option } : null });
+/**
+ * R-633 (A3): a FRESH answer from the gym's list for this phone number (never a cached one). Renews a phone
+ * staff unlock the list still shows, ends one it no longer shows, keeps a PIN one, and keeps staff of the joined
+ * gym when nothing was kept. Never throws.
+ */
+export function noteStaffAnswer(
+  staffGyms: readonly { gymName: string; joinCode: string }[],
+  newHere: { gymName: string; joinCode: string } | null,
+): void {
+  try {
+    const prev = blob().staff;
+    const next = staffAfterAnswer(prev, staffGyms, newHere, todayISO());
+    if (JSON.stringify(next) !== JSON.stringify(prev)) useMemberPlan.getState().setBlob({ staff: next });
+  } catch (e) {
+    console.warn('[plan] the staff answer could not be kept', e);
+  }
+}
+
+/**
+ * What Google Play, our server or the QA stand-in store says this account owns now; null = nothing.
+ * R-633 (A4, A9, A2): every good check writes its day (that is what keeps the note counting); `info` carries
+ * whether the plan type is known, the paid-up end (server only) and the account the server checked it for.
+ */
+export function noteBought(option: PlusOption | null, info?: { known?: boolean; until?: string | null; by?: string | null }): void {
+  const bought = option
+    ? {
+        option,
+        known: info?.known ?? true,
+        until: planDay(info?.until ?? null),
+        checkedOn: todayISO(),
+        by: info?.by ?? null,
+      }
+    : null;
+  if (JSON.stringify(bought) !== JSON.stringify(blob().bought)) useMemberPlan.getState().setBlob({ bought });
+}
+
+/**
+ * R-633 (A11): the server's India day from its last answer. The plan clock never runs more than a day behind the
+ * newest one ever seen (an older answer never moves it back).
+ */
+export function noteServerDay(day: string | null): void {
+  const d = planDay(day);
+  const prev = blob().serverDay;
+  if (d && (!prev || d > prev)) useMemberPlan.getState().setBlob({ serverDay: d });
+}
+
+/** R-633: the account's free-month first day as the server keeps it (the earliest one; a reinstall cannot restart it). */
+export function noteServerTrialStart(day: string | null): void {
+  const d = planDay(day);
+  const prev = blob().trialStartedOn;
+  if (d && (!prev || d < prev)) useMemberPlan.getState().setBlob({ trialStartedOn: d });
 }
 
 /** The "ends soon" / "has ended" pop-up was shown for this free month. */
@@ -155,8 +223,8 @@ export function markSeen(kind: 'soon' | 'ended', lastDay: string): void {
 
 /**
  * Erase all data: the staff unlock, the gym unlock and what Google Play said go (Play is asked again; "I already
- * paid" brings a purchase back). The free month's first day stays: it is the plan's clock, not the member's data,
- * and an erase must not start a new free month.
+ * paid" brings a purchase back). The free month's first day and the server day stay: they are the plan's clock,
+ * not the member's data, and an erase must not start a new free month.
  */
 export function forgetOnErase(): void {
   useMemberPlan.getState().setBlob({ staff: null, gym: null, bought: null, qaGateOn: false, qaToday: null });

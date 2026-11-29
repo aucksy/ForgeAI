@@ -121,10 +121,17 @@ export interface MemberPlanFacts {
   gateOn: boolean;
   /** The first day of the free month on this phone; null = not started (it starts the first day the gate is on). */
   trialStartedOn: string | null;
-  /** What Google Play last said this account owns; null = nothing. */
-  bought: { option: PlusOption } | null;
-  /** Owner or desk staff of a MettleUp gym (proved with the admin-app PIN); null = no. */
-  staff: { gymName: string } | null;
+  /**
+   * What Google Play (or our server, R-633) last said this account owns; null = nothing. `known` false = the plan
+   * type was not recognised (the words then leave out month/year). `until` = the paid-up end; `checkedOn` = the
+   * last good check. Both bound how long the kept note counts without a new check ([boughtOpen]).
+   */
+  bought: { option: PlusOption; known?: boolean; until?: string | null; checkedOn?: string | null } | null;
+  /**
+   * Owner or desk staff of a MettleUp gym (proved with the admin-app PIN, or by the gym's list for this phone
+   * number); null = no. `checkedOn` = the day it was last proved: it counts for STAFF_RECHECK_DAYS ([staffOpen]).
+   */
+  staff: { gymName: string; checkedOn?: string | null } | null;
   /** The gym the app is joined to, when its list showed a plan or pass for this member; null = none. */
   gym: GymUnlockFacts | null;
 }
@@ -134,7 +141,8 @@ export type MemberAccess =
   | { all: true; why: 'staff'; gymName: string }
   /** `graceEndsOn`: set while the plan has ended and the 7 extra days run (or after them with the switch off). */
   | { all: true; why: 'gym'; gymName: string; endedOn: string | null; graceEndsOn: string | null }
-  | { all: true; why: 'bought'; option: PlusOption }
+  /** `known` is set (false) only when the plan type was not recognised: the words then leave out month/year. */
+  | { all: true; why: 'bought'; option: PlusOption; known?: boolean }
   | { all: true; why: 'trial'; daysLeft: number; lastDay: string }
   /** `gymEnded`: the gym's plan ended and its owner locks the extras (so "Renew at <gym>" helps). */
   | { all: false; why: 'free'; trialEndedOn: string | null; gymEnded: { gymName: string; endedOn: string } | null };
@@ -154,17 +162,68 @@ export function gymUnlock(gym: GymUnlockFacts, today: string): { open: boolean; 
   return { open: !lock, endedOn: gym.endsOn, graceEndsOn: lock ? null : graceEndsOn };
 }
 
+// ------------------------------------------------------------------ R-633: kept notes are bounded in time
+
+/**
+ * R-633 (A3): a staff unlock counts this many days from the day it was last proved (the PIN, or a fresh answer
+ * from the gym's list that still shows the person as owner, trainer or desk staff). Day 1 = the proof day.
+ */
+export const STAFF_RECHECK_DAYS = 30;
+/** R-633 (A4): a subscription stays open this many days after its paid-up end (Google's own renewal can be late). */
+export const BOUGHT_PAID_UP_GRACE_DAYS = 3;
+/** R-633 (A4): with no paid-up end known (Google Play on the phone only), a subscription counts this long from the last good check. */
+export const SUBSCRIPTION_RECHECK_DAYS = 35;
+/** R-633 (A4): a lifetime purchase counts this long from the last good check (a refund closes it at the next check). */
+export const LIFETIME_RECHECK_DAYS = 180;
+
+/**
+ * R-633 (A11, A12): the day the plan rules use. The phone's own day, but never earlier than the server's India day
+ * minus 1 (one day of slack for a phone in another time zone), so a clock set back cannot reopen a trial, a gym
+ * plan or a bought plan. `serverDay` null (never asked, offline) = the phone day. PURE.
+ */
+export function planClockToday(phoneDay: string, serverDay: string | null): string {
+  const s = planDay(serverDay);
+  if (!s) return phoneDay;
+  const floor = planAddDays(s, -1);
+  return phoneDay < floor ? floor : phoneDay;
+}
+
+/**
+ * R-633 (A4, A9): does the kept "bought" note still give every feature today? With a paid-up end: until that end
+ * + BOUGHT_PAID_UP_GRACE_DAYS. Without one: SUBSCRIPTION_RECHECK_DAYS (or LIFETIME_RECHECK_DAYS) from the last good
+ * check. No check day (a note from before R-633, filled in on load) = open. Each good check moves it on. PURE.
+ * Restore rule: nothing here deletes the note; an ended note simply stops counting until a new check renews it.
+ */
+export function boughtOpen(b: { option: PlusOption; until?: string | null; checkedOn?: string | null }, today: string): boolean {
+  const until = planDay(b.until ?? null);
+  if (until) return today <= planAddDays(until, BOUGHT_PAID_UP_GRACE_DAYS);
+  const checked = planDay(b.checkedOn ?? null);
+  if (!checked) return true;
+  return today <= planAddDays(checked, b.option === 'lifetime' ? LIFETIME_RECHECK_DAYS : SUBSCRIPTION_RECHECK_DAYS);
+}
+
+/** R-633 (A3): does the kept staff unlock still count today? STAFF_RECHECK_DAYS from its proof day. PURE. */
+export function staffOpen(s: { gymName: string; checkedOn?: string | null }, today: string): boolean {
+  const checked = planDay(s.checkedOn ?? null);
+  if (!checked) return true;
+  return today < planAddDays(checked, STAFF_RECHECK_DAYS);
+}
+
 /** Who gets what today. PURE. */
 export function memberAccess(f: MemberPlanFacts): MemberAccess {
   if (!f.gateOn) return { all: true, why: 'off' };
-  if (f.staff) return { all: true, why: 'staff', gymName: f.staff.gymName };
+  if (f.staff && staffOpen(f.staff, f.today)) return { all: true, why: 'staff', gymName: f.staff.gymName };
   let gymEnded: { gymName: string; endedOn: string } | null = null;
   if (f.gym) {
     const g = gymUnlock(f.gym, f.today);
     if (g.open) return { all: true, why: 'gym', gymName: f.gym.gymName, endedOn: g.endedOn, graceEndsOn: g.graceEndsOn };
     if (g.endedOn) gymEnded = { gymName: f.gym.gymName, endedOn: g.endedOn };
   }
-  if (f.bought) return { all: true, why: 'bought', option: f.bought.option };
+  if (f.bought && boughtOpen(f.bought, f.today)) {
+    return f.bought.known === false
+      ? { all: true, why: 'bought', option: f.bought.option, known: false }
+      : { all: true, why: 'bought', option: f.bought.option };
+  }
   // No start day yet means today is day 1 (the store writes it the first time it looks).
   const start = f.trialStartedOn ?? f.today;
   const lastDay = trialLastDay(start);
