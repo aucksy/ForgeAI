@@ -60,8 +60,8 @@
       "evidence": "Built in cd064ffd2 with R-674 slice 1 (LogUi baseW / baseR and LogFlow.fromPhone in WatchLog.kt, called on every phone snapshot in MainActivity.kt), tests first in 761791530 (WatchR689Test). Cloud: Wear OS build 46296343027 on 0b034cfcf: green (step 8 watch unit tests and rendered screens on 9 watch sizes, the watch and phone APK build, and the 3 watch UAT jobs) (WatchR689Test in step 8)."
     },
     "G5_review": {
-      "done": false,
-      "evidence": "Code review at high of cd064ffd2 (shared with R-674): no finding on fromPhone. Feel review owed to the main chat (needs an Agent).",
+      "done": true,
+      "evidence": "Code review at high of cd064ffd2 (shared with R-674) by a reader that did not write it: no finding on LogFlow.fromPhone. Feel review: shared with R-674, two fresh readers on the 30 Nov ~01:20 picture sets (before 46260594145, after 46296343027): no finding on the numbers the phone sent into the boxes (L01 next set, L02 warm-up). Closed by the main chat 30 Nov 2026 02:25 IST.",
       "checks": {
         "pictures": "The same before/after sets as R-674: before 46260594145 artifact 15309299885 (2466 pictures), after 46296343027 artifact 15323673785. The change is in what the boxes hold, not how they look: L01 next set and L02 warm-up show the numbers the phone sent.",
         "screen_facts": "By eye on L01, L02, L03, L07 at 198dp: no text twice, each number has its kg or x next to it.",
