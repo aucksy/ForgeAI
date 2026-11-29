@@ -88,7 +88,10 @@ describe('finding 12: the rest picker times are an even grid', () => {
   });
   it('the picker draws the grid with equal-width cells; Default and Custom are full-width rows', () => {
     expect(picker).toContain('restGridRows(restTimeChoices(defaultSec, value), columns)');
-    expect(picker).toContain('restGridColumns(');
+    expect(picker).toContain('restGridColumns(gridW, fontScale)');
+    // R-690's family rule: the grid's own measured width, never the window's.
+    expect(picker).toContain('onLayout={(e) => setGridW(e.nativeEvent.layout.width)}');
+    expect(picker).not.toMatch(/const \{[^}]*\bwidth\b[^}]*\} = useWindowDimensions\(\)/);
     expect(picker).toMatch(/<View key=\{`blank-\$\{j\}`\} style=\{\{ flex: 1 \}\} \/>/);
     expect(picker).not.toContain("flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>\n        {defaultSec");
   });

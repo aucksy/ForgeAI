@@ -118,9 +118,11 @@ export function RestPickerSheet({
   // there is no saved rest; a saved rest of the default's time shows as its own ticked chip.
   const defaultChosen = defaultIsChosen(value, defaultSec);
   const custom = value != null && value > 0 && !REST_CHOICES.includes(value);
-  // The sheet's content: the window less 20 dp padding and the 1 dp border on each side.
-  const { width, fontScale } = useWindowDimensions();
-  const columns = restGridColumns(width - 2 * space.xl - 2, fontScale);
+  // The grid's own measured width (R-690: never the window's, which is wrong after a turn); hidden for the one
+  // frame before it is measured, so the grid never shows at a guessed column count.
+  const { fontScale } = useWindowDimensions();
+  const [gridW, setGridW] = useState(0);
+  const columns = restGridColumns(gridW, fontScale);
   const [editing, setEditing] = useState(false);
   const [min, setMin] = useState('');
   const [sec, setSec] = useState('');
@@ -147,7 +149,7 @@ export function RestPickerSheet({
 
   return (
     <TrackerSheet visible={visible} title={title} subtitle={subtitle} subtitleBelow onClose={onClose}>
-      <View style={{ gap: space.sm }}>
+      <View style={{ gap: space.sm, opacity: gridW > 0 ? 1 : 0 }} onLayout={(e) => setGridW(e.nativeEvent.layout.width)}>
         {defaultSec != null ? (
           <View style={{ flexDirection: 'row' }}>
             <Chip
