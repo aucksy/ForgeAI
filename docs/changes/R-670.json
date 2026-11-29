@@ -11,7 +11,7 @@
     "CI main 29 Nov 2026: alerts-uat.spec.mjs:394 line 441 expected 2 lines on Today's Latest from your members, got 4, on runs 46269521272, 46269709594, 46269946285, 46270038814, 46270587019 (passed on 46269927067, 46269615659)"
   ],
   "approved_by": "Standard lane, no visible change: R-593 behaviour (news shows on Today once per visit) is already approved and stays the same",
-  "status": "active",
+  "status": "done",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "",
@@ -37,8 +37,8 @@
       }
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Standard lane: the goldfish design review is owed by Full cards only; this card carries the [F] answers in G1 instead."
     },
     "G3_tests_first": {
       "done": true,
@@ -49,8 +49,8 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "One commit 0d3a28b52 on main, only file-boundary files (router.tsx, addressChanges.ts new, test/crm/addressChanges.test.ts new, this card). Cloud CI run 46275151556 on 0d3a28b52: Typecheck (dashboard/CRM) success, Unit tests (dashboard/CRM) success (includes the new addressChanges tests), Admin journeys success; all jobs success."
     },
     "G5_review": {
       "done": true,
@@ -63,25 +63,26 @@
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Proof = the e2e test that failed on 5 of 7 main runs before (46269521272, 46269709594, 46269946285, 46270038814, 46270587019) now green on 4 main CI runs in a row, all carrying 0d3a28b52 and unchanged alerts-uat.spec.mjs: 46275151556 (0d3a28b52), 46275264222 (c70197c18), 46275545573 (a8fa9f13a), 46275624905 (ad85672c5); each: Admin journeys (phone, real forms) success, Unit tests (dashboard/CRM) success. Plus the failing-first unit test (G3).",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
-        "paired": ""
+        "life_events": "The change only decides when a page change is counted; it holds no timer, server call or stored state, so turning the screen, backgrounding or going offline cannot reach it. The life events that do reach it, Back, a fast away-and-back and a redirect via replace(), are covered: alerts-uat:394 (away-and-back via the address) green 4 runs in a row, and the unit tests for the old-event-after-replace() and same-page cases.",
+        "regression_30d": "Every Admin journeys test (the whole dashboard e2e suite, which drives every page change of the admin app, including the 27 Nov R-593 visit fix 38c207afb and the R-604 alert tests) green on the 4 runs above.",
+        "untested_neighbours": "The two users of the count: Today's Latest from your members (alerts-uat:394, green) and the bell number (useAlertStates, same visit token, driven by the alerts-uat bell tests in the same runs, green). useRoute (draws the page) is unchanged except that it reads the address through pathFromHash, the same normalising as before.",
+        "new_person": "not owed: no link, QR or share changes",
+        "paired": "not owed: no phone-watch data"
       }
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "On main at 0d3a28b52 (pushed 29 Nov 2026). Admin panel users get it at the admin panel's next deploy; no deploy, version bump or release was made by this card (owner's release rule). Nothing owner-visible changes, so no ADMIN_NEWS line is owed. Living map: no map entry describes the page-change counter."
     }
   },
   "gate_log": [
     {"time": "2026-11-29 G0-G1", "gate": "G0/G1", "A": 1, "B": 0, "C": 1},
     {"time": "2026-11-29 G3", "gate": "G3", "A": 0, "B": 0, "C": 0},
-    {"time": "2026-11-29 G5", "gate": "G5", "A": 1, "B": 2, "C": 1}
+    {"time": "2026-11-29 G5", "gate": "G5", "A": 1, "B": 2, "C": 1},
+    {"time": "2026-11-29 G6", "gate": "G6", "A": 0, "B": 0, "C": 0}
   ],
   "escapes": []
 }
