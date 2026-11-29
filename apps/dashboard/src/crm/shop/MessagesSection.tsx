@@ -508,7 +508,7 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
                           <Link to="/settings/invite">
                             <span style={{ color: color.accentBright }}>Invite members</span>
                           </Link>
-                          ). New members also see your messages from the last 7 days, marked as read.
+                          ). Members who get the app later also see your messages from the last 7 days, without a notification.
                         </p>
                       )}
                     </>
@@ -593,7 +593,7 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
                           : later?.ok
                             ? `Goes to every member in the app on ${whenWords(later.at)}. Send then?`
                             : appCount === 0
-                              ? 'No member has the app yet. Members who join in the next 7 days will see this message. Send now?'
+                              ? 'Members who get the app in the next 7 days will see this message. Send now?'
                               : appCount === null
                                 ? 'Goes to every member in the app. Send now?'
                                 : reach.widerInApp

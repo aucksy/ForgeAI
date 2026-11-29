@@ -687,7 +687,7 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     id: 'pending-new-member-messages',
     lines: [
       {
-        text: 'Members who join the app now see only your messages from the 7 days before they joined, already marked as read, so they do not get a pile of old news. Older messages stay in your Sent list.',
+        text: 'Members who get the app now see only your messages from the 7 days before they got it, without a notification, so they do not get a pile of old news. Older messages stay in your Sent list.',
         go: { label: 'Open Messages & offers', path: '/messages' },
       },
     ],

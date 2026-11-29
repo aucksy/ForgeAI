@@ -1,6 +1,6 @@
 // R-657 (F291) UAT, the owner side: a gym with no member in the app yet. When the owner writes a message, the panel
-// says new members will also see the messages of the last 7 days, already marked as read; the send question says
-// members who join in the next 7 days will see it. (The member side - only the 7 days before joining, already read -
+// says members who get the app later also see the messages of the last 7 days, without a notification; the send
+// question says members who get the app in the next 7 days will see it. (The member side - only the 7 days before joining, already read -
 // is the server rule in migration 0106, proven by supabase/tests/0106_new_member_messages.sql.)
 // Pictures in e2e/.results/uat/r657-*.png (CI uploads them as "dashboard-uat-pictures").
 // UAT types: happy path (the lines show), negative (with app members the lines do not show), edge (a 360 px phone).
@@ -15,8 +15,8 @@ mkdirSync(DIR, { recursive: true });
 
 test.use({ viewport: { width: 360, height: 780 } });
 
-const NOTE = 'New members also see your messages from the last 7 days, marked as read.';
-const ASK = 'No member has the app yet. Members who join in the next 7 days will see this message. Send now?';
+const NOTE = 'Members who get the app later also see your messages from the last 7 days, without a notification.';
+const ASK = 'Members who get the app in the next 7 days will see this message. Send now?';
 
 async function writeOne(page) {
   await open(page, 'Messages & offers');
