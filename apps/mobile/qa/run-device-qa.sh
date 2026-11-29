@@ -1538,6 +1538,22 @@ log "part M start"
 part_m
 fi  # part m
 
+# Picture + screen tree helpers for the feel parts and the gate parts that photograph a state (R-654,
+# R-632, R-634). Defined here, before any part runs: bash reads a function only when it reaches it.
+feel_shot() {  # $1 = name -> qa-out/feel/<name>.png + <name>.tree.xml (or .tree.json)
+  # Never keep an older tree under a reused name (run 46234405462: a stale _probe.tree.json said
+  # "still on the workout" while the phone sat on its home screen).
+  rm -f "$OUT/feel/$1".tree.* "$OUT/feel/$1.err"
+  adb exec-out screencap -p > "$OUT/feel/$1.png" 2>/dev/null
+  adb shell rm -f /sdcard/feel.xml >/dev/null 2>&1
+  if adb shell uiautomator dump /sdcard/feel.xml >/dev/null 2>&1 \
+    && adb pull /sdcard/feel.xml "$OUT/feel/$1.tree.xml" >/dev/null 2>&1 && [ -s "$OUT/feel/$1.tree.xml" ]; then
+    return 0
+  fi
+  rm -f "$OUT/feel/$1.tree.xml"
+  maestro hierarchy > "$OUT/feel/$1.tree.json" 2> "$OUT/feel/$1.err" || true
+}
+feel_tree() { ls "$OUT/feel/$1".tree.* 2>/dev/null | head -1; }
 # ---------------------------------------------------------------- audit v2 gate parts (opt-in)
 # Each starts from a fresh install's state with the demo data (gate-demo.yaml), so it runs alone
 # (`only`) or after the whole run (`extra`). Evidence: part-<name>/, <name>-*.txt, timeline.
@@ -3176,20 +3192,8 @@ fi
 # off, app killed in the background, offline, the last exercise dragged to the top edge of a long
 # list, the shade after a tick, left open 2 minutes). Then feel_facts.py writes the machine screen
 # check (screen-facts.md). A picture part: what it sees is judged by people, so it never fails the run.
-feel_shot() {  # $1 = name -> qa-out/feel/<name>.png + <name>.tree.xml (or .tree.json)
-  # Never keep an older tree under a reused name (run 46234405462: a stale _probe.tree.json said
-  # "still on the workout" while the phone sat on its home screen).
-  rm -f "$OUT/feel/$1".tree.* "$OUT/feel/$1.err"
-  adb exec-out screencap -p > "$OUT/feel/$1.png" 2>/dev/null
-  adb shell rm -f /sdcard/feel.xml >/dev/null 2>&1
-  if adb shell uiautomator dump /sdcard/feel.xml >/dev/null 2>&1 \
-    && adb pull /sdcard/feel.xml "$OUT/feel/$1.tree.xml" >/dev/null 2>&1 && [ -s "$OUT/feel/$1.tree.xml" ]; then
-    return 0
-  fi
-  rm -f "$OUT/feel/$1.tree.xml"
-  maestro hierarchy > "$OUT/feel/$1.tree.json" 2> "$OUT/feel/$1.err" || true
-}
-feel_tree() { ls "$OUT/feel/$1".tree.* 2>/dev/null | head -1; }
+# feel_shot and feel_tree are defined above the audit v2 gate parts (the gate parts run before this
+# line is read; R-632 part u632 hit "feel_shot: command not found").
 feel_on_workout() {  # is the live workout screen showing? (reads a fresh tree into _probe)
   feel_shot _probe
   grep -qE 'Finish workout|Log a set to finish' "$(feel_tree _probe)" 2>/dev/null
