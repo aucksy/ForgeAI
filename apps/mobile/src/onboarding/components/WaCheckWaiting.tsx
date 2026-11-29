@@ -111,10 +111,11 @@ export function WaCheckWaiting({ phase, start, title, body, error, openLabel, st
       </>
     );
 
+  // Card (frozen ui) takes no testID: the test id goes on a View around it.
   return frame === 'card' ? (
-    <Card style={{ gap: space.sm }} testID={testID}>
-      {inside}
-    </Card>
+    <View testID={testID}>
+      <Card style={{ gap: space.sm }}>{inside}</Card>
+    </View>
   ) : (
     <View style={{ gap: space.sm }} testID={testID}>
       {inside}
