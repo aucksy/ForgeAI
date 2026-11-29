@@ -1,0 +1,21 @@
+# Sub-flow (called with runFlow; not a part of its own). R-630 3e (29 Nov 2026): the join screen's sharing box
+# ("Share with my gym: ...") starts EMPTY, and joining no longer switches the trainer summary on by itself. Before
+# 3e a join left all three on (trainer summary, machine use, messages from the gym), and the phone flows after a
+# join are written for that. This ticks the box when it is not ticked yet, so a join through sub-join-gym.yaml
+# leaves the phone as before. Call it on the invite screen, before sub-agree.yaml.
+appId: com.mettleup.app
+---
+- scrollUntilVisible:
+    element: "^Share with my gym:.*"
+    timeout: 15000
+- runFlow:
+    when:
+      visible:
+        text: "^Share with my gym:.*"
+        checked: false
+    commands:
+      - tapOn: "^Share with my gym:.*"
+# in-view: the box was just found (and maybe tapped) right above
+- assertVisible:
+    text: "^Share with my gym:.*"
+    checked: true

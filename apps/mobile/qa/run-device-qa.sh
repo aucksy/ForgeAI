@@ -207,7 +207,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p7 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u461 u482 u484 u517 u203 u239 u637 utour feel"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u461 u482 u484 u517 u203 u239 u630 u637 utour feel"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -2099,6 +2099,7 @@ part_uat() {
   part_u517
   part_u203
   part_u239
+  part_u630
   part_ulook
   uat_gather
 }
@@ -2717,6 +2718,48 @@ part_u239() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# R-630 (29 Nov 2026, privacy: the notice matches what the app really sends). a: the join screen's sharing box starts
+# empty, its "i" and "Choose one by one", then a join with all shared. b: the "terms changed" sheet, twice: at the
+# run's own font size, then on a SHORT phone (1080x1920 at density 480 = 360x640 dp) at Android's largest text (font
+# scale 2.0), so its bottom buttons are photographed scrolled into view. Screen size and font are put back after.
+# A fresh test gym (qa/uat_gym.py slot R). Starts from the demo (no gym). Also runs alone with only=u630.
+# Pictures rel-r630-*.png.
+part_u630() {
+  local setup code day rc=0
+  export XJ_STATE_DIR="${XJ_STATE_DIR:-${RUNNER_TEMP:-/tmp}/xj-state}"
+  mkdir -p "$XJ_STATE_DIR"
+  chmod 700 "$XJ_STATE_DIR" 2>/dev/null || true
+  gate_flow u630_seed gate-demo.yaml || { status=1; return 1; }
+  day=$(adb shell date +%Y-%m-%d | tr -d '\r')
+  setup=$(python3 "$QA_DIR/uat_gym.py" setup R "$day" 30 "Rita Share" 9000000630 2>&1)
+  echo "$setup" | grep '^::add-mask::' || true
+  echo "$setup" | grep -vE '^(CODE=|ENDS=|::add-mask::)' | sed 's/^/[u630 gym] /' | tee -a "$OUT/timeline.txt"
+  code=$(echo "$setup" | sed -n 's/^CODE=//p' | tail -1)
+  if [ -z "$code" ]; then
+    log "PART U630 FAILED: the test gym could not be made (uat_gym.py setup R)"
+    python3 "$QA_DIR/uat_gym.py" sign-out R >/dev/null 2>&1 || true
+    status=1
+    return 1
+  fi
+  if uat_flow uatr630a uat-rel-r630-a-join-box.yaml -e "CODE=$code"; then
+    uat_flow uatr630b uat-rel-r630-b-terms-sheet.yaml -e "BIG=base" || rc=1
+    adb shell wm size 1080x1920 >/dev/null 2>&1 || true
+    adb shell settings put system font_scale 2.0 >/dev/null 2>&1 || true
+    adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+    log "u630 short phone: screen $(adb shell wm size | tr -d '\r' | tail -1), font scale $(adb shell settings get system font_scale | tr -d '\r')"
+    uat_flow uatr630big uat-rel-r630-b-terms-sheet.yaml -e "BIG=big" || rc=1
+    adb shell wm size reset >/dev/null 2>&1 || true
+    adb shell settings put system font_scale "$BASE_FONT" >/dev/null 2>&1 || true
+    adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+  else
+    rc=1
+  fi
+  python3 "$QA_DIR/uat_gym.py" sign-out R 2>&1 | sed 's/^/[u630 gym] /' | tee -a "$OUT/timeline.txt"
+  mkdir -p "$OUT/uat-release"
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r630-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r630-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # F56 MettleUp Plus (owner R-461, 12 Nov 2026): the free and paid parts, switched on for this phone only through
 # the QA build's 'memberPlan' stand-in (mettleup://qa-plan): switched off first (no row, charts open), the free
 # month's "5 days left" and "has ended" pop-ups (once each, also after the app is killed), the locked charts, a
@@ -2947,6 +2990,7 @@ qa_runs u484 && ! qa_runs uat && { log "gate part U484 begins"; part_u484; }
 qa_runs u517 && ! qa_runs uat && { log "gate part U517 begins"; part_u517; }
 qa_runs u203 && ! qa_runs uat && { log "gate part U203 begins"; part_u203; }
 qa_runs u239 && ! qa_runs uat && { log "gate part U239 begins"; part_u239; }
+qa_runs u630 && ! qa_runs uat && { log "gate part U630 begins"; part_u630; }
 # Picture tour (owner, 14 Nov 2026): every first-launch screen of a fresh install, photographed in order (intro,
 # welcome, Join my gym, Bring workouts, Google without the 18+ tick, the 3 setup questions). Not a test; only=utour.
 qa_runs utour && { log "gate part UTOUR begins"; uat_flow utour tour-first-run.yaml || status=1; }

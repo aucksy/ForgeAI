@@ -41,6 +41,7 @@ appId: com.mettleup.app
       - eraseText: 70
       - inputText: "Gia"
 - hideKeyboard
+- runFlow: sub-share-all.yaml  # R-630 3e: the sharing box starts empty; tick it as joins did before
 - runFlow: sub-agree.yaml
 - scrollUntilVisible:
     element: "^Join this gym$"

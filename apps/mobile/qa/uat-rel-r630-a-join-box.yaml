@@ -1,0 +1,128 @@
+# Part UAT u630, R-630 3e (29 Nov 2026), flow a: the new sharing box on the join screen. The invite screen of the
+# fresh test gym (qa/uat_gym.py slot R, "QA UAT Gym") opens from the gym's link. The box "Share with my gym: ..."
+# starts EMPTY, with "You can join without ticking this." under it (NEGATIVE: never ticked by itself). The "i" opens
+# what each one does; "Choose one by one" opens the 3 switches with the names Settings -> Your gym uses. One switch
+# on = the box shows a dash (some); the box ticked = all three on. Then the member joins with the box ticked, as the
+# other phone flows expect. Starts with no gym. Pictures rel-r630-a-*.png.
+appId: com.mettleup.app
+---
+- openLink: "mettleup://j/${CODE}"
+- extendedWaitUntil:
+    visible: "Gym code ${CODE}"
+    timeout: 60000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Share with my gym:.*"
+- assertVisible:
+    text: "^Share with my gym:.*"
+    checked: false
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^You can join without ticking this\\.$"
+- takeScreenshot: rel-r630-a-1-box-empty
+# the "i": what each one does
+- tapOn: "^What each one does$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Workout summary: .*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Messages: get news from your gym.*"
+- takeScreenshot: rel-r630-a-2-info-open
+- tapOn: "^What each one does$"
+- assertNotVisible: "^Workout summary: .*"
+# one by one: the 3 switches, all off
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Choose one by one.*"
+- tapOn: "^Choose one by one.*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Messages from my gym$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Share which machines I use$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Share my workouts with my trainers$"
+- takeScreenshot: rel-r630-a-3-one-by-one-off
+# one switch on: the box is "some" (a dash), not ticked
+# the switch itself (the row's name is plain text): only the switch is checkable (as real-workout-w1.yaml does)
+- tapOn:
+    text: "^Share which machines I use$"
+    checked: false
+# in-view: the switch was just tapped
+- assertVisible:
+    text: "^Share which machines I use$"
+    checked: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Share with my gym:.*"
+- assertVisible:
+    text: "^Share with my gym:.*"
+    checked: false
+- takeScreenshot: rel-r630-a-4-some
+# the box ticked: all three on
+- tapOn: "^Share with my gym:.*"
+# in-view: the box was just tapped
+- assertVisible:
+    text: "^Share with my gym:.*"
+    checked: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Messages from my gym$"
+- assertVisible:
+    text: "^Messages from my gym$"
+    checked: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Share my workouts with my trainers$"
+- assertVisible:
+    text: "^Share my workouts with my trainers$"
+    checked: true
+- takeScreenshot: rel-r630-a-5-all-on
+# join, with everything shared
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Your name"
+- tapOn: "Your name"
+- eraseText: 70
+- inputText: "Rita"
+- runFlow:
+    when:
+      notVisible: "^Rita$"
+    commands:
+      - tapOn: "Your name"
+      - eraseText: 70
+      - inputText: "Rita"
+- hideKeyboard
+- runFlow: sub-agree.yaml
+- scrollUntilVisible:
+    element: "^Join this gym$"
+    centerElement: true
+    timeout: 15000
+- tapOn: "^Join this gym$"
+- extendedWaitUntil:
+    notVisible: "Your name"
+    timeout: 45000
+- runFlow: sub-after-join.yaml
+- tapOn:
+    text: "^Gym$"
+    index: 0
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^QA UAT Gym$"
+- takeScreenshot: rel-r630-a-6-joined

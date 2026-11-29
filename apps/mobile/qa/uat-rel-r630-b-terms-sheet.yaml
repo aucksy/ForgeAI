@@ -1,0 +1,87 @@
+# Part UAT u630, R-630 slice B (29 Nov 2026), flow b: the "Our terms and privacy notice changed" sheet
+# (app/terms-changed.tsx), opened by its link on a phone that is in the test gym (flow a joined it). The run calls it
+# twice: at the owner's font size and at Android's largest text (font scale 2.0), so the bottom of the sheet (the two
+# buttons and the quiet line) is photographed scrolled into view on a short phone at the largest text.
+#  - The top: the title, the date line and the 3 changes. The share box starts as the switches are now (all on after
+#    flow a), with "This is your choice. You stay in your gym either way." under it.
+#  - NEGATIVE: "Agree and continue" without the tick says "Please tick ... first." and the sheet stays.
+#  - "Not now" goes back to the app; the sheet can be opened again.
+#  - The tick, then "Agree and continue": the sheet closes.
+# BIG is "big" or "base" (picture names). Pictures rel-r630-b-<BIG>-*.png.
+appId: com.mettleup.app
+---
+- openLink: "mettleup://terms-changed"
+# in-view: the sheet opens at its top, where its title is
+- extendedWaitUntil:
+    visible: "^Our terms and privacy notice changed$"
+    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^They changed on 29 Nov 2026\\. Here is what is new:$"
+- takeScreenshot: rel-r630-b-${BIG}-1-top
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Share with my gym:.*"
+- assertVisible:
+    text: "^Share with my gym:.*"
+    checked: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^This is your choice\\. You stay in your gym either way\\.$"
+- takeScreenshot: rel-r630-b-${BIG}-2-box
+# the bottom of the sheet: both buttons and the quiet line, fully on screen
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^If you choose \"Not now\", you can keep using the app\\. We will ask again the next time you open it\\.$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Agree and continue$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Not now$"
+- takeScreenshot: rel-r630-b-${BIG}-3-bottom
+# NEGATIVE: no tick, no agreement
+- tapOn: "^Agree and continue$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Please tick \"I'm 18 or older, and I agree\" first\\.$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Our terms and privacy notice changed$"
+- takeScreenshot: rel-r630-b-${BIG}-4-need-tick
+# Not now: back to the app
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Not now$"
+- tapOn: "^Not now$"
+- extendedWaitUntil:
+    notVisible: "^Our terms and privacy notice changed$"
+    timeout: 15000
+- takeScreenshot: rel-r630-b-${BIG}-5-not-now
+# again, then agree
+- openLink: "mettleup://terms-changed"
+# in-view: the sheet opens at its top, where its title is
+- extendedWaitUntil:
+    visible: "^Our terms and privacy notice changed$"
+    timeout: 30000
+- runFlow: sub-agree.yaml
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Agree and continue$"
+- takeScreenshot: rel-r630-b-${BIG}-6-ticked
+- tapOn: "^Agree and continue$"
+- extendedWaitUntil:
+    notVisible: "^Our terms and privacy notice changed$"
+    timeout: 30000
+- assertNotVisible: "^Please tick .*"
+- takeScreenshot: rel-r630-b-${BIG}-7-agreed
