@@ -32,8 +32,10 @@ STATE 19:30 (resume here; chat compacts at 20% now; after it, read these notes b
 - His words ~22:18 IST: "Yo, I'm going to sleep, so you keep implementing the fixes basis your best decisions. I'll review them in the morning"
 - Meaning: tonight, items marked 'Waits for your yes' are built on my pick, pushed to main, NOT released. Each one goes on the approval page as 'Built on my pick - review' with Before/After, so he can review in the morning and undo any. Release rule unchanged (R-659): no bump, no tag, no upload.
 - My picks: Delete my account also keeps the copy 7 days (same as Start fresh), told to a042.
-- Helpers started ~22:20 IST (cap 6 with a126 + a042): R-687 admin CI red (Admin journeys) then F232 notification history cards cannot be tapped; R-636 + R-637 close-out; R-688 F225 weight-lifted totals; R-689 watch warm-up family (F245 sync, F246 tick on typed warm-ups, F226 effort question on warm-ups).
-- Queue after a126 ends: F227 next-set suggestion repeats (check R-660 covers it), drop-set leftovers (#3 line during rest, #6 warm-up rest, #4 watch dim 'drop'). Then tier 2 in order.
+- Admin CI red (Admin journeys) is gone: main runs 46284714459 and 46285584470 all green. No helper needed.
+- Helpers running ~22:25 IST (6 of 6): a126 R-660 Batch A; a042 R-680 erase (told: Delete my account also keeps 7 days); af36 R-687 F232 admin history cards tap; a7ce R-688 F225 weight-lifted totals; a88d watch = R-636 close-out then R-689 warm-up family (F245, F246, F226); acf7 R-637 close-out then R-690 F284 KG/REPS boxes thin after turning.
+- Owed by me when helpers report: fresh-eyes-screens + screen-critic for R-636 and R-637 (helpers cannot start agents); approval page update once, items marked 'Built on my pick overnight - review'.
+- Queue for the next free slot, in order: (1) R-634 phase 2 = approval items 14 + 15 (quiet retry first; second failure shows calm words, real Try again, 'Your details are safe'; B1-B7 layout fixes) - my pick: build all as on the page; (2) approval item 16 erase later fixes, only after a042 ends (same files); (3) after a126 ends: F227 next-set repeats (check R-660 covers it) + item 17 drop-set leftovers; (4) F285 new exercise in a routine starts blank; (5) F283 drag does not scroll.
 - Chat compacts at 20% now; after it, read these notes before saying we never discussed or he never approved something.
 
 ## R-685. Voice repeat fix, round 2 (29 Nov 2026 ~22:15 IST)
