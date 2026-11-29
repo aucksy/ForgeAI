@@ -93,6 +93,11 @@ STATE 19:30 (resume here; chat compacts at 20% now; after it, read these notes b
   - OWED by me for R-637 and R-690 (G5): fresh-eyes-screens + screen-critic + an independent code review. Pictures kept in scratchpad/dl (42 MB): R-637 before = runs 45789912199, 46258175072; after = uat-release/rel-637-01..05 + real-workout w-20, w-21, w-31, w-37..w-39 (run 46291831422); R-690 = rel-690-* (runs 46291820065, 46291597851). Delete scratchpad/dl after the reviews.
   - Usage 00:33 IST: 5-hour 42%, weekly 33%. 6 helpers running (a126 R-660, a042 R-680, af36 R-687, a7ce R-688, a88d R-636 chain, a80b R-680 review): at cap, start none until one ends. Queue when a slot frees: R-637/R-690 reviews, R-692 reviews, R-691 G2 (2 slots), item 16 erase fixes (after a042), F227 + item 17 and F285 (after a126), F283 (after R-673/R-688), R-691b.
 
+- 30 Nov ~00:45 IST: stale-row check while helpers are at cap. MORNING items for him:
+  - F266 (O-21 'Member search in the admin panel'): a search box ALREADY exists on admin Members ('Search name or mobile number', Members.tsx). Ask him: did he mean a search reachable from every screen (top bar)? Do not build until he says.
+  - F268 (O-23 'show whether the member is active in the app, or has installed it'): the 'installed + linked' half ALREADY shows: the 'Using the app' pill on the member page (MemberDetail.tsx, from appUserId). 'Active in the app' needs a last-seen value from the server = a migration = his yes. Proposal: 'Using the app - last opened 3 days ago'.
+  - F242 (remove the watch 'screen log' switch): the switch sits in Help and feedback (settings/feedback.tsx + FeedbackButton.tsx sheet, WatchLogSwitch.tsx). It sends personal data, so Full lane: needs 3 goldfish slots (G2) and a check of the privacy notice wording. watchDiag.ts is in my R-636 (a88d): do not edit it before a88d ends. Queued.
+
 ## R-686. Overnight: build on my best decisions (29 Nov 2026 ~22:20 IST)
 - His words ~22:18 IST: "Yo, I'm going to sleep, so you keep implementing the fixes basis your best decisions. I'll review them in the morning"
 - Meaning: tonight, items marked 'Waits for your yes' are built on my pick, pushed to main, NOT released. Each one goes on the approval page as 'Built on my pick - review' with Before/After, so he can review in the morning and undo any. Release rule unchanged (R-659): no bump, no tag, no upload.
