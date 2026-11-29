@@ -135,9 +135,15 @@ export function fileEraseSteps(fs: FileApi): EraseStep[] {
       name: 'progress-photos',
       run: async () => {
         if (!docs) return;
-        const left = await Promise.allSettled(PHOTO_FOLDERS.map((f) => fs.deleteAsync(`${docs}${f}`, { idempotent: true })));
-        const failed = left.find((r): r is PromiseRejectedResult => r.status === 'rejected');
-        if (failed) throw failed.reason;
+        const remove = async (): Promise<void> => {
+          const left = await Promise.allSettled(PHOTO_FOLDERS.map((f) => fs.deleteAsync(`${docs}${f}`, { idempotent: true })));
+          const failed = left.find((r): r is PromiseRejectedResult => r.status === 'rejected');
+          if (failed) throw failed.reason;
+        };
+        // The cloud phone test (QA build only, mettleup://qa-fail?at=erase/progress-photos) fails this step
+        // once on purpose, to photograph the left-behind line. Other builds just remove.
+        const qa = await import('@/lib/qaFault').catch(() => null);
+        await (qa ? qa.qaRead('erase/progress-photos', remove) : remove());
       },
     },
     {

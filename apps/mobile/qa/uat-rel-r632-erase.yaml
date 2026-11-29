@@ -1,0 +1,194 @@
+# Part U632 (also alone: only=u632). R-632 slice 1 (No Gaps card, 29 Nov 2026): "Erase all data" clears every
+# place the app keeps something on this phone, names what it could not clear, and puts the look back to "Same as
+# phone". Runs with the phone set to LIGHT (the part sets it). From a fresh install with the demo:
+#  1. Settings -> Light or dark -> "Dark" (the member's own choice).
+#  2. The QA build's stand-in fails the progress-photo step once (mettleup://qa-fail?at=erase/progress-photos):
+#     Erase all data -> Erase everything -> the line names what stayed, exactly; "Start over anyway" shows.
+#     The app is still dark (the look changes only once the welcome screen is up).
+#  3. Home and back: the line is still there.
+#  4. "Start over anyway" -> the welcome screen, now light ("Same as phone"; the phone is light).
+#  5. Into the app with the demo: Settings -> Light or dark shows "Same as phone".
+#  6. A full erase (nothing fails) lands on the welcome; stopped and opened again, still the welcome.
+# Pictures rel-r632-*.png (qa-out/uat-release/). Run on his phone (profile owner) and with the largest text
+# (env font=2.0).
+appId: com.mettleup.app
+---
+- runFlow: gate-demo.yaml
+# ---------------------------------------------------------------- 1. the member's own look: Dark
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "Light or dark"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Dark$'
+- tapOn: "^Dark$"
+- extendedWaitUntil:
+    visible: "^Dark$"
+    timeout: 15000
+- takeScreenshot: rel-r632-01-dark-chosen
+- repeat:
+    times: 4
+    while:
+      notVisible: "^Workout$"
+    commands:
+      - back
+# ---------------------------------------------------------------- 2. one step fails on purpose
+- openLink: "mettleup://qa-fail?at=erase/progress-photos"
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "Erase or start over"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Erase all data$"
+- tapOn: "^Erase all data$"
+- extendedWaitUntil:
+    visible: 'Erase all data\?'
+    timeout: 10000
+- assertVisible: 'Every workout, record, routine, body entry, photo and video, your gym link, and your settings\. This phone goes back to new\..*'
+- takeScreenshot: rel-r632-02-erase-question
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Erase everything$'
+- tapOn: "^Erase everything$"
+- extendedWaitUntil:
+    visible: 'Your workouts were erased, but not your progress and profile photos\. Tap Erase all data to try again\.'
+    timeout: 60000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Your workouts were erased, but not your progress and profile photos\. Tap Erase all data to try again\.'
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Start over anyway$"
+# Negative: no other step is named.
+- assertNotVisible: '.*other saved settings.*'
+- assertNotVisible: '.*Could not erase your data.*'
+- takeScreenshot: rel-r632-03-left-behind-line
+# ---------------------------------------------------------------- 3. Home and back: the line stays
+- pressKey: Home
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: 'Your workouts were erased, but not your progress and profile photos\. Tap Erase all data to try again\.'
+    timeout: 20000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Start over anyway$"
+- takeScreenshot: rel-r632-04-left-behind-after-home
+# ---------------------------------------------------------------- 4. Start over anyway: the welcome, light
+- tapOn: "^Start over anyway$"
+# R-248: the intro screens come first after an erase. Skip them.
+- extendedWaitUntil:
+    visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
+    timeout: 90000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead'
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- extendedWaitUntil:
+    visible: "Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Your name|^Next$|Restore from a backup|Load demo data instead"
+    timeout: 60000
+    optional: true
+- scrollUntilVisible:
+    element: "Get stronger every week"
+    direction: UP
+    timeout: 20000
+- assertVisible: "Get stronger every week"
+- assertNotVisible: "^Profile$"
+- takeScreenshot: rel-r632-05-welcome-same-as-phone
+# ---------------------------------------------------------------- 5. the look reads "Same as phone"
+- runFlow: sub-other-ways.yaml
+- scrollUntilVisible:
+    element: "Load demo data instead"
+    timeout: 30000
+- tapOn: "Load demo data instead"
+- extendedWaitUntil:
+    visible: "(?i)load demo"
+    timeout: 15000
+- tapOn: "(?i)^load demo$"
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 90000
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "Light or dark"
+- extendedWaitUntil:
+    visible: "Same as phone: the app turns light or dark when your phone does."
+    timeout: 15000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Same as phone: the app turns light or dark when your phone does.'
+- takeScreenshot: rel-r632-06-look-same-as-phone
+- repeat:
+    times: 4
+    while:
+      notVisible: "^Workout$"
+    commands:
+      - back
+# ---------------------------------------------------------------- 6. a full erase, then stopped and opened
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "Erase or start over"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Erase all data$"
+- tapOn: "^Erase all data$"
+- extendedWaitUntil:
+    visible: 'Erase all data\?'
+    timeout: 10000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Erase everything$'
+- tapOn: "^Erase everything$"
+- extendedWaitUntil:
+    visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
+    timeout: 90000
+- assertNotVisible: 'Your workouts were erased, but not your.*'
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- extendedWaitUntil:
+    visible: "Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Your name|^Next$|Restore from a backup|Load demo data instead"
+    timeout: 60000
+    optional: true
+- scrollUntilVisible:
+    element: "Get stronger every week"
+    direction: UP
+    timeout: 20000
+- takeScreenshot: rel-r632-07-welcome-after-full-erase
+- launchApp
+- tapOn:
+    text: "Wait"
+    optional: true
+- extendedWaitUntil:
+    visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
+    timeout: 90000
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- extendedWaitUntil:
+    visible: "Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Your name|^Next$|Restore from a backup|Load demo data instead"
+    timeout: 60000
+    optional: true
+- scrollUntilVisible:
+    element: "Get stronger every week"
+    direction: UP
+    timeout: 20000
+- assertNotVisible: "^Profile$"
+- takeScreenshot: rel-r632-08-reopened-welcome

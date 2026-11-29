@@ -118,7 +118,10 @@
     "apps/mobile/test/onboarding/",
     "docs/designs/R-632.md",
     "docs/changes/R-632.json",
-    "apps/mobile/src/backup/backupCoverage.ts"
+    "apps/mobile/src/backup/backupCoverage.ts",
+    "apps/mobile/qa/run-device-qa.sh",
+    "apps/mobile/qa/uat-rel-r632-erase.yaml",
+    "scripts/ci/qa_shards.py"
   ],
   "gates": {
     "G0_family": {
