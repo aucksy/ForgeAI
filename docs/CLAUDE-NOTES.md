@@ -28,6 +28,14 @@ STATE 19:30 (resume here; chat compacts at 20% now; after it, read these notes b
 - Order: 1 S1 families not done; 2 his finds broken today ([Fix] Planned rows + open O-rows that are bugs), regressions/money/data loss first; 3 one screen at a time (active workout first: R-660, R-661, R-636, R-637, R-638; then the 4 other main screens from AUDIT-METHOD-V2.md) with feel + his finds + audit findings; 4 S2 families in FIX-PLAN wave order; 5 his features and ideas, then polish. In-progress cards show as Doing on top.
 - Helpers: R-632 a026e3709a9b3acad, R-634 aca7c672154872380 (waiting on phone run), R-660 a126fa597dabc8d93 (waiting on 2 runs), R-665 a4f3e3a3a50c45821 (F234), R-667 a67308bbb676301f9 (D-01) + feel-audit-pilot session (T17/T19/T20/T23 rescore) = 6 of 6. Guard cron 7be750dc at 19:27 (re-arm if work runs).
 
+## State before compaction - 29 Nov 2026 19:33 IST
+- Chat compacts at 20% now; after it, read these notes before saying we never discussed or he never approved something.
+- All 7 approval items approved ("Yes to all", 19:31): 1 R-669, 2 R-660 (A/B/C keep), 3 R-634, 4a R-637, 4b R-638, 4c R-636, 5 R-632 (783dd54f7 kept; a026 wrote it on the card in 3e5099e9c).
+- Approval page file (scratchpad approvals/index.html) is edited: all items marked approved, item 5 added with img/5-today-erase.jpg. NOT yet published: waits for img/5-after-erase.jpg from runs 46269970914 / 46269974500 (a026 sends the path). Then publish to https://claude.ai/artifact/UNLuJ2VLucjjRZByHPDzRK (same file_path, absolute long path).
+- Helpers: a126fa597dabc8d93 R-660 now BUILDING (told at 19:31); a026e3709a9b3acad R-632 waits runs + main CI 46269946285 (neighbour run 46266923833 passed); aca7c672154872380 R-634 waits run 46269615327; ae0f8cf124be03cbc R-668 fix queue; a4f3e3a3a50c45821 R-669 shop Paid; ade2f2987e198dabc fresh review of fix queue. R-638 drop set queued until a slot frees (cap 6).
+- Usage 19:32: 5-hour 44%, weekly 21%. Next usage guard: cron 3800e309 at 20:33.
+- Tracker: absorb + rebuild + publish when ae0f (R-668) reports; also mark R-667 done.
+
 ## He said "Yes to all": item 2 and item 5 approved - 29 Nov 2026 19:31 IST
 - His words (29 Nov 2026 ~19:31 IST): "Yes to all". Reply to my message that listed item 2 ("2 yes, A keep, B keep, C keep") and item 5 (the erase Try again change, words shown in chat).
 - Item 2 (R-660 target numbers): YES, with A keep (his 15 Nov rule R-576), B keep ("Previous set volume" label stays as approved R-498/R-516 wording changes on the page), C keep (same-routine fallback). R-660 helper a126fa597dabc8d93 is released to build exactly docs/designs/R-660.md + the page's 17 number rows and 10 word changes.
