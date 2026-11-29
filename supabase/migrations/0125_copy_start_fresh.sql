@@ -45,8 +45,9 @@
 --                                  of the login's e-mail (a phone login: of its m-<code> part), so support can still find
 --                                  it from the address or number the member writes from. Never the address itself.
 --                                  The under-18 delete (0101) still removes everything at once, trash included.
---                                  An account deleted some other way (by hand, in the dashboard) leaves its trash to the
---                                  hourly purge: gone within 7 days.
+--                                  An account deleted some other way (by hand, in the dashboard) takes its trash with it at
+--                                  once: the login's foreign key deletes its member_items rows, and the trigger below then
+--                                  deletes the trash of every member whose rows went (review G5 #4, 30 Nov 2026).
 -- member_copy_get, member_copy_count and member_copy_put never read the trash.
 
 set lock_timeout = '3s';

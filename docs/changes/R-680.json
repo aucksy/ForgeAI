@@ -90,7 +90,7 @@
     },
     "G4_build": {
       "done": false,
-      "evidence": ""
+      "evidence": "Pushed to main in 8 parts: facee4704, b3c2776b7, b23c3162a, c8e4af15a, c1a24a103 (part 4), bf5437dd3 (part 5, QA flows), 12a25eacf (part 6, CI fixes), 0c011c1dc (part 7: review G5 #1 left-over sign-in, #2 server save time in Start fresh, restoreChoice mock), plus part 8 (0125 comment, review #4). CI: run 46293552810 red (10 unit tests + 0125 cascade), 46294747736 red (4 unhandled errors from restoreChoice's strict mock), 46295973399 on 0c011c1dc running at 30 Nov 2026 00:30 IST. Done only when that run (or the part 8 run) is green."
     },
     "G5_review": {
       "done": false,
@@ -150,6 +150,14 @@
       "B": 0,
       "C": 0,
       "note": "Tests written; Delete my account 7-day decision added to 0125, its SQL test, the design note and the words tests."
+    },
+    {
+      "at": "2026-11-30T00:30+05:30",
+      "gate": "G5 code-review (high)",
+      "A": 2,
+      "B": 2,
+      "C": 5,
+      "note": "A fixed: #1 left-over sign-in counted as a new member (eraseDevice note marks, 2 tests), #2 phone clock ahead escaped Start fresh (0125 saved_at, SQL check 14). B: #4 header comment corrected; #3 15 s send wait written down. C / owner questions: #5 unsent Start fresh dropped on account switch, #6 apply 0125 before the app ships, #7 reused phone number groups logins, #8 interrupted sign-in restores without asking, #9 20 s wait before the ask check. RESUME STATE (chat compacts at 20%): device QA u632 runs 46296021298 (owner) and 46296025134 (font 2.0, width 360) started on 0c011c1dc; read rel-r632-*.png, then fresh-eyes-screens, then G6, design note sections 4 and 8, final report."
     }
   ],
   "escapes": []
