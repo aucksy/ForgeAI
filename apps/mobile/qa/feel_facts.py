@@ -91,7 +91,10 @@ def taps(path, top=200, bottom=None):
 
 
 def sig(path):
-    return "|".join(sorted({v["label"][:40] for v in read(path) if v["label"] and not re.search(r"\d:\d\d", v["label"])}))
+    # Leave out what changes by itself: clocks, the workout duration, the status bar (run 46234405462
+    # never saw "the same screen twice", so it never knew it had reached the bottom).
+    moving = re.compile(r"(?i)\d:\d\d|second|minute|duration|notification|battery|percent|wi-?fi|signal|phone \w+ bars")
+    return "|".join(sorted({v["label"][:40] for v in read(path) if v["label"] and not moving.search(v["label"])}))
 
 
 def facts(folder):

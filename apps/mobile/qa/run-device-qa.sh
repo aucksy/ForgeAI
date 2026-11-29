@@ -3081,6 +3081,9 @@ fi
 # list, the shade after a tick, left open 2 minutes). Then feel_facts.py writes the machine screen
 # check (screen-facts.md). A picture part: what it sees is judged by people, so it never fails the run.
 feel_shot() {  # $1 = name -> qa-out/feel/<name>.png + <name>.tree.xml (or .tree.json)
+  # Never keep an older tree under a reused name (run 46234405462: a stale _probe.tree.json said
+  # "still on the workout" while the phone sat on its home screen).
+  rm -f "$OUT/feel/$1".tree.* "$OUT/feel/$1.err"
   adb exec-out screencap -p > "$OUT/feel/$1.png" 2>/dev/null
   adb shell rm -f /sdcard/feel.xml >/dev/null 2>&1
   if adb shell uiautomator dump /sdcard/feel.xml >/dev/null 2>&1 \
@@ -3095,16 +3098,24 @@ feel_on_workout() {  # is the live workout screen showing? (reads a fresh tree i
   feel_shot _probe
   grep -qE 'Finish workout|Log a set to finish' "$(feel_tree _probe)" 2>/dev/null
 }
+feel_open_mini() {  # on the tabs with a workout running: tap the workout bar ("... Tap to open the workout")
+  local mini
+  mini=$(python3 "$QA_DIR/feel_facts.py" taps "$(feel_tree _probe)" | grep -iE 'tap to open the workout|resume workout' | head -1 | cut -f1)
+  [ -n "$mini" ] && { adb shell input tap $mini; sleep 3; }
+}
 feel_back_to_workout() {
   feel_on_workout && return 0
-  adb shell input keyevent KEYCODE_BACK; sleep 2
+  # Back only closes a sheet or page of OUR app; on its tabs, Back would leave the app.
+  if grep -qiE 'tap to open the workout|resume workout' "$(feel_tree _probe)" 2>/dev/null; then
+    feel_open_mini
+  elif grep -q "$PKG" "$(feel_tree _probe)" 2>/dev/null; then
+    adb shell input keyevent KEYCODE_BACK; sleep 2
+  fi
   feel_on_workout && return 0
   adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 6
   feel_on_workout && return 0
-  local mini
-  mini=$(python3 "$QA_DIR/feel_facts.py" taps "$(feel_tree _probe)" | grep -iE 'workout|resume|duration' | head -1 | cut -f1)
-  [ -n "$mini" ] && { adb shell input tap $mini; sleep 3; }
-  feel_on_workout || log "FEEL: could not get back to the live workout screen"
+  feel_open_mini
+  feel_on_workout || log "FEEL: could not get back to the live workout screen ($(python3 "$QA_DIR/feel_facts.py" sig "$(feel_tree _probe)" | cut -c1-120))"
 }
 feel_rotate() { adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation "$1"; sleep 4; }
 feel_scroll_top() { for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do adb shell input swipe 540 700 540 2000 150 >/dev/null 2>&1; done; sleep 1; }
