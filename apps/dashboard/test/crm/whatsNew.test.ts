@@ -131,7 +131,14 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
     // Still off (GYM_PAGES, the Plus lock) or not on Play yet (the recipient picker, 0.79.0): not a word here.
     expect(all).not.toMatch(/web page|join\.mettleup|Plus|lock|Gym admin|To: /i);
     // R-604: the bell's to-do list waits for 0098 and the deploy after it.
-    expect(ADMIN_NEWS_PENDING.map((e) => e.id)).toEqual(['pending-number-is-not-identity', 'pending-gym-web-pages', 'pending-plus-lock']);
+    // R-657 / R-658: their two lines wait for the next deploy (0106 goes live first).
+    expect(ADMIN_NEWS_PENDING.map((e) => e.id)).toEqual([
+      'pending-new-member-messages',
+      'pending-whatsapp-checking',
+      'pending-number-is-not-identity',
+      'pending-gym-web-pages',
+      'pending-plus-lock',
+    ]);
     // The waiting recipient lines use the words the member app (shop/gymMessages.ts TO_WORDS) and the panel
     // (memberMessages.ts) show.
     // 25 Nov 2026: 0.79.0 reached production, so they went out with that day's deploy.
