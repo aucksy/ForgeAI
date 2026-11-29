@@ -179,7 +179,12 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: 'Choose Hevy file'
-- assertVisible: "Bring your Hevy history in"
+# R-680 (30 Nov 2026): at the largest text the button sits below the title, so the scroll to the
+# button hides the title. Scroll back to the title before the check (run 46316990062, font 2.0).
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Bring your Hevy history in'
 - takeScreenshot: ue-04-hevy-import-opened-by-itself
 - runFlow: sub-back-to-tabs.yaml
 # ---------------------------------------------------------------- 3. erase, gym member
