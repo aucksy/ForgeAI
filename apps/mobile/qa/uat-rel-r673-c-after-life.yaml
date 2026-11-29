@@ -1,0 +1,36 @@
+# Part u673 (R-673 G6 proof), flow c. The finish screen of flow b after the life events the part ran on it
+# (phone turned and back, Home and back, screen off and on): still "Workout complete", still LINE, never
+# NOTLINE, still Previous: 3,200 kg. Then Done, back to the tabs.
+# The finish screen's clock ticks: its taps do not wait for a still screen (maestro-tap-on-a-ticking-screen).
+# No `env:` default (trap 22): the part passes -e LINE=... -e NOTLINE=....
+appId: com.mettleup.app
+---
+- extendedWaitUntil:
+    visible: "Workout complete"
+    timeout: 15000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Workout complete'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "${LINE}"
+- copyTextFrom:
+    text: "${LINE}"
+- evalScript: "${console.log('R-673 u673 c after the life events the finish card reads ' + maestro.copiedText)}"
+- assertNotVisible: "${NOTLINE}"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '.*Previous: 3,200 kg.*'
+- takeScreenshot: rel-r673-c-after-life
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Done$"
+- tapOn:
+    text: "^Done$"
+    waitToSettleTimeoutMs: 300
+- runFlow: xc-sub-back-to-tabs.yaml

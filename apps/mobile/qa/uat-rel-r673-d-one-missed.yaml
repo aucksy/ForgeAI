@@ -1,0 +1,136 @@
+# Part u673 (R-673 G6 proof), flow d: the untested neighbour "a lighter day with one target missed". Same day
+# as flow b; its workout (2,810 kg) is now the newest, saved as a routine again and started. Typed set by set:
+#   Hip Thrust Machine 15 x 12, 15 x 12, 15 x 12 = 540 kg (well past any target: its box goes green);
+#   Lateral Raise 22.5 kg x 10, 10, 10, 10 = 900 kg (under flow b's 1,215 kg: its box is missed).
+# 540 + 2 x 900 = 2,340 kg, lighter than 2,810 (and than 3,200), 76 of 87 reps: not "a shorter workout".
+# One box missed, so the finish screen must say "Lighter than previous. Every workout counts." and never
+# "Every target met." (the same on the before build, which never says it).
+# The finish screen's clock ticks: its taps do not wait for a still screen (maestro-tap-on-a-ticking-screen).
+appId: com.mettleup.app
+---
+- runFlow: sub-uat-r576-routine.yaml
+- tapOn: "^Start routine$"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- extendedWaitUntil:
+    visible: "More for Hip Thrust Machine"
+    timeout: 30000
+- runFlow:
+    file: sub-uat-r439-set.yaml
+    env:
+      EX: "Hip Thrust Machine"
+      N: "1"
+      KG: "15"
+      REPS: "12"
+- runFlow:
+    file: sub-uat-r439-set.yaml
+    env:
+      EX: "Hip Thrust Machine"
+      N: "2"
+      KG: "15"
+      REPS: "12"
+- runFlow:
+    file: sub-uat-r439-set.yaml
+    env:
+      EX: "Hip Thrust Machine"
+      N: "3"
+      KG: "15"
+      REPS: "12"
+- runFlow:
+    file: sub-uat-r439-set.yaml
+    env:
+      EX: "Lateral Raise"
+      N: "1"
+      KG: "22.5"
+      REPS: "10"
+- runFlow:
+    file: sub-uat-r439-set.yaml
+    env:
+      EX: "Lateral Raise"
+      N: "2"
+      KG: "22.5"
+      REPS: "10"
+- runFlow:
+    file: sub-uat-r439-set.yaml
+    env:
+      EX: "Lateral Raise"
+      N: "3"
+      KG: "22.5"
+      REPS: "10"
+- runFlow:
+    file: sub-uat-r439-set.yaml
+    env:
+      EX: "Lateral Raise"
+      N: "4"
+      KG: "22.5"
+      REPS: "10"
+- takeScreenshot: rel-r673-d1-one-missed-sets
+- runFlow: sub-uat-r439-clear.yaml
+- scrollUntilVisible:
+    element: "Finish workout"
+    direction: UP
+    timeout: 20000
+- tapOn:
+    text: "Finish workout"
+    index: 0
+    waitToSettleTimeoutMs: 300
+# in-view: the app's own finish sheet opens over the workout.
+- extendedWaitUntil:
+    visible: 'Finish workout\?'
+    timeout: 10000
+- tapOn:
+    text: "Leave them out"
+    optional: true
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    text: "Finish workout"
+    above:
+      text: "Keep going"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Update routine|Workout complete"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Update routine|Workout complete'
+- runFlow:
+    when:
+      visible: "Update routine"
+    commands:
+      - tapOn:
+          text: "Keep original"
+          below:
+            text: "Update routine"
+          waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Workout complete"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Workout complete'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '.*Lighter than previous[.] Every workout counts[.].*'
+- copyTextFrom:
+    text: '.*Lighter than previous[.] Every workout counts[.].*'
+- evalScript: "${console.log('R-673 u673 d one missed: the finish card reads ' + maestro.copiedText)}"
+- assertNotVisible: '.*Every target met.*'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '.*Previous: 2,810 kg.*'
+- takeScreenshot: rel-r673-d2-one-missed-finish
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Done$"
+- tapOn:
+    text: "^Done$"
+    waitToSettleTimeoutMs: 300
+- runFlow: xc-sub-back-to-tabs.yaml

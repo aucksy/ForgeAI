@@ -1,0 +1,50 @@
+# Part u673 (R-673 G6 proof), flow e: the history after 30 days (the demo's history, flow a on day 0, flows b
+# and d on day 29). The Profile feed keeps every workout's own total (a card's label reads "Kg lifted N"):
+#   flow d 2,340, flow b 2,810, flow a 3,200 (the finish screen's numbers, dumbbells counted both sides).
+# Then flow b's workout opens from its card (its page names both exercises). Pictures rel-r673-e*.png; the
+# paired run takes the same pictures on the before build, so an old screen that changed shows side by side.
+appId: com.mettleup.app
+---
+- tapOn: "^Profile$"
+- extendedWaitUntil:
+    visible: "Edit profile"
+    timeout: 15000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Edit profile'
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '.*Kg lifted 2,340[.] .*'
+- takeScreenshot: rel-r673-e1-feed-one-missed
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '.*Kg lifted 2,810[.] .*'
+- takeScreenshot: rel-r673-e2-feed-every-target-met
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '.*Kg lifted 3,200[.] .*'
+- takeScreenshot: rel-r673-e3-feed-day-0
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '.*Kg lifted 2,810[.] .*'
+- tapOn: '.*Kg lifted 2,810[.] .*'
+- extendedWaitUntil:
+    visible: '.*Lateral Raise.*'
+    timeout: 15000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '.*Hip Thrust Machine.*'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '.*Lateral Raise.*'
+- takeScreenshot: rel-r673-e4-workout-page
+- runFlow: xc-sub-back-to-tabs.yaml

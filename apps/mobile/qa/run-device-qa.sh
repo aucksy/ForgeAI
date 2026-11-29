@@ -207,7 +207,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p7 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u638 u461 u482 u484 u517 u203 u239 u630 u637 u690 u634 u632 utour feel"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u638 u461 u482 u484 u517 u203 u239 u630 u637 u690 u634 u632 utour feel"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -2658,6 +2658,66 @@ part_u576() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# R-673 G6 proof (30 Nov 2026): the finish line "Every target met." beyond its happy path, on one phone in one go.
+# From a fresh install with the demo: flow a (R-576's 3,200 kg day), the clock 29 days on (30 days of history),
+# flow b types a lighter day that meets every target box and STAYS on the finish screen. Life events on that
+# screen: turned sideways and back, Home and back (a tree right after it returns, to catch a flash), the
+# screen off 20 s and on; r673_life.py holds every tree to the line (u673-life.txt). Flow c reads the line again
+# and taps Done; flow d is a lighter day with one target missed (never "Every target met."); flow e reads the
+# Profile feed's totals and opens flow b's workout. The paired before run is this part on a build with R-673's
+# app changes taken out: U673_LINE / U673_NOTLINE / U673_LINE_WORDS set there. Pictures rel-r673-*.png.
+part_u673() {
+  local rc=0 now t
+  local line="${U673_LINE:-.*Every target met[.].*}" notline="${U673_NOTLINE:-.*Lighter than previous.*}"
+  local words="${U673_LINE_WORDS:-Every target met.}" notwords="${U673_NOT_WORDS:-Lighter than previous}"
+  gate_flow u673_seed gate-demo.yaml || { status=1; return 1; }
+  uat_flow uatr673h uat-rel-r576-a-history.yaml || { status=1; return 1; }
+  now=$(adb shell date +%s | tr -d '\r')
+  adb shell settings put global auto_time 0 >/dev/null 2>&1 || true
+  adb shell "su 0 date @$((now + 29 * 86400))" >/dev/null 2>&1 || true
+  log "U673 b: phone clock moved to $(adb shell date '+%F %T %z' | tr -d '\r') (29 days on)"
+  if uat_flow uatr673b uat-rel-r673-b-met-typed.yaml -e LINE="$line" -e NOTLINE="$notline"; then
+    mkdir -p "$OUT/feel" "$OUT/uat-release"
+    adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
+    feel_shot r673-l0-before
+    # L1: turned sideways and held there, then upright again.
+    adb shell wm set-fix-to-user-rotation enabled >/dev/null 2>&1 || true
+    adb shell settings put system user_rotation 1; sleep 5; feel_shot r673-l1-sideways
+    adb shell settings put system user_rotation 0; adb shell wm set-fix-to-user-rotation default >/dev/null 2>&1 || true
+    sleep 5; feel_shot r673-l1-after
+    # L2: Home, 10 s away, back from the launcher: a tree at once (a flash of the other line shows there), then settled.
+    adb shell input keyevent KEYCODE_HOME; sleep 10
+    adb exec-out screencap -p > "$OUT/feel/r673-l2-home.png" 2>/dev/null
+    adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+    feel_shot r673-l2-back-at-once
+    sleep 4; feel_shot r673-l2-back
+    # L3: the screen off 20 s and on again.
+    adb shell input keyevent KEYCODE_SLEEP; sleep 20
+    gate_wake; feel_shot r673-l3-wake-at-once
+    sleep 4; feel_shot r673-l3-wake
+    python3 "$QA_DIR/r673_life.py" "$words" "$notwords" "$(feel_tree r673-l0-before)" "$(feel_tree r673-l1-sideways)" \
+      "$(feel_tree r673-l1-after)" "$(feel_tree r673-l2-back-at-once)" "$(feel_tree r673-l2-back)" \
+      "$(feel_tree r673-l3-wake-at-once)" "$(feel_tree r673-l3-wake)" > "$OUT/u673-life.txt" 2>&1 || rc=1
+    sed 's/^/[u673] /' "$OUT/u673-life.txt" | tee -a "$OUT/timeline.txt"
+    for t in l0-before l1-sideways l1-after l2-home l2-back-at-once l2-back l3-wake-at-once l3-wake; do
+      cp "$OUT/feel/r673-$t.png" "$OUT/uat-release/rel-r673-$t.png" 2>/dev/null || true
+    done
+    adb shell settings put system accelerometer_rotation 1 >/dev/null 2>&1 || true
+    [ "$rc" = 0 ] || log "PART U673 LIFE FAILED (u673-life.txt: the finish line changed, moved or was missing)"
+    uat_flow uatr673c uat-rel-r673-c-after-life.yaml -e LINE="$line" -e NOTLINE="$notline" || rc=1
+    uat_flow uatr673d uat-rel-r673-d-one-missed.yaml || rc=1
+    uat_flow uatr673e uat-rel-r673-e-history.yaml || rc=1
+  else
+    rc=1
+  fi
+  now=$(adb shell date +%s | tr -d '\r')
+  adb shell "su 0 date @$((now - 29 * 86400))" >/dev/null 2>&1 || true
+  adb shell settings put global auto_time 1 >/dev/null 2>&1 || true
+  log "U673: phone clock back to $(adb shell date '+%F %T' | tr -d '\r')"
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r673-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r673-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # R-638 (owner, approval item 4b, 29 Nov 2026): "Add drop set" in an exercise's menu, and no rest before a
 # drop set ("Drop set next · no rest" where the rest would show). From a fresh install with the demo: flow a
 # (menu, one tap = one drop row, set 1 ticked: no rest and no In use, Home and back, the app stopped and
@@ -3193,6 +3253,7 @@ qa_runs u439 && ! qa_runs uat && { log "gate part U439 begins"; part_u439; }
 qa_runs u436 && ! qa_runs uat && { log "gate part U436 begins"; part_u436; }
 qa_runs u454 && ! qa_runs uat && { log "gate part U454 begins"; part_u454; }
 qa_runs u576 && ! qa_runs uat && { log "gate part U576 begins"; part_u576; }
+qa_runs u673 && ! qa_runs uat && { log "gate part U673 begins"; part_u673; }
 qa_runs u638 && ! qa_runs uat && { log "gate part U638 begins"; part_u638; }
 qa_runs u336 && ! qa_runs uat && { log "gate part U336 begins"; part_u336; }
 qa_runs u61 && ! qa_runs uat && { log "gate part U61 begins"; part_u61; }
