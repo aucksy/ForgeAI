@@ -11,6 +11,7 @@ Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept her
 
 He said: "we're gonna be fixing a lot of issues in the next few days. In fact all the issues we found in Audit. So let's just keep fixing and keep collating all the changes and I'll tell you if I want to push anything light if I find any major issue."
 What I do: keep working through every audit finding (all S1-S4 families) without stopping to ask; push each fix to main; release nothing; keep one waiting list of every change (PROGRESS.md waiting list + What's new draft). He picks when to release, or asks for a small early release if he finds a major issue. Live database applies still need his yes (batch them).
+Then (29 Nov): "I just told you we're not gonna be releasing anything unless I say so ... Stop asking me to release" (after I asked to put 0106 live). So: NO go-live or release questions at all. Live database applies and panel deploys join the waiting list with their order; his "release" is the yes. Waiting live: 0106_new_member_messages (before the next admin panel deploy); 0101 (before the app with R-630 part 4); R-653 C-01 and 0122. Saved in D:\Brain release-only-when-he-says.md.
 First under this: R-637 regression from the feel pilot (superset card cuts "Previous" to "Previo…"; rest button tap area under 48 dp).
 
 ## R-657. Run F291 + F292; what does No gaps cost? - 29 Nov 2026
