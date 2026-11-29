@@ -8,7 +8,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { defaultIsChosen, restTimeChoices, supersetRestOf } from '@/tracker/lib/restButton';
+import { restChoiceSelected, restGridTimes, supersetRestOf } from '@/tracker/lib/restButton';
 import { NAME_KEEP_WHOLE, shownSourceText } from '@/tracker/lib/previousSource';
 import { REST_CHOICES } from '@/tracker/services/restRules';
 
@@ -81,29 +81,28 @@ describe('R-637 G5 (c): every superset card shows the rest that really runs, aft
 });
 
 describe('R-637 G5 (d): the rest picker shows one choice per time', () => {
-  it('with a default of 1:30 there is "Default · 1:30" and no plain 1:30', () => {
-    expect(restTimeChoices(90)).not.toContain(90);
-    expect(restTimeChoices(90)).toHaveLength(REST_CHOICES.length - 1);
-    expect(restTimeChoices(0)).not.toContain(0);
+  // Round 3 (F5): one cell per time, the default's own time included and marked "Default" (no second "Default ·
+  // 1:30" row, and no hole in the grid).
+  it('with a default of 1:30 there is one 1:30, and it is the default\'s cell', () => {
+    expect(restGridTimes(90).filter((s) => s === 90)).toHaveLength(1);
+    expect(restGridTimes(90)).toHaveLength(REST_CHOICES.length - 1);
+    expect(restGridTimes(0)).not.toContain(0);
   });
-  it('a default that is not in the list hides nothing; no default (Profile) shows every time', () => {
-    expect(restTimeChoices(75)).toEqual([...REST_CHOICES]);
-    expect(restTimeChoices(undefined)).toEqual([...REST_CHOICES]);
+  it('a default that is not in the list takes its place; no default (Profile) shows every time', () => {
+    expect(restGridTimes(75)).toContain(75);
+    expect(restGridTimes(undefined)).toEqual(REST_CHOICES.filter((s) => s > 0));
   });
-  // Round 2 (review item 4): only for no own rest; a saved 1:30 shows as its own ticked 1:30.
-  it('"Default" is the chosen one for no own rest', () => {
-    expect(defaultIsChosen(null, 90)).toBe(true);
-    expect(defaultIsChosen(90, 90)).toBe(false);
-    expect(defaultIsChosen(60, 90)).toBe(false);
-    expect(defaultIsChosen(null, undefined)).toBe(false);
+  it('no own rest: the default\'s cell is the chosen one; an own rest of another time is that time', () => {
+    expect(restChoiceSelected(90, null, 90)).toBe(true);
+    expect(restChoiceSelected(60, 60, 90)).toBe(true);
+    expect(restChoiceSelected(90, 60, 90)).toBe(false);
   });
-  it('the picker uses them, and an own rest of the default\'s time is not called "Custom"', () => {
+  it('the picker uses them, and an own rest in the list is never called "Custom"', () => {
     const sheet = read('src/tracker/components/RestPickerSheet.tsx');
-    // Round 2 (finding 12): the times sit in an even grid of rows.
-    expect(sheet).toContain('restGridRows(restTimeChoices(defaultSec, value), columns)');
+    expect(sheet).toContain("restGridRows([...restGridTimes(defaultSec), 'custom' as const], columns)");
     expect(sheet).not.toContain('{REST_CHOICES.map(');
-    expect(sheet).toContain('selected={defaultChosen}');
-    expect(sheet).toContain('const custom = value != null && value > 0 && !REST_CHOICES.includes(value);');
+    expect(restChoiceSelected('custom', 120, 90)).toBe(false);
+    expect(restChoiceSelected('custom', 165, 90)).toBe(true);
   });
 });
 

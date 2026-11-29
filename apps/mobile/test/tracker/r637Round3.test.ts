@@ -105,7 +105,7 @@ describe('C6, F3, F4: the saved line is one short line and says one thing', () =
 });
 
 describe('F5, F6, F7: the picker grid has no hole, even cells, and "Off" on its own row', () => {
-  it.fails('F5: the default\'s own time is in the grid (marked "Default"), so 1:30 sits between 1:00 and 2:00', () => {
+  it('F5: the default\'s own time is in the grid (marked "Default"), so 1:30 sits between 1:00 and 2:00', () => {
     expect(lib.restGridTimes(90)).toEqual(REST_CHOICES.filter((s) => s > 0));
     expect(lib.restGridTimes(90)).toContain(90);
     // A default that is not one of the times takes its place in order.
@@ -116,14 +116,14 @@ describe('F5, F6, F7: the picker grid has no hole, even cells, and "Off" on its 
     expect(picker).toContain('`Rest ${fmtRest(s)}, default`');
     expect(picker).not.toContain('`Default · ${fmtRest(defaultSec)}`');
   });
-  it.fails('F7: "Off" is never a grid cell beside 0:30; it has its own row above the times', () => {
+  it('F7: "Off" is never a grid cell beside 0:30; it has its own row above the times', () => {
     expect(lib.restGridTimes(90)).not.toContain(0);
     expect(lib.restGridTimes(0)).not.toContain(0);
     const off = picker.indexOf("'Rest timer off'");
     expect(off).toBeGreaterThan(0);
     expect(off).toBeLessThan(picker.indexOf('restGridRows('));
   });
-  it.fails('F6: every cell has the same width, worked out from the measured grid (10:00 never grows)', () => {
+  it('F6: every cell has the same width, worked out from the measured grid (10:00 never grows)', () => {
     expect(lib.restCellWidth(328, 4, 8)).toBe(76);
     expect(lib.restCellWidth(296, 2, 8)).toBe(144);
     expect(lib.restCellWidth(0, 4, 8)).toBe(0);
@@ -138,7 +138,7 @@ describe('F5, F6, F7: the picker grid has no hole, even cells, and "Off" on its 
 
 describe('F1, F8: one choice looks chosen, and it says so', () => {
   const cells = (d?: number): Cell[] => ['off', ...lib.restGridTimes(d), 'custom'];
-  it.fails('F1: exactly one choice is selected for every rest, the default and a custom one included', () => {
+  it('F1: exactly one choice is selected for every rest, the default and a custom one included', () => {
     for (const d of [90, 0, 75, undefined])
       for (const v of [null, 0, 30, 90, 120, 165, 600, 75]) {
         if (v === null && d === undefined) continue; // the Profile default picker always has a time
@@ -149,7 +149,7 @@ describe('F1, F8: one choice looks chosen, and it says so', () => {
     expect(picker).not.toContain('custom || editing');
     expect(picker).toContain('restChoiceSelected(');
   });
-  it.fails('F8: a line above the choices names the one now in use', () => {
+  it('F8: a line above the choices names the one now in use', () => {
     expect(lib.restNowLine(120, 90)).toBe('Now: 2:00');
     expect(lib.restNowLine(null, 90)).toBe('Now: 1:30, the default');
     expect(lib.restNowLine(0, 90)).toBe('Now: rest timer off');
@@ -159,7 +159,7 @@ describe('F1, F8: one choice looks chosen, and it says so', () => {
 });
 
 describe('F2: the custom entry is clear and stays above the keyboard', () => {
-  it.fails('the times step aside while typing; big boxes, the range, a filled "Use 2:45" and a way back', () => {
+  it('the times step aside while typing; big boxes, the range, a filled "Use 2:45" and a way back', () => {
     const at = picker.indexOf('{editing ? (');
     expect(at).toBeGreaterThan(0);
     const entry = picker.slice(at);
@@ -173,12 +173,12 @@ describe('F2: the custom entry is clear and stays above the keyboard', () => {
 });
 
 describe('C7: no tappable or spoken chip before the grid is measured (or after a turn)', () => {
-  it.fails('a width measured for another window size counts as not measured', () => {
+  it('a width measured for another window size counts as not measured', () => {
     expect(lib.measuredWidth(null, 400)).toBe(0);
     expect(lib.measuredWidth({ w: 328, win: 400 }, 400)).toBe(328);
     expect(lib.measuredWidth({ w: 328, win: 400 }, 860)).toBe(0);
   });
-  it.fails('until then the grid draws no chip, takes no touch and is hidden from TalkBack', () => {
+  it('until then the grid draws no chip, takes no touch and is hidden from TalkBack', () => {
     expect(picker).not.toContain('opacity: gridW > 0 ? 1 : 0');
     expect(picker).toContain('measuredWidth(');
     expect(picker).toContain("pointerEvents={ready ? 'auto' : 'none'}");

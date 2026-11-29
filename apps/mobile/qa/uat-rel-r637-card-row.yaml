@@ -91,8 +91,8 @@ appId: com.mettleup.app
     visible: 'For Leg Extension\. Saved for next time\.'
     timeout: 10000
 - takeScreenshot: rel-637-02-rest-picker
-# G5 (d): the default is offered once, as "Default · 1:30"; no second "1:30" beside it.
-- assertVisible: '^Rest Default · 1:30$'
+# Round 3 (F5): the default's own time is one grid cell, marked "Default"; no second 1:30 beside it.
+- assertVisible: '^Rest 1:30, default$'
 - assertNotVisible: '^Rest 1:30$'
 - runFlow:
     file: sub-see.yaml

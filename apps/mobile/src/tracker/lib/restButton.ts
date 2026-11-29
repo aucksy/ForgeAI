@@ -8,10 +8,13 @@
  *     the last exercise's own rest, since its tick ends the round. Review items 1-2 (30 Nov 2026): one rule
  *     (`roundRestOwn`) gives both the time shown and the time that runs, and a round rest picked on any card is
  *     kept for THIS workout and superset only (`withRoundRest`); each exercise keeps its own saved rest.
- * (d) The picker offered "Default · 1:30" and "1:30" side by side: one choice per time now. Review item 4: the
- *     "Default" choice is ticked only when there is no saved rest; a saved 1:30 shows as its own ticked 1:30.
+ * (d) The picker offered "Default · 1:30" and "1:30" side by side: one choice per time now.
  * Round 2 (findings 12-13): the times sit in an even grid (`restGridColumns`, `restGridRows`), and a picked rest
  * says what was kept, with Undo (`restSavedLine`).
+ * Round 3 (F1, F5-F8, C7): the default's own time is back in the grid, marked "Default" (`restGridTimes`: no hole
+ * between 1:00 and 2:00); "Off" has its own row; every cell is the same width (`restCellWidth`); exactly one choice
+ * looks chosen (`restChoiceSelected`), and a line names it (`restNowLine`); the grid waits for its own measure
+ * (`measuredWidth`).
  */
 import type { DraftExercise } from '@/tracker/store/activeWorkoutStore';
 
@@ -59,16 +62,50 @@ export function withRoundRest<T extends Pick<DraftExercise, 'key' | 'supersetGro
 }
 
 /**
- * The plain time choices the picker shows: the default's own time is left out when a "Default" choice stands for
- * it, unless that time is the saved rest (review item 4: then it shows, ticked, as its own choice).
+ * Round 3 (F5, F7): the times in the picker's grid. Every listed time, the default's own included (one cell, marked
+ * "Default": round 2 left a hole where 1:30 was); a default that is not a listed time (an old 1:15) takes its place
+ * in order. Never "Off": it has its own row, away from 0:30.
  */
-export function restTimeChoices(defaultSec?: number, value?: number | null): number[] {
-  return defaultSec == null ? [...REST_CHOICES] : REST_CHOICES.filter((s) => s !== defaultSec || s === value);
+export function restGridTimes(defaultSec?: number): number[] {
+  const times = REST_CHOICES.filter((s) => s > 0);
+  if (defaultSec == null || defaultSec <= 0 || times.includes(defaultSec)) return times;
+  return [...times, defaultSec].sort((a, b) => a - b);
 }
 
-/** The "Default" choice is the selected one: there is no saved rest (review item 4: a saved 1:30 is not "Default"). */
-export function defaultIsChosen(value: number | null, defaultSec?: number): boolean {
-  return defaultSec != null && value === null;
+/** Round 3 (F6): one cell's width: `cols` equal cells, `gap` apart, in the grid's measured width. 0 = not measured. */
+export function restCellWidth(gridW: number, cols: number, gap = 8): number {
+  const n = Math.max(1, Math.floor(cols));
+  if (!(gridW > 0)) return 0;
+  return Math.max(0, Math.floor((gridW - gap * (n - 1)) / n));
+}
+
+/**
+ * Round 3 (F1): whether a cell of the picker looks chosen: "Off", a time of the grid, or "Custom" (a rest not in the
+ * grid). Exactly one is, for any rest: the rest in use is the saved one, else the default (`value` null), so the
+ * default's cell is chosen for no saved rest, and opening the custom boxes never makes "Custom" look chosen too.
+ */
+export function restChoiceSelected(cell: number | 'off' | 'custom', value: number | null, defaultSec?: number): boolean {
+  const inUse = value ?? defaultSec;
+  if (inUse == null) return false;
+  if (cell === 'off') return inUse === 0;
+  if (cell === 'custom') return inUse > 0 && !restGridTimes(defaultSec).includes(inUse);
+  return cell === inUse;
+}
+
+/** Round 3 (F8): the line above the choices that names the rest in use ("Now: 2:00", "Now: 1:30, the default"). */
+export function restNowLine(value: number | null, defaultSec?: number): string {
+  const inUse = value ?? defaultSec;
+  if (inUse == null) return '';
+  const what = inUse === 0 ? 'rest timer off' : fmtRest(inUse);
+  return value == null ? `Now: ${what}, the default` : `Now: ${what}`;
+}
+
+/**
+ * Round 3 (C7): the grid's measured width, only while it was measured for this window size. Before the measure, or
+ * after the phone turns (the window changed, the old width is stale), it is 0: the picker draws no chip yet.
+ */
+export function measuredWidth(m: { w: number; win: number } | null, win: number): number {
+  return m != null && m.win === win && m.w > 0 ? m.w : 0;
 }
 
 /** Largest text scale a chip's words grow to (the body cap, a11y TEXT_SCALE_CAP). */

@@ -8,11 +8,11 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
-  defaultIsChosen,
+  restChoiceSelected,
   restGridColumns,
   restGridRows,
+  restGridTimes,
   restSavedLine,
-  restTimeChoices,
   supersetRestOf,
   withRoundRest,
 } from '@/tracker/lib/restButton';
@@ -79,23 +79,24 @@ describe('finding 12: the rest picker times are an even grid', () => {
     expect(restGridColumns(1000, 1)).toBe(4);
   });
   it('every row has the same number of cells (the last row padded with blanks); the times keep their order', () => {
-    const times = restTimeChoices(90, null);
+    const times = restGridTimes(90);
     for (const cols of [2, 3, 4]) {
       const rows = restGridRows(times, cols);
       expect(new Set(rows.map((r) => r.length))).toEqual(new Set([cols]));
       expect(rows.flat().filter((s) => s != null)).toEqual(times);
     }
   });
-  it('the picker draws the grid with equal-width cells; Default and Custom are full-width rows', () => {
-    expect(picker).toContain('restGridRows(restTimeChoices(defaultSec, value), columns)');
-    expect(picker).toContain('restGridColumns(gridW, fontScale)');
+  it('the picker draws the grid with equal-width cells (round 3: Off a full-width row, Custom the last cell)', () => {
+    expect(picker).toContain("restGridRows([...restGridTimes(defaultSec), 'custom' as const], columns)");
+    expect(picker).toContain('restGridColumns(gridW, win.fontScale)');
     // The custom boxes: a tap selects the old number, so the typed one replaces it (Device QA 46309258826 typed
     // "2" in front of "2" and got 22 min).
     expect(picker).toContain('selectTextOnFocus');
     // R-690's family rule: the grid's own measured width, never the window's.
-    expect(picker).toContain('onLayout={(e) => setGridW(e.nativeEvent.layout.width)}');
+    // Round 3 (C7): the window width only stamps the measure, so a turn counts as not measured.
+    expect(picker).toContain('onLayout={(e) => setMeasure({ w: e.nativeEvent.layout.width, win: win.width })}');
     expect(picker).not.toMatch(/const \{[^}]*\bwidth\b[^}]*\} = useWindowDimensions\(\)/);
-    expect(picker).toMatch(/<View key=\{`blank-\$\{j\}`\} style=\{\{ flex: 1 \}\} \/>/);
+    expect(picker).toMatch(/<View key=\{`blank-\$\{j\}`\} style=\{\{ width: cellW \}\} \/>/);
     expect(picker).not.toContain("flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>\n        {defaultSec");
   });
 });
@@ -234,10 +235,10 @@ describe('review 2: a round rest stays in this workout and leaves each exercise 
 });
 
 describe('review 3: no phone test taps a rest choice the picker no longer shows', () => {
-  it('step C5 taps "Rest Default · 1:30"', () => {
+  it('step C5 taps the default\'s cell, "Rest 1:30, default" (round 3)', () => {
     const sh = read('qa/run-conditions.sh');
     expect(sh).not.toContain('REST="Rest 1:30"');
-    expect(sh).toContain('REST="Rest Default · 1:30"');
+    expect(sh).toContain('REST="Rest 1:30, default"');
   });
   it('no flow taps "Rest 1:30" (shown only for a saved 1:30 when the default is another time)', () => {
     const dir = join(__dirname, '../../qa');
@@ -248,16 +249,16 @@ describe('review 3: no phone test taps a rest choice the picker no longer shows'
   });
 });
 
-describe('review 4: "Default" is ticked only when there is no saved rest', () => {
-  it('a saved 1:30 with a 1:30 default is its own ticked 1:30, not "Default"', () => {
-    expect(defaultIsChosen(90, 90)).toBe(false);
-    expect(defaultIsChosen(null, 90)).toBe(true);
-    expect(restTimeChoices(90, 90)).toContain(90);
-    expect(restTimeChoices(90, null)).not.toContain(90);
-    expect(restTimeChoices(90, 120)).not.toContain(90);
+describe('review 4 (round 3): one cell per time; the line above says whether it is the default', () => {
+  it('a saved 1:30 with a 1:30 default ticks the one 1:30 cell; "Now" tells the two apart', () => {
+    expect(restChoiceSelected(90, 90, 90)).toBe(true);
+    expect(restChoiceSelected(90, null, 90)).toBe(true);
+    expect(restChoiceSelected(90, 120, 90)).toBe(false);
+    expect(picker).toContain('restNowLine(value, defaultSec)');
   });
-  it('the picker passes the value in, and a saved time in the list is never "Custom"', () => {
-    expect(picker).toContain('const custom = value != null && value > 0 && !REST_CHOICES.includes(value);');
+  it('a saved time in the list is never "Custom"', () => {
+    expect(restChoiceSelected('custom', 90, 90)).toBe(false);
+    expect(restChoiceSelected('custom', 600, 90)).toBe(false);
   });
 });
 
@@ -269,8 +270,8 @@ describe('review 5: the routine editor offers the member\'s real default', () =>
     expect(routine).toContain('useRestTimer((s) => s.defaultSec)');
   });
   it('with a 2:00 default a real 1:30 choice is still there', () => {
-    expect(restTimeChoices(120, null)).toContain(90);
-    expect(restTimeChoices(120, null)).not.toContain(120);
+    expect(restGridTimes(120)).toContain(90);
+    expect(restGridTimes(120)).toContain(120);
   });
 });
 
