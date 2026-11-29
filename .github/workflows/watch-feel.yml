@@ -3,8 +3,10 @@ name: Watch feel round (R-663, test only)
 # R-663: drives the MettleUp watch app on a Wear OS emulator through real workout moments (rest timer,
 # leaving the app, the dim screen, the rest running out, next set, weight and reps on the crown, Done,
 # effort, a warm-up, largest text) and keeps a picture, screen tree and saved state of each step for
-# fresh reviewers (scripts/ci/watch_feel.sh). Uses the watch APK built by wear-build run 46114742749
-# (the watch code is unchanged since). Manual only. Builds nothing, releases nothing.
+# fresh reviewers (scripts/ci/watch_feel.sh). Uses the watch APK built by the wear-build run named in the
+# wear_run input (default 46114742749, from before R-674 / R-689): one run on an old APK (before) and one on a
+# new one (after) give the before and after pictures (R-674 / R-689 G6). Manual only. Builds nothing, releases
+# nothing.
 on:
   workflow_dispatch:
     inputs:
@@ -12,6 +14,10 @@ on:
         description: "Wear OS emulator API level (34 = Wear OS 5)"
         required: false
         default: "34"
+      wear_run:
+        description: "Wear OS build run id whose mettleup-wear APK is driven (46114742749 = before R-674 / R-689)"
+        required: false
+        default: "46114742749"
 
 permissions:
   contents: read
@@ -25,11 +31,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Get the watch APK (wear-build run 46114742749)
+      - name: Get the watch APK (wear-build run ${{ inputs.wear_run || '46114742749' }})
         uses: actions/download-artifact@v4
         with:
           name: mettleup-wear
-          run-id: 46114742749
+          run-id: ${{ inputs.wear_run || '46114742749' }}
           github-token: ${{ github.token }}
           path: wear
 
@@ -62,6 +68,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: watch-feel
+          name: watch-feel-${{ inputs.wear_run || '46114742749' }}
           path: watch-feel
           retention-days: 7

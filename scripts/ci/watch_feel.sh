@@ -11,6 +11,9 @@
 #  A. Rest timer, leaving the app, the dim screen, heart rate, the rest running out, the workout left alone.
 #  B. Next set, weight and reps on the crown, Done, effort, a warm-up, an empty warm-up, largest text,
 #     every button once.
+#  C. (R-674 / R-689 G6) The crown pick after a wait, the screen dim for 2 minutes with a box picked, leaving
+#     the app with a box picked, the effort tapped at once, the grey Done naming what is missing, and the
+#     phone check switched back on (no phone exists: "Phone not connected").
 #
 # Usage: watch_feel.sh <apk> <out-dir>
 set -uo pipefail
@@ -78,6 +81,10 @@ adb shell "mkdir -p $DATA/shared_prefs && chown $OWNER $DATA/shared_prefs && chm
   echo "- A6: the watch is left alone for 20 minutes in a rest that ends after 90 seconds (dim allowed)."
   echo "- B7: a drop set. Set 3 is a drop set: less weight (50 kg), straight after set 2. The watch has no"
   echo "  drop-set kind, so the phone sends it as a normal work set."
+  echo "- Part C (R-674 / R-689): C1 the crown 7 s after a box tap; C2 the screen dim 2 minutes with the"
+  echo "  weight box picked; C3 leaving the app with the weight box picked; C4 the effort 7 tapped at once"
+  echo "  after Done; C5 empty boxes under a grey Done (the phone says the weight is needed); C6 the phone check"
+  echo "  switched back on with no phone (the watch should say \"Phone not connected\")."
   echo
 } > "$FACTS"
 
@@ -117,13 +124,15 @@ state() {
     echo "- words: $(words "$F/$1.xml")"
     echo "- heart rate on screen: $(heart "$F/$1.xml")"
     echo "- buttons: $(buttons "$F/$1.xml")"
-    echo "- saved: $(adb shell cat $DATA/shared_prefs/forgeai_watch.xml 2>/dev/null | grep -oE 'name="(active|set|eW|eR|eWarm|eRpe|eRest|endsAt|overAt|ended|saved|handled)"[^>]*>[^<]*' | sed -E 's/name="([A-Za-z]+)"( value="([^"]*)")? ?\/?>/\1=\3/' | tr '\n' ' ' | tr -d '\r')"
+    echo "- saved: $(adb shell cat $DATA/shared_prefs/forgeai_watch.xml 2>/dev/null | grep -oE 'name="(active|set|eW|eR|eWarm|eRpe|eRest|eWNeed|endsAt|overAt|ended|saved|handled)"[^>]*>[^<]*' | sed -E 's/name="([A-Za-z]+)"( value="([^"]*)")? ?\/?>/\1=\3/' | tr '\n' ' ' | tr -d '\r')"
     echo
   } >> "$FACTS"
 }
 snap() { shot "$1"; tree "$1"; state "$1"; log "picture $1"; }
 
 # tapw <step> <regex>: tap the first button whose words match (any case). "no words" = a button with no words.
+# DONE_RE: the Done tick. Before R-674 it had no words; since R-674 it is read out as "Done" ("Next" as an arrow).
+DONE_RE='^done$|^next$|no words'
 tapw() {
   tree _now || return 1
   local xy
@@ -192,6 +201,7 @@ load() {
     <boolean name="eWarm" value="$WARM" />
     <boolean name="eRpe" value="$RPE" />
     <long name="eRest" value="$REST" />
+    <boolean name="eWNeed" value="${WNEED:-false}" />
     <long name="startedAt" value="$started" />
     <long name="endsAt" value="$ends" />
     <string name="next">$(xml_text "$SETL · $TITLE")</string>
@@ -221,11 +231,11 @@ EOF
 }
 
 # The moments (the phone's own words and rows, as its tests show them).
-main_set() { TITLE="Bench Press"; SETL="Set 2 of 4"; LAST="60 kg × 8"; GOAL="62.5 kg × 8"; EW=62.5; ER=8; UNIT=kg; WARM=false; RPE=true; REST=120
+main_set() { WNEED=false; TITLE="Bench Press"; SETL="Set 2 of 4"; LAST="60 kg × 8"; GOAL="62.5 kg × 8"; EW=62.5; ER=8; UNIT=kg; WARM=false; RPE=true; REST=120
   ROW='{"workout":42,"exKey":"b","setKey":"b2","open":false,"values":"62.5|8","label":"Bench Press, set 2"}'; }
-warm_set() { TITLE="Bench Press"; SETL="Set 1 of 4"; LAST="20 kg × 10"; GOAL="20 kg × 10"; EW=20.0; ER=10; UNIT=kg; WARM=true; RPE=true; REST=60
+warm_set() { WNEED=false; TITLE="Bench Press"; SETL="Set 1 of 4"; LAST="20 kg × 10"; GOAL="20 kg × 10"; EW=20.0; ER=10; UNIT=kg; WARM=true; RPE=true; REST=60
   ROW='{"workout":42,"exKey":"b","setKey":"b0","open":false,"values":"20|10","label":"Bench Press, set 1"}'; }
-empty_warm() { TITLE="Barbell Row"; SETL="Set 1 of 3"; LAST=""; GOAL=""; EW=""; ER=-1; UNIT=lb; WARM=true; RPE=true; REST=0
+empty_warm() { WNEED=false; TITLE="Barbell Row"; SETL="Set 1 of 3"; LAST=""; GOAL=""; EW=""; ER=-1; UNIT=lb; WARM=true; RPE=true; REST=0
   ROW='{"workout":42,"exKey":"r","setKey":"r1","open":false,"values":null,"label":null}'; }
 rest_set() { main_set; SETL="Set 3 of 4"; LAST="60 kg × 8"; GOAL="62.5 kg × 8"
   ROW='{"workout":42,"exKey":"b","setKey":"b3","open":false,"values":"62.5|8","label":"Bench Press, set 3"}'; }
@@ -348,34 +358,34 @@ main_set; ENDS_IN=0; load b1
 snap b1-next-set
 sleep 8
 snap b1-next-set-11s
-tapw b1 'no words' && { sleep 1; snap b1-done-1s; }
+tapw b1 "$DONE_RE" && { sleep 1; snap b1-done-1s; }
 tapw b1 '^7' && { sleep 1; snap b1-effort-7-1s; sleep 4; snap b1-effort-7-5s; sleep 8; snap b1-effort-7-13s; }
 tapw b1 '.' && { sleep 2; snap b1-after-ok; }
 
 main_set; ENDS_IN=0; load b2
-tapw b2 'no words' && { sleep 1; snap b2-done-1s; sleep 5; snap b2-effort-untouched-6s; sleep 10; snap b2-effort-untouched-16s; }
+tapw b2 "$DONE_RE" && { sleep 1; snap b2-done-1s; sleep 5; snap b2-effort-untouched-6s; sleep 10; snap b2-effort-untouched-16s; }
 
 warm_set; ENDS_IN=0; load b3
 snap b3-warm-up
 tapw b3 'kg' && { sleep 1; snap b3-weight-tapped; crown 3; sleep 1; snap b3-weight-crown-up3; }
-tapw b3 '^1[0-9]$|^[0-9]$' && { sleep 1; snap b3-reps-tapped; crown -2; sleep 1; snap b3-reps-crown-down2; }
+tapw b3 '^1?[0-9]( reps)?$' && { sleep 1; snap b3-reps-tapped; crown -2; sleep 1; snap b3-reps-crown-down2; }
 sleep 4
 snap b3-after-change-4s
-tapw b3 'no words' && { sleep 1; snap b3-done-1s; sleep 5; snap b3-done-6s; sleep 8; snap b3-done-14s; }
+tapw b3 "$DONE_RE" && { sleep 1; snap b3-done-1s; sleep 5; snap b3-done-6s; sleep 8; snap b3-done-14s; }
 
 empty_warm; ENDS_IN=0; load b4
 snap b4-empty-warm-up
-tapw b4 'no words' && { sleep 1; snap b4-done-tapped; }
+tapw b4 "$DONE_RE" && { sleep 1; snap b4-done-tapped; }
 tapw b4 'lb' && { sleep 1; crown 4; sleep 1; snap b4-weight-crown-up4; }
 tapw b4 '^[-—–]$|^0$|reps' && { sleep 1; crown 5; sleep 1; snap b4-reps-crown-up5; }
 sleep 4
-tapw b4 'no words' && { sleep 1; snap b4-done-after-typing-1s; sleep 12; snap b4-done-after-typing-13s; }
+tapw b4 "$DONE_RE" && { sleep 1; snap b4-done-after-typing-1s; sleep 12; snap b4-done-after-typing-13s; }
 
 log "B5 largest text"
 adb shell settings put system font_scale 1.24 || true
 main_set; ENDS_IN=0; OPEN_WAIT=7 load b5
 snap b5-next-set-largest-text
-tapw b5 'no words' && { sleep 1; snap b5-effort-largest-text; }
+tapw b5 "$DONE_RE" && { sleep 1; snap b5-effort-largest-text; }
 rest_set; ENDS_IN=60; load b5r
 snap b5-rest-largest-text
 adb shell settings put system font_scale 1.0 || true
@@ -402,7 +412,7 @@ done
 # T19 (R-665): a drop set. Set 2 Done with effort 8, then set 3 is a drop set: less weight, straight after set 2.
 log "B7 drop set: set 2 Done, effort 8, then the phone's next screens before and for the drop set"
 main_set; ENDS_IN=0; load b7
-tapw b7 'no words' && { sleep 1; snap b7-done-1s; }
+tapw b7 "$DONE_RE" && { sleep 1; snap b7-done-1s; }
 tapw b7 '^8' && { sleep 1; snap b7-effort-8-1s; sleep 4; snap b7-effort-8-5s; }
 tapw b7 '.' && { sleep 2; snap b7-after-ok; }
 DROP_ROW='{"workout":42,"exKey":"b","setKey":"b3","open":false,"values":"50|8","label":"Bench Press, set 3"}'
@@ -414,7 +424,86 @@ sleep 8
 snap b7-drop-set-9s
 
 adb logcat -d > "$OUT/logcat-part-b.txt" 2>/dev/null || true
-cat "$OUT/logcat-part-a.txt" "$OUT/logcat-part-a6.txt" "$OUT/logcat-part-b.txt" 2>/dev/null | grep -E "ForgeWear|sent|not sent|could not log|phone check" | tail -400 > "$OUT/logcat-app.txt" || true
+adb logcat -c || true
+# ---------------- Part C (R-674 / R-689 G6) ----------------
+log "Part C"
+log "C1 the crown pick after a wait (before R-674 the pick let go after 3 s)"
+main_set; ENDS_IN=0; load c1
+snap c1-start
+tapw c1 'kg' && { sleep 1; snap c1-weight-tapped; sleep 6; crown 2; sleep 1; snap c1-weight-crown-up2-after-7s; }
+tapw c1 '^1?[0-9]( reps)?$' && { sleep 1; snap c1-reps-tapped; sleep 6; crown -1; sleep 1; snap c1-reps-crown-down1-after-7s; }
+
+log "C2 the screen dims for 2 minutes with the weight box picked, then comes back"
+main_set; ENDS_IN=0; load c2
+tapw c2 'kg' && { sleep 1; snap c2-weight-tapped; }
+adb shell settings put global ambient_enabled 1 || true
+adb shell settings put secure doze_always_on 1 2>/dev/null || true
+adb shell svc power stayon false || true
+adb shell input keyevent KEYCODE_SLEEP
+sleep 5
+snap c2-dim-5s
+sleep 115
+snap c2-dim-2min
+adb shell input keyevent KEYCODE_WAKEUP
+sleep 2
+snap c2-wake
+touch_wake
+sleep 2
+snap c2-touch-wake
+crown 1
+sleep 1
+snap c2-crown-up1-after-dim
+adb shell svc power stayon true || true
+
+log "C3 leaving the app with the weight box picked, and coming back"
+main_set; ENDS_IN=0; load c3
+tapw c3 'kg' && { sleep 1; snap c3-weight-tapped; }
+adb shell input keyevent KEYCODE_HOME
+sleep 3
+snap c3-home-3s
+sleep 10
+adb shell am start -n $ACT >/dev/null 2>&1
+sleep 3
+snap c3-back
+crown 1
+sleep 1
+snap c3-crown-up1-after-back
+
+log "C4 Done, then effort 7 tapped at once (where B1's effort screen showed the 7)"
+E7=$(python3 "$FF" clicks "$F/b1-done-1s.xml" 2>/dev/null | awk -F'\t' 'tolower($2) ~ /^7( |$)/ {print $1; exit}')
+main_set; ENDS_IN=0; load c4
+tapw c4 "$DONE_RE" && {
+  sleep 1
+  if [ -n "$E7" ]; then log "c4: tap effort 7 at $E7"; adb shell input tap $E7; else log "c4: no effort 7 found on b1-done-1s"; fi
+  sleep 1; snap c4-effort-7-tapped; sleep 5; snap c4-after-7s; sleep 10; snap c4-after-17s
+}
+
+log "C5 empty boxes under a grey Done (the phone says the weight is needed)"
+empty_warm; WNEED=true; ENDS_IN=0; load c5-both
+snap c5-empty-weight-and-reps
+tapw c5 "$DONE_RE" && { sleep 1; snap c5-grey-done-tapped; }
+main_set; EW=""; WNEED=true; ENDS_IN=0; load c5-weight
+snap c5-no-weight
+main_set; ER=-1; ENDS_IN=0; load c5-reps
+snap c5-no-reps
+
+adb logcat -d > "$OUT/logcat-part-c.txt" 2>/dev/null || true
+adb logcat -c || true
+
+log "C6 the phone check switched back on (no phone exists)"
+for c in $comps; do
+  log "phone check on: pm enable $c -> $(adb shell pm enable "$c" 2>&1 | tr -d '\r')"
+done
+adb shell am force-stop $GMS 2>/dev/null || true
+sleep 5
+main_set; ENDS_IN=0; OPEN_WAIT=3 load c6
+snap c6-open-3s
+sleep 5
+snap c6-open-8s
+sleep 12
+snap c6-open-20s
+adb logcat -d > "$OUT/logcat-part-c6.txt" 2>/dev/null || true
+cat "$OUT/logcat-part-a.txt" "$OUT/logcat-part-a6.txt" "$OUT/logcat-part-b.txt" "$OUT/logcat-part-c.txt" "$OUT/logcat-part-c6.txt" 2>/dev/null | grep -E "ForgeWear|sent|not sent|could not log|phone check" | tail -400 > "$OUT/logcat-app.txt" || true
 rm -f "$F"/_now.xml
 log "done: $(ls "$F" | grep -c png) pictures"
 ls -la "$F" | tail -5
