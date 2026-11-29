@@ -10,7 +10,7 @@ Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept her
 ## R-651. Start the plan: feel audit + S1 fixes - 29 Nov 2026
 
 He said: "the nested chat has now rebuilt the no gaps framework and I think we are good to start the plan ... start with the how the user feel audit as well as start fixing the most dangerous issues found So yes, let's start with that plan. And in this nested chat, I have ensured that every codebase change will go through the framework."
-This is his yes for R-650 (Full lane on the S1 families A-01, D-01, D-02, C-01, A-02). Done: the feel audit pilot (AUDIT-METHOD-V2.md, active workout screen) and the S1 batches started as separate sessions, at most 6 token users at once; A-02 starts after 0105 is live (same identity family as R-648/R-649). Also 29 Nov: he changed his supabase guard (browser SQL editor allowed; any drop, truncate or delete in the browser asks him), so 0105 goes in through the dashboard SQL editor.
+This is his yes for R-650 (Full lane on the S1 families A-01, D-01, D-02, C-01, A-02). Done: the feel audit pilot (AUDIT-METHOD-V2.md, active workout screen) and the S1 batches started as separate sessions, at most 6 token users at once; A-02 starts after 0105 is live (same identity family as R-648/R-649). Later: the privacy session found A-01 and D-02 already on cards R-631 and R-630, so those two cards moved to it (session id 5ba0a91d) instead of a second card; R-652 was never opened. Also 29 Nov: he changed his supabase guard (browser SQL editor allowed; any drop, truncate or delete in the browser asks him), so 0105 goes in through the dashboard SQL editor.
 
 ## R-650. Fix first, or the feel audit first? - 29 Nov 2026
 
