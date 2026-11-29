@@ -38,6 +38,9 @@ export function useWaCheckPhase(active: boolean, problem: boolean): WaCheckPhase
       setNow(at);
       setAway((s) => awayAfter(s, st, at));
     });
+    // WhatsApp may already have covered the app before this listener started (it opens on the same tap): count that
+    // as leaving too, or the return would be missed and the screen would keep its "send" look.
+    if (AppState.currentState === 'background') setAway((s) => awayAfter(s, 'background', Date.now()));
     return () => sub.remove();
   }, [active]);
 

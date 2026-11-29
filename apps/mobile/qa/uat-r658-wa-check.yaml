@@ -1,0 +1,286 @@
+# Part UAT, R-658 (F292, owner 29 Nov 2026): back from WhatsApp, the phone sign-in on the welcome screen says
+# "Checking your number…" AT ONCE (spinner, "This takes a few seconds.", no big "Open WhatsApp", no send words, no
+# code line), and only 20 seconds after coming back with still no message "We have not got your message yet" with
+# what to check, the code line and a big "Open WhatsApp again". A small "Start again" is there the whole time.
+# Design: docs/designs/R-658.md sections 4 and 4b. Rule: src/onboarding/waCheckPhase.ts; view: WaCheckWaiting.tsx.
+# The QA build's 'phoneSignIn' stand-in: mettleup://qa-signin?on=1&wait=1 makes "Check with WhatsApp" start a
+# made-up check (code 123456, "To +91 90000 99999") that asks no server and never gets an answer, so the screen
+# just waits (phoneSignIn.qaWaitStart). The app still tries to open wa.me: the emulator has no WhatsApp, so a
+# browser, an "Open with" picker or nothing comes up.
+# HOW THE APP LEAVES AND COMES BACK: pressKey Home (whatever opened, the app is now in the background), then
+# launchApp with stopApp: false (Maestro's launchApp stops the app unless told not to), as uat-rel-r436-a-memory.yaml
+# does. Only Android's background counts as leaving (awayAfter). RISKS, read the failure picture first:
+#  - if the browser opened INSIDE the app's own task, launchApp brings back the browser page, not the app (the
+#    wait for "Checking your number" fails with the browser in the picture);
+#  - if the app went to the background before the waiting screen's AppState listener was on (WhatsApp/browser
+#    opened faster than React drew the screen), the return is not seen and the send look stays: that would be a
+#    real app bug (the same race exists on a real phone), not a flow problem.
+# Each "Checking" check must run inside the 20 seconds after the return: no optional taps (each costs ~15 s when
+# the thing is absent) between launchApp and those checks; taps on the spinner screen get waitToSettleTimeoutMs:
+# 300 (D:/Brain/Lessons/maestro-tap-on-a-ticking-screen.md: an animated screen never settles).
+# Types (R-364):
+#  1. happy path: send look before leaving (only when nothing opened, see 2); back: "Checking your number…" and
+#     "This takes a few seconds."; still checking about 10 s later; at 20 s "We have not got your message yet",
+#     its body, the code line, "Open WhatsApp again", "Start again".
+#  2. negative (assertNotVisible): while checking, no "Open WhatsApp", no "Send the message in WhatsApp", no code
+#     line, no "We have not got your message yet"; in the slow look no plain "Open WhatsApp" and no spinner line.
+#  3. interruption, again: "Open WhatsApp again", leave and come back: "Checking your number…" for 20 s again
+#     (each return starts the 20 s again, section 4 point 4).
+#  4. "Start again" from the slow look and from the checking look: back to the number box ("Check with WhatsApp").
+# Its own fresh install (clearState). Runs inside part u203 (run-device-qa.sh), alone with only=u203 and in the
+# whole uat part. Pictures rel-r658-*.png. Leaves the app on the welcome's phone form.
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- tapOn:
+    text: "Wait"
+    optional: true
+# in-view: the intro's first screen of a fresh install, just opened (as uat-rel-f203-phone-sign-in.yaml).
+- extendedWaitUntil:
+    visible: "^Skip$|Get stronger every week|Load demo data instead"
+    timeout: 90000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Skip$|Get stronger every week|Load demo data instead'
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Continue with your phone number$"
+# ---------------------------------------------------------------- the made-up waiting check (QA builds only)
+- openLink: "mettleup://qa-signin?on=1&wait=1"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Continue with your phone number$"
+- tapOn: "^Continue with your phone number$"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Your mobile number$"
+- tapOn:
+    id: "welcome-phone-number"
+- inputText: "9000000658"
+- runFlow:
+    when:
+      notVisible: "^9000000658$"
+    commands:
+      - tapOn:
+          id: "welcome-phone-number"
+      - eraseText: 20
+      - inputText: "9000000658"
+- hideKeyboard
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Your first name, as your gym has it$"
+- tapOn:
+    id: "welcome-phone-name"
+- inputText: "Riya"
+- runFlow:
+    when:
+      notVisible: "^Riya$"
+    commands:
+      - tapOn:
+          id: "welcome-phone-name"
+      - eraseText: 20
+      - inputText: "Riya"
+- hideKeyboard
+- runFlow: sub-agree.yaml
+- takeScreenshot: rel-r658-1-form
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Check with WhatsApp$"
+- tapOn: "^Check with WhatsApp$"
+# ---------------------------------------------------------------- 1. the send look, before leaving
+# The app opens wa.me at once, so the send look is in front only when nothing opened (no browser on the image).
+# When a browser or a picker came up, the app is already behind it: this step then checks nothing.
+- runFlow:
+    when:
+      visible: "^Send the message in WhatsApp$"
+    commands:
+      # in-view: the send card just opened at the top of the welcome page, nothing scrolled.
+      - assertVisible: "^Open WhatsApp$"
+      # in-view: the same card.
+      - assertVisible: "^To \\+91 90000 99999: MettleUp code 123456$"
+      # in-view: the same card.
+      - assertVisible: "^Start again$"
+      - assertNotVisible: "^Checking your number.*"
+      - takeScreenshot: rel-r658-2-send-look
+# ---------------------------------------------------------------- 2. leave, come back: "Checking your number…" at once
+- pressKey: Home
+- launchApp:
+    stopApp: false
+# in-view: the check's card sits where the phone form was (top of the welcome page); no scroll inside the 20 s.
+- extendedWaitUntil:
+    visible:
+      id: "wa-check-checking"
+    timeout: 10000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Checking your number…$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^This takes a few seconds\\.$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Start again$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Test build: no WhatsApp message\\. This answer is made up\\.$"
+- assertNotVisible: "^Open WhatsApp$"
+- assertNotVisible: "^Open WhatsApp again$"
+- assertNotVisible: "^Send the message in WhatsApp$"
+- assertNotVisible: "^After you send it, come back here\\..*"
+- assertNotVisible: "^To \\+91 .*"
+- assertNotVisible: "^We have not got your message yet$"
+- takeScreenshot: rel-r658-3-checking
+# Still checking about 10 seconds after the return (a slow look this early would end this wait and fail below).
+# in-view: the same card; this wait is a 9-second pause.
+- extendedWaitUntil:
+    visible: "^We have not got your message yet$"
+    timeout: 9000
+    optional: true
+# in-view: the same card, not moved since the last check.
+- assertVisible: "^Checking your number…$"
+- assertNotVisible: "^We have not got your message yet$"
+# ---------------------------------------------------------------- 3. 20 s after the return, still nothing: "not got it yet"
+# in-view: the title replaces the spinner line in the same card.
+- extendedWaitUntil:
+    visible:
+      id: "wa-check-slow"
+    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^We have not got your message yet$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^In WhatsApp, check that the message to MettleUp was sent\\. If it was not, tap .Open WhatsApp again. and tap Send\\.$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^To \\+91 90000 99999: MettleUp code 123456$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Open WhatsApp again$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Start again$"
+- assertNotVisible: "^Open WhatsApp$"
+- assertNotVisible: "^Checking your number…$"
+- assertNotVisible: "^This takes a few seconds\\.$"
+- assertNotVisible: "^Send the message in WhatsApp$"
+# No internet problem here (the made-up check asks no server): never the offline words.
+- assertNotVisible: "^We cannot reach MettleUp right now\\..*"
+- takeScreenshot: rel-r658-4-slow
+# ---------------------------------------------------------------- 3b. "Open WhatsApp again", leave and come back: checking again
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Open WhatsApp again$"
+- tapOn: "^Open WhatsApp again$"
+- pressKey: Home
+- launchApp:
+    stopApp: false
+# in-view: the check's card at the top of the welcome page; no scroll inside the 20 s.
+- extendedWaitUntil:
+    visible:
+      id: "wa-check-checking"
+    timeout: 10000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Checking your number…$"
+- assertNotVisible: "^We have not got your message yet$"
+- assertNotVisible: "^Open WhatsApp again$"
+- assertNotVisible: "^Open WhatsApp$"
+- takeScreenshot: rel-r658-5-checking-again
+# in-view: the title replaces the spinner line in the same card.
+- extendedWaitUntil:
+    visible:
+      id: "wa-check-slow"
+    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^We have not got your message yet$"
+# ---------------------------------------------------------------- 4. "Start again" from the slow look: the number box
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Start again$"
+- tapOn: "^Start again$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Check with WhatsApp$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Your mobile number$"
+- assertNotVisible: "^We have not got your message yet$"
+- assertNotVisible: "^Open WhatsApp again$"
+- assertNotVisible: "^Checking your number…$"
+- takeScreenshot: rel-r658-6-start-again-from-slow
+# ---------------------------------------------------------------- 4b. "Start again" while checking: the number box
+# The boxes keep what was typed (Start again only goes back to the form).
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Check with WhatsApp$"
+- tapOn: "^Check with WhatsApp$"
+- pressKey: Home
+- launchApp:
+    stopApp: false
+# in-view: the check's card at the top of the welcome page; no scroll inside the 20 s.
+- extendedWaitUntil:
+    visible:
+      id: "wa-check-checking"
+    timeout: 10000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Checking your number…$"
+# The spinner never lets the screen settle: tap without waiting for it.
+- tapOn:
+    text: "^Start again$"
+    waitToSettleTimeoutMs: 300
+# in-view: the form replaces the card at the top of the page.
+- extendedWaitUntil:
+    notVisible:
+      id: "wa-check-checking"
+    timeout: 10000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Check with WhatsApp$"
+- assertNotVisible: "^Checking your number…$"
+- assertNotVisible: "^We have not got your message yet$"
+# The old check's 20-second timer must not bring the slow look back: back on the form, nothing comes up.
+# in-view: the form at the top of the welcome page; this wait is a 22-second pause.
+- extendedWaitUntil:
+    visible: "^We have not got your message yet$"
+    timeout: 22000
+    optional: true
+- assertNotVisible: "^We have not got your message yet$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Check with WhatsApp$"
+- takeScreenshot: rel-r658-7-start-again-from-checking

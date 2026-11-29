@@ -2655,6 +2655,10 @@ part_u203() {
   export XJ_STATE_DIR="${XJ_STATE_DIR:-${RUNNER_TEMP:-/tmp}/xj-state}"
   mkdir -p "$XJ_STATE_DIR"
   chmod 700 "$XJ_STATE_DIR" 2>/dev/null || true
+  # R-658 (29 Nov 2026): back from WhatsApp the phone sign-in says "Checking your number…" at once, and 20 s later
+  # "We have not got your message yet" with "Open WhatsApp again". A made-up check (qa-signin &wait=1), no server and
+  # no test gym, its own fresh install: first, so a failed gym setup below never skips it. Pictures rel-r658-*.png.
+  uat_flow uatr658 uat-r658-wa-check.yaml || rc=1
   setup=$(python3 "$QA_DIR/uat_gym.py" setup P "$(adb shell date +%Y-%m-%d | tr -d '\r')" 30 "Pia Phone" 9000000293 2>&1)
   echo "$setup" | grep '^::add-mask::' || true
   echo "$setup" | grep -vE '^(CODE=|ENDS=|::add-mask::)' | sed 's/^/[u203 gym] /' | tee -a "$OUT/timeline.txt"
