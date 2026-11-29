@@ -122,6 +122,7 @@ object WatchState {
       warm = p.getBoolean("eWarm", false),
       rpe = p.getBoolean("eRpe", false),
       rest = p.getLong("eRest", 0L).toInt(),
+      wNeed = p.getBoolean("eWNeed", false),
     )
   }
 
@@ -323,6 +324,7 @@ object WatchState {
       .putBoolean("eWarm", entry?.warm ?: false)
       .putBoolean("eRpe", entry?.rpe ?: false)
       .putLong("eRest", (entry?.rest ?: 0).toLong())
+      .putBoolean("eWNeed", entry?.wNeed ?: false)
       .commit()
     if (!active) WorkoutStarted.cancel(ctx)
     // R-236: the whole workout keeps the app on the watch (dim, bright on a wrist raise).
@@ -346,12 +348,15 @@ object WatchState {
    * so the rest timer shows straight away and still runs if the phone cannot be reached ("Not
    * saved": the rest timer still starts). The phone's own rest, when it comes, replaces it (its seq
    * is untouched here, so nothing of the phone's is ever dropped for this one).
+   * R-674: [startedAt] is when he pressed Done (the effort question can take a few seconds); a time in the future,
+   * or one so old the rest would already be over, starts it now.
    */
   @Synchronized
-  fun startLocalRest(ctx: Context, sec: Int, next: String = "") {
+  fun startLocalRest(ctx: Context, sec: Int, next: String = "", startedAt: Long = 0L) {
     if (sec <= 0) return
     val now = System.currentTimeMillis()
-    val r = Rest(now, now + sec * 1000L, next, prefs(ctx).getBoolean("ringThroughDnd", false))
+    val from = if (startedAt in 1L..now && startedAt + sec * 1000L > now) startedAt else now
+    val r = Rest(from, from + sec * 1000L, next, prefs(ctx).getBoolean("ringThroughDnd", false))
     saveRest(ctx, r)
     clearOver(ctx)
     RestAlerts.restStarted(ctx, r)

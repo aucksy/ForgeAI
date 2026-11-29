@@ -17,14 +17,18 @@ import { isCorrecting, prevForSet, useActiveWorkout } from '../store/activeWorko
 import { useRestTimer } from '../store/restTimerStore';
 import { useWorkoutUi } from '../store/workoutUiStore';
 import { recordLabel, recordLines, toastHit } from './liveRecords';
+import { watchRestStart } from './restDone';
 import { nextForCard } from './restDoneRun';
 import { afterSetCompleted, nextUpLabel } from './restRules';
 import { typoCheck, typoText } from './setTick';
 import { vsLastTimeText } from './vsLastTime';
 import { playWorkoutSound } from './workoutSounds';
 
-/** After a tick lands in the store: record alert + rest timer + superset hand-off. */
-export function afterTick(exKey: string, setKey: string): void {
+/**
+ * After a tick lands in the store: record alert + rest timer + superset hand-off. R-674: [watchAt] = the watch's
+ * Done time; the rest starts then (one clock on both), or not at all when it already ran out on the watch.
+ */
+export function afterTick(exKey: string, setKey: string, watchAt?: number): void {
   const st = useActiveWorkout.getState();
   const ex = st.exercises.find((e) => e.key === exKey);
   const done = ex?.sets.find((s) => s.key === setKey);
@@ -84,6 +88,12 @@ export function afterTick(exKey: string, setKey: string): void {
   // Ticked during an older rest, and this set means "no rest" (drop set next,
   // mid-superset, rest off) → the old bell must not ring mid-set; v0.37.1 (C2): and an old
   // "Rest is over" goes, the live workout card back on the next set.
-  timer.afterTickRest(d.restSec, nextName, card.done);
+  if (watchAt === undefined) {
+    timer.afterTickRest(d.restSec, nextName, card.done);
+  } else {
+    const from = watchRestStart(watchAt, Date.now(), d.restSec);
+    if (from === null) timer.afterTickRest(null, nextName, card.done);
+    else timer.afterTickRest(d.restSec, nextName, card.done, from);
+  }
   if (d.nextExKey) useWorkoutUi.getState().requestScroll(d.nextExKey);
 }

@@ -146,17 +146,31 @@ object OfflineTick {
       }
     }
     WorkoutCard.keep(ctx, str(s.next, "title") ?: "Workout in progress", str(s.next, "text") ?: "", str(s.next, "image"), doneJson, clockJson)
-    if (s.restSec > 0) {
+    // R-674: a watch Done carries when he pressed it ("at"); the rest starts then, as the open app does
+    // (restDone.ts watchRestStart), or not at all when it already ran out on the watch.
+    val restFrom = if (s.restSec > 0) WearWire.restStart(watchAt(s.log), now, s.restSec.toLong()) else null
+    if (s.restSec > 0 && restFrom != null) {
       // The rest card alone (it takes the live card down), naming the next row and ticking it.
       RestCard.setDoneTarget(ctx, target)
       RestCard.setAllDone(ctx, allDone)
-      RestCard.show(ctx, now, now + s.restSec * 1000L, if (allDone) null else nextLabel)
+      RestCard.show(ctx, restFrom, restFrom + s.restSec * 1000L, if (allDone) null else nextLabel)
     } else {
       // No rest after this row: an old rest or "Rest is over" goes, the live card is back on the next row.
       RestCard.clear(ctx, dismissOver = true)
     }
     android.util.Log.i(LOG_TAG, "tap with the app closed: ${s.exKey}/${s.setKey} ticked for the app, rest ${s.restSec} s")
     return true
+  }
+
+  /** R-674: the watch Done time in a set logged on the watch ([WearWire.watchLog]); 0 when there is none. */
+  private fun watchAt(log: String?): Long {
+    if (log.isNullOrEmpty()) return 0L
+    return try {
+      JSONObject(log).optLong("at", 0L)
+    } catch (e: Exception) {
+      // quiet: no time starts the rest now, as before.
+      0L
+    }
   }
 
   private enum class Queued { ADDED, ALREADY, FULL }

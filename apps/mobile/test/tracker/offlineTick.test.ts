@@ -252,7 +252,9 @@ describe('the native side (source checks; Kotlin builds only in cloud CI)', () =
     expect(receiver).toMatch(/if \(l == null\) \{[\s\S]*?if \(OfflineTick\.run\(ctx, intent\)\) return[\s\S]*?RestCard\.noteQueued/);
   });
   it('OfflineTick starts the rest (rest card alone) or, with no rest, brings the live card back on the next row; queues once', () => {
-    expect(offline).toMatch(/WorkoutCard\.keep\(ctx,[\s\S]*?RestCard\.setDoneTarget\(ctx, target\)[\s\S]*?RestCard\.setAllDone\(ctx, allDone\)[\s\S]*?RestCard\.show\(ctx, now, now \+ s\.restSec \* 1000L/);
+    expect(offline).toMatch(/WorkoutCard\.keep\(ctx,[\s\S]*?RestCard\.setDoneTarget\(ctx, target\)[\s\S]*?RestCard\.setAllDone\(ctx, allDone\)[\s\S]*?RestCard\.show\(ctx, restFrom, restFrom \+ s\.restSec \* 1000L/);
+    // R-674: a watch Done starts the rest at its Done time, by the same rule as the open app (WearWire.restStart).
+    expect(offline).toContain('WearWire.restStart(watchAt(s.log), now, s.restSec.toLong())');
     expect(offline).toMatch(/else \{[\s\S]{0,200}RestCard\.clear\(ctx, dismissOver = true\)/);
     expect(offline).toContain('Queued.ALREADY -> return true');
     expect(offline).toContain('.commit()');

@@ -56,7 +56,9 @@
     "apps/mobile/src/tracker/services/liveCard.ts",
     "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchActions.kt",
     "apps/mobile/android/wear/src/main/java/com/forgeai/wear/ForgeListenerService.kt",
-    "apps/mobile/test/tracker/liveCard.test.ts"
+    "apps/mobile/test/tracker/liveCard.test.ts",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchSync.kt",
+    "apps/mobile/test/tracker/offlineTick.test.ts"
   ],
   "gates": {
     "G0_family": {

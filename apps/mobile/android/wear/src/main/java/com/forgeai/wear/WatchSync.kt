@@ -73,6 +73,8 @@ object WatchSync {
       warm = m.getBoolean("eWarm", false),
       rpe = m.getBoolean("eRpe", false),
       rest = m.getLong("eRest", 0L).toInt(),
+      // R-674: the phone refuses a weight x reps set with no weight; an older phone app sends nothing (false).
+      wNeed = m.getBoolean("eWNeed", false),
     )
   }
 

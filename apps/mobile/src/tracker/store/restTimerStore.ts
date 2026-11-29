@@ -67,14 +67,17 @@ export interface RestTimerState {
   loadDefault: () => Promise<void>;
   /** RT-11: resolves false when the choice could not be saved (it still applies until restart). */
   setDefaultSec: (sec: number) => Promise<boolean>;
-  /** Phase 6: `done` = the row the card's "Done" ticks (null: no Done button). */
-  start: (sec?: number, nextLabel?: string | null, done?: CardDone | null) => void;
+  /**
+   * Phase 6: `done` = the row the card's "Done" ticks (null: no Done button). R-674: `startedAt` = when the rest
+   * really began (a watch Done a few seconds ago), so the phone and the watch end together; ignored when after now.
+   */
+  start: (sec?: number, nextLabel?: string | null, done?: CardDone | null, startedAt?: number) => void;
   /**
    * A set was just ticked: its rest starts (`sec`), or — no rest after it (rest off, mid-superset)
    * — a running rest is skipped (its bell must not ring mid-set) and, v0.37.1 (C2), an old "Rest
    * is over" still showing goes, so the live workout card is back (one notification at a time).
    */
-  afterTickRest: (sec: number | null, nextLabel: string | null, done: CardDone | null) => void;
+  afterTickRest: (sec: number | null, nextLabel: string | null, done: CardDone | null, startedAt?: number) => void;
   /** RT-03: a set was just ticked; a rest started in the same tap belongs to it. */
   noteTick: (exKey: string, setKey: string) => void;
   /** RT-03: this set was unticked; if its tick started the running rest, cancel that rest. */
@@ -167,14 +170,15 @@ export const useRestTimer = create<RestTimerState>()((set, get) => {
       }
     },
 
-    start: (sec, nextLabel = null, done) => {
+    start: (sec, nextLabel = null, done, from) => {
       const dur = sec && sec > 0 ? sec : get().defaultSec;
       if (!dur || dur <= 0) return;
-      const startedAt = Date.now();
+      const now = Date.now();
+      const startedAt = from != null && Number.isFinite(from) && from > 0 && from <= now ? from : now;
       const endsAt = startedAt + dur * 1000;
       const t = pendingTick;
       pendingTick = null;
-      const source = t && startedAt - t.at <= TICK_LINK_MS ? { exKey: t.exKey, setKey: t.setKey } : null;
+      const source = t && now - t.at <= TICK_LINK_MS ? { exKey: t.exKey, setKey: t.setKey } : null;
       arm(endsAt);
       // Hand the rest to the card BEFORE the state changes, so the "Workout in progress" card
       // (updated on that change) already knows the rest card shows the rest (RT-05).
@@ -182,9 +186,9 @@ export const useRestTimer = create<RestTimerState>()((set, get) => {
       set({ endsAt, durationSec: dur, nextLabel, startedAt, source, overFrom: null });
     },
 
-    afterTickRest: (sec, nextLabel, done) => {
+    afterTickRest: (sec, nextLabel, done, startedAt) => {
       if (sec) {
-        get().start(sec, nextLabel, done);
+        get().start(sec, nextLabel, done, startedAt);
         return;
       }
       // Skip clears the card and "Rest is over" too (clearRestCard(true)).

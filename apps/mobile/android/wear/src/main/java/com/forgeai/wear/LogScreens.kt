@@ -48,6 +48,8 @@ import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import java.util.Date
@@ -132,7 +134,7 @@ internal fun LogScreens(
     when (screen) {
       LogScreen.NEXT_SET -> NextSetScreen(snap, card, heart, ambient, px, now, ui, actions, dialTip)
       LogScreen.EFFORT -> EffortScreen(snap, card, heart, ambient, px, now, ui, actions)
-      LogScreen.REST -> snap.rest?.let { RestScreen(it, card, heart, ambient, px, now, ui, actions, status) }
+      LogScreen.REST -> snap.rest?.let { RestScreen(it, card, heart, ambient, px, now, ui, actions, status, snap.entry?.warm == true) }
       LogScreen.REST_OVER -> RestOverScreen(snap, card, ambient, px, now, status)
       LogScreen.EXERCISE_DONE -> ExerciseDoneScreen(snap, card, heart, ambient, px, now, ui, actions)
       LogScreen.NOT_SAVED -> NotSavedScreen(heart, ambient, px, now, actions)
@@ -270,6 +272,8 @@ private fun RoundButton(px: Px, ambient: Boolean, enabled: Boolean, arrow: Boole
       .background(bg)
       .border(px.dp(2f), line, CircleShape)
       .then(if (enabled && !ambient) Modifier.clickable(onClick = onClick) else Modifier)
+      // R-674 item 11: the check mark had no spoken name.
+      .then(if (!arrow) Modifier.semantics { contentDescription = WatchCopy.DONE } else Modifier)
       .testTag(tag),
     contentAlignment = Alignment.Center,
   ) {
@@ -388,12 +392,14 @@ private fun NextSetScreen(
         Line(card.exercise, px, 22f, if (ambient) FontWeight.SemiBold else FontWeight.ExtraBold, ink.ink, spacing = -0.01f, lineHeight = if (tight) 1f else 1.1f, maxWidth = 300f, maxLines = 2, balanced = true, tag = "exercise", label = true, minSize = 16f / k)
       }
       Row(verticalAlignment = Alignment.CenterVertically) {
-        if (e.warm) {
+        // R-674 item 11: "Warm-up" written out (was a lone "W"), not shown twice when the set line says it.
+        if (LogMath.showsWarmChip(e, card.setLabel)) {
+          val chip = RoundedCornerShape(px.dp(12f * k))
           Box(
-            Modifier.size(px.dp(22f * k)).border(px.dp(1.5f), ink.grey, CircleShape).testTag("warmUp"),
+            Modifier.height(px.dp(24f * k)).border(px.dp(1.5f), ink.grey, chip).padding(horizontal = px.dp(8f)).testTag("warmUp"),
             contentAlignment = Alignment.Center,
           ) {
-            Line(WatchCopy.WARM_UP_CHIP, px, 12f, FontWeight.ExtraBold, ink.ink, label = true)
+            Line(WatchCopy.WARM_UP_CHIP, px, 14f, FontWeight.ExtraBold, ink.ink, label = true)
           }
           Spacer(Modifier.width(px.dp(8f)))
         }
@@ -404,21 +410,29 @@ private fun NextSetScreen(
       if (tipHere) {
         Line(WatchCopy.DIAL_TIP, px, small, FontWeight.SemiBold, ink.ink, lineHeight = if (tight) 1.1f else 1.25f, maxWidth = 360f, tag = "dialTip", minSize = 14f)
       }
+      // R-674 e: a grey Done says what it needs ("Set reps first"). The line sits here, over the boxes it names:
+      // under the round Done the screen's edge would cut it.
+      val need = if (sending) null else LogMath.missing(e, w, r)
       val sub = when {
         adjust != Adjust.NONE -> LogMath.crownHint(adjust, e)
+        need != null -> need
         tipHere -> ""
         else -> card.previous.orEmpty()
       }
       if (sub.isNotEmpty()) {
-        Line(sub, px, small, if (adjust != Adjust.NONE) FontWeight.Bold else FontWeight.Medium, if (adjust != Adjust.NONE) ink.acc else ink.grey, lineHeight = if (tight) 1.1f else 1.25f, tabular = true, maxWidth = 360f, tag = "previous")
+        val loud = adjust != Adjust.NONE || need != null
+        Line(sub, px, small, if (loud) FontWeight.Bold else FontWeight.Medium, if (loud) ink.acc else ink.grey, lineHeight = if (tight) 1.1f else 1.25f, tabular = true, maxWidth = 360f, tag = if (need != null && adjust == Adjust.NONE) "missing" else "previous")
       }
     }
     // The big numbers, fixed size whatever the text size.
     Spacer(Modifier.height(px.dp(6f)))
+    // R-674 a: the outline sits on the box the crown changes (the reps until he taps the weight), so he can see it;
+    // the other box keeps its white number. The dim screen outlines only a box he picked.
+    val outlined = if (ambient && adjust == Adjust.NONE) Adjust.NONE else LogMath.outlined(ui.copy(adjust = adjust), e, rowKey)
     run {
       Row(verticalAlignment = Alignment.CenterVertically) {
         if (e.wOn) {
-          NumberPill(px, LogMath.num(w), e.unit, adjust == Adjust.WEIGHT, adjust == Adjust.REPS, ambient, "weight", actions.onTapWeight)
+          NumberPill(px, LogMath.num(w), e.unit, outlined == Adjust.WEIGHT, false, ambient, "weight", actions.onTapWeight)
         }
         if (e.wOn && e.rOn) {
           Spacer(Modifier.width(px.dp(8f)))
@@ -426,7 +440,7 @@ private fun NextSetScreen(
           Spacer(Modifier.width(px.dp(8f)))
         }
         if (e.rOn) {
-          NumberPill(px, LogMath.reps(r), "", adjust == Adjust.REPS, adjust == Adjust.WEIGHT, ambient, "reps", actions.onTapReps)
+          NumberPill(px, LogMath.reps(r), "", outlined == Adjust.REPS, false, ambient, "reps", actions.onTapReps, WatchCopy.REPS_LABEL)
         }
         if (!e.wOn && !e.rOn) {
           // A timed or distance set: logged as the phone shows it (no crown).
@@ -462,7 +476,7 @@ private fun NextSetScreen(
 
 /** One big number in its 86 px pill; [selected] = the crown changes it, [other] = the other one is selected. */
 @Composable
-private fun NumberPill(px: Px, value: String, unit: String, selected: Boolean, other: Boolean, ambient: Boolean, tag: String, onTap: () -> Unit) {
+private fun NumberPill(px: Px, value: String, unit: String, selected: Boolean, other: Boolean, ambient: Boolean, tag: String, onTap: () -> Unit, spoken: String = "") {
   val ink = logInk(ambient)
   val shape = RoundedCornerShape(px.dp(28f))
   val bg = when {
@@ -487,6 +501,8 @@ private fun NumberPill(px: Px, value: String, unit: String, selected: Boolean, o
       .background(bg)
       .border(px.dp(if (selected) 3f else 1.5f), line, shape)
       .then(if (ambient) Modifier else Modifier.clickable(onClick = onTap))
+      // R-674 item 11: the reps box had no word a screen reader could say.
+      .then(if (spoken.isNotEmpty()) Modifier.semantics { contentDescription = "$value $spoken" } else Modifier)
       .padding(horizontal = px.dp(14f))
       .testTag(tag),
     verticalAlignment = Alignment.CenterVertically,
@@ -569,6 +585,7 @@ private fun RestScreen(
   ui: LogUi,
   actions: LogActions,
   status: String?,
+  warmNext: Boolean = false,
 ) {
   val ink = logInk(ambient)
   Ring(RingMath.RADIUS, if (ambient) RingMath.AMBIENT_STROKE else RingMath.STROKE, ink.track, ink.acc, RestText.fractionLeft(now, rest.startedAt, rest.endsAt), "ring")
@@ -616,7 +633,8 @@ private fun RestScreen(
   } else {
     // Previous 18 -> 20 px, Next 22 -> 24 px; tighter line boxes keep both above Skip.
     card.previous?.let { Centered(px, 220f + LogLayout.REST_SHIFT) { Line(it, px, LogLayout.grown(20f, 18f, k), FontWeight.Medium, ink.grey, lineHeight = 1.2f, tabular = true, maxWidth = 330f, tag = "previous") } }
-    card.next?.let { Centered(px, 246f + LogLayout.REST_SHIFT) { Line(it, px, LogLayout.grown(24f, 22f, k), if (ambient) FontWeight.Medium else FontWeight.Bold, ink.acc, lineHeight = 1.2f, tabular = true, maxWidth = 330f, tag = "next") } }
+    // R-674 item 11: "Next: set 3 of 4, 62.5 kg × 8" (or "final set", "warm-up"); the older line when no numbers came.
+    (WatchCopy.restNext(card, warmNext) ?: card.next)?.let { Centered(px, 246f + LogLayout.REST_SHIFT) { Line(it, px, LogLayout.grown(24f, 22f, k), if (ambient) FontWeight.Medium else FontWeight.Bold, ink.acc, lineHeight = 1.2f, tabular = true, maxWidth = 330f, tag = "next", minSize = 16f) } }
   }
   if (!ambient) PillButton(px, 158f, 292f + LogLayout.REST_SHIFT, 140f, 90f, WatchCopy.SKIP, false, "skipRest", actions.onSkipRest)
 }

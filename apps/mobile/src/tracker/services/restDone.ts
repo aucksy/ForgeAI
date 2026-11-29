@@ -35,6 +35,8 @@ export interface WatchLog {
   r: number | null;
   rpe: number | null;
   unit: 'kg' | 'lb';
+  /** R-674: when he pressed Done on the watch (epoch ms); absent from an older watch app. */
+  at?: number;
 }
 
 /** A watch log from the phone's message (an object or its JSON); null when it is not one. PURE. */
@@ -57,7 +59,23 @@ export function parseWatchLog(raw: unknown): WatchLog | null {
   const r = num(o.r, 0, 1000);
   const rpe = num(o.rpe, 1, 10);
   if (w == null && r == null) return null;
-  return { w, r: r == null ? null : Math.round(r), rpe, unit: o.unit === 'lb' ? 'lb' : 'kg' };
+  const out: WatchLog = { w, r: r == null ? null : Math.round(r), rpe, unit: o.unit === 'lb' ? 'lb' : 'kg' };
+  if (typeof o.at === 'number' && Number.isFinite(o.at) && o.at > 0) out.at = Math.round(o.at);
+  return out;
+}
+
+/** R-674: a watch Done time older than this is a wrong clock; the rest then starts when the phone hears it. */
+export const WATCH_AT_MAX_MS = 10 * 60_000;
+
+/**
+ * R-674 (one rest clock): when the rest after a watch Done starts. The watch Done time [at] when it is
+ * believable; [now] when there is none, it is after now (the watch clock ahead) or older than WATCH_AT_MAX_MS;
+ * null when that rest ([restSec] long) already ran out on the watch. Kotlin twin: WearWire.restStart. PURE.
+ */
+export function watchRestStart(at: number | undefined | null, now: number, restSec: number | null | undefined): number | null {
+  if (at == null || !Number.isFinite(at) || at <= 0 || at > now || now - at > WATCH_AT_MAX_MS) return now;
+  if (restSec != null && restSec > 0 && at + restSec * 1000 <= now) return null;
+  return at;
 }
 
 /** The boxes a watch log fills on a row of this log type (stored kg). PURE. */

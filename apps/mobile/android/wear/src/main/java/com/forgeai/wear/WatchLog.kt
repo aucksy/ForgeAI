@@ -35,6 +35,11 @@ data class SetEntry(
   val warm: Boolean,
   val rpe: Boolean,
   val rest: Int,
+  /**
+   * R-674: the phone's tick needs a weight here (a weight x reps set; weighted and assisted count an empty weight
+   * as 0). An older phone app does not send it: false, and Done works as before.
+   */
+  val wNeed: Boolean = false,
 )
 
 /** What the member is changing with the crown (screens 2a / 2b). */
@@ -68,11 +73,16 @@ data class LogUi(
   val exDone: Boolean = false,
   val doneExercise: String = "",
   val doneSets: Int = 0,
+  /** R-689: what the phone had sent when the watch took its copy ([LogFlow.own]); a later phone change shows. */
+  val baseW: Double? = null,
+  val baseR: Int? = null,
 )
 
 object LogMath {
-  /** The crown's change ends after this long untouched (design: "3 s idle"). */
-  const val ADJUST_IDLE_MS = 3_000L
+  /*
+   * R-674 a: the crown's pick no longer runs out after 3 s untouched (the pick let go mid-set and the next turn
+   * changed the reps). It stays on the box he tapped until he taps the other box, taps Done, or the row changes.
+   */
 
   /** R-360: a weight or reps change this soon after a dial turn came from the dial, so it ticks once. */
   const val CROWN_TICK_MS = 500L
@@ -133,12 +143,39 @@ object LogMath {
     return if (dir < 0 && next >= b && b > 0) b else next
   }
 
-  /** The line under the set while the crown is live: "Turn the dial · 2.5 kg steps". */
+  /** The line under the set while the crown is live: "Turn the crown" (R-674 item 11: the step size went). */
+  @Suppress("UNUSED_PARAMETER")
   fun crownHint(adjust: Adjust, e: SetEntry): String = when (adjust) {
-    Adjust.WEIGHT -> "${WatchCopy.TURN_THE_CROWN} · ${num(e.step)} ${e.unit} steps"
-    Adjust.REPS -> "${WatchCopy.TURN_THE_CROWN} · 1 rep steps"
+    Adjust.WEIGHT, Adjust.REPS -> WatchCopy.TURN_THE_CROWN
     Adjust.NONE -> ""
   }
+
+  /**
+   * R-674 a: the box that carries the outline, so he can see what the crown changes: the box he tapped (or the
+   * dial picked) on this row, else the one a turn would pick ([crownPick]: the reps, the weight on a weight-only
+   * set, nothing on a timed set). PURE.
+   */
+  fun outlined(ui: LogUi, e: SetEntry, rowKey: String): Adjust =
+    if (ui.rowKey == rowKey && ui.adjust != Adjust.NONE) ui.adjust else crownPick(e)
+
+  /**
+   * R-674 e: the line under a grey Done that says what is missing, by the same rule as [canLog] (and the phone's
+   * tick): "Set weight and reps first", "Set reps first", "Set weight first"; null when Done works. PURE.
+   */
+  fun missing(e: SetEntry, w: Double?, r: Int?): String? {
+    val noReps = e.rOn && (r == null || r <= 0)
+    val noWeight = e.wOn && w == null && (e.wNeed || !e.rOn)
+    return when {
+      noReps && noWeight -> "Set weight and reps first"
+      noReps -> "Set reps first"
+      noWeight -> "Set weight first"
+      else -> null
+    }
+  }
+
+  /** R-674 item 11: the "Warm-up" chip, unless the set line already says it ("Warm-up 1 of 2"). PURE. */
+  fun showsWarmChip(e: SetEntry, setLabel: String): Boolean =
+    e.warm && !setLabel.trim().startsWith(WatchCopy.WARM_UP_CHIP, ignoreCase = true)
 
   /*
    * R-455 (owner, 12 Nov 2026: "it's not that clearly apparent ... that someone can actually tap the numbers and
@@ -211,6 +248,8 @@ object LogMath {
     if (e == null) return true
     if (e.rOn && (r == null || r <= 0)) return false
     if (e.wOn && !e.rOn && w == null) return false
+    // R-674 e (F246 / O-02): the phone refuses a weight x reps set with no weight; Done stays grey instead.
+    if (e.wNeed && e.wOn && w == null) return false
     return true
   }
 
@@ -222,8 +261,10 @@ object LogMath {
   /**
    * The row as the phone sent it, plus the numbers logged here: `"log":{"w":22.5,"r":17,"rpe":8,"unit":"kg"}`.
    * Without [e] (an older phone app) the row goes back unchanged (the phone then saves its own numbers).
+   * R-674 d: [at] the moment Done was tapped (ms), so the phone's rest starts then, not when the set arrived;
+   * left out when unknown (an older phone ignores the key).
    */
-  fun withLog(row: String, e: SetEntry?, w: Double?, r: Int?, rpe: Double?): String {
+  fun withLog(row: String, e: SetEntry?, w: Double?, r: Int?, rpe: Double?, at: Long? = null): String {
     val t = row.trim()
     if (e == null || !t.endsWith("}")) return row
     val parts = mutableListOf<String>()
@@ -232,6 +273,7 @@ object LogMath {
     if (parts.isEmpty()) return row
     if (rpe != null) parts.add("\"rpe\":${num(rpe)}")
     parts.add("\"unit\":\"${if (e.unit == "lb") "lb" else "kg"}\"")
+    if (at != null && at > 0L) parts.add("\"at\":$at")
     val body = t.dropLast(1).trimEnd()
     val sep = if (body.endsWith("{")) "" else ","
     return "$body$sep\"log\":{${parts.joinToString(",")}}}"
@@ -264,22 +306,45 @@ object LogMath {
 
 /** The flow's steps, as pure functions of [LogUi] (MainActivity keeps the state and the timers). */
 object LogFlow {
-  /** Tap on the weight pill: the crown changes the weight; a second tap ends it. */
+  /** Tap on the weight pill: the crown changes the weight. R-674 a: a second tap keeps it picked. */
   fun tapWeight(ui: LogUi, e: SetEntry, rowKey: String, now: Long): LogUi = tap(ui, e, rowKey, now, Adjust.WEIGHT)
 
   fun tapReps(ui: LogUi, e: SetEntry, rowKey: String, now: Long): LogUi = tap(ui, e, rowKey, now, Adjust.REPS)
 
-  private fun tap(ui: LogUi, e: SetEntry, rowKey: String, now: Long, what: Adjust): LogUi {
-    val base = own(ui, e, rowKey)
-    return base.copy(adjust = if (base.adjust == what) Adjust.NONE else what, adjustAt = now)
-  }
+  private fun tap(ui: LogUi, e: SetEntry, rowKey: String, now: Long, what: Adjust): LogUi =
+    own(ui, e, rowKey).copy(adjust = what, adjustAt = now)
 
   /**
    * The member's copy of the row's numbers (taken from the phone's on the first change). R-455: a new row starts
    * with nothing selected (a pill left selected on the row before no longer carries over, so a tap selects).
+   * R-689: it remembers what the phone had sent then ([LogUi.baseW] / [LogUi.baseR]), for [fromPhone].
    */
   private fun own(ui: LogUi, e: SetEntry, rowKey: String): LogUi =
-    if (ui.edited && ui.rowKey == rowKey) ui else ui.copy(rowKey = rowKey, weight = e.w, reps = e.r, edited = true, adjust = Adjust.NONE)
+    if (ui.edited && ui.rowKey == rowKey) {
+      ui
+    } else {
+      ui.copy(rowKey = rowKey, weight = e.w, reps = e.r, edited = true, adjust = Adjust.NONE, baseW = e.w, baseR = e.r)
+    }
+
+  /**
+   * R-689 (F245 / O-01, F246 / O-02): the phone sent the same row again with a box changed since the watch took its
+   * copy (he typed it on the phone): that box takes the phone's number; the other box keeps what he set on the
+   * watch. Nothing moves while the set is being sent or the effort is asked (the numbers are already chosen), for
+   * another row, or when the watch holds no copy (it then shows the phone's numbers anyway). PURE.
+   */
+  fun fromPhone(ui: LogUi, e: SetEntry, rowKey: String): LogUi {
+    if (!ui.edited || ui.rowKey != rowKey) return ui
+    if (ui.phase == LogPhase.SENDING || ui.phase == LogPhase.EFFORT) return ui
+    val wNew = e.w != ui.baseW
+    val rNew = e.r != ui.baseR
+    if (!wNew && !rNew) return ui
+    return ui.copy(
+      weight = if (wNew) e.w else ui.weight,
+      reps = if (rNew) e.r else ui.reps,
+      baseW = e.w,
+      baseR = e.r,
+    )
+  }
 
   /**
    * [steps] crown steps on the number being changed. R-455: with nothing selected the turn selects the reps (the
@@ -304,10 +369,6 @@ object LogFlow {
     }
     return u.copy(adjustAt = now)
   }
-
-  /** 3 s untouched: the crown's change ends. */
-  fun idle(ui: LogUi, now: Long): LogUi =
-    if (ui.adjust != Adjust.NONE && now - ui.adjustAt >= LogMath.ADJUST_IDLE_MS) ui.copy(adjust = Adjust.NONE) else ui
 
   /** Done: the effort question first when the phone asks for it (not for a warm-up), else straight to sending. */
   fun done(ui: LogUi, e: SetEntry?, now: Long): LogUi {

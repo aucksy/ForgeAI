@@ -75,6 +75,11 @@ export interface WatchEntry {
   rpe: boolean;
   /** Seconds of rest after this set (0 = none): the watch starts it if the phone cannot be reached. */
   rest: number;
+  /**
+   * R-674 (Q1): the tick refuses this row with no weight ("Add the weight first"): weight x reps. Weighted and
+   * assisted count an empty weight as 0. The watch greys Done by the same rule and says what is missing.
+   */
+  wNeed: boolean;
 }
 
 /** Options for the watch lines (the store's "Track RPE"). */
@@ -99,6 +104,7 @@ export function watchEntry(ex: DraftExercise, s: DraftSet, fill: SetFill | null,
     warm: s.isWarmup === true,
     rpe: opts.rpe === true && !s.isWarmup,
     rest: 0,
+    wNeed: lt === 'weight_reps',
   };
 }
 

@@ -40,6 +40,9 @@ object RestAlerts {
   const val ACTION_END = "com.forgeai.wear.REST_END"
   const val EXTRA_ENDS = "endsAt"
 
+  /** R-674 item 11: the alert's title and its channel's name, the same two words as the screen (WatchCopy.REST_IS_OVER). */
+  const val OVER_TITLE = "Rest over"
+
   /** "Rest is over" removes itself after this long. */
   private const val OVER_TIMEOUT_MS = 120_000L
 
@@ -61,10 +64,12 @@ object RestAlerts {
         },
       )
     }
-    if (m.getNotificationChannel(CH_OVER) == null) {
+    // R-674 item 11: an older install's channel is still called "Rest is over": creating it again under the same id
+    // renames it and keeps whatever he set for it (Android keeps his sound and importance choices).
+    if (m.getNotificationChannel(CH_OVER)?.name?.toString() != OVER_TITLE) {
       // No sound or vibration on the channel itself: [buzz] is the one buzz (no double pulse).
       m.createNotificationChannel(
-        NotificationChannel(CH_OVER, "Rest is over", NotificationManager.IMPORTANCE_HIGH).apply {
+        NotificationChannel(CH_OVER, OVER_TITLE, NotificationManager.IMPORTANCE_HIGH).apply {
           description = "Tells you when your rest is over"
           setSound(null, null)
           enableVibration(false)
@@ -239,7 +244,7 @@ object RestAlerts {
       val b = NotificationCompat.Builder(ctx, CH_OVER)
         .setSmallIcon(R.drawable.ic_stat_forge)
         .setColor(tint(ctx))
-        .setContentTitle("Rest is over")
+        .setContentTitle(OVER_TITLE)
         .setContentText(RestText.nextLine(r.next) ?: "Time for your next set")
         // As the phone: an alarm only with "Ring through Do Not Disturb", else a reminder DND holds.
         .setCategory(if (r.ringThroughDnd) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_REMINDER)

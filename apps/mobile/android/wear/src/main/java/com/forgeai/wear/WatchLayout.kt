@@ -197,7 +197,8 @@ data class SetCard(
 /** Every word the watch shows, exactly as the hand-off writes it. */
 object WatchCopy {
   const val HEART = "♥"
-  const val REST_IS_OVER = "Rest is over"
+  /** R-674 item 11 (main chat's pick overnight, owner to review): two words, the same on the screen and the alert. */
+  const val REST_IS_OVER = "Rest over"
   const val START_A_WORKOUT = "Start a workout on your phone"
 
   /**
@@ -224,15 +225,21 @@ object WatchCopy {
   const val SKIP = "Skip"
   const val HOW_HARD = "How hard was it?"
   const val EFFORT_SCALE = "6 easy · 10 max"
-  const val TURN_THE_CROWN = "Turn the dial"
+  /** R-674 item 11: the watch has a crown, not a dial; the step size is left out (he sees it change). */
+  const val TURN_THE_CROWN = "Turn the crown"
 
   /** R-455: the one-time tip on the first set of an exercise, in place of "Previous ..." ([LogMath.showsTip]). */
-  const val DIAL_TIP = "Tap a number, then turn the dial"
+  const val DIAL_TIP = "Tap a number, then turn the crown"
   const val NEXT_EXERCISE = "Next exercise"
   const val NEXT = "Next"
-  const val WARM_UP_CHIP = "W"
-  const val MINUS_15 = "−15"
-  const val PLUS_15 = "+15"
+  /** R-674 item 11: written out (a lone "W" read as "weight"). */
+  const val WARM_UP_CHIP = "Warm-up"
+  /** R-674 item 11: the rest buttons say they are seconds. */
+  const val MINUS_15 = "−15s"
+  const val PLUS_15 = "+15s"
+  /** R-674 item 11: what a screen reader says for the reps box and the round button (they had no name). */
+  const val REPS_LABEL = "reps"
+  const val DONE = "Done"
 
   /** R-269: right after Finish on the phone. */
   const val WORKOUT_SAVED = "Workout saved"
@@ -312,9 +319,26 @@ object WatchCopy {
       setLabel = label,
       setIndex = i,
       setCount = n,
-      previous = next.last.trim().ifEmpty { null }?.let { "Previous $it" },
+      // R-674 item 11: "Previous workout", so it is not read as the set just done.
+      previous = next.last.trim().ifEmpty { null }?.let { "Previous workout $it" },
       next = next.goal.trim().ifEmpty { null }?.let { "Next $it" },
     )
+  }
+
+  /**
+   * R-674 item 11: the rest screen's line names the set that comes next and its numbers: "Next: set 3 of 4,
+   * 62.5 kg × 8", "Next: final set, ...", "Next: warm-up, ..."; the numbers alone when the phone sent no set
+   * count; null when it sent no numbers (the screen then keeps [SetCard.next]).
+   */
+  fun restNext(c: SetCard, warm: Boolean): String? {
+    val goal = c.next?.removePrefix("Next ")?.trim().orEmpty()
+    if (goal.isEmpty()) return null
+    return when {
+      warm -> "Next: warm-up, $goal"
+      c.setCount > 0 && c.setIndex == c.setCount -> "Next: final set, $goal"
+      c.setCount > 0 -> "Next: set ${c.setIndex} of ${c.setCount}, $goal"
+      else -> "Next: $goal"
+    }
   }
 
   /** "Next: Set 3 of 5"; null when the phone sent no set line. */
@@ -337,7 +361,7 @@ object WatchCopy {
 
   fun setOf(c: SetCard): String? = if (c.setCount > 0) "of ${c.setCount}" else null
 
-  /** The overtime timer on "Rest is over": "−0:12" (a minus sign, U+2212), counting up from −0:00. */
+  /** The overtime timer on "Rest over": "−0:12" (a minus sign, U+2212), counting up from −0:00. */
   fun overtime(nowMs: Long, overAtMs: Long): String {
     val sec = ((nowMs - overAtMs).coerceAtLeast(0L)) / 1000L
     return "−" + RestText.clock(sec)

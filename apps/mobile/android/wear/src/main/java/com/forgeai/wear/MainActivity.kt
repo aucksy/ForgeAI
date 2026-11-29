@@ -77,6 +77,9 @@ class MainActivity : ComponentActivity() {
   /** Watch logging (3 Nov 2026): the logging screens' state ([LogFlow]); kept while the app runs. */
   private var logUi by mutableStateOf(LogUi())
 
+  /** R-674: when he pressed Done; the set carries it ("at") and the rest starts from it, not from the effort's end. */
+  private var doneAt = 0L
+
   /**
    * R-455: the one-time tip "Tap a number, then turn the dial": how often the member started changing a number
    * (a pill tapped or the dial turned, [LogMath.isUse]) and on how many exercises the tip showed; kept in prefs.
@@ -332,12 +335,7 @@ class MainActivity : ComponentActivity() {
           now = System.currentTimeMillis()
         }
       }
-      // 3 s without a turn or a tap: the crown's change ends.
-      LaunchedEffect(ui.adjust, ui.adjustAt) {
-        if (ui.adjust == Adjust.NONE) return@LaunchedEffect
-        delay((LogMath.ADJUST_IDLE_MS - (System.currentTimeMillis() - ui.adjustAt)).coerceAtLeast(0L) + 20L)
-        logUi = LogFlow.idle(logUi, System.currentTimeMillis())
-      }
+      // R-674 slice 1: the crown's pick no longer runs out after 3 s; it stays on the box he tapped until Done.
       // Effort: 4 s untouched saves the set without it. Sending: no answer in 10 s is "Not saved".
       LaunchedEffect(ui.phase, ui.phaseAt) {
         when (ui.phase) {
@@ -463,7 +461,8 @@ class MainActivity : ComponentActivity() {
     val w = e?.let { LogMath.weight(logUi, it, key) }
     val r = e?.let { LogMath.repsNow(logUi, it, key) }
     if (!LogMath.canLog(snap.row, e, w, r)) return
-    val u = LogFlow.done(logUi, e, System.currentTimeMillis())
+    doneAt = System.currentTimeMillis()
+    val u = LogFlow.done(logUi, e, doneAt)
     logUi = u
     if (u.phase != LogPhase.EFFORT) sendSet(null)
   }
@@ -478,13 +477,15 @@ class MainActivity : ComponentActivity() {
     val key = LogMath.setKeyOf(snap.row)
     val w = e?.let { LogMath.weight(logUi, it, key) }
     val r = e?.let { LogMath.repsNow(logUi, it, key) }
-    val payload = LogMath.withLog(snap.row, e, w, r, rpe)
+    val t = System.currentTimeMillis()
+    // R-674: the Done time, so the phone's rest and the watch's own rest start when he finished the set.
+    val at = if (doneAt in 1L..t) doneAt else t
+    val payload = LogMath.withLog(snap.row, e, w, r, rpe, at = at)
     val card = WatchCopy.card(snap)
     val last = e != null && !e.warm && card.setCount > 0 && card.setIndex == card.setCount
-    val t = System.currentTimeMillis()
     logUi = LogFlow.sent(logUi, key, t, last, snap.title, card.setCount)
     LogBus.waiting = true
-    if (e != null) WatchState.startLocalRest(this, e.rest)
+    if (e != null) WatchState.startLocalRest(this, e.rest, startedAt = at)
     WatchActions.logSet(this, payload) { ok ->
       if (!ok && logUi.phase == LogPhase.SENDING && logUi.sentAt == t) notSaved("not sent")
     }
@@ -679,6 +680,8 @@ class MainActivity : ComponentActivity() {
   private fun onSnapshot(snap: WatchState.Snapshot) {
     val old = lastSnap
     lastSnap = snap
+    // R-689: a change made on the phone after he touched a number here reaches the watch's copy of the row.
+    snap.entry?.let { logUi = LogFlow.fromPhone(logUi, it, LogMath.setKeyOf(snap.row)) }
     if (old == null || !SelfDim.workoutChanged(old, snap)) return
     if (!SelfDim.countsChange(hrStatus, hrAllowed)) return
     changeAt = System.currentTimeMillis()

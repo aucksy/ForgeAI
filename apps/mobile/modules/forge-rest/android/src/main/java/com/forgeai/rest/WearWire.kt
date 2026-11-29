@@ -36,6 +36,8 @@ internal data class WatchEntry(
   val warm: Boolean,
   val rpe: Boolean,
   val rest: Long,
+  /** R-674: the phone refuses this set with no weight (weight x reps); false from an older app. */
+  val wNeed: Boolean = false,
 )
 
 /**
@@ -92,6 +94,7 @@ internal object WearWire {
         warm = e.optBoolean("warm", false),
         rpe = e.optBoolean("rpe", false),
         rest = e.optLong("rest", 0L).coerceIn(0L, 3600L),
+        wNeed = e.optBoolean("wNeed", false),
       )
     } catch (e2: Exception) {
       // quiet: no entry is the watch's older screen (glance only), never a crash in the card.
@@ -115,11 +118,28 @@ internal object WearWire {
       if (!rpe.isNaN() && rpe >= 1.0 && rpe <= 10.0) out.put("rpe", rpe)
       if (!out.has("w") && !out.has("r")) return null
       out.put("unit", if (o.optString("unit", "kg") == "lb") "lb" else "kg")
+      // R-674: when he pressed Done on the watch, so the phone's rest starts then (dropped when not a real time).
+      val at = o.optLong("at", 0L)
+      if (at > 0L) out.put("at", at)
       out.toString()
     } catch (e: Exception) {
       // quiet: unreadable numbers make a plain Done (the card's numbers), never a lost tap.
       null
     }
+  }
+
+  /** R-674: a watch Done time older than this is a wrong clock (the same 10 minutes as restDone.ts WATCH_AT_MAX_MS). */
+  const val WATCH_AT_MAX_MS = 600_000L
+
+  /**
+   * R-674: when the rest after a watch Done starts, by the same rule as restDone.ts `watchRestStart` (the app
+   * open): the Done time [at] when it is believable; [now] when there is none, it is in the future or older than
+   * [WATCH_AT_MAX_MS]; null when that rest ([restSec] long) already ran out on the watch.
+   */
+  fun restStart(at: Long, now: Long, restSec: Long): Long? {
+    if (at <= 0L || at > now || now - at > WATCH_AT_MAX_MS) return now
+    if (restSec > 0L && at + restSec * 1000L <= now) return null
+    return at
   }
 
   // ------------------------------------------------------------------ F67: install on the watch

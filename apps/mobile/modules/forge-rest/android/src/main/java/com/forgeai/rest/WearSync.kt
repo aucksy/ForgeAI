@@ -238,6 +238,8 @@ object WearSync {
       values["eWarm"] = entry.warm
       values["eRpe"] = entry.rpe
       values["eRest"] = entry.rest
+      // R-674: the watch greys Done while this set has no weight (an older watch app ignores it).
+      values["eWNeed"] = entry.wNeed
     }
     put(ctx, PATH_WORKOUT, values)
   }

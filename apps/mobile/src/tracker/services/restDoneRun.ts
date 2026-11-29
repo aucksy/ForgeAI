@@ -68,8 +68,11 @@ export function tickFromWatch(exKey: string, setKey: string, log: WatchLog, fill
 }
 
 export interface RestDoneDeps {
-  /** The screen's after-tick step (record alert, the rest, superset hand-off). */
-  afterTick: (exKey: string, setKey: string) => void;
+  /**
+   * The screen's after-tick step (record alert, the rest, superset hand-off). R-674: `watchAt` = when he pressed
+   * Done on the watch (the rest starts then); undefined for the phone's own card and an older watch app.
+   */
+  afterTick: (exKey: string, setKey: string, watchAt?: number) => void;
   /** Bring the workout screen up, on this set, saying what is missing (all null: just open it). */
   openSet: (exKey: string | null, setKey: string | null, missing: TickMissing | null) => void;
 }
@@ -141,7 +144,7 @@ export function startRestDone(deps: RestDoneDeps): () => void {
           openOrNote(step.exKey, step.setKey, missing);
           return;
         }
-        deps.afterTick(step.exKey, step.setKey);
+        deps.afterTick(step.exKey, step.setKey, step.log?.at);
         return;
       }
     }
