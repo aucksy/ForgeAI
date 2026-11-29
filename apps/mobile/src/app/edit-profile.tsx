@@ -12,7 +12,7 @@
  */
 import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, AppState, Pressable, Text, TextInput, View } from 'react-native';
 
 import { Card, LoadError, Screen } from '@/components/ui';
 import { ProfileCard, tellProfileChangeLost } from '@/components/settings/ProfileCard';
@@ -338,7 +338,10 @@ export default function EditProfileScreen() {
             setAttempt((a) => a + 1);
           }}
         />
-      ) : null}
+      ) : (
+        // R-634 review: while the page (re)loads, a spinner, never an empty page.
+        <ActivityIndicator color={color.accent} style={{ marginTop: space.xl }} />
+      )}
 
       <TrackerSheet visible={photoMenu} title="Profile photo" onClose={() => setPhotoMenu(false)}>
         <View style={{ gap: 2 }}>

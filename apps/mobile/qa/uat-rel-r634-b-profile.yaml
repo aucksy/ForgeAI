@@ -1,5 +1,5 @@
 # Part U634 flow b. Starts on flow a's failed day sheet.
-#  1. Try again: the day's workouts show ("1 workout" under the date), the failure line is gone.
+#  1. Try again: the day's workout row shows in the sheet, the failure line is gone.
 #  2. Your profile (Profile tab -> Edit profile) with its read failing: "Couldn't load your profile" with
 #     Try again, never the old grey pop-up or an empty page.
 #  3. Life event: Home, then back into the app (not closed): the same failure and Try again are still there.
@@ -7,9 +7,11 @@
 appId: com.mettleup.app
 ---
 - tapOn: "^Try again: Couldn.t load this day$"
-# in-view: the subtitle of a pop-up sheet
+# A workout row inside the sheet (spoken "<name>. <when>. ... Open"), not the month header's "N workouts"
+# line behind the sheet, which would pass even if the sheet kept spinning.
+# in-view: a workout row inside a pop-up sheet
 - extendedWaitUntil:
-    visible: "^\\d+ workouts?$"
+    visible: ".+\\. Open$"
     timeout: 20000
 - assertNotVisible: "^Couldn.t load this day$"
 - takeScreenshot: rel-r634-02-calendar-day-retried

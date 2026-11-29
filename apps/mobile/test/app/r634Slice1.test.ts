@@ -25,7 +25,7 @@ const CHECKS: Record<string, Check[]> = {
   'app/calendar.tsx': [
     { name: 'a failed day read is not turned into an empty list ("No workout that day")', lacks: /getHistoryOnDay\(day\)\.catch\(\(\) => \[\]/, open: false },
     { name: 'a failed day read shows "Couldn\'t load this day" with Try again in the sheet', has: /<LoadError[^>]*what="this day"/, open: false },
-    { name: 'a late read for a closed sheet or another day is dropped', has: /dayAsked\.current !== day/, open: false },
+    { name: 'a late read for a closed sheet or another day is dropped', has: /dayAsked\.current !== day \|\| dayReq\.current !== req/, open: false },
     { name: 'the count line ("No workouts") only shows when the day was read', has: /subtitle=\{dayOpen\?\.items \? workoutsLine\(/, open: false },
   ],
   'app/edit-profile.tsx': [
@@ -34,6 +34,7 @@ const CHECKS: Record<string, Check[]> = {
     { name: '"no profile yet" writes no error log line', has: /isNoProfileYet\(/, open: false },
     { name: 'a save that fails after leaving tells the member once', has: /tellProfileChangeLost\(\)/, open: false },
     { name: 'the details card only shows once the page loaded (one message for one failure)', has: /\{loaded \? \(/, open: false },
+    { name: 'while it loads (or Try again reloads) a spinner shows, never an empty page', has: /\) : failed \? \([\s\S]*?\) : \(\s*\/\/[^\n]*\n\s*<ActivityIndicator/, open: false },
   ],
   'components/settings/ProfileCard.tsx': [
     { name: 'a failed read shows "Couldn\'t load your goal, age and height", never empty locked boxes', has: /<LoadError[^>]*what="your goal, age and height"/, open: false },
@@ -47,7 +48,7 @@ const CHECKS: Record<string, Check[]> = {
     { name: 'the header button ("Add", spoken "Add a progress photo") is hidden when photos failed', has: /action=\{photosDown \? undefined/, open: false },
     { name: 'one message when the whole page failed', has: /photosDown \? \(\s*failed && weights == null \? null : \(?\s*<LoadError/, open: false },
     { name: 'Undo no longer swallows a failure', lacks: /undoBodyWeight\(w\)\.catch\(\(\) => undefined\)/, open: false },
-    { name: 'only the part that failed goes back into a fresh Undo bar', has: /setUndo\(left\)/, open: false },
+    { name: 'only the part that failed goes back into a fresh Undo bar', has: /setUndo\(\(cur\) => \[\.\.\.left, \.\.\.cur\]\)/, open: false },
     { name: 'the Undo bar says it failed', has: /Couldn.t undo it\. Try again\./, open: false },
   ],
   'app/measures/add.tsx': [

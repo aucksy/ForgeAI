@@ -41,6 +41,8 @@ export default function CalendarScreen() {
   const [dayOpen, setDayOpen] = useState<{ day: string; items: HistoryItem[] | null; failed?: boolean } | null>(null);
   // R-634: the day the open sheet is for; a read that comes back for another day (or a closed sheet) is dropped.
   const dayAsked = useRef<string | null>(null);
+  // Which read is the newest: an older read of the same day that ends late is dropped too.
+  const dayReq = useRef(0);
   const list = useRef<FlatList<string>>(null);
 
   const data = useLoad(
@@ -63,17 +65,18 @@ export default function CalendarScreen() {
       const what = dayTap(count);
       if (what === 'none') return;
       dayAsked.current = day;
+      const req = ++dayReq.current;
       setDayOpen({ day, items: null });
       let items: HistoryItem[];
       try {
         items = await qaRead('calendar/day-read', () => getHistoryOnDay(day));
       } catch (e) {
         reportCaught('calendar/day-read', e);
-        if (dayAsked.current !== day) return;
+        if (dayAsked.current !== day || dayReq.current !== req) return;
         setDayOpen({ day, items: null, failed: true });
         return;
       }
-      if (dayAsked.current !== day) return;
+      if (dayAsked.current !== day || dayReq.current !== req) return;
       if (what === 'open' && items.length === 1) {
         dayAsked.current = null;
         setDayOpen(null);

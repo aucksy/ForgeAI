@@ -227,7 +227,16 @@
     "screen_facts": "",
     "feel_review": "",
     "words": ""
-   }
+   },
+   "written_down": [
+    "Phone test: no flow yet saves a weight on a PAST day that already has a weigh-in while the earlier-entries read fails (flows e and f save today, where the replace question never asks). The code refuses the save; the picture of it is missing. Add with slice 2's phone part.",
+    "Workout tab: a failed plan read is retried with Up next but never drawn; a plan follower just loses the week line. Slice 2 (workout and plan screens).",
+    "Add measures: when the opening read of earlier entries fails, the last-weight hints are missing with no line saying why (Save is guarded). Words need member-words; slice 2.",
+    "Add measures: 'Picture added, but its date didn't change. Change it in Progress photos.' can turn untrue, because Save moves the date again and may succeed. Reword with member-words before release.",
+    "Two phone-log lines may carry member text if caught reports are ever switched on: profile-tab/open-link (Android quotes the member's own link) and import/cache-cleanup (a file path). Logged on the phone only today; trim to the error kind before CAUGHT_REPORTS_SEND is flipped (G7 waiting list).",
+    "Calendar: Try again on a one-workout day shows a one-row list instead of opening the workout. Harmless; kept.",
+    "Slice test reads the screens' source (the test lane has no renderer); the phone part u634 carries the behaviour proof."
+   ]
   },
   "G6_proven": {
    "done": false,
@@ -336,6 +345,15 @@
    "B": 1,
    "C": 0,
    "note": "11 files built; guard probe 0 silent handlers in all 11 (was 78); 28 of 28 screen checks pass locally with node; member-words read-back changed 1 line (B: the failed details card said 'these details' with no heading above it, now 'your goal, age and height')"
+  },
+  {
+   "gate": "G5 code review",
+   "start": "2026-11-29 17:58",
+   "end": "2026-11-29 18:05",
+   "A": 0,
+   "B": 11,
+   "C": 0,
+   "note": "one fresh code review of the slice (4 commits, read-only helper). No A. B fixed now (4, proven by the slice test and the phone flow): Calendar drops an older read of the same day (request counter); Body Undo merges instead of replacing a newer Undo; Your profile shows a spinner while it reloads, never an empty page; phone flow b checks a workout row inside the day sheet, not the month header's 'N workouts' line that would pass while the sheet kept spinning. B written down (7): see gates.G5_review.written_down."
   }
  ]
 }

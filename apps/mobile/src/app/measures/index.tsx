@@ -255,7 +255,8 @@ export default function MeasuresScreen() {
     }
     if (left.length > 0) {
       setUndoFailed(true);
-      setUndo(left);
+      // Merge: an Undo for a delete made while this one ran stays on the bar.
+      setUndo((cur) => [...left, ...cur]);
     }
     load();
   };
