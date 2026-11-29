@@ -60,7 +60,8 @@
       "date": "2026-11-29",
       "seen": "Feel pilot real-workout pictures (run 46229716571, 360 dp, text 1.3, w-20/w-21/w-37..39): superset card source cut to 'Previo…'; rest button 28 dp drawn (tap area 44, under 48).",
       "gate": "G3/G6: the superset case at 360 dp + large text had no picture; the tap-area rule said 44 not 48.",
-      "fix": "Source + rest part wraps under the chip unless it keeps rest width + 9 letters; rest button 32 dp + 8 dp hitSlop = 48 dp. Tests in apps/mobile/test/tracker/auditC1LiveWorkout.test.ts."
+      "fix": "Source + rest part wraps under the chip unless it keeps rest width + 9 letters; rest button 32 dp + 8 dp hitSlop = 48 dp. Tests in apps/mobile/test/tracker/auditC1LiveWorkout.test.ts.",
+      "proof": "Phone tests green run 46234941808 (auditC1LiveWorkout 30 tests). Real-workout pictures W re-run 46235752798 on main ed1144a0: w-37/38/39 superset cards show the chip alone, then 'Previous: 22 Feb · Pus…' and the Rest 0:30 button on the line under it; rest button about 31 dp drawn; w-20/21 plain card unchanged; no crash or JS error (feel pilot read the pictures)."
     }
   ]
 }
