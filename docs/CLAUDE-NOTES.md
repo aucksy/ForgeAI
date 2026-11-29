@@ -28,6 +28,14 @@ STATE 19:30 (resume here; chat compacts at 20% now; after it, read these notes b
 - Order: 1 S1 families not done; 2 his finds broken today ([Fix] Planned rows + open O-rows that are bugs), regressions/money/data loss first; 3 one screen at a time (active workout first: R-660, R-661, R-636, R-637, R-638; then the 4 other main screens from AUDIT-METHOD-V2.md) with feel + his finds + audit findings; 4 S2 families in FIX-PLAN wave order; 5 his features and ideas, then polish. In-progress cards show as Doing on top.
 - Helpers: R-632 a026e3709a9b3acad, R-634 aca7c672154872380 (waiting on phone run), R-660 a126fa597dabc8d93 (waiting on 2 runs), R-665 a4f3e3a3a50c45821 (F234), R-667 a67308bbb676301f9 (D-01) + feel-audit-pilot session (T17/T19/T20/T23 rescore) = 6 of 6. Guard cron 7be750dc at 19:27 (re-arm if work runs).
 
+## UI/UX fixes wait for his yes - 29 Nov 2026 ~19:40
+He said: "One more thing, do not fix any user experience issues on your own. First, tell me what you're fixing. I'm talking about anything that the field audit finds. All UIUX issues go through me." (field audit = feel audit.)
+- Hard rule saved: D:/Brain/How I Like Things/ux-fixes-need-his-yes-first.md. The no-gaps and testing-also-hunts notes now point to it (their 'small fixes just get built' lines are changed).
+- UI/UX = what a person sees, reads or does on a screen (layout, words, colours, taps, step order, new or removed states, advice numbers such as targets). Not UI/UX = crash, data saved or deleted wrong, a screen showing a false fact, server, money and privacy plumbing, tests, CI. My proposed line, told to him; he may move it.
+- HELD until he says yes per item: R-660 batch A target numbers (built on a proof branch only, nothing on main; helper a126fa597dabc8d93 stopped); R-661 batch B 'where am I mid-set' (not started); feel watch findings W1-W7 (no card); any UI/UX finding from a G5 reviewer (list it, never fix on the spot).
+- Asked him about the already-built or his-own items: R-634 failure states (slice 1 on main, unreleased), R-636 watch keeps the workout on screen (his O-05/O-40 ask), R-637 card row (he said "I'm okay with the design"), R-638 drop set (his ask, waiting).
+- Keep going (not UI/UX): R-632 erase, R-667 D-01 release truth, R-669 (was R-665 in the helper; id clash with the pilot's R-665) F234 shop status bug (told: no new words or layout without asking), R-668 queue. The queue marks every UI/UX item 'Waits for your yes'; no helper takes one before his yes.
+
 ## R-666. In what order are we fixing? - 29 Nov 2026
 
 He asked (about 19:15 IST): "In what sequence are we fixing the issues? I am in the impression that we are fixing the most dangerous, most serious issues from the audit, alongside the issues that I personally shared, I think they are about 40 or something, and maybe the new audit ... the feel audit ... We are picking those up as well, I'm not sure you tell me"
