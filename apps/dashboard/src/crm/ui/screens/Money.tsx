@@ -778,7 +778,8 @@ function Dues({ onToast }: { onToast: (msg: string) => void }) {
                     </Link>
                     <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkSecondary }}>
                       {unpaidMemberships(p.terms.length)} ·{' '}
-                      {ageLabel(p.oldestAgeDays)}
+                      {/* R-693: the phone row has no 'Due for' header, so the words say it ('due for 70 days'). */}
+                      <span style={{ whiteSpace: 'nowrap' }}>{dueForWords(p.oldestAgeDays)}</span>
                     </div>
                     <Row gap={space.xs}>
                       <Pill tone={BUCKET_TONE[p.bucket]}>{AGING_LABEL[p.bucket]}</Pill>
@@ -872,6 +873,13 @@ function ageLabel(ageDays: number): string {
   if (ageDays < 0) return 'Not started yet';
   if (ageDays === 0) return 'Due today';
   return ageDays === 1 ? `${ageDays} day` : `${ageDays} days`;
+}
+
+/** R-693: the same age for the phone row, which has no 'Due for' column header above it. */
+function dueForWords(ageDays: number): string {
+  if (ageDays < 0) return 'not started yet';
+  if (ageDays === 0) return 'due today';
+  return `due for ${ageLabel(ageDays)}`;
 }
 
 // ---------------------------------------------------------------- table bits

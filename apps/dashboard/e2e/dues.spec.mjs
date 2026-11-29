@@ -61,6 +61,8 @@ test('J14 dues list: 10, 40 and 70 days in their age groups; collect from the li
     await expect(tile(page, m.group)).toContainText('1 membership not fully paid');
     const row = duesRow(page, m.name);
     await expect(row).toContainText(`${m.days} days`);
+    // R-693: on a phone the row has no 'Due for' header, so it says it in words.
+    await expect(row).toContainText(`due for ${m.days} days`);
     await expect(row).toContainText(m.group);
     await expect(row).toContainText('₹2,000');
   }

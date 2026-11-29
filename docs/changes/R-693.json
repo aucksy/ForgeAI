@@ -1,0 +1,60 @@
+{
+  "id": "R-693",
+  "framework": 3,
+  "title": "Admin app Dues list on a phone: the age reads 'due for 70 days', not a bare '70 days'",
+  "lane": "light",
+  "family": "a number on the phone Dues row has no words to say what it counts",
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "findings": [
+    "R-692 G5 feel review, 30 Nov 2026: '70 days doesn't say what it means. Overdue? Member for 70 days? It also wraps onto its own line.'"
+  ],
+  "approved_by": "Light lane: no yes needed. Overnight 29 Nov ~22:17 IST: 'you keep implementing the fixes basis your best decisions'. Built on my pick - review.",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/src/crm/ui/screens/Money.tsx (phone Dues row only: dueForWords; the desk table keeps ageLabel under its 'Due for' header)",
+    "apps/dashboard/e2e/dues.spec.mjs (J14 asserts 'due for N days' on each phone row)",
+    "docs/changes/R-693.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: the phone Dues row prints ageLabel() ('70 days') after the memberships line with no label; the desk table prints the same words under its own 'Due for' header (R-450). Siblings searched: git grep ageLabel / 'days' in apps/dashboard/src (only Money.tsx lines 781 phone row and 828 desk cell use it); the Today 'Fees due' tile and Member detail show amounts, not ages. Family = the phone row only. Fix: the phone row says 'due for 70 days' ('due today', 'not started yet' as before), the desk header's own words, kept on one line (nowrap). Check: J14 asserts 'due for N days' on each phone row."
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": "Light lane: not needed."
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
