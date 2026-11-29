@@ -15,7 +15,7 @@
     "FN-H5-watch-app-02"
   ],
   "approved_by": "Owner, 29 Nov 2026: \"start fixing the most dangerous issues found\" (the S1 families, D-01 among them)",
-  "status": "active",
+  "status": "done",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "",
@@ -54,40 +54,40 @@
     },
     "G3_tests_first": {
       "done": true,
-      "evidence": "scripts/ci/test_store_truth.py: 33 tests (page parse, code->version, numeric compare, live = lower of page and completed production, staged rollout, waiting for Publish, freshness, newer copy wins, commit-or-heartbeat, verify rows incl. wear:closed resolution, newer = reached, draft not reached, stand-in notes, review wording, mark_shipped flips/holds/flip-backs incl. F66-style hand rows, Admin app and watch rows held, claims check incl. the real inbox). Landed as @unittest.expectedFailure (local run: 33 expected failures, 0.19 s); the ci.yml step 'Live claims match the store' runs them.",
+      "evidence": "scripts/ci/test_store_truth.py: 33 tests (page parse, code->version, numeric compare, live = lower of page and completed production, staged rollout, waiting for Publish, freshness, newer copy wins, commit-or-heartbeat, verify rows incl. wear:closed resolution, newer = reached, draft not reached, stand-in notes, review wording, mark_shipped flips/holds/flip-backs incl. F66-style hand rows, Admin app and watch rows held, claims check incl. the real inbox). Landed as @unittest.expectedFailure (local run: 33 expected failures, 0.19 s); the ci.yml step 'Live claims match the store' runs them. Expected-failure marks removed in a3baaef9c once the code landed: 33 pass (0.3 s local, then in CI).",
       "checks": {
         "examples": "Synthetic histories in the tests: live 0.80.0 vs tag 0.81.0, a 20% staged 0.81.0, an approved 0.81.0 waiting for Publish, an 8-day-old read, 'Varies with device', a watch closed track refused during review.",
         "item_kinds": "Rows: phone feature, watch feature, Admin app feature, auto-flipped Live, hand-written Live, owner-moved Live, a row outside the backlog. Tracks: internal, closed, open, wear internal/closed/open, production, wear production."
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "a3baaef9c: scripts/ci/store_truth.py (read, verify, claims), .github/workflows/store-truth.yml (6-hourly read-only Play read, commits docs/release/store-truth.json on change or 3-day heartbeat), scripts/owner_inbox_page.py mark_shipped (Live only when the read serves it; --absorb and page output unchanged: test_owner_inbox_page.py 19 pass locally), play-upload.yml last step reads every track back (red when a track lacks the build), ci.yml 'Live claims match the store', PROGRESS.md rule line, CLAUDE-NOTES R-667. play_upload.py unchanged. CI run 46267780185 on a3baaef9c."
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "code-review skill at high by a fresh helper on fc51809cd~1..a3baaef9c: A 0, B 4, C 8. Fixed in a8ff0a364: B1 store-truth.yml leaves the real-inbox claims test to ci.yml (a wrong row must not stop the read that clears it); B2 watch rows always held (Play's API says Wear production completed before managed publishing makes it live; no public page shows the watch version); B3 'waiting for review' only when every missing track exists on Play; B4 proven by the dispatched read in G6. C fixed: dry run warns, fixed reason for no completed production, halted rollout named, a tag that is not vX.Y.Z moves no row, claims without 'v' checked, claims step last in ci.yml and it also runs when an earlier step failed. C left: Admin/watch rules in flip-back and claims; panel/server rows in other groups. 3 new tests (36).",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": ""
+        "pictures": "No screen in this change (touches = words; tracker status cells only), so there is no picture to take.",
+        "screen_facts": "No screen in this change: nothing for the screen-facts report.",
+        "feel_review": "No screen in this change, so fresh-eyes-screens has no pictures to judge.",
+        "words": "Checked: no member-facing words changed. The owner and main chat read the tracker status words (Live / Next release, unchanged) and the run-summary and claim lines, which tests assert: test_rows_and_review_wording, test_live_above_store_fails, test_admin_and_watch_rows_held (36 pass)."
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Store read dispatched by hand: run 46268774681 success; it committed 382e660da 'store read: Google Play serves phone 0.80.0' (public page 0.80.0, production completed 0.80.0, no rollout waiting; Wear production empty). Real finding from the first read: the watch's closed and open testing tracks still hold 0.79.0 while wear:internal holds 0.80.0, so watch testers never got 0.80.0 though it was recorded shipped (the D-01 case itself). Against the real inbox: claims check passes; mark_shipped dry run on docs/OWNER-INBOX.md = 0 changes. ci.yml claims step passed in CI run 46267780185 and 46268759818.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
-        "paired": ""
+        "life_events": "No app screen in this change: phone turn, background and screen-off do not apply.",
+        "regression_30d": "real inbox + real store read: 0 rows moved, 0 claim problems; 36 tests in CI",
+        "untested_neighbours": "play-upload.yml read-back step runs first at the next real release (same read_tracks code proven by run 46268774681)",
+        "new_person": "No screen in this change; the tracker status words are unchanged.",
+        "paired": "No watch screen; the watch tracks were read from Play in run 46268774681 (closed/open hold 0.79.0, internal 0.80.0)."
       }
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "On main (a3baaef9c, a8ff0a364, read 382e660da); the store read runs every 6 hours from now. Waits for a release: the play-upload read-back table is first seen at the next v* release run (nothing released here). Person or main-chat steps: re-run Play upload for v0.80.0 (or the next release) so the watch's closed and open testing tracks get it; press Publish in Play Console where testing releases wait; production only after the owner's quoted 'release'."
     }
   },
   "gate_log": [
@@ -122,6 +122,38 @@
       "B": 0,
       "C": 0,
       "note": "33 tests first, expected failures"
+    },
+    {
+      "gate": "G4",
+      "time": "2026-11-29",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "built; 33 tests pass; tracker tests 19 pass"
+    },
+    {
+      "gate": "G5",
+      "time": "2026-11-29",
+      "A": 0,
+      "B": 4,
+      "C": 8,
+      "note": "code-review high, fresh helper; 4 B + 6 C fixed, 2 C to later cards"
+    },
+    {
+      "gate": "G6",
+      "time": "2026-11-29",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "store read run 46268774681 committed phone 0.80.0; claims pass in CI"
+    },
+    {
+      "gate": "G7",
+      "time": "2026-11-29",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "read-back step first runs at the next release"
     }
   ],
   "escapes": []
