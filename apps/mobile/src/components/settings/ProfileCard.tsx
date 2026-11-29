@@ -256,7 +256,7 @@ export function ProfileCard({
         setLoadFailed(false);
         if (p == null) return;
         const unread = read === UNREAD;
-        const phone = read === UNREAD ? null : read;
+        const phone = typeof read === 'symbol' ? null : read;
         const t = textsFrom(p, phone, shownUnits.current);
         seeded.current = t;
         setProfile(p);
