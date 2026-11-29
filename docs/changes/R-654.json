@@ -4,10 +4,12 @@
   "title": "Audit pilot: an opt-in cloud test part takes feel-audit pictures of the active workout screen (largest text, every tap, phone-life events); no app change",
   "lane": "light",
   "family": "the audit could not see the active workout screen as a member does (BLIND-CHECK-2 method holes 1 and 3)",
-  "touches": ["none"],
+  "touches": [
+    "none"
+  ],
   "findings": [],
   "approved_by": "Light lane: no yes needed. The pilot itself is his approved plan (AUDIT-METHOD-V2.md, 28 Nov 2026; 'let's start with that plan', 29 Nov 2026).",
-  "status": "active",
+  "status": "done",
   "session_id": "bdfb8df3-9c5f-40cb-8508-179a8da15afa",
   "also_sessions": [],
   "project_path": "",
@@ -22,18 +24,60 @@
     "apps/mobile/test/pilot-feel/**"
   ],
   "gates": {
-    "G0_family": {"done": true, "evidence": "Cause: no test part photographs the live workout screen at the largest text with every panel open and through phone-life events (BLIND-CHECK-2 holes 1 and 3). Searched run-device-qa.sh for rotation/user_rotation/uiautomator dump/KEYCODE_HOME: only p2 dumps one label, no rotation anywhere. Guard for the family: the new opt-in part `feel` is the shared real-workout picture + life-event script the skill section 4 asks for."},
-    "G1_design": {"done": false, "evidence": "",
-      "checks": {"moment": "", "picture": "", "leader": ""}},
-    "G2_goldfish": {"done": false, "evidence": ""},
-    "G3_tests_first": {"done": false, "evidence": "",
-      "checks": {"examples": "", "item_kinds": ""}},
-    "G4_build": {"done": false, "evidence": ""},
-    "G5_review": {"done": false, "evidence": "",
-      "checks": {"pictures": "", "screen_facts": "", "feel_review": "", "words": ""}},
-    "G6_proven": {"done": false, "evidence": "",
-      "checks": {"life_events": "", "regression_30d": "", "untested_neighbours": "", "new_person": "", "paired": ""}},
-    "G7_delivered": {"done": false, "evidence": ""}
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: no test part photographs the live workout screen at the largest text with every panel open and through phone-life events (BLIND-CHECK-2 holes 1 and 3). Searched run-device-qa.sh for rotation/user_rotation/uiautomator dump/KEYCODE_HOME: only p2 dumps one label, no rotation anywhere. Guard for the family: the new opt-in part `feel` is the shared real-workout picture + life-event script the skill section 4 asks for."
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "moment": "",
+        "picture": "",
+        "leader": ""
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": ""
+      }
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Commits 5b844c7e, 3c900001 (lint fix), 681db319, 1892a533 on main: opt-in qa-device part feel (run-device-qa.sh), feel-start.yaml, feel_facts.py, qa-device.yml. Feel runs 46234405462 and 46238865199 passed; main CI green after 3c900001."
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Report docs/system-map/PILOT-ACTIVE-WORKOUT.md.",
+      "checks": {
+        "pictures": "Set L run 46238865199: 8 scroll pictures, 39 tap pictures, 18 life-event pictures at font 2.0; sets B (45789912199) and N (46229716571, 46235752798) at font 1.3.",
+        "screen_facts": "feel/screen-facts.md (497 lines, checks F1-F6) in run 46238865199; its noise is listed as T2, T3, T10 in the report.",
+        "feel_review": "fresh-eyes-screens on set B (25 findings); screen-critic on B/N pairs (26); screen-critic on set L with the machine report (24); fresh-eyes-screens on run 3 panels.",
+        "words": "No member words changed: a test-only part. The report is for the team."
+      }
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "Life events L1-L8 ran in 46238865199.",
+      "checks": {
+        "life_events": "L2-L6 and L8 judged from pictures; L1 (app stays upright) and L7 (no name row to drag) did not happen as meant, logged as T10 for the next pass.",
+        "regression_30d": "No app code changed, so members see no change; main CI green.",
+        "untested_neighbours": "Parts w1-w4 (part W split in four) and FEEL passed in 46238865199; the summary's own W row reads 'no result file' because W runs as w1-w4. Other parts unchanged.",
+        "new_person": "Every reviewer was a fresh helper that saw only pictures.",
+        "paired": "No watch code or pairing touched."
+      }
+    },
+    "G7_delivered": {
+      "done": true,
+      "evidence": "Test-only part on main; members get nothing; no release, version or tag."
+    }
   },
   "escapes": []
 }

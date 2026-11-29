@@ -1,0 +1,235 @@
+# Pilot of audit method v2: the active workout screen
+
+Card R-654 (light lane, no app change). Run on 29 Nov 2026 by session bdfb8df3 for the main audit chat.
+Method: AUDIT-METHOD-V2.md, section "How we prove it works before using it", passes P1, P2 and P3 on one screen.
+
+## The result in one line
+
+**53%: 8.5 of 16 blind problems (7 found, 3 partly). The pass mark is 60% (9.6 points), so the pilot FAILS,
+by about one problem. The old method scored 6% on the same 16.** Of the 6 misses, 2 had no chance (the test
+could not turn the phone or hold a name row: T10), 1 had no example history (T5), and 3 were in the pictures but
+no reviewer named them (2 need the Hevy side-by-side: T6). The method finds far more than before, but it is not
+ready. Fix T5, T6, T7 and T10, then run it again on the next screen.
+
+## What ran
+
+| Pass | What it did | Where the proof is |
+|---|---|---|
+| P1 real-workout pictures | Cloud phone set to the owner's phone: Pixel width (360 dp), Monday 1 Mar 2027 10:00 IST, a ~500-workout Hevy history. A full Push A: 2 warm-ups, RPE, a drop set, a superset, every rest, the notification shade after ticks, finish. Font 1.3 (part W) and the largest font 2.0 (new part FEEL: every scroll step and one tap on each kind of control). | Owner build v0.80.0: run 45789912199 (set **B**). Main with R-637: runs 46229716571 and 46235752798 (set **N**). Font 2.0: runs 46234405462 and 46238865199 (set **L**). Artifact `qa-out-partial`, folders `real-workout/` and `feel/`. |
+| P1 machine screen check | New `apps/mobile/qa/feel_facts.py` reads each picture's view tree: same text twice, same line on 3+ rows, a date with no label, text over 25 words, a control that opens something with no open/closed state, a box that changed size after a life event. | `feel/screen-facts.md` in the set L artifact. |
+| P1 feel reviewers | Fresh helpers who saw ONLY pictures, a one-line moment and 5 worked examples from OTHER screens. Never the blind list. fresh-eyes-screens on set B (25 findings). screen-critic on B/N pairs (26 findings). screen-critic again on set L at the largest text, with the machine report (24 findings, 3 dropped as my brief's error). fresh-eyes-screens on run 3 panels and life events (15 findings). | This file, families below. |
+| P2 training maths | One test file ran the REAL app code (start workout, PREVIOUS column, card source line, targets, row fill, hints) on 10 example histories under every setting: Any workout / Same routine, kg / lb, easy week on/off, rep ranges, jump sizes, plate step, Track RPE. 359 rows. A numbers-coach helper marked each answer, seeing only the table. | Coach: 215 OK, 62 WRONG, 69 SURPRISING, 13 BLANK. |
+| P3 life events | In part FEEL on the live screen: turn the phone and back, a sideways app and back, home and back, screen off 25 s, app killed and opened again, offline and back, drag the last exercise to the top edge and hold 4 s, a tick then the shade, a panel left open 2 minutes. Pictures before and after each. | Run 46238865199, part FEEL passed. Pictures and view trees before and after each event in `feel/` (L1-L8). Two events did not happen as meant: L1 (the app stays upright, so turning the phone changed nothing) and L7 (no exercise name was on screen to hold). |
+
+The method was planned from the blind misses (AUDIT-METHOD-V2 names them per pass). So this pilot shows the
+passes CAN catch those faults. It is not a fully blind test. Blind set 3 (every new owner observation, held out)
+is the real test.
+
+## Score against the held-out blind set
+
+16 blind problems sit on this screen. The helpers never saw them. Rules as in BLIND-CHECK-2: Found = a finding
+names the same fault; Partly = same spot, related fault (half a point); Missed = nothing close.
+Old method (BLIND-CHECK-2 and BLIND-CHECK): 0 found, 2 partly of these 16 = 6%.
+
+| Blind item | What the owner saw | Result | Finding |
+|---|---|---|---|
+| O-08 | Too many sets carry an "i"; one note at the top would do | Partly | 3.1, 4.3, 8.4 (the "i" repeats the box; only set 1 gets it) |
+| O-09 | The "i" text is too long and repeats the set list | Partly | 10.2 (said of the Target box text, not of the "i") |
+| O-10 | The "i" shows no open or closed state | Found | 4.4, 10.1 |
+| O-11 | Rep suggestions for isolation moves are wrong | Found | 1.2 |
+| O-12 | Completed set cards repeat info lines | Partly | 3.2 (the box repeats the target; not the done cards) |
+| O-36a | Empty space left of the row under the exercise name | Missed | No reviewer named it |
+| O-36c | The date in that row has no label | Found | 4.1 |
+| F223 | The rest time control does not look like a button | Found | 6.2, 10.3 |
+| F227 | The next-set suggestion repeats last time (Air Squat 66 / 45 reps) | Missed | No P2 history had a reps-only move (T5) |
+| F280 | The exercise menu adds warm-ups but not a drop set | Missed | The t06 picture shows the menu; no reviewer said "drop set is missing" (T6) |
+| F283 | Dragging does not scroll the long list to the top | Missed | L7 found no name row to hold (T10) |
+| F284 | KG / REPS thin after turning sideways and back | Missed | L1: the app stays upright, so nothing turned (T10) |
+| F285 | Blank Previous under "Same routine", though done elsewhere | Found | 1.4 |
+| F286a | Suggestion text twice, plain then grey italics | Found | 10.2 |
+| F286b | The suggestion box repeats advice the rows show | Found | 3.1 |
+| Rest before a drop set | A rest timer starts before a drop set; Hevy skips it | Missed | Picture w-34 shows it; no reviewer named it (T6) |
+
+Total: 7 found + 3 partly × 0.5 = 8.5 of 16 = 53%. Without the 2 items the test could not reach (F283, F284):
+8.5 of 14 = 61%. The rule counts all 16, so the result stays FAIL.
+
+## Findings, by family
+
+Severity: **S1** the member trusts a wrong number or loses work; **S2** confuses or slows them mid-set;
+**S3** clutter or doubt; **S4** polish. Picture sets: B = owner build, N = main with R-637, L = main at the
+largest text. "(blind X)" = this finding scores blind item X.
+
+### Family 1. The suggested numbers do not fit the member's real history (P2)
+
+| # | What the member sees | Why it feels wrong | Proof | Sev |
+|---|---|---|---|---|
+| 1.1 | Weight goes up but the reps barely drop: bench 100×8,8,8 to failure, next time 105×8,8,7; 110×8,7,7 on big jumps; 230 lb×8,8,8 in lb; RPE 8-10 last time, then 105×8 "at RPE 7"; a custom Y-raise 15→20 kg (+33%) "aim for 10" | Nobody adds 5% and keeps the same reps. The member fails the set and stops trusting the target | P2 histories 10 and 2, every setting | S1 |
+| 1.2 | The member's chosen rep range is ignored: strength range 3-6 gets 8,8,7; an isolation move in 6-10 gets "aim for 12"; the higher range gets 95×12 after 100×8 with the reason "under 12 twice", which is not true (blind O-11) | The app asks for a range, then does not use it | P2 histories 4 and 10 | S2 |
+| 1.3 | Heavy squat day (5-8 reps) copies the light day under "Any workout", the default: 92.5 kg × 10, when the last heavy day was 120 × 7,6,6 | The target is 25% too light and above the rep range; the member sees the app does not know which day this is | P2 history 6 | S1 |
+| 1.4 | A move new to this routine shows "First time" and blank numbers under "Same routine", though the member did it 3-4 days ago in another routine (30 kg × 11,11,10; deadlift 180 × 6,6,5) (blind F285) | The member must remember last time's weight by heart | P2 histories 5 and 9b | S2 |
+| 1.5 | In lb, a 17.6 lb dumbbell jumps to 25 lb (+42%); an easy week is heavier (20 lb) than the normal week | A rounding jump no coach would give; an "easy" week that is harder | P2 history 4 (lb) | S2 |
+| 1.6 | Hints in weights no gym has: 132.3, 220.5, 55.1, 33.1 lb (drop-set hints too, while the main sets round to 87.5 lb) | The member cannot load that weight | P2 histories 8 and 10 (lb) | S3 |
+| 1.7 | Push-ups: the range reads 20-31 and the goal is 31, while the routine says 25-30 | The goal is past the top of the member's own range | P2 history 3 | S3 |
+| 1.8 | Easy week after an 8-week break asks for MORE reps; easy-week deadlift is 180 kg × 2 | Coaches drop the weight in an easy week and keep 3-5 reps | P2 histories 7 and 9 | S3 |
+| 1.9 | Warm-ups typed by hand are lost when the other routine has no warm-up rows | The member types them again every time | P2 history 9b | S3 |
+
+P2 gaps to add next time: the week after an easy week; a stall below the range; an assisted pull-up; a reps-only
+move with RPE 10 (blind F227 was missed because no history had it).
+
+### Family 2. Numbers change or disagree with no word
+
+| # | What the member sees | Why it feels wrong | Picture | Sev |
+|---|---|---|---|---|
+| 2.1 | After the drop set, today's target drops from 1,620 to 1,080 kg ("180 to go"), with no note | The goal moved by itself; the member thinks they did less or the app lost a set | B, N w-33 → w-34 | S1 |
+| 2.2 | The record card says "Most lifted 2,100 kg"; the box says target 1,080, 900 done | Two totals for one lift: which one is true? | B, N w-36 | S2 |
+| 2.3 | "Previous set volume: 1,530 kg" is the whole of last workout's bench, not one set | The label says one thing, the number is another | B, N w-20, w-21, w-37, w-39 | S2 |
+| 2.4 | After the drop set the rows read 1, D, 3, 4 and PREVIOUS moves down a row (set 3 shows old set 2) | The member compares against the wrong old set | B, N w-34..36 | S2 |
+| 2.5 | "Rep record 100 kg × 6 (was 90 kg)" | A rep record compared with a weight; unclear what improved | B, N w-36 | S3 |
+
+### Family 3. The same thing said twice, or too much to read mid-set
+
+| # | What the member sees | Why it feels wrong | Picture | Sev |
+|---|---|---|---|---|
+| 3.1 | The box says "Set 2 aims for an extra rep to reach the target" and the orange "i" beside set 2 says the same (blind F286b; O-08 partly) | Same advice twice, in two places | B, N w-39 | S3 |
+| 3.2 | One box holds "Today's target: 1,620 kg" and "1,620 kg to go", 3 wrapped orange lines, 5 lines before the first set: a quarter of the screen per exercise (blind O-12 partly) | The member scrolls past the same number to reach the sets | B, N w-20, w-37, w-38; L s00 | S3 |
+| 3.3 | The Target box is one 45-word block for a screen reader, on 11 of 15 screens | Too long to take in at a glance | L s00..s10 (machine F4) | S3 |
+| 3.4 | The shade shows the rest 3 ways: "00:17 left", "Rest 0:30", "ends 10:06 am"; the app says 0:23 in another format | Three clocks for one rest | B shade picture | S3 |
+| 3.5 | An orange 0:30 on the card AND a 0:23 rest bar | Two timers; which one runs? | B w-22 | S3 |
+| 3.6 | One action has four names: Done, Complete set, Log a set, the tick | The member is not sure they are the same thing | B shade, w-30, w-40 | S3 |
+| 3.7 | The record card is 7 lines, says "100 kg" twice and covers sets 1 and D during the rest | Hides the sets the member needs next | B, N w-36 | S3 |
+| 3.8 | Two different alert styles for the same moment (rest over) | Feels like two apps | B, N w-30 vs w-40 | S3 |
+
+### Family 4. Things with no label
+
+| # | What the member sees | Why it feels wrong | Picture | Sev |
+|---|---|---|---|---|
+| 4.1 | Each card row "⏱ 1:30  22 Feb · Push A": neither the time nor the date says what it is (blind O-36c) | The member guesses: a timer? a due date? R-637 now says "Previous: 22 Feb · Push A" | B w-20 | S3 |
+| 4.2 | The notification shows "01:52" (workout time) and cuts the reps | Reads like a rest countdown that is wrong | B, N w-30 | S2 |
+| 4.3 | Small orange "i" dots next to sets 2 and 3, about 16 dp, no word (blind O-08 partly) | Hard to see, hard to hit, no hint what they say | B, N w-37, w-39 | S2 |
+| 4.4 | The "i" ("Why set N aims this way"), the Target box, "More for X" and "Show how to do X" open things, but nothing shows open or closed (blind O-10) | The member cannot tell if the note is open or how to close it | L s00..s14 (machine F5) | S3 |
+| 4.5 | A chat bubble top right and a down arrow top left, no words | Not clear what they do | B w-20 | S3 |
+| 4.6 | "−15 / +15" with no "s" | 15 what? | B w-22 | S4 |
+| 4.7 | PREVIOUS "90 × 6 @ 9": "@ 9" has no label (it is RPE) | Only RPE users know it | B, N w-20, w-36 | S3 |
+| 4.8 | A tiny line "In use opens after each set" under Rest, which does not grow with large text | Reads as broken words | B, N w-22, w-33..39 | S2 |
+
+### Family 5. "Where am I?": no current set, no next step
+
+| # | What the member sees | Why it feels wrong | Picture | Sev |
+|---|---|---|---|---|
+| 5.1 | No row marks the set to do next | The member hunts for their place after each rest | B, N w-22..38 | S2 |
+| 5.2 | The rest bar shows −15, Rest, +15, Skip and nothing about the next set (Hevy and Strong show "Next: set 2, 90 × 6") | The member scrolls to find the next weight | B, N w-22, w-39 | S2 |
+| 5.3 | Superset: after the first move nothing says "now Triceps Pushdown, set 1"; "Superset A" is on both cards with no A1/A2; the orange edge also runs down a card without the chip | Pairing and order are unclear | B, N w-37..39 | S2 |
+| 5.4 | After a round the alert says "Next: Lateral Raise, set 2" while Triceps shows 0 kg done, with no weight or reps | May name the wrong move | B, N w-40 | S2 |
+| 5.5 | A warm-up is ticked, yet the button still says "Log a set to finish"; nothing says warm-ups do not count | The member thinks the tick failed | B, N w-22, w-31 | S2 |
+| 5.6 | The rest button stays orange after the rest ended; other cards' buttons are grey | Orange = running or changed? | B, N w-31, w-33, w-37 | S3 |
+| 5.7 | When the rest ends the alert offers "Complete set" with no weight or reps | It would log a set the member did not lift | B, N w-40 | S2 |
+
+### Family 6. Controls that are easy to miss, misread or hit by mistake
+
+| # | What the member sees | Why it feels wrong | Picture | Sev |
+|---|---|---|---|---|
+| 6.1 | A big orange "Finish workout" sits right under the rest bar's Skip | One slip ends the workout | B, N w-33..39 | S2 |
+| 6.2 | The orange "0:30" rest control looks like a live timer, not a button (blind F223 partly) | The member does not know it changes the rest. R-637 now draws an outlined button with a pencil | B w-20, w-22 | S3 |
+| 6.3 | RPE "—" on working sets does not look tappable; warm-ups show nothing | The member never finds RPE | B, N w-20, w-33 | S3 |
+| 6.4 | A grey "Log a set to finish" with a tick looks like a dead button | Unclear if it can be pressed | B, N w-20 | S3 |
+| 6.5 | Tick, KG and REPS boxes about 43-44 dp; the Target box "i" about 13 dp (48 dp is the norm) | Missed taps with sweaty hands | B, N w-20..39 | S2 |
+| 6.6 | The RPE sheet: 9.5 "Maybe 1 more rep" and 9 "1 more rep left" read the same; no skip; it hides the rest timer | Hard to pick; the rest is out of sight | B, N w-32 | S3 |
+| 6.7 | The rest countdown is no bigger than the workout clock at the top | The number the member needs most is not the biggest | B, N w-22 | S3 |
+
+### Family 7. Layout at large text
+
+| # | What the member sees | Why it feels wrong | Picture | Sev |
+|---|---|---|---|---|
+| 7.1 | "90 × 6 @ 9" wraps to two lines; the record medal squeezes "4"; "100" and "12.5" fill the KG box edge to edge | Rows look broken at the owner's text size | B, N w-20, w-36 | S3 |
+| 7.2 | The sticky top bar cuts the target box mid-line; card header chips stack 2-3 lines, different on each card | Looks untidy and jumps while scrolling | B w-34, w-37, w-39 | S3 |
+| 7.3 | The muscle tags (Chest, Triceps) are gone from the card since R-637 (moved to the menu) | Less context at a glance; small | N w-20 | S4 |
+
+### Added by the third reviewer (largest text, set L)
+
+The third reviewer (screen-critic) repeated 2.3, 3.2, 4.5, 5.1, 6.3 and 6.4 at the largest text and added these:
+
+| # | What the member sees | Why it feels wrong | Picture | Sev |
+|---|---|---|---|---|
+| 8.1 | KG and REPS boxes come pre-filled (70 / 12) and look almost the same as numbers the member typed (only grey vs black digits) | The member cannot tell "suggested" from "done" at a glance | L s00, s01, s03, s06 | S3 |
+| 8.2 | "Discard workout" is red text right under "Resume workout" on the Workout tab, and at the bottom of the live screen just above the bottom bar | One slip near the thumb risks the whole session | L s06, s07, t02 | S2 |
+| 8.3 | The top bar says only "WORKOUT DURATION": no routine name ("Pull A"), no "0 of 3 exercises" | The member cannot confirm they started the right routine or see progress | L s00..s14 | S3 |
+| 8.4 | Only set 1 gets the "fell short" note and the "i", though set 2 also fell short last time (70 × 11) | The rule looks random, so the member doubts the targets (related to blind O-08) | L s01, s06 | S3 |
+| 8.5 | The orange "i" sits on top of the set number, about 12 dp across | Clashing shapes; far below a 48 dp tap | L s00, s01, s03, s06 | S3 |
+| 8.6 | The REPS column header breaks mid-word as "REP / S" | Broken word on every exercise at the owner's text size | L every table | S3 |
+| 8.7 | Rows wrap: "70 × 12 / @ 7", warm-up "32.5 × / 15" with smaller digits, so rows have uneven heights | Untidy table at large text (same family as 7.1) | L s01, s03 | S4 |
+| 8.8 | The pause sheet's close X sits halfway down; "Pause Workout Timer" is a plain text row in Title Case | Does not look like a button; capitals unlike the rest of the app | L t01 | S4 |
+| 8.9 | The progress bar at 0 kg done is an empty grey line | Reads as a divider, not progress | L s00, s02, s04 | S4 |
+| 8.10 | PREVIOUS header is smaller than SET, KG, RPE; the floating chat bubble is cut by the screen edge on the Workout tab; "Workout" 4 times on that tab | Polish | L every table, t02 | S4 |
+
+Dropped from the third reviewer: "the down arrow opens a timer" and "two taps do two things" (my brief named the
+wrong control; tap 1 was the workout clock, which opens the pause sheet by design, and tap 2 was the minimise arrow);
+"a 9-month-old Previous date" (the test phone's date is 1 Mar 2027, so 26 Feb is 3 days ago).
+
+### Life events (P3, set L, run 46238865199)
+
+| # | What the member sees | Why it feels wrong | Picture | Sev |
+|---|---|---|---|---|
+| 9.1 | The phone closed the app mid-workout. On opening, the member lands on the Workout tab ("Workout in progress", "Resume workout"), not on the live workout. A red "Discard workout" sits right under Resume | One extra tap to get back, and the risky button is next to it (same as 8.2) | L5 after | S3 |
+| 9.2 | The exercise menu wraps "Counting" as "Counti / ng" at the largest text | A broken word in a menu (same family as 8.6) | t06 | S4 |
+
+No change seen after: a sideways app and back (L2), home and back (L3), screen off 25 s (L4), offline and back (L6).
+The machine said 4 boxes changed size after every event (for example "Log a set to finish" 674x117 to 960x171).
+The pictures show no change, and the same 4 numbers on every event point to the check, not the app (T10).
+Not tested: turning the phone (the app stays upright, so blind F284 had no chance) and the drag at the top edge
+(blind F283: the step found no exercise name on screen to hold).
+
+### Added by the fourth reviewer (run 3 panels and life events, set L)
+
+The fourth reviewer (fresh-eyes-screens) saw s00, t05, t06, t07, t08, t19 and L5 after. It repeated 2.3, 3.1,
+3.2, 4.7, 4.8, 8.6, 9.1 and 9.2, and added these:
+
+| # | What the member sees | Why it feels wrong | Picture | Sev |
+|---|---|---|---|---|
+| 10.1 | The member taps the orange "i" by set 1 and nothing opens; only the rest bar shows | The tap seems to do nothing, so the member never learns why set 1 aims for 12. The dot is about 12 dp (8.5), so a finger can miss it; either way the member gets no answer (blind O-10) | L t19 | S2 |
+| 10.2 | Tapping the Target box shows the reason twice: plain text, then grey italics with a long plan for every set. The end is cut off under the bottom button (blind F286a; O-09 partly) | Too much to read between sets, the end is hidden, the set rows move out of sight | L t08 | S2 |
+| 10.3 | The "Rest 1:30" chip runs off the right edge of the card | The rest control looks broken and only half tappable (blind F223, with 6.2) | L s00 | S2 |
+| 10.4 | The rest picker highlights "Default · 1:30", and a second "1:30" chip below it is not highlighted | The same time twice: which one is picked? | L t07 | S3 |
+| 10.5 | The exercise menu: "Counting: Weight as typed" does not say what is counted; "Swap exercise" says "This workout" with no way to swap for good; "Body part: Lats" is plain info among the actions | The member leaves the setting alone; the info row looks like a button | L t06 | S3 |
+| 10.6 | The exercise page: the tab "Summar / y" and the header "Se / t" break mid-word; "162 workouts" has no "yours"; "3 days ago" here but "26 Feb" on the workout screen | Broken words and two date styles slow the glance (same family as 8.6) | L t05 | S3 |
+| 10.7 | The exercise page has no workout clock and no "back to workout" bar, only a small "<" | The member feels they left the workout. Leading apps keep the live session pinned | L t05 | S3 |
+| 10.8 | During a rest, the rest bar and "Finish workout" cover the set table; "840 kg done · 1,680 kg to go" leaves "go" alone on a line | The set rows hide at the moment the member needs them | L t19 | S3 |
+| 10.9 | After the phone closed the app, the "Workout in progress" card says only "No sets ticked yet": no time used (34 min) and no exercise name | The member cannot tell if the session was kept | L5 after | S3 |
+| 10.10 | A big "Your workouts are only on this phone… Turn on backup" box sits right under the red "Discard workout" | A sales box mid-workout, next to a delete button (with 8.2, 9.1) | L5 after | S3 |
+
+Checked: before L5 no set was ticked (the view tree shows "0 kg done"), so "No sets ticked yet" is true. 10.9 is
+about what the card leaves out, not lost data.
+
+## Not real findings (made by the test, or approved design)
+
+- Rest 0:30 on every set (B w-20..36): the test flow sets 0:30 to save time.
+- Set 2 "missing" (B w-33..34): the flow made set 2 the drop set. The silent target drop it causes IS real (family 2).
+- "Previous: 22 Feb · Push …" cut on one line (N w-20, w-21): the owner's approved R-637 design.
+- R-637 fixed during the pilot: "Superset A · Previo…" cut and the 27 dp rest button (W re-run 46235752798: chip alone,
+  source line and a 48 dp rest button under it).
+
+## What the method itself needs (fix the pass, not the mark)
+
+| # | What went wrong in the pilot | Change to the pass |
+|---|---|---|
+| T1 | My brief to the third reviewer named a tap wrongly ("the control at the top left"). It then wrote 2 false findings. | Copy each tap's real label from `feel/taps.txt` into the brief. Never describe a tap from memory. |
+| T2 | Machine check F5 ("opens something, no open/closed state") also fired on menu rows ("More for X", "Show how to do X") and the Target box. Only the "i" was real. | Run F5 only on controls that open and close in place (a note, a fold). Skip rows that open a new sheet or screen. |
+| T3 | Machine check F2 ("same line on 3+ rows") fired on the set-row controls (tick, KG, REPS). That is a table, not a repeat. | Skip rows inside a set table for F2. |
+| T4 | The machine check did not see wrapped words: "REP / S" and "70 × 12 / @ 7". Only the reviewer's eye saw them. | Add F7: a word or a number pair split across two lines. |
+| T5 | P2 had no reps-only move with RPE 10, so blind F227 had no chance. | Add these histories: a reps-only move at RPE 10; the week after an easy week; a stall below the rep range; an assisted pull-up. |
+| T6 | The rest before the drop set is in the pictures (w-34). No reviewer flagged it: a fresh eye cannot know that Hevy skips it. | Run the method's "category leader side by side" step: a Hevy picture or behaviour row next to each of ours. |
+| T7 | Sheets and menus were only photographed when a tap happened to open them. | Open and photograph every sheet and menu the screen has: the "i" text, the exercise menu, the rest sheet, the RPE sheet. |
+| T8 | Feel run 2's tap pass left the app; its pictures were of the home screen. Fixed during the pilot (commit 1892a533: a fresh view tree for each tap, a safe way back, a check that the workout is still on screen). | Keep the "still on the workout?" check before every tap picture. |
+| T9 | Set B (the owner's build v0.80.0) carried faults that main had already fixed (R-637). | Score on main. Use the owner's build only as the "before" side of a pair. |
+| T10 | Life events: L1 did not turn the screen, L7 found nothing to drag, and the machine's "size changed" fired with the same numbers on every event. | Check the sideways picture is wider than tall and stop if not; scroll until an exercise name shows before the drag; compare sizes only between trees from the same tool and scroll place. |
+
+## Next screen
+
+**The watch workout screen.** Reasons:
+- It is the same moment as this pilot (mid-set, mid-rest), so the passes carry over with few changes.
+- 3 held-out blind items sit there (O-01 warm-up numbers do not sync, O-02 the tick goes dead on a typed warm-up,
+  O-05 the screen goes to the background by itself). So the method can be scored again.
+- All 3 are behaviour over time, which only the life-event pass (P3) and the real-workout pass (P1) can catch.
+  That tests the two passes this pilot leaned on least.
+
+Second choice: the finish flow (Finish workout, then the summary and the record cards), where findings 2.2, 2.5
+and 3.7 point.
