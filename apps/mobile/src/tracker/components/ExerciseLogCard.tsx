@@ -20,7 +20,7 @@ import { canUseNow, useMemberAccess } from '@/plan/memberPlanStore';
 import { SUGGESTION_LOCKED_LINE } from '@/plan/planWords';
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PixelRatio, Pressable, Text, TextInput, View } from 'react-native';
-import type { TextInput as TextInputType } from 'react-native';
+import type { LayoutChangeEvent, TextInput as TextInputType } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 
 import { GhostButton, Icon, askConfirm } from '@/components/ui';
@@ -80,7 +80,7 @@ import {
   type Why,
 } from '../lib/kgTarget';
 import { WhyIcon } from './WhyIcon';
-import { afterTick, SetRow, useRowLayout } from './SetRow';
+import { afterTick, CardWidthContext, SetRow, useRowLayout } from './SetRow';
 import { DragGrip } from './DragGrip';
 import { MachineDetailsRow } from './MachineDetailsRow';
 import { machineFieldsOf, machineKindOf } from '../engine/cardioMachine';
@@ -404,7 +404,14 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
   const greenSub = greenSplit.length === 2 ? greenSplit[1] : null;
 
   // 13 Oct 2026: the rows' widths for this phone and text size; RPE shows at every width.
-  const rowLayout = useRowLayout(logType);
+  // R-690 (F284): laid out for this card's own measured width, handed to its rows too (CardWidthContext), so a
+  // window width left at a sideways value after a turn can no longer squeeze the KG and REPS boxes.
+  const [cardW, setCardW] = useState(0);
+  const onCardLayout = useCallback((e: LayoutChangeEvent): void => {
+    const w = Math.round(e.nativeEvent.layout.width);
+    setCardW((prev) => (prev === w ? prev : w));
+  }, []);
+  const rowLayout = useRowLayout(logType, cardW);
   // Where PREVIOUS comes from ("Previous: 3 Oct · Push 1A"); R-637: done only in another workout, the
   // same words naming that workout ("Previous: 3 Oct · Legs B"). Information only.
   const sourceLine = useMemo(
@@ -505,7 +512,9 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
   };
 
   return (
+    <CardWidthContext.Provider value={cardW}>
     <View
+      onLayout={onCardLayout}
       style={{
         backgroundColor: color.surface,
         borderRadius: 20,
@@ -1256,6 +1265,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
         onClose={() => setSheet(null)}
       />
     </View>
+    </CardWidthContext.Provider>
   );
 });
 

@@ -36,7 +36,7 @@
  *
  * The ✓ fires its haptic on finger-DOWN (house rule).
  */
-import { memo, useEffect, useRef, useState, type JSX, type RefObject } from 'react';
+import { createContext, memo, useContext, useEffect, useRef, useState, type JSX, type RefObject } from 'react';
 import { AccessibilityInfo, Animated, Pressable, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import type { TextInput as TextInputType } from 'react-native';
 import { Swipeable } from 'react-native-gesture-handler';
@@ -74,7 +74,7 @@ import { useTrackerPrefs } from '../store/trackerPrefsStore';
 import { useWorkoutUi } from '../store/workoutUiStore';
 import { Glyph } from './TrackerGlyph';
 import { RetapLayer } from './RetapLayer';
-import { boxFontSize, hintTexts, prevLabel, rowLayout, SET_ROW, touchSlop, type RowLayout } from './setRowLayout';
+import { boxFontSize, hintTexts, prevLabel, rowLayout, rowWindowWidth, SET_ROW, touchSlop, type RowLayout } from './setRowLayout';
 import { boxLabel, cleanTyped, distWord, kgToTyped, parseTyped, typedToKg, typedWeightMatches } from './unitText';
 
 export { hintTexts, prevLabel, rowLayout, SET_ROW } from './setRowLayout';
@@ -112,11 +112,23 @@ interface SetRowProps {
 
 const parseNum = parseTyped;
 
-/** The same layout, following the window and text size (the card's header uses it too). */
-export function useRowLayout(logType: LogType = 'weight_reps'): RowLayout {
+/**
+ * R-690 (F284): the exercise card's measured width, handed down to its set rows (0 = not measured yet). The rows
+ * are laid out for the card they sit in, not for the window's reported width, which can be left at a sideways
+ * value after a turn.
+ */
+export const CardWidthContext = createContext(0);
+
+/**
+ * The same layout, following the card's width and the text size (the card's header uses it too). `cardWidth`
+ * is the card's measured width when the caller has it (the card itself); else the one its card hands down.
+ */
+export function useRowLayout(logType: LogType = 'weight_reps', cardWidth?: number): RowLayout {
   const { width, fontScale } = useWindowDimensions();
+  const handedDown = useContext(CardWidthContext);
+  const cardW = cardWidth ?? handedDown;
   const showRpe = useTrackerPrefs((s) => s.advancedSets);
-  return rowLayout(width, showRpe, { fontScale, logType });
+  return rowLayout(rowWindowWidth(width, cardW), showRpe, { fontScale, logType });
 }
 
 /** After a tick lands in the store (moved to services/tickFollowUp so it can be tested). */

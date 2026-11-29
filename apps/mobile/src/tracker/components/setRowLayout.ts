@@ -44,8 +44,20 @@ export const COMPACT_DP = 400;
 /** Under this width the gap between two tap targets closes from 8 to 6 dp (a 320 dp phone). */
 export const TIGHT_DP = 340;
 
+/** The workout screen's side padding, both sides (the card sits this much narrower than the window). */
+export const SCREEN_SIDES = 2 * 20;
 /** What sits outside the row: the screen's 20 dp sides, the card's 16 dp padding, its borders (3 + 1 on a superset). */
-const OUTSIDE_ROW = 2 * 20 + 2 * 16 + 3 + 1;
+const OUTSIDE_ROW = SCREEN_SIDES + 2 * 16 + 3 + 1;
+
+/**
+ * R-690 (F284): the width the set table is laid out for. The card's own measured width (plus the screen's sides)
+ * once it is known, so a window width left at a sideways value after a turn, or after coming back from an app
+ * held sideways, can no longer squeeze the KG and REPS boxes into thin strips. Until the card is measured (its
+ * first frame) the window width is all there is. PURE.
+ */
+export function rowWindowWidth(windowWidth: number, cardWidth: number): number {
+  return cardWidth > 0 ? Math.round(cardWidth) + SCREEN_SIDES : windowWidth;
+}
 /** A number box's width when there is room, and the least it gets before PREVIOUS gives way. */
 const INPUT_PREF = 48;
 const INPUT_MIN = 44;
