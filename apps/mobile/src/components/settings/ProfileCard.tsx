@@ -247,8 +247,13 @@ export function ProfileCard({ onSaved, showHint = true }: { onSaved?: () => void
       }
       // R-630: an age under 18 is saved only after the sheet's "Delete and continue". While still typing, wait.
       if (field === 'age') {
-        const [{ ageNeedsAsk }, { readUnder18Job }] = await Promise.all([import('@/cloud/ageRule'), import('@/cloud/under18Run')]);
-        if (ageNeedsAsk(r.write.profile?.age, (await readUnder18Job()) != null)) {
+        const [{ ageNeedsAsk }, { readUnder18Job }, { jobRunning }] = await Promise.all([
+          import('@/cloud/ageRule'),
+          import('@/cloud/under18Run'),
+          import('@/cloud/under18Job'),
+        ]);
+        // G5 code review: only a delete still running counts as asked; a finished one asks again (17, 30, then 16).
+        if (ageNeedsAsk(r.write.profile?.age, jobRunning(await readUnder18Job()))) {
           if (!reveal) return;
           const { askUnder18, afterUnder18Confirmed } = await import('@/cloud/under18Ask');
           if (!(await askUnder18())) {

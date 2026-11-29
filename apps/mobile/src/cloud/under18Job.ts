@@ -42,6 +42,14 @@ export function newJob(inGym: boolean, knowsAccount: boolean): Under18Job {
   return { gym: inGym ? 'todo' : 'none', account: knowsAccount ? 'todo' : 'none', last: null };
 }
 
+/**
+ * A part is still to do. A finished job does not stop a new one: an age of 17, then 30, then 16 deletes again
+ * (G5 code review, 29 Nov 2026: before, any saved job counted as "already confirmed"). PURE.
+ */
+export function jobRunning(job: Under18Job | null): boolean {
+  return job != null && (job.gym === 'todo' || job.account === 'todo');
+}
+
 /** Where the job stands, for the backup line. PURE. */
 export function jobState(job: Under18Job): Under18DeleteState | 'staff' {
   if (job.gym !== 'todo' && job.account !== 'todo') return job.account === 'staff' ? 'staff' : 'deleted';

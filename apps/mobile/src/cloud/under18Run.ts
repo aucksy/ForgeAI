@@ -6,7 +6,7 @@ import { getMeta, setMeta } from '@/db';
 import type { GymLink } from '@/shop/types';
 
 import { getStoredAccount, LAST_USER_KEY, MERGE_PENDING_KEY } from './accountMeta';
-import { gymDeleteOutcome, jobState, newJob, parseJob, stepJob, UNDER18_JOB_KEY, type Under18Job } from './under18Job';
+import { gymDeleteOutcome, jobRunning, jobState, newJob, parseJob, stepJob, UNDER18_JOB_KEY, type Under18Job } from './under18Job';
 
 async function saveJob(job: Under18Job): Promise<void> {
   await setMeta(UNDER18_JOB_KEY, JSON.stringify(job));
@@ -22,7 +22,7 @@ export async function startUnder18Delete(link: GymLink | null): Promise<ReturnTy
   const had = await readUnder18Job();
   // A phone that remembers whose copy it holds (LAST_USER_KEY) also needs the account delete, even signed out.
   const knowsAccount = (await getStoredAccount()) != null || !!(await getMeta(LAST_USER_KEY));
-  const job = had ?? newJob(link != null, knowsAccount);
+  const job = had && jobRunning(had) ? had : newJob(link != null, knowsAccount);
   await saveJob(job);
   return runUnder18Job(link);
 }
@@ -37,8 +37,15 @@ export async function runUnder18Job(link: GymLink | null): Promise<ReturnType<ty
   const signedIn = (await getStoredAccount()) != null && (await hasLiveSignIn());
   const next = await stepJob(job, {
     gymDelete: async () => {
-      if (!link) return 'done'; // left the gym since: the key is gone, and the leave already ended the sharing
-      return gymDeleteOutcome(await apiGymUnder18Delete(link.memberKey));
+      // G5 code review: "no gym" counts only once the gym store has loaded; before that it may just be "not read yet",
+      // so try again at the next open. A gym the store does know is used.
+      const { useGymShop } = await import('@/shop/gymStore');
+      const gym = link ?? useGymShop.getState().link;
+      if (!gym) {
+        // Left the gym since: the key is gone, and the leave already ended the sharing.
+        return useGymShop.persist.hasHydrated() ? 'done' : 'offline';
+      }
+      return gymDeleteOutcome(await apiGymUnder18Delete(gym.memberKey));
     },
     accountDelete: signedIn
       ? async () => {

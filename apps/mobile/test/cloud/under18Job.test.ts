@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { eraseAnywayAsk, eraseWaitsForUnder18, gymDeleteOutcome, jobState, newJob, parseJob, stepJob, type JobDeps } from '@/cloud/under18Job';
+import { eraseAnywayAsk, eraseWaitsForUnder18, gymDeleteOutcome, jobRunning, jobState, newJob, parseJob, stepJob, type JobDeps } from '@/cloud/under18Job';
 
 const deps = (over: Partial<JobDeps> = {}): JobDeps => ({
   gymDelete: async () => 'done',
@@ -120,5 +120,35 @@ describe('eraseAnywayAsk: the member is asked, never locked out', () => {
     expect(src.match(/under18AskFirst\('(erase|demo)'\)/g)?.sort()).toEqual(["under18AskFirst('demo')", "under18AskFirst('erase')"]);
     expect(src).toContain('eraseAnywayAsk(');
     expect(src).not.toMatch(/if \(waits\) \{\s*thud\(\);\s*setProblem\(waits\);\s*return;/);
+  });
+});
+
+// R-630 G5 code review (29 Nov 2026), families E and F.
+describe('a finished delete does not stop a new one (E), and "no gym" waits for the gym store (F)', () => {
+  const read = (...p: string[]) => readFileSync(join(__dirname, '..', '..', 'src', ...p), 'utf8');
+
+  it('jobRunning is true only while a part is still to do', () => {
+    expect(jobRunning(null)).toBe(false);
+    expect(jobRunning({ gym: 'done', account: 'done', last: null })).toBe(false);
+    expect(jobRunning({ gym: 'none', account: 'staff', last: null })).toBe(false);
+    expect(jobRunning({ gym: 'todo', account: 'done', last: 'offline' })).toBe(true);
+    expect(jobRunning({ gym: 'done', account: 'todo', last: null })).toBe(true);
+  });
+
+  it('17, then 30, then 16: a finished job is replaced by a new one, and the age change asks again', () => {
+    const run = read('cloud', 'under18Run.ts');
+    expect(run).toContain('const job = had && jobRunning(had) ? had : newJob(');
+    expect(run).not.toContain('const job = had ?? newJob(');
+    const card = read('components', 'settings', 'ProfileCard.tsx');
+    expect(card).toContain('ageNeedsAsk(r.write.profile?.age, jobRunning(await readUnder18Job()))');
+    expect(card).not.toContain('(await readUnder18Job()) != null');
+  });
+
+  it('no gym link counts as done only once the gym store has loaded; before that it tries again', () => {
+    const run = read('cloud', 'under18Run.ts');
+    expect(run).toContain('const gym = link ?? useGymShop.getState().link;');
+    expect(run).toMatch(/if \(!gym\) \{[\s\S]{0,200}return useGymShop\.persist\.hasHydrated\(\) \? 'done' : 'offline';/);
+    expect(run).toContain('apiGymUnder18Delete(gym.memberKey)');
+    expect(run).not.toContain("if (!link) return 'done'");
   });
 });
