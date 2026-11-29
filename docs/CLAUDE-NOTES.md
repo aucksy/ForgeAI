@@ -64,6 +64,10 @@ STATE 19:30 (resume here; chat compacts at 20% now; after it, read these notes b
   - Known gap for R-691b (my pick, not built): only the mobile label is in normal letters; Goal, Experience, Age, Height, Body figure, Daily targets in the same card stay in capitals (ChipGroup label is shared; test/tracker/v0251.test.ts:226 reads label="Body figure"). R-691b: one label style for the whole Your profile page. Also R-691b: onboarding WelcomeScreen.tsx:813/831 has the same old 'Mobile number · optional' label and 'once you link one' help line.
   - Helper acf76fee53e3fd3b8 (R-637/R-690) is waiting on its own cloud phone runs; still holds its slot. Others unchanged.
 
+- 29 Nov ~23:50 IST state (_wt_r634b, uncommitted): r691.test.ts flags all flipped (40 checks hold); r634Slice1.test.ts updated (29 hold); phone flows qa/uat-rel-r634-b..f rewritten for R-691 (b arms profile/read*20, two failed Try again taps then the 'Still not loading' line, short settle wait on the tap; c arms profile/details-read*4 with a conditional Try again; d one-failure check (*1, nothing shows) then *4; e add-measures/history*12, 'Couldn't save just now' sheet; f Close -> Save -> sheet Try again -> Body). Flow scroll lint: none above baseline.
+  - NEXT: G2 (goldfish-critic + goldfish-promises on docs/designs/R-691.md) when 2 helper slots free; then commit _wt_r634b, CI, cloud phone run U634 (G5-G7).
+  - Helper acf76fee53e3fd3b8 (R-637/R-690 F284) ended its turn mid-wait with no report; resumed it at 23:45 to finish and report.
+
 ## R-686. Overnight: build on my best decisions (29 Nov 2026 ~22:20 IST)
 - His words ~22:18 IST: "Yo, I'm going to sleep, so you keep implementing the fixes basis your best decisions. I'll review them in the morning"
 - Meaning: tonight, items marked 'Waits for your yes' are built on my pick, pushed to main, NOT released. Each one goes on the approval page as 'Built on my pick - review' with Before/After, so he can review in the morning and undo any. Release rule unchanged (R-659): no bump, no tag, no upload.
