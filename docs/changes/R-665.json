@@ -1,0 +1,81 @@
+{
+  "id": "R-665",
+  "framework": 3,
+  "title": "Audit pilot, watch round 2: method fixes T17, T19, T20 and T23 in the test-only watch feel run, then one fresh blind re-score of the watch workout screen; no app change",
+  "lane": "light",
+  "family": "the watch feel round (R-663) scored 6% strict and 38% loose: the run had no heart-rate fact per picture (F224 was in the pictures but unnamed), no drop-set moment (O-04), no long left-alone run (O-05), and woke the watch with a key that the app does not count as a touch (a5-wake)",
+  "touches": [
+    "none"
+  ],
+  "findings": [],
+  "approved_by": "Light lane: no yes needed. Main audit chat order, 29 Nov 2026: 'First add the cheap method fixes T17 (heart-rate line on each picture), T19 (drop-set moment), T20 (20-minute left-alone run) and T23 to the watch run, under a new v3 card. Then score the watch again with a fresh blind scorer'.",
+  "status": "active",
+  "session_id": "bdfb8df3-9c5f-40cb-8508-179a8da15afa",
+  "also_sessions": [],
+  "project_path": "d:/apps/_wt_watch2",
+  "dark": false,
+  "file_boundary": [
+    "scripts/ci/watch_feel.sh",
+    ".github/workflows/watch-feel.yml",
+    "docs/changes/R-665.json",
+    "docs/changes/R-666.json",
+    "docs/system-map/PILOT-WATCH-WORKOUT.md"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: the watch feel run (R-663) showed one watch with no phone and only short moments, so 5 of the 8 blind items had no picture that could show them. Family guard: add to the shared watch feel run a heart-rate line per picture (T17), a main set with a drop set after it (T19), a 20-minute left-alone run with facts every minute (T20) and a wake by a real touch next to the key wake (T23), so every later watch audit gets them."
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "moment": "",
+        "picture": "",
+        "leader": ""
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

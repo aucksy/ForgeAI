@@ -37,6 +37,8 @@ if [ "$(adb shell id -u | tr -d '\r')" != "0" ]; then
 fi
 SDK=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 SIZE=$(adb shell wm size | tr -d '\r')
+WXH=$(echo "$SIZE" | grep -oE '[0-9]+x[0-9]+' | tail -1)
+WW=${WXH%x*}; WH=${WXH#*x}; [ -n "$WW" ] && [ -n "$WH" ] || { WW=384; WH=384; }
 DENS=$(adb shell wm density | tr -d '\r')
 adb shell dumpsys battery unplug || true
 adb shell dumpsys battery set level 82 || true
@@ -60,7 +62,7 @@ CTX=$(adb shell ls -Zd $DATA | awk '{print $1}' | tr -d '\r')
 adb shell "mkdir -p $DATA/shared_prefs && chown $OWNER $DATA/shared_prefs && chmod 771 $DATA/shared_prefs && chcon $CTX $DATA/shared_prefs"
 
 {
-  echo "# Watch facts (machine report, R-663 watch round)"
+  echo "# Watch facts (machine report, R-665 watch round 2)"
   echo
   echo "- Emulator: Wear OS, API $SDK, $SIZE, $DENS. Watch app $VER."
   echo "- No phone exists in this test. The watch's phone check is stopped, so it keeps its workout"
@@ -70,6 +72,12 @@ adb shell "mkdir -p $DATA/shared_prefs && chown $OWNER $DATA/shared_prefs && chm
   echo "- Each step: the time, the app in front, the screen state (Awake / Dozing = dim), the words on"
   echo "  screen (text and spoken labels from the screen tree, | between them), the buttons (x y and words),"
   echo "  and the saved workout state."
+  echo "- Heart rate on screen: each step says if the heart line is on the screen and what it shows."
+  echo "  \"WAITING, ♥ —\" means the line is there but has no reading."
+  echo "- Touch wake: a real finger tap on an empty strip at the top of the screen. A wake key is not a touch."
+  echo "- A6: the watch is left alone for 20 minutes in a rest that ends after 90 seconds (dim allowed)."
+  echo "- B7: a drop set. Set 3 is a drop set: less weight (50 kg), straight after set 2. The watch has no"
+  echo "  drop-set kind, so the phone sends it as a normal work set."
   echo
 } > "$FACTS"
 
@@ -86,6 +94,19 @@ tree() {
 }
 words() { grep -oE '(text|content-desc)="[^"]+"' "$1" 2>/dev/null | sed -E 's/^[a-z-]+="//; s/"$//' | paste -sd '|' -; }
 buttons() { python3 "$FF" clicks "$1" 2>/dev/null | tr '\t' ' ' | paste -sd ';' -; }
+# T17 (R-665): the heart-rate line, read from the screen tree of each picture. Rest screens write "♥ 132";
+# the logging screens draw the heart as a picture and write only the number (or "—") right after the clock.
+heart() {
+  local h
+  h=$(grep -oE 'text="♥[^"]*"' "$1" 2>/dev/null | head -1 | sed -E 's/^text="//; s/"$//')
+  [ -n "$h" ] || h=$(grep -oE 'text="[^"]*"' "$1" 2>/dev/null | sed -E 's/^text="//; s/"$//' \
+    | awk 'p { if ($0 ~ /^[0-9][0-9][0-9]?$/ || $0 == "—") print "♥ " $0; exit } /^[0-9][0-9]?:[0-9][0-9]/ { p = 1 }')
+  if [ -z "$h" ]; then echo "NOT SHOWN (no heart line in the screen tree)"
+  elif echo "$h" | grep -qE '[0-9]'; then echo "shown, $h"
+  else echo "WAITING, $h (no reading)"; fi
+}
+# T23 (R-665): a real finger touch on a blank top strip. A wake key is not a touch.
+touch_wake() { adb shell input tap $((WW/2)) $((WH*6/100)); }
 state() {
   {
     echo "### $1"
@@ -93,6 +114,7 @@ state() {
     echo "- in front: $(adb shell dumpsys activity activities 2>/dev/null | grep -m1 -E 'mResumedActivity|topResumedActivity' | tr -s ' ' | tr -d '\r')"
     echo "- screen: $(adb shell dumpsys power 2>/dev/null | grep -m1 -oE 'mWakefulness=[A-Za-z]+' | tr -d '\r')"
     echo "- words: $(words "$F/$1.xml")"
+    echo "- heart rate on screen: $(heart "$F/$1.xml")"
     echo "- buttons: $(buttons "$F/$1.xml")"
     echo "- saved: $(adb shell cat $DATA/shared_prefs/forgeai_watch.xml 2>/dev/null | grep -oE 'name="(active|set|eW|eR|eWarm|eRpe|eRest|endsAt|overAt|ended|saved|handled)"[^>]*>[^<]*' | sed -E 's/name="([A-Za-z]+)"( value="([^"]*)")? ?\/?>/\1=\3/' | tr '\n' ' ' | tr -d '\r')"
     echo
@@ -282,10 +304,40 @@ for m in 1 2; do sleep 60; snap a5-aod-off-${m}min; done
 adb shell input keyevent KEYCODE_WAKEUP
 sleep 2
 snap a5-wake
+sleep 2
+touch_wake
+sleep 2
+snap a5-touch-wake
 adb shell settings put global ambient_enabled 1 || true
+adb shell settings put secure doze_always_on 1 2>/dev/null || true
 adb shell svc power stayon true || true
 adb shell settings put system screen_off_timeout 1800000 || true
 adb logcat -d > "$OUT/logcat-part-a.txt" 2>/dev/null || true
+adb logcat -c || true
+
+# T20 (R-665): left alone for 20 minutes, the way a member puts the arm down between sets.
+log "A6 left alone 20 min (dim allowed, always-on screen on): a rest of 90 s that ends on its own"
+rest_set; ENDS_IN=90; load a6
+adb shell svc power stayon false || true
+adb shell settings put system screen_off_timeout 15000 || true
+snap a6-start
+for m in $(seq 1 20); do
+  sleep 60
+  case $m in
+    1|2|5|10|15|20) snap a6-alone-${m}min ;;
+    *) tree a6-alone-${m}min && state a6-alone-${m}min ;;
+  esac
+done
+adb shell input keyevent KEYCODE_WAKEUP
+sleep 2
+snap a6-wake
+sleep 2
+touch_wake
+sleep 2
+snap a6-touch-wake
+adb shell svc power stayon true || true
+adb shell settings put system screen_off_timeout 1800000 || true
+adb logcat -d > "$OUT/logcat-part-a6.txt" 2>/dev/null || true
 adb logcat -c || true
 
 # ---------------- Part B: next set, weight and reps, Done, effort ----------------
@@ -346,8 +398,22 @@ for moment in main_set warm_set; do
   done
 done
 
+# T19 (R-665): a drop set. Set 2 Done with effort 8, then set 3 is a drop set: less weight, straight after set 2.
+log "B7 drop set: set 2 Done, effort 8, then the phone's next screens before and for the drop set"
+main_set; ENDS_IN=0; load b7
+tapw b7 'no words' && { sleep 1; snap b7-done-1s; }
+tapw b7 '^8' && { sleep 1; snap b7-effort-8-1s; sleep 4; snap b7-effort-8-5s; }
+tapw b7 '.' && { sleep 2; snap b7-after-ok; }
+DROP_ROW='{"workout":42,"exKey":"b","setKey":"b3","open":false,"values":"50|8","label":"Bench Press, set 3"}'
+rest_set; GOAL="50 kg × 8"; EW=50; ER=8; REST=120; ENDS_IN=110; ROW=$DROP_ROW; load b7-rest
+snap b7-rest-before-drop
+rest_set; LAST=""; GOAL="50 kg × 8"; EW=50; ER=8; ENDS_IN=0; ROW=$DROP_ROW; load b7-drop
+snap b7-drop-set
+sleep 8
+snap b7-drop-set-9s
+
 adb logcat -d > "$OUT/logcat-part-b.txt" 2>/dev/null || true
-cat "$OUT/logcat-part-a.txt" "$OUT/logcat-part-b.txt" 2>/dev/null | grep -E "ForgeWear|sent|not sent|could not log|phone check" | tail -400 > "$OUT/logcat-app.txt" || true
+cat "$OUT/logcat-part-a.txt" "$OUT/logcat-part-a6.txt" "$OUT/logcat-part-b.txt" 2>/dev/null | grep -E "ForgeWear|sent|not sent|could not log|phone check" | tail -400 > "$OUT/logcat-app.txt" || true
 rm -f "$F"/_now.xml
 log "done: $(ls "$F" | grep -c png) pictures"
 ls -la "$F" | tail -5
