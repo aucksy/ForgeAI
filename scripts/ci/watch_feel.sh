@@ -4,12 +4,13 @@
 # for fresh reviewers who see only the pictures and watch-facts.md (scripts/ci/watch_video.sh is the model).
 #
 # No phone exists in CI. The workout is put on the watch by writing the state the phone's message leaves
-# behind (needs `adb root`). Two parts:
-#  A. Google Play services on: the watch finds no phone, as a watch whose phone is in a locker. Rest timer,
-#     leaving the app, the dim screen, heart rate, the rest running out, the workout left alone.
-#  B. Google Play services off: the watch's phone check gets no answer, so it keeps its logging screens
-#     (next set, weight and reps, Done, effort). Nothing can reach a phone, so a set ends at "Not saved":
-#     that end comes from this test, not from the app.
+# behind (needs `adb root`). The Data Layer service of Google Play services is switched off, so the
+# watch's phone check gets no answer and keeps its workout screens (a watch with no phone at all says
+# "Phone not connected" within 3 s). Nothing can reach a phone, so a set ends at "Not saved": that end
+# comes from this test, not from the app. Two parts:
+#  A. Rest timer, leaving the app, the dim screen, heart rate, the rest running out, the workout left alone.
+#  B. Next set, weight and reps on the crown, Done, effort, a warm-up, an empty warm-up, largest text,
+#     every button once.
 #
 # Usage: watch_feel.sh <apk> <out-dir>
 set -uo pipefail
@@ -62,9 +63,9 @@ adb shell "mkdir -p $DATA/shared_prefs && chown $OWNER $DATA/shared_prefs && chm
   echo "# Watch facts (machine report, R-663 watch round)"
   echo
   echo "- Emulator: Wear OS, API $SDK, $SIZE, $DENS. Watch app $VER."
-  echo "- No phone exists in this test. Part A: the watch looks for its phone and finds none."
-  echo "  Part B: the phone check is stopped, so the watch keeps its logging screens; a set it sends"
-  echo "  cannot reach a phone, so \"Not saved\" after Done comes from the test, not the app."
+  echo "- No phone exists in this test. The watch's phone check is stopped, so it keeps its workout"
+  echo "  screens; a set it sends cannot reach a phone, so \"Not saved\" after Done comes from the test,"
+  echo "  not the app. A \"Phone not connected\" screen means the stop did not work at that moment."
   echo "- Heart rate is the emulator's made-up heart rate."
   echo "- Each step: the time, the app in front, the screen state (Awake / Dozing = dim), the words on"
   echo "  screen (text and spoken labels from the screen tree, | between them), the buttons (x y and words),"
@@ -192,7 +193,7 @@ EOF
   done
   adb shell input keyevent KEYCODE_WAKEUP
   adb shell am start -W -n $ACT >/dev/null 2>&1 || true
-  sleep "${OPEN_WAIT:-3}"
+  sleep "${OPEN_WAIT:-6}"  # run 1: at 3 s the system "Starting..." splash still showed
   log "loaded $1 ($TITLE, $SETL, $EW $UNIT x $ER, warm-up $WARM, effort $RPE, rest $REST s, rest left ${ENDS_IN:-0} s)"
 }
 
@@ -203,11 +204,26 @@ warm_set() { TITLE="Bench Press"; SETL="Set 1 of 4"; LAST="20 kg × 10"; GOAL="2
   ROW='{"workout":42,"exKey":"b","setKey":"b0","open":false,"values":"20|10","label":"Bench Press, set 1"}'; }
 empty_warm() { TITLE="Barbell Row"; SETL="Set 1 of 3"; LAST=""; GOAL=""; EW=""; ER=-1; UNIT=lb; WARM=true; RPE=true; REST=0
   ROW='{"workout":42,"exKey":"r","setKey":"r1","open":false,"values":null,"label":null}'; }
-rest_set() { main_set; SETL="Set 3 of 4"; LAST="60 kg × 8"; GOAL="62.5 kg × 8"; ROW=""; }
+rest_set() { main_set; SETL="Set 3 of 4"; LAST="60 kg × 8"; GOAL="62.5 kg × 8"
+  ROW='{"workout":42,"exKey":"b","setKey":"b3","open":false,"values":"62.5|8","label":"Bench Press, set 3"}'; }
 
 adb logcat -c || true
 
-# ---------------- Part A: Google Play services on (no phone found) ----------------
+# The phone check is stopped for the whole round: only the Data Layer service of Google Play services
+# is switched off, so the watch's "is my phone there?" call fails (and changes nothing) instead of
+# answering "no phone". Run 1 switched off ALL of Google Play services: every screen became the
+# system's "Enable Google Play services" box.
+GMS=com.google.android.gms
+comps=$(adb shell pm query-services --components -a com.google.android.gms.wearable.BIND 2>/dev/null | tr -d '\r' | grep "^$GMS/" || true)
+[ -n "$comps" ] || comps=$(adb shell dumpsys package $GMS 2>/dev/null | tr -d '\r' | grep -A4 "com.google.android.gms.wearable.BIND" | grep -o "$GMS/[A-Za-z0-9_.$]*" | sort -u || true)
+[ -n "$comps" ] || log "phone check: no Data Layer service found to switch off"
+for c in $comps; do
+  log "phone check off: pm disable $c -> $(adb shell pm disable "$c" 2>&1 | tr -d '\r')"
+done
+adb shell am force-stop $GMS 2>/dev/null || true
+sleep 3
+
+# ---------------- Part A: rest, leaving the app, the dim screen, the rest running out ----------------
 log "Part A"
 rest_set; ENDS_IN=75; load a1
 snap a1-rest
@@ -272,16 +288,8 @@ adb shell settings put system screen_off_timeout 1800000 || true
 adb logcat -d > "$OUT/logcat-part-a.txt" 2>/dev/null || true
 adb logcat -c || true
 
-# ---------------- Part B: Google Play services off (logging screens stay) ----------------
+# ---------------- Part B: next set, weight and reps, Done, effort ----------------
 log "Part B"
-GMS=com.google.android.gms
-for how in "pm disable-user --user 0 $GMS" "pm disable $GMS" "pm hide $GMS"; do
-  r=$(adb shell $how 2>&1 | tr -d '\r')
-  log "B: '$how' -> $r"
-  adb shell pm list packages -d 2>/dev/null | grep -q "$GMS$" && break
-  echo "$r" | grep -qi "hidden state: true" && break
-done
-adb shell am force-stop $GMS 2>/dev/null || true
 
 main_set; ENDS_IN=0; load b1
 snap b1-next-set
@@ -312,7 +320,7 @@ tapw b4 'no words' && { sleep 1; snap b4-done-after-typing-1s; sleep 12; snap b4
 
 log "B5 largest text"
 adb shell settings put system font_scale 1.24 || true
-main_set; ENDS_IN=0; OPEN_WAIT=4 load b5
+main_set; ENDS_IN=0; OPEN_WAIT=7 load b5
 snap b5-next-set-largest-text
 tapw b5 'no words' && { sleep 1; snap b5-effort-largest-text; }
 rest_set; ENDS_IN=60; load b5r
@@ -330,7 +338,7 @@ for moment in main_set warm_set; do
     xy=${row%%$'\t'*}
     what=${row#*$'\t'}
     n=$((n + 1))
-    $moment; ENDS_IN=0; OPEN_WAIT=2 load "b6-$moment-$n"
+    $moment; ENDS_IN=0; OPEN_WAIT=5 load "b6-$moment-$n"
     log "b6 $moment: tap $n '$what' at $xy"
     adb shell input tap $xy
     sleep 2
