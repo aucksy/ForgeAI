@@ -1,0 +1,62 @@
+{
+  "id": "R-690",
+  "framework": 3,
+  "title": "Active workout: the KG and REPS boxes keep their size after the phone turns or comes back from a sideways app",
+  "lane": "standard",
+  "family": "the set table's column widths come from the window's reported width (useWindowDimensions), not from the card's real width, so a stale or sideways window width squeezes the number boxes",
+  "touches": ["screen"],
+  "findings": ["F284"],
+  "approved_by": "Owner, 29 Nov 2026 ~22:18 IST (overnight instruction): \"Yo, I'm going to sleep, so you keep implementing the fixes basis your best decisions. I'll review them in the morning\". change-360 (29 Nov 2026): no lane asks first. FIX-QUEUE rank 15 (F284) is covered by these words.",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/tracker/components/SetRow.tsx",
+    "apps/mobile/src/tracker/components/setRowLayout.ts",
+    "apps/mobile/src/tracker/components/ExerciseLogCard.tsx",
+    "apps/mobile/test/tracker/",
+    "apps/mobile/qa/",
+    "scripts/ci/qa_shards.py",
+    "docs/"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: useRowLayout (SetRow.tsx) feeds rowLayout the window width from useWindowDimensions(). The number boxes are flex and share the card's REAL width, but PREVIOUS, SET, the check cell, the compact switch and the typed-number size (boxFontSize from inputW) are all worked out from the window width. Owner's screenshot (R-642 note: Lateral Raise, boxes ~30 px, '20' drawn as 2 over 0): a window width left at a sideways value (~800 dp) on his 360 dp card gives exactly that: non-compact cells (SET 44, check 48, PREVIOUS 91 at font 1.3) leave the two boxes (276 - 124 - 91) / 2 = ~30 dp each, while the font is sized for ~250 dp boxes, so '20' wraps. Search: grep useWindowDimensions / Dimensions.get / rowLayout( / useRowLayout across apps/mobile/src, and every number box (decimal-pad / numeric / number-pad) on workout screens. Siblings with the same cause: (1) the set rows (SetRow, 2 calls: layout + fontScale), (2) the card's column header SET / PREVIOUS / KG / REPS / RPE (ExerciseLogCard, same useRowLayout), (3) the edit-a-saved-workout and log-a-past-workout screens (same active.tsx + ExerciseLogCard), all fixed by one change. Not the same cause: EditSessionHeader, LogPastSheet, BodyEntrySheet, PlateCalcSheet, PlateSetupCard, RestPickerSheet, MachineDetailsRow boxes are flex or fixed and never read the window size. Different screen, same kind of read: exerciseForm/DetailRows useCompactForm (label beside or above its value on the create-exercise form; a stale width there wraps a value, it does not shrink a box): class C, written down for a later card. Family guard: a test lists every useWindowDimensions width read under src/tracker and fails on a new one until it is judged."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Standard lane: [F] questions answered here. The set table is laid out for the card's own measured width (onLayout on the card) instead of the window width; the window width is used only for the first frame before the card is measured. Nothing new to read; same rows, same sizes as before on a phone that never turned.",
+      "checks": {
+        "moment": "A member between sets, 60-90 seconds, sweaty hands, one glance: types the next weight and reps into the KG and REPS boxes, often after switching from a video or music app held sideways.",
+        "picture": "Today's screen: cloud run 46258175072 (feel pilot, font 2.0, owner phone) feel-L9-before.png and feel-L9-after.png show the set table header and boxes on Lat Pulldown; the owner's own screenshot (R-642 note, 28 Nov 11:48) showed the thin KG / REPS boxes. The change: the same boxes keep 44-48 dp and their typed number on one line after the turn.",
+        "leader": "Not owed: the card does not touch workout_flow (layout only; Hevy keeps its boxes the same size in every orientation)."
+      }
+    },
+    "G2_goldfish": {"done": false, "evidence": "Standard lane: no goldfish round."},
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Written before the fix, in commit 'R-690 tests first': apps/mobile/test/tracker/r690BoxesAfterTurn.test.ts (a stale sideways window width of 800 dp on the owner's 360 dp card at font 1.3 and 1.6: the layout is worked out for the card's width, each KG / REPS box gets at least 44 dp and the typed '20' fits on one line; useRowLayout reads the card's measured width; ExerciseLogCard measures its own width and hands it to its rows; the family guard over src/tracker window-width reads). Phone check: part u690 (qa/uat-rel-r690-boxes.yaml + qa/r690_boxes.py) photographs the boxes before and after a held-sideways turn, a landscape-shaped screen and a return from a sideways app, and fails when a box's width changes or falls under 44 dp.",
+      "checks": {
+        "examples": "Not owed: the card does not touch numbers.",
+        "item_kinds": "Not owed: the card does not touch the watch."
+      }
+    },
+    "G4_build": {"done": false, "evidence": ""},
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {"pictures": "", "screen_facts": "", "feel_review": "", "words": ""}
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {"life_events": "", "regression_30d": "", "untested_neighbours": "", "new_person": "", "paired": ""}
+    },
+    "G7_delivered": {"done": false, "evidence": ""}
+  },
+  "gate_log": [],
+  "escapes": []
+}

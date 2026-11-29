@@ -1,0 +1,60 @@
+# Part u690 (also alone: only=u690). R-690 (F284, the owner's gym note, 28 Nov 2026): after he came back from an
+# app held sideways, the KG and REPS boxes on Lateral Raise were thin strips and "20" showed as 2 over 0.
+# This flow only sets the scene; the turns themselves are shell steps in part_u690 (run-device-qa.sh), and
+# qa/r690_boxes.py compares each box's width before and after them.
+# From a fresh install with the demo: an empty workout + Leg Extension (the demo has its history), 20 kg x 12
+# typed into set 1, the keyboard closed. Picture rel-690-01-boxes.
+appId: com.mettleup.app
+---
+- runFlow: gate-demo.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Start empty workout$"
+- tapOn: "^Start empty workout$"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- runFlow: sub-start-blank.yaml
+- extendedWaitUntil:
+    visible: "Log a set to finish|Finish workout|^Add exercise$"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Add exercise$"
+- tapOn:
+    text: "^Add exercise$"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
+- tapOn: "Search exercises"
+- inputText: " Leg Extension"
+- tapOn:
+    text: "Select Leg Extension"
+    index: 0
+- tapOn: "Add 1"
+- extendedWaitUntil:
+    visible: "Leg Extension set 1 weight, kilograms"
+    timeout: 20000
+# Set 1: 20 kg x 12 typed (each tap selects the whole number, so the typed value replaces the hint).
+- tapOn:
+    text: "Leg Extension set 1 weight, kilograms"
+    waitToSettleTimeoutMs: 300
+- inputText: "20"
+- tapOn:
+    text: "Leg Extension set 1 reps"
+    waitToSettleTimeoutMs: 300
+- inputText: "12"
+- hideKeyboard
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "Leg Extension set 1 weight, kilograms"
+- assertVisible: "Leg Extension set 1 reps"
+- takeScreenshot: rel-690-01-boxes
