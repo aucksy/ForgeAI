@@ -108,7 +108,13 @@ describe('R-630 3d: the sheet', () => {
     for (const l of [REASK_WORDS.title, REASK_WORDS.when, REASK_WORDS.until, ...REASK_WORDS.changed]) {
       expect(l.split(/\s+/).length, l).toBeLessThanOrEqual(30);
     }
+    // A fresh reader (29 Nov 2026): two boxes on the sheet, so each line names the tick; "Not now" says what follows.
+    expect(REASK_WORDS.until).toContain("I'm 18 or older, and I agree");
+    expect(REASK_WORDS.needTick).toContain("I'm 18 or older, and I agree");
+    expect(REASK_WORDS.laterNote).toMatch(/ask again/);
     const screen = src('app/terms-changed.tsx');
+    expect(screen).toContain('REASK_WORDS.laterNote');
+    expect(screen).toContain('SHARING_WORDS.optionalReask');
     expect(screen).toContain('<JoinAgreement');
     expect(screen).toContain('<JoinSharingBox');
     expect(screen).toContain('agreeFromReask(');

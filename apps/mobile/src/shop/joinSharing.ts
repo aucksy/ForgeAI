@@ -60,6 +60,8 @@ export const SHARING_WORDS = {
   // box is not needed to join.
   box: 'Share with my gym: a summary of my workouts for my trainers, and the machines I use. Also get news from my gym.',
   optional: 'You can join without ticking this.',
+  /** On the "terms changed" sheet: the member is already in the gym (a fresh reader feared losing it). */
+  optionalReask: 'This is your choice. You stay in your gym either way.',
   infoLabel: 'What each one does',
   info: {
     trainers:

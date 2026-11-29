@@ -14,6 +14,7 @@ import { Card, GhostButton, PrimaryButton, Screen } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { JoinAgreement } from '@/shop/JoinAgreement';
 import { JoinSharingBox } from '@/shop/JoinSharingBox';
+import { SHARING_WORDS } from '@/shop/joinSharing';
 import { useGymShop } from '@/shop/gymStore';
 import { leave } from '@/shop/ShopParts';
 import { REASK_WORDS, sharingFromPrefs } from '@/shop/termsReask';
@@ -55,7 +56,7 @@ export default function TermsChangedScreen() {
         </View>
         {inGym ? (
           <>
-            <JoinSharingBox choice={choice} onChange={setChoice} />
+            <JoinSharingBox choice={choice} onChange={setChoice} optional={SHARING_WORDS.optionalReask} />
             <Text style={quiet()}>{REASK_WORDS.until}</Text>
           </>
         ) : null}
@@ -69,6 +70,7 @@ export default function TermsChangedScreen() {
         <InlineError message={error} />
         <PrimaryButton label={REASK_WORDS.agree} onPress={() => void onAgree()} loading={busy} />
         <GhostButton label={REASK_WORDS.later} onPress={() => leave(router, '/')} />
+        <Text style={quiet()}>{REASK_WORDS.laterNote}</Text>
       </Card>
     </Screen>
   );

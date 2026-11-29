@@ -11,7 +11,16 @@ import { color, space, type } from '@/theme/tokens';
 
 import { boxState, fromBox, SHARING_WORDS, type SharingChoice } from './joinSharing';
 
-export function JoinSharingBox({ choice, onChange }: { choice: SharingChoice; onChange: (c: SharingChoice) => void }) {
+export function JoinSharingBox({
+  choice,
+  onChange,
+  optional = SHARING_WORDS.optional,
+}: {
+  choice: SharingChoice;
+  onChange: (c: SharingChoice) => void;
+  /** The line under the box (the re-ask sheet says the member stays in the gym either way). */
+  optional?: string;
+}) {
   const [infoOpen, setInfoOpen] = useState(false);
   const [oneByOne, setOneByOne] = useState(false);
   const state = boxState(choice);
@@ -70,7 +79,7 @@ export function JoinSharingBox({ choice, onChange }: { choice: SharingChoice; on
           </View>
         </Pressable>
       </View>
-      <Text style={{ ...textStyle, paddingLeft: 24 + space.sm, color: color.inkFaint }}>{SHARING_WORDS.optional}</Text>
+      <Text style={{ ...textStyle, paddingLeft: 24 + space.sm, color: color.inkFaint }}>{optional}</Text>
       {infoOpen ? (
         <View style={{ gap: space.xs, paddingLeft: 24 + space.sm }}>
           <Text style={textStyle}>{SHARING_WORDS.info.trainers}</Text>

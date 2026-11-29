@@ -89,12 +89,15 @@ export const REASK_WORDS = {
   title: 'Our terms and privacy notice changed',
   when: 'They changed on 29 Nov 2026. Here is what is new:',
   changed: [
-    'When you join a gym, you now choose what to share with it.',
-    'If you signed in with your phone number, the notice says what your account keeps.',
+    'You now choose what the app shares with your gym.',
+    'If you sign in with your phone number, the notice says which details we keep.',
     'The notice now lists every company that handles your data, and how long each thing is kept.',
   ],
-  until: 'Until you tick the box, the app shares nothing new with your gym. Check-ins and payments still work.',
+  // Words checked by a fresh reader (29 Nov 2026): "the box" was unclear with two boxes on the sheet, and "Not now"
+  // did not say what happens next.
+  until: `Until you tick "I'm 18 or older, and I agree" below, your gym gets nothing new from the app. Check-ins and payments still work.`,
   agree: 'Agree and continue',
   later: 'Not now',
-  needTick: 'Please tick the box first.',
+  laterNote: 'If you choose "Not now", you can keep using the app. We will ask again the next time you open it.',
+  needTick: `Please tick "I'm 18 or older, and I agree" first.`,
 } as const;
