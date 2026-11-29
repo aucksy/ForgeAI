@@ -21,16 +21,19 @@
   "project_path": "",
   "dark": false,
   "file_boundary": [
-    "apps/mobile/src/tracker/engine/progression.ts (B2cap, Tcap, B1easy, A2zero, targetFill, beatMode; waits for R-673)",
-    "apps/mobile/src/tracker/store/activeWorkoutStore.ts (rawFillForSet: the pyramid top row; waits for R-637 and R-673)",
-    "apps/mobile/src/tracker/components/ExerciseLogCard.tsx (the tip line beside the Switch button; waits for R-637 and R-673)",
-    "apps/mobile/src/tracker/lib/kgTarget.ts (the line and reason when a version tip shows; waits for R-673)",
-    "apps/mobile/src/tracker/services/coachTargets.ts (only if H2 = yes: a NEW function for targets without a routine row; existing signatures unchanged)",
-    "apps/mobile/src/tracker/store/targetStore.ts (a log line in the loadTargets catch, which drops errors silently today; the H2 call only if H2 = yes)",
-    "apps/mobile/src/tracker/plans/builder.ts (the 'top of the climb' sentence, only if H1 = a)",
-    "apps/mobile/src/lib/whatsNew.ts (one draft line; waits for R-673)",
+    "apps/mobile/src/tracker/engine/progression.ts (B2cap, Tcap, B1easy, A2zero, targetFill, beatMode, targetLine; waits for R-673)",
+    "apps/mobile/src/tracker/store/activeWorkoutStore.ts (rawFillForSet and pick: pyramid rows from their own row, holds after a tick; waits for R-637 and R-673)",
+    "apps/mobile/src/tracker/components/ExerciseLogCard.tsx (the tip line; the free upsell line's condition if H2 = b; waits for R-637 and R-673)",
+    "apps/mobile/src/tracker/lib/kgTarget.ts (box reasons for every version tip; waits for R-673)",
+    "apps/mobile/src/tracker/lib/todayGoal.ts (added at G2: a version tip with numbers is counted on the Profile 'Next' line)",
+    "apps/mobile/src/tracker/services/coachTargets.ts (only if H2 = a: a NEW function for cards with no routine row; existing signatures unchanged)",
+    "apps/mobile/src/tracker/store/targetStore.ts (a log line in both silent catches, loadTargets and preloadTargets; H2 = a: the new call and merging two Target maps for added moves)",
+    "apps/mobile/src/tracker/plans/builder.ts (the 'top of the climb' sentence, W3)",
+    "apps/mobile/src/plan/planWords.ts (added at G2: only the Plus screen line, only after his H2 answer)",
+    "apps/mobile/src/components/chat/cards/WorkoutPlanCard.tsx and apps/mobile/src/components/chat/payload.ts (added at G2: only if the old-saved-card test N18 fails)",
+    "apps/mobile/src/lib/whatsNew.ts (draft lines W4, W5; waits for R-673)",
     "apps/mobile/test/tracker/r698*.test.ts (new)",
-    "apps/mobile/qa/ (one new flow part u698; waits for R-637 and R-673)",
+    "apps/mobile/qa/ (one new flow part uat-r698; waits for R-637 and R-673)",
     "docs/designs/R-698.md, docs/designs/R-698-examples.md, docs/changes/R-698.json"
   ],
   "gates": {
@@ -49,7 +52,7 @@
     },
     "G2_goldfish": {
       "done": false,
-      "evidence": "Waiting: the main chat runs the three goldfish reviewers and the coach check on docs/designs/R-698.md; nothing is built until G2 and G3 close."
+      "evidence": "Round 1 done 30 Nov 2026: newcomer, critic, promises and the numbers coach; 73 findings, every claim checked against the code. Fixed in the note or table: 53 (newcomer 14, critic 15, promises 7, coach 17: the 14 REPEAT rows now carry exact expected numbers and 3 missing histories were added as rows C1-C3 to run at G3). Owner questions: 5, folded into H1-H3 (no ceiling on body-weight goals and an untyped tick saving +1 -> H1 facts; the Plus screen 'every exercise' line, the free upsell line and both listing lines -> H2, with draft words for his yes). Later items or accepted risks: 14 (rows the coach marked wrong with other causes: 3a-E, 3d-E, 3l-E, 3m-lb, 4a-lb, 4b-lb, 4c, 4d, 5b, 6b, 7a, 7b, 9b, 9c). Reviewer claims wrong: 1 (targetsMet.ts does exist), plus 2 partly wrong (critic 10 on reps after a tick; newcomer 3 on the Switch button). What changed: the B2cap model (one low goal for every set, under last time on 3f), A2zero keeps the old help when a harder move is linked, pyramid rows hint from their own row also after ticks, holds after a tick, H2 design (history = the PREVIOUS column's workout, set count, rep range, R-660 D fallback, loading), box reasons for every version tip, Profile counting, old chat cards, a log line in both silent catches (phone only, no names), words list W1-W6, must-NOT-see N9-N19, wrong paths fixed (tracker/lib/todayGoal.ts, tracker/services/liveCard.ts), boundary widened. Line refs: G0 evidence cites 1459 and 882-889; the code has targetFill topSetOnly at 1454 and A2zero at 879-889 (the note uses the code's lines). Round 2 (fresh reviewers on the revised note) is still owed."
     },
     "G3_tests_first": {
       "done": false,
@@ -101,6 +104,12 @@
       "date": "2026-11-30",
       "by": "helper of chat 939ae594",
       "note": "docs/designs/R-698.md and R-698-examples.md written; owner questions H1-H3 open; build waits for R-637 and R-673"
+    },
+    {
+      "gate": "G2_goldfish",
+      "date": "2026-11-30",
+      "by": "helper of chat 939ae594",
+      "note": "round 1 folded: 73 findings (53 fixed, 5 to owner questions H1-H3, 14 later, 1 reviewer claim wrong); G2 stays open for round 2"
     }
   ],
   "escapes": []
