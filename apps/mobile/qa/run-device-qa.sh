@@ -2446,7 +2446,7 @@ part_u634() {
 }
 # R-637 (owner, 28 Nov 2026, approved design v5): the row under an exercise's name in a live workout,
 # "Previous: <day> · <workout>" on the left and the rest button ("Rest 2:00") on the right; the rest button opens
-# the rest picker; the ••• menu opens with "Body part" and has no "Rest timer" row. Starts afresh itself (demo).
+# the rest picker; the ••• menu has no "Body part" line (G5) and no "Rest timer" row. Starts afresh itself (demo).
 # Also runs alone with only=u637 (his phone: profile owner; largest text: env font=2.0). Pictures rel-637-*.png.
 part_u637() {
   local rc=0

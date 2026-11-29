@@ -43,10 +43,10 @@ appId: com.mettleup.app
 # R-637 (28 Nov 2026): the line is always the full "Previous: 22 Feb · Push A" (one line, "…" when it
 # does not fit; the R-359 short form is gone), on the left of the rest button.
 - scrollUntilVisible:
-    element: 'Previous: \d{1,2} [A-Z][a-z]{2}( \d{4})? · Push A'
+    element: 'Previous: \d{1,2}[ \u00A0][A-Z][a-z]{2}([ \u00A0]\d{4})?[ \u00A0]· Push[ \u00A0]A'
     direction: UP
     timeout: 15000
-- assertVisible: 'Previous: \d{1,2} [A-Z][a-z]{2}( \d{4})? · Push A'
+- assertVisible: 'Previous: \d{1,2}[ \u00A0][A-Z][a-z]{2}([ \u00A0]\d{4})?[ \u00A0]· Push[ \u00A0]A'
 # Two warm-ups for the bench (from the Hevy history), each with a PREVIOUS from last time.
 - assertVisible: 'Mark .*Bench Press warm-up 1 complete'
 - assertVisible: 'Mark .*Bench Press warm-up 2 complete'

@@ -3,11 +3,14 @@
  *
  * Phase 1 — calmer, Hevy-style card:
  *  - ONE "more" button holds the occasional tools (note, warm-up sets, plate
- *    calculator, superset, remove) and, at its top, the body part. The card body is
- *    just the exercise, its note, its rest time, the set table and "Add set".
+ *    calculator, superset, remove). The body part is the tag under the name (R-673 7g),
+ *    so the menu no longer repeats it (R-637 G5). The card body is just the exercise,
+ *    its note, its rest time, the set table and "Add set".
  *  - R-637 (owner, 28 Nov 2026): under the name, "Previous: …" on the left and the rest
  *    button on the right; tap it to change the rest for this exercise (remembered for
- *    next time). It is the only way to the rest picker.
+ *    next time). It is the only way to the rest picker. In a superset the button shows
+ *    the rest after each round, the one that really runs, and sets it for every exercise
+ *    of the superset (R-637 G5).
  *  - Notes carry forward from the last workout with this exercise.
  *  - Sets that beat the member's history get a medal as they are ticked.
  * Phase 4: "Swap exercise" in the menu — for this workout only, before a set is ticked,
@@ -39,6 +42,7 @@ import { fmtInt, fmtWeight, kgToDisplay, weightUnit } from '@/lib/format';
 
 import { exerciseIdsForKeys } from '../db/folderRepo';
 import { supersetLabel } from '../lib/superset';
+import { supersetRestOf } from '../lib/restButton';
 import { alternativesFor, type Alternative } from '../plans/builder';
 import { swapContextFor } from '../services/plansService';
 import { earlierCards, liveRecordFlags } from '../services/liveRecords';
@@ -57,7 +61,7 @@ import { ExerciseThumb } from './ExerciseThumb';
 import { HoldTimerSheet } from './HoldTimerSheet';
 import { PlateCalcSheet } from './PlateCalcSheet';
 import { RestPickerSheet } from './RestPickerSheet';
-import { cardSourceLine } from '../lib/previousSource';
+import { cardSourceLine, shownSourceText } from '../lib/previousSource';
 import {
   beatPlan,
   GREEN_LINE_BREAK,
@@ -176,6 +180,8 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
   // Shallow-compared, so a card re-renders only when one of those cards changes.
   const earlier = useActiveWorkout(useShallow((s) => earlierCards(s.exercises, exercise.key)));
   const defaultRest = useRestTimer((s) => s.defaultSec);
+  // R-637 G5 (c): in a superset, the rest after each round (the last exercise's), for the button on every card.
+  const roundRest = useActiveWorkout(useShallow((s) => supersetRestOf(s.exercises, exercise.key)));
   const showRpe = useTrackerPrefs((s) => s.advancedSets);
   // v0.27.0: the column heads (KG / LB, KM / MI) and the Target line follow Profile → Units.
   const units = useUnits();
@@ -291,8 +297,16 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
   const firstWorking = exercise.sets.find((s) => !s.isWarmup && s.weightKg != null);
   const workingWeight = firstWorking?.weightKg ?? fillTarget?.weightKg ?? exercise.previousSets[0]?.weightKg ?? null;
 
-  const restSec = effectiveRestSec(exercise, defaultRest);
-  const restIsCustom = exercise.restSec != null;
+  // R-637 G5 (c, feel review 30 Nov 2026): the first card of a superset said "Rest 0:30" though no rest runs after
+  // it (the round goes on to the partner). A superset card shows the rest that runs after the round instead.
+  // The accent colour means one thing only: a rest chosen for this exercise (or this superset), never "running".
+  const ownRest = roundRest ? roundRest.restSec : (exercise.restSec ?? null);
+  const restSec = effectiveRestSec({ restSec: ownRest }, defaultRest);
+  const restIsCustom = ownRest != null;
+  const restWord = roundRest ? 'Round rest' : 'Rest';
+  const restSpoken = roundRest
+    ? restSec > 0 ? `Rest timer after each round ${fmtRest(restSec)}. Change` : 'Rest timer after each round off. Change'
+    : restSec > 0 ? `Rest timer ${fmtRest(restSec)}. Change` : 'Rest timer off. Change';
 
   // Per-row derived values, memoised on the exercise object (rebuilt only on edit).
   const rows = useMemo(() => {
@@ -607,7 +621,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
             numberOfLines={2}
             style={{ flexShrink: 1, fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted }}
           >
-            {sourceLine.text}
+            {shownSourceText(sourceLine.text)}
           </Text>
         ) : null}
         {editing ? null : (
@@ -620,7 +634,9 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
           // 32 dp drawn + 8 above and below = a 48 dp tap area (feel pilot 29 Nov 2026: it was 28 dp drawn).
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           accessibilityRole="button"
-          accessibilityLabel={restSec > 0 ? `Rest timer ${fmtRest(restSec)}. Change` : 'Rest timer off. Change'}
+          // Spoken: `Rest timer ${fmtRest(restSec)}. Change` / 'Rest timer off. Change'; in a superset
+          // "Rest timer after each round 0:30. Change" (restSpoken above).
+          accessibilityLabel={restSpoken}
           style={{
             marginLeft: 'auto',
             flexShrink: 0,
@@ -636,8 +652,9 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
         >
           <Icon name="clock" size={13} color={restIsCustom ? color.accent : color.inkMuted} />
           {/* "Rest 2:00" / "Rest off" in two pieces, so no text on the card equals a rest picker choice
-              ("Rest 2:00") drawn over it; the button is found and spoken by its label above. */}
-          <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: restIsCustom ? color.accent : color.inkMuted }}>Rest</Text>
+              ("Rest 2:00") drawn over it; the button is found and spoken by its label above.
+              In a superset: "Round rest 0:30" / "Round rest off" (R-637 G5 c). */}
+          <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: restIsCustom ? color.accent : color.inkMuted }}>{restWord}</Text>
           <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: restIsCustom ? color.accent : color.inkMuted }}>
             {restSec > 0 ? fmtRest(restSec) : 'off'}
           </Text>
@@ -975,27 +992,8 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
       {/* ---- sheets ---- */}
       <TrackerSheet visible={sheet === 'menu'} title={exercise.name} onClose={() => setSheet(null)}>
         <View style={{ gap: 2 }}>
-          {/* R-637 (owner, 28 Nov 2026: "the body part may go in the menu"): information, not a button. */}
-          <View
-            accessible
-            accessibilityLabel={`Body part, ${exercise.muscleLabel ?? cap(exercise.muscleGroup)}`}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: space.md,
-              minHeight: 40,
-              paddingHorizontal: space.md,
-              marginBottom: space.xs,
-              borderBottomWidth: 1,
-              borderBottomColor: color.border,
-            }}
-          >
-            <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkMuted }}>Body part</Text>
-            <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>
-              {exercise.muscleLabel ?? cap(exercise.muscleGroup)}
-            </Text>
-          </View>
+          {/* R-637 G5 (a, feel review 30 Nov 2026): no body-part line here any more. The muscle tag is back under
+              the name (R-673 7g), so the menu showed the body part a second time. */}
           <SheetRow
             label={noteOpen ? 'Edit note' : 'Add note'}
             leading={<Glyph name="pencil" size={20} color={color.accent} />}
@@ -1096,16 +1094,23 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
 
       <RestPickerSheet
         visible={sheet === 'rest'}
-        title="Rest timer"
-        subtitle={`For ${exercise.name}. Remembered for next time.`}
-        value={exercise.restSec ?? null}
+        title={roundRest ? 'Rest after each round' : 'Rest timer'}
+        subtitle={
+          roundRest && group != null
+            ? `For every exercise in Superset ${supersetLabel(group)}. Remembered for next time.`
+            : `For ${exercise.name}. Remembered for next time.`
+        }
+        value={ownRest}
         defaultSec={defaultRest}
         error={restSaveError}
         onChoose={(sec) => {
           // Phase 2 (RT-11): close only once it is kept for next time; else say so, calmly.
           setRestSaveError(null);
-          void setRestSec(exercise.key, sec).then((saved) => {
-            if (saved) setSheet(null);
+          // R-637 G5 (c): a superset's round rest is set for every exercise in it, so whichever ends the round
+          // (uneven sets, a warm-up) rests the time the button shows.
+          const keys = roundRest ? roundRest.keys.split('\n') : [exercise.key];
+          void Promise.all(keys.map((k) => setRestSec(k, sec))).then((kept) => {
+            if (kept.every(Boolean)) setSheet(null);
             else setRestSaveError("Couldn't save it for next time. It applies to this workout.");
           });
         }}

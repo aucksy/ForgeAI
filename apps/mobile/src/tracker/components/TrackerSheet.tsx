@@ -8,12 +8,63 @@
  * (`DoneSheet`). Sheets that close on the choice itself (rest, counting, superset, swap) need none.
  */
 import type { ReactNode } from 'react';
+import { Pressable, Text, View } from 'react-native';
 
-import { Sheet } from '@/components/ui/Sheet';
+import { Sheet, type SheetRowProps } from '@/components/ui/Sheet';
+import { color, radius, space, type } from '@/theme/tokens';
 
 import { DoneSheet } from './DoneSheet';
 
-export { SheetRow } from '@/components/ui/Sheet';
+/**
+ * One tappable row in a sheet: leading glyph, label, optional value. 48 dp tall. The same props and spoken
+ * label as the shared row in components/ui.
+ *
+ * R-637 G5 (e, feel review 30 Nov 2026): at the largest text the shared row broke a menu word mid-word
+ * ("Counti / ng"): its label takes `flex: 1` and its value never shrinks, so a long value squeezes the label
+ * narrower than one word. Here label and value share a wrapping line: when both do not fit, the value moves
+ * under the label, and a long label wraps between words. (The shared row is frozen; the screens outside the
+ * workout that use it directly keep it.)
+ */
+export function SheetRow({ label, value, leading, danger, onPress, selected }: SheetRowProps) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={selected != null ? { selected } : undefined}
+      accessibilityLabel={value ? `${label}, ${value}` : label}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space.md,
+        minHeight: 48,
+        paddingHorizontal: space.md,
+        paddingVertical: space.xs,
+        borderRadius: radius.md,
+        backgroundColor: selected ? color.accentSoft : pressed ? color.surface : 'transparent',
+      })}
+    >
+      {leading ? <View style={{ width: 24, alignItems: 'center' }}>{leading}</View> : null}
+      <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.md }}>
+        <Text
+          style={{
+            flexGrow: 1,
+            flexShrink: 1,
+            fontFamily: type.bodySemi,
+            fontSize: type.size.body,
+            color: danger ? color.criticalText : selected ? color.accent : color.ink,
+          }}
+        >
+          {label}
+        </Text>
+        {value ? (
+          <Text style={{ flexShrink: 1, marginLeft: 'auto', fontFamily: type.monoBold, fontSize: type.size.sub, color: color.inkSecondary }}>
+            {value}
+          </Text>
+        ) : null}
+      </View>
+    </Pressable>
+  );
+}
 
 export function TrackerSheet({
   visible,

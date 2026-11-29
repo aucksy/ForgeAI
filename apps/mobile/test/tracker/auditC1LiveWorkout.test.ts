@@ -245,7 +245,8 @@ describe('R-637: the card row under the name (source on the left, rest button on
   const src = read('src/tracker/components/ExerciseLogCard.tsx');
   // The row: from its <View to the end of the rest button that follows the source text.
   const rowAt = src.indexOf('accessibilityLabel={sourceLine.spoken}');
-  const rowEnd = src.indexOf('</Pressable>', src.indexOf("'Rest timer off. Change'", rowAt));
+  // R-637 G5 (c): the button's spoken label is restSpoken (plain card, or the superset's round rest).
+  const rowEnd = src.indexOf('</Pressable>', src.indexOf('accessibilityLabel={restSpoken}', rowAt));
   // The whole row starts at the <View before the superset chip; its inner part (source + rest) at the <View
   // before the source text.
   const row = src.slice(src.lastIndexOf('<View', src.indexOf('Superset ${supersetLabel(group)}')), rowEnd);
@@ -309,15 +310,17 @@ describe('R-637: the card row under the name (source on the left, rest button on
     const chip = row.indexOf('Superset ${supersetLabel(group)}');
     expect(chip).toBeGreaterThan(-1);
     expect(chip).toBeLessThan(row.indexOf('sourceLine.spoken'));
-    expect(row.indexOf('sourceLine.spoken')).toBeLessThan(row.indexOf("'Rest timer off. Change'"));
+    expect(row.indexOf('sourceLine.spoken')).toBeLessThan(row.indexOf('accessibilityLabel={restSpoken}'));
   });
   it('the rest button keeps its spoken label, says "Rest 2:00" / "Rest off", never shrinks, has a 48 dp tap area', () => {
-    expect(row).toContain('`Rest timer ${fmtRest(restSec)}. Change`');
-    expect(row).toContain("'Rest timer off. Change'");
-    // "Rest" then the time ("2:00") or "off": shown as "Rest 2:00" / "Rest off".
-    expect(row).toMatch(/>Rest<\/Text>/);
+    expect(src).toContain('`Rest timer ${fmtRest(restSec)}. Change`');
+    expect(src).toContain("'Rest timer off. Change'");
+    expect(row).toContain('accessibilityLabel={restSpoken}');
+    // "Rest" (in a superset "Round rest") then the time ("2:00") or "off": shown as "Rest 2:00" / "Rest off".
+    expect(src).toMatch(/const restWord = roundRest \? 'Round rest' : 'Rest';/);
+    expect(row).toMatch(/>\{restWord\}<\/Text>/);
     expect(row).toContain("{restSec > 0 ? fmtRest(restSec) : 'off'}");
-    expect(row.indexOf('>Rest</Text>')).toBeLessThan(row.indexOf("{restSec > 0 ? fmtRest(restSec) : 'off'}"));
+    expect(row.indexOf('>{restWord}</Text>')).toBeLessThan(row.indexOf("{restSec > 0 ? fmtRest(restSec) : 'off'}"));
     expect(row).toMatch(/flexShrink: 0/);
     expect(row).toMatch(/hitSlop=/);
     expect(row).toContain("setSheet('rest')");
@@ -334,11 +337,13 @@ describe('R-637: the card row under the name (source on the left, rest button on
 describe('R-637: the ••• menu', () => {
   const src = read('src/tracker/components/ExerciseLogCard.tsx');
   const menu = src.slice(src.indexOf("visible={sheet === 'menu'}"), src.indexOf('<RestPickerSheet'));
-  it('opens with a "Body part" info line (muscle label, else the muscle group), spoken "Body part, Chest"', () => {
-    expect(menu).toContain('Body part');
-    expect(menu).toMatch(/exercise\.muscleLabel \?\? cap\(exercise\.muscleGroup\)/);
-    expect(menu).toMatch(/accessibilityLabel=\{`Body part, \$\{/);
-    expect(menu.indexOf('Body part')).toBeLessThan(menu.indexOf('<SheetRow'));
+  // R-637 G5 (a, feel review 30 Nov 2026): the muscle tag is back under the name (R-673 7g), so the menu's
+  // "Body part" line showed it a second time. It is gone; the tag under the name is the one place.
+  it('no "Body part" line: the body part shows once, as the tag under the name', () => {
+    expect(menu).not.toMatch(/Body part/);
+    expect(menu).not.toMatch(/exercise\.muscleLabel/);
+    expect(src.match(/exercise\.muscleLabel \?\? cap\(exercise\.muscleGroup\)/g) ?? []).toHaveLength(1);
+    expect(src).toContain('testID="card-muscle-tag"');
   });
   it('no "Rest timer" row and no "History" line', () => {
     expect(menu).not.toMatch(/label="Rest timer"/);

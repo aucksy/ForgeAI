@@ -15,6 +15,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import { InlineError } from '@/components/ui/InlineError';
 import { color, radius, space, type } from '@/theme/tokens';
 
+import { defaultIsChosen, restTimeChoices } from '../lib/restButton';
 import { REST_CHOICES, fmtRest, parseCustomRest } from '../services/restRules';
 import { TrackerSheet } from './TrackerSheet';
 
@@ -108,7 +109,10 @@ export function RestPickerSheet({
   onChoose: (sec: number | null) => void;
   onClose: () => void;
 }) {
-  const custom = value != null && value > 0 && !REST_CHOICES.includes(value);
+  // R-637 G5 (d, feel review 30 Nov 2026): it offered "Default · 1:30" and "1:30" side by side. One choice per
+  // time: the default's own time shows only as "Default · 1:30", also chosen for an own rest of that time.
+  const defaultChosen = defaultIsChosen(value, defaultSec);
+  const custom = value != null && value > 0 && !defaultChosen && !REST_CHOICES.includes(value);
   const [editing, setEditing] = useState(false);
   const [min, setMin] = useState('');
   const [sec, setSec] = useState('');
@@ -139,13 +143,13 @@ export function RestPickerSheet({
         {defaultSec != null ? (
           <Chip
             label={`Default · ${fmtRest(defaultSec)}`}
-            selected={value === null}
+            selected={defaultChosen}
             wide
             a11y={`Rest Default · ${fmtRest(defaultSec)}`}
             onPress={() => onChoose(null)}
           />
         ) : null}
-        {REST_CHOICES.map((s) => (
+        {restTimeChoices(defaultSec).map((s) => (
           <Chip
             key={s}
             label={fmtRest(s)}

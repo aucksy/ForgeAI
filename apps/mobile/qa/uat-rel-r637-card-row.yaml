@@ -7,9 +7,13 @@
 #     on the left and the rest button on the right ("Rest 1:30", spoken "Rest timer 1:30. Change"; the
 #     demo's own rest for it, whatever it is, shows the same way).
 #     R-673 7g: the body-part tag ("Quads") is back under the name. Negative: no "First time in this ...", never "Last:".
+#     G5 (b, 30 Nov 2026): the line is drawn with no-break spaces inside the day and inside the workout's name, so
+#     over two lines it breaks only after "Previous:" or after "·" (never "Push" / "A"); the patterns take either space.
 #  2. The rest button opens the rest picker; "Rest 2:00" is kept for this exercise: the button reads
 #     "Rest timer 2:00. Change" (custom rest: drawn in the accent colour).
-#  3. The ••• menu opens with the "Body part, Quads" line; no "Rest timer" row, no "History" line.
+#     G5 (d, 30 Nov 2026): one choice per time: "Default · 1:30" is there and the plain "1:30" is not.
+#  3. The ••• menu opens; G5 (a, 30 Nov 2026): no "Body part" line (the tag under the name says it), no "Rest timer"
+#     row, no "History" line.
 #  4. The demo's Up next routine: the first card's line reads "Previous: <day>". The demo's workouts have no
 #     title and no routine (src/db/seed), so no name follows here (picture rel-637-05, run 46115147934); the
 #     named form "Previous: 3 Oct · Legs B" is proven by test/db/previousSourceReal.test.ts (R-637 G5 review).
@@ -65,7 +69,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '^Previous: \d{1,2} [A-Z][a-z]{2}( \d{4})?( · .+)?$'
+      FIND: '^Previous: \d{1,2}[ \u00A0][A-Z][a-z]{2}([ \u00A0]\d{4})?([ \u00A0]· .+)?$'
 - runFlow:
     file: sub-see.yaml
     env:
@@ -87,6 +91,9 @@ appId: com.mettleup.app
     visible: 'For Leg Extension\. Remembered for next time\.'
     timeout: 10000
 - takeScreenshot: rel-637-02-rest-picker
+# G5 (d): the default is offered once, as "Default · 1:30"; no second "1:30" beside it.
+- assertVisible: '^Rest Default · 1:30$'
+- assertNotVisible: '^Rest 1:30$'
 - runFlow:
     file: sub-see.yaml
     env:
@@ -97,22 +104,23 @@ appId: com.mettleup.app
     timeout: 10000
 - assertVisible: '^Rest timer 2:00\. Change$'
 - takeScreenshot: rel-637-03-custom-rest
-# ---------------------------------------------------------------- 3. the ••• menu: body part on top, no rest row
+# ---------------------------------------------------------------- 3. the ••• menu: no body part line, no rest row
 - tapOn:
     text: "More for .*Leg Extension.*"
     index: 0
     waitToSettleTimeoutMs: 300
-# The menu opens with its information line (the top of the sheet: in view without scrolling).
+# The menu opens with its note row on top (in view without scrolling); the body part is no longer a line in it.
 - extendedWaitUntil:
-    visible: '^Body part, Quads$'
+    visible: '^(Add note|Edit note)$'
     timeout: 10000
+- assertNotVisible: '^Body part.*'
 - assertNotVisible: '^Rest timer$'
 - assertNotVisible: '^History$'
 - assertNotVisible: '^History, .*'
 - takeScreenshot: rel-637-04-menu
 - back
 - extendedWaitUntil:
-    notVisible: '^Body part, Quads$'
+    notVisible: '^(Add note|Edit note)$'
     timeout: 10000
 - assertVisible: '^Rest timer 2:00\. Change$'
 # ---------------------------------------------------------------- 4. a routine: the line names its workout
@@ -134,7 +142,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '^Previous: \d{1,2} [A-Z][a-z]{2}( \d{4})?( · .+)?$'
+      FIND: '^Previous: \d{1,2}[ \u00A0][A-Z][a-z]{2}([ \u00A0]\d{4})?([ \u00A0]· .+)?$'
 - assertNotVisible: '.*First time in this.*'
 - assertNotVisible: '^Last: .*'
 - takeScreenshot: rel-637-05-routine-row

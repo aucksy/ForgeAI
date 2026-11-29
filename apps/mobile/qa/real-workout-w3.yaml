@@ -260,6 +260,8 @@ appId: com.mettleup.app
     notVisible: 'For .*Remembered for next time\.'
     timeout: 10000
 - takeScreenshot: w-37-superset-made
+# R-637 G5 (c, 30 Nov 2026): a superset rests once, after the round; its cards' buttons say so.
+- assertVisible: '^Rest timer after each round 0:30\. Change$'
 - scrollUntilVisible:
     element: 'Mark .*Lateral Raise set 1 complete'
     direction: UP

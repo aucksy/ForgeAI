@@ -45,6 +45,32 @@ export function lastFromLine(from: DraftExercise['lastFrom'] | null | undefined,
     : { text: `Previous: ${day}`, spoken: `Previous is from ${said}` };
 }
 
+const NBSP = '\u00A0';
+/** A workout name this long or shorter is kept whole on one line. */
+export const NAME_KEEP_WHOLE = 16;
+
+/** The name's words held together: all of them when short, else the last two (so no word stands alone). */
+function glueName(name: string): string {
+  if (name.length <= NAME_KEEP_WHOLE) return name.replace(/ /g, NBSP);
+  const cut = name.lastIndexOf(' ');
+  const tail = cut > 0 ? name.slice(name.lastIndexOf(' ', cut - 1) + 1) : name;
+  return cut > 0 && tail.length <= NAME_KEEP_WHOLE ? `${name.slice(0, cut)}${NBSP}${name.slice(cut + 1)}` : name;
+}
+
+/**
+ * R-637 G5 (b, feel review 30 Nov 2026): the line as drawn. Over two lines it split the workout's name ("Previous:
+ * 22 Feb · Push" with "A" alone below). The day keeps its words and the "·" together, and the name keeps its words
+ * together (a long name: at least its last two), with no-break spaces. So the line breaks only after "Previous:"
+ * or after "·": "Previous: 22 Feb ·" / "Push A". `text` keeps plain spaces (it is what tests and other screens
+ * read); only the card draws this. PURE.
+ */
+export function shownSourceText(text: string): string {
+  const m = /^(Previous:) (.+?)(?: · (.+))?$/.exec(text);
+  if (!m) return text;
+  const day = m[2].replace(/ /g, NBSP);
+  return m[3] == null ? `${m[1]} ${day}` : `${m[1]} ${day}${NBSP}· ${glueName(m[3])}`;
+}
+
 const repsWord = (n: number): string => `${n} ${n === 1 ? 'rep' : 'reps'}`;
 
 /**

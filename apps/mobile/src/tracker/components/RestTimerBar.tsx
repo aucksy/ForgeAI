@@ -261,6 +261,12 @@ export function RestTimerBar() {
   // R-298: no rest running = no bar (the red "over" row is gone).
   if (endsAt == null) return ask;
   const pct = durationSec > 0 ? Math.min(1, Math.max(0, remaining / durationSec)) : 0;
+  const openInUse = (): void => {
+    // Review: a screen Android dropped can't leave this tap dead: close, then open again.
+    setInUse(false);
+    setAutoPending(false);
+    setTimeout(() => setInUse(true), 0);
+  };
 
   return (
     <View style={{ marginBottom: space.sm }}>
@@ -277,21 +283,18 @@ export function RestTimerBar() {
         <View
           style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${pct * 100}%`, backgroundColor: color.accentSoft }}
         />
-        {/* ONE row at every text size (design critique, Oct 2026): [−15] [Rest 0:20] [+15] [Skip].
+        {/* ONE row at every text size (design critique, Oct 2026): [−15] [Resting 0:20] [+15] [Skip].
             It used to wrap at large text: −15 and +15 on one line, Skip alone below, and the time
             pinned left over dead space. The pills keep one width; the clock shrinks to fit.
-            The gap after Rest is an en space, so this text never reads "Rest 0:30" (the rest
-            picker's own option, which phone tests tap by that text). */}
+            The gap after the word is an en space, so this text never reads "Rest 0:30" (the rest
+            picker's own option, which phone tests tap by that text).
+            R-637 G5 (f, feel review 30 Nov 2026): the card's setting "Rest 0:30" and this countdown "Rest 0:11"
+            read alike. The countdown now says "Resting 0:11" (as In use says "Resting · back in"). */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm }}>
           <TimerBtn label="−15" a11y="15 seconds less" onPress={() => addSec(-15)} />
           {/* Backlog (21 Oct): tapping the clock shows "Machine in use" full screen (MachineInUse). */}
           <Pressable
-            onPress={() => {
-              // Review: a screen Android dropped can't leave this tap dead: close, then open again.
-              setInUse(false);
-              setAutoPending(false);
-              setTimeout(() => setInUse(true), 0);
-            }}
+            onPress={openInUse}
             accessibilityRole="button"
             accessibilityLabel={`Rest, ${remaining} seconds left. Show machine in use`}
             accessibilityHint={inUseClockHint(autoInUse, kit)}
@@ -304,26 +307,32 @@ export function RestTimerBar() {
               minimumFontScale={0.5}
               style={{ fontFamily: type.monoBold, fontSize: type.size.h3, color: color.ink, textAlign: 'center' }}
             >
-              <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary }}>Rest </Text>
+              <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary }}>Resting </Text>
               {fmtClock(remaining)}
-            </Text>
-            {/* R-299 (owner, 3 Nov 2026): say the clock opens In use. R-345 (owner, 5 Nov 2026: the line
-                "went away" after a touch on In use, because the tick there turned In use on for this
-                exercise and the line was then hidden): it always shows and says what is true now,
-                "Tap to show In use" or "In use opens after each set". One small line, one row of buttons. */}
-            <Text
-              accessible={false}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.7}
-              style={{ fontFamily: type.bodyMedium, fontSize: type.size.caption, color: autoInUse ? color.inkSecondary : color.accent, textAlign: 'center' }}
-            >
-              {inUseClockHint(autoInUse, kit)}
             </Text>
           </Pressable>
           <TimerBtn label="+15" a11y="15 seconds more" onPress={() => addSec(15)} />
           <TimerBtn label="Skip" a11y="Skip rest" onPress={() => skip()} />
         </View>
+        {/* R-299 (owner, 3 Nov 2026): say the clock opens In use. R-345 (owner, 5 Nov 2026: the line
+            "went away" after a touch on In use, because the tick there turned In use on for this
+            exercise and the line was then hidden): it always shows and says what is true now,
+            "Tap to show In use" or "In use opens after each set".
+            R-637 G5 (f, feel review 30 Nov 2026): squeezed between the buttons it shrank until it could not be
+            read. It now has the bar's full width under the buttons, at the normal small-text size, never shrunk;
+            it wraps to a second line rather than shrink. A tap on it does what a tap on the clock does. */}
+        <Pressable
+          onPress={openInUse}
+          accessible={false}
+          style={{ paddingHorizontal: space.md, paddingBottom: space.sm, marginTop: -space.xs }}
+        >
+          <Text
+            numberOfLines={2}
+            style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: autoInUse ? color.inkSecondary : color.accent, textAlign: 'center' }}
+          >
+            {inUseClockHint(autoInUse, kit)}
+          </Text>
+        </Pressable>
       </View>
       {checks.alertsOff ? (
         <Pressable
