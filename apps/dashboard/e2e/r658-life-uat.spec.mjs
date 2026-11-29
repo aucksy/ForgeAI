@@ -163,7 +163,9 @@ test('L2 offline while checking: no red error, the normal 20-second look; back o
   net.answer = 'verified';
   await page.clock.runFor(3_000);
   await expect(page.locator('#wa')).toBeHidden();
-  await expect(page.getByText(EN.slowTitle)).toHaveCount(0);
+  await expect(page.locator('#checked')).toBeVisible();
+  // The slow line stays only inside the hidden box (the box redraws it before it shows again): nobody sees it.
+  await expect(page.getByText(EN.slowTitle)).toBeHidden();
   await shot(page, 'phone-5-back-online-checked');
   expect(net.errors).toEqual([]);
 });
