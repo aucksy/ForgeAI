@@ -63,6 +63,9 @@ describe('the assistant speaks Hinglish too', () => {
   it('the page an answer or a "where to do it" card opens is named in the owner’s language where the panel has the word', () => {
     expect(pageName('/money/dues')).toBe(PAGES.find((p) => p.path === '/money/dues')?.name ?? 'the page');
     expect(pageName('/nowhere/at/all')).toBe('the page');
+    // R-687: "Enquiry saved" opens the chip that shows the new enquiry (/enquiries/later): still "Open Enquiries".
+    expect(pageName('/enquiries/later')).toBe('Enquiries');
+    expect(pageName('/enquiries/new')).toBe('Add enquiry');
     expect(HINGLISH['the page']).toBe('page');
     expect(HINGLISH['Open {page}']).toBe('{page} kholo');
   });

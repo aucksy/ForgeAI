@@ -417,7 +417,7 @@ function Screen({ segments, role }: { segments: string[]; role: Role }) {
     case 'more':
       return <MoreScreen />;
     case 'enquiries':
-      return <EnquiriesScreen startAdding={id === 'new'} />;
+      return <EnquiriesScreen key={id ?? 'list'} startAdding={id === 'new'} startWith={id} />;
     case 'expenses':
       return <ExpensesScreen />;
     case 'workouts':

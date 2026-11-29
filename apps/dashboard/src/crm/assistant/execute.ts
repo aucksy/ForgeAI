@@ -8,7 +8,7 @@
  * here (an in-flight and done list per task id), on the server (ALREADY_SPENT), and in each save (requestId).
  * A step that already saved is never saved again when the owner tries the task again.
  */
-import { validateEnquiry } from '../logic/enquiries';
+import { enquiriesPath, enquiryBucket, validateEnquiry } from '../logic/enquiries';
 import { validateMember } from '../logic/members';
 import { dietPayload, type DietPayload } from '../logic/dietPlans';
 import type { MessageDraft, SentMessage } from '../shop/messages';
@@ -180,7 +180,9 @@ async function runStep(dr: Draft, d: PlanData, deps: ExecuteDeps): Promise<StepR
       const v = validateEnquiry(dr.form, today);
       if (!v.ok) return { tool: dr.tool, ok: false, words: line(v.message) };
       await once(`${dr.requestId}:enquiry`, async () => (await writer.createEnquiry({ ...v.value, requestId: dr.requestId })).id);
-      return { tool: dr.tool, ok: true, words: line('Enquiry saved.'), path: '/enquiries' };
+      // R-687 family: open the chip that shows the new enquiry (no follow-up date or a later one = Later).
+      const path = enquiriesPath(enquiryBucket({ status: 'open', followUpOn: v.value.followUpOn }, today));
+      return { tool: dr.tool, ok: true, words: line('Enquiry saved.'), path };
     }
     case 'add_expense': {
       await once(`${dr.requestId}:expense`, async () =>

@@ -26,6 +26,7 @@ import {
   sourceLabel,
   sourceRowWords,
   ENQUIRY_FILTERS,
+  enquiryFilterFrom,
   filterCounts,
   filterEnquiries,
   findOpenDuplicate,
@@ -98,14 +99,15 @@ function filterLabel(f: EnquiryFilter): string {
   }
 }
 
-export function EnquiriesScreen({ startAdding }: { startAdding?: boolean } = {}) {
+export function EnquiriesScreen({ startAdding, startWith }: { startAdding?: boolean; startWith?: string } = {}) {
   const { snapshot, today, updateEnquiry, extendMembership } = useCrm();
   const enquiries = snapshot.enquiries ?? [];
   // F147: adding free days to a plan is the owner's (the same right as "Freeze / extra days").
   const canReward = useCan()('freeze');
   // memberId set = opened straight after "Add as member": closing it opens that new member's page.
   const [thanking, setThanking] = useState<{ enquiryId: string; memberId: string | null } | null>(null);
-  const [filter, setFilter] = useState<EnquiryFilter>('due');
+  // R-687: /enquiries/<chip> starts on that chip (a finished History card opens the chip that shows its person).
+  const [filter, setFilter] = useState<EnquiryFilter>(() => enquiryFilterFrom(startWith) ?? 'due');
   const [adding, setAdding] = useState(Boolean(startAdding));
   const [rescheduling, setRescheduling] = useState<Enquiry | null>(null);
   const [converting, setConverting] = useState<Enquiry | null>(null);

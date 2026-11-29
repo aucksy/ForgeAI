@@ -486,7 +486,10 @@ export function pageName(path: string): string {
   const exact = PAGES.find((p) => p.path === path);
   if (exact) return exact.name;
   const pattern = PAGES.find((p) => p.path.includes(':id') && path.startsWith(p.path.split(':id')[0]));
-  return pattern ? pattern.name : 'the page';
+  if (pattern) return pattern.name;
+  // R-687: a chip on a page (/enquiries/later) is that page.
+  const page = PAGES.find((p) => p.path !== '/' && path.startsWith(`${p.path}/`));
+  return page ? page.name : 'the page';
 }
 
 /** The card's problems (block the button) and warnings (said, the button still works). */

@@ -113,6 +113,20 @@ export type EnquiryFilter = 'due' | 'later' | 'joined' | 'lost' | 'all';
 
 export const ENQUIRY_FILTERS: readonly EnquiryFilter[] = ['due', 'later', 'joined', 'lost', 'all'];
 
+/**
+ * R-687 (code review 30 Nov): the chip an address asks for (/enquiries/<chip>); anything else is no chip, and the
+ * page starts on "Follow up today". PURE.
+ */
+export function enquiryFilterFrom(seg: string | undefined): EnquiryFilter | undefined {
+  return ENQUIRY_FILTERS.find((f) => f === seg);
+}
+
+/** R-687: the Enquiries address whose first chip shows an enquiry in this bucket. PURE. */
+export function enquiriesPath(b: EnquiryBucket | 'all'): string {
+  if (b === 'overdue' || b === 'today') return '/enquiries';
+  return `/enquiries/${b}`;
+}
+
 const FILTER_BUCKETS: Record<EnquiryFilter, readonly EnquiryBucket[]> = {
   due: ['overdue', 'today'],
   later: ['later'],

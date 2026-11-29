@@ -20,6 +20,7 @@
  * removed; done is the same for everyone. PURE.
  */
 
+import { enquiriesPath } from './enquiries';
 import { gymAlertsFrom, type GymAlert } from './gymAlerts';
 
 export type AlertNeeds = 'action' | 'info';
@@ -37,6 +38,8 @@ export interface InboxAlert extends GymAlert {
   done?: boolean;
   /** Who handled it, when the server knows ("Dinesh"). */
   doneBy?: string | null;
+  /** In History: how it was handled, when the server knows (0098 handled_how: 'joined', 'not_interested', ...). */
+  doneHow?: string | null;
 }
 
 export interface AlertInbox {
@@ -68,6 +71,7 @@ function extras(list: readonly GymAlert[], raw: unknown[], history: boolean): In
       out.leftAt = Number.isFinite(at) ? at : a.at;
       out.done = r.done !== false;
       out.doneBy = typeof r.doneBy === 'string' && r.doneBy.trim() ? r.doneBy.trim() : null;
+      out.doneHow = typeof r.doneHow === 'string' && r.doneHow.trim() ? r.doneHow.trim() : null;
     }
     return out;
   });
@@ -192,15 +196,25 @@ export const INBOX_WORDS = {
   newTag: 'New',
 } as const;
 
+/** The alert kinds that are about one enquiry (0077 online join, F147 friend, F207 page question). */
+const ENQUIRY_KINDS = ['online_join', 'friend_referred', 'page_question'];
+/** 0098 handled_how -> the chip that holds the enquiry now. Anything else (called back to chat, gone) -> All. */
+const ENQUIRY_CHIP_BY_HOW: Record<string, 'joined' | 'lost' | 'later'> = { joined: 'joined', not_interested: 'lost', called: 'later' };
+
 /**
  * R-687 (F232, owner find 18 Nov 2026): where a History card opens. Today lists only what still waits, so a finished
- * online join (an enquiry record, 0077) opens Enquiries and a finished check-in number opens Members; one that still
- * waits opens Today, and every other card its own page. PURE.
+ * online join opens Enquiries and a finished check-in number opens Members; one that still waits opens its own page,
+ * and every other card its own page too.
+ * Code review 30 Nov: Enquiries starts on "Follow up today", where a finished enquiry is not. So a finished enquiry
+ * card opens the chip that holds it, from how it was handled (the alert carries no enquiry id), else All. A finished
+ * check-in number has no member id either, so it opens the full Members list. PURE.
  */
-export function historyRoute(a: { kind: string; done?: boolean }, route: string): string {
-  if (route !== '/' || a.done !== true) return route;
-  if (a.kind === 'online_join') return '/enquiries';
-  if (a.kind === 'phone_link') return '/members';
+export function historyRoute(a: { kind: string; done?: boolean; doneHow?: string | null }, route: string): string {
+  if (a.done !== true) return route;
+  if (ENQUIRY_KINDS.includes(a.kind) && (route === '/' || route === '/enquiries')) {
+    return enquiriesPath(ENQUIRY_CHIP_BY_HOW[a.doneHow ?? ''] ?? 'all');
+  }
+  if (a.kind === 'phone_link' && route === '/') return '/members';
   return route;
 }
 

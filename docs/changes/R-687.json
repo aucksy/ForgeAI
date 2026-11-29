@@ -36,7 +36,9 @@
     "apps/dashboard/src/crm/ui/screens/Enquiries.tsx (G5 fix 1: the page starts on the chip in its address; no other change)",
     "apps/dashboard/src/crm/CrmApp.tsx (G5 fix 1: one line at the enquiries case passes the address segment and keys the page by it; R-692 code is done, same coordinator)",
     "apps/dashboard/src/crm/assistant/execute.ts (G0 family: the Assistant's \"Enquiry saved\" opens the chip that shows the new enquiry)",
-    "apps/dashboard/test/crm/assistant/planExecute.test.ts (G3: the failing test for the Assistant's enquiry address)"
+    "apps/dashboard/test/crm/assistant/planExecute.test.ts (G3: the failing test for the Assistant's enquiry address)",
+    "apps/dashboard/src/crm/assistant/ui/Cards.tsx (G0 family: the Assistant button names an Enquiries chip address \"Open Enquiries\", not \"Open the page\")",
+    "apps/dashboard/test/crm/assistant/screenWords.test.ts (G3: the test for that button name)"
   ],
   "gates": {
     "G0_family": {
