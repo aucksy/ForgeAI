@@ -82,7 +82,7 @@ describe('R-632: every file left behind is named', () => {
   });
 
   it('the new parts have plain words, never a raw step name', () => {
-    expect(eraseStepWords('progress-photos')).toBe('progress photos and profile photo');
+    expect(eraseStepWords('progress-photos')).toBe('progress and profile photos');
     expect(eraseStepWords('saved-keys')).toBe('other saved settings');
   });
 });

@@ -60,7 +60,7 @@ const STEP_WORDS: Record<string, string> = {
   shop: 'shop bag and orders',
   'gym-shop': 'gym shop',
   'pending-pick': 'picked photo',
-  'progress-photos': 'progress photos and profile photo',
+  'progress-photos': 'progress and profile photos',
   'saved-keys': 'other saved settings',
 };
 
