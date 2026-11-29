@@ -367,8 +367,11 @@ object WatchCopy {
     return "−" + RestText.clock(sec)
   }
 
-  /** The heart-rate line: [text] is "♥ 132", or "♥ —" while [waiting] for the first reading. */
+  /** The heart-rate line: [text] is "♥ 132", "♥ —" while [waiting] for a reading, or "♥ Off wrist". */
   data class HeartLine(val text: String, val waiting: Boolean)
+
+  /** R-636 round 2: the words after the heart while the watch is off the wrist (or too loose to read). */
+  const val OFF_WRIST = "Off wrist"
 
   /**
    * Null (no line, the column re-centres) when the member said no or the watch has no sensor. Bright: the
@@ -378,14 +381,17 @@ object WatchCopy {
    * 30 Nov 2026 G5 feel review: while it searches or is off the wrist, "♥ —" in the same place, as the bright
    * screen shows (an empty space looked like a watch with no sensor, and the screen jumped when a reading came or
    * went); never the old number. Unavailable, or READING with 0 or no number: no line.
+   * Round 2 (30 Nov 2026, both fresh reviewers, MUST FIX): off the wrist is not "searching": bright and dim say
+   * "♥ Off wrist" ([OFF_WRIST]), so the member can tell "wait" from "the watch is loose".
    */
   fun heartLine(allowed: Boolean, status: HeartRate.Status, bpm: Double?, ambient: Boolean): HeartLine? {
     if (!allowed || status == HeartRate.Status.NO_SENSOR) return null
+    if (status == HeartRate.Status.OFF_WRIST) return HeartLine("$HEART $OFF_WRIST", waiting = true)
     val value = RestText.bpm(bpm)
     if (ambient) {
       return when (status) {
         HeartRate.Status.READING -> if (value != "—") HeartLine("$HEART $value", waiting = false) else null
-        HeartRate.Status.WAITING, HeartRate.Status.OFF_WRIST -> HeartLine("$HEART —", waiting = true)
+        HeartRate.Status.WAITING -> HeartLine("$HEART —", waiting = true)
         else -> null
       }
     }

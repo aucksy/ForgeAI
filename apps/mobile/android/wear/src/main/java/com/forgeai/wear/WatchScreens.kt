@@ -675,7 +675,13 @@ internal object DimHeart {
   const val PATH = "M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"
 
   /** The mark is this share of the number's px size (16 px next to the logging screens' 22 px). */
-  const val MARK_SHARE = 0.73f
+  /**
+   * The heart's box as a share of the text size. Round 2 (30 Nov 2026, both fresh reviewers: "about the size of a
+   * dot" at 0.73): 1.0, so the heart's ink (about 17 of its 24 units) is as tall as the digits (about 0.70 of the
+   * text size). The number keeps its dim grey and SemiBold: never brighter than the clock, and thin strokes on an
+   * always-on screen (burn-in).
+   */
+  const val MARK_SHARE = 1.0f
 
   fun markInk(pal: Palette): Color = pal.text
 
