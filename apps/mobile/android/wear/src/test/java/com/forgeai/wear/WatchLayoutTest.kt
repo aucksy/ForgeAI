@@ -409,9 +409,9 @@ class WatchLayoutTest {
     // Fits as it is: unchanged.
     assertEquals(22f, LogLayout.topRowSize(22f, ring = true) { s -> 6f * s }, 0.01f)
     // Too wide inside the ring: the largest size (in 0.5 px steps) whose row fits the room at that size.
-    val s = LogLayout.topRowSize(24.8f, ring = true) { size -> 12f * size + 32f }
-    assertTrue("$s", s < 24.8f && 12f * s + 32f <= LogLayout.topRowRoom(s, ring = true) + 0.01f)
-    assertTrue("$s", 12f * (s + 0.5f) + 32f > LogLayout.topRowRoom(s + 0.5f, ring = true))
+    val s = LogLayout.topRowSize(24.8f, ring = true) { size -> 8.5f * size }
+    assertTrue("$s", s < 24.8f && s > 24.8f * 0.7f && 8.5f * s <= LogLayout.topRowRoom(s, ring = true) + 0.01f)
+    assertTrue("$s", 8.5f * (s + 0.5f) > LogLayout.topRowRoom(s + 0.5f, ring = true))
     // Never below 70 % of the size asked for.
     assertEquals(24.8f * 0.7f, LogLayout.topRowSize(24.8f, ring = true) { size -> 100f * size }, 0.01f)
     // The ring leaves less room than the glass.
