@@ -97,6 +97,11 @@ test('J14 dues list: 10, 40 and 70 days in their age groups; collect from the li
   await expect(moneyTab(page)).toHaveText(/^Money\s*2$/);
   await expect(duesTab(page)).toHaveText(/^Dues\s*2$/);
   await page.screenshot({ path: 'e2e/.results/uat/r692-dues-tab-2.png' });
+  // R-692 G5 feel review: the picture above is scrolled down, so it never showed the Dues tab itself.
+  // Bring the tab back into view and photograph it beside the Money badge, both now 2.
+  await duesTab(page).scrollIntoViewIfNeeded();
+  await expect(duesTab(page)).toBeInViewport();
+  await page.screenshot({ path: 'e2e/.results/uat/r692-dues-tab-2-top.png' });
 
   await open(page, 'Today');
   await expect(tile(page, 'Fees due')).toContainText('₹4,000');

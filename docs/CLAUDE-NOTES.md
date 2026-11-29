@@ -130,17 +130,21 @@ STATE 19:30 (resume here; chat compacts at 20% now; after it, read these notes b
   - Helpers now (6/6): a7ce R-688, a88d R-636 chain, a80b R-680 code review, a39e R-637 feel fixes, ac3c R-687 fix, a5af R-690 screen-critic.
   - Queue: resume a042 (R-680 flows); R-673 'Every target met.' phone flow; screen-critic for R-637 after a39e; R-687 fresh-eyes after ac3c; R-692 G4 when 46297211627 is green; R-691 G2 (2 slots), item 16 erase fixes, F227 + item 17, F285, F283, R-691b, F242.
 
-- 30 Nov ~02:00 IST (after a compaction): tracker published as version 483 (F232, F225, F284 rows: Doing, Built on my pick - review).
+- 30 Nov ~00:30 IST (after a compaction): tracker published as version 483 (F232, F225, F284 rows: Doing, Built on my pick - review).
 - R-690 gate gap FIXED in _wt_r690g: r690_boxes.py measures width + height; part u690 passes all 7 trees. Proof on saved runs: u690-before FAIL (6), t2-landscape 54->59 dp; u690-after2 PASS (6 boxes, 7 pictures). Owed: code review of the check diff by a non-author, one cloud run of only=u690.
 - a042 (R-680) ended its turn while its reruns ran: 46299331783 (owner; u632, ue, uatc) and 46299334549 (font 2.0, width 360; u632). Read them myself. Migration 0125 NOT applied (needs his yes).
 - a7ce (R-688, F225) DONE: live total line under the clock, hidden until the first working set is ticked. Commits up to 49909f511. Owed: pictures of the FINAL version (next workout-picture run), then feel review + words.
 - Do NOT check out or reset /d/Apps/_wt_r631: a39e has uncommitted edits there (RestPickerSheet.tsx, TrackerSheet.tsx).
 - Running helpers at this point: a88d (R-636 -> R-674 -> R-689), a80b (R-680 code review), a39e (R-637 feel fixes), ac3c (R-687 fix).
 - 30 Nov: Chat compacts at 20% now; after it, read these notes before saying we never discussed or he never approved something.
-- 30 Nov ~02:25 IST: R-690 check fix pushed (2a82765fe). Cloud phone run only=u690 profile=owner dispatched on main to prove the runner lines (read it, then fill R-690 G6).
+- 30 Nov ~00:45 IST: R-690 check fix pushed (2a82765fe). Cloud phone run only=u690 profile=owner dispatched on main to prove the runner lines (read it, then fill R-690 G6).
 - R-692 G4 DONE (CI 46297211627: r692 unit + J14 e2e green; only red = R-680 G2 test, fixed by a042 in 91be215cf). Next: G5 = fresh-eyes on S/dl/r692pics (2 pictures) + code review of 94406c57f by a non-author; then G6; G7 waits for his panel-deploy yes + an ADMIN_NEWS line.
 - Python HTTPS on this laptop now fails (CERTIFICATE_VERIFY_FAILED). Use D:/Brain/Lessons/tools/rangezip_curl.py for artifact pictures.
 - a7ce done (R-688): owes pictures of the final version. a042 (R-680) waiting on CI for 91be215cf + reruns 46299331783, 46299334549.
+- 30 Nov ~00:55 IST (after a compaction): two times above were guesses (~02:00, ~02:25) and are now fixed. Check `date` before writing a time.
+- R-692 G5: feel review recorded (1 point of R-692, fixed: dues.spec.mjs takes r692-dues-tab-2-top.png; 10 pre-existing written down). Owed: read that picture from CI, code review of 94406c57f by a non-author, then G6.
+- Morning list for him (pre-existing, Dues screen): Members '2' badge next to Money '2'; '70 days' does not say late and wraps; grey '3' on the active Money tab; Dues subtitle 'Every rupee that came in'; 'Collect' looks like text.
+- Runs at 00:51: u690 phone run 46299861232 (proves R-690 runner lines; then fill R-690 G6). a042's reruns 46299331783, 46299334549 and CI 46300068774 (91be215cf) still run. a39e (R-637) waits on CI 46300235284 (red) and Device QA 46300335119.
 ## R-686. Overnight: build on my best decisions (29 Nov 2026 ~22:20 IST)
 - His words ~22:18 IST: "Yo, I'm going to sleep, so you keep implementing the fixes basis your best decisions. I'll review them in the morning"
 - Meaning: tonight, items marked 'Waits for your yes' are built on my pick, pushed to main, NOT released. Each one goes on the approval page as 'Built on my pick - review' with Before/After, so he can review in the morning and undo any. Release rule unchanged (R-659): no bump, no tag, no upload.
