@@ -89,8 +89,8 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "started 2026-11-29T06:43Z (start times asked by the main chat from this gate on; the code was written inside G3). "
+      "done": true,
+      "evidence": "started 2026-11-29T06:43Z (start times asked by the main chat from this gate on; the code was written inside G3). Built and proven in cloud CI. Commits on main: b4263f30 (build), 80f68a8f (UAT flow + browser UAT), 050fe679 (review fixes), 25dfa0f9 (typecheck: Card takes no testID), 13d3db30 (words), d2818f2e (What's new test list). CI run 46239163725 on ffcf525d: check (Typecheck mobile + dashboard, Unit tests mobile x3 time zones, dashboard unit tests incl. r658.test.ts and hinglish, admin journeys 336 passed incl. r658-uat 5/5, r448-uat R448-3 3/3, whatsapp-verify-uat 5/5), database and razorpay all success. Phone: qa-device run 46235638633 (u203, owner profile) success; uat-r658-wa-check SUCCESS in 230 s."
     },
     "G5_review": {
       "done": false,

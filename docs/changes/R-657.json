@@ -69,8 +69,8 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "started 2026-11-29T06:43Z (start times asked by the main chat from this gate on; the code was written inside G3). "
+      "done": true,
+      "evidence": "started 2026-11-29T06:43Z (start times asked by the main chat from this gate on; the code was written inside G3). Built and proven in cloud CI. Commits on main: 4381eaa4 (0106 + test + notes), 050fe679 (review fixes), 13d3db30 (words), d2818f2e (What's new test list). CI run 46239163725 on ffcf525d (includes all of them): check, database and razorpay-test-mode all success; supabase/tests/0106_new_member_messages.sql RESULT PASS (8 checks), also in 46235062830, 46235940976, 46236746692. Panel unit tests incl. whatsNew.test.ts pass. Migration 0106 is NOT applied live: it waits on the release list (owner rule R-659), to go live before the next admin panel deploy."
     },
     "G5_review": {
       "done": false,
