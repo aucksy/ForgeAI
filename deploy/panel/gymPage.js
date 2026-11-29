@@ -431,9 +431,7 @@ export function renderGymPage(p, { nowMs = Date.now(), assetBase = '', origin = 
 <meta property="og:url" content="${escapeHtml(url)}">
 ${ogImage ? `<meta property="og:image" content="${escapeHtml(ogImage)}">` : ''}
 <meta name="theme-color" content="${p.accent}">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600;700&family=Hind:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/fonts/fonts.css">
 <style>${css(p.accent, ink)}</style>
 <script type="application/ld+json">${scriptJson(ld)}</script>
 <script type="application/json" id="gym-data">${scriptJson({ slug: p.slug, gymName: p.gymName, url, chat: !!chat })}</script>

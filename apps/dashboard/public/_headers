@@ -3,7 +3,7 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://hdxzqbdiokjklnypfisq.supabase.co; connect-src 'self' https://hdxzqbdiokjklnypfisq.supabase.co wss://hdxzqbdiokjklnypfisq.supabase.co https://cloudflareinsights.com https://app.mettleup.fit; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://app.mettleup.fit; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://hdxzqbdiokjklnypfisq.supabase.co; connect-src 'self' https://hdxzqbdiokjklnypfisq.supabase.co wss://hdxzqbdiokjklnypfisq.supabase.co https://cloudflareinsights.com https://app.mettleup.fit; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://app.mettleup.fit; frame-ancestors 'none'
   Permissions-Policy: camera=(self), microphone=(self), geolocation=()
 
 # F107 (29 Oct 2026): the camera is allowed only to the panel itself, for the desk's "Take photo".

@@ -1,6 +1,6 @@
 {
   "_about": "R-631 slice A: the one list of where personal data really goes and is kept. One row per flow; the columns are design note R-631 section 7. The test apps/dashboard/test/legal/dataFlows.test.ts reads the code and fails when an outside address, library, table, storage binding or Android backup rule is not on this list (or on data-flows-allow.json), and when a row points at code that is gone. 'code' says where each row is in the code; it is for the test, not for the notice. 'unknown: ...' means the fact could not be read from the code. This repo is public: no real names, numbers or e-mails here.",
-  "updated": "2026-11-27",
+  "updated": "2026-11-29",
   "columns": ["what", "from", "to", "platform", "who_sees", "why", "keep_for", "how_deleted", "switch", "live_or_test", "under18", "notice_section_en", "notice_section_hi", "source_link"],
   "own_hosts": [
     { "host": "mettleup.fit", "why": "MettleUp's own websites and Workers (app., gyms., hq., join.); they run on Cloudflare: see rows cloudflare-workers and cloudflare-d1." },
@@ -1213,27 +1213,6 @@
         "packages": ["@anthropic-ai/sdk"],
         "tables": ["supabase:public.gym_pages", "supabase:public.gym_page_asks", "supabase:public.gym_page_chats", "supabase:public.gym_page_reports", "supabase:public.gym_page_off", "supabase:public.gym_page_photo_slots", "supabase:bucket:gym-page-photos"],
         "markers": [{ "file": "deploy/panel/pageChat.js", "has": "new Anthropic" }]
-      }
-    },
-    {
-      "id": "google-fonts",
-      "what": "The visitor's internet address and browser details, when a page loads its letters (fonts) from Google",
-      "from": "websites, admin app, gym pages",
-      "to": "Google Fonts",
-      "platform": "web",
-      "who_sees": "Google",
-      "why": "the pages' letters",
-      "keep_for": "unknown: set by Google (read the source link)",
-      "how_deleted": "not MettleUp's",
-      "switch": "none: every page load (D2 moves the fonts to our own site)",
-      "live_or_test": "live",
-      "under18": "keep",
-      "notice_section_en": "collect/F",
-      "notice_section_hi": "hi-collect/F",
-      "source_link": "https://developers.google.com/fonts/faq/privacy",
-      "code": {
-        "hosts": ["fonts.googleapis.com", "fonts.gstatic.com"],
-        "in": ["apps/dashboard/index.html", "apps/dashboard/public/_headers", "apps/dashboard/public/home/index.html", "apps/dashboard/public/member-site/index.html", "deploy/panel/gymPage.js", "deploy/panel/gymPageServe.js"]
       }
     },
     {

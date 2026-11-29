@@ -1,5 +1,5 @@
 // UAT WP5b journey 28 (FINDINGS U-A15): the admin app before its web font arrives. The panel's
-// fonts come from Google Fonts with display=swap, so on a slow line (or an installed app with no
+// fonts come from our own site (/assets/fonts/, R-631 D2; Google Fonts before) with display=swap, so on a slow line (or an installed app with no
 // internet) every screen is first drawn in the phone's own, often wider, font. The CI runner caught
 // it: the member page's buttons pushed the page 5px wider than the phone until the font loaded.
 // Here the web font never arrives and a wide font stands in, and no screen may be wider than the
@@ -11,7 +11,7 @@ import { expectFitsPhone, openApp, sheet, startDemo } from './support.mjs';
 const WIDE = '"Verdana", "DejaVu Sans", sans-serif';
 
 test('J28 no web font (slow line or offline): every main screen still fits the phone', async ({ page }) => {
-  await page.context().route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.abort());
+  await page.context().route(/\/assets\/fonts\/|fonts\.(googleapis|gstatic)\.com/, (route) => route.abort());
   await page.addInitScript((family) => {
     document.addEventListener('DOMContentLoaded', () => {
       const style = document.createElement('style');

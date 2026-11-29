@@ -82,8 +82,8 @@ export function sendAnswer(data) {
 export const PAGE_CSP = [
   "default-src 'none'",
   "script-src 'self'",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  'font-src https://fonts.gstatic.com',
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self'",
   "img-src 'self' data: https://hdxzqbdiokjklnypfisq.supabase.co",
   "connect-src 'self'",
   "form-action 'self'",

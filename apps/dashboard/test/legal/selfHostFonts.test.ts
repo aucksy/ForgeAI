@@ -39,7 +39,7 @@ function fakeFetch(css = SAMPLE, font: Uint8Array = WOFF2) {
   const f = async (url: string) => {
     calls.push(url);
     if (url === FONT_CSS_URL) return { ok: true, status: 200, text: async () => css, arrayBuffer: async () => new ArrayBuffer(0) };
-    return { ok: true, status: 200, text: async () => '', arrayBuffer: async () => font.buffer.slice(0) };
+    return { ok: true, status: 200, text: async () => '', arrayBuffer: async () => font.slice().buffer as ArrayBuffer };
   };
   return { f, calls };
 }

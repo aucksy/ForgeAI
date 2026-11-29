@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
+import { selfHostFontsPlugin } from './scripts/selfHostFonts.mjs';
+
 // Static SPA — Cloudflare serves dist/, the browser talks to Supabase directly
 // (RLS-scoped owner reads). No SSR (read-mostly, authenticated, no SEO).
 
@@ -17,7 +19,8 @@ function livePolicy(): Record<string, string> {
 }
 
 export default defineConfig({
-  plugins: [react()],
+  // R-631 D2: the build copies the fonts into public/assets/fonts/, so pages never load letters from Google.
+  plugins: [react(), selfHostFontsPlugin()],
   build: { outDir: 'dist' },
   preview: {
     headers: livePolicy(),
