@@ -53,6 +53,7 @@ PUBLISH_LINE = ("Play holding a testing release does not prove testers have it: 
 WHY_PAGE = "the public Play page did not show one version (page changed, or 'Varies with device')"
 WHY_PAGE_FETCH = "the public Play page could not be fetched"
 WHY_API = "Play's track list could not be read"
+WHY_NO_PROD = "Play's track list shows no completed production release for the phone"
 
 
 # ---------- pure helpers ----------
@@ -209,7 +210,7 @@ def verify_rows(version, phone_tracks, wear_tracks, listed):
     """(rows, missing track names, looks like Google's review?) for the tracks a release asked for. PURE.
     The build or a newer one on a track = reached (a re-run counts). 'wear:closed' becomes Play's real Wear OS
     closed track. 'Review' = the phone tracks and wear:internal hold it, only the watch's closed/open lack it:
-    Play takes one review at a time and the phone build is in it."""
+    Play takes one review at a time and the phone build is in it. A track Play does not list is never 'review'."""
     by_name = {t.get("track"): t for t in listed or []}
     rows, missing = [], []
     for form, names, code in (("phone", phone_tracks or [], version_code_for(version)),
@@ -230,7 +231,7 @@ def verify_rows(version, phone_tracks, wear_tracks, listed):
     reached = {r["track"] for r in rows if r["state"] != "missing"}
     phone_ok = all(r["state"] != "missing" for r in rows if r["form"] == "phone")
     review = bool(missing) and phone_ok and WEAR_INTERNAL in reached and all(
-        m != WEAR_INTERNAL and m.startswith("wear:") for m in missing)
+        m in by_name and m != WEAR_INTERNAL and m.startswith("wear:") for m in missing)
     return rows, missing, review
 
 
@@ -255,7 +256,7 @@ def _backlog_rows(text):
 
 
 AUTO_RE = re.compile(r"^Released in v(\d+\.\d+\.\d+)\.(?: |$)")
-CLAIM_RE = re.compile(r"^Released in v(\d+\.\d+\.\d+)")
+CLAIM_RE = re.compile(r"^Released in v?(\d+\.\d+\.\d+)")
 
 
 def apply_live_truth(text, truth, tag_for, now):
@@ -278,14 +279,17 @@ def apply_live_truth(text, truth, tag_for, now):
         fid = name.split()[0]
         if status == "Next release":
             tag = tag_for(fid)
-            if not tag:
+            if not tag or not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
                 continue
             if group.startswith("Admin app"):
                 rep["held"].append(f"{name}: in {tag}, but a phone release does not prove the admin panel "
                                    "(needs a panel build stamp)")
                 continue
-            if re.search(r"\bwatch\b", name, re.I) and (not wear or vtuple(wear) < vtuple(tag)):
-                rep["held"].append(f"{name}: in {tag}, but Wear OS production serves {wear or 'nothing'}")
+            if re.search(r"\bwatch\b", name, re.I):
+                # No public page shows the watch version and Play's API says "completed" before managed
+                # publishing goes live, so nothing here can prove a watch release reached members: move by hand.
+                rep["held"].append(f"{name}: in {tag}; Play's API shows Wear OS production {wear or 'none'}, "
+                                   "which cannot prove the watch is live (move it by hand after a check)")
                 continue
             if vtuple(tag) > live:
                 rep["held"].append(f"{name}: in {tag}, Play serves {truth['phone_live']} to members")
@@ -399,7 +403,12 @@ def state_lines(s):
            f"- Phone, what every member gets: **{s['phone_live']}** (public Play page {s['public_page']['version']})"]
     if s.get("phone_production_waiting"):
         frac = s.get("phone_production_rollout")
-        how = f"rolling out to {frac:.0%} of members" if frac else "waiting for Publish or Google's review"
+        held = [r.get("status") for r in (s.get("tracks") or {}).get("production") or []
+                if r.get("version") == s["phone_production_waiting"]]
+        if "halted" in held:
+            how = "its rollout is HALTED" + (f" at {frac:.0%} of members" if frac else "")
+        else:
+            how = f"rolling out to {frac:.0%} of members" if frac else "waiting for Publish or Google's review"
         out.append(f"- Play holds {s['phone_production_waiting']} on production; the public page still serves "
                    f"{s['public_page']['version']}: {how}.")
     out.append(f"- Watch (Wear OS) production: {s.get('wear_production') or 'none'}")
@@ -424,10 +433,10 @@ def do_read(a):
     s = build_state(page_ver, tracks, now.strftime("%Y-%m-%dT%H:%M:%SZ"))
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if not s["phone_live"]:
-        why = s["public_page"]["reason"] if html else WHY_PAGE_FETCH
-        _summary(summary, ["## Store read FAILED (R-667)", "", f"- {s['api_reason'] or why}.",
+        why = s["api_reason"] or (s["public_page"]["reason"] if html else WHY_PAGE_FETCH) or WHY_NO_PROD
+        _summary(summary, ["## Store read FAILED (R-667)", "", f"- {why}.",
                            "- The last good read stays; nothing moves to or from Live until a read works."])
-        print(f"::error::Store read failed: {s['api_reason'] or why}. Nothing was written.")
+        print(f"::error::Store read failed: {why}. Nothing was written.")
         return 1
     prev = load_truth_file(a.out)
     commit = should_commit(prev, s, now)
@@ -472,13 +481,15 @@ def do_verify(a):
     try:
         listed = read_tracks()
     except Exception as e:  # noqa: BLE001
-        print(f"::error::{WHY_API} after the upload ({type(e).__name__}): nobody can tell which testers got {a.tag}.")
+        level = "warning" if a.report_only else "error"
+        print(f"::{level}::{WHY_API} after the upload ({type(e).__name__}): nobody can tell which testers got {a.tag}.")
         return 0 if a.report_only else 1
     rows, missing, review = verify_rows(a.tag[1:], phone, wear, listed)
     _summary(summary, verify_lines(a.tag, rows, missing, review))
     if missing:
         title = "Waiting for Google's review" if review else "Release not on every Play track"
-        print(f"::error title={title}::{a.tag} is not on {', '.join(missing)}. "
+        level = "warning" if a.report_only else "error"
+        print(f"::{level} title={title}::{a.tag} is not on {', '.join(missing)}. "
               + ("Re-run Play upload for this tag (dry run off) after Google's review of the phone build ends."
                  if review else "See the run summary."))
         return 0 if a.report_only else 1

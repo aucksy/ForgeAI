@@ -186,6 +186,13 @@ class Verify(unittest.TestCase):
         self.assertEqual(missing, ["alpha"])
         self.assertFalse(review)
 
+    def test_track_play_does_not_list_is_not_review(self):
+        listed = [t for t in self.LISTED if t["track"] != "wear:alpha"]
+        rows, missing, review = st().verify_rows(
+            "0.81.0", ["internal", "alpha", "beta"], ["wear:internal", "wear:closed", "wear:beta"], listed)
+        self.assertIn("wear:closed", missing)
+        self.assertFalse(review)
+
     def test_draft_is_not_reached(self):
         listed = [{"track": "internal", "releases": [rel(81000, "draft")]}]
         rows, missing, review = st().verify_rows("0.81.0", ["internal"], [], listed)
@@ -237,8 +244,13 @@ class MarkShipped(unittest.TestCase):
         held = " ".join(rep["held"])
         self.assertIn("F7", held)
         self.assertIn("F5", held)
+        # The API's Wear production "completed" cannot prove the watch is live (managed publishing): still held.
         text2, _ = self.run_it(truth("0.81.0", wear_production="0.81.0"))
-        self.assertEqual(status_of(text2, "F5")[1], "Live")
+        self.assertEqual(status_of(text2, "F5")[1], "Next release")
+
+    def test_odd_tag_moves_nothing(self):
+        text, rep = self.run_it(truth("0.81.0"), tag="v0.81.0-rc1")
+        self.assertEqual(text, BACKLOG)
 
     def test_rows_outside_the_backlog_untouched(self):
         text, rep = self.run_it(truth("0.81.0"))
@@ -268,6 +280,14 @@ class Claims(unittest.TestCase):
             self.assertEqual(problems, [])
             self.assertTrue(notice)
 
+    def test_claim_without_v_is_checked(self):
+        text = BACKLOG.replace("| Live | Released in v0.79.0.", "| Live | Released in 0.81.0.")
+        self.assertNotEqual(text, BACKLOG)
+        problems, _ = st().check_claims(text, truth("0.80.0"), NOW)
+        self.assertEqual(len(problems), 2)
+
+    @unittest.skipIf(os.environ.get("STORE_TRUTH_SELF_TESTS_ONLY") == "1",
+                     "store-truth.yml: a wrong inbox row must not stop the read that would clear it")
     def test_real_inbox_against_real_truth(self):
         s = st()
         with open(os.path.join(ROOT, "docs", "OWNER-INBOX.md"), encoding="utf-8") as f:
