@@ -19,7 +19,7 @@ import { explainLocked } from '@/plan/locked';
 import { canUseNow, useMemberAccess } from '@/plan/memberPlanStore';
 import { SUGGESTION_LOCKED_LINE } from '@/plan/planWords';
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { PixelRatio, Pressable, Text, TextInput, View } from 'react-native';
 import type { TextInput as TextInputType } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 
@@ -171,6 +171,9 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
 
   const [sheet, setSheet] = useState<SheetName>(null);
   const [restSaveError, setRestSaveError] = useState<string | null>(null);
+  // R-637 G5 + feel pilot (29 Nov 2026): the rest button's drawn width, so the source + rest part of the row moves
+  // under the superset chip when it cannot keep the rest button AND about "Previous: 22 Feb" beside the chip.
+  const [restW, setRestW] = useState(0);
   const [typeFor, setTypeFor] = useState<string | null>(null);
   const [rpeFor, setRpeFor] = useState<string | null>(null);
   const reduceMotion = useReduceMotion();
@@ -529,12 +532,24 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
           The source text is one line and ends in "…" when it does not fit (360 dp, largest text); the rest
           button keeps its size and never wraps under it. The body part moved into the ••• menu. */}
       {group == null && !(sourceLine && !compact) && editing ? null : (
-      <View style={{ marginTop: 6, flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+      <View style={{ marginTop: 6, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>
         {group != null ? (
           <Pressable onPress={() => setSheet('superset')} accessibilityRole="button" accessibilityLabel="Edit superset" style={{ flexShrink: 0 }}>
             <Badge label={`Superset ${supersetLabel(group)}`} tone="neutral" />
           </Pressable>
         ) : null}
+        {/* The source + rest part: it takes the rest of the line, but never less than the rest button plus room for
+            "Previous: 22 Feb" (about 9 letters wide at this text size); with less room it moves under the chip. */}
+        <View
+          style={{
+            flexGrow: 1,
+            flexBasis: 0,
+            minWidth: restW + (sourceLine && !compact ? Math.round(type.size.caption * SOURCE_MIN_EM * PixelRatio.getFontScale()) : 0),
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: space.sm,
+          }}
+        >
         {/* 13 Oct 2026: where PREVIOUS comes from. */}
         {sourceLine && !compact ? (
           <Text
@@ -548,13 +563,18 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
         {editing ? null : (
         <Pressable
           onPress={() => setSheet('rest')}
+          onLayout={(e) => {
+            const w = Math.ceil(e.nativeEvent.layout.width);
+            if (w !== restW) setRestW(w);
+          }}
+          // 32 dp drawn + 8 above and below = a 48 dp tap area (feel pilot 29 Nov 2026: it was 28 dp drawn).
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           accessibilityRole="button"
           accessibilityLabel={restSec > 0 ? `Rest timer ${fmtRest(restSec)}. Change` : 'Rest timer off. Change'}
           style={{
             marginLeft: 'auto',
             flexShrink: 0,
-            minHeight: 28,
+            minHeight: 32,
             flexDirection: 'row',
             alignItems: 'center',
             gap: 4,
@@ -574,6 +594,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
           <Glyph name="pencil" size={12} color={restIsCustom ? color.accent : color.inkMuted} />
         </Pressable>
         )}
+        </View>
       </View>
       )}
       </View>,
@@ -1182,3 +1203,5 @@ const colHead = () => ({
 /** A number column's head: centred over its box, on two lines ("KG / EACH") before it is cut off. */
 const colFlex = { flex: 1, textAlign: 'center' } as const;
 const headFit = { numberOfLines: 2, adjustsFontSizeToFit: true, minimumFontScale: 0.75 } as const;
+/** R-637: the least room the source text keeps beside the superset chip, in letters ("Previous: 22 Feb"). */
+const SOURCE_MIN_EM = 9;

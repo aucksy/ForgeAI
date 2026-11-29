@@ -245,7 +245,11 @@ describe('R-637: the card row under the name (source on the left, rest button on
   const src = read('src/tracker/components/ExerciseLogCard.tsx');
   // The row: from its <View to the end of the rest button that follows the source text.
   const rowAt = src.indexOf('accessibilityLabel={sourceLine.spoken}');
-  const row = src.slice(src.lastIndexOf('<View', rowAt), src.indexOf('</Pressable>', src.indexOf("'Rest timer off. Change'", rowAt)));
+  const rowEnd = src.indexOf('</Pressable>', src.indexOf("'Rest timer off. Change'", rowAt));
+  // The whole row starts at the <View before the superset chip; its inner part (source + rest) at the <View
+  // before the source text.
+  const row = src.slice(src.lastIndexOf('<View', src.indexOf('Superset ${supersetLabel(group)}')), rowEnd);
+  const inner = src.slice(src.lastIndexOf('<View', rowAt), rowEnd);
 
   it('starts at the card edge, not indented past the picture', () => {
     expect(src).not.toMatch(/marginLeft: 44 \+ space\.sm/);
@@ -256,9 +260,34 @@ describe('R-637: the card row under the name (source on the left, rest button on
   });
   it('the source text is one line that ends in "…"; no short form, no wrap', () => {
     expect(rowAt).toBeGreaterThan(0);
-    expect(row).toMatch(/numberOfLines=\{1\}/);
+    expect(inner).toMatch(/numberOfLines=\{1\}/);
     expect(src).not.toMatch(/sourceShort|sourceWrapped/);
-    expect(row).not.toMatch(/flexWrap: 'wrap'/);
+    expect(inner).not.toMatch(/flexWrap: 'wrap'/);
+  });
+  // G5 code review (28 Nov 2026): at 360 dp and the largest text, "Superset A" (about 140 dp) and the rest
+  // button (about 145 dp) do not fit side by side, and neither may shrink: the button stuck out of the card.
+  // Now the source + rest part moves under the chip ONLY when the chip and the rest button cannot share a line.
+  it('superset at the largest text: source + rest move under the chip, nothing sticks out of the card', () => {
+    expect(inner.length).toBeLessThan(row.length);
+    const outer = row.slice(0, row.indexOf('>'));
+    expect(outer).toMatch(/flexWrap: 'wrap'/);
+    const innerOpen = inner.slice(0, inner.indexOf('>'));
+    expect(innerOpen).toMatch(/flexBasis: 0/);
+    expect(innerOpen).toMatch(/minWidth: restW/);
+    expect(inner).toMatch(/onLayout=\{\(e\) => \{/);
+    expect(inner).toContain('setRestW');
+  });
+  // Feel pilot (29 Nov 2026, run 46229716571, 360 dp, text 1.3): the chip left so little room that the source read
+  // "Previo…". The inner part now also keeps about 9 letters for the source, else it moves under the chip.
+  it('beside the chip the source keeps room for "Previous: 22 Feb" (9 letters at the text size)', () => {
+    const innerOpen = inner.slice(0, inner.indexOf('>'));
+    expect(innerOpen).toMatch(/minWidth: restW \+ \(sourceLine && !compact \? Math\.round\(type\.size\.caption \* SOURCE_MIN_EM \* PixelRatio\.getFontScale\(\)\)/);
+    expect(src).toMatch(/const SOURCE_MIN_EM = 9;/);
+  });
+  it('the rest button is 32 dp drawn + 8 dp above and below = a 48 dp tap area', () => {
+    expect(row).toMatch(/minHeight: 32,/);
+    expect(row).not.toMatch(/minHeight: 28,/);
+    expect(row).toContain('hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}');
   });
   it('the superset chip comes first, then the source, then the rest button', () => {
     const chip = row.indexOf('Superset ${supersetLabel(group)}');
@@ -266,7 +295,7 @@ describe('R-637: the card row under the name (source on the left, rest button on
     expect(chip).toBeLessThan(row.indexOf('sourceLine.spoken'));
     expect(row.indexOf('sourceLine.spoken')).toBeLessThan(row.indexOf("'Rest timer off. Change'"));
   });
-  it('the rest button keeps its spoken label, says "Rest 2:00" / "Rest off", never shrinks, has a 44 dp tap area', () => {
+  it('the rest button keeps its spoken label, says "Rest 2:00" / "Rest off", never shrinks, has a 48 dp tap area', () => {
     expect(row).toContain('`Rest timer ${fmtRest(restSec)}. Change`');
     expect(row).toContain("'Rest timer off. Change'");
     // "Rest" then the time ("2:00") or "off": shown as "Rest 2:00" / "Rest off".

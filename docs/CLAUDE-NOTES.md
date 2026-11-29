@@ -7,6 +7,12 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## R-659. Next few days: fix every audit issue, collect, no release - 29 Nov 2026
+
+He said: "we're gonna be fixing a lot of issues in the next few days. In fact all the issues we found in Audit. So let's just keep fixing and keep collating all the changes and I'll tell you if I want to push anything light if I find any major issue."
+What I do: keep working through every audit finding (all S1-S4 families) without stopping to ask; push each fix to main; release nothing; keep one waiting list of every change (PROGRESS.md waiting list + What's new draft). He picks when to release, or asks for a small early release if he finds a major issue. Live database applies still need his yes (batch them).
+First under this: R-637 regression from the feel pilot (superset card cuts "Previous" to "Previo…"; rest button tap area under 48 dp).
+
 ## R-657. Run F291 + F292; what does No gaps cost? - 29 Nov 2026
 
 He said: "yes you can run it" (Full lane on F291 and F292; started as session f291-f292, cards R-657/R-658). Then: what % of the weekly limit of the $100 plan (he is on $200 now, judge by $100) does a fix cost without the framework, and with it?

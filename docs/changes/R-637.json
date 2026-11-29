@@ -55,5 +55,12 @@
       "evidence": ""
     }
   },
-  "escapes": []
+  "escapes": [
+    {
+      "date": "2026-11-29",
+      "seen": "Feel pilot real-workout pictures (run 46229716571, 360 dp, text 1.3, w-20/w-21/w-37..39): superset card source cut to 'Previo…'; rest button 28 dp drawn (tap area 44, under 48).",
+      "gate": "G3/G6: the superset case at 360 dp + large text had no picture; the tap-area rule said 44 not 48.",
+      "fix": "Source + rest part wraps under the chip unless it keeps rest width + 9 letters; rest button 32 dp + 8 dp hitSlop = 48 dp. Tests in apps/mobile/test/tracker/auditC1LiveWorkout.test.ts."
+    }
+  ]
 }
