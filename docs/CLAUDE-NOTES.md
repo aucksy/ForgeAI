@@ -7,10 +7,21 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## R-651. Start the plan: feel audit + S1 fixes - 29 Nov 2026
+
+He said: "the nested chat has now rebuilt the no gaps framework and I think we are good to start the plan ... start with the how the user feel audit as well as start fixing the most dangerous issues found So yes, let's start with that plan. And in this nested chat, I have ensured that every codebase change will go through the framework."
+This is his yes for R-650 (Full lane on the S1 families A-01, D-01, D-02, C-01, A-02). Done: the feel audit pilot (AUDIT-METHOD-V2.md, active workout screen) and the S1 batches started as separate sessions, at most 6 token users at once; A-02 starts after 0105 is live (same identity family as R-648/R-649). Also 29 Nov: he changed his supabase guard (browser SQL editor allowed; any drop, truncate or delete in the browser asks him), so 0105 goes in through the dashboard SQL editor.
+
+## R-650. Fix first, or the feel audit first? - 29 Nov 2026
+
+He asked: fix all audit issues first, or run the new 'how the member feels and sees' audit first? (He is on Ultra now; iPhone + Apple Watch to submit in December.)
+My answer: both, split by kind. Screens: feel audit first (pilot on the active workout screen with framework v3, then the 4 other main screens), then fix each screen once with both lists together; the iPhone app shares these screens, so it should copy the fixed ones. Server, privacy and money families from FIX-PLAN.md (2,510 findings, 309 families; S1 = A-01, D-01, D-02, C-01, A-02) start now in parallel; they do not depend on how a screen feels. Waiting for his pick.
+
 ## R-649. Shared family number: remember the list person - 29 Nov 2026
 
 He said "Yes, fix it now" to the shared-number bug. Done: migration 0104 live. gym_members.roster_id remembers the person when the number is proven or the desk says yes; check-in, membership, plans, pay, reminders, offers and alerts use that person; a shared number with no remembered person goes to the desk. Rolled-back test green (son = Aarav; unknown = desk; solo = normal). Open: 'This gym has you as R..., is that you?' after the check (app release). Tooling: an execute_sql call hung 9+ min and queued his message (known desktop-app issue); every DB test now starts with set statement_timeout = '20s'.
 
+G5 review of 0104 (29 Nov): 9 findings; worst: (1) proof remembers the OLDEST when the name does not match, (2) backfill fallback to the desk request = oldest, (3) remembered person archived -> falls back to the oldest; also desk yes can only pick the oldest, shared+unknown = desk forever with no desk queue item, alerts stop after delete+re-add, challenge check-ins use the oldest, guard forgets the person on a desk yes. Fix written: supabase/migrations/0105_remember_only_the_sure_person.sql (remember only when sure; no oldest fallback once remembered; desk sets the person in a 2nd step; alerts and challenge days use the pick; backfill redone). NOT APPLIED: he banned the Supabase MCP (too many asks), and his supabase guard refuses the browser SQL editor. Asked him: one 'Allow once' click via the MCP, or he changes the guard. Left for the app/panel: member or desk picks the person on a shared number.
 ## R-648. Phone number alone finds a member - 29 Nov 2026
 
 He said: a member he added by number at the test gym was "not found" at phone sign-in on her phone; "fix today and release ASAP"; then "we cannot verify with the combination of the first name ... It has to be just the phone number."
