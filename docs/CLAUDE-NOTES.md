@@ -28,6 +28,13 @@ STATE 19:30 (resume here; chat compacts at 20% now; after it, read these notes b
 - Order: 1 S1 families not done; 2 his finds broken today ([Fix] Planned rows + open O-rows that are bugs), regressions/money/data loss first; 3 one screen at a time (active workout first: R-660, R-661, R-636, R-637, R-638; then the 4 other main screens from AUDIT-METHOD-V2.md) with feel + his finds + audit findings; 4 S2 families in FIX-PLAN wave order; 5 his features and ideas, then polish. In-progress cards show as Doing on top.
 - Helpers: R-632 a026e3709a9b3acad, R-634 aca7c672154872380 (waiting on phone run), R-660 a126fa597dabc8d93 (waiting on 2 runs), R-665 a4f3e3a3a50c45821 (F234), R-667 a67308bbb676301f9 (D-01) + feel-audit-pilot session (T17/T19/T20/T23 rescore) = 6 of 6. Guard cron 7be750dc at 19:27 (re-arm if work runs).
 
+## R-682. Start fresh keeps a 7-day safeguard (his decision, 29 Nov 2026 21:57 IST)
+- His words, verbatim: "No, when they start fresh, we do tell them that your data will be permanently deleted, but we keep the data for safeguard for 7 days, and we keep that in the privacy, or I don't know, wherever it fits. This is a safeguard in case they end up deleting by mistake. They can probably reach out to us and we can help them restore it."
+- Meaning: Start fresh tells the member the data is deleted. The server keeps the saved copy 7 more days, then purges it. Support can restore it on request within 7 days. The privacy notice states the 7 days (privacy.html #keep and #delete, delete-account.html, docs/launch/PRIVACY-NOTICE-HI.md).
+- This replaces my earlier pick in R-681 (delete it for good at once). Server soft-delete + 7-day purge + support restore = live DB change: migration written in the repo, reported, applied only with his yes through the guard.
+- Passed to the R-680 erase helper (a042d5f3fc16c8bfb). Open My view for him: in-app words that name the 7 days, and the same safeguard for Delete my account.
+- Chat compacts at 20% now; after it, read these notes before saying we never discussed or he never approved something.
+
 ## R-681. State at 22:08 IST 29 Nov 2026
 - Voice repeat fix (card V-2) is DONE and live. Backup: ~/.claude/smart-speak/smart_speak.py.bak-2026-11-29-v2. Each open question is said once per chat; a helper-started reply that re-asks it in new words stays silent for 6 h; a reply to his own message is always said (unless the exact same line within 30 min); a reply that a Stop hook blocked is dropped. Tests: test_repeat.py + test_tail_and_waiting.py ALL PASS.
 - Erase/restore change (R-680) is with a helper (worktree). It opens card docs/changes/R-680.json, writes docs/designs/R-680.md, builds, and runs UAT in the cloud. It must stop and report if Start fresh needs any server change.
