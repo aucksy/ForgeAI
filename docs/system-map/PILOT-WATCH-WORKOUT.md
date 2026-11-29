@@ -42,7 +42,7 @@ Found = 1, partly = 0.5, missed = 0. Strict: the finding names the same fault. L
 ## Findings, by family
 
 Worst first. Each family lists the findings that share one cause. This is an audit: nothing is fixed here.
-The main audit chat decides the fix cards. "Real?" says whether the cause is the app or the test.
+No finding gets a fix card to build until the owner says yes (owner rule, 29 Nov 2026): see "Watch findings for the owner's yes" at the end. "Real?" says whether the cause is the app or the test.
 
 **W1. Dead ends: the member cannot finish the step.** Real (O-02 on the watch).
 - b4 empty warm-up: "- lb x -", no boxes to tap, a grey thin-outline tick that looks switched off, no hint (FE8, SC3).
@@ -184,7 +184,7 @@ findings SC1-SC24). None of them saw the blind list or round 1.
 
 The most a picture round can reach with no phone: O-02, O-03 (with T18), O-04 and F224 = 4 of 8 = 50%.
 
-New real findings in round 2 (for the main chat's fix cards; nothing is fixed here):
+New real findings in round 2 (nothing is fixed here; each goes to the owner first, see the list at the end):
 - W8. A drop set gets the full rest first, and nothing says "Drop set" (FE2, FE7, SC2). The 2:00 is the rest
   value the test wrote as the phone's state, so check on the phone side what it sends for a drop set.
 - W9. "Next" changes in the middle of a rest (62.5 kg to 50 kg) with no word why (FE6, SC10). Here the test
@@ -233,4 +233,40 @@ Honesty notes:
    next release check. Two paired emulators only if those two disagree.
 2. Before a round 3 of watch pictures: T18 (the leader step), T25 (tap the effort within 1 s) and T26.
    A round 3 can reach 50% at most, so score it only after R-666 gives the phone side.
-3. The watch findings W1-W13 go to fix cards in the main audit chat.
+3. The watch findings W1-W13 go to the owner first, each with what a member sees and the fix I would make (the list below). Nothing gets built or put on a card to build until he says yes.
+
+## Watch findings for the owner's yes (29 Nov 2026)
+
+Owner rule, 29 Nov 2026: no user experience fix from the audit gets built, or goes on a card to build, until he
+says yes to it. So each finding below says what a member sees today and the fix I would make. Nothing here is built.
+The numbers W1-W13 match the sections above. "Size" is the work: S = under a day, M = a few days, L = a week or more.
+
+My top 5, most harm first: 1 (the crown), 2 (drop set), 3 (rest over), 4 (effort question), 5 (empty warm-up).
+
+| # | What a member sees today | The fix I would make | Size |
+|---|---|---|---|
+| 1 (W2) | He taps the weight and turns the crown, but the reps change (10 to 1). The pick lets go after 3-4 s with no sign, and some turns are lost. He can save a set he never did. | The crown changes only the box he tapped. That box keeps a clear outline until he taps another box or Done. The other box stays white, not grey. Boxes keep a fixed width so they do not jump. The hint says "Turn the crown". | M |
+| 2 (W8) | A drop set gets a full 2:00 rest before it, and the set screen does not say "Drop set". 50 kg after 62.5 kg looks like a mistake. | Go straight to the drop set with no rest, and show "Drop set" on its screen. First check what the phone sends the watch for a drop set: the 2:00 came from the test. | S-M |
+| 3 (W3, W10) | When the rest ends, the screen just turns into the set screen. No "Rest over", no buzz in the pictures, no count of how late he is. After 2 or 20 minutes it looks the same. | At 0:00: one buzz and "Rest over +0:21" counting up on the set screen until he presses Done. | S |
+| 4 (W4, W11) | "How hard was it?" goes away by itself after about 5 s, and nothing says the rating was lost. The 8 buttons are small (about 41 x 30 dp, under the 48 dp touch size). At the largest text the question touches the buttons. The picked effort is never shown back. The rest clock sometimes starts during the question, sometimes after. | The question stays until he taps a number or swipes it away. Bigger buttons (scroll with the crown if they do not fit). "Effort 8 saved" for 1 s. The rest clock always starts at Done. | M |
+| 5 (W1) | On an empty warm-up ("- lb x -") the Done tick is grey, and the first tap does nothing. Nothing says why. It looks frozen. | Under the grey tick: "Set weight and reps first". | S |
+| 6 (W1) | No undo after Done or after ending a rest early. | A 3-second "Undo" strip after each Done. | M |
+| 7 (W1) | After the side button wakes the watch in a rest, the -15, +15 and end-rest buttons are missing until a second touch. | Show the buttons on every wake. Check on a real watch first: it can be the emulator. | S |
+| 8 (W3) | Out of the app, the watch face shows only a small "M" icon, no rest countdown. | Show the rest countdown on the watch face while a workout runs. | L |
+| 9 (W3) | The ring does not match the time (1:52 of 2:00 with the ring at about 80%). "-15" and "+15" do not say seconds. In one dim rest the ring and "Next" change from orange to white. | Fix the ring to the time. Write "-15s" and "+15s". Keep one colour in the dim screen, unless the change is burn-in care. | S |
+| 10 (W5) | "Previous 60 kg x 8" shows right after he did 62.5 x 8, so it reads like the set just done. It means last workout. | "Last time 60 kg x 8". | S |
+| 11 (W5) | A warm-up shows only a circled "W" and counts as "Set 1 of 4". The rest screen does not say which set is next or if it is the last. | Write "Warm-up". On the rest screen: "Next: set 3 of 4, 62.5 kg x 8", and "Last set" on the last one. | S |
+| 12 (W5) | The reps box has no word ("kg" is on the weight). The Done tick has no spoken name, so a screen reader or voice control cannot find it. | Add "reps" under the reps box. Give Done the spoken name "Done". | S |
+| 13 (W7) | The heart number is gone on every dim screen (27 of the 82 screens checked). | Keep the last heart number on the dim screen. Check on a real watch first: the emulator's heart sensor is made up. | S |
+| 14 (W9) | "Next" changes in the middle of a rest (62.5 kg to 50 kg) with no word why. | A short "Updated from phone" line when the next set changes. | S |
+| 15 (W6) | Things the leading watch apps have that ours does not: an overtime buzz, undo, "Exercise 2 of 5", the next exercise, total workout time. | Product choice. My view: rows 3, 6 and 8 cover the most useful ones; leave the rest. | - |
+
+My view on 4 I would NOT fix:
+- The 9.5 effort step (W4): one more small button on a small screen costs more than it gives.
+- "bpm" after the heart number (W5): the heart picture already says what it is.
+- Done at 0 lb x 1 (W12): bodyweight sets use 0, so a check would stop good sets too.
+- Big numbers that do not grow at the largest text (W13): they are already large; bigger numbers would not fit.
+
+Two phone findings from the T11 and T12 proof run (for the phone audit list):
+- At font scale 2.0 the "REPS" header breaks into "REP S". Fix: let the header shrink to fit one line. Size S.
+- When the phone turns sideways the app stays upright. My view: leave it; a gym log works well upright.
