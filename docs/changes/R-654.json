@@ -18,7 +18,8 @@
     "apps/mobile/qa/feel_facts.py",
     ".github/workflows/qa-device.yml",
     "docs/changes/R-654.json",
-    "docs/system-map/PILOT-ACTIVE-WORKOUT.md"
+    "docs/system-map/PILOT-ACTIVE-WORKOUT.md",
+    "apps/mobile/test/pilot-feel/**"
   ],
   "gates": {
     "G0_family": {"done": true, "evidence": "Cause: no test part photographs the live workout screen at the largest text with every panel open and through phone-life events (BLIND-CHECK-2 holes 1 and 3). Searched run-device-qa.sh for rotation/user_rotation/uiautomator dump/KEYCODE_HOME: only p2 dumps one label, no rotation anywhere. Guard for the family: the new opt-in part `feel` is the shared real-workout picture + life-event script the skill section 4 asks for."},

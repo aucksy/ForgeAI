@@ -8,6 +8,7 @@ appId: com.mettleup.app
 - tapOn:
     text: "Wait"
     optional: true
+# in-view: the Workout tab opens at its top, where the Up next card sits
 - extendedWaitUntil:
     visible: 'Up next: .*'
     timeout: 60000
