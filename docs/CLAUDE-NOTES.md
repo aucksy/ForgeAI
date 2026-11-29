@@ -28,6 +28,13 @@ STATE 19:30 (resume here; chat compacts at 20% now; after it, read these notes b
 - Order: 1 S1 families not done; 2 his finds broken today ([Fix] Planned rows + open O-rows that are bugs), regressions/money/data loss first; 3 one screen at a time (active workout first: R-660, R-661, R-636, R-637, R-638; then the 4 other main screens from AUDIT-METHOD-V2.md) with feel + his finds + audit findings; 4 S2 families in FIX-PLAN wave order; 5 his features and ideas, then polish. In-progress cards show as Doing on top.
 - Helpers: R-632 a026e3709a9b3acad, R-634 aca7c672154872380 (waiting on phone run), R-660 a126fa597dabc8d93 (waiting on 2 runs), R-665 a4f3e3a3a50c45821 (F234), R-667 a67308bbb676301f9 (D-01) + feel-audit-pilot session (T17/T19/T20/T23 rescore) = 6 of 6. Guard cron 7be750dc at 19:27 (re-arm if work runs).
 
+## R-691. Overnight pick: approval items 14 + 15 = R-634 slice 1b (29 Nov 2026 ~23:10 IST)
+- Main chat builds it itself (all 6 helper slots full). Card docs/changes/R-691.json (Full), note docs/designs/R-691.md, worktree D:/Apps/_wt_r634b (card stays UNCOMMITTED until G0-G3 are done, so it never blocks the helpers' commits).
+- My picks (owner to review in the morning): build items 14 (A1-A6) and 15 (B1-B6) as on the approval page. Calendar parts (A3 calendar line, B7) wait until a7ce (R-688 F225) ends, because it touches calendar.tsx.
+- G2 goldfish needs 3 helper slots: run them one at a time in the first free slot.
+- Usage 23:00 IST: 5-hour 28%, weekly 29%. CI monitor bnl76fe87 expired; re-arm when a push needs watching.
+- Chat compacts at 20% now; after it, read these notes before saying we never discussed or he never approved something.
+
 ## R-686. Overnight: build on my best decisions (29 Nov 2026 ~22:20 IST)
 - His words ~22:18 IST: "Yo, I'm going to sleep, so you keep implementing the fixes basis your best decisions. I'll review them in the morning"
 - Meaning: tonight, items marked 'Waits for your yes' are built on my pick, pushed to main, NOT released. Each one goes on the approval page as 'Built on my pick - review' with Before/After, so he can review in the morning and undo any. Release rule unchanged (R-659): no bump, no tag, no upload.
