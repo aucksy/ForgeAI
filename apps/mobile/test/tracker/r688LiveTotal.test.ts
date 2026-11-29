@@ -36,6 +36,8 @@ function card(exerciseId: string, sets: S[], extra: Partial<DraftExercise> = {})
       done: s.done ?? true,
       ...(s.type ? { setType: s.type } : {}),
     })),
+    // A real card carries its exercise's type (the store copies it when the card is added).
+    ...(RULES.has(exerciseId) ? { logType: RULES.get(exerciseId)!.logType } : {}),
     ...extra,
   } as unknown as DraftExercise;
 }

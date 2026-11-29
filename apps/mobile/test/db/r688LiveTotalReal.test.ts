@@ -134,7 +134,8 @@ describe('R-688: the running total agrees with every saved total, three ways', (
     const { createCustomExercise } = await import('@/tracker/db/customExercise');
     const custom = await createCustomExercise(
       {
-        name: 'Landmine Press',
+        // A name the library does not have (exercise names are unique).
+        name: 'My Test Press',
         logType: 'weight_reps',
         muscles: { primary: ['front_delts'], secondary: ['triceps'] },
         equipment: 'barbell',
