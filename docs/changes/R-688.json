@@ -26,7 +26,10 @@
     "apps/mobile/src/app/session/active.tsx",
     "apps/mobile/test/tracker/r688LiveTotal.test.ts",
     "apps/mobile/test/db/r688LiveTotalReal.test.ts",
-    "docs/changes/R-688.json"
+    "docs/changes/R-688.json",
+    "apps/mobile/src/tracker/services/draftSets.ts",
+    "apps/mobile/src/tracker/store/activeWorkoutStore.ts",
+    "apps/mobile/src/tracker/services/volumeService.ts"
   ],
   "gates": {
     "G0_family": {
