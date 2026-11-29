@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { jobState, newJob, parseJob, stepJob, type JobDeps } from '@/cloud/under18Job';
+import { gymDeleteOutcome, jobState, newJob, parseJob, stepJob, type JobDeps } from '@/cloud/under18Job';
 
 const deps = (over: Partial<JobDeps> = {}): JobDeps => ({
   gymDelete: async () => 'done',
@@ -63,6 +63,17 @@ describe('stepJob', () => {
     const second = await stepJob(first, deps({ gymDelete: async () => (gymCalls++, 'done') }));
     expect(gymCalls).toBe(1);
     expect(jobState(second)).toBe('deleted');
+  });
+
+  // R-630 gap "BAD_KEY": the gym no longer knows this member key because the member left or the gym removed them.
+  // Leaving fires the delete triggers (0037, 0038, 0050) and removing cascades, so nothing of theirs is left there.
+  it('a member key the gym no longer knows counts as done, never as a failure for ever', () => {
+    expect(gymDeleteOutcome({ ok: true, data: true })).toBe('done');
+    expect(gymDeleteOutcome({ ok: false, error: { kind: 'BAD_KEY' } })).toBe('done');
+    expect(gymDeleteOutcome({ ok: false, missing: true })).toBe('missing');
+    expect(gymDeleteOutcome({ ok: false, error: { kind: 'offline' } })).toBe('offline');
+    expect(gymDeleteOutcome({ ok: false, error: { kind: 'timeout' } })).toBe('offline');
+    expect(gymDeleteOutcome({ ok: false, error: { kind: 'other' } })).toBe('failed');
   });
 
   it('a call that throws is a failure, not a crash', async () => {
