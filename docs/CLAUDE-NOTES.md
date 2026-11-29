@@ -435,6 +435,13 @@ Done: he already gave this on 27 Nov (F247, O-03). I added his new condition to 
   a drop set starts NO rest (also before a 2nd drop); a drop added while a rest runs stops that rest; ticking the last drop
   starts the normal rest. restRules.ts header + the "same rest before and after a drop" test change with it. Store and
   website rest lines get a reworded line for his yes at release.
+- 29 Nov 2026 19:08 IST: he approved item 4b (the line under the set reads "Drop set next · no rest"). 20:16 IST ("rest
+  are okay"): 8a = the watch and the notification read "Set 4 of 4 · drop" (exact words); 8c = in a superset, after A's
+  set with a drop next, stay on A's drop set, then go to B. 8b (a "Rest" button on that line) = NOT now. Built by a
+  helper on card R-638 (Full lane), on main 29 Nov. Phone part u638 (flows uat-rel-r638-a..e). WAITING FOR RELEASE:
+  What's new 0.81.0 line 'In a workout, tap ⋯ on an exercise, then “Add drop set”. No rest timer runs before it.' and
+  help article "drop-sets". The target-box drop line is R-660/R-673's (item 6 = remove it), not this card's.
+- Chat compacts at 20% now; after it, read these notes before saying we never discussed or he never approved something.
 
 ## R-636. His asks into the backlog; fix the watch heart rate + background and the exercise card row today - 28 Nov 2026
 - 28 Nov, card design (R-637, page https://claude.ai/artifact/UZd3LcW4h9qLUcwWSJJqcc): he asked to keep the rest

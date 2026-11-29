@@ -74,6 +74,13 @@ dated 16 Nov, 6 lines, 493 of 500 Play characters, R-597); the release commit on
   What's new 0.79.0 line 2: 'In a workout, "Today's target" now always beats your previous workout. If it can't, tap "i" to see why.'
 - RELEASE STEP, PUBLIC BETA (owner #96 "A = now", 14 Nov 2026): every version goes to Play open testing first and to production about 3 days later. Done at 0.78.0 (R-560): set up the open-testing track in Play Console (countries, feedback email) and make play-upload send the AAB to it; the watch follows the phone tracks.
 
+### Next phone release after 0.80.0 (What's new draft 0.81.0; nothing tagged)
+- R-638 MEMBER APP: "ADD DROP SET" (owner items 4b, 8a, 8c, 29 Nov 2026; notes R-638, card docs/changes/R-638.json).
+  Exercise ⋯ menu "Add drop set" (under "Add warm-up sets") adds one drop row after the last set. No rest before a drop
+  set; the line under the set says "Drop set next · no rest". Watch + notification: "Set 4 of 4 · drop". Superset: stays
+  on A's drop set, then B. 8b (Rest button on the line) not built. Phone part u638; test test/tracker/r638DropSet.test.ts.
+  What's new 0.81.0: 'In a workout, tap ⋯ on an exercise, then “Add drop set”. No rest timer runs before it.'
+
 ### Panel and server only (a deploy or a live step, NOT the phone release)
 - NEXT PANEL + HQ DEPLOY (his "yes panel deploy", 15 Nov 2026; coordinator plan R-592 / R-594b; must be live before
   or with the phone release, review blocker 2 in R-594): R-586 panel words ("To: ...", desk lines, Complaints button),
