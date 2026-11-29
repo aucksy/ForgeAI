@@ -7,11 +7,12 @@
     "G5 review of R-648 (29 Nov 2026): a son on his dad's number was checked in as the dad"
   ],
   "approved_by": "Owner 29 Nov 2026: \"Yes, fix it now\"",
-  "status": "active",
+  "status": "done",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "dark": false,
   "file_boundary": [
     "supabase/migrations/0104_member_remembers_list_person.sql",
+    "supabase/migrations/0105_remember_only_the_sure_person.sql",
     "docs/"
   ],
   "gates": {
@@ -36,16 +37,16 @@
       "evidence": "Applied live 29 Nov 2026 as 0104_member_remembers_list_person; every swap asserted exactly once; backfill only where certain."
     },
     "G5_fresh_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Independent review of 0104 (29 Nov 2026): 9 findings (CLAUDE-NOTES R-649). Fixed in 0105: proof remembers only the sure person (1, 4), no backfill fallback to the oldest (2), remembered person gone = nobody, never the oldest (3), alerts follow the pick after delete + re-add (7), challenge days use the remembered person (8), desk yes no longer forgotten by the guard (9), backfill redone (6). Written down, not fixed (needs the app and the admin panel): the member or the desk picks the person on a shared number (5); until then that member checks in at the desk. One review round, per the review stopping rule."
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "Server tests green (G3)."
+      "done": true,
+      "evidence": "0105 dry run (fix + test, rolled back) then live apply, then the same rolled-back test on live, 29 Nov 2026: son Aarav proven on the shared number checks in as Aarav, membership ok; 'Rohan' (matches nobody) on the shared number goes to the desk (TOO_MANY_NUMBERS), not the dad; one-person number with any name checks in as Meera; remembered son archived = NOT_ON_ROSTER, not the dad; challenge days run; claims and desk carry the sure pick. No test rows left."
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": "Server only; every app version at once."
+      "done": true,
+      "evidence": "Server only, live for every app version at once: migration history 20261129043815 0104_member_remembers_list_person and 20261129053251 0105_remember_only_the_sure_person (applied in the Supabase SQL editor). Both live members with a number have their person after the backfill."
     }
   },
   "escapes": []

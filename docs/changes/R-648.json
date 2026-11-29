@@ -7,7 +7,7 @@
     "Owner 29 Nov 2026: member added by number at Crispy Curves was 'not found' at phone sign-in"
   ],
   "approved_by": "Owner 29 Nov 2026: \"It has to be just the phone number.\" and \"we will have to fix today and release ASAP\"",
-  "status": "active",
+  "status": "done",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "dark": false,
   "file_boundary": [
@@ -36,16 +36,16 @@
       "evidence": "Applied live 29 Nov 2026 as migration 0103_phone_number_alone (every text swap asserted to hit exactly once)."
     },
     "G5_fresh_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Independent review of 0103 (29 Nov 2026, docs/CLAUDE-NOTES.md R-648): no privacy hole for unproven numbers. Its findings became R-649 (0104, then 0105 after R-649's own review). Written down, not fixed here: 'This gym has you as R..., is that you?' after the check (app), dead NAME_MISMATCH branch and unused p_name (tidy-up)."
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "Server checks green (G3). Real sign-in on her phone still to be seen."
+      "done": true,
+      "evidence": "Live database checks 29 Nov 2026: her number finds Crispy Curves with any typed name; another number finds nothing; re-checked after 0104 and 0105 with the rolled-back family test (all green). Her real sign-in on her own phone is still for the owner to see."
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": "Live on the server for every app version at once; no app release needed."
+      "done": true,
+      "evidence": "Live on the server for every app version at once (migration history 20261129034946 0103_phone_number_alone); no app release needed."
     }
   },
   "escapes": []
