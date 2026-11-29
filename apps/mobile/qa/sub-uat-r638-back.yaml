@@ -42,6 +42,7 @@ appId: com.mettleup.app
           env:
             FIND: 'Resume workout'
       - tapOn: "Resume workout"
+# in-view: any of these on screen means the workout screen is back; it opens where it was
 - extendedWaitUntil:
     visible: 'More for .*|Mark .* complete|.* complete. Tap to undo|^Add exercise$|^Add set$'
     timeout: 30000

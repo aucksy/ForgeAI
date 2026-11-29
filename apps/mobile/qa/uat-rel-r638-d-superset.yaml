@@ -62,6 +62,7 @@ appId: com.mettleup.app
     visible: "Superset with .*Triceps.*"
     timeout: 10000
 - tapOn: "Superset with .*Triceps.*"
+# in-view: the superset sheet just opened
 - extendedWaitUntil:
     visible: "Edit superset"
     timeout: 10000

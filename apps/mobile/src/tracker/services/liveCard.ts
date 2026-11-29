@@ -126,7 +126,7 @@ export function liveFrom(exercises: readonly DraftExercise[]): string | null {
 }
 
 /**
- * "Set 3 of 5" / "Warm-up 1 of 2" for a row of `ex`; a drop row reads "Set 4 of 4 · drop" (R-638 8a, owner
+ * "Set 3 of 5" / "Warm-up 1 of 2" for a row of `ex`; a drop row adds " · drop" (R-638 8a, owner
  * yes 29 Nov 2026: the watch and the notification name the drop set; drops still count in the "of"). The
  * watch reads the number and count with an unanchored "Set N of M", so the tail is safe there. PURE.
  */

@@ -128,6 +128,7 @@ appId: com.mettleup.app
     env:
       WHO: "Hip Thrust Machine set 1"
 - runFlow: sub-popup-gone.yaml
+# in-view: the line shows under the set just ticked, which is on screen
 - extendedWaitUntil:
     visible: 'Drop set next · no rest'
     timeout: 8000
@@ -178,6 +179,7 @@ appId: com.mettleup.app
     file: sub-uat-tick.yaml
     env:
       WHO: "Hip Thrust Machine drop set 1"
+# in-view: the rest bar is pinned above the tab bar; In use is a pop-up
 - extendedWaitUntil:
     visible: 'Skip rest|.*[Ii]n use\. .*Back in .*'
     timeout: 8000
@@ -196,6 +198,7 @@ appId: com.mettleup.app
 - tapOn:
     text: 'Hip Thrust Machine drop set 1 complete\. Tap to undo'
     waitToSettleTimeoutMs: 300
+# in-view: the line shows under the row just unticked, which is on screen
 - extendedWaitUntil:
     visible: 'Drop set next · no rest'
     timeout: 5000
@@ -205,6 +208,7 @@ appId: com.mettleup.app
     file: sub-uat-tick.yaml
     env:
       WHO: "Hip Thrust Machine drop set 1"
+# in-view: the rest bar is pinned above the tab bar; In use is a pop-up
 - extendedWaitUntil:
     visible: 'Skip rest|.*[Ii]n use\. .*Back in .*'
     timeout: 8000
@@ -234,6 +238,7 @@ appId: com.mettleup.app
     file: sub-uat-tick.yaml
     env:
       WHO: "Hip Thrust Machine set 2"
+# in-view: the rest bar is pinned above the tab bar; In use is a pop-up
 - extendedWaitUntil:
     visible: 'Skip rest|.*[Ii]n use\. .*Back in .*'
     timeout: 8000
@@ -282,6 +287,7 @@ appId: com.mettleup.app
 - tapOn: "Remove set"
 # The "Set removed · Undo" bar goes by itself after 4 s: picture and Undo at once, the checks after the
 # second removal below.
+# in-view: the "Set removed" bar is pinned at the bottom of the workout screen
 - extendedWaitUntil:
     visible: "Set removed"
     timeout: 3000
