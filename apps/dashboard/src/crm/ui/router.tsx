@@ -12,6 +12,8 @@
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
+import { addressChangeCount, pathFromHash, subscribeAddress } from './addressChanges';
+
 export interface Route {
   /** Path segments after the `#/`, e.g. `['members', 'mem_1']`. */
   segments: string[];
@@ -20,8 +22,7 @@ export interface Route {
 }
 
 function currentRoute(): Route {
-  const raw = window.location.hash.replace(/^#/, '') || '/';
-  const path = raw.startsWith('/') ? raw : `/${raw}`;
+  const path = pathFromHash(window.location.hash);
   return { path, segments: path.split('/').filter(Boolean).map(decodeURIComponent) };
 }
 
@@ -42,37 +43,11 @@ export function replace(path: string): void {
 // ---------------------------------------------------------------- address changes, as the browser sees them
 
 /**
- * How many times the address has changed to another page since the app opened, counted from the browser's own
- * hashchange events. React may draw two quick changes as one (Money, then straight back to Today, before Money was
- * ever drawn), so a screen that stays on screen across that still sees the count move: it was left, and came back.
+ * The number of page changes so far (addressChanges.ts: counted from each hashchange event's own address, R-670);
+ * it moves each time the page is left, even when React draws Money-then-Today as one change.
  */
-let addressChanges = 0;
-let lastPath: string | null = null;
-const addressListeners = new Set<() => void>();
-
-function onAddressChange(): void {
-  const path = currentRoute().path;
-  if (path === lastPath) return;
-  lastPath = path;
-  addressChanges += 1;
-  for (const l of addressListeners) l();
-}
-
-function subscribeAddress(l: () => void): () => void {
-  if (addressListeners.size === 0) {
-    lastPath = currentRoute().path;
-    window.addEventListener('hashchange', onAddressChange);
-  }
-  addressListeners.add(l);
-  return () => {
-    addressListeners.delete(l);
-    if (addressListeners.size === 0) window.removeEventListener('hashchange', onAddressChange);
-  };
-}
-
-/** The number of address changes so far (see `addressChanges`); it moves each time the page is left. */
 export function useAddressChanges(): number {
-  return useSyncExternalStore(subscribeAddress, () => addressChanges, () => 0);
+  return useSyncExternalStore(subscribeAddress, addressChangeCount, () => 0);
 }
 
 /** Subscribe to the current route. */

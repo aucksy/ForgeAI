@@ -1,0 +1,87 @@
+{
+  "id": "R-670",
+  "framework": 3,
+  "title": "Today's member news (a payment, a new member) leaves Today after the owner opens another page and comes straight back, however fast",
+  "lane": "standard",
+  "family": "the admin app counted a page change by reading the address when the browser's page-change event arrived, not the address the event carries; when the owner (or a test) goes to a page and back before the browser delivers the first event, both events read the final address, nothing is counted, and Today keeps showing news it already showed in that visit (R-593)",
+  "touches": [
+    "screen"
+  ],
+  "findings": [
+    "CI main 29 Nov 2026: alerts-uat.spec.mjs:394 line 441 expected 2 lines on Today's Latest from your members, got 4, on runs 46269521272, 46269709594, 46269946285, 46270038814, 46270587019 (passed on 46269927067, 46269615659)"
+  ],
+  "approved_by": "Standard lane, no visible change: R-593 behaviour (news shows on Today once per visit) is already approved and stays the same",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/src/crm/ui/router.tsx",
+    "apps/dashboard/src/crm/ui/addressChanges.ts (new: the page-change count moved out of router.tsx so Node tests can reach it)",
+    "apps/dashboard/test/crm/addressChanges.test.ts",
+    "docs/changes/R-670.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause, from the Playwright trace of run 46270038814 (artifact admin-journeys-traces, alerts-uat-Latest-from-you-cadfc-d-joins-the-desk-who-trains/trace.zip): the click on the payment line ended at 29595.5 ms (page URL #/money), the test set the address back to #/ at 29602.1-29606.8 ms, 7 ms after it; the DOM snapshots after the click (after@call@1726, after@call@1728, before@call@1730) are unchanged from Today (Money was never drawn) and in the failure snapshot the same payment button is still [active] (focused), so the card never left the screen. The pretend server answered owner_alert_list 404 and the page logged '[alerts] this gym server has no done/read list yet (0098 not applied)', so the R-604 inbox path (todayFromInbox) was not in use; gymId is String(snapshot.gym.gymId) (never empty); setTodayVisit and markInfoShown use the same visit token, so their order cannot matter. The 27 Nov fix (38c207afb) makes a visit = card token + useAddressChanges() count, and the count moves in onAddressChange only when the path differs from the last one; onAddressChange read window.location at the time the hashchange event ran. The browser changes the address at once but delivers hashchange afterwards as a queued task (HTML: fragment navigation queues the event with oldURL/newURL), and Playwright's evaluate can run before that task, so both events (for #/money and for #/) ran after the address was already #/: both read '/', equal to the last path, the count stayed, the visit token stayed, and the news already shown in that visit stayed (4 lines, not 2). Fix (apps/dashboard/src/crm/ui/addressChanges.ts, wrapped by router.tsx useAddressChanges): a change is counted when EITHER the page the event went to (its newURL) OR the live address differs from the last counted page, and the last counted page is always set to the live address; replace()'s own event (newURL '') reads only the live address. Searched for siblings: grep -rn 'hashchange|popstate' over apps/dashboard/src, apps/mobile/src and deploy (only router.tsx: useRoute's onChange and onAddressChange); grep for useAddressChanges, setTodayVisit, seenInfoFor, markInfoShown, todayVisit (only NeedsYou.tsx LatestAlertsCard and useAlertStates, and alertFacts.ts); grep for once per visit / this visit / shown once / seenOnce / sessionStorage over apps/dashboard/src. Siblings: S1 LatestAlertsCard on Today (the failing case) = FIX here (router); S2 the bell's number (useAlertStates -> seenInfoFor with the Today visit) = same token, fixed by the same change; S3 useRoute's onChange also reads window.location, but it only needs the final address (it draws the page now on screen), so reading the live address is right = no change; S4 NewDots (the new-feature dot keeps its page mark 'until the person moves on', keyed on the drawn route path) misses a page and straight back faster than one frame, leaving the dot on that heading one more visit = C: a different cause (React draws two changes as one), cosmetic, and a visible change the owner has not asked for, written down for the main chat; S5 Feedback replies 'New' (seenOnce ref per mount), BranchProvider records 'this visit', newGymReady / MoveBanner / GetStartedCard (sessionStorage per tab) are not keyed on page changes = not this family. Mobile app uses expo-router, no hash events. Family guard: test/crm/addressChanges.test.ts sends two hashchange events after the address is already back on Today and asserts the count moved (it stayed at 0 before), plus an old event after replace(), the one-at-a-time case, the same-page case and replace()'s synthetic event."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Standard lane, [F] answers on this card. Change: the page-change count moves out of router.tsx into addressChanges.ts (no React, so Node tests reach it); router.tsx keeps useAddressChanges and currentRoute, both reading the address through one helper, pathFromHash. onAddressChange(e) counts a change when the event's own page (e.newURL; a real browser hashchange always carries it) or the live address differs from the last counted page, then sets the last counted page to the live address (so an older event arriving after replace() cannot leave it on a page no longer on screen). replace() dispatches new HashChangeEvent('hashchange') with newURL '' after setting the address, which reads only the live address. A hash that changes to the same page counts nothing; Money then straight back to Today counts 1 (any move starts a new Today visit). Nothing a person sees changes: the words, the layout and the R-593 rule (news shows on Today until it has been on screen in one visit; the bell keeps it) stay as approved; only a fast away-and-back is now seen as leaving Today, as a slow one already was. Must NOT: count a change when the address did not change page; break replace() (redirects); add any server call or timer.",
+      "checks": {
+        "moment": "The gym owner or desk person at the front desk computer or phone, between members, glances at Today's Latest from your members, taps a payment line to see it on Money and comes straight back (Back or the Today link); the news they already saw should not show again.",
+        "picture": "No visible change: the failure picture of run 46270038814 (test-failed-1.png in admin-journeys-traces) shows the bug state (4 lines); the existing UAT pictures of alerts-uat:394 show the approved states, unchanged.",
+        "leader": ""
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/dashboard/test/crm/addressChanges.test.ts written first. Vitest is unavailable on this laptop (no esbuild binary, and the no-heavy-work rule), so its exact cases were mirrored in a scratch Node script that imports addressChanges.ts directly (Node 24 type stripping). Against the OLD logic (read window.location only), 'Money and straight back to Today before the first event arrives' FAILED: expected a count move, got 0, and 'tells each listener' FAILED (0 calls), which is the CI bug (4 news lines, not 2). After the fix all 8 cases pass (Money and back counts 1; old event after replace() leaves no wrong page; one at a time counts 1 each; same page counts 0; replace()'s event with no URLs and with newURL '' reads the live address; listener told; pathFromHash cases). The e2e alerts-uat.spec.mjs:394 is left exactly as it was (it still asserts the news goes after a new visit). CI vitest (Unit tests dashboard/CRM) is the guard.",
+      "checks": {
+        "examples": "not owed: touches is screen only, no number is worked out",
+        "item_kinds": "not owed: no phone-watch data"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "code-review skill at high, forked (did not write the code), on the diff: 4 findings. A1 (important, fixed): taking the last counted page from the event's newURL could drift from the screen when replace() runs before an older real event; now the last counted page is always the live address and a change counts when either the event's page or the live address differs; guarded by the test 'an older event ... after replace() does not leave the count pointing at the wrong page'. B1 (nit, fixed): the replace() case sent newURL undefined, not the '' a real HashChangeEvent carries; test now sends both. B2 (nit, fixed): card G1 named router.tsx and routeFromHash; now names addressChanges.ts and pathFromHash. C1 (pre-existing, written down): '#/money/' and '#/money' compare as different pages because pathFromHash keeps a trailing slash; same as before this change, no app link makes a trailing slash.",
+      "checks": {
+        "pictures": "No visible change (words, layout and the R-593 states stay as approved). Pictures: the Admin journeys traces and screenshots of alerts-uat:394 in the G6 green runs show the approved states (2 lines after a new visit); the failure picture test-failed-1.png of run 46270038814 shows the bug state (4 lines).",
+        "screen_facts": "No element, word or box changed on any screen; the diff touches only when the page-change count moves (addressChanges.ts, router.tsx) and a unit test.",
+        "feel_review": "No visible change, so there is no new picture for a feel reviewer: the screen a person sees after the fix is the approved R-593 state that alerts-uat:394 already photographs.",
+        "words": "No words changed."
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {"time": "2026-11-29 G0-G1", "gate": "G0/G1", "A": 1, "B": 0, "C": 1},
+    {"time": "2026-11-29 G3", "gate": "G3", "A": 0, "B": 0, "C": 0},
+    {"time": "2026-11-29 G5", "gate": "G5", "A": 1, "B": 2, "C": 1}
+  ],
+  "escapes": []
+}
