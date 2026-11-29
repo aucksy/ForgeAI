@@ -23,6 +23,7 @@ import { ChipGroup } from '@/components/settings/ChipGroup';
 import type { ChipOption } from '@/components/settings/ChipGroup';
 import { ageToText, EXPERIENCE_OPTIONS, heightForUnits, heightToText } from '@/components/settings/profileFields';
 import { Card, Icon, LoadError, UndoBar } from '@/components/ui';
+import { useAnnounce } from '@/components/ui/useAnnounce';
 import { getProfile } from '@/db/repos/userRepo';
 import { qaRead } from '@/lib/qaFault';
 import { quietRetryLog, readWithRetry } from '@/lib/retryRead';
@@ -198,6 +199,8 @@ export function ProfileCard({
   // replace the number on record with whatever the box shows), with a calm line and its own Try again.
   const [phoneUnread, setPhoneUnread] = useState(false);
   const [phoneRetrying, setPhoneRetrying] = useState(false);
+  // R-691 G5 4: the calm line is spoken once, the moment it shows (the line itself has no live region).
+  useAnnounce(phoneUnread ? "Couldn't load your mobile number just now." : null);
   /** Numbers each read of the mobile number: only the newest one changes the card. */
   const phoneGen = useRef(0);
   const mounted = useRef(true);
@@ -652,7 +655,7 @@ export function ProfileCard({
         {phoneUnread ? (
           // R-691 G5 4: calm, and the box above is locked, so nothing typed can replace the number on record.
           <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: space.sm, marginTop: space.xs }}>
-            <Text accessibilityLiveRegion="polite" style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkMuted, flexShrink: 1 }}>
+            <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkMuted, flexShrink: 1 }}>
               {"Couldn't load your mobile number just now."}
             </Text>
             {phoneRetrying ? (

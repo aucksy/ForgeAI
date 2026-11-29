@@ -15,6 +15,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Pressable, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { Card, GhostButton, Icon, LoadError, Screen } from '@/components/ui';
+import { useAnnounce } from '@/components/ui/useAnnounce';
 import { ProfileCard, tellProfileChangeLost } from '@/components/settings/ProfileCard';
 import { AUTOSAVE_DELAY_MS, SAVED_SHOWN_MS } from '@/components/settings/profileAutosave';
 import { updateProfile } from '@/db/queuedWrites';
@@ -107,6 +108,8 @@ export default function EditProfileScreen() {
   const [photoBusy, setPhotoBusy] = useState(false);
   // R-691 G5 13f: true while the details card below shows "Couldn't load your goal, age and height".
   const [detailsFailed, setDetailsFailed] = useState(false);
+  // R-691 G5 8: the second failure is spoken once, the moment it shows (the line itself has no live region).
+  useAnnounce(failed && failedTaps >= 1 ? "Your profile still isn't loading. Wait a minute, then tap Try again. If it keeps failing, tap Tell us." : null);
 
   // What is stored now — a box saves only when it differs.
   const stored = useRef<{ name: string; bio: string | null; link: string | null }>({ name: '', bio: null, link: null });
@@ -419,7 +422,6 @@ export default function EditProfileScreen() {
               <Icon name="person" size={40} color={color.inkMuted} />
               <Text
                 accessibilityRole="header"
-                accessibilityLiveRegion="polite"
                 style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink, textAlign: 'center' }}
               >
                 {"Your profile still isn't loading"}
