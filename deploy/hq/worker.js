@@ -212,6 +212,17 @@ export async function nightly(env, { fetchImpl = fetch, now = new Date() } = {})
       console.error('[hq-cron] old AI request purge failed', e instanceof Error ? e.message : 'error');
       out.aiOld = { error: 'failed' };
     }
+    // R-631 D7 privacy: door punches and the visits they made, older than 13 months (supabase 0111). Its own try:
+    // a failure here (or 0111 not applied yet) never fails the clean-up above. overLimit = punches older than the
+    // limit are still there (the clean-up is not working): logged as an error so the log shows it.
+    try {
+      out.doorOld = await rpc(env, 'hq_door_punch_purge', {}, { fetchImpl });
+      console.log('[hq-cron] old door punches deleted', JSON.stringify(out.doorOld));
+      if (out.doorOld && out.doorOld.overLimit) console.error('[hq-cron] door punches older than 13 months are still kept', out.doorOld.oldestDays);
+    } catch (e) {
+      console.error('[hq-cron] old door punch purge failed', e instanceof Error ? e.message : 'error');
+      out.doorOld = { error: 'failed' };
+    }
     return out;
   } catch (e) {
     console.error('[hq-cron] gym server clean-up failed', e instanceof Error ? e.message : 'error');
