@@ -6,6 +6,7 @@
 import type { CrmCloudApi, CrmRecord } from '../data/cloud';
 import { call } from '../shop/api';
 import { isMissingFunction } from '../branches/api';
+import { pickGymFrom } from './gymPick';
 import {
   madeCodeFromRow,
   peopleFromRows,
@@ -79,9 +80,15 @@ export async function goOnline(ownerKey: string, name: string, phone: string): P
 /**
  * Mobile + PIN or code (0034: the server tries the PIN first). A refusal is thrown as a SignInError
  * (WRONG_CODE carries the tries left).
+ * R-653 (0121): the number and PIN on logins of two or more businesses throws a PickGymError ("Which gym?");
+ * call again with the picked `gymId` and only that business's login opens.
  */
-export async function signIn(phone: string, code: string): Promise<SignedIn> {
-  const r = await call<Row>('staff_sign_in', { p_phone: phone, p_code: code, p_device: device() });
+export async function signIn(phone: string, code: string, gymId?: string): Promise<SignedIn> {
+  const r = gymId
+    ? await call<Row>('staff_sign_in_gym', { p_phone: phone, p_code: code, p_gym: gymId, p_device: device() })
+    : await call<Row>('staff_sign_in', { p_phone: phone, p_code: code, p_device: device() });
+  const pick = pickGymFrom(r);
+  if (pick) throw pick;
   if (r && typeof r === 'object' && typeof r.error === 'string') {
     const left = typeof r.triesLeft === 'number' ? r.triesLeft : null;
     throw new SignInError(authErrorCode(r.error), left);

@@ -141,6 +141,12 @@ export class FakeServer {
     /** Members who joined the gym in the MettleUp app (owner_app_members rows). None by default. */
     this.appMembers = [];
     /**
+     * R-653 (0121): mobile -> the "Which gym?" list. A right PIN for such a mobile answers PICK_GYM to staff_sign_in;
+     * staff_sign_in_gym (the picked gym) signs in as before and records the pick in `this.picked`.
+     */
+    this.pickGyms = new Map();
+    this.picked = [];
+    /**
      * #49 step 2: does this server have 0025 (the workout offer, group and timed messages)? Off by
      * default: the calls answer PGRST202 like a server before 0025, so the older journeys see the
      * panel exactly as before.
@@ -446,7 +452,7 @@ export class FakeServer {
     this.calls.push(fn);
     this.log.push({ fn, args });
     // Every call but the doors in (and the demo) carries this device's key.
-    if (typeof args.p_key === 'string' && !['staff_sign_in', 'gym_create_online', 'staff_key_status'].includes(fn)) this.checkKey(args.p_key);
+    if (typeof args.p_key === 'string' && !['staff_sign_in', 'staff_sign_in_gym', 'gym_create_online', 'staff_key_status'].includes(fn)) this.checkKey(args.p_key);
     // A server before 0025 has neither the offer calls nor owner_send_message's two new arguments.
     if (!this.offerServer && (OFFER_FNS.includes(fn) || (fn === 'owner_send_message' && ('p_to' in args || 'p_send_at' in args)))) {
       throw new NoSuchFunction(`Could not find the function public.${fn} in the schema cache`);
@@ -723,7 +729,15 @@ export class FakeServer {
         this.ownerKeys.clear();
         return null;
       }
+      case 'staff_sign_in_gym':
       case 'staff_sign_in': {
+        // R-653 (0121): a right PIN on a mobile with two gym businesses asks "Which gym?" first.
+        if (fn === 'staff_sign_in_gym') this.picked.push(args.p_gym);
+        const choices = this.pickGyms.get(args.p_phone);
+        const who = this.people.get(args.p_phone);
+        if (fn === 'staff_sign_in' && choices && this.pinServer && who?.pin && !who.pinLocked && who.pin === args.p_code) {
+          return { error: 'PICK_GYM', gyms: choices };
+        }
         // 0011: every miss counts per mobile; a miss never kills the code; one reply for "no code"
         // and "wrong code"; after 5 misses even the right code waits (TOO_MANY_TRIES).
         // 0034 (pinServer): the person's own PIN first (not while it is locked after 5 wrong tries),
@@ -1728,7 +1742,7 @@ export function installAlertInbox(server) {
       { fn: 'owner_answer_question', arg: 'p_id' },
     ],
   };
-  const INFO = ['paid_online', 'report_sent', 'member_joined', 'ai_credits_low', 'ai_members_limit', 'test_alert'];
+  const INFO = ['paid_online', 'report_sent', 'member_joined', 'ai_credits_low', 'ai_members_limit', 'test_alert', 'pin_reset'];
   const DAY = 24 * 60 * 60 * 1000;
   const clock = () => box.now ?? NOW.getTime() + (Date.now() - started);
   const needs = (a) => (INFO.includes(a.kind) || (a.kind === 'friend_referred' && a.route !== '/enquiries') ? 'info' : 'action');

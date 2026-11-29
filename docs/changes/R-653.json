@@ -1,0 +1,113 @@
+{
+ "id": "R-653",
+ "framework": 3,
+ "title": "Test gyms are marked as test gyms when they are made (never by their name), and a typed mobile number is never trusted as who a person is without proof",
+ "lane": "full",
+ "family": "C-01 (test gyms on the live server recognised by name) + A-02 (a typed mobile number trusted as identity), one batch card (B56 + B74 S1 parts)",
+ "touches": [
+  "screen",
+  "words",
+  "links"
+ ],
+ "findings": [
+  "FN-A5-server-database-3-1-01",
+  "FN-B-words-server-database-1-02",
+  "FN-B-time-panel-auth-data-02",
+  "FN-B-time-server-database-2-03",
+  "FN-L19-panel-shop-01",
+  "FN-L19-panel-ui-shell-02",
+  "FN-L19-server-panel-worker-01",
+  "FN-L19-web-pages-01",
+  "FN-L3-panel-auth-data-02",
+  "FN-L3-server-database-3-01"
+ ],
+ "approved_by": "Owner, 29 Nov 2026: \"start fixing the most dangerous issues found So yes, let's start with that plan\" (his yes to Full lane on the S1 families, relayed by the main chat local_3250bc09-81b7-4d3b-ac48-368697ec1efa)",
+ "status": "active",
+ "session_id": "702bc8ec-062b-45e0-a5f7-a6b2aead1f29",
+ "also_sessions": [],
+ "project_path": "",
+ "dark": false,
+ "file_boundary": [
+  "supabase/migrations/012*.sql",
+  "supabase/tests/012*.sql",
+  "apps/mobile/qa/qa_gyms.py",
+  "apps/mobile/qa/xj_server.py",
+  "apps/hq/public/logic.js",
+  "apps/hq/public/app.js",
+  "deploy/hq/*",
+  "deploy/panel/*",
+  "apps/dashboard/src/crm/**",
+  ".github/workflows/qa-*.yml",
+  "docs/designs/R-653.md",
+  "docs/changes/R-653.json",
+  "apps/mobile/qa/run-device-qa.sh",
+  "supabase/tests/0066_purge_qa_gyms.sql",
+  "apps/hq/test/*",
+  "apps/dashboard/e2e/*",
+  "scripts/ci/*",
+  "supabase/migrations/0002_shop.sql",
+  "supabase/migrations/0005_gym_theme.sql",
+  "supabase/tests/*.sql",
+  ".github/workflows/ci.yml",
+  ".github/workflows/store-shots.yml",
+  "apps/mobile/qa/run-store-shots.sh",
+  "apps/dashboard/test/**"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "docs/designs/R-653.md section 2: C1-C4 (purge by name, HQ testKind by name/number, qa_gyms name check, every QA gym maker incl. run-device-qa.sh 1177/1217 and run-store-shots.sh, FORGE1/RAMS01 seeds) and A1-A10 (Forgot PIN all gyms, sign-in seen-last, no Change number, owner_app_members typed phone, audience/rosterIdFor/autoWish, desk confirm, web forms, AI chat, B-list first-name match), each with live counts read 29 Nov."
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "docs/designs/R-653.md sections 2b, 3, 4, 6, 10 (mechanism, moment, sees / must not see, questions Q1-Q3 routed through the manager, risks).",
+   "checks": {
+    "moment": "Section 3: owner or desk at the admin panel, front desk or home, unhurried, 1-3 min, phone or laptop; member app unchanged.",
+    "picture": "Section 3 mock: the \"Which gym?\" list (gym name + role), the Change number confirm step, the App members line for a number nobody confirmed; real pictures come in G5 from the panel e2e (which-gym.png).",
+    "leader": "Section 5: n/a, not workout_flow (admin sign-in and test-gym marks)."
+   }
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "Round 1: goldfish-newcomer, goldfish-critic (12 changes, section 2c) and goldfish-promises (13 changes, section 2d) on docs/designs/R-653.md; all 40 points folded in or noted as not here with a reason."
+  },
+  "G3_tests_first": {
+   "done": true,
+   "evidence": "Written before the build and failing on HEAD: supabase/tests/0120_test_gym_mark.sql (no is_test / qa_mark_test_gym), supabase/tests/0121_number_is_not_identity.sql (no staff_sign_in_gym / PICK_GYM; Forgot PIN reset 3 gyms), supabase/tests/0066 (unmarked QA gym now stays), apps/hq/test/logic.test.mjs (QA Fitness hidden by name: failed, 29/29 after), scripts/ci/test_test_gym_mark.py (2 checks failed on a git archive of HEAD), apps/dashboard/test/crm/gymPick.test.ts (no module), rosterIdFor/audience/awayIdea tests (server match), e2e r653-which-gym-uat.spec.mjs (PICK_GYM showed the catch-all error).",
+   "checks": {
+    "examples": "n/a: touches has no numbers (no example-history table).",
+    "item_kinds": "Kinds covered: one gym, two branches of one business, two businesses, two gyms with one name, unknown gym id, used proof, wrong PIN with a pick, typed vs proven vs desk-approved app member, marked / unmarked / paying / young / DAB8DE gym."
+   }
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": ""
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "pictures": "",
+    "screen_facts": "",
+    "feel_review": "",
+    "words": ""
+   }
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "life_events": "",
+    "regression_30d": "",
+    "untested_neighbours": "",
+    "new_person": "",
+    "paired": ""
+   }
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": []
+}

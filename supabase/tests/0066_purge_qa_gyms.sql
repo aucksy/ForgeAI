@@ -22,17 +22,18 @@ begin
 
   r := public.hq_purge_qa_gyms();
 
-  -- 1. The old QA gym is gone; the one made today stays (a run may still be using it).
-  checks := checks + 1; if exists (select 1 from public.gyms where gym_id = old_qa) then fails := fails || ' 1old'; end if;
+  -- 1. R-653 (0120): a gym is deleted only when a test MARKED it, never by its name. An unmarked "QA ..." gym stays
+  --    (the marked cases are in 0120_test_gym_mark.sql); the one made today stays too.
+  checks := checks + 1; if not exists (select 1 from public.gyms where gym_id = old_qa) then fails := fails || ' 1old'; end if;
   checks := checks + 1; if not exists (select 1 from public.gyms where gym_id = new_qa) then fails := fails || ' 1new'; end if;
   -- 2. Real gyms that only look alike stay: other case, no space, QA in the middle.
   checks := checks + 1; if (select count(*) from public.gyms where gym_id in (real_a, real_b, real_c)) <> 3 then fails := fails || ' 2real'; end if;
   -- 3. DAB8DE stays whatever its name.
   checks := checks + 1; if not exists (select 1 from public.gyms where gym_id = dab) then fails := fails || ' 3dab'; end if;
-  -- 4. The answer and the audit row name what went.
-  checks := checks + 1; if not (r->'gyms') @> '[{"code":"T66QA1"}]'::jsonb then fails := fails || ' 4answer:' || r::text; end if;
+  -- 4. The answer does not name the unmarked gym (R-653), and the audit row is written.
+  checks := checks + 1; if (r->'gyms') @> '[{"code":"T66QA1"}]'::jsonb then fails := fails || ' 4answer:' || r::text; end if;
   checks := checks + 1;
-  if not exists (select 1 from public.hq_audit where action = 'purge_qa_gyms' and detail->'gyms' @> '[{"code":"T66QA1"}]'::jsonb) then
+  if not exists (select 1 from public.hq_audit where action = 'purge_qa_gyms') then
     fails := fails || ' 4audit';
   end if;
   -- 5. Only HQ's service role may call it.

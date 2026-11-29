@@ -30,10 +30,13 @@ export function firstNameKey(name: string | null | undefined): string | null {
  * The ids of the list members the automatic birthday wish reaches. `views`: the members not archived (the server
  * counts a shared number among those). `appMembers`: the gym's app members (owner_app_members, members who left are
  * not in it).
+ * R-653 (0121): the server sends `phone` only when it is proven or the desk said yes, with the list person it
+ * matched (`rosterId`), and no longer asks for the first name (0103 for a proven number, 0121 for the desk's yes).
+ * So: the matched list person; else the ONE list member with that number. A shared number with no match: nobody.
  */
 export function autoWishIds(
   views: readonly Pick<MemberView, 'member'>[],
-  appMembers: readonly { name: string; phone: string | null }[],
+  appMembers: readonly { name: string; phone: string | null; rosterId?: string | null }[],
 ): Set<string> {
   const byPhone = new Map<string, Pick<MemberView, 'member'>[]>();
   for (const v of views) {
@@ -47,10 +50,10 @@ export function autoWishIds(
   for (const a of appMembers) {
     const p = phone10(a.phone);
     const on = p ? byPhone.get(p) : undefined;
-    if (!on || on.length !== 1) continue; // no proven number, not on the list, or a shared number
-    const roster = on[0];
-    const key = firstNameKey(roster.member.fullName);
-    if (key !== null && key === firstNameKey(a.name)) out.add(roster.member.id);
+    if (!on) continue; // no proven number, or not on the list
+    const matched = a.rosterId ? on.find((v) => v.member.id === a.rosterId) : undefined;
+    if (matched) out.add(matched.member.id);
+    else if (on.length === 1) out.add(on[0].member.id); // a shared number with no match: nobody
   }
   return out;
 }

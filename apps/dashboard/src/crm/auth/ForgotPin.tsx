@@ -21,6 +21,8 @@ import { replace } from '../ui/router';
 import * as authApi from './api';
 import { useAuth } from './AuthProvider';
 import { PinFields } from './PinForms';
+import { GymPicker } from './GymPicker';
+import { PickGymError, type GymChoice } from './gymPick';
 import { PhoneCodeFailure, phoneCodeMode, phoneCodeWords, resetPinWithProof, sendPhoneCode, verifyPhoneCode, type PhoneCodeMode } from './phoneCode';
 import { authErrorWords, CHECK_RAN_OUT, cleanCode, formatMobile, newPinError, normalizeMobile, OTHER_WAYS, SUPPORT_EMAIL } from './signin';
 import { NumberChecked, SameNumberNote, WhatsAppButton, WhatsAppSteps, WhatsAppWaiting, beginInbound, inboundWords, type Begun } from './WhatsAppVerify';
@@ -138,6 +140,8 @@ function ForgotPinInbound({ startPhone, onBack }: { startPhone: string; onBack: 
   const [pin, setPin] = useState('');
   const [again, setAgain] = useState('');
   const [busy, setBusy] = useState(false);
+  // R-653 (0121): the number is on two or more gym businesses: "Which gym?" gets the new PIN.
+  const [choices, setChoices] = useState<GymChoice[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const verify = async () => {
@@ -155,19 +159,22 @@ function ForgotPinInbound({ startPhone, onBack }: { startPhone: string; onBack: 
     }
   };
 
-  const save = async () => {
+  const save = async (gymId?: string) => {
     if (!checked) return;
     const pinBad = newPinError(pin, again, checked.ten);
     if (pinBad) return setError(t(pinBad));
     setBusy(true);
     setError(null);
     try {
-      await resetPinWithProof(checked.proof, pin);
-      const signed = await authApi.signIn(checked.ten, pin);
+      await resetPinWithProof(checked.proof, pin, gymId);
+      const signed = await authApi.signIn(checked.ten, pin, gymId);
       replace('/');
       adopt(signed, { online: true });
     } catch (e) {
-      if (e instanceof PhoneCodeFailure && e.code === 'WRONG_CODE') {
+      if (e instanceof PickGymError) {
+        // The WhatsApp check is not used up: the picked gym gets the PIN with the same check.
+        setChoices(e.gyms);
+      } else if (e instanceof PhoneCodeFailure && e.code === 'WRONG_CODE') {
         // The gym server did not take the proof (used, or too old): check the number again.
         setChecked(null);
         setBegun(null);
@@ -184,6 +191,15 @@ function ForgotPinInbound({ startPhone, onBack }: { startPhone: string; onBack: 
     if (checked) void save();
     else if (!begun) void verify();
   };
+
+  if (choices) {
+    return (
+      <>
+        <GymPicker gyms={choices} busy={busy} forPin onPick={(id) => void save(id)} onBack={() => setChoices(null)} />
+        {error && <ErrorBanner>{error}</ErrorBanner>}
+      </>
+    );
+  }
 
   return (
     <form onSubmit={submit} noValidate aria-label={t('Forgot your PIN?')}>
@@ -261,6 +277,8 @@ function ForgotPinByCode({ startPhone, onBack }: { startPhone: string; onBack: (
   const [again, setAgain] = useState('');
   const [proof, setProof] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // R-653 (0121): the number is on two or more gym businesses: "Which gym?" gets the new PIN.
+  const [choices, setChoices] = useState<GymChoice[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const ask = async () => {
@@ -280,7 +298,7 @@ function ForgotPinByCode({ startPhone, onBack }: { startPhone: string; onBack: (
     }
   };
 
-  const finish = async () => {
+  const finish = async (gymId?: string) => {
     if (!sentTo) return;
     if (!proof && code.length !== 6) return setError(t('Type the 6-digit code from WhatsApp.'));
     const pinBad = newPinError(pin, again, sentTo);
@@ -291,12 +309,14 @@ function ForgotPinByCode({ startPhone, onBack }: { startPhone: string; onBack: (
       // A refused PIN (too easy) keeps the proof, so the code is not asked for again.
       const p = proof ?? (await verifyPhoneCode(sentTo, 'pin', code));
       setProof(p);
-      await resetPinWithProof(p, pin);
-      const signed = await authApi.signIn(sentTo, pin);
+      await resetPinWithProof(p, pin, gymId);
+      const signed = await authApi.signIn(sentTo, pin, gymId);
       replace('/');
       adopt(signed, { online: true });
     } catch (e) {
-      if (e instanceof PhoneCodeFailure) {
+      if (e instanceof PickGymError) {
+        setChoices(e.gyms);
+      } else if (e instanceof PhoneCodeFailure) {
         if (e.code === 'WRONG_CODE' && proof) setProof(null);
         setError(phoneCodeWords(e));
       } else {
@@ -310,6 +330,15 @@ function ForgotPinByCode({ startPhone, onBack }: { startPhone: string; onBack: (
     e.preventDefault();
     void (sentTo ? finish() : ask());
   };
+
+  if (choices) {
+    return (
+      <>
+        <GymPicker gyms={choices} busy={busy} forPin onPick={(id) => void finish(id)} onBack={() => setChoices(null)} />
+        {error && <ErrorBanner>{error}</ErrorBanner>}
+      </>
+    );
+  }
 
   return (
     <form onSubmit={submit} noValidate aria-label={t('Forgot your PIN?')}>

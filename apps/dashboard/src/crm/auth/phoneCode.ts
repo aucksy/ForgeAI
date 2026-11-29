@@ -11,6 +11,7 @@
 import { call } from '../shop/api';
 import { isMissingFunction } from '../branches/api';
 import { SignInError, authErrorCode } from './signin';
+import { pickGymFrom } from './gymPick';
 
 export type CodePurpose = 'pin' | 'signup';
 
@@ -236,16 +237,22 @@ export async function verifyPhoneCode(phone: string, purpose: CodePurpose, code:
 /**
  * Forgot PIN: the proof sets the new PIN (0061 staff_reset_pin_with_proof). A refusal is thrown as a
  * SignInError (WEAK_PIN, BAD_PIN, NO_PERSON) or a PhoneCodeFailure (the proof was not accepted: ask again).
+ * R-653 (0121): a number on logins of two or more businesses throws a PickGymError ("Which gym?"); the proof is
+ * NOT used up, so call again with the picked `gymId` and only that business's logins get the new PIN.
  */
-export async function resetPinWithProof(proof: string, pin: string): Promise<void> {
+export async function resetPinWithProof(proof: string, pin: string, gymId?: string): Promise<void> {
   let r: Record<string, unknown> | null;
   try {
-    r = await call<Record<string, unknown> | null>('staff_reset_pin_with_proof', { p_proof: proof, p_pin: pin });
+    r = gymId
+      ? await call<Record<string, unknown> | null>('staff_reset_pin_with_proof_gym', { p_proof: proof, p_pin: pin, p_gym: gymId })
+      : await call<Record<string, unknown> | null>('staff_reset_pin_with_proof', { p_proof: proof, p_pin: pin });
   } catch (e) {
     if (isMissingFunction(e)) throw new PhoneCodeFailure('NOT_AVAILABLE');
     const code = authErrorCode(e);
     throw code === 'OFFLINE' ? new PhoneCodeFailure('OFFLINE') : e;
   }
+  const pick = pickGymFrom(r);
+  if (pick) throw pick;
   if (r && typeof r.error === 'string') {
     if (r.error === 'BAD_PROOF') throw new PhoneCodeFailure('WRONG_CODE', 0);
     throw new SignInError(authErrorCode(r.error));

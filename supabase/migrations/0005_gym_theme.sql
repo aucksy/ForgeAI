@@ -142,6 +142,9 @@ grant execute on function public.member_me(text)                               t
 do $$
 declare g uuid;
 begin
+  -- R-653 (C-01, 29 Nov 2026): no fixed test gym on the live server any more. The phone tests make (and mark)
+  -- their own gyms since 9 Nov 2026, so this block makes nothing unless the setting below is on (nobody sets it).
+  if coalesce(current_setting('mettleup.seed_test_gyms', true), '') <> 'on' then return; end if;
   select gym_id into g from public.gyms where join_code = 'RAMS01';
   if g is null then
     insert into public.gyms(name, join_code) values ('RAM''S FITNESS CLUB IMPACT', 'RAMS01') returning gym_id into g;

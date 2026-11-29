@@ -135,8 +135,11 @@ export function appPhones(appMembers: readonly { phone: string | null }[]): Set<
   return out;
 }
 
+/**
+ * R-653 (0121): only the server's match counts: an app member whose PROVEN number (or the desk's yes) is this
+ * member's. A saved app link (`appUserId`) no longer counts on its own: it could come from a typed number.
+ */
 export function hasApp(v: Pick<MemberView, 'member'>, phones: ReadonlySet<string>): boolean {
-  if (v.member.appUserId) return true;
   const p = phone10(v.member.phone);
   return p !== null && phones.has(p);
 }

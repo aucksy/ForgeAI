@@ -123,10 +123,11 @@ describe('in the app, or not', () => {
 
   const phones = appPhones([{ phone: '98290 11111' }, { phone: '+91 98290 99999' }, { phone: null }]);
 
-  it('matches a member by mobile number, or by an app link already made', () => {
+  it('matches a member only by the server's checked number, never by an old app link alone (R-653)', () => {
     expect([...phones]).toEqual(['9829011111', '9829099999']);
     expect(hasApp(views.find((v) => v.member.id === 'a')!, phones)).toBe(true);
-    expect(hasApp(views.find((v) => v.member.id === 'g')!, phones)).toBe(true);
+    // Gita has a saved app link but no app member with a checked number is hers: she still gets WhatsApp.
+    expect(hasApp(views.find((v) => v.member.id === 'g')!, phones)).toBe(false);
     expect(hasApp(views.find((v) => v.member.id === 'b')!, phones)).toBe(false);
   });
 
@@ -144,12 +145,12 @@ describe('in the app, or not', () => {
 
   it('"In the app: N. Not in the app: M." — for everyone, N is every app member of the gym', () => {
     const everyone = audienceMembers({ type: 'everyone' }, data);
-    expect(reachOf({ type: 'everyone' }, everyone, phones, 2)).toEqual({ group: 6, inApp: 2, notInApp: 4, widerInApp: false });
+    expect(reachOf({ type: 'everyone' }, everyone, phones, 2)).toEqual({ group: 6, inApp: 2, notInApp: 5, widerInApp: false });
     // 5 app members, some not on the gym's list: the app message still reaches all 5.
     expect(reachOf({ type: 'everyone' }, everyone, phones, 5).inApp).toBe(5);
     // The server's count is the truth for "everyone": an old link on a record does not add to it.
     expect(reachOf({ type: 'everyone' }, everyone, phones, 0).inApp).toBe(0);
-    expect(withoutApp(everyone, phones).map((v) => v.member.id)).toEqual(['b', 'c', 'd', 'e']);
+    expect(withoutApp(everyone, phones).map((v) => v.member.id)).toEqual(['b', 'c', 'd', 'e', 'g']);
   });
 
   it('a smaller group: its own members with the app, and the app message would reach more', () => {

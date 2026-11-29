@@ -129,16 +129,13 @@ export function flags(g, now = Date.now()) {
   return out;
 }
 
-// Gyms made by our own automatic tests (the phone and browser journeys sign up as "QA ... Gym" with the
-// 98765000xx test mobiles), by the database tests, and the "Start demo" sample gym nobody signs in to.
-const TEST_NAME = /^(QA |T\d+ |Sec Gym |Owner RPC check$|MettleUp Test Gym$)/;
-const DEMO_NAME = 'Iron Temple Fitness';
-
+// R-653 (C-01): a gym is a test or demo gym only by the MARK the server set when it was made (0120): isTest by
+// a test run's key (qa_mark_test_gym), isDemo by the "Start demo" button (demo_start_gym). Never by its name or
+// its owner's number: a real gym called "QA Fitness" or "T5 Gym" is a real gym.
 /** 'test', 'demo' or '' (a real gym). Hidden from the list unless "Show test and demo gyms" is on. */
 export function testKind(g) {
-  const name = String(g.name || '');
-  if (TEST_NAME.test(name) || /^98765000\d\d$/.test(String(g.ownerPhone || ''))) return 'test';
-  if (name === DEMO_NAME && Number(g.staff) === 0) return 'demo';
+  if (g.isTest === true) return 'test';
+  if (g.isDemo === true) return 'demo';
   return '';
 }
 

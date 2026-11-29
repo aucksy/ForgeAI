@@ -504,7 +504,10 @@ export const ALL_HELP_ARTICLES = [
       '3. Tap "Make sign-in code", then "Copy the code" or "Send on WhatsApp". The code works once, for a few minutes. ' +
       'The same code lets you use a new phone. ' +
       '"Set my PIN" lets you sign in with your mobile number and a PIN. "Sign out other devices" signs you out elsewhere. ' +
-      'Forgot your PIN? Where you are still signed in, make yourself a code and sign in with it.',
+      'Forgot your PIN? On the sign-in screen, tap "Forgot your PIN?" and confirm your number on WhatsApp. ' +
+      'If your number is added to more than one gym, pick the gym: each gym has its own PIN. ' +
+      'The new PIN signs you out on every other phone and computer, and the gym owners see a notice in the bell. ' +
+      'No WhatsApp button on the sign-in screen? Where you are still signed in, make yourself a code and sign in with it.',
     screens: ['apps/dashboard/src/crm/auth/PeopleScreen.tsx'],
   },
   {

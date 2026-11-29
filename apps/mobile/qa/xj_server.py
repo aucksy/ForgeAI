@@ -54,6 +54,23 @@ def rpc(fn, args):
     return json.loads(body) if body.strip() else None
 
 
+def mark_test_gym(code):
+    """R-653 (C-01): mark a gym this run just made as a TEST gym, so the night job deletes it after a day and HQ
+    hides it. The server knows a test gym only by this mark (never by its name). Needs the secret QA_GYM_KEY (the
+    GitHub secret of the same name); without it the gym is NOT marked: it stays on the server and shows in HQ (the
+    safe side). Never prints the key. Returns True when the gym is marked."""
+    key = os.environ.get("QA_GYM_KEY", "")
+    if not key:
+        print(f"TEST GYM NOT MARKED ({code}): no QA_GYM_KEY, so it stays on the server and shows in HQ")
+        return False
+    r = rpc("qa_mark_test_gym", {"p_code": code, "p_key": key}) or {}
+    if r.get("ok"):
+        print(f"TEST GYM MARKED ({code})")
+        return True
+    print(f"TEST GYM NOT MARKED ({code}): {r.get('error') or 'no answer'}")
+    return False
+
+
 def state_dir():
     d = Path(os.environ.get("XJ_STATE_DIR") or (Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "xj-state"))
     d.mkdir(parents=True, exist_ok=True)
@@ -244,6 +261,7 @@ def main(argv):
             print(f"NEW GYM FAILED ({slot}): {json.dumps(safe)[:160]}")
             return 1
         mask(key)
+        mark_test_gym(g["joinCode"])
         save(slot, {"slot": slot, "gymId": g["gymId"], "name": g.get("name") or name, "joinCode": g["joinCode"],
                     "key": key, "person": g.get("person"), "orders": {}})
         print(f"NEW GYM {slot}: '{g.get('name') or name}' code {g['joinCode']} (online, owner session kept in the state file only)")

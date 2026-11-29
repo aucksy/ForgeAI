@@ -126,6 +126,12 @@ declare
     'owner_billing','owner_receipt',
     -- 0061: sign-in codes by WhatsApp (the account check needs the Worker's HMAC signature; the PIN reset a one-use signed proof).
     'phone_code_has_account','staff_reset_pin_with_proof',
+    -- 0121 (R-653): "Which gym?" for a number on two businesses (the same one-use signed proof / the PIN as above;
+    -- each only narrows the login to the picked gym's business).
+    'staff_reset_pin_with_proof_gym','staff_sign_in_gym',
+    -- 0120 (R-653): a test run marks the gym it just made (needs the test key, whose SHA-256 only the database holds;
+    -- marks only a gym under 30 minutes old that never paid; audit row).
+    'qa_mark_test_gym',
     -- 0068: find my gym by my proven number (a one-use signed 'member' proof; the link also needs the member key).
     'member_find_gyms','member_claim_phone',
     -- 0093: sign in with your phone number (the same one-use signed 'member' proof; answers only the proven number's own gyms and roles).

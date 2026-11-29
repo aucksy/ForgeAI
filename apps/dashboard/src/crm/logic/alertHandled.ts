@@ -21,7 +21,7 @@
  *  - shop_order ('order'): the desk moved the order on (ready, collected or cancelled), as before.
  *  - friend_referred to Enquiries, online_join, page_question ('enquiry'): the enquiry was made a member or marked
  *    not interested, its next call was moved to a later day (it was called), or a web page chat was marked done.
- *  - paid_online, report_sent, member_joined, ai_credits_low, ai_members_limit, and friend_referred about someone who
+ *  - paid_online, report_sent, member_joined, ai_credits_low, ai_members_limit, pin_reset, and friend_referred about someone who
  *    is already a member ('info'): nothing to do. Shown on Today until the owner has seen it there once: from the
  *    next visit to Today (or after a reload) it is gone. Tapping it opens its page, which also leaves Today.
  * When the panel cannot tell (the list was not read since the alert came), the line stays: a line that still needs
@@ -62,6 +62,7 @@ export const HANDLED_BY: Readonly<Record<GymAlertKind, HandledHow>> = {
   member_joined: 'info',
   ai_credits_low: 'info',
   ai_members_limit: 'info',
+  pin_reset: 'info',
 };
 
 /** The rule for this alert: a friend who is already a member (0085: their member page) is news, not a call. */

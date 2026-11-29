@@ -69,6 +69,8 @@ key=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['ex
 demo=$(curl -s -X POST "$url/rest/v1/rpc/demo_start_gym" -H "apikey: $key" -H "Content-Type: application/json" -d '{"p_name":"Iron Temple Fitness"}')
 code=$(printf '%s' "$demo" | python3 -c "import json,sys;print(json.load(sys.stdin).get('joinCode',''))" 2>/dev/null)
 log "demo gym: ${code:-none} ($(printf '%s' "$demo" | head -c 60))"
+# R-653: mark it as a test gym, so the night job deletes it after a day (needs QA_GYM_KEY; without it, it stays).
+[ -n "$code" ] && python3 "$QA_DIR/qa_gyms.py" mark "$code" 2>&1 | sed 's/^/[qa gyms] /' || true
 if [ -n "$code" ]; then
   demo_bar
   adb shell am start -W -a android.intent.action.VIEW -d "https://app.mettleup.fit/j/$code" -p "$PKG" >/dev/null 2>&1 || true

@@ -16,6 +16,11 @@ import { radius } from '../../theme';
 import * as api from './api';
 import { JoinCodeCard } from './JoinCode';
 import { rosterIdFor, timeAgo, type AppMember } from './logic';
+
+/** R-653 (0121): words for an app member whose number is not checked yet (member-words pass, 29 Nov 2026). */
+export const APP_MEMBER_WORDS = {
+  unchecked: 'Their mobile number is not confirmed yet, so it is not linked to a member on your list. It links when they confirm their number in the MettleUp app.',
+} as const;
 import { prefillNextAdd } from '../ui/screens/Members';
 import { usePoll, useShop } from './ShopProvider';
 
@@ -64,16 +69,20 @@ export function AppMembersSection() {
         <div style={{ display: 'grid', gap: space.sm }}>
           {(members ?? []).map((m) => {
             // R-85: a tap opens the member's own page, or the add form when they are not in the list yet.
-            const rosterId = rosterIdFor(m.phone, snapshot.members);
+            const rosterId = rosterIdFor(m.phone, snapshot.members, m.rosterId);
+            // R-653 (0121): no checked number yet, so the server matched them to nobody. Adding them now could
+            // make a second record for someone already on the list, so the tap opens the member list instead.
+            const unchecked = !rosterId && !m.phone;
             return (
             <button
               key={m.memberId}
               type="button"
               onClick={() => {
+                if (unchecked) return navigate('/members');
                 if (!rosterId) prefillNextAdd({ fullName: m.name, phone: m.phone ? (m.phone.startsWith('+') ? m.phone : `+91${m.phone.replace(/\D/g, '').slice(-10)}`) : undefined });
                 navigate(rosterId ? `/members/${rosterId}` : '/members/new');
               }}
-              aria-label={rosterId ? `Open ${m.name}` : `${m.name} is not in your member list. Add them`}
+              aria-label={rosterId ? `Open ${m.name}` : unchecked ? `${m.name}: ${APP_MEMBER_WORDS.unchecked}` : `${m.name} is not in your member list. Add them`}
               style={{ all: 'unset', display: 'block', cursor: 'pointer', borderRadius: radius.lg }}
               className="tap-card"
             >
@@ -108,7 +117,7 @@ export function AppMembersSection() {
               </Row>
               {!rosterId && (
                 <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted, marginTop: space.sm }}>
-                  Not in your member list yet. Tap to add them.
+                  {unchecked ? APP_MEMBER_WORDS.unchecked : 'Not in your member list yet. Tap to add them.'}
                 </div>
               )}
             </Card>

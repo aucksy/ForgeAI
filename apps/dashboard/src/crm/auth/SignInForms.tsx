@@ -14,6 +14,8 @@ import { Button, CheckField, ErrorBanner, TextField, color, font, space, useIsCo
 import { replace } from '../ui/router';
 import { platformOf, runningAsApp } from '../install';
 import * as authApi from './api';
+import { GymPicker } from './GymPicker';
+import { PickGymError, type GymChoice } from './gymPick';
 import { useAuth } from './AuthProvider';
 import { BotTrap, ForgotPinForm, ForgotPinOther, usePhoneCodeMode } from './ForgotPin';
 import { phoneCodeWords, sendPhoneCode, verifyPhoneCode } from './phoneCode';
@@ -51,16 +53,17 @@ export function SignInForm({ submitLabel, startPhone = '', heading }: { submitLa
   const mode = usePhoneCodeMode();
   const whatsApp = mode !== 'off';
   const [forgot, setForgot] = useState(false);
+  // R-653 (0121): the number and PIN are on two or more gym businesses: "Which gym?" first.
+  const [choices, setChoices] = useState<GymChoice[] | null>(null);
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
+  const open = async (gymId?: string) => {
     const ten = normalizeMobile(phone);
     if (!ten) return setError(badPhone());
     if (code.length !== 6) return setError(t('Type your 6-digit PIN, or the code your gym owner gave you.'));
     setBusy(true);
     setError(null);
     try {
-      const signed = await authApi.signIn(ten, code);
+      const signed = await authApi.signIn(ten, code, gymId);
       // R-117: came in with a one-time code and has no PIN yet: offer one, once, on the next screen.
       if (shouldOfferPin(signed)) rememberAskPin(signed.person.staffId);
       // R-448: came in with a one-time code but HAS a PIN (forgot it?): offer a new one at once, while no old PIN
@@ -69,10 +72,27 @@ export function SignInForm({ submitLabel, startPhone = '', heading }: { submitLa
       replace('/');
       adopt(signed, { online: true });
     } catch (err) {
-      setError(authErrorWords(err));
+      if (err instanceof PickGymError) {
+        setChoices(err.gyms);
+      } else {
+        setError(authErrorWords(err));
+      }
       setBusy(false);
     }
   };
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    void open();
+  };
+
+  if (choices) {
+    return (
+      <>
+        <GymPicker gyms={choices} busy={busy} onPick={(id) => void open(id)} onBack={() => { setChoices(null); setCode(''); }} />
+        {error && <ErrorBanner>{error}</ErrorBanner>}
+      </>
+    );
+  }
 
   if (forgot && whatsApp) {
     return <ForgotPinForm startPhone={phone} mode={mode} onBack={() => setForgot(false)} />;

@@ -683,6 +683,23 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // R-653 (A-02, supabase 0121): move into ADMIN_NEWS on the first admin panel deploy AFTER migration 0121 is live.
+    // Words: member-words + a fresh-reader check, 29 Nov 2026.
+    id: 'pending-number-is-not-identity',
+    lines: [
+      {
+        text: 'If your mobile number is added to more than one gym, the sign-in screen now asks “Which gym?” and opens only the gym you pick.',
+      },
+      {
+        text: '“Forgot your PIN?” now asks which gym gets the new PIN. The person whose PIN changed is signed out on every phone, and the owners get a notice in the bell. So if someone else resets a PIN, you know at once.',
+      },
+      {
+        text: 'Members who joined in the app now link to a member on your list only after they confirm their mobile number in the app. Until then, message them on WhatsApp. Messages to “Everyone” still reach every member in the app.',
+        go: { label: 'Open Joined in the app', path: '/members/app' },
+      },
+    ],
+  },
+  {
     // R-571: for the day gym web pages switch on (GYM_PAGES live, docs/gym-page/PLAN.md "Switch-on"). Not before.
     id: 'pending-gym-web-pages',
     lines: [

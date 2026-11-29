@@ -126,17 +126,25 @@ test('the page loads nothing from outside and writes no HTML from data', () => {
   assert.doesNotMatch(app, /localStorage|sessionStorage|indexedDB/, 'HQ keeps nothing in the browser');
 });
 
-test('test and demo gyms are told apart from real ones', async () => {
+test('test and demo gyms are told apart from real ones by their mark, never by name or number (R-653)', async () => {
   const { testKind } = await import('../public/logic.js');
-  assert.equal(testKind({ name: 'QA Check-in Gym', ownerPhone: '9876500001', staff: 1 }), 'test');
-  assert.equal(testKind({ name: 'My Gym', ownerPhone: '9876500042', staff: 1 }), 'test');
-  assert.equal(testKind({ name: 'T29 Gym', staff: 0 }), 'test');
-  assert.equal(testKind({ name: 'MettleUp Test Gym', staff: 0 }), 'test');
-  assert.equal(testKind({ name: 'Iron Temple Fitness', staff: 0 }), 'demo');
-  // A real gym that happens to share the sample name, with people signing in, stays visible.
-  assert.equal(testKind({ name: 'Iron Temple Fitness', staff: 2, ownerPhone: '9829012345' }), '');
+  // The mark is set by the server when a test or the demo button makes the gym (0120).
+  assert.equal(testKind({ name: 'My Gym', isTest: true, staff: 1 }), 'test');
+  assert.equal(testKind({ name: 'Iron Temple Fitness', isDemo: true, staff: 0 }), 'demo');
+  assert.equal(testKind({ name: 'Anything', isTest: true, isDemo: true }), 'test');
+  // Real gyms whose NAME or owner NUMBER only looks like a test gym stay visible (C-01).
+  assert.equal(testKind({ name: 'QA Fitness', staff: 1 }), '');
+  assert.equal(testKind({ name: 'QA Check-in Gym', ownerPhone: '9876500001', staff: 1 }), '');
+  assert.equal(testKind({ name: 'T5 Fitness', staff: 0 }), '');
+  assert.equal(testKind({ name: 'MettleUp Test Gym', staff: 0 }), '');
+  assert.equal(testKind({ name: 'My Gym', ownerPhone: '9876500042', staff: 1 }), '');
+  assert.equal(testKind({ name: 'Iron Temple Fitness', staff: 0 }), '');
   assert.equal(testKind({ name: "RAM'S FITNESS CLUB IMPACT", staff: 0 }), '');
-  assert.equal(testKind({ name: 'Quality Gym', ownerPhone: '9876500100' }), '');
+});
+
+test('HQ never recognises a test gym by a name or number pattern (R-653 guard)', () => {
+  const src = readFileSync(new URL('../public/logic.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /TEST_NAME|DEMO_NAME|\^\(QA |98765000/, 'test and demo gyms are known by the server mark only');
 });
 
 // ------------------------------------------------------------------ free trial and plan (0030, R-97)
@@ -344,11 +352,12 @@ test('new gyms to check: trial, made in the last 14 days, not a test or demo gym
   const now = Date.parse('2026-11-04T00:00:00Z');
   const gyms = [
     { name: 'Iron Den', status: 'trial', createdAt: '2026-11-01T00:00:00Z' },
-    { name: 'QA Gym', status: 'trial', createdAt: '2026-11-01T00:00:00Z' },
+    { name: 'Marked test', isTest: true, status: 'trial', createdAt: '2026-11-01T00:00:00Z' },
+    { name: 'QA Fitness', status: 'trial', createdAt: '2026-11-01T00:00:00Z' }, // R-653: a real gym, whatever its name
     { name: 'Old Gym', status: 'trial', createdAt: '2026-10-01T00:00:00Z' },
     { name: 'Checked', status: 'active', createdAt: '2026-11-01T00:00:00Z' },
   ];
-  assert.deepEqual(newGymsToCheck(gyms, now).map((g) => g.name), ['Iron Den']);
+  assert.deepEqual(newGymsToCheck(gyms, now).map((g) => g.name), ['Iron Den', 'QA Fitness']);
 });
 
 // T79 (0060): payments to MettleUp. Same maths as the database's _mettleup_extend (supabase/tests/0060).

@@ -25,4 +25,12 @@ describe('rosterIdFor', () => {
     expect(rosterIdFor(null, members)).toBeNull();
     expect(rosterIdFor('12345', members)).toBeNull();
   });
+
+  // R-653 (0121): the server's own match wins, so two people on one shared number each open their own record.
+  it('uses the list person the server matched, when that record is there', () => {
+    expect(rosterIdFor('9811111111', members, 'b')).toBe('b');
+    expect(rosterIdFor(null, members, 'a')).toBe('a');
+    // A matched record that is gone falls back to the number.
+    expect(rosterIdFor('9876543210', members, 'zz')).toBe('a');
+  });
 });

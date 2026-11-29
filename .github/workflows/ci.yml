@@ -60,6 +60,11 @@ jobs:
       - name: Silent-catch ratchet
         run: python3 scripts/ci/silent_catch_ratchet.py
 
+      # R-653 (C-01): every gym a test makes on the live server is MARKED as a test gym, and nothing (HQ, the night
+      # job, the gym maker) recognises a test gym by its name. Seconds.
+      - name: Test gyms go by their mark, never their name
+        run: python3 -m unittest discover -s scripts/ci -p 'test_test_gym_mark.py'
+
       # No Gaps framework (owner, 27 Nov 2026: "Yes build this framework"). From R-630 every change that touches
       # app files carries a card (docs/changes/R-<n>.json); a card marked done has every gate of its lane done,
       # with real proof (never only "read the code"). Seconds.

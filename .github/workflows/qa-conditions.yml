@@ -46,6 +46,11 @@ run-name: ${{ (inputs.only != '' && inputs.only != null) && format('Phone condit
 permissions:
   contents: read
 
+# R-653 (C-01): the test runs' secret that MARKS each gym they make on the live server as a test gym
+# (apps/mobile/qa/xj_server.py mark_test_gym). Missing = gyms are not marked and stay (the safe side).
+env:
+  QA_GYM_KEY: ${{ secrets.QA_GYM_KEY }}
+
 jobs:
   # The old side of condition 1: the newest MettleUp release (empty when there is none yet).
   previous:

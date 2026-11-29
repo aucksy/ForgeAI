@@ -16,10 +16,11 @@ and RAMS01 ("RAM'S FITNESS CLUB IMPACT"), which were deleted with every other te
                              (staff_sign_out) and every gym the run made is written to the run's
                              evidence as qa-gyms-left.txt (join code + name only, never a key).
 
-Deleting: the server has NO path a test can use to delete its own gym. The only delete is HQ's
-hq_delete_gym (0027): service_role only, after a written request, a call and a reminder. So the clean-up
-cannot delete; instead every gym made here is named "QA ..." so HQ's list hides it with the other test
-gyms (apps/hq/public/logic.js testKind: names starting "QA ") and qa-gyms-left.txt lists what to sweep.
+Deleting (R-653, 29 Nov 2026): every gym a run makes is MARKED as a test gym right after it is made
+(xj_server.mark_test_gym -> qa_mark_test_gym, with the secret QA_GYM_KEY). The night job (hq_purge_qa_gyms,
+0120) deletes marked gyms over a day old, and HQ hides them. The server never goes by a gym's NAME any more;
+"QA ..." names are only for people to read. Without QA_GYM_KEY a gym is not marked and stays (the safe side).
+  mark <code>                mark a gym a shell step made (run-store-shots.sh); register marks too.
 
 Security: owner keys and session keys live only in the state files under $XJ_STATE_DIR (mode 600,
 outside the evidence); nothing here prints one, not even as a mask line.
@@ -47,9 +48,8 @@ def remember(slot, code, name, kind):
 
 
 def make(slot, kind, name):
-    if not name.startswith("QA "):
-        print(f"MAKE FAILED ({slot}): a run's gym must be named 'QA ...' so HQ hides it, not '{name}'")
-        return 1
+    # R-653: the server knows a test gym by its MARK (xj.mark_test_gym), never by its name; "QA ..." names stay
+    # only so people can read them.
     g = xj.rpc("demo_start_gym", {"p_name": name}) or {}
     key = g.get("ownerKey") or ""
     if len(key) < 16 or not g.get("joinCode"):
@@ -58,6 +58,7 @@ def make(slot, kind, name):
         return 1
     # No mask line: the key is never printed, and a mask line would itself carry the key into the
     # timeline (run 42588121791 printed two that way, prefixed so the runner did not hide them).
+    xj.mark_test_gym(g["joinCode"])
     st = {"slot": slot, "gymId": g["gymId"], "name": g.get("name") or name, "joinCode": g["joinCode"],
           "key": key, "kind": kind, "session": False, "orders": {}}
     xj.save(slot, st)
@@ -82,6 +83,7 @@ def make(slot, kind, name):
 
 
 def register(slot, code, name, with_session):
+    xj.mark_test_gym(code)
     st = {"slot": slot, "name": name, "joinCode": code, "kind": "other", "session": with_session}
     if with_session:
         key = sys.stdin.read().strip()
@@ -149,6 +151,9 @@ def main(argv):
             return make(argv[1], argv[2], argv[3])
         if len(argv) in (4, 5) and argv[0] == "register":
             return register(argv[1], argv[2], argv[3], len(argv) == 5 and argv[4] == "session")
+        if len(argv) == 2 and argv[0] == "mark":
+            xj.mark_test_gym(argv[1])  # an unmarked gym only stays on the server; the run goes on
+            return 0
         if len(argv) in (1, 2) and argv[0] == "cleanup":
             return cleanup(argv[1] if len(argv) == 2 else os.environ.get("QA_OUT", ""))
     except (RuntimeError, OSError, ValueError, KeyError) as e:

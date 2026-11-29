@@ -52,7 +52,10 @@ export type GymAlertKind =
   // F207 (supabase 0080): a visitor asked a question on the gym's web page; it is an Enquiry.
   | 'page_question'
   // R-531 (supabase 0083): members used this month's AI answers (the owner's limit), once a month, for the owner.
-  | 'ai_members_limit';
+  | 'ai_members_limit'
+  // R-653 (supabase 0121): a person's PIN was reset with a WhatsApp code and all their sign-ins ended. Owners only,
+  // urgent, so a reset by someone who got hold of the number is seen at once.
+  | 'pin_reset';
 
 export const GYM_ALERT_KINDS: readonly GymAlertKind[] = [
   'trainer_question',
@@ -70,6 +73,7 @@ export const GYM_ALERT_KINDS: readonly GymAlertKind[] = [
   'ai_credits_low',
   'page_question',
   'ai_members_limit',
+  'pin_reset',
 ];
 
 export interface GymAlert {

@@ -248,11 +248,12 @@ describe('R-608 the birthday idea with the automatic birthday wish', () => {
     expect(s.map((x) => x.id)).toContain('ending');
   });
 
-  it('who the phone wishes, by the server rule: no proven number, another first name, a shared number = NOT wished', () => {
+  it('who the phone wishes, by the server rule: no proven number or a shared number = NOT wished', () => {
     const views = notArchived(bdayGym());
     expect([...autoWishIds(views, [app('Preeti', null)])]).toEqual([]);
-    // The number is Preeti's, the app name is someone else's (the server answers NAME_MISMATCH).
-    expect([...autoWishIds(views, [app('Pinky', '9800000001')])]).toEqual([]);
+    // R-653 (0121): the server sends a number only once it is proven or the desk said yes, and then asks for no first
+    // name (0103): Preeti's proven number under the app name "Pinky" is still Preeti.
+    expect([...autoWishIds(views, [app('Pinky', '9800000001')])]).toEqual(['m_preeti']);
     // A number not on the list.
     expect([...autoWishIds(views, [app('Preeti', '9811111111')])]).toEqual([]);
     expect([...autoWishIds(views, [PREETI_APP])]).toEqual(['m_preeti']);

@@ -127,7 +127,13 @@ export interface Order {
 export interface AppMember {
   memberId: string;
   name: string;
+  /**
+   * R-653 (0121): the member's number only when it is PROVEN (WhatsApp / phone account) or the desk said yes; null
+   * for a number only typed at join (typing someone else's number must never make you "them").
+   */
   phone: string | null;
+  /** R-653 (0121, from 0104/0105): the gym's list person the server matched this app member to; null = none yet. */
+  rosterId: string | null;
   joinedAt: number;
   lastSeen: number;
   orders: number;
@@ -200,6 +206,7 @@ export function appMemberFromRow(r: Row): AppMember {
     memberId: str(r.member_id),
     name: str(r.name),
     phone: typeof r.phone === 'string' ? r.phone : null,
+    rosterId: typeof r.roster_id === 'string' && r.roster_id ? r.roster_id : null,
     joinedAt: time(r.joined_at),
     lastSeen: time(r.last_seen),
     orders: num(r.orders),
@@ -211,11 +218,14 @@ export function appMemberFromRow(r: Row): AppMember {
  * R-85 (owner, 23 Oct 2026): the gym's own member record for someone who joined in the app, so a tap
  * opens their page. Matched by the last 10 digits of the mobile (the app keeps "+91…" or the bare
  * number); a left member's old record still counts. Null = not in the member list yet. PURE.
+ * R-653 (0121): the server's own match (`rosterId`) wins; the number is only ever a proven one (see AppMember).
  */
 export function rosterIdFor(
   phone: string | null,
   members: readonly { id: string; phone: string; archived?: boolean }[],
+  rosterId: string | null = null,
 ): string | null {
+  if (rosterId && members.some((m) => m.id === rosterId)) return rosterId;
   const key = (p: string | null) => (p ?? '').replace(/\D/g, '').slice(-10);
   const want = key(phone);
   if (want.length < 10) return null;

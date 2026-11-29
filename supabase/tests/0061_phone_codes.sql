@@ -7,7 +7,7 @@ do $$
 declare
   sec text := 'test-secret-0123456789abcdef0123456789abcdef';
   owner_ph text := '9000061001'; desk_ph text := '9000061002'; nobody_ph text := '9000061003'; new_ph text := '9000061004';
-  gid uuid; gid2 uuid; s_owner uuid; s_owner2 uuid; s_desk uuid;
+  gid uuid; gid2 uuid; s_owner uuid; s_owner2 uuid; s_desk uuid; grp uuid;
   now_s bigint := extract(epoch from now())::bigint;
   r jsonb; ok boolean; err text; p text; body text; g public.gyms; n int;
   fails text := ''; checks int := 0;
@@ -15,7 +15,11 @@ begin
   delete from public.phone_code_settings;
 
   insert into public.gyms(name, join_code) values ('PC61 Gym', 'PC61A1') returning gym_id into gid;
+  -- R-653 (0121): Forgot PIN resets every login of the number in ONE business (two businesses get "Which gym?",
+  -- tested in 0121), so the owner's second gym is a branch of the first here.
   insert into public.gyms(name, join_code) values ('PC61 Other', 'PC61B1') returning gym_id into gid2;
+  insert into public.gym_groups(name) values ('PC61 Group') returning group_id into grp;
+  update public.gyms set group_id = grp where gym_id in (gid, gid2);
   insert into public.gym_staff(gym_id, name, phone, role) values (gid, 'Owner Pc', owner_ph, 'owner') returning staff_id into s_owner;
   insert into public.gym_staff(gym_id, name, phone, role) values (gid2, 'Owner Pc', owner_ph, 'owner') returning staff_id into s_owner2;
   insert into public.gym_staff(gym_id, name, phone, role) values (gid, 'Desk Pc', desk_ph, 'staff') returning staff_id into s_desk;
