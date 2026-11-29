@@ -11,8 +11,9 @@
 --   2. hq_door_punch_purge(): the HQ Worker's nightly clean-up (deploy/hq/worker.js) deletes punches older than 13
 --      months, and turns machine visits older than 13 months (India day) into deleted markers: no data, a new
 --      version, so the desk's own copy drops them on its next sync (crm_pull sends x=true). Visits the desk typed
---      and the app's check-ins are never touched. It answers the counts and the age of the oldest punch left, so HQ
---      can warn when the clean-up stops working (overLimit).
+--      and the app's check-ins are never touched. One gym at a time: a busy gym is skipped and named (skippedGyms),
+--      the others' deletes stay. It answers the counts and the age of the oldest punch left, so HQ can warn when
+--      punches past 13 months are still kept (overLimit: a skipped gym, or the clean-up stopped working).
 -- Undo: drop function public.hq_door_punch_purge(); then paste 0058's gate_save_punches again.
 
 create or replace function public.gate_save_punches(p_machine uuid, p_punches jsonb, p_visits jsonb)
@@ -81,35 +82,51 @@ begin
   return jsonb_build_object('punches', n_p, 'visits', n_v);
 end $$;
 
--- The nightly clean-up (HQ Worker, service_role only). -> {ok, punches, visits, gyms, oldestDays, overLimit}
+-- The nightly clean-up (HQ Worker, service_role only).
+--   -> {ok, punches, visits, gyms, skipped, skippedGyms, oldestDays, overLimit}
 create or replace function public.hq_door_punch_purge()
   returns jsonb language plpgsql volatile security definer set search_path = public as $$
 declare
   cut_at timestamptz := now() - interval '13 months';
   cut_day text := to_char((now() at time zone 'Asia/Kolkata') - interval '13 months', 'YYYY-MM-DD');
   n_p int := 0; n_v int := 0; n_g int := 0; k int; gid uuid; v bigint; oldest timestamptz;
+  p int; skipped uuid[] := '{}';
 begin
   perform public._hq_guard();
   perform set_config('lock_timeout', '3s', true);
-  delete from public.entry_machine_punches where at < cut_at;
-  get diagnostics n_p = row_count;
-  -- Machine visits, one gym at a time under the gym's row lock (as crm_push): one new version per gym.
-  for gid in select distinct r.gym_id from public.crm_records r
+  -- R-630 G5 code review point 9 (29 Nov 2026): one gym at a time, each in its own block (a savepoint). A gym that is
+  -- busy (its row lock not free in 3 s: a desk sync or a check-in holds it) is skipped and named; only that gym's part
+  -- is undone, every other gym's delete stays, and the next night tries it again. Before, one busy gym undid the whole
+  -- night, and overLimit was measured after a delete that always finished, so it could never be true.
+  for gid in select e.gym_id from public.entry_machine_punches e where e.at < cut_at
+             union
+             select r.gym_id from public.crm_records r
               where r.kind = 'visit' and not r.deleted and r.data->>'source' = 'machine'
                 and coalesce(r.data->>'visitedOn', '') < cut_day loop
-    select coalesce(crm_version, 0) + 1 into v from public.gyms where gym_id = gid for update;
-    update public.crm_records r set deleted = true, data = '{}'::jsonb, version = v, updated_at = now()
-     where r.gym_id = gid and r.kind = 'visit' and not r.deleted and r.data->>'source' = 'machine'
-       and coalesce(r.data->>'visitedOn', '') < cut_day;
-    get diagnostics k = row_count;
-    if k > 0 then
-      update public.gyms set crm_version = v where gym_id = gid;
+    begin
+      -- The gym's row lock first (as crm_push and gate_save_punches): one new version per gym, never colliding.
+      select coalesce(crm_version, 0) + 1 into v from public.gyms where gym_id = gid for update;
+      delete from public.entry_machine_punches where gym_id = gid and at < cut_at;
+      get diagnostics p = row_count;
+      update public.crm_records r set deleted = true, data = '{}'::jsonb, version = v, updated_at = now()
+       where r.gym_id = gid and r.kind = 'visit' and not r.deleted and r.data->>'source' = 'machine'
+         and coalesce(r.data->>'visitedOn', '') < cut_day;
+      get diagnostics k = row_count;
+      if k > 0 then update public.gyms set crm_version = v where gym_id = gid; end if;
+      -- Counted only once the gym's part is done (a rolled-back block does not roll back these counters).
+      n_p := n_p + p;
       n_v := n_v + k;
-      n_g := n_g + 1;
-    end if;
+      if p > 0 or k > 0 then n_g := n_g + 1; end if;
+    exception when lock_not_available then
+      skipped := skipped || gid;
+      raise warning 'hq_door_punch_purge: gym % was busy, skipped tonight', gid;
+    end;
   end loop;
+  -- Measured AFTER the clean-up: punches older than 13 months are left only when a gym was skipped (or the clean-up
+  -- stopped). HQ logs overLimit as an error, so a gym skipped night after night shows, with oldestDays growing.
   select min(at) into oldest from public.entry_machine_punches;
   return jsonb_build_object('ok', true, 'punches', n_p, 'visits', n_v, 'gyms', n_g,
+    'skipped', cardinality(skipped), 'skippedGyms', to_jsonb(skipped),
     'oldestDays', case when oldest is null then null else floor(extract(epoch from now() - oldest) / 86400)::int end,
     'overLimit', coalesce(oldest < cut_at, false));
 end $$;

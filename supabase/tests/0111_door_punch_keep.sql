@@ -5,7 +5,7 @@
 --   "RESULT FAIL: ..."         - the checks that failed (label:what came back).
 do $$
 declare
-  gid uuid; mid uuid; r jsonb; v0 bigint; v1 bigint;
+  gid uuid; mid uuid; r jsonb; v0 bigint; v1 bigint; gid2 uuid; mid2 uuid; v2 bigint;
   now_ms bigint := floor(extract(epoch from now()) * 1000)::bigint;
   old_ms bigint := floor(extract(epoch from now() - interval '14 months') * 1000)::bigint;
   today text := to_char(now() at time zone 'Asia/Kolkata', 'YYYY-MM-DD');
@@ -90,6 +90,63 @@ begin
   checks := checks + 1;
   if coalesce((r->>'punches')::int, -1) <> 0 or (select crm_version from public.gyms where gym_id = gid) <> v1 then
     fails := fails || ' 3 second run:' || r::text;
+  end if;
+
+  -- 5. R-630 G5 code review point 9: a busy gym is skipped and named, only its part is undone, the other gym's
+  -- delete stays, and overLimit really fires (punches past 13 months are still kept). The test makes gym 2 "busy"
+  -- with a trigger that raises the same error a 3 s lock wait raises (lock_not_available); all of it is undone at
+  -- the end, like every test row.
+  insert into public.gyms(name, join_code) values ('T111 Busy Gym', 'T111BY') returning gym_id into gid2;
+  insert into public.entry_machines(gym_id, serial, name) values (gid2, 'T111SERIAL2', 'Side door') returning machine_id into mid2;
+  insert into public.entry_machine_punches(machine_id, gym_id, member_no, member_id, at, local_time, kind)
+    values (mid, gid, '1001', 't111-ravi', now() - interval '15 months', old_day || ' 09:00:00', 'visit'),
+           (mid2, gid2, '2001', 't111-asha', now() - interval '15 months', old_day || ' 09:00:00', 'visit');
+  insert into public.crm_records(gym_id, kind, id, data, version) values
+    (gid2, 'visit', 't111-asha:' || old_day, jsonb_build_object('id', 't111-asha:' || old_day, 'memberId', 't111-asha', 'visitedOn', old_day, 'source', 'machine'), 1);
+  select crm_version into v2 from public.gyms where gym_id = gid2;
+  create function public._t111_busy() returns trigger language plpgsql as $t$
+  begin
+    if old.gym_id::text = current_setting('t111.busy', true) then
+      raise exception 'T111 gym busy' using errcode = 'lock_not_available';
+    end if;
+    return old;
+  end $t$;
+  create trigger t111_busy before delete on public.entry_machine_punches for each row execute function public._t111_busy();
+  perform set_config('t111.busy', gid2::text, true);
+
+  r := public.hq_door_punch_purge();
+  checks := checks + 1;
+  if coalesce((r->>'skipped')::int, -1) <> 1 or r->'skippedGyms' is distinct from jsonb_build_array(gid2::text) then
+    fails := fails || ' 5 skipped:' || r::text;
+  end if;
+  checks := checks + 1;
+  if not coalesce((r->>'overLimit')::boolean, false) or coalesce((r->>'oldestDays')::int, -1) < 420 then
+    fails := fails || ' 5 alarm did not fire:' || r::text;
+  end if;
+  checks := checks + 1;
+  if coalesce((r->>'punches')::int, -1) <> 1
+     or exists (select 1 from public.entry_machine_punches where gym_id = gid and at < now() - interval '13 months') then
+    fails := fails || ' 5 other gym not cleaned:' || r::text;
+  end if;
+  checks := checks + 1;
+  if (select count(*) from public.entry_machine_punches where gym_id = gid2) <> 1
+     or coalesce((select deleted from public.crm_records where gym_id = gid2 and kind = 'visit' and id = 't111-asha:' || old_day), true)
+     or (select crm_version from public.gyms where gym_id = gid2) is distinct from v2 then
+    fails := fails || ' 5 busy gym half-cleaned';
+  end if;
+
+  -- 6. The next night the gym is free again: its old punch and visit go, and the alarm stops.
+  perform set_config('t111.busy', '', true);
+  r := public.hq_door_punch_purge();
+  checks := checks + 1;
+  if coalesce((r->>'skipped')::int, -1) <> 0 or coalesce((r->>'overLimit')::boolean, true)
+     or coalesce((r->>'punches')::int, -1) <> 1 or coalesce((r->>'visits')::int, -1) <> 1 then
+    fails := fails || ' 6 next night:' || r::text;
+  end if;
+  checks := checks + 1;
+  if exists (select 1 from public.entry_machine_punches where gym_id = gid2)
+     or not coalesce((select deleted from public.crm_records where gym_id = gid2 and kind = 'visit' and id = 't111-asha:' || old_day), false) then
+    fails := fails || ' 6 busy gym still not cleaned';
   end if;
 
   -- 4. Only the HQ Worker (service_role) can run it.

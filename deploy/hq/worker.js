@@ -219,6 +219,8 @@ export async function nightly(env, { fetchImpl = fetch, now = new Date() } = {})
       out.doorOld = await rpc(env, 'hq_door_punch_purge', {}, { fetchImpl });
       console.log('[hq-cron] old door punches deleted', JSON.stringify(out.doorOld));
       if (out.doorOld && out.doorOld.overLimit) console.error('[hq-cron] door punches older than 13 months are still kept', out.doorOld.oldestDays);
+      // R-630 G5 point 9: a gym busy for 3 s is skipped (its part undone, the others kept); the next night tries it again.
+      if (out.doorOld && out.doorOld.skipped > 0) console.error('[hq-cron] door punch clean-up skipped busy gyms', JSON.stringify(out.doorOld.skippedGyms));
     } catch (e) {
       console.error('[hq-cron] old door punch purge failed', e instanceof Error ? e.message : 'error');
       out.doorOld = { error: 'failed' };
