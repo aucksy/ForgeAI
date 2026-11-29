@@ -17,7 +17,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { anyCountryMobileInput } from '@forgeai/theme';
-import { AccessibilityInfo, AppState, Pressable, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, AppState, Pressable, Text, TextInput, View } from 'react-native';
 
 import { ChipGroup } from '@/components/settings/ChipGroup';
 import type { ChipOption } from '@/components/settings/ChipGroup';
@@ -25,6 +25,8 @@ import { ageToText, EXPERIENCE_OPTIONS, heightForUnits, heightToText } from '@/c
 import { Card, Icon, LoadError, UndoBar } from '@/components/ui';
 import { getProfile } from '@/db/repos/userRepo';
 import { qaRead } from '@/lib/qaFault';
+import { readWithRetry } from '@/lib/retryRead';
+import { useRereadWhenFailed } from '@/lib/useRereadWhenFailed';
 import { updateProfile } from '@/db/queuedWrites';
 import { getMemberPhone, setMemberPhone } from '@/onboarding/db/dataActions';
 import { NAME_MAX } from '@/onboarding/form';
@@ -93,6 +95,15 @@ const overline = () => ({
   marginBottom: space.sm,
 }) as const;
 
+// R-691 S15b/S25: a label over a box is in normal letters (like Name, Bio and Link on Your profile); a heading
+// over a group of choices stays in capitals (overline). Capitals wrapped at large text.
+const boxLabel = () => ({
+  fontFamily: type.bodySemi,
+  fontSize: type.size.sub,
+  color: color.inkSecondary,
+  marginBottom: space.sm,
+}) as const;
+
 type Texts = Record<ProfileTextField, string>;
 
 const EMPTY_TEXTS: Texts = {
@@ -145,12 +156,27 @@ let changeLostShowing = false;
 export function tellProfileChangeLost(): void {
   if (changeLostShowing) return;
   changeLostShowing = true;
-  void tell('Your profile change wasn’t saved', 'Open Your profile and type it again.')
+  void tell("Your profile change wasn't saved", 'Open Your profile and type it again.')
     .catch((e: unknown) => reportCaught('profile/change-lost-sheet', e))
     .finally(() => {
       changeLostShowing = false;
     });
 }
+
+/** "No profile yet" (demo data loading, just after Erase all data) is a read that worked: nothing to show yet. */
+const nullIfNoProfile = (e: unknown): null => {
+  if (isNoProfileYet(e)) return null;
+  throw e;
+};
+
+/** The number could not be read (every quiet try failed): the card still opens, with the box empty. */
+const phoneUnread = (e: unknown): null => {
+  reportCaught('profile/phone-read', e);
+  return null;
+};
+
+/** The hidden copy of the failure card (it only gives the spinner card its size) does nothing. */
+const noop = (): void => undefined;
 
 export function ProfileCard({ onSaved, showHint = true }: { onSaved?: () => void; showHint?: boolean }) {
   const units = useUnits();
@@ -163,8 +189,13 @@ export function ProfileCard({ onSaved, showHint = true }: { onSaved?: () => void
   const [status, setStatus] = useState<'idle' | 'saved' | 'failed'>('idle');
   // The number just removed, while its Undo bar shows ("Number removed · Undo").
   const [undoPhone, setUndoPhone] = useState<string | null>(null);
-  // R-634: the card's own read failed (not "no profile yet"): "Couldn't load these details" + Try again.
+  // R-634: the card's own read failed (not "no profile yet"): "Couldn't load your fitness details" + Try again.
   const [loadFailed, setLoadFailed] = useState(false);
+  // R-691 S8/S12: Try again was tapped after a failure: a spinner in a card the size of the failure card.
+  const [retrying, setRetrying] = useState(false);
+  // R-691 S12 (G2 critic 18): the card is still reading (first time, or tried again quietly): the whole card
+  // in its normal size, boxes locked, a small spinner beside "Mobile number (optional)", no chip picked.
+  const [reading, setReading] = useState(true);
   const [attempt, setAttempt] = useState(0);
   const mounted = useRef(true);
   useEffect(
@@ -188,17 +219,29 @@ export function ProfileCard({ onSaved, showHint = true }: { onSaved?: () => void
   const onSavedRef = useRef(onSaved);
   onSavedRef.current = onSaved;
 
+  // R-691: the read is tried again quietly (4 tries, about 4 s) before the card says it failed; each
+  // quiet retry leaves a log line. "No profile yet" is normal (the card simply stays empty; nothing to
+  // edit yet), so it is never tried again and never logged. The mobile number has its own quiet tries
+  // (S10, G2 critic 6): a hiccup never leaves an empty number box with no Remove button.
   useEffect(() => {
     let alive = true;
+    const wanted = () => alive;
     Promise.all([
-      qaRead('profile/details-read', getProfile),
-      getMemberPhone().catch((e: unknown) => {
-        reportCaught('profile/phone-read', e);
-        return null;
+      readWithRetry(() => qaRead('profile/details-read', getProfile).catch(nullIfNoProfile), {
+        wanted,
+        onRetry: (e) => reportCaught('profile/details-read/retried', e),
       }),
+      readWithRetry(() => getMemberPhone(), {
+        wanted,
+        onRetry: (e) => reportCaught('profile/phone-read/retried', e),
+      }).catch(phoneUnread),
     ])
       .then(([p, phone]) => {
         if (!alive) return;
+        setReading(false);
+        setRetrying(false);
+        setLoadFailed(false);
+        if (p == null) return;
         const t = textsFrom(p, phone, shownUnits.current);
         seeded.current = t;
         setProfile(p);
@@ -206,15 +249,23 @@ export function ProfileCard({ onSaved, showHint = true }: { onSaved?: () => void
         setTexts(t);
       })
       .catch((e: unknown) => {
-        // quiet: "no profile yet" is normal — the card simply stays empty; nothing to edit yet
-        if (isNoProfileYet(e)) return;
         reportCaught('profile/details-read', e);
-        if (alive) setLoadFailed(true);
+        if (!alive) return;
+        setReading(false);
+        setRetrying(false);
+        setLoadFailed(true);
       });
     return () => {
       alive = false;
     };
   }, [attempt]);
+  // A card that failed reads again by itself when the app comes back to the front or something is saved.
+  useRereadWhenFailed(loadFailed, () => setAttempt((a) => a + 1));
+  const tryAgain = (): void => {
+    if (retrying) return;
+    setRetrying(true);
+    setAttempt((a) => a + 1);
+  };
 
   const showSaved = useCallback(() => {
     setStatus('saved');
@@ -437,36 +488,52 @@ export function ProfileCard({ onSaved, showHint = true }: { onSaved?: () => void
     />
   );
 
+  if (retrying) {
+    // S12: the same size as the failure card it replaces (a hidden copy of it), so nothing jumps.
+    return (
+      <Card>
+        <View>
+          <View style={{ opacity: 0 }} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <LoadError compact what="your fitness details" onRetry={noop} />
+          </View>
+          <View style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' }}>
+            <ActivityIndicator color={color.accent} accessibilityLabel="Loading your fitness details" />
+          </View>
+        </View>
+      </Card>
+    );
+  }
   if (loadFailed) {
     return (
       <Card>
-        <LoadError
-          compact
-          what="your goal, age and height"
-          onRetry={() => {
-            setLoadFailed(false);
-            setAttempt((a) => a + 1);
-          }}
-        />
+        <LoadError compact what="your fitness details" onRetry={tryAgain} />
       </Card>
     );
   }
 
+  // R-691 S17: "Saved" sits beside the first label (or beside the hint, when the card shows it), so the
+  // card has no empty row at the top and nothing below moves when "Saved" comes and goes.
+  // Only the changing part is a live region, so a screen reader says "Saved" and nothing else.
+  const savedMark = (
+    <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+      {status === 'saved' ? (
+        <>
+          <Icon name="check" size={14} color={color.inkSecondary} />
+          <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.inkSecondary }}>Saved</Text>
+        </>
+      ) : null}
+    </View>
+  );
+
   return (
     <Card>
-      {/* The quiet confirmation: "Saved" beside a fixed line, gone after a moment. Only the
-          changing part is a live region, so a screen reader says "Saved" and nothing else. */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: space.sm, minHeight: 20, marginBottom: space.sm }}>
-        {showHint ? <Text style={{ fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted }}>Changes save as you go.</Text> : null}
-        <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-          {status === 'saved' ? (
-            <>
-              <Icon name="check" size={14} color={color.inkSecondary} />
-              <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.inkSecondary }}>Saved</Text>
-            </>
-          ) : null}
+      {/* The quiet confirmation: "Saved", gone after a moment. */}
+      {showHint ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: space.sm, marginBottom: space.sm }}>
+          <Text style={{ fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted }}>Changes save as you go.</Text>
+          {savedMark}
         </View>
-      </View>
+      ) : null}
       {status === 'failed' ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: space.sm, marginBottom: space.sm }}>
           <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.criticalText, flexShrink: 1 }}>
@@ -484,7 +551,15 @@ export function ProfileCard({ onSaved, showHint = true }: { onSaved?: () => void
       ) : null}
 
       <View>
-        <Text style={overline()}>Mobile number · optional</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: space.sm, marginBottom: space.sm }}>
+          {/* R-691 S15: normal letters, like Name, Bio and Link above (capitals wrapped at large text). */}
+          <Text style={[boxLabel(), { flexShrink: 1, marginBottom: 0 }]}>Mobile number (optional)</Text>
+          {reading ? (
+            <ActivityIndicator size="small" color={color.accent} accessibilityLabel="Loading your fitness details" />
+          ) : showHint ? null : (
+            savedMark
+          )}
+        </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
           <View style={{ flex: 1 }}>
             {box('phone', {
@@ -525,20 +600,20 @@ export function ProfileCard({ onSaved, showHint = true }: { onSaved?: () => void
         ) : null}
         {!errors.phone && !undoPhone ? (
           <Text style={{ fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted, marginTop: space.xs, lineHeight: 17 }}>
-            Any country. Stays on this phone; only your gym will use it, once you link one.
+            {"Any country. It is kept on this phone, and in your phone's own Google backup if that is on. Find my gym fills it in for you."}
           </Text>
         ) : null}
       </View>
 
       <View style={{ marginTop: space.lg }}>
-        <ChipGroup label="Goal" options={GOAL_OPTIONS} selectedId={profile?.goal ?? 'muscle'} onSelect={(g) => void pick({ key: 'goal', value: g })} />
+        <ChipGroup label="Goal" options={GOAL_OPTIONS} selectedId={profile?.goal ?? null} onSelect={(g) => void pick({ key: 'goal', value: g })} />
       </View>
 
       <View style={{ marginTop: space.lg }}>
         <ChipGroup
           label="Experience"
           options={EXPERIENCE_OPTIONS}
-          selectedId={profile?.experience ?? 'beginner'}
+          selectedId={profile?.experience ?? null}
           onSelect={(x) => void pick({ key: 'experience', value: x })}
         />
         <Text style={{ fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted, marginTop: space.xs, lineHeight: 17 }}>
@@ -550,12 +625,12 @@ export function ProfileCard({ onSaved, showHint = true }: { onSaved?: () => void
           when the phone's text is large. */}
       <View style={{ marginTop: space.lg, flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
         <View style={{ flexGrow: 1, flexBasis: 140 }}>
-          <Text style={overline()}>Age · optional</Text>
+          <Text style={boxLabel()}>Age (optional)</Text>
           {box('age', { label: 'Age in years, optional', placeholder: 'e.g. 28', keyboardType: 'number-pad', maxLength: 3 })}
           <FieldError message={errors.age} />
         </View>
         <View style={{ flexGrow: 1, flexBasis: 140 }}>
-          <Text style={overline()}>{units === 'imperial' ? 'Height (in) · optional' : 'Height (cm) · optional'}</Text>
+          <Text style={boxLabel()}>{units === 'imperial' ? 'Height in inches (optional)' : 'Height in cm (optional)'}</Text>
           {box('height', {
             label: units === 'imperial' ? 'Height in inches, optional' : 'Height in centimetres, optional',
             placeholder: units === 'imperial' ? 'e.g. 69' : 'e.g. 175',

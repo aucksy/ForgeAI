@@ -1,8 +1,17 @@
 # Part U634 flow b. Starts on flow a's failed day sheet.
 #  1. Try again: the day's workout row shows in the sheet, the failure line is gone.
-#  2. Your profile (Profile tab -> Edit profile) with its read failing: "Couldn't load your profile" with
-#     Try again, never the old grey pop-up or an empty page.
-#  3. Life event: Home, then back into the app (not closed): the same failure and Try again are still there.
+#  2. Your profile (Profile tab -> Edit profile) with its read failing: "Couldn't load your profile" and
+#     Try again, never the old grey pop-up or an empty page. "Your details are safe." is gone (R-691 G2).
+#     R-691: a read now tries 4 times (about 4 s) before it fails, so every failure the member SEES costs 4
+#     armed failures. 20 are armed (the most qaFault takes): 4 when the page opens, 4 for each of two Try
+#     again taps, 4 for the read the app makes by itself after Home and back (R-691 S7), 4 to spare.
+#  3. Try again twice, both failing: after the second one, "It still isn't loading. Close the app and open
+#     it again. If it keeps failing, tell us in Settings -> Help and feedback." shows under the message (R-691
+#     S9). After the first, it does not.
+#  4. Life event: Home, then back into the app (not closed): the page reads again by itself and fails again,
+#     so the same failure and Try again are still there. Before it, the link arms 8 more failures: the link's
+#     own page closes and the page is shown again, which reads again by itself (R-691 S7, G2 critic 7), 4
+#     failures; Home and back reads again, 4 more.
 # Ends on the failed page: run-device-qa.sh photographs it with its screen tree (feel_shot).
 appId: com.mettleup.app
 ---
@@ -16,7 +25,7 @@ appId: com.mettleup.app
 - assertNotVisible: "^Couldn.t load this day$"
 - takeScreenshot: rel-r634-02-calendar-day-retried
 - runFlow: sub-back-to-tabs.yaml
-- openLink: "mettleup://qa-fail?at=profile/read,profile/details-read"
+- openLink: "mettleup://qa-fail?at=profile/read*20"
 - extendedWaitUntil:
     visible: "^Profile$"
     timeout: 30000
@@ -29,9 +38,48 @@ appId: com.mettleup.app
     visible: "^Couldn.t load your profile$"
     timeout: 20000
 - assertVisible: "^Try again: Couldn.t load your profile$"
+- assertNotVisible: "^Your details are safe.*"
 - assertNotVisible: "^OK$"
+- assertNotVisible: "^It still isn.t loading.*"
 - takeScreenshot: rel-r634-03-profile-failed
+# ---------------------------------------------------------------- R-691 S9: two failed Try again taps
+- tapOn: "^Try again: Couldn.t load your profile$"
+# While it reads (about 4 s) a spinner sits where the message was; then the message comes back.
+- extendedWaitUntil:
+    notVisible: "^Couldn.t load your profile$"
+    timeout: 5000
+# in-view: the failure is the whole page
+- extendedWaitUntil:
+    visible: "^Couldn.t load your profile$"
+    timeout: 20000
+- assertNotVisible: "^It still isn.t loading.*"
+# The spinner turns, so the screen never settles: a short settle wait, or the tap would wait out the whole read.
+# The spinner check is a soft one; the "It still isn't loading" line below proves that each tap read again.
+- tapOn:
+    text: "^Try again: Couldn.t load your profile$"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible: "^Couldn.t load your profile$"
+    timeout: 5000
+    optional: true
+# in-view: the failure is the whole page
+- extendedWaitUntil:
+    visible: "^Couldn.t load your profile$"
+    timeout: 20000
+# in-view: the line sits right under the Try again button
+- assertVisible: "^It still isn.t loading\\. Close the app and open it again\\. If it keeps failing, tell us in Settings . Help and feedback\\.$"
+- takeScreenshot: rel-r634-03b-profile-still-failing
 # ---------------------------------------------------------------- life event: Home and back
+- openLink: "mettleup://qa-fail?at=profile/read*8"
+# The page shows again and reads again by itself (a spinner, about 4 s), then the failure is back.
+- extendedWaitUntil:
+    notVisible: "^Couldn.t load your profile$"
+    timeout: 5000
+    optional: true
+# in-view: the failure is the whole page
+- extendedWaitUntil:
+    visible: "^Couldn.t load your profile$"
+    timeout: 20000
 - pressKey: Home
 - launchApp:
     stopApp: false

@@ -20,14 +20,17 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { FlatList, Linking, Modal, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, FlatList, Linking, Modal, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { askConfirm, EmptyState, GhostButton, Icon, IconButton, LoadError, PrimaryButton, Screen, Skeleton } from '@/components/ui';
+import { askConfirm, EmptyState, GhostButton, Icon, IconButton, PrimaryButton, Screen, Skeleton } from '@/components/ui';
 import { dateWithYear, tinyDateWithYear } from '@/lib/date';
 import { goBack } from '@/lib/goBack';
+import { qaRead } from '@/lib/qaFault';
+import { readWithRetry } from '@/lib/retryRead';
 import { reportCaught } from '@/lib/reportCaught';
+import { useRereadWhenFailed } from '@/lib/useRereadWhenFailed';
 import { color, radius, space, type } from '@/theme/tokens';
 import { popupBarsFollowLook } from '@/theme/appearance';
 import { inkTint } from '@/theme/tint';
@@ -85,8 +88,11 @@ export default function ProgressPhotosScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [photos, setPhotos] = useState<ProgressPhoto[] | null>(null);
-  // PG-23: a failed read shows "Couldn't load your photos", never "No photos yet".
+  // PG-23: a failed read never shows "No photos yet". R-691 S27/S28 (G2 critic 11): the read is tried
+  // again quietly first; only then a calm card says "Couldn't load them just now." with a small Try again.
   const [failed, setFailed] = useState(false);
+  // R-691 S28: Try again is working (a small spinner shows in its place).
+  const [retrying, setRetrying] = useState(false);
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
   const [viewing, setViewing] = useState<ProgressPhoto | null>(null);
@@ -120,16 +126,26 @@ export default function ProgressPhotosScreen() {
           return null;
         }),
       )
-      .then(() => getProgressPhotos())
+      // R-691 S27: tried again quietly (4 tries, about 4 s) before the page says it failed; each quiet
+      // retry leaves a log line. The QA switch `photos/read` lets a phone test show both.
+      .then(() =>
+        readWithRetry(() => qaRead('photos/read', getProgressPhotos), {
+          wanted: () => alive,
+          onRetry: (e) => reportCaught('photos/read/retried', e),
+        }),
+      )
       .then((p) => {
         if (!alive) return;
         setPhotos(p);
         setFailed(false);
+        setRetrying(false);
       })
       .catch((e) => {
-        // Photos already on screen stay; with none, the screen shows LoadError.
+        // Photos already on screen stay; with none, the page shows the calm card.
         reportCaught('photos/read', e);
-        if (alive) setFailed(true);
+        if (!alive) return;
+        setFailed(true);
+        setRetrying(false);
       });
     isPhotoBackupOn()
       .then((on) => alive && setBackupOn(on))
@@ -140,9 +156,14 @@ export default function ProgressPhotosScreen() {
   }, []);
   useFocusEffect(load);
   const retry = (): void => {
-    setFailed(false);
+    if (retrying) return;
+    setRetrying(true);
     load();
   };
+  // R-691 S27: while the page shows the failure, coming back to the app (or a save) reads again by itself.
+  useRereadWhenFailed(failed && photos === null, () => {
+    load();
+  });
 
   const changed = (): void => {
     load();
@@ -169,7 +190,7 @@ export default function ProgressPhotosScreen() {
       setNote(
         denied
           ? 'Camera not allowed. Allow the camera for MettleUp in your phone settings, or choose a photo from the gallery.'
-          : 'Couldn’t add the photo. Please try again.',
+          : "Couldn't add the photo. Please try again.",
       );
     } finally {
       setBusy(false);
@@ -190,17 +211,17 @@ export default function ProgressPhotosScreen() {
       changed();
     } catch (e) {
       reportCaught('photos/delete', e);
-      say('Couldn’t delete the photo. Please try again.');
+      say("Couldn't delete the photo. Please try again.");
     }
   };
 
   const onSave = async (photo: ProgressPhoto): Promise<void> => {
     try {
       const ok = await savePhotoToGallery(photo.uri);
-      if (!ok) say('This phone has no share list, so the photo couldn’t be handed over.');
+      if (!ok) say("This phone has no share list, so the photo couldn't be handed over.");
     } catch (e) {
       reportCaught('photos/hand-over', e);
-      say('Couldn’t hand the photo over. Please try again.');
+      say("Couldn't hand the photo over. Please try again.");
     }
   };
 
@@ -214,7 +235,7 @@ export default function ProgressPhotosScreen() {
       changed();
     } catch (e) {
       reportCaught('photos/change-date', e);
-      say('Couldn’t change the date. Please try again.');
+      say("Couldn't change the date. Please try again.");
     }
   };
 
@@ -287,7 +308,7 @@ export default function ProgressPhotosScreen() {
   return (
     <Screen
       title="Progress photos"
-      subtitle={backupOn ? 'Private. Your newest are in your phone’s backup too.' : 'Private. They stay on this phone.'}
+      subtitle={backupOn ? "Private. Your newest are in your phone's backup too." : 'Private. They stay on this phone.'}
       onBack={() => goBack(router, '/profile')}
       scroll={false}
     >
@@ -346,7 +367,25 @@ export default function ProgressPhotosScreen() {
         }
         ListEmptyComponent={
           photos === null && failed ? (
-            <LoadError what="your photos" onRetry={retry} />
+            <View style={{ minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: color.surface, borderWidth: 1, borderColor: color.border }}>
+              <Icon name="camera" size={20} color={color.accent} />
+              <Text style={{ flex: 1, fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary }}>
+                {"Couldn't load them just now."}
+              </Text>
+              {retrying ? (
+                <ActivityIndicator size="small" color={color.accent} accessibilityLabel="Loading your photos" style={{ minWidth: 44, minHeight: 44 }} />
+              ) : (
+                <Pressable
+                  onPress={retry}
+                  accessibilityRole="button"
+                  accessibilityLabel="Try loading your progress photos again"
+                  hitSlop={8}
+                  style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: space.sm }}
+                >
+                  <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>Try again</Text>
+                </Pressable>
+              )}
+            </View>
           ) : photos === null ? (
             <Skeleton width="100%" height={tile} radius={radius.md} />
           ) : (
@@ -391,7 +430,7 @@ export default function ProgressPhotosScreen() {
                   <ViewerAction label="Delete photo" danger icon={<Glyph name="trash" size={20} color={color.criticalText} />} onPress={() => void onDelete(viewing)} />
                 </View>
                 <Text style={{ marginTop: space.xs, paddingHorizontal: space.lg, textAlign: 'center', fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted }}>
-                  Saving opens your phone’s share list: choose “Save image”, Photos or Files.
+                  {"Saving opens your phone's share list: choose “Save image”, Photos or Files."}
                 </Text>
               </>
             ) : null}

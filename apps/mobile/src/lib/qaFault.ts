@@ -2,7 +2,7 @@
  * R-634 device UAT: on a QA build only (qa-device.yml writes 'readFail' into extra.qaStandIns), the cloud
  * phone test can make one named read fail on purpose, so it can photograph the "Couldn't load ..." states a
  * real phone shows only when its database misbehaves. mettleup://qa-fail?at=calendar/day-read arms that
- * place for ONE failure; "<place>*2" arms it for two; at= (empty) clears them all. Kept in memory only, so a
+ * place for ONE failure; "<place>*2" arms it for two (20 at most: a read now tries 4 times before it fails, R-691); at= (empty) clears them all. Kept in memory only, so a
  * restart clears it too. Store and GitHub release builds never carry the stand-in: qaRead just reads.
  */
 import Constants from 'expo-constants';
@@ -23,7 +23,7 @@ export function parseFaults(at: string): [string, number][] {
     .filter(Boolean)
     .map((s) => {
       const m = /^(.*?)\*(\d+)$/.exec(s);
-      return m ? [m[1], Math.min(9, Number(m[2]))] : [s, 1];
+      return m ? [m[1], Math.min(20, Number(m[2]))] : [s, 1];
     });
 }
 

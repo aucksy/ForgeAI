@@ -12,14 +12,16 @@
  */
 import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, AppState, Pressable, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
-import { Card, LoadError, Screen } from '@/components/ui';
+import { Card, Icon, LoadError, Screen } from '@/components/ui';
 import { ProfileCard, tellProfileChangeLost } from '@/components/settings/ProfileCard';
 import { AUTOSAVE_DELAY_MS, SAVED_SHOWN_MS } from '@/components/settings/profileAutosave';
 import { updateProfile } from '@/db/queuedWrites';
 import { getProfile } from '@/db/repos/userRepo';
 import { qaRead } from '@/lib/qaFault';
+import { readWithRetry } from '@/lib/retryRead';
+import { useRereadWhenFailed } from '@/lib/useRereadWhenFailed';
 import { goBack } from '@/lib/goBack';
 import { isNoProfileYet, reportCaught } from '@/lib/reportCaught';
 import { tell } from '@/lib/tell';
@@ -54,6 +56,9 @@ const inputStyle = () => ({
   fontSize: type.size.body,
 }) as const;
 
+/** R-691 S6b: while there is no profile yet (just after Erase all data), the page reads again this often. */
+const NO_PROFILE_REREAD_MS = 5_000;
+
 // Read when drawn: gym branding repaints the tokens.
 const labelStyle = () => ({ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.inkSecondary, marginBottom: space.xs }) as const;
 
@@ -63,6 +68,20 @@ export default function EditProfileScreen() {
   // R-634: a failed load shows "Couldn't load your profile" with Try again (`attempt` re-runs the read).
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  // R-691 S9: Try again taps that failed. From the second one, the next step shows under the message.
+  const [failedTaps, setFailedTaps] = useState(0);
+  const tapped = useRef(false);
+  // R-691 S6b (G2 critic 16): "No profile yet" after every quiet try: the spinner stays (never the error) and
+  // the page reads again in 5 s, on app front and on screen focus, until the profile is there.
+  const [waiting, setWaiting] = useState(false);
+  const waitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (waitTimer.current) clearTimeout(waitTimer.current);
+    },
+    [],
+  );
+  const { height } = useWindowDimensions();
   // R-634: false once the page has closed, so a save that fails after leaving says so on the page behind.
   const mounted = useRef(true);
   useEffect(
@@ -87,9 +106,19 @@ export default function EditProfileScreen() {
   const timers = useRef(new Map<Field, ReturnType<typeof setTimeout>>());
   const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // R-691 S5: the read is tried again quietly (4 tries, about 4 s) while the spinner shows; each quiet
+  // retry leaves a log line. "No profile yet" (demo data loading, just after Erase all data) is normal:
+  // it is tried again too (the demo data may be ready a moment later), with no log line.
   useEffect(() => {
     let alive = true;
-    Promise.all([qaRead('profile/read', getProfile), getProfileExtras()])
+    if (waitTimer.current) clearTimeout(waitTimer.current);
+    waitTimer.current = null;
+    readWithRetry(() => Promise.all([qaRead('profile/read', getProfile), getProfileExtras()]), {
+      wanted: () => alive,
+      onRetry: (e) => {
+        if (!isNoProfileYet(e)) reportCaught('profile/read/retried', e);
+      },
+    })
       .then(([p, x]) => {
         if (!alive) return;
         stored.current = { name: p.name, bio: x.bio, link: x.link };
@@ -97,17 +126,49 @@ export default function EditProfileScreen() {
         setBio(x.bio ?? '');
         setLink(x.link ?? '');
         setPhoto(x.photoUri);
+        tapped.current = false;
+        setFailedTaps(0);
+        setFailed(false);
+        setWaiting(false);
         setLoaded(true);
       })
       .catch((e: unknown) => {
-        // "No profile yet" (demo data loading, just after Erase all data) is normal: the same Try again, no log line.
-        if (!isNoProfileYet(e)) reportCaught('profile/read', e);
-        if (alive) setFailed(true);
+        const noProfile = isNoProfileYet(e);
+        if (!noProfile) reportCaught('profile/read', e);
+        if (!alive) return;
+        if (noProfile) {
+          tapped.current = false;
+          setFailed(false);
+          setWaiting(true);
+          waitTimer.current = setTimeout(() => setAttempt((a) => a + 1), NO_PROFILE_REREAD_MS);
+          return;
+        }
+        setWaiting(false);
+        if (tapped.current) setFailedTaps((n) => n + 1);
+        tapped.current = false;
+        setFailed(true);
       });
     return () => {
       alive = false;
     };
   }, [attempt]);
+  // R-691 S7: while the page shows the failure (or waits for a profile), coming back to the app (or a save)
+  // reads again by itself.
+  useRereadWhenFailed(failed || waiting, () => setAttempt((a) => a + 1));
+  // R-691 S7 (G2 critic 7): and so does coming back to this page from another page.
+  const stuck = useRef(false);
+  stuck.current = failed || waiting;
+  useFocusEffect(
+    useCallback(() => {
+      if (stuck.current) setAttempt((a) => a + 1);
+    }, []),
+  );
+  // R-691 S8: the spinner takes the message's place, so a second tap is not possible while it works.
+  const tryAgain = (): void => {
+    tapped.current = true;
+    setFailed(false);
+    setAttempt((a) => a + 1);
+  };
 
   // A photo Android's restart left behind (it closed ForgeAI behind the camera) is kept.
   useFocusEffect(
@@ -161,7 +222,7 @@ export default function EditProfileScreen() {
     } catch (e) {
       reportCaught(`profile/save-${field}`, e);
       if (!mounted.current) tellProfileChangeLost();
-      setErrors((er) => ({ ...er, [field]: 'Couldn’t save this. Please try again.' }));
+      setErrors((er) => ({ ...er, [field]: "Couldn't save this. Please try again." }));
     }
   }, []);
 
@@ -225,10 +286,10 @@ export default function EditProfileScreen() {
       showSaved();
     } catch (e) {
       if (e instanceof Error && e.message === 'camera-denied') {
-        void tell('Camera not allowed', 'Allow the camera for MettleUp in your phone’s settings, or choose a photo instead.');
+        void tell('Camera not allowed', "Allow the camera for MettleUp in your phone's settings, or choose a photo instead.");
       } else {
         reportCaught('profile/photo', e);
-        void tell('Couldn’t change the photo', 'Please try again.');
+        void tell("Couldn't change the photo", 'Please try again.');
       }
     } finally {
       setPhotoBusy(false);
@@ -318,7 +379,7 @@ export default function EditProfileScreen() {
                 autoCapitalize="none"
                 autoCorrect={false}
                 keyboardType="url"
-                placeholder="instagram.com/yourname"
+                placeholder="instagram.com/you"
                 placeholderTextColor={color.inkFaint}
                 accessibilityLabel="Link"
                 style={inputStyle()}
@@ -330,17 +391,26 @@ export default function EditProfileScreen() {
           {/* Release A, A9: the rest of you (what "Your details" in Settings held), on this one page. */}
           <ProfileCard showHint={false} onSaved={() => void useDashboard.getState().refresh().catch((e: unknown) => console.warn('[profile] refresh after a save failed', e))} />
         </View>
-      ) : failed ? (
-        <LoadError
-          what="your profile"
-          onRetry={() => {
-            setFailed(false);
-            setAttempt((a) => a + 1);
-          }}
-        />
       ) : (
-        // R-634 review: while the page (re)loads, a spinner, never an empty page.
-        <ActivityIndicator color={color.accent} style={{ marginTop: space.xl }} />
+        // R-691 S6: the spinner and the message sit about a third down the page, in the same place, so
+        // nothing jumps between them. R-634 review: while the page (re)loads, a spinner, never an empty page.
+        <View style={{ paddingTop: Math.round(height * 0.2) }}>
+          {failed ? (
+            <>
+              <View style={{ alignItems: 'center' }}>
+                <Icon name="person" size={40} color={color.inkMuted} />
+              </View>
+              <LoadError compact what="your profile" onRetry={tryAgain} />
+              {failedTaps >= 2 ? (
+                <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkMuted, textAlign: 'center', paddingHorizontal: space.xl }}>
+                  {"It still isn't loading. Close the app and open it again. If it keeps failing, tell us in Settings → Help and feedback."}
+                </Text>
+              ) : null}
+            </>
+          ) : (
+            <ActivityIndicator color={color.accent} accessibilityLabel="Loading your profile" style={{ minHeight: 48 }} />
+          )}
+        </View>
       )}
 
       <TrackerSheet visible={photoMenu} title="Profile photo" onClose={() => setPhotoMenu(false)}>

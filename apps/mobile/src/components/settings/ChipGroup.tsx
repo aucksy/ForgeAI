@@ -15,7 +15,8 @@ export interface ChipGroupProps<T extends string> {
   /** Small overline label above the chips (e.g. "PROVIDER"). */
   label?: string;
   options: readonly ChipOption<T>[];
-  selectedId: T;
+  /** null = no choice picked yet (R-691 S12: shown while the saved choice is still being read). */
+  selectedId: T | null;
   onSelect: (id: T) => void;
 }
 

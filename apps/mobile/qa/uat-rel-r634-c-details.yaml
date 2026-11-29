@@ -1,16 +1,28 @@
-# Part U634 flow c. Starts on flow b's failed Your profile page. Try again: the page loads (the name box is
-# back), and the details card under it (goal, experience, age, height) has its own read failing:
-# "Couldn't load your goal, age and height" with its own Try again; the rest of the page still works.
+# Part U634 flow c. Starts on flow b's failed Your profile page.
+# The link clears the page's failures and arms the details card's read for 4 (R-691: a read tries 4 times, so
+# 4 failures are what the member sees as one). Opening a link brings the app to the front again, which may
+# already read the page again by itself (R-691 S7); if the failure is still there, Try again loads it.
+# The page loads (the name box is back), and the details card under it (goal, experience, age, height, mobile
+# number) has its own read failing: the card in its normal size with a small spinner while it tries again,
+# then "Couldn't load your fitness details" and its own Try again ("Your details are safe." is gone, R-691
+# G2); the rest of the page still works.
 # Ends on the failed card: run-device-qa.sh photographs it with its screen tree (feel_shot).
 appId: com.mettleup.app
 ---
-- tapOn: "^Try again: Couldn.t load your profile$"
+- openLink: "mettleup://qa-fail?at=profile/details-read*4"
+- runFlow:
+    when:
+      visible: "^Try again: Couldn.t load your profile$"
+    commands:
+      - tapOn: "^Try again: Couldn.t load your profile$"
 - extendedWaitUntil:
     notVisible: "^Couldn.t load your profile$"
     timeout: 20000
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Couldn.t load your goal, age and height$"
-- assertVisible: "^Try again: Couldn.t load your goal, age and height$"
+      FIND: "^Couldn.t load your fitness details$"
+- assertVisible: "^Try again: Couldn.t load your fitness details$"
+- assertNotVisible: "^Your details are safe.*"
+- assertNotVisible: "^Couldn.t load your goal, age and height$"
 - takeScreenshot: rel-r634-05-details-failed

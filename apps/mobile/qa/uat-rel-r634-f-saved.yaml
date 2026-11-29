@@ -1,14 +1,19 @@
-# Part U634 flow f. Starts on flow e's "Could not save" sheet. Close keeps the typed weight on Add measures;
-# Save again (the read works now) saves and goes back to Body, with no "Could not save".
+# Part U634 flow f. Starts on flow e's "Couldn't save just now" sheet.
+#  1. Close keeps the typed weight on Add measures.
+#  2. Save again: the earlier entries fail 4 more times (the last 4 armed), so the sheet shows again, now
+#     with the second-failure line "It still isn't saving. Write your numbers down, then close the app and
+#     open it again." (R-691 S2b).
+#  3. Try again on the sheet runs Save once more (R-691 S3): the read works now, so it saves and goes back to
+#     Body, with no "Couldn't save just now".
 appId: com.mettleup.app
 ---
-# The backdrop and the page's × are also called "Close": tap the button under the message.
+# The backdrop and the page's x are also called "Close": tap the button under the message.
 - tapOn:
     text: "^Close$"
     below:
-      text: "^Couldn.t check that day.s earlier entries, so nothing was saved\\. Try again\\.$"
+      text: "^The numbers you typed are still filled in on this page\\.$"
 - extendedWaitUntil:
-    notVisible: "^Could not save$"
+    notVisible: "^Couldn.t save just now$"
     timeout: 10000
 # The page is still scrolled down to Save (flow e), so the weight box is above the screen: scroll back up to it
 # (runs 46267539715 and 46269615327 looked without scrolling and failed while the weight was kept). The box holds
@@ -22,9 +27,20 @@ appId: com.mettleup.app
     env:
       FIND: "^Save$"
 - tapOn: "^Save$"
+# in-view: a pop-up sheet over the page
+- extendedWaitUntil:
+    visible: "^Couldn.t save just now$"
+    timeout: 30000
+# in-view: a pop-up sheet over the page, it does not scroll
+- assertVisible: "^It still isn.t saving\\. Write your numbers down, then close the app and open it again\\.$"
+- takeScreenshot: rel-r634-09b-save-refused-again
+- tapOn:
+    text: "^Try again$"
+    below:
+      text: "^It still isn.t saving\\. Write your numbers down, then close the app and open it again\\.$"
 # in-view: the page title, pinned at the top
 - extendedWaitUntil:
     visible: "^Body$"
     timeout: 20000
-- assertNotVisible: "^Could not save$"
+- assertNotVisible: "^Couldn.t save just now$"
 - takeScreenshot: rel-r634-10-saved

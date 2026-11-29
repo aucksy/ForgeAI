@@ -37,4 +37,15 @@ describe('qaFault', () => {
     await expect(qaRead('calendar/day-read', read)).resolves.toBe('read');
     expect(read).toHaveBeenCalledTimes(3);
   });
+
+  // R-691: a screen now tries a read 4 times before it shows a failure, so a test phone flow arms
+  // 4 to see a failure, 8 for a Try again that fails again, and 16 for a failure that lasts through
+  // Home-and-back and two Try agains. The cap was 9; it is 20 now (QA builds only).
+  it('R-691: a place can be armed up to 20 times; more is cut to 20', () => {
+    expect(parseFaults('profile/read*16,profile/details-read*20')).toEqual([
+      ['profile/read', 16],
+      ['profile/details-read', 20],
+    ]);
+    expect(parseFaults('add-measures/history*21')).toEqual([['add-measures/history', 20]]);
+  });
 });

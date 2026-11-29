@@ -1,27 +1,52 @@
 # Part U634 flow d. Starts on flow c's failed details card.
-#  1. Try again: the card shows its choices again ("Goal"), the failure line is gone.
-#  2. Body (Profile tab -> Your progress -> Body) with the photos read failing: "Couldn't load your photos"
-#     with Try again, and no "Add a progress photo" button while the photos are unknown.
+#  1. Try again: a small spinner, then the card shows its choices again ("Goal"); the failure line is gone.
+#  2. Body (Profile tab -> Your progress -> Body) with ONE photos-read failure armed: the quiet retry (R-691)
+#     hides it, so the photos block never says it could not load. A passing hiccup shows the member nothing.
+#  3. Back, then Body again with the photos read failing 4 times (every try): the photos block is the same
+#     card as "no photos yet", saying "Couldn't load them just now." with a small Try again, and the "Add"
+#     button beside Progress photos (spoken "Add a progress photo") stays, because adding a photo still works.
 # Ends on the failed photos block: run-device-qa.sh photographs it with its screen tree (feel_shot).
 appId: com.mettleup.app
 ---
-- tapOn: "^Try again: Couldn.t load your goal, age and height$"
+- tapOn: "^Try again: Couldn.t load your fitness details$"
 - runFlow:
     file: sub-see.yaml
     env:
       FIND: "^Goal$"
-- assertNotVisible: "^Couldn.t load your goal, age and height$"
+- assertNotVisible: "^Couldn.t load your fitness details$"
 - takeScreenshot: rel-r634-06-details-retried
+# ---------------------------------------------------------------- one failure: nothing shows
 - runFlow: sub-back-to-tabs.yaml
-- openLink: "mettleup://qa-fail?at=body/photos-read"
+- openLink: "mettleup://qa-fail?at=body/photos-read*1"
 - runFlow:
     file: sub-progress-row.yaml
     env:
       ROW: "Body"
 # in-view: the photos block at the top of the page just opened
 - extendedWaitUntil:
-    visible: "^Couldn.t load your photos$"
+    visible: "^Progress photos$"
     timeout: 20000
-- assertVisible: "^Try again: Couldn.t load your photos$"
-- assertNotVisible: "^Add a progress photo$"
+# Wait up to 6 s for a failure line to appear: it must not (one quiet retry, 0.3 s, reads the photos).
+# in-view: the photos block at the top of the page just opened
+- extendedWaitUntil:
+    visible: "^Couldn.t load them just now\\.$"
+    timeout: 6000
+    optional: true
+- assertNotVisible: "^Couldn.t load them just now\\.$"
+- takeScreenshot: rel-r634-06b-photos-one-hiccup
+# ---------------------------------------------------------------- every try fails
+- runFlow: sub-back-to-tabs.yaml
+- openLink: "mettleup://qa-fail?at=body/photos-read*4"
+- runFlow:
+    file: sub-progress-row.yaml
+    env:
+      ROW: "Body"
+# in-view: the photos block at the top of the page just opened
+- extendedWaitUntil:
+    visible: "^Couldn.t load them just now\\.$"
+    timeout: 20000
+# in-view: the photos block at the top of the page just opened
+- assertVisible: "^Try loading your progress photos again$"
+# in-view: the heading's button, at the top of the page just opened
+- assertVisible: "^Add a progress photo$"
 - takeScreenshot: rel-r634-07-photos-failed

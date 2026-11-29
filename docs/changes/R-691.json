@@ -1,0 +1,85 @@
+{
+  "id": "R-691",
+  "framework": 3,
+  "title": "When the app cannot read or save, it first tries again quietly; a member sees a calm message only if that fails too (approval items 14 + 15)",
+  "lane": "full",
+  "family": "failures are caught and drawn as normal states (M11), round 2: the failure states that R-634 slice 1 added show the app's own trouble on the first failure and look unfinished",
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "findings": [
+    "Approval page item 14 A1-A6 (feel review of R-634 slice 1 pictures, 29 Nov 2026)",
+    "Approval page item 15 B1-B6 (same review); B7 and the Calendar line of A3 wait for R-688 (calendar.tsx)"
+  ],
+  "approved_by": "Overnight pick, not his yes. His words 29 Nov 2026 ~22:18 IST: \"Yo, I'm going to sleep, so you keep implementing the fixes basis your best decisions. I'll review them in the morning\". Hard rule of 29 Nov: members never see the app's own rare trouble. Built on main, not released; on the approval page as Built on my pick - review.",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/app/edit-profile.tsx",
+    "apps/mobile/src/components/settings/ProfileCard.tsx",
+    "apps/mobile/src/onboarding/components/WelcomeScreen.tsx (two box labels, the mobile help line and the two 'Could not' lines only, S25/S26/S25b)",
+    "apps/mobile/src/app/measures/index.tsx",
+    "apps/mobile/src/app/measures/add.tsx",
+    "apps/mobile/src/app/photos/index.tsx (added at G2, critic 11)",
+    "apps/mobile/src/tracker/db/bodyEntries.ts (added at G2, critic 4: additive saveDayEntries, one transaction)",
+    "apps/mobile/src/components/settings/ChipGroup.tsx (added at G2, critic 18: selectedId may be null; additive)",
+    "apps/mobile/src/components/settings/DataCard.tsx (one line: 'Could not load the demo' -> 'Couldn't', the same words as the sign-up page, B5 sweep)",
+    "apps/mobile/src/lib/retryRead.ts (additive onRetry option)",
+    "apps/mobile/src/lib/qaFault.ts (cap 9 -> 20)",
+    "apps/mobile/test/lib/retryRead.test.ts",
+    "apps/mobile/test/lib/qaFault.test.ts",
+    "apps/mobile/test/app/r691.test.ts",
+    "apps/mobile/test/app/r634Slice1.test.ts",
+    "apps/mobile/test/tracker/r691SaveDay.test.ts (new, G2)",
+    "apps/mobile/qa/uat-rel-r634-*.yaml (arming counts and new words only)",
+    "docs/designs/R-691.md",
+    "docs/changes/R-691.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: a screen reads once and the first failure reaches the member. The cure already exists (src/lib/retryRead.ts readWithRetry, src/lib/useRereadWhenFailed.ts; used by the Workout tab, Profile tab, routines). Siblings without it: edit-profile page read, ProfileCard details read, Body weights+measures read, Body photos read, Add measures history read at open and at Save, Calendar day read (not here: R-688 owns calendar.tsx; R-691b). Searched: grep qaRead( / LoadError over src/app, src/components, src/tracker and each .catch next to setFailed/setLoadFailed/setPhotosFailed. Family check: test/app/r691.test.ts fails if a listed read runs without readWithRetry. Second family (added 29 Nov, same promise and same page, folded from R-691b before G2): labels over a box were in small capitals with ' · optional' and wrapped at large text, while Name, Bio and Link on the same page are in normal letters. Siblings: ProfileCard Age and Height labels (S15b), and the first sign-up page WelcomeScreen 'Your name' and 'Mobile number · optional' (S25), which also carried the older mobile promise 'Only for your gym, once you link one' (S26 now says the same as Your profile). Searched: grep '· optional', 'overline()' next to a TextInput, and 'once you link one' over apps/mobile/src. Family check: test/app/r691.test.ts lacks '· optional' in ProfileCard and lacks the old label and line in WelcomeScreen. Group headings (Goal, Experience, Daily targets, sign-up section headers) keep capitals on purpose."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-691.md (sees S1-S24, must NOT see N1-N2, questions, lens, promises, risks R1-R5, tests, boundary). B5 x on sheets HELD: src/components/ui/Sheet.tsx is frozen; morning question.",
+      "checks": {
+        "moment": "A MettleUp member at home or in the gym changing room, not mid-set: they open Your profile or Body to check or add a number, calm, 10-30 seconds, one hand. Add measures: just stepped off the scale, wants the number in fast and to know it is safe. A failure here is rare; when it shows, they glance once and decide: try again or leave.",
+        "picture": "Today and mocks, as shown to the owner on the approval page items 14 and 15: C:/Users/AAKASH~1/AppData/Local/Temp/claude/19050ed31f641eaa/939ae594-17ee-4dc6-9ba6-f9f5273f9acf/scratchpad/approvals/img/14-today-save.jpg, C:/Users/AAKASH~1/AppData/Local/Temp/claude/19050ed31f641eaa/939ae594-17ee-4dc6-9ba6-f9f5273f9acf/scratchpad/approvals/img/14-mock-save.jpg, C:/Users/AAKASH~1/AppData/Local/Temp/claude/19050ed31f641eaa/939ae594-17ee-4dc6-9ba6-f9f5273f9acf/scratchpad/approvals/img/14-today-profile.jpg, C:/Users/AAKASH~1/AppData/Local/Temp/claude/19050ed31f641eaa/939ae594-17ee-4dc6-9ba6-f9f5273f9acf/scratchpad/approvals/img/14-today-details.jpg, C:/Users/AAKASH~1/AppData/Local/Temp/claude/19050ed31f641eaa/939ae594-17ee-4dc6-9ba6-f9f5273f9acf/scratchpad/approvals/img/15-today-profile.jpg, C:/Users/AAKASH~1/AppData/Local/Temp/claude/19050ed31f641eaa/939ae594-17ee-4dc6-9ba6-f9f5273f9acf/scratchpad/approvals/img/15-mock-profile.jpg, C:/Users/AAKASH~1/AppData/Local/Temp/claude/19050ed31f641eaa/939ae594-17ee-4dc6-9ba6-f9f5273f9acf/scratchpad/approvals/img/15-today-details.jpg, C:/Users/AAKASH~1/AppData/Local/Temp/claude/19050ed31f641eaa/939ae594-17ee-4dc6-9ba6-f9f5273f9acf/scratchpad/approvals/img/15-today-details-large.jpg, C:/Users/AAKASH~1/AppData/Local/Temp/claude/19050ed31f641eaa/939ae594-17ee-4dc6-9ba6-f9f5273f9acf/scratchpad/approvals/img/15-mock-details.jpg, C:/Users/AAKASH~1/AppData/Local/Temp/claude/19050ed31f641eaa/939ae594-17ee-4dc6-9ba6-f9f5273f9acf/scratchpad/approvals/img/15-today-photos-failed.jpg, C:/Users/AAKASH~1/AppData/Local/Temp/claude/19050ed31f641eaa/939ae594-17ee-4dc6-9ba6-f9f5273f9acf/scratchpad/approvals/img/15-today-photos-loaded.jpg, C:/Users/AAKASH~1/AppData/Local/Temp/claude/19050ed31f641eaa/939ae594-17ee-4dc6-9ba6-f9f5273f9acf/scratchpad/approvals/img/15-mock-photos.jpg. The goldfish reviewers get the same files."
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Two fresh reviewers, 30 Nov 2026 ~01:10 IST, on docs/designs/R-691.md and the built code: goldfish-critic (C:/Users/AAKASH~1/AppData/Local/Temp/claude/19050ed31f641eaa/939ae594-17ee-4dc6-9ba6-f9f5273f9acf/scratchpad/r691g2/critic.md, 19 findings) and goldfish-promises (C:/Users/AAKASH~1/AppData/Local/Temp/claude/19050ed31f641eaa/939ae594-17ee-4dc6-9ba6-f9f5273f9acf/scratchpad/r691g2/promises.md, 12 items). No new screen, so no newcomer. What changed, each marked 'G2' in the note; picks are 'Built on my pick - review'. Critic 1 + promises 1, 2, 3, 5: the mobile help line (S16/S26) now says only what the privacy notice says: 'Any country. It is kept on this phone, and in your phone's own Google backup if that is on. Find my gym fills it in for you.' (R-631 D5 (A) wording); no 'your gym sees it after you join', no 'remove it any time'; same on Your profile and the first sign-up page; NEEDS THE OWNER'S YES (privacy wording), section 4.3 says Privacy: YES. Critic 2: closing Add measures stops the save (still-wanted check on the Save reread; no sheet, no second go-back after close). Critic 3: the numbers are read after the wait. Critic 4 + promises 6: weight and measures saved in ONE transaction (new additive saveDayEntries in tracker/db/bodyEntries.ts), real-SQL test. Critic 5: new words 'The numbers you typed are still filled in on this page.' and a second-failure line S2b. Critic 13: full-storage line S4b only when the error clearly says the disk is full. Critic 6: the phone-number read is retried with the details read. Critic 7: Your profile also rereads on screen focus. Critic 8: note R1 corrected (reads run one after the other, worst about 8 s) and R2 corrected; they stay one after the other on purpose, to keep one message for one failure. Critic 9: Body Try again shows a spinner and ignores taps while it runs. Critic 10: the Body weights read gets a QA failure switch. Critic 11 + promises 11: the Progress photos page gets the quiet retry, calm words, straight apostrophes and the spoken label 'Try loading your progress photos again' (added to the boundary). Critic 12: WelcomeScreen 'Could not' lines become 'Couldn't'. Critic 14 + promises 8: S9 names Settings → Help and feedback. Critic 16 + promises 7: 'Your details are safe.' removed; right after Erase all data (no profile yet) no error shows. Critic 18: the retry spinner card is the failure card's size and no Goal/Experience chip shows as picked before the read. Critic 15 + promises 10: note 4.3 says the notice needs a line and retry lines must be counted before crash-report sending is ever switched on (sending is off today). Critic 17 + 19: note 4.9 counts corrected (cap 20; flows arm 20/12), the profile flow re-arms *8 before Home and back. Promises 4: the promise search redone on the real files (apps/dashboard/public/privacy.html EN + Hindi, docs/legal/privacy.body.html, privacy-hi.body.html, terms). Promises 9 (pre-existing, for the owner, not changed): terms.html line 46 / docs/legal/terms.body.html line 33 'your workouts are only on your phone' is false. Promises 12: clean."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Tests written from docs/designs/R-691.md section 3 before any build edit: apps/mobile/test/app/r691.test.ts (40 source checks, one per sees/must-NOT-see line: 37 open as it.fails, 3 B5 'Could not' checks that already hold today as plain it), apps/mobile/test/lib/retryRead.test.ts (describe 'readWithRetry onRetry (R-691)', 4 tests), apps/mobile/test/lib/qaFault.test.ts (cap 20 test). Failing run on today's code, 29 Nov 2026 ~23:25 IST: local vitest cannot start in this worktree (no node_modules), so node 24 ran r691.test.ts with a small vitest stand-in: 40 checks, 37 fail today as planned, 3 hold, 0 wrong (C:/Users/AAKASH~1/AppData/Local/Temp/claude/19050ed31f641eaa/939ae594-17ee-4dc6-9ba6-f9f5273f9acf/scratchpad/r691run/r691-before.txt). Helper tests on today's code: parseFaults('profile/read*16') gives 9, the test wants 16; readWithRetry never calls onRetry, the test wants two calls (C:/Users/AAKASH~1/AppData/Local/Temp/claude/19050ed31f641eaa/939ae594-17ee-4dc6-9ba6-f9f5273f9acf/scratchpad/r691run/libs-before.txt). No numbers change in this card. Screens in the file boundary were driven before the change by the R-634 slice 1 UAT flows; their pictures are the 14-today-* and 15-today-* files named in G1. G2 addendum, 30 Nov 2026: before changing any code for the G2 findings, new open checks were added to apps/mobile/test/app/r691.test.ts (Your profile no-profile wait and focus reread, the card's spinner card size, mobile spinner and no chip picked, Body newest-read-wins and Try again, Add measures closing stops the save, numbers read after the wait, one-transaction saveDayEntries, S2b, Progress photos page retry and calm card, ChipGroup null, sign-up 'Couldn't' and the true help line) plus apps/mobile/test/tracker/r691SaveDay.test.ts (real SQL, runs in CI only). Failing run on the old code: 82 checks, 39 open, 0 wrong (C:/Users/AAKASH~1/AppData/Local/Temp/claude/19050ed31f641eaa/939ae594-17ee-4dc6-9ba6-f9f5273f9acf/scratchpad/r691run/r691-g2-before.txt). After the build every check was closed: 82 checks, 0 open, 0 wrong (C:/Users/AAKASH~1/AppData/Local/Temp/claude/19050ed31f641eaa/939ae594-17ee-4dc6-9ba6-f9f5273f9acf/scratchpad/r691run/r691-g2-after.txt)."
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "not_here": [
+    "B7 Calendar day at largest text, and the A3 Calendar line: after R-688 ends (calendar.tsx), as R-691b",
+    "B5 drop the x on notices: src/components/ui/Sheet.tsx is frozen; needs his yes to unlock",
+    "Item 16 chat bubble (B3 second half)"
+  ]
+}

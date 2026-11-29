@@ -22,6 +22,11 @@ export interface RetryOptions {
   wait?: (ms: number) => Promise<void>;
   /** False once nobody wants the answer (the screen closed, a newer read began): stop trying. */
   wanted?: () => boolean;
+  /**
+   * Told about each failure that is tried again (attempt 1 = the first failure), so a quiet retry
+   * still leaves a log line (R-691). A throw in here never stops the retry.
+   */
+  onRetry?: (err: unknown, attempt: number) => void;
 }
 
 const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
@@ -39,6 +44,11 @@ export async function readWithRetry<T>(read: () => Promise<T>, opts: RetryOption
       return await read();
     } catch (err) {
       if (attempt >= delays.length || !wanted()) throw err;
+      try {
+        opts.onRetry?.(err, attempt + 1);
+      } catch {
+        // A log line that fails must never stop the read from being tried again.
+      }
       await wait(delays[attempt]);
       if (!wanted()) throw err;
     }

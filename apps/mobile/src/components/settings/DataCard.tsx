@@ -305,7 +305,7 @@ export function DataCard() {
       success();
     } catch {
       thud();
-      setProblem('Could not load the demo. Please try again.');
+      setProblem("Couldn't load the demo. Please try again.");
     } finally {
       setWorking(null);
     }

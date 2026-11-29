@@ -96,6 +96,62 @@ describe('readWithRetry: a passing hiccup never reaches the screen', () => {
   });
 });
 
+describe('readWithRetry onRetry (R-691): every quiet failure leaves a log line', () => {
+  it('is told about each failure it tries again after, with the try number', async () => {
+    const { wait } = noWait();
+    const seen: [string, number][] = [];
+    let n = 0;
+    const read = async () => {
+      n++;
+      if (n < 3) throw new Error(`busy ${n}`);
+      return 'profile';
+    };
+    await expect(
+      readWithRetry(read, { wait, onRetry: (err, attempt) => void seen.push([(err as Error).message, attempt]) }),
+    ).resolves.toBe('profile');
+    expect(seen).toEqual([
+      ['busy 1', 1],
+      ['busy 2', 2],
+    ]);
+  });
+
+  it('is not told anything when the first try works', async () => {
+    const { wait } = noWait();
+    const onRetry = vi.fn();
+    await readWithRetry(async () => 'ok', { wait, onRetry });
+    expect(onRetry).not.toHaveBeenCalled();
+  });
+
+  it('is told 3 times for a read that never works (the 4th failure is thrown, not retried)', async () => {
+    const { wait } = noWait();
+    const onRetry = vi.fn();
+    await expect(
+      readWithRetry(async () => {
+        throw new Error('down');
+      }, { wait, onRetry }),
+    ).rejects.toThrow('down');
+    expect(onRetry).toHaveBeenCalledTimes(3);
+  });
+
+  it('a log line that itself throws never stops the retry', async () => {
+    const { wait } = noWait();
+    let n = 0;
+    const read = async () => {
+      n++;
+      if (n < 2) throw new Error('busy');
+      return 'ok';
+    };
+    await expect(
+      readWithRetry(read, {
+        wait,
+        onRetry: () => {
+          throw new Error('log failed');
+        },
+      }),
+    ).resolves.toBe('ok');
+  });
+});
+
 describe('onWriteDone: a failed screen reads again after the next save', () => {
   beforeEach(() => vi.resetModules());
 

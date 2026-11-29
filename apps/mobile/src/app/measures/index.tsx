@@ -10,14 +10,15 @@
  */
 import { Image } from 'expo-image';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { StatHeading, leavePage } from '@/components/stats/parts';
 import { askConfirm, Card, Chip, EmptyState, Icon, IconButton, LoadError, Screen, Skeleton, UndoBar } from '@/components/ui';
 import { CHIP_TOUCH_SLOP } from '@/components/ui/Chip';
 import { getBodyWeightHistory } from '@/db/repos/userRepo';
 import { qaRead } from '@/lib/qaFault';
+import { readWithRetry } from '@/lib/retryRead';
 import { dateWithYear, tinyDateWithYear, todayISO } from '@/lib/date';
 import { trimNum } from '@/lib/format';
 import { reportCaught } from '@/lib/reportCaught';
@@ -86,29 +87,57 @@ export default function MeasuresScreen() {
   const [gym, setGym] = useState<GymMeasuresStore>({});
   const gymLink = useGymShop((st) => st.link);
 
+  // R-691: Try again on the photos card is working (a small spinner shows in its place).
+  const [photosRetrying, setPhotosRetrying] = useState(false);
+  /** The photos, tried again quietly (4 tries, about 4 s) before the card says they did not load. */
+  const readPhotos = useCallback(
+    (wanted: () => boolean) =>
+      readWithRetry(() => qaRead('body/photos-read', getProgressPhotos), {
+        wanted,
+        onRetry: (e) => reportCaught('body/photos-read/retried', e),
+      }).then(
+        (p) => {
+          if (!wanted()) return;
+          setPhotos(p);
+          setPhotosFailed(false);
+        },
+        (e: unknown) => {
+          reportCaught('body/photos-read', e);
+          if (wanted()) setPhotosFailed(true);
+        },
+      ),
+    [],
+  );
+  const retryPhotos = (): void => {
+    if (photosRetrying) return;
+    setPhotosRetrying(true);
+    void readPhotos(() => true).finally(() => setPhotosRetrying(false));
+  };
+
+  // R-691 S19b (G2 critic 9): each read gets a number; only the newest one may change the page, so an
+  // older read that ends late never overwrites a newer answer (Try again, an edit, the page's focus).
+  const readGen = useRef(0);
   const load = useCallback(() => {
     let alive = true;
-    void Promise.all([getBodyWeightHistory(), getMeasurements()])
+    const mine = ++readGen.current;
+    const wanted = () => alive && readGen.current === mine;
+    // R-691: weights and measures are tried again quietly too, before the page shows a failure. The QA
+    // switch `body/measures-read` lets a phone test show the quiet retry and the failure (G2 critic 10).
+    void readWithRetry(() => Promise.all([qaRead('body/measures-read', getBodyWeightHistory), getMeasurements()]), {
+      wanted,
+      onRetry: (e) => reportCaught('body/measures-read/retried', e),
+    })
       .then(([w, m]) => {
-        if (!alive) return;
+        if (!wanted()) return;
         setWeights(w);
         setMeasures(m);
         setFailed(false);
       })
       .catch((e: unknown) => {
         reportCaught('body/measures-read', e);
-        if (alive) setFailed(true);
+        if (wanted()) setFailed(true);
       });
-    qaRead('body/photos-read', getProgressPhotos)
-      .then((p) => {
-        if (!alive) return;
-        setPhotos(p);
-        setPhotosFailed(false);
-      })
-      .catch((e: unknown) => {
-        reportCaught('body/photos-read', e);
-        if (alive) setPhotosFailed(true);
-      });
+    void readPhotos(wanted);
     // R-120: the kept copy at once (works offline), then ask the gym (at most every 10 minutes).
     void readGymMeasures().then((g) => alive && setGym(g));
     void syncGymMeasures(gymLink).then((changed) => {
@@ -117,8 +146,13 @@ export default function MeasuresScreen() {
     return () => {
       alive = false;
     };
-  }, [gymLink]);
+  }, [gymLink, readPhotos]);
   useFocusEffect(load);
+  // R-691 S19b (G2 critic 9): Try again shows the page's loading shape at once, so a second tap is not possible.
+  const retryMeasures = (): void => {
+    setFailed(false);
+    load();
+  };
 
   const unitOf = (c: MeasureChip): string => (c === 'bodyweight' ? weightUnitOf(units) : measureUnit(c, units));
   const shown = useCallback((c: MeasureChip, v: number): number => (c === 'bodyweight' ? kgToShown(v, units) : measureToShown(c, v, units)), [units]);
@@ -198,7 +232,7 @@ export default function MeasuresScreen() {
       load();
     } catch (e) {
       reportCaught('body/edit-save', e);
-      setEditError('Couldn’t save the change. Please try again.');
+      setEditError("Couldn't save the change. Please try again.");
     } finally {
       setSaving(false);
     }
@@ -223,7 +257,7 @@ export default function MeasuresScreen() {
       load();
     } catch (e) {
       reportCaught('body/delete', e);
-      setEditError('Couldn’t delete it. Please try again.');
+      setEditError("Couldn't delete it. Please try again.");
     }
   };
 
@@ -287,11 +321,30 @@ export default function MeasuresScreen() {
         <StatHeading
           title="Progress photos"
           sub={photos.length > 0 ? `${photos.length} ${photos.length === 1 ? 'photo' : 'photos'}` : undefined}
-          action={photosDown ? undefined : { label: photos.length > 0 ? 'See all' : 'Add', spoken: photos.length > 0 ? 'See all progress photos' : 'Add a progress photo', onPress: () => router.push('/photos') }}
+          action={{ label: photos.length > 0 ? 'See all' : 'Add', spoken: photos.length > 0 ? 'See all progress photos' : 'Add a progress photo', onPress: () => router.push('/photos') }}
         />
         {photosDown ? (
           failed && weights == null ? null : (
-            <LoadError compact what="your photos" onRetry={load} />
+            // R-691: the same card as "no photos yet", with calm words and a small Try again at its right.
+            <View style={{ minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: color.surface, borderWidth: 1, borderColor: color.border }}>
+              <Icon name="camera" size={20} color={color.accent} />
+              <Text style={{ flex: 1, fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary }}>
+                {"Couldn't load them just now."}
+              </Text>
+              {photosRetrying ? (
+                <ActivityIndicator size="small" color={color.accent} accessibilityLabel="Loading your photos" style={{ minWidth: 44, minHeight: 44 }} />
+              ) : (
+                <Pressable
+                  onPress={retryPhotos}
+                  accessibilityRole="button"
+                  accessibilityLabel="Try loading your progress photos again"
+                  hitSlop={8}
+                  style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: space.sm }}
+                >
+                  <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>Try again</Text>
+                </Pressable>
+              )}
+            </View>
           )
         ) : photos.length === 0 ? (
           <Pressable
@@ -341,7 +394,7 @@ export default function MeasuresScreen() {
         </ScrollView>
 
         {failed && weights == null ? (
-          <LoadError what="your measures" onRetry={load} />
+          <LoadError what="your measures" onRetry={retryMeasures} />
         ) : weights == null || measures == null ? (
           <Skeleton width="100%" height={240} radius={radius.lg} />
         ) : !latest ? (
@@ -476,7 +529,7 @@ export default function MeasuresScreen() {
         <FloatAtBottom>
           <UndoBar
             key={`${undo.length}`}
-            message={undoFailed ? 'Couldn’t undo it. Try again.' : undo.length === 1 ? undoText(lastUndo) : `${undo.length} changes to your measures`}
+            message={undoFailed ? "Couldn't undo it. Try again." : undo.length === 1 ? undoText(lastUndo) : `${undo.length} changes to your measures`}
             actionLabel={undo.length === 1 ? 'Undo' : 'Undo all'}
             onAction={() => void onUndo()}
             onDismiss={() => {

@@ -13,9 +13,10 @@
 import { getDb } from '@/db';
 import { enqueueWrite } from '@/db/writeQueue';
 import { todayISO } from '@/lib/date';
+import { uuid } from '@/lib/uuid';
 import type { BodyWeightEntry } from '@/types/models';
 
-import type { MeasurementEntry } from '../engine/measurements';
+import { MEASURES, type MeasureKind, type MeasurementEntry } from '../engine/measurements';
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -27,6 +28,41 @@ export function checkEntryDay(dateISO: string, today: string = todayISO()): void
 
 function checkValue(v: number): void {
   if (!Number.isFinite(v) || v <= 0) throw new Error('value must be above 0');
+}
+
+// ---------------------------------------------------------------- one day's entries (Add measures)
+
+/**
+ * R-691 (G2 critic 4): Add measures saves the day's weight and measures in ONE transaction, so a
+ * failure keeps none of them. Before, the weight was written first and the measures second; when
+ * the second write failed, the weight stayed while the page said nothing was saved. The same upserts
+ * as the frozen `userRepo.logBodyWeight` and `logMeasurements` (one entry per day, per measure).
+ */
+export async function saveDayEntries(dateISO: string, weightKg: number | null, measures: Partial<Record<MeasureKind, number>>): Promise<void> {
+  checkEntryDay(dateISO);
+  if (weightKg != null) checkValue(weightKg);
+  const kinds = MEASURES.filter((k) => measures[k] != null);
+  for (const k of kinds) checkValue(measures[k] as number);
+  if (weightKg == null && kinds.length === 0) return;
+  await enqueueWrite(() =>
+    getDb().withTransactionAsync(async () => {
+      const db = getDb();
+      if (weightKg != null) {
+        await db.runAsync(
+          `INSERT INTO body_weight(id, date_iso, weight_kg) VALUES(?, ?, ?)
+           ON CONFLICT(date_iso) DO UPDATE SET weight_kg = excluded.weight_kg`,
+          [uuid(), dateISO, weightKg],
+        );
+      }
+      for (const kind of kinds) {
+        await db.runAsync(
+          `INSERT INTO body_measurements(id, date_iso, kind, value) VALUES(?, ?, ?, ?)
+           ON CONFLICT(date_iso, kind) DO UPDATE SET value = excluded.value`,
+          [uuid(), dateISO, kind, measures[kind] as number],
+        );
+      }
+    }),
+  );
 }
 
 // ---------------------------------------------------------------- body weight
