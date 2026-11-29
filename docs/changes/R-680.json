@@ -90,14 +90,14 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "Pushed to main in 8 parts: facee4704, b3c2776b7, b23c3162a, c8e4af15a, c1a24a103 (part 4), bf5437dd3 (part 5, QA flows), 12a25eacf (part 6, CI fixes), 0c011c1dc (part 7: review G5 #1 left-over sign-in, #2 server save time in Start fresh, restoreChoice mock), plus part 8 (0125 comment, review #4). CI: run 46293552810 red (10 unit tests + 0125 cascade), 46294747736 red (4 unhandled errors from restoreChoice's strict mock), 46295973399 on 0c011c1dc running at 30 Nov 2026 00:30 IST. Done only when that run (or the part 8 run) is green."
+      "done": true,
+      "evidence": "Pushed to main in 11 parts: facee4704, b3c2776b7, b23c3162a, c8e4af15a, c1a24a103, bf5437dd3, 12a25eacf, 0c011c1dc, 238ac58ce, e12aa60a2, 9210c06c6 (part 10: three phone flows read the new erase words), 91be215cf (part 11: the delete-account website test checks the steps list's Settings). Red on the way: 46293552810, 46294747736 (restoreChoice mock), 46297211627 (all 481 + 175 unit files green; 1 of 352 browser tests: two Settings on delete-account.html), 46300068774 (R-687's tests-first commit stopped the dashboard typecheck, not R-680). GREEN: CI 46301039370 on 1d4c09111 (holds 91be215cf and R-687's fix 7b54f38d1): check, database (0125 SQL checks 1-14) and razorpay all success, 30 Nov 2026."
     },
     "G5_review": {
       "done": false,
-      "evidence": "",
+      "evidence": "Code review (high) done: A2 B2 C5, see gate_log 2026-11-30T00:30. Pictures for the fresh feel review and the member-words check (left to the main chat): owner phone run 46299331783 (360 dp, font 1.3, IST) rel-r632-01..08, rel-77-erase-question-no-account, ue-01-erase-solo-question, ue-06-erase-gym-question; largest text run 46299334549 (font 2.0, 360 wide) rel-r632-01..08. Not done here: fresh-eyes-screens, screen-critic, member-words.",
       "checks": {
-        "pictures": "",
+        "pictures": "Read by the builder: erase question at font 2.0 and with a gym (new words, gym line, Erase everything + Cancel fit), the failure state shows only 'Something went wrong. Please try again.' + Try again.",
         "screen_facts": "",
         "feel_review": "",
         "words": ""
@@ -105,13 +105,13 @@
     },
     "G6_proven": {
       "done": false,
-      "evidence": "",
+      "evidence": "Phone runs on 9210c06c6, both green: 46299331783 owner profile, parts u632 + ue + uatc (the whole UAT chain, 29 flows incl. uat10 r319 erase, uatr632 erase failure + Try again, ue solo and gym erase); 46299334549 default profile with font 2.0 and width 360, part u632. The first pair (46296021298, 46296025134 on 0c011c1dc) failed only because three flows still asked for the old 'This phone goes back to new' words (fixed in part 10; the gym line too). Not done=true: G5's fresh feel review and member-words check come first (main chat).",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
+        "life_events": "Erase failure then Try again, app reopened on the welcome, offline gym leave line: uatr632 and ue on the owner phone (46299331783). Quiet retry and left-over sign-in: unit tests eraseQuietRetry (CI 46301039370).",
+        "regression_30d": "Whole UAT chain (uatc, 29 flows) green on the owner phone, run 46299331783.",
+        "untested_neighbours": "Signed-in choice (Start over / Delete my account) and the Restore / Don't restore ask after sign-in have no phone flow yet (no flow signs in to a MettleUp account and erases). Covered by unit tests only (test/cloud/restoreChoice and the erase tests); named for the owner's own check after release.",
         "new_person": "",
-        "paired": ""
+        "paired": "Not watch-facing: erase runs on the phone only."
       }
     },
     "G7_delivered": {
