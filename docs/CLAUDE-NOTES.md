@@ -33,7 +33,11 @@ STATE 19:30 (resume here; chat compacts at 20% now; after it, read these notes b
 - My picks (owner to review in the morning): build items 14 (A1-A6) and 15 (B1-B6) as on the approval page. Calendar parts (A3 calendar line, B7) wait until a7ce (R-688 F225) ends, because it touches calendar.tsx.
 - G2 goldfish needs 3 helper slots: run them one at a time in the first free slot.
 - Usage 23:00 IST: 5-hour 28%, weekly 29%. CI monitor bnl76fe87 expired; re-arm when a push needs watching.
-- Chat compacts at 20% now; after it, read these notes before saying we never discussed or he never approved something.
+- 23:15 IST state: card D:/Apps/_wt_r634b/docs/changes/R-691.json WRITTEN (uncommitted, all gates open). Next: design note docs/designs/R-691.md (G1), then goldfish (G2), tests (G3), build.
+- Facts found: LoadError (frozen, components/ui) takes onRetry, what, detail, compact only; no spinner, no icon. So A5 = swap LoadError for a small spinner while the retry reads; B6 icon goes above LoadError in edit-profile.tsx. LoadError uses a straight apostrophe, so B5 'one shape' = straight ' in failure lines.
+- QA fault switch (lib/qaFault.ts): mettleup://qa-fail?at=<place> fails ONE read; '<place>*2' fails two. With the new quiet retry, phone flows qa/uat-rel-r634-b..f must arm *2 (or *3 where Try again must fail again) or they stop seeing the failure. Add those yamls to the R-691 file boundary.
+- Plan: new lib/quietRetry.ts (one quiet second try after ~700 ms; first failure logged with reportCaught; 'no profile yet' not logged). Use it for profile read, details read, Body photos read, Body measures read, Add measures history re-read. Files: edit-profile.tsx, ProfileCard.tsx, measures/index.tsx, measures/add.tsx.
+- Chat compacts at 20% now (29 Nov 23:15 IST); after it, read these notes before saying we never discussed or he never approved something.
 
 ## R-686. Overnight: build on my best decisions (29 Nov 2026 ~22:20 IST)
 - His words ~22:18 IST: "Yo, I'm going to sleep, so you keep implementing the fixes basis your best decisions. I'll review them in the morning"
