@@ -420,3 +420,13 @@ Need his call: 160 findings in 68 families.
 - wave 49 B110 full M14 hq: 6 findings, families C-40
 - wave 50 B111 full M15 hq: 3 findings, families C-53
 - wave 51 B112 full M19 hq: 9 findings, families C-41, C-48
+
+## Feel-review leftovers (found 29 Nov 2026, R-630/R-631 G5; open)
+Fix (a) now inside R-630 (privacy). Do (b)-(g) next as one Standard card for the join flow (family F-JOIN-FEEL), after R-630/R-631 close.
+- (a) S2 privacy, A-01: the join screen says the gym sees "the weight you lift, for challenges", but the share box asks to share "the weights you lift". Both reviewers call it a contradiction. Fix inside R-630: state what a gym gets WITHOUT the box.
+- (b) S3: the "i" text is about 80 words. Make it one line per item.
+- (c) S3: gym messages have 3 names ("news", "Messages from my gym", "Messages:"). Pick one name everywhere.
+- (d) S3: after Agree, no "Saved" message shows, and Agree and Not now look the same afterwards.
+- (e) S3: Agree and Not now end on different tabs (Gym or Workout).
+- (f) S3: at the biggest text, Agree is about 4 screens down.
+- (g) test gap: the join pictures never show the Join button.
