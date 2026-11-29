@@ -7,7 +7,102 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## R-648. Phone number alone finds a member - 29 Nov 2026
+
+He said: a member he added by number at the test gym was "not found" at phone sign-in on her phone; "fix today and release ASAP"; then "we cannot verify with the combination of the first name ... It has to be just the phone number."
+Cause: the server needed the typed first name to match the gym list (any other spelling or a nickname = not found). Her record was fine (number, plan running).
+Done: migration 0103 applied live. 13 functions: proven number = number only (name only breaks a tie between two people on one number); links on a saved number skip the name once the number is proven; a typed number never counts as proven (new trigger). Live check: her number finds Crispy Curves with any name; another number finds nothing. Server-only: works in the app he already has, no release needed. Not proven yet: her real sign-in (if it still fails, her WhatsApp is on a different number). Follow-up idea: drop the first-name box from phone sign-in (app release).
+
+## G5 fresh eyes on R-636/R-637 pictures - 28 Nov 2026, about 14:00
+
+16 findings, none about behaviour, money or privacy. Triage:
+- Caused by R-637 and worth a look: target box words "Previous set volume" / "Today's target" are unclear and push sets down at largest text; "i" dots sit on set numbers (already F251-F253/F286).
+- Caused by R-636 (watch dim screen): rest timer and workout timer look alike with no label; "Next" shown twice; thin outline numbers when dim; long names near the round edge.
+- Older screens, not these changes: "Counting" wraps to "Counti / ng" at largest text (SheetRow in frozen src/components/ui/Sheet.tsx: the value text never shrinks); "Default 1:30" and "1:30" both in the rest picker; orange custom rest button unexplained; "Log a set to finish" looks like a button; -15/+15 has no "sec".
+None block release by the G5 rule (fix behaviour, money, privacy; write down the rest). To propose to him as fix rows after the code review.
+
+## RESUME NOTE 2 (weekly usage 96%) - 28 Nov 2026, about 13:45
+
+R-636 and R-637 passed G4 and UAT: watch UAT green on 3 sizes (run 46114742749, PASS D-dim-heart: dim rest screen shows heart 130-135); R-637 UAT green in 5 runs (46115147934, 46112701231, 46112704297, 46112707433, 46112710660); main CI green on 9661fdb9 (the 341c30e0 CI 'check' failure was a flake). G5 running: one code-review helper (both changes) and one fresh-eyes helper (pictures in scratchpad\uat). Next: fix real findings, close G5/G6 on both cards, mark both 'Next release', then start R-638. Audit plan: docs/system-map/AUDIT-METHOD-V2.md (T101).
+
+## RESUME NOTE (weekly usage 95%) - 28 Nov 2026, about 12:40
+
+Weekly limit at 95% (resets 2 Dec 16:30 IST); 5-hour at 45%. Both R-636 and R-637 helpers were stopped; their commits are on main.
+- R-637 card row: CI green (46115139869 on 9661fdb9). Phone UAT legs green: 46115147934, 46112707433, 46112704297, 46112701231. Still running: 46112710660 (uatc). Next: read the UAT pictures, then G5 (code-review high + fresh-eyes) and G6 on the card.
+- R-636 watch: CI and Wear build re-running on 341c30e0 (46114742753, 46114742749; the earlier failure looked like a dashboard flake R579). Its watch UAT legs still need a run after that. Next: check them, then G5 and G6.
+- R-638 drop set: waits for R-637. Logged today, not built: F283 drag auto-scroll, F284 thin KG/REPS boxes, F285 blank new exercise in a routine, F286 suggestion box (with F251-F253). Tracker page now has a Fix tag (owner_inbox_page.py, [Fix] in Details).
+- Uncommitted in D:\Apps\_wt_r631: docs (CLAUDE-NOTES, OWNER-INBOX, R-638 note and card) and scripts/owner_inbox_page.py.
+
+## R-647. Audit blind check 2 (14%) and the method fix plan - 28 Nov 2026
+
+He asked how the audit scored against his recent ~40 observations. Blind check 2 (docs/system-map/BLIND-CHECK-2.md): 0 found, 8 partly, 20 missed of 28 problems = 14% (first check 29% of 7); 23 ideas not scored. He said "Yes, plan it" to fixing the method. Plan: docs/system-map/AUDIT-METHOD-V2.md (passes P1-P7, pilot on the active workout screen after the 2 Dec reset, pass mark 60%, blind set 3 = his observations from now on, held out; same checks added to change-360 G1/G3/G5/G6). Tracker task T101.
+
+## R-646. Idea: drawing beside the kg comparison (F288) - 28 Nov 2026
+
+He said: "Maybe on the right hand side we start showing a small like a image or an outline or a kind of a drawing of the item, but we'll do it later." Logged F288 Idea. The 6 items live in COMPARE in src/tracker/services/finishSummary.ts. Not built.
+
+## R-645. Weak-day line and missing sleep info (F287) - 28 Nov 2026
+
+He said: "'A palm sized portion' really? ... add it as a static suggestion whenever we detect a very poor workout day compared to last... lack of protein in recent days or lack of sleep may result in poor workout days... I enabled [sleep] a few days ago, but I don't see any information around it... add it as a fix."
+
+Code: src/tracker/phone/sleepLink.ts shortDayNote(): on tone 'down' shows the sleep line only if last night < 6 h (SHORT_SLEEP_MIN), else a rotating PROTEIN_TIPS line every few days. So with sleep >= 6 h or 'unknown' he never sees sleep. Fix: one static line (sleep + protein), plus last night's sleep when known; find why sleep is unknown on his phone. Also seen: 'Previous: 2,720 kg in Leg 2 on 21 Nov' on a Legs 1 workout - check the comparison's routine choice. Logged F287 [Fix] Planned.
+
+## R-644. Suggestion box says it twice; drop next-weight advice from it (F286) - 28 Nov 2026
+
+He said: "Stop showing next weight suggestions in this i section and only show these occasional messages when needed... clubbed together with the issue I sent regarding how many times we are showing the I symbol on each set... just log it for now as fix."
+
+Screenshot 11:59, Bodyweight squat: the target card text appears twice (plain + italic, likely the body and the 'i' text both rendered). Logged F286 [Fix] Planned and tagged F251/F252/F253 [Fix], one batch. Not built.
+
+## R-643. New exercise in a routine starts blank (F285) - 28 Nov 2026
+
+He said: "I added the shoulders lateral raise in my leg day. It came up completely blank. Did not pick up the numbers from the other days. Put it in for fixes."
+
+Cause: history scope "Same routine" (src/tracker/db/historyScope.ts) finds nothing for an exercise new to the routine; Idea 2 (src/tracker/lib/previousSource.ts, activeWorkoutStore.ts ~1086) only shows the last-anywhere set as an info line. Change: when the scope has no history, fall back to the latest anywhere for PREVIOUS, next-set and Target, labelled with its source. This reverses Idea 2's "info only"; my view agrees (blank helps nobody). Logged F285 [Fix] Planned. Family: folder scope, watch's numbers, Target.
+
+## R-642. KG/REPS boxes went thin after a rotation (F284) - 28 Nov 2026
+
+He sent a screenshot (Lateral Raise, 11:48): KG and REPS inputs about 30 px wide, digits stacked (2 over 0), empty-row hints tiny. He thinks it came from switching from an app in landscape. Logged F284 [Fix] Planned. Likely cause: set-row column widths measured once (onLayout) and kept from the landscape or mid-rotation width. Check SetRow.tsx and the active workout card when fixing.
+
+## R-641. Drag does not auto-scroll (F283) + a Fix tag on the backlog - 28 Nov 2026
+
+He said: "Holding and dragging the exercise upwards is not auto-scrolling if the list is long... I want to tag that the backlog item is actually a fix and not a feature."
+
+Done: F283 [Fix] Planned. The tracker page now shows a "Fix" tag for any backlog row whose Details start with [Fix] (marker in Details so row ids, built from names, and his scores stay). Tagged the 12 open rows that are fixes. Code: the active workout drag is src/tracker/components/DragList.tsx used in src/app/session/active.tsx (dragShift). From now on every fix he reports gets [Fix].
+
+## R-640. Watch: steps in the side space (backlog F247, already there) - 28 Nov 2026
+
+He said: "the watch app has space on the left and right to manage it better, and I personally want to add the steps counter, but only when the user has connected the health feature and accepted or taking the steps from the Google Health."
+
+Done: he already gave this on 27 Nov (F247, O-03). I added his new condition to F247 instead of a second row. Reuses F62's Health Connect steps permission. Not built: needs a picture of the new watch layout for his yes first, and round screens have less side space than square ones.
+
+## R-639. Rewrite the store listing (backlog F281) - 28 Nov 2026
+- He said: "My store listing copy is crap ... highlighting things which are so, so not the USPs that we have ... add it in
+  the backlog to just rewrite the whole thing to highlight only the very unique and valuable things to the user."
+- Done: backlog row F281 (Planned). Build later with the mettleup-marketing + aso skills; draft goes to him before Play.
+
+## R-638. "Add drop set" in the exercise menu; no rest before a drop set - 28 Nov 2026
+- He said: "In the menu we are letting them add a warm-up set but no option to add a drop set ... build and add it in the
+  menu ... ensure that no gaps left behind". Backlog F280, card R-638, note docs/designs/R-638.md.
+- Goldfish round 1 (43 findings): routine-editor stepper dropped; superset order, rest card target, drop wording, record
+  pop-up and kg Target added to the family.
+- He then said (28 Nov 2026): "heavy [Hevy] is right. If there's a drop set after a set, then there should not be no rest
+  timer there. So build it that way." This CHANGES his 13 Oct rule ("rest the same across all types"): the set right before
+  a drop set starts NO rest (also before a 2nd drop); a drop added while a rest runs stops that rest; ticking the last drop
+  starts the normal rest. restRules.ts header + the "same rest before and after a drop" test change with it. Store and
+  website rest lines get a reworded line for his yes at release.
+
 ## R-636. His asks into the backlog; fix the watch heart rate + background and the exercise card row today - 28 Nov 2026
+- 28 Nov, card design (R-637, page https://claude.ai/artifact/UZd3LcW4h9qLUcwWSJJqcc): he asked to keep the rest
+  button on the RIGHT, then: "the last date may be more important ... than the body part ... date on the active exercise
+  screen and the body part may go in the menu". Done on the page (version 3) as the recommended option: row = short
+  "Last: 21 Nov · Push 1A" left + rest button right; superset chip stays; body part + full history text in the ••• menu.
+  He then said "I'm okay with the design", asked why the menu has a Rest timer row (removed: a second door to the same
+  picker), and: "the history can also go from the menu ... First time here can go" → one form "Previous: <day> · <name>"
+  for both cases (kept "Previous", his never-"Last" rule; he said "last" in passing). Spec docs/designs/R-637.md; a helper
+  builds it (card R-637, Standard lane). Page version 6.
+- 28 Nov, watch (R-636): round 1 goldfish (newcomer 14, critic 17, promises 10) all answered; note rewritten (section 10);
+  round 2 running. Key choices: separate phoneAt (only the idle wait), no new diary word ("idle" for paused too),
+  heart only in held self-dim (AOD-on system dim unchanged), off-wrist clears the number, LogScreens TopBar in scope.
 Owner 28 Nov: (1) F237 is live in 0.80.0, what is pending? Answer: nothing for him; the tracker row was stale (now Live); card R-627 only needs gates/map paperwork. (2) 'anything that I have personally shared should go into feature backlog' -> new hard rule (Brain every-ask-he-shares-goes-in-the-backlog, CLAUDE.md line changed); O-01..O-39 (docs/OWNER-OBSERVATIONS.md) added as F243-F279 (O-07, O-13, O-34 skipped: built / done / not MettleUp), plus new O-40. (3) FIX TODAY: watch stops heart rate when dim and the workout goes to the background (F243+F244, O-05/O-40); the active workout card's second row (F250, O-36). CAUSES FOUND (code, 28 Nov): wear MainActivity.kt ~line 209 `measure = onScreen && !dimmed && hrAllowed && ...` stops the sensor whenever dim (ambient or SelfDim) or onStop (battery choice, 0.60.0 review); HeartRate.kt is a MeasureClient tied to the screen, and bpm is only shown, never saved. Background: SelfDim.releaseWhy lets the screen go after IDLE_RELEASE_MS=12 min without input, and AT ONCE while the phone's workout timer is paused; then the watch timeout turns it off and the watch face returns (ongoing pill stays from WorkoutService). Proper fix = Health Services ExerciseClient (an exercise session: sensor keeps running screen-off, Wear OS treats MettleUp as the active workout app). Card row: apps/mobile/src/tracker/components/ExerciseLogCard.tsx ~537-590 (marginLeft 44+sm, Badge, rest Pressable, sourceLine). Weekly usage 89% at the time (stop point ~91%).
 
 ## R-628. "Share app link" sends the Play link + phone-number step; panel deploy tonight - 25 Nov 2026 ~23:00 IST
@@ -432,311 +527,3 @@ Follow-up (he said): every watch pop-up, card and notification must show only wi
 - With a new key later: he pastes it into Add a key; Claude writes its end date into SUPABASE_LOGS_TOKEN_EXPIRES and
   deploys HQ.
 - NEXT (main session): a fresh review of this diff, then an HQ deploy (worker + page). Until deployed, nothing changes live.
-
-## R-600 (16 Nov 2026) Pre-deploy fixes for tonight's admin panel deploy (fresh-eyes review of d2928aaa..b65e6362, then of a645d692)
-- DEPLOYED 16 Nov ~02:45 IST from 0a0f87d2 (CI 43759121911 green; fresh review blockers fixed): panel version
-  97ec6ea3, HQ version c967e487. Live check: /api/switches gymPages false; live bundle has "See who", "Kaun hain, dekho",
-  "Today now shows only what still needs you"; no "In the newest MettleUp app" line. HQ read log is off until
-  SUPABASE_LOGS_TOKEN is saved. NEXT: move pending-message-recipient live after 0.79.0 is in production.
-- Brief (coordinator; owner approved the deploy, "no screen says something the code does not do"): 5 fixes, no deploy, no DB change, no version bump.
-- What's new: ADMIN_NEWS '2026-11-16' = R-593's three Today lines (moved out of pending). R-586's two recipient lines ("Gym owner" / a trainer by name / "Gym admin"; "To: Gym owner") wait in a NEW 'pending-message-recipient': the picker is member app 0.79.0, open testing only, so no message has a "To:" line yet. Move it to ADMIN_NEWS with the first panel deploy after 0.79.0 is in production. Words from shop/gymMessages.ts TO_WORDS + memberMessages.ts. gym-web-pages + plus-lock stay pending.
-- Help (deploy/panel/helpArticles.js, both 120 words, the limit): owner article "If a member's app asks "Who should read it?" ... Each such message says who it went to ... With no "To:" line, the older rule applies" (+ "Member questions" line back). Member article: the same "If asked", and "If not asked, the owner and front desk read feedback; only the owner reads a complaint."
-- Trainer note (memberMessages.ts, 147 of 160 letters): also says questions sent only to the owner or another trainer are hidden. NEW Hinglish line (hinglish.ts) for his read-aloud.
-- AI idea "joined N days ago, no visit yet" (assistant/suggestions.ts): N from member.joinedOn (a rejoin showed the new plan's start). Counting rule unchanged. Test: awayIdea.test.ts rejoin case (621 days).
-- CI lessons: member-message words max 160 letters (memberMessages.test.ts); help articles max 120 words each (helpArticles.test.mjs). Count both before pushing.
-
-## R-598 (16 Nov 2026) Import card: "Everything stays on this phone." only for members not signed in
-- Brief: the Workout tab's "Coming from Hevy or Strong?" card told signed-in members (workouts copied to their account) "Everything stays on this phone."; keep the words, show them only where true.
-- Done: tracker/services/switcher.ts switcherLine (pure) + SwitcherCard reads useAccount (account != null, the copy's own check; hidden until read). Signed in: "Bring your workouts, records and routines with you." only.
-- Test test/tracker/switcherLine.test.ts (both cases); no Maestro flow asserted the sentence.
-
-## R-597 (16 Nov 2026) 0.79.0 release prep: waiting list cleaned, What's new written (no version bump, no tag)
-- Coordinator's brief (his "release" 15 Nov 2026 ~22:20 IST, R-592; 16 Nov "Take best decisions yourself to release
-  whatever is pending", R-594b). Version, tag and Play upload stay with the coordinator.
-- PROGRESS.md cleaned: 79 entries moved from "Waiting for release" to "## Done" (block "0.73.0 to 0.78.0 RELEASED",
-  verbatim, indented). Test: every R-/F-/T-number in each line was looked up in git log; all their commits are
-  ancestors of v0.78.0 and none come after (`git merge-base --is-ancestor`, same as the tag's history). Lines with no
-  number (UK5, light mode, watch logging, launch polish, owner dashboard, 0.7x release lines) are from 3-12 Nov, before
-  v0.78.0 (UK5's c3a85ede checked: inside it). Panel/server parts of the moved lines: in the live panel d2928aaa (R-589); every migration they name is live
-  (0050-0081 and 0086 as named; checked against the "applied live" commits, file headers can be stale).
-- Kept on the list: R-596, R-580, R-572, R-576, the open-testing release rule, OPS + WEBSITES (its 0052 "NOT applied"
-  line fixed: live since 4 Nov). Added (they had no line): R-586, R-590, R-583, R-575, R-577, R-587, R-581, F217/F218
-  phone part, R-561 item 6 phone part. New "Panel and server only" block: the next panel + HQ deploy (R-586 words,
-  R-593 Today, 'pending-today-handled'), R-595 (0097 + token), and what is switched off (GYM_PAGES, PAGE_AI/0094,
-  JOIN_PAY, Plus, 0091, 0092).
-- FINAL 0.79.0 LIST.
-  - Phone: R-586 "Who should read it?" (0096 live); R-576 "Today's target" always beats previous, the "i" says why;
-    R-572 New / Edit exercise as one card of rows; R-590 gym messages and "Rest is over" ring on phones that strip
-    the sound (NOT proven on his OPPO); R-583 a tapped notification opens its page; R-587 welcome screens + phone-first
-    sign-in (0093 live, G5 number not kept); R-580 10-digit mobile boxes; R-581 no dots on a first install; R-596 + R-575
-    watch update pop-up (phone side); F217/F218, R-561 item 6 (hidden until 0091/0092).
-  - Watch: R-577 largest text keeps the big numbers; R-575 the watch app advertises itself again.
-  - Panel/server only (deploy, not the release): the block in PROGRESS.md.
-- WHAT'S NEW 0.79.0 (apps/mobile/src/lib/whatsNew.ts, top entry, date '16 Nov'; member-words rules; no Gemini, he did not
-  ask; no Hinglish lines in this file; no fresh-reader helper: 6 helpers were already running). Play text = the same
-  6 lines, "• " each, 493 of 500 characters (play_upload.release_notes; the update screen's whats-new.json takes the
-  first 3):
-  1. "Message your gym" on the Gym tab now lets you pick who reads it, like the owner or a trainer. [Open the Gym tab, dot]
-  2. In a workout, "Today's target" now always beats your previous workout. If it can't, tap "i" to see why.
-  3. On some phones, gym messages and "Rest is over" made no sound. Now they do.
-  4. Tapping a notification now opens its page, like your gym's reply.
-  5. "New exercise" is simpler: tap a row, like "Main muscle", to change it.
-  6. Your watch keeps its big numbers full size at the largest text size. (also under "New on your watch")
-  Left out: welcome/phone sign-in (only new installs see it), 10-digit boxes, watch pop-up checks, first-install dots.
-  If R-590 is not proven before production, line 3 can be dropped (one line, nothing else changes).
-- RELEASE STEPS LEFT (coordinator): (1) all helpers green, fresh-eyes review of d2928aaa..HEAD panel/HQ diff, panel +
-  HQ deploy with 'pending-today-handled' moved into ADMIN_NEWS, live checks; (2) release commit: apps/mobile/app.json
-  "version" 0.78.0 -> 0.79.0 ONLY (the What's new entry is in; whatsNew.test "app.json and the log agree" then reads
-  0.79.0's lines); if the tag lands on 17 Nov IST or later, also change the entry's date '16 Nov' to that day;
-  (3) full UAT round, all types, on that commit; (4) quote his "release" (15 Nov 2026 ~22:20 IST) in chat, tag v0.79.0;
-  (5) release-apk run, then play-upload phone + watch to open testing (wear:beta and the watch closed track follow;
-  re-run play-upload if Google's review blocks the watch tracks); production by hand about 3 days later; (6) after the
-  release, move the "### 0.79.0" lines in PROGRESS.md to "## Done" and prove R-590 on his OPPO.
-
-## R-596 (16 Nov 2026) Watch update pop-up waits for a watch that is out of reach (review G4)
-- His words (16 Nov 2026): "I do want the watch app new update pop issue fixed". Goes into 0.79.0.
-- The bug (G4, R-594 round 4): the R-438/R-575 pop-up "Your watch app has an update" also showed for a watch
-  that is paired but out of reach (screen diary under 7 days old, connected=false, R-575's rule table). Its one
-  button could then only answer "Your watch is not connected": a dead end.
-- The fix (R-575's signals, diary rule and capability fix all kept; native code unchanged):
-  - watchUpdate.ts: 'update-ready' and 'up-to-date' now count CONNECTED watches only. New state 'away': the only
-    older (or unreadable) watch with the app is not connected. watchesNeedingUpdate leaves out-of-reach watches out,
-    so "Update on watch" aims only at a watch it can reach. A connected current watch beside an away old one = away.
-  - watchUpdateCard.ts: cardDecision 'away' = no pop-up, reason "waits: watch not connected" (watch log head and
-    console). retryAfter (pure, moved here from the screen): unknown/none keep 20 s + 2 min; away = 20 s, then every
-    2 min up to 15 reads (about 30 min). QA stand-in mettleup://qa-update?watch=away (old watch, not connected).
-  - WatchUpdatePrompt.tsx: uses retryAfter; an away retry that fires with the app in the background does not read;
-    coming back to the front after an away read reads again at once (not after 6 hours). Two reads at once keep
-    one retry chain. When the watch is connected again the next read is 'update-ready' and the pop-up shows once.
-  - Unchanged: "Later" = 24 hours, "Update on watch" tapped = never again for this phone version (both checked
-    only once the watch is back), never when the watch app is current, never in a workout, phone update first.
-- Tests: watchUpdate.test.ts and watchUpdateCard.test.ts open with an R-596 block, the reported case first
-  (old + fresh diary + not connected -> away, nothing to update; the same watch connected -> update-ready; connected
-  current -> up-to-date; no watch -> none; two watches; Later and tapped still hold; the retry timings; the QA
-  stand-in). R-575's "out of reach still counts" test now expects 'away'. Phone flow uat-rel-r438-a step 1b:
-  watch=away shows no pop-up and no "Your watch is not connected" (picture rel-r438-01b-away-no-popup); step 2
-  (watch=old) is the same watch back: the pop-up shows. Part u438.
-- Runs on 9c7e3b85: CI 43749988125 green (mobile typecheck + unit tests incl. IST and New York, admin journeys). Phone part u438: default 43750012443 green; owner 43750014887 green on attempt 2 (attempt 1 never started: Google's emulator download failed). Log proof (default): "away, waits: watch not connected" then "update-ready, shown"; pictures rel-r438-01b (Workout tab, no pop-up) and rel-r438-02 (the pop-up) read and right.
-- Only his phone + a real watch can prove: walk away with the watch (or Bluetooth off) -> no pop-up; come back,
-  open the app -> the pop-up shows; "Add my watch's screen log" head says "waits: watch not connected" while away.
-
-## R-595 (16 Nov 2026) Direct-read record: every owner-login read of gym data written down (he said "yes read log")
-- Why: Claude read Crispy Curves (test gym) member rows from the Supabase SQL editor on 15 Nov; nothing recorded it,
-  while the data agreement says "every look is recorded". A SELECT cannot fire a trigger.
-- Design (research: Supabase pgaudit docs; KB "Identifying Dashboard SQL Editor Activity by User" = the SQL editor,
-  table editor, psql and MCP all run as role postgres; logs SQL is ClickHouse now; Management API
-  GET /v1/projects/{ref}/analytics/endpoints/logs, max 24 h a query, scoped token permission "analytics logs read";
-  free plan keeps logs about 1 day):
-  1. 0097: pgaudit on; ALTER ROLE postgres SET pgaudit.log = 'read, write, misc_set', log_catalog off, log_relation on
-     (also tried on supabase_read_only_user / dashboard_user; a notice if Supabase refuses). App roles untouched.
-  2. HQ Worker deploy/hq/readLog.js, every 10 min inside the every-minute cron (no free cron slot left: 5 of 5 used):
-     cursor -> logs API -> one item per statement -> hq_db_reads_ingest. Worker is service_role = not audited, no loop.
-  3. public.db_direct_reads (append-only, ~1 KB/look, caps 2,000/day and 20,000 total, kept 2 years) + state row.
-     Writes 'gap' (log expired before a pull), 'audit_off'/'audit_on' (switch changed on postgres). owner_hq_access gets
-     "direct" (looks naming the gym or naming no gym; tables only, never query text) + "directSince". hq_db_reads = HQ.
-- On main: migration + test supabase/tests/0097_direct_read_log.sql, readLog.js + test, worker.js hook, wrangler note.
-- 16 Nov ~01:50 IST: he said "yes 0097" and "yes logs key". 0097 APPLIED LIVE (SQL editor; checked: pgaudit on, postgres has
-  pgaudit.log=read, write, misc_set / log_catalog=off / log_relation=on, db_direct_reads + hq_db_reads_ingest exist).
-  Scoped token "mettleup-hq-read-log" made (aucksy's Project only, Logs = Read only, expires 14 Nov 2027; Supabase caps
-  at 1 year from now). Value never read by Claude; he pastes it into Add a key as SUPABASE_LOGS_TOKEN (keys.json line added).
-- 16 Nov: he picked option 1 for the key: HQ shows a red warning + emails him when the read log has failed for 1 hour,
-  and emails him 30 days before the token ends (14 Nov 2027). To build after the 5-hour usage reset, before the 18 Nov freeze.
-- 16 Nov: he said "Hindi ok" for R-593's 5 Today lines and R-600's trainers' note (Hinglish read-aloud done).
-- Was: WAITING FOR HIS YES: (a) "yes 0097" (live apply); (b) a scoped Supabase token (only this project, only analytics
-  logs read, 1 year) as HQ Worker secret SUPABASE_LOGS_TOKEN; then HQ Worker deploy by the main session.
-- After both: read one Crispy Curves row in the SQL editor, wait 10 min, check hq_db_reads shows it (proof step).
-- Not built yet: the admin app's list (data is in owner_hq_access.direct; wording needs his yes), HQ page for
-  hq_db_reads, data-agreement line (draft in the report). Gap left: a curl with the service_role key is not logged.
-
-## R-594b (16 Nov 2026, night) Coordinator: tonight's release plan, his words, the audit freeze
-- His words: "release" (15 Nov 2026 ~22:20 IST) and, going to sleep 16 Nov 2026: "Take best decisions yourself to
-  release whatever is pending" + "I do want the watch app new update pop issue fixed" (G4, helper on it).
-  Also "yes panel deploy" (15 Nov). Quote these again before the v0.79.0 tag.
-- Order: all helpers green (R-587 welcome incl. G5 number-not-kept fix + part A flow; R-593 Today incl. the
-  'Not seen for 10+ days' fix: a member who joined today counted, names + See who; R-590 OPPO rest sound; picker
-  phone tests; G4 watch pop-up; release notes helper cleans PROGRESS.md waiting list + writes 0.79.0 What's new)
-  -> fresh-eyes review of d2928aaa..HEAD panel/HQ diff -> panel + HQ deploy, live checks -> version 0.79.0 ->
-  full UAT round, all types -> tag -> release -> play-upload (phone + watch, open testing; production ~3 days later).
-  A part that cannot go green safely is left out and reported.
-- Read log (owner said "yes read log"): helper builds; live apply needs his named yes (ask "yes 00NN").
-- AUDIT: plan D:\Brain\Dev-Framework6-11-16-full-system-audit-plan.md, "audit plan ok - starts Nov 18 at 4:30pm
-  with Opus 5.5 Medium", "fast lane ok": from then no changes except fast-lane bugs; new asks -> OWNER-INBOX backlog
-  tagged after-audit. Scheduled task mettleup-full-audit-start fires 18 Nov 16:35 IST.
-- Data rule (15 Nov): never read a real gym's member rows directly; Crispy Curves (test gym) has his standing yes.
-
-## R-594 (15 Nov 2026, night) Release 0.79.0 fresh-eyes review: actions; MORNING LIST for him
-- Review: docs/reviews/2026-11-15-release-0.79.0-fresh-eyes.md (up to 65b35c1e). Blockers: (1) phone QA out of date
-  with 0096 live + picker never run on a phone -> helper on it (adds to R-586); (2) panel deploy must go live before or
-  with the phone release (planned, R-592); (3) no phone What's new for 0.79.0 -> written at the release step, and the
-  waiting list cleaned (drop 0.78.0 items, fix the message line).
-- Welcome bugs + small improvements (labels above boxes, "set up as New to lifting / Build muscle" line, "Bring back
-  your workouts" on the phone path, watch screen wait) sent to the R-587 helper.
-- Admin e2e J149 expected "Version 14 Nov 2026": updated to 15 Nov (my What's new entry).
-- MORNING LIST (his design calls, parked): (a) the gym welcome screen asks "Does your gym use MettleUp?": add Yes / No
-  buttons so members with no MettleUp gym skip the WhatsApp check (he asked for phone-only, so his call); (b) remove the
-  extra screen between "Get started" and the phone form.
-
-## R-593 (15 Nov 2026) Today keeps only what still needs him; the AI Assistant card fits every phone
-- His words (admin panel, Today): "this today section is basically showing the new messages that came and what we
-  replied. But I marked those conversations as done. I did it myself as the admin user. So why should I be looking at
-  this history? ... Anything that user has already completed manually themselves doesn't have to be sitting here in the
-  today section unnecessarily." Same screenshot: on his phone in Hinglish the AI Assistant card was wider than the
-  screen (ask box and idea buttons cut off on the right) and "10+ din se nahi aaye: 1" was squeezed into a one-word column.
-- No database change. owner_alerts (0075) carries no ref id, but each alert is written in the same transaction as its
-  thing, so both carry the same now(): Today matches an alert to its thing by kind + time (within 2 s).
-  Pure rules: apps/dashboard/src/crm/logic/alertHandled.ts; what this browser knows: crm/shop/alertFacts.ts.
-- "Handled" per alert kind (one unit test each, test/crm/alertHandled.test.ts):
-  | Alert | Leaves Today when |
-  |---|---|
-  | member_question / member_feedback / member_complaint | the conversation is marked done, or the gym replied after the member's line, or nothing waits (owner_talk_count 0 read after the alert came), or it is gone from a Member messages list read after it came. A new member line brings it back. |
-  | trainer_question | answered (not open), or 0 open, or gone from a Member questions list read after it came |
-  | plan_request, phone_link | no longer pending, or gone from a list read after it came |
-  | shop_order | the order is ready, collected or cancelled (same rule as before) |
-  | friend_referred (to Enquiries), online_join, page_question | the enquiry is joined or lost, or has a follow-up date after today, or (web page question) the chat was marked done; an enquiry not found 10 min after the alert came counts as handled |
-  | paid_online, report_sent, member_joined, ai_credits_low, ai_members_limit, friend_referred (to a member) | news: shown in one visit to Today, gone on the next visit (my call: news needs no action, and showing it once is the least noise; the bell keeps it) |
-- Member messages: reading owner_talk_list tells members "Seen by your gym", so Today never reads it in the background.
-  It uses the waiting count plus what Member messages last read, replied or marked done (kept in this browser, by a
-  fingerprint of the sign-in key, 4 days). Clock skew: times are compared to when THIS browser first got the alert.
-- The bell keeps the full history: handled lines say "Done" ("Ho gaya" in Hinglish) and leave the bell's number. The
-  card hides when nothing is left. Needs you already counted only live waiting lists (nothing done counted there).
-- AI card: the grid's min-width:auto plus a no-wrap button widened the card past the screen. Now one shared IdeaRow
-  (crm/assistant/ui/parts.tsx): the words get at least 12rem or the whole row, the button wraps under them and its words
-  wrap; the ask box wraps. Same rows on the AI Assistant page ("Today for you").
-- Tests: e2e/support.mjs expectNothingPastScreen (every element: nothing past the right edge, no 2+ word text squeezed
-  under 80 px); e2e/today-handled-uat.spec.mjs (messages arrive, reply / mark done, gone from Today and the bell number,
-  bell history says Done, reload, a new line brings it back, Hinglish dark/light); e2e/today-fit-uat.spec.mjs (Eid
-  "kal hone ki ummeed hai (din chaand se tay hota hai)" and Ganesh Chaturthi ideas, 320/360/390/412, English/Hinglish,
-  dark/light, Today + AI Assistant page). alerts-uat: a ready shop order now leaves Today and shows Done in the bell.
-- What's new: ADMIN_NEWS_PENDING 'pending-today-handled' (moves to ADMIN_NEWS at the next panel deploy).
-- 16 Nov, coordinator (owner-approved, live bug at Crispy Curves): the idea "Not seen for 10+ days: 1" counted a member who
-  JOINED TODAY (annual plan from 15 Nov, no visit). answer.ts list_members 'away' (days > 0) kept every daysSinceVisit
-  null. Now awayDays(): since the last visit; never came: since the later of the plan run's start (new
-  logic/membership.ts coverageStartsOn, back-to-back terms) and joinedOn. One rule for the idea and the assistant's answer.
-  Tests: test/crm/assistant/awayIdea.test.ts (joined today -> no; joined 12 days ago -> yes; last visit 11 days -> yes;
-  9 -> no; a renewal from today after a gap -> no).
-- Owner asks ("both are good"): the idea row names its members (1-3: "Asha: no visit in 12 days" / "Asha: joined 12
-  days ago, no visit yet"; more: "Asha, Ravi and 4 more"; same first names get full names) and has "See who", which
-  shows the same list on the assistant by our own code (list_members card, no AI call, free, offline). Birthdays,
-  plans ending, not seen and plans ended have it; festival, fees and the week do not.
-  Hinglish for his read-aloud check: "{name}: {days} din se nahi aaye", "{name}: {days} din pehle jude, ab tak nahi
-  aaye", "{names} aur baaki {n}", "Kaun hain, dekho", "Abhi is list mein koi nahi hai."
-- Squeeze check found two real things and two false alarms: Today's "Sab dekho" broke onto 2 lines at 320 px (now
-  nowrap); tall tap targets were read as wrapped text (the check now counts real line boxes).
-
-## R-590 (15 Nov 2026) Gym messages silent on his OPPO: the phone strips every channel; the app now rings it itself
-- The bug (R-583): a gym reply lands in the notification list on his OPPO CPH2873 (ColorOS, Android 17, 0.78.0 from Play)
-  with no sound and no pop-up.
-- **ROOT CAUSE, proven on his phone (adb, read-only):** ColorOS's own notification app (NotificationCenter,
-  com.oplus.notificationmanager, /system_ext/app/NotificationCenter) ships a default rule for every app NOT on OPPO's
-  package list: banner off, sound off, vibration off (its config: default state="-1" banner="-1" sound="-1"
-  vibrate="-1"; the copy inside that app lists WhatsApp, Truecaller, Facebook, Instagram, Telegram... and OPPO's own;
-  the live list comes from OPPO's cloud, romupdate sys_notificationmanager_config_list_exp, not readable over adb).
-  It rewrites a channel right after the app makes it: our "Messages from your gym" was made HIGH (mOriginalImp=4) and
-  now reads mImportance=3, mSound=null, mShowBanner=false. Evidence it is the phone, not us:
-  - EVERY MettleUp channel is rewritten the same way, and so is nearly every other app on his phone: Swiggy, Zomato,
-    LinkedIn, Play Console, his own Spends app (about 100 apps). Only listed apps (WhatsApp, Truecaller, Facebook)
-    and Google's own apps keep importance 4 + sound + banner.
-  - It happens at channel creation, not once at install: gym-messages-quiet was made by 0.78.0 (R-501, installed
-    15 Nov), three weeks after the first install (25 Oct), and was rewritten too. So a new channel id does NOT help.
-  - Ruled out: our code never lowers a channel (every setNotificationChannelAsync/createNotificationChannel asks HIGH
-    or DEFAULT on purpose); expo-notifications 56 leaves the channel's default sound when no "sound" key is given
-    (AndroidXNotificationsChannelManager: setSound only with a sound key), so mSound=null was the phone; Swiggy and
-    Paytm were installed the same day from Play and only Paytm kept its sound (a package list, not install time).
-  - An OPPO community thread (ColorOS 17, Find X10) reports the same: new apps get banner/sound/vibration off, a new
-    channel goes HIGH -> DEFAULT ~60 ms after it is made, messaging apps get other defaults. No OPPO statement.
-- R-583's "importance 5 (highest)" was a misread: the feedback log printed expo's AndroidImportance (5 = DEFAULT =
-  Android 3), not Android's. The device line now prints Android's number (gymPopup.androidImportance) and says
-  "no channel sound" when the phone took it; the old "below 4" test compared expo's number and never fired.
-- **What an app can and cannot do:** no app can raise its own channel back, turn the banner on, or join OPPO's list
-  from code. The SOUND it can give: the app plays the phone's own notification sound once, right after a gym message
-  is posted. The POP-UP (banner) on his OPPO stays off for MettleUp, like for Swiggy or LinkedIn, until OPPO lists
-  the app; no setting line on screen (owner rule never-blame-his-device-settings).
-- **Built (on main, ships with the next phone release):**
-  - Native AlertRing.kt (forge-rest) + ForgeRest.ringIfMuted(channelId): rings only when the channel is still an
-    alerting one (importance >= DEFAULT), has no sound, the member did not set its sound (hasUserSetSound, Android
-    11+), the app's notifications are on, Do Not Disturb is off and the phone is on ring (not vibrate or silent);
-    never twice within 4 s. A phone that kept the sound (Pixel, Samsung, the emulator) answers "channel-rings" and
-    never rings twice. Sound only: no buzz (we cannot tell whether the member turned the buzz off).
-  - src/shop/gymAlertRing.ts + noticeAlertsRun.ringShownGymMessage, called at every place a gym message is shown
-    with a sound: the push with the app closed or in the background (onPushArrived; incl. member notes such as his
-    case, the gym's reply to feedback, push gym_reply, and the MettleUp team's reply: pushPlan.pushOnGymChannel), the app's own post with the app
-    in front (postPushInFront), the 15-minute check (showPopups), missed trainer replies (popReplies), the MettleUp
-    team's reply (helpReplyAlert). Never for the quiet copy over a workout (R-501).
-  - Tests: modules/forge-rest/.../AlertRingTest.kt (his OPPO's facts ring; sound kept, member's choice, silent,
-    vibrate, DND, twice, no channel stay quiet), test/shop/r590GymRing.test.ts (every path rings once, the quiet
-    copy never), test/shop/r501GymPopup.test.ts (expo numbers read as Android's). docs/ios/PARITY.yaml covers it.
-- NOT proven yet: the ring itself on his OPPO (needs the release build on his phone; the cloud emulator keeps channel
-  sounds, so it only proves "no double ring"). Check after release: a gym reply with the app closed should ring;
-  the feedback device line should read "no channel sound, app ring rang".
-- **"Rest is over" (same cause, fixed the same way, 15 Nov 2026):** on his OPPO rest-over-sound reads importance 3
-  (made 4), no sound, AND the sound lock on (ColorOS sets it when it strips), so with the screen locked or MettleUp
-  in the background the rest end was silent. Built (on main, ships with the next phone release):
-  - RestCard.postOver -> ringIfStripped: right after "Rest is over" is posted, the app plays the MEMBER'S OWN rest
-    sound (Settings, "Rest sound": chime, bell, beep or whistle) once itself: the same raw file the channel and the
-    open app play (one name rule, AlertRing.restSoundFile; lesson an-alert-has-two-sound-paths). Native, so it works
-    with the app closed (the rest alarm posts it).
-  - Never with "Workout sounds" off (the vibrate-only channel), never with MettleUp on screen (its own bell rings
-    there, RestCard.restBell "app"), never on a phone that kept the channel sound (Pixel, Samsung, the emulator:
-    "channel-rings"), never twice within 4 s per channel. Held by silent, vibrate and Do Not Disturb; through Do Not
-    Disturb only when the member chose "Ring through Do Not Disturb" (then as an alarm sound).
-  - A sound lock counts as the member's choice only while the channel keeps the importance the app made it with
-    (a member's own "None" leaves it at 4; ColorOS's strip drops it to 3). The gym path is unchanged.
-  - Logged: ForgeRest "Rest is over app ring: <answer>" (rang, channel-rings, not-here, do-not-disturb, ringer-1...).
-  - Tests: AlertRingTest (his OPPO's rest facts ring; Pixel kept sound, member's "None", sounds off, app on screen,
-    silent, vibrate, DND with and without ring-through, twice, each of the four sound files). Device QA parts A,
-    DND and LONGREST now fail if the app rings on the emulator (a second sound) and part A needs "channel-rings".
-  - NOT proven: the ring on his OPPO (release build on his phone: lock the phone mid-rest, the rest sound should
-    play at the end). Also not restored: the BUZZ (ColorOS took the vibration too; the watch still buzzes).
-
-## R-591 (15 Nov 2026) 0095 and 0096 APPLIED LIVE; every live test PASS
-- His words (15 Nov 2026, R-592): "yes 0095", "yes 0096". Nothing else applied; no data edited.
-- Applied from the Supabase SQL tab (management API, his personal account), byte for byte as on main f6ce4c38 (each
-  file fetched at that commit; SHA-256 matched the repo copy; 0095 last changed in 71522d95, 0096 in 52091559).
-  Checked first (read-only): all 60 columns and 32 functions they use were live, none of their new columns, functions
-  or checks existed. 0095 first: Success. Then 0096: Success.
-- Live tests: 0095 RESULT PASS (35 checks, run before and after 0096), 0096 PASS (52), and what 0096 replaces:
-  0087 PASS (30), 0075 PASS (28), 0069 PASS (56). Nothing left behind: no T95/T96 gym (95 gyms before and after),
-  no test_alert rows, no test browsers, 128 unsent alerts before and after, no message with a recipient yet.
-- "Send a test alert" should now show on the live panel (d2928aaa has the card; not yet checked on screen). R-586's panel words
-  ("To: ...", desk lines) still need a panel deploy (coordinator); the member picker ships with the phone release.
-
-## R-592 (15 Nov 2026, 22:22 IST) RELEASE APPROVED (phone + watch 0.79.0); "yes 0095", "yes 0096"
-- His message, verbatim (15 Nov 2026, about 22:20 IST): "yes 0095 / yes 0096 / release". One "release" = one version.
-- 0095 and 0096: a helper applies them live with their live tests (R-591). The live panel (d2928aaa) already shows
-  "Send a test alert" once 0095 is live. R-586's panel words ("To: ...", desk lines) need ANOTHER panel deploy: ask him.
-- Release plan (coordinator's call): the release waits for the two fixes in flight, then UAT of all types, then the tag:
-  R-587 welcome screens + phone-first sign-in (incl. his screen-3 change, canvas v7) and R-590 silent gym alerts on his
-  OPPO. Also in it: R-575 watch "update" prompt, R-576 target box, R-577 watch sizes, R-578 test alert, R-579/R-580,
-  R-583 tap fix, R-586 message picker. Open testing first, production about 3 days later.
-- "yes panel deploy" (15 Nov 2026, after 0095/0096 went live, R-591). Plan: ONE panel deploy carrying R-586 panel words,
-  the What's new 15 Nov entry (now incl. the test alert line, 1f231dce) and the R-593 Today fixes once that helper is
-  green; then CI green on the deploy commit + fresh-eyes review of d2928aaa..<sha> + live checks.
-- Watch 0.78.0 (dim fix) had reached only wear:internal (R-560: closed/open refused while a review ran; nobody re-ran
-  it). Re-run play-upload 43740436255 (v0.78.0, dry_run off, 15 Nov night): wear:internal + "Watch closed testing" +
-  wear:beta now all 0.78.0 [1000078000]. His watch can update to it now.
-- He asked (same time): is the "watch screen not dimming" fix in? Answer: the fix (R-557) shipped in 0.78.0 (R-560); his
-  watch was on an old watch app. 0.79.0 adds the prompt that tells him the watch app has an update (R-575).
-
-## R-589 (15 Nov 2026, night) Admin panel + HQ DEPLOYED LIVE from d2928aaa; phone on USB; welcome screen 3 words first
-- His "yes panel deploy" (15 Nov 2026). Panel Worker version 330e476a-2ef6-41f6-bcf0-8d546c931e09, HQ Worker version
-  e90a9f77-dbaa-4ee4-8ba5-00ac6c78832e (deploy/hq changed in the range: R-580 api.js), both from d2928aaa2715ee0ee2c1279ec242ce7d6321c6f1
-  (has every R-580/R-578 fix, NOT R-586: 0096 is not live). Dry runs: GYM_PAGES, JOIN_PAY, PAGE_AI off.
-- Checked LIVE: /api/switches {"gymPages":false,"joinPay":false,"aiCharge":true,"pageAi":false}; /app on Android -> 302 Google
-  Play; /app on iPhone -> "The iPhone app is coming soon"; /get-app 200; privacy pages (English + Hindi) "Last updated: 15 Nov
-  2026"; hq.mettleup.fit answers; live bundle has "Screen and language", "Save and show members", "These timings are saved",
-  "Share app link"; demo at 375 px: the round display button opens Dark|Light + English|Hinglish inside the screen.
-- What's new: R-574 and this deploy shipped without moving the waiting lines. Moved now to ADMIN_NEWS '2026-11-15'
-  (mobile digits, panel headings with the phone line corrected for R-584's menu, day-first dates, online journey, logo
-  background, share app link, plus a Gym timings "Saved" line). Owners see it with the NEXT panel deploy (the list ships
-  inside the page). Still waiting: pending-test-alert (0095), pending-gym-web-pages (switch off), pending-plus-lock.
-- His phone is on USB (15 Nov night). adb dumpsys: EVERY MettleUp alert channel is importance 3 (made at 4), no sound, no
-  banner, while WhatsApp/Teams/Paytm keep 4 + sound + banner on the same phone. R-583's "importance 5" was expo's enum
-  (5 = DEFAULT). A helper owns the fix (R-590); rule: never blame his phone settings.
-- His change to welcome screen 3 (15 Nov 2026): words first ("Does your gym use MettleUp?", headline, subtext), then the
-  phone row, the arrow and the gym card; "Checked" -> "Verified". Canvas v7; sent to the R-587 helper.
-
-RESUME 27 Nov ~08:25 IST, NO GAPS FRAMEWORK BUILT AND ON (owner: "Yes build this framework"). Design: D:\Brain\Dev-Framework6-11-27-no-gaps-framework.md. Skill change-360 v2 (lanes Full/Standard/Light, gates G0 family .. G7 delivered, questions 44-55 + lens sweep); hook change_360.py v2 (repo cards docs/changes/R-<n>.json, worktrees, session_id; 24 scripted cases pass); agents goldfish-newcomer/critic/promises + fresh-eyes-screens; scripts/ci/card_check.py in ci.yml and release-apk.yml (cards from R-630). Switch ON. Phase C (audit fixes) is next: first regroup the 2,463 problems into cause families (G0), then the 5 S1 families in the Full lane, each with his yes.
-RESUME 27 Nov ~08:00 IST, F239: 0100 APPLIED LIVE (owner: "yes make the database change live", 27 Nov ~07:50 IST). Checked: 5 functions exist; only phone_account_gyms and phone_account_claim run for signed-in users; anon runs none; both new tables have row security on. App part waits for "release" (help sentence + What's new 0.81.0).
-RESUME 26 Nov ~14:00 IST, R-629 / F239 "A gym added you" (owner: "Yes, build it"): built on main (b61072b7, 8c349995, f40f7761 + help fix). Server 0100 NOT applied live (needs his yes). Card answers: R-629-answers.md in ~/.claude/change-360/cards/ForgeAI. No number leaves the phone: 0100 _phone_for_code matches the account's HMAC code against numbers the gyms hold. Lapsed rule (15 days) also changes the first-screen sign-in (0093 replaced in 0100). AT RELEASE: add one sentence about the card to the help article 'join-your-gym' (deploy/panel/helpArticles.js) and set the What's new 0.81.0 draft version/date. Next: CI green, fresh-eyes fixes, qa-device uat (part u239) on a helper tag, then ask his yes for 0100 live.
-
-- RESUME 27 Nov 2026: No Gaps fixes started. Cards R-630..R-634 (his yes: "Okay go ahead with these 5 fixes"). R-630 design note v3 passed G0-G2 (2 review rounds); waiting on his answers to HIM 1 (desk under 18), HIM 2 (sharing at joining) and his yes on the words before G3 tests. Light fix "export formula escape" moved to Standard (3 writers + import). Weekly limit was 82%; his cap today 90%.

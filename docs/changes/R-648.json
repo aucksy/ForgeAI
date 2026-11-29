@@ -1,0 +1,52 @@
+{
+  "id": "R-648",
+  "title": "A proven phone number alone finds and links a member (no first-name match)",
+  "lane": "full",
+  "family": "every server function that required the typed first name to match the gym list: 6 proven-number lookups and links, 7 links on the member's saved number",
+  "findings": [
+    "Owner 29 Nov 2026: member added by number at Crispy Curves was 'not found' at phone sign-in"
+  ],
+  "approved_by": "Owner 29 Nov 2026: \"It has to be just the phone number.\" and \"we will have to fix today and release ASAP\"",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "dark": false,
+  "file_boundary": [
+    "supabase/migrations/0103_phone_number_alone.sql",
+    "docs/"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Live search of pg_proc.prosrc for _first_name_key: 13 functions (phone_sign_in_find, member_find_gyms, member_claim_phone, phone_account_claim, _phone_for_code, _phone_gym_find, _member_roster_link, _offer_identity, member_gym_plans, member_membership, member_pay_me, _roster_app_members, _push_note_report_request). All 13 changed in 0103. Family guard: trigger gym_members_phone_proof_guard clears the proven mark when the saved number changes without a proof."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Design in the header of supabase/migrations/0103_phone_number_alone.sql (A proven = number only, name breaks a tie; B saved number = no name check once proven; C typed number never counts as proven). Owner's rule: D:/Brain/How I Like Things/phone-number-alone-finds-a-member.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Owner's urgent fix with his explicit rule; G5 fresh code review of 0103 runs after the live apply."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Live red before 0103 (29 Nov): _phone_gym_find(<her number>, 'Mummy') = [] while 'Sita' = Crispy Curves. Green after: 'Mummy', 'Sita Ahuja' and '' all = Crispy Curves; another number = []; no A-function keeps a name filter; trigger present."
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Applied live 29 Nov 2026 as migration 0103_phone_number_alone (every text swap asserted to hit exactly once)."
+    },
+    "G5_fresh_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "Server checks green (G3). Real sign-in on her phone still to be seen."
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": "Live on the server for every app version at once; no app release needed."
+    }
+  },
+  "escapes": []
+}

@@ -1,0 +1,65 @@
+{
+  "id": "R-638",
+  "title": "Add drop set from the exercise card menu; no rest before a drop set (owner 28 Nov)",
+  "lane": "full",
+  "family": "drop rows can be stored and shown but are hard to add, and several places treat a drop as just another set (rest, superset order, words, records, kg Target)",
+  "findings": [
+    "F280"
+  ],
+  "approved_by": "Owner 28 Nov 2026: \"In the menu we are letting them add a warm-up set but no option to add a drop set. So this is a functionality you may have to build and add it in the menu as well. And again, ensure that no gaps left behind\" + 28 Nov 2026: \"heavy [Hevy] is right. If there's a drop set after a set, then there should not be no rest timer there. So build it that way.\"",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/tracker/components/ExerciseLogCard.tsx",
+    "apps/mobile/src/tracker/components/SetRow.tsx",
+    "apps/mobile/src/tracker/components/WorkoutPrefsCard.tsx",
+    "apps/mobile/src/tracker/store/activeWorkoutStore.ts",
+    "apps/mobile/src/tracker/store/restTimerStore.ts",
+    "apps/mobile/src/tracker/services/",
+    "apps/mobile/src/tracker/lib/",
+    "apps/mobile/src/lib/whatsNew.ts",
+    "apps/mobile/test/tracker/",
+    "apps/mobile/qa/",
+    "branding/mettleup/store/listing-draft.txt",
+    "apps/dashboard/public/member-site/index.html",
+    "apps/dashboard/public/home/index.html",
+    "deploy/panel/helpArticles.js",
+    "docs/"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/designs/R-638.md section 2: 6 siblings fixed (menu, edit card, no rest before a drop incl. app-closed plan, on-screen explanation line, superset order, drop words); routine stepper, dashboard builder, watch logging (F248), weekly counts named. Records and kg Target left unchanged on purpose."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-638.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Round 1: newcomer 15, promises 9, critic 19 -> v2 (routine stepper dropped). Round 2 (after his 28 Nov no-rest rule): newcomer 15, promises 12, critic 17 -> v3: records + kg Target changes removed, running-rest stop dropped (rule at tick time), 'Drop set next · no rest' line with a Rest tap, promises list widened. Accepted risks in note section 11 (bell mid-drop if added during a rest, watch-own rest when cut off, 'Set 4 of 4 · drop' count, no scroll-into-view, trailing warm-up hint shift, leaderboard padding)."
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

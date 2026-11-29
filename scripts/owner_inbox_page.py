@@ -428,8 +428,12 @@ def parse_backlog(text):
         if fid in seen:
             continue
         seen.add(fid)
+        # Owner, 28 Nov 2026: a row whose Details start with "[Fix]" is a fix to something built, not a new
+        # feature; the page shows a "Fix" tag. The marker sits in Details so the row's id (from its name) stays.
+        fm = re.match(r"^\[fix\]\s*", cells[2], re.I)
         items.append({"id": fid, "num": num, "group": group, "name": name, "status": cells[1],
-                      "kind": BACKLOG_KIND.get(cells[1].lower(), "idea"), "details": cells[2],
+                      "fix": bool(fm), "kind": BACKLOG_KIND.get(cells[1].lower(), "idea"),
+                      "details": cells[2][fm.end():] if fm else cells[2],
                       "how": cells[3] if len(cells) == 4 else ""})
     return items
 
@@ -664,6 +668,7 @@ article .fpanel.full { padding-top: 2px; }
 .tag { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.02em; border-radius: 6px; padding: 2px 8px; white-space: nowrap; }
 .tag.act { color: var(--on-accent); background: var(--accent); }
 .tag.new { color: var(--accent); background: var(--accent-soft); }
+.tag.fix { color: var(--wait); background: var(--wait-bg); }
 details > summary { cursor: pointer; list-style: none; }
 details > summary::-webkit-details-marker { display: none; }
 .donebox > summary, .morelist > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--accent); font-size: 0.92rem; font-weight: 700; }
@@ -1175,8 +1180,8 @@ const rowEntry = (e, sub) => '<li><a class="row" href="#e' + e.num + '" data-got
 const fidOf = (f) => (f.num ? "F" + f.num : "");
 const tidOf = (t) => (t.num ? "T" + t.num : "");
 const tidTag = (t) => (t.num ? '<span class="fid">' + tidOf(t) + "</span> " : "");
-const fidTag = (f) => (f.num ? '<span class="fid">' + fidOf(f) + "</span> " : "");
-const rowFeat = (f, sub) => '<li><a class="row" href="#" data-feat="' + esc(f.id) + '"><span class="rn">' + fidOf(f) + '</span><span class="rb"><span class="rt">' + esc(f.name) + "</span>" +
+const fidTag = (f) => (f.num ? '<span class="fid">' + fidOf(f) + "</span> " : "") + (f.fix ? '<span class="tag fix">Fix</span> ' : "");
+const rowFeat = (f, sub) => '<li><a class="row" href="#" data-feat="' + esc(f.id) + '"><span class="rn">' + fidOf(f) + '</span><span class="rb"><span class="rt">' + (f.fix ? '<span class="tag fix">Fix</span> ' : "") + esc(f.name) + "</span>" +
   '<span class="rs">' + (sub || '<span class="status k-' + f.kind + '">' + esc(f.status) + "</span> " + esc(f.group)) + "</span></span>" + GO + "</a></li>";
 const rowTask = (x, sub) => '<li><a class="row" href="#" data-task="' + x.i + '"><span class="rn">' + tidOf(x.t) + '</span><span class="rb"><span class="rt">' + esc(x.t.task) + "</span>" +
   '<span class="rs">' + (sub || '<span class="status k-' + x.k + '">' + esc(x.t.status) + "</span>") + "</span></span>" + GO + "</a></li>";
