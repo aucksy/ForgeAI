@@ -1,0 +1,52 @@
+{
+  "id": "R-649",
+  "title": "One app member = one remembered person on the gym's list (shared family numbers)",
+  "lane": "full",
+  "family": "every place that picked the list person as 'the oldest with this number': check-in, membership, plans, pay, reminders, roster link, workout offer, alerts",
+  "findings": [
+    "G5 review of R-648 (29 Nov 2026): a son on his dad's number was checked in as the dad"
+  ],
+  "approved_by": "Owner 29 Nov 2026: \"Yes, fix it now\"",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "dark": false,
+  "file_boundary": [
+    "supabase/migrations/0104_member_remembers_list_person.sql",
+    "docs/"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Live search: 8 callers of _checkin_roster_member and 4 SHARED_NUMBER stops; all member-side callers now use _member_roster_pick (branch_find_visitor is the desk's own search, left as is). Claims and the desk's yes remember the person; alerts follow it."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Header of supabase/migrations/0104_member_remembers_list_person.sql, points 1-8."
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Design came from the independent G5 review of R-648; this change gets its own G5 review."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Rolled-back live test (dad + son on one number at the test gym): before 0104 the son checked in as 'Ramesh' and membership said SHARED_NUMBER. After: remembered son = 'Aarav', membership ok; son not remembered = desk check; one-person number = normal check-in."
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Applied live 29 Nov 2026 as 0104_member_remembers_list_person; every swap asserted exactly once; backfill only where certain."
+    },
+    "G5_fresh_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "Server tests green (G3)."
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": "Server only; every app version at once."
+    }
+  },
+  "escapes": []
+}

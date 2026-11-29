@@ -7,12 +7,17 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## R-649. Shared family number: remember the list person - 29 Nov 2026
+
+He said "Yes, fix it now" to the shared-number bug. Done: migration 0104 live. gym_members.roster_id remembers the person when the number is proven or the desk says yes; check-in, membership, plans, pay, reminders, offers and alerts use that person; a shared number with no remembered person goes to the desk. Rolled-back test green (son = Aarav; unknown = desk; solo = normal). Open: 'This gym has you as R..., is that you?' after the check (app release). Tooling: an execute_sql call hung 9+ min and queued his message (known desktop-app issue); every DB test now starts with set statement_timeout = '20s'.
+
 ## R-648. Phone number alone finds a member - 29 Nov 2026
 
 He said: a member he added by number at the test gym was "not found" at phone sign-in on her phone; "fix today and release ASAP"; then "we cannot verify with the combination of the first name ... It has to be just the phone number."
 Cause: the server needed the typed first name to match the gym list (any other spelling or a nickname = not found). Her record was fine (number, plan running).
 Done: migration 0103 applied live. 13 functions: proven number = number only (name only breaks a tie between two people on one number); links on a saved number skip the name once the number is proven; a typed number never counts as proven (new trigger). Live check: her number finds Crispy Curves with any name; another number finds nothing. Server-only: works in the app he already has, no release needed. Not proven yet: her real sign-in (if it still fails, her WhatsApp is on a different number). Follow-up idea: drop the first-name box from phone sign-in (app release).
 
+G5 review of 0103 (29 Nov): no privacy hole for unproven numbers (the new guard covers every path). Found: (1) shared family number: check-in links the OLDEST list entry, so a son on his dad's number is marked as the dad and gets in on the dad's plan; plans/pay/alerts stop with SHARED_NUMBER. Fix: remember which list entry the proof picked and use it everywhere; no saved pick = send check-in to the desk. (2) the cost of his rule: a number the gym typed wrong or a re-used number shows the old person's plan; fix idea: 'This gym has you as R..., is that you?' after the check, and tell the desk. (3) search shows a no-name entry first (only the end date is wrong); (4) alerts still skip list entries with no letters in the name. (5) speed fine. (6) dead leftovers: NAME_MISMATCH branch, unused p_name, old comments. Also a one-off cleanup of old proven marks.
 ## G5 fresh eyes on R-636/R-637 pictures - 28 Nov 2026, about 14:00
 
 16 findings, none about behaviour, money or privacy. Triage:
