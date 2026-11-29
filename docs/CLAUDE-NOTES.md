@@ -86,6 +86,8 @@ STATE 19:30 (resume here; chat compacts at 20% now; after it, read these notes b
   - 7 helpers run now: the 6 listed before plus a80b3bd9f62841a0f (code review of the R-680 commits, G5). Start no new helper until two end. R-689 (watch phone-change sync) is in a88d's queue after R-636/R-674.
   - Next inline pick: F267 (a count badge on the admin Dues tab), if no open card owns its files.
 
+- 30 Nov ~00:10 IST: started R-692 (F267, O-22, Standard lane, Built on my pick - review): admin Money -> the Dues tab shows the number of members LATE to pay ('Dues 3', 'Dues 0'), the SAME number as the Money badge (one new pure function lateMemberCount in crm/logic/collections.ts, used by CrmApp.tsx and Money.tsx). ChipToggle already has `count`. Card docs/changes/R-692.json (G0, G1 done). NEXT: G3 test apps/dashboard/test/crm/r692.test.ts + one assert in e2e/dues.spec.mjs, then build, CI, code review, then the admin What's new line before any deploy (no deploy without his yes).
+
 ## R-686. Overnight: build on my best decisions (29 Nov 2026 ~22:20 IST)
 - His words ~22:18 IST: "Yo, I'm going to sleep, so you keep implementing the fixes basis your best decisions. I'll review them in the morning"
 - Meaning: tonight, items marked 'Waits for your yes' are built on my pick, pushed to main, NOT released. Each one goes on the approval page as 'Built on my pick - review' with Before/After, so he can review in the morning and undo any. Release rule unchanged (R-659): no bump, no tag, no upload.
