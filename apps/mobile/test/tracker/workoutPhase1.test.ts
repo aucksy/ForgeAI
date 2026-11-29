@@ -14,6 +14,9 @@ import { monthGrid } from '@/tracker/lib/calendar';
 import { fillForSet } from '@/tracker/store/activeWorkoutStore';
 import type { DraftExercise, DraftSet } from '@/tracker/store/activeWorkoutStore';
 
+/** R-638 tests first: flips to true with the build. */
+const R638_BUILT = false;
+
 let n = 0;
 function set(patch: Partial<DraftSet> = {}): DraftSet {
   n += 1;
@@ -64,9 +67,11 @@ describe('rest timer rules', () => {
     expect(afterSetCompleted([defaultOff], defaultOff.key, defaultOff.sets[0].key, 0).restSec).toBeNull();
   });
 
-  it('starts the same rest before and after a drop set (every set type alike)', () => {
+  // R-638 (owner, 28 Nov 2026: "If there's a drop set after a set, then there should not be no rest timer
+  // there"): this replaces the 13 Oct "every set type alike" rule for the set before a drop set.
+  (R638_BUILT ? it : it.fails)('no rest before an unticked drop set; the drop set itself rests as usual', () => {
     const d = ex({ sets: [set({ done: true }), set({ setType: 'drop' })] });
-    expect(afterSetCompleted([d], d.key, d.sets[0].key, 90).restSec).toBe(90);
+    expect(afterSetCompleted([d], d.key, d.sets[0].key, 90).restSec).toBeNull();
     // ...and once the drop set itself is done
     d.sets[1].done = true;
     expect(afterSetCompleted([d], d.key, d.sets[1].key, 90).restSec).toBe(90);

@@ -6,8 +6,8 @@
   "findings": [
     "F280"
   ],
-  "approved_by": "Owner 28 Nov 2026: \"In the menu we are letting them add a warm-up set but no option to add a drop set. So this is a functionality you may have to build and add it in the menu as well. And again, ensure that no gaps left behind\" + 28 Nov 2026: \"heavy [Hevy] is right. If there's a drop set after a set, then there should not be no rest timer there. So build it that way.\"",
-  "status": "waiting",
+  "approved_by": "29 Nov 2026 19:08 IST: owner approved approval-page item 4b (Add drop set) as shown in the mock. Earlier words: Owner 28 Nov 2026: \"In the menu we are letting them add a warm-up set but no option to add a drop set. So this is a functionality you may have to build and add it in the menu as well. And again, ensure that no gaps left behind\" + 28 Nov 2026: \"heavy [Hevy] is right. If there's a drop set after a set, then there should not be no rest timer there. So build it that way.\"",
+  "status": "active",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "dark": false,
   "file_boundary": [
@@ -41,8 +41,8 @@
       "evidence": "Round 1: newcomer 15, promises 9, critic 19 -> v2 (routine stepper dropped). Round 2 (after his 28 Nov no-rest rule): newcomer 15, promises 12, critic 17 -> v3: records + kg Target changes removed, running-rest stop dropped (rule at tick time), 'Drop set next · no rest' line with a Rest tap, promises list widened. Accepted risks in note section 11 (bell mid-drop if added during a rest, watch-own rest when cut off, 'Set 4 of 4 · drop' count, no scroll-into-view, trailing warm-up hint shift, leaderboard padding)."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Failing tests written first (29 Nov 2026), before any build: apps/mobile/test/tracker/r638DropSet.test.ts (menu row placement and guard, canAddDropSet, where addDropSet puts the row, no rest before an unticked drop on tick / bar / bell / app-closed plan / watch rest, the 'Drop set next · no rest' line and its rule that every skipped rest is explained, superset keeps today's round rule until approval item 8c, target box unchanged after an add) and the rewritten drop-rest test in apps/mobile/test/tracker/workoutPhase1.test.ts (the 13 Oct 'every set alike' rule for the set before a drop is replaced by the owner's 28 Nov words). Landed as it.fails behind BUILT = false; the red cloud run (proof branch with BUILT = true) is recorded in G4 evidence. item_kinds: normal, warm-up, failure and drop rows each tested for the rest decision; the watch rest comes from the same livePlan rest (tested at 0 before a drop)."
     },
     "G4_build": {
       "done": false,
