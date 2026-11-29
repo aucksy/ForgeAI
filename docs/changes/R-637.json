@@ -23,7 +23,12 @@
     "apps/mobile/src/tracker/components/RestPickerSheet.tsx",
     "apps/mobile/src/tracker/components/RestTimerBar.tsx",
     "apps/mobile/src/tracker/components/TrackerSheet.tsx",
-    "apps/mobile/src/tracker/lib/restButton.ts"
+    "apps/mobile/src/tracker/lib/restButton.ts",
+    "apps/mobile/src/tracker/components/DoneSheet.tsx",
+    "apps/mobile/src/app/session/active.tsx",
+    "apps/mobile/src/app/routines/[id].tsx",
+    "apps/mobile/src/tracker/services/restRules.ts",
+    "apps/mobile/src/tracker/services/workoutOrder.ts"
   ],
   "gates": {
     "G0_family": {
