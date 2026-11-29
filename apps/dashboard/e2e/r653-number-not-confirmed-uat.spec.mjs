@@ -1,9 +1,15 @@
 // R-653 (A-02, Q2 = A; supabase 0123): an enquiry a web form made ("Ask the gym", "Bring a friend", the web page chat)
 // says "Number not confirmed" under its number. A Join online enquiry never does (WhatsApp confirmed that number),
 // and neither does one the desk typed. Fake numbers only.
+import { mkdirSync } from 'node:fs';
+
 import { expect, test } from '@playwright/test';
 
 import { NOW, TODAY, expectFitsPhone, open, openApp, startOnlineGym } from './support.mjs';
+
+// The kept UAT pictures (ci.yml uploads e2e/.results/uat as dashboard-uat-pictures).
+const DIR = 'e2e/.results/uat';
+mkdirSync(DIR, { recursive: true });
 
 function enquiry(server, id, name, phone, extra = {}) {
   server.version += 1;
@@ -43,5 +49,5 @@ test('R-653 Enquiries: "Number not confirmed" on a web form enquiry only', async
   await expect(marks).toContainText('Number not confirmed');
   await expect(marks).toContainText('Typed on your web page or in a “Bring a friend” invite, so it may be wrong. Ask the person when you call.');
   await expectFitsPhone(page, 'on Enquiries with a number not confirmed');
-  await page.screenshot({ path: test.info().outputPath('enquiries-number-not-confirmed.png'), fullPage: true });
+  await page.screenshot({ path: `${DIR}/r653-enquiries-number-not-confirmed.png`, fullPage: true });
 });

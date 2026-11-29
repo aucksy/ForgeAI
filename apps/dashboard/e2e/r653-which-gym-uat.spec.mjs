@@ -1,8 +1,14 @@
 // R-653 (A-02, supabase 0121): a mobile number and PIN on the logins of two gym businesses no longer opens the one
 // "seen last". The panel asks "Which gym?" and opens only the picked one (staff_sign_in_gym). Fake numbers only.
+import { mkdirSync } from 'node:fs';
+
 import { expect, test } from '@playwright/test';
 
 import { OWNER, expectFitsPhone, open, openApp, sheet, startOnlineGym, typeSignIn } from './support.mjs';
+
+// The kept UAT pictures (ci.yml uploads e2e/.results/uat as dashboard-uat-pictures).
+const DIR = 'e2e/.results/uat';
+mkdirSync(DIR, { recursive: true });
 
 const OWNER_TEN = '9829012345';
 const TWO_GYMS = [
@@ -30,7 +36,7 @@ test('R-653 Which gym?: a number on two gyms picks one, and only that one opens'
   await expect(page.getByText('Your mobile number is added to more than one gym. Pick the gym you want to open now.')).toBeVisible();
   await expect(page.getByRole('button', { name: `${OWNER.gym} · Owner` })).toBeVisible();
   await expectFitsPhone(page, 'on Which gym?');
-  await page.screenshot({ path: test.info().outputPath('which-gym.png'), fullPage: true });
+  await page.screenshot({ path: `${DIR}/r653-which-gym.png`, fullPage: true });
   expect(server.calls.filter((c) => c === 'staff_sign_in_gym')).toHaveLength(0);
 
   // Back: the sign-in form again, nothing opened.
@@ -93,9 +99,61 @@ test('R-653 Forgot PIN: after the new PIN is saved, "Which gym?" is for signing 
   await expect(page.getByRole('heading', { name: 'Which gym?' })).toBeVisible();
   await expect(page.getByText('Pick the gym you want to open now.', { exact: false })).toBeVisible();
   await expect(page.getByText('gets this new PIN', { exact: false })).toHaveCount(0);
+  await page.screenshot({ path: `${DIR}/r653-forgot-pin-then-which-gym.png`, fullPage: true });
   await page.getByRole('button', { name: 'Body Shop Gym · Staff' }).tap();
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible({ timeout: 15_000 });
   expect(resets).toHaveLength(1);
   expect(server.calls).not.toContain('staff_reset_pin_with_proof_gym');
   expect(server.picked).toEqual(['gym-b']);
+});
+
+// 0123 (Q1 = A): Forgot PIN on a login nobody used for 90+ days. The WhatsApp check alone does not set the PIN; the
+// panel says the PIN was not saved and who can help, and the check is not used up.
+test('R-653 Forgot PIN: a login unused for 90 days is not reset by WhatsApp alone', async ({ page }) => {
+  const wa = { on: false };
+  await page.route('**/api/phone-code/**', async (route) => {
+    const url = new URL(route.request().url());
+    const json = (body) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+    if (url.pathname.endsWith('/phone-code/status')) return json(wa.on ? { available: true, mode: 'inbound' } : { available: false });
+    if (url.pathname.endsWith('/inbound/start')) {
+      const now = await page.evaluate(() => Date.now());
+      return json({ ok: true, id: '0b8c1c1e-1111-4222-8333-000000000002', code: '482914', waNumber: '919000099999', waText: 'MettleUp code 482914', expiresAt: now + 10 * 60_000 });
+    }
+    if (url.pathname.endsWith('/inbound/status')) {
+      return json({ ok: true, state: 'verified', proof: `v1.pin.${OWNER_TEN}.1793000000.${'b'.repeat(32)}.${'f'.repeat(64)}`, expiresAt: 1793000000000 });
+    }
+    return route.fulfill({ status: 404, body: '{}' });
+  });
+  await page.context().route('https://wa.me/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<p>WhatsApp</p>' }));
+  const server = await openApp(page);
+  server.pinServer = true;
+  await startOnlineGym(page);
+  wa.on = true;
+  await signOutHere(page);
+  const resets = [];
+  await page.route('**/rest/v1/rpc/staff_reset_pin_with_proof', async (route) => {
+    resets.push(route.request().postDataJSON() ?? {});
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ error: 'IDLE_LOGIN' }) });
+  });
+
+  await page.getByRole('button', { name: 'Forgot your PIN?', exact: true }).tap();
+  const forgot = page.getByRole('form', { name: 'Forgot your PIN?' });
+  await forgot.getByLabel('Your mobile number').fill(OWNER.phone);
+  const popup = page.waitForEvent('popup');
+  await forgot.getByRole('button', { name: 'Verify with WhatsApp' }).tap();
+  await (await popup).close();
+  await expect(forgot.getByRole('status')).toContainText('Number checked', { timeout: 10_000 });
+  await forgot.getByLabel('Choose a new 6-digit PIN').fill('161803');
+  await forgot.getByLabel('Type the PIN again').fill('161803');
+  await forgot.getByRole('button', { name: 'Save new PIN' }).tap();
+
+  await expect(page.getByText('Your new PIN was not saved.', { exact: false })).toBeVisible();
+  await expect(page.getByText('Ask an owner of your gym to make you a sign-in code in “Staff & sign-in”.', { exact: false })).toBeVisible();
+  await expect(page.getByText('never by calling this number', { exact: false })).toBeVisible();
+  // Nothing opened, and the old PIN still works.
+  await expect(page.getByRole('heading', { name: 'Today', exact: true })).toHaveCount(0);
+  expect(resets).toHaveLength(1);
+  expect(server.people.get(OWNER_TEN).pin).toBe(OWNER.pin);
+  await expectFitsPhone(page, 'on Forgot your PIN with an unused login');
+  await page.screenshot({ path: `${DIR}/r653-forgot-pin-idle-login.png`, fullPage: true });
 });

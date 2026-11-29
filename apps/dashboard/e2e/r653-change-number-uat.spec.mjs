@@ -1,9 +1,15 @@
 // R-653 (A-02 part 2, supabase 0122): "Change number" on Staff & sign-in. A desk person's number changes at once
 // (they are signed out); the owner's own new number waits until he confirms it with "Forgot your PIN?", and he can
 // cancel it. Another owner's row has no button. Fake numbers only.
+import { mkdirSync } from 'node:fs';
+
 import { expect, test } from '@playwright/test';
 
 import { expectFitsPhone, open, openApp, sheet, startOnlineGym, toast } from './support.mjs';
+
+// The kept UAT pictures (ci.yml uploads e2e/.results/uat as dashboard-uat-pictures).
+const DIR = 'e2e/.results/uat';
+mkdirSync(DIR, { recursive: true });
 
 const SURESH = '9829011111';
 const PRIYA = '9829022222';
@@ -49,7 +55,7 @@ test('R-653 Change number: a desk number changes now; my own new number waits an
   const sure = sheet(page, 'Is this number right?');
   await expect(sure.getByText('+91 98290 33333')).toBeVisible();
   await expectFitsPhone(page, 'on Is this number right?');
-  await page.screenshot({ path: test.info().outputPath('change-number-confirm.png'), fullPage: true });
+  await page.screenshot({ path: `${DIR}/r653-change-number-confirm.png`, fullPage: true });
   await sure.getByRole('button', { name: 'Back', exact: true }).tap();
   await expect(sheet(page, 'Change Suresh’s number').getByLabel('New mobile number')).toBeVisible();
   await sheet(page, 'Change Suresh’s number').getByRole('button', { name: 'Next', exact: true }).tap();
@@ -68,7 +74,7 @@ test('R-653 Change number: a desk number changes now; my own new number waits an
   await expect(toast(page)).toContainText('Saved. To finish, sign out and tap “Forgot your PIN?”');
   await expect(page.getByText('Your new number +91 98290 44444 is not active yet.')).toBeVisible();
   await expectFitsPhone(page, 'on Staff & sign-in with a waiting number');
-  await page.screenshot({ path: test.info().outputPath('change-number-waiting.png'), fullPage: true });
+  await page.screenshot({ path: `${DIR}/r653-change-number-waiting.png`, fullPage: true });
   await page.getByRole('button', { name: 'Cancel new number', exact: true }).tap();
   await expect(toast(page)).toContainText('The new number is cancelled. You keep your current number.');
   await expect(page.getByText('Your new number +91 98290 44444 is not active yet.')).toHaveCount(0);
