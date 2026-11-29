@@ -10,7 +10,12 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     notVisible: "^Could not save$"
     timeout: 10000
-- assertVisible: "81\\.5"
+# The page is still scrolled down to Save (flow e), so the weight box is above the screen: scroll back up to it
+# (runs 46267539715 and 46269615327 looked without scrolling and failed while the weight was kept).
+- scrollUntilVisible:
+    element: "81\\.5"
+    direction: UP
+    timeout: 20000
 - runFlow:
     file: sub-find.yaml
     env:
