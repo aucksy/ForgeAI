@@ -68,6 +68,13 @@ STATE 19:30 (resume here; chat compacts at 20% now; after it, read these notes b
   - NEXT: G2 (goldfish-critic + goldfish-promises on docs/designs/R-691.md) when 2 helper slots free; then commit _wt_r634b, CI, cloud phone run U634 (G5-G7).
   - Helper acf76fee53e3fd3b8 (R-637/R-690 F284) ended its turn mid-wait with no report; resumed it at 23:45 to finish and report.
 
+- 29 Nov ~23:51 IST state (_wt_r634b, uncommitted): folded the R-691b label items into R-691 as G0 siblings: S15b (Age/Height labels in normal letters: 'Age (optional)', 'Height in cm (optional)' / 'Height in inches (optional)'; new boxLabel() style in ProfileCard, mobile label uses it too) and S25/S26 (first sign-up page WelcomeScreen: 'Your name', 'Mobile number (optional)', help line 'Any country. It stays on this phone. Your gym sees it after you join your gym. Add or remove it any time in Profile.'). Design note + tests written first; BUILT; r691.test.ts 48 checks 0 open 0 wrong; r634Slice1 29 hold.
+  - R-691b now = Calendar B7 + 'Your workouts are safe.' line only (calendar.tsx belongs to R-688).
+  - NEXT: update docs/changes/R-691.json G0 sibling list (Age/Height + onboarding); G2 (goldfish-critic + goldfish-promises, only docs/designs/R-691.md + pictures) when 2 helper slots free; commit _wt_r634b; CI; cloud phone run U634 (G5-G7). G2 points to check: 'message us' could name Send feedback; 'gym ... gym' repeat; is 'It stays on this phone' true with cloud backup?
+  - Helper acf76fee53e3fd3b8 (R-637/R-690 F284) ended its turn a second time while 3 cloud runs ran; resumed it again with 'wait in the foreground, then report'.
+  - Tell Aakash: the 'CHANGE 360 HOOK FAILED' log line came from my own test call without input; hook self-test passed 40/40; log emptied.
+- Chat compacts at 20% now; after it, read these notes before saying we never discussed or he never approved something.
+
 ## R-686. Overnight: build on my best decisions (29 Nov 2026 ~22:20 IST)
 - His words ~22:18 IST: "Yo, I'm going to sleep, so you keep implementing the fixes basis your best decisions. I'll review them in the morning"
 - Meaning: tonight, items marked 'Waits for your yes' are built on my pick, pushed to main, NOT released. Each one goes on the approval page as 'Built on my pick - review' with Before/After, so he can review in the morning and undo any. Release rule unchanged (R-659): no bump, no tag, no upload.
