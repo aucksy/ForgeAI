@@ -224,13 +224,13 @@
    "evidence": "Built to the design note. New lib/reportCaught.ts (one '[ForgeErr] <where>: <message>' line, never throws; isNoProfileYet) and crashReport.ts caught-failure sender (kind only, own limit of 5, CAUGHT_REPORTS_SEND = false). Every catch in the 11 guarded files reports or carries a written quiet reason (splash hide, background gym refresh and badge count, a header refresh already on screen, readProblemText that logs itself). Screens: Calendar day sheet 'Couldn't load this day' + Try again and late reads dropped; Your profile 'Couldn't load your profile' + Try again, the old pop-up gone, 'no profile yet' silent, a save lost after leaving says 'Your profile change wasn't saved'; the details card 'Couldn't load your goal, age and height'; Body measurements 'Couldn't load your photos', Add hidden while photos failed, one message for a whole-page failure, Undo split so only the failed part comes back with 'Couldn't undo it. Try again.'; Add measures re-reads the day before Save and saves nothing when that read fails, honest picture-date lines; exercise merge check failure says so; Workout tab plan read retried with Up next; Import names Settings -> Help and feedback. The three G3 test files flipped: caughtGuard OPEN empty, reportCaught 8 plain it, r634Slice1 28 checks open false. Local proof: node guard probe (0 silent of 99 handlers) and a node run of the 28 screen regexes (28 pass); vitest and typecheck run in GitHub Actions on the push."
   },
   "G5_review": {
-   "done": false,
-   "evidence": "",
+   "done": true,
+   "evidence": "Code review 17:58-18:05 (A0 B11 C0, 4 B fixed with tests, 7 written down). Pictures: runs 46275549631 and 46275554025. Feel review: 1 reader, 23 points, 0 fixed (owner rule), all in owner_report. Screen facts read by eye.",
    "checks": {
-    "pictures": "",
-    "screen_facts": "",
-    "feel_review": "",
-    "words": ""
+    "pictures": "Cloud phone part u634 (6 flows), from a fresh install with the demo history, 10 pictures each run (all 6 flows green): owner phone (1080x2400, 360 dp, font 1.3) run 46275549631 and largest text (font 2.0, 360 dp) run 46275554025. Each failure state and its Try again: Calendar day, Your profile (and after Home and back), the goal/age/height card, Body photos, Add measures refusing a save, then the kept weight saved. Earlier runs that found test mistakes, each fixed: 46262101773 (day cells are spoken 'Monday 7 September', 949777a27), 46265087679 (picture helper defined below the parts; R-632 fixed it the same hour in b89ebb167), 46267539715 and 46269615327 (flow f looked for the kept weight without scrolling up, e221f1811), 46272478453 (the box holds ' 81.5' with a leading space, a8fa9f13a). Pictures read: the kept weight saves as 81.5 kg on Sun 29 Nov (rel-r634-10).",
+    "screen_facts": "qa-out/feel-r634/screen-facts.md in each run (feel_facts.py on 5 screen trees): 6 facts (owner) and 4 (largest text), all checked by eye: 'Body weight' twice and on 3 rows is the Body page's own chart and list (not new); 'Close' on 4 rows is the sheet's backdrop, its x and its button (one is shown); the split 'A' is the avatar letter; 'A line about you' and the name on two lines are placeholder and field text. None new from R-634.",
+    "feel_review": "1 fresh-eyes-screens reader (owner cut, 29 Nov 2026: no screen-critic, no new screen in this slice) on all 18 pictures: 23 points. Sorted: 6 A, all about how the screens feel, not bugs; 0 fixed here under the owner's rule of 29 Nov 2026 ('All UIUX issues go through me'), all 23 reported to the main chat for him. Checked before reporting: typing a name while the goal/age/height card failed cannot blank those details (the name saves alone; the failed card shows no fields), so no data risk. 13 B (words and tidy-up), 4 C (not these failure screens) in not_here.",
+    "words": "The 11 failure-state lines went through member-words at G4 and were approved by the owner on 29 Nov 2026 about 19:08 IST (approval page item 3). The feel reader's word points (save-refused sheet, 'goal, age and height', 'photos' twice, Could not / Couldn't) are with him, not changed."
    },
    "written_down": [
     "Phone test: no flow yet saves a weight on a PAST day that already has a weigh-in while the earlier-entries read fails (flows e and f save today, where the replace question never asks). The code refuses the save; the picture of it is missing. Add with slice 2's phone part.",
@@ -240,22 +240,44 @@
     "Two phone-log lines may carry member text if caught reports are ever switched on: profile-tab/open-link (Android quotes the member's own link) and import/cache-cleanup (a file path). Logged on the phone only today; trim to the error kind before CAUGHT_REPORTS_SEND is flipped (G7 waiting list).",
     "Calendar: Try again on a one-workout day shows a one-row list instead of opening the workout. Harmless; kept.",
     "Slice test reads the screens' source (the test lane has no renderer); the phone part u634 carries the behaviour proof."
+   ],
+   "owner_report": [
+    "A. Add measures 'Could not save' sheet: the line ends 'Try again.' but the only button is Close, and it does not say the typed numbers are still there (they are: flow f scrolls up to 81.5 and saves it). Suggested: a Try again button and 'Your numbers are still here.'",
+    "A. Same sheet: 'Couldn't check that day's earlier entries' is the app's own reason; a member does not know what an earlier entry is. Suggested: 'Couldn't save just now. Tap Try again.'",
+    "A. Calendar day, Your profile, goal/age/height card and Body photos failures do not say the data is safe; after a backup or import 'Couldn't load your profile' reads like it is gone. Suggested: one line 'Your data is safe on this phone.'",
+    "A. Your profile after Home and back looks the same and does not try again by itself; no next step after a second failure. Suggested: retry on return; after a second failure 'Still not loading. Restart the app or message us.'",
+    "A. Try again shows no spinner or 'Loading...' while it works (LoadError is a frozen shared component). Suggested: a short busy state on the button.",
+    "A. Goal/age/height card failed while 'Changes save as you type' sits above and Name, Bio, Link stay editable; a member cannot tell whether typing is safe (it is). Suggested: 'Name, bio and link still save.'",
+    "B. 'Couldn't load your goal, age and height' but the loaded card starts with Mobile number, then Goal and Experience. Suggested: 'Couldn't load your fitness details.'",
+    "B. Loaded details card: large empty gap at the top before MOBILE NUMBER; labels in capitals unlike Name/Bio/Link above; at the largest text 'MOBILE NUMBER ·' wraps with the dot alone; 'Once you link one' does not say link what.",
+    "B. Link placeholder cut to 'instagram.com/yournai' at the largest text; the chat bubble covers the end of the Link box.",
+    "B. Body photos failure is a bare line while the loaded empty state is a card; 'Add' beside Progress photos appears only after Try again; the page jumps about 60 px; 'Progress photos' then 'Couldn't load your photos' says photos twice.",
+    "B. 'Could not save' and 'Couldn't load' and two apostrophe shapes; failure titles bold while the sheet's line is grey; the sheet's x and Close do the same thing.",
+    "B. Your profile failure sits at the top with three quarters of the screen empty. Suggested: a little lower, with a simple icon.",
+    "B. Calendar day after Try again: at the largest text the exercise list is cut at '· +...'; the date shows in the sheet title and again in the card; '18,300 kg' has no label."
    ]
   },
   "G6_proven": {
-   "done": false,
-   "evidence": "",
+   "done": true,
+   "evidence": "Unit tests: CI 46263210089 (every R-634 test green; 6 failures from other cards, in not_here). Phone: u634 owner 46275549631 and largest text 46275554025, all 6 flows green, 10 pictures each.",
    "checks": {
-    "life_events": "",
-    "regression_30d": "",
-    "untested_neighbours": "",
-    "new_person": "",
-    "paired": ""
+    "life_events": "Your profile failed, then Home and back (app not closed): the same failure and Try again are still there (flow b, pictures rel-r634-03 and -04, runs 46275549631 and 46275554025). Turning the phone keeps the same screen: apps/mobile/app.json locks the app to portrait. Light-lane minimum met (background and back); the rest of the life-event list is for the workout screen (part feel).",
+    "regression_30d": "Last 30 days of commits on these screens: R-403 (a chart's picked point opens the period or its one workout, Calendar) and R-269 (Health Connect weights on Body). Driven in u634: Calendar month, a day with a workout, its sheet and the workout row; Body page, Add measures, weight typed and saved. The R-403 chart-opening and R-269 flows stay in the full UAT round (uat-rel-f199-profile-progress, uat-rel-r344-a-switch, uat-rel-r344-c-states); not re-run here.",
+    "untested_neighbours": "Your profile's name save while the details card failed (checked in code: the name saves alone, the failed card has no fields); Body photos Try again (flow e, picture 08); Add measures saving the kept weight after a refused save (flow f, run 46275549631).",
+    "new_person": "n/a: no link, QR or share.",
+    "paired": "n/a: no watch change."
    }
   },
   "G7_delivered": {
    "done": false,
-   "evidence": ""
+   "evidence": "Slice 1 pushed to main (not released: no version, no tag). Ships with the next release he names. Slices 2-4 not started.",
+   "waiting_list": [
+    "Privacy notice: one line that caught failures can send the error kind only (no member text) to our crash report, before CAUGHT_REPORTS_SEND is switched on (owner wording).",
+    "Before switching CAUGHT_REPORTS_SEND on: trim profile-tab/open-link and import/cache-cleanup log lines to the error kind (they can carry the member's link or a file path).",
+    "What's new draft (member-words before the release): \"If Calendar, Your profile or Body measurements can't load something, they now say so with a Try again button, instead of looking empty.\"",
+    "Owner decisions on the 23 feel points in gates.G5_review.owner_report (UI/UX: his call).",
+    "No live database change in this slice."
+   ]
   }
  },
  "escapes": [],
@@ -303,7 +325,11 @@
   "Photo backup service (src/tracker/services/photoBackup.ts) swallows its own restore failures, so the start-up restore and Progress photos never see them (outside slice 1 files; slice 3 backup).",
   "The app-wide sheet (confirmStore) replaces a question that is already open when a new sheet arrives (shared component, frozen folder).",
   "Typecheck on main is red from another card's tests (test/plan/r633-*.test.ts use it.failing, which vitest does not have): run 46260091029 stopped at Typecheck before vitest; R-634's own files have no type error in that log. Owner of the fix: card R-633.",
-  "CI run 46262089556 (main at 83022e2ce): besides R-634's own two (reportCaught test needed an expo-constants mock; the v0.28.1 import source check needed the new logged form, same behaviour), 11 other unit tests fail from other cards' work on main today: eraseCoverage x2 and demoSandbox (R-632 erase changes), targetSettingsReal and targetsReal ('|plus' in the Target signature, R-633), phoneSignIn welcome wiring (R-658 WelcomeScreen), and ios_parity forge-billing.onPurchase/ownedTokens with no iPhone twin. Owners: those cards."
+  "CI run 46262089556 (main at 83022e2ce): besides R-634's own two (reportCaught test needed an expo-constants mock; the v0.28.1 import source check needed the new logged form, same behaviour), 11 other unit tests fail from other cards' work on main today: eraseCoverage x2 and demoSandbox (R-632 erase changes), targetSettingsReal and targetsReal ('|plus' in the Target signature, R-633), phoneSignIn welcome wiring (R-658 WelcomeScreen), and ios_parity forge-billing.onPurchase/ownedTokens with no iPhone twin. Owners: those cards.",
+  "Calendar behind the day sheet: the weekday letters are cut under the header and part of the search box peeks out at the largest text (Calendar layout, not the failure state).",
+  "Body page: the chart repeats '77.6' beside the big 77.6 kg figure and the label overlaps the line; the '+' at the top right has no label (Body page, not the failure state).",
+  "Body page at the largest text: the Android home bar covers 'Tap an entry to fix or delete it.' (bottom inset, not the failure state).",
+  "Calendar month: 'November' month name scrolled under the header behind the sheet (the scroll position the flow left, not a failure state)."
  ],
  "gate_log": [
   {
@@ -359,6 +385,33 @@
    "B": 11,
    "C": 0,
    "note": "one fresh code review of the slice (4 commits, read-only helper). No A. B fixed now (4, proven by the slice test and the phone flow): Calendar drops an older read of the same day (request counter); Body Undo merges instead of replacing a newer Undo; Your profile shows a spinner while it reloads, never an empty page; phone flow b checks a workout row inside the day sheet, not the month header's 'N workouts' line that would pass while the sheet kept spinning. B written down (7): see gates.G5_review.written_down."
+  },
+  {
+   "gate": "G5 pictures + feel",
+   "start": "2026-11-29 18:05",
+   "end": "2026-11-29 21:31",
+   "A": 6,
+   "B": 13,
+   "C": 4,
+   "note": "phone part u634 on 2 profiles; 5 failed runs were test mistakes (day-name pattern, helper order, scroll, leading space), each fixed in the test only; 1 fresh-eyes-screens reader, 23 points, 0 fixed under the owner's UI/UX rule, all reported; 4 C to not_here"
+  },
+  {
+   "gate": "G6",
+   "start": "2026-11-29 21:31",
+   "end": "2026-11-29 21:31",
+   "A": 0,
+   "B": 0,
+   "C": 0,
+   "note": "proof from the same runs: Home and back, last-30-day controls, untested neighbours"
+  },
+  {
+   "gate": "G7",
+   "start": "2026-11-29 21:31",
+   "end": "2026-11-29 21:31",
+   "A": 0,
+   "B": 0,
+   "C": 0,
+   "note": "waiting list written; not released"
   }
  ]
 }
