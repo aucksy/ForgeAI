@@ -4,8 +4,14 @@
   "title": "The 'Add my watch's screen log' switch is gone from Help and feedback and the Feedback button; the watch stops keeping and sending its screen diary",
   "lane": "full",
   "family": "A one-time diagnostic, built for the owner's own watch fault (R-441), shipped to every member as a feature and was never taken out",
-  "touches": ["screen", "words", "watch"],
-  "findings": ["F242"],
+  "touches": [
+    "screen",
+    "words",
+    "watch"
+  ],
+  "findings": [
+    "F242"
+  ],
   "approved_by": "Owner, 27 Nov 2026 ~20:00 IST: 'we need to remove that watch screen log switch. That was just for my one time assessment'",
   "status": "active",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
@@ -33,6 +39,7 @@
     "apps/mobile/android/wear/src/main/AndroidManifest.xml (drop the diag-ask filter)",
     "apps/mobile/android/wear/src/main/java/com/forgeai/wear/AmbientDiag.kt (push 'at' only, stop storing the diary, wipe the old store once; keep the logcat line)",
     "apps/mobile/android/wear/src/test/java/com/forgeai/wear/AmbientDiagStoreTest.kt (tests follow the new behaviour)",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/SelfDim.kt (comment only)",
     "docs/legal/privacy.body.html (wording; release waits for his yes)",
     "docs/legal/privacy-hi.body.html (wording; release waits for his yes)",
     "apps/dashboard/public/privacy.html (rebuilt by scripts/legal_pages.py only; never deployed by this card)",
@@ -46,18 +53,74 @@
     "docs/designs/R-695.md"
   ],
   "gates": {
-    "G0_family": {"done": false, "evidence": ""},
-    "G1_design": {"done": false, "evidence": "",
-      "checks": {"moment": "", "picture": "", "leader": ""}},
-    "G2_goldfish": {"done": false, "evidence": ""},
-    "G3_tests_first": {"done": false, "evidence": "",
-      "checks": {"examples": "", "item_kinds": ""}},
-    "G4_build": {"done": false, "evidence": ""},
-    "G5_review": {"done": false, "evidence": "",
-      "checks": {"pictures": "", "screen_facts": "", "feel_review": "", "words": ""}},
-    "G6_proven": {"done": false, "evidence": "",
-      "checks": {"life_events": "", "regression_30d": "", "untested_neighbours": "", "new_person": "", "paired": ""}},
-    "G7_delivered": {"done": false, "evidence": ""}
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/designs/R-695.md section 2: 11 siblings in scope (the switch on both feedback surfaces; the phone's native ask for a fresh diary and the watch's answer, listener line and manifest entry; the watch's diary text copy to the phone, keeping only the 'at' presence time; the watch's stored diary, keeping the system-log line the cloud watch-dim tests read; the pop-up note that fed the log head; the reader script and runbook; the server accepting old 'watch-diary' sends; the control room list; privacy, data-flow, Play audit and iOS parity text; the tests that read these parts; two stale comments). Searched with git grep across phone, module, watch, admin panel, deploy, scripts and docs for screen log, watch-diary, watchDiag, WATCH_LOG, diag-ask, /forge/diag, R-441, lastPopupNote, DiagSend, AmbientDiag; every member switch row read one by one; QA-only and dev-only gates checked; admin panel and website searched for debug and diagnostic switches (none)."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-695.md (sections 1-12, implementation plan, file boundary, one (HIM) list H1-H5)",
+      "checks": {
+        "moment": "A member (or the owner) opens Help and feedback from Settings, or taps the floating Feedback button, to write to the team: unhurried, usually outside a set, reading 10-30 seconds; a 'screen log' switch there makes them wonder what is collected.",
+        "picture": "Today the row \"Add my watch's screen log\" with its caption sits in its own card under the message box on the Help and feedback page, and under the message box in the Feedback button sheet, only when the phone holds a watch diary (no cloud picture has it: no paired watch). After: the row is gone and nothing else moves. Before and after pictures at his phone size and largest text are owed at G5 with a stand-in diary.",
+        "leader": ""
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
   },
-  "escapes": []
+  "escapes": [],
+  "gate_log": [
+    {
+      "gate": "G0_family",
+      "date": "2026-11-30",
+      "by": "helper of chat 939ae594",
+      "note": "family listed in the design note section 2"
+    },
+    {
+      "gate": "G1_design",
+      "date": "2026-11-30",
+      "by": "helper of chat 939ae594",
+      "note": "docs/designs/R-695.md written"
+    }
+  ]
 }
