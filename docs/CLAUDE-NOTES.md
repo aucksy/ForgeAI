@@ -28,6 +28,12 @@ STATE 19:30 (resume here; chat compacts at 20% now; after it, read these notes b
 - Order: 1 S1 families not done; 2 his finds broken today ([Fix] Planned rows + open O-rows that are bugs), regressions/money/data loss first; 3 one screen at a time (active workout first: R-660, R-661, R-636, R-637, R-638; then the 4 other main screens from AUDIT-METHOD-V2.md) with feel + his finds + audit findings; 4 S2 families in FIX-PLAN wave order; 5 his features and ideas, then polish. In-progress cards show as Doing on top.
 - Helpers: R-632 a026e3709a9b3acad, R-634 aca7c672154872380 (waiting on phone run), R-660 a126fa597dabc8d93 (waiting on 2 runs), R-665 a4f3e3a3a50c45821 (F234), R-667 a67308bbb676301f9 (D-01) + feel-audit-pilot session (T17/T19/T20/T23 rescore) = 6 of 6. Guard cron 7be750dc at 19:27 (re-arm if work runs).
 
+## Screen-fix approval page sent - 29 Nov 2026 19:05 IST
+- Page: https://claude.ai/artifact/UNLuJ2VLucjjRZByHPDzRK (source: scratchpad approvals/index.html + img/). He answers in chat per item: 1, 2, 3, 4a, 4b, 4c.
+  1 = shop order shows Paid (R-669, not built). 2 = target numbers batch A (R-660, test copy only). 3 = failure states (R-634, built; I added all 11 word changes as a table). 4a = Previous row + Rest button (R-637, built; name cut "Push ..." noted). 4b = Add drop set (R-638, mock). 4c = watch keeps workout (R-636, behaviour).
+- Until he answers: build none of the held UI/UX parts. On his yes per item: R-669 build, R-660 merge to main, R-634 ship, R-638 build.
+- STATE 19:05: watcher blfkgaegv waits on runs 46265087679 (R-634) + 46266595592, 46266617145, 46266923833 (R-632); on finish, SendMessage helpers aca7c672154872380 (R-634) and a026e3709a9b3acad (R-632). R-667 helper a67308bbb676301f9 running. Watch feel round 46265921542 running. Usage guard cron 7be750dc at 19:27. Next: R-668 fix queue (card + scripts/audit/fix_queue.py).
+
 ## Compaction stays at 20% - 29 Nov 2026 18:53 IST
 He said: "Yeah, no, we keep it to 20%. Just ensure that the rules about saving the notes at certain points ... they are working and we are good to go."
 - Decision: keep CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=20. No settings change.
