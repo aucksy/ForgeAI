@@ -8,6 +8,7 @@ import {
   numberProblem,
   phoneChangeFrom,
   waitDay,
+  waitEnds,
 } from '../../src/crm/auth/changeNumber';
 import { authErrorWords, peopleFromRows, SignInError } from '../../src/crm/auth/signin';
 
