@@ -75,6 +75,13 @@ STATE 19:30 (resume here; chat compacts at 20% now; after it, read these notes b
   - Tell Aakash: the 'CHANGE 360 HOOK FAILED' log line came from my own test call without input; hook self-test passed 40/40; log emptied.
 - Chat compacts at 20% now; after it, read these notes before saying we never discussed or he never approved something.
 
+- 29 Nov ~23:58 IST: R-691.json G0 now lists the second family (box labels in capitals: Age/Height + WelcomeScreen) and WelcomeScreen is in file_boundary. Design note R-691.md section 6 now states a fact for G2: MettleUp's own backup leaves the phone number out (backup/backupCoverage.ts), but Android's own Google backup copies the app database (forgeai_data_extraction_rules.xml), so 'It stays on this phone' (live today as 'Stays on this phone') is open for the G2 promises reviewer.
+  - All 6 helpers are working (a126 R-660 phone run 46287559212; a042 erase edits; af36 F232 re-run; a7ce F225 waits QA run; a88d R-636; acf76 resumed). Their tasks/*.output files can be EMPTY links: read the real logs in C:/Users/Aakash Pahuja/.claude/projects/D--Apps/939ae594-17ee-4dc6-9ba6-f9f5273f9acf/subagents/*<agentId>*.jsonl.
+  - F283 (drag does not scroll) needs app/session/active.tsx, owned by open cards R-673 and R-688: build only after they end (fresh helper writes the note; drag pads/dragShift in active.tsx ~248-290 + tracker/components/DragList.tsx). F285 touches the workout store (after a126).
+  - Small Planned rows that touch no busy file, for an inline or helper slot: F256 (every 'Check with WhatsApp' -> 'Verify with WhatsApp', result says 'verified'), F234 (shop order shows 'Collected · Paid'), F223 (rest-time control looks like a button; touches active workout = wait).
+  - NEXT unchanged: G2 for R-691 when 2 slots free, then commit _wt_r634b, CI, cloud U634.
+- Chat compacts at 20% now; after it, read these notes before saying we never discussed or he never approved something.
+
 ## R-686. Overnight: build on my best decisions (29 Nov 2026 ~22:20 IST)
 - His words ~22:18 IST: "Yo, I'm going to sleep, so you keep implementing the fixes basis your best decisions. I'll review them in the morning"
 - Meaning: tonight, items marked 'Waits for your yes' are built on my pick, pushed to main, NOT released. Each one goes on the approval page as 'Built on my pick - review' with Before/After, so he can review in the morning and undo any. Release rule unchanged (R-659): no bump, no tag, no upload.
