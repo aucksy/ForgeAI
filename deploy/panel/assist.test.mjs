@@ -409,10 +409,21 @@ const clip = (seconds = 5, bytes = 4000, key = OWNER, type = 'audio/webm;codecs=
 };
 const venv = (extra = {}) => ({ WEB: sqliteD1(), SARVAM_API_KEY: SARVAM, GROQ_API_KEY: GROQ, ...extra });
 
-test('voice: Sarvam (saaras:v3, codemix, hi-IN) when its key is set; nothing kept but the seconds', async () => {
+// R-631 D1: Sarvam gets a recording only once both notices name it (SARVAM_IN_NOTICE). Until then a saved key changes
+// nothing: Groq answers and Sarvam is never called.
+test('voice: a saved Sarvam key sends nothing to Sarvam while the notice does not name it', async () => {
+  const net = fakeNet();
+  const res = await handleAssistVoice(clip(7), venv(), { now: NOW, fetchImpl: net.fetchImpl });
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { text: 'राहुल को ऐड करो', provider: 'groq' });
+  assert.equal(net.to('sarvam').length, 0);
+  assert.equal(net.to('groq').length, 1);
+});
+
+test('voice: Sarvam (saaras:v3, codemix, hi-IN) once the notice names it and its key is set; nothing kept but the seconds', async () => {
   const e = venv();
   const net = fakeNet();
-  const res = await handleAssistVoice(clip(7), e, { now: NOW, fetchImpl: net.fetchImpl });
+  const res = await handleAssistVoice(clip(7), e, { now: NOW, fetchImpl: net.fetchImpl, sarvamInNotice: true });
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), { text: 'Rahul ko add karo', provider: 'sarvam' });
   const [s] = net.to('sarvam');
@@ -424,18 +435,18 @@ test('voice: Sarvam (saaras:v3, codemix, hi-IN) when its key is set; nothing kep
 
 test('voice: Groq Whisper (language hi) when Sarvam has no key or fails; neither = off', async () => {
   const net = fakeNet({ sarvam: { status: 500 } });
-  const { result, lines } = await logsOf(() => handleAssistVoice(clip(5), venv(), { now: NOW, fetchImpl: net.fetchImpl }));
+  const { result, lines } = await logsOf(() => handleAssistVoice(clip(5), venv(), { now: NOW, fetchImpl: net.fetchImpl, sarvamInNotice: true }));
   assert.deepEqual(await result.json(), { text: 'राहुल को ऐड करो', provider: 'groq' });
   assert.ok(!lines.includes(SARVAM) && !lines.includes(GROQ), 'a key in a log line');
   const [g] = net.to('groq');
   assert.deepEqual([g.auth, g.model, g.language], [`Bearer ${GROQ}`, 'whisper-large-v3', 'hi']);
   const only = fakeNet();
-  assert.equal((await (await handleAssistVoice(clip(5), venv({ SARVAM_API_KEY: '' }), { now: NOW, fetchImpl: only.fetchImpl })).json()).provider, 'groq');
+  assert.equal((await (await handleAssistVoice(clip(5), venv({ SARVAM_API_KEY: '' }), { now: NOW, fetchImpl: only.fetchImpl, sarvamInNotice: true })).json()).provider, 'groq');
   assert.equal(only.to('sarvam').length, 0);
   const off = await handleAssistVoice(clip(5), venv({ SARVAM_API_KEY: '', GROQ_API_KEY: '' }), { now: NOW, fetchImpl: only.fetchImpl });
   assert.equal(off.status, 503);
   const both = fakeNet({ sarvam: { status: 500 }, groq: { status: 500 } });
-  const failed = await logsOf(() => handleAssistVoice(clip(5), venv(), { now: NOW, fetchImpl: both.fetchImpl }));
+  const failed = await logsOf(() => handleAssistVoice(clip(5), venv(), { now: NOW, fetchImpl: both.fetchImpl, sarvamInNotice: true }));
   assert.equal(failed.result.status, 502);
 });
 

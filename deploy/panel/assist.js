@@ -790,9 +790,10 @@ async function transcribe(provider, env, audio, fetchImpl, timeoutMs) {
  *   422 { reason: 'empty' } nothing heard · 429 { reason: 'limit' } (10 spoken minutes a day) · 502 { reason: 'failed' }
  *   503 { reason: 'off' | 'unreachable' }. Nothing of the clip is kept; Claude never hears it.
  */
-export async function handleAssistVoice(request, env, { now = new Date(), fetchImpl = fetch, timeoutMs = VOICE_TIMEOUT_MS } = {}) {
+// sarvamInNotice: the switch above; only tests pass it (the live Worker always uses SARVAM_IN_NOTICE).
+export async function handleAssistVoice(request, env, { now = new Date(), fetchImpl = fetch, timeoutMs = VOICE_TIMEOUT_MS, sarvamInNotice = SARVAM_IN_NOTICE } = {}) {
   if (request.method !== 'POST') return answer(405, { error: 'Use POST.' });
-  const providers = voiceProviders(env);
+  const providers = voiceProviders(env, sarvamInNotice);
   if (!providers.length || !env.WEB) return answer(503, { reason: 'off', error: 'Speaking is not switched on yet. Type instead.' });
   const key = request.headers.get('X-Forge-Key') || '';
   if (key.length < 16 || key.length > 300 || /\s/.test(key)) return answer(401, { error: 'Sign in first.' });
