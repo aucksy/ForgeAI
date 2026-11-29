@@ -98,6 +98,10 @@ class WearWireTest {
     // An empty weight box, pounds, a warm-up, no step sent.
     val f = WearWire.entry(JSONObject("""{"wOn":true,"rOn":true,"w":null,"r":null,"unit":"lb","warm":true,"rest":0}"""))
     assertEquals(WatchEntry(true, true, "", -1L, "lb", "2.5", true, false, 0L), f)
+    // R-674 Q1: weight x reps says the weight is needed (the phone refuses that set without one); an older app sends no wNeed.
+    val n = WearWire.entry(JSONObject("""{"wOn":true,"rOn":true,"w":null,"r":10,"unit":"kg","warm":true,"wNeed":true,"rest":60}"""))
+    assertTrue(n!!.wNeed)
+    assertTrue(!f!!.wNeed)
     // Nonsense numbers read as empty; an older app sends no entry.
     val g = WearWire.entry(JSONObject("""{"wOn":true,"rOn":true,"w":-5,"r":5000,"rest":99999}"""))
     assertEquals("", g!!.w)
@@ -123,6 +127,29 @@ class WearWireTest {
     // No numbers at all: a plain Done (the card's numbers).
     assertNull(WearWire.watchLog(JSONObject("""{"rpe":8}""")))
     assertNull(WearWire.parseDone(bytes("""{"workout":42,"exKey":"b","setKey":"b2"}"""))!!.log)
+  }
+
+  // ------------------------------------------------------------------ R-674: the watch's Done time
+  @Test
+  fun theWatchDoneTimeIsKeptForThePhone() {
+    val log = JSONObject(WearWire.watchLog(JSONObject("""{"w":22.5,"r":16,"unit":"kg","at":1764400000000}"""))!!)
+    assertEquals(1_764_400_000_000L, log.getLong("at"))
+    // No time (an older watch) or a nonsense one: no "at", so the phone starts the rest when it hears the set.
+    assertTrue(!JSONObject(WearWire.watchLog(JSONObject("""{"r":16,"unit":"kg"}"""))!!).has("at"))
+    assertTrue(!JSONObject(WearWire.watchLog(JSONObject("""{"r":16,"unit":"kg","at":-3}"""))!!).has("at"))
+    assertTrue(!JSONObject(WearWire.watchLog(JSONObject("""{"r":16,"unit":"kg","at":"soon"}"""))!!).has("at"))
+  }
+
+  @Test
+  fun theClosedAppRestStartsAtTheDoneTimeByTheSameRuleAsTheApp() {
+    // The same table as restDone.test.ts watchRestStart (the app open).
+    val now = 1_000_000_000L
+    assertEquals(now - 4_000L, WearWire.restStart(now - 4_000L, now, 120L))
+    assertEquals(now, WearWire.restStart(0L, now, 120L))
+    assertEquals(now, WearWire.restStart(now + 3_000L, now, 120L))
+    assertEquals(now, WearWire.restStart(now - 600_001L, now, 900L))
+    assertNull(WearWire.restStart(now - 180_000L, now, 120L))
+    assertEquals(now - 4_000L, WearWire.restStart(now - 4_000L, now, 0L))
   }
 
   // ------------------------------------------------------------------ U-W2: the outbox

@@ -121,6 +121,32 @@ describe('RT-03 / LW-29: unticking the set that started the rest', () => {
   });
 });
 
+describe('R-674: a rest from a watch Done starts at the Done time', () => {
+  it('start and afterTickRest take the watch Done time, so both clocks end together', () => {
+    useRestTimer.getState().start(120, null, null, 1_000_000 - 4_000);
+    expect(useRestTimer.getState().startedAt).toBe(996_000);
+    expect(useRestTimer.getState().endsAt).toBe(996_000 + 120_000);
+    useRestTimer.getState().afterTickRest(90, null, null, 1_000_000 - 2_000);
+    expect(useRestTimer.getState().endsAt).toBe(998_000 + 90_000);
+  });
+
+  it('no time, or a time after now, starts the rest now (as before)', () => {
+    useRestTimer.getState().start(120, null, null);
+    expect(useRestTimer.getState().startedAt).toBe(1_000_000);
+    useRestTimer.getState().start(120, null, null, 1_000_000 + 5_000);
+    expect(useRestTimer.getState().startedAt).toBe(1_000_000);
+  });
+
+  it('the set that started it still cancels it when unticked', () => {
+    useActiveWorkout.setState({ exercises: [bench([set('s1'), set('s2')])] });
+    const st = useActiveWorkout.getState();
+    st.toggleDone('e1', 's1');
+    useRestTimer.getState().start(90, null, null, 1_000_000 - 4_000);
+    st.toggleDone('e1', 's1'); // untick
+    expect(useRestTimer.getState().endsAt).toBeNull();
+  });
+});
+
 describe('RT-04: −15 with less than 15 s left', () => {
   it('ends the rest quietly — no bell, no haptic, no "Rest is over"', () => {
     useRestTimer.getState().start(30, null);

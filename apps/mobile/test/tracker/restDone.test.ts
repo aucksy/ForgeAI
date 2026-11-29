@@ -76,7 +76,7 @@ vi.mock('react-native', () => {
 });
 
 import { parsePendingDone } from '@/tracker/services/restCard';
-import { cardDoneTarget, decideRestDone, DONE_MAX_AGE_MS, hintSignature, restTarget } from '@/tracker/services/restDone';
+import { cardDoneTarget, decideRestDone, DONE_MAX_AGE_MS, hintSignature, parseWatchLog, restTarget, WATCH_AT_MAX_MS, watchRestStart } from '@/tracker/services/restDone';
 import { startRestDone } from '@/tracker/services/restDoneRun';
 import { fillForSet, useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 import type { DraftExercise, DraftSet } from '@/tracker/store/activeWorkoutStore';
@@ -341,5 +341,76 @@ describe('the request kept for the app', () => {
     doneListener?.({ kind: 'done' });
     expect(sets()[1].done).toBe(false);
     expect(opens).toEqual([[null, null, null]]);
+  });
+});
+
+// R-674 (owner, 29 Nov 2026, item 9d): one rest clock. The watch starts its rest at its own Done and sends that
+// moment ("at"); the phone starts its rest from the same moment, so both show the same time left.
+describe('R-674: the phone rest starts at the watch Done', () => {
+  it('reads the watch Done time, and leaves it out when the watch sent none', () => {
+    expect(parseWatchLog('{"w":22.5,"r":16,"rpe":8,"unit":"kg","at":1764400000000}')).toEqual({ w: 22.5, r: 16, rpe: 8, unit: 'kg', at: 1_764_400_000_000 });
+    // An older watch app: no time, the same answer as before.
+    expect(parseWatchLog('{"w":22.5,"r":16,"unit":"kg"}')).toEqual({ w: 22.5, r: 16, rpe: null, unit: 'kg' });
+    // A time that is not a real one is dropped.
+    expect(parseWatchLog({ w: 20, r: 5, at: 'soon' })).toEqual({ w: 20, r: 5, rpe: null, unit: 'kg' });
+    expect(parseWatchLog({ w: 20, r: 5, at: -3 })).toEqual({ w: 20, r: 5, rpe: null, unit: 'kg' });
+  });
+
+  it('starts the rest from the watch Done when that time is believable', () => {
+    const now = 10_000_000;
+    // Sent 4 s after Done (the effort question held it): the rest started 4 s ago.
+    expect(watchRestStart(now - 4_000, now, 120)).toBe(now - 4_000);
+    // No time from the watch: now, as before.
+    expect(watchRestStart(undefined, now, 120)).toBe(now);
+    // A watch clock ahead of the phone: never a rest from the future.
+    expect(watchRestStart(now + 3_000, now, 120)).toBe(now);
+    // Older than 10 minutes: a clock that is wrong, so now.
+    expect(watchRestStart(now - WATCH_AT_MAX_MS - 1, now, 900)).toBe(now);
+    expect(WATCH_AT_MAX_MS).toBe(600_000);
+  });
+
+  it('starts no rest when that rest already ran out on the watch', () => {
+    const now = 10_000_000;
+    // Done 3 minutes ago, a 2 minute rest: the watch already said "Rest over".
+    expect(watchRestStart(now - 180_000, now, 120)).toBeNull();
+    // No rest after this set: the time is kept (nothing starts anyway).
+    expect(watchRestStart(now - 4_000, now, null)).toBe(now - 4_000);
+  });
+});
+
+describe('R-674: the watch Done time reaches the rest', () => {
+  const got: unknown[][] = [];
+  let stop: () => void = () => undefined;
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(5_000_000);
+    got.length = 0;
+    notes.length = 0;
+    appState = 'active';
+    useActiveWorkout.setState({
+      hydrated: true,
+      active: true,
+      startedAt: 1_000_000,
+      editingSessionId: null,
+      pastLog: false,
+      exercises: [card('a', 'Bench Press', [row('s1', { done: true, weightKg: 80, reps: 8 }), row('s2'), row('s3')])],
+    });
+    stop = startRestDone({ afterTick: (...a: unknown[]) => got.push(a), openSet: () => undefined });
+  });
+  afterEach(() => {
+    stop();
+    vi.useRealTimers();
+  });
+
+  it('passes the watch Done time on with the tick', () => {
+    pending = { workout: 1_000_000, exKey: 'a', setKey: 's2', endsAt: 0, at: 4_999_000, open: false, label: 'Bench Press, set 2', log: '{"w":82.5,"r":8,"unit":"kg","at":4996000}' };
+    doneListener?.({ kind: 'done' });
+    expect(got).toEqual([['a', 's2', 4_996_000]]);
+  });
+
+  it('a watch with no Done time ticks as before', () => {
+    pending = { workout: 1_000_000, exKey: 'a', setKey: 's2', endsAt: 0, at: 4_999_000, open: false, label: 'Bench Press, set 2', log: '{"w":82.5,"r":8,"unit":"kg"}' };
+    doneListener?.({ kind: 'done' });
+    expect(got).toEqual([['a', 's2', undefined]]);
   });
 });

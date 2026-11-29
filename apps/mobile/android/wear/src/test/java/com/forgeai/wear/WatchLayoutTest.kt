@@ -270,7 +270,7 @@ class WatchLayoutTest {
     val c = WatchCopy.card(open)
     assertEquals(3, c.setIndex)
     assertEquals(5, c.setCount)
-    assertEquals("Previous 60 kg × 8", c.previous)
+    assertEquals("Previous workout 60 kg × 8", c.previous)
     assertEquals("Next 62.5 kg × 8", c.next)
     assertEquals("Next: Set 3 of 5 · Bench Press", WatchCopy.nextSetLine(c))
     assertEquals("Set 3", WatchCopy.setNumber(c))
@@ -375,7 +375,7 @@ class WatchLayoutTest {
 
   @Test
   fun everyWordIsTheHandOffsCopy() {
-    assertEquals("Rest is over", WatchCopy.REST_IS_OVER)
+    assertEquals("Rest over", WatchCopy.REST_IS_OVER)
     assertEquals("Start a workout on your phone", WatchCopy.START_A_WORKOUT)
     assertEquals("Phone not connected", WatchCopy.PHONE_NOT_CONNECTED)
     assertEquals("Keep your phone near you with Bluetooth on.", WatchCopy.KEEP_PHONE_NEAR)

@@ -91,14 +91,15 @@ class WatchLogTest {
     assertFalse(LogMath.confirmed("", row, true))
   }
 
-  @Test fun tapThenCrownThenSecondTapEnds() {
+  // R-674: a second tap keeps the box picked (was: it ended the change, and the next turn moved the reps).
+  @Test fun tapThenCrownThenSecondTapKeepsThePick() {
     var ui = LogFlow.tapWeight(LogUi(), e, "set-2", 0L)
     assertEquals(Adjust.WEIGHT, ui.adjust)
     ui = LogFlow.crown(ui, e, "set-2", 1, 10L)
     assertEquals(22.5, ui.weight!!, 1e-9)
     assertEquals(15, ui.reps)
     ui = LogFlow.tapWeight(ui, e, "set-2", 20L)
-    assertEquals(Adjust.NONE, ui.adjust)
+    assertEquals(Adjust.WEIGHT, ui.adjust)
     assertEquals(22.5, LogMath.weight(ui, e, "set-2")!!, 1e-9)
     // A new row from the phone drops the edits.
     assertEquals(20.0, LogMath.weight(ui, e, "set-3")!!, 1e-9)
@@ -144,18 +145,12 @@ class WatchLogTest {
     assertEquals("set-3", next.rowKey)
   }
 
-  @Test fun crownIdlesAfterThreeSecondsLikeATap() {
-    val ui = LogFlow.crown(LogUi(), e, "set-2", 1, 1_000L)
-    assertEquals(Adjust.REPS, LogFlow.idle(ui, 3_999L).adjust)
-    assertEquals(Adjust.NONE, LogFlow.idle(ui, 4_000L).adjust)
-  }
-
   @Test fun aUseIsATapOrTheFirstTurnNotEachStep() {
     val tapped = LogFlow.tapWeight(LogUi(), e, "set-2", 0L)
     assertTrue(LogMath.isUse(LogUi(), tapped))
     // More turns on the same number: not a new use.
     assertFalse(LogMath.isUse(tapped, LogFlow.crown(tapped, e, "set-2", 1, 10L)))
-    // A second tap that ends the change: not a use.
+    // A second tap on the same number (it stays picked, R-674): not a new use.
     assertFalse(LogMath.isUse(tapped, LogFlow.tapWeight(tapped, e, "set-2", 20L)))
     // Moving to the other number: a use.
     assertTrue(LogMath.isUse(tapped, LogFlow.tapReps(tapped, e, "set-2", 30L)))
@@ -195,18 +190,13 @@ class WatchLogTest {
     assertFalse(LogMath.wakeTurn(5_000L, 4_000L))
   }
 
-  @Test fun threeSecondsIdleEndsTheCrown() {
-    val ui = LogFlow.tapReps(LogUi(), e, "set-2", 0L)
-    assertEquals(Adjust.REPS, LogFlow.idle(ui, 2_999L).adjust)
-    assertEquals(Adjust.NONE, LogFlow.idle(ui, 3_000L).adjust)
-  }
-
   @Test fun effortAskedOnlyWhenTrackedAndNotForWarmUps() {
     assertEquals(LogPhase.EFFORT, LogFlow.done(LogUi(), e, 0L).phase)
     assertEquals(LogPhase.IDLE, LogFlow.done(LogUi(), e.copy(rpe = false), 0L).phase)
     assertEquals(LogPhase.IDLE, LogFlow.done(LogUi(), e.copy(warm = true), 0L).phase)
   }
 
+  // R-674 slice 1 keeps the 4 s effort ring; the question that waits comes with slice 2 (it sends the set at once).
   @Test fun effortRingEmptiesInFourSeconds() {
     val ui = LogUi(phase = LogPhase.EFFORT, phaseAt = 1_000L)
     assertEquals(1f, LogFlow.effortLeft(ui, 1_000L), 1e-6f)

@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 
 import { setDisplayUnits } from '@/lib/units';
 import { hintSignature, type RowFill } from '@/tracker/services/restDone';
-import { liveCardContent, liveCardKey, liveFrom, setPosition } from '@/tracker/services/liveCard';
+import { liveCardContent, liveCardKey, liveFrom, setPosition, watchEntry } from '@/tracker/services/liveCard';
 import type { DraftExercise, DraftSet, SetFill } from '@/tracker/store/activeWorkoutStore';
 
 const set = (key: string, o: Partial<DraftSet> = {}): DraftSet => ({ key, weightKg: null, reps: null, isWarmup: false, done: false, ...o });
@@ -95,6 +95,21 @@ describe('the live card names the next set and what a tick saves', () => {
     expect(liveCardKey(liveCardContent(w, hints(), 'metric'), null)).toBe(a);
     expect(liveCardKey(liveCardContent(w, hints({ a1: { weightKg: 37.5, reps: 11 } }), 'metric'), null)).not.toBe(a);
     expect(liveCardKey(liveCardContent(w, hints(), 'metric'), 'pic')).not.toBe(a);
+  });
+});
+
+describe('R-674: the watch is told when the weight must be filled (wNeed)', () => {
+  // The phone's tick refuses a weight x reps set with no weight ("Add the weight first"); weighted and assisted
+  // count an empty weight as 0. The watch greys Done by the same rule, so a warm-up never fails silently (F246).
+  it('weight x reps needs a weight, a warm-up too; weighted, assisted and timed do not', () => {
+    const s = set('a1', { reps: 10 });
+    expect(watchEntry(ex('a', 'Bench Press', [s], { logType: 'weight_reps' }), s, null, 'metric').wNeed).toBe(true);
+    const warm = set('a0', { reps: 10, isWarmup: true });
+    expect(watchEntry(ex('a', 'Bench Press', [warm], { logType: 'weight_reps' }), warm, null, 'metric').wNeed).toBe(true);
+    expect(watchEntry(ex('a', 'Bench Press', [s]), s, null, 'metric').wNeed).toBe(true);
+    expect(watchEntry(ex('a', 'Dips', [s], { logType: 'weighted' }), s, null, 'metric').wNeed).toBe(false);
+    expect(watchEntry(ex('a', 'Pull-up', [s], { logType: 'assisted' }), s, null, 'metric').wNeed).toBe(false);
+    expect(watchEntry(ex('a', 'Plank', [s], { logType: 'time' }), s, null, 'metric').wNeed).toBe(false);
   });
 });
 

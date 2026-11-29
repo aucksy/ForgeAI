@@ -30,7 +30,7 @@ class WatchNextExerciseTest {
     val c = WatchCopy.card(snap("Bench Press", NextSet("Set 2 of 3", "57.5 kg × 8", "60 kg × 8")))
     assertEquals("Bench Press", c.exercise)
     assertEquals("Set 2 of 3", c.setLabel)
-    assertEquals("Previous 57.5 kg × 8", c.previous)
+    assertEquals("Previous workout 57.5 kg × 8", c.previous)
     assertEquals("Next 60 kg × 8", c.next)
   }
 
@@ -40,7 +40,7 @@ class WatchNextExerciseTest {
     assertEquals("Barbell Row", c.exercise)
     assertEquals(1, c.setIndex)
     assertEquals(3, c.setCount)
-    assertEquals("Previous 50 kg × 10", c.previous)
+    assertEquals("Previous workout 50 kg × 10", c.previous)
     assertEquals("Next 60 kg × 8", c.next)
   }
 

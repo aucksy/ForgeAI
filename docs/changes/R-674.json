@@ -1,0 +1,162 @@
+{
+  "id": "R-674",
+  "framework": 3,
+  "title": "Watch workout screen: the crown keeps the box you tapped, the effort question waits for you, the rest clock starts at Done, plain words on every line (approval item 9 a, c, d, e, i, j, k, l, n, o, f, g)",
+  "lane": "full",
+  "family": "The watch set and rest screens were built around timers that act for the member (the crown pick runs out after 3 s, the effort question closes itself after 4 s, the set and the rest wait for the effort answer, and the phone starts its own rest when the message lands, app open or closed) and around short coded words (a lone W, -15, Previous, Next, Turn the dial, Rest is over), so a tired member between sets loses control or has to decode the screen. The design note wins where this card and the note differ.",
+  "touches": [
+    "screen",
+    "words",
+    "watch",
+    "numbers",
+    "workout_flow"
+  ],
+  "findings": [
+    "PILOT-WATCH-WORKOUT W1-W13",
+    "FE1-FE25",
+    "SC1-SC24",
+    "T23",
+    "O-02"
+  ],
+  "approved_by": "Owner, 29 Nov 2026 20:16 IST: \"I am okay with the rest\" (approval item 9: a, c, d, e first; then i, j, k, l, n, o; then f, g; h later; recorded in docs/CLAUDE-NOTES.md entry R-672). Item 11 words C1-C7: owner, 29 Nov 2026 20:44 IST: \"I am good with 11\" (design note section 4). The main chat records his words on the gates; this helper records no owner_ok.",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/MainActivity.kt",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/LogScreens.kt",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLog.kt",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLayout.kt",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchState.kt",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/RestText.kt",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchScreens.kt",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/RestAlerts.kt",
+    "apps/mobile/android/wear/src/test/java/com/forgeai/wear/",
+    "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WearWire.kt",
+    "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/OfflineTick.kt",
+    "apps/mobile/src/tracker/services/restDone.ts",
+    "apps/mobile/src/tracker/services/restDoneRun.ts",
+    "apps/mobile/test/tracker/restDone.test.ts",
+    "apps/mobile/src/tracker/engine/logTypes.ts",
+    "apps/mobile/test/tracker/logTypes.test.ts",
+    "apps/mobile/src/tracker/store/restTimerStore.ts",
+    "apps/mobile/test/tracker/phase2RestTimer.test.ts",
+    "apps/mobile/src/tracker/services/tickFollowUp.ts",
+    "apps/mobile/src/tracker/components/ExerciseLogCard.tsx",
+    "docs/designs/R-674.md",
+    "docs/changes/R-674.json",
+    "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WearSync.kt",
+    "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/ForgeRestModule.kt",
+    "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/RestActionReceiver.kt",
+    "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/RestCard.kt",
+    "apps/mobile/modules/forge-rest/android/src/test/java/com/forgeai/rest/WearWireTest.kt",
+    "apps/mobile/src/tracker/services/restCard.ts",
+    "apps/mobile/src/tracker/services/liveCard.ts",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchActions.kt",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/ForgeListenerService.kt",
+    "apps/mobile/test/tracker/liveCard.test.ts"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/designs/R-674.md section 2: every timer that acts for the member on the watch (ADJUST_IDLE_MS 3 s crown pick, EFFORT_MS 4 s effort close, rest start inside sendSet after the phone call, OVER_MS 5 s Rest over screen) and every coded word (W chip, -15/+15, Previous <x>, Next <goal>, Turn the dial, Rest is over) found by grepping WatchCopy and the LaunchedEffect timers in MainActivity.kt and LogFlow in WatchLog.kt; siblings on the phone: the REPS header that breaks into REP S at the largest text (ExerciseLogCard.tsx headFit), and the phone rest that starts when the phone hears the watch, not at the watch Done (restDoneRun.ts -> tickFollowUp.ts -> restTimerStore.start). One guard for the family: a WatchLogTest check that no LogFlow state ends on a timer except the Undo strip (3 s) and the saved chips, plus a WatchLayoutTest list of every WatchCopy line checked against the banned words (Last, Today, W, dial)."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-674.md written 29 Nov 2026 with every template section.",
+      "checks": {
+        "moment": "A gym member between sets, 60-90 s of rest, sweaty hands, breathing hard, wrist raised for one glance of 1-2 s: what weight and reps next, how long left, did my set save (design section 3).",
+        "picture": "Today: cloud run 46260377158 (sha 05e66a28b), artifact watch-feel, folder feel/ (b1 next set, b2 effort, b3 warm-up, b4 empty warm-up, a1 rest, a5 always-on, c1 largest text) with the changes marked in design section 3. After pictures owed at G5 from the watch render tests and a watch-feel run on the build commit.",
+        "leader": "Hevy side by side in design section 5 (from docs/system-map/PILOT-WATCH-WORKOUT.md 'Hevy on the watch, side by side' and Hevy help pages): rest starts at set done in both; Hevy asks RPE only when RPE tracking is on (same); Hevy shows no 'Rest over' count up (difference, his yes is item 9c); Hevy has no undo strip on the watch (difference, his yes is item 9f)."
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Round 1 on 29 Nov 2026 (one round): goldfish-critic 17 findings, goldfish-promises 10, goldfish-newcomer 15. The note was rewritten from them (main-chat decisions D1-D17 and N1-N14, note line 8). No finding was money, privacy, data loss or a lock-out, so no second round (skill section 3, G2). Questions left open by the round, decided by the main chat (main chat's pick overnight, owner to review): (1) the 9 extra files go on this card's boundary (WearSync.kt and ForgeRestModule.kt are also on R-633: small edits only); (2) Q1 yes: add wNeed (liveCard.ts watchEntry, WearWire.entry, the watch SetEntry); (3) the Done time 'at' as the note says, the 10 min / 60 s rule unchanged; (4) accept the risk of an older phone app with a newer watch (the set always saves; its effort or Undo may not reach the phone for a few days); (5) build all 7 item-11 words and run them through member-words; (6) G2 closed on these rounds; (7) scripts/ci/watch_feel.sh stays with R-666; (8) the phone REPS header goes last, after a fresh rebase.",
+      "decided_by": "main chat's pick overnight, owner to review: coordinator brief to the watch helper, 29 Nov 2026 ~22:35 IST (docs/CLAUDE-NOTES.md line 60)."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Tests first, slice 1 (built in slices, see gate_log): wear WatchR674Test.kt (second tap keeps the pick, the other box moves it, no pick timer, Done ends the pick, withLog carries 'at', ring 112/120 and 127/135, -15s/+15s, 'Previous workout 60 kg × 8', the Warm-up chip and when it hides, reps outlined by default, 'reps' and 'Done' names, ADJUST_IDLE_MS gone), WatchWordPicksTest.kt (C1-C7: 'Turn the crown', the tip, 'Next: set 3 of 4, ...' / 'Next: final set, ...' / 'Next: warm-up, ...', 'Set 4 of 4' kept, 'Set weight first' / 'Set reps first' / 'Set weight and reps first', 'Rest over', banned words Last / Today / dial / a lone W), WatchLogTest / WatchLayoutTest / WatchNextExerciseTest wording updates; forge-rest WearWireTest.kt (watchLog keeps 'at', entry reads wNeed, restStart table); phone restDone.test.ts (parseWatchLog 'at', watchRestStart table, afterTick gets the Done time), phase2RestTimer.test.ts (start and afterTickRest with startedAt), liveCard.test.ts (watchEntry wNeed). Slice 2 tests (effort waits, send at once, Undo, count up, Updated from phone, held -15s/+15s) are written with slice 2 itself, before its build.",
+      "checks": {
+        "examples": "The one number this card works out is when the rest starts. Table (restDone.ts watchRestStart, the same table in WearWire.restStart for the closed app): Done 4 s before the phone hears it, rest 120 s -> starts 4 s ago (ends 4 s sooner than today); no Done time (older watch) -> starts now (as today); Done time 3 s ahead of the phone clock -> now; Done time over 10 min old -> now (the existing rule); Done 180 s ago with a 120 s rest -> no rest (it already ran out); no rest length -> the Done time is kept. Read by the helper against the note's rule (design section 6): every row matches it. The numbers-coach read of this table needs an Agent the helper does not have: owed to the main chat.",
+        "item_kinds": "Every kind goes through one contract on both sides. Normal set: withLog 'log' {w,r,rpe,unit,at} (WatchR674Test) -> WearWire.watchLog keeps 'at' (WearWireTest) -> parseWatchLog reads it (restDone.test.ts). Warm-up: no effort question (WatchLogTest), the 'Warm-up' pill, 'Next: warm-up, ...' on the rest, and a weight x reps warm-up with no weight keeps Done grey with 'Set weight first' (wNeed: liveCard.test.ts watchEntry, WearWireTest entry, WatchWordPicksTest missing) instead of being refused by the phone. Drop and failure sets: the watch gets no kind flag for them; they travel as a normal entry, and their labels stay R-638's (not changed here). Typed on the watch: the 'log' numbers win over the phone's (existing restDone tests). Suggested by the phone: the entry's grey hint is what Done sends (existing WatchLogTest). Bodyweight-plus and assisted rows: wNeed false, so an empty weight still logs (WatchWordPicksTest)."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "at": "2026-11-29T20:50+05:30",
+      "gate": "G0",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "family and siblings listed in the design note"
+    },
+    {
+      "at": "2026-11-29T21:00+05:30",
+      "gate": "G1",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "design note written; words sent to the main chat first"
+    },
+    {
+      "at": "2026-11-29T23:20+05:30",
+      "gate": "G2",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "closed on round 1 (critic 17, promises 10, newcomer 15; note rewritten D1-D17 / N1-N14); picks recorded as main chat's pick overnight, owner to review"
+    },
+    {
+      "at": "2026-11-29T23:25+05:30",
+      "gate": "G3",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "slices: 1 = crown pick, Done time 'at', wNeed, the 7 words, Warm-up pill, rest next line, -15s/+15s; 2 = effort waits + send at once, Undo, count up, Updated from phone, held -15s/+15s, reps label; 3 = the phone REPS header. Warm-up family: F226b (effort lost by the 4 s close) is this card's slice 2; F246/O-02 when the weight is missing is this card's wNeed; F245/O-01 and F246/O-02 after a phone edit have another cause and go on R-689."
+    }
+  ],
+  "escapes": [],
+  "notes": [
+    "CI fake rest in watch_feel.sh starts 20 s ago with a full length; owner of R-666 must fix it.",
+    "restTimerStore.ts (R-638) and ExerciseLogCard.tsx (R-637, R-638, R-660): main chat yes 29 Nov 2026 for one optional startedAt parameter and the one headFit line only; rebase right before commit.",
+    "The 7 word changes (design note section 4, C1-C7) were approved by the owner 29 Nov 2026 20:44 IST (\"I am good with 11\"); they ship with the behaviour fixes, pushed only after G2 closes and the tests are green.",
+    "Timers left after the change (they show news, never act for him): Undo 3 s, Saved 2 s, Effort 8 saved 1 s, Updated from phone 5 s, the big Rest over screen 5 s (then the set screen counts up), Not saved after 10 s.",
+    "Phone rest start: the set message carries the watch Done time (log.at); inside the existing rule (at most 10 min old, at most 60 s in the future, a future time counts as now) both rests start at it, app open (restTimerStore) and app closed (OfflineTick).",
+    "29 Nov 2026, watch helper a88d (session 939ae594-17ee-4dc6-9ba6-f9f5273f9acf) owns this card from now (copied from worktree agent-aa0f4320bfde76371, which is not edited). The 9 files above are on the boundary (main chat's pick overnight, owner to review), plus liveCard.test.ts for the wNeed test.",
+    "Slice 1 keeps the 4 s effort close (EFFORT_MS): a question that waits for him without the set going at once would leave a set unsent when he walks away. The waiting question ships together with send-at-once in slice 2."
+  ]
+}

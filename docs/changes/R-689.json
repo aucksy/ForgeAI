@@ -1,0 +1,118 @@
+{
+  "id": "R-689",
+  "framework": 3,
+  "title": "Watch: a change typed on the phone shows on the watch, even after you tapped the watch's numbers",
+  "lane": "standard",
+  "family": "Once the watch takes its own copy of a set's numbers (the first tap on a box or the first crown turn), it never takes the phone's later numbers for that set again. So a warm-up whose weight or reps he types on the phone after touching the watch shows the old numbers on the watch (F245 / O-01), Done sends the old numbers, and an empty warm-up stays grey on the watch after he fills it in on the phone (F246 / O-02).",
+  "touches": [
+    "screen",
+    "watch",
+    "numbers",
+    "workout_flow"
+  ],
+  "findings": [
+    "F245",
+    "O-01",
+    "F246",
+    "O-02",
+    "F226 (its parts a and b are other causes: F226a already fixed, F226b on R-674)"
+  ],
+  "approved_by": "Standard lane: no yes needed (owner, 29 Nov 2026: no lane asks him first). The owner's words for the night: 29 Nov 2026 ~22:18 IST: \"Yo, I'm going to sleep, so you keep implementing the fixes basis your best decisions. I'll review them in the morning\".",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLog.kt",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/MainActivity.kt",
+    "apps/mobile/android/wear/src/test/java/com/forgeai/wear/",
+    "docs/changes/R-689.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: WatchLog.kt LogFlow.own copies the phone's numbers once per row (edited = true on the first tap or turn) and LogMath.weight / repsNow then read only that copy, so every later phone snapshot for the same row is ignored. Searched: grep -n 'edited\\|own(\\|rowKey' in wear/*.kt (WatchLog.kt own, weight, repsNow, sent; MainActivity.kt doneTapped, sendSet, onSnapshot), and the phone path liveCard.ts watchEntry -> WearWire.entry -> WearSync eW/eR -> WatchState readEntry (the phone does send each change: nothing lost there). Siblings with the same cause: (1) warm-up weight typed on the phone after a watch tap (F245 / O-01); (2) an empty warm-up filled in on the phone stays grey on the watch (F246 / O-02); (3) the same for working sets (not reported, same code); (4) Done then sends the watch's old copy and overwrites what he typed on the phone. Other causes, not here: F226a (fixed earlier), F226b effort lost by the 4 s close (R-674 slice 2), a weight x reps warm-up with no weight passing the watch's check and refused by the phone (R-674 wNeed), the phone-and-watch delivery itself (R-666). Guard for the family: the copy keeps what the phone sent when it was taken (baseW / baseR), and every phone snapshot runs LogFlow.fromPhone, so no box the phone changed can stay old; WatchR689Test covers each sibling."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Standard lane: the [F] answers are on this card. What he sees after: the watch shows a number he changes on the phone within the usual sync time, even after tapping or turning on the watch; a number he changed on the watch and did not touch on the phone stays his; Done sends what the watch shows. If both changed the same box, the later change (the phone's, as it arrives after) wins. Must NOT see: the old weight on the watch after typing a new one on the phone; a grey Done after filling in the warm-up on the phone; a jump of a number he did not change anywhere.",
+      "checks": {
+        "moment": "A gym member between warm-up sets, phone on the bench, 60-90 s, sweaty hands: he types the warm-up weight on the phone, lifts, then glances at the watch and taps Done.",
+        "picture": "Today's screen: cloud run 46260377158 (sha 05e66a28b), artifact watch-feel, b3 warm-up and b4 empty warm-up (the boxes that keep the old numbers). After: the same states from the watch render tests on the build commit, with a phone change applied (G5).",
+        "leader": "Hevy (docs/system-map/PILOT-WATCH-WORKOUT.md 'Hevy on the watch, side by side', sources listed there): step 'edit a set on the phone while the watch shows it': Hevy live-syncs with the phone; us today: the watch keeps its own copy after one tap; us after: the watch takes each box the phone changed. No difference left to decide."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "WatchR689Test.kt (wear unit tests, CI): a phone change after a watch tap shows; a watch crown change on the other box is kept; the phone's later change to the same box wins; an empty warm-up filled in on the phone turns Done on; nothing changes for another row, while sending or during the effort question; a phone snapshot with the same numbers changes nothing; Done sends the merged numbers.",
+      "checks": {
+        "examples": "Table of what the watch shows (copy taken when the phone said 20 x 10): watch only tapped, phone now 25 x 10 -> 25 x 10; watch reps turned to 12, phone weight now 25 -> 25 x 12; watch weight turned to 22.5, phone weight now 25 -> 25 x 10; empty warm-up (- x -), watch reps turned to 10, phone weight now 20 -> 20 x 10 and Done turns on; phone sends 20 x 10 again -> the watch's own changes stay. Read by the helper: each row is what a member who typed it last expects. The numbers-coach read needs an Agent the helper does not have: owed to the main chat.",
+        "item_kinds": "Normal, warm-up, drop and failure rows all use the same SetEntry and the same copy, so one rule covers them; WatchR689Test runs it for a normal set and an empty warm-up; typed on the watch (crown) and suggested by the phone (grey hint) both covered; the Done payload (withLog) carries the merged numbers."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "gate_log": [
+    {
+      "at": "2026-11-29T23:30+05:30",
+      "gate": "G0",
+      "A": 0,
+      "B": 0,
+      "C": 3,
+      "note": "F226a fixed earlier; F226b and the missing-weight warm-up go to R-674; delivery to R-666"
+    },
+    {
+      "at": "2026-11-29T23:30+05:30",
+      "gate": "G1",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "Standard: [F] answers on the card"
+    },
+    {
+      "at": "2026-11-29T23:35+05:30",
+      "gate": "G3",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "WatchR689Test written before the build"
+    }
+  ],
+  "notes": [
+    "Opened 29 Nov 2026 by watch helper a88d (session 939ae594-17ee-4dc6-9ba6-f9f5273f9acf) from CARD_TEMPLATE.json before any code edit, as the coordinator asked: the warm-up family's sync part has a different cause from R-674."
+  ]
+}
