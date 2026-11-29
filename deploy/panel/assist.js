@@ -734,10 +734,18 @@ export async function handleAssistPlan(request, env, { now = new Date(), fetchIm
   return answer(200, { plan: p, summary: res.out.summary, left: g.left, dropped: res.out.dropped });
 }
 
+/**
+ * A-01 S1 (FN-L4-server-panel-worker-01), R-631 D1: the privacy notice names Groq for spoken requests, not Sarvam. A
+ * saved SARVAM_API_KEY alone must never send a recording to a company the notice does not name, so Sarvam stays out
+ * until the notice (English and Hindi) names it; then set this to true in the same change. The data-flow test
+ * (apps/dashboard/test/legal/dataFlows.test.ts) fails when this and the notice disagree.
+ */
+export const SARVAM_IN_NOTICE = false;
+
 /** The providers that can turn speech into text, best first. PURE. */
-export function voiceProviders(env) {
+export function voiceProviders(env, sarvamInNotice = SARVAM_IN_NOTICE) {
   const out = [];
-  if (typeof env?.SARVAM_API_KEY === 'string' && env.SARVAM_API_KEY.trim()) out.push('sarvam');
+  if (sarvamInNotice && typeof env?.SARVAM_API_KEY === 'string' && env.SARVAM_API_KEY.trim()) out.push('sarvam');
   if (typeof env?.GROQ_API_KEY === 'string' && env.GROQ_API_KEY.trim()) out.push('groq');
   return out;
 }
