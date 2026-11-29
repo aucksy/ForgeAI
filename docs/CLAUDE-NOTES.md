@@ -137,6 +137,10 @@ STATE 19:30 (resume here; chat compacts at 20% now; after it, read these notes b
 - Do NOT check out or reset /d/Apps/_wt_r631: a39e has uncommitted edits there (RestPickerSheet.tsx, TrackerSheet.tsx).
 - Running helpers at this point: a88d (R-636 -> R-674 -> R-689), a80b (R-680 code review), a39e (R-637 feel fixes), ac3c (R-687 fix).
 - 30 Nov: Chat compacts at 20% now; after it, read these notes before saying we never discussed or he never approved something.
+- 30 Nov ~02:25 IST: R-690 check fix pushed (2a82765fe). Cloud phone run only=u690 profile=owner dispatched on main to prove the runner lines (read it, then fill R-690 G6).
+- R-692 G4 DONE (CI 46297211627: r692 unit + J14 e2e green; only red = R-680 G2 test, fixed by a042 in 91be215cf). Next: G5 = fresh-eyes on S/dl/r692pics (2 pictures) + code review of 94406c57f by a non-author; then G6; G7 waits for his panel-deploy yes + an ADMIN_NEWS line.
+- Python HTTPS on this laptop now fails (CERTIFICATE_VERIFY_FAILED). Use D:/Brain/Lessons/tools/rangezip_curl.py for artifact pictures.
+- a7ce done (R-688): owes pictures of the final version. a042 (R-680) waiting on CI for 91be215cf + reruns 46299331783, 46299334549.
 ## R-686. Overnight: build on my best decisions (29 Nov 2026 ~22:20 IST)
 - His words ~22:18 IST: "Yo, I'm going to sleep, so you keep implementing the fixes basis your best decisions. I'll review them in the morning"
 - Meaning: tonight, items marked 'Waits for your yes' are built on my pick, pushed to main, NOT released. Each one goes on the approval page as 'Built on my pick - review' with Before/After, so he can review in the morning and undo any. Release rule unchanged (R-659): no bump, no tag, no upload.

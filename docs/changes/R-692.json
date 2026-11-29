@@ -54,8 +54,8 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Commit 94406c57f on main (collections.ts lateMemberCount, CrmApp.tsx badge calls it, Money.tsx Dues tab count; only files in the boundary). CI 46297211627 on e12aa60a2: test/crm/r692.test.ts 9 tests green; e2e/dues.spec.mjs J14 green (Dues tab 3 then 2 next to the Money badge); all 481 app and 175 dashboard unit files green. The run's only red step was R-680's G2 delete-account website test (1 of 352: 'Settings' found twice after c1a24a103), not R-692; R-680's helper fixed it in 91be215cf. Pictures r692-dues-tab-3.png and r692-dues-tab-2.png read from artifact 15324804749 (30 Nov ~02:20 IST): tab reads 'Dues 3' with the Money badge 3; after a collection the list shows All 2 with the Money badge 2."
     },
     "G5_review": {
       "done": false,
