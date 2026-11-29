@@ -44,13 +44,13 @@
       "evidence": "Commit 1d4c09111. CI 46301039370 on 1d4c09111: success (dashboard typecheck, unit tests, admin journeys incl. J14)."
     },
     "G5_review": {
-      "done": false,
-      "evidence": "Light lane: screens only. fresh-eyes-screens 30 Nov ~01:40 IST on before/after r450-phone-dues, -full, -after-collect (CI 46301039370): the only change is '40 days' -> 'due for 40 days'; clearer; nothing else moved. Main chat checked -full by eye: the words 'due for 40 days' stay together and sit on the second line after the dot at 390 px. Pre-existing (same in before and after), written down for the owner, not this card: 'Payment saved.' names no person or amount and has no Undo; 'Collect' looks like plain text; the age shows twice per row (words + chip); five summary boxes push every name below the fold; ages shown as boxes and again as chips; 31-60 days is yellow while up to 30 days is orange; chips cut off with no scroll hint; 'Not started yet' unclear; no call/WhatsApp reminder per row; the toast covers the last card.",
+      "done": true,
+      "evidence": "Light lane: screens only. fresh-eyes-screens 30 Nov ~01:40 IST on before/after r450-phone-dues, -full, -after-collect (CI 46301039370): the only change is '40 days' -> 'due for 40 days'; clearer; nothing else moved. Main chat checked -full by eye: the words 'due for 40 days' stay together and sit on the second line after the dot at 390 px. Pre-existing (same in before and after), written down for the owner, not this card: 'Payment saved.' names no person or amount and has no Undo; 'Collect' looks like plain text; the age shows twice per row (words + chip); five summary boxes push every name below the fold; ages shown as boxes and again as chips; 31-60 days is yellow while up to 30 days is orange; chips cut off with no scroll hint; 'Not started yet' unclear; no call/WhatsApp reminder per row; the toast covers the last card. Words pass done 30 Nov (see checks.words). G5 closed: the feel review came from a fresh helper; the one open word ('not started yet') waits for the owner's Dues choice.",
       "checks": {
         "feel_review": "done 30 Nov (fresh-eyes-screens): change clean; 21 older findings listed above.",
         "pictures": "read 30 Nov by main chat and reviewer (CI 46301039370 artifact 15326896805).",
         "screen_facts": "No machine screen-facts report runs for the admin panel. Main chat read r450-phone-dues-full.png (CI 46301039370) at 390 px: no text cut, nothing overlaps the new words, the words stay together on one line.",
-        "words": "owed: one member-words pass for the words of R-674, R-688 and R-693 together. The row reuses the desk header words (Due for, R-450)."
+        "words": "member-words skill, main chat, 30 Nov ~02:00 IST, read back as a gym owner on a phone: 'due for 40 days' and 'due today' are clear and match the desk header (Due for). 'not started yet' is unclear: it does not say what has not started (the membership, which begins after today). My pick, put to the owner with his open Dues choice: 'due in 5 days' / 'due tomorrow'. Gemini not used (owner did not ask); no fresh-reader helper (all 6 slots busy); the fresh-eyes feel review above read the same row."
       }
     },
     "G6_proven": {
