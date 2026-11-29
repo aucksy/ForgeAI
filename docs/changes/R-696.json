@@ -1,0 +1,134 @@
+{
+  "id": "R-696",
+  "framework": 3,
+  "title": "The WhatsApp step says 'Verify with WhatsApp' and 'verified' everywhere; sign-up asks first and last name in two boxes, with one line on why when there is no gym",
+  "lane": "full",
+  "family": "The WhatsApp number proof grew up named a 'check', so screens, help and the join page say check/checked (and three phone screens promise 'we never message you', which is false); and the sign-up name is one box with no reason given, described by an old rule ('first name, as your gym has it')",
+  "touches": [
+    "screen",
+    "words",
+    "links"
+  ],
+  "findings": [
+    "F256",
+    "F257",
+    "F258"
+  ],
+  "approved_by": "No lane asks first (change-360, 29 Nov 2026). His list, 27 Nov 2026 (O-15, O-16, O-17): every 'Check with WhatsApp' becomes 'Verify with WhatsApp' and the result says verified; one short line says why the app asks the name when someone signs up without a gym; sign-up asks first name and last name in two boxes, both must be filled. Privacy wording and release keep his yes.",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/onboarding/form.ts (additive name helpers and the two name checks; validateOnboarding keeps accepting one name)",
+    "apps/mobile/src/onboarding/welcomeSteps.ts (field lastName, step 1 checks)",
+    "apps/mobile/src/onboarding/welcomeResume.ts (keep both names; split an old saved name)",
+    "apps/mobile/src/onboarding/components/WelcomeScreen.tsx (question 1 boxes, the why-we-ask line, prefill split only; after R-691)",
+    "apps/mobile/src/onboarding/phoneSignIn.ts (SIGN_IN words, errors, straightInDraft additive; after R-658)",
+    "apps/mobile/src/onboarding/components/WelcomePhone.tsx (two name boxes, words; after R-658 and R-680)",
+    "apps/mobile/src/onboarding/phoneSignInApi.ts (comment, or only if the full name cannot pass through firstName; no signature change; after R-633, R-657, R-658)",
+    "apps/mobile/src/onboarding/waCheckPhase.ts (wait words; after R-658)",
+    "apps/mobile/src/onboarding/components/WaCheckWaiting.tsx (comment)",
+    "apps/mobile/src/shop/findGym.ts (words; after R-658)",
+    "apps/mobile/src/shop/findGymApi.ts (comment)",
+    "apps/mobile/src/app/find-gym.tsx (comment)",
+    "apps/mobile/src/components/settings/PhoneBackup.tsx (comment)",
+    "apps/mobile/src/cloud/phoneAccount.ts (words only)",
+    "apps/dashboard/src/crm/auth/WhatsAppVerify.tsx (words)",
+    "apps/dashboard/src/crm/auth/signin.ts (words)",
+    "apps/dashboard/src/crm/auth/SignInForms.tsx (lines 313 and 315 only)",
+    "apps/dashboard/src/crm/auth/ForgotPin.tsx (words and comments)",
+    "apps/dashboard/src/crm/lang/hinglish.ts (the WhatsApp lines only; after R-658 and R-687)",
+    "apps/dashboard/public/join-online.html (WhatsApp lines only, not the Full name box)",
+    "docs/gym-page/PUBLIC-WORDS.md (the same lines)",
+    "deploy/panel/helpArticles.js (two articles only; after R-634)",
+    "apps/mobile/test/onboarding/r696Words.test.ts (new: guards the family)",
+    "apps/mobile/test/onboarding/form.test.ts",
+    "apps/mobile/test/onboarding/welcomeSteps.test.ts",
+    "apps/mobile/test/onboarding/welcomeIntro.test.ts",
+    "apps/mobile/test/onboarding/welcomeGym.test.ts",
+    "apps/mobile/test/onboarding/phoneSignIn.test.ts",
+    "apps/mobile/test/onboarding/waCheckPhase.test.ts",
+    "apps/mobile/test/shop/findGym.test.ts",
+    "apps/mobile/test/components/profileAutosave.test.ts (only if its name line changes)",
+    "apps/mobile/test/app/r691.test.ts (line 92 only; after R-691)",
+    "apps/dashboard/test/crm/r658.test.ts",
+    "apps/dashboard/e2e/*-uat.spec.mjs (the 11 specs named in the note section 12, old words only)",
+    "apps/mobile/qa/*.yaml (the flows named in the note section 11) and apps/mobile/qa/run-device-qa.sh",
+    "apps/mobile/qa/uat-r696-names.yaml (new)",
+    "docs/designs/R-696.md",
+    "docs/OWNER-INBOX.md (rows F256-F258 only)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/designs/R-696.md section 2: searched origin/main 30 Nov 2026 with git grep over apps/, deploy/, docs/gym-page, docs/legal, scripts/, supabase/ for every old WhatsApp phrase and the name fields. In scope: the WhatsApp words on the phone sign-in form, Find my gym, the wait after WhatsApp, the phone backup, the admin panel wait, steps box, result card, errors, sign-up and Forgot PIN lines, 18 Hinglish lines, the public Join online page and its word list, two panel help articles, and the comments that quote the old button; a false 'we never message you' on three phone screens (the server replies once); the welcome name box, its checks, the half-way saved answer, the phone sign-in name box, the straight-in path, Find my gym's stale 'as your gym has it' line, the Google prefill. Out of scope and listed: F259 link by email (server), the server label 'Number checked' (migration), Profile's one box (H2), Join online Full name and admin owner sign-up (H7), the privacy notice wording (H5), the AI coach prompt name (M7). Storage choice: one stored value 'First Last', no schema change (section 2c)."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-696.md (sections 1-13, implementation plan, file boundary, one (HIM) list H1-H7, the cards whose files the build waits on)",
+      "checks": {
+        "moment": "A first-time person setting up the app, often at the gym's front desk with staff waiting or at home; phone in one hand, typing with a thumb, reading each line once, 1-3 minutes for the whole setup. A gym owner or staff member signs in on the admin panel at the desk in 30-60 seconds. A visitor on Join online is on their own phone, unsure if it is safe.",
+        "picture": "Text mocks in docs/designs/R-696.md section 3 (no sign-up pictures exist in the repo): today the welcome's first question shows one 'Your name' box with no reason, the phone form shows 'Your first name, as your gym has it' and 'Check with WhatsApp' with 'we never message you', and the admin result card says 'Number checked'; after, two boxes 'First name' and 'Last name', one short line on why the name is asked when no gym waits (exact words in section 4, S8), 'Verify with WhatsApp', 'Verifying your number…' and 'Number verified'. Real before and after pictures are owed at G5 (section 11).",
+        "leader": "Not touched: no workout_flow (sign-up words and name boxes only)."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": "Waiting: the main chat runs the three goldfish reviewers on docs/designs/R-696.md; nothing is built until G2 and G3 close."
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "gate_log": [
+    {
+      "gate": "G0_family",
+      "date": "2026-11-30",
+      "by": "helper of chat 939ae594",
+      "note": "family listed in the design note section 2"
+    },
+    {
+      "gate": "G1_design",
+      "date": "2026-11-30",
+      "by": "helper of chat 939ae594",
+      "note": "docs/designs/R-696.md written"
+    }
+  ]
+}
