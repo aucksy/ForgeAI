@@ -683,6 +683,25 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // R-657 (F291), 29 Nov 2026: moves to ADMIN_NEWS at the first admin panel deploy AFTER migration 0106 is live.
+    id: 'pending-new-member-messages',
+    lines: [
+      {
+        text: 'Members who join the app now see only your messages from the 7 days before they joined, already marked as read, so they do not get a pile of old news. Older messages stay in your Sent list.',
+        go: { label: 'Open Messages & offers', path: '/messages' },
+      },
+    ],
+  },
+  {
+    // R-658 (F292), 29 Nov 2026: moves to ADMIN_NEWS at the next admin panel deploy.
+    id: 'pending-whatsapp-checking',
+    lines: [
+      {
+        text: 'Checking your number on WhatsApp: when you come back from WhatsApp on your phone, the page now says “Checking your number…” and hides the WhatsApp button for about 20 seconds, so you do not send the message twice by mistake.',
+      },
+    ],
+  },
+  {
     // R-653 (A-02, supabase 0121): move into ADMIN_NEWS on the first admin panel deploy AFTER migration 0121 is live.
     // Words: member-words + a fresh-reader check, 29 Nov 2026.
     id: 'pending-number-is-not-identity',

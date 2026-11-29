@@ -1,0 +1,102 @@
+{
+  "id": "R-657",
+  "framework": 3,
+  "title": "A new member does not get a pile of old gym messages: only fresh news from before joining shows, with no red dot and no pop-up",
+  "lane": "full",
+  "family": "the member's gym-message reader decides what a NEW member gets only by a 14-day window before joining (member_messages, 0008 then 0025), and the push sender never asks when the member joined",
+  "touches": [
+    "screen",
+    "numbers",
+    "watch"
+  ],
+  "findings": [
+    "F291",
+    "R-655"
+  ],
+  "approved_by": "Owner, 29 Nov 2026 (relayed by the main chat): \"yes you can run it\"",
+  "status": "active",
+  "session_id": "e1487a2b-9d28-4b4f-8121-da1d67c9a679",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "supabase/migrations/01*_new_member_messages.sql",
+    "supabase/tests/01*_new_member_messages.sql",
+    "apps/mobile/qa/uat-*new-member-inbox*.yaml",
+    "apps/mobile/qa/run-device-qa.sh",
+    "docs/designs/R-657.md",
+    "docs/changes/R-657.json",
+    "apps/dashboard/src/crm/shop/MessagesSection.tsx",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/mobile/qa/fixtures/**",
+    "apps/mobile/src/onboarding/phoneSignInApi.ts"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: member_messages (latest def 0025_workout_offer.sql) picks a new member's messages only by 'appeared >= joined_at - 14 days', limit 50, unread; hq_push_next (latest def 0054_member_alerts.sql) never compares joined_at. Searched: grep gym_messages in all supabase/migrations (0008,0009,0012,0018,0025,0027,0038,0042,0047,0053,0054,0062); grep member_messages|inboxStore|unreadCount in apps/mobile/src (inbox.ts, inboxStore, noticeAlerts.ts, noticeAlertsRun.ts, ShopScreen bell, TrackerTabBar dot, InboxScreen); apps/mobile/android/wear (no gym-message code); apps/dashboard/src/crm/shop (owner_messages seen counts). Table of 9 places in docs/designs/R-657.md section 2. Guard: one server test over every kind and age around the join time (inbox, seen flag, admin counts, push list).",
+      "siblings": [
+        "member_messages inbox list (fix)",
+        "red dot + bell count via seen flag (fix through server)",
+        "phone pop-ups planNoticeAlerts (safe on first look; later looks via seen)",
+        "hq_push_next push list (fix: joined_at)",
+        "watch (mirrors phone)",
+        "owner_messages seen counts (already right; test keeps it)",
+        "member_saw_messages (harmless)",
+        "member_offers (not a sibling: real end dates)",
+        "gym talk / trainer replies (not siblings: own threads)"
+      ]
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-657.md (Full note: rule, Sees / Must NOT see, 11-row example table, risks, runs owed, tests, plan).",
+      "checks": {
+        "moment": "New member at first sign-in, often at the front desk with the owner beside them or at home that evening; one glance at the Gym tab to see it worked; a red dot with 2-week-old news reads as broken or spammy (R-657.md section 3).",
+        "picture": "Before/after mock of the Gym tab inbox with the changes marked: docs/designs/R-657.md section 3.",
+        "leader": "Not owed: touches has no workout_flow. Closest model noted in R-657.md section 3 (WhatsApp groups show a new member no history)."
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Round 1, 3 fresh helpers on docs/designs/R-657.md: goldfish-newcomer 12 findings, goldfish-critic 9, goldfish-promises 8. Taken in: push sender is 0053 not 0054 (copy + undo fixed); workout-offer pushes get the same join-time check; 'seen' is only reported, no seen row written; same-moment join counts as after (test row r14); test backdates instead of moving now; no phone test (it would pass on today's code); re-link on a new phone named in risks; search re-run to 0105; mock labels; empty-state words quoted; 50 total; rejoin = new row; existing member must-not-see line; admin panel's two '14 days' promises in MessagesSection.tsx rewritten to 7 days + an admin What's new. Open: the backlog row promised 'offers/events that have not ended' but messages have no end date: asked the main chat (A: 7 days all kinds, B: add a Show until date); building A, the live apply waits for that answer and the owner's yes."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Every Sees / Must NOT see line of docs/designs/R-657.md section 4 is a check in supabase/tests/0106_new_member_messages.sql (runs in cloud CI after every migration): 1new (new member: only pre-join news from the 7 days before joining, read; post-join unread), 2old (old member unchanged after their join; pre-join r12 read), 3unread (red dot = 3), 4seen (owner's seen-by counts untouched), 5afterSeen, 6push (no pop-up for a message sent before the member joined; the earlier member still gets it), 7grants, 7searchPath. On today's code 1new, 2old, 3unread and 6push fail. Old tests 0025, 0038, 0042, 0047 and uat_shop_orders re-read: they still hold (a same-moment send counts as after joining).",
+      "checks": {
+        "examples": "docs/designs/R-657-examples.md: one table of 15 message rows x 2 members (joined 2 h ago, 60 days ago) + owner counts + push; no setting changes this rule. Fresh numbers-coach helper: 8 findings. Fixed 1 (messages seen on day one vanished later: the 7 days now count back from the join; migration, test and note changed) and 1 missing edge added (r15, exactly 7 days). Kept on purpose 2 (closures/events from before joining arrive read: the rule 'nothing from before joining adds a red dot'), unchanged 1 (owner count, 0025 rule), accepted 2 (reinstall = identity card R-653; personal pre-join message), 1 open with the main chat (running offers need a 'Show until' date). Each answer in the table is asserted by the server test.",
+        "item_kinds": "Every kind of gym message goes through the one server contract (member_messages, which the phone inbox, red dot, pop-ups and the watch mirror all read): announcement, closed, offer, event, reminder, timing, plus withdrawn, group-only, scheduled (send later), same moment as the join, exactly 7 days before; push for kind message checked in 6push. The watch has no gym-message code of its own (it mirrors phone notifications), so no second contract."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
