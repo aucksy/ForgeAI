@@ -13,9 +13,11 @@ import { bootRealApp, type RealDb } from '../helpers/realDb';
 
 vi.setConfig({ testTimeout: 30_000 });
 
-// The file calls share one stand-in with other native pieces (Platform among them): keep its other names.
-vi.mock('expo-file-system/legacy', async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
+// The file calls share one stand-in file with react-native (vitest.config.ts), so this mock is react-native's too:
+// the onboarding reset reads Platform and AppState through it (CI runs 46294747736, 46296330232).
+vi.mock('expo-file-system/legacy', () => ({
+  Platform: { OS: 'test', select: (o: Record<string, unknown>) => o.default },
+  AppState: { currentState: 'active', addEventListener: () => ({ remove: () => undefined }) },
   documentDirectory: 'file:///docs/',
   cacheDirectory: 'file:///cache/',
   getInfoAsync: async () => ({ exists: false, size: 0 }),
