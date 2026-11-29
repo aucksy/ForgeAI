@@ -39,6 +39,10 @@ STATE 19:30 (resume here; chat compacts at 20% now; after it, read these notes b
 - Plan: new lib/quietRetry.ts (one quiet second try after ~700 ms; first failure logged with reportCaught; 'no profile yet' not logged). Use it for profile read, details read, Body photos read, Body measures read, Add measures history re-read. Files: edit-profile.tsx, ProfileCard.tsx, measures/index.tsx, measures/add.tsx.
 - Chat compacts at 20% now (29 Nov 23:15 IST); after it, read these notes before saying we never discussed or he never approved something.
 
+- 29 Nov ~23:40 IST state: design note written in _wt_r634b/docs/designs/R-691.md (uncommitted). Found the app ALREADY has the cure: src/lib/retryRead.ts readWithRetry (300 ms, 1 s, 2.5 s) + src/lib/useRereadWhenFailed.ts. No new quietRetry helper; add an onRetry log option to readWithRetry instead. qaFault cap 9 -> 20 (4 tries per read: flows arm *4 / *8 / *12).
+- B5 'drop the x' is HELD: the x is drawn by src/components/ui/Sheet.tsx (frozen). Morning question for him: unlock Sheet to drop the x on notices? Writes are NOT auto-retried (a half save re-asked 'Replace?'); write failures keep one Close button with the new words.
+- Next: G2 goldfish (newcomer, critic, promises) one at a time when a slot frees; then G3 tests (test/app/r691.test.ts, retryRead + qaFault tests), then build. Card + note stay uncommitted until G0-G3 done.
+
 ## R-686. Overnight: build on my best decisions (29 Nov 2026 ~22:20 IST)
 - His words ~22:18 IST: "Yo, I'm going to sleep, so you keep implementing the fixes basis your best decisions. I'll review them in the morning"
 - Meaning: tonight, items marked 'Waits for your yes' are built on my pick, pushed to main, NOT released. Each one goes on the approval page as 'Built on my pick - review' with Before/After, so he can review in the morning and undo any. Release rule unchanged (R-659): no bump, no tag, no upload.
