@@ -220,7 +220,8 @@ end $$;
 -- ------------------------------------------------------------------ Delete my account: kept 7 days too
 -- 0032's member_account_delete with ONE added step (the first insert). Everything after it is 0032's, unchanged: the
 -- copy goes; an owner's, trainer's or gym member's login is kept; any other login is deleted. The flag tells the
--- trigger below to leave the trash alone during this one call.
+-- trigger below to leave the trash alone during this one call. It stays set to the end: deleting the login also deletes
+-- from member_items (its foreign key), and that second delete must not take the kept copy either (CI, 29 Nov 2026).
 create or replace function public.member_account_delete() returns jsonb
   language plpgsql volatile security definer set search_path = public as $$
 declare uid uuid := auth.uid();
@@ -235,13 +236,14 @@ begin
   on conflict do nothing;
   perform set_config('mettleup.copy_trash_keep', '1', true);
   delete from public.member_items where member_id = uid;
-  perform set_config('mettleup.copy_trash_keep', '', true);
   if exists (select 1 from public.profiles p where p.id = uid and (p.role in ('owner', 'trainer') or p.gym_id is not null)) then
+    perform set_config('mettleup.copy_trash_keep', '', true);
     return jsonb_build_object('account', 'kept');
   end if;
   delete from public.member_summary where member_id = uid;
   delete from public.profiles where id = uid;
   delete from auth.users where id = uid;
+  perform set_config('mettleup.copy_trash_keep', '', true);
   return jsonb_build_object('account', 'deleted');
 end $$;
 

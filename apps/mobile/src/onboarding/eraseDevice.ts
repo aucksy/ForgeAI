@@ -427,7 +427,10 @@ export async function eraseExerciseMedia(): Promise<void> {
 /** The phone's file calls, or null where there are none (tests). */
 async function phoneFiles(): Promise<FileApi | null> {
   try {
-    return await import('expo-file-system/legacy');
+    const fs = await import('expo-file-system/legacy');
+    // A test's strict mock of the shared native stub throws on this first read: then there is no file system.
+    void fs.documentDirectory;
+    return fs;
   } catch {
     return null;
   }

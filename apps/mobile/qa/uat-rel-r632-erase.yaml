@@ -63,6 +63,7 @@ appId: com.mettleup.app
     env:
       FIND: '^Erase everything$'
 - tapOn: "^Erase everything$"
+# in-view: only waits for the erase to finish; sub-see right after scrolls to the line
 - extendedWaitUntil:
     visible: 'Something went wrong\. Please try again\.'
     timeout: 60000
@@ -97,9 +98,15 @@ appId: com.mettleup.app
 - pressKey: Home
 - launchApp:
     stopApp: false
+# in-view: only waits for the app to come back; sub-see right after scrolls to the line
 - extendedWaitUntil:
     visible: 'Something went wrong\. Please try again\.'
     timeout: 20000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Something went wrong\. Please try again\.'
 - runFlow:
     file: sub-find.yaml
     env:
@@ -180,9 +187,14 @@ appId: com.mettleup.app
     env:
       FIND: '^Erase everything$'
 - tapOn: "^Erase everything$"
+# in-view: only waits for the erase to finish; sub-see right after scrolls to the line
 - extendedWaitUntil:
     visible: 'Something went wrong\. Please try again\.'
     timeout: 60000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Something went wrong\. Please try again\.'
 - runFlow:
     file: sub-find.yaml
     env:

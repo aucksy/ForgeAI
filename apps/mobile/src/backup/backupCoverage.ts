@@ -30,6 +30,9 @@ export const META_LEFT_OUT: Readonly<Record<string, string>> = {
   terms_agreed: 'D7: the 18+ / terms tick given on this phone (a restore on another phone asks again)',
   // R-630 slice B: the tick still to send to the server (gym member record, account); this phone's own errand.
   terms_tick_pending: 'R-630: the terms tick still to send to the server (this phone only)',
+  // R-680: the "restore your data?" question after a sign-in, and a Start fresh still to send; this phone's own errands.
+  restore_ask: 'R-680: the restore question open on this phone (asked again after the next sign-in)',
+  fresh_pending: 'R-680: a Start fresh still to send to the server (this phone only)',
   cloud_identity: 'gym membership key of this phone',
   cloud_client_version: 'gym server bookkeeping',
   drive_linked: 'Google Drive link of this phone',
@@ -111,10 +114,12 @@ export const STORAGE_LEFT_OUT: Readonly<Record<string, string>> = {
   'forgeai-widget-token': 'home-screen widget key of this phone',
   'forgeai-gym-hours': 'gym opening hours (from the gym\'s server)',
   'mettleup-push-forget': "R-632: the date of an erase made offline, until this phone's pop-up address is dropped (this phone only)",
+  'mettleup-erase-left': 'R-680: what an erase could not finish, done at the next start (this phone only; never anything about the person)',
 };
 
 /** Files that read or write a key worked out at run time, and what those keys are. */
 export const DYNAMIC_KEYS: Readonly<Record<string, string>> = {
+  'meta:cloud/copySync.ts': 'R-680 restore marks (restore_ask, fresh_pending; see META_LEFT_OUT)',
   'meta:db/index.ts': 'the database version',
   'meta:lib/appUpdate.ts': 'app update prompt flags',
   'meta:lib/layoutHints.ts': 'one-off layout hints',

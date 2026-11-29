@@ -21,7 +21,8 @@ import { color, radius, space, type } from '@/theme/tokens';
 const CRITICAL_TINT = 'rgba(208, 59, 59, 0.16)';
 const CRITICAL_PRESSED = 'rgba(208, 59, 59, 0.28)';
 
-const bodyStyle = { fontFamily: type.body, fontSize: type.size.body, color: color.inkSecondary, lineHeight: 21 } as const;
+/** Read when it draws, so a gym's branding repaints it (test/theme/noModuleColours.test.ts). */
+const bodyStyle = () => ({ fontFamily: type.body, fontSize: type.size.body, color: color.inkSecondary, lineHeight: 21 }) as const;
 
 export function RestoreChoiceHost() {
   const open = useRestoreAsk((s) => s.open);
@@ -57,7 +58,7 @@ export function RestoreChoiceHost() {
   if (step === 'ask') {
     return (
       <Sheet visible={open && ready} title={RESTORE_WORDS.askTitle} onClose={once(s.toConfirm)} closeLabel={RESTORE_WORDS.fresh}>
-        <Text style={bodyStyle}>{RESTORE_WORDS.askBody(n)}</Text>
+        <Text style={bodyStyle()}>{RESTORE_WORDS.askBody(n)}</Text>
         <PrimaryButton label={RESTORE_WORDS.restore} onPress={once(() => s.answer('restore'))} />
         <GhostButton label={RESTORE_WORDS.fresh} onPress={once(s.toConfirm)} />
       </Sheet>
@@ -65,7 +66,7 @@ export function RestoreChoiceHost() {
   }
   return (
     <Sheet visible={open && ready} title={RESTORE_WORDS.confirmTitle} onClose={once(s.back)} closeLabel={RESTORE_WORDS.back}>
-      <Text style={bodyStyle}>{RESTORE_WORDS.confirmBody(n)}</Text>
+      <Text style={bodyStyle()}>{RESTORE_WORDS.confirmBody(n)}</Text>
       <Pressable
         onPress={once(() => s.answer('fresh'))}
         accessibilityRole="button"

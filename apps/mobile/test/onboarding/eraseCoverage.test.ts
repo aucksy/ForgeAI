@@ -111,14 +111,26 @@ describe('the saved stores', () => {
   });
 
   it('one reset that fails never leaves the ones after it untouched, and the step is still named', async () => {
-    const spy = vi.spyOn(useFolderOpen, 'setState').mockImplementationOnce(() => {
+    // R-680: the step is tried twice (the quiet retry), so it fails both times here.
+    const broke = (): never => {
       throw new Error('store broke');
-    });
+    };
+    const spy = vi.spyOn(useFolderOpen, 'setState').mockImplementationOnce(broke).mockImplementationOnce(broke);
     usePlateSetup.setState({ probe: 1 } as never);
     const failed = await eraseDeviceData();
     spy.mockRestore();
     expect(usePlateSetup.getState()).not.toHaveProperty('probe');
-    expect(look.choices).toEqual(['system']);
+    expect(new Set(look.choices)).toEqual(new Set(['system']));
     expect(failed).toContain('settings');
+  });
+
+  it('R-680: a reset that fails once is tried again quietly, and nothing is named', async () => {
+    const spy = vi.spyOn(useFolderOpen, 'setState').mockImplementationOnce(() => {
+      throw new Error('store broke once');
+    });
+    const failed = await eraseDeviceData();
+    spy.mockRestore();
+    expect(failed).not.toContain('settings');
+    expect(new Set(look.choices)).toEqual(new Set(['system']));
   });
 });
