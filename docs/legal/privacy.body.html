@@ -4,7 +4,7 @@
 <h2>In short</h2>
 <ul class="sum">
 <li>What you log is kept on this phone, and in your phone's own Google backup if that is on in Android settings. A copy goes to MettleUp only if you have a MettleUp account (you sign in with your phone number or with Google). Some things go to your gym if you are in one.</li>
-<li>If you are in a gym, some things go to it: your check-ins, your daily workout totals for its leaderboard, and a summary of your workouts for your trainers unless you switch that off. The table in section 4B shows each one and how to stop it.</li>
+<li>If you are in a gym, some things go to it: your check-ins, your daily workout totals for its leaderboard, and, if you choose it when you join, a summary of your workouts for your trainers. The table in section 4B shows each one and how to stop it.</li>
 <li>Your gym also keeps its own records about you in MettleUp, such as your membership and payments. Your gym is in charge of those records. We only store them for it.</li>
 <li>We never sell your data or show ads. Data from Health Connect never goes to your gym or to any AI.</li>
 <li>You can see, correct or delete your data at any time. Write to contact@mettleup.fit.</li>
@@ -52,7 +52,7 @@
 <h3>A. If you have a MettleUp account (phone number or Google)</h3>
 <p>An account is your choice. There are two ways to get one, and both keep the same copy of what you log.</p>
 <ul>
-<li><strong>With your phone number:</strong> you prove your number with one WhatsApp message (section 4D). That makes your MettleUp account. The account is made from a coded form of your number, so the number itself is not stored in it. If a number has not been used for 90 days and someone proves it with a different first name, they get a new, empty account; the old one stays locked.</li>
+<li><strong>With your phone number:</strong> you prove your number with one WhatsApp message (section 4D). That makes your MettleUp account. The account is made from a coded form of your number, so the number itself is not stored in it. It also keeps a coded form of your first name, used only for the 90-day rule here. If a number has not been used for 90 days and someone proves it with a different first name, they get a new, empty account; the old one stays locked. About once a day, the app checks whether a gym has added your number. We record each check for 30 days: when, and how many gyms matched, never the number.</li>
 <li><strong>With Google:</strong> "Continue with Google" in Settings → Your data → Backup and restore. From Google we get your email address and, if Google shares them, your name and a link to your profile picture.</li>
 <li><strong>A copy of what you log:</strong>
   <ul>
@@ -70,7 +70,7 @@
 
 <h3>B. If you join a gym</h3>
 <ul>
-<li>Find my gym: if you check your mobile number in the app, we look for it on the member lists of gyms that use MettleUp, only to show you your own gym. The number is checked once and is not kept for this. You prove the number with one WhatsApp message, and MettleUp's WhatsApp number writes back to say whether the check worked.</li>
+<li>Find my gym: if you check your mobile number in the app, we look for it on the member lists of gyms that use MettleUp, only to show you your own gym. You prove the number with one WhatsApp message, and MettleUp's WhatsApp number may write back to say whether the check worked. You also type your first name: the number alone finds your gym, and the name only helps pick you when several people on a gym's list share one number. The search keeps no number, only a count of tries for one day, to stop misuse. If you then join that gym, your number is saved on your link to it (see the table below).</li>
 <li>Tell my gym: if you type your gym's name and city, we keep only those two, so our team can contact that gym. We do not give that gym your number.</li>
 </ul>
 <p>You join with your gym's code or invite link. You first tick that you are 18 or older, that you have read this notice, and that you agree to our terms. This table shows what then goes to your gym, and who sees it. The switches are in Settings → Your gym, most of them under "What my gym can see".</p>
@@ -81,21 +81,22 @@
 <tr><td>Check-ins: the date and time you scan the gym's QR poster</td><td>Gym staff. Members see only how busy the gym is, never who came</td><td>Always</td><td>Leave the gym</td></tr>
 <tr><td>Leaderboard numbers: how many workouts you logged and kg you lifted, each day of the last 31 days. Nothing else</td><td>Gym staff, with your name. Members see "A member"</td><td>Always</td><td>Leave the gym. Your gym can also hide you</td></tr>
 <tr><td>Your name on the leaderboard (first name and last initial)</td><td>Members of your gym</td><td>Off</td><td>"Show my name on my gym's leaderboard"</td></tr>
-<tr><td>A summary of your workouts for your trainers (details below)</td><td>The owner and your trainer. Not the front desk</td><td><strong>On</strong></td><td>"Share my workouts with my trainers"</td></tr>
-<tr><td>Which machines you used, and when (only if your gym turned on busy machines)</td><td>Nobody by name. Members see how busy each machine usually is</td><td><strong>On</strong></td><td>"Share which machines I use"</td></tr>
-<tr><td>Pop-ups from your gym: a code from Google Firebase lets them reach this phone</td><td>Only you see the pop-ups</td><td><strong>On</strong></td><td>"Messages from my gym"</td></tr>
+<tr><td>A summary of your workouts for your trainers (details below)</td><td>The owner and your trainer. Not the front desk</td><td><strong>Your choice</strong> when you join (older app versions: on)</td><td>"Share my workouts with my trainers"</td></tr>
+<tr><td>Which machines you used, and when (only if your gym turned on busy machines)</td><td>Nobody by name. Members see how busy each machine usually is</td><td><strong>Your choice</strong> when you join (older app versions: on)</td><td>"Share which machines I use"</td></tr>
+<tr><td>Pop-ups from your gym: a code from Google Firebase lets them reach this phone</td><td>Only you see the pop-ups</td><td><strong>Your choice</strong> when you join (older app versions: on)</td><td>"Messages from my gym"</td></tr>
 <tr><td>Your bio and recent workouts for gym mates (details below)</td><td>Members of your gym, while your name shows on the leaderboard</td><td>Off</td><td>"Let my gym mates see my workouts"</td></tr>
 <tr><td>What you send yourself: shop orders, messages to the desk, requests to pause or renew your plan, questions to a trainer</td><td>Gym staff; a question goes to the person you pick</td><td>When you send one</td><td>Do not send</td></tr>
-<tr><td>Your mobile number, if you type it at a check-in (the desk confirms it, then it links you to the gym's list)</td><td>Gym staff</td><td>When you type it</td><td>Leave the gym</td></tr>
+<tr><td>Your mobile number, if you give it: when you type it at a check-in (the desk confirms it), or when you join through Find my gym, or through the "(your gym) added you" card after you sign in with your phone number (the number you proved with WhatsApp goes with the join). It links you to your entry on the gym's member list, so your plan and payments show in the app</td><td>Gym staff</td><td>When you type or prove it</td><td>Leave the gym</td></tr>
 <tr><td>Workout offer: the dates of workouts that count</td><td>Gym staff</td><td>When you join an offer</td><td>Gym tab → Workout offer → "Leave the offer"</td></tr>
 <tr><td>Workout report: a spreadsheet of your workouts since you joined that gym, including your notes</td><td>Gym staff</td><td>Only if the gym asks and you tap yes</td><td>Tap no</td></tr>
 </tbody></table></div>
 <ul>
-<li><strong>Trainer summary:</strong> your workouts and kg lifted per week for 12 weeks, your best lifts, your new heaviest weights and the day of your last workout. It also holds your workouts since you joined that gym, up to the last 12 months and at most 400 workouts: each one's date and name, and each exercise's best set and number of sets. It never includes your body weight, photos, notes, food or mobile number. It is on when you join; switch it off with "Share my workouts with my trainers".</li>
+<li><strong>Trainer summary:</strong> your workouts and kg lifted per week for 12 weeks, your best lifts, your new heaviest weights and the day of your last workout. It also holds your workouts since you joined that gym, up to the last 12 months and at most 400 workouts: each one's date and name, and each exercise's best set and number of sets. It never includes your body weight, photos, notes, food or mobile number. When you join a gym, one box lets you share it, which machines you use and your gym's pop-ups; "Choose one by one" picks each on its own. It is off unless you tick (older app versions turn it on). Change it later with "Share my workouts with my trainers".</li>
 <li><strong>Machine use:</strong> for each workout of the last 35 days, the date, the hour it started, and which of the gym's machines you used. No name, sets or weights.</li>
 <li><strong>Gym mates:</strong> your bio and up to 30 workouts from the last 60 days: each one's name, date, length, kg lifted and best set of up to 8 exercises. Your gym's staff have no screen for it.</li>
 <li><strong>Pop-ups</strong> show your gym's name and the message, a trainer's reply, or a short note such as "your order is ready".</li>
 <li>Messages you send to your gym from the Gym tab (questions, feedback, complaints) and the gym's replies are kept for 180 days after the last message, and deleted when you leave the gym. Feedback you send without your name is shown to the gym without your name.</li>
+<li><strong>WhatsApp from your gym:</strong> your gym's staff can send you ready-made WhatsApp messages from their own WhatsApp, for example fee reminders, pay links or invites. These messages go through WhatsApp (Meta), and your gym is in charge of them.</li>
 <li><strong>Challenges:</strong> when a challenge ends, the gym keeps the list of winners (name, mobile number and total) to give the rewards. Your mobile number is erased from that list when you leave the gym.</li>
 <li><strong>Bring a friend:</strong> you can share an invite link. Your friend types their name, mobile number and best time to train. These go to your gym, marked as referred by you. You see only how many friends joined.</li>
 <li><strong>Paying your gym online:</strong> paying your gym in the app is still in test mode, and no real payment is taken yet. When it goes live, you will pay through your gym's own payment company, and this notice will name it. We will pass that company your name, mobile number and the amount. We never see your card, UPI or bank details. The money goes to your gym.</li>
@@ -114,24 +115,32 @@
 
 <h3>D. Help, feedback and crash reports</h3>
 <ul>
-<li><strong>Help and feedback</strong> (Settings → Help and feedback): we get your message, the app and its version, your phone model, the screen you were on and your gym's code. We also get a random number for this install and a coded form of your internet (IP) address, used only to stop misuse. We do not get your name or mobile number, unless you type them.</li>
+<li><strong>Help and feedback</strong> (Settings → Help and feedback). We get:
+  <ul>
+  <li>your message, the app and its version, your phone model, the screen you were on and your gym's code;</li>
+  <li>how pop-ups from your gym are set on this phone;</li>
+  <li>a random number for this install, used to stop misuse and to bring answers and replies back to this phone;</li>
+  <li>a coded form of your internet (IP) address, used only to stop misuse.</li>
+  </ul>
+  If your gym's pop-ups reach this phone, we keep the code that lets pop-ups reach it with your question until we reply, or for at most 1 year, so the reply can pop up. If you are in a gym, the app also sends your member key (the code your gym's records use for you), so your gym's AI credits pay for an instant answer. The key is not saved with your question. We record that you asked a question and on which day, for 400 days, to count your gym's credits; your gym sees only how many questions were asked. We do not get your name or mobile number, unless you type them.</li>
 <li><strong>Help questions:</strong> to write an instant answer, Anthropic's Claude AI reads your message, the app, the screen and the app version. Anthropic does not use it to train its AI. Our own reply is saved with your question.</li>
-<li><strong>Our replies:</strong> when our team writes you a reply, Google Gemini may reword it so it reads clearly. The reply can quote your message.</li>
+<li><strong>Our replies:</strong> when our team writes you a reply, Google Gemini may reword it so it reads clearly. Gemini then sees our draft, which can quote your message. We keep only a monthly count of this.</li>
 <li><strong>Spoken feedback (the "Speak" button):</strong> your recording goes through our server to Groq, which turns it into text. We do not keep the recording. Groq says it keeps no data from such requests by default; when it keeps a log to fix a fault or look into misuse, it keeps it for up to 30 days, in the USA. To stop misuse, we count how many recordings each phone and each coded internet address makes a day.</li>
 <li><strong>"Add my watch's screen log"</strong> (off unless you switch it on): the times your watch screen turned on, off or dim, and your watch's Battery Saver and screen settings.</li>
 <li><strong>Crash reports:</strong> when the app crashes, it sends a short error message, where in the app it broke, the screen and the app version. We remove anything that looks like an email or phone number. Reports are built to leave out your workouts, name and gym. The error text is copied to our private bug list on GitHub.</li>
-<li><strong>Sign in with your phone number:</strong> when you check your mobile number in the app, we look for it on the member and staff lists of gyms that use MettleUp, only to show you your own gym and your role there. You prove the number by sending us one WhatsApp message, and MettleUp's WhatsApp number writes back to say whether the check worked. The gym search keeps no number. The proven number also makes your MettleUp account (section 4A).</li>
+<li><strong>Sign in with your phone number:</strong> when you check your mobile number in the app, we look for it on the member and staff lists of gyms that use MettleUp, only to show you your own gym and your role there. You prove the number by sending us one WhatsApp message. WhatsApp (Meta) tells us which number sent it, and we keep only a coded form of the number and of the code, for 2 days. The number itself is kept locked (encrypted) only until the check finishes. MettleUp's WhatsApp number may write back to say whether the check worked; we send you nothing else. The gym search keeps no number. The proven number also makes your MettleUp account (section 4A).</li>
 </ul>
 
 <h3>E. Gym owners and staff (the admin app)</h3>
 <ul>
 <li>Your name, mobile number and role in the gym. Your PIN is kept only in a coded form that cannot be turned back into the PIN.</li>
 <li>Sign-in records: who signed in, on which device, from which internet address, and when. Wrong attempts are recorded too.</li>
-<li>WhatsApp checks: to start a gym or reset a PIN, you may send a WhatsApp message with a code to MettleUp's WhatsApp number. WhatsApp (Meta) tells us which number sent it. We check that it is your number, and keep only a coded form of it. MettleUp's WhatsApp number then writes back to say whether the check worked.</li>
+<li>WhatsApp checks: to start a gym or reset a PIN, you may send a WhatsApp message with a code to MettleUp's WhatsApp number. WhatsApp (Meta) tells us which number sent it. We check that it is your number, and keep only a coded form of it. MettleUp's WhatsApp number may then write back to say whether the check worked.</li>
 <li>WhatsApp from the desk: ready-made messages (fee reminders and pay links, invites, sign-in codes, a message to a member) open in the staff member's own WhatsApp and go from that phone to the person's number. WhatsApp (Meta) carries them.</li>
 <li>Alerts on staff browsers: if a staff member allows notifications, the gym's alerts (for example, who paid online) reach that browser through the browser maker's push service. The alert is encrypted for that one browser, so the push service cannot read it. Alerts are kept for up to 30 days.</li>
 <li>Your acceptance of our terms: who accepted, when, which version, and a coded form of the internet address. This code can still point to you, so we protect it.</li>
 <li>The internet address a gym was created from, to stop misuse.</li>
+<li>Free trial: when a gym starts its free trial, we keep the mobile number it was started with, so each number gets one free trial. We keep these numbers only while MettleUp offers free trials.</li>
 <li>Payments to MettleUp: the plan, the amount, the date, and the UPI or bank reference number you send.</li>
 <li>The gym's own records (members, plans, payments, check-ins, shop, staff, messages and photos) belong to the gym (section 2). So the desk works without internet, the admin app keeps a copy on each device a staff member signs in on. Signing that device out deletes the copy.</li>
 <li>Importing an old member list: to work out which column is which, Google Gemini (or Anthropic's Claude if Gemini fails) sees the column names, 5 example rows and simple counts. Names, addresses, mobile numbers, emails and ID numbers are hidden before they are sent. Plan names, amounts and dates are not hidden. The AI sends back no member details.</li>
@@ -146,7 +155,8 @@
 
 <h3>F. Our websites</h3>
 <ul>
-<li>Our public websites, mettleup.fit and gyms.mettleup.fit, count visits with Cloudflare Web Analytics: which page was opened, from which country, and on which kind of browser and device. It uses no cookies and does not identify you. The gym admin app (app.mettleup.fit) and the gym pages do not count visits. Our websites show no ads. A page may remember your light or dark choice, on your device only.</li>
+<li>Our public websites, mettleup.fit and gyms.mettleup.fit, count visits with Cloudflare Web Analytics: which page was opened, from which country, and on which kind of browser and device. It uses no cookies and does not identify you. The gym admin app (app.mettleup.fit) and the gym pages do not count visits. Our websites show no ads. Pages may keep a few things on your device only: your language, and on gyms.mettleup.fit the gym name and colour you try in its preview. If you send its demo form, the gym name, colour and language you tried, and the page that brought you there, are sent with it. Light or dark follows your device. A gym's join page also keeps what you typed until you close the tab, so a reload does not lose it.</li>
+<li>A gym's online join page: you give your name and your mobile number (checked with one WhatsApp message), and your gender if you want to, and you pick a plan and a start date. These go to that gym as an enquiry, which its staff see. MettleUp stores the enquiry for the gym, with a record of the join (your number and when).</li>
 <li>The demo form on gyms.mettleup.fit asks for your mobile number. You may also give your gym's name, city, size and the software you use now. We use it only to call you back about MettleUp.</li>
 <li>A friend's invite page sends your details only to that friend's gym (section 4B).</li>
 <li>To stop spam, our forms keep a coded form of your internet address.</li>
@@ -158,15 +168,23 @@
 <thead><tr><th>Company</th><th>What it does for us</th><th>What it gets</th><th>Where</th></tr></thead>
 <tbody>
 <tr><td>Supabase</td><td>Our main database</td><td>Everything we keep on our server</td><td>Mumbai, India</td></tr>
-<tr><td>Cloudflare</td><td>Runs our websites and web server, and passes the apps' requests to the database. Keeps feedback, help questions, crash reports and website forms. Keeps a backup copy of our database each night, for 7 days, in its storage.</td><td>What passes through, and what it keeps</td><td>Many countries, including India. The nightly copy is kept in many countries</td></tr>
+<tr><td>Cloudflare</td><td>Runs our websites and web server, and passes the apps' requests to the database. Keeps our small web database: feedback, help questions, crash reports, website forms and phone checks. Keeps a backup copy of our database each night, for 7 days, in its storage.</td><td>What passes through, and what it keeps</td><td>Many countries, including India. The nightly copy is kept in many countries</td></tr>
 <tr><td>Google</td><td>Sign-in with Google. Firebase carries pop-ups to your phone. Google Play delivers the app. Gemini helps with a gym's member-list import, and helps our team word replies to help questions. Google Drive is used only to bring back an old Drive backup.</td><td>Your Google email; the pop-up text; the member-list sample with personal details hidden; our reply, which can quote your message</td><td>Many countries, including the USA</td></tr>
 <tr><td>Anthropic (Claude)</td><td>Writes answers to help questions. Second choice for the member-list import. Understands AI Assistant requests, rewrites message drafts and writes workout plans from the gym's exercise list.</td><td>The help message; the member-list sample with personal details hidden; the owner's request with mobile numbers and emails hidden; the gym's plan, batch and trainer first names; for a workout plan, the goal, level, days and the owner's short notes, and the gym's exercise names</td><td>USA</td></tr>
 <tr><td>Groq</td><td>Turns spoken feedback and spoken AI Assistant requests into text</td><td>The recording. Groq says it keeps none by default; a log it keeps to fix a fault or look into misuse is kept for up to 30 days</td><td>USA</td></tr>
-<tr><td>Meta (WhatsApp)</td><td>Number checks for gym owners, staff and members who sign in with their number, and MettleUp's reply after each check. Also carries the WhatsApp messages the desk sends from staff phones</td><td>The message and the number that sent it</td><td>Many countries</td></tr>
-<tr><td>GitHub</td><td>Our private bug list. The app also downloads exercise clips from GitHub and, if you did not install it from Google Play, checks GitHub for a new version</td><td>Crash error text, with personal details removed; your phone's internet address when it downloads a clip or checks for a new version</td><td>USA</td></tr>
+<tr><td>Meta (WhatsApp)</td><td>Number checks for gym owners, staff and members who sign in with their number, and the one reply MettleUp's number may send after a check. Also carries the WhatsApp messages the desk sends from staff phones</td><td>The message and the number that sent it</td><td>Many countries</td></tr>
+<tr><td>GitHub</td><td>Our private bug list</td><td>Crash error text, with personal details removed</td><td>USA</td></tr>
 <tr><td>Your gym's payment company</td><td>Will take your payment to your gym, only when you pay online, once online payment is live (it is in test mode now)</td><td>Your name, mobile number and the amount</td><td>India</td></tr>
 </tbody></table></div>
-<p>If you paste a Hevy share link to bring in a routine, the app opens that Hevy page itself to read it. Hevy then sees your phone's internet address.</p>
+<p><strong>Other places your phone or browser contacts.</strong> These companies do not work for us. Your phone or browser contacts them directly, under their own terms:</p>
+<div class="t"><table>
+<thead><tr><th>Company</th><th>When</th><th>What it sees</th></tr></thead>
+<tbody>
+<tr><td>GitHub</td><td>When you open an exercise with a how-to clip, the app downloads the clip from GitHub. A copy of the app not installed from Google Play also checks GitHub for a new version.</td><td>Your phone's internet address, and which file it downloads</td></tr>
+<tr><td>Hevy</td><td>Only if you paste a Hevy share link to bring in a routine: the app opens that Hevy page in the background to read it. Nothing you logged is sent.</td><td>Your phone's internet address and device details</td></tr>
+<tr><td>Your browser's push service (gym staff only)</td><td>Carries admin-app alerts to a browser where you allowed notifications (section 4E)</td><td>Only scrambled bytes: the alert is encrypted for that browser</td></tr>
+<tr><td>Google (your phone's own backup)</td><td>If backup is on in Android settings, Android copies the app's data to your Google account (section 3)</td><td>Your workout database and settings; your newest progress photos if you turned that on</td></tr>
+</tbody></table></div>
 <p>We also share data when Indian law requires it, for example with a court or the police.</p>
 
 <h2 id="keep">6. How long we keep it</h2>
@@ -181,7 +199,8 @@
 <tr><td>Questions to a trainer</td><td>180 days. Deleted at once when you leave the gym.</td></tr>
 <tr><td>Machine use</td><td>63 days. Deleted at once when you leave the gym.</td></tr>
 <tr><td>Workouts shared with gym mates</td><td>60 days each. All of them are deleted at once when you switch it off or leave the gym.</td></tr>
-<tr><td>Find my gym: the record that a check was made (who checked, when, and how many gyms matched; never the number)</td><td>30 days</td></tr>
+<tr><td>Find my gym: a count of tries, to stop misuse (never the number)</td><td>1 day</td></tr>
+<tr><td>The daily check whether a gym has added your phone number: who checked, when, and how many gyms matched (never the number)</td><td>About 30 days</td></tr>
 <tr><td>Joining a gym online: the gym's enquiry (name and mobile number), the join record, and numbers that started a gym's free trial</td><td>The enquiry: as long as the gym keeps it. The join record and the trial numbers: no time limit is set yet.</td></tr>
 <tr><td>Workout offer dates</td><td>Until you leave the offer or the gym, or 90 days after the offer ends. The record of when you joined and left the offer is kept until 1 year after the offer ends.</td></tr>
 <tr><td>A workout report you sent</td><td>30 days</td></tr>
@@ -192,6 +211,8 @@
 <tr><td>Demo form on our website</td><td>12 months, unless you become a customer</td></tr>
 <tr><td>WhatsApp number checks</td><td>2 days</td></tr>
 <tr><td>Admin app sign-in records</td><td>7 days until 12 May 2027. From 13 May 2027, 1 year.</td></tr>
+<tr><td>Alerts in the admin app</td><td>Up to 30 days</td></tr>
+<tr><td>AI Assistant requests</td><td>400 days. Then only the number of credits used stays.</td></tr>
 <tr><td>The internet address a gym was created from</td><td>1 year</td></tr>
 <tr><td>Records of support looks and gym deletion requests</td><td>2 years, as proof</td></tr>
 <tr><td>Records of terms a gym accepted</td><td>While the gym uses MettleUp</td></tr>
@@ -204,7 +225,7 @@
 <h2 id="delete">7. Delete your data</h2>
 <ol>
 <li><strong>From this phone:</strong> Settings → Your data → Erase or start over → "Erase all data". This removes everything the app holds on this phone, including progress photos.</li>
-<li><strong>Your saved copy and MettleUp account:</strong> Settings → Your data → Backup and restore → "Delete my account". Both are deleted from our database at once; the nightly backup copy keeps them for up to 7 more days (section 6). No app any more? For a Google account, follow the steps at <a href="https://mettleup.fit/delete-account">mettleup.fit/delete-account</a>, or email us from your Google email address. For an account made with your phone number, write to us at <a href="mailto:contact@mettleup.fit">contact@mettleup.fit</a> with that number. Before we delete, we ask you to prove the number with one WhatsApp message. We answer within 30 days. If your Google account is also your sign-in as a gym owner or trainer, we delete your saved workouts but keep that sign-in working.</li>
+<li><strong>Your saved copy and MettleUp account:</strong> Settings → Your data → Backup and restore → "Delete my account". Both are deleted from our database at once; the nightly backup copy keeps them for up to 7 more days (section 6). No app any more? For a Google account, follow the steps at <a href="https://mettleup.fit/delete-account">mettleup.fit/delete-account</a>, or email us from your Google email address. For an account made with your phone number, write to us at <a href="mailto:contact@mettleup.fit">contact@mettleup.fit</a> with that number. Before we delete, we ask you to prove the number with one WhatsApp message. We answer within 30 days. If your account is also your sign-in as a gym owner or trainer, or is linked to a gym from an older version of MettleUp, we delete your saved workouts but keep that sign-in and its profile working.</li>
 <li><strong>What your gym has:</strong> leave the gym (Settings → Your gym → "Leave gym"). Your leaderboard numbers, trainer summary, machine use, shared workouts and questions are then deleted. Your membership, payments and visits stay with your gym, which may have to keep payment records by law. Ask your gym to erase the rest.</li>
 <li><strong>Your phone's own Google backup:</strong> MettleUp cannot delete it. Turn it off or delete it in Android settings or in your Google account.</li>
 </ol>
@@ -227,10 +248,10 @@
 
 <h2 id="safe">10. How we protect it</h2>
 <p>Data travels encrypted. Each gym can reach only its own records. Only people the gym's owner adds can sign in to its admin app. MettleUp support looks through MettleUp HQ only in a recorded, read-only window; section 4E says who else can read the records. We keep backup copies so data is not lost.</p>
-<p><strong>If your data leaks:</strong> if it involves a gym's records, we tell that gym within 24 hours. The gym then tells its members and the Data Protection Board, as the law asks of it. If it involves your MettleUp account, we tell you ourselves without delay: what happened, what it means for you and what you can do. We report it to the Data Protection Board as the law requires.</p>
+<p><strong>If your data leaks:</strong> if it involves a gym's records, we tell that gym within 24 hours. The gym then tells its members and the Data Protection Board, as the law asks of it. If it involves your MettleUp account, we tell you ourselves without delay, by email if you signed in with Google: what happened, what it means for you and what you can do. An account made with your phone number holds no email address we can write to. So we put the notice on mettleup.fit, and if you are in a gym, we ask your gym to tell you on your number. We report it to the Data Protection Board as the law requires.</p>
 
 <h2 id="where">11. Where your data is kept</h2>
-<p>Our main database is in Mumbai, India. Each night a backup copy of it goes to Cloudflare's storage, which keeps it in many countries, for 7 days. Some of the companies in section 5 work outside India, mostly in the USA. They get only what the table in section 5 says. Section 12 explains how this data is protected for people in the EU, the EEA and the UK.</p>
+<p>Our main database is in Mumbai, India. Each night a backup copy of it goes to Cloudflare's storage, which keeps it in many countries, for 7 days. Our small web database (feedback, help questions, crash reports, website forms and phone checks) is with Cloudflare too. Some of the companies in section 5 work outside India, mostly in the USA. They get only what the table in section 5 says. Section 12 explains how this data is protected for people in the EU, the EEA and the UK.</p>
 
 <h2 id="eu">12. If you live in the EU, EEA or UK</h2>
 <p>This section is for people in the European Union, the European Economic Area (EEA) and the United Kingdom. The laws that apply there are the GDPR and the UK GDPR. The rest of this notice applies to you too.</p>
@@ -253,7 +274,7 @@
 <tr><td>Your MettleUp account and the copy of your workouts, routines and profile (section 4A)</td><td>Contract</td></tr>
 <tr><td>Your body weight and measurements in that copy, including weigh-ins from Health Connect</td><td>Your explicit consent (see "Health data" below)</td></tr>
 <tr><td>What always goes to your gym (your name, check-ins and leaderboard numbers), and anything you choose to send your gym</td><td>Contract: the gym features you joined for</td></tr>
-<tr><td>Sharing that is on when you join: the summary for your trainers, which machines you use, and the code that lets your gym's pop-ups reach this phone</td><td>The legitimate interest of MettleUp and your gym in running the gym's features. Turn each one off with its switch in section 4B.</td></tr>
+<tr><td>Sharing you choose when you join: the summary for your trainers, which machines you use, and the code that lets your gym's pop-ups reach this phone</td><td>Your consent, given in the box when you join. Older app versions turn these on; for them, the legitimate interest of MettleUp and your gym in running the gym's features. Turn each one off with its switch in section 4B.</td></tr>
 <tr><td>Sharing that is off until you turn it on: showing your name to other members on the leaderboard, your workouts for gym mates, joining your gym's workout offer, and sending your gym a workout report</td><td>Your consent</td></tr>
 <tr><td>Health Connect (section 4C)</td><td>Your explicit consent, given on Health Connect's own permission screen</td></tr>
 <tr><td>The "Add my watch's screen log" switch (section 4D)</td><td>Your consent</td></tr>
@@ -298,14 +319,20 @@
 <li>A proven phone number now makes a MettleUp account, the same as signing in with Google. Section 4A says what it keeps. Meals are not in it.</li>
 <li>Your data is kept on this phone, and in your phone's own Google backup if that is on in Android settings. With "Include photos in my backup" on, that backup also holds your newest photos.</li>
 <li>Trainers now see your workouts since you joined the gym, up to the last 12 months and at most 400 workouts.</li>
-<li>After a number check on WhatsApp, MettleUp's WhatsApp number writes back to say whether it worked.</li>
+<li>When you join a gym, you now choose what to share with it: the summary for your trainers, which machines you use, and your gym's pop-ups. Before, joining turned them on.</li>
+<li>After a number check on WhatsApp, MettleUp's WhatsApp number may write back to say whether it worked.</li>
+<li>Find my gym: your number alone finds your gym; your first name only helps when several people share one number. When you join, the number you proved is saved on your link to the gym.</li>
+<li>Help and feedback now also lists your pop-up setting, the pop-up code we keep until we reply (at most 1 year), your member key, and the day count of AI questions.</li>
+<li>Section 5 now has a second table: companies your phone or browser contacts directly, not for us (GitHub downloads, Hevy, browser push services, your phone's own Google backup).</li>
+<li>Also listed: WhatsApp messages from your gym's staff (section 4B), free-trial numbers, a gym's online join page, and what our web pages keep on your device.</li>
+<li>If data leaks and your account was made with your phone number, we put the notice on mettleup.fit and ask your gym to tell you.</li>
 <li>Spoken AI Assistant requests go to Groq in the USA. Section 5 says what Groq keeps.</li>
 <li>The nightly backup copy is in Cloudflare's storage, in many countries.</li>
 <li>Section 4E now says who can open a gym's records, for which reasons, and which looks are recorded.</li>
 <li>If data leaks: the gym tells its members and the Data Protection Board, and we tell the gym. We tell you ourselves when it involves your MettleUp account.</li>
 <li>Newly listed: GitHub for app updates and exercise clips, Hevy links, our replies worded with Google Gemini, WhatsApp messages sent from the desk, and alerts on staff browsers.</li>
 <li>If we learn that a member is under 18, we delete their MettleUp account and what the app shared with their gym, and ask the gym to delete its records.</li>
-<li>Anything deleted can stay in our nightly backup copy for up to 7 more days. Section 6 now also lists how long Find my gym checks and online join forms are kept, and that a workout report includes your notes.</li>
+<li>Anything deleted can stay in our nightly backup copy for up to 7 more days. Section 6 now also lists how long phone-number checks and online join forms are kept, and that a workout report includes your notes.</li>
 <li>From 13 May 2027, only the admin app's sign-in records are kept for 1 year.</li>
 <li>MettleUp is being removed from app stores in the EU and the UK; section 12 stays for people who already use it.</li>
 <li>Paying your gym online is still in test mode, so no payment company is named yet.</li>
