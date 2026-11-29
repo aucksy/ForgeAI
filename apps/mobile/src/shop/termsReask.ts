@@ -107,7 +107,8 @@ export const REASK_WORDS = {
   // did not say what happens next.
   // G5 code review: the leaderboard numbers come with being in the gym and keep going, so the line names only the
   // three things that wait.
-  until: `Until you tick "I'm 18 or older, and I agree" below, the app shares only your leaderboard numbers with your gym. Check-ins and payments still work.`,
+  // member-words fresh reader (29 Nov 2026): also say what waits, so the tick does not feel like a blank cheque.
+  until: `Until you tick "I'm 18 or older, and I agree" below, your gym gets only your leaderboard numbers, not your workout summary or machine use. Check-ins and payments still work.`,
   agree: 'Agree and continue',
   later: 'Not now',
   laterNote: 'If you choose "Not now", you can keep using the app. We will ask again the next time you open it.',

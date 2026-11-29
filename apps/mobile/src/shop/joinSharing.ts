@@ -62,7 +62,7 @@ export function applyJoinSharing(c: SharingChoice, prefs: SharingPrefs): void {
 
 /** The join screen, when the saved age is under 18 (G5 code review, 29 Nov 2026). Says why, and the way out. */
 export const UNDER18_JOIN_WORDS =
-  'MettleUp is for people 18 and older, and your profile says you are under 18. If your age is wrong, change it in Settings, then join.';
+  'You must be 18 or older to join. Your profile says you are under 18. If that is wrong, change your age in Settings → Your profile.';
 
 export const SHARING_WORDS = {
   // member-words, fresh reader 29 Nov 2026: say what is shared, keep "getting news" apart from sharing, and say the

@@ -90,8 +90,8 @@ describe('R-630 3e: the sharing box at joining', () => {
     expect(invite.indexOf('profileUnder18()')).toBeGreaterThan(0);
     expect(invite.indexOf('profileUnder18()')).toBeLessThan(invite.indexOf('applyJoinSharing('));
     expect(invite).toContain('setError(UNDER18_JOIN_WORDS)');
-    expect(UNDER18_JOIN_WORDS).toMatch(/18 and older/);
-    expect(UNDER18_JOIN_WORDS).toMatch(/Settings/);
+    // member-words fresh reader (29 Nov 2026): say the rule first, and name the exact place to change the age.
+    expect(UNDER18_JOIN_WORDS).toBe('You must be 18 or older to join. Your profile says you are under 18. If that is wrong, change your age in Settings → Your profile.');
     expect(UNDER18_JOIN_WORDS.split(/\s+/).length).toBeLessThanOrEqual(30);
   });
 
