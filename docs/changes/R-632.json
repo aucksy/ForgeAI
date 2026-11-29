@@ -289,5 +289,13 @@
       "C": 0,
       "note": "Code review: one fresh review (A 2, B 7, C 0). Feel review: 1 fresh-eyes-screens only (owner cut, 29 Nov 2026); no screen-critic, no new screen. Started while the G4 full unit run was still proving the build (G4 closed 18:40)."
     }
+  ],
+  "owner_approvals": [
+    {
+      "date": "2026-11-29 19:31 IST",
+      "words": "Yes to all",
+      "covers": "G5 feel fixes in 783dd54f7: the \"Try again\" button in the part-erase state, the line ending \"Tap Try again below.\", and the line under \"Start over anyway\" (\"Takes you to the welcome screen. What could not be erased stays on this phone.\").",
+      "rule": "Owner hard rule, 29 Nov 2026: every screen or word fix goes to him first; later UX findings are reported, not fixed."
+    }
   ]
 }
