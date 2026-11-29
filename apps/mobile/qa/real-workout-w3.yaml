@@ -21,6 +21,9 @@ appId: com.mettleup.app
     visible: "Log a set to finish|Finish workout"
     timeout: 30000
 - takeScreenshot: w-31-back-from-shade
+# R-688: the running total under the clock stays hidden until the first WORKING set is ticked. After
+# a ticked warm-up there is no "kg lifted" line (its row is kept blank, so the list does not move).
+- assertNotVisible: '.*(kg|lb) lifted.*'
 # ---------------------------------------------------------------- warm-up 2
 - scrollUntilVisible:
     element: 'Mark .*Bench Press warm-up 2 complete'
@@ -74,6 +77,12 @@ appId: com.mettleup.app
     # countdown never goes still, so it waited ~6 s and the rest could end first: the tap then hit
     # the next exercise's menu (owner phone, run 43219573265, phase1-a). Tap at once instead.
     waitToSettleTimeoutMs: 300
+# R-688: set 1 is the first working set, so the line under the clock now shows "<n> kg lifted · 1 set"
+# (the two warm-ups never count).
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '.*(kg|lb) lifted.*1 set'
 # ---------------------------------------------------------------- set 2 as a drop set
 - tapOn:
     text: '.*Bench Press set 2\. Change set type'
