@@ -365,14 +365,19 @@ export interface PastRoutine {
 }
 
 /**
- * R-637 G5 finding 13 (30 Nov 2026): the line shown after a rest is picked ("Leg Extension: rest 2:00 from now on"),
- * for its Undo bar (not persisted). `undo`: what the choice replaced: an exercise's own rest (`setRestSec` again,
- * so it is saved back), or a superset's round rest in this workout (absent = not picked). `id` = its own Undo clock.
+ * R-637 G5 finding 13 (30 Nov 2026): the line shown after a rest is picked ("Rest 2:00 saved"), for its Undo bar
+ * (not persisted). `undo`: what the choice replaced: an exercise's own rest, or a superset's round rest in this
+ * workout (absent = not picked). `id` = its own Undo clock.
+ * Round 3 (C1): for an own rest, `restSec` is what the card showed (put back on the card) and `savedSec` what the
+ * exercise had SAVED (null = none; saved back). The card can show a routine's rest the exercise never saved, so
+ * Undo never saves the card's value. `savedSec` absent = it could not be read: Undo leaves the saved rest alone.
  */
 export interface LastRest {
   id: number;
   text: string;
-  undo: { kind: 'own'; exKey: string; restSec: number | null } | { kind: 'round'; exKey: string; roundRestSec?: number | null };
+  undo:
+    | { kind: 'own'; exKey: string; restSec: number | null; savedSec?: number | null }
+    | { kind: 'round'; exKey: string; roundRestSec?: number | null };
 }
 
 export interface ActiveWorkoutState {
@@ -563,7 +568,13 @@ export interface ActiveWorkoutState {
    * running after this superset's round moves with it. No superset: nothing happens.
    */
   setRoundRest: (exKey: string, restSec: number | null) => void;
-  /** R-637 G5 finding 13: show the "... from now on" line for a rest just picked, with what Undo puts back. */
+  /**
+   * R-637 round 3 (C1, C2): the rest picker's choice for `exKey`'s own rest: `setRestSec`, then the `line` ("Rest
+   * 2:00 saved") with an Undo that puts back the card's rest and the exercise's own SAVED rest (or none). In a past
+   * workout nothing is saved, so no line. Nothing changed: no line. Returns whether it was kept for next time.
+   */
+  pickRestSec: (exKey: string, restSec: number | null, line: string) => Promise<boolean>;
+  /** R-637 G5 finding 13: show the "Rest 2:00 saved" line for a rest just picked, with what Undo puts back. */
   noteRest: (text: string, undo: LastRest['undo']) => void;
   /** Put the rest the last line names back as it was. */
   undoRest: () => void;
@@ -1944,6 +1955,30 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
     }
     mutate((l) => withRoundRest(l, exKey, value));
   };
+  /**
+   * `setRestSec`'s change to this workout (no saving): every card of the same lift gets `restSec`, and a rest running
+   * for that lift moves with the new length. Returns the card's exercise, or null when there is no such card.
+   */
+  const applyDraftRest = (exKey: string, restSec: number | null): DraftExercise | null => {
+    const ex = get().exercises.find((e) => e.key === exKey);
+    if (!ex) return null;
+    // Owner backlog (21 Oct): a rest running for this lift moves with the new length (2:30 -> 3:00
+    // adds 30 s). Only the rest this lift's own tick started (RT-03 source).
+    const timer = useRestTimer.getState();
+    const runningFor = timer.endsAt != null && timer.source ? get().exercises.find((e) => e.key === timer.source?.exKey) : undefined;
+    if (runningFor && runningFor.exerciseId === ex.exerciseId) {
+      // The old length is the running card's own (the same lift twice can carry two routine rests).
+      const shift = runningRestShift(effectiveRestSec(runningFor, timer.defaultSec), effectiveRestSec({ restSec }, timer.defaultSec));
+      if (shift != null) timer.addSec(shift);
+    }
+    // Same lift twice in one workout shares the setting, as it will next time.
+    mutate((list) => list.map((e) => (e.exerciseId === ex.exerciseId ? { ...e, restSec } : e)));
+    return ex;
+  };
+  /** Round 3 (C4): a round-rest Undo names a superset; once a card's superset changes it would undo the wrong one. */
+  const dropRoundUndo = (): void => {
+    if (get().lastRest?.undo.kind === 'round') set({ lastRest: null });
+  };
 
   /**
    * "Log a past workout" Save: a NEW manual workout on the day and time picked, its length
@@ -2428,6 +2463,8 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
       if (get().lastDeleted?.exKey === exKey) set({ lastDeleted: null });
       if (get().lastCopy?.exKey === exKey) set({ lastCopy: null });
       if (get().lastRest?.undo.exKey === exKey) set({ lastRest: null });
+      // Round 3 (C4): a removed superset card changes (or ends) that superset.
+      if (gone?.supersetGroup != null) dropRoundUndo();
       // LW-26: a partner left alone is no longer a superset.
       mutate((list) => tidySupersets(list.filter((e) => e.key !== exKey)));
     },
@@ -2442,6 +2479,8 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
 
     pairSuperset: (exKey, otherKey) => {
       if (exKey === otherKey) return;
+      // Round 3 (C4): a card already in a superset leaves it.
+      if (get().exercises.some((e) => (e.key === exKey || e.key === otherKey) && e.supersetGroup != null)) dropRoundUndo();
       mutate((list) => {
         const g = nextSupersetGroup(list);
         // R-637 review 2: a new superset starts with no round rest picked.
@@ -2602,6 +2641,26 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
       if (get().lastCopy?.id === id) set({ lastCopy: null });
     },
 
+    pickRestSec: async (exKey, restSec, line) => {
+      const ex = get().exercises.find((e) => e.key === exKey);
+      if (!ex) return false;
+      // C2: a past workout saves nothing, so there is nothing to say "saved" about.
+      if (isCorrecting(get())) return get().setRestSec(exKey, restSec);
+      const shown = ex.restSec ?? null;
+      // C1: what the exercise had SAVED (the card may show a routine's rest instead). Unreadable: undefined.
+      let savedSec: number | null | undefined;
+      try {
+        savedSec = await getExerciseRestSec(ex.exerciseId);
+      } catch {
+        savedSec = undefined;
+      }
+      const kept = await get().setRestSec(exKey, restSec);
+      if (kept && (shown !== restSec || (savedSec !== undefined && savedSec !== restSec))) {
+        get().noteRest(line, { kind: 'own', exKey, restSec: shown, savedSec });
+      }
+      return kept;
+    },
+
     noteRest: (text, undo) => {
       restSeq += 1;
       set({ lastRest: { id: restSeq, text, undo } });
@@ -2611,8 +2670,15 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
       const lr = get().lastRest;
       if (!lr) return;
       set({ lastRest: null });
-      if (lr.undo.kind === 'own') void get().setRestSec(lr.undo.exKey, lr.undo.restSec);
-      else applyRoundRest(lr.undo.exKey, lr.undo.roundRestSec);
+      if (lr.undo.kind === 'round') {
+        applyRoundRest(lr.undo.exKey, lr.undo.roundRestSec);
+        return;
+      }
+      // C1: the card gets back what it showed; the exercise gets back its own saved rest (or none), never the
+      // routine's rest the card was showing.
+      const ex = applyDraftRest(lr.undo.exKey, lr.undo.restSec);
+      if (!ex || lr.undo.savedSec === undefined || isCorrecting(get())) return;
+      void setExerciseRestSec(ex.exerciseId, lr.undo.savedSec).catch(() => undefined);
     },
 
     dismissRest: (id) => {
@@ -2659,6 +2725,8 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
     setSupersetGroup: (exKey, group) => {
       // LW-26: leaving a pair dissolves it; letters follow the screen. #13: joining a superset
       // moves the card next to its group.
+      // Round 3 (C4): the card's superset changes, so a round-rest Undo would undo the wrong superset.
+      if ((get().exercises.find((e) => e.key === exKey)?.supersetGroup ?? null) !== group) dropRoundUndo();
       mutate((list) => tidySupersets(joinSuperset(list, exKey, group)));
     },
 
@@ -2669,19 +2737,8 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
     setRoundRest: (exKey, restSec) => applyRoundRest(exKey, restSec),
 
     setRestSec: async (exKey, restSec) => {
-      const ex = get().exercises.find((e) => e.key === exKey);
+      const ex = applyDraftRest(exKey, restSec);
       if (!ex) return false;
-      // Owner backlog (21 Oct): a rest running for this lift moves with the new length (2:30 -> 3:00
-      // adds 30 s). Only the rest this lift's own tick started (RT-03 source).
-      const timer = useRestTimer.getState();
-      const runningFor = timer.endsAt != null && timer.source ? get().exercises.find((e) => e.key === timer.source?.exKey) : undefined;
-      if (runningFor && runningFor.exerciseId === ex.exerciseId) {
-        // The old length is the running card's own (the same lift twice can carry two routine rests).
-        const shift = runningRestShift(effectiveRestSec(runningFor, timer.defaultSec), effectiveRestSec({ restSec }, timer.defaultSec));
-        if (shift != null) timer.addSec(shift);
-      }
-      // Same lift twice in one workout shares the setting, as it will next time.
-      mutate((list) => list.map((e) => (e.exerciseId === ex.exerciseId ? { ...e, restSec } : e)));
       // HI-08: while correcting a past workout, nothing is "remembered for next time" - the
       // change lives in this draft only and goes with Discard.
       if (isCorrecting(get())) return true;

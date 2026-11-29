@@ -4,7 +4,7 @@
  *  C1  the line's Undo puts back the exercise's OWN saved rest (or none), never the routine's rest it showed;
  *  C2  in a past workout (an edit, a past log) nothing is saved, so no "saved" line and no Undo;
  *  C4  the round-rest Undo goes when the card's superset changes (join, leave, a partner removed).
- * Each `it.fails` fails on the code before these fixes.
+ * Each check failed on the code before these fixes (written first as `it.fails`).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -81,7 +81,7 @@ afterEach(() => {
 });
 
 describe('C1: Undo puts back the exercise\'s own saved rest', () => {
-  it.fails('a routine card showing its 2:30 (no saved rest): pick 2:00, Undo: nothing saved again, the card back to 2:30', async () => {
+  it('a routine card showing its 2:30 (no saved rest): pick 2:00, Undo: nothing saved again, the card back to 2:30', async () => {
     useActiveWorkout.setState({ exercises: [card('a', 'legext', 150)] } as never);
     expect(await pick('a', 120, 'Rest 2:00 saved')).toBe(true);
     expect(writes).toEqual([['legext', 120]]);
@@ -94,7 +94,7 @@ describe('C1: Undo puts back the exercise\'s own saved rest', () => {
     expect(restOf('a')).toBe(150);
     expect(s().lastRest).toBeNull();
   });
-  it.fails('a saved 1:00: pick 3:00, Undo: 1:00 saved and shown again', async () => {
+  it('a saved 1:00: pick 3:00, Undo: 1:00 saved and shown again', async () => {
     saved.set('row', 60);
     useActiveWorkout.setState({ exercises: [card('b', 'row', 60)] } as never);
     await pick('b', 180, 'Rest 3:00 saved');
@@ -104,7 +104,7 @@ describe('C1: Undo puts back the exercise\'s own saved rest', () => {
     expect(saved.get('row')).toBe(60);
     expect(restOf('b')).toBe(60);
   });
-  it.fails('the same rest again changes nothing: no line', async () => {
+  it('the same rest again changes nothing: no line', async () => {
     saved.set('row', 60);
     useActiveWorkout.setState({ exercises: [card('b', 'row', 60)] } as never);
     await pick('b', 60, 'Rest 1:00 saved');
@@ -113,14 +113,14 @@ describe('C1: Undo puts back the exercise\'s own saved rest', () => {
 });
 
 describe('C2: a past workout saves nothing, so it shows no "saved" line', () => {
-  it.fails('logging a past workout: the card changes, nothing is written, no line', async () => {
+  it('logging a past workout: the card changes, nothing is written, no line', async () => {
     useActiveWorkout.setState({ pastLog: true, exercises: [card('a', 'legext', null)] } as never);
     expect(await pick('a', 120, 'Rest 2:00 saved')).toBe(true);
     expect(restOf('a')).toBe(120);
     expect(writes).toEqual([]);
     expect(s().lastRest).toBeNull();
   });
-  it.fails('editing a finished workout: the same', async () => {
+  it('editing a finished workout: the same', async () => {
     useActiveWorkout.setState({ editingSessionId: 'w1', exercises: [card('a', 'legext', null)] } as never);
     await pick('a', 0, 'Rest timer off');
     expect(restOf('a')).toBe(0);
@@ -131,19 +131,19 @@ describe('C2: a past workout saves nothing, so it shows no "saved" line', () => 
 
 describe('C4: the round-rest Undo goes when the superset changes', () => {
   const roundLine = () => s().noteRest('Round rest 0:30', { kind: 'round', exKey: 'a', roundRestSec: undefined });
-  it.fails('the card leaves its superset', () => {
+  it('the card leaves its superset', () => {
     useActiveWorkout.setState({ exercises: [card('a', 'x', null, 1), card('b', 'y', null, 1)] } as never);
     roundLine();
     s().setSupersetGroup('a', null);
     expect(s().lastRest).toBeNull();
   });
-  it.fails('the card is paired into a new superset', () => {
+  it('the card is paired into a new superset', () => {
     useActiveWorkout.setState({ exercises: [card('a', 'x', null, 1), card('b', 'y', null, 1), card('c', 'z', null)] } as never);
     roundLine();
     s().pairSuperset('a', 'c');
     expect(s().lastRest).toBeNull();
   });
-  it.fails('its partner is removed, so the superset is gone', () => {
+  it('its partner is removed, so the superset is gone', () => {
     useActiveWorkout.setState({ exercises: [card('a', 'x', null, 1), card('b', 'y', null, 1)] } as never);
     roundLine();
     s().removeExercise('b');

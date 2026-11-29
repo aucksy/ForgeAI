@@ -85,7 +85,7 @@ appId: com.mettleup.app
     waitToSettleTimeoutMs: 300
 - tapOn: "Rest 5:00"
 - extendedWaitUntil:
-    notVisible: 'For .*Remembered for next time\.'
+    notVisible: 'For .*Saved for next time\.'
     timeout: 10000
 - runFlow:
     file: sub-find.yaml
@@ -104,7 +104,7 @@ appId: com.mettleup.app
     waitToSettleTimeoutMs: 300
 - tapOn: "Rest 1:00"
 - extendedWaitUntil:
-    notVisible: 'For .*Remembered for next time\.'
+    notVisible: 'For .*Saved for next time\.'
     timeout: 10000
 # Each needs a working set still open after set 1, or In use stays closed by design (last set).
 - runFlow:

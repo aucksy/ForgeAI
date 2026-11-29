@@ -72,7 +72,7 @@ describe('C5: the name, the "Superset A" chip and the rest button are 48 dp real
 describe('C6, F3, F4: the saved line is one short line and says one thing', () => {
   const own = (sec: number | null, defaultSec = 90) => lib.restSavedLine({ sec, defaultSec });
   const round = (sec: number | null, defaultSec = 90) => lib.restSavedLine({ sec, defaultSec, round: true });
-  it.fails('"Rest 2:00 saved", "Rest timer off"; a round rest says "Round rest 0:30" / "No round rest"', () => {
+  it('"Rest 2:00 saved", "Rest timer off"; a round rest says "Round rest 0:30" / "No round rest"', () => {
     expect(own(120)).toBe('Rest 2:00 saved');
     expect(own(0)).toBe('Rest timer off');
     expect(own(null)).toBe('Rest 1:30 saved');
@@ -83,7 +83,7 @@ describe('C6, F3, F4: the saved line is one short line and says one thing', () =
     expect(round(null)).toBe('Round rest 1:30');
     expect(round(null, 0)).toBe('No round rest');
   });
-  it.fails('F3: every line fits one line beside Undo at the largest text (16 letters at most)', () => {
+  it('F3: every line fits one line beside Undo at the largest text (16 letters at most)', () => {
     for (const d of [0, 75, 90, 600])
       for (const s of [null, 0, 5, 45, 90, 165, 600]) {
         expect(own(s, d).length).toBeLessThanOrEqual(16);
@@ -91,7 +91,7 @@ describe('C6, F3, F4: the saved line is one short line and says one thing', () =
         expect(`${own(s, d)} ${round(s, d)}`).not.toMatch(/from now on|in this workout|[Dd]efault [Oo]ff|Off/);
       }
   });
-  it.fails('F4: one phrase for the same act: the picker says "Saved for next time.", the line "saved"', () => {
+  it('F4: one phrase for the same act: the picker says "Saved for next time.", the line "saved"', () => {
     expect(card).toContain('`For ${exercise.name}. Saved for next time.`');
     expect(card).not.toContain('Remembered for next time');
     expect(read('src/tracker/lib/restButton.ts')).not.toContain('from now on');
@@ -189,7 +189,7 @@ describe('C7: no tappable or spoken chip before the grid is measured (or after a
 });
 
 describe('C1, C2: the card hands the pick to the store, which knows the saved rest and past workouts', () => {
-  it.fails('the card calls pickRestSec with the line; it no longer builds the own-rest Undo itself', () => {
+  it('the card calls pickRestSec with the line; it no longer builds the own-rest Undo itself', () => {
     expect(card).toContain('pickRestSec(exercise.key, sec, restSavedLine({ sec, defaultSec: defaultRest }))');
     expect(card).not.toMatch(/kind: 'own', exKey: exercise\.key, restSec: before/);
   });

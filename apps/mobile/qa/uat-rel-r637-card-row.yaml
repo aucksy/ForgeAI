@@ -88,7 +88,7 @@ appId: com.mettleup.app
     text: '^Rest timer \d+:\d\d\. Change$|^Rest timer off\. Change$'
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
-    visible: 'For Leg Extension\. Remembered for next time\.'
+    visible: 'For Leg Extension\. Saved for next time\.'
     timeout: 10000
 - takeScreenshot: rel-637-02-rest-picker
 # G5 (d): the default is offered once, as "Default · 1:30"; no second "1:30" beside it.
@@ -100,21 +100,21 @@ appId: com.mettleup.app
       FIND: '^Rest 2:00$'
 - tapOn: '^Rest 2:00$'
 - extendedWaitUntil:
-    notVisible: 'For .*Remembered for next time\.'
+    notVisible: 'For .*Saved for next time\.'
     timeout: 10000
 - assertVisible: '^Rest timer 2:00\. Change$'
 # Round 2 (finding 13): one line says what was kept for next time, with Undo.
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '^Leg Extension: rest 2:00 from now on$'
+      FIND: '^Rest 2:00 saved$'
 - takeScreenshot: rel-637-03-custom-rest
 # Round 2 (finding 16): the custom entry itself, typed in: 2:45.
 - tapOn:
     text: '^Rest timer 2:00\. Change$'
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
-    visible: 'For Leg Extension\. Remembered for next time\.'
+    visible: 'For Leg Extension\. Saved for next time\.'
     timeout: 10000
 - runFlow:
     file: sub-see.yaml
@@ -139,16 +139,16 @@ appId: com.mettleup.app
       FIND: '^Use this rest$'
 - tapOn: '^Use this rest$'
 - extendedWaitUntil:
-    notVisible: 'For .*Remembered for next time\.'
+    notVisible: 'For .*Saved for next time\.'
     timeout: 10000
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '^Leg Extension: rest 2:45 from now on$'
+      FIND: '^Rest 2:45 saved$'
 - assertVisible: '^Rest timer 2:45\. Change$'
 - takeScreenshot: rel-637-07-saved-line
 # Undo puts the 2:00 back.
-- tapOn: '^Undo: Leg Extension: rest 2:45 from now on$'
+- tapOn: '^Undo: Rest 2:45 saved$'
 - runFlow:
     file: sub-see.yaml
     env:

@@ -99,16 +99,14 @@ export function restGridRows<T>(items: readonly T[], cols: number): (T | null)[]
 }
 
 /**
- * Finding 13: the line shown (with Undo) once a picked rest is kept. An exercise's rest holds from now on; a round
- * rest holds in this workout. `sec` null = the default, 0 = off.
+ * Finding 13: the line shown (with Undo) once a picked rest is kept. `sec` null = the default, 0 = off.
+ * Round 3 (F3, F4, C6, 30 Nov 2026): one short line that fits beside "Undo" at the largest text (16 letters at
+ * most, so the frozen Undo bar never wraps over a button): "Rest 2:00 saved" (the picker says "Saved for next
+ * time.", one phrase for one act), "Rest timer off"; a round rest (this workout only) "Round rest 0:30" or "No round
+ * rest". A default of off reads as off, never "default rest Off". The sheet already named the exercise.
  */
-export function restSavedLine(p: { name: string; sec: number | null; defaultSec: number; round?: boolean }): string {
-  if (p.round) {
-    if (p.sec === 0) return `${p.name}: no rest after each round in this workout`;
-    if (p.sec == null) return `${p.name}: round rest ${fmtRest(p.defaultSec)} (default) in this workout`;
-    return `${p.name}: round rest ${fmtRest(p.sec)} in this workout`;
-  }
-  if (p.sec === 0) return `${p.name}: rest timer off from now on`;
-  if (p.sec == null) return `${p.name}: default rest ${fmtRest(p.defaultSec)} from now on`;
-  return `${p.name}: rest ${fmtRest(p.sec)} from now on`;
+export function restSavedLine(p: { sec: number | null; defaultSec: number; round?: boolean }): string {
+  const sec = p.sec ?? p.defaultSec;
+  if (p.round) return sec === 0 ? 'No round rest' : `Round rest ${fmtRest(sec)}`;
+  return sec === 0 ? 'Rest timer off' : `Rest ${fmtRest(sec)} saved`;
 }

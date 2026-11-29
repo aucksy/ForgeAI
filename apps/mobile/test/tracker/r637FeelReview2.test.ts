@@ -101,15 +101,16 @@ describe('finding 12: the rest picker times are an even grid', () => {
 });
 
 describe('finding 13: after a rest is picked, one line says what was saved, with Undo', () => {
-  it('names the exercise and the time, and that it holds from now on', () => {
-    expect(restSavedLine({ name: 'Leg Extension', sec: 120, defaultSec: 90 })).toBe('Leg Extension: rest 2:00 from now on');
-    expect(restSavedLine({ name: 'Leg Extension', sec: 0, defaultSec: 90 })).toBe('Leg Extension: rest timer off from now on');
-    expect(restSavedLine({ name: 'Leg Extension', sec: null, defaultSec: 90 })).toBe('Leg Extension: default rest 1:30 from now on');
+  // Round 3 (F3, F4, C6): one short line that fits beside Undo; the exercise is named by the sheet it came from.
+  it('names the time, and that it was saved', () => {
+    expect(restSavedLine({ sec: 120, defaultSec: 90 })).toBe('Rest 2:00 saved');
+    expect(restSavedLine({ sec: 0, defaultSec: 90 })).toBe('Rest timer off');
+    expect(restSavedLine({ sec: null, defaultSec: 90 })).toBe('Rest 1:30 saved');
   });
-  it('a superset round rest says it is for this workout', () => {
-    expect(restSavedLine({ name: 'Superset A', sec: 30, defaultSec: 90, round: true })).toBe('Superset A: round rest 0:30 in this workout');
-    expect(restSavedLine({ name: 'Superset A', sec: null, defaultSec: 90, round: true })).toBe('Superset A: round rest 1:30 (default) in this workout');
-    expect(restSavedLine({ name: 'Superset A', sec: 0, defaultSec: 90, round: true })).toBe('Superset A: no rest after each round in this workout');
+  it('a superset round rest names the round rest', () => {
+    expect(restSavedLine({ sec: 30, defaultSec: 90, round: true })).toBe('Round rest 0:30');
+    expect(restSavedLine({ sec: null, defaultSec: 90, round: true })).toBe('Round rest 1:30');
+    expect(restSavedLine({ sec: 0, defaultSec: 90, round: true })).toBe('No round rest');
   });
   it('the store keeps the line and its Undo; the workout screen shows it in an UndoBar', () => {
     expect(store).toContain('lastRest: LastRest | null;');
@@ -139,7 +140,7 @@ describe('finding 16: the phone test captures the real custom-rest entry', () =>
     expect(flow).toContain('takeScreenshot: rel-637-06-custom-entry');
     expect(flow).toContain('Use this rest');
     expect(flow).toContain('takeScreenshot: rel-637-07-saved-line');
-    expect(flow).toContain("'^Leg Extension: rest 2:45 from now on$'");
+    expect(flow).toContain("'^Rest 2:45 saved$'");
   });
 });
 

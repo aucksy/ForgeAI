@@ -157,7 +157,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
   });
   const setSupersetGroup = useActiveWorkout((s) => s.setSupersetGroup);
   const setExerciseNote = useActiveWorkout((s) => s.setExerciseNote);
-  const setRestSec = useActiveWorkout((s) => s.setRestSec);
+  const pickRestSec = useActiveWorkout((s) => s.pickRestSec);
   const setRoundRest = useActiveWorkout((s) => s.setRoundRest);
   const noteRest = useActiveWorkout((s) => s.noteRest);
   const setSetType = useActiveWorkout((s) => s.setSetType);
@@ -1108,7 +1108,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
         subtitle={
           roundRest && group != null
             ? `For Superset ${supersetLabel(group)} in this workout. Each exercise keeps its own rest.`
-            : `For ${exercise.name}. Remembered for next time.`
+            : `For ${exercise.name}. Saved for next time.`
         }
         value={ownRest}
         defaultSec={defaultRest}
@@ -1123,7 +1123,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
             setRoundRest(exercise.key, sec);
             setSheet(null);
             if (sec !== roundRest.restSec) {
-              noteRest(restSavedLine({ name: `Superset ${supersetLabel(group)}`, sec, defaultSec: defaultRest, round: true }), {
+              noteRest(restSavedLine({ sec, defaultSec: defaultRest, round: true }), {
                 kind: 'round',
                 exKey: exercise.key,
                 roundRestSec: before,
@@ -1131,16 +1131,15 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
             }
             return;
           }
-          // Phase 2 (RT-11): close only once it is kept for next time; else say so, calmly.
-          const before = exercise.restSec ?? null;
-          void setRestSec(exercise.key, sec).then((kept) => {
+          // Phase 2 (RT-11): close only once it is kept for next time; else say so, calmly. Round 3 (C1, C2): the
+          // store shows the "Rest 2:00 saved" line (never in a past workout, where nothing is saved), and its Undo
+          // puts back the exercise's own saved rest.
+          void pickRestSec(exercise.key, sec, restSavedLine({ sec, defaultSec: defaultRest })).then((kept) => {
             if (!kept) {
               setRestSaveError("Couldn't save it for next time. It applies to this workout.");
               return;
             }
             setSheet(null);
-            // Round 2 (finding 13): the rest changes for good, so one line says what was kept, with Undo.
-            if (sec !== before) noteRest(restSavedLine({ name: exercise.name, sec, defaultSec: defaultRest }), { kind: 'own', exKey: exercise.key, restSec: before });
           });
         }}
         onClose={() => {

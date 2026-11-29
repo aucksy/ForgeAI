@@ -72,7 +72,7 @@ appId: com.mettleup.app
       FIND: 'Rest 0:30'
 - tapOn: "Rest 0:30"
 - extendedWaitUntil:
-    notVisible: 'For .*Remembered for next time\.'
+    notVisible: 'For .*Saved for next time\.'
     timeout: 10000
 # A warm-up tick: its PREVIOUS numbers are saved and the rest starts, as after any set.
 - tapOn:

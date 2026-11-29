@@ -76,7 +76,7 @@ describe('R-637 G5 (c): every superset card shows the rest that really runs, aft
     expect(card).toContain("title={roundRest ? 'Rest after each round' : 'Rest timer'}");
     expect(card).toContain('`For Superset ${supersetLabel(group)} in this workout. Each exercise keeps its own rest.`');
     expect(card).toContain('setRoundRest(exercise.key, sec);');
-    expect(card).toContain('void setRestSec(exercise.key, sec).then((kept) => {');
+    expect(card).toContain('void pickRestSec(exercise.key, sec, restSavedLine({ sec, defaultSec: defaultRest })).then((kept) => {');
   });
 });
 
