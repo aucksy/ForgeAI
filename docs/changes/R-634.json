@@ -152,7 +152,10 @@
   "FN-A5-phone-tracker-data-1-01",
   "FN-A5-phone-tracker-services-2-1-01"
  ],
- "approved_by": "his words, 27 Nov 2026: \"Okay go ahead with these 5 fixes\" (after the list of five)",
+ "approved_by": [
+  "his words, 27 Nov 2026: \"Okay go ahead with these 5 fixes\" (after the list of five)",
+  "his words, 29 Nov 2026 about 19:08 IST, on the approval page, item 3 (all 11 failure-state word changes in docs/designs/R-634.md section 3): \"Yes, I'm good with the rest of it.\" Owner rule the same day: no other screen or word change without him; any new UI/UX finding goes to him as a report, never a fix."
+ ],
  "status": "active",
  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
  "dark": false,
