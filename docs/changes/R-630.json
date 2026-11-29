@@ -55,11 +55,11 @@
   },
   "G3_tests_first": {
    "done": true,
-   "evidence": "slice A, written before the build: apps/mobile/test/cloud/ageRule.test.ts, supabase/tests/0101_member_under18.sql. Slices B and C add theirs before their build."
+   "evidence": "slice A, written before the build: apps/mobile/test/cloud/ageRule.test.ts, supabase/tests/0101_member_under18.sql. Slices B and C add theirs before their build. Slice B (3d re-ask + 0110): apps/mobile/test/shop/termsReask.test.ts and supabase/tests/0110_member_terms_tick.sql, pushed before the build (e6747182, f315b2d8); proofs: proof-r630-3d-before run 46234964999 fails only on the missing termsReask module, proof-r630-0110-before run 46234185087 fails only on 0110_member_terms_tick.sql and the new security.sql line."
   },
   "G4_build": {
    "done": false,
-   "evidence": "slice A part 1 pushed (6b4b0389; CI: 0101 test PASS 17 checks; old version pins fixed in part 2). Part 2: delete calls (copyApi, gymApi), the kept delete job (cloud/under18Job.ts + test, under18Run.ts), the sheet in Settings -> Profile (under18Ask.ts, ProfileCard), the check at every open (root layout), the delete line in place of the backup card (Under18Status). Still to build: 'Sign in once' button that runs the delete then signs out, BAD_KEY handling of the gym part, About rows."
+   "evidence": "slice A part 1 pushed (6b4b0389; CI: 0101 test PASS 17 checks; old version pins fixed in part 2). Part 2: delete calls (copyApi, gymApi), the kept delete job (cloud/under18Job.ts + test, under18Run.ts), the sheet in Settings -> Profile (under18Ask.ts, ProfileCard), the check at every open (root layout), the delete line in place of the backup card (Under18Status). Still to build: 'Sign in once' button that runs the delete then signs out, BAD_KEY handling of the gym part, About rows. Slice B pushed 29 Nov 2026: b036c8b0 (sheet app/terms-changed, termsReask, termsTickRun, sharing pause, ticks to 0110), 0f94582d (sheet words after a fresh reader), 978194c2 (scroll list), 93afb9b5 (help article, unreleased), 818a8f28 (backup list), 5e7112c9 (notice + data-flow row for the tick). CI: 0110 test PASS on main 12eb6c12 (run 46234181323); mobile unit tests 452/452 files green in 3 time zones on check tag run 46237836941 (main + other cards' typecheck/ratchet reds set aside; their reds are R-658, R-653, R-600)."
   },
   "G5_review": {
    "done": false,
