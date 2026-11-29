@@ -95,12 +95,13 @@ tree() {
 words() { grep -oE '(text|content-desc)="[^"]+"' "$1" 2>/dev/null | sed -E 's/^[a-z-]+="//; s/"$//' | paste -sd '|' -; }
 buttons() { python3 "$FF" clicks "$1" 2>/dev/null | tr '\t' ' ' | paste -sd ';' -; }
 # T17 (R-665): the heart-rate line, read from the screen tree of each picture. Rest screens write "♥ 132";
-# the logging screens draw the heart as a picture and write only the number (or "—") right after the clock.
+# the other screens draw the heart as a picture (an empty text) and write only the number (or "—") after the
+# clock ("1:11 PM"). Run 46265921542 read "NOT SHOWN" everywhere: it stopped at that empty text.
 heart() {
   local h
   h=$(grep -oE 'text="♥[^"]*"' "$1" 2>/dev/null | head -1 | sed -E 's/^text="//; s/"$//')
   [ -n "$h" ] || h=$(grep -oE 'text="[^"]*"' "$1" 2>/dev/null | sed -E 's/^text="//; s/"$//' \
-    | awk 'p { if ($0 ~ /^[0-9][0-9][0-9]?$/ || $0 == "—") print "♥ " $0; exit } /^[0-9][0-9]?:[0-9][0-9]/ { p = 1 }')
+    | awk 'p && $0 != "" { if ($0 ~ /^[0-9][0-9][0-9]?$/ || $0 == "—") print "♥ " $0; exit } /^[0-9][0-9]?:[0-9][0-9]/ { p = 1 }')
   if [ -z "$h" ]; then echo "NOT SHOWN (no heart line in the screen tree)"
   elif echo "$h" | grep -qE '[0-9]'; then echo "shown, $h"
   else echo "WAITING, $h (no reading)"; fi
