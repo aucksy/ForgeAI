@@ -7,7 +7,7 @@
     "Owner 29 Nov 2026: member added by number at Crispy Curves was 'not found' at phone sign-in"
   ],
   "approved_by": "Owner 29 Nov 2026: \"It has to be just the phone number.\" and \"we will have to fix today and release ASAP\"",
-  "status": "active",
+  "status": "done",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "dark": false,
   "file_boundary": [
@@ -44,7 +44,7 @@
     },
     "G6_proven": {
       "done": true,
-      "evidence": "Live database checks 29 Nov 2026: her number finds Crispy Curves with any typed name; another number finds nothing; re-checked after 0104 and 0105 with the rolled-back family test (all green). Her real sign-in on her own phone is still for the owner to see."
+      "evidence": "Live database checks 29 Nov 2026: her number finds Crispy Curves with any typed name; another number finds nothing; re-checked after 0104 and 0105 with the rolled-back family test (all green). Her real sign-in on her own phone is still for the owner to see. 29 Nov 2026: the old family tests 0068, 0093 and 0100 updated to the number-alone rule (f06a0496); main CI database job green (run 46230920614, job 141246289160)."
     },
     "G7_delivered": {
       "done": true,
