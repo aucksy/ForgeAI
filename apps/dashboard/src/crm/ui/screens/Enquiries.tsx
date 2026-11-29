@@ -37,7 +37,7 @@ import {
   type EnquiryFormDraft,
 } from '../../logic/enquiries';
 import { alreadyRewarded, friendReward, invitedAgainOf, invitedAgainWords, referralOf, type FriendReward } from '../../logic/referrals';
-import { NUMBER_NOT_CHECKED_WORDS, numberNotChecked, numberNotCheckedLine } from '../../logic/numberNotChecked';
+import { NUMBER_NOT_CHECKED_WORDS, numberNotChecked, numberNotCheckedWords } from '../../logic/numberNotChecked';
 import { t } from '../../lang/lang';
 import { memberPrefill, selfJoinOf, sellPlanFor, sellStartFor } from '../../logic/selfJoin';
 import { PAGE_ASK_PREFIX, pageAskOf } from '../../gympage/logic';
@@ -446,7 +446,7 @@ function EnquiryRow({
             >
               <div style={{ fontFamily: font.body, fontSize: 13, fontWeight: 700, color: color.warning }}>{t(NUMBER_NOT_CHECKED_WORDS.label)}</div>
               <div style={{ fontFamily: font.body, fontSize: 13, color: color.inkSecondary, overflowWrap: 'anywhere' }}>
-                {t(numberNotCheckedLine(referralOf(e) != null))}
+                {(({ line, vars }) => t(line, vars))(numberNotCheckedWords(referralOf(e) != null, e.name))}
               </div>
             </div>
           )}
