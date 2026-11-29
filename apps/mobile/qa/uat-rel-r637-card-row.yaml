@@ -16,7 +16,7 @@
 #  3. The ••• menu opens; G5 (a, 30 Nov 2026): no "Body part" line (the tag under the name says it), no "Rest timer"
 #     row, no "History" line.
 #  3b. Round 3 (F9): set 1 ticked, the rest runs (picture 08); the rest is changed to 3:00 while it runs (picture 09).
-#  4. Round 3 (C5): Leg Curl is added and paired with Leg Extension; the flow ends on that row (name link, "Superset A"
+#  4. Round 3 (C5): Seated Leg Curl is added and paired with Leg Extension; the flow ends on that row (name link, "Superset A"
 #     chip, rest button), which the part measures (qa/r637_targets.py). The routine's row is the next flow,
 #     uat-rel-r637-routine-row.yaml.
 # Pictures rel-637-*.png (qa-out/uat-release/). Run on his phone (profile owner: 360 dp, font 1.3) and with the
@@ -239,7 +239,7 @@ appId: com.mettleup.app
     notVisible: "Skip rest"
     timeout: 10000
 # ---------------------------------------------------------------- 4. a superset: the row's three tap targets
-# Round 3 (C5, 30 Nov 2026): Leg Curl is added and paired with Leg Extension, so the row has all three: the name
+# Round 3 (C5, 30 Nov 2026): Seated Leg Curl is added and paired with Leg Extension, so the row has all three: the name
 # link (the name and the "Quads" tag), the "Superset A" chip and the rest button. The part then measures them on
 # this screen (feel/r637-targets + qa/r637_targets.py: each 48 dp or more both ways).
 - runFlow:
@@ -251,15 +251,15 @@ appId: com.mettleup.app
     visible: "Search exercises"
     timeout: 20000
 - tapOn: "Search exercises"
-- inputText: " Leg Curl"
+- inputText: " Seated Leg Curl"
 - tapOn:
-    text: "Select Leg Curl"
+    text: "Select Seated Leg Curl"
     index: 0
 - tapOn: "Add 1"
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "Leg Curl set 1 weight, kilograms"
+      FIND: "Seated Leg Curl set 1 weight, kilograms"
 - runFlow:
     file: sub-find.yaml
     env:
@@ -273,9 +273,9 @@ appId: com.mettleup.app
       FIND: '^Superset$'
 - tapOn: "^Superset$"
 - extendedWaitUntil:
-    visible: "Superset with .*Leg Curl.*"
+    visible: "Superset with .*Seated Leg Curl.*"
     timeout: 10000
-- tapOn: "Superset with .*Leg Curl.*"
+- tapOn: "Superset with .*Seated Leg Curl.*"
 - runFlow:
     file: sub-find.yaml
     env:
