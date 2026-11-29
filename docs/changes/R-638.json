@@ -7,7 +7,7 @@
     "F280"
   ],
   "approved_by": "29 Nov 2026 19:08 IST: owner approved approval-page item 4b (Add drop set) as shown in the mock. Earlier words: Owner 28 Nov 2026: \"In the menu we are letting them add a warm-up set but no option to add a drop set. So this is a functionality you may have to build and add it in the menu as well. And again, ensure that no gaps left behind\" + 28 Nov 2026: \"heavy [Hevy] is right. If there's a drop set after a set, then there should not be no rest timer there. So build it that way.\"",
-  "status": "active",
+  "status": "done",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "dark": false,
   "file_boundary": [
@@ -26,7 +26,8 @@
     "apps/dashboard/public/member-site/index.html",
     "apps/dashboard/public/home/index.html",
     "deploy/panel/helpArticles.js",
-    "docs/"
+    "docs/",
+    "PROGRESS.md"
   ],
   "gates": {
     "G0_family": {
@@ -43,23 +44,23 @@
     },
     "G3_tests_first": {
       "done": true,
-      "evidence": "Failing tests written first (29 Nov 2026), before any build: apps/mobile/test/tracker/r638DropSet.test.ts (menu row placement and guard, canAddDropSet, where addDropSet puts the row, no rest before an unticked drop on tick / bar / bell / app-closed plan / watch rest, the 'Drop set next · no rest' line and its rule that every skipped rest is explained, superset keeps today's round rule until approval item 8c, target box unchanged after an add) and the rewritten drop-rest test in apps/mobile/test/tracker/workoutPhase1.test.ts (the 13 Oct 'every set alike' rule for the set before a drop is replaced by the owner's 28 Nov words). Landed as it.fails behind BUILT = false; the red cloud run (proof branch with BUILT = true) is recorded in G4 evidence. item_kinds: normal, warm-up, failure and drop rows each tested for the rest decision; the watch rest comes from the same livePlan rest (tested at 0 before a drop)."
+      "evidence": "Failing tests written first (29 Nov 2026), before any build: apps/mobile/test/tracker/r638DropSet.test.ts (menu row placement and guard, canAddDropSet, where addDropSet puts the row, no rest before an unticked drop on tick / bar / bell / app-closed plan / watch rest, the 'Drop set next · no rest' line and its rule that every skipped rest is explained, in a superset the app stays on A's own drop set, then moves to B (approval item 8c, approved 29 Nov 20:16 IST; its tests landed red first with 8a in commit 86ac3b227), target box unchanged after an add) and the rewritten drop-rest test in apps/mobile/test/tracker/workoutPhase1.test.ts (the 13 Oct 'every set alike' rule for the set before a drop is replaced by the owner's 28 Nov words). Landed as it.fails behind BUILT = false; the red cloud run (proof branch with BUILT = true) is recorded in G4 evidence. item_kinds: normal, warm-up, failure and drop rows each tested for the rest decision; the watch rest comes from the same livePlan rest (tested at 0 before a drop). Red cloud run for 8a: 46277321715 on proof commit 1d5736722 (exactly the 3 8a tests fail, 473 test files pass)."
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Built inside the file boundary, on main: 183933bf8 (menu row, addDropSet, no rest before an unticked drop on tick / bar / bell / app-closed plan / watch, the 'Drop set next · no rest' line), 0e04f7c7d (help), f1a52300f (8c: superset stays on A's drop set), 823764343 (8a: 'Set 4 of 4 · drop' on watch and notification), 131f3e5ae + 3fc6e4fb4 + 061975756 (phone test part u638). Build proof run 46277280539 on 9c98aaf59 = success (all R-638 tests green with BUILT = true). Target box words not changed."
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Code review helper a753e9a4a983d5beb (effort high): 0 A, 6 B, 2 C. Fixed inside the card: stale test comments in run-device-qa.sh and uat-rel-r638-d-superset.yaml, PROGRESS.md added to the boundary. Reported to the owner, not fixed (owner rule 29 Nov: no unapproved screen or word fixes): the 'Drop set next · no rest' line can show while a rest runs; the dimmed watch layout shows 'Set 4 of 4' without 'drop'; no rest if the drop is skipped or deleted (8b not built); a warm-up before a drop gets no rest. Feel review fresh-eyes-screens helper ae6534e17c50626e9 (effort high) on Today/After pairs at normal and largest text: 3 A, 10 B, 6 C. A1 confirmed (the notification now cuts the reps: 'Set 2 of 2 · drop · 8 kg ×…'; a result of the approved 8a words), A2 checked and false (the rest ran out on its own: 0:21 left at 5:41, next picture at 6:06), A3 ('Your first workout' on the summary while a card shows Previous) is outside R-638. All reported to the main chat as Before / Problem / Fix."
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Cloud phone runs of part u638 (real app on the emulator with the watch link): Today 46278622616 on r638-today 6d563144f = flows a, b, c, e pass, flow d fails as expected (8a and 8c not built: notification 'Set 2 of 2 · 8 kg × 8', watch told Triceps Pushdown next). After on main 061975756: 46279834841 (owner profile) = success and 46279839472 (largest text 2.0, 360 dp width) = success; both log '8a PASSED (watch)', '8a PASSED (app closed)', '8c PASSED (watch): after Lateral Raise set 3 the next set is Lateral Raise | Set 4 of 4 · drop, then Triceps Pushdown'. Types covered: happy path (menu, add, tick, no rest, rest after the drop), negative (an added normal set still rests), regression (finish flow, warm-up row placement), settings (rest length chip), undo and delete (remove, undo, remove again), interruptions (home and back, app stopped and reopened, notification shade with the app closed), edge (largest text, narrow phone, long exercise name), phone + watch (watch next-set lines), superset (8c). Unit tests r638DropSet.test.ts green in CI."
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "On main from 183933bf8 to 061975756 plus this card commit; What's new 0.81.0 line and help article 'drop-sets' landed; PROGRESS.md and docs/CLAUDE-NOTES.md list it under WAITING FOR RELEASE. Not released, no version bump or tag (owner says release)."
     }
   },
   "escapes": []

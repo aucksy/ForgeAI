@@ -2591,7 +2591,8 @@ part_u576() {
 # The watch: the phone's own log of what it tells the watch after set 1 ("watch next: Hip Thrust Machine |
 # Set 2 of 2"). The app is stopped; flow b ticks the long-name exercise's two rows from the shade (no rest
 # card after set 1, the rest card alone after its drop set); flow c opens the app (both ticked, no line);
-# flow d: a superset keeps its round rule (approval item 8c, held); flow e finishes. Also runs alone with
+# flow d: in a superset the app stays on A's own drop set, then goes to B (approval item 8c, built 29 Nov
+# 2026); flow e finishes. Also runs alone with
 # only=u638. Pictures rel-r638-*.png.
 part_u638() {
   local rc=0 w

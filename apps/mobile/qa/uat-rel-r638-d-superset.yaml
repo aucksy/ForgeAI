@@ -113,7 +113,8 @@ appId: com.mettleup.app
     env:
       FIND: 'Lateral Raise set 3 complete. Tap to undo'
 - takeScreenshot: rel-r638-8c-03-lateral-raise-rows
-# 8c CHECK: the line shows under Lateral Raise set 3, because the app stays on Lateral Raise's drop set.
+# The line shows under Lateral Raise set 3 (it follows the rows, so it shows with or without 8c). The real 8c
+# proof is run-device-qa.sh's watch-log check: Lateral Raise "Set 4 of 4 · drop" next, then Triceps Pushdown.
 - runFlow:
     file: sub-find.yaml
     env:
