@@ -426,7 +426,8 @@ export function duesByMember(rows: readonly DueRow[]): MemberDueRow[] {
  * R-692 (F267, O-22): the members who are LATE to pay, one row per person. A plan that has not started yet is a
  * sale, not a debt, so it does not count; an archived member who still owes does (archiving does not cancel a
  * debt). The one home of this rule: the Money badge, the Dues tab, the branch card's 'owing' and the 'owing' list
- * across branches all ask it, so they can never disagree (R-692 G5 family fix, 30 Nov 2026). PURE.
+ * across branches all ask it, so they count the same people (R-692 G5 family fix, 30 Nov 2026). The Dues tab's list
+ * itself, on its 'All' view, also shows plans that have not started yet, behind their own filter. PURE.
  */
 export function lateMembers(
   members: readonly Member[],

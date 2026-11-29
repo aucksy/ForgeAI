@@ -237,15 +237,31 @@ export function acrossBranches(
   const monthAgo = addDays(today, -30);
   for (const b of branches) {
     const views = branchViews(b.snap, today);
-    const owed = new Map(
-      lateMembers(b.snap.members, b.snap.memberships, b.snap.payments, today).map((d) => [d.member.id, d.totalP]),
-    );
+    if (list === 'owing') {
+      // R-692 G5 code review, second round (30 Nov 2026): the list follows the same lateMembers rule as the branch
+      // card above it, so an archived member who still owes is on it too (archiving does not cancel a debt) and the
+      // list adds up to the card's total. branchViews leaves archived members out, so their view is built here.
+      const byId = new Map(views.map((v) => [v.member.id, v]));
+      for (const d of lateMembers(b.snap.members, b.snap.memberships, b.snap.payments, today)) {
+        if (d.totalP <= 0) continue;
+        const id = d.member.id;
+        const view =
+          byId.get(id) ??
+          buildMemberView(
+            d.member,
+            b.snap.memberships.filter((x) => x.memberId === id),
+            b.snap.payments.filter((x) => x.memberId === id),
+            b.snap.visits.filter((x) => x.memberId === id),
+            today,
+          );
+        out.push({ gymId: b.gymId, branchName: b.name, view, dueP: d.totalP });
+      }
+      continue;
+    }
     for (const view of views) {
-      const dueP = owed.get(view.member.id) ?? 0;
+      const dueP = 0;
       const keep =
-        list === 'owing'
-          ? dueP > 0
-          : list === 'ending'
+        list === 'ending'
             ? view.coversUntil !== null && view.daysRemaining !== null && view.daysRemaining >= 0 && view.daysRemaining <= 6
             : view.state === 'expired' && view.current !== null && view.current.endsOn >= monthAgo;
       if (keep) out.push({ gymId: b.gymId, branchName: b.name, view, dueP });

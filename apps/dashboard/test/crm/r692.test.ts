@@ -5,9 +5,11 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import * as collections from '../../src/crm/logic/collections';
-import { lateMemberCount } from '../../src/crm/logic/collections';
-import { makeMember, makeMembership, makePayment } from './fixtures';
+import { acrossBranches, branchSummary } from '../../src/crm/branches/logic';
+import type { CrmSnapshot } from '../../src/crm/data/adapter';
+import { emptySnapshot } from '../../src/crm/data/local';
+import { lateMemberCount, lateMembers } from '../../src/crm/logic/collections';
+import { makeGym, makeMember, makeMembership, makePayment } from './fixtures';
 
 const TODAY = '2026-07-26';
 
@@ -76,15 +78,11 @@ describe('R-692 family check: the Money badge and the Dues tab use the one share
   // R-692 G5 code review (30 Nov): branches/logic.ts had its own copy of the late rule in two places (the branch
   // card's 'owing' and the 'owing' list across branches). Now every place asks the one shared lateMembers list.
   it('lateMembers is the shared list, and lateMemberCount is its length', () => {
-    const lateMembers = (collections as Record<string, unknown>).lateMembers as
-      | ((...a: unknown[]) => { member: { id: string }; totalP: number }[])
-      | undefined;
-    expect(typeof lateMembers).toBe('function');
     const late = makeMember({ id: 'late' });
     const early = makeMember({ id: 'early' });
     const ms1 = makeMembership({ id: 'ms1', memberId: 'late', priceP: 200_000, joiningFeeP: 0, startsOn: '2026-07-01' });
     const ms2 = makeMembership({ id: 'ms2', memberId: 'early', priceP: 200_000, joiningFeeP: 0, startsOn: '2026-08-02', endsOn: '2026-09-01' });
-    const rows = lateMembers!([late, early], [ms1, ms2], [], TODAY);
+    const rows = lateMembers([late, early], [ms1, ms2], [], TODAY);
     expect(rows.map((r) => r.member.id)).toEqual(['late']);
     expect(rows.length).toBe(lateMemberCount([late, early], [ms1, ms2], [], TODAY));
   });
@@ -107,5 +105,29 @@ describe('R-692 family check: the Money badge and the Dues tab use the one share
     expect(inline).toEqual([]);
     expect(src('branches/logic.ts')).toMatch(/lateMembers\(snap\.members, snap\.memberships, snap\.payments, today\)/);
     expect(src('branches/logic.ts')).toMatch(/lateMembers\(b\.snap\.members, b\.snap\.memberships, b\.snap\.payments, today\)/);
+  });
+
+  // R-692 G5 code review, second round (30 Nov): the 'Fees due' list across branches left out archived members,
+  // while the branch card above it counts them (archiving does not cancel a debt). The card said Rs 3,000 due and
+  // the list under it added up to Rs 1,000. Now the list follows the same rule as the card.
+  it("the 'Fees due' list across branches adds up to the branch card, archived members who owe included", () => {
+    const on = makeMember({ id: 'on', gymId: 'gA', fullName: 'Asha Verma' });
+    const gone = makeMember({ id: 'gone', gymId: 'gA', fullName: 'Bilal Khan', archived: true });
+    const snap: CrmSnapshot = {
+      ...emptySnapshot(0, 'Iron Temple'),
+      gym: makeGym({ gymId: 'gA', name: 'Iron Temple' }),
+      members: [on, gone],
+      memberships: [
+        makeMembership({ id: 'mon', memberId: 'on', priceP: 100_000, joiningFeeP: 0, startsOn: '2026-07-01' }),
+        makeMembership({ id: 'mgone', memberId: 'gone', priceP: 200_000, joiningFeeP: 0, startsOn: '2026-06-01', endsOn: '2026-06-30' }),
+      ],
+    };
+    const card = branchSummary('gA', 'Iron Temple', snap, TODAY, [{ gymId: 'gA', snap }]);
+    const list = acrossBranches([{ gymId: 'gA', name: 'Iron Temple', snap }], 'owing', TODAY);
+    expect(card.owing).toBe(2);
+    expect(card.dueP).toBe(300_000);
+    expect(list.map((r) => [r.view.member.id, r.dueP])).toEqual([['gone', 200_000], ['on', 100_000]]);
+    expect(list.length).toBe(card.owing);
+    expect(list.reduce((s, r) => s + r.dueP, 0)).toBe(card.dueP);
   });
 });
