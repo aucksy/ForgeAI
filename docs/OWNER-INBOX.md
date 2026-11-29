@@ -208,6 +208,28 @@ What I do myself, in the order I do them (re-prioritised 21 Oct: safety and lega
 members, then what the trial needs, then marketing; owner, 21 Oct: "you can decide the sequence").
 On the page: the "Claude's tasks" tab. Status: Done / Doing / To do / Blocked (waits for you).
 
+<!-- fix-queue:start -->
+**Fix queue: the next 15 of 360 open items** (worked out 2026-11-29 from the audit's fix plan, your list of finds, your backlog rows marked [Fix] and the change cards; the full list is the Fix queue page of the system map). Order: the most dangerous audit problems, then your finds broken today, then your other finds screen by screen (active workout first), then the serious audit problems, then the rest. Claude takes the top row that is not Doing.
+
+| Task | Status | Details |
+|---|---|---|
+| T102 New data flows, outside companies and stored items ship without anyone updating the privacy notice or terms. | Doing | #1 of 360. Most dangerous audit problems (S1). Changes what people see: you see it before it ships. Change card R-631 (in progress). From: A-01. |
+| T103 The under-18 stop only blocks new saving; it does not remove what is already stored or update the status line. | Doing | #2 of 360. Most dangerous audit problems (S1). Change card R-630 (in progress). From: D-02. |
+| T104 Next-set suggestion repeats last time instead of adding one (again) | To do | #3 of 360. Your finds, broken today. Waits for your yes: it changes what people see, so you see the fix before it is built. From: F227. |
+| T105 Admin app: the history cards under notifications cannot be tapped any more | To do | #4 of 360. Your finds, broken today. Waits for your yes: it changes what people see, so you see the fix before it is built. From: F232. |
+| T106 Member app: a paid shop order shows only "Collected", never "Paid" | Doing | #5 of 360. Your finds, broken today. Changes what people see: you see it before it ships. Change card R-669 (in progress). From: F234. |
+| T107 Weight-lifted totals missing for empty workouts or custom exercises | To do | #6 of 360. Your finds, broken today. From: F225. |
+| T108 Watch: no effort (RPE) question on warm-up sets, and the effort you pick must reach the phone | To do | #7 of 360. Your finds, broken today. Waits for your yes: it changes what people see, so you see the fix before it is built. From: F226. |
+| T109 Watch: warm-up sets sync reliably with the phone | To do | #8 of 360. Your finds, broken today. From: F245, O-01. |
+| T110 The rest time button must look like a button | To do | #9 of 360. Your finds, broken today. Waits for your yes: it changes what people see, so you see the fix before it is built. From: F223. |
+| T111 Suggestion 'i' marks only where they explain something | To do | #10 of 360. Your finds, broken today. Waits for your yes: it changes what people see, so you see the fix before it is built. From: F251, O-08. |
+| T112 Shorter text behind the 'i' | To do | #11 of 360. Your finds, broken today. Waits for your yes: it changes what people see, so you see the fix before it is built. From: F252, O-09. |
+| T113 The 'i' button shows when it is open | To do | #12 of 360. Your finds, broken today. Waits for your yes: it changes what people see, so you see the fix before it is built. From: F253, O-10. |
+| T114 No repeated lines in completed set cards | To do | #13 of 360. Your finds, broken today. Waits for your yes: it changes what people see, so you see the fix before it is built. From: F255, O-12. |
+| T115 Active workout: dragging an exercise does not scroll the list | To do | #14 of 360. Your finds, broken today. Waits for your yes: it changes what people see, so you see the fix before it is built. From: F283. |
+| T116 Active workout: KG and REPS boxes go thin after the phone turns | To do | #15 of 360. Your finds, broken today. Waits for your yes: it changes what people see, so you see the fix before it is built. From: F284. |
+<!-- fix-queue:end -->
+
 | Task | Status | Details |
 |---|---|---|
 | T101 A better audit: find what members feel in the gym | Planned | Your "Yes, plan it", 28 Nov 2026. The audit found only 14% of your 28 new problems (29% of the first 7). Plan: docs/system-map/AUDIT-METHOD-V2.md. Seven new checks: real-workout pictures, training maths on example workouts, phone and watch life (turning the phone, screen off), side by side with Hevy, words as a new member reads them, recent changes, and one real run for untested features. Pilot on the workout screen after the 2 Dec reset; pass mark 60%. The same checks then guard every new change. |

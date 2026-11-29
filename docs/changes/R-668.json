@@ -1,0 +1,87 @@
+{
+  "id": "R-668",
+  "framework": 3,
+  "title": "One ordered fix queue, worked out by a script from the audit plan, the owner's own finds, his [Fix] backlog rows and the change cards; the top rows show in the tracker's Claude's tasks tab",
+  "lane": "standard",
+  "family": "no single ranked list across the work sources: each free helper slot was picked by judgment, which is how S1 family D-01 slipped (R-666)",
+  "touches": [
+    "words"
+  ],
+  "findings": [],
+  "approved_by": "Owner, 29 Nov 2026 (about 19:25 IST): \"Yes, build the queue\" (R-666)",
+  "status": "done",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "scripts/audit/fix_queue.py",
+    "scripts/audit/test_fix_queue.py",
+    "docs/system-map/FIX-QUEUE.md (written only by fix_queue.py)",
+    "docs/system-map/FIX-QUEUE.json (written only by fix_queue.py)",
+    "docs/OWNER-INBOX.md (only the lines between the fix-queue marker comments in '## Claude's tasks')",
+    "docs/changes/R-668.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: work is picked from several hand-kept lists, never one derived ranked list, so a slot goes by judgment (R-666: D-01, an S1 family, waited while slots went to lower items). Searched: grep -n 'Next when a slot frees|Order:' docs/CLAUDE-NOTES.md (the hand order R-666 wrote); docs/OWNER-INBOX.md sections '## Priority (pending items only)' (hand Impact/Effort rows), '## Claude's tasks' (hand-ordered T rows), '## Feature backlog' (62 Planned rows, 21 marked [Fix]); docs/system-map/FIX-PLAN.json (309 families, 133 batches, 51 waves: derived, audit only); docs/OWNER-OBSERVATIONS.md (O-01..O-40, his finds, not ranked); docs/changes/*.json (21 cards: which item is in progress or done lives only there); PROGRESS.md waiting list (release order, not fix order). Siblings with this cause: S1 Claude's tasks table ordered by hand [fix here: the top of the derived queue is written between markers at the top of that section]; S2 owner finds and [Fix] rows never joined to the audit severities [fix here: one queue across all sources]; S3 cards not linked back to the items they cover, so done work still looks open [fix here: a card id and status on every row; a done card that names the item closes it]; S4 the Priority section's hand ratings [C: his own ratings, left as they are]; S5 'Next when a slot frees' lines in CLAUDE-NOTES [C: notes; the main chat points them at the queue]. Family guard: the queue is derived only by scripts/audit/fix_queue.py from the sources (never typed), and scripts/audit/test_fix_queue.py locks the tier order, the done-card rule, the UI/UX yes flag and the marker-only inbox write."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Standard lane, [F] answers on this card. Reads: FIX-PLAN.json groups (all 309 families: worst, surface, cause) and batches (wave order); FAMILIES.json members (finding ids per family); OWNER-OBSERVATIONS.md rows; OWNER-INBOX.md backlog rows (Planned + [Fix], plus any row an O-row links to, for its plain title); docs/changes/*.json. Tiers: 1 S1 families (wave order); 2 his finds broken today = Planned backlog rows marked [Fix] with their O ids, regressions first, then money, then data, then by screen, then id; 3 one screen at a time = his other open finds about the member app's screens (areas Workout, Watch, Sign-in, Splash) and open cards that match no source item, screens in the order active workout, watch, finish, sign-in, start, gym tab, profile; 4 S2 families in FIX-PLAN wave order; 5 features (his other open finds and unmatched cards off the member screens), then his ideas, then polish (S3 then S4 families in wave order). Cards: a card covers an item when its title or findings name the item's id, its family text names the family id, or its findings overlap the family's members; a done card closes an item only when it names it or holds all of the family's findings (a partial overlap shows the card and stays open). Status: active card = Doing, waiting card = Waiting, else To do. Waits for your yes: any UI word in the item's text (screen, show, button, words, layout, tap, colour, target, suggestion...) or no plumbing word either (unsure = flagged); only plumbing-only text (server, database, test, CI, privacy, payment, backup, release, crash) is not flagged. Inbox: the top 15 go between the fix-queue start and end marker comments at the top of '## Claude's tasks', as | Task | Status | Details | rows the page parser already reads; each key keeps its T-number across runs (FIX-QUEUE.json tids); nothing outside the markers changes; CRLF kept. Unplaced: cards with touches none that match no item (audit tooling) are listed in FIX-QUEUE.md, not ranked.",
+      "checks": {
+        "moment": "The owner opens the tracker's Claude's tasks tab on his phone between other work and glances at the top rows to see what is fixed next and which rows wait for his yes; one glance, one short line per row. Claude's free helper slots read the same top rows to pick the next item.",
+        "picture": "",
+        "leader": ""
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "scripts/audit/test_fix_queue.py written before the script: 24 tests on a fixture repo (8 families S1-S4 with waves, 7 O-rows, 11 backlog rows, 6 cards + a template). Locks: tiers never go backwards; S1 in wave order; [Fix] rows in tier 2 with regression, then money, then data first; an O-row joins its backlog row; a Planned row without [Fix] and a Live row stay out; tier 3 active workout before watch before sign-in; S2 in wave order after tier 3; features, then ideas, then polish (S3 before S4); a done card naming a family closes it; a partial finding overlap shows the card and stays open; active card = Doing, waiting card = Waiting; a tooling card (touches none) is unplaced and its family text attaches nothing; the template is ignored; plumbing-only text is not flagged, UI words and unsure text are flagged; FIX-QUEUE.md/.json written; inbox changes only between the markers, CRLF kept, a rerun is byte-identical, T-numbers continue after the highest one and stay stable, the page's own parse_mine reads the rows and ensure_tids adds nothing. First local run before the script existed: 1 error (ModuleNotFoundError: fix_queue), 0.00 s. After G5 the file holds 30 tests: added a family id mentioned in passing attaches nothing; a card holding part of a family leaves it open and unclaimed; a whole open card that touches the screen flags its item; the title decides the screen; a short cause keeps its harm; his features and ideas are always flagged; one marker alone stops the script without writing.",
+      "checks": {
+        "examples": "",
+        "item_kinds": ""
+      }
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Built scripts/audit/fix_queue.py (stdlib Python only, no new packages) inside the file boundary: build_queue(root), waits_for_yes(text), screen_of, plain_title, update_inbox (splices the raw CRLF text between the two marker comments; T-numbers kept in FIX-QUEUE.json tids), main(--root, --top 15, --date, --no-inbox). Files changed: scripts/audit/fix_queue.py, scripts/audit/test_fix_queue.py, docs/system-map/FIX-QUEUE.md and FIX-QUEUE.json (script output), docs/OWNER-INBOX.md (22 added lines, all between the markers), docs/changes/R-668.json. No app code, so the cloud CI has nothing of this to build; the gate here is the one small test file (30 tests, about 2 s)."
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "One fresh general-purpose reviewer at high effort (agent ade2f2987e198dabc), who did not write the code, read the script, the test and the outputs, ran the test file and the script, and checked coverage: all 22 Planned [Fix] rows and every open O-row are queued; O-07, O-13, O-34 closed by his list; A-02 and C-01 closed by R-653, which holds all their findings; rerun byte-identical; inbox CRLF with nothing changed outside the markers; parse_mine reads T102-T116 and ensure_tids adds none. Findings: A 2, B 14, C 7. A1 fixed: the flag now also follows a whole open card's touches (screen, words, numbers, workout_flow), test added. A2 is a different cause (C): his backlog holds F224 and F243 for the same watch heart-rate problem and R-636 names only F243; the queue cannot merge his rows (outside the file boundary), so it goes to the main chat. B fixed: titles keep the whole cause up to 150 characters (D-02 now says what it fails to remove); screen comes from the title first (F292 now Sign-in, not Admin app); unmatched cards are 'other work in progress', not features; card ids no longer read as family ids; Doing rows say 'you see it before it ships' instead of 'before it is built'; card status in words (in progress, waits for your answers, covers part of it); surfaces named (Member app, Admin app, Server); tier names and the inbox intro rewritten in plain words with no file paths; half-broken markers stop the script. B written down for the main chat: his Planned rows without [Fix] stay in his backlog by the brief (now said on the queue page); F286 is one fix with F251-F253; hand row T84 and queue row T102 are the same card R-631. C written down: the date in the block changes the inbox once a day; T-numbers live in FIX-QUEUE.json; finished rows leave the tab; priority_gaps notes; an O-row linked to a release row; two hand T84 rows predate this.",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "The reviewer read the tier names, the inbox intro and the FIX-QUEUE.md intro as a first-time reader (a product manager, not a coder). Unclear: S1/S2 audit families, wave order, helper slot, cards that match no source item, Not placed, file paths in the intro, 'One screen at a time' naming the method, 'polish' hiding real bugs. All rewritten: tiers are now 'Most dangerous audit problems (S1)', 'Your finds, broken today', 'Your other finds, screen by screen', 'Serious audit problems (S2)', 'Other work, features, ideas, then smaller audit problems'; the inbox intro names the sources and the order in plain words with no paths; row titles are his own backlog titles or the audit's cause sentence, unchanged."
+      }
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "python -m unittest discover -s scripts/audit -p test_fix_queue.py: Ran 30 tests, OK (about 2 s). Real run on the repo (python scripts/audit/fix_queue.py --date 2026-11-29, with this card done): output read in full for tiers 1-3 and every non-family row; counts in the commit message and FIX-QUEUE.md. Checked on the real inbox: 0 bare LF, every line CRLF; the text outside the marker block is byte-identical to HEAD; owner_inbox_page.parse_mine reads the 15 queue rows (T102-T116) beside the hand rows; two more reruns leave git diff --stat and the FIX-QUEUE.json hash unchanged.",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": ""
+      }
+    },
+    "G7_delivered": {
+      "done": true,
+      "evidence": "Delivered as tooling, not an app release: committed with this card and pushed straight to main (commit line No-Gaps: R-668). People see it as the Fix queue rows at the top of the tracker's Claude's tasks tab once the main chat rebuilds the tracker page. Living map: docs/system-map/FIX-QUEUE.md is the new map page, written only by the script."
+    }
+  },
+  "gate_log": [
+    {"time": "2026-11-29 G0-G1", "gate": "G0/G1", "A": 0, "B": 0, "C": 2},
+    {"time": "2026-11-29 G3", "gate": "G3", "A": 0, "B": 0, "C": 0},
+    {"time": "2026-11-29 G5", "gate": "G5", "A": 2, "B": 14, "C": 7}
+  ],
+  "escapes": []
+}
