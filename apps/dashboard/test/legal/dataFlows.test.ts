@@ -288,6 +288,20 @@ describe('R-631 section 7: every row has the copies-list columns', () => {
     }
   });
 
+  // A-01 S1 (FN-L4-server-panel-worker-01), R-631 D1: a saved Sarvam key must never send a recording to a company the
+  // notice does not name. The code's switch, the list row and both notices must agree.
+  it('Sarvam gets a recording only when both notices name it (assist.js SARVAM_IN_NOTICE)', () => {
+    const m = /export const SARVAM_IN_NOTICE = (true|false);/.exec(readRepoFile('deploy/panel/assist.js'));
+    expect(m, 'deploy/panel/assist.js must declare SARVAM_IN_NOTICE').not.toBeNull();
+    const on = m?.[1] === 'true';
+    const named = ['docs/legal/privacy.body.html', 'docs/legal/privacy-hi.body.html'].map((f) => /Sarvam/.test(readRepoFile(f)));
+    expect(named, 'both notices name Sarvam, or neither does').toEqual([named[0], named[0]]);
+    expect(on, 'SARVAM_IN_NOTICE must be true only when the notice names Sarvam').toBe(named[0] && named[1]);
+    const row = flows.rows.find((r) => r.id === 'assist-voice-sarvam');
+    expect(row, 'the Sarvam row is on the list').toBeDefined();
+    expect(row?.notice_section_en === 'none', 'the Sarvam row names a notice section exactly when the switch is on').toBe(!on);
+  });
+
   it('9b: each notice section a row names exists in the English and Hindi notices ("none" = not in the notice yet)', () => {
     const en = readRepoFile('docs/legal/privacy.body.html');
     const hi = readRepoFile('docs/legal/privacy-hi.body.html');

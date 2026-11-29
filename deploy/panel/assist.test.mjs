@@ -28,6 +28,7 @@ import {
   scrub,
   unmask,
   voiceProviders,
+  SARVAM_IN_NOTICE,
 } from './assist.js';
 import { TOOLS } from './assistCatalogue.js';
 import { takeOne } from './aiMatch.js';
@@ -201,7 +202,12 @@ test('keys: the assistant key first, else the help answers key; errors never car
   assert.equal(trialCapUsd({ ASSIST_TRIAL_CAP_USD: '40' }), 40);
   assert.equal(trialCapUsd({ ASSIST_TRIAL_CAP_USD: 'lots' }), TRIAL_CAP_USD);
   assert.equal(trialRow('2026-11'), '2026-11:trial');
-  assert.deepEqual(voiceProviders({ SARVAM_API_KEY: SARVAM, GROQ_API_KEY: GROQ }), ['sarvam', 'groq']);
+  // A-01 S1 (FN-L4-server-panel-worker-01), R-631 D1: Sarvam hears nothing until the privacy notice names it, even
+  // when its key is saved on the server. The data-flow test ties SARVAM_IN_NOTICE to the notice text.
+  assert.equal(SARVAM_IN_NOTICE, false);
+  assert.deepEqual(voiceProviders({ SARVAM_API_KEY: SARVAM, GROQ_API_KEY: GROQ }), ['groq']);
+  assert.deepEqual(voiceProviders({ SARVAM_API_KEY: SARVAM }), []);
+  assert.deepEqual(voiceProviders({ SARVAM_API_KEY: SARVAM, GROQ_API_KEY: GROQ }, true), ['sarvam', 'groq']);
   assert.deepEqual(voiceProviders({ GROQ_API_KEY: GROQ }), ['groq']);
 });
 
