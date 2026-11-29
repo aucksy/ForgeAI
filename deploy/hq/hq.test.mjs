@@ -689,6 +689,12 @@ test('the Cron Trigger: Cloudflare clean-up first, then the gym server, which wr
   const kept2 = await quiet(() => nightly(env(), { fetchImpl: aiDown.fetchImpl }));
   assert.equal(kept2.ok, true);
   assert.deepEqual(kept2.aiOld, { error: 'failed' });
+  // R-631 D7 (0111): door punches and machine visits older than 13 months, last; its failure never fails the clean-up.
+  assert.equal(net.rpcCalls('hq_door_punch_purge').length, 1);
+  const doorDown = fakeNet({ db: { hq_nightly_cleanup: { ok: true } }, dbFail: { hq_door_punch_purge: 'boom' } });
+  const kept3 = await quiet(() => nightly(env(), { fetchImpl: doorDown.fetchImpl }));
+  assert.equal(kept3.ok, true);
+  assert.deepEqual(kept3.doorOld, { error: 'failed' });
   const down = fakeNet({ dbFail: { hq_nightly_cleanup: 'boom' } });
   await assert.rejects(quiet(() => nightly(env(), { fetchImpl: down.fetchImpl })));
   assert.equal(indiaDay(new Date('2026-10-23T18:31:00Z')), '2026-10-24');

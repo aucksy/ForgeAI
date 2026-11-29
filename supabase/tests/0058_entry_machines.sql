@@ -7,7 +7,10 @@ do $$
 declare
   gid uuid; gid2 uuid; mid uuid; mid2 uuid;
   r jsonb; n bigint; c1 bigint; c2 bigint; c3 bigint;
-  t0 bigint := 1793928600000;  -- 2026-11-06 07:00:00 IST
+  -- R-631 D7 (0111): punches older than 13 months are refused, so the test day is today (07:00 India time), not a
+  -- fixed date that would stop working 13 months later.
+  d0 text := to_char(now() at time zone 'Asia/Kolkata', 'YYYY-MM-DD');
+  t0 bigint := floor(extract(epoch from (d0 || ' 07:00:00+05:30')::timestamptz) * 1000)::bigint;
   fails text := ''; checks int := 0; raised boolean;
 begin
   insert into public.gyms(name, join_code) values ('EM Test Gym', 'EMTST1') returning gym_id into gid;
@@ -33,20 +36,20 @@ begin
   -- Punches: a visit, an unknown member, a refusal; the same punch twice is kept once.
   r := public.gate_save_punches(mid,
     jsonb_build_array(
-      jsonb_build_object('memberNo', '1001', 'memberId', 'em-ravi', 'at', t0, 'localTime', '2026-11-06 07:00:00', 'kind', 'visit', 'verify', 'finger'),
-      jsonb_build_object('memberNo', '5555', 'memberId', null, 'at', t0, 'localTime', '2026-11-06 07:00:00', 'kind', 'unknown-member', 'verify', 'finger'),
-      jsonb_build_object('memberNo', '1002', 'memberId', 'em-priya', 'at', t0, 'localTime', '2026-11-06 07:00:00', 'kind', 'refused', 'verify', 'face', 'reason', 'event 27'),
+      jsonb_build_object('memberNo', '1001', 'memberId', 'em-ravi', 'at', t0, 'localTime', d0 || ' 07:00:00', 'kind', 'visit', 'verify', 'finger'),
+      jsonb_build_object('memberNo', '5555', 'memberId', null, 'at', t0, 'localTime', d0 || ' 07:00:00', 'kind', 'unknown-member', 'verify', 'finger'),
+      jsonb_build_object('memberNo', '1002', 'memberId', 'em-priya', 'at', t0, 'localTime', d0 || ' 07:00:00', 'kind', 'refused', 'verify', 'face', 'reason', 'event 27'),
       jsonb_build_object('memberNo', 'bad', 'at', t0, 'kind', 'visit')),
-    jsonb_build_array(jsonb_build_object('memberId', 'em-ravi', 'visitedOn', '2026-11-06', 'checkedInAt', t0),
-                      jsonb_build_object('memberId', 'not-ours', 'visitedOn', '2026-11-06', 'checkedInAt', t0)));
+    jsonb_build_array(jsonb_build_object('memberId', 'em-ravi', 'visitedOn', d0, 'checkedInAt', t0),
+                      jsonb_build_object('memberId', 'not-ours', 'visitedOn', d0, 'checkedInAt', t0)));
   checks := checks + 1;
   if r <> '{"punches": 3, "visits": 1}'::jsonb then fails := fails || ' save:' || r::text; end if;
   r := public.gate_save_punches(mid,
-    jsonb_build_array(jsonb_build_object('memberNo', '1001', 'memberId', 'em-ravi', 'at', t0, 'localTime', '2026-11-06 07:00:00', 'kind', 'visit')),
-    jsonb_build_array(jsonb_build_object('memberId', 'em-ravi', 'visitedOn', '2026-11-06', 'checkedInAt', t0 + 3600000)));
+    jsonb_build_array(jsonb_build_object('memberNo', '1001', 'memberId', 'em-ravi', 'at', t0, 'localTime', d0 || ' 07:00:00', 'kind', 'visit')),
+    jsonb_build_array(jsonb_build_object('memberId', 'em-ravi', 'visitedOn', d0, 'checkedInAt', t0 + 3600000)));
   checks := checks + 1;
   if r <> '{"punches": 0, "visits": 0}'::jsonb then fails := fails || ' resend:' || r::text; end if;
-  select data into r from public.crm_records where gym_id = gid and kind = 'visit' and id = 'em-ravi:2026-11-06';
+  select data into r from public.crm_records where gym_id = gid and kind = 'visit' and id = 'em-ravi:' || d0;
   checks := checks + 1;
   if r->>'source' <> 'machine' or (r->>'checkedInAt')::bigint <> t0 or r->>'machineId' <> mid::text then fails := fails || ' visit:' || coalesce(r::text, 'none'); end if;
   checks := checks + 1;
