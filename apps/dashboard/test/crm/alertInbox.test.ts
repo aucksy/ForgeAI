@@ -23,6 +23,7 @@ import {
   undoRemoved,
   unreadIds,
   type AlertInbox,
+  type InboxAlert,
 } from '../../src/crm/logic/alertInbox';
 import { enquirySearchEmpty, filterEnquiries, matchesEnquiry } from '../../src/crm/logic/enquiries';
 import { HINGLISH } from '../../src/crm/lang/hinglish';
@@ -214,7 +215,7 @@ describe('the words', () => {
   });
 
   it('a finished line reads as what happened, not an order (feel review round 4)', () => {
-    const done = (kind: string, doneHow: string | null) => ({ kind, needs: 'action' as const, done: true, doneHow });
+    const done = (kind: InboxAlert['kind'], doneHow: InboxAlert['doneHow']) => ({ kind, needs: 'action' as const, done: true, doneHow });
     expect(historyLine(done('online_join', 'joined'), 'Kiran asked to join your gym online (Monthly, from 30 Nov). Make them a member on Today.')).toEqual({
       line: 'Kiran asked to join your gym online (Monthly, from 30 Nov).',
       outcome: 'They became a member.',
