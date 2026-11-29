@@ -85,8 +85,11 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
   private fun shot(name: String, s: Shot, ambient: Boolean) {
     val file = File(out, "${size.name}-$name.png")
     TextFit.cut.clear()
+    TextFit.shown.clear()
     captureRoboImage(file.absolutePath) {
-      Scaled(s.fontScale) {
+      // 30 Nov 2026 G5 round 3 (critic: before and after pairs at different clock times hid real moves): the
+      // clock shows the test's fixed time, never the machine's.
+      CompositionLocalProvider(LocalClockNow provides now) { Scaled(s.fontScale) {
         WatchScreen(
           s.snap,
           s.bpm,
@@ -101,9 +104,13 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
           phoneAppMissing = s.phoneAppMissing,
           phoneAppRequest = s.phoneAppRequest,
         )
-      }
+      } }
     }
     checkRoundCapture(file, size.dp, s.ring, px = size.px)
+    TextFit.shown["clock"]?.let { shownTime ->
+      val fixed = listOf("h:mm", "HH:mm").map { java.text.SimpleDateFormat(it, java.util.Locale.getDefault()).format(java.util.Date(now)) }
+      assertTrue("${file.name}: the clock shows $shownTime, not the test's fixed time $fixed", shownTime in fixed)
+    }
     for (tag in s.present) assertTrue("${file.name}: \"$tag\" is not drawn but must be", TextFit.cut[tag] != null)
     for (tag in s.absent) assertTrue("${file.name}: \"$tag\" is drawn but must not be", TextFit.cut[tag] == null)
     for (tag in s.whole) assertTrue("${file.name}: \"$tag\" was cut off with …", TextFit.cut[tag] == false)
@@ -124,9 +131,10 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
   @Test fun restTimer() = both("01-rest-timer", Shot(resting(), ring = true))
 
   // R-636 (owner, 28 Nov 2026: "not capturing the heart rate when it's dim"): the dim rest timer and between-rests
-  // screens show the live heart rate while the sensor reads. 30 Nov 2026 G5 feel review: while it searches or is off
-  // the wrist, "♥ —" in the same place (as bright), never the old number; unavailable: no line.
-  @Test fun dimHeartRestTimer() = shot("15-dim-heart-rest-timer-ambient", Shot(resting(), ring = true, bpm = 128.0, present = listOf("heart")), ambient = true)
+  // screens show the live heart rate while the sensor reads. 30 Nov 2026 G5 feel review round 3: while it searches,
+  // "♥ Finding pulse"; off the body, "♥ Check strap", in the same place (as bright), grey, never the old number;
+  // unavailable: no line.
+  @Test fun dimHeartRestTimer() = shot("15-dim-heart-rest-timer-ambient", Shot(resting(), ring = true, bpm = 128.0, present = listOf("heart", "clock")), ambient = true)
 
   @Test fun dimHeartBetweenRests() = shot("16-dim-heart-between-rests-ambient", Shot(workout("Bench Press", betweenSet), ring = true, bpm = 128.0, present = listOf("heart")), ambient = true)
 
@@ -136,8 +144,9 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
   @Test fun dimHeartOffWrist() =
     shot("18-dim-heart-off-wrist-ambient", Shot(workout("Bench Press", betweenSet), ring = true, bpm = null, hrStatus = HeartRate.Status.OFF_WRIST, present = listOf("heart"), whole = listOf("heart")), ambient = true)
 
-  // 30 Nov 2026 G5 feel review round 2 (both reviewers, MUST FIX): off the wrist says "♥ Off wrist" (not the
-  // searching dash) on every heart spot, bright and dim, whole at the largest text too.
+  // 30 Nov 2026 G5 feel review round 2 (both reviewers, MUST FIX): off the body has its own words (round 3: "♥ Check
+  // strap"), not the searching words, on every heart spot, bright and dim, whole at the largest text too.
+  // 18c-...-ambient is the dim, off-the-body main rest screen (the outlined "1:23"; round 3 critic: not shown).
   @Test fun heartOffWristRest() =
     both("18c-heart-off-wrist-rest", Shot(resting(), ring = true, bpm = null, hrStatus = HeartRate.Status.OFF_WRIST, present = listOf("heart"), whole = listOf("heart")))
 

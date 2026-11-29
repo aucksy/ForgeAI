@@ -53,6 +53,8 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     val status: HeartRate.Status = HeartRate.Status.READING,
     /** R-636: tagged lines that MUST be drawn. */
     val present: List<String> = emptyList(),
+    /** 30 Nov 2026 G5 round 3: there is no reading, so the heart in the top row must be grey (never the live colour). */
+    val greyHeart: Boolean = false,
   )
 
   private fun both(name: String, s: Shot) {
@@ -79,6 +81,10 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     }
     checkRoundCapture(file, size.dp, s.ring, s.edgeRing, size.px)
     if (s.clear && !ambient) checkClearAboveButton(file)
+    // 30 Nov 2026 G5 round 3: the time + heart row (words now) stays inside the ring / glass; checkRoundCapture
+    // leaves the top fifth out, so this checks it on its own.
+    if (s.ring || "heart" in s.present) checkTopRowInside(file, s.ring)
+    if (s.greyHeart) checkGreyHeart(file, s.ring, ambient, s.fontScale)
     // R-455: the dim screen never shows the tip (nothing can be tapped there): Previous stays, the tip is absent.
     val whole = if (ambient) s.whole - "dialTip" else s.whole
     val absent = if (ambient) s.absent - "previous" + (if (s.tip) listOf("dialTip") else emptyList()) else s.absent
@@ -107,6 +113,52 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     while (y > 0 && (((w * 0.15f).toInt())..((w * 0.85f).toInt())).none { x -> img.getPixel(x, y).let { p -> maxOf((p shr 16) and 0xFF, (p shr 8) and 0xFF, p and 0xFF) > 16 } }) y--
     val clear = top - 1 - y
     assertTrue("${file.name}: only $clear px clear above the button (need ${(6f * k).toInt()})", clear >= (6f * k).toInt())
+  }
+
+  /** The top fifth (time + heart row): no text pixel past the ring's inside edge (ring) or 2 dp from the glass. */
+  private fun checkTopRowInside(file: File, ring: Boolean) {
+    val img = BitmapFactory.decodeFile(file.absolutePath)
+    val w = img.width
+    val c = (w - 1) / 2f
+    val r = w / 2f
+    val limit = if (ring) r - (RingMath.DESIGN_PX / 2f - RingMath.RADIUS + RingMath.STROKE / 2f) * RingMath.scale(w.toFloat()) else r - 2f * (w / size.dp.toFloat())
+    var on = 0
+    for (y in 0 until (w * 0.2f).toInt()) for (x in 0 until w) {
+      val p = img.getPixel(x, y)
+      val red = (p shr 16) and 0xFF
+      val g = (p shr 8) and 0xFF
+      val b = p and 0xFF
+      val d = kotlin.math.hypot(x - c, y - c)
+      if (d > limit && d <= r + 0.5f && red > 110 && g > 110 && b > 110 && red - b < 45) on++
+    }
+    assertTrue("${file.name}: $on top-row text pixels past the ${if (ring) "ring's inside edge" else "glass edge"}", on <= 3)
+  }
+
+  /**
+   * 30 Nov 2026 G5 round 3 (critic: an orange heart beside "Off wrist"): with no reading, nothing in the top row is
+   * the live (accent) colour, and dim nothing is brighter than the dim grey (the heart was a white mark).
+   */
+  private fun checkGreyHeart(file: File, ring: Boolean, ambient: Boolean, fontScale: Float) {
+    val img = BitmapFactory.decodeFile(file.absolutePath)
+    val w = img.width
+    val k = RingMath.scale(w.toFloat())
+    val c = (w - 1) / 2f
+    val ringIn = (RingMath.RADIUS - RingMath.STROKE / 2f - 1f) * k
+    // The row's bottom: LogLayout.TOP_BAR + the row's text size x 1.2 (the size grows with the text, to 24.8).
+    val bottom = ((50f + minOf(22f * fontScale.coerceIn(1f, 1.24f), 24.8f) * 1.2f) * k).toInt()
+    var orange = 0
+    var white = 0
+    for (y in 0 until bottom) for (x in 0 until w) {
+      if (ring && kotlin.math.hypot(x - c, y - c) > ringIn) continue
+      val p = img.getPixel(x, y)
+      val red = (p shr 16) and 0xFF
+      val g = (p shr 8) and 0xFF
+      val b = p and 0xFF
+      if (red > 150 && red - b > 80) orange++
+      if (ambient && minOf(red, g, b) > 150) white++
+    }
+    assertTrue("${file.name}: $orange live-coloured pixels in the top row with no heart reading", orange <= 2)
+    assertTrue("${file.name}: $white pixels brighter than the dim grey in the top row with no heart reading", white <= 2)
   }
 
   @Composable
@@ -190,34 +242,36 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
   @Test fun noHeartRate() = both("L18-no-heart-rate", Shot(nextSet(), bpm = null))
 
   // R-636 (owner, 28 Nov 2026: "not capturing the heart rate when it's dim"): the dim top bar shows the live heart
-  // rate next to the time while the sensor reads. 30 Nov 2026 G5 feel review: searching or off the wrist, "♥ —" in
-  // the same place (as bright), never the old number; unavailable or no reading yet: no line.
+  // rate next to the time while the sensor reads. 30 Nov 2026 G5 feel review round 3: searching says "♥ Finding
+  // pulse" and off the body "♥ Check strap" in the same place (as bright), grey, never the old number; unavailable
+  // or no reading yet: no line.
   @Test fun dimHeartRateNextSet() = both("L28-dim-heart-rate", Shot(nextSet(), bpm = 128.0, present = listOf("heart")))
 
   @Test fun dimHeartRateRest() = both("L29-dim-heart-rate-rest", Shot(resting(), bpm = 128.0, ring = true, present = listOf("heart")))
 
   @Test fun dimHeartRateSearching() =
-    shot("L30-dim-heart-rate-searching-ambient", Shot(nextSet(), bpm = 128.0, status = HeartRate.Status.WAITING, present = listOf("heart")), ambient = true)
+    shot("L30-dim-heart-rate-searching-ambient", Shot(nextSet(), bpm = 128.0, status = HeartRate.Status.WAITING, present = listOf("heart"), greyHeart = true), ambient = true)
 
   @Test fun dimHeartRateOffWrist() =
-    shot("L31-dim-heart-rate-off-wrist-ambient", Shot(nextSet(), bpm = null, status = HeartRate.Status.OFF_WRIST, present = listOf("heart"), whole = listOf("heart")), ambient = true)
+    shot("L31-dim-heart-rate-off-wrist-ambient", Shot(nextSet(), bpm = null, status = HeartRate.Status.OFF_WRIST, present = listOf("heart"), greyHeart = true, whole = listOf("heart")), ambient = true)
 
   // 30 Nov 2026 G5 feel review round 2: the rest screen here (L29 kind) searching and off the wrist, dim (the critic:
-  // no picture there); off the wrist says "♥ Off wrist" bright and dim, whole at the largest text too.
+  // no picture there); off the body says "♥ Check strap" bright and dim, whole at the largest text too (round 3: inside
+  // the ring the time + heart row is drawn a little smaller when the words would touch it).
   @Test fun dimHeartRateRestSearching() =
-    shot("L34-dim-heart-rate-rest-searching-ambient", Shot(resting(), bpm = 128.0, ring = true, status = HeartRate.Status.WAITING, present = listOf("heart")), ambient = true)
+    shot("L34-dim-heart-rate-rest-searching-ambient", Shot(resting(), bpm = 128.0, ring = true, status = HeartRate.Status.WAITING, present = listOf("heart"), greyHeart = true), ambient = true)
 
   @Test fun dimHeartRateRestOffWrist() =
-    shot("L35-dim-heart-rate-rest-off-wrist-ambient", Shot(resting(), bpm = null, ring = true, status = HeartRate.Status.OFF_WRIST, present = listOf("heart"), whole = listOf("heart")), ambient = true)
+    shot("L35-dim-heart-rate-rest-off-wrist-ambient", Shot(resting(), bpm = null, ring = true, status = HeartRate.Status.OFF_WRIST, present = listOf("heart"), greyHeart = true, whole = listOf("heart")), ambient = true)
 
   @Test fun heartRateOffWrist() =
-    both("L36-heart-rate-off-wrist", Shot(nextSet(), bpm = null, status = HeartRate.Status.OFF_WRIST, present = listOf("heart"), whole = listOf("heart")))
+    both("L36-heart-rate-off-wrist", Shot(nextSet(), bpm = null, status = HeartRate.Status.OFF_WRIST, present = listOf("heart"), greyHeart = true, whole = listOf("heart")))
 
   @Test fun heartRateOffWristLargestText() =
-    both("L37-heart-rate-off-wrist-largest-text", Shot(nextSet(), bpm = null, status = HeartRate.Status.OFF_WRIST, fontScale = 1.3f, present = listOf("heart"), whole = listOf("heart")))
+    both("L37-heart-rate-off-wrist-largest-text", Shot(nextSet(), bpm = null, status = HeartRate.Status.OFF_WRIST, fontScale = 1.3f, present = listOf("heart"), greyHeart = true, whole = listOf("heart")))
 
   @Test fun heartRateRestOffWristLargestText() =
-    both("L38-heart-rate-rest-off-wrist-largest-text", Shot(resting(), bpm = null, ring = true, status = HeartRate.Status.OFF_WRIST, fontScale = 1.3f, present = listOf("heart"), whole = listOf("heart")))
+    both("L38-heart-rate-rest-off-wrist-largest-text", Shot(resting(), bpm = null, ring = true, status = HeartRate.Status.OFF_WRIST, fontScale = 1.3f, present = listOf("heart"), greyHeart = true, whole = listOf("heart")))
 
   @Test fun dimHeartRateNone() = shot("L32-dim-heart-rate-none-ambient", Shot(nextSet(), bpm = null, absent = listOf("heart")), ambient = true)
 

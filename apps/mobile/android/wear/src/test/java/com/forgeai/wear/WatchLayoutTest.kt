@@ -307,30 +307,34 @@ class WatchLayoutTest {
 
   /**
    * R-636 (owner, 28 Nov 2026: "not capturing the heart rate when it's dim"): the dim screen shows the heart line
-   * while the sensor reads a real number. 30 Nov 2026 G5 feel review: while the sensor searches or the watch is off
-   * the wrist, the dim screen shows "♥ —" in the same place, as the bright screen does (an empty space looked like a
-   * watch with no sensor, and the screen jumped when a reading came or went). Never an old number, never 0;
-   * unavailable or no sensor: no line. The bright screen is as before.
+   * while the sensor reads a real number. Never an old number, never 0; unavailable or no sensor: no line.
+   * 30 Nov 2026 G5 feel review round 3 (both reviewers, MUST FIX): words, not a bare dash. Searching says
+   * "♥ Finding pulse" (bright and dim; was "♥ —"). Off the body says "♥ Check strap" (was "♥ Off wrist", which is
+   * false for someone wearing a loose watch, and did not say what to do).
    */
   @Test
-  fun heartLineShowsDimNumberWhileReadingAndDashWhileSearching() {
-    // Bright: as before.
+  fun heartLineSaysWhatIsHappeningInWords() {
+    // Bright: the number while it reads.
     assertEquals(WatchCopy.HeartLine("♥ 132", false), WatchCopy.heartLine(true, HeartRate.Status.READING, 132.0, false))
-    assertEquals(WatchCopy.HeartLine("♥ —", true), WatchCopy.heartLine(true, HeartRate.Status.WAITING, null, false))
+    // Searching: words, bright and dim, never the number left over.
+    assertEquals(WatchCopy.HeartLine("♥ Finding pulse", true), WatchCopy.heartLine(true, HeartRate.Status.WAITING, null, false))
+    assertEquals(WatchCopy.HeartLine("♥ Finding pulse", true), WatchCopy.heartLine(true, HeartRate.Status.WAITING, 128.0, true))
+    assertEquals(WatchCopy.HeartLine("♥ Finding pulse", true), WatchCopy.heartLine(true, HeartRate.Status.WAITING, null, true))
     assertNull(WatchCopy.heartLine(false, HeartRate.Status.READING, 132.0, false))
     assertNull(WatchCopy.heartLine(true, HeartRate.Status.NO_SENSOR, null, false))
     // Dim and reading: the live number.
     assertEquals(WatchCopy.HeartLine("♥ 128", false), WatchCopy.heartLine(true, HeartRate.Status.READING, 128.0, true))
-    // Dim and searching or off the wrist: "♥ —" (the space is kept), never the number left over.
-    assertEquals(WatchCopy.HeartLine("♥ —", true), WatchCopy.heartLine(true, HeartRate.Status.WAITING, 128.0, true))
-    assertEquals(WatchCopy.HeartLine("♥ —", true), WatchCopy.heartLine(true, HeartRate.Status.WAITING, null, true))
-    // 30 Nov 2026 G5 feel review round 2 (both reviewers, MUST FIX): off the wrist is not "searching". Bright and
-    // dim say "♥ Off wrist", so the member can tell "wait" from "the watch is loose"; never the number left over.
-    assertEquals(WatchCopy.HeartLine("♥ Off wrist", true), WatchCopy.heartLine(true, HeartRate.Status.OFF_WRIST, 128.0, true))
-    assertEquals(WatchCopy.HeartLine("♥ Off wrist", true), WatchCopy.heartLine(true, HeartRate.Status.OFF_WRIST, null, true))
-    assertEquals(WatchCopy.HeartLine("♥ Off wrist", true), WatchCopy.heartLine(true, HeartRate.Status.OFF_WRIST, 128.0, false))
-    assertEquals(WatchCopy.HeartLine("♥ Off wrist", true), WatchCopy.heartLine(true, HeartRate.Status.OFF_WRIST, null, false))
+    // Off the body (or too loose to read): what to do, bright and dim; never the number left over.
+    for (dim in listOf(true, false)) {
+      assertEquals(WatchCopy.HeartLine("♥ Check strap", true), WatchCopy.heartLine(true, HeartRate.Status.OFF_WRIST, 128.0, dim))
+      assertEquals(WatchCopy.HeartLine("♥ Check strap", true), WatchCopy.heartLine(true, HeartRate.Status.OFF_WRIST, null, dim))
+    }
     assertNull(WatchCopy.heartLine(false, HeartRate.Status.OFF_WRIST, null, false))
+    // The old words are gone from every heart spot.
+    for (s in HeartRate.Status.values()) for (dim in listOf(true, false)) for (bpm in listOf(null, 128.0)) {
+      val t = WatchCopy.heartLine(true, s, bpm, dim)?.text ?: continue
+      assertTrue("$s dim=$dim: $t", !t.contains("Off wrist") && (s != HeartRate.Status.WAITING || t != "♥ —"))
+    }
     // Dim and unavailable: no line, even with a number left over.
     assertNull(WatchCopy.heartLine(true, HeartRate.Status.UNAVAILABLE, 128.0, true))
     // Dim, reading, but 0 or no number yet: no line (never "♥ 0").
@@ -343,8 +347,8 @@ class WatchLayoutTest {
   }
 
   /**
-   * 30 Nov 2026 (with the dim "♥ —"): a sensor that is off (Always-on ON dim, after a let-go) has no live status,
-   * so the dim screen draws no heart line, not a dash left from "searching" or "off the wrist".
+   * 30 Nov 2026 (with the dim heart words): a sensor that is off (Always-on ON dim, after a let-go) has no live
+   * status, so the dim screen draws no heart line, not words left from "searching" or "off the body".
    */
   @Test
   fun aSensorThatIsOffDrawsNoDimHeartLine() {
@@ -356,7 +360,7 @@ class WatchLayoutTest {
     for (s in HeartRate.Status.values()) {
       assertNull(WatchCopy.heartLine(true, WatchCopy.shownStatus(false, s), null, true))
     }
-    // Bright with the sensor off: as before ("♥ —", no number).
+    // Bright with the sensor off and no number: "♥ —" (not searching, nothing to do), grey.
     assertEquals(WatchCopy.HeartLine("♥ —", true), WatchCopy.heartLine(true, WatchCopy.shownStatus(false, HeartRate.Status.WAITING), null, false))
   }
 
@@ -365,6 +369,8 @@ class WatchLayoutTest {
    * thin orange outline with a bold white number (brighter than the clock) on the logging screens. Now one style on
    * every dim screen: a filled heart in the dim grey-white (never the gym's accent), the number SemiBold in the dim
    * grey (the logging screens' dim clock colour, so never brighter than the clock).
+   * Round 3 (critic: L36 orange heart beside "Off wrist", 18e grey): with no reading the heart is grey on every
+   * screen, bright and dim ([HeartInk]); the live colour only while it reads.
    */
   @Test
   fun dimHeartHasOneStyleOnEveryScreen() {
@@ -374,10 +380,42 @@ class WatchLayoutTest {
     assertTrue("dim heart ink ${DimHeart.MARK_SHARE * 17f / 24f} of the text size", DimHeart.MARK_SHARE * 17f / 24f >= 0.70f)
     for (brand in listOf(null, 0xFF2A7BF2.toInt(), 0xFFF26B2A.toInt())) {
       val pal = paletteFor(ambient = true, brand = brand)
-      assertEquals(AmbientPalette.text, DimHeart.markInk(pal))
+      assertEquals(AmbientPalette.text, DimHeart.markInk(pal, waiting = false))
+      assertEquals(AmbientPalette.grey, DimHeart.markInk(pal, waiting = true))
       assertEquals(AmbientPalette.grey, DimHeart.numberInk(pal))
-      assertTrue(DimHeart.markInk(pal) != pal.accent)
+      assertTrue(DimHeart.markInk(pal, waiting = false) != pal.accent)
     }
+  }
+
+  /** Round 3: the bright heart mark is the live colour only while it reads; with no reading, the grey. */
+  @Test
+  fun aHeartWithNoReadingIsGrey() {
+    val live = androidx.compose.ui.graphics.Color(0xFFF26B2A)
+    val grey = androidx.compose.ui.graphics.Color(0xFFA0A0A0)
+    assertEquals(live, HeartInk.mark(live, grey, waiting = false))
+    assertEquals(grey, HeartInk.mark(live, grey, waiting = true))
+    for (s in listOf(HeartRate.Status.WAITING, HeartRate.Status.OFF_WRIST)) for (dim in listOf(true, false)) {
+      assertTrue("$s dim=$dim", WatchCopy.heartLine(true, s, null, dim)!!.waiting)
+    }
+  }
+
+  /**
+   * Round 3: the logging screens' time + heart row must stay inside the ring and the glass. Words are wider than a
+   * number, so where the row has no room (inside the rest screen's ring) the whole row is drawn a little smaller,
+   * never over the ring. [LogLayout.topRowSize] is the largest size that fits.
+   */
+  @Test
+  fun theTopRowShrinksOnlyWhenItDoesNotFit() {
+    // Fits as it is: unchanged.
+    assertEquals(22f, LogLayout.topRowSize(22f, ring = true) { s -> 6f * s }, 0.01f)
+    // Too wide inside the ring: the largest size (in 0.5 px steps) whose row fits the room at that size.
+    val s = LogLayout.topRowSize(24.8f, ring = true) { size -> 12f * size + 32f }
+    assertTrue("$s", s < 24.8f && 12f * s + 32f <= LogLayout.topRowRoom(s, ring = true) + 0.01f)
+    assertTrue("$s", 12f * (s + 0.5f) + 32f > LogLayout.topRowRoom(s + 0.5f, ring = true))
+    // Never below 70 % of the size asked for.
+    assertEquals(24.8f * 0.7f, LogLayout.topRowSize(24.8f, ring = true) { size -> 100f * size }, 0.01f)
+    // The ring leaves less room than the glass.
+    assertTrue(LogLayout.topRowRoom(22f, ring = true) < LogLayout.topRowRoom(22f, ring = false))
   }
 
   // ---------------------------------------------------------------- UAT 1 Nov 2026
