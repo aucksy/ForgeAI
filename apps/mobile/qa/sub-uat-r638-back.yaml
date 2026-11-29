@@ -23,9 +23,11 @@ appId: com.mettleup.app
       FIND: 'More for .*|Mark .* complete|.* complete. Tap to undo|^Add exercise$|^Add set$|Resume workout|^Workout$'
 - waitForAnimationToEnd:
     timeout: 5000
+# Workout-screen marks only. Never "More for .*": the Workout tab's routine folders show "More for <folder>"
+# too, so a stopped app stayed on the tab and never tapped Resume (Today run 46275722804).
 - runFlow:
     when:
-      notVisible: 'More for .*|Mark .* complete|.* complete. Tap to undo|^Add exercise$|^Add set$'
+      notVisible: 'Log a set to finish|Finish workout|Mark .* complete|.* complete. Tap to undo|^Add exercise$|^Add set$'
     commands:
       - tapOn:
           text: "^Workout$"
@@ -44,7 +46,7 @@ appId: com.mettleup.app
       - tapOn: "Resume workout"
 # in-view: any of these on screen means the workout screen is back; it opens where it was
 - extendedWaitUntil:
-    visible: 'More for .*|Mark .* complete|.* complete. Tap to undo|^Add exercise$|^Add set$'
+    visible: 'Log a set to finish|Finish workout|Mark .* complete|.* complete. Tap to undo|^Add exercise$|^Add set$'
     timeout: 30000
 - runFlow:
     file: sub-find.yaml
