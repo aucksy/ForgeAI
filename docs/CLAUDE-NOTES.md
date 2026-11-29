@@ -28,6 +28,12 @@ STATE 19:30 (resume here; chat compacts at 20% now; after it, read these notes b
 - Order: 1 S1 families not done; 2 his finds broken today ([Fix] Planned rows + open O-rows that are bugs), regressions/money/data loss first; 3 one screen at a time (active workout first: R-660, R-661, R-636, R-637, R-638; then the 4 other main screens from AUDIT-METHOD-V2.md) with feel + his finds + audit findings; 4 S2 families in FIX-PLAN wave order; 5 his features and ideas, then polish. In-progress cards show as Doing on top.
 - Helpers: R-632 a026e3709a9b3acad, R-634 aca7c672154872380 (waiting on phone run), R-660 a126fa597dabc8d93 (waiting on 2 runs), R-665 a4f3e3a3a50c45821 (F234), R-667 a67308bbb676301f9 (D-01) + feel-audit-pilot session (T17/T19/T20/T23 rescore) = 6 of 6. Guard cron 7be750dc at 19:27 (re-arm if work runs).
 
+## State 29 Nov 2026 19:58 IST: watch audit findings are approval item 9
+
+- The feel-audit pilot session (local_7accd5e1) finished: commit c937623da. Its watch report ends with 15 findings for him; nothing built.
+- They are now item 9 (a to o) on the approval page (v5). b is covered by 4b + 8a. m is F243 (already Planned, his ask). j: the pilot said "Last time"; changed to "Previous workout" (his hard rule previous-and-next-never-last-and-today), also in the report.
+- My view to him: a, c, d, e first; then i, j, k, l, n, o; then f, g; h later.
+
 ## State 29 Nov 2026 19:50 IST: tracker duplicate merged, approval item 8 added (R-638 extras)
 
 - Tracker: T84 "Privacy refresh (R-631)" was a second copy of T102. Merged into T102 (commit 1e88d1c42). Tracker v482 published. His page taps: 0 answers.
