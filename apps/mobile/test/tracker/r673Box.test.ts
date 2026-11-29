@@ -127,6 +127,10 @@ describe('R-673 7f: set 1 at the old weight, the box follows the weight really u
     expect(b?.notStepped).toBeUndefined();
   });
 
+  it('set 1 ticked at 21 kg (heavier than 20, under the planned 22.5): still a step up, not the old-weight case', () => {
+    expect(beatRows(lateral({ kg: 21, reps: 15 }), lateralFill)?.notStepped).toBeUndefined();
+  });
+
   it('set 1 ticked at 20 kg (the old weight): the target is the previous sets at 20 kg, 1,420 kg', () => {
     const c = lateral({ kg: 20, reps: 20 });
     const b = beatRows(c, lateralFill);

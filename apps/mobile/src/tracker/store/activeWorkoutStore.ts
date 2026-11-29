@@ -1469,7 +1469,8 @@ export function beatRows(ex: DraftExercise, target?: TargetFillLike | null): Bea
   // R-673 (7f): the member ticked the first working set at the old weight (or lighter), not the heavier one:
   // the target follows the weight really used, so it is the previous workout's sets (match them, then move up).
   const firstTicked = ex.sets.find((s) => s.done && working(s) && s.weightKg != null && s.weightKg > 0);
-  const notStepped = plannedUp && firstTicked != null && (firstTicked.weightKg ?? 0) * 1.02 < target.weightKg - 1e-9;
+  // A weight between the old and the planned one is still a step up (R-454: the aims move by the kilos).
+  const notStepped = plannedUp && firstTicked != null && (firstTicked.weightKg ?? 0) <= (target.fromKg ?? 0) * 1.02 + 1e-9;
   const stepUp = plannedUp && !notStepped;
   // R-660 (2.1): planned working rows now drop rows (1, D, 2 of 3 planned: set 2 left the target).
   const planned = target.setReps?.length ?? ex.previousSets.filter((p) => p.setType !== 'drop').length;
