@@ -14,6 +14,7 @@ Page: https://claude.ai/artifact/9dAdwmTA8rNXiw5BHX1SJT (private to your account
 
 | # | Decision | My pick |
 |---|---|---|
+| 102 | MettleUp Plus: keep the 2 choices as built, and may I write the 3 wording drafts? | A: yes to both |
 | 94 | iPhone and Apple Watch apps: restart now, or after Android is public on Play? | A: after Android is public |
 | 78 | Turn on the Starter and Pro split now? | A: not yet, until the first gym pays |
 
@@ -694,6 +695,24 @@ work (owner, 22 Oct). On the page: the "Feature backlog" tab, with a Comment box
 | F277 A 20 to 30 second promo video | Planned | Your list, 27 Nov 2026 (O-30). | A short lifestyle video about what the app does for you, for the Play listing and ads. |
 | F278 Link with calorie apps like Lose It | Idea | Your list, 27 Nov 2026 (O-33): research. | Research whether protein intake and sleep can come in from calorie apps. |
 | F279 Research TLA+ for finding logic bugs | Idea | Your list, 27 Nov 2026 (O-35): research. | Find out whether TLA+ (a way to prove logic correct) would catch real bugs for its cost. |
+
+## 102. MettleUp Plus: 2 choices I made, and 3 pieces of wording that need you - 29 Nov 2026
+**Chat:** Mettle Up
+**Status:** WAITING FOR YOU
+**Why you see this:** the server now checks every MettleUp Plus purchase with Google Play (R-633). It is on main, behind the 2 payment switches, and both stay off. No member sees any change. None of this is needed until you want payments on.
+
+**2 choices I made (built this way):**
+- **Free month:** one free month per MettleUp account. A person who never signs in gets a new free month if they delete and reinstall the app. The other way: ask people to sign in before the free month starts.
+- **Staff:** gym staff with no phone sign-in confirm with the admin PIN every 30 days to keep free Plus.
+
+**3 pieces of wording you approve before payments go on:**
+- **Privacy notice (English and Hindi):** one new line. It says our server keeps a record of Plus purchases with the account, and that Erase all data keeps the start day of the free month (so the free month cannot start again).
+- **Terms and refund pages:** today they say members never pay MettleUp. Plus needs its own lines on renewal, cancelling and refunds.
+- **Website, sign-up screen and store listing:** today they say the app is free, always, and they list Plus features as free.
+
+**Decide:** Keep the 2 choices as built, and let me write the 3 wording drafts for your OK?
+- A: Yes to both. I write the drafts; nothing goes live until you approve each one. (recommended)
+- B: Change a choice first (for example, ask people to sign in before the free month).
 
 ## 101. Gym web pages and the next admin panel update: 4 yeses in one list — 15 Nov 2026
 **Chat:** Mettle Up
