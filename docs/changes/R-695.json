@@ -13,7 +13,7 @@
     "F242"
   ],
   "approved_by": "Owner, 27 Nov 2026 ~20:00 IST: 'we need to remove that watch screen log switch. That was just for my one time assessment'",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "",
@@ -68,7 +68,7 @@
     },
     "G2_goldfish": {
       "done": false,
-      "evidence": ""
+      "evidence": "Running: three fresh goldfish reviewers (newcomer, critic, promises) started 30 Nov 2026 02:13 IST on docs/designs/R-695.md. Card set to waiting meanwhile: nothing of R-695 is built until G2 is folded into the note; the card goes back to active in the same commit that closes G2 and G3. Also waits on the owner's H1-H5 answers in the note (H1/H2 are live changes; H3 privacy words need his yes before release)."
     },
     "G3_tests_first": {
       "done": false,
