@@ -1824,7 +1824,7 @@ export function installAlertInbox(server) {
           if (open.length < 100) open.push(json(a, m));
         } else if (left[1] >= now - 7 * DAY && history.length < 60) {
           const done = needs(a) === 'info' || Boolean(a.handledAt);
-          history.push({ ...json(a, m), read: true, left: left[0], leftAt: left[1], done, doneHow: a.handledAt ? 'reply' : null, doneBy: a.handledBy ?? null });
+          history.push({ ...json(a, m), read: true, left: left[0], leftAt: left[1], done, doneHow: a.handledAt ? (a.handledHow ?? 'reply') : null, doneBy: a.handledBy ?? null });
         }
       }
       return { ok: true, now, count: open.filter((a) => a.needs === 'action' || !a.read).length, newCount: open.filter((a) => !a.read).length, open, history };

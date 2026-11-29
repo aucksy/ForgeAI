@@ -183,7 +183,8 @@ test('Owner on a phone: the bell keeps what is not done, news until opened, X wi
   // News leaves when it is opened: Vikram's line opens Members using the app, then sits in History as Opened.
   await bell.tap();
   await cards.filter({ hasText: 'Vikram' }).locator('button.tap-row').tap();
-  await expect.poll(() => hash(page)).toBe('#/members/app');
+  // R-687 G5: at Vikram (the list scrolls to him).
+  await expect.poll(() => hash(page)).toBe('#/members/app/find/Vikram');
   await expect.poll(() => server.log.filter((c) => c.fn === 'owner_alert_opened').map((c) => c.args.p_alert)).toContain('i1');
   await bell.tap();
   await expect(cards).toHaveCount(2);

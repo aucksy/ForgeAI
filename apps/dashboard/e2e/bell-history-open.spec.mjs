@@ -2,13 +2,16 @@
 // to open. A History card must always open something the person can see:
 //  1. Phone 390: a finished online join opens Enquiries and a finished check-in number opens Members (Today lists only
 //     what still waits, so Today would show nothing); a payment and an app join older than 7 days open their pages.
-//     Code review 30 Nov: the card's person must be ON the page that opens, not only the address right. Enquiries
-//     starts on "Follow up today", where a joined request is not, so a finished request opens the Joined chip.
-//  2. Phone 390: a card whose page is already open closes the panel and brings that page back to its top (navigate()
-//     alone does nothing when the address is already that page).
-//  3. Phone 390 with the AI Assistant on: its button is gone while the bell is open (it lay over the panel's lower
+//     G5 feel review + code review 2 (30 Nov): the card's PERSON must be what the page shows first, fully on screen,
+//     with nothing over them, and without this test scrolling to them. The alert has no member id, so the page opens
+//     with the card's name in its own search box (Enquiries on All, Members, Money on the period that holds the day
+//     the money came); Joined in the app has no search box, so it scrolls to the person and marks them.
+//  2. Phone 390: the same card opened again (the page already open, searched for someone else, scrolled down) finds
+//     the person again, and the page is not rebuilt (an Undo bar or an open sheet would be lost).
+//  3. Phone 390: an enquiry that was deleted: the search says plainly the person is no longer in Enquiries.
+//  4. Phone 390 with the AI Assistant on: its button is gone while the bell is open (it lay over the panel's lower
 //     right and took the tap), and back once the bell closes.
-//  4. A computer: the same History taps.
+//  5. A computer: the same History taps (the receipt row was half under the four totals there).
 // The server's answers follow supabase/migrations/0098_alerts_done_and_read.sql (support.mjs installAlertInbox).
 // Pictures go to e2e/.results/uat (CI: "dashboard-uat-pictures"), named bell-history-*.
 import { mkdirSync } from 'node:fs';
@@ -36,6 +39,13 @@ const bellOf = (page) => page.getByRole('button', { name: /^Notifications/ });
 const panelOf = (page) => page.getByRole('dialog', { name: 'Notifications' });
 const historyOf = (page) => panelOf(page).getByRole('button', { name: /^History/ });
 const fabOf = (page) => page.locator('[data-assistant-fab]');
+const searchOf = (page) => page.getByRole('main').locator('input[type="search"]').first();
+/** The gym's day (the browser runs in India time) of a moment, as YYYY-MM-DD. */
+const dayOf = (page, ms) =>
+  page.evaluate((m) => {
+    const d = new Date(m);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }, ms);
 
 /** Everything here is in History: two finished requests whose page was Today, and two older-than-7-days news lines. */
 function historyItems(t) {
@@ -50,28 +60,10 @@ function historyItems(t) {
 /** The people the cards are about (full names: a card says the first name only). */
 const PEOPLE = { Kiran: 'Kiran Patel', Meena: 'Meena Joshi', Neha: 'Neha Gupta', Vikram: 'Vikram Rao' };
 
-/** 0098 sends how a done item was handled (doneHow). The shared pretend server says 'reply' for all, so set ours. */
-function withDoneHow(server, box) {
-  const inner = server.answer.bind(server);
-  const fix = (out) => {
-    for (const h of out?.history ?? []) {
-      const a = box.list.find((x) => x.id === h.id);
-      if (a?.handledHow) h.doneHow = a.handledHow;
-    }
-    return out;
-  };
-  server.answer = (fn, args) => {
-    const out = inner(fn, args);
-    if (fn !== 'owner_alert_list') return out;
-    return out && typeof out.then === 'function' ? out.then(fix) : fix(out);
-  };
-}
-
 async function gymWithHistory(page) {
   const server = await openApp(page);
   const box = installAlertInbox(server);
   box.on = true;
-  withDoneHow(server, box);
   // Vikram joined in the MettleUp app (owner_app_members).
   server.appMembers = [{ member_id: 'app-vikram', name: PEOPLE.Vikram, phone: null, joined_at: '2026-10-10T10:00:00Z', last_seen: '2026-10-16T10:00:00Z', orders: 0, spent_p: 0 }];
   await startOnlineGym(page);
@@ -86,8 +78,17 @@ async function gymWithHistory(page) {
   await expect
     .poll(() => server.rows('member').map((m) => m.fullName).sort().join(), { message: 'the members reached the server', timeout: 15_000 })
     .toBe([PEOPLE.Meena, PEOPLE.Neha].join());
+  await expect.poll(() => server.rows('payment').length, { message: "Neha's receipt reached the server", timeout: 15_000 }).toBe(1);
   if (size) await page.setViewportSize(size);
   const t = await page.evaluate(() => Date.now());
+  // Neha paid online 8 days ago, so her receipt is dated that day (the day the card names).
+  const nehaDay = await dayOf(page, t - 8 * DAY);
+  for (const r of server.records.values()) {
+    if (r.k !== 'payment' || r.x) continue;
+    server.version += 1;
+    r.d = { ...r.d, paidOn: nehaDay };
+    r.ver = server.version;
+  }
   // Kiran's online join request: made a member, so the enquiry is closed as Joined (0077; 0098 doneHow 'joined').
   server.version += 1;
   server.records.set('enquiry:join-kiran', {
@@ -102,7 +103,7 @@ async function gymWithHistory(page) {
   });
   box.list.push(...historyItems(t));
   await page.reload();
-  return { server, box };
+  return { server, box, nehaDay };
 }
 
 /** Open the bell and unfold History; returns its cards. `press`: tap on a phone, click on a computer. */
@@ -119,14 +120,38 @@ async function openHistory(page, press) {
 const tap = (l) => l.tap();
 const click = (l) => l.click();
 
-async function everyCardOpens(page, press, size) {
+/** Where the row the page found sits: 'ok' when it is all on screen and nothing (a header, a bar) lies over it. */
+function fullyOnScreen(row) {
+  return row.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    if (r.height === 0) return 'no height';
+    if (r.top < 0 || r.bottom > window.innerHeight) return `outside the screen: ${Math.round(r.top)} to ${Math.round(r.bottom)} of ${window.innerHeight}`;
+    const x = r.left + Math.min(r.width / 2, 120);
+    for (const y of [r.top + 3, r.top + r.height / 2, r.bottom - 3]) {
+      const hit = document.elementFromPoint(x, y);
+      if (!hit || !el.contains(hit)) return `covered at ${Math.round(y)} by ${hit ? `${hit.tagName} ${hit.textContent?.slice(0, 40)}` : 'nothing'}`;
+    }
+    return 'ok';
+  });
+}
+
+/** The page opened at the person: it marks the one row it found, with their name, fully on screen (the test never scrolls). */
+async function expectLandedOn(page, fullName) {
+  const row = page.locator('[data-found-row]');
+  await expect(row, `the page marks the row it found for ${fullName}`).toHaveCount(1, { timeout: 15_000 });
+  await expect(row).toContainText(fullName);
+  await expect.poll(() => fullyOnScreen(row), { message: `${fullName}'s row is fully on screen, with nothing over it`, timeout: 5_000 }).toBe('ok');
+}
+
+async function everyCardOpens(page, press, size, nehaDay) {
   const cases = [
-    ['Kiran', '#/enquiries/joined'],
-    ['Meena', '#/members'],
-    ['Neha', '#/money'],
-    ['Vikram', '#/members/app'],
+    // [first name on the card, address it opens, does the page have a search box]
+    ['Kiran', '#/enquiries/find/Kiran', true],
+    ['Meena', '#/members/find/Meena', true],
+    ['Neha', `#/money/paid/${nehaDay}/Neha`, true],
+    ['Vikram', '#/members/app/find/Vikram', false],
   ];
-  for (const [who, where] of cases) {
+  for (const [who, where, searched] of cases) {
     await go(page, '/');
     await expect.poll(() => hash(page)).toBe('#/');
     const cards = await openHistory(page, press);
@@ -136,27 +161,33 @@ async function everyCardOpens(page, press, size) {
     await press(card.getByRole('button'));
     await expect.poll(() => hash(page), { message: `${who}'s History card opens ${where}` }).toBe(where);
     await expect(panelOf(page)).toHaveCount(0);
-    // The person the card is about is on the page that opened (code review: the address alone proves nothing).
-    const person = page.getByRole('main').getByText(PEOPLE[who], { exact: true }).first();
-    await expect(person, `${PEOPLE[who]} shows on ${where}`).toBeVisible({ timeout: 15_000 });
-    await person.scrollIntoViewIfNeeded();
+    // The page says whom it was opened for, in its own search box (no banner).
+    if (searched) await expect(searchOf(page), `the search box holds ${who}`).toHaveValue(who, { timeout: 15_000 });
+    await expectLandedOn(page, PEOPLE[who]);
     await shot(page, `bell-history-2-${size}-opened-${who.toLowerCase()}`);
   }
 }
 
-test('Phone: every History card opens a page that shows it', async ({ page }) => {
-  await gymWithHistory(page);
+test('Phone: every History card opens a page that shows its person first', async ({ page }) => {
+  const { nehaDay } = await gymWithHistory(page);
   await expect(bellOf(page)).toBeVisible({ timeout: 15_000 });
-  await everyCardOpens(page, tap, 'phone');
+  await everyCardOpens(page, tap, 'phone', nehaDay);
 });
 
-test('Phone: a History card for the page already open brings that page back to its top', async ({ page }) => {
+test('Phone: the same card opened again finds the person again, without rebuilding the page', async ({ page }) => {
   await gymWithHistory(page);
   await page.setViewportSize({ width: 390, height: 520 });
-  await go(page, '/money');
-  await expect.poll(() => hash(page)).toBe('#/money');
-  // A long page, scrolled well down (the bell stays in the header).
+  await go(page, '/');
+  await expect.poll(() => hash(page)).toBe('#/');
+  let cards = await openHistory(page, tap);
+  await cards.filter({ hasText: 'Kiran' }).getByRole('button').tap();
+  await expect.poll(() => hash(page)).toBe('#/enquiries/find/Kiran');
+  await expect(searchOf(page)).toHaveValue('Kiran', { timeout: 15_000 });
+  // The owner looks for someone else, on a long page scrolled well down.
+  await searchOf(page).fill('zzz');
+  await expect(page.locator('[data-found-row]')).toHaveCount(0);
   await page.evaluate(() => {
+    document.querySelector('main input[type="search"]')?.setAttribute('data-test-same', '');
     const pad = document.createElement('div');
     pad.setAttribute('data-test-pad', '');
     pad.style.height = '3000px';
@@ -164,12 +195,32 @@ test('Phone: a History card for the page already open brings that page back to i
     window.scrollTo(0, 1200);
   });
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(600);
-  const cards = await openHistory(page, tap);
-  await cards.filter({ hasText: 'Neha' }).getByRole('button').tap();
+  cards = await openHistory(page, tap);
+  await cards.filter({ hasText: 'Kiran' }).getByRole('button').tap();
   await expect(panelOf(page)).toHaveCount(0);
-  await expect.poll(() => hash(page)).toBe('#/money');
-  await expect.poll(() => page.evaluate(() => window.scrollY), { message: 'the page goes back to its top' }).toBeLessThan(5);
+  await expect.poll(() => hash(page)).toBe('#/enquiries/find/Kiran');
+  await expect(searchOf(page), 'the search box holds Kiran again').toHaveValue('Kiran');
+  await expectLandedOn(page, PEOPLE.Kiran);
+  // Not rebuilt: the very same search box is still there (a rebuilt page drops an Undo bar or an open sheet).
+  await expect(page.locator('main input[type="search"][data-test-same]'), 'the page was not rebuilt').toHaveCount(1);
+  await shot(page, 'bell-history-4-phone-opened-again');
   await page.evaluate(() => document.querySelector('[data-test-pad]')?.remove());
+});
+
+test('Phone: a card for an enquiry that was deleted says so plainly', async ({ page }) => {
+  const { server } = await gymWithHistory(page);
+  const r = server.records.get('enquiry:join-kiran');
+  server.version += 1;
+  server.records.set('enquiry:join-kiran', { ...r, x: true, ver: server.version });
+  await page.reload();
+  await go(page, '/');
+  await expect(bellOf(page)).toBeVisible({ timeout: 15_000 });
+  const cards = await openHistory(page, tap);
+  await cards.filter({ hasText: 'Kiran' }).getByRole('button').tap();
+  await expect.poll(() => hash(page)).toBe('#/enquiries/find/Kiran');
+  await expect(searchOf(page)).toHaveValue('Kiran', { timeout: 15_000 });
+  await expect(page.getByRole('main').getByText('Kiran is no longer in Enquiries. The enquiry may have been deleted.')).toBeVisible();
+  await shot(page, 'bell-history-5-phone-enquiry-gone');
 });
 
 // The AI Assistant (0071) on the pretend server: only what its button needs.
@@ -226,11 +277,11 @@ test('Phone with the AI Assistant on: its button never lies over the open bell',
   await expect(fab).toBeVisible();
 });
 
-test('A computer: every History card opens a page that shows it', async ({ browser }) => {
+test('A computer: every History card opens a page that shows its person first', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, hasTouch: true, isMobile: false, deviceScaleFactor: 1, locale: 'en-IN', timezoneId: 'Asia/Kolkata', baseURL: test.info().project.use.baseURL });
   const page = await context.newPage();
-  await gymWithHistory(page);
+  const { nehaDay } = await gymWithHistory(page);
   await expect(bellOf(page)).toBeVisible({ timeout: 15_000 });
-  await everyCardOpens(page, click, 'computer');
+  await everyCardOpens(page, click, 'computer', nehaDay);
   await context.close();
 });

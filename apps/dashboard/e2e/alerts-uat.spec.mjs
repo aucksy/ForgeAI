@@ -443,7 +443,8 @@ test('Latest from your members on a computer, light theme; payments and joins; t
   await expect(card).not.toContainText('Asha paid online');
   await page.getByRole('button', { name: /^Notifications/ }).click();
   await page.getByTestId('bell-gym-alerts').getByRole('button').filter({ hasText: 'Vikram joined' }).click();
-  await expect.poll(() => page.evaluate(() => window.location.hash)).toBe('#/members/app');
+  // R-687 G5: at Vikram (the list scrolls to him).
+  await expect.poll(() => page.evaluate(() => window.location.hash)).toBe('#/members/app/find/Vikram');
 
   // The desk person, ticked as a trainer.
   await page.setViewportSize({ width: 375, height: 812 });
