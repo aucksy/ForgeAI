@@ -115,7 +115,9 @@ begin
   insert into public.gym_staff(gym_id, name, phone, role) values (g2, 'Owner E', '9000122010', 'owner') returning staff_id into s8;
   insert into public.gym_staff(gym_id, name, phone, role) values (g2b, 'Owner E', '9000122010', 'owner') returning staff_id into s8b;
   k8 := public._new_session(s8, 'r653c-e');
+  perform set_config('forgeai.hq', 'on', true);
   update public.gyms set status = 'suspended' where gym_id = g2b;
+  perform set_config('forgeai.hq', 'off', true);
   begin r := public.owner_change_person_phone(k8, s8, '9000122011'); exception when others then r := jsonb_build_object('raised', sqlerrm); end;
   checks := checks + 1; if r->>'waiting' is distinct from 'true' then fails := fails || ' 8paused:' || coalesce(r::text, 'null'); end if;
   checks := checks + 1;

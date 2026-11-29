@@ -81,8 +81,9 @@ export async function startDemoGym(name: string): Promise<CloudGymInfo & { owner
 export async function markDemoGym(key: string): Promise<void> {
   try {
     await call<Row>('owner_mark_demo_gym', { p_key: key });
-  } catch {
+  } catch (e) {
     // The demo still works without the mark; only HQ's list shows it as a gym.
+    console.warn('[shop] could not mark the demo gym', e);
   }
 }
 

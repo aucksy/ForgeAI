@@ -206,7 +206,9 @@ begin
   end loop;
   checks := checks + 1; fails := fails || pg_temp.t80_is('10third', r->>'ok', 'true');
   checks := checks + 1; fails := fails || pg_temp.t80_is('10number', public.gym_page_ask_send(sl, 'Ravi Kumar', ravi, 'One more question', true)->>'error', 'TOO_MANY');
-  checks := checks + 1; fails := fails || pg_temp.t80_is('10oneenq', (select count(*) from public.crm_records where gym_id = ga and kind = 'enquiry' and data->>'phone' = '+91' || ravi)::text, '1');
+  -- 0123 (R-653, Q2 = A): each question makes its own enquiry (a typed number never adds to another one), so the 3
+  -- a day limit is also at most 3 enquiries a day for one number.
+  checks := checks + 1; fails := fails || pg_temp.t80_is('10threeenq', (select count(*) from public.crm_records where gym_id = ga and kind = 'enquiry' and data->>'phone' = '+91' || ravi)::text, '3');
   insert into public.gym_page_asks(gym_id, phone) select ga, '9000080099' from generate_series(1, 40);
   checks := checks + 1; fails := fails || pg_temp.t80_is('10gym', public.gym_page_ask_send(sl, 'Late Comer', '9000080013', 'Is there parking?', true)->>'error', 'TOO_MANY');
 
