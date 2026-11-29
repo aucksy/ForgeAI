@@ -1642,7 +1642,7 @@
       "why": "MettleUp Plus",
       "keep_for": "until the account is deleted; nothing is kept for a member who is not signed in",
       "how_deleted": "deleting the account (the sign-in's delete removes the row; a delete that keeps a gym login removes it with the cloud copy)",
-      "switch": "MEMBER_PAYMENTS_LIVE (@forgeai/theme): test mode until the owner says payments live",
+      "switch": "MEMBER_PLAN_GATE_ON (@forgeai/theme): off until the owner switches MettleUp Plus on (QA builds: the test switch)",
       "live_or_test": "test",
       "under18": "keep",
       "notice_section_en": "none",

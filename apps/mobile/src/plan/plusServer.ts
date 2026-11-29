@@ -1,0 +1,104 @@
+/**
+ * R-633 (No Gaps, Full lane): MettleUp Plus asks OUR server. Kept apart from playBilling.ts (and loaded only by
+ * dynamic import) so the pure billing answers and their tests load no cloud client.
+ *
+ *  - askPlusCheck: the Edge Function `plus-check` checks the phone's Google Play purchases with Google and, for a
+ *    signed-in account, the account's own purchases (A13). supabase-js sends the sign-in with the call.
+ *  - askPlanDay: `member_plan_day` (0124) answers the server's India day (A11) and the account's free-month first day.
+ *
+ * THE OFFLINE FIREWALL (cloud/session.ts) holds: a phone with no account and no gym never builds the cloud client,
+ * so it asks nothing. It keeps Google Play's own answer on the phone (A4: a server that is never reached can never
+ * lock a paying member). Every call has its own time limit and never throws.
+ */
+import { isCloudConfigured } from '@/cloud/config';
+
+import { withTimeout } from './playBilling';
+
+const SERVER_LIMIT_MS = 8_000;
+
+/** Whether this phone has an account or a gym: only then may it talk to our server. */
+async function mayAsk(): Promise<boolean> {
+  if (!isCloudConfigured()) return false;
+  try {
+    const { getStoredAccount } = await import('@/cloud/accountMeta');
+    if ((await getStoredAccount()) != null) return true;
+    const { isCloudActive } = await import('@/cloud/session');
+    return await isCloudActive();
+  } catch (e) {
+    console.warn('[plan] could not tell whether this phone has an account', e);
+    return false;
+  }
+}
+
+/**
+ * The signed-in account's id; null when nobody is signed in on this phone; undefined when it could not be told
+ * (then the kept "bought" record is left as it is, A2).
+ */
+export async function currentUserId(): Promise<string | null | undefined> {
+  try {
+    if (!(await mayAsk())) return null;
+    const { getSupabase } = await import('@/cloud/client');
+    const { data } = await getSupabase().auth.getSession();
+    return data.session?.user?.id ?? null;
+  } catch (e) {
+    console.warn('[plan] could not read the sign-in', e);
+    return undefined;
+  }
+}
+
+export interface PlusToken {
+  kind: 'subscription' | 'lifetime';
+  product: string;
+  token: string;
+}
+
+/** plus-check's raw answer (playBilling.serverOwned reads it), or null when it was not asked or did not answer. */
+export async function askPlusCheck(tokens: readonly PlusToken[]): Promise<unknown> {
+  try {
+    if (!(await mayAsk())) return null;
+    const { getSupabase } = await import('@/cloud/client');
+    const call = getSupabase()
+      .functions.invoke('plus-check', { body: { tokens } })
+      .then(({ data, error }) => {
+        if (error) {
+          console.warn('[plan] plus-check did not answer', error.message ?? error);
+          return null;
+        }
+        return data as unknown;
+      });
+    const a = await withTimeout<unknown>(call, SERVER_LIMIT_MS, null);
+    if (a == null) console.warn('[plan] plus-check: no answer in time');
+    return a;
+  } catch (e) {
+    console.warn('[plan] plus-check failed', e);
+    return null;
+  }
+}
+
+/** member_plan_day's answer {ok, today, trialStartedOn}, or null. Sends only the free month's first day. */
+export async function askPlanDay(trialStart: string | null): Promise<{ today: string | null; trialStartedOn: string | null } | null> {
+  try {
+    if (!(await mayAsk())) return null;
+    const { getSupabase } = await import('@/cloud/client');
+    const ac = new AbortController();
+    const t = setTimeout(() => ac.abort(), SERVER_LIMIT_MS);
+    try {
+      const { data, error } = await getSupabase().rpc('member_plan_day', { p_trial_start: trialStart }).abortSignal(ac.signal);
+      if (error) {
+        console.warn('[plan] member_plan_day failed', error.code ?? error.message);
+        return null;
+      }
+      const v = (data ?? {}) as { ok?: unknown; today?: unknown; trialStartedOn?: unknown };
+      if (v.ok !== true) return null;
+      return {
+        today: typeof v.today === 'string' ? v.today : null,
+        trialStartedOn: typeof v.trialStartedOn === 'string' ? v.trialStartedOn : null,
+      };
+    } finally {
+      clearTimeout(t);
+    }
+  } catch (e) {
+    console.warn('[plan] member_plan_day failed', e);
+    return null;
+  }
+}

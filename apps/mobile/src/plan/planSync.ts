@@ -5,7 +5,10 @@
  *    for the joined gym fills it at once (later answers come through membershipKept.keepMembership);
  *  - the watch follows the plan: on the free part the phone tells the watch "needs MettleUp Plus" in place of
  *    the workout and sends no rest (restCard.setWatchLock; Android only, the watch app is Wear OS);
- *  - with payments live, asks Google Play once a launch what this account owns (playBilling.ts).
+ *  - with payments live, asks Google Play and our server what this account owns (playBilling.checkOwned): once a
+ *    launch, again when the app comes back to the front (at most once an hour), and at once when Google Play sends
+ *    a late purchase answer (a slow payment approved later). R-633.
+ *  - asks the server's India day once a launch (plan clock, A11) and keeps the account's free-month first day.
  * Never throws; every step only logs.
  */
 import { MEMBER_PAYMENTS_LIVE } from '@forgeai/theme';
@@ -15,7 +18,18 @@ import { AppState } from 'react-native';
 import { useGymShop } from '@/shop/gymStore';
 
 import { hasQaPlanStandIn } from './memberPlan';
-import { forgetGym, isQaPlanBuild, memberAccessNow, noteGymLock, noteMembership, setQaPlanBuild, startTrialIfDue, useMemberPlan } from './memberPlanStore';
+import {
+  forgetGym,
+  isQaPlanBuild,
+  memberAccessNow,
+  noteGymLock,
+  noteMembership,
+  noteServerDay,
+  noteServerTrialStart,
+  setQaPlanBuild,
+  startTrialIfDue,
+  useMemberPlan,
+} from './memberPlanStore';
 import { WATCH_LOCKED } from './planWords';
 
 let started = false;
@@ -73,6 +87,47 @@ async function followWatch(): Promise<void> {
   setWatchLock(locked ? WATCH_LOCKED : null);
 }
 
+/**
+ * R-633 (A11): the server's India day and the account's free-month first day, once a launch (asked again when the
+ * app comes back if no answer came). Only while the plan is switched on; a phone with no account asks nothing.
+ */
+let dayState: 'ask' | 'asking' | 'done' = 'ask';
+async function followPlanDay(): Promise<void> {
+  if (dayState !== 'ask' || memberAccessNow().why === 'off') return;
+  dayState = 'asking';
+  try {
+    const { askPlanDay } = await import('./plusServer');
+    const a = await askPlanDay(useMemberPlan.getState().trialStartedOn);
+    if (a) {
+      noteServerDay(a.today);
+      noteServerTrialStart(a.trialStartedOn);
+    }
+    dayState = a ? 'done' : 'ask';
+  } catch (e) {
+    dayState = 'ask';
+    throw e;
+  }
+}
+
+/** R-633: what this account owns, with payments live: at most once an hour unless `now` (a late purchase answer). */
+const OWNED_EVERY_MS = 60 * 60 * 1000;
+let ownedAt = 0;
+let lateFollowed = false;
+async function followOwned(now: boolean): Promise<void> {
+  if (!MEMBER_PAYMENTS_LIVE || memberAccessNow().why === 'off') return;
+  if (!now && ownedAt > 0 && Date.now() - ownedAt < OWNED_EVERY_MS) return;
+  ownedAt = Date.now();
+  const pb = await import('./playBilling');
+  if (!lateFollowed) {
+    lateFollowed = true;
+    pb.onLatePurchase((state) => {
+      console.log('[plan] late Google Play answer', state);
+      void followOwned(true).catch((e: unknown) => console.warn('[plan] Plus check failed', e));
+    });
+  }
+  await pb.checkOwned();
+}
+
 /** Once, from the root layout. */
 export function startPlanSync(): void {
   if (started) return;
@@ -105,12 +160,13 @@ export function startPlanSync(): void {
       useMemberPlan.subscribe(follow);
       // The free month can end overnight: look again whenever the app comes back.
       AppState.addEventListener('change', (st) => {
-        if (st === 'active') follow();
+        if (st !== 'active') return;
+        follow();
+        void followPlanDay().catch((e: unknown) => console.warn('[plan] server day failed', e));
+        void followOwned(false).catch((e: unknown) => console.warn('[plan] Plus check failed', e));
       });
-      if (MEMBER_PAYMENTS_LIVE && memberAccessNow().why !== 'off') {
-        const { refreshOwned } = await import('./playBilling');
-        await refreshOwned();
-      }
+      void followPlanDay().catch((e: unknown) => console.warn('[plan] server day failed', e));
+      await followOwned(false);
     } catch (e) {
       console.warn('[plan] start failed; everything stays open', e);
     }

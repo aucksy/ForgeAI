@@ -5,6 +5,8 @@
  * MettleUp gym get everything free).
  * Buying: Google Play, TEST MODE until the owner's "payments live" (playBilling.ts); a QA build uses a stand-in
  * store that says no money is taken. Shared code: Android and iPhone (iPhone has no store yet: "not available").
+ * R-633: with Google Play, the Buy buttons show only once the "already owned" check has answered (or after its
+ * 8 second limit, A5), and never while a payment is still waiting (A10), so nobody pays twice.
  */
 import { PLUS_OPTIONS, type PlusOption } from '@forgeai/theme';
 import { useRouter } from 'expo-router';
@@ -17,7 +19,7 @@ import { tell } from '@/lib/tell';
 import { PlusPageGate } from '@/plan/PlusPageGate';
 import { planTodayNow, useMemberAccess } from '@/plan/memberPlanStore';
 import { accessLine, buyLabel, plusGymCard, PLUS_WORDS } from '@/plan/planWords';
-import { buy, playPrices, restore, storeKind } from '@/plan/playBilling';
+import { buy, checkOwned, OWNED_LIMIT_MS, playPrices, restore, storeKind, withTimeout, type OwnedCheck } from '@/plan/playBilling';
 import { useGymShop } from '@/shop/gymStore';
 import { color, space, type } from '@/theme/tokens';
 
@@ -46,6 +48,8 @@ function PlusScreen() {
   const [prices, setPrices] = useState<Partial<Record<PlusOption, string>>>({});
   const [busy, setBusy] = useState<PlusOption | 'restore' | null>(null);
   const store = storeKind();
+  // R-633: Google Play only: 'asking' until the "already owned" check answers or its time runs out.
+  const [check, setCheck] = useState<OwnedCheck | 'asking'>(() => (store === 'play' ? 'asking' : 'unknown'));
   // No gym yet: "Find my gym" looks the member up by number; with a gym, it opens the Gym tab.
   const linked = useGymShop((s) => s.link != null);
 
@@ -54,9 +58,16 @@ function PlusScreen() {
     void playPrices().then((p) => {
       if (live) setPrices(p);
     });
+    if (store === 'play') {
+      void withTimeout(checkOwned(), OWNED_LIMIT_MS, 'unknown' as const).then((c) => {
+        if (c === 'unknown') console.warn('[plan] the "already owned" check did not answer in time; showing the Buy buttons');
+        if (live) setCheck(c);
+      });
+    }
     return () => {
       live = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the page opens
   }, []);
 
   const owned = access.why === 'bought';
@@ -70,7 +81,10 @@ function PlusScreen() {
       const r = await buy(option, () =>
         askConfirm({ title: buyLabel(option, prices[option] ?? null), body: PLUS_WORDS.testBuild, confirmLabel: PLUS_WORDS.testBuyButton, cancelLabel: 'Cancel' }),
       );
+      if (r === 'pending') setCheck('pending');
       if (r === 'bought') await tell(PLUS_WORDS.thanks);
+      else if (r === 'owned') await tell(PLUS_WORDS.owned);
+      else if (r === 'checking') await tell(PLUS_WORDS.unclear);
       else if (r === 'pending') await tell(PLUS_WORDS.pending);
       else if (r === 'failed') await tell(PLUS_WORDS.failed);
       else if (r === 'unavailable') await tell(PLUS_WORDS.noStore);
@@ -86,6 +100,7 @@ function PlusScreen() {
     setBusy('restore');
     try {
       const r = await restore();
+      if (r !== 'unavailable') setCheck(r === 'found' ? 'owned' : 'none');
       await tell(r === 'found' ? PLUS_WORDS.restoreFound : r === 'none' ? PLUS_WORDS.restoreNone : PLUS_WORDS.noStore);
     } finally {
       setBusy(null);
@@ -132,10 +147,22 @@ function PlusScreen() {
                 {PLUS_WORDS.testBuild}
               </Text>
             ) : null}
-            {PLUS_OPTIONS.map((o) => (
-              <PrimaryButton key={o} label={buyLabel(o, prices[o] ?? null)} loading={busy === o} disabled={busy != null && busy !== o} onPress={() => void onBuy(o)} />
-            ))}
-            <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 20 }}>{PLUS_WORDS.payNote}</Text>
+            {check === 'asking' ? (
+              <Text testID="plus-checking" style={{ fontFamily: type.body, fontSize: type.size.body, color: color.inkSecondary, lineHeight: 22 }}>
+                {PLUS_WORDS.checking}
+              </Text>
+            ) : check === 'pending' ? (
+              <Text testID="plus-waiting" style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink, lineHeight: 22 }}>
+                {PLUS_WORDS.waiting}
+              </Text>
+            ) : (
+              <>
+                {PLUS_OPTIONS.map((o) => (
+                  <PrimaryButton key={o} label={buyLabel(o, prices[o] ?? null)} loading={busy === o} disabled={busy != null && busy !== o} onPress={() => void onBuy(o)} />
+                ))}
+                <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 20 }}>{PLUS_WORDS.payNote}</Text>
+              </>
+            )}
             <GhostButton label={PLUS_WORDS.restore} onPress={() => void onRestore()} />
           </View>
         ) : null}
