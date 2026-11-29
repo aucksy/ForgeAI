@@ -19,7 +19,11 @@
     "apps/mobile/src/tracker/store/activeWorkoutStore.ts",
     "apps/mobile/qa/",
     "scripts/ci/qa_shards.py",
-    "docs/"
+    "docs/",
+    "apps/mobile/src/tracker/components/RestPickerSheet.tsx",
+    "apps/mobile/src/tracker/components/RestTimerBar.tsx",
+    "apps/mobile/src/tracker/components/TrackerSheet.tsx",
+    "apps/mobile/src/tracker/lib/restButton.ts"
   ],
   "gates": {
     "G0_family": {
