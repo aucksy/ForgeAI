@@ -123,6 +123,26 @@ export function beatPlan(t: TargetIn, lastSets: readonly KgSet[]): KgPlan | null
  * `notStepped`): no planned-lower day and no heavier-weight reason, the box follows the weight really used.
  * Unchanged when `stayed` is false. PURE.
  */
+/**
+ * R-673 (7c, waits for the owner's yes): the opened box says the plan ONCE, on its "Suggested:" line. The
+ * engine's reason (italic under it) loses only the words that repeat those numbers: the set goals list
+ * (": 15, 13, 11, 15" / " × 12, 10") and a sentence left as nothing but "Move up to 22.5 kg.". Every other
+ * sentence stays word for word (owner 20:44 IST: no reason line is removed). The coach chat keeps the
+ * whole reason. PURE.
+ */
+export const PLAN_SAID_ONCE = true;
+export function reasonPlanOnce(reason: string, goals: readonly number[] | null | undefined): string {
+  if (!PLAN_SAID_ONCE || !goals || goals.length < 2) return reason;
+  const list = goals.join(', ').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const stripped = reason.replace(new RegExp(`(?::| ×) ${list}(?=\\.)`, 'g'), '');
+  return stripped
+    .replace(/\.\s+(?=[A-Z])/g, '.\n')
+    .split('\n')
+    .filter((s) => !/^Move up to [^:]+\.$/.test(s.trim()))
+    .join(' ')
+    .trim();
+}
+
 export function stayedPlan(p: KgPlan, stayed: boolean): KgPlan {
   if (!stayed) return p;
   const rest: KgPlan = { ...p };

@@ -32,7 +32,11 @@ export interface HeroLast extends HeroTotals {
   against: string | null;
 }
 
-export type HeroTone = 'up' | 'same' | 'down' | 'first';
+/** R-673 (7h): 'met' = a lighter total on a day every target box was reached ("Every target met.", green). */
+export type HeroTone = 'up' | 'same' | 'down' | 'first' | 'met';
+
+/** R-673 (7h, words approved by the owner via the main chat): the line on a day every target was met. */
+export const TARGETS_MET_LINE = 'Every target met.'; // member-words
 
 export interface KgHero {
   /** Counted in kilos (or pounds) or, with no weight at all, in reps. */
@@ -65,6 +69,8 @@ export function kgHero(
    * put a sleep line under it). Within it, the two are the same. 0 for nearly everyone.
    */
   noiseKg = 0,
+  /** R-673 (7h): every target box of this workout was reached (targetsMet.ts `workoutTargetsMet`). */
+  targetsMet = false,
 ): KgHero | null {
   const kgMode = today.kg > 0.5;
   if (!kgMode && !(today.reps > 0)) return null;
@@ -93,6 +99,8 @@ export function kgHero(
     return { ...base, tone: 'up', line: plus, lastLine, shareLine: plus };
   }
   if (diff > -1) return { ...base, tone: 'same', line: 'Same as previous', lastLine, shareLine: null };
+  // R-673 (7h): lighter on a day every target was met (a heavier weight, fewer reps) is not a lesser day.
+  if (targetsMet && !easyWeek) return { ...base, tone: 'met', line: TARGETS_MET_LINE, lastLine, shareLine: null };
   const kind = easyWeek ? 'Easy week: lighter on purpose.' : kgMode ? 'Lighter than previous. Every workout counts.' : 'Fewer reps than previous. Every workout counts.';
   return { ...base, tone: 'down', line: kind, lastLine, shareLine: null };
 }

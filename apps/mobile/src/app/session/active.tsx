@@ -42,6 +42,7 @@ import { PREFILL_LINE, showPrefillLine, START_BLANK, START_BLANK_A11Y } from '@/
 import { copiedText } from '@/tracker/services/setEntry';
 import { bounceEmptyWorkout } from '@/tracker/services/workoutStart';
 import { holdRoutineOffer, routineUpdateOffer } from '@/tracker/services/routineOffer';
+import { holdTargetsMet, workoutTargetsMet } from '@/tracker/services/targetsMet';
 import { ensureAlertPermission } from '@/tracker/services/workoutAlerts';
 import { phoneUses24Hour } from '@/tracker/services/restCard';
 import { loadTargets, querySignature, targetQuery, useTargets } from '@/tracker/store/targetStore';
@@ -538,6 +539,13 @@ export default function ActiveWorkoutScreen() {
     // LW-11: work the routine question out NOW, while the workout is still on screen; the
     // summary asks it. Nothing waits between the save and the summary.
     const offer = await routineUpdateOffer(routinePlanDayId, before.exercises).catch(() => null);
+    // R-673 (7h): every target box reached? Worked out on the screen's own cards before the store resets.
+    let met = false;
+    try {
+      met = workoutTargetsMet(before.exercises, useTargets.getState().targets, before.easyWeek);
+    } catch (e) {
+      console.warn('[ForgeErr] finish: could not check the targets', e);
+    }
     leaving.current = true;
     try {
       const id = await finish(choice.note.trim() ? choice.note.trim() : null, {
@@ -547,6 +555,7 @@ export default function ActiveWorkoutScreen() {
       });
       if (id) {
         if (offer) holdRoutineOffer(id, offer);
+        holdTargetsMet(id, met);
         setFinishOpen(false);
         router.replace({ pathname: '/session/finish', params: { id } });
         // Home catches up in the background — it never holds the summary back.

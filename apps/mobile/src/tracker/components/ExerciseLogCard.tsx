@@ -67,6 +67,7 @@ import {
   liveBox,
   liveBoxShows,
   liveWhy,
+  reasonPlanOnce,
   repLiveLine,
   targetWhy,
   whyIcon,
@@ -378,6 +379,8 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
     [kgPlanned, kgLine, target],
   );
   const whyLinesShown = why.map((w) => whyText(w, (kg) => fmtWeight(kg, units)));
+  // R-673 (7c): the opened box's italic reason without the numbers its Suggested line already says.
+  const reasonShown = target?.reason ? reasonPlanOnce(target.reason, target.setGoals) : '';
   const markedSets = useMemo(() => new Set(whySets(why)), [why]);
   // The "i" stands out until this reason is opened; a new reason (a set came up short) stands out again.
   const [seenWhy, setSeenWhy] = useState<string | null>(null);
@@ -763,7 +766,8 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
               {targetBadge(target) ? ` · ${targetBadge(target)}` : ''}
             </Text>
           ) : null}
-          {showWhy && target.reason ? (
+          {/* R-673 (7c): the plan is said once, on the Suggested line; the reason keeps every other word. */}
+          {showWhy && reasonShown ? (
             <Text
               style={{
                 fontFamily: type.body,
@@ -773,7 +777,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
                 lineHeight: 18,
               }}
             >
-              {target.reason}
+              {reasonShown}
             </Text>
           ) : null}
           {showWhy && version && canSwitch ? (

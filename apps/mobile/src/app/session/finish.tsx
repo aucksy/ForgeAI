@@ -36,6 +36,7 @@ import { WorkoutPhotos } from '@/tracker/components/WorkoutPhotos';
 import { SHARE_TEXT_HINT, SHARE_TEXT_LABEL, shareTextNow } from '@/tracker/components/ShareTextRow';
 import { Glyph, type GlyphName } from '@/tracker/components/TrackerGlyph';
 import { getCloudCoachNote, getSessionCoachNote, type CoachNote } from '@/tracker/services/coachNote';
+import { readTargetsMet } from '@/tracker/services/targetsMet';
 import { finishAnswer, getSessionSummary, volumeComparison, withoutFirstWorkoutRecords, workoutName } from '@/tracker/services/finishSummary';
 import { workoutMilestone } from '@/tracker/services/milestones';
 import { newBadgeLine } from '@/tracker/engine/badges';
@@ -134,7 +135,8 @@ export default function FinishScreen() {
         .then(async (d) => {
           // R-147: the comparison is read before the screen shows, so the big card is there from the
           // first frame (it never pushes the screen down). It never fails the summary.
-          const n = d ? await getSessionCoachNote(d).catch(() => null) : null;
+          // R-673 (7h): "Every target met." when Finish found every target box reached.
+          const n = d ? await getSessionCoachNote(d, readTargetsMet(id)).catch(() => null) : null;
           if (alive) {
             setData(d);
             if (n) {

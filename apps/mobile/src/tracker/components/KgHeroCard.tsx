@@ -30,9 +30,11 @@ export function KgHeroCard({
   const [open, setOpen] = useState(false);
   const rows = exercises ?? [];
   const lastLink = hero.lastLine ? onOpenLast : undefined;
-  const lineColor = hero.tone === 'up' ? color.goodText : color.inkSecondary;
+  // R-673 (7h): "Every target met." is green like a day above the previous total.
+  const good = hero.tone === 'up' || hero.tone === 'met';
+  const lineColor = good ? color.goodText : color.inkSecondary;
   return (
-    <Card style={{ gap: space.sm, borderWidth: 2, borderColor: hero.tone === 'up' ? color.goodText : color.border }}>
+    <Card style={{ gap: space.sm, borderWidth: 2, borderColor: good ? color.goodText : color.border }}>
       <View accessible accessibilityRole="header" accessibilityLabel={`${hero.label}: ${hero.big}. ${hero.line}${hero.lastLine && !lastLink ? ` ${hero.lastLine}.` : ''}`}>
         <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.inkMuted }}>{hero.label}</Text>
         <Text

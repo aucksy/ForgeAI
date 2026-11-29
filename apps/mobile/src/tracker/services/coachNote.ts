@@ -200,7 +200,7 @@ async function lastSameTypeWithVolume(data: SessionSummaryData): Promise<Session
 }
 
 /** The deterministic note (fetches the prior same-day-type session); text null = no card. */
-export async function getSessionCoachNote(data: SessionSummaryData): Promise<CoachNote> {
+export async function getSessionCoachNote(data: SessionSummaryData, targetsMet = false): Promise<CoachNote> {
   // R-75: this routine's last time first (else the folder's, else the last of its kind). If that
   // read ever fails, the note is worked out without it (no comparison).
   let cmp: { detail: SessionDetail; against: string | null } | null = null;
@@ -252,6 +252,8 @@ export async function getSessionCoachNote(data: SessionSummaryData): Promise<Coa
     units,
     data.easyWeek,
     noiseKg,
+    // R-673 (7h): every target box reached at Finish (held by the saved workout's id).
+    targetsMet,
   );
   const againstId = cmp?.detail.id ?? null;
   if (!text || !cmp || data.easyWeek) return { text, source: 'engine', hero, againstId };
