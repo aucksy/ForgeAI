@@ -39,20 +39,33 @@
       "evidence": "Written from docs/designs/R-637.md before any code, pushed in c26b5783 (tests + card only): apps/mobile/test/tracker/previousSource.test.ts (cardSourceLine/firstTimeLine one Previous form, never First time / another workout / Last), apps/mobile/test/db/previousSourceReal.test.ts (elsewhere carries the other workout's name; elsewhereOf takes the names read), apps/mobile/test/tracker/auditC1LiveWorkout.test.ts (R-637 row and menu rules replace R-359/C1-9). Red: cloud CI run 46109406149 (job 140869346499) failed at Typecheck (mobile) on exactly these tests: firstTimeLine(e, today) expected 3-6 args, elsewhereOf 5th arg, elsewhere.name missing; vitest did not run after it. Note: the commit hook needs G3 done before any commit, so this evidence was finished after that push; local vitest cannot start here (esbuild binary missing)."
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "On main: c26b5783f (tests first), 6d740d164, fb792ec0e, 9661fdb91, 16d1fecfd, 6dc6b333c, 700abeac5, 2371ff23d. CI: 46110557216 and 46115139869 (build and phone tests), 46285584470, 46290258433 on 2371ff23d: unit tests and Typecheck (mobile) passed; its database job stopped at 'Start a local Supabase' (machine set-up, no R-637 test involved)."
     },
     "G5_review": {
       "done": false,
-      "evidence": ""
+      "evidence": "Code review at high (builder's own read, a helper could not be started from this helper), four findings: 1) at text 2.0 the 'Rest 1:30' button ran past the card edge: fixed in 2371ff23d (the row wraps first); 2) a wrong comment on a UAT pattern: corrected; 3) first frame can draw the row once before it wraps: written down, not visible in the pictures; 4) the 'elsewhere' source line (another workout's name) is only as long as the name read: written down. OWED: an independent code-review at high and the feel review (fresh-eyes-screens + screen-critic), both by fresh helpers the main chat starts.",
+      "checks": {
+        "pictures": "Before: run 45789912199 (qa-out-4-workout) and run 46258175072 feel-L9-before (Rest 1:30 past the card edge at text 2.0). After: Device QA run 46291831422 on 5e7aed563 (owner profile then font 2.0, 360 dp): uat-release/rel-637-01-card-row, -02-rest-picker, -03-custom-rest, -04-menu, -05-routine-row, plus real-workout w-20/w-21/w-31/w-37..39.",
+        "screen_facts": "By eye on rel-637-01-card-row (text 2.0, 360 dp): 'Previous: 25 Nov' on the left and the Rest 1:30 button on the right of one row, both inside the card; no text twice; body part shown once as the chip; on w-31 a long source wraps to a second line, the rest button stays inside.",
+        "feel_review": "",
+        "words": "Lines came from the approved design page version 5 (owner 28 Nov 2026); no new member words since."
+      }
     },
     "G6_proven": {
       "done": false,
-      "evidence": ""
+      "evidence": "Failed before, passes now: CI 46109406149 red on the R-637 tests (Typecheck stopped on the new calls), green from 46110557216. Cloud UAT part u637 passed in runs 46112704297, 46115147934 and 46291831422 (after the text-2.0 fix).",
+      "checks": {
+        "life_events": "Back from the notification shade mid-workout (w-30/w-31, run 46291831422): card row unchanged.",
+        "regression_30d": "Real-workout part W passed in runs 46235752798 and 46291831422 (w1-w4, 41 pictures, crash / ANR / JS-error scan clean).",
+        "untested_neighbours": "Superset cards (w-37..39) and the routine editor row (rel-637-05) checked in run 46291831422.",
+        "new_person": "Not owed: the card does not touch links.",
+        "paired": "Not owed: the card does not touch the watch."
+      }
     },
     "G7_delivered": {
       "done": false,
-      "evidence": ""
+      "evidence": "On main (2371ff23d), not released. No version bump or tag (owner's release rule)."
     }
   },
   "escapes": [

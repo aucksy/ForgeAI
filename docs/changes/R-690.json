@@ -4,8 +4,12 @@
   "title": "Active workout: the KG and REPS boxes keep their size after the phone turns or comes back from a sideways app",
   "lane": "standard",
   "family": "the set table's column widths come from the window's reported width (useWindowDimensions), not from the card's real width, so a stale or sideways window width squeezes the number boxes",
-  "touches": ["screen"],
-  "findings": ["F284"],
+  "touches": [
+    "screen"
+  ],
+  "findings": [
+    "F284"
+  ],
   "approved_by": "Owner, 29 Nov 2026 ~22:18 IST (overnight instruction): \"Yo, I'm going to sleep, so you keep implementing the fixes basis your best decisions. I'll review them in the morning\". change-360 (29 Nov 2026): no lane asks first. FIX-QUEUE rank 15 (F284) is covered by these words.",
   "status": "active",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
@@ -35,7 +39,10 @@
         "leader": "Not owed: the card does not touch workout_flow (layout only; Hevy keeps its boxes the same size in every orientation)."
       }
     },
-    "G2_goldfish": {"done": false, "evidence": "Standard lane: no goldfish round."},
+    "G2_goldfish": {
+      "done": false,
+      "evidence": "Standard lane: no goldfish round."
+    },
     "G3_tests_first": {
       "done": true,
       "evidence": "Written before the fix, in commit 'R-690 tests first': apps/mobile/test/tracker/r690BoxesAfterTurn.test.ts (a stale sideways window width of 800 dp on the owner's 360 dp card at font 1.3 and 1.6: the layout is worked out for the card's width, each KG / REPS box gets at least 44 dp and the typed '20' fits on one line; useRowLayout reads the card's measured width; ExerciseLogCard measures its own width and hands it to its rows; the family guard over src/tracker window-width reads). Phone check: part u690 (qa/uat-rel-r690-boxes.yaml + qa/r690_boxes.py) photographs the boxes before and after a held-sideways turn, a landscape-shaped screen and a return from a sideways app, and fails when a box's width changes or falls under 44 dp.",
@@ -44,18 +51,35 @@
         "item_kinds": "Not owed: the card does not touch the watch."
       }
     },
-    "G4_build": {"done": false, "evidence": ""},
+    "G4_build": {
+      "done": true,
+      "evidence": "Commits on main: b5b74e5ba (tests first: card, r690BoxesAfterTurn.test.ts, part u690) and 1ecc55072 (fix: setRowLayout.ts rowWindowWidth + SCREEN_SIDES, SetRow.tsx CardWidthContext + useRowLayout(logType, cardWidth), ExerciseLogCard.tsx measures itself with onLayout and hands its width down). Only files in the file boundary. Cloud CI 46291810214 on 1ecc55072: Typecheck (mobile) passed; Unit tests (mobile): 477 of 479 files pass, every R-690 test passes; the only failures are R-688's 6 running-total tests (test/tracker/r688LiveTotal.test.ts, test/db/r688LiveTotalReal.test.ts), which fail the same way on b5b74e5ba (CI 46291589919, before this card's fix): another card's red, not this one's. Red before the fix: CI 46291589919 on b5b74e5ba failed 12 R-690 tests (rowWindowWidth missing, the card not measuring itself) while the 'old way reproduces his picture' test and the family guard passed."
+    },
     "G5_review": {
       "done": false,
-      "evidence": "",
-      "checks": {"pictures": "", "screen_facts": "", "feel_review": "", "words": ""}
+      "evidence": "Code: the builder's own read of the diff at high (a helper could not be started from this helper): first frame uses the window width, then the measured card (on an unturned phone card + 40 = window, so no jump); superset borders are inside the measured width (OUTSIDE_ROW already counts 3 + 1); hooks added beside an existing hook, no early return before them; setCardW only on a changed width, so no re-render loop. No finding. OWED: an independent code-review at high and the feel review, both by fresh helpers the main chat starts.",
+      "checks": {
+        "pictures": "After the fix: Device QA run 46291820065 (owner profile, font 2.0, 360 dp), 8 pictures uat-release/rel-690-01-boxes, -before, -t1-sideways, -t1-after, -t2-landscape, -t2-after, -t3-back-sideways, -t3-after (Leg Extension, 20 kg x 12 typed). Before the fix: run 46291597851 on b5b74e5ba, same 8 pictures. Normal text (owner profile, text 1.3): run 46291826407 on 1ecc55072, same 8 pictures, U690 boxes PASS (KG 54 dp, REPS 53 dp before and after every event).",
+        "screen_facts": "Machine pass qa/r690_boxes.py on the screen trees of run 46291820065: 6 boxes, 4 trees, every KG box 54 dp and REPS box 53 dp before and after each event (U690 boxes: PASS). The other screen-fact rules by eye on rel-690-t1-after: no text twice, every number labelled by its column, no new control.",
+        "feel_review": "",
+        "words": "Not owed: no line a member reads is new or changed."
+      }
     },
     "G6_proven": {
       "done": false,
-      "evidence": "",
-      "checks": {"life_events": "", "regression_30d": "", "untested_neighbours": "", "new_person": "", "paired": ""}
+      "evidence": "Failed before, passes now: r690BoxesAfterTurn.test.ts, 12 tests red in CI 46291589919 (b5b74e5ba), all green in CI 46291810214 (1ecc55072). The test feeds the owner's case (window width 800 left after a turn, his 320 dp card) at text 1 / 1.3 / 1.6 / 2 with and without RPE.",
+      "checks": {
+        "life_events": "Part u690 ran turn-and-back (held-sideways rotation), a landscape-shaped screen and back, and a return from Settings held sideways: run 46291820065 PASS, boxes unchanged. Limit found: the cloud emulator kept the portrait-locked app upright in all three (every picture 1080 x 2400), so the cloud could not recreate his stale sideways width; the red-then-green unit test is what proves the fix. A check on his own phone is named in the report.",
+        "regression_30d": "Real-workout run (part W, w1-w4, 41 pictures) plus the R-637 card-row UAT on 5e7aed563, which carries the fix: Device QA run 46291831422, owner profile then font 2.0 at 360 dp, conclusion success, 5 of 5 flows passed, crash / ANR / JS-error scan clean. w-21-bench-table and w-31-back-from-shade (back from the notification shade mid-workout) show KG and REPS boxes full width with RPE on; rest card notifications correct.",
+        "untested_neighbours": "Neighbours that read the card width now: superset cards (w-37..39 in run 46291831422, borders counted inside the measured width), the warm-up rows (w-31) and the routine editor rows (rel-637-05-routine-row, run 46291831422), all unchanged. Family guard test lists the other window-width readers (Confetti, ShareSheet, exercise form rows): none sizes a row of boxes, so none was changed.",
+        "new_person": "Not owed: the card does not touch links.",
+        "paired": "Not owed: the card does not touch the watch."
+      }
     },
-    "G7_delivered": {"done": false, "evidence": ""}
+    "G7_delivered": {
+      "done": false,
+      "evidence": "On main (1ecc55072), not released. No version bump or tag (owner's release rule)."
+    }
   },
   "gate_log": [],
   "escapes": []
