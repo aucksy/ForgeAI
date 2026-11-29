@@ -84,7 +84,7 @@ vi.mock('@/tracker/store/trackerPrefsStore', () => ({
 
 // R-632: the phone clean-up after an erase (reminders, Health Connect, widgets, shortcuts), the pop-ups
 // waiting or shown, and the pop-up address retried at start.
-const phone = vi.hoisted(() => ({ afterErase: 0, retries: 0 }));
+const phone = vi.hoisted(() => ({ afterErase: 0, retries: 0, notesForgotten: 0 }));
 vi.mock('@/tracker/phone/phoneSync', () => ({
   phoneAfterErase: async () => {
     phone.afterErase += 1;
@@ -93,6 +93,9 @@ vi.mock('@/tracker/phone/phoneSync', () => ({
 vi.mock('@/onboarding/eraseDevice', () => ({
   retryForgetPushAddress: async () => {
     phone.retries += 1;
+  },
+  forgetPushRetryNote: async () => {
+    phone.notesForgotten += 1;
   },
 }));
 vi.mock('expo-notifications', async () => (await import('./eraseFakes')).fakeNative);
@@ -275,6 +278,7 @@ describe('R-632: the phone after an erase', () => {
   beforeEach(() => {
     phone.afterErase = 0;
     phone.retries = 0;
+    phone.notesForgotten = 0;
     look.choices = [];
     resetFakes();
   });
@@ -291,6 +295,11 @@ describe('R-632: the phone after an erase', () => {
     await useOnboarding.getState().erase();
     expect(notifications.cancelAllScheduledNotificationsAsync).toHaveBeenCalledTimes(1);
     expect(notifications.dismissAllNotificationsAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('finishing the welcome screen forgets an offline erase\'s pop-up note, so the next start keeps the new person\'s address', async () => {
+    await useOnboarding.getState().complete(INPUT);
+    expect(phone.notesForgotten).toBe(1);
   });
 
   it('finishing the welcome screen never cancels pop-ups (a gym joined there sets its reminders)', async () => {

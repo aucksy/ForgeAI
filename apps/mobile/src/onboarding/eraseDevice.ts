@@ -210,33 +210,62 @@ function deviceSteps(): EraseStep[] {
     },
     {
       name: 'settings',
+      // R-632 G5: each reset has its own try, so one that fails never leaves the ones after it untouched.
+      // The step still fails (and is named on screen) when any did.
       run: async () => {
-        const { useSettings } = await import('@/store/settingsStore');
-        useSettings.setState(useSettings.getInitialState(), true);
-        const { useTrackerPrefs } = await import('@/tracker/store/trackerPrefsStore');
-        useTrackerPrefs.setState(useTrackerPrefs.getInitialState(), true);
-        const { usePhonePrefs } = await import('@/tracker/phone/phonePrefs');
-        usePhonePrefs.getState().reset();
-        // R-452: the help questions went with the database; the copy in memory goes too (before, the next
-        // question saved every erased one back).
-        const { useHelpHistory } = await import('@/lib/helpHistoryStore');
-        useHelpHistory.getState().forget();
-        // R-632: the other workout settings stores, reset in memory first, so none writes the last person's
-        // choices back after "saved-keys" removes their keys. Never the gym, inbox, plan or widget stores:
-        // their own steps handle them (the gym step still needs the member key to tell the gym).
-        const { useFolderOpen } = await import('@/tracker/store/folderOpenStore');
-        useFolderOpen.setState(useFolderOpen.getInitialState(), true);
-        const { useMuscleTips } = await import('@/tracker/store/muscleTipsStore');
-        useMuscleTips.setState(useMuscleTips.getInitialState(), true);
-        const { usePlateSetup } = await import('@/tracker/store/plateSetupStore');
-        usePlateSetup.setState(usePlateSetup.getInitialState(), true);
-        const { useRestAlertPrefs } = await import('@/tracker/store/restAlertPrefsStore');
-        useRestAlertPrefs.setState(useRestAlertPrefs.getInitialState(), true);
-        // Light or dark back to "Same as phone": saved here; shown once the welcome screen is up
-        // (onboardingStore). Shown now, the app re-draws from its root while the Erase screen still waits
-        // to say what was left behind.
-        const { writeLookChoice } = await import('@/theme/lookChoice');
-        writeLookChoice('system');
+        const resets: (() => Promise<void>)[] = [
+          async () => {
+            const { useSettings } = await import('@/store/settingsStore');
+            useSettings.setState(useSettings.getInitialState(), true);
+          },
+          async () => {
+            const { useTrackerPrefs } = await import('@/tracker/store/trackerPrefsStore');
+            useTrackerPrefs.setState(useTrackerPrefs.getInitialState(), true);
+          },
+          async () => {
+            const { usePhonePrefs } = await import('@/tracker/phone/phonePrefs');
+            usePhonePrefs.getState().reset();
+          },
+          // R-452: the help questions went with the database; the copy in memory goes too (before, the next
+          // question saved every erased one back).
+          async () => {
+            const { useHelpHistory } = await import('@/lib/helpHistoryStore');
+            useHelpHistory.getState().forget();
+          },
+          // R-632: the other workout settings stores, reset in memory first, so none writes the last person's
+          // choices back after "saved-keys" removes their keys. Never the gym, inbox, plan or widget stores:
+          // their own steps handle them (the gym step still needs the member key to tell the gym).
+          async () => {
+            const { useFolderOpen } = await import('@/tracker/store/folderOpenStore');
+            useFolderOpen.setState(useFolderOpen.getInitialState(), true);
+          },
+          async () => {
+            const { useMuscleTips } = await import('@/tracker/store/muscleTipsStore');
+            useMuscleTips.setState(useMuscleTips.getInitialState(), true);
+          },
+          async () => {
+            const { usePlateSetup } = await import('@/tracker/store/plateSetupStore');
+            usePlateSetup.setState(usePlateSetup.getInitialState(), true);
+          },
+          async () => {
+            const { useRestAlertPrefs } = await import('@/tracker/store/restAlertPrefsStore');
+            useRestAlertPrefs.setState(useRestAlertPrefs.getInitialState(), true);
+          },
+          // Light or dark back to "Same as phone": saved here; shown once the welcome screen is up
+          // (onboardingStore). Shown now, the app re-draws from its root while the Erase screen still waits
+          // to say what was left behind.
+          async () => {
+            const { writeLookChoice } = await import('@/theme/lookChoice');
+            writeLookChoice('system');
+          },
+        ];
+        let first: unknown;
+        for (const reset of resets) {
+          await reset().catch((e: unknown) => {
+            first ??= e;
+          });
+        }
+        if (first !== undefined) throw first instanceof Error ? first : new Error(String(first));
       },
     },
     {
@@ -379,6 +408,20 @@ export async function retryForgetPushAddress(): Promise<void> {
     await AsyncStorage.removeItem(PUSH_FORGET_KEY);
   } catch (e) {
     console.warn('[ForgeErr] pop-up address retry (tried again at the next start)', e);
+  }
+}
+
+/**
+ * R-632 G5: a new person finished the welcome screen, so the pop-up address on this phone is now theirs (a
+ * help question asked from here gets its reply that way, with no gym and no sign-in). Only the note goes; the
+ * address stays. Never throws.
+ */
+export async function forgetPushRetryNote(): Promise<void> {
+  try {
+    const AsyncStorage = (await import('@react-native-async-storage/async-storage')).default;
+    await AsyncStorage.removeItem(PUSH_FORGET_KEY);
+  } catch (e) {
+    console.warn('[ForgeErr] pop-up retry note not forgotten', e);
   }
 }
 

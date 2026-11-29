@@ -102,8 +102,6 @@ export const WIPE_TABLES_IN_ORDER = [
  *   first_run_at — when MettleUp first ran here (not personal data). "Send past workouts" keeps
  *     older workouts (the old ForgeAI app's) out by default; a reset would move that line to the
  *     erase and keep MettleUp's own earlier workouts out too.
- *   under18_delete_job — R-632: a delete of an under-18 member's data still waiting to reach the gym or the
- *     account server (cloud/under18Job.ts, R-630). Losing it would mean the delete is never sent.
  */
 export const KEPT_META_KEYS = [
   'schema_version',
@@ -112,7 +110,6 @@ export const KEPT_META_KEYS = [
   'exercise_catalog_version',
   'cloud_client_version',
   'first_run_at',
-  'under18_delete_job',
 ] as const;
 
 /**

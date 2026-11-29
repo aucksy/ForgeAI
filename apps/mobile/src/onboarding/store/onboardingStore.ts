@@ -28,7 +28,7 @@ import { useRestTimer } from '@/tracker/store/restTimerStore';
 import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
 
 import { bootFailureFrom, type BootFailure } from '../bootFailure';
-import { retryForgetPushAddress } from '../eraseDevice';
+import { forgetPushRetryNote, retryForgetPushAddress } from '../eraseDevice';
 import { initMemberSchema } from '../db/memberSchema';
 import type { OnboardingInput } from '../form';
 import {
@@ -264,6 +264,8 @@ export const useOnboarding = create<OnboardingState>()((set, get) => ({
     set({ busy: true });
     try {
       await completeOnboarding(input);
+      // R-632 G5: the next start must not drop the new person's pop-up address for the last person.
+      await forgetPushRetryNote();
       await resetInMemoryState();
       set({ status: 'ready', demo: false, busy: false });
     } catch (err) {

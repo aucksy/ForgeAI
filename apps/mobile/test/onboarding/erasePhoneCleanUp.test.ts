@@ -47,6 +47,14 @@ describe('the pop-up address', () => {
     expect(Object.keys(note)).toEqual(['at']);
   });
 
+  it('once a new person finishes the welcome screen, only the note goes: their address stays', async () => {
+    mem.set(PUSH_FORGET, JSON.stringify({ at: '2026-11-29' }));
+    await erase.forgetPushRetryNote();
+    expect(mem.has(PUSH_FORGET)).toBe(false);
+    await retry();
+    expect(notifications.unregisterForNotificationsAsync).not.toHaveBeenCalled();
+  });
+
   it('the next start drops it and forgets the note', async () => {
     mem.set(PUSH_FORGET, JSON.stringify({ at: '2026-11-29' }));
     await retry();

@@ -431,11 +431,13 @@ describe('loadDemoData', () => {
 });
 
 describe('R-632: a waiting under-18 delete', () => {
-  it('survives Erase all data (before: the erase removed the job, and the delete was never sent)', async () => {
-    expect(KEPT_META_KEYS).toContain('under18_delete_job');
+  it('goes with Erase all data: kept, it would delete the NEXT person\'s cloud copy once they sign in', async () => {
+    // The job runs against whoever is signed in at the next start (cloud/under18Run.ts), and the warning
+    // before "Erase anyway" promises the app stops trying. R-632 G5 reversed the G2 idea of keeping it.
+    expect(KEPT_META_KEYS).not.toContain('under18_delete_job');
     h.state.meta.set('under18_delete_job', '{"gym":"todo","account":"none","last":"offline"}');
     await eraseAllData();
-    expect(h.state.meta.get('under18_delete_job')).toBe('{"gym":"todo","account":"none","last":"offline"}');
+    expect(h.state.meta.has('under18_delete_job')).toBe(false);
   });
 });
 

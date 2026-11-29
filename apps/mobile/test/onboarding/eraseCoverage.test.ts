@@ -104,4 +104,16 @@ describe('the saved stores', () => {
     await eraseDeviceData();
     expect(look.choices).toEqual(['system']);
   });
+
+  it('one reset that fails never leaves the ones after it untouched, and the step is still named', async () => {
+    const spy = vi.spyOn(useFolderOpen, 'setState').mockImplementationOnce(() => {
+      throw new Error('store broke');
+    });
+    usePlateSetup.setState({ probe: 1 } as never);
+    const failed = await eraseDeviceData();
+    spy.mockRestore();
+    expect(usePlateSetup.getState()).not.toHaveProperty('probe');
+    expect(look.choices).toEqual(['system']);
+    expect(failed).toContain('settings');
+  });
 });
