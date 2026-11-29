@@ -134,6 +134,7 @@ screens:
   - {route: "apps/mobile/src/app/shop/message.tsx", scrolls: true}
   - {route: "apps/mobile/src/app/shop/orders.tsx", scrolls: true}
   - {route: "apps/mobile/src/app/stats.tsx", scrolls: true}
+  - {route: "apps/mobile/src/app/terms-changed.tsx", scrolls: true}
   - {route: "apps/mobile/src/app/today.tsx", scrolls: true}
   - {route: "apps/mobile/src/app/workout/start.tsx", scrolls: true}
   - {route: "apps/mobile/src/components/UpdatePrompt.tsx", scrolls: true}
