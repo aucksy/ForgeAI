@@ -74,17 +74,17 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Commits on main e1b54b96d, 16fa2685e, 756e7dad6, ae5baf27f (pushed 29 Nov 2026 after git pull --rebase; main only gained notes and QA flow files since the proof). CI run 46277621688 red (r454RepFloor in-between weight, kgTarget gap +328) -> fixed in 16fa2685e (7f only at the old weight or lighter; test reads the gap as shown, +327). CI 46278950667 green. CI 46282133922 on ae5baf27f's content: attempt 1 red only on the dashboard e2e r579-uat Share app link (no dashboard file in this card), attempt 2 green. Tests named in G3 plus r673Words.test.ts (7h, 7c), kgTarget.test.ts (+327), batch2Screens.test.ts (reasonShown slice)."
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Phone run qa-device 46287559212 on main ae5baf27f (only u576,u454,u344,w, profile owner, api 34): success. After pictures in the session scratchpad folder r673-after; Today pictures from the R-660 run. One fresh-eyes-screens reader on four pairs (25 findings). Fixed by this card and seen: 7c italic now 2 lines (All sets reached 15. Your range is 10-15, so no set aims past 15.), heavier line once, Suggested line kept with Up; 7g muscle tag back and Previous line on two rows; 7a break box 17.5 kg each for all four rows. Reported to the main chat, not fixed (no change beyond the approved list): the tag plus the two-row Previous line push the set rows down (incline set 4 below the bar, Add set half hidden on the break card); finish screen in this run says Lighter than previous because the run's workout was lighter (2,660 vs 4,408 kg), so the Every target met. line is proven by r673Words.test.ts and has no phone picture yet.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": ""
+        "pictures": "r673-after: rel-r576-e-weight-step-opened.png, rel-r454-d-incline-set-4-next.png, rel-r576-i-break-lighter.png, w-43-finish-summary.png against the R-660 Today set.",
+        "screen_facts": "Read by eye on each after picture: box numbers add up (0 + 1,215 = 1,215; 1,440 + 360 = 1,800).",
+        "feel_review": "fresh-eyes-screens, one run, 25 findings; the two that touch this card are reported to the main chat.",
+        "words": "7h and 7c old -> new words approved by the owner 29 Nov 2026 ~20:56 IST via the main chat; item 6 removes a sentence, no new words."
       }
     },
     "G6_proven": {
