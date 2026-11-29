@@ -80,8 +80,8 @@
    }
   },
   "G4_build": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "Built and pushed to main: 3a04128f, 102b16bb (0120 test-gym mark, 0121 number-is-not-identity, 0122 Change number, panel), ed1144a0 (code review fixes: owner_mark_demo_gym, Forgot PIN pick after the PIN is saved, 0122 paused branch and other-business number), c1e7b358 (0123 prove again: PROVE_AGAIN, IDLE_LOGIN, web form numbers marked numberNotChecked and never merged; Number not confirmed; help split), a697cfcc, 5df2944f, ffcf525d (old tests follow the new rules: 0122 pause via HQ setting, 0080 check 10, silent catch logs, data-flow list qa_gym_key, HQ fixture isTest). CI run 46239163725 on ffcf525d: check, database and razorpay-test-mode all success (0120 PASS 24, 0121 PASS 23, 0122, 0123 PASS 10, 0100 PASS 48, 0085 PASS 31, 0094 PASS 62, security, uat_access_matrix, uat_money). Not applied live: 0120-0123 (owner rule R-659: they join the release waiting list)."
   },
   "G5_review": {
    "done": false,
