@@ -28,6 +28,17 @@ STATE 19:30 (resume here; chat compacts at 20% now; after it, read these notes b
 - Order: 1 S1 families not done; 2 his finds broken today ([Fix] Planned rows + open O-rows that are bugs), regressions/money/data loss first; 3 one screen at a time (active workout first: R-660, R-661, R-636, R-637, R-638; then the 4 other main screens from AUDIT-METHOD-V2.md) with feel + his finds + audit findings; 4 S2 families in FIX-PLAN wave order; 5 his features and ideas, then polish. In-progress cards show as Doing on top.
 - Helpers: R-632 a026e3709a9b3acad, R-634 aca7c672154872380 (waiting on phone run), R-660 a126fa597dabc8d93 (waiting on 2 runs), R-665 a4f3e3a3a50c45821 (F234), R-667 a67308bbb676301f9 (D-01) + feel-audit-pilot session (T17/T19/T20/T23 rescore) = 6 of 6. Guard cron 7be750dc at 19:27 (re-arm if work runs).
 
+## State 29 Nov 2026 19:50 IST: tracker duplicate merged, approval item 8 added (R-638 extras)
+
+- Tracker: T84 "Privacy refresh (R-631)" was a second copy of T102. Merged into T102 (commit 1e88d1c42). Tracker v482 published. His page taps: 0 answers.
+- R-667 card is done; its CI 46268759818 is green.
+- R-638 helper (a12d703c92364ec8f) found 3 things outside the approved 4b words. They are on the approval page (https://claude.ai/artifact/UNLuJ2VLucjjRZByHPDzRK, v4) as item 8:
+  - 8a watch + phone notification "Set 4 of 4" -> "Set 4 of 4 · drop". My view yes. NOT built.
+  - 8b "Rest" button on the "Drop set next · no rest" line. My view not now. NOT built.
+  - 8c superset: stay on A's drop set instead of jumping to B. My view yes. Helper builds it as its OWN commit and must NOT push it to main before his yes. Main version must not show "Drop set next" when the app still moves to B. Helper sends Today + After pictures for 8c.
+- Waiting: u632 runs 46269970914 / 46269974500 (item 5 After picture), main CI 46269946285 (R-632 slice 1 G5 fixes), u634 run 46269615327 (R-634). Helpers a026 (R-632) and aca7 (R-634) ended their turns waiting on these; resume them with SendMessage if they do not wake.
+- Items 6, 7, 8 on the approval page wait for his answer. Item 6 yes = land commit 2a39e733.
+
 ## State 29 Nov 2026 19:43 IST: R-668 done, R-660 done, R-638 build started, approval items 6 + 7 added
 - R-668 fix queue DONE on main (c96c9a326; 30 tests pass; 360 open, 238 wait for his yes). Duplicates it found: his backlog F224 = F243 (watch heart rate; R-636 names F243 only); Claude's tasks T84 = T102 (both R-631). F286 = F251-F253 (one fix).
 - R-660 DONE on main (bdffefabc, CI 46268000554 green; card done a86f3ec8e). Helper a126 stopped (work done). Its G5 found the approved drop-set line wrong on screen (rows 1, D, 2 but box says "Set 2 is now a drop set..."). Fix drafted in 2a39e733 (proof branch r660-proof, run 46270105418), NOT landed: new words "Your drop set replaced a set, so the target counts 2 sets, not 3." / "Your drop sets replaced N sets, so the target counts K sets, not M." Change is in apps/mobile/src/tracker/lib/kgTarget.ts (+ a comment in activeWorkoutStore.ts) and test r660Box. Land only on his yes to approval item 6.
@@ -377,106 +388,3 @@ Edge Function phone-account. Off switch: Edge secret PHONE_ACCOUNT_ON=off. Play 
 
 ## R-625. JOIN_PAY live on his words - 25 Nov 2026
 His words: "you can make it live because it's not a complex functionality ... later if the scheduled tests find any issue, then we can fix it". R-555 hold lifted. Set JOIN_PAY = live as a Cloudflare dashboard variable on forgeai-panel (no full panel deploy: other panel code on main waits for after the audit) and in wrangler.jsonc (9aef64af). Live /api/switches: joinPay true. Crispy Curves' join page app.mettleup.fit/m/3A9DE2 now says "Pay online or at the gym desk". PAY_LIVE stays off: only the gym's own UPI ID is offered. Audit note added: the B journeys must run joinpay-uat and selfjoin-uat.
-
-## R-624. "push that to production right now": 0.79.0 sent to production review - 25 Nov 2026
-His words (25 Nov 2026 ~11:15 IST): "Whatever we have waiting, let's just push that to production right now ... I need this onboarding journey live in production today." Cause of his failed demo: production was 0.77.0; phone sign-in (F203) is only in 0.79.0 (switch on); server 0093 phone_sign_in_find is live. Done in Play (simpleapps108): production release 79000 (0.79.0), 100%, the same What's new as the test tracks, sent for review (Google says up to 7 days; managed publishing is ON, so after approval it must still be published by hand). Also published the 4 waiting 0.79.0 test-track changes (open + closed, phone + watch). RISK not checked: the sign-in code goes by WhatsApp, blocked by Meta 131042 as of 12 Nov (case 1629464038909679); the UAT used a stand-in. Test one real code before the next demo.
-
-## R-623. Audit: 95% tonight, then Opus only after his next Fable reset - 19 Nov 2026 22:00 IST
-
-- His words, 21:50 IST: "feel free to use it to 95% and then keep going overnight as long as we have the [Fable] limit till 99%". The pacer has a TONIGHT ONLY paragraph until 20 Nov 07:00 IST: start line 91, launch while the total stays at or under 95, helpers save at 97. A new pacer run was started at about 21:50 IST.
-- His words, 22:00 IST: "after we consume Fable's limit this time, and we reset it, we will not be using Fable at all for audit ... audit will continue with only and only Opus 5.5 medium". Fable was used only because he had two Fable resets.
-- How: the pacer has an "OPUS AFTER HIS NEXT FABLE RESET" paragraph. After 20 Nov 05:00 IST, weekly Fable at 30 or lower (he reset it) means every helper runs on Opus at medium, the Fable 99 line ends, and the all-models line (90, 95 on its last day) is the only weekly stop line. The main chat also changes the pacer's own model line to Opus at the first check after his reset. Opus cost per helper is not yet measured.
-
-## R-622. Audit pacer: no more runs every 15 minutes; one run after each 5-hour reset - 19 Nov 2026 16:00 IST
-
-His words: the pacer was "eating up my limit that is left after 75%". Measured: after the window closed at 11:54 at F5 73, 16 idle pacer runs took F5 to 96 by 15:43 (about 1% each), doing nothing. Now: the pacer task has no repeat schedule. This main chat arms it as a one-time run at each reset + 2 minutes (first: 16:22 IST) and checks it 20 minutes later, then arms the next. The pacer's first step is a limit read; at the stop line it writes nothing and stops. Risk: if the Claude app is closed at a reset, the audit waits until this chat runs again.
-
-## R-621. Apple App Store groundwork (no app code) - 19 Nov 2026
-He said: Apple developer account approved; set up whatever saves time (listing, images, release path, GitHub) without starting iPhone app development. Mid-way: Apple lives in the simpleapps108 Chrome window (saved to D:/Brain); name must be "MettleUp - Workout Tracker"; the listing must be optimised for App Store search.
-Did: bundle ID com.mettleup.app registered; App Store Connect record 6836681097 made; name, subtitle draft, keywords, category, support/marketing/privacy URLs, copyright saved (all drafts, nothing public). Draft .github/workflows/ios-release.yml (manual start only, green no-op until the ASC_* secrets exist). Full detail and what waits: docs/ios/APP-STORE-SETUP.md. Not done: API key (Apple's API terms are his click), description, privacy answers, age rating, screenshots (all must match a real iPhone build).
-
-## R-620. Audit Fable stop line moved to 99% - 19 Nov 2026 09:40 IST
-
-His words: "Lets stop if fable reaches 99% / I will reset Fable Limit and then continue". The audit had paused at weekly Fable 88-91 under the old 90 line. Now: weekly Fable stops at 99 every day (no new helper when Fable + 2 would pass 99; pause and tell him once at 97+). Weekly all-models keeps 90 (95 on its last day). Changed in the pacer task file and the audit plan (section 8C). The pacer deletes the old "resume at 87" line from AUDIT-STATE.md on its next run. At the pause he resets the Fable limit himself and the pacer resumes within 15 minutes. His fact, same day: a Fable reset also gives back the all-models weekly share that Fable used, so the all-models meter does not cap the Fable resets.
-
-## R-619. Audit weekly stop: 90%, or 95% on the last day; the extra 01:02 run removed - 18 Nov 2026 21:20 IST
-
-His words: "Weekly stop at 90% if more than 1 days are remaining for weekly reset. It can go upto 95% if its last day". And: "What do you
-mean by Extra audit start? I hope it wont have 2 separate windows running multiple agents". Done: pacer step 3 and plan section 8C now use
-W = 90 while the weekly reset is more than 24 h away, 95 in the last 24 h (higher of Fable and all-models meters). The one-shot
-mettleup-audit-resume (R-618) is DISABLED: only one pacer runs (every 15 min, the lock stops overlaps), first after the reset at about 01:07 IST.
-
-## R-618. Audit restarts on its own after each 5-hour reset - 18 Nov 2026 21:15 IST
-
-His words: "ensure that it will actually start at 1 without fail because I will not be available .. it should continue working as per set rules of limits".
-Window 2 hit 75% at 20:51 IST (started 20:00); next reset 01:00 IST 19 Nov. Done: (1) pacer cron now every 15 min (7,22,37,52) instead of
-hourly, so every new window starts within ~15 min of its reset; quick-exit runs are cheap. (2) one-shot task mettleup-audit-resume at
-01:02 IST 19 Nov: a Fable run that follows the pacer SKILL.md itself (unattended runs cannot start or change scheduled tasks, so it does
-not call run_scheduled_task). (3) Pacer frontmatter keeps effort: medium (the description update had dropped it; restored).
-Checked: PC sleep timeout = never (AC and battery), lid close = do nothing, on mains power. Limits unchanged: day 75-80, night 00-06 up to 96, weekly 95.
-
-## R-617. Audit did not resume at 20:00: the pacer looked in the wrong folder - 18 Nov 2026
-
-He asked why the audit had not resumed at the 20:00 IST reset. Cause: the pacer task said "Work in D:\Apps\ForgeAI"; AUDIT-STATE.md
-lives only on origin/main (audit worktree scratchpad wt-audit), so runs at 17:46, 18:46, 19:46 IST quit "Audit not started yet".
-Fix: pacer SKILL.md now names the wt-audit worktree (fetch + detach to origin/main first, recreate it if gone) and checks quick exits
-only after that. Ran it at 20:03 IST on Fable 5.2: lock written, A2 panel/auth-data merged (3b691fbf 20:09), 6 helpers in progress.
-
-## R-616. F235: compare our build framework with Google's Elephant and Goldfish method, first after the audit - 18 Nov 2026
-
-His words: "add an item to backlog. It is actually the first item we are going to explore after the audit is done and before
-the [fixes start] ... We are going to explore the elephant and goldfish framework laid out by Google ... judge our framework, our
-future framework for development against it." Found it: github.com/google/elephant-goldfish-model (Apache 2.0). One agent with
-full context (elephant) writes a design doc; stateless fresh reviewers (goldfish) review it until one passes it with zero
-reservations; then the human approves. Not meant for small fixes. Idea from Dave Rensin's essay "Elephants, Goldfish, and the
-New Golden Age of Software Engineering". Done: F235 row (after-audit, first); audit plan section 5 gets a "STEP ZERO" before
-change-360 goes on. Not touched: audit state files. Next F is F236.
-
-## R-615. Full system audit: STARTED (scheduled start run) - 18 Nov 2026 16:37 IST
-
-- Plan: D:\Brain\Dev-Framework\2026-11-16-full-system-audit-plan.md. Live state: docs/system-map/AUDIT-STATE.md.
-- Analysis only (his words, 18 Nov 2026): no app code, tests, workflows, skills or settings change; proposals only.
-- Helpers: Fable 5.2, effort medium, max 6. Model router OFF (checked). change-360 switch OFF (checked).
-- Done: A1 (docs/system-map/surfaces.json, 11 surfaces). Running: plan review helper -> docs/system-map/PLAN-REVIEW.md.
-- Plan review DONE (docs/system-map/PLAN-REVIEW.md): 22 of 26 applied to the plan file; P2, P23, P24, P25 wait for him (see AUDIT-STATE.md Needs Aakash).
-- 18 Nov, he said "Yes, switch on": pacer task ENABLED. He said "take best decisions yourself...": P2, P23, P24, P25 = recommended options, written into the plan.
-- A1b, tools, G0 redaction, E1, A2 pilot DONE; 36 A2 area items queued; E2 running.
-- Pacer task could NOT be enabled unattended (needs his click); backup hourly cron lives in the start chat. E1 helper running.
-- Next: T1 tools + A1b source lists, then the A2 pilot. 18 Nov 2026: chat compacts at 20% now; after it, read these notes before saying we never discussed or he never approved something.
-- 0.79.0: in Play open testing; production is his call (R-614). Audit runs beside it.
-
-## R-615. Audit: "skipped" was the pacer; main audit chat moved from Opus to Fable - 18 Nov 2026
-
-He asked why the audit did not run (Scheduled showed "skipped") while his 5-hour meter was at 10%.
-Found: mettleup-full-audit-start ran on time (16:36 IST, session local_a9a94e8b-c80f-43bd-a5c9-6a2171cb235a) and was working.
-The skip was mettleup-audit-pacer: it stays disabled until the start run's step 7 turns it on. But the start session ran on
-claude-opus-5-5, not Fable (the task file set no model; only its helpers were "fable").
-He said "Yes, switch to Fable": set that session to claude-fable-5-2 (from its next turn), and gave the pacer SKILL.md
-frontmatter model: claude-fable-5-2 + effort: medium plus a MODEL CHECK FIRST step (not Fable -> only coordinate, every
-piece of work to fable helpers). NEXT: after the first pacer run, get_session its id; if not Fable, set_session_model it.
-
-## R-614. Is the Air Squat bug (F227) in 0.79.0? Checked before production - 18 Nov 2026
-
-He asked what 0.79.0 fixed, to decide on production; I warned that F227 may break What's new line 2. He said "Yes, check it first".
-Result (ran the real progression.ts of v0.79.0 AND v0.78.0 on his numbers with node, no build): Air Squat logged reps-only,
-last time 66 @ RPE 8.5 and 45 @ RPE 10. Both versions give rule B2cap, goals 66, 45 ("Bodyweight · 66, 45"), reason
-"You did 66, 45. That's plenty — ready for a harder version, or a little added weight." Cause: an unloaded bodyweight move has a
-rep cap, max(bodyweightCap(name) = 20 for squats, range top + 2). Every set at or above the cap -> B2cap: no +1, keep the reps
-(Oct 2026 design; test phase2Types "20, 20, 20 against a cap of 15 keeps 20"). R-576's beat-last-time rule never runs on B2cap.
-With 3 planned sets it even aims 45, 45, 45 (less than 66 + 45 + a third set would beat, but the box shows the "i" reason).
-Control case 12, 10 in 8-12 -> B1, 13, 11 (the +1 works below the cap).
-Verdict: NOT new in 0.79.0 and not worse than 0.78.0, so it does not block production. The box's "i" shows the B2cap reason,
-so What's new line 2 ("If it can't, tap i to see why") holds. Fix stays after-audit (F227 row updated with this cause).
-18 Nov 2026: chat compacts at 20% now; after it, read these notes before saying we never discussed or he never approved something.
-
-## R-613. Terms: exercise pictures are only a guide; house writing style - 18 Nov 2026
-- Terms part A section 4 "Your health" got his version A paragraph (commit 0f80fcdc), plus a summary bullet and the
-  what-changed note. Members only: TERMS_VERSION unchanged (no owner re-accept).
-- NOT LIVE: public pages ship only with an owner panel deploy. His answer (18 Nov 2026): "A" = deploy AFTER the
-  audit, with the first fixes. Do not deploy the panel for this before then.
-- House style = version A (his words: "That's how I want you to write English. Simple, to the point, and correctly
-  done."). Saved in D:\Brain note member-words-are-complete-sentences and the member-words skill.
-- Gemini script now refuses a brief without 7 headings (who reads, where, kind, why, true facts, must not say,
-  surrounding text).
-- Backlog: F228 (rewrite all copy and legal pages in the house style), F229 (longer rest raises the next set's
-  target, with a note). Both after-audit.
