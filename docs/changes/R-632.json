@@ -151,8 +151,8 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Slice 1 built: f994045e4 (erase reaches every saved key, the three photo folders and the pop-up address; settings put back one by one), abe8ed79a (left-behind line names progress and profile photos), 043ab92cb (G5 review fixes), 4f8de7bef (the gym is told the member left in a finally, even when a gym clean-up throws). The it.fails tests from G3 were flipped to plain tests in f994045e4. The first full unit run (46262888470) found 3 red R-632 tests: one real bug (A: gym not told when a clean-up threw, fixed in 4f8de7bef, proven by eraseCoverage \"the gym\") and two expectations behind the code (B: demoSandbox DS-13, eraseCoverage \"every saved key\"). Proven green on main CI run 46265309904 (0d298f310), Asia/Kolkata unit pass: 472 of 472 test files, 5853 tests passed, eraseCoverage 7 and demoSandbox 17 green. Frozen files untouched; no schema change."
     },
     "G5_review": {
       "done": false,
@@ -199,7 +199,7 @@
         "FN-L4-phone-onboarding-db-04",
         "FN-L4-phone-tracker-data-01"
       ],
-      "status": "G4"
+      "status": "G5"
     },
     {
       "n": 2,
@@ -240,8 +240,8 @@
     {
       "gate": "G1",
       "slice": 1,
-      "start": "2026-11-29 17:09 IST",
-      "end": "2026-11-29 17:40 IST",
+      "start": "2026-11-29 17:00 IST",
+      "end": "2026-11-29 17:15 IST",
       "A": 0,
       "B": 0,
       "C": 0
@@ -249,8 +249,8 @@
     {
       "gate": "G2",
       "slice": 1,
-      "start": "2026-11-29 17:40 IST",
-      "end": "2026-11-29 18:20 IST",
+      "start": "2026-11-29 17:15 IST",
+      "end": "2026-11-29 17:30 IST",
       "A": 5,
       "B": 8,
       "C": 7,
@@ -259,8 +259,8 @@
     {
       "gate": "G3",
       "slice": 1,
-      "start": "2026-11-29 18:20 IST",
-      "end": "2026-11-29 18:45 IST",
+      "start": "2026-11-29 17:30 IST",
+      "end": "2026-11-29 17:34 IST",
       "A": 0,
       "B": 0,
       "C": 0
@@ -268,11 +268,22 @@
     {
       "gate": "G4",
       "slice": 1,
-      "start": "2026-11-29 18:45 IST",
+      "start": "2026-11-29 17:34 IST",
+      "end": "2026-11-29 18:40 IST",
+      "A": 1,
+      "B": 2,
+      "C": 0,
+      "note": "Times corrected to the commit clock (earlier entries ran ahead). Code 17:45 (f994045e4); first full unit run (46262888470) found 3 red R-632 tests: the gym was not told the member left when any gym clean-up threw (A, fixed with a finally, 4f8de7bef); two test expectations behind the code (B, fixed). Green on CI run 46265309904 (India unit pass: 472 of 472 files, 5853 tests)."
+    },
+    {
+      "gate": "G5",
+      "slice": 1,
+      "start": "2026-11-29 17:46 IST",
       "end": "",
-      "A": 0,
-      "B": 0,
-      "C": 0
+      "A": 2,
+      "B": 7,
+      "C": 0,
+      "note": "Code review: one fresh review (A 2, B 7, C 0). Feel review: 1 fresh-eyes-screens only (owner cut, 29 Nov 2026); no screen-critic, no new screen. Started while the G4 full unit run was still proving the build (G4 closed 18:40)."
     }
   ]
 }
