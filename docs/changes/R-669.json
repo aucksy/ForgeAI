@@ -68,7 +68,7 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": "",
+      "evidence": "Code review (code-review skill, high) by a fresh helper that did not write it (agent aaf0ed397004bcc2a), on 783dd54f7..daf86256c: never shows Paid for an unpaid order; QA regexes fine. 7 findings. Fixed in bf54119e1 with no new words or screen state: (1) an order older than the server's 30-day list with no request read Not paid -> now unknown; (3) a list answer asked before the member tapped Pay wiped the new QR -> stale answers dropped; (4) list of 20 full hid the Pay button -> button kept as before R-669 (server returns the order's own request); (6) newest open request first; (7) return-from-UPI check only while My orders is on screen. Sent to the main chat as a report, not fixed (screen or words change needs the owner): (2) Cancel order still shows while a UPI payment waits for the desk; (5) the waiting line can sit above 'Pay this at the gym desk.' (app payments off) or 'Your last try did not go through'.",
       "checks": {
         "pictures": "",
         "screen_facts": "",
