@@ -28,6 +28,11 @@ STATE 19:30 (resume here; chat compacts at 20% now; after it, read these notes b
 - Order: 1 S1 families not done; 2 his finds broken today ([Fix] Planned rows + open O-rows that are bugs), regressions/money/data loss first; 3 one screen at a time (active workout first: R-660, R-661, R-636, R-637, R-638; then the 4 other main screens from AUDIT-METHOD-V2.md) with feel + his finds + audit findings; 4 S2 families in FIX-PLAN wave order; 5 his features and ideas, then polish. In-progress cards show as Doing on top.
 - Helpers: R-632 a026e3709a9b3acad, R-634 aca7c672154872380 (waiting on phone run), R-660 a126fa597dabc8d93 (waiting on 2 runs), R-665 a4f3e3a3a50c45821 (F234), R-667 a67308bbb676301f9 (D-01) + feel-audit-pilot session (T17/T19/T20/T23 rescore) = 6 of 6. Guard cron 7be750dc at 19:27 (re-arm if work runs).
 
+## R-683. Start fresh says the 7 days out loud (his words, 29 Nov 2026 21:59 IST)
+- His words, verbatim: "In fact, we tell them right then and there is no need to hide it. When they choose to start fresh and choose to not restore the backup, we tell them that your data will be deleted permanently after 7 days."
+- Meaning: on the Start fresh path (member skips restore), the screen says at that moment that the saved data will be deleted permanently after 7 days. Nothing hidden. This settles the open wording question from R-682.
+- My view given: add one short line so the member knows what the 7 days are for (write to us to get it back). Still open: the same 7 days for Delete my account.
+
 ## R-682. Start fresh keeps a 7-day safeguard (his decision, 29 Nov 2026 21:57 IST)
 - His words, verbatim: "No, when they start fresh, we do tell them that your data will be permanently deleted, but we keep the data for safeguard for 7 days, and we keep that in the privacy, or I don't know, wherever it fits. This is a safeguard in case they end up deleting by mistake. They can probably reach out to us and we can help them restore it."
 - Meaning: Start fresh tells the member the data is deleted. The server keeps the saved copy 7 more days, then purges it. Support can restore it on request within 7 days. The privacy notice states the 7 days (privacy.html #keep and #delete, delete-account.html, docs/launch/PRIVACY-NOTICE-HI.md).
