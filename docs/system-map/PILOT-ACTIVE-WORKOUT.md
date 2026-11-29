@@ -222,6 +222,54 @@ about what the card leaves out, not lost data.
 | T9 | Set B (the owner's build v0.80.0) carried faults that main had already fixed (R-637). | Score on main. Use the owner's build only as the "before" side of a pair. |
 | T10 | Life events: L1 did not turn the screen, L7 found nothing to drag, and the machine's "size changed" fired with the same numbers on every event. | Check the sideways picture is wider than tall and stop if not; scroll until an exercise name shows before the drag; compare sizes only between trees from the same tool and scroll place. |
 
+## Round 2 (card R-662): the number findings
+
+Round 2 ran only the parts the method fixes T1-T10 change. This part has the number check (P2) and the Hevy list.
+The picture part and the new score of the 16 blind items come in a later push.
+
+What ran for the numbers:
+- The P2 test now has 14 example histories: the 10 from round 1, plus 4 new ones (T5): (11) push-ups with every set
+  at RPE 10, twice the same; (12) the week after an easy week; (13) bench stuck below the rep range for 3 workouts;
+  (14) an assisted pull-up with 30 kg of help.
+- Real app code on a real database (sql.js), one test file, one worker, 12 seconds.
+- The full table: `docs/system-map/PILOT-P2-TABLE-ROUND2.md` (446 rows). The line numbers below are lines of that file.
+- A fresh coach reviewer (numbers-coach) read the whole table. It never saw round 1 or the blind list.
+- Result: 152 of 446 rows wrong, 68 more blank or odd.
+- The Hevy side by side (T6): `docs/system-map/PILOT-LEADER-ROWS.md`. 39 rows. Hevy's public pages say nothing about
+  10 of our controls. Hevy has 11 controls that we lack.
+
+### R2 number findings, worst first
+
+| # | How bad | What the app shows (history, lines) | What a coach expects |
+|---|---|---|---|
+| C1 | S1 | History 6, Any workout, kg and lb, easy off and on (lines 207-216): the heavy-day squat (5-8 reps) is planned from the LIGHT day, 92.5 kg x 10, 10, 10. The box shows a drop, 2,970 to 2,775. | The heavy day follows the last heavy day (120 x 7, 6, 6). "Same routine" (lines 217-226) already does this. |
+| C2 | S1 | The rep-range setting gives targets outside the new range. History 4, strength 6-10 (lines 151-159): "All sets reached 10" (they did 13-15), and every isolation lift is told 12 reps. History 10, strength 3-6 (lines 349-351): 105 x 8, 8, 7. History 10, higher 12-20 (lines 352-354): 100 x 8 becomes 95 x 12. | Reps inside the chosen range. A heavier weight aimed at 8-10, or no change on small isolation lifts. About 107.5-110 x 5-6. About 80-82.5 kg x 12. |
+| C3 | S1 | Logged RPE is not used. History 10, Track RPE on (lines 358-360): 100 x 8 at RPE 8, 9, 10 becomes 105 x 8, 8, 7 at RPE 7. History 11, every RPE-on setting (lines 364-366, 369-371, 374-376, 379-381): every set at RPE 10, the same twice, and the app says "add 1 rep" (19, 16, 14) at RPE 7. | Hold or cut the weight after an all-out set. For the push-ups: a change, not one more rep (an extra set, rest-pause, an easier version, or hold at 18, 15, 13). 19 reps at RPE 7 is not possible when 18 is all-out. |
+| C4 | S1 | History 4, lb (lines 88-90, 118-120): the lateral raise goes 17.6 lb to 25 lb x 12 (+42%). The kg version only goes 8 to 10 kg. Easy week (lines 97-98, 127-128): 20 lb, heavier than last time, while the text says "the same weights". | 20 lb, the next dumbbell, reps first. An easy week is never heavier. |
+| C5 | S1 | History 2, Any workout, kg, 5 kg machine step (lines 45-47): 15 x 12 becomes 20 x 10, 10, 10 (+33%, almost no rep loss). | Keep 15 kg and add reps or a set. If moving up, aim for 20 x 6-8. |
+| C6 | S2 | After a weight jump, the reps are set just high enough to beat last time's total, not to what the lifter can do. History 4 lateral raise, 8 x 15 to 10 x 13, 12, 12 (lines 73-75 and others). History 10 bench 105 x 8, 8, 7; lb 230 x 8, 8, 8; jumps large 110 x 8, 7, 7 (lines 323-363). History 2 cable 17.5 x 11 after 15 x 12. | After a jump, fewer reps: 10 kg x about 8-10; 105 x 5-6. "Jumps small" 102.5 x 8 is right. |
+| C7 | S2 | "Same routine" says "First time" for a lift done days ago in another routine. The Previous column and hints are blank. History 5 (lines 197-206), history 9b (lines 320-322: "find a weight" for a 180 kg deadlifter). | "New in this routine. Last time elsewhere: 180 x 5, 5, 4", with those numbers as the hint. |
+| C8 | S2 | kg and lb give different plans, not only different units. History 4 curl, lb (lines 94-96, 124-126): 25 lb x 16, 15, 15, above the 15 top, and the note says "Add 1 rep" while the weight went down. kg keeps 12 kg x 15, 15, 15. Also cable 11, 10, 10 vs 11, 11, 10; bench 8, 8, 7 vs 8, 8, 8. | The same plan in both units. |
+| C9 | S2 | An easy week after the weight changed gives odd reps. History 13 easy week (lines 405-421): 80 x 3 (the 3 comes from the 90 kg sets). History 7 easy week (lines 236-252): 72.5 x 7, more than the normal comeback week's 72.5 x 6. | 80 x 5-6, or 90 x 3. An easy week never asks for more than a normal week. |
+| C10 | S2 | Easy-week reps come from set 1 and are reused for set 2. History 11 (lines 368, 373, 378, 383): 15 reps, the same as last time's set 2 done at RPE 10. That leaves zero reps in the tank. History 3 (lines 52-72): 27 vs 28 last time. | Each set's own last result minus 3. |
+| C11 | S2 | History 7 comeback, easy off (lines 233-250): the "beat last time" box shows a big loss, 2,160 to 1,305. "Aim for 6" is low. | Hide or relabel the box for a comeback. About 72.5 x 8 after 80 x 10. |
+| C12 | S2 | History 9, every setting (lines 282-314): the third warm-up is dropped. Only 60 x 8 and 100 x 5, then 180. | Keep the third warm-up (about 140 x 3). |
+| C13 | S2 | History 3, bodyweight-all default (lines 48-67): the rep range stretches to "20-31" to fit the target. With bodyweight-all off (lines 68-72): 20-30. | The range stays 20-30. At the top, suggest a harder push-up. |
+| C14 | S3 | lb hints show weights you cannot load: 132.3 and 220.5 (history 9), 55.1 and 33.1 (history 8 drops), "Assist 66.1 lb" (history 14 easy week). | 135, 225; round like the main sets. |
+| C15 | S3 | History 13, jumps small (lines 422-424): the step down is still 80 kg. | About 85 kg. |
+| C16 | S3 | History 14, easy off (lines 428-450): no box for the assisted pull-up. | Show progress, for example "help 30 to 25 kg". |
+| C17 | S3 | History 13, lb (lines 407-409, 417-419): "under 8 reps twice at 200 lb", but the Previous column shows 198.4, and it was 3 workouts. | The weight as shown, and the right count. |
+
+The coach called these right: history 1, history 12 (the week after an easy week builds on the last heavy day),
+history 13 normal weeks, history 14 kg normal weeks, history 6 "Same routine", history 8 main sets.
+
+Histories the coach says to add next time: bench with "jumps small" AND no 1.25 kg plates together; a set marked
+failure, or a workout with only 2 of 3 sets logged; a weighted move (+10 kg) in lb, and a timed plank.
+
+Note: one test mistake was found and fixed before the coach saw the table. My first history 12 did not mark the
+easy-week workouts the way the app does (the `easy_week` flag), so the app built on the light days. With the flag,
+the app builds on the last heavy day. That is not an app fault.
+
 ## Next screen
 
 **The watch workout screen.** Reasons:

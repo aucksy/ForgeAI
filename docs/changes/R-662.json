@@ -22,7 +22,8 @@
     "apps/mobile/test/pilot-feel/**",
     "docs/changes/R-662.json",
     "docs/system-map/PILOT-ACTIVE-WORKOUT.md",
-    "docs/system-map/PILOT-LEADER-ROWS.md"
+    "docs/system-map/PILOT-LEADER-ROWS.md",
+    "docs/system-map/PILOT-P2-TABLE-ROUND2.md"
   ],
   "gates": {
     "G0_family": {
