@@ -1,0 +1,97 @@
+{
+  "id": "R-660",
+  "framework": 3,
+  "title": "Active workout target numbers a coach would give: realistic reps after a weight step, the routine's rep range, the right day's numbers, no lb weights nobody has, an easy week that is easier, and one clear total",
+  "lane": "full",
+  "family": "target numbers",
+  "touches": ["screen", "numbers", "words", "watch", "workout_flow"],
+  "findings": ["1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "2.1", "2.2", "2.3", "2.4", "2.5", "R2-C1 (=1.3)", "R2-C2 (=1.2)", "R2-C3 (logged RPE: not built, his decision, see design section 6)", "R2-C4 (=1.5)", "R2-C5 (=1.1 step up)", "R2-C6 (=1.1 step up)", "R2-C7 (=1.4)", "R2-C8 (kg vs lb)", "R2-C9 (=1.8)", "R2-C10 (=1.8)", "R2-C11 (comeback)", "R2-C12 (=1.9)", "R2-C13 (=1.7)", "R2-C14 (=1.6)", "R2-C15 (step back on small jumps)", "R2-C16 (assisted box: not built, his decision, see design section 6)", "R2-C17 (step-back words)"],
+  "approved_by": "\"Yes\" (29 Nov 2026, to \"Run the No Gaps flow (Full lane) on fix batches A and B?\")",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/tracker/engine/progression.ts",
+    "apps/mobile/src/tracker/engine/weightLadder.ts",
+    "apps/mobile/src/tracker/services/coachTargets.ts",
+    "apps/mobile/src/tracker/db/historyScope.ts",
+    "apps/mobile/src/tracker/store/activeWorkoutStore.ts",
+    "apps/mobile/src/tracker/lib/kgTarget.ts",
+    "apps/mobile/src/tracker/services/liveRecords.ts",
+    "apps/mobile/src/tracker/components/ExerciseLogCard.tsx",
+    "apps/mobile/src/tracker/services/setEntry.ts",
+    "apps/mobile/src/tracker/services/restDone.ts",
+    "apps/mobile/qa/real-workout-w3.yaml",
+    "apps/mobile/qa/*.yaml (flows that assert words or numbers this card changes; each named in G4)",
+    "apps/mobile/src/lib/whatsNew.ts (the next release's draft line only)",
+    "apps/mobile/src/tracker/lib/todayGoal.ts",
+    "apps/mobile/src/tracker/services/kgHero.ts",
+    "apps/mobile/src/tracker/phone/sleepLink.ts",
+    "deploy/panel/helpArticles.js (two articles' text only; not deployed)",
+    "apps/mobile/test/tracker/r660*.test.ts",
+    "apps/mobile/test/** (existing tests whose expected words or numbers this card changes; each named in G4)",
+    "docs/designs/R-660.md",
+    "docs/designs/R-660-examples.md",
+    "docs/changes/R-660.json",
+    "docs/system-map/PILOT-ACTIVE-WORKOUT.md",
+    "docs/CLAUDE-NOTES.md (R-660 heading only)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Causes (pilot families 1+2, docs/system-map/PILOT-ACTIVE-WORKOUT.md): 1.1 engine/progression.ts rule R2 sets each set's reps by equal kilos (w*reps/next) then R-576 beat() tops the total up past last time, so a heavier weight keeps the same reps. 1.2 beatGoals/beat has no cap at the range top and R2/R3/R5 read only the newest workout's reps, so a new 3-6 range still gets 8,8,7 and a 12-20 range says 'under 12 twice'. 1.3 coachTargets targetsFor and buildDraftExercise judge from the newest workout anywhere, so a light day (90x12) sets the heavy day's target. 1.4 historyScope readByScope / activeWorkoutStore prefetchCardFacts: scoped history empty -> 'First time' though the same move was logged in another routine (the header already names it via readElsewhere). 1.5 weightLadder upRungsKg starts from the CLEAN rung (C3-6): 17.6 lb rounds UP to 20, so the next rung is 25 (+42%); sameRungKg rounds an easy week up to 20 lb (heavier than 17.6). 1.6 activeWorkoutStore baseFillForSet copies PREVIOUS/drop weights raw into hints (132.3, 220.5, 55.1, 33.1 lb). 1.7 progression B1 cap = max(repCap or move cap, top+2) and out() without rangeTop shows 20-31. 1.8 toEasyTarget keeps the weight and aims last reps minus 3, even after a break whose normal goal is lower (72.5x7 vs 72.5x6) and on low-rep lifts (180x2). 1.9 buildDraftExercise row types: warm-ups come only from the routine's planned rows, never from typed warm-ups in PREVIOUS's workout. 2.1 activeWorkoutStore beatRows sums only working rows, so turning a working row into a drop set silently removes its planned set from Today's target (1,620 -> 1,080). 2.2/2.3 kgTarget PREVIOUS_VOLUME 'Previous set volume:' names the whole previous workout's total as if it were one set, next to the record 'Most lifted in one workout'. 2.4 ExerciseLogCard numbers rows by position counting drop rows (1, D, 3) while prevForSet reads PREVIOUS by working order without drops, so row '3' shows old set 2. 2.5 liveRecords wasText drops the reps ('was 90 kg'). Siblings checked: watch (livePlan.ts, OfflineTick.kt) and the rest-done notification take numbers from fillForSet/tickValues, so they follow the phone; restDone rowLabel and setEntry rowSpoken number drop rows like the card (fixed with 2.4); coachTargets getTodaysWorkoutWithTargets/getTargetsForPlanDay (Today screen, routine preview) share targetsFor (1.3/1.4 fixed there too); the edit-workout path in activeWorkoutStore reuses readElsewhere (1.4); the coach panel (apps/dashboard), HQ and Supabase hold no target maths (grep for computeProgressionTarget, setGoals, beatRows: none outside apps/mobile). Frozen apps/mobile/src/engine/* is not touched."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-660.md written 29 Nov 2026: every template section, the merge table of pilot findings 1.1-2.5 with round-2 coach findings C1-C17 (card R-662, docs/system-map/PILOT-ACTIVE-WORKOUT.md 'Round 2'), one row per fix (A-N plus 2.1-2.5), the sees / must-not-see lists, two owner rules this card changes (R-576 rule 3, R-498/R-516 box words) recorded as pushback, three items left for his decision (C1 planning the heavy day from the last heavy day, which would reverse R-138; C3 logged RPE; C16 assisted box), the file boundary and the plan. Round-2 G0 causes added in the design's section 1-2: C11 R1b keeps beat() and last reps; C15 lighter() always 10 %; C17 R3 words use the kg rung and say 'twice'; C8 the lb ladder and the beat top-up differ by unit.",
+      "checks": {
+        "moment": "A gym member between sets, 60-90 s of rest, phone in one hand, one glance at the card: what weight, how many reps, did I beat last time (design section 3).",
+        "picture": "Before: cloud run 46229716571, artifact qa-out-partial, folder real-workout/ (Bench Press card with the target box and a drop row); the change drawn as a before/after sketch in design section 3. After pictures owed at G5 from a qa-device run on the build commit.",
+        "leader": "Hevy side by side from docs/system-map/PILOT-LEADER-ROWS.md in design section 5: step-up trigger the same, Hevy reps after a step up Unknown; easy week differs (already on his list); PREVIOUS names the day (new difference, goes to him in the report); drop-row numbering after D Unknown for Hevy; box ours (his R-498/R-516)."
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Three fresh reviewers, one at a time, each given only docs/designs/R-660.md (29 Nov 2026). goldfish-newcomer: 15 points (lb grid wording, push-up range 20-30 vs 25-30, approval wording, easy floor, 'the same weights' exceptions, comeback box, RPE, the waiting-for-release line, examples file in the boundary, the 1-rep clamp order, the 2,415 box figure); all fixed in the note. goldfish-critic: 16 points; changes made: the light-day rule dropped (R-138 removed a heavy/light exception like it; now a question for him with a recommendation), the step-up box turns green at today's target with no minus and no 'Even with 2 extra reps' line, body-weight cap = max(move cap, range top) so push-ups still pass 12, the same-routine fallback plans weights for free weights only, ping-pong guard over 3 workouts covering the far-below rule, real-kg comparison for the Up badge, the live and engine top-ups capped, lb hints on the Target's own ladder at or below with a 2 % same-weight window, warm-ups only from the same unedited routine, easy reps in all three places, chat plan cards and the missed-goal rule noted, liveCard 'Set 3 of 4' handed to R-661, qa flows and whatsNew.ts added to the boundary. goldfish-promises: 12 points; changes made: the far-above and far-below rules now move the weight only by the Weight jumps step (R-350 and the Weight jumps help line stay true), the help article on the box and the stale 'stuck at a weight' line rewritten (deploy/panel/helpArticles.js, text only), the Profile 'Next' line (todayGoal.ts, R-351) and the finish screen (kgHero.ts, sleepLink.ts) follow the card, the 'Same routine' help line rewritten to promise only what changes, store listing and website lines listed for him, the easy-week 'same weights' third exception named, R-660 tied to R-661 in the waiting-for-release list. No money path; no new personal data."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Failing tests written first (29 Nov 2026), before any fix: apps/mobile/test/tracker/r660StepUp, r660RightDay, r660OtherRoutine, r660Units, r660EasyWeek, r660Range, r660Warmups, r660Box, r660Pack (.test.ts). Every Sees / Must NOT see line of design section 4 is a test. Red in cloud CI: run id recorded in G4 evidence when the build starts.",
+      "checks": {
+        "examples": "docs/designs/R-660-examples.md: every round-2 history (docs/system-map/PILOT-P2-TABLE-ROUND2.md, 1-14) plus 3b, 4b, 4c, 9b, 10b, 10c and edge kinds (E-one, E-many, E-ping, E-same, E-ist, E-one-rep, E-lb-hint, E-record); r660Pack runs each under kg/lb x small/standard/large jumps x easy week off/on and prints the table into the CI log, with 4 contract rules on every row. numbers-coach (fresh, table only): 5 of 28 wrong. Rows 2, 4, 10c became rules and tests (range-bottom floor after a step of 25 % or less; Epley alone going lighter); row 6 = owner's R-138 and row 9 = owner pushback 4, both listed for him; its 3 missing histories added (C-cable5, C-backoff, C-failed). Full list at the end of the examples file.",
+        "item_kinds": "r660Box 'item kinds': normal, failure, warm-up and drop rows on a step-up card: the watch's goal line (liveCardContent) equals the phone's hint (fillForSet) for that row, and working rows aim 105 x 6. Drops in r660Box 2.1 / 2.4 and r660Pack H8; warm-ups in r660Warmups and r660Pack H9; typed vs suggested: prevTyped cards in r660Box. The watch has no code change (it follows the phone's hints)."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "paired": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
