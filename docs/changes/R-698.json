@@ -1,0 +1,107 @@
+{
+  "id": "R-698",
+  "framework": 3,
+  "title": "The next set's suggestion always beats last time, or says why it holds (F227: a body-weight squat far past its rep limit was suggested last time's reps again)",
+  "lane": "full",
+  "family": "When the suggestion has no new number for a row (a body-weight move past its rep limit, a hold past its time limit, a 'try the harder / easier / no-help version' line, a pyramid, an empty workout, an exercise added during the workout), the row silently falls back to last time's numbers",
+  "touches": [
+    "screen",
+    "numbers",
+    "words",
+    "watch",
+    "workout_flow"
+  ],
+  "findings": [
+    "F227"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/tracker/engine/progression.ts (B2cap, Tcap, B1easy, A2zero, targetFill, beatMode; waits for R-673)",
+    "apps/mobile/src/tracker/store/activeWorkoutStore.ts (rawFillForSet: the pyramid top row; waits for R-637 and R-673)",
+    "apps/mobile/src/tracker/components/ExerciseLogCard.tsx (the tip line beside the Switch button; waits for R-637 and R-673)",
+    "apps/mobile/src/tracker/lib/kgTarget.ts (the line and reason when a version tip shows; waits for R-673)",
+    "apps/mobile/src/tracker/services/coachTargets.ts (only if H2 = yes: a NEW function for targets without a routine row; existing signatures unchanged)",
+    "apps/mobile/src/tracker/store/targetStore.ts (a log line in the loadTargets catch, which drops errors silently today; the H2 call only if H2 = yes)",
+    "apps/mobile/src/tracker/plans/builder.ts (the 'top of the climb' sentence, only if H1 = a)",
+    "apps/mobile/src/lib/whatsNew.ts (one draft line; waits for R-673)",
+    "apps/mobile/test/tracker/r698*.test.ts (new)",
+    "apps/mobile/qa/ (one new flow part u698; waits for R-637 and R-673)",
+    "docs/designs/R-698.md, docs/designs/R-698-examples.md, docs/changes/R-698.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/designs/R-698.md section 2: 3 causes in one family (A: engine rule B2cap keeps last time's reps past the cap, progression.ts lines 834-852; B: a version offer makes targetFill and beatMode return null, progression.ts lines 1449 and 1596-1608, so rows fall back to last time: B2cap, Tcap 1284-1292, B1easy 855-863, A2zero 882-889; C: no Target at all: empty workout and exercises added mid-workout (targetStore.ts 161, coachTargets.ts 471 and 500), pyramids (targetFill topSetOnly, 1459)); fallback itself activeWorkoutStore.ts rawFillForSet R-439 branch. Searched: every 'return null' in targetFill/beatMode, every out(...) with a version, every caller of getTargetsForCards, every reader of t.version (kgTarget 234, todayGoal 65, widgets 175, ExerciseLogCard 452), git log for F227/B2cap/R-350/R-439/R-454/R-576/R-614."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-698.md (from DESIGN_TEMPLATE.md) and docs/designs/R-698-examples.md (37 histories run on the real engine under kg/lb and easy week on/off, 148 runs; row hints and 4 no-Target rows traced from the code)",
+      "checks": {
+        "moment": "A member between sets, 60-90 seconds, sweaty hands, one glance at the grey hint in the next row; on the watch, a glance at 'Today' under the countdown.",
+        "picture": "The owner's screenshot of 18 Nov 2026, 1:02 pm (OWNER-INBOX row F227: a reps-only squat, both sets far past the rep limit, both rows hinted with last time's reps), drawn in note section 3 as a before/after sketch of the card, marked at the line under the name and at the two set rows.",
+        "leader": "Note section 5: Hevy shows PREVIOUS (last time) in routines and empty workouts and adds nothing; its progression lives only in Hevy Trainer programs (help.hevyapp.com article 34105442929943). We promise +1; the difference goes to him as H1 and H2."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": "Waiting: the main chat runs the three goldfish reviewers and the coach check on docs/designs/R-698.md; nothing is built until G2 and G3 close."
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "gate": "G0_family",
+      "date": "2026-11-30",
+      "by": "helper of chat 939ae594",
+      "note": "3-part family in design note section 2; example table: 14 rows repeat last time where a coach would add (12 run on the real engine, 2 traced), 7 wrong rows with other causes listed for later cards"
+    },
+    {
+      "gate": "G1_design",
+      "date": "2026-11-30",
+      "by": "helper of chat 939ae594",
+      "note": "docs/designs/R-698.md and R-698-examples.md written; owner questions H1-H3 open; build waits for R-637 and R-673"
+    }
+  ],
+  "escapes": []
+}
