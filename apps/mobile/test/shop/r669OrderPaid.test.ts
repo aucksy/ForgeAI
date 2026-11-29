@@ -155,7 +155,7 @@ describe('R-669 the rules that must always hold', () => {
     }
   });
 
-  check('an order older than the server's 30 days, with no request in the list, is not called "Not paid"', () => {
+  check('an order older than the server’s 30 days, with no request in the list, is not called "Not paid"', () => {
     const at = Date.parse('2026-12-30T12:00:00.000Z'); // 31 days after the order
     const known = { reached: true, full: false, at };
     expect(g.orderPayState(order('ready'), [], known)).toBe('unknown');
