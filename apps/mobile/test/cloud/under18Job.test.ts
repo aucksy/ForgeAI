@@ -4,7 +4,10 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { gymDeleteOutcome, jobState, newJob, parseJob, stepJob, type JobDeps } from '@/cloud/under18Job';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { eraseAnywayAsk, eraseWaitsForUnder18, gymDeleteOutcome, jobState, newJob, parseJob, stepJob, type JobDeps } from '@/cloud/under18Job';
 
 const deps = (over: Partial<JobDeps> = {}): JobDeps => ({
   gymDelete: async () => 'done',
@@ -79,5 +82,43 @@ describe('stepJob', () => {
   it('a call that throws is a failure, not a crash', async () => {
     const j = await stepJob(newJob(true, false), deps({ gymDelete: async () => { throw new Error('x'); } }));
     expect(jobState(j)).toBe('failed');
+  });
+});
+
+// R-630, fresh review 29 Nov 2026: the erase waited for the under-18 delete with no way out. When the server
+// delete never finishes (0101 not live yet, or the member can never sign in again), the member could never erase
+// this phone or load the demo. Now they are asked once, with the reason, and may go on.
+describe('eraseAnywayAsk: the member is asked, never locked out', () => {
+  const todoOffline = { gym: 'todo', account: 'done', last: 'offline' } as const;
+
+  it('asks nothing when the delete is done or was never needed', () => {
+    expect(eraseAnywayAsk(null, 'erase')).toBeNull();
+    expect(eraseAnywayAsk({ gym: 'done', account: 'done', last: null }, 'erase')).toBeNull();
+  });
+
+  it('says why, what erasing now means, and where to ask later', () => {
+    const ask = eraseAnywayAsk(todoOffline as never, 'erase');
+    expect(ask).not.toBeNull();
+    expect(ask?.title).toBe('Your saved copy is not deleted yet');
+    expect(ask?.body).toContain('Waiting for internet to delete your saved copy.');
+    expect(ask?.body).toContain('If you erase this phone now, the app stops trying, and MettleUp keeps that copy.');
+    expect(ask?.body).toContain('contact@mettleup.fit');
+    expect(ask?.confirmLabel).toBe('Erase anyway');
+    expect(ask?.cancelLabel).toBe('Wait');
+    // The status line shown when the member picks "Wait" is the one the card already shows.
+    expect(ask?.waits).toBe(eraseWaitsForUnder18(todoOffline as never));
+  });
+
+  it('names the demo when the demo is loaded', () => {
+    const ask = eraseAnywayAsk(todoOffline as never, 'demo');
+    expect(ask?.body).toContain('If you load the demo now, the app stops trying');
+    expect(ask?.confirmLabel).toBe('Load demo anyway');
+  });
+
+  it('Erase and Load demo both ask, and never stop with no way on', () => {
+    const src = readFileSync(join(__dirname, '..', '..', 'src', 'components', 'settings', 'DataCard.tsx'), 'utf8');
+    expect(src.match(/under18AskFirst\('(erase|demo)'\)/g)?.sort()).toEqual(["under18AskFirst('demo')", "under18AskFirst('erase')"]);
+    expect(src).toContain('eraseAnywayAsk(');
+    expect(src).not.toMatch(/if \(waits\) \{\s*thud\(\);\s*setProblem\(waits\);\s*return;/);
   });
 });
