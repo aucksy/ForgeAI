@@ -2451,10 +2451,22 @@ part_u634() {
 # "Previous: <day> · <workout>" on the left and the rest button ("Rest 2:00") on the right; the rest button opens
 # the rest picker; the ••• menu has no "Body part" line (G5) and no "Rest timer" row. Starts afresh itself (demo).
 # Also runs alone with only=u637 (his phone: profile owner; largest text: env font=2.0). Pictures rel-637-*.png.
+# Round 3 (C5, 30 Nov 2026): the card flow ends on a superset; its screen tree (feel/r637-targets) is measured by
+# qa/r637_targets.py: the name link, the "Superset A" chip and the rest button must each be 48 dp or more both
+# ways on the real screen (r637-targets.txt). Then the routine flow (uat-rel-r637-routine-row) starts afresh.
 part_u637() {
-  local rc=0
-  uat_flow uatr637 uat-rel-r637-card-row.yaml || rc=1
-  mkdir -p "$OUT/uat-release"
+  local rc=0 dpi
+  mkdir -p "$OUT/feel" "$OUT/uat-release"
+  if uat_flow uatr637 uat-rel-r637-card-row.yaml; then
+    feel_shot r637-targets
+    dpi=$(adb shell wm density | tr -d '\r' | sed -n 's/^Override density: //p')
+    [ -n "$dpi" ] || dpi=$(adb shell wm density | tr -d '\r' | sed -n 's/^Physical density: //p')
+    python3 "$QA_DIR/r637_targets.py" "$dpi" "$(feel_tree r637-targets)" > "$OUT/r637-targets.txt" 2>&1 \
+      || { rc=1; log "PART UATR637 FAILED: a card tap target is under 48 dp (r637-targets.txt)"; }
+  else
+    rc=1
+  fi
+  uat_flow uatr637b uat-rel-r637-routine-row.yaml || rc=1
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-637-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-637-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   [ "$rc" = 0 ] || status=1
   return $rc

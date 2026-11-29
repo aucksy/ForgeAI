@@ -49,7 +49,7 @@ describe('C3: no sheet row breaks a label mid-word at the largest text', () => {
 
 describe('C5: the name, the "Superset A" chip and the rest button are 48 dp real tap targets', () => {
   // A touch outside a parent's box never reaches the child on Android, so a hitSlop that sticks out does nothing.
-  it.fails('no hitSlop stands in for size; each Pressable itself is at least 48 dp tall', () => {
+  it('no hitSlop stands in for size; each Pressable itself is at least 48 dp tall', () => {
     expect(card).not.toContain('hitSlop={{ top: 13');
     const name = pressableWith(card, 'Open its history and how-to');
     expect(name).toContain('minHeight: 48');
@@ -61,7 +61,7 @@ describe('C5: the name, the "Superset A" chip and the rest button are 48 dp real
     // The drawn pill stays 32 dp inside the 48 dp target.
     expect(rest).toContain('minHeight: 32');
   });
-  it.fails('the phone test measures them on the real screen (r637_targets.py, in dp from the screen tree)', () => {
+  it('the phone test measures them on the real screen (r637_targets.py, in dp from the screen tree)', () => {
     expect(existsSync(join(__dirname, '../../qa/r637_targets.py'))).toBe(true);
     const sh = read('qa/run-device-qa.sh');
     const part = sh.slice(sh.indexOf('part_u637() {'), sh.indexOf('}', sh.indexOf('part_u637() {') + 400));

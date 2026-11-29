@@ -306,6 +306,8 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
   const restSec = effectiveRestSec({ restSec: ownRest }, defaultRest);
   const restIsCustom = ownRest != null;
   const restWord = roundRest ? 'Round rest' : 'Rest';
+  // R-673 (7g): the body part, shown once, as the tag under the name (round 3: inside the name link).
+  const bodyPart = exercise.muscleLabel || exercise.muscleGroup ? exercise.muscleLabel ?? cap(exercise.muscleGroup) : null;
   const restSpoken = roundRest
     ? restSec > 0 ? `Rest timer after each round ${fmtRest(restSec)}. Change` : 'Rest timer after each round off. Change'
     : restSec > 0 ? `Rest timer ${fmtRest(restSec)}. Change` : 'Rest timer off. Change';
@@ -556,24 +558,27 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
           onPress={() => setSheet('demo')}
         />
         <View style={{ flex: 1 }}>
+          {/* R-637 round 3 (C5): the name and the body-part tag under it are one link, at least 48 dp tall itself.
+              Round 2 used a hitSlop, but on Android a touch outside the parent's box never reaches the child. */}
           <Pressable
             onPress={openExercisePage}
-            // R-637 round 2 (finding 4): a one-line name is 22 dp tall; 13 above and below make it 48 to the finger.
-            hitSlop={{ top: 13, bottom: 13 }}
             accessibilityRole="link"
             accessibilityLabel={`${exercise.name}. Open its history and how-to`}
-            style={{ alignSelf: 'flex-start', maxWidth: '100%' }}
+>>>>
+
+            style={{ alignSelf: 'flex-start', maxWidth: '100%', minHeight: 48, minWidth: 48, justifyContent: 'center' }}
           >
             <Text numberOfLines={2} style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
               {exercise.name}
             </Text>
+            {/* R-673 (7g, owner 29 Nov 2026): the muscle tag is back under the name (gone since R-637). Round 3: its
+                own stop for TalkBack, so the body part is still read out inside the name link. */}
+            {bodyPart ? (
+              <View style={{ flexDirection: 'row', marginTop: 4 }} testID="card-muscle-tag" accessible accessibilityLabel={bodyPart}>
+                <Badge label={bodyPart} tone="accent" />
+              </View>
+            ) : null}
           </Pressable>
-          {/* R-673 (7g, owner 29 Nov 2026): the muscle tag is back under the name (gone since R-637). */}
-          {exercise.muscleLabel || exercise.muscleGroup ? (
-            <View style={{ flexDirection: 'row', marginTop: 4 }} testID="card-muscle-tag">
-              <Badge label={exercise.muscleLabel ?? cap(exercise.muscleGroup)} tone="accent" />
-            </View>
-          ) : null}
         </View>
         <Pressable
           onPress={() => setSheet('menu')}
@@ -599,15 +604,14 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
           The source text takes up to two lines (R-673 7g: one line cut "Previous: 29 Nov · Eveni…"), then ends
           in "…"; the rest button keeps its size and never wraps under it. */}
       {group == null && !(sourceLine && !compact) && editing ? null : (
-      <View onLayout={onRowLayout} style={{ marginTop: 6, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>
+      <View onLayout={onRowLayout} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>
         {group != null ? (
           <Pressable
             onPress={() => setSheet('superset')}
-            // R-637 round 2 (finding 4): the 23 dp chip reaches 49 dp to the finger.
-            hitSlop={{ top: 13, bottom: 13, left: 4, right: 4 }}
             accessibilityRole="button"
             accessibilityLabel="Edit superset"
-            style={{ flexShrink: 0 }}
+            // Round 3 (C5): the 23 dp chip sits in a 48 dp tall target of its own (no hitSlop past the row).
+            style={{ flexShrink: 0, minHeight: 48, minWidth: 48, justifyContent: 'center' }}
           >
             <Badge label={`Superset ${supersetLabel(group)}`} tone="neutral" />
           </Pressable>
@@ -641,34 +645,35 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
             const w = Math.ceil(e.nativeEvent.layout.width);
             if (w !== restW) setRestW(w);
           }}
-          // 32 dp drawn + 8 above and below = a 48 dp tap area (feel pilot 29 Nov 2026: it was 28 dp drawn).
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           accessibilityRole="button"
           // Spoken: `Rest timer ${fmtRest(restSec)}. Change` / 'Rest timer off. Change'; in a superset
           // "Rest timer after each round 0:30. Change" (restSpoken above).
           accessibilityLabel={restSpoken}
-          style={{
-            marginLeft: 'auto',
-            flexShrink: 0,
-            minHeight: 32,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 4,
-            paddingHorizontal: space.sm,
-            borderRadius: radius.pill,
-            borderWidth: 1,
-            borderColor: restIsCustom ? color.accent : color.border,
-          }}
+          // Round 3 (C5): a 48 dp tall target of its own holds the 32 dp pill; no hitSlop past the row.
+          style={{ marginLeft: 'auto', flexShrink: 0, minHeight: 48, justifyContent: 'center' }}
         >
-          <Icon name="clock" size={13} color={restIsCustom ? color.accent : color.inkMuted} />
-          {/* "Rest 2:00" / "Rest off" in two pieces, so no text on the card equals a rest picker choice
-              ("Rest 2:00") drawn over it; the button is found and spoken by its label above.
-              In a superset: "Round rest 0:30" / "Round rest off" (R-637 G5 c). */}
-          <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: restIsCustom ? color.accent : color.inkMuted }}>{restWord}</Text>
-          <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: restIsCustom ? color.accent : color.inkMuted }}>
-            {restSec > 0 ? fmtRest(restSec) : 'off'}
-          </Text>
-          <Glyph name="pencil" size={12} color={restIsCustom ? color.accent : color.inkMuted} />
+          <View
+            style={{
+              minHeight: 32,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 4,
+              paddingHorizontal: space.sm,
+              borderRadius: radius.pill,
+              borderWidth: 1,
+              borderColor: restIsCustom ? color.accent : color.border,
+            }}
+          >
+            <Icon name="clock" size={13} color={restIsCustom ? color.accent : color.inkMuted} />
+            {/* "Rest 2:00" / "Rest off" in two pieces, so no text on the card equals a rest picker choice
+                ("Rest 2:00") drawn over it; the button is found and spoken by its label above.
+                In a superset: "Round rest 0:30" / "Round rest off" (R-637 G5 c). */}
+            <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: restIsCustom ? color.accent : color.inkMuted }}>{restWord}</Text>
+            <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: restIsCustom ? color.accent : color.inkMuted }}>
+              {restSec > 0 ? fmtRest(restSec) : 'off'}
+            </Text>
+            <Glyph name="pencil" size={12} color={restIsCustom ? color.accent : color.inkMuted} />
+          </View>
         </Pressable>
         )}
         </View>

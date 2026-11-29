@@ -11,12 +11,13 @@
 #     over two lines it breaks only after "Previous:" or after "·" (never "Push" / "A"); the patterns take either space.
 #  2. The rest button opens the rest picker; "Rest 2:00" is kept for this exercise: the button reads
 #     "Rest timer 2:00. Change" (custom rest: drawn in the accent colour).
-#     G5 (d, 30 Nov 2026): one choice per time: "Default · 1:30" is there and the plain "1:30" is not.
+#     G5 (d, 30 Nov 2026), round 3 (F5): one cell per time: the default's own 1:30 is one cell marked "Default"
+#     (spoken "Rest 1:30, default"), and no second plain 1:30. A typed 2:45 says "Rest 2:45 saved"; Undo puts 2:00 back.
 #  3. The ••• menu opens; G5 (a, 30 Nov 2026): no "Body part" line (the tag under the name says it), no "Rest timer"
 #     row, no "History" line.
-#  4. The demo's Up next routine: the first card's line reads "Previous: <day>". The demo's workouts have no
-#     title and no routine (src/db/seed), so no name follows here (picture rel-637-05, run 46115147934); the
-#     named form "Previous: 3 Oct · Legs B" is proven by test/db/previousSourceReal.test.ts (R-637 G5 review).
+#  4. Round 3 (C5): Leg Curl is added and paired with Leg Extension; the flow ends on that row (name link, "Superset A"
+#     chip, rest button), which the part measures (qa/r637_targets.py). The routine's row is the next flow,
+#     uat-rel-r637-routine-row.yaml.
 # Pictures rel-637-*.png (qa-out/uat-release/). Run on his phone (profile owner: 360 dp, font 1.3) and with the
 # largest text (env font=2.0) to see the line end in "…" while the rest button keeps its size.
 appId: com.mettleup.app
@@ -173,26 +174,54 @@ appId: com.mettleup.app
     notVisible: '^(Add note|Edit note)$'
     timeout: 10000
 - assertVisible: '^Rest timer 2:00\. Change$'
-# ---------------------------------------------------------------- 4. a routine: the line names its workout
-# The demo's workouts carry no title or routine, so this line has no name either ("Previous: 21 Nov"); on his
-# phone with the largest text a long line ends in "…", and the rest button keeps its size on the right.
-- back
-- runFlow: sub-workout-fresh.yaml
+# ---------------------------------------------------------------- 4. a superset: the row's three tap targets
+# Round 3 (C5, 30 Nov 2026): Leg Curl is added and paired with Leg Extension, so the row has all three: the name
+# link (the name and the "Quads" tag), the "Superset A" chip and the rest button. The part then measures them on
+# this screen (feel/r637-targets + qa/r637_targets.py: each 48 dp or more both ways).
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Start$"
-- tapOn: "^Start$"
-- tapOn:
-    text: "(?i)^allow$"
-    optional: true
+      FIND: "^Add exercise$"
+- tapOn: "^Add exercise$"
 - extendedWaitUntil:
-    visible: "Log a set to finish|Finish workout"
-    timeout: 30000
+    visible: "Search exercises"
+    timeout: 20000
+- tapOn: "Search exercises"
+- inputText: " Leg Curl"
+- tapOn:
+    text: "Select Leg Curl"
+    index: 0
+- tapOn: "Add 1"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Leg Curl set 1 weight, kilograms"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "More for .*Leg Extension.*"
+- tapOn:
+    text: "More for .*Leg Extension.*"
+    index: 0
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '^Previous: \d{1,2}[ \u00A0][A-Z][a-z]{2}([ \u00A0]\d{4})?([ \u00A0]· .+)?$'
-- assertNotVisible: '.*First time in this.*'
-- assertNotVisible: '^Last: .*'
-- takeScreenshot: rel-637-05-routine-row
+      FIND: '^Superset$'
+- tapOn: "^Superset$"
+- extendedWaitUntil:
+    visible: "Superset with .*Leg Curl.*"
+    timeout: 10000
+- tapOn: "Superset with .*Leg Curl.*"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "More for .*Leg Extension.*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Edit superset$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Rest timer .*\. Change$'
+- takeScreenshot: rel-637-10-superset-row

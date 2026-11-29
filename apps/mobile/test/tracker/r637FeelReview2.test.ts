@@ -44,22 +44,27 @@ function slopY(tag: string): number {
 }
 
 describe('finding 4: every tap target on the card is at least 48 dp to the finger', () => {
-  it('the rest button: 32 dp drawn + its slop', () => {
+  // Round 3 (C5): the name, the chip and the rest button are 48 dp targets themselves; a slop past the row's box
+  // never reaches them on Android.
+  it('the rest button: a 48 dp target holding the 32 dp pill, no slop', () => {
     const tag = pressableWith(card, 'accessibilityLabel={restSpoken}');
     expect(card).toContain('minHeight: 32,');
-    expect(32 + slopY(tag)).toBeGreaterThanOrEqual(48);
+    expect(tag).toContain('minHeight: 48');
+    expect(slopY(tag)).toBe(0);
   });
   it('the ••• button: 36 dp drawn + its slop', () => {
     const tag = pressableWith(card, 'accessibilityLabel={`More for ${exercise.name}`}');
     expect(36 + slopY(tag)).toBeGreaterThanOrEqual(48);
   });
-  it('the "Superset A" chip: a 23 dp badge (4 + 15 + 4) + its slop (it had none)', () => {
+  it('the "Superset A" chip: a 23 dp badge in a 48 dp target, no slop', () => {
     const tag = pressableWith(card, 'accessibilityLabel="Edit superset"');
-    expect(23 + slopY(tag)).toBeGreaterThanOrEqual(48);
+    expect(tag).toContain('minHeight: 48');
+    expect(slopY(tag)).toBe(0);
   });
-  it('the exercise name link: one 22 dp line of the heading + its slop (it had 8 + 4)', () => {
+  it('the exercise name link: the name and the tag under it, a 48 dp target, no slop', () => {
     const tag = pressableWith(card, 'Open its history and how-to');
-    expect(22 + slopY(tag)).toBeGreaterThanOrEqual(48);
+    expect(tag).toContain('minHeight: 48');
+    expect(slopY(tag)).toBe(0);
   });
   it('the set tick box: 44 dp drawn + 2 above and below', () => {
     const row = read('src/tracker/components/SetRow.tsx');

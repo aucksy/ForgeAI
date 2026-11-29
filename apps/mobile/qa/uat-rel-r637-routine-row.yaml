@@ -1,0 +1,30 @@
+# Part UAT (also alone: only=u637), the second flow. R-637 (owner, 28 Nov 2026, approved design v5): on a routine's
+# workout the row under the first exercise's name reads "Previous: <day>". The demo's workouts have no title and no
+# routine (src/db/seed), so no name follows here (picture rel-637-05, run 46115147934); the named form
+# "Previous: 3 Oct · Legs B" is proven by test/db/previousSourceReal.test.ts (R-637 G5 review).
+# Round 3 (30 Nov 2026): split out of uat-rel-r637-card-row.yaml, which ends on a superset that the part measures
+# (qa/r637_targets.py). This flow starts from that open workout and throws it away first (sub-workout-fresh).
+appId: com.mettleup.app
+---
+# The demo's workouts carry no title or routine, so this line has no name either ("Previous: 21 Nov"); on his
+# phone with the largest text a long line ends in "…", and the rest button keeps its size on the right.
+- back
+- runFlow: sub-workout-fresh.yaml
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Start$"
+- tapOn: "^Start$"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- extendedWaitUntil:
+    visible: "Log a set to finish|Finish workout"
+    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Previous: \d{1,2}[ \u00A0][A-Z][a-z]{2}([ \u00A0]\d{4})?([ \u00A0]· .+)?$'
+- assertNotVisible: '.*First time in this.*'
+- assertNotVisible: '^Last: .*'
+- takeScreenshot: rel-637-05-routine-row

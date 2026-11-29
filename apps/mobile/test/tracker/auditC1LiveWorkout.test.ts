@@ -258,7 +258,8 @@ describe('R-637: the card row under the name (source on the left, rest button on
   });
   // R-673 (7g, owner 29 Nov 2026): the muscle tag is back, under the name (not in this row).
   it('the muscle tag sits under the name, above the source row', () => {
-    const tag = src.indexOf('<Badge label={exercise.muscleLabel ?? cap(exercise.muscleGroup)} tone="accent" />');
+    // Round 3 (C5): the tag is drawn from `bodyPart` (worked out once), inside the name link.
+    const tag = src.indexOf('<Badge label={bodyPart} tone="accent" />');
     expect(tag).toBeGreaterThan(src.indexOf('{exercise.name}'));
     expect(tag).toBeLessThan(rowAt);
     expect(row).not.toContain('exercise.muscleLabel');
@@ -301,10 +302,13 @@ describe('R-637: the card row under the name (source on the left, rest button on
     expect(outer).toContain('onLayout={onRowLayout}');
     expect(src).toMatch(/const onRowLayout = useCallback\([\s\S]{0,200}setRowW\(/);
   });
-  it('the rest button is 32 dp drawn + 8 dp above and below = a 48 dp tap area', () => {
+  // R-637 round 3 (C5): a hitSlop past the row's box never reaches the button on Android, so the button itself is a
+  // 48 dp tall target holding the 32 dp pill.
+  it('the rest button is a 48 dp tall target holding the 32 dp pill', () => {
     expect(row).toMatch(/minHeight: 32,/);
     expect(row).not.toMatch(/minHeight: 28,/);
-    expect(row).toContain('hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}');
+    expect(row).toContain("style={{ marginLeft: 'auto', flexShrink: 0, minHeight: 48, justifyContent: 'center' }}");
+    expect(row).not.toContain('hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}');
   });
   it('the superset chip comes first, then the source, then the rest button', () => {
     const chip = row.indexOf('Superset ${supersetLabel(group)}');
@@ -322,7 +326,7 @@ describe('R-637: the card row under the name (source on the left, rest button on
     expect(row).toContain("{restSec > 0 ? fmtRest(restSec) : 'off'}");
     expect(row.indexOf('>{restWord}</Text>')).toBeLessThan(row.indexOf("{restSec > 0 ? fmtRest(restSec) : 'off'}"));
     expect(row).toMatch(/flexShrink: 0/);
-    expect(row).toMatch(/hitSlop=/);
+    expect(row).toMatch(/minHeight: 48/);
     expect(row).toContain("setSheet('rest')");
   });
   it('custom rest: the border and text in the accent colour', () => {
