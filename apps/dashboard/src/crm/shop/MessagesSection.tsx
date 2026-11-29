@@ -593,7 +593,7 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
                           : later?.ok
                             ? `Goes to every member in the app on ${whenWords(later.at)}. Send then?`
                             : appCount === 0
-                              ? 'Members who get the app in the next 7 days will see this message. Send now?'
+                              ? 'Nobody gets this today: no member has the app yet. Members who get the app in the next 7 days will see it. Send now?'
                               : appCount === null
                                 ? 'Goes to every member in the app. Send now?'
                                 : reach.widerInApp
