@@ -38,7 +38,7 @@
       "done": true,
       "evidence": "Applied live 29 Nov 2026 as migration 0103_phone_number_alone (every text swap asserted to hit exactly once)."
     },
-    "G5_fresh_review": {
+    "G5_review": {
       "done": true,
       "evidence": "Independent review of 0103 (29 Nov 2026, docs/CLAUDE-NOTES.md R-648): no privacy hole for unproven numbers. Its findings became R-649 (0104, then 0105 after R-649's own review). Written down, not fixed here: 'This gym has you as R..., is that you?' after the check (app), dead NAME_MISMATCH branch and unused p_name (tidy-up)."
     },
