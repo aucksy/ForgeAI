@@ -47,15 +47,17 @@
       "evidence": "Tests written before the fix and pushed on their own first, so the cloud run of that commit shows them failing on the old code: apps/dashboard/e2e/bell-history-open.spec.mjs (phone 390: a done online join must open #/enquiries, a done check-in number #/members, an opened payment #/money, an older-than-7-days app join #/members/app, a removed question #/questions; on #/money a History card for Money must close the panel and bring the page back to its top; with the AI Assistant on, the Assistant button must be gone while the panel is open and back after; computer 1280: the same History taps) and apps/dashboard/test/crm/alertInbox.test.ts (historyRoute: done online_join and phone_link leave Today, waiting ones and every other route stay as they are). On the old code the online join tap stays on #/ (router.tsx navigate returns early, and the old route is '/'), the same-page tap leaves the page scrolled down, and the Assistant button stays visible over the panel, so those expectations cannot pass; historyRoute does not exist, so the unit file fails to import.",
       "checks": {"examples": "", "item_kinds": ""}
     },
-    "G4_build": {"done": false, "evidence": ""},
-    "G5_review": {"done": false, "evidence": "",
-      "checks": {"pictures": "", "screen_facts": "", "feel_review": "", "words": ""}},
-    "G6_proven": {"done": false, "evidence": "",
-      "checks": {"life_events": "", "regression_30d": "", "untested_neighbours": "", "new_person": "", "paired": ""}},
+    "G4_build": {"done": true, "evidence": "Commits 94aa3df24 (tests) and 2888ef7b9 (fix), only files in the boundary. Their own CI runs 46290907072 and 46291052490 stopped at an unrelated red step (R-688's mobile parse error), before any dashboard step. First run that reached the dashboard: CI 46291832871 on 5e7aed563 (contains both commits). Attempt 1: dashboard typecheck, dashboard unit tests (historyRoute block included) and all 4 bell-history-open tests green; 1 failure of 352 journeys, r579-uat R579-1 (member page, reads a button's box right after a resize; no dashboard change but this card's landed between its last green and this run). Attempt 2 of the same run on the same commit: check, database and razorpay-test-mode all success, so R579-1 was a flake."},
+    "G5_review": {"done": false, "evidence": "Not done: no independent code review yet (this helper wrote the code and may not start helpers), and the one owed feel reviewer (fresh-eyes-screens) has not looked.",
+      "checks": {"pictures": "dashboard-uat-pictures of CI 46291832871 attempt 1: bell-history-1-phone-open, bell-history-2-phone-opened (lands on Members, Joined in the app), bell-history-3-phone-assistant-on (Assistant button gone over the open bell), bell-history-1-computer-open, bell-history-2-computer-opened; before: bell-4-phone-history of CI 46285584470. 6 pictures; no before picture with the Assistant on.", "screen_facts": "By eye (no screen-facts script for the panel yet): no text twice, every card has its tag and time, chevrons on each card, nothing changed size between before and after. Seen and written down, not this card's cause: (1) a History card for an older-than-7-days item says 'Older than 7 days' over a time like 'Yesterday' (the time it left, not when it came); (2) a finished online join's line still says 'Make them a member on Today' while its tap now opens Enquiries (the line is the server's alert text).", "feel_review": "", "words": "No words changed by this card."}},
+    "G6_proven": {"done": false, "evidence": "Not done: the tests-first commit's own cloud run (46290907072) never reached the dashboard steps, so the 'failed before' half is shown by the code (historyRoute did not exist; router.tsx navigate returns early on the same page; the Assistant button had no hide rule for the bell), not by a red cloud run. Passes now: CI 46291832871.",
+      "checks": {"life_events": "", "regression_30d": "Partial: all 352 admin journeys green in CI 46291832871 attempt 2, including the older bell and Today-handled journeys; no hand drive of every bell control.", "untested_neighbours": "", "new_person": "", "paired": ""}},
     "G7_delivered": {"done": false, "evidence": ""}
   },
   "gate_log": [
-    {"at": "2026-11-29T23:40+05:30", "gate": "G0", "A": 3, "B": 0, "C": 0}
+    {"at": "2026-11-29T23:40+05:30", "gate": "G0", "A": 3, "B": 0, "C": 0},
+    {"at": "2026-11-30T01:30+05:30", "gate": "G4", "A": 0, "B": 0, "C": 1},
+    {"at": "2026-11-30T01:30+05:30", "gate": "G5", "A": 0, "B": 0, "C": 2}
   ],
   "escapes": []
 }
