@@ -69,8 +69,11 @@ async function screenTotal() {
   const aw = await store();
   const s = aw.getState();
   const lt = await import('@/tracker/services/liveTotal');
+  const { isCorrecting } = await import('@/tracker/store/activeWorkoutStore');
   const { rules, bw } = await lt.loadLiveRules(s.exercises.map((e) => e.exerciseId));
-  const total = lt.liveTotal(s.exercises, rules, lt.liveBodyweight(bw, lt.liveTotalDateISO(s.startedAt ?? Date.now(), s.editDateISO)));
+  const total = lt.liveTotal(s.exercises, rules, lt.liveBodyweight(bw, lt.liveTotalDateISO(s.startedAt ?? Date.now(), s.editDateISO)), {
+    correcting: isCorrecting(s),
+  });
   return { ...total, text: lt.liveTotalText(total, 'metric') };
 }
 
@@ -182,5 +185,30 @@ describe('R-688: the running total agrees with every saved total, three ways', (
     aw.getState().toggleDone(card.key, rows[1].key);
     aw.getState().updateSet(card.key, rows[2].key, { weightKg: 60, reps: 10 });
     expect(await screenTotal()).toMatchObject({ kg: 600, sets: 1, text: '600 kg lifted · 1 set' });
+  });
+});
+
+describe('R-688 G5 fix: correcting a saved workout, the line equals history after Save', () => {
+  it.fails('a typed but unticked 60 kg x 10 added while correcting is in the line and in history: 1,200 kg, 2 sets', async () => {
+    const aw = await store();
+    aw.getState().startEmpty();
+    await aw.getState().addExercise(await exercise(bench));
+    await tick(bench, [{ w: 60, r: 10 }]);
+    const id = await aw.getState().finish(null);
+    expect(id).toBeTruthy();
+    const { getSessionDetail } = await import('@/db/repos/workoutRepo');
+    await aw.getState().startEditingSession((await getSessionDetail(id!))!);
+    const card = aw.getState().exercises.find((e) => e.exerciseId === bench)!;
+    aw.getState().addSet(card.key);
+    const added = aw.getState().exercises.find((e) => e.key === card.key)!.sets.at(-1)!;
+    // Typed, never ticked: Save keeps it ("Type a set to save").
+    aw.getState().updateSet(card.key, added.key, { weightKg: 60, reps: 10 });
+    const live = await screenTotal();
+    expect(live).toMatchObject({ kg: 1200, sets: 2, text: '1,200 kg lifted · 2 sets' });
+    await aw.getState().saveEdits();
+    const { getSessionDetailWithVolume, getSessionTotalsBetween } = await import('@/tracker/services/volumeService');
+    const detail = (await getSessionDetailWithVolume(id!))!;
+    const chart = (await getSessionTotalsBetween(detail.dateISO, detail.dateISO)).find((t) => t.sessionId === id)!;
+    expect({ historyKg: detail.totalVolumeKg, chartKg: chart.volumeKg, chartSets: chart.sets }).toEqual({ historyKg: 1200, chartKg: 1200, chartSets: 2 });
   });
 });

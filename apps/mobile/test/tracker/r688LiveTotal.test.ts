@@ -16,7 +16,7 @@ import { setDisplayUnits } from '@/lib/units';
 import type { DraftExercise } from '@/tracker/store/activeWorkoutStore';
 import { liveTotal, liveTotalA11y, liveTotalDateISO, liveTotalShown, liveTotalText, type LiveRule } from '@/tracker/services/liveTotal';
 
-type S = { w?: number | null; r?: number | null; t?: number; d?: number; warm?: boolean; done?: boolean; type?: 'normal' | 'drop' | 'failure' };
+type S = { w?: number | null; r?: number | null; t?: number; d?: number; warm?: boolean; done?: boolean; saved?: boolean; type?: 'normal' | 'drop' | 'failure' };
 
 function card(exerciseId: string, sets: S[], extra: Partial<DraftExercise> = {}): DraftExercise {
   return {
@@ -34,6 +34,7 @@ function card(exerciseId: string, sets: S[], extra: Partial<DraftExercise> = {})
       ...(s.d != null ? { distanceM: s.d } : {}),
       isWarmup: s.warm === true,
       done: s.done ?? true,
+      ...(s.saved ? { saved: true } : {}),
       ...(s.type ? { setType: s.type } : {}),
     })),
     // A real card carries its exercise's type (the store copies it when the card is added).
@@ -196,5 +197,25 @@ describe('R-688: which day the body weight is read for (Asia/Kolkata)', () => {
     expect(liveTotalShown({ kg: 0, sets: 0, distanceM: 0 })).toBe(false);
     expect(liveTotalShown({ kg: 600, sets: 1, distanceM: 0 })).toBe(true);
     expect(liveTotalShown({ kg: 0, sets: 1, distanceM: 0 })).toBe(true);
+  });
+});
+
+describe('R-688 G5 fix: correcting a saved workout or logging a past one counts what Save keeps', () => {
+  // Save of a correction keeps every typed row, ticked or not ("Type a set to save"), and leaves
+  // out only a saved set the member unticked. The line must equal history after Save.
+  it.fails('a typed but unticked 60 kg x 10 is in the line (Save keeps it): 600 + 600 = 1,200 kg, 2 sets', () => {
+    const t = liveTotal([card('bench', [{ w: 60, r: 10, saved: true }, { w: 60, r: 10, done: false }])], RULES, BW, { correcting: true });
+    expect(t).toEqual({ kg: 1200, sets: 2, distanceM: 0 });
+    expect(liveTotalText(t, 'metric')).toBe('1,200 kg lifted · 2 sets');
+  });
+
+  it('a saved set the member unticked is left out, as Save leaves it out', () => {
+    const t = liveTotal([card('bench', [{ w: 60, r: 10, saved: true }, { w: 65, r: 6, saved: true, done: false }])], RULES, BW, { correcting: true });
+    expect(t).toEqual({ kg: 600, sets: 1, distanceM: 0 });
+  });
+
+  it('a live workout still counts ticked sets only (Finish leaves unticked rows out)', () => {
+    const t = liveTotal([card('bench', [{ w: 60, r: 10 }, { w: 60, r: 10, done: false }])], RULES, BW, { correcting: false });
+    expect(t).toEqual({ kg: 600, sets: 1, distanceM: 0 });
   });
 });
