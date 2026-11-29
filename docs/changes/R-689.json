@@ -27,7 +27,9 @@
     "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLog.kt",
     "apps/mobile/android/wear/src/main/java/com/forgeai/wear/MainActivity.kt",
     "apps/mobile/android/wear/src/test/java/com/forgeai/wear/",
-    "docs/changes/R-689.json"
+    "docs/changes/R-689.json",
+    ".github/workflows/watch-feel.yml",
+    "scripts/ci/watch_feel.sh"
   ],
   "gates": {
     "G0_family": {
