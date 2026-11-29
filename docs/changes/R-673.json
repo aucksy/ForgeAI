@@ -90,7 +90,7 @@
     },
     "G6_proven": {
       "done": false,
-      "evidence": "30 Nov 2026: a phone test flow is being added for the 7h finish line (apps/mobile/qa/uat-rel-r673-every-target-met.yaml, in part u576 after flow c, the clock back at day 29): flow b's routine with every target box met (Hip Thrust Machine 380 kg, Lateral Raise 22.5 kg x 15, 13, 12, 14 = 1,215 kg), finished at 1,595 kg against the previous 1,780 kg; the finish screen must say Every target met. Picture rel-r673-every-target-met.png. Run 46307194631 (only u576, owner): red at Lateral Raise set 3, the flow expected 11 reps but the row aims 12 (then set 4 aims 14; 15+13+12+14 = 54 reps = 1,215 kg, the target), a wrong number in the flow, not the app; flow fixed. Result to follow here.",
+      "evidence": "30 Nov 2026: a phone test flow is being added for the 7h finish line (apps/mobile/qa/uat-rel-r673-every-target-met.yaml, in part u576 after flow c, the clock back at day 29): flow b's routine with every target box met (Hip Thrust Machine 380 kg, Lateral Raise 22.5 kg x 15, 13, 12, 14 = 1,215 kg), finished at 1,595 kg against the previous 1,780 kg; the finish screen must say Every target met. Picture rel-r673-every-target-met.png. Run 46307194631 (only u576, owner): red at Lateral Raise set 3, the flow expected 11 reps but the row aims 12 (then set 4 aims 14; 15+13+12+14 = 54 reps = 1,215 kg, the target), a wrong number in the flow, not the app; flow fixed. Run 46312095051: every set ticked as planned (all aims proven), then red on the flow's own lookup of the Lateral Raise box line (it searched the id as words); flow fixed to find it by id. Result to follow here.",
       "checks": {
         "life_events": "",
         "regression_30d": "",

@@ -86,10 +86,24 @@ appId: com.mettleup.app
       N: "4"
       KG: "22.5"
       REPS: "14"
+# The box line by its id (sub-find looks for words, never an id; run 46312095051). As sub-uat-r454-line.yaml,
+# but only logged: the finish card below is the check.
+- scrollUntilVisible:
+    element:
+      id: "target-line-Lateral Raise"
+    timeout: 15000
+    optional: true
 - runFlow:
-    file: sub-find.yaml
-    env:
-      FIND: "target-line-Lateral Raise"
+    when:
+      notVisible:
+        id: "target-line-Lateral Raise"
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: "target-line-Lateral Raise"
+          direction: UP
+          timeout: 20000
+          optional: true
 - copyTextFrom:
     id: "target-line-Lateral Raise"
 - evalScript: "${console.log('R-673 target-line Lateral Raise reads ' + maestro.copiedText)}"
