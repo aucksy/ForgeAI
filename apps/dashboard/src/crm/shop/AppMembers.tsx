@@ -53,7 +53,7 @@ export function AppMembersSection({ find }: { find?: string } = {}) {
         (members ?? []).find((m) => m.name.toLowerCase().includes(wanted)) ??
         null)
     : null;
-  useLandOnFound(found ? `${wanted}|${reopens}|${found.memberId}` : null, true);
+  useLandOnFound(found ? `${wanted}|${reopens}|${found.memberId}` : null);
 
   if (!cloud) return <JoinCodeCard />;
 

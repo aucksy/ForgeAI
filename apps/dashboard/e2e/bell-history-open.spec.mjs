@@ -12,6 +12,11 @@
 //  4. Phone 390 with the AI Assistant on: its button is gone while the bell is open (it lay over the panel's lower
 //     right and took the tap), and back once the bell closes.
 //  5. A computer: the same History taps (the receipt row was half under the four totals there).
+// G5 round 4 (feel review, 30 Nov 2026): each History line shows WHEN IT HAPPENED (not when it left the list), a tag
+// that says what happened (never an age), a finished request in the past tense; the receipt a payment card opens is
+// the online payment it names; Vikram joined the day his card says; every landing rings the person's row; on a phone
+// the page behind the open bell is dimmed and takes no tap; a second tap lands like the first (page at its top); and a
+// deleted enquiry offers Members, where the person most often went.
 // The server's answers follow supabase/migrations/0098_alerts_done_and_read.sql (support.mjs installAlertInbox).
 // Pictures go to e2e/.results/uat (CI: "dashboard-uat-pictures"), named bell-history-*.
 import { mkdirSync } from 'node:fs';
@@ -65,6 +70,7 @@ async function gymWithHistory(page) {
   const box = installAlertInbox(server);
   box.on = true;
   // Vikram joined in the MettleUp app (owner_app_members).
+  // (His join day is set below, once the test knows "now": the day his card names.)
   server.appMembers = [{ member_id: 'app-vikram', name: PEOPLE.Vikram, phone: null, joined_at: '2026-10-10T10:00:00Z', last_seen: '2026-10-16T10:00:00Z', orders: 0, spent_p: 0 }];
   await startOnlineGym(page);
   // Neha bought Monthly (Money lists her payment). Meena is a member (her check-in number was confirmed).
@@ -81,14 +87,19 @@ async function gymWithHistory(page) {
   await expect.poll(() => server.rows('payment').length, { message: "Neha's receipt reached the server", timeout: 15_000 }).toBe(1);
   if (size) await page.setViewportSize(size);
   const t = await page.evaluate(() => Date.now());
-  // Neha paid online 8 days ago, so her receipt is dated that day (the day the card names).
+  // Neha paid online 8 days ago, so her receipt is dated that day (the day the card names), and it is the receipt an
+  // online payment makes (pay/PaidOnline.tsx): UPI, the payment company's reference, "Paid online". Round 4: it was a
+  // cash receipt, so the card said "paid online" and the receipt said "Cash".
   const nehaDay = await dayOf(page, t - 8 * DAY);
   for (const r of server.records.values()) {
     if (r.k !== 'payment' || r.x) continue;
     server.version += 1;
-    r.d = { ...r.d, paidOn: nehaDay };
+    r.d = { ...r.d, paidOn: nehaDay, method: 'upi', reference: 'Razorpay pay_R687demo', note: 'Paid online', requestId: 'pay-R687demo' };
     r.ver = server.version;
   }
+  // Vikram joined in the app 9 days ago: the day his card says (round 4: his page said a different day).
+  server.appMembers[0].joined_at = new Date(t - 9 * DAY).toISOString();
+  server.appMembers[0].last_seen = new Date(t - 1 * DAY).toISOString();
   // Kiran's online join request: made a member, so the enquiry is closed as Joined (0077; 0098 doneHow 'joined').
   server.version += 1;
   server.records.set('enquiry:join-kiran', {
@@ -141,6 +152,27 @@ async function expectLandedOn(page, fullName) {
   await expect(row, `the page marks the row it found for ${fullName}`).toHaveCount(1, { timeout: 15_000 });
   await expect(row).toContainText(fullName);
   await expect.poll(() => fullyOnScreen(row), { message: `${fullName}'s row is fully on screen, with nothing over it`, timeout: 5_000 }).toBe('ok');
+  // Round 4: every page rings the person (only Joined in the app did), and the ring stays until the person moves.
+  await expect(row, `${fullName}'s row is ringed`).toHaveAttribute('data-found-ring', '');
+  expect(await row.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid');
+}
+
+/** Round 4: each History line, as the owner reads it before tapping. */
+async function expectHistoryWords(cards) {
+  const want = [
+    // [who, when it happened, the tag, words it has, words it must not have]
+    ['Kiran', '3 h ago', 'Done by Owner', 'Kiran asked to join your gym online (Monthly, from 30 Nov). They became a member.', 'Make them a member'],
+    ['Meena', '5 h ago', 'Done by Owner', 'Meena typed their number at the check-in poster. Their number was checked at the desk.', 'Confirm it'],
+    ['Neha', '8 days ago', 'Not opened', 'Neha paid online for Monthly.', 'Older than'],
+    ['Vikram', '9 days ago', 'Not opened', 'Vikram joined your gym in the MettleUp app.', 'Older than'],
+  ];
+  for (const [who, when, tag, has, hasNot] of want) {
+    const card = cards.filter({ hasText: who });
+    await expect(card.locator('[data-history-time]'), `${who}: the time is when it happened`).toHaveText(when);
+    await expect(card.locator('[data-history-tag]'), `${who}: the tag says what happened`).toHaveText(tag);
+    await expect(card.locator('[data-history-line]')).toContainText(has);
+    await expect(card.locator('[data-history-line]')).not.toContainText(hasNot);
+  }
 }
 
 async function everyCardOpens(page, press, size, nehaDay) {
@@ -157,7 +189,10 @@ async function everyCardOpens(page, press, size, nehaDay) {
     const cards = await openHistory(page, press);
     const card = cards.filter({ hasText: who });
     await expect(card).toHaveCount(1);
-    if (who === 'Kiran') await shot(page, `bell-history-1-${size}-open`);
+    if (who === 'Kiran') {
+      await expectHistoryWords(cards);
+      await shot(page, `bell-history-1-${size}-open`);
+    }
     await press(card.getByRole('button'));
     await expect.poll(() => hash(page), { message: `${who}'s History card opens ${where}` }).toBe(where);
     await expect(panelOf(page)).toHaveCount(0);
@@ -171,12 +206,35 @@ async function everyCardOpens(page, press, size, nehaDay) {
 test('Phone: every History card opens a page that shows its person first', async ({ page }) => {
   const { nehaDay } = await gymWithHistory(page);
   await expect(bellOf(page)).toBeVisible({ timeout: 15_000 });
+  // Round 4: the page behind the open bell is dimmed and takes no tap: just below the panel, and where Today's
+  // "Send link on WhatsApp" sits, the finger meets the dim cover; a tap there closes the bell and presses nothing.
+  await go(page, '/');
+  await openHistory(page, tap);
+  const below = await panelOf(page).evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { x: Math.round(r.left + 24), y: Math.round(r.bottom + 16) };
+  });
+  const hitAt = (x, y) =>
+    page.evaluate(([px, py]) => {
+      const hit = document.elementFromPoint(px, py);
+      return hit?.closest('[data-bell-scrim]') ? 'dim cover' : (hit?.tagName ?? 'nothing');
+    }, [x, y]);
+  expect(await hitAt(below.x, below.y), 'just below the panel').toBe('dim cover');
+  const send = page.getByRole('main').getByRole('button', { name: /Send link on WhatsApp/ });
+  if ((await send.count()) > 0) {
+    const b = await send.first().boundingBox();
+    if (b) expect(await hitAt(b.x + b.width / 2, b.y + b.height / 2), 'where Send link on WhatsApp sits').toBe('dim cover');
+  }
+  await page.touchscreen.tap(below.x, below.y);
+  await expect(panelOf(page)).toHaveCount(0);
+  await expect.poll(() => hash(page), { message: 'the tap only closed the bell' }).toBe('#/');
   await everyCardOpens(page, tap, 'phone', nehaDay);
 });
 
 test('Phone: the same card opened again finds the person again, without rebuilding the page', async ({ page }) => {
   await gymWithHistory(page);
-  await page.setViewportSize({ width: 390, height: 520 });
+  // Round 4: the phone's own height (this picture was 520 tall, so it could not be set beside the others).
+  await page.setViewportSize({ width: 390, height: 844 });
   await go(page, '/');
   await expect.poll(() => hash(page)).toBe('#/');
   let cards = await openHistory(page, tap);
@@ -201,14 +259,21 @@ test('Phone: the same card opened again finds the person again, without rebuildi
   await expect.poll(() => hash(page)).toBe('#/enquiries/find/Kiran');
   await expect(searchOf(page), 'the search box holds Kiran again').toHaveValue('Kiran');
   await expectLandedOn(page, PEOPLE.Kiran);
+  // Round 4: it lands as the first tap did, the page at its top (its title, chips and search box on screen).
+  await expect.poll(() => page.evaluate(() => window.scrollY), { message: 'the page is at its top again' }).toBe(0);
   // Not rebuilt: the very same search box is still there (a rebuilt page drops an Undo bar or an open sheet).
   await expect(page.locator('main input[type="search"][data-test-same]'), 'the page was not rebuilt').toHaveCount(1);
   await shot(page, 'bell-history-4-phone-opened-again');
   await page.evaluate(() => document.querySelector('[data-test-pad]')?.remove());
 });
 
-test('Phone: a card for an enquiry that was deleted says so plainly', async ({ page }) => {
+test('Phone: a card for an enquiry that was deleted says so plainly, and offers Members', async ({ page }) => {
   const { server } = await gymWithHistory(page);
+  // Kiran became a member, then the enquiry was deleted.
+  await addMember(page, { name: PEOPLE.Kiran, phone: '98290 73333' });
+  await expect
+    .poll(() => server.rows('member').map((m) => m.fullName).includes(PEOPLE.Kiran), { message: 'Kiran reached the server', timeout: 15_000 })
+    .toBe(true);
   const r = server.records.get('enquiry:join-kiran');
   server.version += 1;
   server.records.set('enquiry:join-kiran', { ...r, x: true, ver: server.version });
@@ -219,8 +284,14 @@ test('Phone: a card for an enquiry that was deleted says so plainly', async ({ p
   await cards.filter({ hasText: 'Kiran' }).getByRole('button').tap();
   await expect.poll(() => hash(page)).toBe('#/enquiries/find/Kiran');
   await expect(searchOf(page)).toHaveValue('Kiran', { timeout: 15_000 });
-  await expect(page.getByRole('main').getByText('Kiran is no longer in Enquiries. The enquiry may have been deleted.')).toBeVisible();
+  await expect(page.getByRole('main').getByText('Kiran is no longer in Enquiries. If Kiran became a member, you will find them in Members.')).toBeVisible();
   await shot(page, 'bell-history-5-phone-enquiry-gone');
+  // Round 4: one tap to where Kiran most likely is.
+  await page.getByRole('main').getByRole('button', { name: 'Look for Kiran in Members' }).tap();
+  await expect.poll(() => hash(page)).toBe('#/members/find/Kiran');
+  await expect(searchOf(page)).toHaveValue('Kiran', { timeout: 15_000 });
+  await expectLandedOn(page, PEOPLE.Kiran);
+  await shot(page, 'bell-history-6-phone-gone-to-members');
 });
 
 // The AI Assistant (0071) on the pretend server: only what its button needs.

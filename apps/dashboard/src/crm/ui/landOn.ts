@@ -6,6 +6,10 @@
  *
  * The page scrolls the window (AppShell). Rows can still grow after the first paint (fonts, a list that loads), so
  * the place is measured again for 1.5 s, and never after the person has scrolled or typed themselves.
+ *
+ * G5 round 4 (30 Nov 2026): when the person fits on screen with the page at its top, the page shows its top (its
+ * title, chips and search box), so a second tap on the same card lands exactly as the first did; and every landing
+ * marks the person's row with a ring that stays until the person scrolls, taps or types (only one page of four had it).
  */
 import { useEffect } from 'react';
 import { color } from './kit';
@@ -42,6 +46,11 @@ function place(row: HTMLElement, anchor: HTMLElement | null): void {
   const { top, bottom } = covers();
   const r = row.getBoundingClientRect();
   const a = anchor?.getBoundingClientRect() ?? null;
+  // The page as it opens, at its top, when the row fits there clear of the bottom bar.
+  if (window.scrollY > 0 && r.bottom + window.scrollY <= bottom - GAP) {
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    return;
+  }
   const rowClear = r.top >= top + 1 && r.bottom <= bottom - 1;
   const anchorShown = !a || (a.top >= top && a.bottom <= bottom);
   if (rowClear && anchorShown) return;
@@ -77,34 +86,50 @@ export function landOn(row: HTMLElement, anchor: HTMLElement | null): () => void
 }
 
 /**
- * Lands on the page's `[data-found-row]` each time `key` changes to a value (a new person, the same card opened
- * again, the row first appearing once the list has loaded). `flash` gives the row a short outline: for a page that
- * has no search box to show whom it opened at.
+ * Marks the found row: an outline ring and a soft tint (a table row on a computer draws no outline in every
+ * browser, but it does draw its background). Returns the clean-up, which puts the row's own look back.
  */
-export function useLandOnFound(key: string | null, flash = false): void {
+export function ringRow(row: HTMLElement): () => void {
+  const was = { outline: row.style.outline, outlineOffset: row.style.outlineOffset, background: row.style.background };
+  row.style.outline = `2px solid ${color.accent}`;
+  row.style.outlineOffset = '-2px';
+  row.style.background = color.accentSoft;
+  row.setAttribute('data-found-ring', '');
+  let on = true;
+  const off = () => {
+    if (!on) return;
+    on = false;
+    row.style.outline = was.outline;
+    row.style.outlineOffset = was.outlineOffset;
+    row.style.background = was.background;
+    row.removeAttribute('data-found-ring');
+    for (const e of HANDS) window.removeEventListener(e, off, true);
+  };
+  for (const e of HANDS) window.addEventListener(e, off, { capture: true, passive: true });
+  return off;
+}
+
+/**
+ * Lands on the page's `[data-found-row]` each time `key` changes to a value (a new person, the same card opened
+ * again, the row first appearing once the list has loaded), and rings it until the person's own scroll, tap or typing.
+ */
+export function useLandOnFound(key: string | null): void {
   useEffect(() => {
     if (!key) return undefined;
     let stop: (() => void) | null = null;
-    let unflash: number | undefined;
+    let unring: (() => void) | null = null;
     const frame = window.requestAnimationFrame(() => {
       const row = document.querySelector<HTMLElement>('[data-found-row]');
       if (!row) return;
       const box = document.querySelector<HTMLElement>('main input[type="search"]');
       const anchor = box && box.getBoundingClientRect().top <= row.getBoundingClientRect().top ? box : null;
       stop = landOn(row, anchor);
-      if (flash) {
-        row.style.outline = `2px solid ${color.accent}`;
-        row.style.outlineOffset = '2px';
-        unflash = window.setTimeout(() => {
-          row.style.outline = '';
-          row.style.outlineOffset = '';
-        }, 3000);
-      }
+      unring = ringRow(row);
     });
     return () => {
       window.cancelAnimationFrame(frame);
-      window.clearTimeout(unflash);
       stop?.();
+      unring?.();
     };
     // Only `key` says when to land: a re-render with the same person must not pull the page back.
     // eslint-disable-next-line react-hooks/exhaustive-deps

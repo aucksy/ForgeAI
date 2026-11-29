@@ -151,7 +151,13 @@ export function matchesEnquiry(e: Pick<Enquiry, 'name' | 'phone'>, query: string
 export function enquirySearchEmpty(query: string, fromCard = false): string {
   const q = query.trim();
   if (!q || !fromCard) return `No enquiry matches ${q ? `“${q}”` : 'this search'}. Try part of a name, or the last four digits of their mobile number.`;
-  return `${q} is no longer in Enquiries. The enquiry may have been deleted.`;
+  // G5 round 4 (30 Nov): most often the person became a member, so say where to look, not a guess about deleting.
+  return `${q} is no longer in Enquiries. If ${q} became a member, you will find them in Members.`;
+}
+
+/** R-687 G5 round 4: the button under that line, which opens Members with the name searched. PURE. */
+export function enquiryGoneButton(query: string): string {
+  return `Look for ${query.trim()} in Members`;
 }
 
 const FILTER_BUCKETS: Record<EnquiryFilter, readonly EnquiryBucket[]> = {

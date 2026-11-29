@@ -179,7 +179,7 @@ export function todayFromInbox(inbox: AlertInbox, seenOnToday: ReadonlySet<strin
 /** The words of the panel's own lines (member-words: plain, complete sentences). Drawn through t(). */
 export const INBOX_WORDS = {
   history: 'History',
-  historyHint: 'The last 7 days: what was done, opened or removed. Tap a line to open it.',
+  historyHint: 'What was done, opened or removed in the last 7 days, and older news you did not open. Tap a line to open it.',
   historyEmpty: 'Nothing here yet. What you finish or remove shows here for 7 days.',
   allDone: 'Nothing is waiting for you. New messages and requests from your members will show here.',
   removed: 'Removed from your list.',
@@ -189,7 +189,8 @@ export const INBOX_WORDS = {
   removedTag: 'Removed',
   notDoneYet: 'Not done yet',
   removedNotDone: 'Removed · Not done yet',
-  old: 'Older than 7 days',
+  // R-687 G5 round 4: the tag says what happened to the line, never its age (the time under it says that).
+  old: 'Not opened',
   doneBy: 'Done by {name}',
   removeLabel: 'Remove from your list: {line}',
   removeTitle: 'Remove',
@@ -243,6 +244,77 @@ export function cardRoute(a: { kind: string; line: string; at: number; done?: bo
   }
   if (a.kind === 'phone_link' && route === '/') return name ? `/members/find${enc}` : '/members';
   return route;
+}
+
+/**
+ * R-687 G5 round 4 (30 Nov 2026): what happened, in the past tense, for a finished line in History. Keyed by how the
+ * server says it was handled (0098 handled_how); null when the line already says it (a shop order's own status) or
+ * the server did not say. Drawn through t(). PURE.
+ */
+export const HISTORY_OUTCOMES = {
+  joined: 'They became a member.',
+  notInterested: 'They were marked not interested.',
+  called: 'Their next call was moved to a later day.',
+  chatDone: 'The chat was marked done.',
+  numberChecked: 'Their number was checked at the desk.',
+  requestAnswered: 'Their request was answered.',
+  requestTakenBack: 'They took their request back.',
+  questionAnswered: 'Their question was answered.',
+  questionTakenBack: 'They took their question back.',
+  replied: 'The gym replied.',
+  chatClosed: 'The conversation was marked done.',
+  enquiryDeleted: 'The enquiry was deleted.',
+  numberRemoved: 'The number was removed.',
+  questionRemoved: 'The question was removed.',
+  chatRemoved: 'The conversation was removed.',
+} as const;
+
+const MESSAGE_KINDS = ['member_question', 'member_feedback', 'member_complaint'];
+
+function historyOutcome(kind: string, how: string | null | undefined): string | null {
+  const O = HISTORY_OUTCOMES;
+  switch (how) {
+    case 'joined': return O.joined;
+    case 'not_interested': return O.notInterested;
+    case 'called': return O.called;
+    case 'chat_done': return O.chatDone;
+    case 'decided': return kind === 'phone_link' ? O.numberChecked : kind === 'plan_request' ? O.requestAnswered : null;
+    case 'taken_back': return O.requestTakenBack;
+    case 'answered': return O.questionAnswered;
+    case 'withdrawn': return O.questionTakenBack;
+    case 'reply': return O.replied;
+    case 'done': return O.chatClosed;
+    case 'gone':
+      if (ENQUIRY_KINDS.includes(kind)) return O.enquiryDeleted;
+      if (kind === 'phone_link') return O.numberRemoved;
+      if (kind === 'trainer_question') return O.questionRemoved;
+      if (MESSAGE_KINDS.includes(kind)) return O.chatRemoved;
+      return null;
+    default: return null;
+  }
+}
+
+/** The last sentence of a server line when it tells the reader what to do ("Make them a member on Today."). */
+const ORDER_SENTENCE = /(?<=[.)!?])\s+(?:Please|If they join|Make|Confirm|Approve|Get|See|Open|Reply|Call|Answer|Check|Tap)\b[^.]*\.$/;
+
+/**
+ * R-687 G5 round 4 (feel review, 30 Nov 2026): a finished line in History reads as news, not an order. "Kiran asked
+ * to join your gym online (Monthly, from 30 Nov). Make them a member on Today." becomes "Kiran asked to join your gym
+ * online (Monthly, from 30 Nov)." with the outcome "They became a member." Lines still waiting, and news, keep their
+ * words. PURE.
+ */
+export function historyLine(
+  a: Pick<InboxAlert, 'kind' | 'needs' | 'done' | 'doneHow'>,
+  line: string,
+): { line: string; outcome: string | null } {
+  if (a.needs !== 'action' || a.done !== true) return { line, outcome: null };
+  let out = line.trim();
+  for (let i = 0; i < 3; i += 1) {
+    const next = out.replace(ORDER_SENTENCE, '');
+    if (next === out) break;
+    out = next;
+  }
+  return { line: out, outcome: historyOutcome(a.kind, a.doneHow) };
 }
 
 /** The small tag a History line carries. PURE. */

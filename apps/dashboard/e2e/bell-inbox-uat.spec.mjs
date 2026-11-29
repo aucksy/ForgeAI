@@ -8,7 +8,7 @@
 //     cards that look tappable (chevron, our own pressed look, a 44 px X); opening reads them on the server; the X
 //     with "Removed from your list." and Undo; the X never makes a thing done (its page and Today still show it); news
 //     leaves when opened; nothing moves while the panel is open (a thing done meanwhile gets "Done" in place); a
-//     reload keeps it all (the server's truth); 8 days later, news nobody opened is in History as "Older than 7 days".
+//     reload keeps it all (the server's truth); 8 days later, news nobody opened is in History as "Not opened".
 //  2. Desk at 360 and a trainer: each their own list (the desk's X leaves the owner's bell as it was); the desk never
 //     sees the owner's complaint or the trainer's question; the trainer's real answer is done for everyone.
 //  3. A computer: nothing waiting ("Nothing is waiting for you."), then 120 at once (the server sends 100), hover,
@@ -218,13 +218,13 @@ test('Owner on a phone: the bell keeps what is not done, news until opened, X wi
   await expect(history).toContainText('4');
   await bell.tap();
 
-  // A week later: news nobody opened is in History as "Older than 7 days"; nothing is waiting.
+  // A week later: news nobody opened is in History as "Not opened"; nothing is waiting.
   box.now = t + 7 * DAY + 2 * MIN;
   await page.reload();
   await bell.tap();
   await expect(panel.getByTestId('bell-all-done')).toContainText('Nothing is waiting for you.', { timeout: 15_000 });
   await history.tap();
-  await expect(panel.getByTestId('bell-history-list').locator('li').filter({ hasText: 'Neha' })).toContainText('Older than 7 days');
+  await expect(panel.getByTestId('bell-history-list').locator('li').filter({ hasText: 'Neha' })).toContainText('Not opened');
   await shot(page, 'bell-6-phone-week-later');
 });
 

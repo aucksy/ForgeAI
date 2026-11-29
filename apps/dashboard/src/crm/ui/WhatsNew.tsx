@@ -489,6 +489,12 @@ export function NewsBell() {
   };
   return (
     <div ref={box} style={{ position: 'relative' }}>
+      {open && compact ? (
+        // R-687 G5 round 4 (feel review, 30 Nov 2026): on a phone the page behind the open bell is dimmed and takes no
+        // tap. Today's orange "Send link on WhatsApp" showed under the panel as if it sat on it, and a tap beside the
+        // panel closed it AND pressed whatever was under the finger. A tap on the dim part only closes the bell.
+        <div data-bell-scrim aria-hidden onClick={() => setOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 49, background: 'rgba(0, 0, 0, 0.45)' }} />
+      ) : null}
       <button
         type="button"
         aria-label={count > 0 ? (serverTruth ? `Notifications, ${count} waiting for you` : `Notifications, ${count} new`) : 'Notifications'}
@@ -496,6 +502,8 @@ export function NewsBell() {
         onClick={toggle}
         style={{
           position: 'relative',
+          // Above the dim cover, so the bell itself still closes the panel.
+          zIndex: open && compact ? 51 : undefined,
           width: TOUCH,
           height: TOUCH,
           display: 'grid',

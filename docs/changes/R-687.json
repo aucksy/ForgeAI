@@ -56,7 +56,9 @@
     "apps/dashboard/test/crm/collections.test.ts (G3: the period that holds a payment's day)",
     "apps/dashboard/test/crm/enquiries.test.ts (G3: the Enquiries search match)",
     "apps/dashboard/e2e/alerts-uat.spec.mjs (G5 fix 3: a 'joined in the app' bell tap now lands on #/members/app/find/<name>; the expected address only)",
-    "apps/dashboard/e2e/bell-inbox-uat.spec.mjs (G5 fix 3: the same expected address for the Vikram bell tap)"
+    "apps/dashboard/e2e/bell-inbox-uat.spec.mjs (G5 fix 3: the same expected address for the Vikram bell tap)",
+    "apps/dashboard/e2e/today-handled-uat.spec.mjs (G5 round 4: History tag words, if a check counts them)",
+    "apps/dashboard/e2e/r561-uat.spec.mjs (G5 round 4: the phone bell panel now dims the page behind it; only if a check taps through it)"
   ],
   "gates": {
     "G0_family": {

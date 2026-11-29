@@ -13,7 +13,7 @@
 import { useId, useState } from 'react';
 
 import { t } from '../lang/lang';
-import { cardRoute, historyTag, INBOX_WORDS as W, type InboxAlert } from '../logic/alertInbox';
+import { cardRoute, historyLine, historyTag, INBOX_WORDS as W, type InboxAlert } from '../logic/alertInbox';
 import { paymentTone } from '../logic/bellGroups';
 import { alertAge, alertShown, type AlertOrder } from '../logic/gymAlerts';
 import { GroupCount, GroupLabel, groupLabelText } from './GroupLabel';
@@ -237,7 +237,10 @@ export function BellHistory({ items, orders, onGo }: { items: readonly InboxAler
           <ul data-testid="bell-history-list" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: space.xs }}>
             {items.map((a) => {
               const shown = alertShown(a, orders);
-              const by = a.left === 'done' && a.doneBy ? t(W.doneBy, { name: a.doneBy }) : null;
+              // R-687 G5 round 4: the tag says what happened (and who did it); the time is when it happened, not when
+              // it left the list; a finished line reads as news, not an order.
+              const tag = a.left === 'done' && a.doneBy ? t(W.doneBy, { name: a.doneBy }) : t(historyTag(a));
+              const past = historyLine(a, shown.line);
               return (
                 <li key={a.id} className="bell-card" data-history-card={a.id} data-left={a.left} style={{ borderRadius: radius.md, border: `1px solid ${color.border}`, overflow: 'hidden' }}>
                   <button
@@ -263,10 +266,12 @@ export function BellHistory({ items, orders, onGo }: { items: readonly InboxAler
                   >
                     <span style={{ display: 'grid', gap: 4, minWidth: 0, flex: '1 1 auto' }}>
                       <span style={{ display: 'flex', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' }}>
-                        <QuietTag text={t(historyTag(a))} />
+                        <span data-history-tag><QuietTag text={tag} /></span>
                       </span>
-                      <span style={{ ...lineStyle, color: color.inkSecondary }}>{shown.line}</span>
-                      <span style={{ fontSize: 12, color: color.inkMuted }}>{[by, alertAge(a.leftAt ?? a.at, now)].filter(Boolean).join(' · ')}</span>
+                      <span data-history-line style={{ ...lineStyle, color: color.inkSecondary }}>
+                        {past.outcome ? `${past.line} ${t(past.outcome)}` : past.line}
+                      </span>
+                      <span data-history-time style={{ fontSize: 12, color: color.inkMuted }}>{alertAge(a.at, now)}</span>
                     </span>
                     <Chevron />
                   </button>

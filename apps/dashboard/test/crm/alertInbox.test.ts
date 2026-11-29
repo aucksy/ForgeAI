@@ -7,10 +7,12 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  HISTORY_OUTCOMES,
   INBOX_WORDS,
   alertInboxFrom,
   alertPerson,
   cardRoute,
+  historyLine,
   historyTag,
   historyWhileOpen,
   markOpened,
@@ -23,6 +25,7 @@ import {
   type AlertInbox,
 } from '../../src/crm/logic/alertInbox';
 import { enquirySearchEmpty, filterEnquiries, matchesEnquiry } from '../../src/crm/logic/enquiries';
+import { HINGLISH } from '../../src/crm/lang/hinglish';
 import type { Enquiry } from '../../src/crm/types';
 
 const NOW = Date.parse('2026-11-16T11:00:00+05:30');
@@ -197,7 +200,59 @@ describe('the words', () => {
   it('History tags read as plain words', () => {
     expect(historyTag({ left: 'done', done: true, needs: 'action' })).toBe('Done');
     expect(historyTag({ left: 'opened', done: true, needs: 'info' })).toBe('Opened');
-    expect(historyTag({ left: 'old', done: true, needs: 'info' })).toBe('Older than 7 days');
+    // R-687 G5 round 4: the tag says what happened, never the age ("Older than 7 days" sat next to "Yesterday").
+    expect(historyTag({ left: 'old', done: true, needs: 'info' })).toBe('Not opened');
+    for (const a of [
+      { left: 'done', done: true, needs: 'action' },
+      { left: 'opened', done: true, needs: 'info' },
+      { left: 'old', done: true, needs: 'info' },
+      { left: 'removed', done: false, needs: 'action' },
+      { left: 'removed', done: true, needs: 'info' },
+    ] as const) {
+      expect(historyTag(a)).not.toMatch(/\d|day|week|old/i);
+    }
+  });
+
+  it('a finished line reads as what happened, not an order (feel review round 4)', () => {
+    const done = (kind: string, doneHow: string | null) => ({ kind, needs: 'action' as const, done: true, doneHow });
+    expect(historyLine(done('online_join', 'joined'), 'Kiran asked to join your gym online (Monthly, from 30 Nov). Make them a member on Today.')).toEqual({
+      line: 'Kiran asked to join your gym online (Monthly, from 30 Nov).',
+      outcome: 'They became a member.',
+    });
+    expect(historyLine(done('phone_link', 'decided'), 'Meena typed their number at the check-in poster. Confirm it on Today.')).toEqual({
+      line: 'Meena typed their number at the check-in poster.',
+      outcome: 'Their number was checked at the desk.',
+    });
+    // The trial line as the app words it: both orders go.
+    expect(
+      historyLine(
+        done('online_join', 'not_interested'),
+        'Asha started a free 3-day trial online, from 1 Dec to 3 Dec. Please let them in until 3 Dec. If they join, make them a member from Today.',
+      ),
+    ).toEqual({ line: 'Asha started a free 3-day trial online, from 1 Dec to 3 Dec.', outcome: 'They were marked not interested.' });
+    expect(historyLine(done('plan_request', 'decided'), 'Ravi asked for the Quarterly plan. Approve or say no on Today.').outcome).toBe('Their request was answered.');
+    expect(historyLine(done('member_complaint', 'reply'), 'A member sent a complaint. Open Member messages to reply.')).toEqual({
+      line: 'A member sent a complaint.',
+      outcome: 'The gym replied.',
+    });
+    expect(historyLine(done('online_join', 'gone'), 'Kiran asked to join your gym online. Make them a member on Today.').outcome).toBe('The enquiry was deleted.');
+    // The server did not say how: the order still goes, nothing is made up.
+    expect(historyLine(done('online_join', null), 'Kiran asked to join your gym online. Make them a member on Today.')).toEqual({
+      line: 'Kiran asked to join your gym online.',
+      outcome: null,
+    });
+    // A shop order's own line already says what happened.
+    expect(historyLine(done('shop_order', 'moved_on'), 'Shop order #4 from Asha is ready for pickup.')).toEqual({ line: 'Shop order #4 from Asha is ready for pickup.', outcome: null });
+    // News, and a line still waiting, keep their words.
+    const news = 'Neha paid online for Monthly. See it on Money.';
+    expect(historyLine({ kind: 'paid_online', needs: 'info', done: true, doneHow: null }, news)).toEqual({ line: news, outcome: null });
+    const waiting = 'Kiran asked to join your gym online. Make them a member on Today.';
+    expect(historyLine({ kind: 'online_join', needs: 'action', done: false, doneHow: null }, waiting)).toEqual({ line: waiting, outcome: null });
+  });
+
+  it('every History word has its Hinglish, and is a full sentence', () => {
+    for (const w of [...Object.values(HISTORY_OUTCOMES), INBOX_WORDS.old, INBOX_WORDS.historyHint, INBOX_WORDS.doneBy]) expect(HINGLISH[w], w).toBeTruthy();
+    for (const w of Object.values(HISTORY_OUTCOMES)) expect(w).toMatch(/^[A-Z].*\.$/);
   });
 
   it('every line is a full sentence or a short label, with no jargon', () => {

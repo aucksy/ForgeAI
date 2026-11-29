@@ -3,6 +3,7 @@ import {
   bucketCounts,
   dueCount,
   enquiriesFindPath,
+  enquiryGoneButton,
   enquirySearchEmpty,
   emptyEnquiryForm,
   enquiryBucket,
@@ -138,7 +139,9 @@ describe('searching enquiries', () => {
   });
 
   it('an empty search from a card says plainly the person is not there; a typed one says nothing matches', () => {
-    expect(enquirySearchEmpty('Kiran', true)).toBe('Kiran is no longer in Enquiries. The enquiry may have been deleted.');
+    // G5 round 4: where to look next (the person most often became a member), not a guess that it was deleted.
+    expect(enquirySearchEmpty('Kiran', true)).toBe('Kiran is no longer in Enquiries. If Kiran became a member, you will find them in Members.');
+    expect(enquiryGoneButton(' Kiran ')).toBe('Look for Kiran in Members');
     expect(enquirySearchEmpty('zzz')).toBe('No enquiry matches “zzz”. Try part of a name, or the last four digits of their mobile number.');
     expect(enquirySearchEmpty('  ', true)).toBe('No enquiry matches this search. Try part of a name, or the last four digits of their mobile number.');
   });

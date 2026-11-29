@@ -29,6 +29,7 @@ import {
   enquiryFilterFrom,
   filterCounts,
   filterEnquiries,
+  enquiryGoneButton,
   enquirySearchEmpty,
   matchesEnquiry,
   findOpenDuplicate,
@@ -266,9 +267,21 @@ export function EnquiriesScreen({
               title={fromCard && filter === 'all' ? 'Not in Enquiries' : 'Nobody matches that'}
               body={enquirySearchEmpty(query, fromCard && filter === 'all')}
               action={
-                <Button variant="ghost" wrap onClick={() => setQuery('')}>
-                  Show every enquiry
-                </Button>
+                fromCard && filter === 'all' ? (
+                  // G5 round 4: the person most often became a member; this opens Members with their name searched.
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: space.sm, justifyContent: 'center' }}>
+                    <Button wrap onClick={() => navigate(`/members/find/${encodeURIComponent(query.trim())}`)}>
+                      {enquiryGoneButton(query)}
+                    </Button>
+                    <Button variant="ghost" wrap onClick={() => setQuery('')}>
+                      Show every enquiry
+                    </Button>
+                  </div>
+                ) : (
+                  <Button variant="ghost" wrap onClick={() => setQuery('')}>
+                    Show every enquiry
+                  </Button>
+                )
               }
             />
           ) : (
