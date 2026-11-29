@@ -1,5 +1,5 @@
 -- 0121 R-653 A-02 (owner, 29 Nov 2026: "start fixing the most dangerous issues found ... let's start with that plan").
--- NOT APPLIED until it says so here. Re-runnable. Test: supabase/tests/0121_number_is_not_identity.sql.
+-- NOT APPLIED until it says so here. Re-runnable (run 0122 again after it: 0122 replaces staff_reset_pin_with_proof). Test: supabase/tests/0121_number_is_not_identity.sql.
 -- Builds on 0103 / 0104 / 0105 (a proven number finds a member; the remembered list person); undoes none of them.
 --
 -- Seen in the audit: a phone number someone TYPED was trusted as that person.
@@ -236,11 +236,12 @@ begin
 end $mig$;
 
 -- A list person remembered only by a first-name match on a typed number is forgotten (0105's backfill could do
--- that). 0 such members live on 29 Nov 2026; the dry-run prints the count.
+-- that). 0 such members live on 29 Nov 2026; the dry-run prints the count. Any approved link keeps it: a desk yes
+-- given with an old owner key has decided_by = null (0048), and so has a link the member proved (0068 / 0100).
 update public.gym_members gm set roster_id = null
  where gm.roster_id is not null and gm.phone_checked_at is null
    and not exists (select 1 from public.gym_phone_links l
-                    where l.app_member = gm.member_id and l.status = 'approved' and l.decided_by is not null
+                    where l.app_member = gm.member_id and l.status = 'approved'
                       and public._norm_phone(l.phone) = public._norm_phone(gm.checkin_phone));
 
 -- The picked gym's business only, for sign-in (the gym id comes from the PICK_GYM list).

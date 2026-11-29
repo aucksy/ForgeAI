@@ -370,7 +370,7 @@ export function PeopleScreen() {
                   {pinWords(p)}
                   {p.codeUntil ? ` · Code works till ${clock(p.codeUntil)}` : ''}
                 </p>
-                {p.phoneWaiting && p.phoneWaitingUntil && (
+                {p.me && p.phoneWaiting && p.phoneWaitingUntil && (
                   <div style={{ marginTop: space.sm }}>
                     <p style={{ ...bodyText, color: color.ink }}>
                       {t(CHANGE_NUMBER_WORDS.waiting, { phone: formatMobile(p.phoneWaiting), day: waitDay(p.phoneWaitingUntil) })}

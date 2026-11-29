@@ -11,13 +11,17 @@
 --     hand, never in git. No app role can read it.
 --  3. qa_mark_test_gym(join code, key): a test calls it right after it makes a gym. Marks it only with the right
 --     key, within 30 minutes of the gym being made, and only if the gym never paid MettleUp. Audit row each time.
---  4. demo_start_gym marks its own gym as a demo gym.
+--  4. owner_mark_demo_gym(owner key): the panel's "Start demo" button marks the gym it just made as a demo gym
+--     (not demo_start_gym itself: "Turn on the member app" for a REAL gym calls that too; code review 29 Nov).
+--     Only a gym under 30 minutes old with nobody on Staff & sign-in and no payment. The mark comes off by itself
+--     when the gym gets its first person (a demo taken online), so a real gym never stays hidden.
 --  5. hq_purge_qa_gyms deletes only MARKED gyms over a day old (DAB8DE never, nor a gym with a payment to
 --     MettleUp), whatever their name.
 --  6. hq_unmark_test_gym: HQ takes a wrong mark off before the night job.
 --  7. hq_gyms carries isTest and isDemo, so HQ hides by the mark (apps/hq/public/logic.js testKind).
--- Undo: re-run 0066 (purge), 0002's demo_start_gym and 0026's hq_gyms; drop qa_mark_test_gym, hq_unmark_test_gym,
--- the trigger gyms_mark_guard and its function, table qa_gym_key, columns gyms.is_test / is_demo.
+-- Undo: re-run 0066 (purge) and 0026's hq_gyms; drop qa_mark_test_gym, owner_mark_demo_gym, hq_unmark_test_gym,
+-- the triggers gyms_mark_guard and gym_staff_clears_demo and their functions, table qa_gym_key, columns
+-- gyms.is_test / is_demo.
 
 set lock_timeout = '3s';
 
@@ -40,7 +44,7 @@ begin
   if tg_op = 'INSERT' then
     if (new.is_test or new.is_demo) and not allowed then raise exception 'GYM_MARK'; end if;
   else
-    -- Taking a mark off is allowed (HQ's unmark); putting one on only by qa_mark_test_gym / demo_start_gym.
+    -- Taking a mark off is allowed (HQ's unmark); putting one on only by qa_mark_test_gym / owner_mark_demo_gym.
     if ((new.is_test and not old.is_test) or (new.is_demo and not old.is_demo)) and not allowed then
       raise exception 'GYM_MARK';
     end if;
@@ -78,6 +82,40 @@ begin
 end $$;
 revoke all on function public.qa_mark_test_gym(text, text) from public;
 grant execute on function public.qa_mark_test_gym(text, text) to anon, authenticated;
+
+-- ------------------------------------------------------------------ the panel's "Start demo" marks its gym
+create or replace function public.owner_mark_demo_gym(p_key text)
+  returns jsonb language plpgsql volatile security definer set search_path = public as $$
+declare g public.gyms;
+begin
+  select * into g from public.gyms where gym_id = public._owner_gym(p_key) for update;
+  if g.gym_id is null then return jsonb_build_object('error', 'NO_GYM'); end if;
+  if g.is_demo then return jsonb_build_object('ok', true, 'already', true); end if;
+  if g.created_at < now() - interval '30 minutes' then return jsonb_build_object('error', 'TOO_OLD'); end if;
+  if g.paid_until is not null
+     or exists (select 1 from public.gym_staff s where s.gym_id = g.gym_id) then
+    return jsonb_build_object('error', 'NOT_DEMO');
+  end if;
+  perform set_config('mettleup.gym_mark', 'on', true);
+  update public.gyms set is_demo = true where gym_id = g.gym_id;
+  perform set_config('mettleup.gym_mark', 'off', true);
+  return jsonb_build_object('ok', true);
+end $$;
+revoke all on function public.owner_mark_demo_gym(text) from public;
+grant execute on function public.owner_mark_demo_gym(text) to anon, authenticated;
+
+-- A demo gym that gets its first person on Staff & sign-in (taken online) is a real gym from then on.
+create or replace function public._gym_staff_clears_demo()
+  returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  update public.gyms set is_demo = false where gym_id = new.gym_id and is_demo;
+  return new;
+end $$;
+revoke all on function public._gym_staff_clears_demo() from public, anon, authenticated;
+drop trigger if exists gym_staff_clears_demo on public.gym_staff;
+create trigger gym_staff_clears_demo
+  after insert on public.gym_staff
+  for each row execute function public._gym_staff_clears_demo();
 
 -- ------------------------------------------------------------------ HQ takes a wrong mark off
 create or replace function public.hq_unmark_test_gym(p_actor text, p_gym uuid)
@@ -136,19 +174,6 @@ end $$;
 do $mig$
 declare d text;
 begin
-  -- demo_start_gym: its own gym is a demo gym (the mark, not the name "Iron Temple Fitness").
-  select pg_get_functiondef(p.oid) into d from pg_proc p join pg_namespace s on s.oid = p.pronamespace
-   where s.nspname = 'public' and p.proname = 'demo_start_gym';
-  if position('mettleup.gym_mark' in d) = 0 then
-    d := pg_temp.swap(d, 'returning * into g;',
-         'returning * into g;' || E'\n' ||
-         '  perform set_config(''mettleup.gym_mark'', ''on'', true);' || E'\n' ||
-         '  update public.gyms set is_demo = true where gym_id = g.gym_id returning * into g;' || E'\n' ||
-         '  perform set_config(''mettleup.gym_mark'', ''off'', true);',
-         1, 'demo_start_gym mark');
-    execute d;
-  end if;
-
   -- hq_gyms: each row carries the two marks.
   select pg_get_functiondef(p.oid) into d from pg_proc p join pg_namespace s on s.oid = p.pronamespace
    where s.nspname = 'public' and p.proname = 'hq_gyms';

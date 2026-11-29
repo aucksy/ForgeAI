@@ -44,3 +44,58 @@ test('R-653 Which gym?: a number on two gyms picks one, and only that one opens'
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible({ timeout: 15_000 });
   expect(server.picked).toEqual(['gym-b']);
 });
+
+// Code review 29 Nov: the new PIN is saved for one gym, and the same PIN also opens another gym. Signing in then asks
+// "Which gym?" for SIGNING IN; before the fix the Forgot PIN list showed ("gets this new PIN") and every tap re-sent
+// the used WhatsApp check, so the person was stuck.
+test('R-653 Forgot PIN: after the new PIN is saved, "Which gym?" is for signing in', async ({ page }) => {
+  // WhatsApp is off while the gym is made ("Set up a new gym" would ask for the check first), then on.
+  const wa = { on: false };
+  await page.route('**/api/phone-code/**', async (route) => {
+    const url = new URL(route.request().url());
+    const json = (body) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+    if (url.pathname.endsWith('/phone-code/status')) return json(wa.on ? { available: true, mode: 'inbound' } : { available: false });
+    if (url.pathname.endsWith('/inbound/start')) {
+      const now = await page.evaluate(() => Date.now());
+      return json({ ok: true, id: '0b8c1c1e-1111-4222-8333-000000000001', code: '482913', waNumber: '919000099999', waText: 'MettleUp code 482913', expiresAt: now + 10 * 60_000 });
+    }
+    if (url.pathname.endsWith('/inbound/status')) {
+      return json({ ok: true, state: 'verified', proof: `v1.pin.${OWNER_TEN}.1793000000.${'a'.repeat(32)}.${'f'.repeat(64)}`, expiresAt: 1793000000000 });
+    }
+    return route.fulfill({ status: 404, body: '{}' });
+  });
+  await page.context().route('https://wa.me/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<p>WhatsApp</p>' }));
+  const server = await openApp(page);
+  server.pinServer = true;
+  await startOnlineGym(page);
+  wa.on = true;
+  await signOutHere(page);
+  // The reset matches one gym (no list); the new PIN is then also the PIN of a login at another gym.
+  const resets = [];
+  await page.route('**/rest/v1/rpc/staff_reset_pin_with_proof', async (route) => {
+    resets.push(route.request().postDataJSON() ?? {});
+    Object.assign(server.people.get(OWNER_TEN), { pin: '314159', pinTries: 0, pinLocked: false });
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, people: 1 }) });
+  });
+  server.pickGyms.set(OWNER_TEN, TWO_GYMS);
+
+  await page.getByRole('button', { name: 'Forgot your PIN?', exact: true }).tap();
+  const forgot = page.getByRole('form', { name: 'Forgot your PIN?' });
+  await forgot.getByLabel('Your mobile number').fill(OWNER.phone);
+  const popup = page.waitForEvent('popup');
+  await forgot.getByRole('button', { name: 'Verify with WhatsApp' }).tap();
+  await (await popup).close();
+  await expect(forgot.getByRole('status')).toContainText('Number checked', { timeout: 10_000 });
+  await forgot.getByLabel('Choose a new 6-digit PIN').fill('314159');
+  await forgot.getByLabel('Type the PIN again').fill('314159');
+  await forgot.getByRole('button', { name: 'Save new PIN' }).tap();
+
+  await expect(page.getByRole('heading', { name: 'Which gym?' })).toBeVisible();
+  await expect(page.getByText('Pick the gym you want to open now.', { exact: false })).toBeVisible();
+  await expect(page.getByText('gets this new PIN', { exact: false })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Body Shop Gym · Staff' }).tap();
+  await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible({ timeout: 15_000 });
+  expect(resets).toHaveLength(1);
+  expect(server.calls).not.toContain('staff_reset_pin_with_proof_gym');
+  expect(server.picked).toEqual(['gym-b']);
+});

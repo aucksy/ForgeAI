@@ -25,6 +25,10 @@
 --   staff_reset_pin_with_proof (0121's, plus one step): after the proof and the PIN rule, a number waiting on a live
 --       owner row becomes that row's number (unless someone else got it on that gym's list meanwhile, or the gym is
 --       paused: a paused gym's list never changes). Then the reset runs as in 0121 (it ends every sign-in and posts the owner bell notice).
+--   Code review 29 Nov: a paused branch is skipped when the owner sets or cancels his own new number (its list never
+--   changes; before, the whole change was refused with "paused" for a gym he was not looking at). And the switch
+--   never happens while the waiting number is a live login at ANOTHER business: an owner who mistyped a number
+--   that belongs to someone at another gym must never hand his login to that person's Forgot PIN.
 
 set lock_timeout = '3s';
 
@@ -55,9 +59,9 @@ begin
       if not exists (select 1 from public.gym_staff where staff_id = any(ids) and phone_waiting is not null) then
         raise exception 'SAME_PHONE';
       end if;
-      perform set_config('forgeai.branch_people', 'on', true);
-      update public.gym_staff set phone_waiting = null, phone_waiting_until = null where staff_id = any(ids);
-      perform set_config('forgeai.branch_people', 'off', true);
+      update public.gym_staff s set phone_waiting = null, phone_waiting_until = null
+        from public.gyms gg
+       where s.staff_id = any(ids) and gg.gym_id = s.gym_id and gg.status is distinct from 'suspended';
       return jsonb_build_object('ok', true, 'waiting', false);
     end if;
     if exists (select 1 from public.gym_staff s
@@ -65,7 +69,10 @@ begin
                   and (s.phone = ph or (s.phone_waiting = ph and s.phone_waiting_until > now() and s.phone <> st.phone))) then
       raise exception 'PHONE_TAKEN';
     end if;
-    update public.gym_staff set phone_waiting = ph, phone_waiting_until = until_ where staff_id = any(ids);
+    -- A paused branch's list never changes (its trigger refuses it): that branch is skipped.
+    update public.gym_staff s set phone_waiting = ph, phone_waiting_until = until_
+      from public.gyms gg
+     where s.staff_id = any(ids) and gg.gym_id = s.gym_id and gg.status is distinct from 'suspended';
     return jsonb_build_object('ok', true, 'waiting', true, 'until', until_);
   end if;
 
@@ -141,7 +148,11 @@ begin
     from public.gyms g
    where g.gym_id = s.gym_id and g.status is distinct from 'suspended'
      and s.phone_waiting = ph and s.phone_waiting_until > at_ and s.removed_at is null
-     and not exists (select 1 from public.gym_staff o where o.gym_id = s.gym_id and o.phone = ph and o.removed_at is null);
+     and not exists (select 1 from public.gym_staff o where o.gym_id = s.gym_id and o.phone = ph and o.removed_at is null)
+     -- Never while that number is a live login at another business (a mistyped number is someone else's).
+     and not exists (select 1 from public.gym_staff o join public.gyms og on og.gym_id = o.gym_id
+                      where o.phone = ph and o.removed_at is null
+                        and coalesce(og.group_id, og.gym_id) is distinct from coalesce(g.group_id, g.gym_id));
   select array_agg(s.staff_id), count(distinct coalesce(g.group_id, g.gym_id)) into ids, v_biz
     from public.gym_staff s join public.gyms g on g.gym_id = s.gym_id
    where s.phone = ph and s.removed_at is null

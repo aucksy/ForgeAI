@@ -13,6 +13,8 @@ export const GYM_PICK_WORDS = {
   linePin:
     'Your mobile number is added to more than one gym, and each gym has its own PIN. Pick the gym that gets this new PIN. To change your PIN for the other gym, tap “Forgot your PIN?” again.',
   back: 'Back to sign in',
+  /** Forgot PIN: Back goes to the Forgot PIN form, not to sign-in (code review 29 Nov). */
+  backPin: 'Back',
 } as const;
 
 export function GymPicker({
@@ -43,7 +45,7 @@ export function GymPicker({
           </Button>
         ))}
         <Button variant="ghost" full disabled={busy} onClick={onBack}>
-          {t(GYM_PICK_WORDS.back)}
+          {t(forPin ? GYM_PICK_WORDS.backPin : GYM_PICK_WORDS.back)}
         </Button>
       </div>
     </div>

@@ -10,6 +10,7 @@ declare
   desk_ph text := '9000122004'; desk_new text := '9000122005'; taken_ph text := '9000122006';
   grp uuid; g1 uuid; g1b uuid; s_own uuid; s_ownb uuid; s_own2 uuid; s_desk uuid; s_taken uuid;
   k_own text; k_desk text; k_desk2 text;
+  grp2 uuid; g2 uuid; g2b uuid; s8 uuid; s8b uuid; k8 text; g3 uuid; g4 uuid; s9 uuid; s9desk uuid; k9 text;
   now_s bigint := extract(epoch from now())::bigint;
   r jsonb; p text; body text; n int; err text;
   fails text := ''; checks int := 0;
@@ -106,6 +107,36 @@ begin
   r := public.staff_reset_pin_with_proof(body || '.' || encode(extensions.hmac(body, sec, 'sha256'), 'hex'), '730813');
   checks := checks + 1; if r->>'error' is distinct from 'NO_PERSON' then fails := fails || ' 6expired:' || coalesce(r::text, 'null'); end if;
   checks := checks + 1; if (select phone from public.gym_staff where staff_id = s_own) is distinct from own_new then fails := fails || ' 6kept'; end if;
+
+  -- 8. A paused branch is skipped (its list never changes); the change itself still works.
+  insert into public.gym_groups(name) values ('R653C Group 2') returning group_id into grp2;
+  insert into public.gyms(name, join_code, group_id) values ('R653C Flex', 'R653C3', grp2) returning gym_id into g2;
+  insert into public.gyms(name, join_code, group_id) values ('R653C Flex West', 'R653C4', grp2) returning gym_id into g2b;
+  insert into public.gym_staff(gym_id, name, phone, role) values (g2, 'Owner E', '9000122010', 'owner') returning staff_id into s8;
+  insert into public.gym_staff(gym_id, name, phone, role) values (g2b, 'Owner E', '9000122010', 'owner') returning staff_id into s8b;
+  k8 := public._new_session(s8, 'r653c-e');
+  update public.gyms set status = 'suspended' where gym_id = g2b;
+  begin r := public.owner_change_person_phone(k8, s8, '9000122011'); exception when others then r := jsonb_build_object('raised', sqlerrm); end;
+  checks := checks + 1; if r->>'waiting' is distinct from 'true' then fails := fails || ' 8paused:' || coalesce(r::text, 'null'); end if;
+  checks := checks + 1;
+  if (select phone_waiting from public.gym_staff where staff_id = s8) is distinct from '9000122011'
+     or (select phone_waiting from public.gym_staff where staff_id = s8b) is not null then fails := fails || ' 8rows'; end if;
+  begin r := public.owner_change_person_phone(k8, s8, '9000122010'); exception when others then r := jsonb_build_object('raised', sqlerrm); end;
+  checks := checks + 1; if r->>'ok' is distinct from 'true' then fails := fails || ' 8cancel:' || coalesce(r::text, 'null'); end if;
+
+  -- 9. A mistyped number that is a login at ANOTHER business: that person's Forgot PIN never takes the owner's login.
+  insert into public.gyms(name, join_code) values ('R653C Gamma', 'R653C5') returning gym_id into g3;
+  insert into public.gyms(name, join_code) values ('R653C Delta', 'R653C6') returning gym_id into g4;
+  insert into public.gym_staff(gym_id, name, phone, role) values (g3, 'Owner F', '9000122012', 'owner') returning staff_id into s9;
+  insert into public.gym_staff(gym_id, name, phone, role) values (g4, 'Desk F', '9000122013', 'staff') returning staff_id into s9desk;
+  k9 := public._new_session(s9, 'r653c-f');
+  r := public.owner_change_person_phone(k9, s9, '9000122013');
+  checks := checks + 1; if r->>'waiting' is distinct from 'true' then fails := fails || ' 9wait:' || coalesce(r::text, 'null'); end if;
+  body := 'v1.pin.9000122013.' || (now_s + 900) || '.' || repeat('9', 32);
+  r := public.staff_reset_pin_with_proof(body || '.' || encode(extensions.hmac(body, sec, 'sha256'), 'hex'), '730814');
+  checks := checks + 1; if r->>'ok' is distinct from 'true' or (r->>'people')::int <> 1 then fails := fails || ' 9reset:' || coalesce(r::text, 'null'); end if;
+  checks := checks + 1; if (select phone from public.gym_staff where staff_id = s9) is distinct from '9000122012' then fails := fails || ' 9taken'; end if;
+  checks := checks + 1; if exists (select 1 from public.gym_staff_pins where staff_id = s9) then fails := fails || ' 9pin'; end if;
 
   -- 7. Who may call it.
   checks := checks + 1;

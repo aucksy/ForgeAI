@@ -74,6 +74,18 @@ export async function startDemoGym(name: string): Promise<CloudGymInfo & { owner
   };
 }
 
+/**
+ * R-653 (supabase 0120): "Start demo" marks the gym it just made as a demo gym, so MettleUp HQ never counts it as a
+ * real gym. Not for "Turn on the member app" (a real gym). Best effort: a server before 0120 has no such call.
+ */
+export async function markDemoGym(key: string): Promise<void> {
+  try {
+    await call<Row>('owner_mark_demo_gym', { p_key: key });
+  } catch {
+    // The demo still works without the mark; only HQ's list shows it as a gym.
+  }
+}
+
 export async function ownerGym(key: string): Promise<CloudGymInfo> {
   const r = await call<Row>('owner_gym', { p_key: key });
   return { gymId: String(r.gymId), name: String(r.name), joinCode: String(r.joinCode), brand: parseGymBrand(r.brand) };

@@ -284,6 +284,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
           : errorWords(e),
       );
     }
+    await api.markDemoGym(made.ownerKey);
     resetOrders();
     adopt({ gymId: made.gymId, ownerKey: made.ownerKey, joinCode: made.joinCode, name: made.name, demo: true });
     await loadDemoGym();

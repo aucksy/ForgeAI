@@ -3,7 +3,7 @@
  "framework": 3,
  "title": "Test gyms are marked as test gyms when they are made (never by their name), and a typed mobile number is never trusted as who a person is without proof",
  "lane": "full",
- "family": "C-01 (test gyms on the live server recognised by name) + A-02 (a typed mobile number trusted as identity), one batch card (B56 + B74 S1 parts)",
+ "family": "C-01 (test gyms on the live server recognised by name) + A-02 (a typed mobile number trusted as identity), one batch card (B56 + B74 S1 parts) + A-02 who-is-who: a recycled number (old holder still the newest phone account) finds or links the new holder's gym; Forgot PIN on a login unused 90+ days.",
  "touches": [
   "screen",
   "words",
@@ -21,7 +21,7 @@
   "FN-L3-panel-auth-data-02",
   "FN-L3-server-database-3-01"
  ],
- "approved_by": "Owner, 29 Nov 2026: \"start fixing the most dangerous issues found So yes, let's start with that plan\" (his yes to Full lane on the S1 families, relayed by the main chat local_3250bc09-81b7-4d3b-ac48-368697ec1efa)",
+ "approved_by": "Owner, 29 Nov 2026: \"start fixing the most dangerous issues found So yes, let's start with that plan\" (his yes to Full lane on the S1 families, relayed by the main chat local_3250bc09-81b7-4d3b-ac48-368697ec1efa) | Answers 29 Nov 2026 (relayed by the main chat): Q2 = A and Q3 = A decided by the manager (no new privacy use, no promise to members); owner on Q1 and the recycled-number gap (R-648 escapes, commit f06a0496): \"A for both\".",
  "status": "active",
  "session_id": "702bc8ec-062b-45e0-a5f7-a6b2aead1f29",
  "also_sessions": [],

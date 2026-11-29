@@ -10,13 +10,16 @@ const PRIYA = '9829022222';
 const PARTNER = '9829055555';
 
 test('R-653 Change number: a desk number changes now; my own new number waits and can be cancelled', async ({ page }) => {
-  // "Forgot your PIN?" by WhatsApp is on (the own row needs it to confirm the new number).
+  // "Forgot your PIN?" by WhatsApp is on (the own row needs it to confirm the new number). Off while the gym is made
+  // ("Set up a new gym" would ask for the WhatsApp check first).
+  const wa = { on: false };
   await page.route('**/api/phone-code/**', (route) =>
-    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ available: true, mode: 'inbound' }) }),
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(wa.on ? { available: true, mode: 'inbound' } : { available: false }) }),
   );
   const server = await openApp(page);
   server.pinServer = true;
   await startOnlineGym(page);
+  wa.on = true;
   server.addPerson({ name: 'Suresh', phone: SURESH, role: 'staff', code: null });
   server.addPerson({ name: 'Priya', phone: PRIYA, role: 'staff', code: null });
   server.addPerson({ name: 'Partner', phone: PARTNER, role: 'owner', code: null });

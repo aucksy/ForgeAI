@@ -7,7 +7,7 @@
 // J22: "Turn on the shop": no internet first (says so), then the gym code and the 12 sample products.
 import { expect, test } from '@playwright/test';
 
-import { OWNER, addMember, browserOnlyGym, eraseAndStartFresh, chooseFile, expectFitsPhone, membersFile, open, openApp, openSettings } from './support.mjs';
+import { OWNER, addMember, browserOnlyGym, eraseAndStartFresh, chooseFile, expectFitsPhone, membersFile, open, openApp, openSettings, startDemo } from './support.mjs';
 
 /** Settings -> "Put your gym online" card. */
 function putOnlineCard(page) {
@@ -146,6 +146,8 @@ test('J22 turn on the shop: no internet says so; then the gym code and the 12 sa
   await expect(page.getByRole('button', { name: 'Turn on the shop' })).toHaveCount(0);
   // The shop is this gym's own: named after it.
   expect(server.log.filter((c) => c.fn === 'demo_start_gym').at(-1)?.args.p_name).toBe('Iron Temple Fitness');
+  // R-653 (0120): a real gym's shop is never marked as a demo gym (MettleUp HQ would hide it).
+  expect(server.calls).not.toContain('owner_mark_demo_gym');
 
   // Shop -> Products: the 12 samples, all shown in the app.
   await open(page, 'Shop');
@@ -159,4 +161,11 @@ test('J22 turn on the shop: no internet says so; then the gym code and the 12 sa
   // Today shows the code too.
   await open(page, 'Today');
   await expect(page.getByLabel('Gym code Q A 0 0 0 1')).toBeVisible();
+});
+
+// R-653 (0120): "Start demo" marks the gym it made as a demo gym, so MettleUp HQ never counts it as a real gym.
+test('J22c Start demo marks its gym as a demo gym (only "Start demo")', async ({ page }) => {
+  const server = await openApp(page);
+  await startDemo(page);
+  await expect.poll(() => server.calls.filter((c) => c === 'owner_mark_demo_gym').length).toBe(1);
 });

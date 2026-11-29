@@ -7,7 +7,7 @@ do $$
 declare
   fails text := ''; checks int := 0; r jsonb; ok boolean;
   key text := 'r653-test-key-0123456789abcdef0123456789';
-  qa_named uuid; marked_old uuid; marked_new uuid; old_plain uuid; dab uuid; paid uuid; demo jsonb;
+  qa_named uuid; marked_old uuid; marked_new uuid; old_plain uuid; dab uuid; paid uuid; demo jsonb; shop jsonb;
   c_qa text; c_old text; c_new text; c_plain text; c_paid text;
 begin
   -- The live key row is replaced inside this test only (the final error undoes it).
@@ -76,10 +76,26 @@ begin
   checks := checks + 1;
   if not exists (select 1 from public.hq_audit where action = 'unmark_test_gym' and gym_id = marked_new) then fails := fails || ' 5audit'; end if;
 
-  -- 6. A demo gym is marked as demo by the function that makes it.
+  -- 6. demo_start_gym marks nothing ("Turn on the member app" for a real gym calls it too). The panel's "Start demo"
+  -- marks its gym with owner_mark_demo_gym; a gym with a person on Staff & sign-in is refused; the first person
+  -- added takes the mark off.
   demo := public.demo_start_gym('Iron Temple Fitness');
   checks := checks + 1;
-  if not coalesce((select is_demo from public.gyms where gym_id = (demo->>'gymId')::uuid), false) then fails := fails || ' 6demo'; end if;
+  if (select is_demo from public.gyms where gym_id = (demo->>'gymId')::uuid) then fails := fails || ' 6nomark'; end if;
+  r := public.owner_mark_demo_gym(demo->>'ownerKey');
+  checks := checks + 1;
+  if r->>'ok' is distinct from 'true' or not (select is_demo from public.gyms where gym_id = (demo->>'gymId')::uuid) then
+    fails := fails || ' 6mark:' || coalesce(r::text, 'null');
+  end if;
+  shop := public.demo_start_gym('R653 Real Gym');
+  insert into public.gym_staff(gym_id, name, phone, role) values ((shop->>'gymId')::uuid, 'Owner R', '9000120001', 'owner');
+  r := public.owner_mark_demo_gym(shop->>'ownerKey');
+  checks := checks + 1; if r->>'error' is distinct from 'NOT_DEMO' then fails := fails || ' 6staff:' || coalesce(r::text, 'null'); end if;
+  shop := public.demo_start_gym('R653 Online Demo');
+  perform public.owner_mark_demo_gym(shop->>'ownerKey');
+  insert into public.gym_staff(gym_id, name, phone, role) values ((shop->>'gymId')::uuid, 'Owner D', '9000120002', 'owner');
+  checks := checks + 1;
+  if (select is_demo from public.gyms where gym_id = (shop->>'gymId')::uuid) then fails := fails || ' 6online'; end if;
 
   -- 7. HQ's list carries both marks.
   r := public.hq_gyms('r653-test@example.com');

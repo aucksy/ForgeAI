@@ -123,7 +123,7 @@ describe('in the app, or not', () => {
 
   const phones = appPhones([{ phone: '98290 11111' }, { phone: '+91 98290 99999' }, { phone: null }]);
 
-  it('matches a member only by the server's checked number, never by an old app link alone (R-653)', () => {
+  it('matches a member only by the server’s checked number, never by an old app link alone (R-653)', () => {
     expect([...phones]).toEqual(['9829011111', '9829099999']);
     expect(hasApp(views.find((v) => v.member.id === 'a')!, phones)).toBe(true);
     // Gita has a saved app link but no app member with a checked number is hers: she still gets WhatsApp.
