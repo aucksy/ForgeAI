@@ -36,6 +36,8 @@
     "apps/mobile/src/app/find-gym.tsx (comment)",
     "apps/mobile/src/components/settings/PhoneBackup.tsx (comment)",
     "apps/mobile/src/cloud/phoneAccount.ts (badProof only; how is R-631's)",
+    "apps/mobile/src/app/import/index.tsx (the import name box only, lines 753-781; added in note v3)",
+    "apps/dashboard/src/crm/logic/alertInbox.ts (the phone-link Done-by label and line words only; added in note v3; after R-687)",
     "apps/dashboard/src/crm/auth/WhatsAppVerify.tsx (words)",
     "apps/dashboard/src/crm/auth/signin.ts (words)",
     "apps/dashboard/src/crm/auth/SignInForms.tsx (lines 313 and 315 only)",
