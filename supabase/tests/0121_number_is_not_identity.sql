@@ -27,8 +27,8 @@ begin
   insert into public.gym_staff(gym_id, name, phone, role) values (g1b, 'Owner R', own_ph, 'owner') returning staff_id into s1b;
   insert into public.gym_staff(gym_id, name, phone, role) values (g2, 'Desk R', own_ph, 'staff') returning staff_id into s2;
   -- A second number on the two branches of ONE business only.
-  insert into public.gym_staff(gym_id, name, phone, role) values (g1, 'Coach R', solo_ph, 'trainer') returning staff_id into s3;
-  insert into public.gym_staff(gym_id, name, phone, role) values (g1b, 'Coach R', solo_ph, 'trainer') returning staff_id into s3b;
+  insert into public.gym_staff(gym_id, name, phone, role) values (g1, 'Coach R', solo_ph, 'staff') returning staff_id into s3;
+  insert into public.gym_staff(gym_id, name, phone, role) values (g1b, 'Coach R', solo_ph, 'staff') returning staff_id into s3b;
   k1 := public._new_session(s1, 'r653-phone-1');
   k2 := public._new_session(s2, 'r653-phone-2');
 
