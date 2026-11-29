@@ -1,0 +1,67 @@
+name: Watch feel round (R-663, test only)
+
+# R-663: drives the MettleUp watch app on a Wear OS emulator through real workout moments (rest timer,
+# leaving the app, the dim screen, the rest running out, next set, weight and reps on the crown, Done,
+# effort, a warm-up, largest text) and keeps a picture, screen tree and saved state of each step for
+# fresh reviewers (scripts/ci/watch_feel.sh). Uses the watch APK built by wear-build run 46114742749
+# (the watch code is unchanged since). Manual only. Builds nothing, releases nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      api:
+        description: "Wear OS emulator API level (34 = Wear OS 5)"
+        required: false
+        default: "34"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  feel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Get the watch APK (wear-build run 46114742749)
+        uses: actions/download-artifact@v4
+        with:
+          name: mettleup-wear
+          run-id: 46114742749
+          github-token: ${{ github.token }}
+          path: wear
+
+      - name: Pick the APK
+        run: |
+          find wear -type f | sort
+          APK=$(find wear -name '*.apk' | sort | head -1)
+          [ -n "$APK" ] || { echo "::error::no APK in the artifact"; exit 1; }
+          echo "APK=$GITHUB_WORKSPACE/$APK" >> "$GITHUB_ENV"
+          sha256sum "$APK"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Drive the watch on the Wear OS emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ inputs.api || '34' }}
+          target: android-wear
+          arch: x86_64
+          profile: wearos_large_round
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash scripts/ci/watch_feel.sh "$APK" "$GITHUB_WORKSPACE/watch-feel"
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: watch-feel
+          path: watch-feel
+          retention-days: 7

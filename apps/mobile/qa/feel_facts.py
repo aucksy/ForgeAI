@@ -93,7 +93,9 @@ def key(label):
     return re.sub(r"\s+", " ", k)[:60]
 
 
-def taps(path, top=200, bottom=None):
+def taps(path, top=None, bottom=None):
+    # FEEL_TOP (R-663): the phone leaves out its top 200 px (status bar); the round watch screen has none.
+    top = int(os.environ.get("FEEL_TOP", "200")) if top is None else top
     views = read(path)
     if bottom is None:
         bottom = max((v["box"][3] for v in views), default=2400) - 10
@@ -297,7 +299,7 @@ if __name__ == "__main__":
         want = sys.argv[3]
         for v in sorted(read(arg), key=lambda v: (v["box"][1], v["box"][0])):
             x1, y1, x2, y2 = v["box"]
-            if v["tap"] and " ".join(v["label"].split()).startswith(" ".join(want.split())) and (y1 + y2) // 2 >= 200:
+            if v["tap"] and " ".join(v["label"].split()).startswith(" ".join(want.split())) and (y1 + y2) // 2 >= int(os.environ.get("FEEL_TOP", "200")):
                 print("%d %d" % ((x1 + x2) // 2, (y1 + y2) // 2))
                 break
     elif cmd == "tip":  # tip <tree>: "x y<TAB>label" of Android's own tip or its close, if one covers the app (R-663 T12)
@@ -306,6 +308,16 @@ if __name__ == "__main__":
             v = next((v for v in vs if v["tap"] and TIP_CLOSE.search(v["label"])), None)                 or next(v for v in vs if TIP.search(v["label"]))
             x1, y1, x2, y2 = v["box"]
             print("%d %d	%s" % ((x1 + x2) // 2, (y1 + y2) // 2, v["label"][:80]))
+    elif cmd == "clicks":  # clicks <tree>: every tappable view, "x y<TAB>words" (R-663 watch: a Compose button
+        # keeps its words on the views inside it; a button with no words prints "(no words)")
+        vs = read(arg)
+        for v in sorted(vs, key=lambda v: (v["box"][1], v["box"][0])):
+            if not v["tap"]:
+                continue
+            x1, y1, x2, y2 = v["box"]
+            inner = v["label"] or " ".join(w["label"] for w in vs if w is not v and w["label"] and w["box"][0] >= x1
+                                           and w["box"][1] >= y1 and w["box"][2] <= x2 and w["box"][3] <= y2)
+            print("%d %d\t%s" % ((x1 + x2) // 2, (y1 + y2) // 2, " ".join(inner.split())[:120] or "(no words)"))
     elif cmd == "span":  # span <tree>: "W H" of the app's own views (letterboxed = still upright inside)
         vs = read(arg)
         print("%d %d" % (max(v["box"][2] for v in vs) - min(v["box"][0] for v in vs),
