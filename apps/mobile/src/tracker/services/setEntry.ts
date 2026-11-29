@@ -176,16 +176,18 @@ export function stepLabels(
 }
 
 /**
- * How a screen reader names a row — the card's own words ("set 2", "warm-up 1", "drop set 3"):
- * working sets count past warm-ups, as the SET column does. PURE.
+ * How a screen reader names a row — the card's own words ("set 2", "warm-up 1", "drop set 1"):
+ * R-660 (2.4): sets count past warm-ups AND drops (rows 1, D, 2), drops count on their own. PURE.
  */
 export function rowSpoken(sets: readonly Pick<DraftSet, 'key' | 'isWarmup' | 'setType'>[], setKey: string): string {
   let working = 0;
   let warm = 0;
+  let drops = 0;
   for (const s of sets) {
     if (s.isWarmup) warm += 1;
+    else if (s.setType === 'drop') drops += 1;
     else working += 1;
-    if (s.key === setKey) return s.isWarmup ? `warm-up ${warm}` : `${s.setType === 'drop' ? 'drop set' : 'set'} ${working}`;
+    if (s.key === setKey) return s.isWarmup ? `warm-up ${warm}` : s.setType === 'drop' ? `drop set ${drops}` : `set ${working}`;
   }
   return 'set';
 }

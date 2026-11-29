@@ -275,6 +275,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
     const flags = easyWeek ? new Map<string, never>() : liveRecordFlags(exercise, earlier);
     let working = 0;
     let warm = 0;
+    let drops = 0;
     // R-576: a working row's place in today's plan (drop rows take none), as the reasons number the sets.
     let place = 0;
     return exercise.sets.map((s) => {
@@ -283,17 +284,21 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
       // WORKING-set ordinal (previousSets excludes warm-ups), a warm-up row by warm-up order
       // (previousWarmups, last time's warm-ups of the same workout).
       let label: string;
-      // LW-27: how a screen reader names the row ("set 2", "warm-up 1", "drop set 3").
+      // LW-27: how a screen reader names the row ("set 2", "warm-up 1", "drop set 1"); R-660 (2.4): rows 1, D, 2.
       let spoken: string;
       const previous: DraftExercise['previousSets'][number] | null = prevForSet(exercise, s.key);
       if (s.isWarmup) {
         label = 'W';
         warm += 1;
         spoken = `warm-up ${warm}`;
+      } else if (s.setType === 'drop') {
+        drops += 1;
+        label = 'D';
+        spoken = `drop set ${drops}`;
       } else {
-        label = String(working + 1);
-        spoken = `${s.setType === 'drop' ? 'drop set' : 'set'} ${label}`;
         working += 1;
+        label = String(working);
+        spoken = `set ${label}`;
       }
       // R-512 (owner, 14 Nov 2026): no "Set 2 was very hard, so ..." / "felt easy, so ..." line under the rows,
       // and how hard a set felt no longer moves the rows after it (fillForSet).
@@ -321,15 +326,17 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
       rowsRef.current.map((r) => ({ weightKg: r.set.weightKg, reps: r.set.reps, done: r.set.done, isWarmup: r.set.isWarmup, setType: r.set.setType, hintKg: r.fill?.weightKg, hintReps: r.fill?.reps })),
     );
     const totalFmt = (kg: number) => `${fmtInt(Math.round(kgToDisplay(kg, units)))} ${weightUnit(units)}`;
-    // R-516 (owner, 14 Nov 2026, "build it"): while a working set is open, the box is "Previous set volume:
+    // R-516 (owner, 14 Nov 2026, "build it"): while a working set is open, the box is "Previous total:
     // 840 kg · Today's target: 880 kg" over a bar with "720 kg done · 160 kg to go" (no "Next set" words: the
     // row shows them). Every set ticked: the finished line below (green R-498 words), as before.
     const box: LiveBox | null = liveBoxShows(g) ? liveBox(plan, g, totalFmt) : null;
     // R-576: open rows topped up after a short set (R-304) say so, and so does a target the sets left cannot reach.
     const topped = rowsRef.current.flatMap((r) => (r.planNo != null && (br?.extra.get(r.set.key) ?? 0) > 0 ? [r.planNo] : []));
+    // R-660 (2.1): a planned set turned into a drop set leaves the target, and the box says so.
+    const dropWhy: Why[] = br?.dropped && br.dropped.length > 0 ? [{ kind: 'dropSet', dropped: br.dropped, counted: br.counted ?? 0 }] : [];
     const live: Why[] = box
-      ? liveWhy({ sets: topped, most: Math.max(0, ...(br ? [...br.extra.values()] : [])), short: br?.short === true, ticked: rowsRef.current.some((r) => r.set.done && !r.set.isWarmup) })
-      : [];
+      ? [...dropWhy, ...liveWhy({ sets: topped, most: Math.max(0, ...(br ? [...br.extra.values()] : [])), short: br?.short === true, ticked: rowsRef.current.some((r) => r.set.done && !r.set.isWarmup) })]
+      : dropWhy;
     return {
       box,
       live,
@@ -678,7 +685,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
                 kgLine.box.head
               ) : greenHead != null ? (
                 <>
-                  {/* R-498 (owner, 14 Nov 2026): the shout first, big and bold ("Previous set volume beaten!
+                  {/* R-498 (owner, 14 Nov 2026): the shout first, big and bold ("Previous total beaten!
                       +200 kg"), then both totals, small and a little faded ("Done 1,650 kg · Previous 1,450 kg"). */}
                   <Text style={{ fontFamily: type.bodyBold, fontSize: type.size.h3 }}>{greenHead}</Text>
                   {GREEN_LINE_BREAK}

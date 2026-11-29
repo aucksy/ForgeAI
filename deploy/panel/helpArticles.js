@@ -694,9 +694,11 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'The kg to beat box on each exercise',
     text:
-      'Each exercise has a box above its sets with the total kilos to beat (weight times reps, added up), from last time. ' +
-      'During the workout it shows your previous total and today\'s target, with a bar for what you have done, for example "410 kg done · 355 kg to go" (or "+40 kg over target"). ' +
-      'When you finish every set and beat or match your previous workout, it turns green and says so first, with how much more you did (for example "+120 kg"), and both totals under it: "Done 840 kg · Previous 720 kg". ' +
+      'Each exercise has a box above its sets with your previous total (weight times reps, added up) and today\'s target. ' +
+      'A bar shows what you have done, for example "410 kg done · 355 kg to go". ' +
+      'When you finish every set and beat or match your previous total, it turns green and shows both totals: "Done 840 kg · Previous 720 kg". ' +
+      'When the weight goes up, the target asks for fewer reps, so it can be lower than your previous total. ' +
+      'After 6 weeks or more off, the box is hidden for the first workout back. ' +
       'For body-weight moves like push-ups it counts reps instead of kilos. ' +
       'Tap the box to see the suggested weight and why.',
   },
@@ -830,13 +832,12 @@ export const ALL_HELP_ARTICLES = [
   {
     id: 'more-workout-choices',
     who: 'member',
-    title: 'Next weight, previous numbers and when you are stuck',
+    title: 'Next weight and previous numbers',
     text:
       'Open Profile, tap Settings, then "More workout choices". ' +
       '"How the app picks your next weight": pick the "Weight step" (Small, Standard or Large) and the "Reps to aim for" (Match my goal, Strength, Muscle or Higher reps). ' +
-      '"Previous numbers": "Any workout" or "Same routine". ' +
-      '"Muscle tips": now and then, Up next suggests a few sets for a muscle group you left out. ' +
-      '"When I\'m stuck at a weight": "Ask me", "Step back by itself" or "Never suggest it".',
+      '"Previous numbers": "Any workout" or "Same routine". With "Same routine", an exercise new to a routine gets its target from your other workouts. ' +
+      '"Muscle tips": now and then, Up next suggests a few sets for a muscle group you left out.',
     screens: [
       'apps/mobile/src/app/settings/workout-choices.tsx',
       'apps/mobile/src/app/settings/next-weight.tsx',

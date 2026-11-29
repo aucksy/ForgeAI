@@ -114,16 +114,16 @@ describe('R-366: weighted and assisted bodyweight', () => {
     expect(kgBeaten(g)).toBe(false);
     // Owner, 12 Nov 2026: kilos follow the same rule as reps: every set done and past last time's 160 kg.
     expect(lineGreen(p, g)).toBe(true);
-    expect(kgLiveLine(p, g, (kg) => `${kg} kg`, (kg) => `${kg} kg`)).toBe('Previous set volume beaten! +10\u00a0kg\nDone 170 kg · Previous 160 kg');
+    expect(kgLiveLine(p, g, (kg) => `${kg} kg`, (kg) => `${kg} kg`)).toBe('Previous total beaten! +10\u00a0kg\nDone 170 kg · Previous 160 kg');
   });
   it('assisted pull-up: no kg or reps line (the help changes, so reps are not comparable)', () => {
     const t = computeProgressionTarget({ exercise: pullUp, target: { targetSets: 3, repRangeMin: 5, repRangeMax: 12 }, history: [sess('2026-11-02', [[-20, 7], [-20, 5], [-20, 4]])], todayISO: '2026-11-05', logType: 'assisted' });
     expect(beatPlan(t, [7, 5, 4].map((reps) => ({ weightKg: -20, reps })))).toBeNull();
   });
-  it('kg regression: the owner T-Bar screen (R-351), now against the 1,072.5 kg the rows show (R-576)', () => {
+  it('kg regression: the owner T-Bar screen (R-351), now against the 877.5 kg the rows show (R-660 A)', () => {
     const t = computeProgressionTarget({ exercise: { ...pullUp, id: 'tbar', equipment: 'machine' }, target: { targetSets: 3, repRangeMin: 6, repRangeMax: 10 }, history: [sess('2026-11-02', [[30, 13], [30, 12], [30, 10]])], todayISO: '2026-11-05' });
     const p = kgPlan(t, [13, 12, 10].map((reps) => ({ weightKg: 30, reps })))!;
     const g = kgProgress(p, [{ weightKg: 30, reps: 13, done: true, isWarmup: false }, { weightKg: 30, reps: 13, done: true, isWarmup: false }, { weightKg: null, reps: null, done: false, isWarmup: false, hintKg: 30, hintReps: 9 }]);
-    expect(kgLiveLine(p, g, (kg) => `${kg.toLocaleString('en-US')} kg`, (kg) => `${kg} kg`)).toBe('Next set: 30 kg × 9 · Done: 780 of 1,072.5 kg (a little less is fine)');
+    expect(kgLiveLine(p, g, (kg) => `${kg.toLocaleString('en-US')} kg`, (kg) => `${kg} kg`)).toBe('Next set: 30 kg × 9 · Done: 780 of 877.5 kg');
   });
 });

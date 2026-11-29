@@ -14,6 +14,8 @@ import { describe, expect, it } from 'vitest';
 import * as P from '@/tracker/engine/progression';
 import { computeProgressionTarget, targetFill, type ProgSession, type ProgressionTarget } from '@/tracker/engine/progression';
 import { kgPlan } from '@/tracker/lib/kgTarget';
+import { tickValues } from '@/tracker/services/setTick';
+import { fillForSet, type DraftExercise, type DraftSet } from '@/tracker/store/activeWorkoutStore';
 import type { Exercise } from '@/types/models';
 
 type Other = (t: ProgressionTarget, o: { equipment: Exercise['equipment']; routine: string | null }) => ProgressionTarget & { otherRoutine?: boolean; pickWeight?: boolean };
@@ -32,8 +34,7 @@ describe('R-660 D: first time in this routine, done in another', () => {
   // H9-like: Deadlift 180 x 5, 5, 4 in "Pull A".
   const other = computeProgressionTarget({ exercise: ex({}), target: range, history: [sess('2026-11-25', 180, [5, 5, 4])], todayISO: '2026-11-29' });
 
-  // R-660 G4 part 1 (engine numbers): expected to fail until that part lands, then plain it() again.
-  it.fails('a free weight keeps the other routine\'s plan, and says where it came from', () => {
+  it('a free weight keeps the other routine\'s plan, and says where it came from', () => {
     const t = fromOtherRoutine(other, { equipment: 'barbell', routine: 'Pull A' });
     expect(t.action).not.toBe('start');
     expect(t.targetWeightKg).toBe(other.targetWeightKg);
@@ -43,14 +44,12 @@ describe('R-660 D: first time in this routine, done in another', () => {
     expect(t.pickWeight).toBeFalsy();
   });
 
-  // R-660 G4 part 1 (engine numbers): expected to fail until that part lands, then plain it() again.
-  it.fails('no routine name: "Last time in another workout"', () => {
+  it('no routine name: "Last time in another workout"', () => {
     const t = fromOtherRoutine(other, { equipment: 'dumbbell', routine: null });
     expect(t.reason).toMatch(/^New in this routine\. Last time in another workout/);
   });
 
-  // R-660 G4 part 1 (engine numbers): expected to fail until that part lands, then plain it() again.
-  it.fails('a machine plans the reps only and asks for the weight', () => {
+  it('a machine plans the reps only and asks for the weight', () => {
     const m = computeProgressionTarget({ exercise: ex({ id: 'legpress', name: 'Leg Press', equipment: 'machine' }), target: { targetSets: 3, repRangeMin: 8, repRangeMax: 12 }, history: [sess('2026-11-25', 120, [10, 10, 9])], todayISO: '2026-11-29' });
     const t = fromOtherRoutine(m, { equipment: 'machine', routine: 'Gym 2' });
     expect(t.pickWeight).toBe(true);
@@ -59,13 +58,51 @@ describe('R-660 D: first time in this routine, done in another', () => {
     expect(targetFill(t)?.weightKg ?? 0).toBe(0);
   });
 
-  // R-660 G4 part 1 (engine numbers): expected to fail until that part lands, then plain it() again.
-  it.fails('no box on such a card (PREVIOUS stays empty under the scope)', () => {
+  it('no box on such a card (PREVIOUS stays empty under the scope)', () => {
     for (const equipment of ['barbell', 'cable'] as const) {
       const t = fromOtherRoutine(other, { equipment, routine: 'Pull A' });
       expect(P.beatMode(t)).toBeNull();
       expect(kgPlan(t, [])).toBeNull();
       expect(targetFill(t)?.beat).toBeUndefined();
     }
+  });
+});
+
+describe('R-660 D review fix: a machine from another routine never hints or saves 0 kg', () => {
+  const m = computeProgressionTarget({ exercise: ex({ id: 'legpress', name: 'Leg Press', equipment: 'machine' }), target: { targetSets: 3, repRangeMin: 8, repRangeMax: 12 }, history: [sess('2026-11-25', 120, [10, 10, 9])], todayISO: '2026-11-29' });
+  const t = fromOtherRoutine(m, { equipment: 'machine', routine: 'Gym 2' });
+  const row = (key: string, patch: Partial<DraftSet> = {}): DraftSet => ({ key, weightKg: null, reps: null, isWarmup: false, done: false, ...patch });
+  const card = (sets: DraftSet[], previousSets: { weightKg: number; reps: number }[] = []): DraftExercise =>
+    ({ key: 'c1', exerciseId: 'legpress', name: 'Leg Press', muscleGroup: 'legs', equipment: 'machine', previousSets, sets }) as unknown as DraftExercise;
+
+  it("the fill says the weight is the member's to pick", () => {
+    expect(P.rowTargetFill(t)?.pickWeight).toBe(true);
+  });
+
+  it('the target line asks for a weight, never "0 kg"', () => {
+    const line = P.targetLine(t);
+    expect(line).toMatch(/^Pick a weight · /);
+    expect(line).not.toMatch(/kg/);
+  });
+
+  it('a blank weight with no PREVIOUS: no 0 kg hint, and a tick never saves 0 kg', () => {
+    // No weight to hint means no grey row hint at all (the rule for any weight x reps row without
+    // one); the rep aims stay on the target line ("Pick a weight · 10, 10, 9").
+    const c = card([row('a'), row('b')]);
+    const fill = fillForSet(c, 'a', P.rowTargetFill(t));
+    expect(fill).toBeNull();
+    expect(tickValues('weight_reps', c.sets[0], fill).ok).toBe(false);
+    // Reps typed, weight still blank: "Add the weight first".
+    expect(tickValues('weight_reps', { ...c.sets[0], reps: 10 }, fill)).toEqual({ ok: false, missing: 'weight' });
+  });
+
+  it('a weight typed in the row above still carries down (regression)', () => {
+    const c = card([row('a', { weightKg: 90, reps: 10, done: true }), row('b')]);
+    expect(fillForSet(c, 'b', P.rowTargetFill(t))?.weightKg).toBe(90);
+  });
+
+  it("the row's own PREVIOUS weight still hints (regression)", () => {
+    const c = card([row('a')], [{ weightKg: 100, reps: 10 }]);
+    expect(fillForSet(c, 'a', P.rowTargetFill(t))?.weightKg).toBe(100);
   });
 });

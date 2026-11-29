@@ -61,7 +61,7 @@ export interface KgPlanSet extends KgSet {
 export type Why =
   | { kind: 'break'; weeks: number; lighter: boolean }
   | { kind: 'stepBack'; text: string }
-  | { kind: 'heavier' }
+  | { kind: 'heavier'; lower?: true }
   | { kind: 'liftUp'; sets: number[]; weightKg: number }
   | { kind: 'held'; sets: number[] }
   | { kind: 'again'; sets: number[]; goals: number[] }
@@ -70,7 +70,9 @@ export type Why =
   | { kind: 'said'; text: string }
   | { kind: 'counting' }
   | { kind: 'catchUp'; sets: number[]; most: number }
-  | { kind: 'cannotReach' };
+  | { kind: 'cannotReach' }
+  /** R-660 (2.1): planned sets now drop rows (`dropSetLine`); no row mark, the drop row says D. */
+  | { kind: 'dropSet'; dropped: number[]; counted: number };
 
 export interface KgPlan {
   /** R-60: counted in reps (a move with no kilos; every set's weightKg is 1). Absent = kilos. */
@@ -86,6 +88,12 @@ export interface KgPlan {
   setDiff?: number;
   /** Why this target is unusual (empty or absent on a normal day). */
   why?: Why[];
+  /**
+   * R-660 (A, B): a planned-lower day. The target is under Previous on purpose: a heavier weight ('up': fewer
+   * reps a set) or a step back ('down'). The line turns green at TODAY'S target, the finish line has no minus,
+   * and the Today line says "target · heavier weight". Absent on every other day.
+   */
+  lower?: 'up' | 'down';
 }
 
 type TargetIn = Pick<ProgressionTarget, 'action' | 'targetWeightKg' | 'targetSets' | 'repGoal' | 'setGoals' | 'topSetOnly' | 'logType' | 'bodyweightOnly'> &
@@ -119,6 +127,8 @@ function planOf(t: TargetIn, lastSets: readonly KgSet[], reps: boolean): KgPlan 
   const total = sets.reduce((a, s) => a + setValue(s, reps), 0);
   const lastTotal = last.length > 0 ? last.reduce((a, s) => a + setValue(s, reps), 0) : null;
   const setDiff = last.length > 0 && sets.length !== last.length ? sets.length - last.length : 0;
+  // R-660: a weight change that plans under Previous on purpose (never a long break: that has no box).
+  const lower = lastTotal != null && total < lastTotal - 1e-9 && t.breakWeeks == null && (t.change === 'up' || t.change === 'down') ? t.change : null;
   const plan: KgPlan = {
     ...(reps ? { reps: true as const } : {}),
     sets,
@@ -126,6 +136,7 @@ function planOf(t: TargetIn, lastSets: readonly KgSet[], reps: boolean): KgPlan 
     last: lastTotal,
     pct: lastTotal != null && lastTotal > 0 ? (total - lastTotal) / lastTotal : null,
     ...(setDiff ? { setDiff } : {}),
+    ...(lower ? { lower } : {}),
   };
   const why = planWhy(t, places, last, plan);
   return why.length > 0 ? { ...plan, why } : plan;
@@ -154,7 +165,8 @@ function planWhy(t: TargetIn, places: ReturnType<typeof planPlaces>, last: reado
   if (t.breakWeeks != null) why.push({ kind: 'break', weeks: t.breakWeeks, lighter: t.change === 'down' });
   else if (t.dropNote) why.push({ kind: 'stepBack', text: t.dropNote });
   if (t.rule === 'B2cap' && t.reason) why.push({ kind: 'said', text: t.reason });
-  if (t.change === 'up' && places.some((x, i) => x.kind === 'goal' && last[i] != null && x.reps < last[i].reps)) why.push({ kind: 'heavier' });
+  if (p.lower === 'up') why.push({ kind: 'heavier', lower: true });
+  else if (t.change === 'up' && places.some((x, i) => x.kind === 'goal' && last[i] != null && x.reps < last[i].reps)) why.push({ kind: 'heavier' });
   const lifted = places.flatMap((x, i) => (x.kind === 'liftUp' ? [i + 1] : []));
   if (lifted.length > 0) why.push({ kind: 'liftUp', sets: lifted, weightKg: places[lifted[0] - 1].weightKg });
   const held = at(t.heldGoals);
@@ -162,7 +174,8 @@ function planWhy(t: TargetIn, places: ReturnType<typeof planPlaces>, last: reado
   const again = at(t.againGoals);
   if (again.length > 0) why.push({ kind: 'again', sets: again, goals: again.map((n) => places[n - 1].reps) });
   const above = p.last == null || p.total >= p.last + 1 - 1e-9;
-  if (!above && t.breakWeeks == null) {
+  // R-660: never "Even with 2 extra reps" on a planned-lower day (the line above says why it is lower).
+  if (!above && t.breakWeeks == null && !p.lower) {
     why.push({ kind: 'notAbove', todaySets: p.sets.length, lastSets: last.length });
   } else if (above && t.extraReps) {
     const extra = t.extraReps.flatMap((e, g) => (e > 0 ? [g] : []));
@@ -208,7 +221,7 @@ export function whyText(w: Why, weight: WeightFmt): string {
     case 'said':
       return w.text;
     case 'heavier':
-      return 'Heavier weight, so some sets aim for fewer reps than previous.';
+      return w.lower ? 'Heavier weight, so the target total is lower than your previous total.' : 'Heavier weight, so some sets aim for fewer reps than previous.';
     case 'liftUp':
       return w.sets.length === 1
         ? `${capital(setsText(w.sets))} reached the top of its range, so it moves up to ${weight(w.weightKg)}.`
@@ -233,7 +246,21 @@ export function whyText(w: Why, weight: WeightFmt): string {
       return `${capital(setsText(w.sets))} ${w.sets.length === 1 ? 'aims' : 'aim'} for ${w.most > 1 ? 'up to 2 extra reps' : 'an extra rep'} to reach the target.`;
     case 'cannotReach':
       return "The sets left can't reach the target. That's fine, the next workout aims again.";
+    case 'dropSet':
+      return dropSetLine(w.dropped, w.counted);
   }
+}
+
+/**
+ * R-660 (2.1): working rows turned into drop sets during the workout leave the target (a drop row is not one of
+ * the planned sets), so the box says why it dropped: "Set 2 is now a drop set, so the target adds up only 2 sets."
+ * `dropped`: the planned set numbers now drop rows; `counted`: the planned sets the target still counts. PURE.
+ */
+export function dropSetLine(dropped: readonly number[], counted: number): string {
+  const sets = `${counted} ${counted === 1 ? 'set' : 'sets'}`;
+  return dropped.length === 1
+    ? `${capital(setsText(dropped))} is now a drop set, so the target adds up only ${sets}.`
+    : `${capital(setsText(dropped))} are now drop sets, so the target adds up only ${sets}.`;
 }
 
 /** The set numbers the reasons are about: their rows carry the small mark. PURE. */
@@ -376,6 +403,8 @@ export function pctWords(pct: number | null): string | null {
 
 /** Before the workout: "765 kg to beat · +6% on previous" ("· +1 set" with more sets than the previous workout). PURE. */
 export function kgToBeatLine(p: KgPlan, total: TotalFmt): string {
+  // R-660: a planned-lower day is not "lighter than previous": "1,890 kg target · heavier weight".
+  if (p.lower) return [`${total(p.total)} target`, setDiffWords(p), p.lower === 'up' ? 'heavier weight' : 'lighter weight'].filter((x): x is string => x != null).join(' · ');
   const parts = [`${total(p.total)} to beat`, setDiffWords(p), pctWords(p.pct)].filter((x): x is string => x != null);
   return parts.join(' · ');
 }
@@ -419,6 +448,8 @@ function vsLast(p: KgPlan, done: number, noise = 0): 'more' | 'same' | 'less' | 
  */
 export function lineGreen(p: KgPlan, g: KgProgress): boolean {
   if ((g.open ?? g.next.length) > 0) return false;
+  // R-660: on a planned-lower day the bar is TODAY'S target (reaching it is the goal met).
+  if (p.lower) return kgBeaten(g);
   const cmp = vsLast(p, p.reps ? Math.round(g.done) : g.done, g.noise ?? 0);
   return cmp == null ? kgBeaten(g) : cmp !== 'less';
 }
@@ -439,10 +470,12 @@ export function keepUnitsTogether(s: string): string {
   return s.replace(NUMBER_UNIT, `$1${NBSP}`);
 }
 
-// R-498 (owner, 14 Nov 2026): his exception to the banned word "volume", for THIS line only
-// (test/lib/memberWords.test.ts allows exactly these two strings in this file, nothing else).
-const KG_BEATEN = 'Previous set volume beaten!';
-const KG_MATCHED = 'Previous set volume matched';
+// R-498 (owner, 14 Nov 2026) green lines; R-660 (29 Nov 2026, coach finding 2.2 / 2.3): "Previous total", the
+// whole exercise last time ("set volume" read as one set, next to the record "Most lifted in one workout").
+const KG_BEATEN = 'Previous total beaten!';
+const KG_MATCHED = 'Previous total matched';
+/** R-660: a planned-lower day (heavier weight, step back) with every set ticked at today's target. */
+const TARGET_REACHED = 'Target reached!';
 const REPS_BEATEN = 'Previous reps beaten!';
 const REPS_MATCHED = 'Previous reps matched';
 
@@ -473,9 +506,13 @@ function doneLine(p: KgPlan, done: number, fmt: TotalFmt, doneFmt: TotalFmt = fm
   // T76: a total within the unit-switch allowance of the previous one IS the previous one.
   const cmp = vsLast(p, done, noise);
   const same = cmp === 'same' && p.last != null;
+  // R-660: a planned-lower day reached is "Target reached!", never a minus against the heavier Previous. At
+  // Previous or above it is the usual "Previous total matched / beaten!" (the bigger news).
+  if (p.lower && green && cmp === 'less') return `${TARGET_REACHED}${GREEN_LINE_BREAK}${[`Done ${doneFmt(done)}`, `Target ${fmt(p.total)}`, setDiffWords(p)].filter((x): x is string => x != null).join(' · ')}`;
   if (green && p.last != null) return greenLines(p, same ? p.last : done, fmt, doneFmt, cmp);
   const parts = [`${doneFmt(same && p.last != null ? p.last : done)} done`];
-  if (p.last == null) parts.push('First time');
+  if (p.lower) parts.splice(0, 1, `${doneFmt(done)} done`, `target ${fmt(p.total)}`);
+  else if (p.last == null) parts.push('First time');
   else {
     parts.push(`Previous: ${fmt(p.last)}`);
     const d = done - p.last;
@@ -511,9 +548,9 @@ export function repLiveLine(p: KgPlan, g: KgProgress): string {
   return `Next set${g.next.length === 1 ? '' : 's'}: ${g.next.map((s) => s.reps).join(', ')} reps · Done: ${done} of ${repsText(p.total)}${g.short ? ' (a little less is fine)' : ''}`;
 }
 
-// R-516 (owner, 14 Nov 2026, "build it"): his own words for the live box's first line. OWNER EXCEPTION, like
-// R-498: "volume" and "Today's" on THIS line only (test/lib/memberWords.test.ts allows exactly these strings).
-const PREVIOUS_VOLUME = 'Previous set volume:';
+// R-516 (owner, 14 Nov 2026, "build it"): the live box's first line; R-660: "Previous total:" (was "Previous set
+// volume:", 2.2 / 2.3).
+const PREVIOUS_VOLUME = 'Previous total:';
 const PREVIOUS_REPS = 'Previous reps:';
 const TODAYS_TARGET = "Today's target:";
 

@@ -365,6 +365,35 @@ switch; "Log a set to finish" on the button.
 | T14 | F5 still fires on choices, buttons and a checkbox. F2 fires when a cell and its stepper share a label. F7 fires on plain numbers and launcher names. | F5 only on folds that open in place. F2 skips a cell and stepper pair. F7 skips lone numbers and anything off the app. |
 | T15 | L7 said "not compared", and L1's size check missed the PREVIOUS shrink. The machine also missed the cut Rest chip, the IN USE page, Finish next to Skip, the stale "Set 1" and the cut notification. | Compare the held picture with the one before. Compare text size per row, not only box size. |
 
+### What card R-660 changed (29 Nov 2026, on main, not released)
+
+Families 1 and 2 and the round 2 findings were fixed as one card (docs/changes/R-660.json, design docs/designs/R-660.md,
+examples docs/designs/R-660-examples.md). Each row: the finding, what the app does now, the test that proves it.
+
+| Finding | Now | Proof |
+|---|---|---|
+| 1.1, C5, C6 | A heavier weight aims for fewer reps (the equal-kilos goal, no top-up past last time); the box says why it is lower | r660StepUp, r660Pack H1-H4 |
+| 1.2, C2 | Targets stay inside the chosen range; far below the range steps back after 1 workout, by the Weight jumps step | r660Range, r660Pack |
+| 1.3, C1 | Not changed: "Any workout" still plans from the newest workout (his R-138). Rule B keeps the reps inside the range. Question for him | r660RightDay (range part) |
+| 1.4, C7 | A move done in another routine is no longer "First time": free weights keep that plan; a machine row reads "Pick a weight · 10, 10, 9" | r660OtherRoutine |
+| 1.5, C4, C8 | lb steps go to the next rack weight; an easy week is never heavier; kg and lb give the same plan; weights within 2 % count as the same | r660Units |
+| 1.6, C14 | lb hints use weights on the lb rack, at or below last time | r660Units |
+| 1.7, C13 | The push-up range stays 20-30 | r660Range |
+| 1.8, C9, C10 | Easy week: each set's own last reps minus 3, at or below the rack weight. The 180 x 2 deadlift stays (his pushback 4) | r660EasyWeek |
+| 1.9, C12 | Warm-ups typed last time come back, all of them | r660Warmups |
+| 2.1 | Turning a working row into a drop set keeps the target and says so | r660Box |
+| 2.2, 2.3 | The box says "Previous total", never "Previous set volume" | r660Box, memberWords |
+| 2.4 | Rows read 1, D, 2 and PREVIOUS follows the working set (the shade and the watch: card R-661) | r660Box |
+| 2.5 | "before: 90 kg × 6" with the reps | repRecords, repRecordsReal |
+| C3, C16 | Not built: his decision (logged effort; an assisted pull-up box) | none |
+| C11 | A comeback after 6 weeks or more shows no box | r660EasyWeek |
+| C15 | Going lighter uses the Weight jumps size | r660StepUp |
+| C17 | "under 8 reps in 3 workouts in a row at 200 lb", the weight as shown | r660StepUp |
+
+Not done inside R-660: the finish screen still says "Lighter than previous" (and may add a sleep line) on a day
+when every target was met but the total is lower because the weight went up (design 10e). It must land before
+R-660 is released. Picture finding P11 ("Previous set volume") is fixed by the same 2.2/2.3 change.
+
 ## Next screen
 
 **The watch workout screen.** Reasons:

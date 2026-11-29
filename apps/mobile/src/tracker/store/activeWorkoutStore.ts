@@ -38,6 +38,7 @@ import type { MachineDetails } from '@/tracker/engine/cardioMachine';
 import { typedWeight, type DistUnit, type LoadMode, type LogType } from '@/tracker/engine/logTypes';
 import { HOLD_STEP_SEC, liftsUp, MAX_EXTRA_REPS, OFF_MAIN_SHARE, type LiftUp, type TargetFill } from '@/tracker/engine/progression';
 import { shownTotalNoise } from '@/tracker/lib/kgTarget';
+import { buildLadder, floorRungKg, ladderKind } from '@/tracker/engine/weightLadder';
 import { sameSetHint } from '@/tracker/lib/sameSetHint';
 import type { RestTaken } from '@/tracker/engine/restTaken';
 import { MUSCLE_LABEL } from '@/tracker/catalog/muscles';
@@ -1106,6 +1107,7 @@ async function buildDraftExercise(
   const routine = opts.routine ?? null;
   const planned = routine?.sets && routine.sets.length > 0 ? routine.sets : null;
   let rowTypes: PlanSetType[];
+  let addedWarmups = 0;
   if (opts.types && opts.types.length > 0) {
     // 16 Oct 2026 audit (C4-4): a Repeat — the source workout's own rows, warm-ups, drops and
     // failure sets included, in its order.
@@ -1116,7 +1118,9 @@ async function buildDraftExercise(
     rowTypes = [...warm, ...Array.from({ length: Math.max(1, targetSets) }, () => 'normal' as const)];
   } else if (planned) {
     // RP-19: the routine's sets exactly as saved — warm-ups as warm-ups, drops as drops.
-    rowTypes = typesOf(planned);
+    // R-660 (1.9): plus the warm-ups typed last time, when last time was this routine as it is now.
+    rowTypes = withLastWarmups(typesOf(planned), previousWarmups.length, sameRoutineAsLastTime(workoutScope, planned, lastSets));
+    addedWarmups = rowTypes.length - planned.length;
   } else if (routine) {
     // RP-21: from a routine the ROUTINE decides how many sets (lowering it is respected even
     // when last time had more); last time's drop sets still come back after their set (TG-08).
@@ -1136,7 +1140,10 @@ async function buildDraftExercise(
   }
   if (!rowTypes.some((t) => t !== 'warmup')) rowTypes.push('normal');
   // C3-20: each row keeps its routine set's own numbers (the rows ARE the routine's sets here).
-  const plans = planned && !opts.exactSets && !(opts.types && opts.types.length > 0) ? planned.map(planOfSet) : [];
+  const own = planned && !opts.exactSets && !(opts.types && opts.types.length > 0) ? planned.map(planOfSet) : [];
+  // R-660 (1.9): an added warm-up row carries no routine set's numbers; the routine's rows keep theirs.
+  const lead = own.length > 0 ? leadingWarmups(typesOf(planned ?? [])) : 0;
+  const plans = addedWarmups > 0 ? [...own.slice(0, lead), ...Array.from({ length: addedWarmups }, () => undefined), ...own.slice(lead)] : own;
   const sets: DraftSet[] = rowTypes.map((t, i) => ({
     key: uuid(),
     weightKg: null,
@@ -1390,7 +1397,7 @@ export function fillForSet(
 }
 
 /** What `fillForSet` takes as the card's Target fill. */
-type TargetFillLike = SetFill & { setReps?: readonly number[]; fromKg?: number; liftUp?: LiftUp; nudge?: TargetFill['nudge']; beat?: TargetFill['beat'] };
+type TargetFillLike = SetFill & { setReps?: readonly number[]; pickWeight?: true; fromKg?: number; liftUp?: LiftUp; nudge?: TargetFill['nudge']; beat?: TargetFill['beat'] };
 
 /** R-576: the card's working rows against today's target (`beatRows`). */
 export interface BeatRows {
@@ -1404,6 +1411,13 @@ export interface BeatRows {
   extra: ReadonlyMap<string, number>;
   /** Even with 2 extra reps a row, the open rows cannot reach the target. */
   short: boolean;
+  /**
+   * R-660 (2.1): the planned set numbers (1 = the first working row) turned into drop sets, so the target
+   * counts fewer sets (`kgTarget.dropSetLine`). Absent when none.
+   */
+  dropped?: number[];
+  /** R-660 (2.1): the planned sets the target still counts (with `dropped`). */
+  counted?: number;
 }
 
 const beatMemo = new WeakMap<DraftExercise, { target: TargetFillLike; out: BeatRows | null }>();
@@ -1432,17 +1446,33 @@ export function beatRows(ex: DraftExercise, target?: TargetFillLike | null): Bea
   const ticked: DraftExercise = { ...ex, sets: ex.sets.map((s) => (s.done ? s : blank(s))) };
   let total = 0;
   let done = 0;
-  const open: { key: string; weightKg: number; reps: number }[] = [];
+  const open: { key: string; weightKg: number; reps: number; cap: number }[] = [];
+  // R-660: the live top-up never passes the range top, and on a step up (a heavier weight than last time)
+  // never that set's own reps last time (the heavier weight aims fewer on purpose).
+  const top = target.nudge?.repMax != null && target.nudge.repMax > 0 ? target.nudge.repMax : Infinity;
+  const stepUp = !reps && target.fromKg != null && target.fromKg > 0 && target.weightKg > target.fromKg * 1.02 + 1e-9;
+  // R-660 (2.1): planned working rows now drop rows (1, D, 2 of 3 planned: set 2 left the target).
+  const planned = target.setReps?.length ?? ex.previousSets.filter((p) => p.setType !== 'drop').length;
+  const dropped: number[] = [];
+  let place = 0;
+  let workingRows = 0;
   for (const s of ex.sets) {
     if (s.isWarmup) continue;
+    place += 1;
+    if (s.setType === 'drop' && place <= planned) dropped.push(place);
     if (working(s)) {
+      workingRows += 1;
       const f = baseFillForSet(fresh, s.key, target);
       total += value(f?.weightKg, f?.reps) ?? 0;
     }
     if (s.done) done += value(s.weightKg, s.reps) ?? 0;
     else if (working(s)) {
       const f = baseFillForSet(ticked, s.key, target);
-      if (f && value(f.weightKg, f.reps) != null) open.push({ key: s.key, weightKg: reps ? 1 : f.weightKg, reps: f.reps });
+      if (f && value(f.weightKg, f.reps) != null) {
+        const last = stepUp ? prevForSet(ex, s.key)?.reps : undefined;
+        const cap = Math.min(top, last != null && last > 0 ? last : Infinity);
+        open.push({ key: s.key, weightKg: reps ? 1 : f.weightKg, reps: f.reps, cap });
+      }
     }
   }
   // T76: weights typed in the other unit can sit a hair off the hints; never a rep for that.
@@ -1453,11 +1483,24 @@ export function beatRows(ex: DraftExercise, target?: TargetFillLike | null): Bea
   for (let e = 1; e <= MAX_EXTRA_REPS && sum < need; e++) {
     for (const o of open) {
       if (sum >= need) break;
+      if (o.reps + e > o.cap) continue;
       extra.set(o.key, e);
       sum += o.weightKg;
     }
   }
-  const out: BeatRows = { reps, target: total, done, extra, short: open.length > 0 && sum < need };
+  // Review fix: only when today has MORE drop rows than last time. The routine's own drop set, moved
+  // into the planned places by a deleted working row, is not "Set N is now a drop set".
+  const dropsNow = ex.sets.filter((s) => !s.isWarmup && s.setType === 'drop').length;
+  const dropsBefore = ex.previousSets.filter((p) => p.setType === 'drop').length;
+  const lost = dropped.length > 0 && workingRows < planned && dropsNow > dropsBefore;
+  const out: BeatRows = {
+    reps,
+    target: total,
+    done,
+    extra,
+    short: open.length > 0 && sum < need,
+    ...(lost ? { dropped, counted: workingRows } : {}),
+  };
   beatMemo.set(ex, { target, out });
   return out;
 }
@@ -1493,10 +1536,68 @@ function sameSetOf(
   return sameSetHint({ own, pairs, justDone, step });
 }
 
+function leadingWarmups(types: readonly PlanSetType[]): number {
+  let n = 0;
+  while (n < types.length && types[n] === 'warmup') n += 1;
+  return n;
+}
+
+/**
+ * R-660 (1.9, C12): a routine card's rows with as many warm-up rows as last time had typed (3 when the routine plans 2),
+ * the extra rows right after the routine's own warm-ups. Never fewer than the routine plans (a skipped warm-up last
+ * time deletes nothing), and only when last time was this routine as it is now (`sameRoutineUnedited`); otherwise the
+ * routine's rows unchanged. Drop and failure rows keep their place. PURE.
+ */
+export function withLastWarmups(rowTypes: readonly PlanSetType[], lastWarmups: number, sameRoutineUnedited: boolean): PlanSetType[] {
+  const have = rowTypes.filter((t) => t === 'warmup').length;
+  const add = sameRoutineUnedited ? Math.max(0, Math.floor(lastWarmups) - have) : 0;
+  if (add === 0) return [...rowTypes];
+  const lead = leadingWarmups(rowTypes);
+  return [...rowTypes.slice(0, lead), ...Array.from({ length: add }, () => 'warmup' as const), ...rowTypes.slice(lead)];
+}
+
+/**
+ * R-660 (1.9): last time was this routine as it is now. The app keeps no routine edit time, so: history read under
+ * "Same routine" (every workout read is this routine's) and last time's working sets match the routine's working
+ * rows. Under any other setting, or after a change of set count, the routine's own rows (the safe side).
+ */
+function sameRoutineAsLastTime(scope: HistoryScope | null, planned: readonly PlanSet[], lastSets: readonly { setType?: string | null }[]): boolean {
+  if (scope?.kind !== 'routine' || lastSets.length === 0) return false;
+  const working = (t: string | null | undefined): boolean => t !== 'warmup' && t !== 'drop';
+  return planned.filter((x) => working(x.type)).length === lastSets.filter((x) => working(x.setType)).length;
+}
+
+/**
+ * R-660 (F, 1.6): in lb, a weight hinted from PREVIOUS, a drop or a warm-up (logged in kg: 100 kg = 220.46 lb)
+ * sits on the rack AT OR BELOW it (220 lb; 60 kg -> 130 lb; an 8 kg dumbbell -> 15 lb), on the ladder of this
+ * card's own weights and equipment, as the Target's ladder does. A weight on that rack already (logged in lb),
+ * the Target's weight and a weight typed in this card are kept. kg members: never touched. PURE but for the units.
+ */
+function onLbRack(ex: DraftExercise, f: SetFill | null, target?: TargetFillLike | null): SetFill | null {
+  if (!f || displayUnits() !== 'imperial' || !(f.weightKg > 0) || (ex.logType ?? 'weight_reps') !== 'weight_reps') return f;
+  const same = (w: number | null | undefined): boolean => w != null && Math.abs(w - f.weightKg) < 1e-6;
+  if (same(target?.weightKg) || ex.sets.some((s) => same(s.weightKg))) return f;
+  const ladder = buildLadder(
+    ex.previousSets.map((p) => p.weightKg),
+    ladderKind(ex.equipment as Parameters<typeof ladderKind>[0], 'weight_reps'),
+    { units: 'imperial' },
+  );
+  const kg = floorRungKg(f.weightKg, ladder);
+  return kg > 0 && Math.abs(kg - f.weightKg) > 1e-9 ? { ...f, weightKg: kg } : f;
+}
+
 function baseFillForSet(
   ex: DraftExercise,
   setKey: string,
   /** The card's Target fill (`targetFill` / `rowTargetFill`), or null off-plan / before it is known. */
+  target?: TargetFillLike | null,
+): SetFill | null {
+  return onLbRack(ex, rawFillForSet(ex, setKey, target), target);
+}
+
+function rawFillForSet(
+  ex: DraftExercise,
+  setKey: string,
   target?: TargetFillLike | null,
 ): SetFill | null {
   const lt: LogType = ex.logType ?? 'weight_reps';
@@ -1601,7 +1702,11 @@ function baseFillForSet(
   // R-61 (owner, 22 Oct 2026): a warm-up keeps last time's weight and reps when the working weight
   // moves ("we're not changing the weight for the warm-up sets"); it used to scale with it (10 kg
   // for 20 kg became 7.5 kg for 15 kg).
-  let weightKg = lt === 'reps' ? 0 : pick((s) => present(s.weightKg), (p) => present(p?.weightKg), true);
+  // R-660 review fix: a machine from another routine (`pickWeight`) has no Target weight — its 0
+  // must never become the hint, or a tick with the weight left blank would save 0 kg.
+  const noTgtKg = tgt?.pickWeight === true;
+  let weightKg =
+    lt === 'reps' ? 0 : pick((s) => present(s.weightKg), (p) => (noTgtKg && p === tgt ? null : present(p?.weightKg)), true);
   // The row's own goal: the Target's goal for its working-set number (warm-ups and drops not counted).
   let goal: number | null = null;
   if (tgt) {

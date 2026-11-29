@@ -6,7 +6,7 @@
  *   3. The target beats Previous: 1 rep at a time on the first sets, at most 2 a set; only a break of 6+
  *      weeks may aim at the same or less. Whenever a target is unusual, the box says why in plain words and
  *      the "i" stands out ("if there's an unusual calculation, there is a reason behind it").
- * His bug: Hip Thrust Machine after 29 days read "Previous set volume: 360 kg · Today's target: 310 kg"
+ * His bug: Hip Thrust Machine after 29 days read "Previous total: 360 kg · Today's target: 310 kg"
  * (every set aimed at 8, the bottom of the range, rule R1 at 21+ days, and the box showed the lower plan).
  */
 import { describe, expect, it, vi } from 'vitest';
@@ -119,7 +119,7 @@ describe('R-576: his Hip Thrust Machine after 29 days (15 Nov 2026)', () => {
     expect(p.total).toBe(380);
     expect(p.why).toBeUndefined();
     const g = kgProgress(p, p.sets.map((): KgRow => ({ weightKg: null, reps: null, done: false, isWarmup: false })));
-    expect(liveBox(p, g, total).head).toBe(`Previous set volume: 360${String.fromCharCode(160)}kg · Today's target: 380${String.fromCharCode(160)}kg`);
+    expect(liveBox(p, g, total).head).toBe(`Previous total: 360${String.fromCharCode(160)}kg · Today's target: 380${String.fromCharCode(160)}kg`);
     expect(whyIcon(p.why ?? [], null)).toBe('plain');
   });
   it('the rows hint exactly the box: 10 x 11, 10 x 12, 15 x 10', () => {
@@ -132,16 +132,17 @@ describe('R-576: his Hip Thrust Machine after 29 days (15 Nov 2026)', () => {
 
 describe('R-576: only a break of 6 weeks or more may aim lower, and it says why', () => {
   const t = hip('2026-12-05'); // 49 days = 7 weeks
-  const p = kgPlan(t, lastOf(HIP))!;
-  it('7 weeks: a lighter start (R1b), the reason in the box and the "i" standing out', () => {
+  // R-660 J: a comeback has no total box (nothing to beat after a long break); the reason still shows.
+  it('7 weeks: a lighter start (R1b), no box, the reason and the "i" standing out', () => {
     expect(t.rule).toBe('R1b');
     expect(t.breakWeeks).toBe(7);
     expect(t.change).toBe('down');
-    expect(p.total).toBeLessThan(p.last!);
-    expect(words(p.why)).toEqual(['Back after 7 weeks, so a lighter start.']);
-    expect(whyIcon(p.why!, null)).toBe('standout');
+    expect(kgPlan(t, lastOf(HIP))).toBeNull();
+    const why = targetWhy(t);
+    expect(words(why)).toEqual(['Back after 7 weeks, so a lighter start.']);
+    expect(whyIcon(why, null)).toBe('standout');
     // Once opened it keeps its colour but stops moving.
-    expect(whyIcon(p.why!, whyKey(p.why!))).toBe('seen');
+    expect(whyIcon(why, whyKey(why))).toBe('seen');
   });
   it('6 weeks exactly (42 days) counts; 41 days does not', () => {
     expect(hip('2026-11-28').breakWeeks).toBe(6);
@@ -151,7 +152,8 @@ describe('R-576: only a break of 6 weeks or more may aim lower, and it says why'
     const h = sess('2026-10-17', [[0, 12], [0, 11], [0, 10]]);
     const bt = computeProgressionTarget({ exercise: ex({ name: 'Push-Up', equipment: 'bodyweight' }), target: range(8, 15, 3), history: [h], todayISO: '2026-12-05', logType: 'reps' });
     expect(bt.rule).toBe('R1');
-    expect(words(repPlan(bt, lastOf(h))!.why)).toEqual(['Back after 7 weeks, so an easier start.']);
+    expect(repPlan(bt, lastOf(h))).toBeNull(); // R-660 J: no box on a comeback
+    expect(words(targetWhy(bt))).toEqual(['Back after 7 weeks, so an easier start.']);
   });
   it('a timed hold after 7 weeks keeps its time and says why; after 30 days it climbs as usual', () => {
     const h: ProgSession = { dateISO: '2026-10-17', sets: [1, 2, 3].map(() => ({ weightKg: 0, reps: 0, rpe: null, setType: 'normal' as const, durationSec: 40 })) };
@@ -165,30 +167,33 @@ describe('R-576: only a break of 6 weeks or more may aim lower, and it says why'
   });
 });
 
-describe('R-576 rule 3: a weight step still beats Previous', () => {
+// R-660 A replaces rule 3: a step up aims fewer reps at the heavier weight and adds no catch-up reps; the box's
+// target sits under Previous on purpose and says why in one line.
+describe('R-660 (was R-576 rule 3): a weight step aims fewer reps, and the box says why', () => {
   const tbar = ex({ id: 'tbar', name: 'T-Bar Row', muscleGroup: 'back', equipment: 'machine' });
-  it('30 x 13, 12, 10 (1,050 kg) -> 32.5 kg x 12, 11, 10 = 1,072.5 kg, and why', () => {
+  it('30 x 13, 12, 10 (1,050 kg) -> 32.5 kg x 10, 9, 8 = 877.5 kg, and why', () => {
     const h = sess('2026-11-01', [[30, 13], [30, 12], [30, 10]]);
     const t = computeProgressionTarget({ exercise: tbar, target: range(6, 10, 3), history: [h], todayISO: '2026-11-05' });
     expect(t.rule).toBe('R2');
     expect(t.targetWeightKg).toBe(32.5);
-    expect(t.setGoals).toEqual([12, 11, 10]);
-    expect(t.extraReps).toEqual([2, 1, 1]);
+    expect(t.setGoals).toEqual([10, 9, 8]);
+    expect(t.extraReps).toBeUndefined();
     expect(t.targetRepsMax).toBe(10);
-    expect(t.reason).toBe('All sets reached 10. Move up to 32.5 kg: 12, 11, 10.');
+    expect(t.reason).toBe('All sets reached 10. Move up to 32.5 kg: 10, 9, 8. Heavier weight, so each set aims for fewer reps. Your range is 6-10, so no set aims past 10.');
     const p = kgPlan(t, lastOf(h))!;
-    expect(p.total).toBe(1072.5);
-    expect(words(p.why)).toEqual(['Heavier weight, so some sets aim for fewer reps than previous.', 'Sets 1, 2 and 3 get up to 2 extra reps so the total beats previous.']);
-    expect(whySets(p.why!)).toEqual([1, 2, 3]);
+    expect(p.total).toBe(877.5);
+    expect(p.lower).toBe('up');
+    expect(words(p.why)).toEqual(['Heavier weight, so the target total is lower than your previous total.']);
+    expect(whySets(p.why!)).toEqual([]);
     expect(whyIcon(p.why!, null)).toBe('standout');
   });
-  it('a step that cannot beat it even with 2 extra reps a set says so', () => {
+  it('a big step: the same one line, never "Even with 2 extra reps"', () => {
     const h = sess('2026-11-01', [[20, 30], [20, 30], [20, 30]]);
     const t = computeProgressionTarget({ exercise: tbar, target: range(8, 12, 3), history: [h], todayISO: '2026-11-05' });
     expect(t.change).toBe('up');
     const p = kgPlan(t, lastOf(h))!;
     expect(p.total).toBeLessThan(p.last!);
-    expect(words(p.why)).toEqual(['Heavier weight, so some sets aim for fewer reps than previous.', 'Even with 2 extra reps a set, the target is not above previous.']);
+    expect(words(p.why)).toEqual(['Heavier weight, so the target total is lower than your previous total.']);
   });
 });
 
@@ -318,7 +323,7 @@ describe('R-576: reps only, lb, warm-ups and drop sets', () => {
     const p = beatPlan(t, lastOf(h))!;
     const lb = (kg: number) => `${Math.round(kg / 0.45359237).toLocaleString('en-US')} lb`;
     const g = kgProgress(p, [0, 1, 2].map((): KgRow => ({ weightKg: null, reps: null, done: false, isWarmup: false })));
-    expect(liveBox(p, g, lb).head).toBe(`Previous set volume: 3,969${String.fromCharCode(160)}lb · Today's target: 4,365${String.fromCharCode(160)}lb`);
+    expect(liveBox(p, g, lb).head).toBe(`Previous total: 3,969${String.fromCharCode(160)}lb · Today's target: 4,365${String.fromCharCode(160)}lb`);
   });
   it('warm-ups never count and a drop set is never planned (it counts when done)', () => {
     const h = sess('2026-11-08', [[20, 10, null, 'warmup'], [40, 10], [40, 10], [40, 10], [25, 12, null, 'drop']]);

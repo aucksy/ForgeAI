@@ -139,7 +139,9 @@ describe('the three settings, on PREVIOUS, the Target and the carried note', () 
     expect(await readsFor(B1)).toEqual(sees(60, 8, 'B1'));
   });
 
-  it('no fallback: a routine never done reads nothing — PREVIOUS empty, the first-time Target', async () => {
+  // R-660 D (29 Nov 2026, finding 1.4 / C7): a lift new to this routine but done in another one is no longer
+  // "First time": a free weight keeps that workout's Target and says where it came from. PREVIOUS stays empty.
+  it('a routine never done: PREVIOUS empty, the Target from another routine', async () => {
     await setting('routine');
     const { addExerciseToRoutine, createRoutine } = await import('@/tracker/db/routineRepo');
     const fresh = await createRoutine({ name: 'Gym A Push 3', dayType: 'push' });
@@ -150,8 +152,12 @@ describe('the three settings, on PREVIOUS, the Target and the carried note', () 
     expect((await getBoundedExerciseHistories([bench], 1, { skipEasy: true, scope })).get(bench)).toEqual([]);
     const { getTargetsForCards } = await import('@/tracker/services/coachTargets');
     const t = (await getTargetsForCards(fresh, [{ key: 'c', exerciseId: bench }])).get('c')!;
-    expect(t.rule).toBe('R0');
-    expect(t.last).toBeNull();
+    expect(t.rule).not.toBe('R0');
+    expect(t.otherRoutine).toBe(true);
+    expect(t.pickWeight).toBeFalsy();
+    expect(t.reason).toMatch(/^New in this routine\. Last time in /);
+    // No box: under "Same routine" there is no last time in this routine to beat.
+    expect((t as { lastSets?: unknown }).lastSets).toBeUndefined();
   });
 });
 

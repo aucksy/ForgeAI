@@ -2,9 +2,10 @@
 # warm-up's rest ran out with the phone idle: "Rest is over" (or the live card) opens the workout.
 # Then every kind of set, each tick checked for its rest, as the owner trains:
 #   - warm-up 2 → a rest;  set 1 with RPE 8 (one tap in the RPE sheet saves and closes it) → a rest;
-#   - set 2 made a DROP set (✓ again) → a rest (a drop set used to start none);
-#   - set 3 LIGHTER for more reps (40 kg × 15 after 90 kg+ for 5–8) → NO "New record" (it used to
-#     announce "Most reps" — not progressive overload); an added set 4 at 100 kg × 6 → a record;
+#   - set 2 made a DROP set (✓ again) → a rest (a drop set used to start none); R-660 (2.4): the rows then
+#     read 1, D, 2 ("drop set 1", and the next row is "set 2"), never 1, D, 3;
+#   - set 2 LIGHTER for more reps (40 kg × 15 after 90 kg+ for 5–8) → NO "New record" (it used to
+#     announce "Most reps" — not progressive overload); an added set 3 at 100 kg × 6 → a record;
 #   - Lateral Raise + Triceps Pushdown made a superset: the first exercise's tick starts NO rest,
 #     the second's does (the rest comes after the round).
 # Ends with that superset rest running; run-device-qa.sh checks the shade again.
@@ -90,26 +91,26 @@ appId: com.mettleup.app
     notVisible: "^Drop set$"
     timeout: 5000
 - extendedWaitUntil:
-    visible: 'Mark .*Bench Press drop set 2 complete'
+    visible: 'Mark .*Bench Press drop set 1 complete'
     timeout: 5000
 # Live workout audit C1-3/C1-7 (16 Oct 2026): a drop row's PREVIOUS and hint come only from last
 # time's DROP sets, and this history has none, so the row is empty ("—") and a blind tick opens
 # the number pad instead of saving a drop equal to the top set (run 38870025551, W3: the pad, no
 # rest). A member types the lighter drop first: 60 kg x 6, lighter and fewer reps (no record).
 - tapOn:
-    text: '.*Bench Press drop set 2 weight, kilograms'
+    text: '.*Bench Press drop set 1 weight, kilograms'
     index: 0
 - waitForAnimationToEnd
 - eraseText
 - inputText: "60"
 - tapOn:
-    text: '.*Bench Press drop set 2 reps'
+    text: '.*Bench Press drop set 1 reps'
     index: 0
 - eraseText
 - inputText: "6"
 - hideKeyboard
 - tapOn:
-    text: 'Mark .*Bench Press drop set 2 complete'
+    text: 'Mark .*Bench Press drop set 1 complete'
     index: 0
     waitToSettleTimeoutMs: 300
 - runFlow: sub-inuse-close.yaml
@@ -123,25 +124,25 @@ appId: com.mettleup.app
     # countdown never goes still, so it waited ~6 s and the rest could end first: the tap then hit
     # the next exercise's menu (owner phone, run 43219573265, phase1-a). Tap at once instead.
     waitToSettleTimeoutMs: 300
-# ---------------------------------------------------------------- set 3: lighter, more reps
+# ---------------------------------------------------------------- set 2 (the row after the drop; R-660 2.4: rows read 1, D, 2): lighter, more reps
 - scrollUntilVisible:
-    element: '.*Bench Press set 3 weight, kilograms'
+    element: '.*Bench Press set 2 weight, kilograms'
     centerElement: true
     timeout: 20000
 - tapOn:
-    text: '.*Bench Press set 3 weight, kilograms'
+    text: '.*Bench Press set 2 weight, kilograms'
     index: 0
 - waitForAnimationToEnd
 - eraseText
 - inputText: "40"
 - tapOn:
-    text: '.*Bench Press set 3 reps'
+    text: '.*Bench Press set 2 reps'
     index: 0
 - eraseText
 - inputText: "15"
 - hideKeyboard
 - tapOn:
-    text: 'Mark .*Bench Press set 3 complete'
+    text: 'Mark .*Bench Press set 2 complete'
     index: 0
     waitToSettleTimeoutMs: 300
 - runFlow: sub-inuse-close.yaml
@@ -158,7 +159,7 @@ appId: com.mettleup.app
     # countdown never goes still, so it waited ~6 s and the rest could end first: the tap then hit
     # the next exercise's menu (owner phone, run 43219573265, phase1-a). Tap at once instead.
     waitToSettleTimeoutMs: 300
-# ---------------------------------------------------------------- set 4: heavier than ever
+# ---------------------------------------------------------------- an added set 3: heavier than ever
 - scrollUntilVisible:
     element: "Add set"
     centerElement: true
@@ -167,23 +168,23 @@ appId: com.mettleup.app
     text: "Add set"
     index: 0
 - scrollUntilVisible:
-    element: '.*Bench Press set 4 weight, kilograms'
+    element: '.*Bench Press set 3 weight, kilograms'
     centerElement: true
     timeout: 20000
 - tapOn:
-    text: '.*Bench Press set 4 weight, kilograms'
+    text: '.*Bench Press set 3 weight, kilograms'
     index: 0
 - waitForAnimationToEnd
 - eraseText
 - inputText: "100"
 - tapOn:
-    text: '.*Bench Press set 4 reps'
+    text: '.*Bench Press set 3 reps'
     index: 0
 - eraseText
 - inputText: "6"
 - hideKeyboard
 - tapOn:
-    text: 'Mark .*Bench Press set 4 complete'
+    text: 'Mark .*Bench Press set 3 complete'
     index: 0
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:

@@ -94,7 +94,7 @@ describe('the live pop-up and the saved workout agree', () => {
       { weightKg: 10, reps: 30 },
       { weightKg: 22.5, reps: 12 },
     ]);
-    expect(toasts).toEqual([null, 'Rep record · 22.5 kg × 12 (was 20 kg)']);
+    expect(toasts).toEqual([null, 'Rep record · 22.5 kg × 12 (before: 20 kg × 12)']);
     expect(medals).toEqual([['22.5×12', 'rep_record']]);
 
     const id = (await store.getState().finish(null))!;
@@ -129,7 +129,7 @@ describe('the live pop-up and the saved workout agree', () => {
     await logPast([{ weightKg: 40, reps: 12 }], true);
     const { toasts } = await liveTicks([{ weightKg: 22.5, reps: 12 }]);
     // The 40 × 12 of the easy week is left out: 22.5 × 12 still beats the 20 kg before it.
-    expect(toasts).toEqual(['Rep record · 22.5 kg × 12 (was 20 kg)']);
+    expect(toasts).toEqual(['Rep record · 22.5 kg × 12 (before: 20 kg × 12)']);
     const { useActiveWorkout } = await import('@/tracker/store/activeWorkoutStore');
     await useActiveWorkout.getState().discard();
   });

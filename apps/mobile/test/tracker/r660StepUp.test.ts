@@ -7,7 +7,7 @@
  * set's reps minus 1 and the range top; then at least half the set's reps (rounded up). No beat top-up.
  * G3 coach check (29 Nov 2026): after a step of 25 % or less, no goal under the range bottom (a coach aims the
  * bottom after a step: 17.5 x 10 after 15 x 12 in 10-12); a bigger step (a 5 kg machine stack) keeps the
- * formula and "Build back up to {bottom} at this weight". Going lighter, the goals use Epley alone (equal kilos
+ * formula and "Add reps at this weight until you reach {bottom}". Going lighter, the goals use Epley alone (equal kilos
  * under-reads a lighter weight): 100 x 8 -> 90 x 12 in 12-20.
  * A range the lifts are far below steps back one Weight jumps step after ONE workout. A step back after a
  * stall uses the Weight jumps share (small 5 %) and says the real count. No ping-pong right after a step up.
@@ -46,27 +46,24 @@ afterEach(() => setDisplayUnits('metric'));
 const H10 = [three('2026-11-25', 100, [8, 8, 8])];
 
 describe('R-660 A: a step up aims fewer reps at the heavier weight (1.1, C5, C6)', () => {
-  // R-660 G4 part 1 (engine numbers): expected to fail until that part lands, then plain it() again.
-  it.fails('standard: 105 x 6, 6, 6 (was 105 x 8, 8, 8 topped up past last time)', () => {
+  it('standard: 105 x 6, 6, 6 (was 105 x 8, 8, 8 topped up past last time)', () => {
     const t = run({ history: H10, target: range(5, 8) });
     expect(t.change).toBe('up');
     expect(t.targetWeightKg).toBe(105);
     expect(t.setGoals).toEqual([6, 6, 6]);
     expect(t.extraReps).toBeUndefined();
-    // 6 is inside 5-8: no "Build back up" line.
-    expect(words(t)).not.toMatch(/Build back up/);
+    // 6 is inside 5-8: no "Add reps ... until you reach" line.
+    expect(words(t)).not.toMatch(/until you reach/);
   });
 
-  // R-660 G4 part 1 (engine numbers): expected to fail until that part lands, then plain it() again.
-  it.fails('small jumps: 102.5 x 7, 7, 7; large jumps: 110 x 5, 5, 5', () => {
+  it('small jumps: 102.5 x 7, 7, 7; large jumps: 110 x 5, 5, 5', () => {
     const s = run({ history: H10, target: range(5, 8), jump: 'small' });
     expect([s.targetWeightKg, s.setGoals]).toEqual([102.5, [7, 7, 7]]);
     const l = run({ history: H10, target: range(5, 8), jump: 'large' });
     expect([l.targetWeightKg, l.setGoals]).toEqual([110, [5, 5, 5]]);
   });
 
-  // R-660 G4 part 1 (engine numbers): expected to fail until that part lands, then plain it() again.
-  it.fails('never a heavier weight with the same reps or more, on any jump', () => {
+  it('never a heavier weight with the same reps or more, on any jump', () => {
     for (const jump of ['small', 'standard', 'large'] as const) {
       const t = run({ history: H10, target: range(5, 8), jump });
       expect(t.targetWeightKg).toBeGreaterThan(100);
@@ -74,32 +71,29 @@ describe('R-660 A: a step up aims fewer reps at the heavier weight (1.1, C5, C6)
     }
   });
 
-  // R-660 G4 part 1 (engine numbers): expected to fail until that part lands, then plain it() again.
-  it.fails('H4 lateral raise 8 kg x 15, 15, 15 (12-15, dumbbells, +25 %): 10 kg x 12, 12, 12 (the range bottom)', () => {
+  it('H4 lateral raise 8 kg x 15, 15, 15 (12-15, dumbbells, +25 %): 10 kg x 12, 12, 12 (the range bottom)', () => {
     const t = run({ exercise: ex({ id: 'lat', name: 'Lateral Raise', equipment: 'dumbbell', isCompound: false }), history: [three('2026-11-25', 8, [15, 15, 15])], target: range(12, 15) });
     expect(t.targetWeightKg).toBe(10);
     expect(t.setGoals).toEqual([12, 12, 12]);
-    expect(words(t)).not.toMatch(/Build back up/);
+    expect(words(t)).not.toMatch(/until you reach/);
   });
 
-  // R-660 G4 part 1 (engine numbers): expected to fail until that part lands, then plain it() again.
-  it.fails('H2 Cable Y-Raise 15 x 12, 12, 12 (10-12): 17.5 x 10, 10, 10; a 5 kg stack (+33 %): 20 x 6, 6, 6 and "Build back up to 10"', () => {
+  it('H2 Cable Y-Raise 15 x 12, 12, 12 (10-12): 17.5 x 10, 10, 10; a 5 kg stack (+33 %): 20 x 6, 6, 6 and "Add reps at this weight until you reach 10"', () => {
     const cable = ex({ id: 'yraise', name: 'Cable Y-Raise', equipment: 'cable', isCompound: false });
     const h = [three('2026-11-25', 15, [12, 12, 12])];
     const t = run({ exercise: cable, history: h, target: range(10, 12) });
     expect([t.targetWeightKg, t.setGoals]).toEqual([17.5, [10, 10, 10]]);
-    expect(words(t)).not.toMatch(/Build back up/);
+    expect(words(t)).not.toMatch(/until you reach/);
     const five = run({ exercise: cable, history: h, target: range(10, 12), machineStep: 'kg5' });
     expect([five.targetWeightKg, five.setGoals]).toEqual([20, [6, 6, 6]]);
-    expect(words(five)).toMatch(/Build back up to 10 at this weight/);
+    expect(words(five)).toMatch(/Add reps at this weight until you reach 10/);
   });
 
-  // R-660 G4 part 1 (engine numbers): expected to fail until that part lands, then plain it() again.
-  it.fails('a light cable on a 5 kg stack, 5 x 15, 15, 15 (12-15): 10 kg is double, so 10 x 8, 8, 8 and "Build back up to 12"', () => {
+  it('a light cable on a 5 kg stack, 5 x 15, 15, 15 (12-15): 10 kg is double, so 10 x 8, 8, 8 and "Add reps at this weight until you reach 12"', () => {
     const cable = ex({ id: 'cablelat', name: 'Cable Lateral Raise', equipment: 'cable', isCompound: false });
     const t = run({ exercise: cable, history: [three('2026-11-25', 5, [15, 15, 15])], target: range(12, 15), machineStep: 'kg5' });
     expect([t.targetWeightKg, t.setGoals]).toEqual([10, [8, 8, 8]]);
-    expect(words(t)).toMatch(/Build back up to 12 at this weight/);
+    expect(words(t)).toMatch(/Add reps at this weight until you reach 12/);
   });
 
   it('after a step of 25 % or less, no goal under the range bottom, on any jump', () => {
@@ -114,8 +108,7 @@ describe('R-660 A: a step up aims fewer reps at the heavier weight (1.1, C5, C6)
     if (t.change === 'up') expect(Math.min(...t.setGoals)).toBeGreaterThanOrEqual(1);
   });
 
-  // R-660 G4 part 1 (engine numbers): expected to fail until that part lands, then plain it() again.
-  it.fails('no effort line (RPE 7) on a step up', () => {
+  it('no effort line (RPE 7) on a step up', () => {
     const t = run({ history: H10, target: range(5, 8) });
     const e = withEffort(t, 3, 'Aim for RPE 7.');
     expect(e.effortRpe).toBeUndefined();
@@ -129,32 +122,28 @@ describe('R-660 A: a step up aims fewer reps at the heavier weight (1.1, C5, C6)
 });
 
 describe('R-660 B: the routine\'s rep range (1.2, C2)', () => {
-  // R-660 G4 part 1 (engine numbers): expected to fail until that part lands, then plain it() again.
-  it.fails('8s in a new 3-6 range: one step up, 105 x 6, 6, 6, "Your range is 3-6"', () => {
+  it('8s in a new 3-6 range: one step up, 105 x 6, 6, 6, "Your range is 3-6"', () => {
     const t = run({ history: H10, target: range(3, 6) });
     expect([t.targetWeightKg, t.setGoals]).toEqual([105, [6, 6, 6]]);
     expect(words(t)).toMatch(/Your range is 3-6/);
   });
 
-  // R-660 G4 part 1 (engine numbers): expected to fail until that part lands, then plain it() again.
-  it.fails('8s in a new 12-20 range: one step back after ONE workout, 90 x 12, 12, 12 (Epley: 90 kg is the 12-rep weight)', () => {
+  it('8s in a new 12-20 range: one step back after ONE workout, 90 x 12, 12, 12 (Epley: 90 kg is the 12-rep weight)', () => {
     const t = run({ history: H10, target: range(12, 20) });
     expect(t.change).toBe('down');
     expect([t.targetWeightKg, t.setGoals]).toEqual([90, [12, 12, 12]]);
     expect(words(t)).toMatch(/Your range is 12-20, so a lighter weight/);
-    expect(words(t)).not.toMatch(/Build back up/);
+    expect(words(t)).not.toMatch(/until you reach/);
     expect(words(t)).not.toMatch(/twice/);
   });
 
-  // R-660 G4 part 1 (engine numbers): expected to fail until that part lands, then plain it() again.
-  it.fails('small jumps in 12-20: 95 x 10, 10, 10 and "Build back up to 12" (the weight still moves by Weight jumps, R-350)', () => {
+  it('small jumps in 12-20: 95 x 10, 10, 10 and "Add reps at this weight until you reach 12" (the weight still moves by Weight jumps, R-350)', () => {
     const t = run({ history: H10, target: range(12, 20), jump: 'small' });
     expect([t.targetWeightKg, t.setGoals]).toEqual([95, [10, 10, 10]]);
-    expect(words(t)).toMatch(/Build back up to 12 at this weight/);
+    expect(words(t)).toMatch(/Add reps at this weight until you reach 12/);
   });
 
-  // R-660 G4 part 1 (engine numbers): expected to fail until that part lands, then plain it() again.
-  it.fails('no goal above the range top', () => {
+  it('no goal above the range top', () => {
     for (const [min, max] of [[3, 6], [5, 8], [12, 20]] as const) {
       const t = run({ history: H10, target: range(min, max) });
       for (const g of t.setGoals) expect(g).toBeLessThanOrEqual(max);
@@ -166,8 +155,7 @@ describe('R-660 K: the step back after a stall (C15, C17)', () => {
   // H13: 90 x 6, 6, 5 three workouts running in an 8-12 range.
   const H13 = [three('2026-11-26', 90, [6, 6, 5]), three('2026-11-22', 90, [6, 6, 5]), three('2026-11-18', 90, [6, 6, 5])];
 
-  // R-660 G4 part 1 (engine numbers): expected to fail until that part lands, then plain it() again.
-  it.fails('standard: 80 kg, and the words say the real count, not "twice"', () => {
+  it('standard: 80 kg, and the words say the real count, not "twice"', () => {
     const t = run({ history: H13, target: range(8, 12) });
     expect(t.change).toBe('down');
     expect(t.targetWeightKg).toBe(80);
@@ -175,14 +163,12 @@ describe('R-660 K: the step back after a stall (C15, C17)', () => {
     expect(words(t)).not.toMatch(/twice/);
   });
 
-  // R-660 G4 part 1 (engine numbers): expected to fail until that part lands, then plain it() again.
-  it.fails('small jumps: about 5 % lighter, 85 kg (was always 10 %)', () => {
+  it('small jumps: about 5 % lighter, 85 kg (was always 10 %)', () => {
     const t = run({ history: H13, target: range(8, 12), jump: 'small' });
     expect(t.targetWeightKg).toBe(85);
   });
 
-  // R-660 G4 part 1 (engine numbers): expected to fail until that part lands, then plain it() again.
-  it.fails('in lb the words show the weight as PREVIOUS shows it: 198.4 lb', () => {
+  it('in lb the words show the weight as PREVIOUS shows it: 198.4 lb', () => {
     setDisplayUnits('imperial');
     const t = run({ history: H13, target: range(8, 12) });
     expect(words(t)).toMatch(/198\.4 lb/);

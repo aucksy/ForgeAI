@@ -3,7 +3,10 @@
  * trains ~500 workouts per lift, doing the suggested weight with random good and bad days, while the
  * rules are checked after every workout:
  *  - the weight is the same, one real step up (every set reached the top), or one step down (every set
- *    under the bottom twice running); never two steps, never off the lift's grid;
+ *    under the bottom twice running, or R-660 B: the best set more than 2 under the bottom once); never two
+ *    steps, never off the lift's grid;
+ *  - R-660 A (owner, 29 Nov 2026): a step up aims FEWER reps on every set than that set did (never a heavier
+ *    weight with the same reps or more), so its total may sit under Previous, and the box says why;
  *  - at the same weight each set's goal is at most last time's reps + 1 (or a repeated missed goal),
  *    never above the top unless that set already did more (R-454, owner, 12 Nov 2026: then exactly
  *    what it did), and never under what that set did last time; after a step the goals sit inside
@@ -97,14 +100,20 @@ function replay(lift: Lift, seed: number, workouts = 500) {
       ups += 1;
       if (!last.slice(0, sets).every((s) => s.reps >= range.max) && !last.every((s) => s.reps >= range.max)) bad('up before every set reached the top');
       if (t.targetWeightKg - w > Math.max(lift.pair ? 5 : lift.grid, w * 0.11) + 1e-9) bad('more than one step up');
-      if (goals.some((g) => g < range.min)) bad('goal under the range after a step up');
+      // R-660 A: fewer reps at the heavier weight on every set that did more than 1 (the range bottom is no floor).
+      if (goals.some((g, i) => { const r = (last[i] ?? last[last.length - 1]).reps; return r > 1 && g >= r; })) bad('a step up with the same reps or more');
     } else if (t.targetWeightKg < w - 1e-9) {
       downs += 1;
       const prev = history[1]?.sets.filter((s) => s.setType !== 'warmup') ?? [];
       const under = (ss: typeof last) => ss.length > 0 && ss.every((s) => s.reps < range.min);
-      if (!(under(last) && under(prev) && prev[0]?.weightKg === w)) bad('down without two workouts under the bottom');
+      // R-660 B: far below the range (best set more than 2 under the bottom) steps back after ONE workout.
+      const farBelow = Math.max(...last.map((s) => s.reps)) < range.min - 2;
+      if (!(under(last) && under(prev) && prev[0]?.weightKg === w) && !farBelow) bad('down without two workouts under the bottom');
       if (w - t.targetWeightKg > Math.max(lift.pair ? 5 : lift.grid, w * 0.125) + 1e-9) bad('more than one step down');
-      if (goals.some((g, i) => g !== range.min + extra(i))) bad('step-down goal is not the bottom');
+      if (t.reason.startsWith('Your range is')) {
+        // R-660 B: each set as many reps as it did or more, never past the top.
+        if (goals.some((g, i) => g < (last[i] ?? last[last.length - 1]).reps || g > range.max)) bad('far-below step-back goals');
+      } else if (goals.some((g, i) => g !== range.min + extra(i))) bad('step-down goal is not the bottom');
     } else {
       sames += 1;
       // The first workout after a rep-range change: the short-day rule re-works the previous goals
@@ -134,7 +143,8 @@ function replay(lift: Lift, seed: number, workouts = 500) {
       const lastTotal = sumKg(last.slice(0, sets));
       // R-576 rule 1-3: Previous is every working set; the target (the rows added up) is above it, or says why.
       if (plan.last != null && Math.abs(plan.last - sumKg(last)) > 1e-6) bad(`Previous ${plan.last} is not every set (${sumKg(last)})`);
-      const said = (plan.why ?? []).some((y) => y.kind === 'notAbove' || y.kind === 'break' || y.kind === 'stepBack' || y.kind === 'said');
+      // R-660: a planned-lower day (a step up aims fewer reps) says why with its "heavier" line.
+      const said = (plan.why ?? []).some((y) => y.kind === 'notAbove' || y.kind === 'break' || y.kind === 'stepBack' || y.kind === 'said' || y.kind === 'heavier');
       if (plan.last != null && plan.total <= plan.last + 1e-9 && !said) bad(`target ${plan.total} not above previous ${plan.last}, and no reason`);
       for (let k = 0; k <= doneSets.length; k++) {
         const rows: KgRow[] = doneSets.map((s, i) =>
@@ -147,15 +157,17 @@ function replay(lift: Lift, seed: number, workouts = 500) {
         if (!said && last.length === sets && kgBeaten(g) && doneKg + 1e-9 < lastTotal) bad(`"beaten" under last time's ${lastTotal}`);
         const line = kgLiveLine(plan, g, (kg) => `${kg} kg`, (kg) => `${kg} kg`);
         // Owner, 12 Nov 2026: the finished line is "<done> done · Previous: ..." (no "reached"); R-498 (14 Nov):
-        // green with a previous workout it is "Previous set volume beaten! ..." / "... matched" instead,
+        // green with a previous workout it is "Previous total beaten! ..." / "... matched" instead,
         // and (one rule for kilos and reps) it also shows once every set is done at last time's total or more.
         const allDone = k === doneSets.length;
         const atLast = plan.last != null && doneKg + 0.5 > plan.last;
         if (/beaten|matched|reached| done · /.test(line ?? '') && doneKg + 1e-9 < plan.total && !(allDone && atLast)) bad(`line "${line}" too early`);
         // Green only with every set done and never under last time's total (or the plan, with no last time).
         if (lineGreen(plan, g) && !allDone) bad(`green with ${doneSets.length - k} set(s) open`);
-        if (lineGreen(plan, g) && (plan.last != null ? !atLast : doneKg + 1e-9 < plan.total)) bad(`green at ${doneKg} under last time's ${plan.last}`);
-        if (allDone && !lineGreen(plan, g) && (plan.last != null ? atLast : doneKg + 1e-9 >= plan.total)) bad(`not green at ${doneKg}, every set done`);
+        // R-660: on a planned-lower day the bar is today's target, not Previous.
+        const bar = plan.lower ? doneKg + 1e-9 >= plan.total : atLast;
+        if (lineGreen(plan, g) && (plan.last != null && !plan.lower ? !atLast : doneKg + 1e-9 < plan.total)) bad(`green at ${doneKg} under last time's ${plan.last}`);
+        if (allDone && !lineGreen(plan, g) && (plan.last != null ? bar : doneKg + 1e-9 >= plan.total)) bad(`not green at ${doneKg}, every set done`);
       }
     }
     prevGoals.unshift(goals);
@@ -205,8 +217,9 @@ describe('R-364 edge and state-change cases', () => {
   it('regression R-349: T-Bar Row after 30 x 13, 12, 10 is never 32.5 kg x 6 on every set', () => {
     const t = computeProgressionTarget({ ...base, history: tbar });
     expect(t.setGoals).not.toEqual([6, 6, 6]);
-    // R-576: about its kg (10, 10, 9 = 942.5) is under 1,050, so 1 rep at a time on the first sets: 12, 11, 10.
-    expect(t.setGoals).toEqual([12, 11, 10]);
+    // R-660 A: 32.5 kg aims for fewer reps than each set did (13, 12, 10 -> 10, 9, 8); no R-576 top-up on a step up.
+    expect(t.targetWeightKg).toBe(32.5);
+    expect(t.setGoals).toEqual([10, 9, 8]);
   });
 
   it('regression R-351: 585 kg "beaten" after 2 sets while 270 kg under last time can never come back', () => {
@@ -220,8 +233,9 @@ describe('R-364 edge and state-change cases', () => {
   it('edit after a tick: lowering a done set\'s reps takes "beaten" away again', () => {
     const t = computeProgressionTarget({ ...base, history: tbar });
     const p = kgPlan(t, [{ weightKg: 30, reps: 13 }, { weightKg: 30, reps: 12 }, { weightKg: 30, reps: 10 }])!;
-    expect(kgBeaten(kgProgress(p, [row(32.5, 11), row(32.5, 11), row(32.5, 11)]))).toBe(true); // 1,072.5
-    expect(kgBeaten(kgProgress(p, [row(32.5, 11), row(32.5, 11), row(32.5, 9)]))).toBe(false); // edited to 9: 1,007.5
+    // R-660 A: today's target is 32.5 x 10, 9, 8 = 877.5 kg.
+    expect(kgBeaten(kgProgress(p, [row(32.5, 10), row(32.5, 9), row(32.5, 8)]))).toBe(true); // 877.5
+    expect(kgBeaten(kgProgress(p, [row(32.5, 10), row(32.5, 9), row(32.5, 6)]))).toBe(false); // edited to 6: 812.5
   });
 
   it('rep range changed after the last workout: the new top decides (6-10 -> 12-15 keeps the weight, +1)', () => {

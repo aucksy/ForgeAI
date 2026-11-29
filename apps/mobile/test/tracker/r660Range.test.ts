@@ -15,8 +15,7 @@ const go = (reps: number[], min: number, max: number) =>
   computeProgressionTarget({ exercise: pushUps, target: { targetSets: reps.length, repRangeMin: min, repRangeMax: max }, history: [sess('2026-11-25', reps)], todayISO: '2026-11-29', repCap: 25 });
 
 describe('R-660 G: the body-weight cap and the range top', () => {
-  // R-660 G4 part 1 (engine numbers): expected to fail until that part lands, then plain it() again.
-  it.fails('H3 push-ups 30, 28, 26 in 20-30: goals 30, 29, 27 and the range reads 20-30 (was 31 and 20-32)', () => {
+  it('H3 push-ups 30, 28, 26 in 20-30: goals 30, 29, 27 and the range reads 20-30 (was 31 and 20-32)', () => {
     const t = go([30, 28, 26], 20, 30);
     expect(t.setGoals).toEqual([30, 29, 27]);
     expect(t.targetRepsMax).toBe(30);

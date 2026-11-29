@@ -2,15 +2,16 @@
 # flow a started. Exact words from his screenshots (owner, 12 Nov 2026).
 # Types (R-364):
 #   happy path: Incline Dumbbell Press aims 13, 12, 11, 9 (never under last time's 13, 12, 10, 8); the box
-#     (R-516, owner 14 Nov 2026) "Previous set volume: 1,720 kg · Today's target: 1,800 kg" over a bar with
+#     (R-516, owner 14 Nov 2026) "Previous total: 1,720 kg · Today's target: 1,800 kg" over a bar with
 #     "0 kg done · 1,800 kg to go", then "1,440 kg done · 360 kg to go" with set 4 open; over target (set 3
 #     edited to 25 with set 4 open): "2,000 kg done · +200 kg over target", bar full; and at the end (R-498, owner 14 Nov 2026) "Previous set volume
 #     beaten! +80 kg" over "Done 1,800 kg · Previous 1,720 kg";
 #   regression: his Lateral Raise: set 1 done at 20 kg x 20 (not the plan's heavier weight) -> sets 2-4 aim
-#     20 kg x 17, 15, 19 (never 13, 12, 15); the box keeps "Previous set volume: 1,420 kg" and counts what is
+#     20 kg x 17, 15, 19 (never 13, 12, 15); the box keeps "Previous total: 1,420 kg" and counts what is
 #     done ("400 kg done · ... to go");
-#   equal case: 20, 17, 15, 19 = last time's 1,420 kg -> "Previous set volume matched" over
-#     "Done 1,420 kg · Previous 1,420 kg";
+#   equal case: 20, 17, 15, 19 = last time's 1,420 kg -> "Previous total matched" over
+#     "Done 1,420 kg · Previous 1,420 kg" (R-660 A, 29 Nov 2026: the plan at the heavier weight sits under
+#     1,420 on purpose, so set 2 gets no catch-up rep and no small "i"; R-576 had set 2 aim 18);
 #   edit after the tick: sets 2-4 changed to 19, 16, 16 (still 1,420) -> the same line;
 #   negative: never "1,760", never "Next set: 20 kg × 15" after set 1, never "reached", "beaten (" or the
 #     old 12 Nov words ("... done · Previous: ...").
@@ -34,13 +35,13 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Previous set volume: 1,720.kg · Today's target: 1,800.kg$"
+      FIND: "^Previous total: 1,720.kg · Today's target: 1,800.kg$"
 # in-view: the same Target box as the line found just above.
 - assertVisible: "^0.kg done · 1,800.kg to go$"
 - assertNotVisible: ".*1,760.kg.*"
 - assertNotVisible: "^Next set: .*"
 - takeScreenshot: rel-r454-b-incline-before
-- tapOn: "^Previous set volume: 1,720.kg · Today's target: 1,800.kg$"
+- tapOn: "^Previous total: 1,720.kg · Today's target: 1,800.kg$"
 - runFlow:
     file: sub-find.yaml
     env:
@@ -127,7 +128,7 @@ appId: com.mettleup.app
     file: sub-uat-r454-line.yaml
     env:
       EX: "Incline Dumbbell Press"
-      WANT: "Previous set volume beaten! +80 kg / Done 1,800 kg · Previous 1,720 kg"
+      WANT: "Previous total beaten! +80 kg / Done 1,800 kg · Previous 1,720 kg"
 - assertNotVisible: "(?is).*(reached|beaten \\(|done · Previous:).*"
 - assertNotVisible: ".*kg each done.*|.*Previous: [0-9,]+ kg each.*|.*of (today.s )?[0-9,]+ kg each.*"
 - takeScreenshot: rel-r454-e-incline-done
@@ -139,7 +140,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Previous set volume: 1,420.kg · Today's target: [0-9,]+.kg$"
+      FIND: "^Previous total: 1,420.kg · Today's target: [0-9,]+.kg$"
 # in-view: the same Target box as the line found just above.
 - assertVisible: '^0.kg done · [0-9,]+.kg to go$'
 - takeScreenshot: rel-r454-f-lateral-before
@@ -156,31 +157,28 @@ appId: com.mettleup.app
       FIND: "^400.kg done · [0-9,]+.kg to go$"
 - assertNotVisible: "^Next set: .*"
 - takeScreenshot: rel-r454-g-lateral-after-set-1
-# R-576 (owner, 15 Nov 2026): 20 x 17, 15, 19 after set 1 would only match 1,420 kg, under today's target, so
-# set 2 aims one more (18) and carries the small "i" that opens the reason; the box says which set and why.
-- runFlow:
-    file: sub-find.yaml
-    env:
-      FIND: "^Set 2 aims for an extra rep to reach the target[.]$"
-- assertVisible:
+# R-660 A (29 Nov 2026; was R-576's catch-up rep): the heavier plan's total sits under 1,420 kg on purpose, and
+# 20 x 17, 15, 19 already pass it, so set 2 aims 17 as last time, with no extra rep and no small "i".
+- assertNotVisible: ".*extra rep.*"
+- assertNotVisible:
     id: "set-why-Lateral Raise-2"
-- takeScreenshot: rel-r576-u454-lateral-catch-up
+- takeScreenshot: rel-r660-u454-lateral-no-catch-up
 - runFlow:
     file: sub-uat-r454-hint.yaml
     env:
       EX: "Lateral Raise"
       N: "2"
       KG: "20"
-      REPS: "18"
+      REPS: "17"
 - scrollUntilVisible:
-    element: "^760.kg done · [0-9,]+.kg to go$"
+    element: "^740.kg (done · [0-9,]+.kg to go|done · [+][0-9,]+.kg over target)$"
     direction: UP
     timeout: 20000
     optional: true
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^760.kg done · [0-9,]+.kg to go$"
+      FIND: "^740.kg (done · [0-9,]+.kg to go|done · [+][0-9,]+.kg over target)$"
 - runFlow:
     file: sub-uat-r454-hint.yaml
     env:
@@ -189,14 +187,14 @@ appId: com.mettleup.app
       KG: "20"
       REPS: "15"
 - scrollUntilVisible:
-    element: "^1,060.kg done · [0-9,]+.kg to go$"
+    element: "^1,040.kg (done · [0-9,]+.kg to go|done · [+][0-9,]+.kg over target)$"
     direction: UP
     timeout: 20000
     optional: true
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^1,060.kg done · [0-9,]+.kg to go$"
+      FIND: "^1,040.kg (done · [0-9,]+.kg to go|done · [+][0-9,]+.kg over target)$"
 - runFlow:
     file: sub-uat-r454-hint.yaml
     env:
@@ -204,12 +202,12 @@ appId: com.mettleup.app
       N: "4"
       KG: "20"
       REPS: "19"
-# ---------------------------------------------------------------- (d) the rows beat last time: "Previous set volume beaten!" (green)
+# ---------------------------------------------------------------- (d) the rows equal last time: "Previous total matched"
 - runFlow:
     file: sub-uat-r454-line.yaml
     env:
       EX: "Lateral Raise"
-      WANT: "Previous set volume beaten! +20 kg / Done 1,440 kg · Previous 1,420 kg"
+      WANT: "Previous total matched / Done 1,420 kg · Previous 1,420 kg"
 - assertNotVisible: "(?is).*(reached|beaten \\(|done · Previous:).*"
 - assertNotVisible: ".*kg each done.*|.*Previous: [0-9,]+ kg each.*|.*of (today.s )?[0-9,]+ kg each.*"
 - takeScreenshot: rel-r454-h-lateral-same
@@ -241,7 +239,7 @@ appId: com.mettleup.app
     file: sub-uat-r454-line.yaml
     env:
       EX: "Lateral Raise"
-      WANT: "Previous set volume matched / Done 1,420 kg · Previous 1,420 kg"
+      WANT: "Previous total matched / Done 1,420 kg · Previous 1,420 kg"
 - assertNotVisible: "(?is).*(reached|beaten \\(|done · Previous:).*"
 - assertNotVisible: ".*kg each done.*|.*Previous: [0-9,]+ kg each.*|.*of (today.s )?[0-9,]+ kg each.*"
 - takeScreenshot: rel-r454-i-lateral-edited-same

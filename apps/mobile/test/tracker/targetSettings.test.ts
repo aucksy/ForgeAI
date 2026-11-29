@@ -143,8 +143,9 @@ describe('Weight jumps: the heaviest rung within the chosen share, always at lea
     const t = run(machine, [three(20, 15)], { min: 10, max: 15, jump: 'large' });
     expect(t.rule).toBe('R2');
     expect(t.targetWeightKg).toBe(25);
-    // About its kg: 12, 12, 12 = 900 kg, the same as 20 x 15 x 3; R-576 adds 1 rep on set 1 so it beats it.
-    expect(t.setGoals).toEqual([13, 12, 12]);
+    // R-660 A: fewer reps at the heavier weight (9 by the kilos), lifted to the range bottom of 10 after a
+    // step of 25 % or less; no catch-up reps.
+    expect(t.setGoals).toEqual([10, 10, 10]);
   });
 
   it('R-350: no beginner fast lane (R2c): a beginner gets his own Weight jumps step', () => {
@@ -154,11 +155,11 @@ describe('Weight jumps: the heaviest rung within the chosen share, always at lea
     expect(run(ex(), easy, { experience: 'beginner', jump: 'large' }).targetWeightKg).toBe(65);
   });
 
-  it('R-350: after a jump each set aims for the reps that lift about its kg (60 x 12 -> 65 kg x 11)', () => {
+  it('R-660 A: after a jump each set aims fewer reps (60 x 12 -> 65 kg x 9)', () => {
     const t = run(ex(), [three(60, 12)], { jump: 'large' });
-    // 11, 11, 11 at 65 = 2,145 kg, under 2,160; R-576: +1 on set 1 (2,210 kg).
-    expect(t.setGoals).toEqual([12, 11, 11]);
-    expect(targetLine(t)).toBe('65 kg · 12, 11, 11');
+    // Between equal kilos (11) and the same effort (8.8): 9; no catch-up reps.
+    expect(t.setGoals).toEqual([9, 9, 9]);
+    expect(targetLine(t)).toBe('65 kg · aim for 9');
   });
 });
 
@@ -380,7 +381,7 @@ describe('ONE source: targetFill → fillForSet', () => {
     const c = { ...card([w, s1]), previousSets: [{ weightKg: 60, reps: 12 }], previousWarmups: [{ weightKg: 40, reps: 8 }] } as DraftExercise;
     // Owner, 22 Oct 2026: "we're not changing the weight for the warm-up sets people do".
     expect(fillForSet(c, w.key, upFill)).toEqual({ weightKg: 40, reps: 8 });
-    expect(fillForSet(c, s1.key, upFill)).toEqual({ weightKg: 65, reps: 12 }); // R-350: 60 x 12 = 720 kg -> 11 at 65; R-576 +1
+    expect(fillForSet(c, s1.key, upFill)).toEqual({ weightKg: 65, reps: 9 }); // R-660 A: 60 x 12 -> 9 at 65
     // No change of working weight: last time's warm-up as it was.
     const same = run(ex(), [sess('2026-10-03', [[40, 8, null, 'warmup'], [60, 10], [60, 9], [60, 8]])]);
     expect(same.change).toBeNull();

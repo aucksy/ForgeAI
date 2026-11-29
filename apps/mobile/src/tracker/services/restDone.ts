@@ -131,14 +131,21 @@ export type DoneStep =
   | { do: 'tick'; exKey: string; setKey: string; fill: SetFill | null; log?: WatchLog | null }
   | { do: 'open'; exKey: string; setKey: string; missing: TickMissing | null; text: string | null };
 
-/** "Bench Press, set 2" (warm-ups not counted) or "Bench Press, warm-up 1". */
+/**
+ * "Bench Press, set 2" (warm-ups and drops not counted: rows 1, D, 2, R-660 2.4), "Bench Press, drop set 1" or
+ * "Bench Press, warm-up 1".
+ */
 export function rowLabel(ex: DraftExercise, setKey: string): string | null {
   let warm = 0;
   let work = 0;
+  let drops = 0;
   for (const s of ex.sets) {
     if (s.isWarmup) warm += 1;
+    else if (s.setType === 'drop') drops += 1;
     else work += 1;
-    if (s.key === setKey) return s.isWarmup ? `${ex.name}, warm-up ${warm}` : `${ex.name}, set ${work}`;
+    if (s.key === setKey) {
+      return s.isWarmup ? `${ex.name}, warm-up ${warm}` : s.setType === 'drop' ? `${ex.name}, drop set ${drops}` : `${ex.name}, set ${work}`;
+    }
   }
   return null;
 }

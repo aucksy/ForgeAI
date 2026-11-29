@@ -69,8 +69,7 @@ describe('R-660 E: the lb step and the lb easy week (1.5, C4)', () => {
   const H4 = [sess('2026-11-25', 8, [15, 15, 15])];
   const go = () => computeProgressionTarget({ exercise: ex({}), target: { targetSets: 3, repRangeMin: 12, repRangeMax: 15 }, history: H4, todayISO: '2026-11-29' });
 
-  // R-660 G4 part 1 (engine numbers): expected to fail until that part lands, then plain it() again.
-  it.fails('17.6 lb -> 20 lb (was 25 lb, +42 %), with the Up badge and goals 12, 12, 12 (the range bottom)', () => {
+  it('17.6 lb -> 20 lb (was 25 lb, +42 %), with the Up badge and goals 12, 12, 12 (the range bottom)', () => {
     setDisplayUnits('imperial');
     const t = go();
     expect(lb(t.targetWeightKg)).toBe(20);
@@ -79,8 +78,7 @@ describe('R-660 E: the lb step and the lb easy week (1.5, C4)', () => {
     expect(t.setGoals).toEqual([12, 12, 12]);
   });
 
-  // R-660 G4 part 1 (engine numbers): expected to fail until that part lands, then plain it() again.
-  it.fails('easy week in lb: 15 lb, the rack weight under 17.6 lb (was 20 lb, heavier than last time)', () => {
+  it('easy week in lb: 15 lb, the rack weight under 17.6 lb (was 20 lb, heavier than last time)', () => {
     setDisplayUnits('imperial');
     const e = toEasyTarget(go(), 'Easy week.', half);
     expect(lb(e.targetWeightKg)).toBe(15);
@@ -94,15 +92,13 @@ describe('R-660 E: the lb step and the lb easy week (1.5, C4)', () => {
 });
 
 describe('R-660 F: lb hints sit on the rack at or below (1.6)', () => {
-  // R-660 G4 part 2 (box words, lb hints and warm-up rows): expected to fail until that part lands, then plain it() again.
-  it.fails('a 100 kg bar set hints 220 lb, never 220.5', () => {
+  it('a 100 kg bar set hints 220 lb, never 220.5', () => {
     setDisplayUnits('imperial');
     const f = fillForSet(card('barbell', [{ weightKg: 100, reps: 8 }]), 'r1', null);
     expect(lb(f!.weightKg)).toBe(220);
   });
 
-  // R-660 G4 part 2 (box words, lb hints and warm-up rows): expected to fail until that part lands, then plain it() again.
-  it.fails('60 kg hints 130 lb; an 8 kg dumbbell hints 15 lb (never 132.3 or 17.6)', () => {
+  it('60 kg hints 130 lb; an 8 kg dumbbell hints 15 lb (never 132.3 or 17.6)', () => {
     setDisplayUnits('imperial');
     expect(lb(fillForSet(card('barbell', [{ weightKg: 60, reps: 8 }]), 'r1', null)!.weightKg)).toBe(130);
     expect(lb(fillForSet(card('dumbbell', [{ weightKg: 8, reps: 15 }]), 'r1', null)!.weightKg)).toBe(15);
@@ -129,13 +125,12 @@ describe('R-660 L: the same plan in kg and lb (C8)', () => {
     expect([t.targetWeightKg, t.setGoals]).toEqual([12, [15, 15, 15]]);
   });
 
-  // R-660 G4 part 1 (engine numbers): expected to fail until that part lands, then plain it() again.
-  it.fails('lb: 25 lb x 15, 15, 15 (never 16, never "Add 1 rep" past the top), and the why names the rack weight', () => {
+  it('lb: 25 lb x 15, 15, 15 (never 16, never "Add 1 rep" past the top), and the why names the rack weight', () => {
     setDisplayUnits('imperial');
     const t = go();
     expect(lb(t.targetWeightKg)).toBe(25);
     expect(t.setGoals).toEqual([15, 15, 15]);
-    expect(t.reason).toMatch(/25 lb is the nearest dumbbell to your 26\.5 lb\./);
+    expect(t.reason).toMatch(/25 lb is the nearest dumbbell to your previous 26\.5 lb\./);
     expect(t.reason).not.toMatch(/Add 1 rep/);
   });
 

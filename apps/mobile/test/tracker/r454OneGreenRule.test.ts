@@ -5,7 +5,7 @@
  * was not all reached; with no previous workout, today's plan must be reached. Before: a reps move went
  * green on beating last time (R-366) while a kilo move stayed amber ("Done: 1,760 of 1,800 kg · 40 kg
  * short") after passing last time's 1,720 kg, and a plan reached early went green with a set still open.
- * The words follow the colour: green reads "Previous set volume beaten! +<diff>" / "Done <done> · Previous <prev>"
+ * The words follow the colour: green reads "Previous total beaten! +<diff>" / "Done <done> · Previous <prev>"
  * ("... matched" when equal; R-498, owner 14 Nov 2026), and "<done> done · First time" with nothing to compare.
  */
 import { readFileSync } from 'node:fs';
@@ -37,12 +37,12 @@ describe('one green rule: kilos', () => {
     const g = kgProgress(kg, [done(40, 13), done(40, 12), done(40, 10), done(40, 9)]); // 1,760
     expect(kgBeaten(g)).toBe(false);
     expect(lineGreen(kg, g)).toBe(true);
-    expect(kgLiveLine(kg, g, total, weight)).toBe('Previous set volume beaten! +40\u00a0kg\nDone 1,760 kg · Previous 1,720 kg');
+    expect(kgLiveLine(kg, g, total, weight)).toBe('Previous total beaten! +40\u00a0kg\nDone 1,760 kg · Previous 1,720 kg');
   });
   it('every set done, exactly last time\'s total: green, "same as last time"', () => {
     const g = kgProgress(kg, [done(40, 13), done(40, 12), done(40, 10), done(40, 8)]);
     expect(lineGreen(kg, g)).toBe(true);
-    expect(kgLiveLine(kg, g, total, weight)).toBe('Previous set volume matched\nDone 1,720 kg · Previous 1,720 kg');
+    expect(kgLiveLine(kg, g, total, weight)).toBe('Previous total matched\nDone 1,720 kg · Previous 1,720 kg');
   });
   it('every set done, under last time: not green, the short line', () => {
     const g = kgProgress(kg, [done(40, 12), done(40, 12), done(40, 10), done(40, 8)]);
@@ -55,7 +55,7 @@ describe('one green rule: kilos', () => {
     expect(lineGreen(kg, early)).toBe(false);
     const all = kgProgress(kg, [done(40, 20), done(40, 15), done(40, 11), done(40, 9)]);
     expect(lineGreen(kg, all)).toBe(true);
-    expect(kgLiveLine(kg, all, total, weight)).toBe('Previous set volume beaten! +480\u00a0kg\nDone 2,200 kg · Previous 1,720 kg');
+    expect(kgLiveLine(kg, all, total, weight)).toBe('Previous total beaten! +480\u00a0kg\nDone 2,200 kg · Previous 1,720 kg');
   });
   it('warm-ups and drop sets never hold it back; an unticked working set does', () => {
     const warm: KgRow = { weightKg: 20, reps: 10, done: false, isWarmup: true };
@@ -134,9 +134,9 @@ describe('totals never say "each" (owner, 12 Nov 2026)', () => {
     const rows = [open(40, 13), open(40, 12), open(40, 11), open(40, 9)];
     expect(kgLiveLine(kg, kgProgress(kg, rows), total, weight)).toBe("Next set: 40 kg × 13 · Done: 0 of 1,800 kg");
     const all = kgProgress(kg, [done(40, 13), done(40, 12), done(40, 11), done(40, 9)]);
-    expect(kgLiveLine(kg, all, total, weight)).toBe('Previous set volume beaten! +80\u00a0kg\nDone 1,800 kg · Previous 1,720 kg');
+    expect(kgLiveLine(kg, all, total, weight)).toBe('Previous total beaten! +80\u00a0kg\nDone 1,800 kg · Previous 1,720 kg');
     const same = kgProgress(kg, [done(40, 13), done(40, 12), done(40, 10), done(40, 8)]);
-    expect(kgLiveLine(kg, same, total, weight)).toBe('Previous set volume matched\nDone 1,720 kg · Previous 1,720 kg');
+    expect(kgLiveLine(kg, same, total, weight)).toBe('Previous total matched\nDone 1,720 kg · Previous 1,720 kg');
   });
   it('the workout card and the Today kg-to-beat row add no "each" to a total', () => {
     const live = card.slice(card.indexOf('kgLiveLine(kgPlanned'), card.indexOf('beaten: lineGreen'));

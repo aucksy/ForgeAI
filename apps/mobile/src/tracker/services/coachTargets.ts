@@ -29,7 +29,7 @@ import { getTodaysWorkout } from '@/services/coach';
 import { catalogEntry } from '@/tracker/catalog/exerciseCatalog';
 import { getExerciseIdsByCatalogKey, getTrackerExercisesByIds, type TrackerExercise } from '@/tracker/db/exerciseInfo';
 import { getRoutineAnywhere } from '@/tracker/db/folderRepo';
-import { bodyWeightAnyWorkout, historyScopeOrAll, scopeFor, scopeKey, type HistoryScope } from '@/tracker/db/historyScope';
+import { bodyWeightAnyWorkout, historyScopeOrAll, lastWorkoutNames, scopeFor, scopeKey, type HistoryScope } from '@/tracker/db/historyScope';
 import { getProgressionHistoryMany, getWeightLadders, type LadderWeight } from '@/tracker/db/progressionHistory';
 import { convertCounting, getsTarget, repsPerSide, weightIsEach, type LoadMode } from '@/tracker/engine/logTypes';
 import {
@@ -38,10 +38,12 @@ import {
   DEFAULT_JUMP,
   DEFAULT_STUCK,
   freeTarget,
+  fromOtherRoutine,
   isStuckChoice,
   isWeightJump,
   toEasyTarget,
   withEffort,
+  type ProgSession,
   type ProgressionTarget,
   type StuckChoice,
   type VersionLink,
@@ -224,6 +226,27 @@ async function targetsFor(
     // The ladder is never in the way of a Target: a failed read uses the history's own weights.
     (async () => getWeightLadders(ids))().catch(() => null),
   ]);
+  const counts = (h: { dateISO: string }): boolean => (includeToday ? h.dateISO <= today : h.dateISO < today);
+  // R-660 D (29 Nov 2026, finding 1.4 / C7): under "Same routine", a lift never done in this routine but done
+  // in another is not "First time": its Target is planned from that workout (`fromOtherRoutine`: a machine or
+  // cable plans the reps and asks for the weight). PREVIOUS and the box still obey the setting.
+  const other = new Map<number, { sessions: ProgSession[]; routine: string | null }>();
+  const otherAt =
+    scope?.kind === 'routine'
+      ? items.flatMap((it, i) => {
+          const own = scopeFor(scope, infos.get(ids[i]) ?? (ids[i] === it.pe.exerciseId ? it.pe.exercise : null), allForBodyWeight);
+          return own && !histories[i].some(counts) ? [i] : [];
+        })
+      : [];
+  if (otherAt.length > 0) {
+    const [wide, names] = await Promise.all([
+      getProgressionHistoryMany(otherAt.map((i) => requests[i]), HISTORY_SESSIONS + 1, { scope: null }).catch(() => otherAt.map(() => [])),
+      lastWorkoutNames(otherAt.map((i) => ids[i])).catch(() => new Map<string, string | null>()),
+    ]);
+    otherAt.forEach((i, k) => {
+      if ((wide[k] ?? []).some(counts)) other.set(i, { sessions: wide[k], routine: names.get(ids[i]) ?? null });
+    });
+  }
   const targets = items.map((it, i): ProgressionTarget => {
     const { pe } = it;
     const id = ids[i];
@@ -244,8 +267,9 @@ async function targetsFor(
     const dbMode: LoadMode = info?.loadMode ?? 'one';
     const mode: LoadMode = it.loadMode ?? dbMode;
     const ladder = ladders ? ladderIn(ladders.get(id), dbMode, mode) : undefined;
-    const history = histories[i]
-      .filter((h) => (includeToday ? h.dateISO <= today : h.dateISO < today))
+    const elsewhere = other.get(i);
+    const history = (elsewhere ? elsewhere.sessions : histories[i])
+      .filter(counts)
       .slice(0, HISTORY_SESSIONS)
       .map((h) => ({
         ...h,
@@ -276,8 +300,11 @@ async function targetsFor(
     });
     // R-308: "Try 40 kg" today: today's Target is the lighter one, on every screen.
     if (t.stepBack && sb?.triedISO === today) t = applyStepBack(t);
+    if (elsewhere) t = fromOtherRoutine(t, { equipment: exercise.equipment, routine: elsewhere.routine });
     if (weightIsEach(mode)) t.each = true;
     if (repsPerSide(mode)) t.perSide = true;
+    // R-660 D: no last time in this routine, so no kg to beat (PREVIOUS is empty too).
+    if (elsewhere) return t;
     // OWNER-INBOX #9: last time's working sets (warm-ups and drops out), so "kg to beat" can say
     // "+6% on last time" before the workout (tracker/lib/kgTarget.ts). Same counting as the Target.
     const lastSession = t.last ? history.find((h) => h.dateISO === t.last?.dateISO) : undefined;

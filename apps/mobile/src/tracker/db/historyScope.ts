@@ -250,6 +250,31 @@ export function historyScopeOrAll(routineId: string | null | undefined, setting?
   return historyScopeFor(routineId, setting).catch(() => null);
 }
 
+/**
+ * R-660 D (29 Nov 2026): where each lift was last done (not an easy week): its routine's name, else the
+ * workout's title; null when it has neither. For the Target's "Last time in Pull A" on a lift new to this
+ * routine. One statement per call.
+ */
+export async function lastWorkoutNames(exerciseIds: readonly string[]): Promise<Map<string, string | null>> {
+  const out = new Map<string, string | null>();
+  const ids = [...new Set(exerciseIds)];
+  if (ids.length === 0) return out;
+  const rows = await getDb().getAllAsync<{ ex: string; name: string | null }>(
+    `SELECT x.ex AS ex, COALESCE(NULLIF(TRIM(pd.name), ''), NULLIF(TRIM(ws.title), '')) AS name
+       FROM (SELECT se.exercise_id AS ex, se.session_id AS sid,
+                    ROW_NUMBER() OVER (PARTITION BY se.exercise_id ORDER BY w2.started_at DESC, w2.date_iso DESC) AS rn
+               FROM set_entries se JOIN workout_sessions w2 ON w2.id = se.session_id
+              WHERE se.exercise_id IN (${ids.map(() => '?').join(', ')}) AND se.is_warmup = 0
+                AND COALESCE(w2.easy_week, 0) = 0) x
+       JOIN workout_sessions ws ON ws.id = x.sid
+       LEFT JOIN plan_days pd ON pd.id = ws.routine_id
+      WHERE x.rn = 1`,
+    ids,
+  );
+  for (const r of rows) out.set(r.ex, r.name ?? null);
+  return out;
+}
+
 /** Settings → Workouts → Previous values: each choice and the line under it. */
 export const PREVIOUS_FROM_CHOICES: readonly { value: PreviousFrom; label: string; line: string }[] = [
   {
@@ -260,7 +285,7 @@ export const PREVIOUS_FROM_CHOICES: readonly { value: PreviousFrom; label: strin
     // sentence is too. Separate heavy and light days: "Same routine".
     line: 'Previous, Target and notes come from the previous time you did the exercise, in any folder. Applies from your next workout.',
   },
-  { value: 'routine', label: 'Same routine', line: 'Previous, Target and notes come from the previous time you did it in this routine. Applies from your next workout.' },
+  { value: 'routine', label: 'Same routine', line: 'Previous, Target and notes come from the previous time you did it in this routine. An exercise new to this routine gets its Target from your other workouts. Applies from your next workout.' },
   // R-61 (owner, 22 Oct 2026: "It shouldn't be even folder"): "Same folder" is retired; a saved one
   // reads as Any workout (`shownPreviousFrom`). Its scope stays for the Target's folder check.
 ];

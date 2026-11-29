@@ -2,7 +2,7 @@
  * 13 Oct 2026 — progressive overload (owner: "I can increase the number of reps with low weight.
  * That doesn't necessarily give me the progressive overload I need"):
  *  - REP RECORD: more weight than ever for at least that many reps (or more reps than ever at no
- *    less weight) — "Rep record · 22.5 kg × 12 (was 20 kg)";
+ *    less weight) — "Rep record · 22.5 kg × 12 (before: 20 kg × 12)" (R-660 2.5: always the reps);
  *  - THE OVERLOAD GATE: "Most reps" and "Best set" are announced (and medalled, and counted as the
  *    workout's records) only at no less weight than the set that held them; the bests themselves
  *    are unchanged.
@@ -40,14 +40,14 @@ const toast = (sets: DraftSet[], setKey: string, bests: PriorBests | null = BENC
 };
 
 describe('rep record', () => {
-  it('heavier for the same reps: "Rep record · 22.5 kg × 12 (was 20 kg)"', () => {
+  it('heavier for the same reps: "Rep record · 22.5 kg × 12 (before: 20 kg × 12)"', () => {
     const s = tick(22.5, 12);
-    expect(toast([s], s.key)).toBe('Rep record · 22.5 kg × 12 (was 20 kg)');
+    expect(toast([s], s.key)).toBe('Rep record · 22.5 kg × 12 (before: 20 kg × 12)');
   });
 
-  it('more reps at the same weight: "(was 20 kg × 12)"', () => {
+  it('more reps at the same weight: "(before: 20 kg × 12)"', () => {
     const s = tick(20, 14);
-    expect(toast([s], s.key)).toBe('Rep record · 20 kg × 14 (was 20 kg × 12)');
+    expect(toast([s], s.key)).toBe('Rep record · 20 kg × 14 (before: 20 kg × 12)');
   });
 
   it('heavier for fewer reps than a longer heavier set: the bar is the heaviest at AT LEAST those reps', () => {
@@ -114,14 +114,14 @@ describe('rep record', () => {
     ]);
   });
 
-  it('added weight (a weighted pull-up) reads "+": "Rep record · +12.5 kg × 8 (was +10 kg)"', () => {
+  it('added weight (a weighted pull-up) reads "+": "Rep record · +12.5 kg × 8 (before: +10 kg × 8)"', () => {
     const wp = { logType: 'weighted' as LogType, loadMode: 'one' as const, bwShare: 1 };
     const bests = priorBestsFrom(exerciseRecords([session([{ weightKg: 10, reps: 8 }])], wp, [{ dateISO: '2026-01-01', weightKg: 80 }]), { bwShare: 1 }, [{ dateISO: '2026-01-01', weightKg: 80 }], '2026-10-13')!;
     const s = tick(12.5, 8);
     // Heavier belt weight too: "Heaviest weight" leads; the rep record is in the list behind it.
     const hit = liveRecordHits(card([s], bests, 'weighted')).get(s.key)!;
     expect(hit.all?.map((h) => h.kind)).toEqual(['weight', 'rep_record', 'best_set', 'best_session']);
-    expect(recordLabel({ ...hit.all![1] }, { ...ctx, logType: 'weighted' })).toBe('Rep record · +12.5 kg × 8 (was +10 kg)');
+    expect(recordLabel({ ...hit.all![1] }, { ...ctx, logType: 'weighted' })).toBe('Rep record · +12.5 kg × 8 (before: +10 kg × 8)');
   });
 });
 

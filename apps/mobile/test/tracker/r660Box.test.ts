@@ -72,19 +72,17 @@ const ticked = (kg: number, reps: number): KgRow => ({ weightKg: kg, reps, done:
 const sp = (s: string) => s.split(String.fromCharCode(160)).join(' ');
 
 describe('R-660: the box on a step-up day (1.1 box)', () => {
-  // R-660 G4 part 2 (box words, lb hints and warm-up rows): expected to fail until that part lands, then plain it() again.
-  it.fails('today\'s target 1,890 kg (105 x 6, 6, 6) under Previous 2,400 kg, with its own line', () => {
+  it('today\'s target 1,890 kg (105 x 6, 6, 6) under Previous 2,400 kg, with its own line', () => {
     const p = kgPlan(stepUp(), LAST)!;
     expect(p.total).toBe(1890);
     expect(p.last).toBe(2400);
     const words = (p.why ?? []).map((w) => whyText(w, weight));
-    expect(words).toContain('Heavier weight today, so the target total is lower.');
+    expect(words).toContain('Heavier weight, so the target total is lower than your previous total.');
     expect((p.why ?? []).some((w) => w.kind === 'notAbove')).toBe(false);
     expect(words.join(' ')).not.toMatch(/Even with 2 extra reps/);
   });
 
-  // R-660 G4 part 2 (box words, lb hints and warm-up rows): expected to fail until that part lands, then plain it() again.
-  it.fails('green once every set reaches today\'s target; the finish line has no minus', () => {
+  it('green once every set reaches today\'s target; the finish line has no minus', () => {
     const p = kgPlan(stepUp(), LAST)!;
     const g = kgProgress(p, [ticked(105, 6), ticked(105, 6), ticked(105, 6)]);
     expect(lineGreen(p, g)).toBe(true);
@@ -94,15 +92,13 @@ describe('R-660: the box on a step-up day (1.1 box)', () => {
     expect(line).not.toMatch(/lighter than previous/i);
   });
 
-  // R-660 G4 part 2 (box words, lb hints and warm-up rows): expected to fail until that part lands, then plain it() again.
-  it.fails('the Today line: "1,890 kg target · heavier weight"', () => {
+  it('the Today line: "1,890 kg target · heavier weight"', () => {
     expect(sp(kgToBeatLine(kgPlan(stepUp(), LAST)!, total))).toBe('1,890 kg target · heavier weight');
   });
 });
 
 describe('R-660 2.2 / 2.3: "Previous total"', () => {
-  // R-660 G4 part 2 (box words, lb hints and warm-up rows): expected to fail until that part lands, then plain it() again.
-  it.fails('the live box head names the whole previous exercise', () => {
+  it('the live box head names the whole previous exercise', () => {
     const t = computeProgressionTarget({ exercise: bench, target: { targetSets: 3, repRangeMin: 8, repRangeMax: 12 }, history: [sess('2026-11-25', 60, [10, 10, 9])], todayISO: '2026-11-29' });
     const last: KgSet[] = [{ weightKg: 60, reps: 10 }, { weightKg: 60, reps: 10 }, { weightKg: 60, reps: 9 }];
     const p = kgPlan(t, last)!;
@@ -139,21 +135,34 @@ function card(types: (undefined | 'drop')[], done: (number | null)[] = []): Draf
 describe('R-660 2.1: a working row turned into a drop set', () => {
   const fill = { weightKg: 60, reps: 9, beat: 'kg' as const, nudge: { repMax: 12 } };
 
-  // R-660 G4 part 2 (box words, lb hints and warm-up rows): expected to fail until that part lands, then plain it() again.
-  it.fails('the target drops 1,620 -> 1,080 and the box says why', () => {
+  it('the target drops 1,620 -> 1,080 and the box says why', () => {
     expect(beatRows(card([undefined, undefined, undefined]), fill)?.target).toBe(1620);
     const b = beatRows(card([undefined, 'drop', undefined]), fill) as (ReturnType<typeof beatRows> & { dropped?: number[] }) | null;
     expect(b?.target).toBe(1080);
     expect(b?.dropped).toEqual([2]);
     const line = (K as unknown as Record<string, unknown>).dropSetLine as ((d: number[], n: number) => string) | undefined;
     expect(typeof line).toBe('function');
-    expect(line!([2], 2)).toBe('Set 2 is now a drop set, so the target counts 2 sets.');
+    expect(line!([2], 2)).toBe('Set 2 is now a drop set, so the target adds up only 2 sets.');
+  });
+
+  it("review fix: the routine's own drop set, moved up by a deleted working row, is not 'now a drop set'", () => {
+    const c = {
+      ...card([undefined, undefined, 'drop']),
+      previousSets: [{ weightKg: 60, reps: 9 }, { weightKg: 60, reps: 9 }, { weightKg: 60, reps: 9 }, { weightKg: 40, reps: 10, setType: 'drop' as const }],
+    } as unknown as DraftExercise;
+    const b = beatRows(c, fill) as (ReturnType<typeof beatRows> & { dropped?: number[] }) | null;
+    expect(b?.dropped).toBeUndefined();
+    // ...while a working row turned into a drop set still says so.
+    const d = {
+      ...card([undefined, 'drop', undefined, 'drop']),
+      previousSets: c.previousSets,
+    } as unknown as DraftExercise;
+    expect((beatRows(d, fill) as { dropped?: number[] } | null)?.dropped).toEqual([2]);
   });
 });
 
 describe('R-660: the live top-up never passes the range top', () => {
-  // R-660 G4 part 2 (box words, lb hints and warm-up rows): expected to fail until that part lands, then plain it() again.
-  it.fails('set 1 short at 40 x 8 of 40 x 12s (8-12): the open rows stay at 12, and the box says it cannot reach', () => {
+  it('set 1 short at 40 x 8 of 40 x 12s (8-12): the open rows stay at 12, and the box says it cannot reach', () => {
     const c = {
       ...card([undefined, undefined, undefined]),
       previousSets: [{ weightKg: 40, reps: 12 }, { weightKg: 40, reps: 12 }, { weightKg: 40, reps: 12 }],
@@ -177,14 +186,12 @@ describe('R-660 2.4: rows 1, D, 2 (drops take no number)', () => {
     { key: 'd1', isWarmup: false, setType: 'drop' as const },
     { key: 'r2', isWarmup: false },
   ];
-  // R-660 G4 part 2 (box words, lb hints and warm-up rows): expected to fail until that part lands, then plain it() again.
-  it.fails('talk-back: "set 2" after a drop, the drop is "drop set 1"', () => {
+  it('talk-back: "set 2" after a drop, the drop is "drop set 1"', () => {
     expect(rowSpoken(sets, 'r2')).toBe('set 2');
     expect(rowSpoken(sets, 'd1')).toBe('drop set 1');
     expect(rowSpoken(sets, 'w1')).toBe('warm-up 1');
   });
-  // R-660 G4 part 2 (box words, lb hints and warm-up rows): expected to fail until that part lands, then plain it() again.
-  it.fails('the rest-done line: "Bench Press, set 2"', () => {
+  it('the rest-done line: "Bench Press, set 2"', () => {
     const ex = { name: 'Bench Press', sets: sets.map((s) => ({ ...s, weightKg: null, reps: null, done: false })) } as unknown as DraftExercise;
     expect(rowLabel(ex, 'r2')).toBe('Bench Press, set 2');
     expect(rowLabel(ex, 'd1')).toBe('Bench Press, drop set 1');
@@ -192,8 +199,7 @@ describe('R-660 2.4: rows 1, D, 2 (drops take no number)', () => {
 });
 
 describe('R-660 2.5: the record pop-up keeps the reps', () => {
-  // R-660 G4 part 2 (box words, lb hints and warm-up rows): expected to fail until that part lands, then plain it() again.
-  it.fails('"before: 90 kg × 6"', () => {
+  it('"before: 90 kg × 6"', () => {
     const ctx = { logType: 'weight_reps' as const, loadMode: 'one' as const, distUnit: 'km' as const, units: 'metric' as const };
     expect(wasText({ weightKg: 90, reps: 6 }, { reps: 6, loadMode: 'one' }, ctx)).toBe('before: 90 kg × 6');
     expect(wasText({ weightKg: 90, reps: 10 }, { reps: 12, loadMode: 'one' }, ctx)).toBe('before: 90 kg × 10');
@@ -221,9 +227,7 @@ describe('R-660 item kinds: the watch reads what the phone hints, on every kind 
     }) as unknown as DraftExercise;
 
   for (const k of kinds) {
-    // R-660 G4 part 1 (engine numbers): normal and failure rows are expected to fail until that part lands, then plain it() again.
-    const itNow = k.name === 'normal' || k.name === 'failure' ? it.fails : it;
-    itNow(`${k.name}: the watch's goal line is the phone's hint for that row`, () => {
+    it(`${k.name}: the watch's goal line is the phone's hint for that row`, () => {
       const fill = targetFill(stepUp());
       const c = stepCard(k.s);
       const hint = fillForSet(c, 'r1', fill);

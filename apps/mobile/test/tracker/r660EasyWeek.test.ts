@@ -30,37 +30,32 @@ describe('R-660 J: the comeback after a long break (C11)', () => {
   const H7 = [sess('2026-10-04', 80, [10, 9, 8])];
   const t = computeProgressionTarget({ exercise: bar('row', 'Barbell Row'), target: { targetSets: 3, repRangeMin: 6, repRangeMax: 10 }, history: H7, todayISO: '2026-11-29' });
 
-  // R-660 G4 part 1 (engine numbers): expected to fail until that part lands, then plain it() again.
-  it.fails('72.5 x 8, 7, 6: lighter, and each set its last reps minus 2', () => {
+  it('72.5 x 8, 7, 6: lighter, and each set its last reps minus 2', () => {
     expect(t.breakWeeks).toBe(8);
     expect(t.targetWeightKg).toBe(72.5);
     expect(t.setGoals).toEqual([8, 7, 6]);
   });
 
-  // R-660 G4 part 1 (engine numbers): expected to fail until that part lands, then plain it() again.
-  it.fails('no box at all on a comeback', () => {
+  it('no box at all on a comeback', () => {
     expect(beatMode(t)).toBeNull();
     expect(targetFill(t)?.beat).toBeUndefined();
     expect(beatPlan(t, H7[0].sets.map((s) => ({ weightKg: s.weightKg, reps: s.reps })))).toBeNull();
   });
 
-  // R-660 G4 part 1 (engine numbers): expected to fail until that part lands, then plain it() again.
-  it.fails('an easy week on the comeback: 72.5 x 5, 4, 3 (never more than the normal comeback week)', () => {
+  it('an easy week on the comeback: 72.5 x 5, 4, 3 (never more than the normal comeback week)', () => {
     expect(easy(t).targetWeightKg).toBe(72.5);
     expect(easyReps(t, 3)).toEqual([5, 4, 3]);
   });
 });
 
 describe('R-660 H: easy-week reps per set (1.8, C9, C10)', () => {
-  // R-660 G4 part 1 (engine numbers): expected to fail until that part lands, then plain it() again.
-  it.fails('Deadlift 180 x 5, 5, 4: easy 180 x 2, 2, 1 (each set its own; 180 x 2 stays, pushback 4)', () => {
+  it('Deadlift 180 x 5, 5, 4: easy 180 x 2, 2, 1 (each set its own; 180 x 2 stays, pushback 4)', () => {
     const t = computeProgressionTarget({ exercise: bar('dl', 'Deadlift'), target: { targetSets: 3, repRangeMin: 3, repRangeMax: 5 }, history: [sess('2026-11-25', 180, [5, 5, 4])], todayISO: '2026-11-29' });
     expect(easy(t).targetWeightKg).toBe(180);
     expect(easyReps(t, 3)).toEqual([2, 2, 1]);
   });
 
-  // R-660 G4 part 1 (engine numbers): expected to fail until that part lands, then plain it() again.
-  it.fails('after a step back to 80 kg: easy 80 x 5 (the normal goal 8 at 80, minus 3), not 80 x 3 from the 90 kg sets', () => {
+  it('after a step back to 80 kg: easy 80 x 5 (the normal goal 8 at 80, minus 3), not 80 x 3 from the 90 kg sets', () => {
     const H13 = [sess('2026-11-26', 90, [6, 6, 5]), sess('2026-11-22', 90, [6, 6, 5]), sess('2026-11-18', 90, [6, 6, 5])];
     const t = computeProgressionTarget({ exercise: bar('bench', 'Bench Press'), target: { targetSets: 3, repRangeMin: 8, repRangeMax: 12 }, history: H13, todayISO: '2026-11-29' });
     expect(t.targetWeightKg).toBe(80);
@@ -68,8 +63,7 @@ describe('R-660 H: easy-week reps per set (1.8, C9, C10)', () => {
     expect(easyReps(t, 3)).toEqual([5, 5, 5]);
   });
 
-  // R-660 G4 part 1 (engine numbers): expected to fail until that part lands, then plain it() again.
-  it.fails('never more reps than the normal week at that weight, never heavier than last time', () => {
+  it('never more reps than the normal week at that weight, never heavier than last time', () => {
     const histories: [number, number[], [number, number]][] = [
       [100, [8, 8, 8], [5, 8]],
       [60, [12, 10, 9], [8, 12]],

@@ -175,8 +175,8 @@ describe('R-454 keeps the live line changing with each set (owner, 12 Nov 2026)'
     expect(g.next.map((s) => s.reps)).toEqual([12, 11, 9]);
     expect(kgLiveLine(p, g, total, weight)).toBe("Next set: 40 kg × 12 · Done: 600 of 1,800 kg");
     const all = (reps: number[]): KgRow[] => reps.map((r) => ({ weightKg: 40, reps: r, done: true, isWarmup: false }));
-    expect(kgLiveLine(p, kgProgress(p, all([15, 12, 11, 9])), total, weight)).toBe('Previous set volume beaten! +160\u00a0kg\nDone 1,880 kg · Previous 1,720 kg');
-    expect(kgLiveLine(p, kgProgress(p, all([13, 12, 11, 9])), total, weight)).toBe('Previous set volume beaten! +80\u00a0kg\nDone 1,800 kg · Previous 1,720 kg');
+    expect(kgLiveLine(p, kgProgress(p, all([15, 12, 11, 9])), total, weight)).toBe('Previous total beaten! +160\u00a0kg\nDone 1,880 kg · Previous 1,720 kg');
+    expect(kgLiveLine(p, kgProgress(p, all([13, 12, 11, 9])), total, weight)).toBe('Previous total beaten! +80\u00a0kg\nDone 1,800 kg · Previous 1,720 kg');
   });
 
   it('(c) whatever set 1 did, no open set hints or aims under last time\'s same set', () => {
@@ -194,9 +194,9 @@ describe('owner, 12 Nov 2026: the finished line says done and Previous', () => {
   const all = (reps: number[]): KgRow[] => reps.map((r) => ({ weightKg: 40, reps: r, done: true, isWarmup: false }));
 
   // R-498 (owner, 14 Nov 2026): green, the shout first, both totals under it; still never "last time".
-  it('his screen: 40 x 14, 12, 11, 9 = 1,840 kg after 1,720 kg: "Previous set volume beaten! +120 kg" / "Done 1,840 kg · Previous 1,720 kg"', () => {
+  it('his screen: 40 x 14, 12, 11, 9 = 1,840 kg after 1,720 kg: "Previous total beaten! +120 kg" / "Done 1,840 kg · Previous 1,720 kg"', () => {
     const line = kgLiveLine(p, kgProgress(p, all([14, 12, 11, 9])), total, weight);
-    expect(line).toBe('Previous set volume beaten! +120\u00a0kg\nDone 1,840 kg · Previous 1,720 kg');
+    expect(line).toBe('Previous total beaten! +120\u00a0kg\nDone 1,840 kg · Previous 1,720 kg');
     expect(line).not.toMatch(/last time|Last|kg done/);
   });
 
@@ -407,18 +407,20 @@ describe('R-454: a set done at another weight than planned (his Lateral Raise, 1
     ({ key: 'l1', exerciseId: 'lateral', name: 'Lateral Raise', muscleGroup: 'shoulders', equipment: 'dumbbell', previousSets: lastSets, sets: rows }) as unknown as DraftExercise;
   const open = (key: string): DraftSet => ({ key, weightKg: null, reps: null, isWarmup: false, done: false });
 
-  it('the plan: 25 kg x 16, 14, 12, 15 (R-576: 15, 13, 12, 15 = 1,375 is under 1,420, so +1 on sets 1 and 2)', () => {
+  // R-660 A: a heavier weight aims fewer reps (20 -> 13, 17 -> 10, 15 -> 10, 19 -> 12), with no catch-up reps;
+  // the 1,125 kg plan sits under last time's 1,420 on purpose.
+  it('the plan: 25 kg x 13, 10, 10, 12 (fewer reps at the heavier weight, no catch-up reps)', () => {
     expect(t.rule).toBe('R2');
     expect(t.targetWeightKg).toBe(25);
-    expect(t.setGoals).toEqual([16, 14, 12, 15]);
-    expect(t.extraReps).toEqual([1, 1, 0, 0]);
+    expect(t.setGoals).toEqual([13, 10, 10, 12]);
+    expect(t.extraReps).toBeUndefined();
   });
 
   it('set 1 done at 20 kg x 20: sets 2-4 follow 20 kg and aim 17, 15, 19 (never 13, 12, 15)', () => {
     const c = lateralCard([{ key: 'a', weightKg: 20, reps: 20, isWarmup: false, done: true }, open('b'), open('c'), open('d')]);
     const hints = ['b', 'c', 'd'].map((k) => fillForSet(c, k, fill));
     expect(hints).toEqual([
-      { weightKg: 20, reps: 18 }, // 17 + 1: the rows add up to 1,425 kg (R-576)
+      { weightKg: 20, reps: 17 }, // as last time: the rows already pass the 1,125 kg plan (R-660)
       { weightKg: 20, reps: 15 },
       { weightKg: 20, reps: 19 },
     ]);
@@ -434,8 +436,8 @@ describe('R-454: a set done at another weight than planned (his Lateral Raise, 1
       return { weightKg: null, reps: null, done: false, isWarmup: false, hintKg: h.weightKg, hintReps: h.reps };
     });
     const g = kgProgress(p, rows);
-    expect(g.next.map((s) => s.reps)).toEqual([18, 15, 19]);
-    expect(kgLiveLine(p, g, total, weight)).toBe("Next set: 20 kg × 18 · Done: 400 of 1,425 kg");
+    expect(g.next.map((s) => s.reps)).toEqual([17, 15, 19]);
+    expect(kgLiveLine(p, g, total, weight)).toBe("Next set: 20 kg × 17 · Done: 400 of 1,125 kg");
   });
 
   // Owner, 12 Nov 2026 (screenshot): this card read "Today's 1,420 kg reached" with no previous number
@@ -444,17 +446,17 @@ describe('R-454: a set done at another weight than planned (his Lateral Raise, 1
     const p = kgPlan(t, lastSets)!;
     const rows = [20, 19, 16, 16].map((reps): KgRow => ({ weightKg: 20, reps, done: true, isWarmup: false }));
     const line = kgLiveLine(p, kgProgress(p, rows), total, weight);
-    expect(line).toBe('Previous set volume matched\nDone 1,420 kg · Previous 1,420 kg');
+    expect(line).toBe('Previous total matched\nDone 1,420 kg · Previous 1,420 kg');
     expect(line).not.toMatch(/reached|beaten/);
   });
 
-  it('no history at the weight done: the planned aim moved by the kilos, never under it (22.5 kg: 13 -> 14)', () => {
+  it('no history at the weight done: the planned aim moved by the kilos, never under it (22.5 kg: 10 -> 11)', () => {
     const c = lateralCard([{ key: 'a', weightKg: 22.5, reps: 16, isWarmup: false, done: true }, open('b'), open('c'), open('d')]);
-    // Moved by the kilos: 14 x 25 / 22.5 = 15.6 -> 15, 12 -> 13.3 -> 13, 15 -> 16.7 capped by the 16 just done;
-    // R-576: those add up 4 reps short of 1,425 kg, so + 2, 1, 1 (1 at a time, first sets first).
-    expect(fillForSet(c, 'b', fill)).toEqual({ weightKg: 22.5, reps: 17 });
-    expect(fillForSet(c, 'c', fill)).toEqual({ weightKg: 22.5, reps: 14 });
-    expect(fillForSet(c, 'd', fill)).toEqual({ weightKg: 22.5, reps: 17 });
+    // Moved by the kilos: 10 x 25 / 22.5 = 11.1 -> 11, 10 -> 11, 12 -> 13.3 -> 13. R-660: those rows already pass
+    // the 1,125 kg plan, so no catch-up reps.
+    expect(fillForSet(c, 'b', fill)).toEqual({ weightKg: 22.5, reps: 11 });
+    expect(fillForSet(c, 'c', fill)).toEqual({ weightKg: 22.5, reps: 11 });
+    expect(fillForSet(c, 'd', fill)).toEqual({ weightKg: 22.5, reps: 13 });
   });
 
   it('heavier than planned: never under the planned aims', () => {
@@ -499,11 +501,13 @@ describe('R-454: what stays the same', () => {
     });
     expect(t.rule).toBe('R2');
     expect(t.targetWeightKg).toBeGreaterThan(40);
-    // The step's own goals stay in the range; only R-576's extra reps (at most 2 a set) go past it, so the
-    // total still beats last time's 1,960 kg.
-    t.setGoals.forEach((g, i) => expect(g - (t.extraReps?.[i] ?? 0)).toBeLessThanOrEqual(12));
-    t.setGoals.forEach((g) => expect(g).toBeLessThanOrEqual(12 + MAX_EXTRA_REPS));
-    expect(t.setGoals.reduce((a, g) => a + g * t.targetWeightKg, 0)).toBeGreaterThan(1960);
+    // R-660 A: each goal is under last time's reps at the heavier weight and inside the range, with no catch-up
+    // reps; the plan's total sits under last time's 1,960 kg on purpose and the box says "heavier weight".
+    t.setGoals.forEach((g) => expect(g).toBeLessThanOrEqual(12));
+    t.setGoals.forEach((g, i) => expect(g).toBeLessThan([13, 12, 12, 12][i]));
+    expect(t.extraReps).toBeUndefined();
+    expect(t.setGoals.reduce((a, g) => a + g * t.targetWeightKg, 0)).toBeLessThan(1960);
+    expect(kgPlan(t, [13, 12, 12, 12].map((reps) => ({ weightKg: 40, reps })))?.lower).toBe('up');
   });
 });
 

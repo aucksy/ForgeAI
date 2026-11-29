@@ -78,6 +78,12 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
       { text: 'If your gym adds your number after you sign up, the Workout tab now tells you and helps you join.' },
       // R-658 (F292): the WhatsApp number check after coming back from WhatsApp.
       { text: 'When you come back from WhatsApp, the app now says “Checking your number…”, so you know it is working.' },
+      // R-660 (batch A, target numbers). R-576's 0.79.0 line ("always beats your previous workout") stays as history.
+      { text: 'At a heavier weight, the target now asks for fewer reps, so its total can be lower. Tap the target box to see why.' },
+      {
+        text: 'With “Previous numbers” on “Same routine”, an exercise new to a routine now gets its target from your other workouts.',
+        go: { label: 'Open Previous numbers', href: '/settings/last-time' },
+      },
     ],
   },
   {

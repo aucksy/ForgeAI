@@ -17,16 +17,14 @@ const HEAVY = sess('2026-11-22', 120, [6, 5, 5]);
 const target = { targetSets: 3, repRangeMin: 5, repRangeMax: 8 };
 
 describe('R-660 C: the light day under "Any workout"', () => {
-  // R-660 G4 part 1 (engine numbers): expected to fail until that part lands, then plain it() again.
-  it.fails('after the light day: 92.5 x 8, 8, 8 (inside 5-8), never 10s', () => {
+  it('after the light day: 92.5 x 8, 8, 8 (inside 5-8), never 10s', () => {
     const t = computeProgressionTarget({ exercise: squat, target, history: [LIGHT, HEAVY], todayISO: '2026-11-29' });
     expect(t.targetWeightKg).toBe(92.5);
     expect(t.setGoals).toEqual([8, 8, 8]);
     for (const g of t.setGoals) expect(g).toBeLessThanOrEqual(8);
   });
 
-  // R-660 G4 part 1 (engine numbers): expected to fail until that part lands, then plain it() again.
-  it.fails('PREVIOUS and the box still follow the newest workout (R-138 stands)', () => {
+  it('PREVIOUS and the box still follow the newest workout (R-138 stands)', () => {
     const t = computeProgressionTarget({ exercise: squat, target, history: [LIGHT, HEAVY], todayISO: '2026-11-29' });
     const last: KgSet[] = LIGHT.sets.map((s) => ({ weightKg: s.weightKg, reps: s.reps }));
     const p = kgPlan(t, last);

@@ -306,19 +306,19 @@ export function recordLines(hit: LiveHit, ctx: RecordTextContext): { kind: LiveH
 
 /**
  * "Heaviest weight · 85 kg × 3" / "Most reps · 15 reps" / "Best workout · 2,140 kg" /
- * "Rep record · 22.5 kg × 12 (was 20 kg)" ("(was 20 kg × 10)" for more reps than ever).
+ * "Rep record · 22.5 kg × 12 (before: 20 kg × 12)" (R-660 2.5: always with the reps).
  */
 export function recordLabel(hit: LiveHit, ctx: RecordTextContext): string {
   const base = recordToastLabel({ kind: hit.kind, value: hit.value, set: hit.kind === 'best_session' ? null : hit.set, sessionId: '', dateISO: '' }, ctx);
   return hit.kind === 'rep_record' && hit.previousSet ? `${base} (${wasText(hit.previousSet, hit.set, ctx)})` : base;
 }
 
-/** "was 20 kg" (the same or more reps), or "was 20 kg × 10" (the most reps before). PURE. */
+/** R-660 (2.5): "before: 20 kg × 12", the weight AND the reps of the best before (never a bare "was 20 kg"). PURE. */
 export function wasText(prev: { weightKg: number; reps: number }, set: Pick<RecordSet, 'reps' | 'loadMode'>, ctx: RecordTextContext): string {
   const units = ctx.units ?? displayUnits();
   const plus = ctx.logType === 'weighted' ? '+' : '';
   // Review fix: "each" on a per-dumbbell move, as the set's own words say it.
   const each = ctx.logType === 'weight_reps' && weightIsEach(set.loadMode ?? ctx.loadMode) ? ' each' : '';
   const kg = `${plus}${trimNum(kgToDisplay(prev.weightKg, units))} ${weightUnit(units)}${each}`;
-  return prev.reps >= set.reps ? `was ${kg}` : `was ${kg} × ${prev.reps}`;
+  return `before: ${kg} × ${prev.reps}`;
 }

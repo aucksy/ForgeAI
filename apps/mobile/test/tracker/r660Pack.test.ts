@@ -8,7 +8,8 @@
  *      already above it, which keeps its own count;
  *   2. a heavier weight (more than 2 % up) means fewer reps on every set that had more than 1 (assisted moves
  *      are skipped: there the weight is help);
- *   3. an easy week is never heavier than last time, and never asks more reps than the normal week;
+ *   3. an easy week is never heavier than last time (a rack weight within 2 % is the same weight, as rule E
+ *      says: 90 kg read in lb is 200 lb, the rack has no 198.4 lb), and never asks more reps than the normal week;
  *   4. (G3 coach check) a step up of 25 % or less aims at least the range bottom on every set that reached it.
  */
 import { afterEach, describe, expect, it } from 'vitest';
@@ -104,8 +105,7 @@ const working = (x: ProgSession) => x.sets.filter((z) => z.setType !== 'drop');
 afterEach(() => setDisplayUnits('metric'));
 
 describe('R-660 example pack: every history x every setting', () => {
-  // R-660 G4 part 1 (engine numbers): expected to fail until that part lands, then plain it() again.
-  it.fails('prints the table and holds the three contract rules', () => {
+  it('prints the table and holds the three contract rules', () => {
     const lines: string[] = ['| history | units | jump | easy | answer |', '|---|---|---|---|---|'];
     const broken: string[] = [];
     for (const r of ROWS) {
@@ -137,7 +137,7 @@ describe('R-660 example pack: every history x every setting', () => {
           const f = targetFill(e);
           const hints = f ? Array.from({ length: half(3) }, (_, i) => f.setReps?.[i] ?? f.reps) : [];
           lines.push(`| ${r.id} ${r.name} | ${units === 'metric' ? 'kg' : 'lb'} | ${jump} | on | ${f ? `${w(f.weightKg)} x ${hints.join(', ')}` : '-'} |`);
-          if (r.kind === 'weight_reps' && lastKg != null && e.targetWeightKg > lastKg + 1e-6) broken.push(`${where}: easy ${w(e.targetWeightKg)} above last ${w(lastKg)}`);
+          if (r.kind === 'weight_reps' && lastKg != null && e.targetWeightKg > lastKg * 1.02 + 1e-6) broken.push(`${where}: easy ${w(e.targetWeightKg)} above last ${w(lastKg)}`);
           if (f && t.setGoals.length) {
             hints.forEach((h, i) => {
               const normal = t.setGoals[i] ?? t.setGoals[t.setGoals.length - 1];

@@ -83,13 +83,14 @@ describe('defects found in the old engine', () => {
   });
 
   it('E (R-350): a 50% dumbbell step happens at the top of the range, reps kept inside it', () => {
-    // The big-jump "add reps first" rule (R2b) is gone (owner, 5 Nov 2026): 5 x 15 = 75 kg a set
-    // is 10 reps at 7.5 kg, lifted to the bottom of the range, 12.
+    // The big-jump "add reps first" rule (R2b) is gone (owner, 5 Nov 2026). R-660 (A): a heavier weight aims
+    // for the reps it predicts, not the range bottom: 5 x 15 -> 7.5 kg x 8 (+50 %), and "Add reps at this weight until you reach 12".
     const lat = ex({ name: 'Lateral Raise', equipment: 'dumbbell', isCompound: false });
     const t = run(lat, range(12, 15), [sess('2026-10-03', [[5, 15], [5, 15], [5, 15]])]);
     expect(t.rule).toBe('R2');
     expect(t.targetWeightKg).toBe(7.5);
-    expect(t.setGoals).toEqual([12, 12, 12]);
+    expect(t.setGoals).toEqual([8, 8, 8]);
+    expect(t.reason).toMatch(/Add reps at this weight until you reach 12\./);
   });
 
   it('F: a steady 12, 11, 10 inside the range for three workouts is not cut', () => {
@@ -373,8 +374,8 @@ describe('big-jump line', () => {
     });
     expect(t.rule).toBe('R2');
     expect(t.targetWeightKg).toBe(25);
-    // 12, 12, 12 = 900 kg ties 20 x 15 x 3; R-576 adds 1 rep on set 1 so the total beats it.
-    expect(t.setGoals).toEqual([13, 12, 12]);
+    // R-660 (A): a step up aims fewer reps, the range bottom here (10), with no R-576 top-up on a step up.
+    expect(t.setGoals).toEqual([10, 10, 10]);
   });
 });
 
@@ -468,9 +469,10 @@ describe('set-row fill from the Target (second review)', () => {
   it('a normal Target fills its weight and rep goal', () => {
     const t = run(ex(), range(5, 8, 4), [sess('2026-10-03', [[72.5, 8], [72.5, 8], [72.5, 8], [72.5, 8]])]);
     // R-61 (owner, 22 Oct 2026): warm-ups stay as last time, so a moved weight carries nothing for them.
-    // R-350: 72.5 x 8 = 580 kg a set -> 7 reps at 75 kg; R-576: 4 x 7 x 75 = 2,100 is under 2,320, so +1 on
-    // sets 1-3 (2,325 kg).
-    expect(targetFill(t)).toEqual({ weightKg: 75, reps: 8, setReps: [8, 8, 8, 7], fromKg: 72.5, beat: 'kg', liftUp: { topReps: 8, weightKg: 72.5, reps: 5 } }); // C3-4: fromKg = last time's main weight; R-143: where a lighter set at the top moves
+    // R-660 (A): 72.5 x 8 -> 75 kg x 7 on every set (fewer reps at the heavier weight, no R-576 top-up).
+    const f = targetFill(t);
+    expect(f).toMatchObject({ weightKg: 75, reps: 7, fromKg: 72.5, beat: 'kg' }); // C3-4: fromKg = last time's main weight
+    expect(f?.setReps).toBeUndefined();
   });
 });
 

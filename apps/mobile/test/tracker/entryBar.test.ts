@@ -323,7 +323,8 @@ describe('the bar model', () => {
     const sets = [row({ isWarmup: true }), row(), row({ setType: 'drop' }), row({ isWarmup: true })];
     expect(E.rowSpoken(sets, sets[0].key)).toBe('warm-up 1');
     expect(E.rowSpoken(sets, sets[1].key)).toBe('set 1');
-    expect(E.rowSpoken(sets, sets[2].key)).toBe('drop set 2');
+    // R-660 (2.4): rows 1, D, 2: a drop counts on its own.
+    expect(E.rowSpoken(sets, sets[2].key)).toBe('drop set 1');
     expect(E.rowSpoken(sets, sets[3].key)).toBe('warm-up 2');
   });
 

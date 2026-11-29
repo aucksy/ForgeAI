@@ -4,7 +4,7 @@
 #       file: sub-uat-r454-line.yaml
 #       env:
 #         EX: "Incline Dumbbell Press"
-#         WANT: "Previous set volume beaten! +80 kg / Done 1,800 kg · Previous 1,720 kg"
+#         WANT: "Previous total beaten! +80 kg / Done 1,800 kg · Previous 1,720 kg"
 # R-498 (owner, 14 Nov 2026): the green line is two lines in one text (a line break between them) and
 # "+80 kg" holds a no-break space. WANT writes the break as " / " and the no-break space as a plain space;
 # the read text is changed the same way before the exact compare (nothing else is loosened). EX is matched

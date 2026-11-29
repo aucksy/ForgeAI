@@ -143,14 +143,14 @@ describe('7 LOW: a rep record’s second line says what it beat', () => {
   });
 });
 
-describe('8 LOW: "(was …)" keeps "each" on a per-dumbbell move', () => {
-  it('"Rep record · 22.5 kg each × 12 (was 20 kg each)"', () => {
+describe('8 LOW: "(before: …)" keeps "each" on a per-dumbbell move', () => {
+  it('"Rep record · 22.5 kg each × 12 (before: 20 kg each × 12)"', () => {
     const W = { logType: 'weight_reps' as LogType, loadMode: 'both' as const, bwShare: 0 };
     const bests = priorBestsFrom(exerciseRecords([session([{ weightKg: 20, reps: 12 }]), session([{ weightKg: 30, reps: 3 }])], W, []), { bwShare: 0 }, [], '2026-10-13')!;
     const s = tick(22.5, 12);
     const c = { key: 'c', exerciseId: 'x', bests, sets: [s], logType: 'weight_reps' as LogType, loadMode: 'both' as const };
     const hit = toastHit([c], 'c', s.key)!;
-    expect(recordLabel(hit, { logType: 'weight_reps', loadMode: 'both', distUnit: 'km', units: 'metric' })).toBe('Rep record · 22.5 kg each × 12 (was 20 kg each)');
+    expect(recordLabel(hit, { logType: 'weight_reps', loadMode: 'both', distUnit: 'km', units: 'metric' })).toBe('Rep record · 22.5 kg each × 12 (before: 20 kg each × 12)');
   });
 });
 

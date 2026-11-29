@@ -69,7 +69,7 @@ export function plannedSets(t: TargetIn): { sets: { weightKg: number; reps: numb
 /** A Target as the Up next answer hands it over (coachTargets adds `lastSets`). */
 export type GoalTarget = TargetIn &
   Pick<ProgressionTarget, 'exerciseId' | 'action'> &
-  Partial<Pick<ProgressionTarget, 'easy' | 'countingChanged' | 'targetRepsMax' | 'sameWeightKg'>> & {
+  Partial<Pick<ProgressionTarget, 'easy' | 'countingChanged' | 'targetRepsMax' | 'sameWeightKg' | 'otherRoutine'>> & {
     /** Last time's working sets of this exercise (warm-ups and drops out), in the Target's counting. */
     lastSets?: readonly KgSet[];
   };
@@ -89,6 +89,8 @@ export interface GoalPart {
   free: boolean;
   /** An easy week's Target (fewer sets on purpose, so it may sit under the previous). */
   easy: boolean;
+  /** R-660 (A): a heavier weight today plans a lower total on purpose (`kgPlan` lower 'up'): counted as planned. */
+  lower?: boolean;
 }
 
 /** Each exercise's planned and previous sets, like for like (R-499). PURE. */
@@ -102,8 +104,10 @@ export function goalParts(targets: readonly GoalTarget[]): GoalPart[] {
     // stays as it was, as the set rows hint it), else the Target's sets at its weight.
     const card = t.easy ? null : kgPlan({ ...t, topSetOnly: t.topSetOnly === true }, last);
     const planned = card ? card.sets.map((s) => ({ weightKg: s.weightKg, reps: s.reps })) : base.sets;
-    const counted = base.kgKnown && t.action !== 'start' && t.countingChanged !== true && last.length > 0 && lastISO != null;
-    return { exerciseId: t.exerciseId, planned, last, lastISO, counted, free: false, easy: t.easy === true };
+    // R-660 D: a Target planned from another routine has no previous here: left out, like a first time.
+    const counted =
+      base.kgKnown && t.action !== 'start' && t.countingChanged !== true && t.otherRoutine !== true && last.length > 0 && lastISO != null;
+    return { exerciseId: t.exerciseId, planned, last, lastISO, counted, free: false, easy: t.easy === true, ...(card?.lower === 'up' ? { lower: true } : {}) };
   });
 }
 
@@ -138,7 +142,8 @@ export function todayGoalFrom(
     if (!p.counted || p.lastISO == null) continue;
     const before = kgOf(p.exerciseId, p.last, p.lastISO);
     const next = kgOf(p.exerciseId, p.planned, today);
-    volumeKg += p.easy ? next : Math.max(next, before);
+    // R-660 (A): a heavier-weight day counts its own lower target (the card's box shows the same number).
+    volumeKg += p.easy || p.lower ? next : Math.max(next, before);
     lastKg += before;
     plannedCounted += p.planned.length;
     lastSets += p.last.length;

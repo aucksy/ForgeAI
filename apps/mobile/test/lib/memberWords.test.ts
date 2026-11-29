@@ -94,15 +94,11 @@ export function activeAllow(features: Pick<Features, 'coach'>): typeof ALLOW {
 
 /**
  * R-498 (owner, 14 Nov 2026): his own exception to the banned word "volume", for the green finished line
- * on an exercise card ONLY ("Previous set volume beaten! +200 kg" / "Previous set volume matched"). The welcome
- * picture that copied it is gone (R-587). Exactly these strings, in exactly these files; "volume" anywhere else fails.
+ * on an exercise card ONLY ("Previous total beaten! +200 kg" / "Previous total matched"). The welcome
+ * picture that copied it is gone (R-587). R-660 (29 Nov 2026, findings 2.2 / 2.3): the box and the green line now
+ * say "Previous total", so no exception is left; "volume" anywhere fails again.
  */
-const OWNER_EXCEPTIONS: readonly { file: string; text: string; word: string }[] = [
-  { file: 'src/tracker/lib/kgTarget.ts', text: 'Previous set volume beaten!', word: 'volume' },
-  { file: 'src/tracker/lib/kgTarget.ts', text: 'Previous set volume matched', word: 'volume' },
-  // R-516 (owner, 14 Nov 2026, "build it"): the live box's first line, "Previous set volume: 840 kg · Today's target: 880 kg".
-  { file: 'src/tracker/lib/kgTarget.ts', text: 'Previous set volume:', word: 'volume' },
-];
+const OWNER_EXCEPTIONS: readonly { file: string; text: string; word: string }[] = [];
 
 function excepted(v: VisibleText, word: string): boolean {
   return OWNER_EXCEPTIONS.some((e) => e.word === word && e.file === v.file && e.text === v.text);
@@ -150,15 +146,14 @@ describe('one word per idea — the guard', () => {
     });
   }
 
-  it('R-498: the owner exception for "volume" is exactly the green line words, each still in use', () => {
+  it('R-660: no owner exception for "volume" is left; the box says "Previous total"', () => {
     // Every exception is a real string in its file (a stale one is removed, never left to cover something else).
     for (const e of OWNER_EXCEPTIONS) expect(texts.some((t) => t.file === e.file && t.text === e.text), `${e.file}: ${e.text}`).toBe(true);
-    // Only "volume", only these owner sentences (R-498 and R-516): any other text in those files, or "volume" anywhere else, still fails.
-    expect(new Set(OWNER_EXCEPTIONS.map((e) => e.word))).toEqual(new Set(['volume']));
-    expect(new Set(OWNER_EXCEPTIONS.map((e) => e.text))).toEqual(new Set(['Previous set volume beaten!', 'Previous set volume matched', 'Previous set volume:']));
+    expect(OWNER_EXCEPTIONS).toEqual([]);
+    for (const s of ['Previous total beaten!', 'Previous total matched', 'Previous total:']) expect(texts.some((t) => t.file === 'src/tracker/lib/kgTarget.ts' && t.text === s), s).toBe(true);
     expect(excepted({ file: 'src/tracker/lib/kgTarget.ts', line: 1, text: 'Total volume' }, 'volume')).toBe(false);
-    expect(excepted({ file: 'src/app/today.tsx', line: 1, text: 'Previous set volume beaten!' }, 'volume')).toBe(false);
-    expect(excepted({ file: 'src/tracker/lib/kgTarget.ts', line: 1, text: 'Previous set volume beaten!' }, 'session')).toBe(false);
+    expect(excepted({ file: 'src/app/today.tsx', line: 1, text: 'Previous total beaten!' }, 'volume')).toBe(false);
+    expect(excepted({ file: 'src/tracker/lib/kgTarget.ts', line: 1, text: 'Previous total beaten!' }, 'session')).toBe(false);
   });
 
   it('the reader sees words, not code (a probe file)', () => {

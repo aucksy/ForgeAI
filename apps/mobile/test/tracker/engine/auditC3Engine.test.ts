@@ -146,7 +146,7 @@ describe('C3-7: "Weight jumps" works past the top of his ladder — with a custo
     expect(run(ex({ name: 'Bench Press' }), h, { jump: 'small', gym }).targetWeightKg).toBe(62.5);
     expect(run(ex({ name: 'Bench Press' }), h, { jump: 'standard', gym }).targetWeightKg).toBe(62.5);
     expect(run(ex({ name: 'Bench Press' }), h, { jump: 'large', gym }).targetWeightKg).toBe(65);
-    expect(targetLine(run(ex({ name: 'Bench Press' }), h, { jump: 'small', gym }))).toBe('62.5 kg · 12, 12, 11'); // R-350: 60 x 12 = 720 kg a set -> 11 at 62.5; R-576: +1, +1 so 2,187.5 beats 2,160
+    expect(targetLine(run(ex({ name: 'Bench Press' }), h, { jump: 'small', gym }))).toBe('62.5 kg · aim for 10'); // R-660 A: 60 x 12 -> 10 at 62.5 (fewer reps at the heavier weight, no catch-up reps)
   });
   it('no setup (owner decision, review of 8b7c0c9): his own learned 5 kg step — 65 on every setting', () => {
     for (const jump of ['small', 'standard', 'large'] as const) expect(run(ex({ name: 'Bench Press' }), h, { jump }).targetWeightKg).toBe(65);
@@ -189,22 +189,24 @@ describe('C3-8: the longer the break, the lighter the start', () => {
 });
 
 describe('C3-9: a changed rep range is never read as a failure', () => {
-  it('4 x 100 x 5 then Higher reps (12–20): R-350 (range-moved rule removed) = under the bottom twice, one step lighter at 12', () => {
+  it('4 x 100 x 5 then Higher reps (12–20): R-660 B = far below the range, one step lighter, 8 a set and "Add reps at this weight until you reach 12"', () => {
     const h = dates(4).map((x) => three(100, 5, x));
     const t = run(ex(), h, { min: 12, max: 20 });
     expect(t.rule).toBe('R3');
     expect(t.change).toBe('down');
-    expect(t.repGoal).toBe(12);
+    // Epley: 100 x 5 is about 90 kg x 8; the reason says the range and how to build back up to it.
+    expect(t.repGoal).toBe(8);
+    expect(t.reason).toMatch(/^Your range is 12-20, so a lighter weight: .* Add reps at this weight until you reach 12\.$/);
   });
 
   it('60 x 10 then Strength (3–6): never more than one size step, aim for the top of the new range', () => {
     const t = run(ex(), [three(60, 10, '2026-10-03')], { min: 3, max: 6 });
     expect(t.targetWeightKg).toBeLessThanOrEqual(63);
     expect(t.targetWeightKg).toBeGreaterThanOrEqual(60);
-    // R-576 (owner, 15 Nov 2026): the top of the new range (6) + at most 2 extra reps toward last time's 1,800 kg;
-    // still under it, so the card says why (notAbove) rather than asking more.
-    expect(t.repGoal).toBe(8);
-    expect(Math.max(...(t.extraReps ?? [0]))).toBeLessThanOrEqual(2);
+    // R-660 A: a step up aims at most the top of the new range (6), with no catch-up reps.
+    expect(t.repGoal).toBe(6);
+    expect(t.extraReps).toBeUndefined();
+    expect(t.reason).toMatch(/Your range is 3-6/);
   });
 });
 
@@ -225,8 +227,9 @@ describe('C3-13: an extra set beyond the routine never blocks progress', () => {
 describe('C3-14: the reason names the weight the line shows', () => {
   it('135 lb history shown in kg: the reason says 60 kg, never 61.23', () => {
     const t = run(ex(), [three(135 * KG_PER_LB, 10, '2026-10-03')]);
-    expect(t.reason).not.toContain('61.2');
-    expect(t.reason).toContain('60 kg');
+    expect(t.reason).not.toContain('61.23');
+    // R-660 L: the rack weight, and last time's weight as PREVIOUS shows it (one decimal).
+    expect(t.reason).toMatch(/^60 kg is the nearest weight to your previous 61\.2 kg\./);
   });
 });
 

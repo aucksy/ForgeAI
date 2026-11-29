@@ -54,38 +54,39 @@ const TBAR_LAST = [
 describe('R-350: the owner T-Bar Row', () => {
   const t = run(ex(), range(6, 10), TBAR, { jump: 'standard' });
 
-  it('every set reached 10 -> 32.5 kg; R-576: the sets still add up to more than 1,050 kg: 12, 11, 10', () => {
+  it('every set reached 10 -> 32.5 kg; R-660 A: each set aims for fewer reps than it did: 10, 9, 8', () => {
     expect(t.rule).toBe('R2');
     expect(t.change).toBe('up');
     expect(t.targetWeightKg).toBe(32.5);
-    // Each set keeping about its kg would be 10, 10, 9 (942.5 kg, under last time); R-576 (owner, 15 Nov 2026)
-    // adds 1 rep at a time, first sets first, at most 2 a set: 12, 11, 10 = 1,072.5 kg.
-    expect(t.setGoals).toEqual([12, 11, 10]);
-    expect(t.extraReps).toEqual([2, 1, 1]);
-    expect(targetLine(t)).toBe('32.5 kg · 12, 11, 10');
-    expect(t.reason).toBe('All sets reached 10. Move up to 32.5 kg: 12, 11, 10.');
+    // R-660 A (owner Full lane, 29 Nov 2026; replaces R-576 rule 3's top-up on a step up, which asked 12, 11, 10
+    // at the heavier weight, more reps than he did at 30 kg): the reps the heavier weight predicts, inside 6-10.
+    expect(t.setGoals).toEqual([10, 9, 8]);
+    expect(t.extraReps).toBeUndefined();
+    expect(targetLine(t)).toBe('32.5 kg · 10, 9, 8');
+    expect(t.reason).toBe('All sets reached 10. Move up to 32.5 kg: 10, 9, 8. Heavier weight, so each set aims for fewer reps. Your range is 6-10, so no set aims past 10.');
   });
 
-  it('R-576 (was R-351): the target is the sets the rows show, 1,072.5 kg, above the previous 1,050', () => {
+  it('R-660 A: the target is the sets the rows show, 877.5 kg, under the previous 1,050 on purpose', () => {
     const p = kgPlan(t, TBAR_LAST)!;
-    expect(p.total).toBe(1072.5);
+    expect(p.total).toBe(877.5);
     expect(p.last).toBe(1050);
-    expect(kgToBeatLine(p, total)).toBe('1,073 kg to beat · +2% on previous');
-    const g0 = kgProgress(p, [open(32.5, 12), open(32.5, 11), open(32.5, 10)]);
-    expect(kgLiveLine(p, g0, total, weight)).toBe('Next set: 32.5 kg × 12 · Done: 0 of 1,073 kg');
+    expect(p.lower).toBe('up');
+    expect(kgToBeatLine(p, total)).toBe('878 kg target · heavier weight');
+    const g0 = kgProgress(p, [open(32.5, 10), open(32.5, 9), open(32.5, 8)]);
+    expect(kgLiveLine(p, g0, total, weight)).toBe('Next set: 32.5 kg × 10 · Done: 0 of 878 kg');
   });
 
   it('R-351: his screen, 30 x 13 twice done and one set left, is not "beaten"', () => {
     const p = kgPlan(t, TBAR_LAST)!;
     const g = kgProgress(p, [done(30, 13), done(30, 13), open(30, 9)]);
     expect(kgBeaten(g)).toBe(false);
-    expect(g.left).toBe(292.5);
+    expect(g.left).toBe(97.5);
     const line = kgLiveLine(p, g, total, weight);
-    expect(line).toContain('780 of 1,073 kg');
+    expect(line).toContain('780 of 878 kg');
     expect(line).not.toMatch(/beaten|matched|reached| done · /);
-    // Owner, 12 Nov 2026: one finished format; R-498 (14 Nov): exactly last time's 1,050 is "Previous set volume matched".
-    expect(kgLiveLine(p, kgProgress(p, [done(30, 13), done(30, 13), done(30, 10)]), total, weight)).toBe('Previous set volume beaten! +30\u00a0kg\nDone 1,080 kg · Previous 1,050 kg');
-    expect(kgLiveLine(p, kgProgress(p, [done(30, 13), done(30, 13), done(30, 9)]), total, weight)).toBe('Previous set volume matched\nDone 1,050 kg · Previous 1,050 kg');
+    // Owner, 12 Nov 2026: one finished format; R-498 (14 Nov): exactly last time's 1,050 is "Previous total matched".
+    expect(kgLiveLine(p, kgProgress(p, [done(30, 13), done(30, 13), done(30, 10)]), total, weight)).toBe('Previous total beaten! +30\u00a0kg\nDone 1,080 kg · Previous 1,050 kg');
+    expect(kgLiveLine(p, kgProgress(p, [done(30, 13), done(30, 13), done(30, 9)]), total, weight)).toBe('Previous total matched\nDone 1,050 kg · Previous 1,050 kg');
   });
 
   it('RPE never changes the numbers (the same reps without RPE give the same Target)', () => {
@@ -136,8 +137,8 @@ describe('R-350: under the top -> same weight, +1 rep on each set', () => {
     });
     expect(t.rule).toBe('R2');
     expect(t.targetWeightKg).toBe(25);
-    // 12, 12, 12 would only match 900 kg (R-576): set 1 gets one more.
-    expect(t.setGoals).toEqual([13, 12, 12]);
+    // R-660 A: a step up aims fewer reps, here the range bottom (10), with no R-576 top-up.
+    expect(t.setGoals).toEqual([10, 10, 10]);
   });
 });
 
@@ -152,11 +153,11 @@ describe('R-300 kept: after a short day the missed goal again', () => {
   });
 
   it('a missed goal after a weight step is asked again at that weight', () => {
-    // 30 x 10, 10, 10 -> 32.5 x 9, 9, 9 (range 6-10); did 9, 8, 7 -> 10, 9, 9.
+    // 30 x 10, 10, 10 -> 32.5 x 8, 8, 8 (R-660 A, range 6-10); did 9, 8, 7 -> 10, 9, 8 (set 3 aims again for 8).
     const h = [sess('2026-11-02', [[32.5, 9], [32.5, 8], [32.5, 7]]), sess('2026-10-30', [[30, 10], [30, 10], [30, 10]])];
     const t = run(ex(), range(6, 10), h);
     expect(t.targetWeightKg).toBe(32.5);
-    expect(t.setGoals).toEqual([10, 9, 9]);
+    expect(t.setGoals).toEqual([10, 9, 8]);
   });
 });
 
@@ -172,7 +173,8 @@ describe('R-350 safety: under the bottom twice -> one step lighter', () => {
     expect(t.change).toBe('down');
     expect(t.targetWeightKg).toBe(30);
     expect(t.setGoals).toEqual([6, 6, 6]);
-    expect(t.dropNote).toBe('Reps fell under 6 twice, so a step back to 30 kg.');
+    // R-660 (K): the words say the real count.
+    expect(t.dropNote).toBe('Reps fell under 6 in 2 workouts in a row, so a step back to 30 kg.');
   });
 
   it('once under the bottom is only +1 rep', () => {
@@ -189,12 +191,12 @@ describe('R-350 on other kinds of exercise', () => {
   it('two dumbbells typed as one total move to a real pair: 20 (10 + 10) -> 25 (12.5 + 12.5)', () => {
     const t = run(curl, range(8, 12), [sess('2026-11-02', [[20, 12], [20, 12], [20, 12]])], { pair: true });
     expect(t.targetWeightKg).toBe(25);
-    // 20 x 12 = 240 kg a set -> 9 reps at 25 kg; R-576: 9, 9, 9 (675) is under 720, so 10, 10, 9 (725).
-    expect(t.setGoals).toEqual([10, 10, 9]);
-    // Typed as one dumbbell: 22.5 kg, 10 reps.
+    // R-660 A: 20 x 12 -> 25 kg (+25 %) aims for the range bottom, 8 (fewer reps at the heavier pair).
+    expect(t.setGoals).toEqual([8, 8, 8]);
+    // Typed as one dumbbell: 22.5 kg, 9 reps.
     const one = run(curl, range(8, 12), [sess('2026-11-02', [[20, 12], [20, 12], [20, 12]])]);
     expect(one.targetWeightKg).toBe(22.5);
-    expect(one.setGoals).toEqual([11, 11, 11]);
+    expect(one.setGoals).toEqual([9, 9, 9]);
   });
 
   it('assisted: +1 rep with the same help, then one step less help from the bottom of the range', () => {

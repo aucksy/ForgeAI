@@ -1,6 +1,6 @@
 /**
  * R-516 (owner, 14 Nov 2026, "build it"): the orange box while a working set is open is two lines —
- *   line 1  "Previous set volume: 840 kg · Today's target: 880 kg"   (his words; "volume" and "Today's" are
+ *   line 1  "Previous total: 840 kg · Today's target: 880 kg"   (his words; "volume" and "Today's" are
  *           his exception for this line only)
  *   line 2  a bar, with "720 kg done · 160 kg to go" ("+40 kg over target" past the target, bar full)
  * — and no "Next set: …" words (the set row shows them). Every set ticked: the green R-498 box, unchanged.
@@ -37,9 +37,9 @@ describe('R-516: his Dumbbell Curl box, 840 kg previous, 880 kg target', () => {
     expect(plan().total).toBe(880);
   });
 
-  it('start: "Previous set volume: 840 kg · Today\'s target: 880 kg", "0 kg done · 880 kg to go", empty bar', () => {
+  it('start: "Previous total: 840 kg · Today\'s target: 880 kg", "0 kg done · 880 kg to go", empty bar', () => {
     const b = box([open(20, 18), open(20, 14), open(20, 12)]);
-    expect(b.head).toBe(kg("Previous set volume: 840 kg · Today's target: 880 kg"));
+    expect(b.head).toBe(kg("Previous total: 840 kg · Today's target: 880 kg"));
     expect(b.done).toBe(kg('0 kg done · 880 kg to go'));
     expect(b.share).toBe(0);
     expect(b.over).toBe(false);
@@ -49,7 +49,7 @@ describe('R-516: his Dumbbell Curl box, 840 kg previous, 880 kg target', () => {
     const b = box([done(20, 18), done(20, 18), open(20, 12)]);
     expect(b.done).toBe(kg('720 kg done · 160 kg to go'));
     expect(b.share).toBeCloseTo(720 / 880, 5);
-    expect(b.head).toBe(kg("Previous set volume: 840 kg · Today's target: 880 kg"));
+    expect(b.head).toBe(kg("Previous total: 840 kg · Today's target: 880 kg"));
   });
 
   it('over the target with a set still open: "+60 kg over target", bar full', () => {
@@ -70,7 +70,7 @@ describe('R-516: his Dumbbell Curl box, 840 kg previous, 880 kg target', () => {
   it('every set done: no box, the green R-498 words exactly as before', () => {
     const g = kgProgress(plan(), [done(20, 18), done(20, 14), done(20, 12)]);
     expect(liveBoxShows(g)).toBe(false);
-    expect(kgLiveLine(plan(), g, total, weight)).toBe(`Previous set volume beaten! +40${NB}kg\nDone 880 kg · Previous 840 kg`);
+    expect(kgLiveLine(plan(), g, total, weight)).toBe(`Previous total beaten! +40${NB}kg\nDone 880 kg · Previous 840 kg`);
   });
 
   it('line 2 never says "Next set", "today" or "volume"; line 1 is the only place for his words', () => {
@@ -103,7 +103,7 @@ describe('R-516: the other cases', () => {
     const step = { action: 'increase' as const, targetWeightKg: 32.5, targetSets: 3, repGoal: 10, setGoals: [10, 10, 9], topSetOnly: false, logType: 'weight_reps' as const, bodyweightOnly: false };
     const p = kgPlan(step, [13, 12, 10].map((reps) => ({ weightKg: 30, reps })))!;
     const b = liveBox(p, kgProgress(p, [open(32.5, 10), open(32.5, 10), open(32.5, 9)]), total);
-    expect(b.head).toBe(kg("Previous set volume: 1,050 kg · Today's target: 943 kg"));
+    expect(b.head).toBe(kg("Previous total: 1,050 kg · Today's target: 943 kg"));
     expect(b.done).toBe(kg('0 kg done · 943 kg to go'));
   });
 

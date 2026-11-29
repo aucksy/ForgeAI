@@ -82,7 +82,7 @@ describe('R-499: the kg to beat says previous, never today or last time', () => 
     ];
     const lines = states.map((s) => kgLiveLine(p, kgProgress(p, s), total, weight));
     for (const l of [...lines, kgToBeatLine(p, total), ...kgSetLines(p, weight)]) expect(l).not.toMatch(OLD);
-    expect(lines.at(-1)).toBe(`Previous set volume beaten! +160${NB}kg\nDone 1,880 kg · Previous 1,720 kg`);
+    expect(lines.at(-1)).toBe(`Previous total beaten! +160${NB}kg\nDone 1,880 kg · Previous 1,720 kg`);
     const reps = repPlan({ ...base, logType: 'reps', targetWeightKg: 0 }, bw)!;
     for (const s of states) expect(repLiveLine(reps, kgProgress(reps, s.map((r) => ({ ...r, weightKg: r.weightKg == null ? null : 0 }))))).not.toMatch(OLD);
   });
