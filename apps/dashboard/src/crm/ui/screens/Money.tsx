@@ -25,6 +25,7 @@ import {
   duesByMember,
   duesLedger,
   filterLedger,
+  lateMemberCount,
   ledgerTakers,
   presetRange,
   RANGE_PRESETS,
@@ -78,6 +79,13 @@ export function MoneyScreen({ section }: { section?: string }) {
   const role = useRole();
   const tab = moneyTabFor(role, section);
   const tabs = moneyTabs(role);
+  // R-692 (F267, owner 27 Nov 2026): the Dues tab always shows how many members are late to pay ("Dues 3",
+  // also "Dues 0"): the same number as the Money badge on the menu and bottom bar.
+  const { snapshot, today } = useCrm();
+  const lateCount = useMemo(
+    () => lateMemberCount(snapshot.members, snapshot.memberships, snapshot.payments, today),
+    [snapshot, today],
+  );
 
   // A toast with no timer is a banner. `Toast` is presentational — every other
   // screen pairs it with this dismissal, and without it "Receipt voided" sat
@@ -118,7 +126,7 @@ export function MoneyScreen({ section }: { section?: string }) {
             onChange={(v) => navigate(v === 'dues' ? '/money/dues' : '/money')}
             options={[
               { value: 'collections', label: 'Collections' },
-              { value: 'dues', label: 'Dues' },
+              { value: 'dues', label: 'Dues', count: lateCount },
             ]}
           />
         </div>

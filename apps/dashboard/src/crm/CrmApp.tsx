@@ -32,7 +32,7 @@ import { useOffline } from './ui/offlineContext';
 
 import { BrandingScreen } from './brand/BrandingScreen';
 import { atRiskList } from './logic/attendance';
-import { duesByMember, duesLedger } from './logic/collections';
+import { lateMemberCount } from './logic/collections';
 import { needsAttentionToday } from './logic/membership';
 import { InviteScreen } from './shop/InviteScreen';
 import { ShopProvider, useShop } from './shop/ShopProvider';
@@ -215,11 +215,8 @@ export function Routes({ online }: { online: boolean }) {
     // Counted in PEOPLE, like the Members badge beside it and like the list the
     // badge opens. Counting unpaid terms made a member with three of them badge 3
     // over a list showing one row.
-    const overdue = duesByMember(
-      duesLedger(snapshot.members, snapshot.memberships, snapshot.payments, today).filter(
-        (d) => d.bucket !== 'upcoming',
-      ),
-    ).length;
+    // R-692: the same shared count as the Dues tab on Money.
+    const overdue = lateMemberCount(snapshot.members, snapshot.memberships, snapshot.payments, today);
     // Counted in PEOPLE like the two badges beside it, and like the list it opens.
     const atRisk = atRiskList(snapshot.members, snapshot.memberships, snapshot.visits, today).length;
     const enquiriesDue = dueCount(snapshot.enquiries, today);

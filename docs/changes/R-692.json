@@ -1,0 +1,74 @@
+{
+  "id": "R-692",
+  "framework": 3,
+  "title": "Admin app Money: the Dues tab shows how many members are late to pay (F267, O-22), the same number as the Money badge",
+  "lane": "standard",
+  "family": "the 'people who owe' number is worked out in more than one place",
+  "touches": [
+    "screen",
+    "numbers",
+    "words"
+  ],
+  "findings": [
+    "F267",
+    "O-22"
+  ],
+  "approved_by": "Standard lane: no yes needed. His list, 27 Nov 2026 (O-22): 'a count badge on the Dues tab itself, always shown, with the number of members who still owe money'. Overnight 29 Nov ~22:17 IST: 'you keep implementing the fixes basis your best decisions'. Built on my pick - review.",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/src/crm/logic/collections.ts (one new pure function: lateMemberCount)",
+    "apps/dashboard/src/crm/CrmApp.tsx (the Money badge calls the shared function; same number as today)",
+    "apps/dashboard/src/crm/ui/screens/Money.tsx (the Dues tab passes count)",
+    "apps/dashboard/test/crm/r692.test.ts",
+    "apps/dashboard/e2e/dues.spec.mjs (asserts the Dues tab count 3 then 2; two review pictures r692-dues-tab-3/-2.png)",
+    "docs/changes/R-692.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: the number of people who owe is counted inline in CrmApp.tsx (Money badge: duesByMember(duesLedger(...).filter(bucket != 'upcoming')).length) and the Dues tab had no count. A second inline copy would drift (audit family D-05: the same number worked out by separate rules). Siblings searched: grep 'duesByMember(' and 'money/dues' over apps/dashboard/src: Money badge (CrmApp.tsx), Dues list (Money.tsx), Today 'Fees due' tile (Today.tsx, sub-line counts stats.dues incl. not-started terms: a money total, not a badge, left as is and noted). Staff see Dues only, with no tab control, so no tab badge for staff (unchanged). Family check: r692.test.ts asserts both CrmApp.tsx and Money.tsx call lateMemberCount and neither counts inline."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "[F] answers. Sees: on Money, the tab reads 'Dues 3' when 3 members are late to pay; 'Dues 0' when nobody is (always shown, his words); the number equals the Money badge on the menu and bottom bar. Must NOT see: a number that differs from the Money badge; a member counted twice for two unpaid terms; a plan that has not started yet counted (a sale, not a debt, same rule as the badge); a badge on Collections. My pick: count LATE members (the badge rule), not every row on the Dues list; the 'Total due' tile under All can say 4 members when one plan has not started yet. Numbers on example data: empty gym 0; one late member 1; one member with two unpaid terms 1; one late + one not started 1; archived member still owing counts (same as the list); paid in full 0; term starting today counts (age 0, d0_30).",
+      "checks": {
+        "moment": "The gym owner opens Money on his phone or at the desk to chase fees. Before he taps anything he wants to know: how many people are late to pay right now? The Dues tab answers it at a glance ('Dues 3'), the same number he already saw on the Money badge in the menu.",
+        "picture": "Today: the Money screen shows two tabs, 'Collections' and 'Dues', with no number on either (Money.tsx ChipToggle, options without count). The change marked: the Dues tab reads 'Dues 3' in the same count pill the menu badge uses (ChipToggle already draws count, kit.tsx). After pictures: r692-dues-tab-3.png and r692-dues-tab-2.png in the dashboard-uat-pictures artifact of the CI run for this commit. No mock needed: only a number is added to an existing tab.",
+        "leader": ""
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": "Standard lane: not needed."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Written from the card before the build: apps/dashboard/test/crm/r692.test.ts (9 checks: empty 0, one late 1, two unpaid plans 1, not-started 0, starts today 1, archived still owing 1, paid in full 0, and two family checks that the Money badge and the Dues tab both call lateMemberCount) and apps/dashboard/e2e/dues.spec.mjs (the Dues tab reads Dues 3, then Dues 2 after a collection, next to Money 3 / Money 2). Failing state before the build (30 Nov ~00:20 IST): grep lateMemberCount over apps/dashboard/src = 0 matches, so the import and both family checks fail; a local run was not possible (a package is missing on this laptop; tests run in cloud CI only). Screens driven before: dues.spec J14 already drives Money and Dues in CI.",
+      "checks": {
+        "examples": "Example data in apps/dashboard/test/crm/r692.test.ts, worked by hand, TODAY 2026-07-26 (IST dates as plain YYYY-MM-DD, no clock): empty gym -> 0; one member, Rs 2,000 plan from 1 Jul, nothing paid -> 1; one member with two unpaid plans (May and Jul) -> 1, not 2; one late member + one plan starting 2 Aug (not started) -> 1; plan starting today 26 Jul (due today) -> 1; archived member still owing -> 1; paid in full -> 0. The e2e demo (dues.spec.mjs): 3 late members (10, 40, 70 days) -> 'Dues 3'; after one collect from the list -> 'Dues 2', same as the Money badge (Money 2).",
+        "item_kinds": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

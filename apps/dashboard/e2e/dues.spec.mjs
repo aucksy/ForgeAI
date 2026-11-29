@@ -27,6 +27,8 @@ function chip(page, label) {
 }
 
 const moneyTab = (page) => bottomBar(page).getByRole('link', { name: /^Money/ });
+/** R-692 (F267): the Dues tab inside Money, with its count of members late to pay. */
+const duesTab = (page) => page.getByRole('group', { name: 'Money view' }).getByRole('button', { name: /^Dues/ });
 
 test('J14 dues list: 10, 40 and 70 days in their age groups; collect from the list; the badge drops', async ({ page }) => {
   await gymWithMonthlyPlan(page);
@@ -47,7 +49,10 @@ test('J14 dues list: 10, 40 and 70 days in their age groups; collect from the li
   await expect(moneyTab(page)).toHaveText(/^Money\s*3$/);
 
   await open(page, 'Money');
-  await page.getByRole('button', { name: 'Dues' }).tap();
+  // R-692: the Dues tab shows the same number as the Money badge, before it is opened too.
+  await expect(duesTab(page)).toHaveText(/^Dues\s*3$/);
+  await page.screenshot({ path: 'e2e/.results/uat/r692-dues-tab-3.png' });
+  await duesTab(page).tap();
   await expectFitsPhone(page, 'on Dues');
   await expect(tile(page, 'Total due')).toContainText('₹6,000');
   await expect(tile(page, 'Total due')).toContainText('3 members');
@@ -90,6 +95,8 @@ test('J14 dues list: 10, 40 and 70 days in their age groups; collect from the li
   await expect(tile(page, 'Total due')).toContainText('2 members');
   await expect(chip(page, '31–60 days')).toHaveText(/0/);
   await expect(moneyTab(page)).toHaveText(/^Money\s*2$/);
+  await expect(duesTab(page)).toHaveText(/^Dues\s*2$/);
+  await page.screenshot({ path: 'e2e/.results/uat/r692-dues-tab-2.png' });
 
   await open(page, 'Today');
   await expect(tile(page, 'Fees due')).toContainText('₹4,000');

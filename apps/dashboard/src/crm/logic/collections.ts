@@ -422,3 +422,17 @@ export function duesByMember(rows: readonly DueRow[]): MemberDueRow[] {
       a.member.fullName.localeCompare(b.member.fullName),
   );
 }
+/**
+ * R-692 (F267, O-22): how many members are LATE to pay, counted in people. The Money badge (menu and bottom bar)
+ * and the Dues tab on Money both show this one number, so they can never disagree. A plan that has not started
+ * yet is a sale, not a debt, so it does not count; an archived member who still owes does (archiving does not
+ * cancel a debt). PURE.
+ */
+export function lateMemberCount(
+  members: readonly Member[],
+  memberships: readonly Membership[],
+  payments: readonly Payment[],
+  today: DateISO,
+): number {
+  return duesByMember(duesLedger(members, memberships, payments, today).filter((d) => d.bucket !== 'upcoming')).length;
+}
