@@ -170,7 +170,7 @@ features:
     reason: StoreKit 2 in a forge-billing Swift twin (same prices/buy/owned names, App Store product ids). Until then the iPhone MettleUp Plus screen says the store is not available; the gym unlock, staff unlock and free month work the same on iPhone (shared code).
     blocking: false
     covers:
-      functions: [forge-billing.prices, forge-billing.buy, forge-billing.owned]
+      functions: [forge-billing.prices, forge-billing.buy, forge-billing.owned, forge-billing.ownedTokens, forge-billing.onPurchase]
       gradle: [com.android.billingclient:billing]
 
   - id: shared-file-import

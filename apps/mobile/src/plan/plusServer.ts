@@ -32,14 +32,23 @@ async function mayAsk(): Promise<boolean> {
 
 /**
  * The signed-in account's id; null when nobody is signed in on this phone; undefined when it could not be told
- * (then the kept "bought" record is left as it is, A2).
+ * (then the kept "bought" record is left as it is, A2). G5 review: a sign-in that expired while the phone is
+ * offline reads as "no session" with an error; that is "could not tell", never "nobody signed in" (else a member
+ * who paid on another phone is locked out offline). An account kept on the phone with no session is the same.
  */
 export async function currentUserId(): Promise<string | null | undefined> {
   try {
     if (!(await mayAsk())) return null;
-    const { getSupabase } = await import('@/cloud/client');
-    const { data } = await getSupabase().auth.getSession();
-    return data.session?.user?.id ?? null;
+    const read = async (): Promise<string | null | undefined> => {
+      const { getSupabase } = await import('@/cloud/client');
+      const { data, error } = await getSupabase().auth.getSession();
+      const id = data.session?.user?.id;
+      if (id) return id;
+      if (error) return undefined;
+      const { getStoredAccount } = await import('@/cloud/accountMeta');
+      return (await getStoredAccount()) != null ? undefined : null;
+    };
+    return await withTimeout(read(), SERVER_LIMIT_MS, undefined);
   } catch (e) {
     console.warn('[plan] could not read the sign-in', e);
     return undefined;

@@ -125,7 +125,7 @@ async function followOwned(now: boolean): Promise<void> {
       void followOwned(true).catch((e: unknown) => console.warn('[plan] Plus check failed', e));
     });
   }
-  await pb.checkOwned();
+  await pb.checkOwned(now);
 }
 
 /** Once, from the root layout. */

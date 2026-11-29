@@ -247,6 +247,6 @@ describe('[source-text check] the welcome wiring', () => {
   });
   it('a member pick hands the proof in after the join; staff are kept as staff (T89)', () => {
     const api = read('onboarding/phoneSignInApi.ts');
-    expect(api).toMatch(/if \(isGymPerson\(m\.role\)\) noteStaff\(m\.gymName, m\.joinCode\);\s*else if \(proof\) rememberFound\(proof, foundGymOf\(m\)\);/);
+    expect(api).toMatch(/if \(isGymPerson\(m\.role\)\) noteStaff\(m\.gymName, m\.joinCode(?:, 'phone')?\);[^\n]*\s*else if \(proof\) rememberFound\(proof, foundGymOf\(m\)\);/);
   });
 });

@@ -206,7 +206,14 @@ async function readPlay(n: NativeBilling | null): Promise<PlayOwned | null> {
   }
 }
 
+/**
+ * G5 review: every purchase moves this on. A check that started before a purchase read Google Play before it, so
+ * it keeps nothing and answers "unknown" (it never clears the Plus just paid for); a fresh check follows.
+ */
+let purchaseGen = 0;
+
 async function runCheck(): Promise<OwnedCheck> {
+  const gen = purchaseGen;
   const kind = storeKind();
   if (kind === 'standIn') return useMemberPlan.getState().bought ? 'owned' : 'none';
   if (!MEMBER_PAYMENTS_LIVE) return 'unknown';
@@ -218,6 +225,7 @@ async function runCheck(): Promise<OwnedCheck> {
   try {
     const s = await import('./plusServer');
     userId = await s.currentUserId();
+    if (gen !== purchaseGen) return 'unknown';
     // A2: a record checked for another account (or for an account now signed out) no longer counts.
     const had = useMemberPlan.getState().bought;
     if (had && userId !== undefined && !boughtBelongsTo(had, userId)) {
@@ -229,10 +237,17 @@ async function runCheck(): Promise<OwnedCheck> {
       const a = await s.askPlusCheck(tokens);
       noteServerDay(serverDayOf(a));
       server = serverOwned(a);
+      // G5 review: a sign-out or another sign-in while the server answered: this answer is not for them.
+      const after = await s.currentUserId();
+      if (after !== undefined && userId !== undefined && after !== userId) {
+        console.log('[plan] the sign-in changed during the Plus check; its answer is dropped');
+        return 'unknown';
+      }
     }
   } catch (e) {
     console.warn('[plan] the Plus server check failed', e);
   }
+  if (gen !== purchaseGen) return 'unknown';
 
   if (server && server !== 'none') {
     noteBought(server.option, { known: server.known, until: server.until, by: userId ?? null });
@@ -260,8 +275,13 @@ async function runCheck(): Promise<OwnedCheck> {
 }
 
 let inFlight: Promise<OwnedCheck> | null = null;
-/** What this account owns now, asked once at a time. Keeps the answer. Never throws. */
-export function checkOwned(): Promise<OwnedCheck> {
+/**
+ * What this account owns now, asked once at a time. Keeps the answer. Never throws.
+ * `fresh`: a check already running started too early (before a purchase or a late Google Play answer): wait for it,
+ * then ask again.
+ */
+export function checkOwned(fresh = false): Promise<OwnedCheck> {
+  if (inFlight && fresh) return inFlight.then(() => checkOwned());
   if (!inFlight) {
     inFlight = runCheck()
       .catch((e: unknown) => {
@@ -316,23 +336,24 @@ export async function buy(option: PlusOption, askStandIn: () => Promise<boolean>
     console.warn('[plan] Google Play purchase did not answer', e);
     r = 'unclear';
   }
+  if (r === 'bought' || r === 'owned' || r === 'unclear' || r === 'pending') purchaseGen += 1;
   if (r === 'bought') {
     noteBought(option, { known: true });
-    void checkOwned(); // the server learns the purchase and ties it to the account
+    void checkOwned(true); // the server learns the purchase and ties it to the account
     return 'bought';
   }
   if (r === 'owned' || r === 'unclear') {
-    const c = await checkOwned();
+    const c = await checkOwned(true);
     return buyOutcome(r, c === 'owned');
   }
-  if (r === 'pending') void checkOwned();
+  if (r === 'pending') void checkOwned(true);
   return buyOutcome(r, false);
 }
 
 /** "I already paid": ask Google Play (and our server) again. The stand-in store has nothing to find. */
 export async function restore(): Promise<'found' | 'none' | 'unavailable'> {
   if (storeKind() !== 'play') return 'none';
-  const c = await checkOwned();
+  const c = await checkOwned(true);
   if (c === 'unknown') return 'unavailable';
   return c === 'owned' ? 'found' : 'none';
 }

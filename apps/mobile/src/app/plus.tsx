@@ -59,9 +59,14 @@ function PlusScreen() {
       if (live) setPrices(p);
     });
     if (store === 'play') {
-      void withTimeout(checkOwned(), OWNED_LIMIT_MS, 'unknown' as const).then((c) => {
+      const real = checkOwned();
+      void withTimeout(real, OWNED_LIMIT_MS, 'unknown' as const).then((c) => {
         if (c === 'unknown') console.warn('[plan] the "already owned" check did not answer in time; showing the Buy buttons');
-        if (live) setCheck(c);
+        if (live) setCheck((was) => (was === 'asking' ? c : was));
+      });
+      // A late answer still counts (a payment waiting hides the buttons again); "unknown" changes nothing.
+      void real.then((c) => {
+        if (live && c !== 'unknown') setCheck(c);
       });
     }
     return () => {

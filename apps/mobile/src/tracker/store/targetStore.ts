@@ -129,11 +129,19 @@ export function targetSignature(q: TargetQuery, plus: boolean): string {
 interface TargetState {
   /** The query the current `targets` answer; null = none loaded yet. */
   sig: string | null;
+  /** R-633: whether those targets were read with suggested weights open (MettleUp Plus); null = none loaded yet. */
+  plus: boolean | null;
   /** card key → Target. */
   targets: Map<string, ProgressionTarget>;
 }
 
-export const useTargets = create<TargetState>()(() => ({ sig: null, targets: new Map() }));
+export const useTargets = create<TargetState>()(() => ({ sig: null, plus: null, targets: new Map() }));
+
+/** Whether the kept targets already answer `q` with this plan answer. */
+function answered(q: TargetQuery, plus: boolean): boolean {
+  const st = useTargets.getState();
+  return st.sig === querySignature(q) && st.plus === plus;
+}
 
 let inflight: string | null = null;
 /** The live workout's last query, read again when the plan opens or closes (R-633). */
@@ -144,7 +152,7 @@ export async function loadTargets(q: TargetQuery): Promise<void> {
   const plus = canUseNow('weightSuggestions');
   const sig = targetSignature(q, plus);
   lastQuery = q;
-  if (useTargets.getState().sig === sig || inflight === sig) return;
+  if (answered(q, plus) || inflight === sig) return;
   inflight = sig;
   let map: Map<string, ProgressionTarget>;
   try {
@@ -168,7 +176,7 @@ export async function loadTargets(q: TargetQuery): Promise<void> {
   // A newer query started meanwhile: its answer wins.
   if (inflight !== sig) return;
   inflight = null;
-  useTargets.setState({ sig, targets: map });
+  useTargets.setState({ sig: querySignature(q), plus, targets: map });
 }
 
 /**
@@ -202,7 +210,7 @@ export function seedTargets(q: TargetQuery, byIndex: Map<string, ProgressionTarg
   });
   inflight = null;
   lastQuery = q;
-  useTargets.setState({ sig: targetSignature(q, canUseNow('weightSuggestions')), targets });
+  useTargets.setState({ sig: querySignature(q), plus: canUseNow('weightSuggestions'), targets });
 }
 
 // R-633: the plan opened (a purchase came through) or closed (the free month ended) with a workout open: the
@@ -211,7 +219,7 @@ useMemberPlan.subscribe(() => {
   const q = lastQuery;
   if (!q) return;
   try {
-    if (useTargets.getState().sig !== targetSignature(q, canUseNow('weightSuggestions'))) void loadTargets(q);
+    if (!answered(q, canUseNow('weightSuggestions'))) void loadTargets(q);
   } catch (e) {
     console.warn('[ForgeErr] targets: the plan change could not be followed', e);
   }

@@ -26,7 +26,18 @@
 // Logs carry counts and outcomes only: never a purchase token, an account id or a key.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
-import { bestVerdict, istDay, productVerdict, subscriptionExpiry, subscriptionPlan, subscriptionVerdict, type Verdict } from './verdict.ts';
+import {
+  bestVerdict,
+  isPlusProduct,
+  isUnclear,
+  istDay,
+  productVerdict,
+  purchaseFor,
+  subscriptionExpiry,
+  subscriptionPlan,
+  subscriptionVerdict,
+  type Verdict,
+} from './verdict.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -52,8 +63,11 @@ const PRODUCT_RE = /^[a-z0-9_.]{1,100}$/;
 
 type Kind = 'subscription' | 'lifetime';
 type Ask = { kind: Kind; product: string | null; token: string };
-/** One token checked: google = false when Google could not be asked (network, keys, server trouble). */
-type Checked = { verdict: Verdict | null; google: boolean };
+/**
+ * One token checked: google = false when Google could not be asked (network, keys, server trouble); owner = the
+ * account the kept purchase is tied to (null = none yet, or not known).
+ */
+type Checked = { verdict: Verdict | null; google: boolean; owner?: string | null };
 
 // ------------------------------------------------------------------ outside calls
 function outside(url: string, init: RequestInit = {}): Promise<Response> {
@@ -131,7 +145,9 @@ async function googleGet(sa: ServiceAccount, path: string): Promise<{ body: unkn
   try {
     const r = await outside(`${API}/${encodeURIComponent(PKG)}/${path}`, { headers: { Authorization: `Bearer ${t}` } });
     if (r.ok) return { body: await r.json(), google: true };
-    if (r.status === 400 || r.status === 404 || r.status === 410) return { body: null, google: true };
+    // 404 / 410: Google has no such purchase (made up, or gone). G5 review: a 400 is not "no purchase" (it can be a
+    // product mismatch on a real one), so it counts as "could not ask" and never clears a paying member.
+    if (r.status === 404 || r.status === 410) return { body: null, google: true };
     if (r.status === 401) cachedToken = null;
     console.error('[plus-check] google answered', r.status);
     return { body: null, google: false };
@@ -176,11 +192,12 @@ async function checkOne(sa: ServiceAccount, admin: Admin, a: Ask, user: string |
     verdict = subscriptionVerdict(g.body, Date.now());
     const plan = subscriptionPlan(g.body);
     if (plan.productId && PRODUCT_RE.test(plan.productId)) product = plan.productId;
+    if (!isPlusProduct('subscription', plan.productId)) return { verdict: null, google: true }; // not Plus
     basePlan = plan.basePlan;
     expires = subscriptionExpiry(g.body);
     if (product) ackPath = `purchases/subscriptions/${encodeURIComponent(product)}/tokens/${tok}`;
   } else {
-    if (!product) return { verdict: null, google: true };
+    if (!product || !isPlusProduct('lifetime', product)) return { verdict: null, google: true }; // not Plus
     const g = await googleGet(sa, `purchases/products/${encodeURIComponent(product)}/tokens/${tok}`);
     if (!g.google) return { verdict: null, google: false };
     if (g.body === null) return { verdict: null, google: true };
@@ -192,7 +209,7 @@ async function checkOne(sa: ServiceAccount, admin: Admin, a: Ask, user: string |
   let acknowledged = !verdict.needsAck;
   if (verdict.owned !== null && verdict.needsAck && ackPath) acknowledged = await googleAck(sa, ackPath);
 
-  const { error } = await admin.rpc('plus_purchase_save', {
+  const { data: saved, error } = await admin.rpc('plus_purchase_save', {
     p_token: a.token,
     p_kind: a.kind,
     p_product: product,
@@ -205,7 +222,8 @@ async function checkOne(sa: ServiceAccount, admin: Admin, a: Ask, user: string |
     p_replaces: verdict.replaces && TOKEN_RE.test(verdict.replaces) ? verdict.replaces : null,
   });
   if (error) console.error('[plus-check] save failed', error.code ?? 'error');
-  return { verdict, google: true };
+  const owner = (saved as { user_id?: unknown } | null)?.user_id;
+  return { verdict, google: true, owner: typeof owner === 'string' ? owner : null };
 }
 
 /** The verdict a kept, recently checked account row stands for (no Google call). */
@@ -381,8 +399,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
   let googleTrouble = false;
   for (const a of asks) {
     const c = await checkOne(sa, admin, a, user);
-    if (!c.google) googleTrouble = true;
-    verdicts.push(c.verdict);
+    if (!c.google || isUnclear(c.verdict)) googleTrouble = true;
+    const whose = purchaseFor(c.owner ?? null, user);
+    if (whose === 'unclear') googleTrouble = true;
+    if (whose !== 'yours') console.log('[plus-check] a purchase tied to another account; it opens nothing here');
+    verdicts.push(whose === 'yours' ? c.verdict : null);
   }
 
   // A13: the account's own paid-up purchases, so Plus follows the member to any phone.
@@ -407,7 +428,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       }
       const product = r.product && PRODUCT_RE.test(r.product) ? r.product : r.kind === 'lifetime' ? LIFETIME_PRODUCT : null;
       const c = await checkOne(sa, admin, { kind: r.kind, product, token: r.token }, user);
-      if (!c.google) {
+      if (!c.google || isUnclear(c.verdict)) {
         googleTrouble = true;
         verdicts.push(ended ? null : rowVerdict(r)); // Google away: a still-paid-up row keeps counting
       } else {

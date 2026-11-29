@@ -30,6 +30,33 @@ export type Verdict = {
 
 const IST_MS = 330 * 60 * 1000; // India is UTC+5:30 all year (no summer time)
 
+/** The Play Console products of MettleUp Plus (packages/theme memberPlan.ts names the same ones). */
+export const PLUS_SUBSCRIPTION = 'mettleup_plus';
+export const PLUS_LIFETIME = 'mettleup_plus_lifetime';
+
+/** G5 review: only MettleUp Plus's own products open Plus; any other product the app ever sells never does. */
+export function isPlusProduct(kind: 'subscription' | 'lifetime', product: string | null): boolean {
+  return kind === 'lifetime' ? product === PLUS_LIFETIME : product === PLUS_SUBSCRIPTION;
+}
+
+/**
+ * G5 review: whose purchase this is. `owner` = the account the server tied it to (the first account that checked
+ * it), `caller` = the account asking (null = a phone with no sign-in).
+ *  - 'yours': nobody yet, or the caller.
+ *  - 'notYours': another account's purchase: it opens nothing for the caller (one purchase, one account).
+ *  - 'unclear': an account's purchase asked about with no sign-in: answered as "could not ask", so the phone keeps
+ *    Google Play's own answer (as a phone with no account always does) and the server grants nothing.
+ */
+export function purchaseFor(owner: string | null, caller: string | null): 'yours' | 'notYours' | 'unclear' {
+  if (!owner || owner === caller) return 'yours';
+  return caller ? 'notYours' : 'unclear';
+}
+
+/** G5 review: Google's answer could not be read (a state we do not know): "could not ask", never "owns nothing". */
+export function isUnclear(v: Verdict | null): boolean {
+  return v !== null && v.state === 'unknown';
+}
+
 /** The India (Asia/Kolkata) day of a moment, as YYYY-MM-DD. */
 export function istDay(ms: number): string {
   return new Date(ms + IST_MS).toISOString().slice(0, 10);

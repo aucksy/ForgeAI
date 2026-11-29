@@ -51,11 +51,11 @@ export const PLUS_WORDS = {
   noStore: 'Google Play is not available right now. Try again later.',
   thanks: `Thank you! ${PLUS_NAME} is open.`,
   // R-633: while the page asks Google Play (and our server) what this account already has, before any Buy button.
-  checking: 'Checking what you already have...',
+  checking: `We are asking Google Play if you already have ${PLUS_NAME}...`,
   // R-633: Google Play says this account already has Plus (also the answer to a Buy tap on a plan already owned).
   owned: `You already have ${PLUS_NAME}. Every feature is open.`,
   // R-633: the connection broke while paying, so money may have moved: never "nothing was charged".
-  unclear: `Google Play did not answer in time. We are checking your payment: if it went through, ${PLUS_NAME} opens by itself.`,
+  unclear: `Google Play did not answer in time. We are checking your payment. If it went through, ${PLUS_NAME} opens by itself.`,
   // R-633: a payment is still waiting at Google Play (UPI or cash at a shop); no Buy buttons meanwhile.
   waiting: `Your payment is still waiting at Google Play. ${PLUS_NAME} opens when it goes through.`,
 } as const;
