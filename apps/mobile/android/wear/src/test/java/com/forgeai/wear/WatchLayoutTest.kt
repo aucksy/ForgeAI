@@ -324,8 +324,13 @@ class WatchLayoutTest {
     // Dim and searching or off the wrist: "♥ —" (the space is kept), never the number left over.
     assertEquals(WatchCopy.HeartLine("♥ —", true), WatchCopy.heartLine(true, HeartRate.Status.WAITING, 128.0, true))
     assertEquals(WatchCopy.HeartLine("♥ —", true), WatchCopy.heartLine(true, HeartRate.Status.WAITING, null, true))
-    assertEquals(WatchCopy.HeartLine("♥ —", true), WatchCopy.heartLine(true, HeartRate.Status.OFF_WRIST, 128.0, true))
-    assertEquals(WatchCopy.HeartLine("♥ —", true), WatchCopy.heartLine(true, HeartRate.Status.OFF_WRIST, null, true))
+    // 30 Nov 2026 G5 feel review round 2 (both reviewers, MUST FIX): off the wrist is not "searching". Bright and
+    // dim say "♥ Off wrist", so the member can tell "wait" from "the watch is loose"; never the number left over.
+    assertEquals(WatchCopy.HeartLine("♥ Off wrist", true), WatchCopy.heartLine(true, HeartRate.Status.OFF_WRIST, 128.0, true))
+    assertEquals(WatchCopy.HeartLine("♥ Off wrist", true), WatchCopy.heartLine(true, HeartRate.Status.OFF_WRIST, null, true))
+    assertEquals(WatchCopy.HeartLine("♥ Off wrist", true), WatchCopy.heartLine(true, HeartRate.Status.OFF_WRIST, 128.0, false))
+    assertEquals(WatchCopy.HeartLine("♥ Off wrist", true), WatchCopy.heartLine(true, HeartRate.Status.OFF_WRIST, null, false))
+    assertNull(WatchCopy.heartLine(false, HeartRate.Status.OFF_WRIST, null, false))
     // Dim and unavailable: no line, even with a number left over.
     assertNull(WatchCopy.heartLine(true, HeartRate.Status.UNAVAILABLE, 128.0, true))
     // Dim, reading, but 0 or no number yet: no line (never "♥ 0").
@@ -364,6 +369,9 @@ class WatchLayoutTest {
   @Test
   fun dimHeartHasOneStyleOnEveryScreen() {
     assertEquals(androidx.compose.ui.text.font.FontWeight.SemiBold, DimHeart.WEIGHT)
+    // Round 2 (both reviewers: "about the size of a dot"): the heart's ink (about 17 of its 24 units: lobe tops near 4, the point at 21) is as tall as the
+    // number's digits (about 0.70 of the text size). The number keeps its grey and weight (burn-in, clock).
+    assertTrue("dim heart ink ${DimHeart.MARK_SHARE * 17f / 24f} of the text size", DimHeart.MARK_SHARE * 17f / 24f >= 0.70f)
     for (brand in listOf(null, 0xFF2A7BF2.toInt(), 0xFFF26B2A.toInt())) {
       val pal = paletteFor(ambient = true, brand = brand)
       assertEquals(AmbientPalette.text, DimHeart.markInk(pal))

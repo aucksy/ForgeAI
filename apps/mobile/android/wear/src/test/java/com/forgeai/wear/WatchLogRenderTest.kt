@@ -200,7 +200,24 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     shot("L30-dim-heart-rate-searching-ambient", Shot(nextSet(), bpm = 128.0, status = HeartRate.Status.WAITING, present = listOf("heart")), ambient = true)
 
   @Test fun dimHeartRateOffWrist() =
-    shot("L31-dim-heart-rate-off-wrist-ambient", Shot(nextSet(), bpm = null, status = HeartRate.Status.OFF_WRIST, present = listOf("heart")), ambient = true)
+    shot("L31-dim-heart-rate-off-wrist-ambient", Shot(nextSet(), bpm = null, status = HeartRate.Status.OFF_WRIST, present = listOf("heart"), whole = listOf("heart")), ambient = true)
+
+  // 30 Nov 2026 G5 feel review round 2: the rest screen here (L29 kind) searching and off the wrist, dim (the critic:
+  // no picture there); off the wrist says "♥ Off wrist" bright and dim, whole at the largest text too.
+  @Test fun dimHeartRateRestSearching() =
+    shot("L34-dim-heart-rate-rest-searching-ambient", Shot(resting(), bpm = 128.0, ring = true, status = HeartRate.Status.WAITING, present = listOf("heart")), ambient = true)
+
+  @Test fun dimHeartRateRestOffWrist() =
+    shot("L35-dim-heart-rate-rest-off-wrist-ambient", Shot(resting(), bpm = null, ring = true, status = HeartRate.Status.OFF_WRIST, present = listOf("heart"), whole = listOf("heart")), ambient = true)
+
+  @Test fun heartRateOffWrist() =
+    both("L36-heart-rate-off-wrist", Shot(nextSet(), bpm = null, status = HeartRate.Status.OFF_WRIST, present = listOf("heart"), whole = listOf("heart")))
+
+  @Test fun heartRateOffWristLargestText() =
+    both("L37-heart-rate-off-wrist-largest-text", Shot(nextSet(), bpm = null, status = HeartRate.Status.OFF_WRIST, fontScale = 1.3f, present = listOf("heart"), whole = listOf("heart")))
+
+  @Test fun heartRateRestOffWristLargestText() =
+    both("L38-heart-rate-rest-off-wrist-largest-text", Shot(resting(), bpm = null, ring = true, status = HeartRate.Status.OFF_WRIST, fontScale = 1.3f, present = listOf("heart"), whole = listOf("heart")))
 
   @Test fun dimHeartRateNone() = shot("L32-dim-heart-rate-none-ambient", Shot(nextSet(), bpm = null, absent = listOf("heart")), ambient = true)
 

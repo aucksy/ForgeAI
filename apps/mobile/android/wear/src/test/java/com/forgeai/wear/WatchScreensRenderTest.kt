@@ -72,6 +72,8 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
     /** R-636: tagged lines that must be drawn / must not be drawn ([TextFit]). */
     val present: List<String> = emptyList(),
     val absent: List<String> = emptyList(),
+    /** R-636 round 2: tagged lines that must show whole (drawn, no "…"). */
+    val whole: List<String> = emptyList(),
   )
 
   /** Each screen in its active and its ambient form. */
@@ -104,6 +106,7 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
     checkRoundCapture(file, size.dp, s.ring, px = size.px)
     for (tag in s.present) assertTrue("${file.name}: \"$tag\" is not drawn but must be", TextFit.cut[tag] != null)
     for (tag in s.absent) assertTrue("${file.name}: \"$tag\" is drawn but must not be", TextFit.cut[tag] == null)
+    for (tag in s.whole) assertTrue("${file.name}: \"$tag\" was cut off with …", TextFit.cut[tag] == false)
   }
 
   @Composable
@@ -131,7 +134,18 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
     shot("17-dim-heart-searching-ambient", Shot(resting(), ring = true, bpm = 128.0, hrStatus = HeartRate.Status.WAITING, present = listOf("heart")), ambient = true)
 
   @Test fun dimHeartOffWrist() =
-    shot("18-dim-heart-off-wrist-ambient", Shot(workout("Bench Press", betweenSet), ring = true, bpm = null, hrStatus = HeartRate.Status.OFF_WRIST, present = listOf("heart")), ambient = true)
+    shot("18-dim-heart-off-wrist-ambient", Shot(workout("Bench Press", betweenSet), ring = true, bpm = null, hrStatus = HeartRate.Status.OFF_WRIST, present = listOf("heart"), whole = listOf("heart")), ambient = true)
+
+  // 30 Nov 2026 G5 feel review round 2 (both reviewers, MUST FIX): off the wrist says "♥ Off wrist" (not the
+  // searching dash) on every heart spot, bright and dim, whole at the largest text too.
+  @Test fun heartOffWristRest() =
+    both("18c-heart-off-wrist-rest", Shot(resting(), ring = true, bpm = null, hrStatus = HeartRate.Status.OFF_WRIST, present = listOf("heart"), whole = listOf("heart")))
+
+  @Test fun heartOffWristLargestText() =
+    both("18d-heart-off-wrist-largest-text", Shot(workout("Bench Press", betweenSet), ring = true, bpm = null, hrStatus = HeartRate.Status.OFF_WRIST, fontScale = 1.3f, present = listOf("heart"), whole = listOf("heart")))
+
+  @Test fun heartOffWristRestLargestText() =
+    both("18e-heart-off-wrist-rest-largest-text", Shot(resting(), ring = true, bpm = null, hrStatus = HeartRate.Status.OFF_WRIST, fontScale = 1.3f, present = listOf("heart"), whole = listOf("heart")))
 
   @Test fun dimHeartUnavailable() =
     shot("18b-dim-heart-unavailable-ambient", Shot(resting(), ring = true, bpm = 128.0, hrStatus = HeartRate.Status.UNAVAILABLE, absent = listOf("heart")), ambient = true)
