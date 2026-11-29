@@ -258,6 +258,20 @@ object LogMath {
   /** The row's setKey from the phone's JSON ("" = none). */
   fun setKeyOf(row: String): String = SET_KEY.find(row)?.groupValues?.get(1) ?: ""
 
+  /** R-674: a Done time older than this is a wrong clock (the phone's WearWire.WATCH_AT_MAX_MS, 10 minutes). */
+  const val DONE_AT_MAX_MS = 600_000L
+
+  /**
+   * R-674 (review fix): when the watch's own rest starts, by the phone's rule (WearWire.restStart, restDone.ts
+   * watchRestStart), so both show the same rest: the Done time [at] when believable; [now] when there is none, it
+   * is ahead of now or older than [DONE_AT_MAX_MS]; null (no rest) when that rest of [sec] already ran out. PURE.
+   */
+  fun restFrom(at: Long, now: Long, sec: Long): Long? {
+    if (at <= 0L || at > now || now - at > DONE_AT_MAX_MS) return now
+    if (sec > 0L && at + sec * 1000L <= now) return null
+    return at
+  }
+
   /**
    * The row as the phone sent it, plus the numbers logged here: `"log":{"w":22.5,"r":17,"rpe":8,"unit":"kg"}`.
    * Without [e] (an older phone app) the row goes back unchanged (the phone then saves its own numbers).
@@ -283,6 +297,12 @@ object LogMath {
    * The phone took the set: it names another row next (or none: all sets done), or the workout
    * closed. The phone sends that only after the tick (restDoneRun.ts / OfflineTick.kt).
    */
+  /**
+   * R-674 (review fix): the rest screen may name the next set only once the phone has sent a row other than the
+   * one just sent ([sentKey]); until then the snapshot still holds the set just done. PURE.
+   */
+  fun nextKnown(sentKey: String, row: String): Boolean = sentKey.isEmpty() || setKeyOf(row) != sentKey
+
   fun confirmed(sentKey: String, row: String, active: Boolean): Boolean =
     sentKey.isNotEmpty() && (!active || setKeyOf(row) != sentKey)
 

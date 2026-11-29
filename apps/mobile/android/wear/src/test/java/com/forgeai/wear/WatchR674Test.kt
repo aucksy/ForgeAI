@@ -107,4 +107,27 @@ class WatchR674Test {
     assertEquals("reps", WatchCopy.REPS_LABEL)
     assertEquals("Done", WatchCopy.DONE)
   }
+
+  // ---- code review fixes (29 Nov 2026)
+
+  @Test fun theWatchRestFollowsThePhoneRule() {
+    val now = 1_000_000L
+    // Done 4 s ago, rest 120 s: the rest started then (as WearWire.restStart / watchRestStart).
+    assertEquals(now - 4_000L, LogMath.restFrom(now - 4_000L, now, 120L))
+    // No time, a time ahead, or one over 10 minutes old: the rest starts now.
+    assertEquals(now, LogMath.restFrom(0L, now, 120L))
+    assertEquals(now, LogMath.restFrom(now + 5_000L, now, 120L))
+    assertEquals(now, LogMath.restFrom(now - 700_000L, now, 120L))
+    // Done 3 min ago, rest 60 s: it already ran out, so no rest (the phone starts none either).
+    assertEquals(null, LogMath.restFrom(now - 180_000L, now, 60L))
+  }
+
+  @Test fun theRestScreenNamesTheNextSetOnlyAfterThePhoneMovedOn() {
+    // The snapshot still holds the set just sent: not known yet.
+    assertFalse(LogMath.nextKnown("set-2", row))
+    // The phone sent the next row: known.
+    assertTrue(LogMath.nextKnown("set-2", row.replace("set-2", "set-3")))
+    // Nothing waiting: known.
+    assertTrue(LogMath.nextKnown("", row))
+  }
 }

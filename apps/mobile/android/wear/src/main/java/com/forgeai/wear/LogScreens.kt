@@ -134,7 +134,7 @@ internal fun LogScreens(
     when (screen) {
       LogScreen.NEXT_SET -> NextSetScreen(snap, card, heart, ambient, px, now, ui, actions, dialTip)
       LogScreen.EFFORT -> EffortScreen(snap, card, heart, ambient, px, now, ui, actions)
-      LogScreen.REST -> snap.rest?.let { RestScreen(it, card, heart, ambient, px, now, ui, actions, status, snap.entry?.warm == true) }
+      LogScreen.REST -> snap.rest?.let { RestScreen(it, card, heart, ambient, px, now, ui, actions, status, snap.entry?.warm == true, LogMath.nextKnown(ui.sentKey, snap.row)) }
       LogScreen.REST_OVER -> RestOverScreen(snap, card, ambient, px, now, status)
       LogScreen.EXERCISE_DONE -> ExerciseDoneScreen(snap, card, heart, ambient, px, now, ui, actions)
       LogScreen.NOT_SAVED -> NotSavedScreen(heart, ambient, px, now, actions)
@@ -272,8 +272,8 @@ private fun RoundButton(px: Px, ambient: Boolean, enabled: Boolean, arrow: Boole
       .background(bg)
       .border(px.dp(2f), line, CircleShape)
       .then(if (enabled && !ambient) Modifier.clickable(onClick = onClick) else Modifier)
-      // R-674 item 11: the check mark had no spoken name.
-      .then(if (!arrow) Modifier.semantics { contentDescription = WatchCopy.DONE } else Modifier)
+      // R-674 item 11: the check mark had no spoken name (review: nor the arrow).
+      .semantics { contentDescription = if (arrow) WatchCopy.NEXT else WatchCopy.DONE }
       .testTag(tag),
     contentAlignment = Alignment.Center,
   ) {
@@ -412,16 +412,19 @@ private fun NextSetScreen(
       }
       // R-674 e: a grey Done says what it needs ("Set reps first"). The line sits here, over the boxes it names:
       // under the round Done the screen's edge would cut it.
+      // Review fix: the missing line wins over "Turn the crown" (the pick now stays, so a grey Done would otherwise
+      // say nothing while a box is picked); the dim screen shows no crown hint (a turn there only wakes the watch).
       val need = if (sending) null else LogMath.missing(e, w, r)
+      val hint = adjust != Adjust.NONE && !ambient
       val sub = when {
-        adjust != Adjust.NONE -> LogMath.crownHint(adjust, e)
         need != null -> need
+        hint -> LogMath.crownHint(adjust, e)
         tipHere -> ""
         else -> card.previous.orEmpty()
       }
       if (sub.isNotEmpty()) {
-        val loud = adjust != Adjust.NONE || need != null
-        Line(sub, px, small, if (loud) FontWeight.Bold else FontWeight.Medium, if (loud) ink.acc else ink.grey, lineHeight = if (tight) 1.1f else 1.25f, tabular = true, maxWidth = 360f, tag = if (need != null && adjust == Adjust.NONE) "missing" else "previous")
+        val loud = hint || need != null
+        Line(sub, px, small, if (loud) FontWeight.Bold else FontWeight.Medium, if (loud) ink.acc else ink.grey, lineHeight = if (tight) 1.1f else 1.25f, tabular = true, maxWidth = 360f, tag = if (need != null) "missing" else "previous")
       }
     }
     // The big numbers, fixed size whatever the text size.
@@ -502,7 +505,7 @@ private fun NumberPill(px: Px, value: String, unit: String, selected: Boolean, o
       .border(px.dp(if (selected) 3f else 1.5f), line, shape)
       .then(if (ambient) Modifier else Modifier.clickable(onClick = onTap))
       // R-674 item 11: the reps box had no word a screen reader could say.
-      .then(if (spoken.isNotEmpty()) Modifier.semantics { contentDescription = "$value $spoken" } else Modifier)
+      .then(if (spoken.isNotEmpty()) Modifier.semantics { contentDescription = if (value == "—") "$spoken, empty" else "$value $spoken" } else Modifier)
       .padding(horizontal = px.dp(14f))
       .testTag(tag),
     verticalAlignment = Alignment.CenterVertically,
@@ -586,6 +589,7 @@ private fun RestScreen(
   actions: LogActions,
   status: String?,
   warmNext: Boolean = false,
+  nextKnown: Boolean = true,
 ) {
   val ink = logInk(ambient)
   Ring(RingMath.RADIUS, if (ambient) RingMath.AMBIENT_STROKE else RingMath.STROKE, ink.track, ink.acc, RestText.fractionLeft(now, rest.startedAt, rest.endsAt), "ring")
@@ -634,7 +638,8 @@ private fun RestScreen(
     // Previous 18 -> 20 px, Next 22 -> 24 px; tighter line boxes keep both above Skip.
     card.previous?.let { Centered(px, 220f + LogLayout.REST_SHIFT) { Line(it, px, LogLayout.grown(20f, 18f, k), FontWeight.Medium, ink.grey, lineHeight = 1.2f, tabular = true, maxWidth = 330f, tag = "previous") } }
     // R-674 item 11: "Next: set 3 of 4, 62.5 kg × 8" (or "final set", "warm-up"); the older line when no numbers came.
-    (WatchCopy.restNext(card, warmNext) ?: card.next)?.let { Centered(px, 246f + LogLayout.REST_SHIFT) { Line(it, px, LogLayout.grown(24f, 22f, k), if (ambient) FontWeight.Medium else FontWeight.Bold, ink.acc, lineHeight = 1.2f, tabular = true, maxWidth = 330f, tag = "next", minSize = 16f) } }
+    // Review fix: nothing until the phone has named the next row (the card still holds the set just done).
+    (if (nextKnown) WatchCopy.restNext(card, warmNext) ?: card.next else null)?.let { Centered(px, 246f + LogLayout.REST_SHIFT) { Line(it, px, LogLayout.grown(24f, 22f, k), if (ambient) FontWeight.Medium else FontWeight.Bold, ink.acc, lineHeight = 1.2f, tabular = true, maxWidth = 330f, tag = "next", minSize = 16f) } }
   }
   if (!ambient) PillButton(px, 158f, 292f + LogLayout.REST_SHIFT, 140f, 90f, WatchCopy.SKIP, false, "skipRest", actions.onSkipRest)
 }

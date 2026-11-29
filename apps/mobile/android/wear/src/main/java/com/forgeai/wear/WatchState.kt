@@ -355,7 +355,7 @@ object WatchState {
   fun startLocalRest(ctx: Context, sec: Int, next: String = "", startedAt: Long = 0L) {
     if (sec <= 0) return
     val now = System.currentTimeMillis()
-    val from = if (startedAt in 1L..now && startedAt + sec * 1000L > now) startedAt else now
+    val from = LogMath.restFrom(startedAt, now, sec.toLong()) ?: return
     val r = Rest(from, from + sec * 1000L, next, prefs(ctx).getBoolean("ringThroughDnd", false))
     saveRest(ctx, r)
     clearOver(ctx)
