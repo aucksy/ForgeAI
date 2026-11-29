@@ -14,6 +14,7 @@ import { logBodyWeight } from '@/db/queuedWrites';
 import { todayISO } from '@/lib/date';
 import { trimNum } from '@/lib/format';
 import { success } from '@/lib/haptics';
+import { reportCaught } from '@/lib/reportCaught';
 import { tell } from '@/lib/tell';
 import { kgToShown, weightUnitOf } from '@/lib/units';
 import { useUnits } from '@/lib/useUnits';
@@ -38,11 +39,14 @@ export default function AddMeasuresScreen() {
   const [pickingDay, setPickingDay] = useState(false);
   const [weight, setWeight] = useState('');
   const [typed, setTyped] = useState<Partial<Record<MeasureKind, string>>>({});
-  const [weights, setWeights] = useState<BodyWeightEntry[]>([]);
-  const [entries, setEntries] = useState<MeasurementEntry[]>([]);
+  const [weightsRead, setWeights] = useState<BodyWeightEntry[]>([]);
+  const [entriesRead, setEntries] = useState<MeasurementEntry[]>([]);
   const [photoIds, setPhotoIds] = useState<string[]>([]);
   const [note, setNote] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // R-634: the day's earlier entries were read. Until then Save reads them first, so nothing is
+  // replaced without the replace question.
+  const [historyRead, setHistoryRead] = useState(false);
   const busy = useRef(false);
 
   useEffect(() => {
@@ -52,16 +56,17 @@ export default function AddMeasuresScreen() {
         if (!alive) return;
         setWeights(w);
         setEntries(m);
+        setHistoryRead(true);
       })
-      .catch(() => undefined);
+      .catch((e: unknown) => reportCaught('add-measures/history-read', e));
     return () => {
       alive = false;
     };
   }, []);
 
-  const lastWeight = weights.length > 0 ? weights[weights.length - 1] : null;
+  const lastWeight = weightsRead.length > 0 ? weightsRead[weightsRead.length - 1] : null;
   const hints: Partial<Record<MeasureKind, number>> = {};
-  for (const s of summarize(entries)) hints[s.kind] = s.latest;
+  for (const s of summarize(entriesRead)) hints[s.kind] = s.latest;
   // The measure the page was opened from goes first, so the box the member wants is on top.
   const order = [first, ...MEASURE_CHIPS.filter((c) => c !== first)];
 
@@ -72,12 +77,22 @@ export default function AddMeasuresScreen() {
     try {
       const photo = from === 'camera' ? await addPhotoFromCamera() : await addPhotoFromGallery();
       if (photo) {
-        if (photo.dateISO !== day) await setPhotoDate(photo.id, day);
+        // R-634: the picture is added even when its date cannot move; the line says so.
         setPhotoIds((ids) => [...ids, photo.id]);
-        void refreshPhotoBackup().catch(() => undefined);
+        if (photo.dateISO !== day) {
+          try {
+            await setPhotoDate(photo.id, day);
+          } catch (e) {
+            reportCaught('add-measures/photo-date', e);
+            setNote('Picture added, but its date didn’t change. Change it in Progress photos.');
+          }
+        }
+        void refreshPhotoBackup().catch((e: unknown) => reportCaught('add-measures/photo-backup', e));
       }
     } catch (e) {
       const denied = e instanceof Error && e.message === 'camera-denied';
+      // A refused camera is the member's own choice, not a failure: its own line, no log.
+      if (!denied) reportCaught('add-measures/picture', e);
       setNote(denied ? 'Camera not allowed. Allow the camera for MettleUp in your phone settings, or choose a photo from the gallery.' : 'Couldn’t add the picture. Please try again.');
     } finally {
       busy.current = false;
@@ -102,6 +117,20 @@ export default function AddMeasuresScreen() {
     busy.current = true;
     setSaving(true);
     try {
+      let weights = weightsRead;
+      let entries = entriesRead;
+      if (!historyRead) {
+        try {
+          [weights, entries] = await Promise.all([getBodyWeightHistory(), getMeasurements()]);
+          setWeights(weights);
+          setEntries(entries);
+          setHistoryRead(true);
+        } catch (e) {
+          reportCaught('add-measures/history-reread', e);
+          void tell('Could not save', 'Couldn’t check that day’s earlier entries, so nothing was saved. Try again.');
+          return;
+        }
+      }
       const today = todayISO();
       if (plan.weightKg != null) {
         const hit = bodyWeightTypo(plan.weightKg, weights, { dateISO: day });
@@ -131,10 +160,22 @@ export default function AddMeasuresScreen() {
       if (plan.weightKg != null) await logBodyWeight(day, plan.weightKg);
       if (Object.keys(plan.measures).length > 0) await logMeasurements(day, plan.measures);
       // Pictures added before the day was changed move to the day saved.
-      for (const id of photoIds) await setPhotoDate(id, day).catch(() => undefined);
+      let kept = 0;
+      for (const id of photoIds) {
+        try {
+          await setPhotoDate(id, day);
+        } catch (e) {
+          reportCaught('add-measures/save-photo-date', e);
+          kept += 1;
+        }
+      }
       success();
       router.back();
-    } catch {
+      if (kept > 0) {
+        void tell(kept === 1 ? 'Saved. A picture kept its old date' : `Saved. ${kept} pictures kept their old date`, 'Change the date in Progress photos.');
+      }
+    } catch (e) {
+      reportCaught('add-measures/save', e);
       void tell('Could not save', 'Something went wrong. Please try again.');
     } finally {
       busy.current = false;

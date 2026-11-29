@@ -203,8 +203,8 @@
    }
   },
   "G4_build": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "Built to the design note. New lib/reportCaught.ts (one '[ForgeErr] <where>: <message>' line, never throws; isNoProfileYet) and crashReport.ts caught-failure sender (kind only, own limit of 5, CAUGHT_REPORTS_SEND = false). Every catch in the 11 guarded files reports or carries a written quiet reason (splash hide, background gym refresh and badge count, a header refresh already on screen, readProblemText that logs itself). Screens: Calendar day sheet 'Couldn't load this day' + Try again and late reads dropped; Your profile 'Couldn't load your profile' + Try again, the old pop-up gone, 'no profile yet' silent, a save lost after leaving says 'Your profile change wasn't saved'; the details card 'Couldn't load your goal, age and height'; Body measurements 'Couldn't load your photos', Add hidden while photos failed, one message for a whole-page failure, Undo split so only the failed part comes back with 'Couldn't undo it. Try again.'; Add measures re-reads the day before Save and saves nothing when that read fails, honest picture-date lines; exercise merge check failure says so; Workout tab plan read retried with Up next; Import names Settings -> Help and feedback. The three G3 test files flipped: caughtGuard OPEN empty, reportCaught 8 plain it, r634Slice1 28 checks open false. Local proof: node guard probe (0 silent of 99 handlers) and a node run of the 28 screen regexes (28 pass); vitest and typecheck run in GitHub Actions on the push."
   },
   "G5_review": {
    "done": false,
@@ -308,11 +308,20 @@
   {
    "gate": "G3",
    "start": "2026-11-29 17:16",
-   "end": "2026-11-29 17:40",
+   "end": "2026-11-29 17:18",
    "A": 0,
    "B": 0,
    "C": 0,
-   "note": "3 test files, 45 expected-to-fail checks; the guard parser was probed locally with node on the 11 files"
+   "note": "3 test files, 45 expected-to-fail checks; the guard parser was probed locally with node on the 11 files; end time corrected to the time of 4777abfcd (17:17)"
+  },
+  {
+   "gate": "G4",
+   "start": "2026-11-29 17:18",
+   "end": "2026-11-29 17:33",
+   "A": 0,
+   "B": 1,
+   "C": 0,
+   "note": "11 files built; guard probe 0 silent handlers in all 11 (was 78); 28 of 28 screen checks pass locally with node; member-words read-back changed 1 line (B: the failed details card said 'these details' with no heading above it, now 'your goal, age and height')"
   }
  ]
 }

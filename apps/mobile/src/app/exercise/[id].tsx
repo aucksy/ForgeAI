@@ -28,6 +28,7 @@ import { Badge } from '@/components/LookBadge';
 import { InlineError } from '@/components/ui/InlineError';
 import { relativeDay, tinyDateWithYear } from '@/lib/date';
 import { goBack } from '@/lib/goBack';
+import { reportCaught } from '@/lib/reportCaught';
 import { allowOrExplain } from '@/plan/locked';
 import { navigateOnce } from '@/lib/guardedAction';
 import { liftedWords } from '@/lib/units';
@@ -172,7 +173,7 @@ export default function ExerciseScreen() {
             .then((why) => {
               if (alive) setCanHide(why == null);
             })
-            .catch(() => undefined);
+            .catch((e: unknown) => reportCaught('exercise/hide-check', e));
           // The "Last time" table shows that workout's warm-ups too (the history read has working sets only).
           const lastSid = o?.history[0]?.sessionId;
           if (lastSid) {
@@ -180,20 +181,24 @@ export default function ExerciseScreen() {
               .then((m) => {
                 if (alive) setLastWarm({ sessionId: lastSid, sets: m.get(lastSid)?.get(id) ?? [] });
               })
-              .catch(() => undefined);
+              .catch((e: unknown) => reportCaught('exercise/last-warmups', e));
           }
           // The History tab heads each workout with its name.
           void getWorkoutNames((o?.history ?? []).map((h) => h.sessionId))
             .then((m) => {
               if (alive) setNames(m);
             })
-            .catch(() => undefined);
+            .catch((e: unknown) => reportCaught('exercise/workout-names', e));
           const e = catalogEntry(o?.exercise.catalogKey);
           const keys = [e?.easier, e?.harder].filter((k): k is string => Boolean(k));
-          const ids = await getExerciseIdsByCatalogKey(keys).catch(() => new Map<string, string>());
+          const ids = await getExerciseIdsByCatalogKey(keys).catch((e: unknown) => {
+            reportCaught('exercise/versions', e);
+            return new Map<string, string>();
+          });
           if (alive) setVersionIds(ids);
         })
-        .catch(() => {
+        .catch((e: unknown) => {
+          reportCaught('exercise/overview', e);
           if (!alive) return;
           setLoading(false);
           // A read that fails says so (never "Exercise not found"); a page already shown stays.
@@ -268,7 +273,8 @@ export default function ExerciseScreen() {
     setActionError(null);
     try {
       await action();
-    } catch {
+    } catch (e) {
+      reportCaught('exercise/action', e);
       setActionError(failText);
     } finally {
       busy.current = false;
@@ -293,7 +299,16 @@ export default function ExerciseScreen() {
 
   const pickMergeTarget = async (into: TrackerExercise): Promise<void> => {
     if (!ex) return;
-    const why = await mergeRefusal(ex.id, into.id).catch(() => 'not-found' as const);
+    let why: Awaited<ReturnType<typeof mergeRefusal>>;
+    try {
+      why = await mergeRefusal(ex.id, into.id);
+    } catch (e) {
+      // R-634: a failed check closes the list and says so (before, the tap simply did nothing).
+      reportCaught('exercise/merge-check', e);
+      setMerging(false);
+      setActionError("Couldn't check these two exercises. Try again.");
+      return;
+    }
     if (why === 'in-workout') {
       setMerging(false);
       setActionError(`${ex.name} is in the workout you're doing. Finish it first, then merge.`);
@@ -310,7 +325,7 @@ export default function ExerciseScreen() {
     if (!ok) return;
     await runOnce(async () => {
       const res = await mergeExercise(ex.id, into.id);
-      if (res.orphanMedia) await deleteKeptMedia(res.orphanMedia).catch(() => undefined);
+      if (res.orphanMedia) await deleteKeptMedia(res.orphanMedia).catch((e: unknown) => reportCaught('exercise/merge-media', e));
       exercisesChanged();
       setMerging(false);
       router.replace({ pathname: '/exercise/[id]', params: { id: into.id } });
@@ -332,7 +347,7 @@ export default function ExerciseScreen() {
     await runOnce(async () => {
       await setRecordsFrom(ex.id);
       // Review fix: an open workout's record pop-ups compare with the new bests at once.
-      await useActiveWorkout.getState().refreshBests(ex.id).catch(() => undefined);
+      await useActiveWorkout.getState().refreshBests(ex.id).catch((e: unknown) => reportCaught('exercise/refresh-bests', e));
       setAttempt((n) => n + 1);
     }, "Couldn't change your records. Nothing changed — try again.");
   };
@@ -347,7 +362,7 @@ export default function ExerciseScreen() {
     if (!ok) return;
     await runOnce(async () => {
       await setRecordsFrom(ex.id, null);
-      await useActiveWorkout.getState().refreshBests(ex.id).catch(() => undefined);
+      await useActiveWorkout.getState().refreshBests(ex.id).catch((e: unknown) => reportCaught('exercise/refresh-bests', e));
       setAttempt((n) => n + 1);
     }, "Couldn't change your records. Nothing changed — try again.");
   };

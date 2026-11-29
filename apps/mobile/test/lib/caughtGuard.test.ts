@@ -33,8 +33,8 @@ const GUARDED = [
   'components/settings/ProfileCard.tsx',
 ];
 
-/** Files whose silent catches are not fixed yet (G3). Empty once slice 1 is built. */
-const OPEN = new Set<string>(GUARDED);
+/** Files whose silent catches are not fixed yet. Slice 1 is built (G4, 29 Nov 2026): none. */
+const OPEN = new Set<string>([]);
 
 /** Index just after the bracket that closes the one opening at `open` (skips strings and comments). */
 export function closeOf(src: string, open: number): number {

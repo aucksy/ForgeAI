@@ -15,6 +15,7 @@ import { SaveProblemBanner } from '@/components/SaveProblemBanner';
 import { ConfirmHost } from '@/components/ui';
 import { startUnitSync } from '@/lib/useUnits';
 import { FEATURES } from '@/lib/features';
+import { reportCaught } from '@/lib/reportCaught';
 import { useCloud } from '@/store/cloudStore';
 import { startCloudCopy } from '@/cloud/copySync';
 import { WorkoutPresenceHost } from '@/tracker/components/WorkoutPresenceHost';
@@ -44,7 +45,7 @@ import { color } from '@/theme/tokens';
 import { useAppFonts } from '@/theme/fonts';
 import { useIdlePause } from '@/tracker/services/idlePause';
 
-SplashScreen.preventAutoHideAsync().catch(() => {});
+SplashScreen.preventAutoHideAsync().catch(() => {}); // quiet: the logo screen may already be gone; the app starts either way
 // v0.27.0: kg / lb and km / miles — the pure formatters follow Profile → Units.
 startUnitSync();
 // Gym branding: the joined gym's look (already in the tokens since index.js) follows the gym
@@ -81,7 +82,7 @@ startPlanSync();
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   useEffect(() => {
     logScreenCrash(error);
-    SplashScreen.hideAsync().catch(() => {});
+    SplashScreen.hideAsync().catch(() => {}); // quiet: the logo screen may already be hidden; the crash itself is logged above
   }, [error]);
   return (
     <View style={{ flex: 1, backgroundColor: color.bg }}>
@@ -119,7 +120,7 @@ export default function RootLayout() {
       await useOnboarding.getState().start();
       // Audit PG-17 / D11: after a fresh install, photos come back from the backup folder; the
       // opt-in copies are kept current. In the background, never in the way of the start-up.
-      if (useOnboarding.getState().status === 'ready') void photoBackupAtStart().catch(() => undefined);
+      if (useOnboarding.getState().status === 'ready') void photoBackupAtStart().catch((e) => reportCaught('start/photo-backup', e));
       // Cloud is fully gated: init() no-ops (and starts NO network watcher)
       // unless a gym is linked, so the offline app makes zero network calls.
       // Gym sync is hidden until its own phase (D4) — not even started then.
@@ -153,15 +154,15 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (!ready) return;
-    SplashScreen.hideAsync().catch(() => {});
+    SplashScreen.hideAsync().catch(() => {}); // quiet: the logo screen may already be hidden; nothing is lost
     // Gym branding: the gym's name and look as they are now (the owner may have changed them).
     // Back while the logo is still up → shown at once; later → the next time the app comes back
     // with no workout open (below). Joined phones only; quiet on failure.
-    void refreshGymNow().catch(() => undefined);
+    void refreshGymNow().catch(() => undefined); // quiet: a background refresh of the gym's look; asked again when the app comes back
     // "Message your gym" (0069): the gym's unread replies badge the Gym tab (one small read; hidden without 0069).
     // R-533: and so do the gym's replies in "Ask about your workout" not opened yet (at most every 5 minutes).
     const talkCount = (): void => {
-      void import('@/shop/gymTalkSync').then((m) => m.refreshTalkForPhone()).catch(() => undefined);
+      void import('@/shop/gymTalkSync').then((m) => m.refreshTalkForPhone()).catch(() => undefined); // quiet: a background badge count; read again when the app comes back
       void import('@/shop/askReplySync')
         .then((m) => m.refreshAskForPhone())
         .catch((e: unknown) => console.warn('[ask] could not load the reply count', e));
@@ -182,14 +183,14 @@ export default function RootLayout() {
       showWaitingLook(away);
       // Light or dark: a phone change that waited for a workout is shown now if none is open.
       followLook(false);
-      void refreshGymIfDue().catch(() => undefined);
+      void refreshGymIfDue().catch(() => undefined); // quiet: a background refresh; asked again on the next return to the app
       talkCount();
     });
     // A new look once the app is up (join, Leave, an owner's change shown): the home-screen
     // widgets and the reminders scheduled with the old colour are drawn again in the new one.
     // (The look the app starts in reaches them through the phone sync's own start.)
     const unwatch = useGymTheme.subscribe((s, prev) => {
-      if (s.epoch !== prev.epoch) void phoneAfterLookChange().catch(() => undefined);
+      if (s.epoch !== prev.epoch) void phoneAfterLookChange().catch((e) => reportCaught('start/widgets-after-look-change', e));
     });
     return () => {
       sub.remove();
@@ -215,7 +216,7 @@ export default function RootLayout() {
     };
     if (!launchLinkRead) {
       launchLinkRead = true;
-      void Linking.getInitialURL().then(keep).catch(() => undefined);
+      void Linking.getInitialURL().then(keep).catch((e) => reportCaught('start/launch-link', e));
     }
     const sub = Linking.addEventListener('url', ({ url }) => keep(url));
     return () => sub.remove();

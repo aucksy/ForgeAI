@@ -59,6 +59,51 @@ export function makeReporter(send: Send, app: string, max = MAX_PER_RUN) {
   };
 }
 
+/**
+ * R-634: caught failures (lib/reportCaught). Built and tested, but SWITCHED OFF: the privacy notice
+ * says crash reports are sent "when the app crashes", and a caught failure is not a crash. Turning
+ * this on waits for the owner's yes to a new notice line (card R-634, G7 waiting list).
+ */
+export const CAUGHT_REPORTS_SEND = false;
+
+/** The error's kind only (its type name), never its text. PURE. */
+export function errorKind(reason: unknown): string {
+  if (reason instanceof Error) return (reason.name || 'Error').slice(0, 60);
+  if (reason === null) return 'null';
+  return typeof reason;
+}
+
+/** A place name the server keeps whole (it strips everything outside [A-Za-z0-9/_().-]). PURE. */
+export function caughtScreen(where: string): string {
+  const clean = where.replace(/[^A-Za-z0-9/_.-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+  return `caught/${clean || 'unknown'}`.slice(0, 80);
+}
+
+/**
+ * A caught-failure reporter with its OWN per-run limit, so caught failures never use up the room a
+ * real crash needs. The body carries where it happened and the error's kind, never its message.
+ */
+export function makeCaughtReporter(send: Send, app: string, max = MAX_PER_RUN) {
+  const sent = new Set<string>();
+  return (where: string, error: unknown): Promise<unknown> | null => {
+    const screen = caughtScreen(where);
+    const kind = errorKind(error);
+    const key = `${screen} ${kind}`;
+    if (sent.size >= max || sent.has(key)) return null;
+    sent.add(key);
+    return send(crashBody(`caught: ${kind}`, '', app, screen, false)).catch((e: unknown) => console.warn('[crash] could not send a caught-failure report', e));
+  };
+}
+
+let caughtReporter: ReturnType<typeof makeCaughtReporter> | null = null;
+
+/** Hands one caught failure to MettleUp, when switched on and not a development build. */
+export function reportCaughtFailure(where: string, error: unknown): Promise<unknown> | null {
+  if (!CAUGHT_REPORTS_SEND || (typeof __DEV__ !== 'undefined' && __DEV__)) return null;
+  if (!caughtReporter) caughtReporter = makeCaughtReporter((b) => postCrash(b), Constants.expoConfig?.version ?? '');
+  return caughtReporter(where, error);
+}
+
 /** POST to the first address that answers (the old address stays, like Send feedback). */
 export async function postCrash(body: string, post: typeof fetch = fetch): Promise<void> {
   for (const url of CRASH_URLS) {

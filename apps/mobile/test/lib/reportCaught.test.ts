@@ -7,8 +7,8 @@
  *   never its text, with its OWN per-run limit so a real crash still has room after 5 caught ones;
  * - "no profile yet" (the profile read before demo data loads / after Erase all data) is normal.
  *
- * G3 (tests first): the helper does not exist yet, so every test is `it.fails` and loads the
- * modules at run time. The build (G4) turns them into `it` with static imports.
+ * Written first as `it.fails` (G3); the build (G4, 29 Nov 2026) made them pass, so they are plain
+ * `it`. The modules still load at run time, which keeps each test's failure to itself.
  */
 import { resolve } from 'node:path';
 
@@ -27,7 +27,7 @@ const fn = <T>(m: Mod, k: string): T => {
 type ReportCaught = (where: string, error: unknown, log?: Pick<Console, 'warn'>) => void;
 
 describe('reportCaught writes one log line and never throws', () => {
-  it.fails('logs "[ForgeErr] <where>: <message>" with the message only', async () => {
+  it('logs "[ForgeErr] <where>: <message>" with the message only', async () => {
     const reportCaught = fn<ReportCaught>(await load('reportCaught'), 'reportCaught');
     const lines: unknown[][] = [];
     reportCaught('calendar/day-read', new Error('database is locked'), { warn: (...a: unknown[]) => lines.push(a) });
@@ -35,7 +35,7 @@ describe('reportCaught writes one log line and never throws', () => {
     expect(lines[0]).toEqual(['[ForgeErr] calendar/day-read: Error: database is locked']);
   });
 
-  it.fails('never logs a whole error object (database errors carry member data in "details")', async () => {
+  it('never logs a whole error object (database errors carry member data in "details")', async () => {
     const reportCaught = fn<ReportCaught>(await load('reportCaught'), 'reportCaught');
     const lines: unknown[][] = [];
     reportCaught('body/photos-read', { message: 'oops', details: 'Bench 100 kg on 12 Nov' }, { warn: (...a: unknown[]) => lines.push(a) });
@@ -44,7 +44,7 @@ describe('reportCaught writes one log line and never throws', () => {
     expect(String(lines[0][0])).not.toContain('Bench');
   });
 
-  it.fails('never throws, whatever was thrown (null, a string, an odd object, a log that throws)', async () => {
+  it('never throws, whatever was thrown (null, a string, an odd object, a log that throws)', async () => {
     const reportCaught = fn<ReportCaught>(await load('reportCaught'), 'reportCaught');
     const quiet = { warn: () => undefined };
     expect(() => reportCaught('x/null', null, quiet)).not.toThrow();
@@ -56,7 +56,7 @@ describe('reportCaught writes one log line and never throws', () => {
 });
 
 describe('"no profile yet" is a normal answer, not a failure', () => {
-  it.fails('isNoProfileYet knows the profile read\'s own "not found" and nothing else', async () => {
+  it('isNoProfileYet knows the profile read\'s own "not found" and nothing else', async () => {
     const isNoProfileYet = fn<(e: unknown) => boolean>(await load('reportCaught'), 'isNoProfileYet');
     expect(isNoProfileYet(new Error('User profile not found — demo data has not been seeded yet'))).toBe(true);
     expect(isNoProfileYet(new Error('database is locked'))).toBe(false);
@@ -67,14 +67,14 @@ describe('"no profile yet" is a normal answer, not a failure', () => {
 type CaughtReporter = (where: string, error: unknown) => Promise<unknown> | null;
 
 describe('sending caught failures to MettleUp (built, switched off)', () => {
-  it.fails('is switched off until the owner approves the privacy notice line', async () => {
+  it('is switched off until the owner approves the privacy notice line', async () => {
     const m = await load('crashReport');
     expect(m.CAUGHT_REPORTS_SEND).toBe(false);
     const report = fn<(w: string, e: unknown) => unknown>(m, 'reportCaughtFailure');
     expect(report('calendar/day-read', new Error('x'))).toBeNull();
   });
 
-  it.fails('when on: where + the error kind only, never its text; fatal false', async () => {
+  it('when on: where + the error kind only, never its text; fatal false', async () => {
     const make = fn<(send: (b: string) => Promise<unknown>, app: string, max?: number) => CaughtReporter>(await load('crashReport'), 'makeCaughtReporter');
     const bodies: string[] = [];
     const report = make(async (b) => bodies.push(b), '0.99.0');
@@ -90,7 +90,7 @@ describe('sending caught failures to MettleUp (built, switched off)', () => {
     expect(bodies[0]).not.toContain('100');
   });
 
-  it.fails('when on: each place and kind once, at most 5 per run, on its own count', async () => {
+  it('when on: each place and kind once, at most 5 per run, on its own count', async () => {
     const m = await load('crashReport');
     const make = fn<(send: (b: string) => Promise<unknown>, app: string, max?: number) => CaughtReporter>(m, 'makeCaughtReporter');
     const makeCrash = fn<(send: (b: string) => Promise<unknown>, app: string, max?: number) => (e: unknown, s: string, f: boolean) => unknown>(m, 'makeReporter');
@@ -107,7 +107,7 @@ describe('sending caught failures to MettleUp (built, switched off)', () => {
     expect(crashes).toHaveLength(1);
   });
 
-  it.fails('the place name keeps only characters the server keeps (letters, digits, / - _ .)', async () => {
+  it('the place name keeps only characters the server keeps (letters, digits, / - _ .)', async () => {
     const make = fn<(send: (b: string) => Promise<unknown>, app: string) => CaughtReporter>(await load('crashReport'), 'makeCaughtReporter');
     const bodies: string[] = [];
     void make(async (b) => bodies.push(b), '1')('Calendar: day read!', new Error('x'));

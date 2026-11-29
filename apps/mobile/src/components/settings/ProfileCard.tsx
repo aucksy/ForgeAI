@@ -22,13 +22,15 @@ import { AccessibilityInfo, AppState, Pressable, Text, TextInput, View } from 'r
 import { ChipGroup } from '@/components/settings/ChipGroup';
 import type { ChipOption } from '@/components/settings/ChipGroup';
 import { ageToText, EXPERIENCE_OPTIONS, heightForUnits, heightToText } from '@/components/settings/profileFields';
-import { Card, Icon, UndoBar } from '@/components/ui';
+import { Card, Icon, LoadError, UndoBar } from '@/components/ui';
 import { getProfile } from '@/db/repos/userRepo';
 import { updateProfile } from '@/db/queuedWrites';
 import { getMemberPhone, setMemberPhone } from '@/onboarding/db/dataActions';
 import { NAME_MAX } from '@/onboarding/form';
 import { useOnboarding } from '@/onboarding/store/onboardingStore';
 import { FEATURES } from '@/lib/features';
+import { isNoProfileYet, reportCaught } from '@/lib/reportCaught';
+import { tell } from '@/lib/tell';
 import { useUnits } from '@/lib/useUnits';
 import type { BodyFigure } from '@/tracker/catalog/bodyMapPaths';
 import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
@@ -133,6 +135,22 @@ function FieldError({ message }: { message: string | undefined }) {
   );
 }
 
+let changeLostShowing = false;
+
+/**
+ * R-634: a change on Your profile (either card) that failed to save after the page closed. One sheet
+ * however many boxes failed; it says which page, because it shows on the page the member went back to.
+ */
+export function tellProfileChangeLost(): void {
+  if (changeLostShowing) return;
+  changeLostShowing = true;
+  void tell('Your profile change wasn’t saved', 'Open Your profile and type it again.')
+    .catch((e: unknown) => reportCaught('profile/change-lost-sheet', e))
+    .finally(() => {
+      changeLostShowing = false;
+    });
+}
+
 export function ProfileCard({ onSaved, showHint = true }: { onSaved?: () => void; showHint?: boolean }) {
   const units = useUnits();
   const bodyFigure = useTrackerPrefs((s) => s.bodyFigure);
@@ -144,6 +162,16 @@ export function ProfileCard({ onSaved, showHint = true }: { onSaved?: () => void
   const [status, setStatus] = useState<'idle' | 'saved' | 'failed'>('idle');
   // The number just removed, while its Undo bar shows ("Number removed · Undo").
   const [undoPhone, setUndoPhone] = useState<string | null>(null);
+  // R-634: the card's own read failed (not "no profile yet"): "Couldn't load these details" + Try again.
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const mounted = useRef(true);
+  useEffect(
+    () => () => {
+      mounted.current = false;
+    },
+    [],
+  );
 
   // The latest of everything, for saves that run after a pause (never a stale closure).
   const live = useRef({ profile, texts, savedPhone, units });
@@ -161,7 +189,13 @@ export function ProfileCard({ onSaved, showHint = true }: { onSaved?: () => void
 
   useEffect(() => {
     let alive = true;
-    Promise.all([getProfile(), getMemberPhone().catch(() => null)])
+    Promise.all([
+      getProfile(),
+      getMemberPhone().catch((e: unknown) => {
+        reportCaught('profile/phone-read', e);
+        return null;
+      }),
+    ])
       .then(([p, phone]) => {
         if (!alive) return;
         const t = textsFrom(p, phone, shownUnits.current);
@@ -170,13 +204,16 @@ export function ProfileCard({ onSaved, showHint = true }: { onSaved?: () => void
         setSavedPhone(phone);
         setTexts(t);
       })
-      .catch(() => {
-        /* no profile yet — the card simply stays empty; nothing to edit yet */
+      .catch((e: unknown) => {
+        // quiet: "no profile yet" is normal — the card simply stays empty; nothing to edit yet
+        if (isNoProfileYet(e)) return;
+        reportCaught('profile/details-read', e);
+        if (alive) setLoadFailed(true);
       });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [attempt]);
 
   const showSaved = useCallback(() => {
     setStatus('saved');
@@ -207,7 +244,9 @@ export function ProfileCard({ onSaved, showHint = true }: { onSaved?: () => void
         showSaved();
         onSavedRef.current?.();
         return true;
-      } catch {
+      } catch (e) {
+        reportCaught('profile/details-save', e);
+        if (!mounted.current) tellProfileChangeLost();
         if (field) retryList.current = saveFailed(retryList.current, { field });
         if (chip) retryList.current = saveFailed(retryList.current, { chip });
         setStatus('failed');
@@ -278,7 +317,7 @@ export function ProfileCard({ onSaved, showHint = true }: { onSaved?: () => void
       const run = (inflight.current.get(field) ?? Promise.resolve()).then(() => commitNow(field, reveal));
       inflight.current.set(
         field,
-        run.catch(() => undefined),
+        run.catch((e: unknown) => reportCaught('profile/details-commit', e)),
       );
       return run;
     },
@@ -396,6 +435,21 @@ export function ProfileCard({ onSaved, showHint = true }: { onSaved?: () => void
       {...extra}
     />
   );
+
+  if (loadFailed) {
+    return (
+      <Card>
+        <LoadError
+          compact
+          what="your goal, age and height"
+          onRetry={() => {
+            setLoadFailed(false);
+            setAttempt((a) => a + 1);
+          }}
+        />
+      </Card>
+    );
+  }
 
   return (
     <Card>

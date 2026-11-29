@@ -27,6 +27,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { askConfirm, EmptyState, GhostButton, Icon, IconButton, LoadError, PrimaryButton, Screen, Skeleton } from '@/components/ui';
 import { dateWithYear, tinyDateWithYear } from '@/lib/date';
 import { goBack } from '@/lib/goBack';
+import { reportCaught } from '@/lib/reportCaught';
 import { color, radius, space, type } from '@/theme/tokens';
 import { popupBarsFollowLook } from '@/theme/appearance';
 import { inkTint } from '@/theme/tint';
@@ -109,21 +110,30 @@ export default function ProgressPhotosScreen() {
     // PG-17: after a fresh install, photos come back from the backup folder first; then a
     // photo taken while Android closed the app behind the camera is saved.
     relinkPhotosFromBackup()
-      .catch(() => 0)
-      .then(() => keepPendingPhoto().catch(() => null))
+      .catch((e) => {
+        reportCaught('photos/relink-backup', e);
+        return 0;
+      })
+      .then(() =>
+        keepPendingPhoto().catch((e) => {
+          reportCaught('photos/pending-photo', e);
+          return null;
+        }),
+      )
       .then(() => getProgressPhotos())
       .then((p) => {
         if (!alive) return;
         setPhotos(p);
         setFailed(false);
       })
-      .catch(() => {
+      .catch((e) => {
         // Photos already on screen stay; with none, the screen shows LoadError.
+        reportCaught('photos/read', e);
         if (alive) setFailed(true);
       });
     isPhotoBackupOn()
       .then((on) => alive && setBackupOn(on))
-      .catch(() => undefined);
+      .catch((e) => reportCaught('photos/backup-setting-read', e));
     return () => {
       alive = false;
     };
@@ -178,7 +188,8 @@ export default function ProgressPhotosScreen() {
     try {
       await deleteProgressPhoto(photo);
       changed();
-    } catch {
+    } catch (e) {
+      reportCaught('photos/delete', e);
       say('Couldn’t delete the photo. Please try again.');
     }
   };
@@ -187,7 +198,8 @@ export default function ProgressPhotosScreen() {
     try {
       const ok = await savePhotoToGallery(photo.uri);
       if (!ok) say('This phone has no share list, so the photo couldn’t be handed over.');
-    } catch {
+    } catch (e) {
+      reportCaught('photos/hand-over', e);
       say('Couldn’t hand the photo over. Please try again.');
     }
   };
@@ -200,7 +212,8 @@ export default function ProgressPhotosScreen() {
       await setPhotoDate(d.photo.id, iso);
       if (d.why === 'change') setViewing({ ...d.photo, dateISO: iso });
       changed();
-    } catch {
+    } catch (e) {
+      reportCaught('photos/change-date', e);
       say('Couldn’t change the date. Please try again.');
     }
   };

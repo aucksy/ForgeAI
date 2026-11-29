@@ -19,6 +19,7 @@ import { CHIP_TOUCH_SLOP } from '@/components/ui/Chip';
 import { getBodyWeightHistory } from '@/db/repos/userRepo';
 import { dateWithYear, tinyDateWithYear, todayISO } from '@/lib/date';
 import { trimNum } from '@/lib/format';
+import { reportCaught } from '@/lib/reportCaught';
 import { success, tap } from '@/lib/haptics';
 import { kgToShown, shownToKg, weightUnitOf } from '@/lib/units';
 import { useUnits } from '@/lib/useUnits';
@@ -78,6 +79,9 @@ export default function MeasuresScreen() {
   const [measures, setMeasures] = useState<MeasurementEntry[] | null>(null);
   const [photos, setPhotos] = useState<ProgressPhoto[]>([]);
   const [failed, setFailed] = useState(false);
+  // R-634: the photo read failed. Photos already on screen stay; only an empty strip shows the error.
+  const [photosFailed, setPhotosFailed] = useState(false);
+  const photosDown = photosFailed && photos.length === 0;
   const [gym, setGym] = useState<GymMeasuresStore>({});
   const gymLink = useGymShop((st) => st.link);
 
@@ -90,10 +94,20 @@ export default function MeasuresScreen() {
         setMeasures(m);
         setFailed(false);
       })
-      .catch(() => alive && setFailed(true));
+      .catch((e: unknown) => {
+        reportCaught('body/measures-read', e);
+        if (alive) setFailed(true);
+      });
     getProgressPhotos()
-      .then((p) => alive && setPhotos(p))
-      .catch(() => undefined);
+      .then((p) => {
+        if (!alive) return;
+        setPhotos(p);
+        setPhotosFailed(false);
+      })
+      .catch((e: unknown) => {
+        reportCaught('body/photos-read', e);
+        if (alive) setPhotosFailed(true);
+      });
     // R-120: the kept copy at once (works offline), then ask the gym (at most every 10 minutes).
     void readGymMeasures().then((g) => alive && setGym(g));
     void syncGymMeasures(gymLink).then((changed) => {
@@ -127,6 +141,8 @@ export default function MeasuresScreen() {
   const [editError, setEditError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [undo, setUndo] = useState<Undo[]>([]);
+  // R-634: the last Undo failed; the bar holds only the part that did not come back.
+  const [undoFailed, setUndoFailed] = useState(false);
 
   // F55: the days whose weigh-in came from Health Connect (still the value it gave).
   const hcDays = usePhonePrefs((st) => st.healthWeightDays);
@@ -164,16 +180,23 @@ export default function MeasuresScreen() {
       if (r.weight) {
         const before = r.weight;
         const out = await editBodyWeight(r.id, { dateISO, weightKg: shownToKg(v, units) });
-        if (out.replaced) setUndo((cur) => [...cur, { table: 'weight', item: { kind: 'edited', before, replaced: out.replaced } }]);
+        if (out.replaced) {
+          setUndoFailed(false);
+          setUndo((cur) => [...cur, { table: 'weight', item: { kind: 'edited', before, replaced: out.replaced } }]);
+        }
       } else if (r.measure) {
         const before = r.measure;
         const out = await editMeasurement(r.id, { dateISO, value: shownToMeasure(before.kind, v, units) });
-        if (out.replaced) setUndo((cur) => [...cur, { table: 'measure', item: { kind: 'edited', before, replaced: out.replaced } }]);
+        if (out.replaced) {
+          setUndoFailed(false);
+          setUndo((cur) => [...cur, { table: 'measure', item: { kind: 'edited', before, replaced: out.replaced } }]);
+        }
       }
       success();
       setEditing(null);
       load();
-    } catch {
+    } catch (e) {
+      reportCaught('body/edit-save', e);
       setEditError('Couldn’t save the change. Please try again.');
     } finally {
       setSaving(false);
@@ -187,15 +210,18 @@ export default function MeasuresScreen() {
       if (r.weight) {
         await deleteBodyWeight(r.id);
         const entry = r.weight;
+        setUndoFailed(false);
         setUndo((cur) => [...cur, { table: 'weight', item: { kind: 'deleted', entry } }]);
       } else if (r.measure) {
         await deleteMeasurement(r.id);
         const entry = r.measure;
+        setUndoFailed(false);
         setUndo((cur) => [...cur, { table: 'measure', item: { kind: 'deleted', entry } }]);
       }
       setEditing(null);
       load();
-    } catch {
+    } catch (e) {
+      reportCaught('body/delete', e);
       setEditError('Couldn’t delete it. Please try again.');
     }
   };
@@ -203,11 +229,33 @@ export default function MeasuresScreen() {
   const onUndo = async (): Promise<void> => {
     const items = undo;
     setUndo([]);
+    setUndoFailed(false);
     if (items.length === 0) return;
     const w = items.flatMap((u) => (u.table === 'weight' ? [u.item] : []));
     const m = items.flatMap((u) => (u.table === 'measure' ? [u.item] : []));
-    if (w.length > 0) await undoBodyWeight(w).catch(() => undefined);
-    if (m.length > 0) await undoMeasurements(m).catch(() => undefined);
+    // R-634: weigh-ins and measures are undone as two separate steps (each is one write); only the
+    // step that failed goes back into a fresh Undo bar, so a second tap never repeats the part that worked.
+    const left: Undo[] = [];
+    if (w.length > 0) {
+      try {
+        await undoBodyWeight(w);
+      } catch (e) {
+        reportCaught('body/undo-weight', e);
+        left.push(...items.filter((u) => u.table === 'weight'));
+      }
+    }
+    if (m.length > 0) {
+      try {
+        await undoMeasurements(m);
+      } catch (e) {
+        reportCaught('body/undo-measures', e);
+        left.push(...items.filter((u) => u.table === 'measure'));
+      }
+    }
+    if (left.length > 0) {
+      setUndoFailed(true);
+      setUndo(left);
+    }
     load();
   };
   const lastUndo = undo.length > 0 ? undo[undo.length - 1] : null;
@@ -237,9 +285,13 @@ export default function MeasuresScreen() {
         <StatHeading
           title="Progress photos"
           sub={photos.length > 0 ? `${photos.length} ${photos.length === 1 ? 'photo' : 'photos'}` : undefined}
-          action={{ label: photos.length > 0 ? 'See all' : 'Add', spoken: photos.length > 0 ? 'See all progress photos' : 'Add a progress photo', onPress: () => router.push('/photos') }}
+          action={photosDown ? undefined : { label: photos.length > 0 ? 'See all' : 'Add', spoken: photos.length > 0 ? 'See all progress photos' : 'Add a progress photo', onPress: () => router.push('/photos') }}
         />
-        {photos.length === 0 ? (
+        {photosDown ? (
+          failed && weights == null ? null : (
+            <LoadError compact what="your photos" onRetry={load} />
+          )
+        ) : photos.length === 0 ? (
           <Pressable
             onPress={() => router.push('/photos')}
             accessibilityRole="button"
@@ -422,10 +474,13 @@ export default function MeasuresScreen() {
         <FloatAtBottom>
           <UndoBar
             key={`${undo.length}`}
-            message={undo.length === 1 ? undoText(lastUndo) : `${undo.length} changes to your measures`}
+            message={undoFailed ? 'Couldn’t undo it. Try again.' : undo.length === 1 ? undoText(lastUndo) : `${undo.length} changes to your measures`}
             actionLabel={undo.length === 1 ? 'Undo' : 'Undo all'}
             onAction={() => void onUndo()}
-            onDismiss={() => setUndo([])}
+            onDismiss={() => {
+              setUndo([]);
+              setUndoFailed(false);
+            }}
           />
         </FloatAtBottom>
       ) : null}

@@ -14,12 +14,13 @@ import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Pressable, Text, TextInput, View } from 'react-native';
 
-import { Card, Screen } from '@/components/ui';
-import { ProfileCard } from '@/components/settings/ProfileCard';
+import { Card, LoadError, Screen } from '@/components/ui';
+import { ProfileCard, tellProfileChangeLost } from '@/components/settings/ProfileCard';
 import { AUTOSAVE_DELAY_MS, SAVED_SHOWN_MS } from '@/components/settings/profileAutosave';
 import { updateProfile } from '@/db/queuedWrites';
 import { getProfile } from '@/db/repos/userRepo';
 import { goBack } from '@/lib/goBack';
+import { isNoProfileYet, reportCaught } from '@/lib/reportCaught';
 import { tell } from '@/lib/tell';
 import { checkName, NAME_MAX } from '@/onboarding/form';
 import { useDashboard } from '@/store/dashboardStore';
@@ -58,6 +59,17 @@ const labelStyle = () => ({ fontFamily: type.bodySemi, fontSize: type.size.sub, 
 export default function EditProfileScreen() {
   const router = useRouter();
   const [loaded, setLoaded] = useState(false);
+  // R-634: a failed load shows "Couldn't load your profile" with Try again (`attempt` re-runs the read).
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  // R-634: false once the page has closed, so a save that fails after leaving says so on the page behind.
+  const mounted = useRef(true);
+  useEffect(
+    () => () => {
+      mounted.current = false;
+    },
+    [],
+  );
   const [photo, setPhoto] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [bio, setBio] = useState('');
@@ -86,13 +98,15 @@ export default function EditProfileScreen() {
         setPhoto(x.photoUri);
         setLoaded(true);
       })
-      .catch(() => {
-        if (alive) void tell('Couldn’t open your profile', 'Please try again.');
+      .catch((e: unknown) => {
+        // "No profile yet" (demo data loading, just after Erase all data) is normal: the same Try again, no log line.
+        if (!isNoProfileYet(e)) reportCaught('profile/read', e);
+        if (alive) setFailed(true);
       });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [attempt]);
 
   // A photo Android's restart left behind (it closed ForgeAI behind the camera) is kept.
   useFocusEffect(
@@ -101,7 +115,7 @@ export default function EditProfileScreen() {
         .then((uri) => {
           if (uri) setPhoto(uri);
         })
-        .catch(() => undefined);
+        .catch((e: unknown) => reportCaught('profile/pending-photo', e));
     }, []),
   );
 
@@ -124,7 +138,7 @@ export default function EditProfileScreen() {
         if (r.name === stored.current.name) return;
         await updateProfile({ name: r.name });
         stored.current.name = r.name;
-        void useDashboard.getState().refresh().catch(() => undefined);
+        void useDashboard.getState().refresh().catch((e: unknown) => reportCaught('profile/dashboard-refresh', e));
       } else if (field === 'bio') {
         const b = cleanBio(v.bio);
         setErrors((e) => ({ ...e, bio: undefined }));
@@ -143,8 +157,10 @@ export default function EditProfileScreen() {
         stored.current.link = l.link;
       }
       showSaved();
-    } catch {
-      setErrors((e) => ({ ...e, [field]: 'Couldn’t save this. Please try again.' }));
+    } catch (e) {
+      reportCaught(`profile/save-${field}`, e);
+      if (!mounted.current) tellProfileChangeLost();
+      setErrors((er) => ({ ...er, [field]: 'Couldn’t save this. Please try again.' }));
     }
   }, []);
 
@@ -209,7 +225,10 @@ export default function EditProfileScreen() {
     } catch (e) {
       if (e instanceof Error && e.message === 'camera-denied') {
         void tell('Camera not allowed', 'Allow the camera for MettleUp in your phone’s settings, or choose a photo instead.');
-      } else void tell('Couldn’t change the photo', 'Please try again.');
+      } else {
+        reportCaught('profile/photo', e);
+        void tell('Couldn’t change the photo', 'Please try again.');
+      }
     } finally {
       setPhotoBusy(false);
     }
@@ -310,6 +329,14 @@ export default function EditProfileScreen() {
           {/* Release A, A9: the rest of you (what "Your details" in Settings held), on this one page. */}
           <ProfileCard showHint={false} onSaved={() => void useDashboard.getState().refresh().catch((e: unknown) => console.warn('[profile] refresh after a save failed', e))} />
         </View>
+      ) : failed ? (
+        <LoadError
+          what="your profile"
+          onRetry={() => {
+            setFailed(false);
+            setAttempt((a) => a + 1);
+          }}
+        />
       ) : null}
 
       <TrackerSheet visible={photoMenu} title="Profile photo" onClose={() => setPhotoMenu(false)}>

@@ -32,6 +32,7 @@ import { normalizeName } from '@/onboarding/form';
 import { useOnboarding } from '@/onboarding/store/onboardingStore';
 import { success, warn } from '@/lib/haptics';
 import { goBack } from '@/lib/goBack';
+import { reportCaught } from '@/lib/reportCaught';
 import { useBackGuard } from '@/lib/useBackGuard';
 import { useDashboard } from '@/store/dashboardStore';
 import { color, radius, space, type } from '@/theme/tokens';
@@ -288,14 +289,15 @@ export default function ImportScreen() {
       // v0.28.1 / IM-19: the picked or shared copy (a whole workout history) does not stay in
       // the cache, also when the file could not be read.
       const cache = FileSystem.cacheDirectory;
-      if (cache && uri.startsWith(cache)) void FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined);
+      if (cache && uri.startsWith(cache)) void FileSystem.deleteAsync(uri, { idempotent: true }).catch((e: unknown) => reportCaught('import/cache-cleanup', e));
     }
     if (p.workouts.length === 0) throw new Error('No workouts were found in that file.');
     const pv = await previewImport(p);
     setSuggestions(
-      await suggestMatches(pv.newExercises.map((title) => ({ title, logType: pv.newExerciseTypes[title] ?? null }))).catch(() =>
-        pv.newExercises.map((title) => ({ title, match: null })),
-      ),
+      await suggestMatches(pv.newExercises.map((title) => ({ title, logType: pv.newExerciseTypes[title] ?? null }))).catch((e: unknown) => {
+        reportCaught('import/suggest-matches', e);
+        return pv.newExercises.map((title) => ({ title, match: null }));
+      }),
     );
     setSame(new Set());
     setParsed(p);
@@ -304,8 +306,16 @@ export default function ImportScreen() {
     // v0.27.0: with the member's own workouts here, Merge is the safe start (a second import
     // must not delete what was logged in ForgeAI since). Replace only over nothing.
     // v0.28.1: a failed check is NOT demo data — never start on Replace over real workouts.
-    const isDemo = await isDemoData().catch(() => false);
-    const own = isDemo ? await countOwnWorkouts().catch(() => pv.existingWorkouts) : pv.existingWorkouts;
+    const isDemo = await isDemoData().catch((e: unknown) => {
+      reportCaught('import/demo-check', e);
+      return false;
+    });
+    const own = isDemo
+      ? await countOwnWorkouts().catch((e: unknown) => {
+          reportCaught('import/own-count', e);
+          return pv.existingWorkouts;
+        })
+      : pv.existingWorkouts;
     setDemo(isDemo);
     setOwnWorkouts(own);
     // Over the demo the demo goes anyway; Merge keeps any workout the member logged themselves.
@@ -330,6 +340,7 @@ export default function ImportScreen() {
       // "Import from Hevy" imports as Strong; the button's app is only where the screen starts).
       await readFile(asset.uri, asset.name, null, sharedFileKind({ name: asset.name ?? '', type: asset.mimeType ?? '' }));
     } catch (e) {
+      // quiet: readProblemText logs every unexpected error; a reader's own sentence is the file's problem, not a failure
       warn();
       setProblem(readProblemText(e));
     } finally {
@@ -349,6 +360,7 @@ export default function ImportScreen() {
     const name = typeof params.name === 'string' ? params.name : '';
     readFile(uri, name, null, sharedFileKind({ name, type: typeof params.type === 'string' ? params.type : '' }))
       .catch((e: unknown) => {
+        // quiet: readProblemText logs every unexpected error; a reader's own sentence is the file's problem, not a failure
         warn();
         setProblem(readProblemText(e));
       })
@@ -373,7 +385,10 @@ export default function ImportScreen() {
     try {
       // IM-05: Replace names what it deletes, and how much of it is not in the file.
       if (mode === 'replace') {
-        const impact = await replaceImpact(parsed.workouts).catch(() => ({ removed: ownWorkouts, onlyHere: ownWorkouts }));
+        const impact = await replaceImpact(parsed.workouts).catch((e: unknown) => {
+          reportCaught('import/replace-impact', e);
+          return { removed: ownWorkouts, onlyHere: ownWorkouts };
+        });
         if (impact.removed > 0) {
           const ok = await askConfirm({
             title: `Delete ${impact.removed} workout${impact.removed === 1 ? '' : 's'} first?`,
@@ -390,7 +405,8 @@ export default function ImportScreen() {
       if (mode === 'replace' || demo) {
         try {
           copy = await takeSafetyCopy();
-        } catch {
+        } catch (e) {
+          reportCaught('import/safety-copy', e);
           warn();
           setProblem('Couldn’t keep a copy of your workouts first, so nothing was changed. Please try again.');
           return;
@@ -419,7 +435,7 @@ export default function ImportScreen() {
           },
         });
         void useOnboarding.getState().refreshDemoFlag();
-        void useDashboard.getState().refresh().catch(() => undefined);
+        void useDashboard.getState().refresh().catch((e: unknown) => reportCaught('import/dashboard-refresh', e));
         // The demo was removed before the import, so every replaced workout is the member's.
         pendingHealth.current = r.replacedSessionIds ?? [];
         pendingSend.current = [...(r.createdSessionIds ?? []), ...(r.extendedSessionIds ?? [])];
@@ -438,7 +454,8 @@ export default function ImportScreen() {
         setResult(r);
         setPhase('done');
         success();
-      } catch {
+      } catch (e) {
+        reportCaught('import/run', e);
         warn();
         setRemoving(null);
         // The import is one transaction and rolled back. Removing the demo was not part of it:
@@ -447,7 +464,10 @@ export default function ImportScreen() {
         if (demoGone && copy) {
           restored = await restoreSafetyCopy(copy)
             .then(() => true)
-            .catch(() => false);
+            .catch((e: unknown) => {
+              reportCaught('import/restore-demo', e);
+              return false;
+            });
           void useOnboarding.getState().refreshDemoFlag();
         }
         // Anything read while the import ran (Home, Progress, Targets) may have shown workouts
@@ -480,10 +500,11 @@ export default function ImportScreen() {
       pendingSend.current = []; // the imported ones are gone again: nothing to send
       setCanUndo(false);
       void useOnboarding.getState().refreshDemoFlag();
-      void useDashboard.getState().refresh().catch(() => undefined);
+      void useDashboard.getState().refresh().catch((e: unknown) => reportCaught('import/dashboard-refresh', e));
       setPhase('undone');
       success();
-    } catch {
+    } catch (e) {
+      reportCaught('import/undo', e);
       warn();
       setProblem('Couldn’t undo the import. Your imported workouts are still here. Please try again.');
     } finally {
@@ -566,7 +587,11 @@ export default function ImportScreen() {
       onBack={phase === 'importing' ? undefined : close}
     >
       {problem ? (
-        <Text style={{ ...CAPTION(), color: color.criticalText, marginBottom: space.md }}>{problem}</Text>
+        <View style={{ gap: space.xs, marginBottom: space.md }}>
+          <Text style={{ ...CAPTION(), color: color.criticalText }}>{problem}</Text>
+          {/* R-634: the member has somewhere to turn. */}
+          <Text style={{ ...CAPTION(), color: color.inkMuted }}>If it keeps failing, tell us in Settings → Help and feedback.</Text>
+        </View>
       ) : null}
 
       {/* ---------- idle: choose a file ---------- */}

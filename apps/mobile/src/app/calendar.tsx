@@ -13,6 +13,7 @@ import { ActivityIndicator, FlatList, Pressable, ScrollView, Text, TextInput, Vi
 import { leavePage } from '@/components/stats/parts';
 import { EmptyState, GhostButton, Icon, IconButton, LoadError, Screen, Sheet, Skeleton, type IconName } from '@/components/ui';
 import { dateWithYear, todayISO } from '@/lib/date';
+import { reportCaught } from '@/lib/reportCaught';
 import { streakText } from '@/lib/streak';
 import { useLoad } from '@/lib/useLoad';
 import { color, radius, space, type } from '@/theme/tokens';
@@ -36,7 +37,9 @@ export default function CalendarScreen() {
   const [mode, setMode] = useState<View_>('month');
   const [searching, setSearching] = useState(false);
   const [past, setPast] = useState(false);
-  const [dayOpen, setDayOpen] = useState<{ day: string; items: HistoryItem[] | null } | null>(null);
+  const [dayOpen, setDayOpen] = useState<{ day: string; items: HistoryItem[] | null; failed?: boolean } | null>(null);
+  // R-634: the day the open sheet is for; a read that comes back for another day (or a closed sheet) is dropped.
+  const dayAsked = useRef<string | null>(null);
   const list = useRef<FlatList<string>>(null);
 
   const data = useLoad(
@@ -58,9 +61,20 @@ export default function CalendarScreen() {
     async (day: string, count: number) => {
       const what = dayTap(count);
       if (what === 'none') return;
+      dayAsked.current = day;
       setDayOpen({ day, items: null });
-      const items = await getHistoryOnDay(day).catch(() => [] as HistoryItem[]);
+      let items: HistoryItem[];
+      try {
+        items = await getHistoryOnDay(day);
+      } catch (e) {
+        reportCaught('calendar/day-read', e);
+        if (dayAsked.current !== day) return;
+        setDayOpen({ day, items: null, failed: true });
+        return;
+      }
+      if (dayAsked.current !== day) return;
       if (what === 'open' && items.length === 1) {
+        dayAsked.current = null;
         setDayOpen(null);
         openSession(items[0].id);
         return;
@@ -196,9 +210,14 @@ export default function CalendarScreen() {
         visible={dayOpen != null}
         title={dayOpen ? dateWithYear(dayOpen.day) : ''}
         subtitle={dayOpen?.items ? workoutsLine(dayOpen.items.length) : undefined}
-        onClose={() => setDayOpen(null)}
+        onClose={() => {
+          dayAsked.current = null;
+          setDayOpen(null);
+        }}
       >
-        {dayOpen?.items == null ? (
+        {dayOpen?.failed ? (
+          <LoadError compact what="this day" onRetry={() => void onDay(dayOpen.day, 2)} />
+        ) : dayOpen?.items == null ? (
           <ActivityIndicator color={color.accent} />
         ) : dayOpen.items.length === 0 ? (
           <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkMuted }}>No workout that day.</Text>
@@ -442,7 +461,8 @@ function SearchPanel({ onOpen }: { onOpen: (id: string) => void }) {
       setItems((prev) => (after ? [...prev, ...page.items.filter((x) => !prev.some((p) => p.id === x.id))] : page.items));
       setNext(page.next);
       setStatus('ready');
-    } catch {
+    } catch (e) {
+      reportCaught('calendar/search-page', e);
       if (mine === gen.current) setStatus('error');
     }
   }, []);

@@ -36,6 +36,7 @@ import { tap } from '@/lib/haptics';
 import { dismissHint, hintDue, HINT_TEXT } from '@/lib/layoutHints';
 import { useLitSpots } from '@/lib/newDotsStore';
 import { readWithRetry } from '@/lib/retryRead';
+import { reportCaught } from '@/lib/reportCaught';
 import { tell } from '@/lib/tell';
 import { useRereadWhenFailed } from '@/lib/useRereadWhenFailed';
 import { useUnits } from '@/lib/useUnits';
@@ -203,7 +204,8 @@ export default function ProfileScreen() {
       if (key) chartCache.current.set(key, b);
       setChart({ range: r, bars: b });
       setChartFailed(false);
-    } catch {
+    } catch (e) {
+      reportCaught('profile-tab/chart-read', e);
       if (rangeRef.current === r) setChartFailed(true);
     } finally {
       if (rangeRef.current === r) setChartLoading(false);
@@ -225,7 +227,8 @@ export default function ProfileScreen() {
             setHeader(h);
             setHeaderFailed(false);
           })
-          .catch(() => {
+          .catch((e) => {
+            reportCaught('profile-tab/header-read', e);
             ok = false;
             if (mine === gen.current) setHeaderFailed(true);
           }),
@@ -241,7 +244,8 @@ export default function ProfileScreen() {
             setMore('idle');
             setFeedStatus('ready');
           })
-          .catch(() => {
+          .catch((e) => {
+            reportCaught('profile-tab/feed-read', e);
             ok = false;
             if (mine === gen.current) setFeedStatus((s) => (s === 'ready' ? s : 'error'));
           }),
@@ -255,13 +259,16 @@ export default function ProfileScreen() {
   useFocusEffect(
     useCallback(() => {
       void (async () => {
-        const stamp = await historyStamp().catch(() => null);
+        const stamp = await historyStamp().catch((e) => {
+          reportCaught('profile-tab/history-stamp', e);
+          return null;
+        });
         if (stamp != null && shownAt.current === stamp) {
           // Review fix: the workouts did not change, but Edit profile may have (name, photo, bio,
           // link are not workouts): the header is one small read, so it is read on every visit.
           void getProfileHeader()
             .then((h) => setHeader(h))
-            .catch(() => undefined);
+            .catch(() => undefined); // quiet: a background refresh of a header already on screen; the next visit reads it again
           return;
         }
         await loadAll(stamp);
@@ -284,7 +291,10 @@ export default function ProfileScreen() {
     setRange(r);
     rangeRef.current = r;
     void historyStamp()
-      .catch(() => null)
+      .catch((e) => {
+        reportCaught('profile-tab/history-stamp', e);
+        return null;
+      })
       .then((stamp) => loadChart(r, stamp));
   };
 
@@ -303,7 +313,8 @@ export default function ProfileScreen() {
       setPhotos((prev) => new Map([...prev, ...page.photos]));
       setNext(page.next);
       setMore('idle');
-    } catch {
+    } catch (e) {
+      reportCaught('profile-tab/feed-more', e);
       if (mine === gen.current) setMore('error');
     }
   }, [next, more]);
@@ -366,7 +377,10 @@ export default function ProfileScreen() {
         setMonthScene({ scene: monthShareScene(report, liftsBeatingBest(records)), month });
         setSharingMonth(true);
       })
-      .catch(() => void tell('Could not make the picture', 'Something went wrong. Please try again.'))
+      .catch((e) => {
+        reportCaught('profile-tab/month-share', e);
+        void tell('Could not make the picture', 'Something went wrong. Please try again.');
+      })
       .finally(() => {
         shareBusy.current = false;
       });
@@ -401,7 +415,10 @@ export default function ProfileScreen() {
             <Pressable
               onPress={() => {
                 const link = header.link as string;
-                Linking.openURL(link).catch(() => void tell('Couldn’t open the link', 'Check it in Edit profile.'));
+                Linking.openURL(link).catch((e) => {
+                  reportCaught('profile-tab/open-link', e);
+                  void tell('Couldn’t open the link', 'Check it in Edit profile.');
+                });
               }}
               accessibilityRole="link"
               accessibilityLabel={`Open ${linkLabel(header.link)}`}
@@ -452,7 +469,7 @@ export default function ProfileScreen() {
         workoutsEver={header ? header.workouts : null}
         onMetric={setMetric}
         onRange={pickRange}
-        onRetry={() => void historyStamp().catch(() => null).then((stamp) => loadChart(rangeRef.current, stamp))}
+        onRetry={() => void historyStamp().catch((e) => { reportCaught('profile-tab/history-stamp', e); return null; }).then((stamp) => loadChart(rangeRef.current, stamp))}
       />
 
       {/* F199: today's goal, in the chip's mode (none on Reps), then what the Progress tab held. */}
@@ -603,7 +620,7 @@ export default function ProfileScreen() {
       <FeedMenu
         request={menu}
         onClose={() => setMenu(null)}
-        onDeleted={() => void historyStamp().catch(() => null).then((stamp) => loadAll(stamp))}
+        onDeleted={() => void historyStamp().catch((e) => { reportCaught('profile-tab/history-stamp', e); return null; }).then((stamp) => loadAll(stamp))}
       />
       {monthScene ? (
         <ShareSheet

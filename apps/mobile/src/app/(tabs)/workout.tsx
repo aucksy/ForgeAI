@@ -39,6 +39,7 @@ import { installMetEarlierVersion } from '@/lib/whatsNew';
 import { pickNotice, readNoticeRestDay, restNoticesToday, upNextExtra, type NoticeKind } from '@/lib/workoutNotices';
 import { useGymShop } from '@/shop/gymStore';
 import { readWithRetry } from '@/lib/retryRead';
+import { reportCaught } from '@/lib/reportCaught';
 import { tell } from '@/lib/tell';
 import { useRereadWhenFailed } from '@/lib/useRereadWhenFailed';
 import { countWord } from '@/lib/words';
@@ -192,24 +193,30 @@ export default function WorkoutScreen() {
               if (alive) setTip(null);
             });
         })
-        .catch(() => {
+        .catch((e: unknown) => {
           failedNow = true;
+          reportCaught('workout/up-next-read', e);
           if (!alive) return;
           setToday(null);
           setUpFolderId(null);
         });
-      readWithRetry(getPlanNow, retry)
+      // R-634: a failed plan read joins the reads tried again (app back to the front, or after the next save).
+      const planRead = readWithRetry(getPlanNow, retry)
         .then((p) => {
           if (alive) setPlan(p);
         })
-        .catch(() => {
+        .catch((e: unknown) => {
+          failedNow = true;
+          reportCaught('workout/plan-read', e);
           if (alive) setPlan(null);
         });
       readWithRetry(stalledLiftsInPlan, retry)
         .then((n) => {
           if (alive) setStalled(n);
         })
-        .catch(() => {
+        .catch((e: unknown) => {
+          // The easy-week offer stays hidden, as before; now it leaves a trace.
+          reportCaught('workout/stalled-lifts-read', e);
           if (alive) setStalled(0);
         });
       const week = readWithRetry(() => getWorkoutCounts(day), retry)
@@ -218,11 +225,12 @@ export default function WorkoutScreen() {
           // Release A: the first launch of this version settles who sees the "it moved" hints.
           void settleMovedHints(c.total > 0);
         })
-        .catch(() => {
+        .catch((e: unknown) => {
           failedNow = true;
+          reportCaught('workout/week-count-read', e);
           if (alive) setCounts(null);
         });
-      void Promise.all([upNext, week]).then(() => {
+      void Promise.all([upNext, week, planRead]).then(() => {
         if (alive) setReadFailed(failedNow);
       });
       void readNoticeRestDay().then((d) => {
@@ -282,7 +290,8 @@ export default function WorkoutScreen() {
       const f = await followedFolder();
       if (f) await moveEasyWeek(f, 'now');
       setTick((t) => t + 1);
-    } catch {
+    } catch (e) {
+      reportCaught('workout/easy-week-now', e);
       void tell('Could not change the week', 'Please try again.');
     }
   };
@@ -292,7 +301,8 @@ export default function WorkoutScreen() {
       const f = await followedFolder();
       if (f) await moveEasyWeek(f, 'skip');
       setTick((t) => t + 1);
-    } catch {
+    } catch (e) {
+      reportCaught('workout/easy-week-skip', e);
       void tell('Could not change the week', 'Please try again.');
     }
   };
