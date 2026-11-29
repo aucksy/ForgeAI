@@ -38,6 +38,7 @@ import { askAndSwitchGym } from './leaveFlow';
 import { apiPreview } from './gymApi';
 import { useGymShop } from './gymStore';
 import { takePendingInvite } from './pendingInvite';
+import { sendPendingTick } from './termsTickRun';
 import { leave, shopInputStyle } from './ShopParts';
 import { useGymHydrated } from './shopSource';
 
@@ -136,6 +137,8 @@ export function InviteScreen() {
     // R-630 3e: what the member chose in the sharing box, and nothing more (before, joining turned the trainer
     // summary on by itself and the other two were on by default).
     applyJoinSharing(sharing, usePhonePrefs.getState(), { trainersLive });
+    // R-630 3d: the tick goes to the new gym's member record now (resent at the next open if this fails).
+    void sendPendingTick();
     if (sharing.messages) {
       // Chosen by the member: the one moment the app may ask for notifications for the gym's messages.
       void ensureAlertPermission().catch((e: unknown) => console.warn('[ForgeErr] gym notices: asking for notifications', e));

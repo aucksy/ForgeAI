@@ -18,6 +18,7 @@ import { sessionTitle } from '@/tracker/services/finishSummary';
 import type { GymHours } from '@forgeai/theme';
 
 import { apiMachineBusy, apiMachinePush } from './gymApi';
+import { termsPaused } from './termsReask';
 import {
   PUSH_DAYS,
   TIP_DAYS,
@@ -96,7 +97,7 @@ export async function syncMachines(link: GymLink, trigger: MachineTrigger, now =
         console.warn('[machines] could not read busy machines', r.error.kind);
       }
     }
-    if (answer?.on && answer.keys.length && usePhonePrefs.getState().shareMachineUse && machinePushDue(trigger, pushedAt?.key === key ? pushedAt.at : null, now) && !(await isDemo())) {
+    if (answer?.on && answer.keys.length && usePhonePrefs.getState().shareMachineUse && !termsPaused() && machinePushDue(trigger, pushedAt?.key === key ? pushedAt.at : null, now) && !(await isDemo())) {
       const today = todayISO();
       const workouts = pushPayload(await readWorkoutStarts(addDays(today, -PUSH_DAYS)), answer.keys, today);
       const p = await apiMachinePush(key, workouts);

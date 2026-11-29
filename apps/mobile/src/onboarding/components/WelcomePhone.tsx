@@ -107,7 +107,7 @@ export function WelcomePhone({
   const [backupLine, setBackupLine] = useState<string | null>(null);
   const asking = useRef(false);
   const plusOn = useMemberAccess().why !== 'off';
-  const agreement = useTermsAgreement();
+  const agreement = useTermsAgreement('phone');
   // Read when the gym answers (a change of the boxes while waiting is fine).
   const typed = useRef({ name: '' });
   typed.current = { name };

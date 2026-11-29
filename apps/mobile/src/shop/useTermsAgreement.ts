@@ -12,7 +12,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { getMeta, setMeta } from '@/db';
 
-import { agreementKept, agreementRecord, AGREED_KEY, signInAgreementWords } from './joinTerms';
+import { agreementKept, agreementRecord, AGREED_KEY, signInAgreementWords, TERMS_AGREED_VERSION } from './joinTerms';
+import { pendingTickRecord, setTermsPaused, TICK_PENDING_KEY, type TickHow } from './termsReask';
 
 /** Is the tick saved on this phone? Never throws (a failed read counts as no). */
 export async function readTermsAgreed(): Promise<boolean> {
@@ -24,10 +25,15 @@ export async function readTermsAgreed(): Promise<boolean> {
   }
 }
 
-/** Save the tick (or take it back). Never throws: the sign-in itself does not depend on the save. */
-export async function saveTermsAgreed(agreed: boolean): Promise<void> {
+/**
+ * Save the tick (or take it back). Never throws: the sign-in itself does not depend on the save. R-630 slice B: a
+ * tick also opens the sharing pause and is kept to send to the server (termsTickRun.sendPendingTick), as `how`.
+ */
+export async function saveTermsAgreed(agreed: boolean, how: TickHow = 'join'): Promise<void> {
+  if (agreed) setTermsPaused(false);
   try {
     await setMeta(AGREED_KEY, agreed ? agreementRecord(Date.now()) : '');
+    if (agreed) await setMeta(TICK_PENDING_KEY, pendingTickRecord({ v: TERMS_AGREED_VERSION, how, gymSent: null, accountSent: false }));
   } catch (e) {
     console.warn('[terms] could not save the tick', e);
   }
@@ -42,7 +48,8 @@ export interface TermsAgreement {
   check: () => Promise<string | null>;
 }
 
-export function useTermsAgreement(): TermsAgreement {
+/** `how` says where the tick was given (kept with it on the server, 0110): Google sign-in or the phone number. */
+export function useTermsAgreement(how: TickHow = 'google'): TermsAgreement {
   const [ask, setAsk] = useState<boolean | null>(null);
   const [ticked, setTicked] = useState(false);
   const askRef = useRef<boolean | null>(null);
@@ -63,8 +70,8 @@ export function useTermsAgreement(): TermsAgreement {
   const tick = useCallback((v: boolean) => {
     tickedRef.current = v;
     setTicked(v);
-    void saveTermsAgreed(v);
-  }, []);
+    void saveTermsAgreed(v, how);
+  }, [how]);
 
   const check = useCallback(async (): Promise<string | null> => {
     // A tap before the saved tick was read: read it now, and show the box if it is needed.
@@ -74,9 +81,9 @@ export function useTermsAgreement(): TermsAgreement {
       setAsk(!kept);
     }
     const words = signInAgreementWords({ kept: askRef.current === false, ticked: tickedRef.current });
-    if (words == null && askRef.current) await saveTermsAgreed(true);
+    if (words == null && askRef.current) await saveTermsAgreed(true, how);
     return words;
-  }, []);
+  }, [how]);
 
   return { ask, ticked, tick, check };
 }

@@ -20,6 +20,7 @@ import { getDb } from '@/db';
 import { addDays, todayISO } from '@/lib/date';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 
+import { termsPaused } from './termsReask';
 import { askErrorWords, type AskChoices, type AskQuestion } from './askTrainer';
 import {
   apiAskChoices,
@@ -233,6 +234,9 @@ const sharer = createMateSharer<TrainerShare>({
 
 /** Send (or take back) the summary if the rules say so (mateShare.ts). Never throws. */
 export function shareWithTrainers(trigger: MateTrigger): Promise<MateOutcome> {
+  // R-630 3d: until the member ticks the new terms, nothing new is sent (it waits, marked pending); taking the
+  // summary back after the switch goes off still runs.
+  if (termsPaused() && usePhonePrefs.getState().shareWithTrainers) return Promise.resolve('busy');
   return sharer.share(trigger).catch((e: unknown) => {
     console.warn('[trainer] share could not run', e);
     return 'failed' as const;

@@ -18,6 +18,7 @@ import { AppState, Platform } from 'react-native';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 
 import { apiClearPushToken, apiSavePushToken } from './gymApi';
+import { termsPaused } from './termsReask';
 import { useGymShop } from './gymStore';
 import { planPushToken, savedPushFrom, type SavedPush } from './pushPlan';
 
@@ -71,6 +72,8 @@ export function syncPushToken(): Promise<void> {
     if (!n) return;
     const link = useGymShop.getState().link;
     const switchOn = usePhonePrefs.getState().gymMessagesOn;
+    // R-630 3d: until the member ticks the new terms, no pop-up code is saved or renewed; switching off still clears it.
+    if (link && switchOn && termsPaused()) return;
     const allowed = link && switchOn ? (await n.getPermissionsAsync()).granted : false;
     const saved = await readSaved();
     let token: string | null = null;

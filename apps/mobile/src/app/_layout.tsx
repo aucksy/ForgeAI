@@ -141,7 +141,14 @@ export default function RootLayout() {
   }, [ready, status]);
   // R-630: an unfinished under-18 delete runs again; an age under 18 from before the update gets the sheet once.
   useEffect(() => {
-    if (ready && status === 'ready') void import('@/cloud/under18Ask').then((m) => m.startUnder18Check());
+    // R-630 3d: then the terms check (the "terms changed" sheet and the sharing pause), never before it.
+    if (ready && status === 'ready')
+      void import('@/cloud/under18Ask')
+        .then((m) => m.startUnder18Check())
+        .catch((e: unknown) => console.warn('[terms] the under-18 check failed', e))
+        .then(() => import('@/shop/termsTickRun'))
+        .then((m) => m.startTermsCheck())
+        .catch((e: unknown) => console.warn('[terms] could not start the terms check', e));
   }, [ready, status]);
 
   useEffect(() => {

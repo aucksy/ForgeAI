@@ -128,6 +128,20 @@ export async function apiUnder18Delete(): Promise<CopyAnswer<'deleted' | 'staff'
   return { ok: true, data: 'deleted' };
 }
 
+/** R-630 slice B: the terms tick on the signed-in MettleUp account (0110). */
+export async function apiAccountTermsTick(version: string, how: string): Promise<CopyAnswer<true>> {
+  const r = await rpc('member_account_terms_tick', { p_version: version, p_how: how }, WRITE_MS);
+  return r.ok ? { ok: true, data: true } : { ok: false, failure: r.failure };
+}
+
+/** R-630 slice B: the newest terms version this account ticked on any phone (0110); null when none. */
+export async function apiAccountTerms(): Promise<CopyAnswer<string | null>> {
+  const r = await rpc('member_account_terms', undefined, READ_MS);
+  if (!r.ok) return { ok: false, failure: r.failure };
+  const v = (r.data as { version?: unknown } | null)?.version;
+  return { ok: true, data: typeof v === 'string' ? v : null };
+}
+
 export async function apiAppLimits(): Promise<CopyAnswer<unknown>> {
   // Short: it is read in the background, and a slow answer only means the kept one is used.
   return rpc('app_limits', undefined, 8000);

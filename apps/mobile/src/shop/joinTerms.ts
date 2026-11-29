@@ -27,7 +27,9 @@ export function agreementWords(agreed: boolean): string | null {
  * The terms the tick agrees to (the day the owner approved them). Raise it only when the terms or the
  * privacy notice change so much that every member must tick again; an older record then asks once more.
  */
-export const TERMS_AGREED_VERSION = '2026-11-10';
+// R-630 slice B (29 Nov 2026): raised to the new privacy notice (its "Last updated" date; a test ties the two), so
+// every member with a gym or an account is asked once more (shop/termsReask.ts).
+export const TERMS_AGREED_VERSION = '2026-11-29';
 
 /**
  * The `meta` key that remembers the tick on this phone. In `meta` on purpose: "Erase all data" and

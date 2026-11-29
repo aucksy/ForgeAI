@@ -86,6 +86,13 @@ async function callWithNewer(fn: string, args: Record<string, unknown>, extra: R
  * R-630: the under-18 delete by the gym member's own key (0101): trainer summary, leaderboard days and row,
  * pop-up code. The gym's own member record stays. `missing`: the server has not had 0101 yet.
  */
+/** R-630 slice B: the member's terms tick on their gym member record (0110). `missing` = the server has no 0110 yet. */
+export async function apiTermsTick(key: string, version: string, how: string): Promise<GymResult<true> | { ok: false; missing: true }> {
+  const r = await call('member_terms_tick', { p_key: key, p_version: version, p_how: how }, WRITE_MS);
+  if (!r.ok) return r.noSuchFunction ? { ok: false, missing: true } : r;
+  return { ok: true, data: true };
+}
+
 export async function apiGymUnder18Delete(key: string): Promise<GymResult<true> | { ok: false; missing: true }> {
   const r = await call('gym_member_under18_delete', { p_key: key }, WRITE_MS);
   if (!r.ok) return r.noSuchFunction ? { ok: false, missing: true } : r;
