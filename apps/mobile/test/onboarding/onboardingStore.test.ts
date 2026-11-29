@@ -84,7 +84,7 @@ vi.mock('@/tracker/store/trackerPrefsStore', () => ({
 
 // R-632: the phone clean-up after an erase (reminders, Health Connect, widgets, shortcuts), the pop-ups
 // waiting or shown, and the pop-up address retried at start.
-const phone = vi.hoisted(() => ({ afterErase: 0, retries: 0, notesForgotten: 0 }));
+const phone = vi.hoisted(() => ({ afterErase: 0, retries: 0, notesForgotten: 0, kept: [] as string[][], leftRetries: [] as boolean[] }));
 vi.mock('@/tracker/phone/phoneSync', () => ({
   phoneAfterErase: async () => {
     phone.afterErase += 1;
@@ -96,6 +96,13 @@ vi.mock('@/onboarding/eraseDevice', () => ({
   },
   forgetPushRetryNote: async () => {
     phone.notesForgotten += 1;
+  },
+  // R-680: what still failed after Try again is kept, and tried again at the next start.
+  keepEraseLeft: async (failed: string[]) => {
+    phone.kept.push(failed);
+  },
+  retryEraseLeft: async (opts: { hasProfile: boolean }) => {
+    phone.leftRetries.push(opts.hasProfile);
   },
 }));
 vi.mock('expo-notifications', async () => (await import('./eraseFakes')).fakeNative);
@@ -244,6 +251,26 @@ describe('erase / loadDemo', () => {
     expect(useOnboarding.getState().status).toBe('welcome');
   });
 
+  it('R-680: a step still failing on the last try is kept for the next start, and the welcome screen follows', async () => {
+    useOnboarding.setState({ status: 'ready', demo: true });
+    phone.kept = [];
+    h.state.eraseFailed = ['progress-photos'];
+    const leave = vi.fn();
+    await expect(useOnboarding.getState().erase({ beforeWelcome: leave, lastTry: true })).resolves.toEqual(['progress-photos']);
+    expect(phone.kept).toEqual([['progress-photos']]);
+    expect(leave).toHaveBeenCalledTimes(1);
+    expect(useOnboarding.getState()).toMatchObject({ status: 'welcome', demo: false, busy: false });
+  });
+
+  it('R-680: the first try that fails keeps nothing and stays put (the screen offers Try again)', async () => {
+    useOnboarding.setState({ status: 'ready' });
+    phone.kept = [];
+    h.state.eraseFailed = ['progress-photos'];
+    await useOnboarding.getState().erase({ beforeWelcome: vi.fn() });
+    expect(phone.kept).toEqual([]);
+    expect(useOnboarding.getState().status).toBe('ready');
+  });
+
   it('audit H1: a database that could not be wiped throws, and nothing moves', async () => {
     useOnboarding.setState({ status: 'ready' });
     h.state.eraseError = new Error('disk I/O error');
@@ -322,6 +349,16 @@ describe('R-632: the phone after an erase', () => {
   it('loading the demo never changes the look', async () => {
     await useOnboarding.getState().loadDemo();
     expect(look.choices).toEqual([]);
+  });
+
+  it('R-680: each start finishes an erase that kept failing, told whether the phone has a profile', async () => {
+    phone.leftRetries = [];
+    h.state.hasProfile = false;
+    await useOnboarding.getState().boot();
+    h.state.hasProfile = true;
+    await useOnboarding.getState().boot();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(phone.leftRetries).toEqual([false, true]);
   });
 
   it('each start tries again to drop a pop-up address an offline erase left', async () => {

@@ -1,0 +1,156 @@
+{
+  "id": "R-680",
+  "framework": 3,
+  "title": "Erase never shows the app's own trouble; two plain choices (Start over on this phone / Delete my account); a sign-in that finds saved workouts asks Restore or Start fresh, and Start fresh keeps the copy 7 days before it is deleted for good",
+  "lane": "full",
+  "family": "the erase and sign-in screens report the app's internal state (what failed, what was left) instead of acting quietly, and a sign-in decides for the member what happens to the saved copy",
+  "touches": [
+    "screen",
+    "words",
+    "links"
+  ],
+  "touches_note": "numbers left out on purpose: the only number shown is a plain count of saved workouts on the server (no sum, no comparison, no setting changes it).",
+  "findings": [],
+  "approved_by": "Owner, 29 Nov 2026 about 21:45 IST: \"if you anticipate an issue, then you may keep a try again button, but do not explain to the user what you're doing, okay? So start over on this phone and delete my account. Yes, those two options look good, and both give them a concise, simple to understand line what it does. Now for the start over, we should give them an option to restore. Like when they log in with the phone number, we ask them that we have detected your data, do you want to restore? Or they can skip this and start over fresh. Okay. The second option, delete my account, we explain to them clearly that this deletes your account completely, you lose your data permanently, things like that.\" Owner, 29 Nov 2026 21:57 IST: \"No, when they start fresh, we do tell them that your data will be permanently deleted, but we keep the data for safeguard for 7 days, and we keep that in the privacy, or I don't know, wherever it fits. This is a safeguard in case they end up deleting by mistake. They can probably reach out to us and we can help them restore it.\" Owner, 29 Nov 2026 21:59 IST: \"In fact, we tell them right then and there is no need to hide it. When they choose to start fresh and choose to not restore the backup, we tell them that your data will be deleted permanently after 7 days.\" The live database change (migration 0125) is NOT approved: it needs his separate yes before any apply. Main chat, 29 Nov 2026 (after ~22:18 IST, owner asleep: \"you keep implementing the fixes basis your best decisions. I'll review them in the morning\"): \"Delete my account\" works the same as Start fresh: the server keeps a hidden copy 7 days, then deletes it for good; support can restore it inside the 7 days; the member is told at that moment; the privacy notice says 7 days for both. Main chat's pick overnight, owner to review in the morning.",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-680.json",
+    "docs/designs/R-680.md",
+    "supabase/migrations/0125_copy_start_fresh.sql",
+    "supabase/tests/0125_copy_start_fresh.sql",
+    "docs/legal/privacy.body.html",
+    "docs/legal/privacy-hi.body.html",
+    "apps/dashboard/public/privacy.html",
+    "apps/dashboard/public/delete-account.html",
+    "docs/legal/data-flows.json",
+    "apps/mobile/src/components/settings/DataCard.tsx",
+    "apps/mobile/src/components/settings/AccountCard.tsx",
+    "apps/mobile/src/components/RestoreChoiceHost.tsx",
+    "apps/mobile/src/app/_layout.tsx",
+    "apps/mobile/src/app/qa-cloud-copy.tsx",
+    "apps/mobile/src/onboarding/eraseWords.ts",
+    "apps/mobile/src/onboarding/eraseDevice.ts",
+    "apps/mobile/src/onboarding/eraseList.ts",
+    "apps/mobile/src/onboarding/store/onboardingStore.ts",
+    "apps/mobile/src/onboarding/components/WelcomePhone.tsx",
+    "apps/mobile/src/onboarding/components/WelcomeGoogle.tsx",
+    "apps/mobile/src/cloud/account.ts",
+    "apps/mobile/src/cloud/copyPlan.ts",
+    "apps/mobile/src/lib/qaFault.ts",
+    "apps/mobile/src/cloud/accountMeta.ts",
+    "apps/mobile/src/cloud/accountWords.ts",
+    "apps/mobile/src/cloud/restoreAsk.ts",
+    "apps/mobile/src/cloud/copyApi.ts",
+    "apps/mobile/src/cloud/copySync.ts",
+    "apps/mobile/src/store/accountStore.ts",
+    "apps/mobile/test/cloud/restoreChoice.test.ts",
+    "apps/mobile/test/onboarding/eraseQuietRetry.test.ts",
+    "apps/mobile/test/onboarding/eraseLeftBehind.test.ts",
+    "apps/mobile/test/onboarding/eraseCoverage.test.ts",
+    "apps/mobile/test/db/workoutPhotosReal.test.ts",
+    "apps/mobile/test/tracker/r319ImportEraseCharts.test.ts",
+    "apps/mobile/qa/uat-rel-r680.yaml",
+    "apps/mobile/qa/uat-rel-r632-erase.yaml",
+    "apps/mobile/qa/uat-e.yaml",
+    "apps/mobile/qa/uat-rel-10-r319.yaml",
+    "apps/mobile/qa/run-device-qa.sh",
+    ".github/workflows/qa-device.yml",
+    "apps/mobile/test/onboarding/onboardingStore.test.ts"
+  ],
+  "file_conflicts": "R-630 (another chat) lists apps/mobile/src/cloud/, store/accountStore.ts, components/settings/ and onboarding/; R-658 (another chat) lists WelcomePhone.tsx and qa/run-device-qa.sh; R-632 (this chat) lists the erase files. Reported to the coordinator; their cards are not touched.",
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Searched apps/mobile/src for every line that names what was left or failed (grep: leftBehind, eraseLeftBehindText, accountNotDeleted, 'Start over anyway', 'could not', 'Nothing was deleted') and every place a sign-in decides the saved copy (grep: bringBackCopy, MERGE_PENDING_KEY, pullCopy). Siblings: DataCard erase result (left-behind line, Start over anyway, catch line), DataCard account-not-deleted line, eraseDevice STEP_WORDS/eraseLeftBehindText, accountStore.signIn (merges without asking), WelcomePhone backUp (signIn behind the gym search), AccountCard delete words, server 0032 member_account_delete (hard delete; unchanged) and the new start-fresh delete. Family guard: test/onboarding/eraseQuietRetry.test.ts asserts no erase result string names a step or a kept item."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-680.md (sections 1-12; kill-safety in section 6; copies of the data in section 9)",
+      "checks": {
+        "moment": "design section 3: at home, calm but wary, reads each pop-up once; on the welcome screen right after the WhatsApp code, one glance",
+        "picture": "design section 3 mock: today and after for the erase choice, the failure state, the restore sheet and the Start fresh confirm",
+        "leader": "not workout_flow; WhatsApp (the owner's named model) side by side in design section 5"
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Three fresh readers, one round each (gate_log): goldfish-newcomer A6 B5 C2, goldfish-critic A10 B6 C3, goldfish-promises A9 B4 C2. Every A fixed in docs/designs/R-680.md and supabase/migrations/0125 (tests: supabase/tests/0125 checks 6, 10-13). Owner questions left for him in design section 6: the two Delete buttons, 0125 apply, other signed-in phones emptied, privacy wording, 'permanently' vs backups, 7-day restore vs 30-day answer. Written down for later cards: shared phone number (0099), sheet during a workout, Plus purchase on account delete, staff login words."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Tests written before any app code (commit of this card): apps/mobile/test/cloud/restoreChoice.test.ts (new: when asked, nothing sent while open, Restore count = brought back, Don't restore sends the tap time once and sets up from the start, server without 0125 waits, other account's marks dropped, kill and resume, the words incl. 7 days); apps/mobile/test/onboarding/eraseQuietRetry.test.ts (new: quiet retry, no step named, Try again, kept note and start-up retry, choice and confirm words, Delete 7-day words, the older Delete words); updated eraseLeftBehind, eraseCoverage, db/workoutPhotosReal, tracker/r319ImportEraseCharts, onboarding/onboardingStore tests; supabase/tests/0125 (13 sections, section 7 now: Delete my account keeps the copy 7 days, found by e-mail hash, restored into the new account, under-18 delete still clears at once). They fail by construction before G4: src/cloud/restoreAsk.ts, CopyApi.startFresh, keepEraseLeft, retryEraseLeft, eraseDoneLine and the new ERASE_WORDS keys do not exist yet. The worktree has no node_modules and the laptop runs nothing heavy, so the first green run is the cloud CI after G4.",
+      "checks": {
+        "examples": "n/a: no number is worked out; the only number is a count of saved workouts (restoreChoice: duplicates counted once, shown = brought back)",
+        "item_kinds": "n/a: no watch; nothing the phone sends to the watch changes"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "at": "2026-11-29T22:40+05:30",
+      "gate": "G2 goldfish-newcomer",
+      "A": 6,
+      "B": 5,
+      "C": 2,
+      "note": "Round 1 reader. A fixed in the note: any step still failing shows the neutral line (never 'Everything erased.' or welcome); Start fresh says all saved data; the sheet cannot be dismissed; offline and failed-restore states named; Delete words. C7 (a second Start fresh overwrote the first trash copy) fixed in 0125: trashed_at in the key, restore takes the newest copy, SQL test 6. B: pointers, jargon list, section 11 fault sentence."
+    },
+    {
+      "at": "2026-11-29T23:05+05:30",
+      "gate": "G2 goldfish-critic",
+      "A": 10,
+      "B": 6,
+      "C": 3,
+      "note": "A fixed in the note and 0125: other signed-in phones named in the confirm + owner question; Start over sends unsent changes first and says when some stay unsaved; a second failed Try again goes on to welcome with ERASE_LEFT retried at start only while no profile; marks carry the user id; Start fresh skips the saved profile; Restore after a kill completes setup; gone-for-good line only on a never-signed-in phone without Drive; pg_cron strict + hourly purge; shared-number risk written down for the owner; account delete failure keeps 'Check your internet'. B: boundary +WelcomeGoogle/account/copyPlan, count deduped, address in the line, real longest time in the privacy row, privacy wording owner yes. B3 (staff login words) written down. C1 fixed in 0125 (member_copy_trash_find, check 10); C2 fixed (tap time, check 11); C3 written down."
+    },
+    {
+      "at": "2026-11-29T23:40+05:30",
+      "gate": "G2 goldfish-promises",
+      "A": 9,
+      "B": 4,
+      "C": 2,
+      "note": "A fixed in the note: 'gone for good' replaced by 'not saved in a MettleUp account, so we cannot bring them back' (Android backup); Delete sub-line trimmed + gym-records line; delete-account.html rewritten for phone accounts, both in-app ways, the 7.2 proof and the 7-day hold; privacy rows 4A/6/12 in both languages with the backup days; support erase-now via member_copy_trash_clear (check 12); support asks the 7.2 proof before any restore; ERASE_LEFT keeps old file names so it never touches new photos; tap time capped at server time (check 13); data-flows.json rows. B: 'hourly' everywhere, today's What changed list, Start over photos/meals line. C: Plus purchase on account delete, shared number: written down."
+    },
+    {
+      "at": "2026-11-30T00:10+05:30",
+      "gate": "G3 tests first",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "Tests written; Delete my account 7-day decision added to 0125, its SQL test, the design note and the words tests."
+    }
+  ],
+  "escapes": []
+}

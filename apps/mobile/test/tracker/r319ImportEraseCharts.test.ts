@@ -91,25 +91,26 @@ describe('item 5: Erase all data says where the data lives', () => {
     expect(eraseNeedsChoice(true)).toBe(true);
     expect(eraseNeedsChoice(false)).toBe(false);
   });
-  it('not signed in, no Drive link: the old words, without Google Drive (R-320)', () => {
+  it('not signed in, no Drive link: what goes, without Google Drive (R-320; R-680 words)', () => {
     expect(eraseConfirmBody({ ...base, scope: null })).toBe(
-      'Every workout, record, routine, body entry, photo and video, your gym link, and your settings. This phone goes back to new.',
+      'This erases from this phone: every workout, record, routine, body entry, photo and video, your gym link, and your settings. The app will be like new.',
     );
   });
   it('R-320: Google Drive is named only while a Drive link still exists on this phone', () => {
     const b = eraseConfirmBody({ ...base, scope: null, driveUsed: true });
-    expect(b.startsWith('Every workout, record, routine, body entry, photo and video, your gym and Google Drive links, and your settings.')).toBe(true);
+    expect(b.startsWith('This erases from this phone: every workout, record, routine, body entry, photo and video, your gym and Google Drive links, and your settings.')).toBe(true);
     expect(read('store/backupStore.ts')).toMatch(/return \(await getMeta\(LINKED_KEY\)\) === '1';/);
   });
-  it('this phone only: the MettleUp copy stays and comes back', () => {
+  it('this phone only: the workouts stay saved in the account and come back (R-680 words)', () => {
     const b = eraseConfirmBody({ ...base, scope: 'phone' });
-    expect(b).toContain('Your saved copy on MettleUp stays. It comes back when you sign in again.');
-    expect(b).not.toContain('account and everything');
+    expect(b).toContain('Your workouts are still saved in your MettleUp account. Sign in again to get them back.');
+    expect(b).not.toContain('everything saved in it');
   });
   it('this phone and the account: says the account goes too, for good', () => {
     const b = eraseConfirmBody({ ...base, scope: 'phone-and-account' });
-    expect(b).toContain('Your MettleUp account and everything saved in it are deleted too. This cannot be undone.');
-    expect(b).not.toContain('stays. It comes back');
+    expect(b).toContain('Your MettleUp account is deleted. Everything saved in it is deleted permanently after 7 days. To get it back, write to contact@mettleup.fit within those 7 days.');
+    expect(b).not.toContain('cannot be undone');
+    expect(b).not.toContain('still saved');
   });
   it('Drive used: the backup file stays, and where to delete it', () => {
     expect(eraseConfirmBody({ ...base, scope: null, driveUsed: true })).toContain(ERASE_WORDS.driveStays);

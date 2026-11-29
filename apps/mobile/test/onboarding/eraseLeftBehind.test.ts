@@ -62,7 +62,7 @@ function fakeFiles(fails: string, cacheFiles: string[] = []) {
   };
 }
 
-describe('R-632: every file left behind is named', () => {
+describe('R-632: every file left behind is found (R-680: logged, never shown)', () => {
   it('a progress photo or the profile photo that could not be deleted (before: "erased" while it stayed)', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     expect(await runEraseSteps(fileEraseSteps(fakeFiles('profile-photo/')))).toContain('progress-photos');
@@ -79,32 +79,5 @@ describe('R-632: every file left behind is named', () => {
   it('the Google Drive upload copies are the member\'s own files', () => {
     expect(isPrivateCacheEntry('drive-upload')).toBe(true);
     expect(isPrivateCacheEntry('drive-upload/')).toBe(true);
-  });
-
-  it('the new parts have plain words, never a raw step name', () => {
-    expect(eraseStepWords('progress-photos')).toBe('progress and profile photos');
-    expect(eraseStepWords('saved-keys')).toBe('other saved settings');
-  });
-});
-
-describe('eraseLeftBehindText', () => {
-  it('names one thing left behind', () => {
-    expect(eraseLeftBehindText(['ai-keys'])).toBe('Everything else was erased, but not your AI keys. Tap Try again below.');
-  });
-  it('a photo that stayed is called the app\'s own copy, not the phone\'s Gallery (R-632 item 10)', () => {
-    expect(eraseLeftBehindText(['progress-photos'])).toBe(
-      "Everything else was erased, but not your progress and profile photos (the app's own copies, not your phone's Gallery). Tap Try again below.",
-    );
-    expect(eraseLeftBehindText(['ai-keys', 'exercise-media'])).toBe(
-      "Everything else was erased, but not your AI keys and exercise photos and videos (the app's own copies, not your phone's Gallery). Tap Try again below.",
-    );
-  });
-  it('names several, joined in plain English', () => {
-    expect(eraseLeftBehindText(['ai-keys', 'drive-link', 'gym-link'])).toBe(
-      'Everything else was erased, but not your AI keys, Google Drive link and gym sign-in. Tap Try again below.',
-    );
-  });
-  it('an unknown step keeps its own name', () => {
-    expect(eraseStepWords('something-new')).toBe('something-new');
   });
 });

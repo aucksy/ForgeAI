@@ -49,7 +49,7 @@ import { usePlateSetup } from '@/tracker/store/plateSetupStore';
 import { useRestAlertPrefs } from '@/tracker/store/restAlertPrefsStore';
 
 /** Kept on purpose (design note section 9), each with its reason there. */
-const KEPT = ['mettleup-member-plan', 'forgeai-gym-leave-pending', 'forgeai-widget-token', 'mettleup-push-forget'];
+const KEPT = ['mettleup-member-plan', 'forgeai-gym-leave-pending', 'forgeai-widget-token', 'mettleup-push-forget', 'mettleup-erase-left'];
 /** The pop-up note goes too when the address was dropped (these tests have internet). */
 const KEPT_AFTER = KEPT.filter((k) => k !== PUSH_FORGET_KEY);
 const SESSION = ['sb-abcd-auth-token', 'sb-abcd-auth-token-code-verifier', 'sb-abcd-auth-token-user'];

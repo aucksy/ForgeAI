@@ -188,22 +188,24 @@ describe('Erase all data', () => {
     warn.mockRestore();
   });
 
-  it('the erase step is named in plain words when it fails', async () => {
+  it('a stuck workout-photos folder is found, tried twice, and never named on screen (R-680)', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const { fileEraseSteps, runEraseSteps, eraseLeftBehindText } = await import('@/onboarding/eraseDevice');
+    const { fileEraseSteps, runEraseSteps } = await import('@/onboarding/eraseDevice');
+    let tries = 0;
     const steps = fileEraseSteps({
       documentDirectory: 'file:///docs/',
       cacheDirectory: null,
       deleteAsync: async (uri) => {
-        if (uri.endsWith('workout-photos/')) throw new Error('stuck');
+        if (uri.endsWith('workout-photos/')) {
+          tries += 1;
+          throw new Error('stuck');
+        }
       },
       readDirectoryAsync: async () => [],
     });
     const failed = await runEraseSteps(steps);
     expect(failed).toEqual(['workout-photos']);
-    expect(eraseLeftBehindText(failed)).toBe(
-      "Everything else was erased, but not your workout photos (the app's own copies, not your phone's Gallery). Tap Try again below.",
-    );
+    expect(tries).toBe(2);
     warn.mockRestore();
   });
 });
