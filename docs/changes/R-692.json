@@ -69,8 +69,13 @@
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "CI 46303027031 on 73731d4e1 (green, 30 Nov ~01:52 IST): r692.test.ts, whose checks were written first and failed on the old code (no lateMemberCount / lateMembers; branches/logic.ts kept its own late rule; the Fees due list left the archived member out, Rs 1,000 against the card Rs 3,000), now pass. Driven UAT: e2e/dues.spec.mjs J14 drives Money -> Dues in a real browser and checks Dues 3 next to Money 3, then Dues 2 next to Money 2 after a collection (green in CI 46297211627, 46301039370 and 46303027031); pictures read by eye in CI 46301039370 (r692-dues-tab-2-top.png). 30 Nov ~02:00 IST: life-event steps added to J14 (full reload, Collections view and back, computer width 1280x900, picture r692-dues-tab-computer.png); G6 closes when that CI run is green."
+      "done": true,
+      "evidence": "CI 46303027031 on 73731d4e1 (green, 30 Nov ~01:52 IST): r692.test.ts, whose checks were written first and failed on the old code (no lateMemberCount / lateMembers; branches/logic.ts kept its own late rule; the Fees due list left the archived member out, Rs 1,000 against the card Rs 3,000), now pass. Driven UAT: e2e/dues.spec.mjs J14 drives Money -> Dues in a real browser and checks Dues 3 next to Money 3, then Dues 2 next to Money 2 after a collection (green in CI 46297211627, 46301039370 and 46303027031); pictures read by eye in CI 46301039370 (r692-dues-tab-2-top.png). 30 Nov ~02:00 IST: life-event steps added to J14 (full reload, Collections view and back, computer width 1280x900, picture r692-dues-tab-computer.png); G6 closes when that CI run is green. Closed 30 Nov 2026 02:31 IST by the main chat: life events added to J14 (13dfd417b), green in CI 46306498244; pictures read.",
+      "checks": {
+        "life_events": "J14 in e2e/dues.spec.mjs (commit 13dfd417b), green in CI 46306498244: after a full reload the Money badge and the Dues tab both say 2; after Dues -> Collections and back the tab still says 2; at the computer width (1280) it still says 2. Pictures read by the main chat (30 Nov 02:31 IST): r692-dues-tab-computer.png (Collections view, tab 'Dues 2', sidebar Money badge 2) and r692-dues-tab-2-top.png (phone, tab 'Dues 2', bottom-bar Money badge 2), artifact 15329715680.",
+        "regression_30d": "J14 also drives the age chips (Over 60 days, All), Collect from the list, the Collect payment sheet, the Today tiles and the Collections receipt: all green in CI 46306498244, with all app and dashboard unit files and the other dashboard e2e journeys in the same run.",
+        "untested_neighbours": "The Collections range chips (Today, Last 7 days, This month...), the Method filter and the taker filter on Money -> Collections have no e2e journey; R-692 does not change them (it only adds the count on the Dues tab). Their unit tests (test/crm, collections) ran green in CI 46306498244; a browser journey for them is a gap written down for later."
+      }
     },
     "G7_delivered": {
       "done": false,

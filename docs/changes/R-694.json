@@ -11,7 +11,7 @@
     "CI 46301749352 (30 Nov 2026) failed at apps/dashboard/e2e/r579-uat.spec.mjs:107: box is null. boundingBox() ran right after setViewportSize, before the member page re-laid out for the computer width. The same test passed on the next run 46302351965: a flake, not an app fault."
   ],
   "approved_by": "Light lane: no yes needed. Overnight 29 Nov ~22:17 IST: 'you keep implementing the fixes basis your best decisions'. Built on my pick - review.",
-  "status": "active",
+  "status": "done",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "",
@@ -38,20 +38,20 @@
       "evidence": "Light lane: tests-first not required. The change is itself the test."
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Commit 13dfd417b (apps/dashboard/e2e/r579-uat.spec.mjs waits for the computer layout before it measures the share button; same 2 px column and below-the-card checks). CI 46306498244 on 13dfd417b: green."
     },
     "G5_review": {
-      "done": false,
-      "evidence": "Light lane: screens only. No screen changes (test only)."
+      "done": true,
+      "evidence": "Light lane: screens only. No screen changes (test only), so nothing for a feel review. The check is not weaker: same 2 px column rule and below-the-card rule (read by the main chat in the diff)."
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "The r579 journey ran green in CI 46306498244 (13dfd417b). Before: CI 46301749352 failed at r579-uat.spec.mjs:107 (box is null) as a flake. One green run is the proof the wait does not break the check; a flake needs more runs to prove gone, so later CI runs on main keep watching it."
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": "Test only: nothing to deliver to members."
+      "done": true,
+      "evidence": "Test only: nothing to deliver to members or owners. On main in 13dfd417b."
     }
   },
   "escapes": []
