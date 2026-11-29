@@ -1,0 +1,38 @@
+{
+  "id": "R-654",
+  "framework": 3,
+  "title": "Audit pilot: an opt-in cloud test part takes feel-audit pictures of the active workout screen (largest text, every tap, phone-life events); no app change",
+  "lane": "light",
+  "family": "the audit could not see the active workout screen as a member does (BLIND-CHECK-2 method holes 1 and 3)",
+  "touches": ["none"],
+  "findings": [],
+  "approved_by": "Light lane: no yes needed. The pilot itself is his approved plan (AUDIT-METHOD-V2.md, 28 Nov 2026; 'let's start with that plan', 29 Nov 2026).",
+  "status": "active",
+  "session_id": "bdfb8df3-9c5f-40cb-8508-179a8da15afa",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/qa/run-device-qa.sh",
+    "apps/mobile/qa/feel-*.yaml",
+    "apps/mobile/qa/feel_facts.py",
+    ".github/workflows/qa-device.yml",
+    "docs/changes/R-654.json",
+    "docs/system-map/PILOT-ACTIVE-WORKOUT.md"
+  ],
+  "gates": {
+    "G0_family": {"done": true, "evidence": "Cause: no test part photographs the live workout screen at the largest text with every panel open and through phone-life events (BLIND-CHECK-2 holes 1 and 3). Searched run-device-qa.sh for rotation/user_rotation/uiautomator dump/KEYCODE_HOME: only p2 dumps one label, no rotation anywhere. Guard for the family: the new opt-in part `feel` is the shared real-workout picture + life-event script the skill section 4 asks for."},
+    "G1_design": {"done": false, "evidence": "",
+      "checks": {"moment": "", "picture": "", "leader": ""}},
+    "G2_goldfish": {"done": false, "evidence": ""},
+    "G3_tests_first": {"done": false, "evidence": "",
+      "checks": {"examples": "", "item_kinds": ""}},
+    "G4_build": {"done": false, "evidence": ""},
+    "G5_review": {"done": false, "evidence": "",
+      "checks": {"pictures": "", "screen_facts": "", "feel_review": "", "words": ""}},
+    "G6_proven": {"done": false, "evidence": "",
+      "checks": {"life_events": "", "regression_30d": "", "untested_neighbours": "", "new_person": "", "paired": ""}},
+    "G7_delivered": {"done": false, "evidence": ""}
+  },
+  "escapes": []
+}

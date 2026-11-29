@@ -3067,6 +3067,133 @@ if qa_runs w; then
   part_w
 fi
 
+# ---------------------------------------------------------------- part FEEL (R-654, audit v2 pilot)
+# Pictures for the feel audit (docs/system-map/AUDIT-METHOD-V2.md P1 + P3): the live workout screen
+# as a member sees it, on his phone size (360 dp) at the LARGEST text (font 2.0), after part W's
+# ~500-workout history (run only=w,feel). Every step saves a picture AND its view tree in qa-out/feel/:
+# the screen top to bottom; every kind of control tapped once (never Finish, Discard, Delete...);
+# the life events (turn the phone and back, back from a sideways app, background and back, screen
+# off, app killed in the background, offline, the last exercise dragged to the top edge of a long
+# list, the shade after a tick, left open 2 minutes). Then feel_facts.py writes the machine screen
+# check (screen-facts.md). A picture part: what it sees is judged by people, so it never fails the run.
+feel_shot() {  # $1 = name -> qa-out/feel/<name>.png + <name>.tree.xml (or .tree.json)
+  adb exec-out screencap -p > "$OUT/feel/$1.png" 2>/dev/null
+  adb shell rm -f /sdcard/feel.xml >/dev/null 2>&1
+  if adb shell uiautomator dump /sdcard/feel.xml >/dev/null 2>&1 \
+    && adb pull /sdcard/feel.xml "$OUT/feel/$1.tree.xml" >/dev/null 2>&1 && [ -s "$OUT/feel/$1.tree.xml" ]; then
+    return 0
+  fi
+  rm -f "$OUT/feel/$1.tree.xml"
+  maestro hierarchy > "$OUT/feel/$1.tree.json" 2> "$OUT/feel/$1.err" || true
+}
+feel_tree() { ls "$OUT/feel/$1".tree.* 2>/dev/null | head -1; }
+feel_on_workout() {  # is the live workout screen showing? (reads a fresh tree into _probe)
+  feel_shot _probe
+  grep -qE 'Finish workout|Log a set to finish' "$(feel_tree _probe)" 2>/dev/null
+}
+feel_back_to_workout() {
+  feel_on_workout && return 0
+  adb shell input keyevent KEYCODE_BACK; sleep 2
+  feel_on_workout && return 0
+  adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 6
+  feel_on_workout && return 0
+  local mini
+  mini=$(python3 "$QA_DIR/feel_facts.py" taps "$(feel_tree _probe)" | grep -iE 'workout|resume|duration' | head -1 | cut -f1)
+  [ -n "$mini" ] && { adb shell input tap $mini; sleep 3; }
+  feel_on_workout || log "FEEL: could not get back to the live workout screen"
+}
+feel_rotate() { adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation "$1"; sleep 4; }
+feel_scroll_top() { for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do adb shell input swipe 540 700 540 2000 150 >/dev/null 2>&1; done; sleep 1; }
+part_feel() {
+  local i prev cur n line xy k label t0 row
+  mkdir -p "$OUT/feel"
+  adb shell wm density "$W_DENSITY" >/dev/null 2>&1 || true
+  adb shell settings put system font_scale 2.0 >/dev/null 2>&1 || true
+  sleep 3
+  log "FEEL: screen $(adb shell wm size | tr -d '\r' | tail -1), density $(adb shell wm density | tr -d '\r' | tail -1), font scale $(adb shell settings get system font_scale | tr -d '\r')"
+  free_maestro
+  maestro test --format junit --output "$OUT/part-feel.xml" --test-output-dir "$OUT/part-feel" "$QA_DIR/feel-start.yaml" \
+    > "$OUT/part-feel.log" 2>&1 || { adb exec-out screencap -p > "$OUT/feel/feel-start-failed.png"; log "FEEL: could not open a workout (part-feel.log)"; return 0; }
+  # 1. The screen, top to bottom.
+  feel_shot feel-s00-top
+  prev=$(python3 "$QA_DIR/feel_facts.py" sig "$(feel_tree feel-s00-top)")
+  for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14; do
+    adb shell input swipe 540 1800 540 800 400 >/dev/null 2>&1; sleep 1
+    feel_shot "feel-s$i-scrolled"
+    cur=$(python3 "$QA_DIR/feel_facts.py" sig "$(feel_tree "feel-s$i-scrolled")")
+    [ "$cur" = "$prev" ] && { log "FEEL: bottom of the workout screen after $i swipes"; break; }
+    prev=$cur
+  done
+  feel_scroll_top
+  # 2. Every kind of control, tapped once, a picture of what it opens, then Back.
+  n=0; : > "$OUT/feel/taps.txt"
+  for i in 0 1 2 3 4 5 6 7 8 9; do
+    feel_shot "_page$i"
+    while IFS= read -r line; do
+      xy=$(echo "$line" | cut -f1); k=$(echo "$line" | cut -f2); label=$(echo "$line" | cut -f3)
+      grep -qxF "$k" "$OUT/feel/taps-done.txt" 2>/dev/null && continue
+      echo "$k" >> "$OUT/feel/taps-done.txt"
+      n=$((n + 1)); [ "$n" -gt 60 ] && break
+      adb shell input tap $xy; sleep 2
+      feel_shot "$(printf 'feel-t%02d' "$n")"
+      printf 'feel-t%02d\t%s\t%s\n' "$n" "$xy" "$label" >> "$OUT/feel/taps.txt"
+      [ "$(python3 "$QA_DIR/feel_facts.py" sig "$(feel_tree "$(printf 'feel-t%02d' "$n")")")" = "$(python3 "$QA_DIR/feel_facts.py" sig "$(feel_tree "_page$i")")" ] \
+        || { adb shell input keyevent KEYCODE_BACK; sleep 2; feel_back_to_workout; }
+    done < <(python3 "$QA_DIR/feel_facts.py" taps "$(feel_tree "_page$i")")
+    [ "$n" -gt 60 ] && break
+    adb shell input swipe 540 1800 540 800 400 >/dev/null 2>&1; sleep 1
+  done
+  log "FEEL: $n controls tapped (qa-out/feel/taps.txt)"
+  feel_back_to_workout; feel_scroll_top
+  # 3. Life events, each with a before and an after picture.
+  feel_shot feel-L1-before; feel_rotate 1; feel_shot feel-L1-sideways; feel_rotate 0; feel_shot feel-L1-after
+  feel_shot feel-L2-before
+  adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1; sleep 2; feel_rotate 1
+  adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 3; feel_rotate 0
+  feel_shot feel-L2-after
+  feel_shot feel-L3-before; adb shell input keyevent KEYCODE_HOME; sleep 8
+  adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 4; feel_shot feel-L3-after
+  feel_shot feel-L4-before; adb shell input keyevent KEYCODE_SLEEP; sleep 25; adb shell input keyevent KEYCODE_WAKEUP; sleep 1
+  adb shell wm dismiss-keyguard >/dev/null 2>&1 || true; sleep 2; feel_shot feel-L4-after
+  feel_shot feel-L5-before; adb shell input keyevent KEYCODE_HOME; sleep 3; adb shell am kill "$PKG"; sleep 3
+  adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 10; feel_shot feel-L5-after
+  feel_back_to_workout
+  feel_shot feel-L6-before; adb shell svc wifi disable; adb shell svc data disable; sleep 5; feel_shot feel-L6-offline
+  adb shell svc wifi enable; adb shell svc data enable; sleep 5; feel_shot feel-L6-after
+  # L7: the last exercise's name row held and dragged to the top edge; held there 4 s (does the list scroll?).
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12; do adb shell input swipe 540 1800 540 600 150 >/dev/null 2>&1; done; sleep 1
+  feel_shot feel-L7-before
+  row=$(python3 "$QA_DIR/feel_facts.py" taps "$(feel_tree feel-L7-before)" | grep -i 'open its history' | tail -1 | cut -f1)
+  if [ -n "$row" ]; then
+    set -- $row
+    adb shell input motionevent DOWN "$1" "$2"; sleep 1.5
+    t0=$2
+    while [ "$t0" -gt 260 ]; do t0=$((t0 - 80)); adb shell input motionevent MOVE "$1" "$t0"; done
+    sleep 4; adb exec-out screencap -p > "$OUT/feel/feel-L7-held-at-top-edge.png"
+    adb shell input motionevent UP "$1" "$t0"; sleep 2
+    feel_shot feel-L7-after
+  else
+    log "FEEL: L7 found no exercise name row to drag"
+  fi
+  feel_scroll_top
+  # L8: the shade after a tick, then the screen left open 2 minutes.
+  xy=$(python3 "$QA_DIR/feel_facts.py" taps "$(feel_tree feel-L7-after 2>/dev/null || feel_tree feel-L6-after)" | grep -iE 'mark .*complete' | head -1 | cut -f1)
+  feel_shot feel-L8-before
+  [ -n "$xy" ] && { adb shell input tap $xy; sleep 2; }
+  adb shell cmd statusbar expand-notifications; sleep 2; feel_shot feel-L8-shade-after-tick
+  adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+  sleep 120; feel_shot feel-L8-after
+  feel_rotate 0; adb shell settings put system accelerometer_rotation 1 >/dev/null 2>&1 || true
+  rm -f "$OUT/feel"/_probe.* "$OUT/feel"/_page*
+  python3 "$QA_DIR/feel_facts.py" facts "$OUT/feel" > "$OUT/feel/screen-facts.md" 2>> "$OUT/feel/facts.err" || true
+  log "FEEL: $(ls "$OUT/feel"/*.png 2>/dev/null | wc -l | tr -d ' ') pictures, $(head -4 "$OUT/feel/screen-facts.md" | tail -1)"
+  adb shell settings put system font_scale "${BASE_FONT:-1.0}" >/dev/null 2>&1 || true
+}
+if qa_runs feel; then
+  log "part FEEL start"
+  part_feel
+fi
+
 # ---------------------------------------------------------------- part MK (audit v2 B1: Monkey)
 # Random taps, swipes and keys INSIDE the app only (-p), with a fixed seed (the same run can be
 # repeated) and no system keys, for ~10 minutes after the scripted parts. Fails on a crash or an

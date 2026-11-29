@@ -1,0 +1,24 @@
+# Part FEEL (R-654, audit method v2 pilot): start the next routine from Up next, on the owner's phone
+# size at the largest text (run-device-qa.sh sets font 2.0 and 360 dp first). Runs after part W, so the
+# app already holds the ~500-workout Hevy history and a finished Push A. A picture part: it only opens
+# the live workout screen; part_feel then photographs it, taps every control once and runs the life events.
+appId: com.mettleup.app
+---
+- launchApp
+- tapOn:
+    text: "Wait"
+    optional: true
+- extendedWaitUntil:
+    visible: 'Up next: .*'
+    timeout: 60000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Start$"
+- tapOn: "^Start$"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- extendedWaitUntil:
+    visible: "Log a set to finish|Finish workout"
+    timeout: 30000
