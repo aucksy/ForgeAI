@@ -42,7 +42,7 @@ import { fmtInt, fmtWeight, kgToDisplay, weightUnit } from '@/lib/format';
 
 import { exerciseIdsForKeys } from '../db/folderRepo';
 import { supersetLabel } from '../lib/superset';
-import { supersetRestOf } from '../lib/restButton';
+import { restSavedLine, supersetRestOf } from '../lib/restButton';
 import { alternativesFor, type Alternative } from '../plans/builder';
 import { swapContextFor } from '../services/plansService';
 import { earlierCards, liveRecordFlags } from '../services/liveRecords';
@@ -96,7 +96,7 @@ import { SetTypeSheet } from './SetTypeSheet';
 import { SupersetSheet } from './SupersetSheet';
 import { SwapSheet } from './SwapSheet';
 import { Glyph } from './TrackerGlyph';
-import { SheetRow, TrackerSheet } from './TrackerSheet';
+import { MenuRow, TrackerSheet } from './TrackerSheet';
 
 const cap = (s: string): string => (s.length === 0 ? s : s.charAt(0).toUpperCase() + s.slice(1));
 /** R-65: the beaten kg line's soft green, as the "good" Badge's. */
@@ -158,6 +158,8 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
   const setSupersetGroup = useActiveWorkout((s) => s.setSupersetGroup);
   const setExerciseNote = useActiveWorkout((s) => s.setExerciseNote);
   const setRestSec = useActiveWorkout((s) => s.setRestSec);
+  const setRoundRest = useActiveWorkout((s) => s.setRoundRest);
+  const noteRest = useActiveWorkout((s) => s.noteRest);
   const setSetType = useActiveWorkout((s) => s.setSetType);
   const setRpe = useActiveWorkout((s) => s.setRpe);
   const toggleDone = useActiveWorkout((s) => s.toggleDone);
@@ -556,7 +558,8 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
         <View style={{ flex: 1 }}>
           <Pressable
             onPress={openExercisePage}
-            hitSlop={{ top: 8, bottom: 4 }}
+            // R-637 round 2 (finding 4): a one-line name is 22 dp tall; 13 above and below make it 48 to the finger.
+            hitSlop={{ top: 13, bottom: 13 }}
             accessibilityRole="link"
             accessibilityLabel={`${exercise.name}. Open its history and how-to`}
             style={{ alignSelf: 'flex-start', maxWidth: '100%' }}
@@ -598,7 +601,14 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
       {group == null && !(sourceLine && !compact) && editing ? null : (
       <View onLayout={onRowLayout} style={{ marginTop: 6, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>
         {group != null ? (
-          <Pressable onPress={() => setSheet('superset')} accessibilityRole="button" accessibilityLabel="Edit superset" style={{ flexShrink: 0 }}>
+          <Pressable
+            onPress={() => setSheet('superset')}
+            // R-637 round 2 (finding 4): the 23 dp chip reaches 49 dp to the finger.
+            hitSlop={{ top: 13, bottom: 13, left: 4, right: 4 }}
+            accessibilityRole="button"
+            accessibilityLabel="Edit superset"
+            style={{ flexShrink: 0 }}
+          >
             <Badge label={`Superset ${supersetLabel(group)}`} tone="neutral" />
           </Pressable>
         ) : null}
@@ -994,7 +1004,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
         <View style={{ gap: 2 }}>
           {/* R-637 G5 (a, feel review 30 Nov 2026): no body-part line here any more. The muscle tag is back under
               the name (R-673 7g), so the menu showed the body part a second time. */}
-          <SheetRow
+          <MenuRow
             label={noteOpen ? 'Edit note' : 'Add note'}
             leading={<Glyph name="pencil" size={20} color={color.accent} />}
             onPress={() => {
@@ -1004,7 +1014,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
             }}
           />
           {logType === 'weight_reps' ? (
-            <SheetRow
+            <MenuRow
               label="Add warm-up sets"
               leading={<Icon name="plus" size={20} color={color.accent} />}
               onPress={() => {
@@ -1015,7 +1025,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
           ) : null}
           {/* R-638 (approval item 4b, 29 Nov 2026): one empty drop row after the last set. */}
           {canAddDropSet(exercise, compact) ? (
-            <SheetRow
+            <MenuRow
               label="Add drop set"
               leading={<Icon name="plus" size={20} color={color.accent} />}
               onPress={() => {
@@ -1027,7 +1037,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
             />
           ) : null}
           {hasCountingChoice(exercise) ? (
-            <SheetRow
+            <MenuRow
               label="Counting"
               value={LOAD_MODE_LABEL[loadMode].title}
               leading={<Glyph name="scale-split" size={20} color={color.accent} />}
@@ -1035,7 +1045,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
             />
           ) : null}
           {exercise.equipment === 'barbell' && logType === 'weight_reps' ? (
-            <SheetRow
+            <MenuRow
               label="Plate calculator"
               leading={<Icon name="dumbbell" size={20} color={color.accent} />}
               onPress={() => {
@@ -1050,27 +1060,27 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
             />
           ) : null}
           {moves?.up ? (
-            <SheetRow
+            <MenuRow
               label={moves.up === 'superset' ? 'Move superset up' : 'Move up'}
               leading={<Glyph name="chevron-up" size={20} color={color.accent} />}
               onPress={() => onMove(-1)}
             />
           ) : null}
           {moves?.down ? (
-            <SheetRow
+            <MenuRow
               label={moves.down === 'superset' ? 'Move superset down' : 'Move down'}
               leading={<Glyph name="chevron-down" size={20} color={color.accent} />}
               onPress={() => onMove(1)}
             />
           ) : null}
-          <SheetRow
+          <MenuRow
             label="Superset"
             value={group != null ? supersetLabel(group) : undefined}
             leading={<Icon name="zap" size={20} color={color.accent} />}
             onPress={() => openAfterMenu('superset')}
           />
           {canSwapToday ? (
-            <SheetRow
+            <MenuRow
               label="Swap exercise"
               value="This workout"
               leading={<Glyph name="swap" size={20} color={color.accent} />}
@@ -1080,7 +1090,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
               }}
             />
           ) : null}
-          <SheetRow
+          <MenuRow
             label="Remove exercise"
             danger
             leading={<Glyph name="trash" size={20} color={color.criticalText} />}
@@ -1097,21 +1107,40 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
         title={roundRest ? 'Rest after each round' : 'Rest timer'}
         subtitle={
           roundRest && group != null
-            ? `For every exercise in Superset ${supersetLabel(group)}. Remembered for next time.`
+            ? `For Superset ${supersetLabel(group)} in this workout. Each exercise keeps its own rest.`
             : `For ${exercise.name}. Remembered for next time.`
         }
         value={ownRest}
         defaultSec={defaultRest}
         error={restSaveError}
         onChoose={(sec) => {
-          // Phase 2 (RT-11): close only once it is kept for next time; else say so, calmly.
           setRestSaveError(null);
-          // R-637 G5 (c): a superset's round rest is set for every exercise in it, so whichever ends the round
-          // (uneven sets, a warm-up) rests the time the button shows.
-          const keys = roundRest ? roundRest.keys.split('\n') : [exercise.key];
-          void Promise.all(keys.map((k) => setRestSec(k, sec))).then((kept) => {
-            if (kept.every(Boolean)) setSheet(null);
-            else setRestSaveError("Couldn't save it for next time. It applies to this workout.");
+          if (roundRest && group != null) {
+            // R-637 review item 2 (owner choice A, 30 Nov 2026): a round rest is for this workout and this superset
+            // only; each exercise keeps its own saved rest. Round 2 (finding 13): one line says so, with Undo.
+            const keys = new Set(roundRest.keys.split('\n'));
+            const before = useActiveWorkout.getState().exercises.find((e) => keys.has(e.key) && e.roundRestSec !== undefined)?.roundRestSec;
+            setRoundRest(exercise.key, sec);
+            setSheet(null);
+            if (sec !== roundRest.restSec) {
+              noteRest(restSavedLine({ name: `Superset ${supersetLabel(group)}`, sec, defaultSec: defaultRest, round: true }), {
+                kind: 'round',
+                exKey: exercise.key,
+                roundRestSec: before,
+              });
+            }
+            return;
+          }
+          // Phase 2 (RT-11): close only once it is kept for next time; else say so, calmly.
+          const before = exercise.restSec ?? null;
+          void setRestSec(exercise.key, sec).then((kept) => {
+            if (!kept) {
+              setRestSaveError("Couldn't save it for next time. It applies to this workout.");
+              return;
+            }
+            setSheet(null);
+            // Round 2 (finding 13): the rest changes for good, so one line says what was kept, with Undo.
+            if (sec !== before) noteRest(restSavedLine({ name: exercise.name, sec, defaultSec: defaultRest }), { kind: 'own', exKey: exercise.key, restSec: before });
           });
         }}
         onClose={() => {

@@ -640,7 +640,7 @@ fi
 if runs 5; then
   log "condition 5: Doze and standby bucket rare, a 1:30 rest with the screen off"
   [ "$ONBOARDED" = 1 ] || runs 4 || step C5 0 member "demo data" -- member xc-seed-demo
-  step C5 1 member "a bench workout, rest 1:30 running" -- member xc-open-rest REST="Rest 1:30" SHOT=5
+  step C5 1 member "a bench workout, rest 1:30 running" -- member xc-open-rest REST="Rest Default · 1:30" SHOT=5
   if ok_so_far C5; then
     c5_low() {
       # Run 38983728841: one set right after the screen went off read back 20 (working set); the

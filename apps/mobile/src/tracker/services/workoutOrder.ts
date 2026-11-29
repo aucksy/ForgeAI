@@ -82,11 +82,19 @@ export function tidySupersets(list: DraftExercise[]): DraftExercise[] {
   const out = list.map((e) => {
     const g = e.supersetGroup ?? null;
     const next = g == null ? null : renum.get(g) ?? null;
-    if (next === g) return e;
+    // R-637 review item 2: a card left alone drops its superset's round rest (this workout only).
+    const lone = next == null && e.roundRestSec !== undefined;
+    if (next === g && !lone) return e;
     changed = true;
-    return { ...e, supersetGroup: next };
+    return lone ? { ...withoutRoundRest(e), supersetGroup: next } : { ...e, supersetGroup: next };
   });
   return changed ? out : list;
+}
+
+/** R-637 review item 2: the card without a round rest (it left its superset, or joined another). */
+function withoutRoundRest(e: DraftExercise): DraftExercise {
+  const { roundRestSec: _gone, ...rest } = e;
+  return rest;
 }
 
 /**
@@ -97,7 +105,7 @@ export function tidySupersets(list: DraftExercise[]): DraftExercise[] {
 export function joinSuperset(list: readonly DraftExercise[], exKey: string, group: number | null): DraftExercise[] {
   const me = list.find((e) => e.key === exKey);
   if (!me || (me.supersetGroup ?? null) === group) return [...list];
-  const moved: DraftExercise = { ...me, supersetGroup: group };
+  const moved: DraftExercise = { ...withoutRoundRest(me), supersetGroup: group };
   const rest = list.filter((e) => e.key !== exKey);
   let at = -1;
   if (group != null) for (let i = 0; i < rest.length; i++) if (rest[i].supersetGroup === group) at = i;

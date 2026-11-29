@@ -8,27 +8,29 @@
  *    not in the list (an old 1:15, a 7:00 from an import) shows as the selected Custom chip.
  *  - RT-11: `onChoose` may report that the choice could not be saved; the sheet then stays open
  *    with the parent's short message (`error`) instead of closing as if it were kept.
+ *
+ * R-637 round 2 (feel review, 30 Nov 2026): the times sit in an even grid, every cell the same width and every
+ * row the same count (fewer per row at large text), with "Default" and "Custom" as full-width rows above and
+ * below (finding 12: a ragged 2-4-4-3-2 wrap). The line under the title runs under the title row (finding 23).
  */
 import { useEffect, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View, useWindowDimensions } from 'react-native';
 
 import { InlineError } from '@/components/ui/InlineError';
 import { color, radius, space, type } from '@/theme/tokens';
 
-import { defaultIsChosen, restTimeChoices } from '../lib/restButton';
+import { defaultIsChosen, restGridColumns, restGridRows, restTimeChoices } from '../lib/restButton';
 import { REST_CHOICES, fmtRest, parseCustomRest } from '../services/restRules';
 import { TrackerSheet } from './TrackerSheet';
 
 function Chip({
   label,
   selected,
-  wide,
   a11y,
   onPress,
 }: {
   label: string;
   selected: boolean;
-  wide?: boolean;
   a11y: string;
   onPress: () => void;
 }) {
@@ -39,7 +41,9 @@ function Chip({
       accessibilityState={{ selected }}
       accessibilityLabel={a11y}
       style={{
-        minWidth: wide ? 140 : 72,
+        // Round 2 (finding 12): every chip fills its cell (a grid cell, or a full-width row).
+        flex: 1,
+        minWidth: 0,
         minHeight: 48,
         paddingHorizontal: space.md,
         borderRadius: radius.pill,
@@ -110,9 +114,13 @@ export function RestPickerSheet({
   onClose: () => void;
 }) {
   // R-637 G5 (d, feel review 30 Nov 2026): it offered "Default · 1:30" and "1:30" side by side. One choice per
-  // time: the default's own time shows only as "Default · 1:30", also chosen for an own rest of that time.
+  // time: the default's own time shows only as "Default · 1:30". Review item 4: "Default" is ticked only when
+  // there is no saved rest; a saved rest of the default's time shows as its own ticked chip.
   const defaultChosen = defaultIsChosen(value, defaultSec);
-  const custom = value != null && value > 0 && !defaultChosen && !REST_CHOICES.includes(value);
+  const custom = value != null && value > 0 && !REST_CHOICES.includes(value);
+  // The sheet's content: the window less 20 dp padding and the 1 dp border on each side.
+  const { width, fontScale } = useWindowDimensions();
+  const columns = restGridColumns(width - 2 * space.xl - 2, fontScale);
   const [editing, setEditing] = useState(false);
   const [min, setMin] = useState('');
   const [sec, setSec] = useState('');
@@ -138,32 +146,43 @@ export function RestPickerSheet({
   };
 
   return (
-    <TrackerSheet visible={visible} title={title} subtitle={subtitle} onClose={onClose}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+    <TrackerSheet visible={visible} title={title} subtitle={subtitle} subtitleBelow onClose={onClose}>
+      <View style={{ gap: space.sm }}>
         {defaultSec != null ? (
-          <Chip
-            label={`Default · ${fmtRest(defaultSec)}`}
-            selected={defaultChosen}
-            wide
-            a11y={`Rest Default · ${fmtRest(defaultSec)}`}
-            onPress={() => onChoose(null)}
-          />
+          <View style={{ flexDirection: 'row' }}>
+            <Chip
+              label={`Default · ${fmtRest(defaultSec)}`}
+              selected={defaultChosen}
+              a11y={`Rest Default · ${fmtRest(defaultSec)}`}
+              onPress={() => onChoose(null)}
+            />
+          </View>
         ) : null}
-        {restTimeChoices(defaultSec).map((s) => (
-          <Chip
-            key={s}
-            label={fmtRest(s)}
-            selected={s === value}
-            a11y={s === 0 ? 'Rest timer off' : `Rest ${fmtRest(s)}`}
-            onPress={() => onChoose(s)}
-          />
+        {restGridRows(restTimeChoices(defaultSec, value), columns).map((row, i) => (
+          <View key={`row-${i}`} style={{ flexDirection: 'row', gap: space.sm }}>
+            {row.map((s, j) =>
+              s == null ? (
+                <View key={`blank-${j}`} style={{ flex: 1 }} />
+              ) : (
+                <Chip
+                  key={s}
+                  label={fmtRest(s)}
+                  selected={s === value}
+                  a11y={s === 0 ? 'Rest timer off' : `Rest ${fmtRest(s)}`}
+                  onPress={() => onChoose(s)}
+                />
+              ),
+            )}
+          </View>
         ))}
-        <Chip
-          label={custom && value != null ? `Custom · ${fmtRest(value)}` : 'Custom'}
-          selected={custom || editing}
-          a11y={custom && value != null ? `Custom rest, ${fmtRest(value)}. Change` : 'Custom rest'}
-          onPress={() => setEditing(true)}
-        />
+        <View style={{ flexDirection: 'row' }}>
+          <Chip
+            label={custom && value != null ? `Custom · ${fmtRest(value)}` : 'Custom'}
+            selected={custom || editing}
+            a11y={custom && value != null ? `Custom rest, ${fmtRest(value)}. Change` : 'Custom rest'}
+            onPress={() => setEditing(true)}
+          />
+        </View>
       </View>
       {editing ? (
         <View style={{ marginTop: space.md, gap: space.sm }}>

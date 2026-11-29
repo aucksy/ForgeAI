@@ -256,8 +256,9 @@ appId: com.mettleup.app
     env:
       FIND: 'Rest 0:30'
 - tapOn: "Rest 0:30"
+# R-637 review item 2: a round rest is for this workout only; the picker says so.
 - extendedWaitUntil:
-    notVisible: 'For .*Remembered for next time\.'
+    notVisible: 'For Superset .* in this workout\. Each exercise keeps its own rest\.'
     timeout: 10000
 - takeScreenshot: w-37-superset-made
 # R-637 G5 (c, 30 Nov 2026): a superset rests once, after the round; its cards' buttons say so.

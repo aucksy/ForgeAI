@@ -48,6 +48,8 @@ describe('R-637 G5 (b): the Previous line never splits the workout name', () => 
 
 describe('R-637 G5 (c): every superset card shows the rest that really runs, after the round', () => {
   const ex = (key: string, supersetGroup: number | null, restSec: number | null) => ({ key, supersetGroup, restSec });
+  // Round 2 (review items 1-2): a round rest picked in this workout (`roundRestSec`) comes first; with none, the
+  // last exercise's own rest. r637FeelReview2.test.ts pins the rest that runs to the same rule.
   it('the round rest is the last exercise\'s own rest (its tick ends the round), the same on every card', () => {
     const list = [ex('a', null, 120), ex('b', 1, null), ex('c', 1, 30), ex('d', null, null)];
     expect(supersetRestOf(list, 'b')).toEqual({ keys: 'b\nc', restSec: 30 });
@@ -69,12 +71,12 @@ describe('R-637 G5 (c): every superset card shows the rest that really runs, aft
     expect(card).toContain('`Rest timer after each round ${fmtRest(restSec)}. Change`');
     expect(card).toContain("'Rest timer after each round off. Change'");
     expect(card).toContain('const ownRest = roundRest ? roundRest.restSec : (exercise.restSec ?? null);');
-    // The picker: its own title and line for a superset, and the choice goes to every exercise in it.
+    // The picker: its own title and line for a superset. Round 2 (review item 2): the choice is the superset's
+    // round rest in this workout (setRoundRest); no exercise's saved rest changes.
     expect(card).toContain("title={roundRest ? 'Rest after each round' : 'Rest timer'}");
-    expect(card).toContain('`For every exercise in Superset ${supersetLabel(group)}. Remembered for next time.`');
-    expect(card).toContain("const keys = roundRest ? roundRest.keys.split('\\n') : [exercise.key];");
-    expect(card).toContain('Promise.all(keys.map((k) => setRestSec(k, sec)))');
-    expect(card).toContain('if (kept.every(Boolean)) setSheet(null);');
+    expect(card).toContain('`For Superset ${supersetLabel(group)} in this workout. Each exercise keeps its own rest.`');
+    expect(card).toContain('setRoundRest(exercise.key, sec);');
+    expect(card).toContain('void setRestSec(exercise.key, sec).then((kept) => {');
   });
 });
 
@@ -88,26 +90,29 @@ describe('R-637 G5 (d): the rest picker shows one choice per time', () => {
     expect(restTimeChoices(75)).toEqual([...REST_CHOICES]);
     expect(restTimeChoices(undefined)).toEqual([...REST_CHOICES]);
   });
-  it('"Default" is the chosen one for no own rest, and for an own rest of the default\'s time', () => {
+  // Round 2 (review item 4): only for no own rest; a saved 1:30 shows as its own ticked 1:30.
+  it('"Default" is the chosen one for no own rest', () => {
     expect(defaultIsChosen(null, 90)).toBe(true);
-    expect(defaultIsChosen(90, 90)).toBe(true);
+    expect(defaultIsChosen(90, 90)).toBe(false);
     expect(defaultIsChosen(60, 90)).toBe(false);
     expect(defaultIsChosen(null, undefined)).toBe(false);
   });
   it('the picker uses them, and an own rest of the default\'s time is not called "Custom"', () => {
     const sheet = read('src/tracker/components/RestPickerSheet.tsx');
-    expect(sheet).toContain('{restTimeChoices(defaultSec).map((s) => (');
+    // Round 2 (finding 12): the times sit in an even grid of rows.
+    expect(sheet).toContain('restGridRows(restTimeChoices(defaultSec, value), columns)');
     expect(sheet).not.toContain('{REST_CHOICES.map(');
     expect(sheet).toContain('selected={defaultChosen}');
-    expect(sheet).toContain('const custom = value != null && value > 0 && !defaultChosen && !REST_CHOICES.includes(value);');
+    expect(sheet).toContain('const custom = value != null && value > 0 && !REST_CHOICES.includes(value);');
   });
 });
 
 describe('R-637 G5 (e): no menu word breaks mid-word at the largest text', () => {
   const sheet = read('src/tracker/components/TrackerSheet.tsx');
-  const row = sheet.slice(sheet.indexOf('export function SheetRow'), sheet.indexOf('export function TrackerSheet'));
-  it('the workout sheets have their own row, not the shared one that squeezed the label', () => {
-    expect(sheet).not.toMatch(/export \{ SheetRow \} from '@\/components\/ui\/Sheet'/);
+  // Round 2 (review item 6): only the card's ••• menu uses this row (MenuRow); every other sheet keeps the shared one.
+  const row = sheet.slice(sheet.indexOf('export function MenuRow'), sheet.indexOf('export function TrackerSheet'));
+  it('the card menu has its own row, not the shared one that squeezed the label', () => {
+    expect(read('src/tracker/components/ExerciseLogCard.tsx')).toContain('<MenuRow');
     expect(row.length).toBeGreaterThan(0);
   });
   it('label and value share a wrapping line: the value moves under the label rather than squeeze it', () => {
@@ -115,7 +120,8 @@ describe('R-637 G5 (e): no menu word breaks mid-word at the largest text', () =>
     // The label no longer takes `flex: 1` (which let a long value squeeze it narrower than one word).
     expect(row).not.toMatch(/\bflex: 1,\s*fontFamily/);
     expect(row).toMatch(/flexGrow: 1,\s*flexShrink: 1,\s*fontFamily: type\.bodySemi/);
-    expect(row).toMatch(/flexShrink: 1, marginLeft: 'auto', fontFamily: type\.monoBold/);
+    // Round 2 (finding 19): a value that moved down sits at the left, under its label.
+    expect(row).toMatch(/flexShrink: 1, fontFamily: type\.monoBold/);
   });
   it('the same spoken label and 48 dp height as before', () => {
     expect(row).toContain('accessibilityLabel={value ? `${label}, ${value}` : label}');

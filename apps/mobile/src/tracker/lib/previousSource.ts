@@ -49,12 +49,22 @@ const NBSP = '\u00A0';
 /** A workout name this long or shorter is kept whole on one line. */
 export const NAME_KEEP_WHOLE = 16;
 
-/** The name's words held together: all of them when short, else the last two (so no word stands alone). */
+/** A last word this short ("B", "2", "Day") is never left alone on a line, however long the word before it. */
+const SHORT_LAST_WORD = 3;
+
+/**
+ * The name's words held together: all of them when short, else the last two (so no word stands alone). R-637
+ * review item 7 (30 Nov 2026): when the last two are too long to hold, a short last word ("Supercalifragilistic
+ * B") still goes with the word before it; two long words ("Hypertrophy Specialization") may break between them,
+ * since holding them would break a word in the middle.
+ */
 function glueName(name: string): string {
   if (name.length <= NAME_KEEP_WHOLE) return name.replace(/ /g, NBSP);
   const cut = name.lastIndexOf(' ');
-  const tail = cut > 0 ? name.slice(name.lastIndexOf(' ', cut - 1) + 1) : name;
-  return cut > 0 && tail.length <= NAME_KEEP_WHOLE ? `${name.slice(0, cut)}${NBSP}${name.slice(cut + 1)}` : name;
+  if (cut <= 0) return name;
+  const tail = name.slice(name.lastIndexOf(' ', cut - 1) + 1);
+  const last = name.slice(cut + 1);
+  return tail.length <= NAME_KEEP_WHOLE || last.length <= SHORT_LAST_WORD ? `${name.slice(0, cut)}${NBSP}${last}` : name;
 }
 
 /**

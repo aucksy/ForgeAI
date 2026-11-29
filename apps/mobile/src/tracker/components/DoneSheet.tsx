@@ -9,6 +9,8 @@
  * backdrop, the 90 % cap, the scroll-when-taller body, the keyboard room, the closing clock that
  * `tell()` / `askConfirm` wait for, "Remove animations". Keep it in step with Sheet.tsx
  * (test/tracker/doneSheet.test.ts reads both). Used through `TrackerSheet` with `onDone`.
+ * R-637 round 2 (finding 23, 30 Nov 2026): `subtitleBelow` puts the line under the title row, the full width, so
+ * the × lines up with the title instead of the middle of a two-line block (the rest picker).
  */
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
@@ -25,6 +27,8 @@ export interface DoneSheetProps {
   visible: boolean;
   title: string;
   subtitle?: string;
+  /** The subtitle runs under the title row (the × then sits beside the title alone). */
+  subtitleBelow?: boolean;
   onClose: () => void;
   /** ✓: keep and close. */
   onDone: () => void;
@@ -33,7 +37,7 @@ export interface DoneSheetProps {
   children: ReactNode;
 }
 
-export function DoneSheet({ visible, title, subtitle, onClose, onDone, showDone, children }: DoneSheetProps) {
+export function DoneSheet({ visible, title, subtitle, subtitleBelow = false, onClose, onDone, showDone, children }: DoneSheetProps) {
   const insets = useSafeAreaInsets();
   const reduced = useReduceMotion();
   const [viewH, setViewH] = useState(0);
@@ -93,7 +97,7 @@ export function DoneSheet({ visible, title, subtitle, onClose, onDone, showDone,
                 <Text accessibilityRole="header" numberOfLines={2} style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
                   {title}
                 </Text>
-                {subtitle ? (
+                {subtitle && !subtitleBelow ? (
                   <Text numberOfLines={3} style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, marginTop: 2 }}>
                     {subtitle}
                   </Text>
@@ -134,6 +138,14 @@ export function DoneSheet({ visible, title, subtitle, onClose, onDone, showDone,
                 <Icon name="close" size={22} color={color.inkMuted} />
               </Pressable>
             </View>
+            {subtitle && subtitleBelow ? (
+              <Text
+                numberOfLines={3}
+                style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, paddingHorizontal: space.xl, marginTop: -space.xs }}
+              >
+                {subtitle}
+              </Text>
+            ) : null}
             <ScrollView
               style={{ flexGrow: 0, flexShrink: 1 }}
               scrollEnabled={overflows}

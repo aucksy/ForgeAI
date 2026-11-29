@@ -66,11 +66,12 @@ import {
   setsPatchFor,
   warmupsPatchFor,
 } from '@/tracker/plans/routineSets';
-import { DEFAULT_REST_SEC, fmtRest } from '@/tracker/services/restRules';
+import { fmtRest } from '@/tracker/services/restRules';
 import { dayTypeLabel } from '@/tracker/services/finishSummary';
 import { swapContextFor } from '@/tracker/services/plansService';
 import { askAboutOpenWorkout, showActiveWorkout } from '@/tracker/services/workoutStart';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
+import { useRestTimer } from '@/tracker/store/restTimerStore';
 import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
 import { isRepRangeChoice, rangeForRow, type RepRangeChoice } from '@/tracker/engine/repRanges';
 import { REP_RANGE_CHOICES } from '@/tracker/services/targetChoices';
@@ -164,6 +165,13 @@ export default function RoutineEditorScreen() {
   }, [id]);
 
   useFocusEffect(reload);
+
+  // R-637 review item 5 (30 Nov 2026): the rest picker offers the member's own default ("Default · 2:00"), not a
+  // fixed 1:30, so a real 1:30 choice is there when the default is another time.
+  const restDefault = useRestTimer((s) => s.defaultSec);
+  useEffect(() => {
+    void useRestTimer.getState().loadDefault().catch(() => undefined);
+  }, []);
 
   /** RP-15: run a save; a failure says so and keeps the change on screen, with Try again. */
   const save = (job: () => Promise<void>): void => {
@@ -775,7 +783,7 @@ export default function RoutineEditorScreen() {
         title="Rest in this routine"
         subtitle={routine?.exercises.find((x) => x.id === restFor)?.exercise.name}
         value={routine?.exercises.find((x) => x.id === restFor)?.restSec ?? null}
-        defaultSec={DEFAULT_REST_SEC}
+        defaultSec={restDefault}
         onClose={() => setRestFor(null)}
         onChoose={(sec) => {
           const peId = restFor;

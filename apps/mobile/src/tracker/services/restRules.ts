@@ -174,8 +174,24 @@ export function afterSetCompleted(
     if (hasOpenWorkingSet(members[i])) return { restSec: null, nextExKey: members[i].key };
   }
   // End of the round → rest, then start the next round at the first member with work.
+  // R-637 review item 1 (30 Nov 2026): the superset's ONE round rest (`roundRestOwn`), the time every card
+  // of it shows, never the rest of whichever exercise happened to end the round (Bench 3:00 × 4 and Row
+  // 1:00 × 3: after Bench set 4 the card said 1:00 while a 3:00 rest ran).
+  const round = effectiveRestSec({ restSec: roundRestOwn(members) }, defaultSec);
   const first = members.find((m) => hasOpenWorkingSet(m));
-  return { restSec, nextExKey: first && first.key !== exKey ? first.key : null };
+  return { restSec: round > 0 ? round : null, nextExKey: first && first.key !== exKey ? first.key : null };
+}
+
+/**
+ * R-637 review items 1-2 (30 Nov 2026): a superset's one rest after each round, as an own rest (seconds, 0 = off,
+ * null = the default). The round rest picked in this workout (`roundRestSec` on its exercises, set together;
+ * never saved for next time), else the last exercise's own rest (its tick ends a full round). Every card of the
+ * superset shows it and every end of a round runs it. PURE.
+ */
+export function roundRestOwn(members: readonly Pick<DraftExercise, 'restSec' | 'roundRestSec'>[]): number | null {
+  const picked = members.find((m) => m.roundRestSec !== undefined);
+  if (picked) return picked.roundRestSec ?? null;
+  return members[members.length - 1]?.restSec ?? null;
 }
 
 /**

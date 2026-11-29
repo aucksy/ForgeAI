@@ -163,6 +163,10 @@ export default function ActiveWorkoutScreen() {
   const lastCopy = useActiveWorkout((s) => s.lastCopy);
   const undoCopy = useActiveWorkout((s) => s.undoCopy);
   const dismissCopy = useActiveWorkout((s) => s.dismissCopy);
+  // R-637 round 2 (finding 13): a picked rest says what was kept, with Undo.
+  const lastRest = useActiveWorkout((s) => s.lastRest);
+  const undoRest = useActiveWorkout((s) => s.undoRest);
+  const dismissRest = useActiveWorkout((s) => s.dismissRest);
   // The entry bar on the keyboard (a set box has the cursor). It takes Finish's place only
   // while the keyboard is open; Finish is back the moment it closes.
   const entry = useEntryBar();
@@ -821,6 +825,11 @@ export default function ActiveWorkoutScreen() {
                 onAction={undoCopy}
                 onDismiss={() => dismissCopy(lastCopy.id)}
               />
+            </View>
+          ) : null}
+          {lastRest ? (
+            <View style={{ marginBottom: space.sm }}>
+              <UndoBar key={lastRest.id} message={lastRest.text} onAction={undoRest} onDismiss={() => dismissRest(lastRest.id)} />
             </View>
           ) : null}
           {leftOut && !entry ? (

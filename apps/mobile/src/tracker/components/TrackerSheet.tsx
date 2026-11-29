@@ -6,6 +6,8 @@
  * 13 Oct 2026: a sheet whose choices apply at once and that STAYS open after one (Set type, with
  * RPE) passes `onDone` + `changed`: a ✓ "Done" then shows beside the × once something changed
  * (`DoneSheet`). Sheets that close on the choice itself (rest, counting, superset, swap) need none.
+ * R-637 round 2: a sheet with a long line under its title (the rest picker) passes `subtitleBelow`, so the line
+ * runs under the title row and the × sits beside the title alone.
  */
 import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -15,17 +17,20 @@ import { color, radius, space, type } from '@/theme/tokens';
 
 import { DoneSheet } from './DoneSheet';
 
+/** Every other sheet keeps the shared row, as before R-637 (review item 6, 30 Nov 2026). */
+export { SheetRow } from '@/components/ui/Sheet';
+
 /**
- * One tappable row in a sheet: leading glyph, label, optional value. 48 dp tall. The same props and spoken
- * label as the shared row in components/ui.
+ * One tappable row of the exercise card's ••• menu: leading glyph, label, optional value. 48 dp tall. The same
+ * props and spoken label as the shared row in components/ui.
  *
  * R-637 G5 (e, feel review 30 Nov 2026): at the largest text the shared row broke a menu word mid-word
  * ("Counti / ng"): its label takes `flex: 1` and its value never shrinks, so a long value squeezes the label
  * narrower than one word. Here label and value share a wrapping line: when both do not fit, the value moves
- * under the label, and a long label wraps between words. (The shared row is frozen; the screens outside the
- * workout that use it directly keep it.)
+ * under the label, and a long label wraps between words. Round 2 (finding 19): a value that moved down sits at
+ * the left, under its label (it sat far right, on its own). Review item 6: only the card menu uses this row.
  */
-export function SheetRow({ label, value, leading, danger, onPress, selected }: SheetRowProps) {
+export function MenuRow({ label, value, leading, danger, onPress, selected }: SheetRowProps) {
   return (
     <Pressable
       onPress={onPress}
@@ -57,7 +62,7 @@ export function SheetRow({ label, value, leading, danger, onPress, selected }: S
           {label}
         </Text>
         {value ? (
-          <Text style={{ flexShrink: 1, marginLeft: 'auto', fontFamily: type.monoBold, fontSize: type.size.sub, color: color.inkSecondary }}>
+          <Text style={{ flexShrink: 1, fontFamily: type.monoBold, fontSize: type.size.sub, color: color.inkSecondary }}>
             {value}
           </Text>
         ) : null}
@@ -73,20 +78,31 @@ export function TrackerSheet({
   onClose,
   onDone,
   changed = false,
+  subtitleBelow = false,
   children,
 }: {
   visible: boolean;
   title: string;
   subtitle?: string;
+  /** The subtitle runs under the title row, the full width, so the × lines up with the title (R-637 round 2). */
+  subtitleBelow?: boolean;
   onClose: () => void;
   /** ✓ "Done" beside the × (keep and close), shown once `changed`. */
   onDone?: () => void;
   changed?: boolean;
   children: ReactNode;
 }) {
-  if (onDone) {
+  if (onDone || subtitleBelow) {
     return (
-      <DoneSheet visible={visible} title={title} subtitle={subtitle} onClose={onClose} onDone={onDone} showDone={changed}>
+      <DoneSheet
+        visible={visible}
+        title={title}
+        subtitle={subtitle}
+        subtitleBelow={subtitleBelow}
+        onClose={onClose}
+        onDone={onDone ?? onClose}
+        showDone={onDone ? changed : false}
+      >
         {children}
       </DoneSheet>
     );

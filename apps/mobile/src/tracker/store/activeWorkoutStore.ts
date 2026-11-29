@@ -55,7 +55,8 @@ import { historyScopeOrAll, readByScope, routineIdByName, scopeFor, type History
 import { getWorkoutSourceNames } from '@/tracker/db/workoutSourceNames';
 import { bestSetOf } from '@/tracker/lib/previousSource';
 import { useRestTimer } from '@/tracker/store/restTimerStore';
-import { effectiveRestSec, runningRestShift } from '@/tracker/services/restRules';
+import { supersetRestOf, withRoundRest } from '@/tracker/lib/restButton';
+import { effectiveRestSec, roundRestOwn, runningRestShift } from '@/tracker/services/restRules';
 import type { PriorBests } from '@/tracker/services/liveRecords';
 import { getRoutine } from '@/tracker/db/routineRepo';
 import { saveSessionEditsUnqueued } from '@/tracker/db/sessionEdit';
@@ -258,6 +259,13 @@ export interface DraftExercise {
    * rest, 0 = no timer. Saved per exercise, so it carries to the next workout.
    */
   restSec?: number | null;
+  /**
+   * R-637 review items 1-2 (30 Nov 2026): the superset's rest after each round, picked in THIS workout from a
+   * card of the superset (set on every exercise of it together; `restRules.roundRestOwn`). Never saved for next
+   * time, and it never changes `restSec`. Absent = not picked (the last exercise's own rest is used); null = the
+   * default; 0 = no rest. Dropped when the card leaves or joins a superset.
+   */
+  roundRestSec?: number | null;
   /** Phase 1: best weight / e1RM before this workout, for live record alerts. */
   bests?: PriorBests | null;
   /**
@@ -356,6 +364,17 @@ export interface PastRoutine {
   dayType: DayType;
 }
 
+/**
+ * R-637 G5 finding 13 (30 Nov 2026): the line shown after a rest is picked ("Leg Extension: rest 2:00 from now on"),
+ * for its Undo bar (not persisted). `undo`: what the choice replaced: an exercise's own rest (`setRestSec` again,
+ * so it is saved back), or a superset's round rest in this workout (absent = not picked). `id` = its own Undo clock.
+ */
+export interface LastRest {
+  id: number;
+  text: string;
+  undo: { kind: 'own'; exKey: string; restSec: number | null } | { kind: 'round'; exKey: string; roundRestSec?: number | null };
+}
+
 export interface ActiveWorkoutState {
   hydrated: boolean;
   active: boolean;
@@ -395,6 +414,8 @@ export interface ActiveWorkoutState {
    * held before, and what was written. `id` gives every copy a fresh Undo clock.
    */
   lastCopy: { id: number; exKey: string; count: number; before: CopyBefore[]; values: EntryValues } | null;
+  /** R-637 G5 finding 13: the last rest picked, for its "... from now on" line and Undo (not persisted). */
+  lastRest: LastRest | null;
   /** Phase W4: id of the session being CORRECTED, or null for a new workout. */
   editingSessionId: string | null;
   /** Edit mode only — the day the corrected session will claim. */
@@ -536,6 +557,18 @@ export interface ActiveWorkoutState {
   setExerciseNote: (exKey: string, note: string) => void;
   /** Phase 1: this exercise's rest length (null = default, 0 = off). Remembered per exercise. */
   setRestSec: (exKey: string, restSec: number | null) => Promise<boolean>;
+  /**
+   * R-637 review items 1-2: the rest after each round of `exKey`'s superset, for THIS workout only (null = the
+   * default, 0 = off): set on its exercises' `roundRestSec`, never saved, no exercise's own rest changes. A rest
+   * running after this superset's round moves with it. No superset: nothing happens.
+   */
+  setRoundRest: (exKey: string, restSec: number | null) => void;
+  /** R-637 G5 finding 13: show the "... from now on" line for a rest just picked, with what Undo puts back. */
+  noteRest: (text: string, undo: LastRest['undo']) => void;
+  /** Put the rest the last line names back as it was. */
+  undoRest: () => void;
+  /** That line's Undo bar ran out (only that line's: `id`). */
+  dismissRest: (id: number) => void;
   /** Prepend computed warm-up rows (isWarmup) to an exercise. */
   insertWarmupSets: (exKey: string, rows: { weightKg: number; reps: number }[]) => void;
   /** R-638: the menu's "Add drop set": one empty drop row after the last set (`withDropSet`), when `canAddDropSet`. */
@@ -683,6 +716,8 @@ export const DRAFT_SAVE_DEBOUNCE_MS = 300;
 let draftGen = 0;
 /** Each "Copy to sets below" gets its own number (its Undo bar's clock follows it). */
 let copySeq = 0;
+/** R-637: each rest line gets its own number (its Undo bar's clock follows it). */
+let restSeq = 0;
 let draftDirty = false;
 let draftTimer: ReturnType<typeof setTimeout> | null = null;
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -959,6 +994,20 @@ function elsewhereSessions(elsewhere: ReadonlyMap<string, readonly ExerciseHisto
 }
 
 /**
+ * R-637 review item 8 (30 Nov 2026): `readElsewhere` and then the names of those workouts, as ONE read that runs
+ * beside the warm-up and PREVIOUS-name reads (the names waited for all of them before, so "Previous: 3 Oct · Legs B"
+ * could show late). Never throws.
+ */
+async function readElsewhereNamed(
+  ids: readonly string[],
+  scope: HistoryScope | null,
+  before: HistoryBefore | null,
+): Promise<[Map<string, ExerciseHistoryEntry[]>, Map<string, string | null>]> {
+  const elsewhere = await readElsewhere(ids, scope, before);
+  return [elsewhere, await readSourceNames(elsewhereSessions(elsewhere))];
+}
+
+/**
  * The facts for these cards; null when last time cannot be read in one go (each card then
  * reads its own, as before). The extras never block a start: a failed read is "none".
  * `scope` ("Previous values"): last time and the carried note come from those workouts only.
@@ -1004,13 +1053,12 @@ async function prefetchCardFacts(
     // blocking a start.
     // R-136: a body-weight move already read every workout: nothing "elsewhere" to say.
     const empty = ids.filter((id) => (hist.get(id) ?? []).length === 0 && scopeOf(id) != null);
-    const [warm, names, elsewhere] = await Promise.all([
+    // R-637: the other workout's name too, so its line reads "Previous: 3 Oct · Legs B".
+    const [warm, names, [elsewhere, otherNames]] = await Promise.all([
       readWarmups(sources),
       readSourceNames(sources.map((x) => x.sessionId)),
-      readElsewhere(empty, scope, before),
+      readElsewhereNamed(empty, scope, before),
     ]);
-    // R-637: the other workout's name too, so its line reads "Previous: 3 Oct · Legs B".
-    const otherNames = await readSourceNames(elsewhereSessions(elsewhere).filter((id) => !names.has(id)));
     return { hist, rest, notes, bests, infos, warm, names: new Map([...names, ...otherNames]), elsewhere };
   } catch {
     return null;
@@ -1877,6 +1925,25 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
     if (now) persistNow();
     else persistSoon();
   };
+  /**
+   * R-637 review items 1-2: set (undefined: clear) the round rest of `exKey`'s superset, in this workout only. A
+   * rest running after a round of it (not a warm-up's own rest) moves with the new length, as `setRestSec` does.
+   */
+  const applyRoundRest = (exKey: string, value: number | null | undefined): void => {
+    const list = get().exercises;
+    const round = supersetRestOf(list, exKey);
+    if (!round) return;
+    const keys = new Set(round.keys.split('\n'));
+    const timer = useRestTimer.getState();
+    const src = timer.endsAt != null ? timer.source : null;
+    const srcSet = src && keys.has(src.exKey) ? list.find((e) => e.key === src.exKey)?.sets.find((x) => x.key === src.setKey) : undefined;
+    if (srcSet && !srcSet.isWarmup) {
+      const next = roundRestOwn(withRoundRest(list, exKey, value).filter((e) => keys.has(e.key)));
+      const shift = runningRestShift(effectiveRestSec({ restSec: round.restSec }, timer.defaultSec), effectiveRestSec({ restSec: next }, timer.defaultSec));
+      if (shift != null) timer.addSec(shift);
+    }
+    mutate((l) => withRoundRest(l, exKey, value));
+  };
 
   /**
    * "Log a past workout" Save: a NEW manual workout on the day and time picked, its length
@@ -1943,6 +2010,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
         exercises: [],
         lastDeleted: null,
         lastCopy: null,
+        lastRest: null,
         editingSessionId: null,
         editDateISO: null,
         editNotes: null,
@@ -1977,6 +2045,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
     exercises: [],
     lastDeleted: null,
     lastCopy: null,
+    lastRest: null,
     editingSessionId: null,
     editDateISO: null,
     editNotes: null,
@@ -2076,6 +2145,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
         exercises: [],
         lastDeleted: null,
         lastCopy: null,
+        lastRest: null,
         editingSessionId: null,
         editDateISO: null,
         editNotes: null,
@@ -2139,6 +2209,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
       const goneKeys = new Set(gone.map((e) => e.key));
       if (s.lastDeleted && goneKeys.has(s.lastDeleted.exKey)) set({ lastDeleted: null });
       if (s.lastCopy && goneKeys.has(s.lastCopy.exKey)) set({ lastCopy: null });
+      if (s.lastRest && goneKeys.has(s.lastRest.undo.exKey)) set({ lastRest: null });
       set({ emptyPrefill: null });
       mutate(() => tidySupersets(kept), true);
     },
@@ -2177,6 +2248,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
         exercises,
         lastDeleted: null,
         lastCopy: null,
+        lastRest: null,
         editingSessionId: null,
         editDateISO: null,
         editNotes: null,
@@ -2213,6 +2285,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
         exercises,
         lastDeleted: null,
         lastCopy: null,
+        lastRest: null,
         editingSessionId: null,
         editDateISO: null,
         editNotes: null,
@@ -2265,6 +2338,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
         exercises,
         lastDeleted: null,
         lastCopy: null,
+        lastRest: null,
         editingSessionId: null,
         editDateISO: null,
         editNotes: null,
@@ -2304,6 +2378,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
         exercises,
         lastDeleted: null,
         lastCopy: null,
+        lastRest: null,
         editingSessionId: null,
         editDateISO: null,
         editNotes: null,
@@ -2352,6 +2427,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
       // Kill a pending undo for this exercise (its set list is going away).
       if (get().lastDeleted?.exKey === exKey) set({ lastDeleted: null });
       if (get().lastCopy?.exKey === exKey) set({ lastCopy: null });
+      if (get().lastRest?.undo.exKey === exKey) set({ lastRest: null });
       // LW-26: a partner left alone is no longer a superset.
       mutate((list) => tidySupersets(list.filter((e) => e.key !== exKey)));
     },
@@ -2368,7 +2444,8 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
       if (exKey === otherKey) return;
       mutate((list) => {
         const g = nextSupersetGroup(list);
-        return tidySupersets(list.map((e) => (e.key === exKey || e.key === otherKey ? { ...e, supersetGroup: g } : e)));
+        // R-637 review 2: a new superset starts with no round rest picked.
+        return tidySupersets(list.map((e) => (e.key === exKey || e.key === otherKey ? { ...e, supersetGroup: g, roundRestSec: undefined } : e)));
       });
     },
 
@@ -2525,6 +2602,23 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
       if (get().lastCopy?.id === id) set({ lastCopy: null });
     },
 
+    noteRest: (text, undo) => {
+      restSeq += 1;
+      set({ lastRest: { id: restSeq, text, undo } });
+    },
+
+    undoRest: () => {
+      const lr = get().lastRest;
+      if (!lr) return;
+      set({ lastRest: null });
+      if (lr.undo.kind === 'own') void get().setRestSec(lr.undo.exKey, lr.undo.restSec);
+      else applyRoundRest(lr.undo.exKey, lr.undo.roundRestSec);
+    },
+
+    dismissRest: (id) => {
+      if (get().lastRest?.id === id) set({ lastRest: null });
+    },
+
     toggleWarmup: (exKey, setKey) => {
       mutate((list) =>
         list.map((e) =>
@@ -2571,6 +2665,8 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
     setExerciseNote: (exKey, note) => {
       mutate((list) => list.map((e) => (e.key === exKey ? { ...e, note } : e)));
     },
+
+    setRoundRest: (exKey, restSec) => applyRoundRest(exKey, restSec),
 
     setRestSec: async (exKey, restSec) => {
       const ex = get().exercises.find((e) => e.key === exKey);
@@ -2864,6 +2960,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
           exercises: [],
           lastDeleted: null,
           lastCopy: null,
+          lastRest: null,
           ...NO_PAUSE,
           ...NOT_EMPTY,
         });
@@ -2937,13 +3034,12 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
       const empty = histories
         .filter((h) => (priorOf.get(h.exerciseId) ?? []).length === 0 && scopeOfEx(h.exerciseId) != null)
         .map((h) => h.exerciseId);
-      const [warm, names, other] = await Promise.all([
+      // R-637: the other workout's name, for "Previous: 3 Oct · Legs B" (review 8: beside the other reads).
+      const [warm, names, [other, otherNames]] = await Promise.all([
         readWarmups(sources),
         readSourceNames(sources.map((x) => x.sessionId)),
-        readElsewhere(empty, scope, before),
+        readElsewhereNamed(empty, scope, before),
       ]);
-      // R-637: the other workout's name, for "Previous: 3 Oct · Legs B".
-      const otherNames = await readSourceNames(elsewhereSessions(other));
       const warmOf = (exerciseId: string): PrevSet[] => {
         const src = sources.find((x) => x.exerciseId === exerciseId);
         const lt = kinds[exerciseId]?.logType ?? 'weight_reps';
@@ -2979,6 +3075,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
         exercises,
         lastDeleted: null,
         lastCopy: null,
+        lastRest: null,
         editingSessionId: session.id,
         editDateISO: session.dateISO,
         editNotes: session.notes,
@@ -3060,6 +3157,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
         exercises: [],
         lastDeleted: null,
         lastCopy: null,
+        lastRest: null,
         editingSessionId: null,
         editDateISO: dateISO,
         editNotes: null,
@@ -3130,6 +3228,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
           exercises: [],
           lastDeleted: null,
           lastCopy: null,
+          lastRest: null,
           editingSessionId: null,
           editDateISO: null,
           editNotes: null,
@@ -3176,6 +3275,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
         exercises: [],
         lastDeleted: null,
         lastCopy: null,
+        lastRest: null,
         editingSessionId: null,
         editDateISO: null,
         editNotes: null,

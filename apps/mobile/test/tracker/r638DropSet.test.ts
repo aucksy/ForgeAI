@@ -119,7 +119,8 @@ describe('R-638: "Add drop set" in the exercise menu', () => {
     expect(warmAt).toBeGreaterThan(0);
     expect(dropAt).toBeGreaterThan(warmAt);
     // Nothing else between the two rows (the next row after warm-ups is the drop row).
-    expect(src.slice(warmAt, dropAt).match(/<SheetRow/g) ?? []).toHaveLength(1);
+    // R-637 round 2: the card menu's rows are MenuRow.
+    expect(src.slice(warmAt, dropAt).match(/<MenuRow/g) ?? []).toHaveLength(1);
     const block = src.slice(dropAt - 400, dropAt + 500);
     expect(block).toMatch(/canAddDropSet\(/);
     expect(block).toMatch(/setSheet\(null\)/);
