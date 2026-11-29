@@ -1,0 +1,165 @@
+# Part UAT, R-673 (7h, owner 29 Nov 2026: "Every target met." in green, no tip) after R-576 flow c. The part puts
+# the phone clock back at day 29 after flow a (flows b and c discarded theirs, so flow a's 1,780 kg workout is
+# still the previous one), and this flow does flow b's day to the end with EVERY target box met:
+#   Hip Thrust Machine 10 x 11, 10 x 12, 15 x 10 = 380 kg (target 380 kg against 360 kg);
+#   Lateral Raise, the weight step: 22.5 kg x 15, 13, 11, 15 = 1,215 kg (target 1,215 kg against 1,420 kg).
+# Each row is ticked empty, so it saves its own aim (sub-uat-r454-hint.yaml proves the reps). Set 1 of the
+# Lateral Raise is at the new 22.5 kg (never the old 20 kg: rule 7f would keep the old target), no warm-ups,
+# no drop sets. Today is lighter than the previous workout (1,595 vs 1,780 kg, 87 of 102 reps: not "a shorter
+# workout"), so before R-673 the finish screen said "Lighter than previous. Every workout counts.".
+#   happy path: the big card says "Every target met.";
+#   negative: never "Lighter than previous", never "Every workout counts".
+# The finish screen's clock ticks: its taps do not wait for a still screen (maestro-tap-on-a-ticking-screen).
+# Unit tests: test/tracker/r673Words.test.ts. Picture rel-r673-every-target-met.png.
+appId: com.mettleup.app
+---
+- runFlow: sub-uat-r576-routine.yaml
+- tapOn: "^Start routine$"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- extendedWaitUntil:
+    visible: "More for Hip Thrust Machine"
+    timeout: 30000
+# ---------------------------------------------------------------- (a) Hip Thrust Machine: 380 kg, met
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Previous total: 360.kg · Today's target: 380.kg$"
+- runFlow:
+    file: sub-uat-r454-hint.yaml
+    env:
+      EX: "Hip Thrust Machine"
+      N: "1"
+      KG: "10"
+      REPS: "11"
+- runFlow:
+    file: sub-uat-r454-hint.yaml
+    env:
+      EX: "Hip Thrust Machine"
+      N: "2"
+      KG: "10"
+      REPS: "12"
+- runFlow:
+    file: sub-uat-r454-hint.yaml
+    env:
+      EX: "Hip Thrust Machine"
+      N: "3"
+      KG: "15"
+      REPS: "10"
+- runFlow:
+    file: sub-uat-r454-line.yaml
+    env:
+      EX: "Hip Thrust Machine"
+      WANT: "Previous total beaten! +20 kg / Done 380 kg · Previous 360 kg"
+# ---------------------------------------------------------------- (b) Lateral Raise: the weight step, met
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Previous total: 1,420.kg · Today's target: 1,215.kg$"
+- runFlow:
+    file: sub-uat-r454-hint.yaml
+    env:
+      EX: "Lateral Raise"
+      N: "1"
+      KG: "22.5"
+      REPS: "15"
+- runFlow:
+    file: sub-uat-r454-hint.yaml
+    env:
+      EX: "Lateral Raise"
+      N: "2"
+      KG: "22.5"
+      REPS: "13"
+- runFlow:
+    file: sub-uat-r454-hint.yaml
+    env:
+      EX: "Lateral Raise"
+      N: "3"
+      KG: "22.5"
+      REPS: "11"
+- runFlow:
+    file: sub-uat-r454-hint.yaml
+    env:
+      EX: "Lateral Raise"
+      N: "4"
+      KG: "22.5"
+      REPS: "15"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "target-line-Lateral Raise"
+- copyTextFrom:
+    id: "target-line-Lateral Raise"
+- evalScript: "${console.log('R-673 target-line Lateral Raise reads ' + maestro.copiedText)}"
+- takeScreenshot: rel-r673-a-lateral-raise-met
+# ---------------------------------------------------------------- (c) finish: every target met
+- runFlow: sub-uat-r439-clear.yaml
+- scrollUntilVisible:
+    element: "Finish workout"
+    direction: UP
+    timeout: 20000
+- tapOn:
+    text: "Finish workout"
+    index: 0
+    waitToSettleTimeoutMs: 300
+# in-view: the app's own finish sheet opens over the workout.
+- extendedWaitUntil:
+    visible: 'Finish workout\?'
+    timeout: 10000
+- tapOn:
+    text: "Leave them out"
+    optional: true
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    text: "Finish workout"
+    above:
+      text: "Keep going"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Update routine|Workout complete"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Update routine|Workout complete'
+- runFlow:
+    when:
+      visible: "Update routine"
+    commands:
+      - tapOn:
+          text: "Keep original"
+          below:
+            text: "Update routine"
+          waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Workout complete"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Workout complete'
+- extendedWaitUntil:
+    visible: '.*Every target met[.].*'
+    timeout: 15000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '.*Every target met[.].*'
+- copyTextFrom:
+    text: '.*Every target met[.].*'
+- evalScript: "${console.log('R-673 finish card reads ' + maestro.copiedText)}"
+- assertNotVisible: '.*Lighter than previous.*'
+- assertNotVisible: '.*Every workout counts.*'
+- takeScreenshot: rel-r673-every-target-met
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Done$"
+- tapOn:
+    text: "^Done$"
+    waitToSettleTimeoutMs: 300
+- runFlow: xc-sub-back-to-tabs.yaml

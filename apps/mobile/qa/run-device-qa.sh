@@ -2614,7 +2614,8 @@ part_u454() {
 # 20 x 20, 17, 15, 19 and saves them as a routine. The phone clock moves 29 days on; flow b: Hip Thrust reads
 # "Previous set volume: 360 kg · Today's target: 380 kg" (before: 310) with no reason and the plain "i", rows
 # 10 x 11, 10 x 12, 15 x 10; Lateral Raise steps to 22.5 kg with its reason, the standing-out "i" and row marks;
-# discarded. 20 more days (7 weeks); flow c: the break, lower on purpose and said. Also runs alone with
+# discarded. 20 more days (7 weeks); flow c: the break, lower on purpose and said. Then 20 days back (day 29):
+# R-673 flow b's day finished with every target met ("Every target met."). Also runs alone with
 # only=u576. Pictures rel-r576-*.png.
 part_u576() {
   local rc=0 now
@@ -2629,8 +2630,14 @@ part_u576() {
   adb shell "su 0 date @$((now + 20 * 86400))" >/dev/null 2>&1 || true
   log "UAT R576 c: phone clock moved to $(adb shell date '+%F %T %z' | tr -d '\r') (49 days on)"
   uat_flow uatr576c uat-rel-r576-c-break.yaml || rc=1
+  # R-673 (7h): the clock back at day 29 (flows b and c discarded theirs); flow b's day finished with every
+  # target box met, lighter than flow a: the finish screen says "Every target met.". Picture rel-r673-*.png.
   now=$(adb shell date +%s | tr -d '\r')
-  adb shell "su 0 date @$((now - 49 * 86400))" >/dev/null 2>&1 || true
+  adb shell "su 0 date @$((now - 20 * 86400))" >/dev/null 2>&1 || true
+  log "UAT R673: phone clock moved to $(adb shell date '+%F %T %z' | tr -d '\r') (29 days on)"
+  uat_flow uatr673 uat-rel-r673-every-target-met.yaml || rc=1
+  now=$(adb shell date +%s | tr -d '\r')
+  adb shell "su 0 date @$((now - 29 * 86400))" >/dev/null 2>&1 || true
   adb shell settings put global auto_time 1 >/dev/null 2>&1 || true
   log "UAT R576: phone clock back to $(adb shell date '+%F %T' | tr -d '\r')"
   [ "$rc" = 0 ] || status=1
