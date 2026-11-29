@@ -63,28 +63,28 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "Built exactly the 7 approved lines (owner yes 29 Nov 2026 ~19:08 IST). gym.ts: orderPayState (paid/unpaid/waiting/unknown; Collected = paid; a paid request wins; cancelled or not reached = unknown; open = waiting; full list of 20 with no request = unknown), orderPill, orderPillSpoken, orderPayLine, showOrderPay, canCancelOrder. memberPay.ts: 3 new PAY_WORDS lines, PayKnown, mergePayAnswer (failed call keeps last answer, Paid sticky, dropped paid kept), withPayRequest, shopRequestsFor. OrdersScreen.tsx: pill + spoken pill + grey line from the one rule; pay reloaded on open, every 30 s while Ordered/Ready, on pull, on return from UPI app; no Cancel when paid. PayPanel.tsx: OrderPay reports a new request (onChange) and shows nothing once paid (the grey line says it once). whatsNew.ts: the approved line in the 0.81.0 draft. QA flows xj-1-collected/ready/join-order, xc-2c-orders-closed accept the new pill. Tests flipped BUILT = true. Local vitest cannot run (no esbuild binary); cloud CI is the gate."
+      "done": true,
+      "evidence": "Built exactly the 7 approved lines (owner yes 29 Nov 2026 ~19:08 IST). gym.ts: orderPayState (paid/unpaid/waiting/unknown; Collected = paid; a paid request wins; cancelled or not reached = unknown; open = waiting; full list of 20 with no request = unknown), orderPill, orderPillSpoken, orderPayLine, showOrderPay, canCancelOrder. memberPay.ts: 3 new PAY_WORDS lines, PayKnown, mergePayAnswer (failed call keeps last answer, Paid sticky, dropped paid kept), withPayRequest, shopRequestsFor. OrdersScreen.tsx: pill + spoken pill + grey line from the one rule; pay reloaded on open, every 30 s while Ordered/Ready, on pull, on return from UPI app; no Cancel when paid. PayPanel.tsx: OrderPay reports a new request (onChange) and shows nothing once paid (the grey line says it once). whatsNew.ts: the approved line in the 0.81.0 draft. QA flows xj-1-collected/ready/join-order, xc-2c-orders-closed accept the new pill. Tests flipped BUILT = true. Local vitest cannot run (no esbuild binary); cloud CI is the gate. CI: b9c834595 run 46270038814 and daf86256c run 46270567868 mobile typecheck + unit tests green in 3 time zones (daf86256c fully green). bf54119e1 run 46271902848 was blocked by another card (R-666 status) before tests ran, and its new test name had an apostrophe that ended the string; fixed in a57c99226, run 46274664753: card check, mobile typecheck and unit tests in 3 time zones green."
     },
     "G5_review": {
-      "done": false,
+      "done": true,
       "evidence": "Code review (code-review skill, high) by a fresh helper that did not write it (agent aaf0ed397004bcc2a), on 783dd54f7..daf86256c: never shows Paid for an unpaid order; QA regexes fine. 7 findings. Fixed in bf54119e1 with no new words or screen state: (1) an order older than the server's 30-day list with no request read Not paid -> now unknown; (3) a list answer asked before the member tapped Pay wiped the new QR -> stale answers dropped; (4) list of 20 full hid the Pay button -> button kept as before R-669 (server returns the order's own request); (6) newest open request first; (7) return-from-UPI check only while My orders is on screen. Sent to the main chat as a report, not fixed (screen or words change needs the owner): (2) Cancel order still shows while a UPI payment waits for the desk; (5) the waiting line can sit above 'Pay this at the gym desk.' (app payments off) or 'Your last try did not go through'.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": ""
+        "pictures": "Before (pre-R-669 journeys run) and after pairs from qa-journeys run 46272526499 (main e221f1811): xj1-05-ordered, xj1-06-ready, xj1-07-collected, xj2-01-towel-ordered, xj2-02-you-cancelled. After pills read: Ordered · Not paid, Ready · Not paid, Collected · Paid, plain Cancelled (unpaid, cancelled = unknown by design).",
+        "screen_facts": "Layout code unchanged (the header row already wraps). The longer approved pill no longer fits beside the title, so it wraps to its own row: each open card is one line taller; a short Cancelled pill still sits top-right. Side effect of the approved words; reported to the owner, not changed.",
+        "feel_review": "fresh-eyes-screens (high, agent a6158863066904fe8), member role, 16 findings. Caused by R-669 and reported, not fixed (screen change needs the owner): pill wraps to its own row (cards taller, Order 1 total below the fold on the two-order picture); two pill positions on one screen; payment said three times on an open order (pill, pay line, Pay button); orange Not paid can read as a debt; cancelled card says nothing about payment. Pre-existing and out of scope: Pay at the desk line beside a Pay for this order button, duplicate placed banner wording, equal-weight Pay and Cancel buttons, no pickup code, no ready time, no receipt, unlabelled date.",
+        "words": "Only the 7 lines the owner approved on 29 Nov 2026 (~19:08 IST); no other words changed."
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Driven UAT: qa-journeys run 46272526499 (member app plus admin app on a cloud emulator against the live server with its own made test gyms) on main e221f1811, which carries every R-669 code commit: success. Flows xj-1-join-order, xj-1-ready, xj-1-collected, xj-2-order-cancel assert the new pills and the cancel flow.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
-        "paired": ""
+        "life_events": "Return from the UPI app re-checks payment only while My orders is on screen (review fix 7); a failed server answer keeps the last known Paid (mergePayAnswer test).",
+        "regression_30d": "Order older than the server 30-day list reads unknown, never Not paid (unit test).",
+        "untested_neighbours": "Pay-online paid path (PAY_LIVE off) and the waiting state are unit-tested only; no journey pays by UPI.",
+        "new_person": "fresh-eyes-screens on the after pictures (G5).",
+        "paired": "No watch surface for shop orders."
       }
     },
     "G7_delivered": {
@@ -106,6 +106,27 @@
       "A": 7,
       "B": 6,
       "C": 7
+    },
+    {
+      "gate": "G4",
+      "at": "2026-11-29",
+      "A": 1,
+      "B": 0,
+      "C": 1
+    },
+    {
+      "gate": "G5",
+      "at": "2026-11-29",
+      "A": 4,
+      "B": 1,
+      "C": 16
+    },
+    {
+      "gate": "G6",
+      "at": "2026-11-29",
+      "A": 1,
+      "B": 0,
+      "C": 1
     }
   ],
   "escapes": []
