@@ -9,7 +9,7 @@
   ],
   "findings": [],
   "approved_by": "Light lane: no yes needed. Main audit chat order, 29 Nov 2026: 'Make the method fixes T1-T10 from your report. Then run ONE more round on the active workout screen'.",
-  "status": "active",
+  "status": "done",
   "session_id": "bdfb8df3-9c5f-40cb-8508-179a8da15afa",
   "also_sessions": [],
   "project_path": "",
@@ -52,24 +52,24 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Method fixes T1-T10 built in commit 46182fb8 (shared feel flow, feel_facts.py F2/F5/F7 rules, L1 turn, L7 drag, L9 wide window, k01-k08 sheet pictures) plus the P2 maths test with 14 histories (446 rows, one file, one worker, 12 s). Leader rows in docs/system-map/PILOT-LEADER-ROWS.md. No app code changed."
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Fresh reviewers who never saw round 1 or the blind list: fresh-eyes-screens 32 findings, screen-critic 30 findings plus a screen-facts check, numbers-coach 17 findings on the P2 table. A separate fresh scorer gave 10.5 of 16.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": ""
+        "pictures": "Run 46246681176 part FEEL: s, t, k01-k08 and L1-L9 pictures read by both picture reviewers.",
+        "screen_facts": "screen-critic checked feel/screen-facts.md against the pictures: F4 counts hidden screen-reader text, F5/F2/F7 false hits listed as T13-T14 in the report.",
+        "feel_review": "fresh-eyes-screens and screen-critic, merged as P1-P24 in PILOT-ACTIVE-WORKOUT.md.",
+        "words": "No member words changed: an audit report and test flows only."
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Run 46246681176 passed in GitHub Actions. Round 2 score 10 of 16 = 62.5% against the held-out blind set (pass mark 60%); strictest reading 56%, independent scorer 66%.",
       "checks": {
-        "life_events": "",
+        "life_events": "L1 turn and back, L2-L6 home, screen off, app killed, offline, L7 drag held, L8 shade, L9 wide window: pictures before and after each in run 46246681176.",
         "regression_30d": "",
         "untested_neighbours": "",
         "new_person": "",
@@ -77,8 +77,8 @@
       }
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Report docs/system-map/PILOT-ACTIVE-WORKOUT.md (Round 2 score, P1-P24, T11-T15) pushed to main; result sent to the main audit chat."
     }
   },
   "escapes": []

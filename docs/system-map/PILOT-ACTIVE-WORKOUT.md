@@ -11,6 +11,9 @@ could not turn the phone or hold a name row: T10), 1 had no example history (T5)
 no reviewer named them (2 need the Hevy side-by-side: T6). The method finds far more than before, but it is not
 ready. Fix T5, T6, T7 and T10, then run it again on the next screen.
 
+**Round 2 (card R-662, same day, after the fixes T1-T10): 62.5%, 10 of 16 (8 found, 4 partly). PASS, but narrow.**
+The strictest reading is 56%; an independent scorer gave 66%. Details: "Round 2 score" below. Next: the watch screen.
+
 ## What ran
 
 | Pass | What it did | Where the proof is |
@@ -225,7 +228,7 @@ about what the card leaves out, not lost data.
 ## Round 2 (card R-662): the number findings
 
 Round 2 ran only the parts the method fixes T1-T10 change. This part has the number check (P2) and the Hevy list.
-The picture part and the new score of the 16 blind items come in a later push.
+The picture part and the new score of the 16 blind items are further down, under "Round 2 score".
 
 What ran for the numbers:
 - The P2 test now has 14 example histories: the 10 from round 1, plus 4 new ones (T5): (11) push-ups with every set
@@ -269,6 +272,98 @@ failure, or a workout with only 2 of 3 sets logged; a weighted move (+10 kg) in 
 Note: one test mistake was found and fixed before the coach saw the table. My first history 12 did not mark the
 easy-week workouts the way the app does (the `easy_week` flag), so the app built on the light days. With the flag,
 the app builds on the last heavy day. That is not an app fault.
+
+### Round 2 score
+
+What ran for the pictures:
+- Run 46246681176 on main, with the method fixes of commit 46182fb8. Part FEEL at the largest text (font 2.0),
+  the owner's phone width (360 dp), Monday 1 Mar 2027 10:00 IST, a ~500-workout history.
+- T7: every sheet and menu was opened and photographed (k01-k08: the Target box and its "i", the exercise menu,
+  the rest sheet, the RPE and set type sheets, the timer sheet, the demo page).
+- T10: L1 turned the app and back, L7 found a name row and held the drag, and the new L9 made the window wide and back.
+- Two fresh picture reviewers saw ONLY the pictures, the moment line and the Hevy rows (T6): fresh-eyes-screens
+  (32 findings) and screen-critic (30 findings, plus a check of the machine screen-facts report). Neither saw
+  round 1 or the blind list. The coach's 17 number findings are above.
+- A third fresh helper scored the 16 items on its own, from the three finding lists only.
+
+Same rules as round 1. Only round 2 findings count (fe = fresh-eyes, sc = screen-critic, C = coach).
+
+| Blind item | What the owner saw | Round 1 | Round 2 | Round 2 finding |
+|---|---|---|---|---|
+| O-08 | Too many sets carry an "i"; one note at the top would do | Partly | Partly | fe8, sc10 (the "i" opens the same exercise text, not a reason for that set; not "too many") |
+| O-09 | The "i" text is too long and repeats the set list | Partly | Partly | fe7, sc7 (said of the Target box text the "i" opens) |
+| O-10 | The "i" shows no open or closed state | Found | Found | fe7, sc7 (no show-less, no open/closed sign) |
+| O-11 | Rep suggestions for isolation moves are wrong | Found | Found | C2, C6 |
+| O-12 | Completed set cards repeat info lines | Partly | Missed | sc21 names a repeated card line, not the done sets |
+| O-36a | Empty space left of the row under the exercise name | Missed | Missed | R-637 changed that row on main; the fault is not in the round 2 pictures |
+| O-36c | The date in that row has no label | Found | Missed | Main now shows "Previous:" before the date (R-637), so the fault is not in the pictures |
+| F223 | The rest time control does not look like a button | Found | Found | sc8, fe22 (the chip loses its pencil; nothing says it can be changed) |
+| F227 | The next-set suggestion repeats last time | Missed | Found | C10 (the new history 11 from T5) |
+| F280 | The exercise menu adds warm-ups but not a drop set | Missed | Missed | fe11 lists what the menu lacks, but not a drop set |
+| F283 | Dragging does not scroll the long list to the top | Missed | Found | fe17 ("the list does NOT scroll up", from the new L7) |
+| F284 | KG / REPS thin after turning sideways and back | Missed | Partly | fe20, sc19 (PREVIOUS shrinks after the turn, not KG / REPS) |
+| F285 | Blank Previous under "Same routine", though done elsewhere | Found | Found | C7 |
+| F286a | Suggestion text twice, plain then grey italics | Found | Found | fe7, sc7 |
+| F286b | The suggestion box repeats advice the rows show | Found | Found | fe7, sc7 ("Suggested: 70 kg" repeats the KG cells) |
+| Rest before a drop set | A rest timer starts before a drop set; Hevy skips it | Missed | Partly | fe12, fe13 (names what Hevy does and that the card still shows 1:30; no picture of the timer running) |
+
+**Total: 8 found + 4 partly x 0.5 = 10 of 16 = 62.5%. The pass mark is 60% (9.6). Round 2 PASSES.**
+Round 1: 53%. The old method: 6%.
+
+Read this result with care:
+- It is narrow. If F227 counts only partly (C10 is about the easy week) and the drop-set rest counts as missed,
+  the score is 9 of 16 = 56%, a fail. The independent scorer gave 10.5 (66%); it was unsure on O-10, O-12 and
+  the drop-set rest.
+- It is less blind than round 1. The fixes T5 and T10 came from round 1's misses, so F227 and F283 had help.
+  Blind set 3 (new owner observations, held out) is still the real test.
+- Two items fell from round 1 because main changed that row (R-637), not because the method got worse:
+  O-36a and O-36c. Without them: 10 of 14 = 71%.
+
+### Round 2 picture findings, worst first
+
+Fresh-eyes and screen-critic found many of the same faults. They are merged here. Pictures are in the run
+46246681176 artifact, folder `feel/`.
+
+| # | How bad | What the member sees | Pictures | Found by |
+|---|---|---|---|---|
+| P1 | S1 | Rows move under the finger. When the keyboard or the rest bar opens, the list shifts and the next tap lands on the row below: the tap for set 1's RPE opened set 2; the tap to tick set 1 ticked set 2. No word says set 1 was left out. Part of this is the test tapping by position (T11), but a thumb does the same. | t30-t35 | fe2, sc4 |
+| P2 | S1 | One tap on a green tick unticks the set with no word. When the rest ends, the rest bar goes and set 1's tick sits where Skip was. A late Skip tap unticks set 1 (840 kg done becomes 0). No question, no Undo. | t20, t40, t41 | fe1, sc14 |
+| P3 | S1 | The list jumps to the top after Add set, after coming back from the exercise page, and after Undo. The member loses their place; the next tap hits the wrong exercise. | t11-t13, t21, t36, t37, t43 | fe3 |
+| P4 | S1 | Every tick opens a full-screen "CABLE IN USE" page, also after a warm-up. "Show after every set" is ticked by default. The page hides the rest bar (-15, +15, Skip) and the list. Its only exit is "I'm back". Its "Previous 65 kg x 8" has no label. | t29, t34, t38 | fe4, fe5, sc2 |
+| P5 | S1 | After one tick, a full-width bright orange "Finish workout" sits right under Skip and +15. Easy to hit by mistake. Hevy keeps Finish small, top right. | t18, t35, t43 | sc3 |
+| P6 | S1 | The Target box takes about 40% of the card. At the top only the warm-up and set 1 show. After a tick, the rest bar and Finish cover every set row. Hevy puts the set rows right under the name. | s00, t18, t19, t37, t43 | sc1, fe9 |
+| P7 | S1 | The cell being typed into has no highlight. The member cannot tell KG from REPS, or which row. | t09, t10, t15 | sc5 |
+| P8 | S2 | The Target box says "Set 1 fell short ... aim again for 12" twice (plain, then italic), and "Suggested: 70 kg" repeats the KG cells. 7 lines, no "show less", no open/closed sign. After set 1 is done, it still talks about set 1. It names set 1 as short when set 2 was short too. | t08, t18, k01, k02, s00, s05 | fe7, fe26, sc6, sc7 |
+| P9 | S2 | The small "i" on a set is about 12 dp, overlaps the set number, and opens the same exercise text, not a reason for that set. Under the rest bar it cannot be tapped. | k01, s00, t19 | fe8, sc10 |
+| P10 | S2 | The "Rest 1:30" chip runs past the card edge on every card and loses its pencil, so nothing says it can be changed. The rest sheet shows "Default - 1:30" and "1:30" both, and has no "this rest only". | s00, s02, s05, t07, k04 | fe22, fe25, sc8, sc25 |
+| P11 | S2 | "Previous set volume: 2,170 kg" is the whole exercise, not one set. It leaves out warm-ups and the drop set with no word. | s00, s02, s05 | fe6, sc9 |
+| P12 | S2 | Words split across lines: "REP/S" on every card, "Summar/y", "Se/t", "Counti/ng", and "1,680 kg to / go". | all s, t18, k01 | fe10, fe24, sc11 |
+| P13 | S2 | The exercise menu: values read like labels ("Counting - Weight as typed", "Swap exercise - This workout"); the "Body part" row does nothing; only Move up / down, no reorder list; no rest or kg / lb entry; Remove exercise is last, nearest the thumb, with no gap. | t06, t24, k03 | fe11, sc24 |
+| P14 | S2 | The set type sheet has no line on what each type does, and no word that the rest before a drop set is skipped (Hevy skips it). Remove set is red and does not ask. | t27, t32, k06, s06 | fe12, fe13 |
+| P15 | S2 | The notification is cut ("Lat Pulld...", "ends 11:1..."), shows no next set, has +15 s but no -15 s, and its "Done" is unclear. | L8 shade | fe15, sc17 |
+| P16 | S2 | After a minimise or an Android close, the app opens on the Workout tab, not the workout. That card has no name and no time. A red Discard sits right below Resume. | t02, L5 after | fe16, sc16 |
+| P17 | S2 | Drag: the dragged card is not under the finger, the other cards shrink, a big empty gap shows, and the list does not scroll up. After the drop: no "Moved", no Undo. | L7 held, L7 after | fe17, fe18, sc18 |
+| P18 | S2 | After a turn and back, the warm-up's PREVIOUS "35 x 15" shrinks and stays small (L2-L9). In a wide window, KG and REPS stretch, PREVIOUS shrinks, and set 3's "@ 7" hides under the Finish bar. | L1, L9 | fe20, fe21, sc19, sc20 |
+| P19 | S2 | The "+4 reps on previous" bubble covers the name and the menu, does not say previous what, and leaves nothing on the row after. | t18, t37, t43 | fe23, sc12 |
+| P20 | S2 | Done rows: RPE stays "-" with no prompt, KG and REPS stay grey edit boxes, and the row shows no result. The warm-up's "Add RPE" does nothing. | t35, t42, k05 | sc13, sc28 |
+| P21 | S2 | The weight keypad offers "-", "," and space. Reps need digits only. | t09, t15, t25 | fe28, sc15 |
+| P22 | S3 | The header shows only the clock, no sets done or volume (Hevy shows both). The timer sheet has only Pause, no fix of the duration or start time (Hevy can). | s00, k07, t01 | fe31, fe32, sc22, sc26 |
+| P23 | S3 | Two date styles: "Previous: 26 Feb - Pull A" on the card, "Previous - 3 days ago" on the exercise page. | s00, t05 | fe27, sc21 |
+| P24 | S3 | Small or long text: "In use opens after each set" at about 7 pt; a 43-word privacy paragraph on the feedback sheet. | t18, t30, t03 | fe14, fe29, sc27, sc30 |
+
+What works (fresh-eyes): the RPE sheet's plain meanings and green done rows; the keypad's -2.5 / +2.5, -1 / +1 and
+"Copy to sets below"; the rest bar's -15 / +15 / Skip; the workout survives home, screen off, offline and an app
+switch; "Log a set to finish" on the button.
+
+### What the method needs next (round 2)
+
+| # | What went wrong in round 2 | Change to the pass |
+|---|---|---|
+| T11 | After the keyboard or the rest bar opened, taps by a fixed spot hit the wrong control. 9 tap pictures (t11-t14, t22, t33, t34, t39, t43) do not show what the brief says: "Change set type" opened the Seated Cable Row demo. | After any keyboard, bar or sheet opens, read the view tree again and tap by label. |
+| T12 | L1's sideways picture shows only Android's "See and do more" tip, never the app. | Close that tip first, or take the picture after it goes. Check the app is in the picture. |
+| T13 | Machine check F4 ("45 words") fired on about 70 pictures. It counts the hidden screen-reader label, not what is on screen. | Measure the box height on screen. Skip text only a screen reader hears. |
+| T14 | F5 still fires on choices, buttons and a checkbox. F2 fires when a cell and its stepper share a label. F7 fires on plain numbers and launcher names. | F5 only on folds that open in place. F2 skips a cell and stepper pair. F7 skips lone numbers and anything off the app. |
+| T15 | L7 said "not compared", and L1's size check missed the PREVIOUS shrink. The machine also missed the cut Rest chip, the IN USE page, Finish next to Skip, the stale "Set 1" and the cut notification. | Compare the held picture with the one before. Compare text size per row, not only box size. |
 
 ## Next screen
 
