@@ -75,7 +75,7 @@ const HI = {
   checking: 'आपका नंबर जाँचा जा रहा है… इसमें बस कुछ सेकंड लगते हैं।',
   slowTitle: 'आपका मैसेज अभी तक नहीं मिला',
   slowBody: 'WhatsApp में देखें कि MettleUp को मैसेज गया या नहीं। अगर नहीं गया, तो “WhatsApp फिर से खोलें” दबाएँ और Send दबाएँ।',
-  stillChecking: 'हम अभी भी आपके मैसेज की जाँच कर रहे हैं…',
+  stillChecking: 'हम अभी भी आपके मैसेज का इंतज़ार कर रहे हैं…',
 };
 
 /** app.mettleup.fit/m/QA0002 as the Worker serves it. `checks`: the status answers in order (the last repeats). */
