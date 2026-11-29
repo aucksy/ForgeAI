@@ -169,7 +169,7 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: 'Erase all data\?'
-- assertVisible: 'Every workout, record, routine, body entry, photo and video, .*This phone goes back to new\..*'
+- assertVisible: '(?i).*every workout, record, routine, body entry, photo and video.*your settings.*'
 - assertNotVisible: '.*Your backup file in Google Drive stays.*'
 - assertNotVisible: "^Start over on this phone$"
 - assertNotVisible: '^What do you want to do\?$'

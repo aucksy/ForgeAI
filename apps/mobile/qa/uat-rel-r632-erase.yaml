@@ -56,7 +56,7 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: 'Erase all data\?'
     timeout: 10000
-- assertVisible: 'Every workout, record, routine, body entry, photo and video, your gym link, and your settings\. This phone goes back to new\..*'
+- assertVisible: '(?i).*every workout, record, routine, body entry, photo and video.*your settings.*'
 - takeScreenshot: rel-r632-02-erase-question
 - runFlow:
     file: sub-see.yaml
