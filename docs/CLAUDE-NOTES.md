@@ -7,6 +7,13 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## R-655. Mother's sign-in works; old gym messages; voice cancels while he talks - 29 Nov 2026
+
+He said: "A for both" (R-653 Q1: Forgot PIN on a sign-in unused 90+ days needs another owner's code or MettleUp help, not the WhatsApp code alone; recycled number: a number proven 90+ days ago is proven again by WhatsApp code before it finds or links a gym). Sent to the identity session.
+He said: he signed in with his mother's number and the app found Crispy Curves (F289 proven). Then: "when I log in for the first time it showed me notification from the gym from 15th of November 15 days ago ... not show them messages from the gym or notifications which are older than 30 days ... maybe there is more logic needed, not just the number of days. You log that as a backlog fix".
+Done: backlog row F291 (Planned). Cause found: member_messages (0008) gives a new member every gym message from 14 days before joining, up to 50. My view in the row: nothing from before joining pops up or adds a red dot; the inbox keeps only offers/events still running and general news at most 7 days old.
+He said: the "I need you" voice must be CANCELLED, not delayed, while he is speaking ("when I'm speaking I am in front of the computer"). Done in ~/.claude/smart-speak/smart_speak.py (talking_now: a busy mic drops the line); preference note voice-never-talks-over-him updated.
+
 ## R-651. Start the plan: feel audit + S1 fixes - 29 Nov 2026
 
 He said: "the nested chat has now rebuilt the no gaps framework and I think we are good to start the plan ... start with the how the user feel audit as well as start fixing the most dangerous issues found So yes, let's start with that plan. And in this nested chat, I have ensured that every codebase change will go through the framework."
@@ -381,15 +388,3 @@ Follow-up (he said): every watch pop-up, card and notification must show only wi
   wish is on, the AI Assistant and Today ask you to wish only the members who will not get it. A member gets the
   automatic wish on their phone at 9:30 am once they use the MettleUp app with the same mobile number and first name
   as on your member list."
-
-## R-607 0098 is LIVE; bell news moved to What's new for the panel deploy (16 Nov 2026)
-- Owner: "yes 0098", then "retry 0098", "lets go with 1", "go 0098" (16 Nov).
-- apply_migration was "declined" twice: the desktop app hides Supabase MCP's own SQL confirmation form and answers no.
-  With his "1": the Supabase MCP URL in his Claude settings now skips that form for apply_migration (the
-  supabase-guard "ask" box stays the human check). He signed in again via /mcp. Third try: success (~22:30 IST).
-- Live check (read-only): 4 new gym_alerts columns, gym_alert_reads table, 8 functions, 7 triggers. Backfill: 141 alerts
-  marked done, 134 already-sent alerts marked read by all.
-- Installed the official Supabase skills (supabase, supabase-postgres-best-practices; markdown only) at his suggestion.
-- Panel: ADMIN_NEWS_PENDING 'pending-bell-to-do-list' moved to ADMIN_NEWS id 2026-11-17 (16 Nov already used; deploy
-  after midnight IST). Help article 'bell-to-do-list' is live (unreleased line dropped). whatsnew.spec J149 and
-  whatsNew.test updated. Next: CI green, deploy panel from wt-site with the CI dist, live check bell + badge + Hinglish.
