@@ -840,7 +840,8 @@ test('Feedback shows the AI answer, the tap and "Needs reply"; a reply is saved,
   const fcmSent = [];
   const net = fakeNet({ db: { hq_log: null, hq_gyms: [
     { gymId: GYM, name: 'Iron Den', status: 'trial', createdAt: new Date(NOW * 1000 - 2 * 86400000).toISOString(), staff: 1 },
-    { gymId: GYM, name: 'QA Gym', status: 'trial', createdAt: new Date(NOW * 1000).toISOString(), staff: 1 },
+    // R-653 (0120): a test gym is known by its mark, never by its name.
+    { gymId: GYM, name: 'QA Gym', status: 'trial', createdAt: new Date(NOW * 1000).toISOString(), staff: 1, isTest: true },
     { gymId: GYM, name: 'Old Gym', status: 'trial', createdAt: '2026-01-01T00:00:00Z', staff: 1 },
   ] } });
   const fetchImpl = async (url, init) => {
