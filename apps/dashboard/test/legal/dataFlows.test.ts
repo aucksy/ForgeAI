@@ -353,7 +353,10 @@ describe('R-631 9h: every flow has an under-18 rule, matching R-630’s delete',
   });
 
   it('the rows marked "delete" are exactly the tables R-630’s delete calls remove (supabase 0101)', () => {
-    const sql = readRepoFile('supabase/migrations/0101_member_under18.sql').replace(/--[^\n]*/g, '');
+    // 0110 (R-630 slice B) redefines the gym delete so it also removes the member's terms ticks.
+    const sql = ['supabase/migrations/0101_member_under18.sql', 'supabase/migrations/0110_member_terms_tick.sql']
+      .map((f) => readRepoFile(f).replace(/--[^\n]*/g, ''))
+      .join('\n');
     const deleted = new Set([...sql.matchAll(/delete\s+from\s+public\.([a-z_]+)/gi)].map((m) => `supabase:public.${m[1]!.toLowerCase()}`));
     expect(deleted.size).toBeGreaterThan(3);
     const wrong: string[] = [];

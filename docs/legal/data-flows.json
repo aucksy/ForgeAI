@@ -488,6 +488,24 @@
       "code": { "tables": ["supabase:public.phone_gym_checks"] }
     },
     {
+      "id": "terms-ticks",
+      "what": "The member's tick of the terms and privacy notice: which version, when, and how it was given (joining, the sign-in, or the 'terms changed' sheet)",
+      "from": "member app",
+      "to": "gym server (member_terms_ticks)",
+      "platform": "Android, iPhone",
+      "who_sees": "MettleUp only (no screen shows it to the gym)",
+      "why": "proof that the member agreed to the current terms and notice",
+      "keep_for": "as long as the member's entry on the gym's list, or the MettleUp account, exists",
+      "how_deleted": "deleted with the gym member entry or the account, and by the under-18 delete",
+      "switch": "the member ticks the terms",
+      "live_or_test": "not deployed",
+      "under18": "delete",
+      "notice_section_en": "collect/B, keep",
+      "notice_section_hi": "hi-collect/B, hi-keep",
+      "source_link": "supabase/migrations/0110_member_terms_tick.sql",
+      "code": { "tables": ["supabase:public.member_terms_ticks"] }
+    },
+    {
       "id": "leaderboard",
       "what": "Workouts logged and kg lifted each day, the 'show my name' choice and the gym's hide choice",
       "from": "member app",
