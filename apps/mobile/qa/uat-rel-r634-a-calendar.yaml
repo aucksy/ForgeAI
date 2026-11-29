@@ -17,11 +17,11 @@ appId: com.mettleup.app
     visible: "Log a past workout"
     timeout: 30000
 - scrollUntilVisible:
-    element: "^\\w{3} \\d+ \\w+, \\d+ workouts?$"
+    element: "^\\w+ \\d+ \\w+, \\d+ workouts?$"
     timeout: 20000
     centerElement: true
 - tapOn:
-    text: "^\\w{3} \\d+ \\w+, \\d+ workouts?$"
+    text: "^\\w+ \\d+ \\w+, \\d+ workouts?$"
     index: 0
 - extendedWaitUntil:
     visible: "^Couldn.t load this day$"
