@@ -28,6 +28,12 @@ STATE 19:30 (resume here; chat compacts at 20% now; after it, read these notes b
 - Order: 1 S1 families not done; 2 his finds broken today ([Fix] Planned rows + open O-rows that are bugs), regressions/money/data loss first; 3 one screen at a time (active workout first: R-660, R-661, R-636, R-637, R-638; then the 4 other main screens from AUDIT-METHOD-V2.md) with feel + his finds + audit findings; 4 S2 families in FIX-PLAN wave order; 5 his features and ideas, then polish. In-progress cards show as Doing on top.
 - Helpers: R-632 a026e3709a9b3acad, R-634 aca7c672154872380 (waiting on phone run), R-660 a126fa597dabc8d93 (waiting on 2 runs), R-665 a4f3e3a3a50c45821 (F234), R-667 a67308bbb676301f9 (D-01) + feel-audit-pilot session (T17/T19/T20/T23 rescore) = 6 of 6. Guard cron 7be750dc at 19:27 (re-arm if work runs).
 
+## R-685. Voice repeat fix, round 2 (29 Nov 2026 ~22:15 IST)
+- His words 22:03 IST: "No, the announcement mod is not fixed. It's repeating itself after a few minutes."
+- Cause: 4 lines in 12 min (21:55, 22:00, 22:03, 22:07); lines 2-4 were said after he had already typed his next message. Fix live: the voice stays silent when he typed a message after the reply. Card V-2 escape logged; tests ALL PASS; replay of the real log drops lines 2-4.
+- Still to do from R-684: fill the 4 free helper slots (CI red admin journeys, F232 notification cards, R-636/R-637 close-out, drop-set leftovers after a126). Running: a126fa597dabc8d93, a042d5f3fc16c8bfb.
+- Chat compacts at 20% now; after it, read these notes before saying we never discussed or he never approved something.
+
 ## R-684. State at 22:05 IST 29 Nov 2026 (fill the helper slots)
 - His words ~22:02 IST: "Hey, are we only working on one item at a time? Don't you have nested chats and sub-agents working on other open issues that needs fixing?" Saved as hard rule keep-every-helper-slot-busy. Only 3 of 6 slots were used: my miss.
 - R-638 drop set DONE on main (6321e633c), not released; a12d finished. Its 10 not-fixed findings (notification cuts reps with '· drop'; drop line shows during a rest; warm-up before a drop gets no rest; watch dim screen lacks 'drop'; rest caption + help 'rest-timer-and-sound' slightly untrue; largest-text cut-offs; etc.) are in the a12d report in this chat; put #1, #7, #9 on the approval page as item 17.
