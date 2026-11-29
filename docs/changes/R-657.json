@@ -74,7 +74,7 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": "",
+      "evidence": "started 2026-11-29T06:40Z. Code review (high) by a fresh helper that did not write the code, on commits ff475a79 + 25eb100f: no crash or data bug. 4 findings: (1) the return from WhatsApp could be missed when the app is already in the background before the listener starts - fixed in 80f68a8f; (2) two browser tests could see a stray window blur from the WhatsApp tab and then miss the send look - fixed with an init script (r448-uat R448-3, whatsapp-verify-uat); (3) release order 0106 before the admin panel deploy - on the main chat's release list; (4) an unused style in PhoneBackup.tsx and a wrong comment in the 0106 test header - fixed. Checked clean: hq_push_next copy vs 0053 (only the 2 marked lines differ), grants and search_path, every expected test string worked by hand, older SQL tests, hook order, imports, Hinglish keys, join page hoisting. ",
       "checks": {
         "pictures": "",
         "screen_facts": "",

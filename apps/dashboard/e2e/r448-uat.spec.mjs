@@ -312,8 +312,16 @@ test.describe('R448-2 Forgot your PIN: WhatsApp first, then the other ways', () 
 
 // ------------------------------------------------------------------ 3. the WhatsApp check page
 
+// R-658: opening the WhatsApp tab must not count as "leaving the page" here (only the test's own leave-and-come-back
+// does): back from WhatsApp the phone layout now hides the send look for 20 s. A stray window blur is stopped first.
+const noStrayBlur = async ({ page }) => {
+  await page.addInitScript(() =>
+    window.addEventListener('blur', (e) => { if (e.target === window) e.stopImmediatePropagation(); }, true),
+  );
+};
 test.describe('R448-3 Verify with WhatsApp: coming back to the page', () => {
   test.use({ viewport: PHONE });
+  test.beforeEach(noStrayBlur);
 
   test('phone: the message says to come back; back on the page "Checking your number…" and no send look; 20 s later what to do', async ({ page }) => {
     const { w } = await signedOutOwner(page);

@@ -17,6 +17,15 @@ import { expect, test } from '@playwright/test';
 
 import { closeGymReady, expectFitsPhone, fillNewPin, open, openApp, sheet, startOnlineGym, wait } from './support.mjs';
 
+// R-658: opening the WhatsApp tab must not count as "leaving the page" here (only the test's own leave-and-come-back
+// does): back from WhatsApp the phone layout now hides the send look for 20 s. A stray window blur is stopped first.
+const noStrayBlur = async ({ page }) => {
+  await page.addInitScript(() =>
+    window.addEventListener('blur', (e) => { if (e.target === window) e.stopImmediatePropagation(); }, true),
+  );
+};
+test.beforeEach(noStrayBlur);
+
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
 

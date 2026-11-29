@@ -6,7 +6,7 @@
 --
 -- The rule (docs/designs/R-657.md section 4), for a message that appeared BEFORE the member joined
 -- ("appeared" = its send time, or its creation time when it was not scheduled):
---   1. it shows only while it appeared at most 7 days ago (from now);
+--   1. it shows only when it appeared at most 7 days before the member joined (counted from the join, not today);
 --   2. it comes already read (seen: true): no red dot, no count, no pop-up;
 --   3. the push sender never sends it to that member.
 -- Messages that appear after the member joined (or at the same moment): no change.

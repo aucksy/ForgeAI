@@ -110,7 +110,6 @@ export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
   }, [start]);
 
   const small = { fontFamily: type.body, fontSize: type.size.caption, lineHeight: 17, color: color.inkMuted } as const;
-  const body = { fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary } as const;
   const label = { fontFamily: type.bodySemi, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary } as const;
 
   if (start) {
