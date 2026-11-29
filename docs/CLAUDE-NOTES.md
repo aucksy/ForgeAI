@@ -28,6 +28,16 @@ STATE 19:30 (resume here; chat compacts at 20% now; after it, read these notes b
 - Order: 1 S1 families not done; 2 his finds broken today ([Fix] Planned rows + open O-rows that are bugs), regressions/money/data loss first; 3 one screen at a time (active workout first: R-660, R-661, R-636, R-637, R-638; then the 4 other main screens from AUDIT-METHOD-V2.md) with feel + his finds + audit findings; 4 S2 families in FIX-PLAN wave order; 5 his features and ideas, then polish. In-progress cards show as Doing on top.
 - Helpers: R-632 a026e3709a9b3acad, R-634 aca7c672154872380 (waiting on phone run), R-660 a126fa597dabc8d93 (waiting on 2 runs), R-665 a4f3e3a3a50c45821 (F234), R-667 a67308bbb676301f9 (D-01) + feel-audit-pilot session (T17/T19/T20/T23 rescore) = 6 of 6. Guard cron 7be750dc at 19:27 (re-arm if work runs).
 
+## State 29 Nov 2026 20:30 IST: R-666 fixed; admin test helper started; approval page v7 (item 10)
+
+- Chat compacts at 20% now; after it, read these notes before saying we never discussed or he never approved something.
+- R-666 card is "waiting" now (pilot session, f8457c446). Main CI no longer stops at the card check.
+- Admin test alerts-uat.spec.mjs:441 (news shows twice on Today) fails most runs although the 27 Nov fix 38c207afb is on main and its files are unchanged. Helper ae82d039f43ed4d2e (worktree, high effort) took it: card R-670 (or next free), Standard lane, cause from the CI trace (run 46270038814 artifact admin-journeys-traces), proof = 3 green Admin journeys runs. No visible change allowed without the owner.
+- R-632 slice 1 is built and proven (helper a026 finished): phone runs 46269970914 + 46269974500 + 46266923833 green; G0-G6 closed; G7 waits for all slices + release. Slices 2-6 NOT started. Its fresh-look findings on the failed-erase card went to him as approval item 10 (a hide grey line, b hide "Your training is stored", c new red-line words, d "Last tried" time; my view yes a-c, not d). Later-slice findings listed there too. Do not start slices 2-6 screens without his picks.
+- Approval page https://claude.ai/artifact/UNLuJ2VLucjjRZByHPDzRK is v7: item 5 has its After picture; items 6, 7, 8, 9, 10 wait for him.
+- Token users now: a12d703c92364ec8f (R-638), a4f3e3a3a50c45821 (R-669, waiting on its CI), ade2f2987e198dabc (fix-queue review), aca7c672154872380 (R-634, waiting on 2 runs), ae82d039f43ed4d2e (admin test), pilot session local_7accd5e1 = 6. Start nothing new.
+- Watcher bng6pe69l stopped (its token call failed). Usage guard cron 3800e309 at 20:33.
+
 ## State 29 Nov 2026 20:10 IST: main CI blocked by R-666; admin test flaky; Erase After picture ready
 
 - Chat compacts at 20% now; after it, read these notes before saying we never discussed or he never approved something.
