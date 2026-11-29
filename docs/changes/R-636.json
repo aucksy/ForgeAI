@@ -45,21 +45,24 @@
       "evidence": "Tests written from docs/designs/R-636.md section 9 before the code, commit 11c102a9: apps/mobile/android/wear/src/test/java/com/forgeai/wear/SelfDimTest.kt, WatchLayoutTest.kt, WatchLogRenderTest.kt, WatchScreensRenderTest.kt, apps/mobile/test/lib/watchDiag.test.ts. Red: Wear OS build run 46109549313 https://github.com/aucksy/ForgeAI/actions/runs/46109549313 (job build, step 'Watch unit tests + watch screens (rendered)' failed in compileDebugUnitTestKotlin, e.g. 'No parameter with name activityAt found', 'Unresolved reference workoutChanged'); CI run 46109549290 also red (the card was not yet in that commit)."
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Commits on main: 11c102a95 (tests first + design note), 94854c6e9 (card G3), 183e2bd6b (build: LogScreens, MainActivity, SelfDim, WatchLayout, watchDiag.ts, watch_dim_aod_off_uat.sh), 341c30e02 (UAT fix), 7914e3695 (review fixes). Cloud CI: Wear OS build 46110307916 (183e2bd6b) success, 46114742749 (341c30e02) success, 46290059251 (7914e3695) step 'Watch unit tests + watch screens (rendered)' success. CI workflow 46110307915 / 46114742753 red only at step 26 'Admin journeys (phone, real forms)', a different cause fixed by R-670 (typecheck and mobile unit tests incl. watchDiag.test green in those runs); later main CI 46284714459 (6321e633c, R-636 code inside) success."
     },
     "G5_review": {
       "done": false,
-      "evidence": ""
+      "evidence": "Code: code-review at high on 759ef7955..341c30e02 by the watch helper (29 Nov 2026), 8 findings. A (fixed in 7914e3695, tests in SelfDimTest): 1 the dim heart line was blank when readings came before the sensor said AVAILABLE (SelfDim.statusOnReading); 2 no heart permission or no sensor left the status at WAITING, so phone changes held a watch on a bench all workout (SelfDim.countsChange needs heartAllowed and not NO_SENSOR); 3 the first dim frame could draw an old bpm (MainActivity passes bpm only while measuring). B written down: 4 UAT D-change-rehold assumes the screen stays on inside the 90 s timeout (passed on 3 emulators); 5 UAT D-change needs a status other than OFF_WRIST before the synthetic heart provider starts; 6 onStart sets inputAt without the qaPushAt check and qaWorkout is not called from onCreate (QA only); 7 watchDiag.ts summary drops the 'paused' count from older watches; 8 the D-dim-heart bright loop can outlast its 15 s timeout. Pictures: before = watch-screens artifact 14296799181 (Wear run 44011860511, 17 Nov, before R-636); after = watch-screens artifact 15251825075 (Wear run 46114742749): 198 new dim-heart pictures (states 15-18 and L28-L32: rest, between rests, searching, off wrist, no sensor; every size, square and round, normal and largest text). Read by the helper: the dim rest screen shows the heart number while the sensor reads and no heart line while searching or off the wrist; nothing else moved. OWED to the main chat: the fresh-eyes-screens and screen-critic feel reviews on these pairs (they need an Agent; the helper has none)."
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Tests that failed before and pass now: Wear OS build 46109549313 on 11c102a95 red (the G3 tests), then 46110307916 on 183e2bd6b green; the review-fix tests (SelfDimTest withoutTheHeartSensorAPhoneChangeDoesNotCount, aReadingMeansTheSensorReads, aChangeOffTheWristDoesNotCount) green in 46290059251 step 'Watch unit tests + watch screens (rendered)'. Driven watch UAT green in 46114742749 on 3 emulators (api 34 large round, api 34 small round, api 35-ext15 large round): 'Workout keeps MettleUp in front', 'Workout dims after interruptions (AOD on)', 'Workout dims with AOD OFF (the app dims itself)', largest text on the small watch; artifacts watch-uat-api34 15252283777, watch-uat-api34-small 15252763121, watch-uat-api35-ext15 15252717761. A real watch on his wrist (real sensor, a phone change mid-workout) is beyond the cloud: a named 2-minute check on his watch before the release (start a workout, let the watch dim during a rest, check the heart number shows and the app stays in front)."
     },
     "G7_delivered": {
       "done": false,
-      "evidence": ""
+      "evidence": "On main, not released (no version bump, no tag). It ships when he says release."
     }
   },
-  "escapes": []
+  "escapes": [],
+  "notes": [
+    "29 Nov 2026 (watch helper): the card stays active: the G5 feel reviews (fresh-eyes-screens, screen-critic) are owed to the main chat, and G7 waits for a release."
+  ]
 }
