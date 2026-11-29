@@ -7,6 +7,14 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+STATE (main chat, 29 Nov 2026, about 18:10 IST; chat compacts at 20% now; after it, read these notes before saying we never discussed or he never approved something):
+- AWAY MODE until 04:15 (30 Nov). Keep building Planned items; never end on a Next list; never ask a release or go-live question (R-659).
+- R-633 MettleUp Plus purchase check: BUILT on main (commits b856b0ba1, 454b53791). G5 and G6 stay open until the live switches go on. Owner questions = tracker entry 102 (pushed 27ad63866, page v481 published). G7 waiting list: purchases table to the live DB, deploy the Plus check, Play service-account key (only he, simpleapps108 window), Play real-time purchase notices.
+- Main CI: 454b53791 failed only on the phone-flow scroll lint (R-632's new erase flow). b856b0ba1 failed only on R-632's 3 erase tests. R-632 pushed the fix 4f8de7bef; CI runs 46264075006 (4f8de7bef) and 46264185429 (27ad63866) were in progress. R-632's claim that targetsReal, phoneSignIn, reportCaught and ios-parity fail on main is NOT true on main: those passed in run 46263237911. Check the two runs above next.
+- Helpers (worktrees, effort high): R-632 a026e3709a9b3acad, R-634 aca7c672154872380 (phone part running), R-660 batch A a126fa597dabc8d93. 3 helpers + 2 sessions (feel-audit-pilot, f291-f292) = 5 of 6.
+- Next when a slot frees: R-661 batch B after R-660, then the P1-P7 Full card on the active workout screen. Avoid R-660's files.
+- Usage guard cron fc155589 (60 min, main chat only).
+
 ## R-664. No Gaps: no question for any lane; cut 2 weak reviewers for now - 29 Nov 2026
 
 He said (29 Nov 2026): "You don't have to ask me to run the no gaps framework to all the fixes that you're doing or
@@ -360,68 +368,3 @@ so What's new line 2 ("If it can't, tap i to see why") holds. Fix stays after-au
   surrounding text).
 - Backlog: F228 (rewrite all copy and legal pages in the house style), F229 (longer rest raises the next set's
   target, with a note). Both after-audit.
-
-## R-612. Change 360 flow: global, behind a switch, his yes per change - 18 Nov 2026
-
-He said: install the gap-prevention flow globally "but with a switch. So before this flow activates, I want to approve it first. I do not want it activated for each and every simple fix"; generic questions globally, MettleUp's own questions only here; review for negative side effects.
-
-Built (master switch OFF until he turns it on): skill ~/.claude/skills/change-360 (SKILL.md + 43 generic QUESTIONS.md), switch ~/.claude/change-360/switch.json, hook ~/.claude/hooks/change_360.py (prompt: triage line; commit: blocks git commit only while an ACTIVE approved card has questions/blast radius/tests-first undone; fails open). MettleUp's 20 extra questions: docs/change-360-project.md. Answers go into the 15 Nov change card docs/changes/R-<n>.json (one card). Rule note: change-360-runs-only-with-his-yes. Research + design: D:/Brain/Dev-Framework/2026-11-18-feature-360-questions.md.
-
-## R-611. Watch update pop-up: how often, and a lasting dot - 18 Nov 2026
-
-He asked: after 0.79.0 he saw the watch update pop-up once, closed the app without tapping, and never saw it again over many opens. How often should it show? The phone has a lasting top banner after its pop-up is closed; should the watch get a lasting dot that leads to the watch settings?
-
-Answer (from watchUpdateCard.ts + WatchUpdatePrompt.tsx): it shows on app open (4 s in) and on return after 6 h, only on the 3 main tabs, never in a workout, never while a phone update waits. 'Later' OR the Android back button (onRequestClose = later) = no pop-up for 24 h. 'Update on watch' = never again for this phone version (R-444). It also stops for good when the watch reports the new version (Play auto-update on the watch). Swiping the app away writes nothing, so it would ask again on the next open. Likely causes for him: the watch auto-updated, or back = 24 h snooze. No lasting reminder exists.
-
-My view given: yes, add a quiet lasting sign (dot on Settings + an 'Update ready' row in the watch section). Audit freeze: goes to the backlog as after-audit only when he confirms.
-
-Follow-up (he said): every watch pop-up, card and notification must show only with a detected, connected, eligible watch, eligible = any watch that can install the app. Checked in code: all of them (intro slide, start card, after-workout card, Settings row, update pop-up) read Wear OS connected nodes; no node = nothing shows. Garmin, Fitbit, Amazfit, Noise, boAt, Apple and old Samsung Tizen watches never appear as nodes. Update pop-up needs the app already on the watch. Gap: a Wear OS 2 watch (Android 7-9, minSdk 30 blocks it) still gets the INSTALL offer; the phone cannot read a watch's Android version without our app on it. Tiny group in 2026; fallback note shows if the store refuses. Not changed.
-
-## R-610 (17 Nov 2026) Release 0.79.0 (phone + watch) to Play OPEN TESTING: IN PROGRESS (helper; state as of 10:40 IST)
-- Approval (quoted by the coordinator): "yes 0095 / yes 0096 / release" (15 Nov 2026, 22:21 IST) and "Take best
-  decisions yourself to release whatever is pending" (16 Nov 2026, 00:23 IST). One release = v0.79.0 only.
-- Release commit 1257a600 (on main): the 0.79.0 What's new entry dated '17 Nov' (was '16 Nov'); nothing else.
-  Since 0d63a5e5 main changed only apps/dashboard, deploy/panel and docs before it, and only panel/docs after it (R-609).
-- Full round on tag qa-rel-079j = 1257a600 (gate rule 1: a whole round on the tag commit itself):
-  CI (main push) 44011797895 GREEN; CI (tag push) 44011842958 GREEN; journeys 44011857204 GREEN; Wear OS build
-  44011860511 GREEN; phone conditions (all) 44011853645 GREEN; emulator + uat 44011843148 RUNNING; owner + uat
-  44011846187 RUNNING; uat font 2.0 / 360 dp owner (only=uat) 44011849464 RUNNING.
-- Tag v0.79.0: NOT made yet. NEXT: when the three device runs are green, tag v0.79.0 on 1257a600 (its message has no
-  skip-ci marker), push the tag (release-apk.yml runs the gate, build, publish and play-upload, dry_run off), read the
-  play-upload log for "Trying again with" (watch closed/open refused while the phone review runs; then re-run
-  play-upload.yml for v0.79.0, dry_run off, after the review). Then PROGRESS.md: "### 0.79.0" lines to "## Done".
-  If J3 (owner) fails: re-run it once (only=j2,j3 owner); two fails = possible app bug, no release.
-
-- 17 Nov 18:46 IST UPDATE (coordinator): owner said "debug now and release before tomorrow / I dont want another
-  long test.." (17 Nov). The font 2.0 run 44011849464 failed 2 flows, both TEST faults (pictures + hierarchy
-  show the app right): uat-rel-4-workout tapped set 1's tick while the screen moved (label present);
-  uat-rel-r576-c-break asserted the why mark while it was above the screen edge (fixed c095249b: scroll UP).
-  phone_gate needs only the two whole rounds (both green), so v0.79.0 was tagged on 1257a600 and pushed.
-  release-apk 44091025092 GREEN: phone 79000 committed to internal/alpha/beta (in Google review); watch
-  1000079000 only on wear:internal (closed/open refused while the phone review runs). Session cron cd3d7657
-  re-runs play-upload v0.79.0 hourly until the watch lands. Production by hand about 3 days later.
-  Owner asked (17 Nov) that the audit also fixes the test system: plan section 3E added.
-- 17 Nov ~20:40 IST: play-upload 44109513123 (v0.79.0, dry_run off): phone tracks already had 79000 (skipped);
-  watch 1000079000 Set on wear:Watch closed testing + wear:beta, committed. Phone + watch 0.79.0 on internal,
-  closed and open testing. Cron cd3d7657 deleted. NEXT: production by hand about 3 days later, with his yes.
-
-## R-609 Birthday wish: the panel now reads first names exactly as the live server does (17 Nov 2026)
-- R-607 + R-608 were deployed live 17 Nov 2026 at 283ce69b (panel Version 17 Nov 2026; bell History, X and tappable
-  cards checked live in Chrome).
-- Fresh-eyes review of R-608, three fixes (panel only, no server or wording change):
-  - logic/autoWish.ts firstNameKey = the server's _first_name_key (0023) exactly: letters only (\p{L}; Postgres
-    [:alpha:] drops marks), trims plain spaces only. Checked on the live server with plain SQL (built-ins only):
-    Rahul Sharma in Devanagari -> the letters r, h, l only; NBSP + "Rahul" -> rahul; NBSP + space + "Rahul" -> no name;
-    tab + "Rahul" -> rahul. Before, the panel kept the vowel signs (a Hindi name typed with signs on one side and
-    without on the other matched on the server but not in the panel) and .trim() removed every kind of space.
-  - logic/autoWish.ts: a list member's appUserId no longer counts as "gets the wish" (the server never looks at it; real
-    gyms never set it). Demo is online and does use this logic, but the demo app list carries the name and number of
-    every linked member, so the demo answer is unchanged unless two demo members share a number.
-  - shop/birthdayAuto.ts: a background read that started before the reminders page passed a switch (the owner saved
-    it) keeps the saved switch instead of putting the old one back for up to 5 minutes; its app members are still taken.
-- Tests: awayIdea.test.ts: appUserId alone = not wished; new R-609 first-name test (Devanagari, NBSP before a space,
-  NBSP stuck to the name, tab before a space). Not run locally (this laptop's esbuild binary is missing).
-- CI 44012526785 on b1aa8318: GREEN after one re-run of the failed jobs. First try: all 5503 unit tests passed; the
-  database job died on the runner (port 54322 already in use) and 2 timing e2e specs unrelated to birthdays failed
-  (r448-uat WhatsApp verify note, today-handled-uat R-593 bell count); the previous commit 1257a600 was green.
-- Not deployed.
