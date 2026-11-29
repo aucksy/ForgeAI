@@ -278,7 +278,7 @@ describe('R-637: the card row under the name (source on the left, rest button on
     expect(outer).toMatch(/flexWrap: 'wrap'/);
     const innerOpen = inner.slice(0, inner.indexOf('>'));
     expect(innerOpen).toMatch(/flexBasis: 0/);
-    expect(innerOpen).toMatch(/minWidth: restW/);
+    expect(innerOpen).toMatch(/minWidth: Math\.min\(rowW \|\| Number\.MAX_SAFE_INTEGER, restW/);
     expect(inner).toMatch(/onLayout=\{\(e\) => \{/);
     expect(inner).toContain('setRestW');
   });
@@ -286,8 +286,19 @@ describe('R-637: the card row under the name (source on the left, rest button on
   // "Previo…". The inner part now also keeps about 9 letters for the source, else it moves under the chip.
   it('beside the chip the source keeps room for "Previous: 22 Feb" (9 letters at the text size)', () => {
     const innerOpen = inner.slice(0, inner.indexOf('>'));
-    expect(innerOpen).toMatch(/minWidth: restW \+ \(sourceLine && !compact \? Math\.round\(type\.size\.caption \* SOURCE_MIN_EM \* PixelRatio\.getFontScale\(\)\)/);
+    expect(innerOpen).toMatch(/restW \+ \(sourceLine && !compact \? Math\.round\(type\.size\.caption \* SOURCE_MIN_EM \* captionScale\)/);
     expect(src).toMatch(/const SOURCE_MIN_EM = 9;/);
+  });
+  // G5 code review (29 Nov 2026): at font 2.0 the floor was rest button + 11 x 9 x 2.0 = about 334 dp on a card row of
+  // about 290 dp, so the rest button was drawn past the card's edge on EVERY card with a Previous line. The letters now
+  // grow only as far as the caption text itself may (the app's 1.6 cap), and the floor never passes the row's width.
+  it('the floor never passes the row: text growth capped like the caption, clamped to the measured row width', () => {
+    const innerOpen = inner.slice(0, inner.indexOf('>'));
+    expect(innerOpen).toMatch(/minWidth: Math\.min\(rowW \|\| Number\.MAX_SAFE_INTEGER, restW \+/);
+    expect(src).toMatch(/const captionScale = Math\.min\(PixelRatio\.getFontScale\(\), textScaleCap\(type\.size\.caption\)\);/);
+    const outer = row.slice(0, row.indexOf('>'));
+    expect(outer).toContain('onLayout={onRowLayout}');
+    expect(src).toMatch(/const onRowLayout = useCallback\([\s\S]{0,200}setRowW\(/);
   });
   it('the rest button is 32 dp drawn + 8 dp above and below = a 48 dp tap area', () => {
     expect(row).toMatch(/minHeight: 32,/);

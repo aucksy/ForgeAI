@@ -10,7 +10,9 @@
 #  2. The rest button opens the rest picker; "Rest 2:00" is kept for this exercise: the button reads
 #     "Rest timer 2:00. Change" (custom rest: drawn in the accent colour).
 #  3. The ••• menu opens with the "Body part, Quads" line; no "Rest timer" row, no "History" line.
-#  4. The demo's Up next routine: the first card's line names its workout ("Previous: <day> · <workout>").
+#  4. The demo's Up next routine: the first card's line reads "Previous: <day>". The demo's workouts have no
+#     title and no routine (src/db/seed), so no name follows here (picture rel-637-05, run 46115147934); the
+#     named form "Previous: 3 Oct · Legs B" is proven by test/db/previousSourceReal.test.ts (R-637 G5 review).
 # Pictures rel-637-*.png (qa-out/uat-release/). Run on his phone (profile owner: 360 dp, font 1.3) and with the
 # largest text (env font=2.0) to see the line end in "…" while the rest button keeps its size.
 appId: com.mettleup.app
@@ -114,9 +116,8 @@ appId: com.mettleup.app
     timeout: 10000
 - assertVisible: '^Rest timer 2:00\. Change$'
 # ---------------------------------------------------------------- 4. a routine: the line names its workout
-# The empty workout's line has no name ("Previous: 24 Nov"). The demo's Up next routine names the workout
-# its PREVIOUS comes from ("Previous: 24 Nov · Push A"): on his phone with the largest text it ends in "…"
-# when it does not fit, and the rest button keeps its size on the right.
+# The demo's workouts carry no title or routine, so this line has no name either ("Previous: 21 Nov"); on his
+# phone with the largest text a long line ends in "…", and the rest button keeps its size on the right.
 - back
 - runFlow: sub-workout-fresh.yaml
 - runFlow:

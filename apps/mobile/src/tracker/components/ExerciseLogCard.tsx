@@ -24,6 +24,7 @@ import type { TextInput as TextInputType } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 
 import { GhostButton, Icon, askConfirm } from '@/components/ui';
+import { textScaleCap } from '@/components/ui/a11y';
 import { Badge } from '@/components/LookBadge';
 import type { BadgeProps } from '@/components/ui';
 import { getExerciseById } from '@/db/repos/exerciseRepo';
@@ -189,6 +190,14 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
   // R-637 G5 + feel pilot (29 Nov 2026): the rest button's drawn width, so the source + rest part of the row moves
   // under the superset chip when it cannot keep the rest button AND about "Previous: 22 Feb" beside the chip.
   const [restW, setRestW] = useState(0);
+  // G5 code review (29 Nov 2026): the row's own width, so that floor never passes it (at font 2.0 the rest button was
+  // drawn past the card's edge), and the letters grow only as far as caption text may (the app's 1.6 cap).
+  const [rowW, setRowW] = useState(0);
+  const onRowLayout = useCallback((e: { nativeEvent: { layout: { width: number } } }) => {
+    const w = Math.floor(e.nativeEvent.layout.width);
+    setRowW((old) => (old === w ? old : w));
+  }, []);
+  const captionScale = Math.min(PixelRatio.getFontScale(), textScaleCap(type.size.caption));
   const [typeFor, setTypeFor] = useState<string | null>(null);
   const [rpeFor, setRpeFor] = useState<string | null>(null);
   const reduceMotion = useReduceMotion();
@@ -564,7 +573,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
           The source text takes up to two lines (R-673 7g: one line cut "Previous: 29 Nov · Eveni…"), then ends
           in "…"; the rest button keeps its size and never wraps under it. */}
       {group == null && !(sourceLine && !compact) && editing ? null : (
-      <View style={{ marginTop: 6, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>
+      <View onLayout={onRowLayout} style={{ marginTop: 6, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>
         {group != null ? (
           <Pressable onPress={() => setSheet('superset')} accessibilityRole="button" accessibilityLabel="Edit superset" style={{ flexShrink: 0 }}>
             <Badge label={`Superset ${supersetLabel(group)}`} tone="neutral" />
@@ -576,7 +585,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
           style={{
             flexGrow: 1,
             flexBasis: 0,
-            minWidth: restW + (sourceLine && !compact ? Math.round(type.size.caption * SOURCE_MIN_EM * PixelRatio.getFontScale()) : 0),
+            minWidth: Math.min(rowW || Number.MAX_SAFE_INTEGER, restW + (sourceLine && !compact ? Math.round(type.size.caption * SOURCE_MIN_EM * captionScale) : 0)),
             flexDirection: 'row',
             alignItems: 'center',
             gap: space.sm,
