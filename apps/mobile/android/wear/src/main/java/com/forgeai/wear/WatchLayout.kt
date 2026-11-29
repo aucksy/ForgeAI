@@ -374,13 +374,31 @@ object WatchCopy {
    * Null (no line, the column re-centres) when the member said no or the watch has no sensor. Bright: the
    * reading, or "♥ —" until one comes. R-636 (owner, 28 Nov 2026: "not capturing the heart rate when it's
    * dim"): dimmed ([ambient], the watch's or the app's own dim screen), the live number only while the sensor
-   * is READING a number above 0; never "♥ —", never an old number while it searches, is off the wrist or
-   * unavailable (the sensor runs dimmed only while the app holds the screen, SelfDim.measureHeart).
+   * is READING a number above 0 (the sensor runs dimmed only while the app holds the screen, SelfDim.measureHeart).
+   * 30 Nov 2026 G5 feel review: while it searches or is off the wrist, "♥ —" in the same place, as the bright
+   * screen shows (an empty space looked like a watch with no sensor, and the screen jumped when a reading came or
+   * went); never the old number. Unavailable, or READING with 0 or no number: no line.
    */
   fun heartLine(allowed: Boolean, status: HeartRate.Status, bpm: Double?, ambient: Boolean): HeartLine? {
     if (!allowed || status == HeartRate.Status.NO_SENSOR) return null
     val value = RestText.bpm(bpm)
-    if (ambient) return if (status == HeartRate.Status.READING && value != "—") HeartLine("$HEART $value", waiting = false) else null
+    if (ambient) {
+      return when (status) {
+        HeartRate.Status.READING -> if (value != "—") HeartLine("$HEART $value", waiting = false) else null
+        HeartRate.Status.WAITING, HeartRate.Status.OFF_WRIST -> HeartLine("$HEART —", waiting = true)
+        else -> null
+      }
+    }
     return HeartLine("$HEART $value", waiting = value == "—")
   }
+
+  /**
+   * The sensor status the screen is drawn with (30 Nov 2026, with the dim "♥ —"): while the sensor is off (the
+   * watch's own dim with Always-on ON, a let-go, SelfDim.measureHeart false) its last status is stale, so the
+   * screen gets UNAVAILABLE: no dim line, never a dash or a number from a sensor that is not running (Always-on
+   * ON dim stays as before: no heart line). No sensor stays no sensor. Bright screens with a heart line always
+   * measure, so they never see this.
+   */
+  fun shownStatus(measuring: Boolean, status: HeartRate.Status): HeartRate.Status =
+    if (measuring || status == HeartRate.Status.NO_SENSOR) status else HeartRate.Status.UNAVAILABLE
 }

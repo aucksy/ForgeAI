@@ -386,7 +386,9 @@ class MainActivity : ComponentActivity() {
         // R-636 review fix (29 Nov 2026): no number while the sensor is off. The frame that enters the watch's own
         // dim state is drawn before the sensor's off clears bpm, and that screen redraws only once a minute.
         if (measure) bpm else null,
-        hrStatus,
+        // 30 Nov 2026 (dim "♥ —" while searching): a sensor that is off has no live status; the dim screen
+        // then draws no heart line (Always-on ON dim, after a let-go), as before.
+        WatchCopy.shownStatus(measure, hrStatus),
         hrAllowed,
         dimmed,
         now,

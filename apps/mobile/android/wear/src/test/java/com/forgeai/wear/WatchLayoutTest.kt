@@ -338,6 +338,24 @@ class WatchLayoutTest {
   }
 
   /**
+   * 30 Nov 2026 (with the dim "♥ —"): a sensor that is off (Always-on ON dim, after a let-go) has no live status,
+   * so the dim screen draws no heart line, not a dash left from "searching" or "off the wrist".
+   */
+  @Test
+  fun aSensorThatIsOffDrawsNoDimHeartLine() {
+    for (s in HeartRate.Status.values()) assertEquals(s, WatchCopy.shownStatus(true, s))
+    assertEquals(HeartRate.Status.UNAVAILABLE, WatchCopy.shownStatus(false, HeartRate.Status.WAITING))
+    assertEquals(HeartRate.Status.UNAVAILABLE, WatchCopy.shownStatus(false, HeartRate.Status.OFF_WRIST))
+    assertEquals(HeartRate.Status.UNAVAILABLE, WatchCopy.shownStatus(false, HeartRate.Status.READING))
+    assertEquals(HeartRate.Status.NO_SENSOR, WatchCopy.shownStatus(false, HeartRate.Status.NO_SENSOR))
+    for (s in HeartRate.Status.values()) {
+      assertNull(WatchCopy.heartLine(true, WatchCopy.shownStatus(false, s), null, true))
+    }
+    // Bright with the sensor off: as before ("♥ —", no number).
+    assertEquals(WatchCopy.HeartLine("♥ —", true), WatchCopy.heartLine(true, WatchCopy.shownStatus(false, HeartRate.Status.WAITING), null, false))
+  }
+
+  /**
    * 30 Nov 2026 G5 feel review: the dim heart was a white filled heart with a bold number on the rest screens and a
    * thin orange outline with a bold white number (brighter than the clock) on the logging screens. Now one style on
    * every dim screen: a filled heart in the dim grey-white (never the gym's accent), the number SemiBold in the dim

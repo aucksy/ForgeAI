@@ -43,6 +43,9 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -498,7 +501,11 @@ internal fun RestTimerScreen(
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
       if (heart != null) {
-        Line(heart.text, px, 24f, FontWeight.Bold, if (heart.waiting) pal.grey else pal.text, tabular = true, tag = "heart")
+        if (ambient) {
+          DimHeartLine(heart, px, 24f)
+        } else {
+          Line(heart.text, px, 24f, FontWeight.Bold, if (heart.waiting) pal.grey else pal.text, tabular = true, tag = "heart")
+        }
       }
       Line(
         countdown,
@@ -641,9 +648,68 @@ internal fun BetweenRestsScreen(card: SetCard, heart: WatchCopy.HeartLine?, ambi
       }
       if (heart != null) {
         Spacer(Modifier.height(px.dp(12f)))
-        Line(heart.text, px, 22f, FontWeight.Bold, if (heart.waiting) pal.grey else pal.text, tabular = true, tag = "heart")
+        if (ambient) {
+          DimHeartLine(heart, px, 22f)
+        } else {
+          Line(heart.text, px, 22f, FontWeight.Bold, if (heart.waiting) pal.grey else pal.text, tabular = true, tag = "heart")
+        }
       }
     }
+  }
+}
+
+// ------------------------------------------------------------------ the dim heart (one style on every dim screen)
+
+/**
+ * 30 Nov 2026 G5 feel review (R-636): the dim heart had two looks, a white filled heart with a bold number on the
+ * rest screens and a thin orange outline with a bold white number (brighter than the clock) on the logging
+ * screens. Now one style on every dim screen: a small filled heart in the dim grey-white (never the gym's accent:
+ * the dim accent is too dark to read at that size), then the number SemiBold in the dim grey (the dim clock's
+ * colour on the logging screens, so it never outshines the clock). Each screen keeps its heart where its bright
+ * form has it. Pure parts here so WatchLayoutTest checks them.
+ */
+internal object DimHeart {
+  val WEIGHT = FontWeight.SemiBold
+
+  /** The filled heart mark: the 24 px heart the bright logging screens draw. */
+  const val PATH = "M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"
+
+  /** The mark is this share of the number's px size (16 px next to the logging screens' 22 px). */
+  const val MARK_SHARE = 0.73f
+
+  fun markInk(pal: Palette): Color = pal.text
+
+  fun numberInk(pal: Palette): Color = pal.grey
+}
+
+/**
+ * The dim heart line: the mark, then the number (or "—" while searching or off the wrist). The row reads to the
+ * accessibility tree as one text "♥ 128", the same words the bright rest line has (the cloud watch checks
+ * watch_dim_aod_off_uat.sh D-dim-heart and watch_feel.sh read it there).
+ */
+@Composable
+internal fun DimHeartLine(heart: WatchCopy.HeartLine, px: Px, size: Float, modifier: Modifier = Modifier) {
+  val pal = palette(true)
+  val mark = DimHeart.markInk(pal)
+  Row(
+    modifier.clearAndSetSemantics { text = AnnotatedString(heart.text) },
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    StrokeIcon(px.dp(size * DimHeart.MARK_SHARE), "heartIcon", "dimHeart", mark) {
+      ImageVector.Builder(defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
+        .addPath(pathData = addPathNodes(DimHeart.PATH), fill = SolidColor(mark))
+        .build()
+    }
+    Spacer(Modifier.width(px.dp(size * 0.2f)))
+    Line(
+      heart.text.removePrefix(WatchCopy.HEART).trim(),
+      px,
+      size,
+      DimHeart.WEIGHT,
+      DimHeart.numberInk(pal),
+      tabular = true,
+      tag = "heart",
+    )
   }
 }
 

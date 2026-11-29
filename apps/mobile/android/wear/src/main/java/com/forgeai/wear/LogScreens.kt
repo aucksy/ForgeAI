@@ -61,7 +61,9 @@ import kotlin.math.ceil
  * 1 Next set, 2a/2b the crown on weight or reps, 3 effort, 4 Saved + rest timer, 5 rest is over,
  * 6 exercise done, 7 not saved; each has its always-on (dim) form: black, ink #BDBDBD, grey
  * #7A7A7A, outlines only, no fills, no seconds, no buttons; R-636 (28 Nov 2026, owner: "not capturing the
- * heart rate when it's dim"): the live heart rate next to the time while the sensor reads (before: none).
+ * heart rate when it's dim"): the live heart rate next to the time while the sensor reads (before: none);
+ * 30 Nov 2026 G5 feel review: "♥ —" there while it searches or is off the wrist, and the dim heart is the one
+ * small filled grey-white mark every dim screen uses (DimHeartLine), the only fill on a dim screen.
  * The flow itself (what each tap does) is pure, in WatchLog.kt; MainActivity keeps its state.
  */
 
@@ -223,8 +225,10 @@ private fun fillIcon(d: String, color: Color): ImageVector =
 /**
  * Time and heart rate, top centre (22 px / 600, was 20; the heart in the accent), its top at
  * [LogLayout.TOP_BAR] on every logging screen (R-354). R-636 (owner, 28 Nov 2026: "not capturing the heart
- * rate when it's dim"): dim, the time and the live heart rate while the sensor reads ([WatchCopy.heartLine]
- * gives no line otherwise); the heart is an outline there, as every dim mark is.
+ * rate when it's dim"): dim, the time and the live heart rate while the sensor reads, "♥ —" while it searches or
+ * is off the wrist ([WatchCopy.heartLine]). 30 Nov 2026 G5 feel review: the dim heart is [DimHeartLine], the
+ * same grey-white filled heart and SemiBold grey number as the dim rest screens (was a thin orange outline with
+ * a bold white number brighter than the clock).
  */
 @Composable
 private fun TopBar(px: Px, now: Long, heart: WatchCopy.HeartLine?, ambient: Boolean, timeInk: Color, ink: LogInk) {
@@ -238,12 +242,12 @@ private fun TopBar(px: Px, now: Long, heart: WatchCopy.HeartLine?, ambient: Bool
       if (heart != null) {
         Spacer(Modifier.width(px.dp(12f)))
         if (ambient) {
-          StrokeIcon(px.dp(16f), "heartIcon", "heartOutline", ink.acc) { strokeIcon(listOf(IconPath(HEART_FILL, ink.acc)), 1.7f, StrokeCap.Round, StrokeJoin.Round) }
+          DimHeartLine(heart, px, size)
         } else {
           StrokeIcon(px.dp(16f), "heartIcon", "heartFill", ink.acc) { fillIcon(HEART_FILL, ink.acc) }
+          Spacer(Modifier.width(px.dp(4f)))
+          Line(heart.text.removePrefix(WatchCopy.HEART).trim(), px, size, FontWeight.Bold, if (heart.waiting) ink.grey else ink.ink, tabular = true, tag = "heart")
         }
-        Spacer(Modifier.width(px.dp(4f)))
-        Line(heart.text.removePrefix(WatchCopy.HEART).trim(), px, size, FontWeight.Bold, if (heart.waiting) ink.grey else ink.ink, tabular = true, tag = "heart")
       }
     }
   }
