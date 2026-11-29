@@ -19,6 +19,8 @@
  */
 import { chartAllowed } from '@/cloud/limitsFlag';
 import { explainLimit, monthsOfRange } from '@/cloud/limitsPrompt';
+import { rangeForPlan } from '@/cloud/limits';
+import { useMemberAccess } from '@/plan/memberPlanStore';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Linking, Pressable, Text, View } from 'react-native';
@@ -154,7 +156,9 @@ export default function ProfileScreen() {
   // R-132: 'sets' was an old Progress tab mode; Profile has no chip for it (a restored pref could hold it).
   const savedMetric = useTrackerPrefs((s) => s.chartMetric);
   const metric = savedMetric === 'sets' ? DEFAULT_METRIC : savedMetric;
-  const range = useTrackerPrefs((s) => s.chartRange);
+  // R-633 (A6): a free member's chart never opens past the free part (the remembered choice comes back with Plus).
+  const access = useMemberAccess();
+  const range = rangeForPlan(useTrackerPrefs((s) => s.chartRange), 'weeks', access);
   const setMetric = useTrackerPrefs((s) => s.setChartMetric);
   const setRange = useTrackerPrefs((s) => s.setChartRange);
   const today = todayISO();

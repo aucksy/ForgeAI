@@ -18,7 +18,7 @@ import { applyStepBack, withoutStepBack, type ProgressionTarget, type StuckChoic
 import { todayISO } from '@/lib/date';
 import type { RepRangeChoice } from '@/tracker/engine/repRanges';
 import { DEFAULT_MACHINE_STEP, isMachineStep, type MachineStep } from '@/tracker/engine/weightLadder';
-import { canUseNow } from '@/plan/memberPlanStore';
+import { canUseNow, useMemberPlan } from '@/plan/memberPlanStore';
 import { getTargetsForCards, type TargetCard } from '@/tracker/services/coachTargets';
 import { gymKey, gymPlatesFor, type GymPlates } from '@/tracker/services/plateMath';
 import { usePlateSetup } from '@/tracker/store/plateSetupStore';
@@ -118,6 +118,14 @@ export function querySignature(q: TargetQuery): string {
   return `${q.planDayId ?? ''}|${q.easy ? 1 : 0}|${q.effort ? 1 : 0}|${q.units}|${q.previousFrom ?? 'any'}|${q.jump}|${q.repRange}|${gymKey(q.gym)}|${q.stuck ?? 'ask'}|${q.machineStep ?? DEFAULT_MACHINE_STEP}|${cards}`;
 }
 
+/**
+ * R-633 (FN-L5-phone-tracker-data-01): the signature with the plan's answer in it, so the suggested weights are
+ * read again when MettleUp Plus opens or closes in the middle of a workout.
+ */
+export function targetSignature(q: TargetQuery, plus: boolean): string {
+  return `${querySignature(q)}|${plus ? 'plus' : 'free'}`;
+}
+
 interface TargetState {
   /** The query the current `targets` answer; null = none loaded yet. */
   sig: string | null;
@@ -128,17 +136,21 @@ interface TargetState {
 export const useTargets = create<TargetState>()(() => ({ sig: null, targets: new Map() }));
 
 let inflight: string | null = null;
+/** The live workout's last query, read again when the plan opens or closes (R-633). */
+let lastQuery: TargetQuery | null = null;
 
 /** Compute the Targets for `q` unless they are already there (or on their way). Never throws. */
 export async function loadTargets(q: TargetQuery): Promise<void> {
-  const sig = querySignature(q);
+  const plus = canUseNow('weightSuggestions');
+  const sig = targetSignature(q, plus);
+  lastQuery = q;
   if (useTargets.getState().sig === sig || inflight === sig) return;
   inflight = sig;
   let map: Map<string, ProgressionTarget>;
   try {
     // F56 (R-461): suggested weight and reps are part of MettleUp Plus; on the free part a workout has none
     // (each set still shows last time's numbers).
-    map = q.planDayId && canUseNow('weightSuggestions')
+    map = q.planDayId && plus
       ? await getTargetsForCards(q.planDayId, q.cards, {
           easy: q.easy,
           effort: q.effort,
@@ -189,8 +201,21 @@ export function seedTargets(q: TargetQuery, byIndex: Map<string, ProgressionTarg
     if (t && t.exerciseId === c.exerciseId) targets.set(c.key, t);
   });
   inflight = null;
-  useTargets.setState({ sig: querySignature(q), targets });
+  lastQuery = q;
+  useTargets.setState({ sig: targetSignature(q, canUseNow('weightSuggestions')), targets });
 }
+
+// R-633: the plan opened (a purchase came through) or closed (the free month ended) with a workout open: the
+// suggested weights follow at once, not at the next card change.
+useMemberPlan.subscribe(() => {
+  const q = lastQuery;
+  if (!q) return;
+  try {
+    if (useTargets.getState().sig !== targetSignature(q, canUseNow('weightSuggestions'))) void loadTargets(q);
+  } catch (e) {
+    console.warn('[ForgeErr] targets: the plan change could not be followed', e);
+  }
+});
 
 /**
  * R-308 (owner, 3 Nov 2026): the member's answer to a step-back offer on a card. "Try" makes today's

@@ -10,6 +10,8 @@ import { useRouter } from 'expo-router';
 
 import { chartAllowed } from '@/cloud/limitsFlag';
 import { explainLimit, monthsOfRange } from '@/cloud/limitsPrompt';
+import { rangeForPlan } from '@/cloud/limits';
+import { useMemberAccess } from '@/plan/memberPlanStore';
 import { useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
@@ -95,7 +97,10 @@ export default function StatisticsScreen() {
     { onFocus: true },
   );
 
-  const [range, setRange] = useState<StatRange>('3m');
+  // R-633 (A6): if the plan closes while this screen is open, a longer range falls back to the free part.
+  const access = useMemberAccess();
+  const [pickedRange, setRange] = useState<StatRange>('3m');
+  const range = rangeForPlan(pickedRange, '3m', access);
   // F56 (R-461): on the free part of MettleUp Plus, charts show the last 3 months.
   const pickRange = (r: StatRange): void => {
     void chartAllowed(monthsOfRange(r)).then((ok) => {
@@ -105,7 +110,8 @@ export default function StatisticsScreen() {
   };
   const [grouping, setGrouping] = useState<StatGrouping>('week');
   const [picked, setPicked] = useState<StatGroup[]>(STAT_GROUPS.map((g) => g.id));
-  const [distRange, setDistRange] = useState<DistRange>('30d');
+  const [pickedDistRange, setDistRange] = useState<DistRange>('30d');
+  const distRange = rangeForPlan(pickedDistRange, '30d', access);
   const pickDistRange = (r: DistRange): void => {
     void chartAllowed(monthsOfRange(r)).then((ok) => {
       if (ok) setDistRange(r);

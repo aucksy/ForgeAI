@@ -6,6 +6,7 @@
  * are free for everyone, and the rules for own exercises and charts are in packages/theme/src/memberPlan.ts
  * (one switch in the app, MEMBER_PLAN_GATE_ON). The server switch is no longer read.
  */
+import { chartMonthsAllowed, type MemberAccess } from '@forgeai/theme';
 
 /** The months a chart range shows (null = all time): exercise charts '3m'/'1y'/'all', Profile 'weeks'/'year'/'all', Statistics '30d'/'3m'/'1y'/'all'. PURE. */
 export function monthsOfRange(range: string): number | null {
@@ -21,4 +22,13 @@ export function monthsOfRange(range: string): number | null {
     default:
       return null;
   }
+}
+
+/**
+ * R-633 (A6): the range a chart opens on. A free member whose remembered (or opening) range reaches past the free
+ * part sees `freeFallback` instead, so no chart ever draws months the plan does not include; with every feature
+ * open the range is kept. The remembered choice itself is not changed (it comes back with Plus). PURE.
+ */
+export function rangeForPlan<R extends string>(range: R, freeFallback: R, a: MemberAccess): R {
+  return chartMonthsAllowed(a, monthsOfRange(range)) ? range : freeFallback;
 }

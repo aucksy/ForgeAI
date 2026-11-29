@@ -24,6 +24,8 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { chartAllowed } from '@/cloud/limitsFlag';
 import { explainLimit, monthsOfRange } from '@/cloud/limitsPrompt';
+import { rangeForPlan } from '@/cloud/limits';
+import { useMemberAccess } from '@/plan/memberPlanStore';
 import { Card } from '@/components/ui';
 import { tinyDateWithYear, todayISO } from '@/lib/date';
 import { tap } from '@/lib/haptics';
@@ -101,7 +103,9 @@ export function ExerciseMetricChart({
   };
   const today = todayISO();
   const [ownRange, setOwnRange] = useState<ChartRange>(() => openingRange(history.map((h) => h.dateISO), today));
-  const range = heldRange ?? ownRange;
+  // R-633 (A6): a free member's chart never opens past the free part (the remembered choice comes back with Plus).
+  const access = useMemberAccess();
+  const range = rangeForPlan(heldRange ?? ownRange, '3m', access);
   const setRange = (r: ChartRange): void => {
     setOwnRange(r);
     onRangeChange?.(r);
