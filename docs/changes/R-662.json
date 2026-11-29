@@ -1,0 +1,84 @@
+{
+  "id": "R-662",
+  "framework": 3,
+  "title": "Audit pilot round 2: method fixes T1-T10 in the test-only feel part and the maths check, then one more round on the active workout screen; no app change",
+  "lane": "light",
+  "family": "the round-1 pilot missed 6 of 16 blind items because the passes could not reach them (no turn, no drag, sheets not opened, no leader side-by-side, missing practice histories)",
+  "touches": [
+    "none"
+  ],
+  "findings": [],
+  "approved_by": "Light lane: no yes needed. Main audit chat order, 29 Nov 2026: 'Make the method fixes T1-T10 from your report. Then run ONE more round on the active workout screen'.",
+  "status": "active",
+  "session_id": "bdfb8df3-9c5f-40cb-8508-179a8da15afa",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/qa/run-device-qa.sh",
+    "apps/mobile/qa/feel-*.yaml",
+    "apps/mobile/qa/feel_facts.py",
+    ".github/workflows/qa-device.yml",
+    "apps/mobile/test/pilot-feel/**",
+    "docs/changes/R-662.json",
+    "docs/system-map/PILOT-ACTIVE-WORKOUT.md",
+    "docs/system-map/PILOT-LEADER-ROWS.md"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: the R-654 pilot report lists 10 method gaps (T1-T10): briefs from memory, machine checks F2/F5 noisy, no wrap check, missing practice histories, no leader side-by-side, sheets only photographed by chance, L1 turn and L7 drag never happened, size check compares unlike trees. Family guard: fix them in the shared feel part, feel_facts.py and the maths test, so every later screen audit gets them."
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "moment": "",
+        "picture": "",
+        "leader": ""
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
