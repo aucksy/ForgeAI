@@ -54,7 +54,13 @@ describe('R-630 3d: who is asked again', () => {
   });
   it('never after the current tick, on this phone or on another phone of the same account', () => {
     expect(reaskNeeded({ kept: cur, inGym: true, signedIn: true, accountVersion: null })).toBe(false);
-    expect(reaskNeeded({ kept: old, inGym: true, signedIn: true, accountVersion: TERMS_AGREED_VERSION })).toBe(false);
+    expect(reaskNeeded({ kept: old, inGym: false, signedIn: true, accountVersion: TERMS_AGREED_VERSION })).toBe(false);
+  });
+
+  it("G5 point 10: a tick on another phone does not lift the pause for this phone's gym; the sheet asks its sharing", () => {
+    expect(reaskNeeded({ kept: old, inGym: true, signedIn: true, accountVersion: TERMS_AGREED_VERSION })).toBe(true);
+    expect(reaskNeeded({ kept: null, inGym: true, signedIn: true, accountVersion: TERMS_AGREED_VERSION })).toBe(true);
+    expect(src('shop/termsTickRun.ts')).toContain('accountVersion === TERMS_AGREED_VERSION && link == null');
   });
 });
 

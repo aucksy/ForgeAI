@@ -47,7 +47,9 @@ export interface ReaskFacts {
 export function reaskNeeded(f: ReaskFacts): boolean {
   if (!f.inGym && !f.signedIn) return false;
   if (agreementKept(f.kept)) return false;
-  if (f.signedIn && f.accountVersion === TERMS_AGREED_VERSION) return false;
+  // R-630 G5 code review point 10 (29 Nov 2026): a tick on another phone counts here only when this phone is in no gym.
+  // In a gym, the sheet asks, so the member chooses what THIS phone shares (its switches may be the old defaults).
+  if (f.signedIn && f.accountVersion === TERMS_AGREED_VERSION && !f.inGym) return false;
   return true;
 }
 

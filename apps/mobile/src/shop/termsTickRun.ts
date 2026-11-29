@@ -95,8 +95,9 @@ export async function startTermsCheck(): Promise<void> {
       const { apiAccountTerms } = await import('@/cloud/copyApi');
       const r = await apiAccountTerms();
       if (r.ok) accountVersion = r.data;
-      if (accountVersion === TERMS_AGREED_VERSION) {
-        // Ticked on another phone of the same account: kept here too, and the gym part is sent from this phone.
+      if (accountVersion === TERMS_AGREED_VERSION && link == null) {
+        // Ticked on another phone of the same account, and this phone is in no gym: kept here too. In a gym the sheet
+        // asks instead (G5 code review point 10), so nothing this phone's gym gets is lifted without the member's choice.
         kept = agreementRecord(Date.now());
         await setMeta(AGREED_KEY, kept);
         await setMeta(TICK_PENDING_KEY, pendingTickRecord({ v: TERMS_AGREED_VERSION, how: 'reask', gymSent: null, accountSent: true }));
