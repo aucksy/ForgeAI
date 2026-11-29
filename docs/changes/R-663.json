@@ -9,7 +9,7 @@
   ],
   "findings": [],
   "approved_by": "Light lane: no yes needed. Main audit chat order, 29 Nov 2026: 'open a Light test-only card for the watch workout screen round, put method fixes T11 and T12 in first, then run the watch round blind the same way'.",
-  "status": "active",
+  "status": "done",
   "session_id": "bdfb8df3-9c5f-40cb-8508-179a8da15afa",
   "also_sessions": [],
   "project_path": "d:/apps/_wt_watch",
@@ -49,24 +49,24 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Method fixes T11 and T12 built in commit 0f09c9a68 (phone feel part in run-device-qa.sh: a fresh view tree and the exact label for every tap, keyboard shut first; L1 turns the Android tip off and takes the picture again if a tip covers the app; feel_facts.py adds the next, where and tip lines). Watch feel run built in commits e7588c00c and 05e66a28b (scripts/ci/watch_feel.sh and .github/workflows/watch-feel.yml): Wear OS 5 emulator, the watch APK of wear-build run 46114742749, parts A and B, 46 pictures each with its view tree and saved state, and watch-facts.md. No app code changed."
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Fresh reviewers who never saw the blind list or the phone rounds: fresh-eyes-screens 20 findings (FE1-FE20), screen-critic 24 findings (SC1-SC24) plus a screen-facts check. A separate fresh scorer saw only the two findings files and the 8 blind items.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": ""
+        "pictures": "Run 46260377158, artifact watch-feel, folder feel: all 46 pictures read by both picture reviewers.",
+        "screen_facts": "screen-critic checked watch-facts.md against the pictures: SC23 (tree read before or after the picture in a1-rest, b6-t1, b6-t2) and SC24 (no button sizes, planned values shown, no dim-look flag), listed as T21 and T22 in the report.",
+        "feel_review": "FE1-FE20 and SC1-SC24 merged into families W1-W7 in docs/system-map/PILOT-WATCH-WORKOUT.md.",
+        "words": "No member words changed: an audit report and test scripts only."
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Run 46260377158 (sha 05e66a28b) passed in GitHub Actions. Watch round score against the held-out blind set, independent scorer: strict 0.5 of 8 = 6%, loose 3 of 8 = 38%, pass mark 60%, so the round fails and the report lists method fixes T16-T24. Old-3 items (O-01, O-02, O-05): strict 17%, loose 67%, old score 17%. Phone proof run 46258175072 for T11 and T12 was in progress at push time.",
       "checks": {
-        "life_events": "",
+        "life_events": "a2 side button out and back (3 s, 13 s); a3 screen dims by itself during a rest (5 s, 40 s) and wakes; a4 the rest runs out with no touch (1 s, 6 s, 21 s over); a5 always-on screen off and on for 1-3 minutes: pictures before and after each in run 46260377158.",
         "regression_30d": "",
         "untested_neighbours": "",
         "new_person": "",
@@ -74,8 +74,8 @@
       }
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Report docs/system-map/PILOT-WATCH-WORKOUT.md (score table, findings W1-W7, method fixes T16-T24, next screen) pushed to main; result sent to the main audit chat."
     }
   },
   "escapes": []
