@@ -18,7 +18,7 @@ begin
   insert into public.gyms(name, join_code) values ('Plain Test Gym', 'R653A2') returning gym_id, join_code into marked_old, c_old;
   insert into public.gyms(name, join_code) values ('Another Test Gym', 'R653A3') returning gym_id, join_code into marked_new, c_new;
   insert into public.gyms(name, join_code) values ('Old Real Gym', 'R653A4') returning gym_id, join_code into old_plain, c_plain;
-  insert into public.gyms(name, join_code, paid_until) values ('Paid Gym', 'R653A5', now() + interval '30 days')
+  insert into public.gyms(name, join_code, plan, billing, paid_until) values ('Paid Gym', 'R653A5', 'starter', 'monthly', now() + interval '30 days')
     returning gym_id, join_code into paid, c_paid;
 
   -- 1. The right key marks a gym made in the last 30 minutes.
@@ -71,7 +71,7 @@ begin
   checks := checks + 1; if not (r->'gyms') @> jsonb_build_array(jsonb_build_object('code', c_old)) then fails := fails || ' 4answer:' || r::text; end if;
 
   -- 5. HQ can take a wrong mark off (service role only), with an audit row.
-  r := public.hq_unmark_test_gym('r653-test', marked_new);
+  r := public.hq_unmark_test_gym('r653-test@example.com', marked_new);
   checks := checks + 1; if (select is_test from public.gyms where gym_id = marked_new) then fails := fails || ' 5unmark'; end if;
   checks := checks + 1;
   if not exists (select 1 from public.hq_audit where action = 'unmark_test_gym' and gym_id = marked_new) then fails := fails || ' 5audit'; end if;
@@ -82,7 +82,7 @@ begin
   if not coalesce((select is_demo from public.gyms where gym_id = (demo->>'gymId')::uuid), false) then fails := fails || ' 6demo'; end if;
 
   -- 7. HQ's list carries both marks.
-  r := public.hq_gyms('r653-test');
+  r := public.hq_gyms('r653-test@example.com');
   checks := checks + 1;
   if not exists (select 1 from jsonb_array_elements(r) e where e->>'gymId' = (demo->>'gymId') and (e->>'isDemo')::boolean)
   then fails := fails || ' 7isDemo'; end if;

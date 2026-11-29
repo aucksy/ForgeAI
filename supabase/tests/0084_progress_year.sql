@@ -50,6 +50,9 @@ begin
     (ga, 'member', 'm-bilal', '{"fullName":"Bilal Khan","phone":"+919829084002"}', 1);
   insert into public.gym_members(gym_id, name, checkin_phone, key_hash) values (ga, 'Asha', '+919829084001', public._hash_key(ka)) returning member_id into ma;
   insert into public.gym_members(gym_id, name, checkin_phone, key_hash) values (ga, 'Bilal', '+919829084002', public._hash_key(kb));
+  -- R-653 (0121): a typed number is no longer the person. These test members confirmed their number in the app.
+  update public.gym_members set phone_checked_at = now()
+    where gym_id in (ga) and checkin_phone is not null and phone_checked_at is null;
 
   -- 1. A year is taken, checked and rebuilt: 200 workouts, newest first, notes and rpe dropped.
   checks := checks + 1; fails := fails || pg_temp.t84_is('1on', public.member_trainer_share3(ka, good, year)->>'on', 'true');

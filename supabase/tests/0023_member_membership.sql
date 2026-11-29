@@ -25,6 +25,9 @@ begin
     -- Chand's matched number has since been removed from the gym's list.
     (gid, 'Chand app', null, '+919000000001', public._hash_key(kc)),
     (gid2, 'Dev app', null, '+919876543210', public._hash_key(kd));
+  -- R-653 (0121): a typed number is no longer the person. These test members confirmed their number in the app.
+  update public.gym_members set phone_checked_at = now()
+    where gym_id in (gid, gid2) and checkin_phone is not null and phone_checked_at is null;
 
   -- 1. Nothing online yet.
   r := public.member_membership(ka);

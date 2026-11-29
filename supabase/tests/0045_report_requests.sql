@@ -48,6 +48,9 @@ begin
     (gid, 'Chand', '+919829000003', public._hash_key(kc)),
     (gid, 'Nobody', null, public._hash_key(kn)),
     (gb, 'Zoya', '+919829012345', public._hash_key(kz));
+  -- R-653 (0121): a typed number is no longer the person. These test members confirmed their number in the app.
+  update public.gym_members set phone_checked_at = now()
+    where gym_id in (gid, gb) and checkin_phone is not null and phone_checked_at is null;
   good := head || E'\n"Push","1 Jun 2026, 18:00","1 Jun 2026, 19:05","","Bench"\n"Pull","14 Oct 2026, 07:30","14 Oct 2026, 08:20","","Row"\n';
   early := head || E'\n"Push","31 May 2026, 23:50","1 Jun 2026, 00:40","","Bench"\n';
 

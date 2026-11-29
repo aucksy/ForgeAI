@@ -17,6 +17,9 @@ begin
     -- An imposter whose confirmed number belongs to someone with another first name.
     (gid, 'Imposter', null, '+919811111111', public._hash_key(kc)),
     (gid2, 'Dev', null, '+919829012345', public._hash_key(kd));
+  -- R-653 (0121): a typed number is no longer the person. These test members confirmed their number in the app.
+  update public.gym_members set phone_checked_at = now()
+    where gym_id in (gid, gid2) and checkin_phone is not null and phone_checked_at is null;
   insert into public.crm_records(gym_id, kind, id, data, version) values
     (gid, 'member', 'm-asha', '{"fullName":"Asha Verma","phone":"+919829012345","archived":false,"createdAt":1}', 1),
     (gid, 'member', 'm-bilal', '{"fullName":"Bilal Khan","phone":"98290 54321","archived":false,"createdAt":2}', 1),

@@ -57,6 +57,9 @@ begin
     (ga, 'Bilal', '+919829050002', public._hash_key(kb)),
     (ga, 'Nobody', null, public._hash_key(kn)),
     (gb, 'Zoya', '+919829050009', public._hash_key(kz));
+  -- R-653 (0121): a typed number is no longer the person. These test members confirmed their number in the app.
+  update public.gym_members set phone_checked_at = now()
+    where gym_id in (ga, gb) and checkin_phone is not null and phone_checked_at is null;
 
   -- 1. Nothing shared: the member's status; the owner sees an empty list; the desk is refused.
   r := public.member_trainer_status(ka);

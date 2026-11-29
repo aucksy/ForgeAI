@@ -56,6 +56,9 @@ begin
     (ga, 'Chand Rao', null, public._hash_key(kc), now() - interval '30 days') returning member_id into mc;
   insert into public.gym_members(gym_id, name, checkin_phone, key_hash, joined_at) values
     (ga, 'Dev Singh', '+919829047104', public._hash_key(kd), now() - interval '30 days') returning member_id into md;
+  -- R-653 (0121): a typed number is no longer the person. These test members confirmed their number in the app.
+  update public.gym_members set phone_checked_at = now()
+    where gym_id in (ga) and checkin_phone is not null and phone_checked_at is null;
   insert into public.crm_records(gym_id, kind, id, data, version) values
     (ga, 'member', 'm-asha', '{"fullName":"Asha Verma","phone":"98290 47101","archived":false,"createdAt":1}', 1),
     (ga, 'member', 'm-bilal', '{"fullName":"Bilal Khan","phone":"9829047102","archived":false,"createdAt":2}', 1),
@@ -158,6 +161,9 @@ begin
     (gb, 'Esha Nair', '+919829047105', public._hash_key(ke), now() - interval '30 days') returning member_id into me;
   insert into public.gym_members(gym_id, name, checkin_phone, key_hash, joined_at) values
     (gb, 'Farah Ali', '+919829047106', public._hash_key(kf), now() - interval '30 days') returning member_id into mf;
+  -- R-653 (0121): a typed number is no longer the person. These test members confirmed their number in the app.
+  update public.gym_members set phone_checked_at = now()
+    where gym_id in (gb) and checkin_phone is not null and phone_checked_at is null;
   insert into public.crm_records(gym_id, kind, id, data, version) values
     (gb, 'member', 'm-esha', '{"fullName":"Esha Nair","phone":"9829047105","archived":false,"createdAt":1}', 1),
     (gb, 'member', 'm-farah', '{"fullName":"Farah Ali","phone":"9829047106","archived":false,"createdAt":2}', 1),

@@ -53,6 +53,9 @@ begin
     (gid, 'Bilal', '+919829054321', public._hash_key(kb)),
     (gid, 'Chand', '+919829000003', public._hash_key(kc)),
     (gb, 'Zoya', '+919829012345', public._hash_key(kz));
+  -- R-653 (0121): a typed number is no longer the person. These test members confirmed their number in the app.
+  update public.gym_members set phone_checked_at = now()
+    where gym_id in (gid, gb) and checkin_phone is not null and phone_checked_at is null;
 
   -- 1. The trainer (a front-desk session) sends a plan to Asha; the device's "createdBy" is ignored.
   d := jsonb_build_object('name', 'Asha strength', 'note', 'Knee: no deep squats', 'routines', jsonb_build_array(rt),

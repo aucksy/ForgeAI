@@ -72,6 +72,9 @@ begin
   insert into public.gym_members(gym_id, name, checkin_phone, key_hash) values (ga, 'Asha', '+919829096001', public._hash_key(ka)) returning member_id into ma;
   insert into public.gym_members(gym_id, name, checkin_phone, key_hash) values (ga, 'Bilal', '+919829096002', public._hash_key(kb)) returning member_id into mb;
   insert into public.gym_members(gym_id, name, checkin_phone, key_hash) values (ga, 'Chetan', '+919829096003', public._hash_key(kc)) returning member_id into mc;
+  -- R-653 (0121): a typed number is no longer the person. These test members confirmed their number in the app.
+  update public.gym_members set phone_checked_at = now()
+    where gym_id in (ga) and checkin_phone is not null and phone_checked_at is null;
 
   -- 1. The choices: the ticked trainers who are not the owner, the member's own trainer first, the name as typed
   -- (spaces tidied), nothing else about them.

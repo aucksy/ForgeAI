@@ -21,6 +21,9 @@ begin
   -- Asha is on the gym's list (same number and first name); Bina is in the app only.
   insert into public.gym_members(gym_id, name, key_hash, checkin_phone) values (gid, 'Asha', public._hash_key(ka), '9876508401');
   insert into public.gym_members(gym_id, name, key_hash, checkin_phone) values (gid, 'Bina', public._hash_key(kb), '9876508402');
+  -- R-653 (0121): a typed number is no longer the person. These test members confirmed their number in the app.
+  update public.gym_members set phone_checked_at = now()
+    where gym_id in (gid) and checkin_phone is not null and phone_checked_at is null;
   insert into public.crm_records(gym_id, kind, id, data, version) values
     (gid, 'member', 't85-asha', '{"fullName":"Asha Rao","phone":"+919876508401"}', 1),
     (gid, 'member', 't85-mohan', '{"fullName":"Mohan Lal","phone":"+919876508499"}', 1),

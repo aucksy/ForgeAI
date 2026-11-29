@@ -33,9 +33,15 @@ begin
   insert into public.gyms(name, join_code, crm_version) values ('T54 Other', 'T54GYB', 1) returning gym_id into gb;
   insert into public.gym_members(gym_id, name, key_hash, checkin_phone) values (gid, 'Asha Rao', public._hash_key(ka), '9876505401') returning member_id into ma;
   insert into public.gym_members(gym_id, name, key_hash, checkin_phone) values (gid, 'Bina', public._hash_key(kb), '9876505402') returning member_id into mb;
+  -- R-653 (0121): a typed number is no longer the person. These test members confirmed their number in the app.
+  update public.gym_members set phone_checked_at = now()
+    where gym_id in (gid) and checkin_phone is not null and phone_checked_at is null;
   -- Chetan has the app but never saved a push address.
   insert into public.gym_members(gym_id, name, key_hash, checkin_phone) values (gid, 'Chetan', public._hash_key(kc), '9876505403') returning member_id into mc;
   insert into public.gym_members(gym_id, name, key_hash) values (gb, 'Zoya', public._hash_key('t54-member-z')) returning member_id into mz;
+  -- R-653 (0121): a typed number is no longer the person. These test members confirmed their number in the app.
+  update public.gym_members set phone_checked_at = now()
+    where gym_id in (gid, gb) and checkin_phone is not null and phone_checked_at is null;
   perform public.member_save_push_token(ka, ta);
   perform public.member_save_push_token(kb, tb);
   insert into public.crm_records(gym_id, kind, id, data, version) values

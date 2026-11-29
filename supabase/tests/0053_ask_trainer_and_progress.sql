@@ -70,6 +70,9 @@ begin
   insert into public.gym_members(gym_id, name, checkin_phone, key_hash) values
     (ga, 'Bilal', '+919829053002', public._hash_key(kb)),
     (gb, 'Zoya', null, public._hash_key(kz));
+  -- R-653 (0121): a typed number is no longer the person. These test members confirmed their number in the app.
+  update public.gym_members set phone_checked_at = now()
+    where gym_id in (ga, gb) and checkin_phone is not null and phone_checked_at is null;
 
   -- 1. The choices: no trainer ticked yet (only the owner); then two, and Asha's own trainer is picked out.
   r := public.member_ask_choices(ka);

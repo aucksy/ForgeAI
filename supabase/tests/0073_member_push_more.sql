@@ -32,11 +32,20 @@ begin
   insert into public.gyms(name, join_code, crm_version) values ('T73 Other', 'T73GYB', 1) returning gym_id into gb;
   insert into public.gym_members(gym_id, name, key_hash, checkin_phone) values (gid, 'Asha Rao', public._hash_key(ka), '9876507301') returning member_id into ma;
   insert into public.gym_members(gym_id, name, key_hash, checkin_phone) values (gid, 'Bina', public._hash_key(kb), '9876507302') returning member_id into mb;
+  -- R-653 (0121): a typed number is no longer the person. These test members confirmed their number in the app.
+  update public.gym_members set phone_checked_at = now()
+    where gym_id in (gid) and checkin_phone is not null and phone_checked_at is null;
   -- Chetan has the app but keeps no push address: never a row.
   insert into public.gym_members(gym_id, name, key_hash, checkin_phone) values (gid, 'Chetan', public._hash_key(kc), '9876507303') returning member_id into mc;
+  -- R-653 (0121): a typed number is no longer the person. These test members confirmed their number in the app.
+  update public.gym_members set phone_checked_at = now()
+    where gym_id in (gid) and checkin_phone is not null and phone_checked_at is null;
   -- Dev's number is on two list entries: the app cannot tell which one is him, so nothing reaches him by name.
   insert into public.gym_members(gym_id, name, key_hash, checkin_phone) values (gid, 'Dev', public._hash_key(kd), '9876507304') returning member_id into md;
   insert into public.gym_members(gym_id, name, key_hash) values (gb, 'Zoya', public._hash_key('t73-member-z')) returning member_id into mz;
+  -- R-653 (0121): a typed number is no longer the person. These test members confirmed their number in the app.
+  update public.gym_members set phone_checked_at = now()
+    where gym_id in (gid, gb) and checkin_phone is not null and phone_checked_at is null;
   perform public.member_save_push_token(ka, 't73-token-aaaaaaaaaaaaaaaaaaaa');
   perform public.member_save_push_token(kb, 't73-token-bbbbbbbbbbbbbbbbbbbb');
   perform public.member_save_push_token(kd, 't73-token-dddddddddddddddddddd');

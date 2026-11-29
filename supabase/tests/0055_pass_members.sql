@@ -18,6 +18,9 @@ begin
   insert into public.gym_members(gym_id, name, key_hash, checkin_phone) values (gid, 'Asha', public._hash_key(ka), '9876505501');
   insert into public.gym_members(gym_id, name, key_hash, checkin_phone) values (gid, 'Bina', public._hash_key(kb), '9876505502');
   insert into public.gym_members(gym_id, name, key_hash, checkin_phone) values (gid, 'Chetan', public._hash_key(kc), '9876505503');
+  -- R-653 (0121): a typed number is no longer the person. These test members confirmed their number in the app.
+  update public.gym_members set phone_checked_at = now()
+    where gym_id in (gid) and checkin_phone is not null and phone_checked_at is null;
   insert into public.crm_records(gym_id, kind, id, data, version) values
     -- Asha comes with FITPASS (no plan at all).
     (gid, 'member', 't55-asha', '{"fullName":"Asha Rao","phone":"+919876505501","passCompany":"  FITPASS ","passSince":"2026-11-01"}', 1),

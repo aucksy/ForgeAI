@@ -52,6 +52,9 @@ begin
     (gid, 'Chand', '+919829000003', public._hash_key(kc)),
     (gid, 'Nobody', null, public._hash_key(kn)),
     (gb, 'Zoya', '+919829012345', public._hash_key(kz));
+  -- R-653 (0121): a typed number is no longer the person. These test members confirmed their number in the app.
+  update public.gym_members set phone_checked_at = now()
+    where gym_id in (gid, gb) and checkin_phone is not null and phone_checked_at is null;
 
   -- 1. The member's read: the active gym plans only (no old plan, no PT pack, no other gym's), nothing asked yet.
   r := public.member_plan_requests(ka);

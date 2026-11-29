@@ -39,6 +39,9 @@ begin
     (gid, 'Chand', '9829000091', null, public._hash_key(kn)),
     (gid, 'Zoya', null, '+919829012392', public._hash_key(kw)),
     (gb, 'Asha', null, '+919829012391', public._hash_key(kx));
+  -- R-653 (0121): a typed number is no longer the person. These test members confirmed their number in the app.
+  update public.gym_members set phone_checked_at = now()
+    where gym_id in (gid, gb) and checkin_phone is not null and phone_checked_at is null;
 
   insert into public.crm_records(gym_id, kind, id, data, version) values
     (gid, 'member', 'm-asha', '{"fullName":"Asha Verma","phone":"98290 12391","archived":false,"createdAt":1,"dateOfBirth":"1994-03-09","joinedOn":"2025-10-20"}', 1),

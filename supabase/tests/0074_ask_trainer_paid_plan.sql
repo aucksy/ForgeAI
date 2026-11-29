@@ -62,6 +62,9 @@ begin
     (ga, 'Ravi', '+919829073099', public._hash_key(k_stranger));
   insert into public.gym_members(gym_id, name, checkin_phone, key_hash) values (ga, 'Esha', '+919829073004', public._hash_key(k_ended))
     returning member_id into me;
+  -- R-653 (0121): a typed number is no longer the person. These test members confirmed their number in the app.
+  update public.gym_members set phone_checked_at = now()
+    where gym_id in (ga) and checkin_phone is not null and phone_checked_at is null;
 
   -- 1. A running paid plan may ask; a plan ending today (India) still counts.
   r := public.member_ask_trainer(k_paid, null, 'How do I fix my squat?');

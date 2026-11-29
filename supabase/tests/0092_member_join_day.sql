@@ -55,6 +55,9 @@ begin
     (ga, 'Nobody', '+919829092006', public._hash_key(kn)),
     (ga, 'Imran', '+919829092005', public._hash_key(kw)),
     (gb, 'Om', '+919829092007', public._hash_key(ko));
+  -- R-653 (0121): a typed number is no longer the person. These test members confirmed their number in the app.
+  update public.gym_members set phone_checked_at = now()
+    where gym_id in (ga, gb) and checkin_phone is not null and phone_checked_at is null;
 
   -- 1. The gym's own start date.
   r := public.member_join_day(ka);
