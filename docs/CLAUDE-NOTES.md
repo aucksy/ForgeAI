@@ -14,6 +14,13 @@ STATE (main chat, 29 Nov 2026, about 18:10 IST; chat compacts at 20% now; after 
 - Helpers (worktrees, effort high): R-632 a026e3709a9b3acad, R-634 aca7c672154872380 (phone part running), R-660 batch A a126fa597dabc8d93. 3 helpers + 2 sessions (feel-audit-pilot, f291-f292) = 5 of 6.
 - Next when a slot frees: R-661 batch B after R-660, then the P1-P7 Full card on the active workout screen. Avoid R-660's files.
 - Usage guard cron fc155589 (60 min, main chat only).
+STATE 19:05: usage 33% (5-hour) / 19% (weekly); next guard cron 7be750dc at 19:27. No new instructions from him.
+- R-634 phone run 46262101773 FAILED (job 141349329275, step "Run the workout QA on an emulator"); helper aca7c672154872380 woken to read the logs, fix, rerun u634 (run 46265087679 now in progress on 95b9861f4).
+- NEW helper R-665 = F234 (shop order shows "Collected · Paid"; Full lane, money display), agent a4f3e3a3a50c45821, worktree, effort high. Next free slot: F232 (admin notification history cards cannot be tapped, a regression).
+- Cancelled older duplicate CI runs 46264075006, 46264185429, 46264540694, 46264565879 (newer runs cover them). Newest main CI: 46265049329 (95b9861f4), 46265034115 (949777a27). Check them.
+- f291-f292 session DONE to G6: R-657 e65caf3e, R-658 d0c07981. G7 waits for release; migration 0106 not applied (waiting list).
+- feel-audit-pilot: watch round FAILED (strict 6%, loose 38%, pass 60%; report docs/system-map/PILOT-WATCH-WORKOUT.md, commit 95b9861f4, R-663 done). Told it: add T17, T19, T20, T23 under a new card, rescore; T16 (paired phone+watch) only as a costed card if pairing items still fail. It also reads run 46258175072 T11/T12 (still running). W1-W7 app findings stay for later cards.
+- Helpers now: R-632, R-634, R-660, R-665 + feel-audit-pilot session = 5 of 6.
 
 ## R-664. No Gaps: no question for any lane; cut 2 weak reviewers for now - 29 Nov 2026
 
