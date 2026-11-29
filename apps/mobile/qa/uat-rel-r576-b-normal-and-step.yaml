@@ -123,6 +123,6 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^337.5.kg done · 877.5.kg to go$|^338.kg done · 878.kg to go$"
+      FIND: "^338.kg done · 877.kg to go$"
 - takeScreenshot: rel-r576-f-weight-step-set-1
 - runFlow: sub-uat-r576-discard.yaml

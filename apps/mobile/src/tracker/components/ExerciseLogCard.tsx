@@ -73,6 +73,7 @@ import {
   whyKey,
   whySets,
   whyText,
+  stayedPlan,
   type LiveBox,
   type Why,
 } from '../lib/kgTarget';
@@ -333,7 +334,8 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
     if (!kgPlanned) return null;
     // R-576 rule 2: today's target is the rows' own hints added up (beatRows), so the box and rows agree.
     const br = beatRows(exerciseRef.current, fillTarget);
-    const plan = br ? { ...kgPlanned, total: br.target } : kgPlanned;
+    // R-673 (7f): set 1 ticked at the old weight: the box follows that weight (no planned-lower day).
+    const plan = br ? stayedPlan({ ...kgPlanned, total: br.target }, br.notStepped === true) : kgPlanned;
     const g = kgProgress(
       plan,
       rowsRef.current.map((r) => ({ weightKg: r.set.weightKg, reps: r.set.reps, done: r.set.done, isWarmup: r.set.isWarmup, setType: r.set.setType, hintKg: r.fill?.weightKg, hintReps: r.fill?.reps })),
@@ -345,14 +347,15 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
     const box: LiveBox | null = liveBoxShows(g) ? liveBox(plan, g, totalFmt) : null;
     // R-576: open rows topped up after a short set (R-304) say so, and so does a target the sets left cannot reach.
     const topped = rowsRef.current.flatMap((r) => (r.planNo != null && (br?.extra.get(r.set.key) ?? 0) > 0 ? [r.planNo] : []));
-    // R-660 (2.1): a planned set turned into a drop set leaves the target, and the box says so.
-    const dropWhy: Why[] = br?.dropped && br.dropped.length > 0 ? [{ kind: 'dropSet', dropped: br.dropped, counted: br.counted ?? 0 }] : [];
+    // R-660 (2.1): a planned set turned into a drop set leaves the target. R-673 item 6 (owner, 29 Nov 2026):
+    // no sentence says so; the number is simply right.
     const live: Why[] = box
-      ? [...dropWhy, ...liveWhy({ sets: topped, most: Math.max(0, ...(br ? [...br.extra.values()] : [])), short: br?.short === true, ticked: rowsRef.current.some((r) => r.set.done && !r.set.isWarmup) })]
-      : dropWhy;
+      ? liveWhy({ sets: topped, most: Math.max(0, ...(br ? [...br.extra.values()] : [])), short: br?.short === true, ticked: rowsRef.current.some((r) => r.set.done && !r.set.isWarmup) })
+      : [];
     return {
       box,
       live,
+      stayed: br?.notStepped === true,
       // Owner, 12 Nov 2026 (R-454): totals never say "each" ("Done: 0 of 1,800 kg", "1,800 kg done ·
       // Previous: 1,720 kg · +80 kg"); "each" stays on the per-set weight (KG EACH, "Suggested: 40 kg each").
       text: box
@@ -371,7 +374,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
   // after a short set is what matters mid-workout), then the plan's, or the Target's own (no box: an easy week,
   // another version, a hold after a long break ...).
   const why: Why[] = useMemo(
-    () => (kgPlanned ? [...(kgLine?.live ?? []), ...(kgPlanned.why ?? [])] : target ? targetWhy(target) : []),
+    () => (kgPlanned ? [...(kgLine?.live ?? []), ...(stayedPlan(kgPlanned, kgLine?.stayed === true).why ?? [])] : target ? targetWhy(target) : []),
     [kgPlanned, kgLine, target],
   );
   const whyLinesShown = why.map((w) => whyText(w, (kg) => fmtWeight(kg, units)));
@@ -527,6 +530,12 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
               {exercise.name}
             </Text>
           </Pressable>
+          {/* R-673 (7g, owner 29 Nov 2026): the muscle tag is back under the name (gone since R-637). */}
+          {exercise.muscleLabel || exercise.muscleGroup ? (
+            <View style={{ flexDirection: 'row', marginTop: 4 }} testID="card-muscle-tag">
+              <Badge label={exercise.muscleLabel ?? cap(exercise.muscleGroup)} tone="accent" />
+            </View>
+          ) : null}
         </View>
         <Pressable
           onPress={() => setSheet('menu')}
@@ -549,8 +558,8 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
       </View>
       {/* R-637 (owner, 28 Nov 2026, approved design v5; replaces the R-359 row): one row under the picture and
           the name, from the card's left edge: [Superset chip] "Previous: 21 Nov · Push 1A" ... [Rest 2:00 pencil].
-          The source text is one line and ends in "…" when it does not fit (360 dp, largest text); the rest
-          button keeps its size and never wraps under it. The body part moved into the ••• menu. */}
+          The source text takes up to two lines (R-673 7g: one line cut "Previous: 29 Nov · Eveni…"), then ends
+          in "…"; the rest button keeps its size and never wraps under it. */}
       {group == null && !(sourceLine && !compact) && editing ? null : (
       <View style={{ marginTop: 6, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>
         {group != null ? (
@@ -574,7 +583,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
         {sourceLine && !compact ? (
           <Text
             accessibilityLabel={sourceLine.spoken}
-            numberOfLines={1}
+            numberOfLines={2}
             style={{ flexShrink: 1, fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted }}
           >
             {sourceLine.text}

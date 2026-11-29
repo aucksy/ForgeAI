@@ -70,9 +70,7 @@ export type Why =
   | { kind: 'said'; text: string }
   | { kind: 'counting' }
   | { kind: 'catchUp'; sets: number[]; most: number }
-  | { kind: 'cannotReach' }
-  /** R-660 (2.1): planned sets now drop rows (`dropSetLine`); no row mark, the drop row says D. */
-  | { kind: 'dropSet'; dropped: number[]; counted: number };
+  | { kind: 'cannotReach' };
 
 export interface KgPlan {
   /** R-60: counted in reps (a move with no kilos; every set's weightKg is 1). Absent = kilos. */
@@ -118,6 +116,20 @@ export function repPlan(t: TargetIn, lastSets: readonly KgSet[]): KgPlan | null 
 /** The kilos to beat, else (R-60) the reps to beat; null when the exercise gets neither (R-358: another Counting). PURE. */
 export function beatPlan(t: TargetIn, lastSets: readonly KgSet[]): KgPlan | null {
   return kgPlan(t, lastSets) ?? repPlan(t, lastSets);
+}
+
+/**
+ * R-673 (7f): the plan once the member ticked the first set at the old weight on a step-up day (`beatRows`
+ * `notStepped`): no planned-lower day and no heavier-weight reason, the box follows the weight really used.
+ * Unchanged when `stayed` is false. PURE.
+ */
+export function stayedPlan(p: KgPlan, stayed: boolean): KgPlan {
+  if (!stayed) return p;
+  const rest: KgPlan = { ...p };
+  delete rest.lower;
+  delete rest.why;
+  const kept = (p.why ?? []).filter((w) => w.kind !== 'heavier');
+  return kept.length > 0 ? { ...rest, why: kept } : rest;
 }
 
 function planOf(t: TargetIn, lastSets: readonly KgSet[], reps: boolean): KgPlan {
@@ -246,22 +258,10 @@ export function whyText(w: Why, weight: WeightFmt): string {
       return `${capital(setsText(w.sets))} ${w.sets.length === 1 ? 'aims' : 'aim'} for ${w.most > 1 ? 'up to 2 extra reps' : 'an extra rep'} to reach the target.`;
     case 'cannotReach':
       return "The sets left can't reach the target. That's fine, the next workout aims again.";
-    case 'dropSet':
-      return dropSetLine(w.dropped, w.counted);
   }
 }
-
-/**
- * R-660 (2.1): working rows turned into drop sets during the workout leave the target (a drop row is not one of
- * the planned sets), so the box says why it dropped: "Set 2 is now a drop set, so the target adds up only 2 sets."
- * `dropped`: the planned set numbers now drop rows; `counted`: the planned sets the target still counts. PURE.
- */
-export function dropSetLine(dropped: readonly number[], counted: number): string {
-  const sets = `${counted} ${counted === 1 ? 'set' : 'sets'}`;
-  return dropped.length === 1
-    ? `${capital(setsText(dropped))} is now a drop set, so the target adds up only ${sets}.`
-    : `${capital(setsText(dropped))} are now drop sets, so the target adds up only ${sets}.`;
-}
+// R-673 item 6 (owner 29 Nov 2026 20:28 IST): a working row turned into a drop set still leaves the target
+// (beatRows), but no sentence says so: members see the answer, not the math.
 
 /** The set numbers the reasons are about: their rows carry the small mark. PURE. */
 export function whySets(why: readonly Why[]): number[] {
@@ -393,6 +393,33 @@ export function repDiffWords(p: KgPlan): string | null {
   return d < 0 ? 'fewer than previous' : `+${d} on previous`;
 }
 
+/**
+ * R-673 (7b): the gap between two totals AS THEY ARE SHOWN, so the numbers on one line always add up
+ * ("338 kg done · 877 kg to go" under a 1,215 kg target, never 878 from rounding the raw 877.5 kg). `d`:
+ * shown(a) − shown(b); `text`: |d| in the same format (unit and all). Falls back to the raw gap when a total
+ * does not start with a number. PURE.
+ */
+export function shownGap(fmt: TotalFmt, a: number, b: number): { d: number; text: string } {
+  const lead = /^-?[\d,]+(?:\.\d+)?/;
+  const num = (s: string): number | null => {
+    const m = lead.exec(s.trim());
+    return m ? Number(m[0].split(',').join('')) : null;
+  };
+  const sa = fmt(a);
+  const na = num(sa);
+  const nb = num(fmt(b));
+  if (na == null || nb == null || !Number.isFinite(na) || !Number.isFinite(nb)) {
+    const text = fmt(Math.abs(a - b));
+    return { d: /[1-9]/.test(text) ? a - b : 0, text };
+  }
+  const places = Math.max(0, ...[sa, fmt(b)].map((s) => /\.(\d+)/.exec(lead.exec(s.trim())?.[0] ?? '')?.[1].length ?? 0));
+  const d = Math.round((na - nb) * 10 ** places) / 10 ** places;
+  const [whole, part] = Math.abs(d).toFixed(places).split('.');
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const shown = part ? `${grouped}.${part}` : grouped;
+  return { d, text: sa.trim().replace(lead, shown) };
+}
+
 /** "+6% on previous", "same as previous", "lighter than previous", or null (R-499: never "last time"). PURE. */
 export function pctWords(pct: number | null): string | null {
   if (pct == null || !Number.isFinite(pct)) return null;
@@ -488,10 +515,11 @@ const REPS_MATCHED = 'Previous reps matched';
  */
 function greenLines(p: KgPlan, today: number, fmt: TotalFmt, totalFmt: TotalFmt, cmp: 'more' | 'same' | 'less' | null): string {
   const last = p.last ?? today;
-  const d = today - last;
-  const shown = fmt(Math.abs(d));
+  // R-673 (7b): "+200 kg" is the gap between the two totals on line 2, as shown.
+  const { d, text } = shownGap(totalFmt, today, last);
+  const shown = fmt === totalFmt ? text : fmt(Math.abs(d));
   // T76: within the unit-switch allowance it is the same total, never "+3 kg" by a hair.
-  const beaten = cmp === 'more' && d > 0 && /[1-9]/.test(shown);
+  const beaten = cmp === 'more' && d > 0;
   const head = beaten ? `${p.reps ? REPS_BEATEN : KG_BEATEN} +${keepUnitsTogether(shown)}` : p.reps ? REPS_MATCHED : KG_MATCHED;
   const sub = [`Done ${totalFmt(today)}`, `Previous ${totalFmt(last)}`, setDiffWords(p)].filter((x): x is string => x != null);
   return `${head}${GREEN_LINE_BREAK}${sub.join(' · ')}`;
@@ -515,9 +543,9 @@ function doneLine(p: KgPlan, done: number, fmt: TotalFmt, doneFmt: TotalFmt = fm
   else if (p.last == null) parts.push('First time');
   else {
     parts.push(`Previous: ${fmt(p.last)}`);
-    const d = done - p.last;
-    const shown = fmt(Math.abs(d));
-    if (cmp !== 'same' && /[1-9]/.test(shown)) parts.push(`${d > 0 ? '+' : '-'}${shown}`);
+    // R-673 (7b): the gap between the two shown totals ("1,640 kg done · Previous: 1,720 kg · -80 kg").
+    const { d, text: shown } = shownGap(doneFmt, done, p.last);
+    if (cmp !== 'same' && d !== 0) parts.push(`${d > 0 ? '+' : '-'}${fmt === doneFmt ? shown : fmt(Math.abs(d))}`);
     else parts.push('same as previous');
   }
   const diff = setDiffWords(p);
@@ -535,7 +563,8 @@ export function kgLiveLine(p: KgPlan, g: KgProgress, total: TotalFmt, weight: We
   if (kgBeaten(g) || lineGreen(p, g)) return doneLine(p, g.done, total, total, g.noise ?? 0, lineGreen(p, g));
   // Release review: only the number before "of" ("410 of 765 kg", never "410 kg of 765 kg").
   const doneN = total(g.done).trim().split(/\s+/)[0];
-  if (g.next.length === 0) return `Done: ${doneN} of ${total(p.total)} · ${total(g.left)} less, fine for this workout`;
+  // R-673 (7b): "less" is the gap between the two shown totals.
+  if (g.next.length === 0) return `Done: ${doneN} of ${total(p.total)} · ${shownGap(total, p.total, g.done).text} less, fine for this workout`;
   return `Next set: ${weight(g.next[0].weightKg)} × ${g.next[0].reps} · Done: ${doneN} of ${total(p.total)}${g.short ? ' (a little less is fine)' : ''}`;
 }
 
@@ -581,10 +610,16 @@ export function liveBox(p: KgPlan, g: KgProgress, total: TotalFmt): LiveBox {
     `${TODAYS_TARGET} ${reps ? `${Math.round(target)}` : total(target)}`,
   ].join(' · ');
   const diff = g.done - target;
-  const shownOver = amount(Math.abs(diff));
-  const over = diff > Math.max(1e-9, noise) && /[1-9]/.test(shownOver);
-  const left = Math.max(0, -diff);
-  const done = over ? `${fmt(g.done)} done · +${shownOver} over target` : `${fmt(g.done)} done · ${amount(left <= noise ? 0 : left)} to go`;
+  // R-673 (7b): done + to go add up to the target as shown. Within the kg/lb switch allowance (T76) the
+  // target is reached: the done figure IS the target.
+  const within = Math.abs(diff) <= Math.max(1e-9, noise);
+  const gap = shownGap(amount, g.done, target);
+  const over = !within && diff > 0 && gap.d > 0;
+  const done = over
+    ? `${fmt(g.done)} done · +${gap.text} over target`
+    : within
+      ? `${fmt(target)} done · ${amount(0)} to go`
+      : `${fmt(g.done)} done · ${gap.d < 0 ? gap.text : amount(0)} to go`;
   const share = over || target <= 0 ? (over ? 1 : 0) : Math.max(0, Math.min(1, g.done / target));
   return { head: keepUnitsTogether(head), done: keepUnitsTogether(done), share, over };
 }

@@ -135,14 +135,31 @@ function card(types: (undefined | 'drop')[], done: (number | null)[] = []): Draf
 describe('R-660 2.1: a working row turned into a drop set', () => {
   const fill = { weightKg: 60, reps: 9, beat: 'kg' as const, nudge: { repMax: 12 } };
 
-  it('the target drops 1,620 -> 1,080 and the box says why', () => {
+  // R-673 item 6 (owner 29 Nov 2026 20:28 IST): the target still drops, but the box never says why.
+  /** Every sentence the open box can show for this card mid-workout (the live reasons, then the plan's). */
+  const boxWords = (c: DraftExercise): string[] => {
+    const b = beatRows(c, fill);
+    const live = b ? K.liveWhy({ sets: [], most: 0, short: b.short, ticked: true }) : [];
+    return live.map((w) => whyText(w, weight));
+  };
+
+  it('one drop set: the target drops 1,620 -> 1,080 and no sentence explains it', () => {
     expect(beatRows(card([undefined, undefined, undefined]), fill)?.target).toBe(1620);
-    const b = beatRows(card([undefined, 'drop', undefined]), fill) as (ReturnType<typeof beatRows> & { dropped?: number[] }) | null;
+    const c = card([undefined, 'drop', undefined]);
+    const b = beatRows(c, fill) as (ReturnType<typeof beatRows> & { dropped?: number[] }) | null;
     expect(b?.target).toBe(1080);
     expect(b?.dropped).toEqual([2]);
-    const line = (K as unknown as Record<string, unknown>).dropSetLine as ((d: number[], n: number) => string) | undefined;
-    expect(typeof line).toBe('function');
-    expect(line!([2], 2)).toBe('Set 2 is now a drop set, so the target adds up only 2 sets.');
+    expect('dropSetLine' in K).toBe(false);
+    expect(boxWords(c).join(' ')).not.toMatch(/drop set/i);
+  });
+
+  it('two drop sets: the target drops 1,620 -> 540 and no sentence explains it', () => {
+    const c = card([undefined, 'drop', 'drop']);
+    const b = beatRows(c, fill) as (ReturnType<typeof beatRows> & { dropped?: number[] }) | null;
+    expect(b?.target).toBe(540);
+    expect(b?.dropped).toEqual([2, 3]);
+    expect('dropSetLine' in K).toBe(false);
+    expect(boxWords(c).join(' ')).not.toMatch(/drop set/i);
   });
 
   it("review fix: the routine's own drop set, moved up by a deleted working row, is not 'now a drop set'", () => {

@@ -1399,7 +1399,15 @@ export function fillForSet(
 }
 
 /** What `fillForSet` takes as the card's Target fill. */
-type TargetFillLike = SetFill & { setReps?: readonly number[]; pickWeight?: true; fromKg?: number; liftUp?: LiftUp; nudge?: TargetFill['nudge']; beat?: TargetFill['beat'] };
+type TargetFillLike = SetFill & {
+  setReps?: readonly number[];
+  pickWeight?: true;
+  fromKg?: number;
+  liftUp?: LiftUp;
+  nudge?: TargetFill['nudge'];
+  beat?: TargetFill['beat'];
+  comeback?: true;
+};
 
 /** R-576: the card's working rows against today's target (`beatRows`). */
 export interface BeatRows {
@@ -1415,11 +1423,16 @@ export interface BeatRows {
   short: boolean;
   /**
    * R-660 (2.1): the planned set numbers (1 = the first working row) turned into drop sets, so the target
-   * counts fewer sets (`kgTarget.dropSetLine`). Absent when none.
+   * counts fewer sets (R-673 item 6: no sentence says so). Absent when none.
    */
   dropped?: number[];
   /** R-660 (2.1): the planned sets the target still counts (with `dropped`). */
   counted?: number;
+  /**
+   * R-673 (7f): a step-up day whose first ticked working set stayed at the old weight. The target is then the
+   * previous workout's sets at that weight (the weight really used), and the box drops its heavier-weight line.
+   */
+  notStepped?: true;
 }
 
 const beatMemo = new WeakMap<DraftExercise, { target: TargetFillLike; out: BeatRows | null }>();
@@ -1452,7 +1465,12 @@ export function beatRows(ex: DraftExercise, target?: TargetFillLike | null): Bea
   // R-660: the live top-up never passes the range top, and on a step up (a heavier weight than last time)
   // never that set's own reps last time (the heavier weight aims fewer on purpose).
   const top = target.nudge?.repMax != null && target.nudge.repMax > 0 ? target.nudge.repMax : Infinity;
-  const stepUp = !reps && target.fromKg != null && target.fromKg > 0 && target.weightKg > target.fromKg * 1.02 + 1e-9;
+  const plannedUp = !reps && target.fromKg != null && target.fromKg > 0 && target.weightKg > target.fromKg * 1.02 + 1e-9;
+  // R-673 (7f): the member ticked the first working set at the old weight (or lighter), not the heavier one:
+  // the target follows the weight really used, so it is the previous workout's sets (match them, then move up).
+  const firstTicked = ex.sets.find((s) => s.done && working(s) && s.weightKg != null && s.weightKg > 0);
+  const notStepped = plannedUp && firstTicked != null && (firstTicked.weightKg ?? 0) * 1.02 < target.weightKg - 1e-9;
+  const stepUp = plannedUp && !notStepped;
   // R-660 (2.1): planned working rows now drop rows (1, D, 2 of 3 planned: set 2 left the target).
   const planned = target.setReps?.length ?? ex.previousSets.filter((p) => p.setType !== 'drop').length;
   const dropped: number[] = [];
@@ -1464,7 +1482,8 @@ export function beatRows(ex: DraftExercise, target?: TargetFillLike | null): Bea
     if (s.setType === 'drop' && place <= planned) dropped.push(place);
     if (working(s)) {
       workingRows += 1;
-      const f = baseFillForSet(fresh, s.key, target);
+      const was = notStepped ? prevForSet(ex, s.key) : null;
+      const f = was && value(was.weightKg, was.reps) != null ? was : baseFillForSet(fresh, s.key, target);
       total += value(f?.weightKg, f?.reps) ?? 0;
     }
     if (s.done) done += value(s.weightKg, s.reps) ?? 0;
@@ -1502,6 +1521,7 @@ export function beatRows(ex: DraftExercise, target?: TargetFillLike | null): Bea
     extra,
     short: open.length > 0 && sum < need,
     ...(lost ? { dropped, counted: workingRows } : {}),
+    ...(notStepped ? { notStepped: true as const } : {}),
   };
   beatMemo.set(ex, { target, out });
   return out;
@@ -1613,7 +1633,11 @@ function rawFillForSet(
   const offMain = (s: DraftSet): PrevSet | null => {
     if (fromKg == null || s.isWarmup || s.setType === 'drop') return null;
     const p = prevForSet(ex, s.key);
-    return p && p.weightKg > 0 && p.reps > 0 && Math.abs(p.weightKg - fromKg) >= fromKg * OFF_MAIN_SHARE - 1e-9 ? p : null;
+    if (!p || !(p.weightKg > 0) || !(p.reps > 0) || Math.abs(p.weightKg - fromKg) < fromKg * OFF_MAIN_SHARE - 1e-9) return null;
+    // R-673 (7a): after a long break the easier start covers a heavier last set too (Hip Thrust 15 kg x 10
+    // kept its full reps): that row is a main row today, at the comeback weight and goal.
+    if (target?.comeback && p.weightKg > fromKg) return null;
+    return p;
   };
   // C3-20 (+ wave-2 review): the routine's own numbers win on a row OFF the main weight (a planned
   // 80 kg back-off, a heavy top set) — never hinted the Target's 100 kg nor a weight typed above.

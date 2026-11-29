@@ -6,7 +6,7 @@
 #  1. An empty workout + Leg Extension (the demo has its history): under the name, "Previous: <day> · <workout>"
 #     on the left and the rest button on the right ("Rest 1:30", spoken "Rest timer 1:30. Change"; the
 #     demo's own rest for it, whatever it is, shows the same way).
-#     Negative: no body-part chip ("Quads") on the card, no "First time in this ...", never "Last:".
+#     R-673 7g: the body-part tag ("Quads") is back under the name. Negative: no "First time in this ...", never "Last:".
 #  2. The rest button opens the rest picker; "Rest 2:00" is kept for this exercise: the button reads
 #     "Rest timer 2:00. Change" (custom rest: drawn in the accent colour).
 #  3. The ••• menu opens with the "Body part, Quads" line; no "Rest timer" row, no "History" line.
@@ -68,8 +68,11 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: '^Rest timer \d+:\d\d\. Change$|^Rest timer off\. Change$'
-# Negative: the body part left the card; the old first-time sentence and "Last:" never show.
-- assertNotVisible: '^Quads$'
+# R-673 7g: the body-part tag is back under the name. Negative: the old first-time sentence and "Last:" never show.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Quads$'
 - assertNotVisible: '.*First time in this.*'
 - assertNotVisible: '.*Previous in another workout.*'
 - assertNotVisible: '^Last: .*'

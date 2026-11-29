@@ -1419,6 +1419,11 @@ export interface TargetFill {
    * each so they still reach today's target (R-304), and the rows show those reps (`fillForSet`).
    */
   beat?: 'kg' | 'reps';
+  /**
+   * R-673 (7a): back after a long break (R1 / R1b, `breakWeeks`). A row that was HEAVIER than the main weight
+   * last time (a heavy last set) is no longer hinted as it was: it starts at the comeback weight and goal too.
+   */
+  comeback?: true;
 }
 
 /** An easy week stops with this many reps left (easyWeek.ts: "stop with 3 or more reps left"). */
@@ -1466,6 +1471,7 @@ export function targetFill(
     out.fromKg = t.last.weightKg;
     const up = liftUpOf({ ...t, last: t.last });
     if (up) out.liftUp = up;
+    if (t.breakWeeks != null) out.comeback = true;
   }
   return out;
 }
@@ -1568,7 +1574,7 @@ export function liftsUp(set: { weightKg: number; reps: number }, mainKg: number,
 
 /** What a Target needs to lay out today's working sets (`planPlaces`). */
 export type PlaceTarget = Pick<ProgressionTarget, 'targetSets' | 'targetWeightKg' | 'setGoals' | 'repGoal'> &
-  Partial<Pick<ProgressionTarget, 'last' | 'targetRepsMin' | 'targetRepsMax' | 'sameWeightKg' | 'logType' | 'bodyweightOnly'>>;
+  Partial<Pick<ProgressionTarget, 'last' | 'targetRepsMin' | 'targetRepsMax' | 'sameWeightKg' | 'logType' | 'bodyweightOnly' | 'breakWeeks'>>;
 
 /**
  * One working set of today, as its row hints it before anything is typed (`fillForSet`): a set goal at
@@ -1627,7 +1633,11 @@ export function planPlaces(t: PlaceTarget, last: readonly { weightKg: number; re
   const goalAt = (g: number): number => t.setGoals[g] ?? t.repGoal ?? 0;
   if (reps) return Array.from({ length: t.targetSets }, (_, i) => ({ weightKg: 1, reps: goalAt(i), kind: 'goal' as const, goal: i }));
   const main = mainWeightOf(last);
-  const off = main != null && main > 0 ? last.filter((s) => Math.abs(s.weightKg - main) >= main * OFF_MAIN_SHARE - 1e-9) : [];
+  // R-673 (7a): after a long break a heavier last set starts at the comeback weight and goal too (rows: `TargetFill.comeback`).
+  const off =
+    main != null && main > 0
+      ? last.filter((s) => Math.abs(s.weightKg - main) >= main * OFF_MAIN_SHARE - 1e-9 && !(t.breakWeeks != null && s.weightKg > main))
+      : [];
   const up = main != null && t.last ? liftUpOf({ ...t, last: t.last }) : null;
   const out: PlanPlace[] = [];
   let goal = 0;

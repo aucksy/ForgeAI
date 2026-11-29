@@ -255,12 +255,17 @@ describe('R-637: the card row under the name (source on the left, rest button on
     expect(src).not.toMatch(/marginLeft: 44 \+ space\.sm/);
     expect(rowAt).toBeGreaterThan(src.indexOf("setSheet('menu')"));
   });
-  it('no body-part chip on the card', () => {
-    expect(src).not.toMatch(/<Badge label=\{exercise\.muscleLabel/);
+  // R-673 (7g, owner 29 Nov 2026): the muscle tag is back, under the name (not in this row).
+  it('the muscle tag sits under the name, above the source row', () => {
+    const tag = src.indexOf('<Badge label={exercise.muscleLabel ?? cap(exercise.muscleGroup)} tone="accent" />');
+    expect(tag).toBeGreaterThan(src.indexOf('{exercise.name}'));
+    expect(tag).toBeLessThan(rowAt);
+    expect(row).not.toContain('exercise.muscleLabel');
   });
-  it('the source text is one line that ends in "…"; no short form, no wrap', () => {
+  // R-673 (7g): one line cut "Previous: 29 Nov · Eveni…"; it takes up to two lines, then ends in "…".
+  it('the source text is up to two lines that end in "…"; no short form, no wrap', () => {
     expect(rowAt).toBeGreaterThan(0);
-    expect(inner).toMatch(/numberOfLines=\{1\}/);
+    expect(inner).toMatch(/numberOfLines=\{2\}/);
     expect(src).not.toMatch(/sourceShort|sourceWrapped/);
     expect(inner).not.toMatch(/flexWrap: 'wrap'/);
   });

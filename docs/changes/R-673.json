@@ -1,0 +1,108 @@
+{
+  "id": "R-673",
+  "framework": 3,
+  "title": "Workout screen target box follow-ups from the R-660 picture review (approval item 7: b, f, g, a pushed; h, c held for his yes) plus item 6 (no drop-set sentence)",
+  "lane": "full",
+  "family": "R-660 G5 picture review findings on the workout screen target box and the finish line: the box and the finish words are worked out from the plan, not from what the member really logged, and the box text is built from separate pieces that each restate the plan",
+  "touches": [
+    "screen",
+    "numbers",
+    "words",
+    "watch",
+    "workout_flow"
+  ],
+  "findings": [
+    "7b: Done + to go 1 kg off the target from rounding (338 + 878 = 1,216 vs 1,215)",
+    "7f: set 1 logged at the old weight, box still says Heavier weight and keeps the heavier target",
+    "7g: Previous: date and workout name line cut off; muscle tags under the exercise name gone since R-637 (item 4a)",
+    "7h: finish screen says Lighter than previous. Every workout counts. on a day every target was met at a heavier weight",
+    "7a: after a long break the easier start keeps a heavier last row at full reps (Hip Thrust 15 kg x 10)",
+    "7c: the target box says the plan two or three times",
+    "6: the drop-set sentence in the target box explains how the target is worked out (owner 29 Nov 2026 20:28 IST: remove it, members see the answer, not the math)"
+  ],
+  "approved_by": "Owner, 29 Nov 2026 19:57 IST \"I am good with rest\", confirmed 20:16 IST \"This means I am okay with the rest.\" (docs/CLAUDE-NOTES.md R-672): approval item 7 with the picks b, f, g, h first, then a, c; not d, e. New words for h and c go to him (via the main chat) before they go in. Item 6 decided 29 Nov 2026 20:28 IST (\"You handle the calculation, you keep it accurate, and that's it.\"). Item 12 list A: owner 20:44 IST, remove none. 7h and 7c words wait for his yes (local commit only).",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/tracker/lib/kgTarget.ts",
+    "apps/mobile/src/tracker/store/activeWorkoutStore.ts",
+    "apps/mobile/src/tracker/components/ExerciseLogCard.tsx",
+    "apps/mobile/src/tracker/engine/progression.ts",
+    "apps/mobile/src/app/session/active.tsx",
+    "apps/mobile/src/app/session/finish.tsx",
+    "apps/mobile/src/tracker/components/KgHeroCard.tsx",
+    "apps/mobile/src/tracker/components/ShortDayLine.tsx",
+    "apps/mobile/src/tracker/services/targetsMet.ts",
+    "apps/mobile/src/tracker/services/kgHero.ts",
+    "apps/mobile/src/tracker/services/coachNote.ts",
+    "apps/mobile/src/tracker/phone/sleepLink.ts",
+    "apps/mobile/src/lib/whatsNew.ts (the next release's draft line only)",
+    "apps/mobile/qa/*.yaml (flows that assert words this card changes; each named in G4)",
+    "apps/mobile/test/tracker/r673*.test.ts",
+    "apps/mobile/test/** (existing tests whose expected words or numbers this card changes; each named in G4)",
+    "docs/designs/R-673.md",
+    "docs/changes/R-673.json",
+    "docs/CLAUDE-NOTES.md (R-660 heading only)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Causes (29 Nov 2026): 7b kgTarget liveBox/kgLiveLine/doneLine/greenLines round done and the gap each on their own (337.5 -> 338, 877.5 -> 878), so the two shown numbers miss the shown target by 1; fix family = every pair of shown totals and their gap (to go, over, less, +/-, green beat) now uses one shownGap. 7f activeWorkoutStore beatRows plans the step-up weight whatever set 1 was logged at; the rows already follow the used weight (R-454) but the target, the heavier line and the planned-lower bar did not; family = the box and every why line read beatRows. 7g ExerciseLogCard source Text numberOfLines 1, and R-637 moved the tag into the menu. 7a rawFillForSet offMain and planPlaces keep any set more than 10 % off the main weight as previous, including a heavier set on a comeback day; family = row hints (phone, watch, rest-done note via fillForSet) and engine places. 6 kgTarget whyText dropSet case. 7h kgHero judges the day by total kilos only. 7c the opened box repeats the Suggested line in the italic reason."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-673.md (light note on top of docs/designs/R-660.md): one row per item with today/after/where, sees and must-not-see list (each a test), edge cases and siblings (watch, rest-done note, untick), what is pushed and what waits for his yes.",
+      "checks": {
+        "moment": "A gym member between sets, 60-90 s of rest, one glance at the exercise card; then the finish screen once the workout is saved (R-673.md section 1).",
+        "picture": "Before pictures from the R-660 G5 run: rel-r576-e-weight-step-opened.png, rel-r454-d-incline-set-4-next.png, rel-r576-i-break-lighter.png, w-43-finish-summary.png.",
+        "leader": "Hevy shows no target box; Hevy shows the muscle under the exercise name, which 7g matches (R-673.md section 5)."
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Light G2 on a follow-up card: every item came from R-660's G5 picture review and was approved by the owner item by item (19:57, 20:16, 20:28, 20:44 IST); no new rule beyond R-660, whose design passed three fresh reviewers (goldfish-newcomer, goldfish-critic, goldfish-promises). The owner sees the exact old -> new words for 7h and 7c through the main chat before they go in."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Tests: apps/mobile/test/tracker/r673Box.test.ts (7b, 7f, 7a); r660Box.test.ts 2.1 rewritten for item 6 (one and two drop sets: no drop-set sentence, target 1,080 / 540 kg); auditC1LiveWorkout.test.ts (7g: tag under the name above the source row; source numberOfLines 2). QA flows changed: uat-rel-r576-b-normal-and-step.yaml (338 kg done, 877 kg to go), uat-rel-r637-card-row.yaml (the Quads tag shows on the card).",
+      "checks": {
+        "examples": "7b: every done 0-1,215 kg in half kilos, kg and lb; 7f: set 1 at 22.5 x 15 and at 20 x 20, plus the bench step-up kept at 100 x 8; 7a: Hip Thrust 20, 20, 25 kg x 10 after 10 weeks and after 4 days.",
+        "item_kinds": "happy path (tick at the new weight), negative (no drop-set sentence, no Heavier weight line after a stay), regression (normal day keeps 25 x 10; r516LiveBox words unchanged), edge (exactly on target, past the target, lb rounding, no leading number)."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [],
+  "escapes": []
+}
