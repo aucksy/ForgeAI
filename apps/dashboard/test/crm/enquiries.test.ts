@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   bucketCounts,
   dueCount,
+  enquiriesFindPath,
+  enquirySearchEmpty,
   emptyEnquiryForm,
   enquiryBucket,
   filterCounts,
@@ -9,6 +11,7 @@ import {
   findOpenDuplicate,
   followUpMessage,
   followUpPicks,
+  matchesEnquiry,
   validateEnquiry,
 } from '../../src/crm/logic/enquiries';
 import type { Enquiry } from '../../src/crm/types';
@@ -112,6 +115,32 @@ describe('filterEnquiries', () => {
     const ids = list.map((e) => e.id);
     filterEnquiries(list, 'due', TODAY);
     expect(list.map((e) => e.id)).toEqual(ids);
+  });
+});
+
+// R-687 G5 (30 Nov 2026): Enquiries gets a search box, so a card can open it at one person.
+describe('searching enquiries', () => {
+  const rohit = enq({ name: 'Rohit Meena', phone: '+919876543210' });
+  const kiran = enq({ name: 'Kiran Patel', phone: '+919829011111' });
+
+  it('finds by part of the name, any case, or by the last digits of the mobile', () => {
+    expect([rohit, kiran].filter((e) => matchesEnquiry(e, 'kiran')).map((e) => e.name)).toEqual(['Kiran Patel']);
+    expect([rohit, kiran].filter((e) => matchesEnquiry(e, ' Meena ')).map((e) => e.name)).toEqual(['Rohit Meena']);
+    expect([rohit, kiran].filter((e) => matchesEnquiry(e, '3210')).map((e) => e.name)).toEqual(['Rohit Meena']);
+    expect([rohit, kiran].filter((e) => matchesEnquiry(e, '')).length).toBe(2);
+    // Two digits match too much to mean anything.
+    expect([rohit, kiran].filter((e) => matchesEnquiry(e, '98')).length).toBe(0);
+  });
+
+  it('the address a card opens holds the name safely', () => {
+    expect(enquiriesFindPath('Kiran')).toBe('/enquiries/find/Kiran');
+    expect(enquiriesFindPath('José Kumar')).toBe(`/enquiries/find/${encodeURIComponent('José Kumar')}`);
+  });
+
+  it('an empty search from a card says plainly the person is not there; a typed one says nothing matches', () => {
+    expect(enquirySearchEmpty('Kiran', true)).toBe('Kiran is no longer in Enquiries. The enquiry may have been deleted.');
+    expect(enquirySearchEmpty('zzz')).toBe('No enquiry matches “zzz”. Try part of a name, or the last four digits of their mobile number.');
+    expect(enquirySearchEmpty('  ', true)).toBe('No enquiry matches this search. Try part of a name, or the last four digits of their mobile number.');
   });
 });
 

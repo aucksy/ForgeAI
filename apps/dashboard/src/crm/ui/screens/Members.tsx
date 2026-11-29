@@ -9,7 +9,7 @@
 import type { MessageKind } from '../../logic/whatsapp';
 import { WhatsAppQueue } from '../WhatsAppSheet';
 import { inTile, isTileFilter, tileLabel, type TileFilter } from '../../logic/homeTiles';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useCrm } from '../../store';
 import { formatDay, relativeDay } from '../../logic/dates';
@@ -38,7 +38,8 @@ import {
   space,
   useIsCompact,
 } from '../kit';
-import { Link, navigate } from '../router';
+import { Link, navigate, useReopenCount } from '../router';
+import { useLandOnFound } from '../landOn';
 import { t } from '../../lang/lang';
 import { passCompanyOf } from '../../logic/passMembers';
 
@@ -61,7 +62,18 @@ export function prefillNextAdd(p: { fullName?: string; phone?: string }): void {
   pendingAdd = p;
 }
 
-export function MembersScreen({ section, filter: initialFilter, startAdding }: { section?: 'app'; filter?: TileFilter; startAdding?: boolean } = {}) {
+export function MembersScreen({
+  section,
+  filter: initialFilter,
+  startAdding,
+  find,
+}: {
+  section?: 'app';
+  filter?: TileFilter;
+  startAdding?: boolean;
+  /** R-687 G5: a bell card's person, from /members/find/<name> or /members/app/find/<name>. */
+  find?: string;
+} = {}) {
   const { memberViews } = useCrm();
   const [adding, setAdding] = useState(Boolean(startAdding));
   const [addInitial] = useState(() => {
@@ -105,7 +117,11 @@ export function MembersScreen({ section, filter: initialFilter, startAdding }: {
           ]}
         />
       </div>
-      {app ? <AppMembersSection /> : <RosterSection adding={adding} setAdding={setAdding} addInitial={addInitial} initialFilter={initialFilter} />}
+      {app ? (
+        <AppMembersSection find={find} />
+      ) : (
+        <RosterSection adding={adding} setAdding={setAdding} addInitial={addInitial} initialFilter={initialFilter} find={find} />
+      )}
     </>
   );
 }
@@ -115,20 +131,23 @@ function RosterSection({
   setAdding,
   addInitial,
   initialFilter,
+  find,
 }: {
   adding: boolean;
   setAdding: (v: boolean) => void;
   addInitial?: { fullName?: string; phone?: string };
   /** Opened from a home tile: the same rule as the tile's number. */
   initialFilter?: TileFilter;
+  /** R-687 G5: opened from a bell card: All, every batch, this name in the search box. */
+  find?: string;
 }) {
   const { memberViews, allMemberViews, today, snapshot } = useCrm();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(find ?? '');
   // PT ending (15 Oct 2026, logic/pt.ts): their PT pack has 2 sessions left or fewer. The chip is
   // drawn only once the gym has sold a PT plan — a filter that can never hold anyone is a blank hole.
   const ptEnding = useMemo(() => ptEndingMemberIds(snapshot.memberships, today), [snapshot.memberships, today]);
   const sellsPt = useMemo(() => snapshot.memberships.some(isPtMembership), [snapshot.memberships]);
-  const [filter, setFilter] = useState<Filter>(initialFilter ? `tile:${initialFilter}` : 'all');
+  const [filter, setFilter] = useState<Filter>(initialFilter && !find ? `tile:${initialFilter}` : 'all');
   const tileId = filter.startsWith('tile:') ? filter.slice(5) : undefined;
   const tile: TileFilter | null = isTileFilter(tileId) ? tileId : null;
   const [queue, setQueue] = useState(false);
@@ -149,6 +168,21 @@ function RosterSection({
   const [batch, setBatch] = useState<string>(ALL_BATCHES);
   // From members who are not archived: a batch only archived members carry is not offered as "(0)".
   const batches = useMemo(() => activeBatches(allMemberViews.map((v) => v.member)), [allMemberViews]);
+
+  // R-687 G5 (feel review 30 Nov 2026): Meena's card opened the plain list on "All" with her nowhere in sight. A card
+  // for another person, or the same card tapped again (reopenPage), puts that name back in the search box.
+  const reopens = useReopenCount();
+  const firstOpen = useRef(true);
+  useEffect(() => {
+    if (firstOpen.current) {
+      firstOpen.current = false;
+      return;
+    }
+    if (!find) return;
+    setQuery(find);
+    setFilter('all');
+    setBatch(ALL_BATCHES);
+  }, [find, reopens]);
 
   const counts = useMemo(() => {
     const inB = (v: MemberView) => inBatch(v.member, batch);
@@ -207,6 +241,13 @@ function RosterSection({
     ];
   }, [statusRows, batches, batch]);
   // R-540: a chip or a home tile's list counts too, so an empty "Expiring" never says "No members yet".
+  // R-687 G5: while the box still holds the card's name, its first match is the person the card opened at.
+  const wanted = find?.trim().toLowerCase() ?? '';
+  const foundId =
+    wanted !== '' && query.trim().toLowerCase() === wanted
+      ? ((rows.find((v) => v.member.fullName.toLowerCase().startsWith(wanted)) ?? rows[0])?.member.id ?? null)
+      : null;
+  useLandOnFound(foundId ? `${wanted}|${reopens}|${foundId}` : null);
   const emptyCase = emptyMembersCase({ query, batchPicked: batch !== ALL_BATCHES, filterPicked: filter !== 'all' });
   const narrowed = emptyCase !== 'no-members';
   const showAll = () => {
@@ -304,7 +345,7 @@ function RosterSection({
       ) : compact ? (
         <div style={{ display: 'grid', gap: space.sm }}>
           {rows.map((v) => (
-            <MemberCard key={v.member.id} view={v} today={today} />
+            <MemberCard key={v.member.id} view={v} today={today} found={v.member.id === foundId} />
           ))}
         </div>
       ) : (
@@ -335,7 +376,7 @@ function RosterSection({
               </thead>
               <tbody>
                 {rows.map((v) => (
-                  <MemberRow key={v.member.id} view={v} today={today} />
+                  <MemberRow key={v.member.id} view={v} today={today} found={v.member.id === foundId} />
                 ))}
               </tbody>
             </table>
@@ -354,7 +395,7 @@ function RosterSection({
   );
 }
 
-function MemberRow({ view, today }: { view: MemberView; today: string }) {
+function MemberRow({ view, today, found }: { view: MemberView; today: string; found?: boolean }) {
   const { member, current } = view;
   // Coverage, not the live term — a member who renewed early expires later than
   // the row they are currently sitting inside.
@@ -362,6 +403,7 @@ function MemberRow({ view, today }: { view: MemberView; today: string }) {
   const expiresOn = view.state === 'pass' ? null : (view.coversUntil ?? current?.endsOn ?? null);
   return (
     <tr
+      data-found-row={found ? '' : undefined}
       onClick={() => navigate(`/members/${member.id}`)}
       // Mouse convenience only — the member's name in the first cell is the real,
       // keyboard-reachable link, so this row is never the sole way in.
@@ -414,7 +456,16 @@ function MemberRow({ view, today }: { view: MemberView; today: string }) {
   );
 }
 
-function MemberCard({ view, today }: { view: MemberView; today: string }) {
+/** R-687 G5: `found` = the person a bell card opened this list at (landOn.ts brings them on screen). */
+function MemberCard({ view, today, found }: { view: MemberView; today: string; found?: boolean }) {
+  return (
+    <div data-found-row={found ? '' : undefined}>
+      <MemberCardBody view={view} today={today} />
+    </div>
+  );
+}
+
+function MemberCardBody({ view, today }: { view: MemberView; today: string }) {
   const { member, current } = view;
   return (
     <Link to={`/members/${member.id}`}>

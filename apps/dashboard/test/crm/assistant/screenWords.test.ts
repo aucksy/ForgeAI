@@ -63,9 +63,17 @@ describe('the assistant speaks Hinglish too', () => {
   it('the page an answer or a "where to do it" card opens is named in the owner’s language where the panel has the word', () => {
     expect(pageName('/money/dues')).toBe(PAGES.find((p) => p.path === '/money/dues')?.name ?? 'the page');
     expect(pageName('/nowhere/at/all')).toBe('the page');
-    // R-687: "Enquiry saved" opens the chip that shows the new enquiry (/enquiries/later): still "Open Enquiries".
+    // R-687: "Enquiry saved" opens Enquiries with the new enquiry searched: still "Open Enquiries".
     expect(pageName('/enquiries/later')).toBe('Enquiries');
+    expect(pageName('/enquiries/find/Kiran')).toBe('Enquiries');
     expect(pageName('/enquiries/new')).toBe('Add enquiry');
+    // R-687 code review 2 (finding 6): the most exact page wins, not the first one whose address starts the same.
+    const named = (path: string) => PAGES.find((p) => p.path === path)?.name;
+    expect(pageName('/money/dues/x')).toBe(named('/money/dues'));
+    expect(pageName('/money/dues/x')).not.toBe(named('/money'));
+    expect(pageName('/attendance/risk/x')).toBe(named('/attendance/risk'));
+    expect(pageName('/members/app/find/Vikram')).toBe(named('/members/app'));
+    expect(pageName('/members/m1')).toBe(named('/members/:id'));
     expect(HINGLISH['the page']).toBe('page');
     expect(HINGLISH['Open {page}']).toBe('{page} kholo');
   });

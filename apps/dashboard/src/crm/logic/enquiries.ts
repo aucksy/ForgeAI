@@ -127,6 +127,33 @@ export function enquiriesPath(b: EnquiryBucket | 'all'): string {
   return `/enquiries/${b}`;
 }
 
+/**
+ * R-687 G5 (30 Nov 2026): the Enquiries address that opens on All with this name in the search box (a bell card,
+ * the Assistant's "Enquiry saved"). A chip goes stale: tomorrow a "Later" enquiry is in "Follow up today". PURE.
+ */
+export function enquiriesFindPath(name: string): string {
+  return `/enquiries/find/${encodeURIComponent(name.trim())}`;
+}
+
+/** R-687 G5: the search box on Enquiries: part of the name, any case, or 3+ digits of the mobile number. PURE. */
+export function matchesEnquiry(e: Pick<Enquiry, 'name' | 'phone'>, query: string): boolean {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  const digits = q.replace(/\D/g, '');
+  if (digits.length >= 3 && e.phone.replace(/\D/g, '').includes(digits)) return true;
+  return e.name.toLowerCase().includes(q);
+}
+
+/**
+ * R-687 code review 2 (30 Nov 2026): what an empty search says. A card opened for a person who is not on the list any
+ * more (the enquiry was deleted) must say so plainly, in their name, not show an empty page. PURE.
+ */
+export function enquirySearchEmpty(query: string, fromCard = false): string {
+  const q = query.trim();
+  if (!q || !fromCard) return `No enquiry matches ${q ? `“${q}”` : 'this search'}. Try part of a name, or the last four digits of their mobile number.`;
+  return `${q} is no longer in Enquiries. The enquiry may have been deleted.`;
+}
+
 const FILTER_BUCKETS: Record<EnquiryFilter, readonly EnquiryBucket[]> = {
   due: ['overdue', 'today'],
   later: ['later'],

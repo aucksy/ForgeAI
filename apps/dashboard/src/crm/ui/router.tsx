@@ -50,6 +50,32 @@ export function useAddressChanges(): number {
   return useSyncExternalStore(subscribeAddress, addressChangeCount, () => 0);
 }
 
+// ---------------------------------------------------------------- the same page opened again
+
+/**
+ * R-687 code review 2 (finding 2, 30 Nov 2026): a bell card whose page is already open. navigate() does nothing then,
+ * so a page that opened at a person ("Kiran" in its search box) and was since searched for someone else stayed so.
+ * reopenPage() tells the open page to apply its address again (search, chip, scroll) without rebuilding it, so an
+ * Undo bar or an open sheet stays.
+ */
+const REOPEN_EVENT = 'crm:reopen-page';
+let reopens = 0;
+
+export function reopenPage(): void {
+  reopens += 1;
+  window.dispatchEvent(new Event(REOPEN_EVENT));
+}
+
+function subscribeReopen(onChange: () => void): () => void {
+  window.addEventListener(REOPEN_EVENT, onChange);
+  return () => window.removeEventListener(REOPEN_EVENT, onChange);
+}
+
+/** Moves each time the open page is asked to apply its address again (reopenPage). */
+export function useReopenCount(): number {
+  return useSyncExternalStore(subscribeReopen, () => reopens, () => 0);
+}
+
 /** Subscribe to the current route. */
 export function useRoute(): Route {
   const [route, setRoute] = useState<Route>(() =>

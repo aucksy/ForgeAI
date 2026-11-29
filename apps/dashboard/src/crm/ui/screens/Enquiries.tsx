@@ -29,6 +29,8 @@ import {
   enquiryFilterFrom,
   filterCounts,
   filterEnquiries,
+  enquirySearchEmpty,
+  matchesEnquiry,
   findOpenDuplicate,
   followUpMessage,
   followUpPicks,
@@ -70,6 +72,7 @@ import {
   Pill,
   Row,
   SectionTitle,
+  SearchField,
   SelectField,
   Sheet,
   TextField,
@@ -80,7 +83,8 @@ import {
   radius,
   space,
 } from '../kit';
-import { navigate } from '../router';
+import { navigate, useReopenCount } from '../router';
+import { useLandOnFound } from '../landOn';
 import { newRequestId } from '../../data/local';
 import { DayField } from '../DayField';
 
@@ -99,7 +103,16 @@ function filterLabel(f: EnquiryFilter): string {
   }
 }
 
-export function EnquiriesScreen({ startAdding, startWith }: { startAdding?: boolean; startWith?: string } = {}) {
+export function EnquiriesScreen({
+  startAdding,
+  startWith,
+  find,
+}: {
+  startAdding?: boolean;
+  startWith?: string;
+  /** R-687: from /enquiries/find/<name>: a bell card's person, or the one the Assistant just saved. */
+  find?: string;
+} = {}) {
   const { snapshot, today, updateEnquiry, extendMembership } = useCrm();
   const enquiries = snapshot.enquiries ?? [];
   // F147: adding free days to a plan is the owner's (the same right as "Freeze / extra days").
@@ -107,7 +120,10 @@ export function EnquiriesScreen({ startAdding, startWith }: { startAdding?: bool
   // memberId set = opened straight after "Add as member": closing it opens that new member's page.
   const [thanking, setThanking] = useState<{ enquiryId: string; memberId: string | null } | null>(null);
   // R-687: /enquiries/<chip> starts on that chip (a finished History card opens the chip that shows its person).
-  const [filter, setFilter] = useState<EnquiryFilter>(() => enquiryFilterFrom(startWith) ?? 'due');
+  // Code review 2 (30 Nov 2026): /enquiries/find/<name> starts on All with the name in the search box. A chip worked out
+  // for a person goes stale (a "called back" person is due again; tomorrow a "Later" one is in "Follow up today").
+  const [filter, setFilter] = useState<EnquiryFilter>(() => (find ? 'all' : (enquiryFilterFrom(startWith) ?? 'due')));
+  const [query, setQuery] = useState(find ?? '');
   const [adding, setAdding] = useState(Boolean(startAdding));
   const [rescheduling, setRescheduling] = useState<Enquiry | null>(null);
   const [converting, setConverting] = useState<Enquiry | null>(null);
@@ -120,9 +136,32 @@ export function EnquiriesScreen({ startAdding, startWith }: { startAdding?: bool
   // F208: while the web page's AI helper is on, the chats that need the owner come first.
   const pageAi = usePageAiOn();
   const rows = useMemo(() => {
-    const list = filterEnquiries(enquiries, filter, today);
+    const list = filterEnquiries(enquiries, filter, today).filter((e) => matchesEnquiry(e, query));
     return pageAi ? chatsNeedingOwnerFirst(list) : list;
-  }, [enquiries, filter, today, pageAi]);
+  }, [enquiries, filter, today, pageAi, query]);
+
+  // Code review 2 (findings 2 and 4): the page is not rebuilt when its address changes (the Undo bar and an open sheet
+  // stay), so the address is applied here: another card, another chip, or the same card tapped again (reopenPage).
+  const reopens = useReopenCount();
+  const firstOpen = useRef(true);
+  useEffect(() => {
+    if (firstOpen.current) {
+      firstOpen.current = false;
+      return;
+    }
+    if (find) {
+      setFilter('all');
+      setQuery(find);
+      return;
+    }
+    setFilter(enquiryFilterFrom(startWith) ?? 'due');
+    setQuery('');
+  }, [find, startWith, reopens]);
+  // R-687 G5: while the box still holds the card's name, its first match is the person the card opened at.
+  const wanted = find?.trim().toLowerCase() ?? '';
+  const fromCard = wanted !== '' && query.trim().toLowerCase() === wanted;
+  const foundId = fromCard ? ((rows.find((e) => e.name.toLowerCase().startsWith(wanted)) ?? rows[0])?.id ?? null) : null;
+  useLandOnFound(foundId ? `${wanted}|${reopens}|${foundId}` : null);
 
   // The undo bar goes away on its own; the "Nahi aayenge" chip keeps a permanent way back.
   useEffect(() => {
@@ -213,9 +252,28 @@ export function EnquiriesScreen({ startAdding, startWith }: { startAdding?: bool
         </Card>
       )}
 
+      {(enquiries.length > 0 || query !== '') && (
+        <div style={{ marginBottom: space.md }}>
+          <SearchField value={query} onChange={setQuery} placeholder={t('Search name or mobile number')} />
+        </div>
+      )}
+
       {rows.length === 0 ? (
         <Card>
-          <EmptyEnquiries filter={filter} total={enquiries.length} action={addButton} />
+          {query.trim() ? (
+            // Code review 2: a card's person who is not on the list any more (deleted) is said plainly, by name.
+            <EmptyState
+              title={fromCard && filter === 'all' ? 'Not in Enquiries' : 'Nobody matches that'}
+              body={enquirySearchEmpty(query, fromCard && filter === 'all')}
+              action={
+                <Button variant="ghost" wrap onClick={() => setQuery('')}>
+                  Show every enquiry
+                </Button>
+              }
+            />
+          ) : (
+            <EmptyEnquiries filter={filter} total={enquiries.length} action={addButton} />
+          )}
         </Card>
       ) : (
         <Card pad={0}>
@@ -224,6 +282,7 @@ export function EnquiriesScreen({ startAdding, startWith }: { startAdding?: bool
               key={e.id}
               enquiry={e}
               first={i === 0}
+              found={e.id === foundId}
               today={today}
               gymName={snapshot.gym.name}
               onConvert={() => setConverting(e)}
@@ -377,6 +436,7 @@ function EmptyEnquiries({ filter, total, action }: { filter: EnquiryFilter; tota
 function EnquiryRow({
   enquiry: e,
   first,
+  found,
   today,
   gymName,
   onConvert,
@@ -391,6 +451,8 @@ function EnquiryRow({
 }: {
   enquiry: Enquiry;
   first: boolean;
+  /** R-687 G5: the person a bell card opened this page at (landOn.ts brings them on screen). */
+  found?: boolean;
   today: string;
   gymName: string;
   onConvert: () => void;
@@ -423,6 +485,7 @@ function EnquiryRow({
 
   return (
     <div
+      data-found-row={found ? '' : undefined}
       style={{
         padding: space.lg,
         borderTop: first ? 'none' : `1px solid ${color.border}`,

@@ -14,6 +14,7 @@ import {
   ledgerMatchesQuery,
   normalizeRange,
   paymentsInRange,
+  periodHolding,
   presetRange,
   type LedgerFilter,
 } from '../../src/crm/logic/collections';
@@ -75,6 +76,35 @@ describe('range presets', () => {
     expect(financialYearRange('2027-02-12')).toEqual({ from: '2026-04-01', to: '2027-03-31' });
     expect(financialYearRange('2026-03-31')).toEqual({ from: '2025-04-01', to: '2026-03-31' });
     expect(financialYearRange('2026-04-01')).toEqual({ from: '2026-04-01', to: '2027-03-31' });
+  });
+});
+
+// R-687 G5 (30 Nov 2026): a payment card opens Money on a period that holds the day the money came. Money starts on
+// "This month", so a payment from last month was not on the page the card opened.
+describe('the period that holds a day', () => {
+  it('is the smallest preset that holds it', () => {
+    expect(periodHolding(TODAY, TODAY)).toEqual({ preset: 'today' });
+    expect(periodHolding('2026-07-21', TODAY)).toEqual({ preset: 'last7' });
+    expect(periodHolding('2026-07-02', TODAY)).toEqual({ preset: 'thisMonth' });
+    expect(periodHolding('2026-06-03', TODAY)).toEqual({ preset: 'lastMonth' });
+    expect(periodHolding('2026-04-10', TODAY)).toEqual({ preset: 'thisFy' });
+  });
+
+  it('a week ago across a month end is still the last 7 days', () => {
+    expect(periodHolding('2026-07-29', '2026-08-02')).toEqual({ preset: 'last7' });
+  });
+
+  it('an older day gets its own range, and the day is always inside what it returns', () => {
+    expect(periodHolding('2026-02-10', TODAY)).toEqual({ preset: 'custom', range: { from: '2026-02-10', to: '2026-02-10' } });
+    for (const day of ['2026-07-26', '2026-07-20', '2026-07-01', '2026-06-30', '2026-04-01', '2025-12-31']) {
+      const p = periodHolding(day, TODAY);
+      const range = p.preset === 'custom' ? p.range : presetRange(p.preset, TODAY);
+      expect(inRange(day, range), day).toBe(true);
+    }
+  });
+
+  it('a day after today (a clock that is ahead) opens today', () => {
+    expect(periodHolding('2026-07-27', TODAY)).toEqual({ preset: 'today' });
   });
 });
 

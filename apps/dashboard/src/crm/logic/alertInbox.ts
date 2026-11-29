@@ -20,7 +20,8 @@
  * removed; done is the same for everyone. PURE.
  */
 
-import { enquiriesPath } from './enquiries';
+import { dateISOFromEpoch } from './dates';
+import { enquiriesFindPath, enquiriesPath } from './enquiries';
 import { gymAlertsFrom, type GymAlert } from './gymAlerts';
 
 export type AlertNeeds = 'action' | 'info';
@@ -198,23 +199,49 @@ export const INBOX_WORDS = {
 
 /** The alert kinds that are about one enquiry (0077 online join, F147 friend, F207 page question). */
 const ENQUIRY_KINDS = ['online_join', 'friend_referred', 'page_question'];
-/** 0098 handled_how -> the chip that holds the enquiry now. Anything else (called back to chat, gone) -> All. */
-const ENQUIRY_CHIP_BY_HOW: Record<string, 'joined' | 'lost' | 'later'> = { joined: 'joined', not_interested: 'lost', called: 'later' };
 
 /**
- * R-687 (F232, owner find 18 Nov 2026): where a History card opens. Today lists only what still waits, so a finished
- * online join opens Enquiries and a finished check-in number opens Members; one that still waits opens its own page,
- * and every other card its own page too.
- * Code review 30 Nov: Enquiries starts on "Follow up today", where a finished enquiry is not. So a finished enquiry
- * card opens the chip that holds it, from how it was handled (the alert carries no enquiry id), else All. A finished
- * check-in number has no member id either, so it opens the full Members list. PURE.
+ * R-687 G5 (30 Nov 2026): how each server line starts with the person it is about (0077, 0089, F207, 0096, 0094).
+ * A friend's enquiry is left out on purpose: its line names the member who invited the friend, not the friend.
  */
-export function historyRoute(a: { kind: string; done?: boolean; doneHow?: string | null }, route: string): string {
+const PERSON_AT_START: Record<string, RegExp> = {
+  online_join: /^(.+?) (?:asked to join your gym online|started a free \d+-day trial online)/,
+  page_question: /^(.+?) (?:asked a question on your web page|wants to join, from the chat|asked for a call, from the chat|asked something on your web page)/,
+  phone_link: /^(.+?) typed their number at the check-in poster/,
+  paid_online: /^(.+?) paid online/,
+  member_joined: /^(.+?) joined your gym in the MettleUp app/,
+};
+
+/**
+ * R-687 G5 (30 Nov 2026): the person a card is about, read from the start of its line (the alert carries no member
+ * or enquiry id). Null when the server had no name ("A member", "A visitor") or the line is in other words. PURE.
+ */
+export function alertPerson(a: { kind: string; line: string }): string | null {
+  const m = PERSON_AT_START[a.kind]?.exec(a.line.trim());
+  const name = m?.[1]?.trim();
+  if (!name || /^an? /i.test(name) || name.length > 60) return null;
+  return name;
+}
+
+/**
+ * R-687 (F232, owner find 18 Nov 2026): where a bell card opens, in the main list and in History. Today lists only
+ * what still waits, so a finished online join opens Enquiries and a finished check-in number opens Members; one that
+ * still waits opens its own page, and every other card its own page too.
+ * G5 feel review + code review 2 (30 Nov): the page must show THAT person first, so a card that knows the name opens
+ * the page with it in the search box: Enquiries on All (a chip worked out from how it was handled went stale: a
+ * "called back" person is due again, or joins later), Members, Money on the period that holds the day the money came
+ * (/money/paid/<day>/<name>), Joined in the app scrolled to them. PURE.
+ */
+export function cardRoute(a: { kind: string; line: string; at: number; done?: boolean }, route: string): string {
+  const name = alertPerson(a);
+  const enc = name ? `/${encodeURIComponent(name)}` : '';
+  if (a.kind === 'paid_online' && route === '/money') return `/money/paid/${dateISOFromEpoch(a.at)}${enc}`;
+  if (a.kind === 'member_joined' && route === '/members/app') return name ? `/members/app/find${enc}` : route;
   if (a.done !== true) return route;
   if (ENQUIRY_KINDS.includes(a.kind) && (route === '/' || route === '/enquiries')) {
-    return enquiriesPath(ENQUIRY_CHIP_BY_HOW[a.doneHow ?? ''] ?? 'all');
+    return name ? enquiriesFindPath(name) : enquiriesPath('all');
   }
-  if (a.kind === 'phone_link' && route === '/') return '/members';
+  if (a.kind === 'phone_link' && route === '/') return name ? `/members/find${enc}` : '/members';
   return route;
 }
 

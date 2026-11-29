@@ -197,15 +197,16 @@ describe('doing a confirmed task', () => {
   });
 
   // R-687 G0 family (30 Nov 2026): Enquiries opens on "Follow up today". The Assistant's new enquiry is called back
-  // tomorrow unless told a day, so "Enquiry saved" must open the chip that shows it, not a list without it.
-  it('a saved enquiry opens Enquiries on the chip that shows it', async () => {
+  // tomorrow unless told a day, so "Enquiry saved" must open a list that shows it. Code review 2 (finding 3): a chip
+  // goes stale (tomorrow the person is in "Follow up today"), so it opens All with the name searched.
+  it('a saved enquiry opens Enquiries with that person searched', async () => {
     const { deps } = fakeDeps();
     const later = draftOf({ tool: 'add_enquiry', input: { name: 'Kiran', phone: '9811122233', interest: '', follow_up: '', notes: '' } });
     const r1 = await executeTask({ id: 't-enq-later', drafts: [later] }, d, deps);
-    expect(r1.steps[0]).toMatchObject({ ok: true, path: '/enquiries/later' });
+    expect(r1.steps[0]).toMatchObject({ ok: true, path: '/enquiries/find/Kiran' });
     const today = draftOf({ tool: 'add_enquiry', input: { name: 'Amit', phone: '9811122244', interest: '', follow_up: TODAY, notes: '' } });
     const r2 = await executeTask({ id: 't-enq-today', drafts: [today] }, d, deps);
-    expect(r2.steps[0]).toMatchObject({ ok: true, path: '/enquiries' });
+    expect(r2.steps[0]).toMatchObject({ ok: true, path: '/enquiries/find/Amit' });
   });
 
   it('a message: the app members by id, the rest to the WhatsApp queue', async () => {

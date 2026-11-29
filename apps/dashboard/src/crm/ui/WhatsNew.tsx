@@ -27,7 +27,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 
-import { historyWhileOpen, shownWhileOpen, unreadIds, INBOX_WORDS, type InboxAlert } from '../logic/alertInbox';
+import { cardRoute, historyWhileOpen, shownWhileOpen, unreadIds, INBOX_WORDS, type InboxAlert } from '../logic/alertInbox';
 import { BellHistory, BellInbox } from './BellInbox';
 
 import { useRole } from '../auth/AuthProvider';
@@ -62,15 +62,22 @@ import {
 import { Icon } from './icons';
 import { Card, PageHeader, SectionTitle, TOUCH, UndoBar, color, font, radius, space, useIsCompact } from './kit';
 import { pathFromHash } from './addressChanges';
-import { Link, navigate } from './router';
+import { Link, navigate, reopenPage } from './router';
 
 /**
  * R-687 (F232, owner find 18 Nov 2026): open a bell card's page. navigate() does nothing when that page is already
  * open, so the tap looked dead: the page goes back to its top instead, where its waiting list starts.
+ * Code review 2 (finding 2, 30 Nov): and the open page applies its address again (the card's person in its search
+ * box, scrolled to them), without being rebuilt.
  */
 function openCardPage(route: string): void {
-  if (pathFromHash(window.location.hash) === route) window.scrollTo({ top: 0, behavior: 'smooth' });
-  else navigate(route);
+  if (pathFromHash(window.location.hash) !== route) {
+    navigate(route);
+    return;
+  }
+  // A page opened at a person scrolls to them itself (landOn.ts); a smooth trip to the top would fight that.
+  if (!/\/find\/|^\/money\/paid\//.test(route)) window.scrollTo({ top: 0, behavior: 'smooth' });
+  reopenPage();
 }
 
 /** "Version 31 Oct 2026": the admin app's version is its newest update's day. */
@@ -277,7 +284,8 @@ function GymAlerts({
                 type="button"
                 className="tap-row"
                 data-pay-row={tone ?? undefined}
-                onClick={() => onGo(shown.route)}
+                // R-687 G5 family: the older bell list opens a payment or app-join card at its person too.
+                onClick={() => onGo(cardRoute(a, shown.route))}
                 style={{
                   width: '100%',
                   minHeight: TOUCH,

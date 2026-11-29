@@ -9,7 +9,8 @@ import { describe, expect, it } from 'vitest';
 import {
   INBOX_WORDS,
   alertInboxFrom,
-  historyRoute,
+  alertPerson,
+  cardRoute,
   historyTag,
   historyWhileOpen,
   markOpened,
@@ -21,7 +22,7 @@ import {
   unreadIds,
   type AlertInbox,
 } from '../../src/crm/logic/alertInbox';
-import { enquiryFilterFrom, filterEnquiries } from '../../src/crm/logic/enquiries';
+import { enquirySearchEmpty, filterEnquiries, matchesEnquiry } from '../../src/crm/logic/enquiries';
 import type { Enquiry } from '../../src/crm/types';
 
 const NOW = Date.parse('2026-11-16T11:00:00+05:30');
@@ -210,67 +211,113 @@ describe('the words', () => {
 
 // R-687 (F232, owner find 18 Nov 2026): a History card must open a page that shows it. Today lists only what still
 // waits, so a finished online join or check-in number (both point at Today) opens where it now lives.
-describe('where a History card opens', () => {
-  it('a finished online join opens Enquiries, a finished check-in number opens Members', () => {
-    expect(historyRoute({ kind: 'online_join', done: true, doneHow: 'joined' }, '/')).toMatch(/^\/enquiries/);
-    expect(historyRoute({ kind: 'phone_link', done: true }, '/')).toBe('/members');
+// G5 feel review + code review 2 (30 Nov): the page must show THAT person first. The alert has no member or enquiry
+// id, but its line starts with the person's first name, so the card opens the page with that name in its search box
+// (Members, Enquiries, Money) or scrolled to it (Joined in the app). Enquiries opens on All, never on a chip worked
+// out from how it was handled: that goes stale (a "called back" person is due again, or joins later).
+describe('where a card opens', () => {
+  const at = Date.parse('2026-11-22T10:00:00+05:30');
+  const card = (kind: string, line: string, extra: Record<string, unknown> = {}) => ({ kind, line, at, ...extra });
+  const KIRAN = 'Kiran asked to join your gym online (Monthly, from 30 Nov). Make them a member on Today.';
+  const MEENA = 'Meena typed their number at the check-in poster. Confirm it on Today.';
+
+  it('reads the person from the line the server wrote', () => {
+    expect(alertPerson(card('online_join', KIRAN))).toBe('Kiran');
+    expect(alertPerson(card('online_join', 'Ravi started a free 3-day trial online, from 14 Nov to 16 Nov. Please let them in until 16 Nov.'))).toBe('Ravi');
+    expect(alertPerson(card('page_question', 'Asha asked a question on your web page. Reply from Enquiries.'))).toBe('Asha');
+    expect(alertPerson(card('page_question', 'Asha wants to join, from the chat on your web page. Open Enquiries to call them.'))).toBe('Asha');
+    expect(alertPerson(card('page_question', 'Asha asked for a call, from the chat on your web page. Open Enquiries to call them.'))).toBe('Asha');
+    expect(alertPerson(card('phone_link', MEENA))).toBe('Meena');
+    expect(alertPerson(card('paid_online', 'Neha paid online for Monthly. See it on Money.'))).toBe('Neha');
+    expect(alertPerson(card('paid_online', 'Neha paid online. See it on Money.'))).toBe('Neha');
+    expect(alertPerson(card('member_joined', 'Vikram joined your gym in the MettleUp app. See them in Members using the app.'))).toBe('Vikram');
+    // No name the server knew: nobody to search for.
+    expect(alertPerson(card('phone_link', 'A member typed their number at the check-in poster. Confirm it on Today.'))).toBeNull();
+    expect(alertPerson(card('page_question', 'A visitor asked for a call, from the chat on your web page. Open Enquiries to call them.'))).toBeNull();
+    // A friend's enquiry names the member who invited them, not the friend on the enquiry.
+    expect(alertPerson(card('friend_referred', "Ravi's friend asked about joining your gym. Call them from Enquiries."))).toBeNull();
+    // A line in other words than these: no guess.
+    expect(alertPerson(card('paid_online', 'Something else happened.'))).toBeNull();
   });
 
-  // G5 code review 30 Nov: Enquiries opens on "Follow up today", and a finished request is not there. A finished
-  // enquiry card opens Enquiries on the chip that holds the person (the server's doneHow, 0098), or on All.
-  it('a finished enquiry card opens Enquiries on the chip that holds it', () => {
-    expect(historyRoute({ kind: 'online_join', done: true, doneHow: 'joined' }, '/')).toBe('/enquiries/joined');
-    expect(historyRoute({ kind: 'online_join', done: true, doneHow: 'not_interested' }, '/')).toBe('/enquiries/lost');
-    expect(historyRoute({ kind: 'online_join', done: true, doneHow: 'called' }, '/')).toBe('/enquiries/later');
-    expect(historyRoute({ kind: 'online_join', done: true, doneHow: 'gone' }, '/')).toBe('/enquiries/all');
-    expect(historyRoute({ kind: 'online_join', done: true }, '/')).toBe('/enquiries/all');
-    // The same for a friend's enquiry and a web page question (both point at Enquiries).
-    expect(historyRoute({ kind: 'friend_referred', done: true, doneHow: 'joined' }, '/enquiries')).toBe('/enquiries/joined');
-    expect(historyRoute({ kind: 'page_question', done: true, doneHow: 'not_interested' }, '/enquiries')).toBe('/enquiries/lost');
-    expect(historyRoute({ kind: 'page_question', done: true, doneHow: 'chat_done' }, '/enquiries')).toBe('/enquiries/all');
-    // A friend who is already a member is news about that member: its own page.
-    expect(historyRoute({ kind: 'friend_referred', done: true }, '/members/m1')).toBe('/members/m1');
-    // Not done yet: it still waits where it pointed (Today, or Follow up today).
-    expect(historyRoute({ kind: 'friend_referred', done: false }, '/enquiries')).toBe('/enquiries');
-  });
-
-  it('the chip it opens shows that person', () => {
-    const today = '2026-11-16';
-    const base: Enquiry = {
-      id: 'e1', gymId: 'g1', name: 'Kiran Patel', phone: '+919829011111', interest: null, followUpOn: today, status: 'open', memberId: null, createdAt: NOW, updatedAt: NOW,
-    } as Enquiry;
-    const cases: [string, Enquiry][] = [
-      ['joined', { ...base, status: 'joined' }],
-      ['not_interested', { ...base, status: 'lost' }],
-      ['called', { ...base, followUpOn: '2026-11-20' }],
-      ['gone', base],
-    ];
-    for (const [how, e] of cases) {
-      const route = historyRoute({ kind: 'online_join', done: true, doneHow: how }, '/');
-      const chip = enquiryFilterFrom(route.split('/')[2]);
-      expect(chip, route).toBeDefined();
-      expect(filterEnquiries([e], chip!, today).map((x) => x.name), route).toEqual(['Kiran Patel']);
+  it('a finished enquiry card opens Enquiries on All with the name searched, however it was handled', () => {
+    for (const doneHow of ['joined', 'not_interested', 'called', 'gone', 'reply', null]) {
+      expect(cardRoute(card('online_join', KIRAN, { done: true, doneHow }), '/'), String(doneHow)).toBe('/enquiries/find/Kiran');
     }
-    // The page's own start, "Follow up today", would hide a joined one: the reason for the chip.
-    expect(filterEnquiries([{ ...base, status: 'joined' }], 'due', today)).toEqual([]);
+    expect(cardRoute(card('page_question', 'Asha asked a question on your web page. Reply from Enquiries.', { done: true }), '/enquiries')).toBe('/enquiries/find/Asha');
+    // No name: All, so whatever it is now, it is on the list.
+    expect(cardRoute(card('friend_referred', "Ravi's friend asked about joining your gym. Call them from Enquiries.", { done: true }), '/enquiries')).toBe('/enquiries/all');
+    expect(cardRoute(card('page_question', 'A visitor asked for a call, from the chat on your web page. Open Enquiries to call them.', { done: true }), '/enquiries')).toBe('/enquiries/all');
+    // A friend who is already a member is news about that member: its own page.
+    expect(cardRoute(card('friend_referred', 'x', { done: true }), '/members/m1')).toBe('/members/m1');
+  });
+
+  it('the enquiry opened that way is on the list whatever it is now', () => {
+    const today = '2026-11-30';
+    const base = { id: 'e1', gymId: 'g1', name: 'Kiran Patel', phone: '+919829011111', interest: null, followUpOn: today, status: 'open', memberId: null, createdAt: NOW, updatedAt: NOW } as Enquiry;
+    const other = { ...base, id: 'e2', name: 'Amit Shah', phone: '+919829022222' } as Enquiry;
+    const states: Enquiry[] = [
+      { ...base, status: 'joined' },
+      { ...base, status: 'lost' },
+      // "Called, call again on 25 Nov": that day has passed, so it is due again (code review 2, finding 1).
+      { ...base, followUpOn: '2026-11-25' },
+      { ...base, followUpOn: '2026-12-05' },
+      base,
+    ];
+    const route = cardRoute(card('online_join', KIRAN, { done: true }), '/');
+    const [, page, how, name] = route.split('/');
+    expect([page, how]).toEqual(['enquiries', 'find']);
+    for (const e of states) {
+      const shown = filterEnquiries([e, other], 'all', today).filter((x) => matchesEnquiry(x, decodeURIComponent(name!)));
+      expect(shown.map((x) => x.name), `${e.status} ${e.followUpOn}`).toEqual(['Kiran Patel']);
+    }
+    // Deleted: nothing matches, and the page says so plainly, in the person's name.
+    expect(filterEnquiries([other], 'all', today).filter((x) => matchesEnquiry(x, 'Kiran'))).toEqual([]);
+    expect(enquirySearchEmpty('Kiran', true)).toMatch(/Kiran/);
+    expect(enquirySearchEmpty('Kiran', true)).toMatch(/no longer in Enquiries/);
+  });
+
+  it('a finished check-in number opens Members with the name searched', () => {
+    expect(cardRoute(card('phone_link', MEENA, { done: true }), '/')).toBe('/members/find/Meena');
+    expect(cardRoute(card('phone_link', 'A member typed their number at the check-in poster. Confirm it on Today.', { done: true }), '/')).toBe('/members');
+  });
+
+  it('a payment opens Money on the day it came, with the name searched (main list or History)', () => {
+    const line = 'Neha paid online for Monthly. See it on Money.';
+    expect(cardRoute(card('paid_online', line, { done: true }), '/money')).toBe('/money/paid/2026-11-22/Neha');
+    expect(cardRoute(card('paid_online', line), '/money')).toBe('/money/paid/2026-11-22/Neha');
+    expect(cardRoute(card('paid_online', 'A member paid online. See it on Money.'), '/money')).toBe('/money/paid/2026-11-22');
+    // The day is the gym's day (India), not the computer's UTC day: 1 a.m. IST is still that day.
+    expect(cardRoute({ kind: 'paid_online', line, at: Date.parse('2026-11-22T01:00:00+05:30') }, '/money')).toBe('/money/paid/2026-11-22/Neha');
+  });
+
+  it('an app join opens Joined in the app at that person', () => {
+    const line = 'Vikram joined your gym in the MettleUp app. See them in Members using the app.';
+    expect(cardRoute(card('member_joined', line, { done: true }), '/members/app')).toBe('/members/app/find/Vikram');
+    expect(cardRoute(card('member_joined', line), '/members/app')).toBe('/members/app/find/Vikram');
+  });
+
+  it('a name with marks in it is written safely into the address', () => {
+    expect(cardRoute(card('paid_online', 'José paid online. See it on Money.'), '/money')).toBe(`/money/paid/2026-11-22/${encodeURIComponent('José')}`);
   });
 
   it('keeps the doneHow the server sends on a History card', () => {
-    const box = inbox([], [{ ...q('h1', NOW - 9 * MIN), kind: 'online_join', route: '/', read: true, left: 'done', leftAt: NOW - 5 * MIN, done: true, doneHow: 'joined' }]);
+    const box = inbox([], [{ ...q('h1', NOW - 9 * MIN), kind: 'online_join', line: KIRAN, route: '/', read: true, left: 'done', leftAt: NOW - 5 * MIN, done: true, doneHow: 'joined' }]);
     expect(box.history[0]?.doneHow).toBe('joined');
-    expect(historyRoute(box.history[0]!, box.history[0]!.route)).toBe('/enquiries/joined');
+    expect(cardRoute(box.history[0]!, box.history[0]!.route)).toBe('/enquiries/find/Kiran');
   });
 
   it('one that still waits opens Today, where it still waits', () => {
-    expect(historyRoute({ kind: 'online_join', done: false }, '/')).toBe('/');
-    expect(historyRoute({ kind: 'phone_link', done: false }, '/')).toBe('/');
-    expect(historyRoute({ kind: 'phone_link' }, '/')).toBe('/');
+    expect(cardRoute(card('online_join', KIRAN, { done: false }), '/')).toBe('/');
+    expect(cardRoute(card('phone_link', MEENA, { done: false }), '/')).toBe('/');
+    expect(cardRoute(card('phone_link', MEENA), '/')).toBe('/');
+    expect(cardRoute(card('friend_referred', 'x', { done: false }), '/enquiries')).toBe('/enquiries');
   });
 
   it('every other card opens its own page, done or not', () => {
-    expect(historyRoute({ kind: 'trainer_question', done: true }, '/questions')).toBe('/questions');
-    expect(historyRoute({ kind: 'paid_online', done: true }, '/money')).toBe('/money');
-    expect(historyRoute({ kind: 'member_question', done: true }, '/member-messages/question')).toBe('/member-messages/question');
-    expect(historyRoute({ kind: 'test_alert', done: true }, '/')).toBe('/');
+    expect(cardRoute(card('trainer_question', 'Asha asked a workout question.', { done: true }), '/questions')).toBe('/questions');
+    expect(cardRoute(card('member_question', 'x', { done: true }), '/member-messages/question')).toBe('/member-messages/question');
+    expect(cardRoute(card('report_sent', 'Asha sent the workout report you asked for.', { done: true }), '/members/m1')).toBe('/members/m1');
+    expect(cardRoute(card('test_alert', 'x', { done: true }), '/')).toBe('/');
   });
 });

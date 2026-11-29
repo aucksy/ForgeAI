@@ -13,7 +13,7 @@
 import { useId, useState } from 'react';
 
 import { t } from '../lang/lang';
-import { historyRoute, historyTag, INBOX_WORDS as W, type InboxAlert } from '../logic/alertInbox';
+import { cardRoute, historyTag, INBOX_WORDS as W, type InboxAlert } from '../logic/alertInbox';
 import { paymentTone } from '../logic/bellGroups';
 import { alertAge, alertShown, type AlertOrder } from '../logic/gymAlerts';
 import { GroupCount, GroupLabel, groupLabelText } from './GroupLabel';
@@ -95,7 +95,8 @@ function InboxCard({
         type="button"
         className="tap-row"
         data-pay-row={tone ?? undefined}
-        onClick={() => onGo(a, shown.route)}
+        // R-687 G5: a card that knows its person opens the page at them (a payment: Money on that day, searched).
+        onClick={() => onGo(a, cardRoute(a, shown.route))}
         style={{
           flex: '1 1 auto',
           minWidth: 0,
@@ -242,8 +243,8 @@ export function BellHistory({ items, orders, onGo }: { items: readonly InboxAler
                   <button
                     type="button"
                     className="tap-row"
-                    // R-687 (F232): a finished request whose page was Today opens where it now lives.
-                    onClick={() => onGo(a, historyRoute(a, shown.route))}
+                    // R-687 (F232): a finished request whose page was Today opens where it now lives, at its person.
+                    onClick={() => onGo(a, cardRoute(a, shown.route))}
                     style={{
                       width: '100%',
                       minHeight: TOUCH,

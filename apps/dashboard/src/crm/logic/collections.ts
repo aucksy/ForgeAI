@@ -83,6 +83,22 @@ export function presetRange(id: RangePresetId, today: DateISO): DateRange {
   }
 }
 
+/** The period Money's Collections shows: one of the presets, or the owner's own days. */
+export type PeriodPick = { preset: RangePresetId } | { preset: 'custom'; range: DateRange };
+
+/**
+ * R-687 G5 (30 Nov 2026): the period that holds one day, for a payment card ("Neha paid online") opening Money. Money
+ * starts on "This month", so a payment from last month was not on the page the card opened. The smallest preset
+ * that holds the day; an older day gets that day alone; a day after today (a clock that is ahead) gets Today. PURE.
+ */
+export function periodHolding(day: DateISO, today: DateISO): PeriodPick {
+  if (day >= today) return { preset: 'today' };
+  for (const p of RANGE_PRESETS) {
+    if (inRange(day, presetRange(p.id, today))) return { preset: p.id };
+  }
+  return { preset: 'custom', range: { from: day, to: day } };
+}
+
 // ---------------------------------------------------------------- collections
 
 export interface MethodTotal {

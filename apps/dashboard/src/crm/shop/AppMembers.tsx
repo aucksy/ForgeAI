@@ -11,7 +11,8 @@ import { formatINR } from '../logic/money';
 import { initials } from '../logic/members';
 import { useCrm } from '../store';
 import { Avatar, Card, EmptyState, ErrorBanner, Row, color, font, space } from '../ui/kit';
-import { navigate } from '../ui/router';
+import { navigate, useReopenCount } from '../ui/router';
+import { useLandOnFound } from '../ui/landOn';
 import { radius } from '../../theme';
 import * as api from './api';
 import { JoinCodeCard } from './JoinCode';
@@ -24,7 +25,7 @@ export const APP_MEMBER_WORDS = {
 import { prefillNextAdd } from '../ui/screens/Members';
 import { usePoll, useShop } from './ShopProvider';
 
-export function AppMembersSection() {
+export function AppMembersSection({ find }: { find?: string } = {}) {
   const { cloud, handleError, now } = useShop();
   const { snapshot } = useCrm();
   const [members, setMembers] = useState<AppMember[] | null>(null);
@@ -42,6 +43,17 @@ export function AppMembersSection() {
   }, [key, handleError]);
 
   usePoll(load, 60_000, key !== null); // R-522: was 15 s; in view only
+
+  // R-687 G5 (feel review 30 Nov 2026): a "joined in the app" bell card opens this list at that person. There is no
+  // search box here, so the card is scrolled fully into view and outlined for a moment.
+  const reopens = useReopenCount();
+  const wanted = find?.trim().toLowerCase() ?? '';
+  const found = wanted
+    ? ((members ?? []).find((m) => m.name.toLowerCase().startsWith(wanted)) ??
+        (members ?? []).find((m) => m.name.toLowerCase().includes(wanted)) ??
+        null)
+    : null;
+  useLandOnFound(found ? `${wanted}|${reopens}|${found.memberId}` : null, true);
 
   if (!cloud) return <JoinCodeCard />;
 
@@ -76,6 +88,7 @@ export function AppMembersSection() {
             return (
             <button
               key={m.memberId}
+              data-found-row={found?.memberId === m.memberId ? '' : undefined}
               type="button"
               onClick={() => {
                 if (unchecked) return navigate('/members');

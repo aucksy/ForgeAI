@@ -485,11 +485,25 @@ ${dr.body}`)}>
 export function pageName(path: string): string {
   const exact = PAGES.find((p) => p.path === path);
   if (exact) return exact.name;
-  const pattern = PAGES.find((p) => p.path.includes(':id') && path.startsWith(p.path.split(':id')[0]));
-  if (pattern) return pattern.name;
-  // R-687: a chip on a page (/enquiries/later) is that page.
-  const page = PAGES.find((p) => p.path !== '/' && path.startsWith(`${p.path}/`));
-  return page ? page.name : 'the page';
+  // R-687: a chip on a page (/enquiries/later) is that page. Code review 2 (finding 6): the most specific page that
+  // holds the address, not the first one listed: /members/app/find/Vikram is "Joined in the app", not Members, and a
+  // named part beats an :id on a tie.
+  const have = path.split('/');
+  let best: { name: string; parts: number; named: boolean } | null = null;
+  for (const p of PAGES) {
+    if (p.path === '/') continue;
+    const want = p.path.split('/');
+    const named = !p.path.includes(':');
+    const holds =
+      have.length >= want.length &&
+      (named ? have.length > want.length : true) &&
+      want.every((part, i) => (part.startsWith(':') ? (have[i] ?? '') !== '' : part === have[i]));
+    if (!holds) continue;
+    if (!best || want.length > best.parts || (want.length === best.parts && named && !best.named)) {
+      best = { name: p.name, parts: want.length, named };
+    }
+  }
+  return best ? best.name : 'the page';
 }
 
 /** The card's problems (block the button) and warnings (said, the button still works). */

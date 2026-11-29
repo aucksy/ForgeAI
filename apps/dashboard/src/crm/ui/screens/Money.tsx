@@ -27,6 +27,7 @@ import {
   filterLedger,
   lateMemberCount,
   ledgerTakers,
+  periodHolding,
   presetRange,
   RANGE_PRESETS,
   RECEIPT_EXPORT_HEADERS,
@@ -34,6 +35,7 @@ import {
   type AgingBucket,
   type DateRange,
   type LedgerRow,
+  type PeriodPick,
   type RangePresetId,
 } from '../../logic/collections';
 import { csvDocument, csvFilename } from '../../logic/csv';
@@ -69,11 +71,15 @@ import {
   space,
   useIsCompact,
 } from '../kit';
-import { Link, navigate } from '../router';
+import { Link, navigate, useReopenCount } from '../router';
+import { useLandOnFound } from '../landOn';
 import { WaitingPill } from '../offline';
 import { DayField } from '../DayField';
 
-export function MoneyScreen({ section }: { section?: string }) {
+/** R-687 G5: a "paid online" bell card's day and person, from /money/paid/<day>/<name>. */
+type PaidFocus = { day: string; name?: string };
+
+export function MoneyScreen({ section, paid }: { section?: string; paid?: PaidFocus }) {
   // Staff (front desk) gets only Dues — the PEOPLE to collect from — with no ₹ totals, charts or
   // exports; Collections is all totals (permissions.ts).
   const role = useRole();
@@ -134,7 +140,7 @@ export function MoneyScreen({ section }: { section?: string }) {
 
       {tab === 'collections' ? (
         // `/money/today` (the home screen's "Today's collection" tile) opens on today.
-        <Collections onToast={flash} startOn={section === 'today' ? 'today' : 'thisMonth'} />
+        <Collections onToast={flash} startOn={section === 'today' ? 'today' : 'thisMonth'} paid={paid} />
       ) : (
         <Dues onToast={flash} />
       )}
@@ -146,19 +152,50 @@ export function MoneyScreen({ section }: { section?: string }) {
 
 // ---------------------------------------------------------------- collections
 
-function Collections({ onToast, startOn = 'thisMonth' }: { onToast: (msg: string) => void; startOn?: RangePresetId }) {
+function Collections({
+  onToast,
+  startOn = 'thisMonth',
+  paid,
+}: {
+  onToast: (msg: string) => void;
+  startOn?: RangePresetId;
+  paid?: PaidFocus;
+}) {
   const { snapshot, today } = useCrm();
   const compact = useIsCompact();
 
-  const [presetId, setPresetId] = useState<RangePresetId | 'custom'>(startOn);
-  const [custom, setCustom] = useState<DateRange>(() => presetRange(startOn, today));
+  // R-687 G5 (feel review 30 Nov 2026): a "paid online" bell card opens the period that holds the day the money came,
+  // with the person's name searched. On "This month" a payment from last month was not on the page at all.
+  const paidDay = paid && isValidDateISO(paid.day) ? paid.day : null;
+  const firstPick = (): PeriodPick => (paidDay ? periodHolding(paidDay, today) : { preset: startOn });
+  const [presetId, setPresetId] = useState<RangePresetId | 'custom'>(() => firstPick().preset);
+  const [custom, setCustom] = useState<DateRange>(() => rangeOf(firstPick(), today));
   const [method, setMethod] = useState<PaymentMethod | 'all'>('all');
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(paid?.name ?? '');
   const [includeVoided, setIncludeVoided] = useState(false);
   // C7-12: whose receipts (the desk's cash drawer is counted per person).
   const [takenBy, setTakenBy] = useState<string>('all');
   const [voiding, setVoiding] = useState<Payment | null>(null);
   const canVoid = useCan()('voidReceipt');
+
+  // Another payment card, or the same one tapped again (reopenPage): its period, its name, every method and taker.
+  const reopens = useReopenCount();
+  const firstOpen = useRef(true);
+  useEffect(() => {
+    if (firstOpen.current) {
+      firstOpen.current = false;
+      return;
+    }
+    if (!paidDay) return;
+    const pick = periodHolding(paidDay, today);
+    setPresetId(pick.preset);
+    setCustom(rangeOf(pick, today));
+    setQuery(paid?.name ?? '');
+    setMethod('all');
+    setTakenBy('all');
+    // Not on `today`: midnight must not undo a search the owner has changed since.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paidDay, paid?.name, reopens]);
 
   // A half-typed date in a `type="date"` field arrives as '' or as a partial
   // string. Falling back to the preset keeps the whole page from blanking out
@@ -181,6 +218,15 @@ function Collections({ onToast, startOn = 'thisMonth' }: { onToast: (msg: string
     () => filterLedger(allRows, { range, method, query, includeVoided, takenBy }),
     [allRows, range, method, query, includeVoided, takenBy],
   );
+
+  // R-687 G5: while the box still holds the card's name, the receipt from that day is the one the card opened at.
+  const wantName = paid?.name?.trim().toLowerCase() ?? '';
+  const foundId =
+    wantName && query.trim().toLowerCase() === wantName
+      ? ((visible.find((r) => r.payment.paidOn === paidDay && (r.member?.fullName.toLowerCase().includes(wantName) ?? false)) ??
+          visible[0])?.payment.id ?? null)
+      : null;
+  useLandOnFound(foundId ? `${wantName}|${reopens}|${foundId}` : null);
 
   // The summary always covers the SAME population as the table, plus the voided
   // rows the table may be hiding — so the two can never tell different stories.
@@ -373,7 +419,7 @@ function Collections({ onToast, startOn = 'thisMonth' }: { onToast: (msg: string
         ) : compact ? (
           <div style={{ display: 'grid', gap: space.sm, marginTop: space.md }}>
             {visible.map((r) => (
-              <LedgerCard key={r.payment.id} row={r} onVoid={canVoid ? () => setVoiding(r.payment) : undefined} />
+              <LedgerCard key={r.payment.id} row={r} found={r.payment.id === foundId} onVoid={canVoid ? () => setVoiding(r.payment) : undefined} />
             ))}
           </div>
         ) : (
@@ -392,7 +438,13 @@ function Collections({ onToast, startOn = 'thisMonth' }: { onToast: (msg: string
               </thead>
               <tbody>
                 {visible.map((r) => (
-                  <LedgerTableRow key={r.payment.id} row={r} withYear={range.from.slice(0, 4) !== range.to.slice(0, 4)} onVoid={canVoid ? () => setVoiding(r.payment) : undefined} />
+                  <LedgerTableRow
+                    key={r.payment.id}
+                    row={r}
+                    found={r.payment.id === foundId}
+                    withYear={range.from.slice(0, 4) !== range.to.slice(0, 4)}
+                    onVoid={canVoid ? () => setVoiding(r.payment) : undefined}
+                  />
                 ))}
               </tbody>
             </table>
@@ -415,6 +467,11 @@ function Collections({ onToast, startOn = 'thisMonth' }: { onToast: (msg: string
       )}
     </>
   );
+}
+
+/** The days a period pick covers. */
+function rangeOf(pick: PeriodPick, today: string): DateRange {
+  return pick.preset === 'custom' ? pick.range : presetRange(pick.preset, today);
 }
 
 function MethodBar({
@@ -463,10 +520,21 @@ function takenByWords(name: string): string {
 }
 
 /** C9-48: `withYear` when the range spans two years, so 26 Jul 2025 never reads as this July. */
-function LedgerTableRow({ row, withYear, onVoid }: { row: LedgerRow; withYear: boolean; onVoid?: () => void }) {
+function LedgerTableRow({
+  row,
+  withYear,
+  onVoid,
+  found,
+}: {
+  row: LedgerRow;
+  withYear: boolean;
+  onVoid?: () => void;
+  /** R-687 G5: the receipt a bell card opened this page at (landOn.ts brings it on screen). */
+  found?: boolean;
+}) {
   const { payment, member, membership } = row;
   return (
-    <tr>
+    <tr data-found-row={found ? '' : undefined}>
       <Td>{withYear ? formatDay(payment.paidOn) : formatDayShort(payment.paidOn)}</Td>
       <Td mono>
         <Link to={`/receipts/${payment.id}`}>
@@ -520,10 +588,11 @@ function LedgerTableRow({ row, withYear, onVoid }: { row: LedgerRow; withYear: b
   );
 }
 
-function LedgerCard({ row, onVoid }: { row: LedgerRow; onVoid?: () => void }) {
+function LedgerCard({ row, onVoid, found }: { row: LedgerRow; onVoid?: () => void; found?: boolean }) {
   const { payment, member, membership } = row;
   return (
     <div
+      data-found-row={found ? '' : undefined}
       style={{
         border: `1px solid ${color.border}`,
         borderRadius: radius.md,

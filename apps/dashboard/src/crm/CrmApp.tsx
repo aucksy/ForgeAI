@@ -390,7 +390,10 @@ function Screen({ segments, role }: { segments: string[]; role: Role }) {
       return <TodayScreen />;
     case 'members':
       // `/members/app` is the "Joined in the app" list, not a member id (ids are UUIDs).
-      if (id === 'app') return <MembersScreen section="app" />;
+      // R-687 G5: /members/app/find/<name> (a "joined in the app" bell card) opens that list at the person.
+      if (id === 'app') return <MembersScreen section="app" find={segments[2] === 'find' ? segments[3] : undefined} />;
+      // R-687 G5: /members/find/<name> (a check-in number bell card) opens All with the name in the search box.
+      if (id === 'find') return <MembersScreen key="find" find={segments[2]} />;
       // `/members/import`: bring members in from an Excel or CSV file (owner and Staff).
       if (id === 'import') return <ImportMembersScreen />;
       // `/members/new`: the quick button "New member" opens the add form at once.
@@ -408,6 +411,8 @@ function Screen({ segments, role }: { segments: string[]; role: Role }) {
     case 'attendance':
       return <AttendanceScreen section={id} />;
     case 'money':
+      // R-687 G5: /money/paid/<day>/<name> (a "paid online" bell card) opens the period that holds that day, searched.
+      if (id === 'paid') return <MoneyScreen key="paid" section={id} paid={{ day: segments[2] ?? '', name: segments[3] }} />;
       return <MoneyScreen section={id} />;
     case 'receipts':
       // A receipt with no id is a broken link, not a list — send them to the ledger.
@@ -417,7 +422,16 @@ function Screen({ segments, role }: { segments: string[]; role: Role }) {
     case 'more':
       return <MoreScreen />;
     case 'enquiries':
-      return <EnquiriesScreen key={id ?? 'list'} startAdding={id === 'new'} startWith={id} />;
+      // R-687 code review 2 (finding 4): one page for the plain list, every chip and /enquiries/find/<name>, so a move
+      // between them never rebuilds it (the 8-second Undo bar, an open sheet and an error stay). Only "new" is its own.
+      return (
+        <EnquiriesScreen
+          key={id === 'new' ? 'new' : 'list'}
+          startAdding={id === 'new'}
+          startWith={id}
+          find={id === 'find' ? segments[2] : undefined}
+        />
+      );
     case 'expenses':
       return <ExpensesScreen />;
     case 'workouts':
