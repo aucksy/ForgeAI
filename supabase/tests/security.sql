@@ -157,7 +157,9 @@ declare
     -- 0101 (R-630): the under-18 delete by the gym member's own key (checks the key itself via _member).
     'gym_member_under18_delete',
     -- 0110 (R-630 slice B): the terms tick by the gym member's own key (checks the key itself via _member).
-    'member_terms_tick'];
+    'member_terms_tick',
+    -- 0124 (R-633): the India day by the server's clock; for a signed-in caller also its own free-month first day.
+    'member_plan_day'];
   -- 0032: the member's own cloud copy and "Delete my account" (each acts on auth.uid() only).
   auth_only_ok text[] := array['create_gym','delete_my_cloud_data','join_gym_by_code',
     'member_account_delete','member_copy_count','member_copy_get','member_copy_put',

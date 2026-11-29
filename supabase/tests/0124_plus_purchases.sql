@@ -2,18 +2,12 @@
 -- first day is kept with the account. Runs in CI after every migration (scripts/ci/db_checks.sh). Pasted into the
 -- live SQL Editor it ALWAYS ends in an error, so it changes nothing:  "RESULT PASS (n checks)" or "RESULT FAIL: ...".
 -- Fake purchase tokens and made-up accounts only.
--- G3 (expected to fail): until 0124 exists this test ends "RESULT PASS (EXPECTED TO FAIL: 0124 not built yet)"
--- so shared main stays green; the G4 server part deletes that branch (lesson tests-first-must-not-turn-main-red).
 
 do $$
 declare
   u1 uuid := gen_random_uuid(); u2 uuid := gen_random_uuid();
   r jsonb; n int; fails text := ''; checks int := 0; today date := (now() at time zone 'Asia/Kolkata')::date;
 begin
-  if to_regclass('public.plus_purchases') is null then
-    raise exception 'RESULT PASS (EXPECTED TO FAIL: 0124 not built yet)';
-  end if;
-
   insert into auth.users(id, email) values (u1, 'r633-a@example.test'), (u2, 'r633-b@example.test');
 
   -- 1. Saving the same purchase twice is one row; the first account that checks it keeps it.

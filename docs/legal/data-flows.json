@@ -1609,6 +1609,46 @@
       "notice_section_hi": "none",
       "source_link": "https://policies.google.com/privacy",
       "code": { "markers": [{ "file": "apps/mobile/modules/forge-billing/android/src/main/java/com/forgeai/billing/ForgeBillingModule.kt", "has": "BillingClient" }] }
+    },
+    {
+      "id": "plus-purchases",
+      "what": "Checking a MettleUp Plus purchase with Google Play and keeping the answer on our server (the purchase token, which plan, until when, refunded or not, and the MettleUp account that first checked it)",
+      "from": "member app, then the MettleUp server (Edge Function plus-check)",
+      "to": "Google Play Developer API (the purchase token only), and the MettleUp server (Supabase: plus_purchases)",
+      "platform": "Android, server",
+      "who_sees": "MettleUp server and Google; nobody in a gym, and not the member app directly",
+      "why": "MettleUp Plus",
+      "keep_for": "until the account is deleted; a purchase checked by nobody signed in stays with no account",
+      "how_deleted": "deleting the account (the sign-in's delete removes the rows; a delete that keeps a gym login removes them with the cloud copy)",
+      "switch": "MEMBER_PAYMENTS_LIVE (@forgeai/theme): test mode until the owner says payments live",
+      "live_or_test": "test",
+      "under18": "keep",
+      "notice_section_en": "none",
+      "notice_section_hi": "none",
+      "source_link": "supabase/functions/plus-check/index.ts",
+      "code": {
+        "tables": ["supabase:public.plus_purchases"],
+        "hosts": ["androidpublisher.googleapis.com", "oauth2.googleapis.com", "www.googleapis.com"],
+        "in": ["supabase/functions/plus-check"]
+      }
+    },
+    {
+      "id": "plus-free-month",
+      "what": "The first day of the account's free month of MettleUp Plus (one date), so a reinstall or a phone clock set back cannot start a new one",
+      "from": "member app (signed in only)",
+      "to": "MettleUp server (Supabase: member_plus_trials)",
+      "platform": "Android, server",
+      "who_sees": "MettleUp server; nobody in a gym",
+      "why": "MettleUp Plus",
+      "keep_for": "until the account is deleted; nothing is kept for a member who is not signed in",
+      "how_deleted": "deleting the account (the sign-in's delete removes the row; a delete that keeps a gym login removes it with the cloud copy)",
+      "switch": "MEMBER_PAYMENTS_LIVE (@forgeai/theme): test mode until the owner says payments live",
+      "live_or_test": "test",
+      "under18": "keep",
+      "notice_section_en": "none",
+      "notice_section_hi": "none",
+      "source_link": "supabase/migrations/0124_plus_purchases.sql",
+      "code": { "tables": ["supabase:public.member_plus_trials"] }
     }
   ]
 }
