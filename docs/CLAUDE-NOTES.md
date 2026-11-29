@@ -158,6 +158,10 @@ STATE 19:30 (resume here; chat compacts at 20% now; after it, read these notes b
 - R-687's 7b54f38d1 fixed the dashboard typecheck stop that b32cffbe7 caused. a042 (R-680) reads CI 46301039370 on 1d4c09111 for its G4.
 - Helpers at 01:05: a88d (R-636 chain), ac3c (R-687), a042 and a39e (each waits on its own runs), aec0 = R-691 G2 goldfish-critic, a0c1 = R-691 G2 goldfish-promises (note D:/Apps/_wt_r634b/docs/designs/R-691.md). 6 of 6.
 - Morning item for him: R-692 'Dues 0' can sit over one 'not started yet' row (only a future plan owes). My pick: keep it.
+- 30 Nov ~01:10 IST: Chat compacts at 20% now; after it, read these notes before saying we never discussed or he never approved something.
+- 30 Nov 01:10 save: R-690 check hardening pushed as 22949a06c (density must be read, every box >= 44 dp, every box per label, assisted / weighted labels); u690 phone run 46301749361 and CI 46301749352 on it. Old u690 run 46299861232 (b32cffbe7) still runs.
+- Helpers at 01:10: ac3c (R-687) and a0c1 (R-691 G2 goldfish-promises) run. a042 (R-680) and a39e (R-637) ended their turns waiting on runs with no watcher: nudge them when CI 46301039370 / Device QA 46299331783, 46299334549 (a042) and CI 46300621200 / Device QA 46300335119 (a39e) finish. aec0 (R-691 goldfish-critic) DONE: 19 findings (2 must-fix: the phone-number promise vs Find my gym; closing Add measures does not stop the save). a88d done earlier.
+- Next: R-692 family fix (branches/logic.ts gets the shared late list), one non-author code review of it, R-691 G2 fixes once goldfish-promises reports.
 ## R-686. Overnight: build on my best decisions (29 Nov 2026 ~22:20 IST)
 - His words ~22:18 IST: "Yo, I'm going to sleep, so you keep implementing the fixes basis your best decisions. I'll review them in the morning"
 - Meaning: tonight, items marked 'Waits for your yes' are built on my pick, pushed to main, NOT released. Each one goes on the approval page as 'Built on my pick - review' with Before/After, so he can review in the morning and undo any. Release rule unchanged (R-659): no bump, no tag, no upload.
