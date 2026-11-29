@@ -28,7 +28,7 @@ Open items: 360 (238 wait for your yes). Closed: 6. Not placed in the order: 1.
 | # | What | Sources | Card | Status | Waits for your yes | Where |
 |---|---|---|---|---|---|---|
 | 3 | Next-set suggestion repeats last time instead of adding one (again) | F227 | - | To do | Yes | Active workout |
-| 4 | Admin app: the history cards under notifications cannot be tapped any more | F232 | - | To do | Yes | Admin app |
+| 4 | Admin app: the history cards under notifications cannot be tapped any more | F232 | R-687 (in progress) | Doing | Yes | Admin app |
 | 5 | Member app: a paid shop order shows only "Collected", never "Paid" | F234 | R-669 (in progress) | Doing | Yes | Gym tab |
 | 6 | Weight-lifted totals missing for empty workouts or custom exercises | F225 | - | To do | No | Active workout |
 | 7 | Watch: no effort (RPE) question on warm-up sets, and the effort you pick must reach the phone | F226 | - | To do | Yes | Watch workout |

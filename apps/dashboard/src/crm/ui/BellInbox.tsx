@@ -13,7 +13,7 @@
 import { useId, useState } from 'react';
 
 import { t } from '../lang/lang';
-import { historyTag, INBOX_WORDS as W, type InboxAlert } from '../logic/alertInbox';
+import { historyRoute, historyTag, INBOX_WORDS as W, type InboxAlert } from '../logic/alertInbox';
 import { paymentTone } from '../logic/bellGroups';
 import { alertAge, alertShown, type AlertOrder } from '../logic/gymAlerts';
 import { GroupCount, GroupLabel, groupLabelText } from './GroupLabel';
@@ -242,7 +242,8 @@ export function BellHistory({ items, orders, onGo }: { items: readonly InboxAler
                   <button
                     type="button"
                     className="tap-row"
-                    onClick={() => onGo(a, shown.route)}
+                    // R-687 (F232): a finished request whose page was Today opens where it now lives.
+                    onClick={() => onGo(a, historyRoute(a, shown.route))}
                     style={{
                       width: '100%',
                       minHeight: TOUCH,

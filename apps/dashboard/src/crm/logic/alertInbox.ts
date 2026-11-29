@@ -192,6 +192,18 @@ export const INBOX_WORDS = {
   newTag: 'New',
 } as const;
 
+/**
+ * R-687 (F232, owner find 18 Nov 2026): where a History card opens. Today lists only what still waits, so a finished
+ * online join (an enquiry record, 0077) opens Enquiries and a finished check-in number opens Members; one that still
+ * waits opens Today, and every other card its own page. PURE.
+ */
+export function historyRoute(a: { kind: string; done?: boolean }, route: string): string {
+  if (route !== '/' || a.done !== true) return route;
+  if (a.kind === 'online_join') return '/enquiries';
+  if (a.kind === 'phone_link') return '/members';
+  return route;
+}
+
 /** The small tag a History line carries. PURE. */
 export function historyTag(a: Pick<InboxAlert, 'left' | 'done' | 'needs'>): string {
   if (a.left === 'opened') return INBOX_WORDS.opened;

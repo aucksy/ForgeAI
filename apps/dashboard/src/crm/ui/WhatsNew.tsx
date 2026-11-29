@@ -61,7 +61,17 @@ import {
 } from '../logic/whatsNew';
 import { Icon } from './icons';
 import { Card, PageHeader, SectionTitle, TOUCH, UndoBar, color, font, radius, space, useIsCompact } from './kit';
+import { pathFromHash } from './addressChanges';
 import { Link, navigate } from './router';
+
+/**
+ * R-687 (F232, owner find 18 Nov 2026): open a bell card's page. navigate() does nothing when that page is already
+ * open, so the tap looked dead: the page goes back to its top instead, where its waiting list starts.
+ */
+function openCardPage(route: string): void {
+  if (pathFromHash(window.location.hash) === route) window.scrollTo({ top: 0, behavior: 'smooth' });
+  else navigate(route);
+}
 
 /** "Version 31 Oct 2026": the admin app's version is its newest update's day. */
 export const ADMIN_VERSION = `Version ${newsDay(currentNews() ?? '')}`;
@@ -429,7 +439,7 @@ export function NewsBell() {
   const goAlert = (a: InboxAlert, route: string) => {
     inboxDo.opened(a.id);
     setOpen(false);
-    navigate(route);
+    openCardPage(route);
   };
   const removeAlert = (a: InboxAlert, line: string) => {
     setRemovedHere((m) => new Map(m).set(a.id, Date.now()));
@@ -522,6 +532,9 @@ export function NewsBell() {
           tabIndex={-1}
           role="dialog"
           aria-label="Notifications"
+          // R-687 (F232): the AI Assistant's button hides while the bell is open (on a phone it lay over the panel's
+          // lower right and took the tap meant for a card), the way it hides for dialogs and toasts.
+          data-floating="bell"
           style={{
             outline: 'none',
             // A phone: the full width under the header. A computer: hangs from the bell.
@@ -561,7 +574,7 @@ export function NewsBell() {
                 stateOf={stateOf}
                 onGo={(route) => {
                   setOpen(false);
-                  navigate(route);
+                  openCardPage(route);
                 }}
               />
             ) : g.id === 'mettleup' ? (
