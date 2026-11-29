@@ -26,6 +26,8 @@ import { WorkoutPhotos } from '@/tracker/components/WorkoutPhotos';
 import { EasyWeekNote } from '@/tracker/components/EasyWeekNote';
 import { WatchStartCard } from '@/tracker/components/WatchStartCard';
 import { ElapsedClock } from '@/tracker/components/ElapsedClock';
+import { LiveTotal } from '@/tracker/components/LiveTotal';
+import { liveTotalDateISO } from '@/tracker/services/liveTotal';
 import { EntryBar, useEntryBar } from '@/tracker/components/EntryBar';
 import { DragList, type DragWrap } from '@/tracker/components/DragList';
 import { ExerciseLogCard } from '@/tracker/components/ExerciseLogCard';
@@ -624,6 +626,8 @@ export default function ActiveWorkoutScreen() {
             R-149: the feedback button lives in that 42 dp slot here (clear of ticks, rest timer, Finish). */}
         <FeedbackHeaderButton screen="session/active" />
       </View>
+      {/* R-688 (F225): the running total, as Hevy (kg lifted and sets of the ticked working sets). */
+      <LiveTotal exercises={exercises} dateISO={liveTotalDateISO(startedAt ?? Date.now(), editDateISO)} />
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}

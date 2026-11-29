@@ -1,0 +1,88 @@
+{
+  "id": "R-688",
+  "framework": 3,
+  "title": "F225: the workout screen shows a running total (kg lifted and sets) from the first set, so an empty workout or a new custom exercise is never left with no total",
+  "lane": "standard",
+  "family": "the live workout screen shows a weight total only beside a lift that has a previous workout to beat; nothing totals the workout while it runs",
+  "touches": [
+    "screen",
+    "numbers",
+    "words",
+    "workout_flow"
+  ],
+  "findings": [
+    "F225 (owner, 18 Nov 2026): exercises added to an empty workout show no session total or overall total. Cause found: the saved totals (finish screen, history, weekly chart, Profile, share picture, reports) already count custom exercises by the one rule (engine/volume setVolumeKg through volumeService). The live workout screen has no workout total at all, and the per-exercise kg line appears only when the lift has previous sets (kgPlanned needs previousSets). A first-time lift (every new custom exercise, and often everything in an empty workout) therefore shows no total anywhere while training.",
+    "C (later card): the per-exercise first-time kg line on the exercise card. That card is owned by live cards R-660, R-673 and R-637; the workout-level line covers the member's question without touching it."
+  ],
+  "approved_by": "Owner, 29 Nov 2026 ~22:18 IST: \"Yo, I'm going to sleep, so you keep implementing the fixes basis your best decisions. I'll review them in the morning\"",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/tracker/services/liveTotal.ts",
+    "apps/mobile/src/tracker/components/LiveTotal.tsx",
+    "apps/mobile/src/app/session/active.tsx",
+    "apps/mobile/test/tracker/r688LiveTotal.test.ts",
+    "apps/mobile/test/db/r688LiveTotalReal.test.ts",
+    "docs/changes/R-688.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Searched every place a kg-lifted total is shown or stored (grep fmtVol, liftedWords, totalVolumeKg, volumeKg, setVolumeKg, sessionVolumeKg across apps/mobile/src, apps/dashboard, deploy/panel, apps/mobile/android/wear). Siblings: finish screen hero and headline (finishSummary via applyVolume) counts custom exercises; workout detail and history (workoutDetail detailStats, Kg lifted only above 0.5 kg, else Reps / Distance, Sets always shown, so an empty workout reads 'Sets 0', never a blank line); weekly kg and Profile chart (getWeeklyVolumeKg, getSessionTotalsBetween); share picture and reports (withVolume); dashboard / admin (reads the weekly kg the phone sends); watch (shows no total); frozen workoutRepo weight x reps is corrected by volumeService for every caller. The only surface with a gap is the live workout screen: no workout total, and the per-exercise line needs previous sets. Guard: the new live total reuses the finish screen's own rows (draftToRichSets ticked only) and the one volume rule (setVolumeKg), and a real-database test logs the same sets three ways (routine, empty + library lift, empty + custom lift) and checks the live total equals the saved finish total each time."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Standard lane: [F] checks answered here (no design note).",
+      "checks": {
+        "moment": "A gym member between sets, 60-90 seconds of rest, sweaty hands, one glance at the top of the screen to see how much they have done so far.",
+        "picture": "Today's active workout screen: header row = minimise button / running clock / feedback button, then the exercise cards. Change marked: one small centred line under the header row, '1,240 kg lifted · 6 sets' (from the start '0 kg lifted · 0 sets'). Before/After pictures come from the cloud QA run (G5).",
+        "leader": "Step: total while training | Hevy: header shows duration, completed sets and volume next to the stopwatch from the start (hevyapp.com/features/track-workouts, help.hevyapp.com) | Us before: no workout total; a kg line only beside a lift with a previous workout | Us after: one line under the clock, kg lifted and sets of ticked working sets, as Hevy. Step: warm-ups | Hevy: excluded by default (a setting can include them) | Us: excluded (our rule, kept). Step: bodyweight pull-ups and dips | Hevy: counts body weight when set | Us: same rule as our finish screen (body weight x share + added). Difference kept for him to choose later: Hevy shows the line as three labelled stats; we show one plain sentence the finish screen already uses."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": "Not owed on the Standard lane."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Tests written before the code: apps/mobile/test/tracker/r688LiveTotal.test.ts (pure, 20 cases, every number worked by hand) and apps/mobile/test/db/r688LiveTotalReal.test.ts (real SQL: the same sets logged three ways the owner named, plus chin-ups; the running total must equal the finish screen, workout detail and Profile chart totals). On the parent commit both files fail: the running total did not exist (services/liveTotal.ts is new). Local runs are not possible on this laptop (no esbuild binary; heavy work is cloud-only), so the pass is proven by the cloud CI run recorded under G4.",
+      "checks": {
+        "examples": "Example table (input | setting | answer | compared with): empty workout | kg | 0 kg lifted · 0 sets | nothing; typed not ticked 60x10 | kg | 0 / 0 | Finish leaves unticked rows out; one set 60x10 | kg | 600 kg lifted · 1 set | finish total; three sets 60x10,60x8,65x6 | kg | 1,470 kg lifted · 3 sets | finish, history, chart (real SQL, routine workout); warm-up 40x10 + 60x10 | kg | 600 kg, 1 set | warm-ups never count; drop 40x8 + failure 30x12 after 60x10 | kg | 1,280 kg, 3 sets | working sets; custom exercise 3 x 20x12 | kg | 720 kg lifted · 3 sets | finish, history, chart (real SQL); custom exercise not read yet | kg | 240 kg from its card | card counting; library + custom in one empty workout | kg | 840 kg lifted · 2 sets | sum; chin-ups 2 x 8 reps, body weight 78 | kg | 1,248 kg lifted · 2 sets | finish, history, chart (real SQL); pull-ups 8 reps, bw 80 | kg | 640, with +10 kg 720 | body weight rule; pull-ups, no body weight saved | kg | 1 set (0 kg) | finish screen; assisted dips 20 kg help, bw 80 | kg | 600 | help taken off; push-ups 15,15,12 | kg | 3 sets | bwShare 0; dumbbells 12 kg each x10 | kg | 240 | both counted; plank 60 s | kg | 1 set; run 5 km | kg | 5 km · 1 set; 60x10 | lb | 1,323 lb lifted · 1 set; empty | lb | 0 lb lifted · 0 sets; start 23:30 IST 30 Nov | Asia/Kolkata | body weight of 30 Nov | Finish date (start day); start 00:30 IST 1 Dec | Asia/Kolkata | 1 Dec; corrected past workout | any | its own date. Coach read: the builder checked each answer against the gym rule (warm-ups out, drops and failure in, body weight on pull-ups and dips); the brief for this run allowed no helper, so the numbers-coach helper did not read it. Every row is a test.",
+        "item_kinds": "Not owed: touches has no watch."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "member-words skill, 29 Nov 2026: the line reuses the finish screen's approved words ('kg lifted' / 'lb lifted', never 'volume'), digits, one idea. Screen reader: 'This workout so far: 1,470 kg lifted, 3 sets'. Gemini was not used (only when the owner asks); a fresh-reader helper was not allowed in this run."
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "Not owed: touches has no links.",
+        "paired": "Not owed: touches has no watch."
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
