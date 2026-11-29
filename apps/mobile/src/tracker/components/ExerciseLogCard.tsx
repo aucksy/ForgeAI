@@ -564,8 +564,6 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
             onPress={openExercisePage}
             accessibilityRole="link"
             accessibilityLabel={`${exercise.name}. Open its history and how-to`}
->>>>
-
             style={{ alignSelf: 'flex-start', maxWidth: '100%', minHeight: 48, minWidth: 48, justifyContent: 'center' }}
           >
             <Text numberOfLines={2} style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
