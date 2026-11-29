@@ -9,9 +9,10 @@
 #     it again. If it keeps failing, tell us in Settings -> Help and feedback." shows under the message (R-691
 #     S9). After the first, it does not.
 #  4. Life event: Home, then back into the app (not closed): the page reads again by itself and fails again,
-#     so the same failure and Try again are still there. Before it, the link arms 8 more failures: the link's
-#     own page closes and the page is shown again, which reads again by itself (R-691 S7, G2 critic 7), 4
-#     failures; Home and back reads again, 4 more.
+#     so the same failure and Try again are still there. Before it, the link arms 20 more failures (the most
+#     qaFault takes): the link's own page closes and the page is shown again, which reads again by itself
+#     (R-691 S7, G2 critic 7); Home and back reads again. More than one read can start at once there, so
+#     8 ran out on phone run 46309277545 and the page loaded; 20 leaves room for both.
 # Ends on the failed page: run-device-qa.sh photographs it with its screen tree (feel_shot).
 appId: com.mettleup.app
 ---
@@ -70,7 +71,7 @@ appId: com.mettleup.app
 - assertVisible: "^It still isn.t loading\\. Close the app and open it again\\. If it keeps failing, tell us in Settings . Help and feedback\\.$"
 - takeScreenshot: rel-r634-03b-profile-still-failing
 # ---------------------------------------------------------------- life event: Home and back
-- openLink: "mettleup://qa-fail?at=profile/read*8"
+- openLink: "mettleup://qa-fail?at=profile/read*20"
 # The page shows again and reads again by itself (a spinner, about 4 s), then the failure is back.
 - extendedWaitUntil:
     notVisible: "^Couldn.t load your profile$"
