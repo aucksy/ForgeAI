@@ -636,7 +636,7 @@ private fun RestScreen(
     Centered(px, 220f + LogLayout.REST_SHIFT) { Line(status, px, LogLayout.grown(20f, 18f, k), FontWeight.SemiBold, ink.grey, lineHeight = 1.25f, maxWidth = 300f, maxLines = 2, balanced = true, tag = "status") }
   } else {
     // Previous 18 -> 20 px, Next 22 -> 24 px; tighter line boxes keep both above Skip.
-    card.previous?.let { Centered(px, 220f + LogLayout.REST_SHIFT) { Line(it, px, LogLayout.grown(20f, 18f, k), FontWeight.Medium, ink.grey, lineHeight = 1.2f, tabular = true, maxWidth = 330f, tag = "previous") } }
+    card.previous?.let { Centered(px, 220f + LogLayout.REST_SHIFT) { Line(it, px, LogLayout.grown(20f, 18f, k), FontWeight.Medium, ink.grey, lineHeight = 1.2f, tabular = true, maxWidth = 330f, tag = "previous", minSize = LINE_MIN) } }
     // R-674 item 11: "Next: set 3 of 4, 62.5 kg × 8" (or "final set", "warm-up"); the older line when no numbers came.
     // Review fix: nothing until the phone has named the next row (the card still holds the set just done).
     (if (nextKnown) WatchCopy.restNext(card, warmNext) ?: card.next else null)?.let { Centered(px, 246f + LogLayout.REST_SHIFT) { Line(it, px, LogLayout.grown(24f, 22f, k), if (ambient) FontWeight.Medium else FontWeight.Bold, ink.acc, lineHeight = 1.2f, tabular = true, maxWidth = 330f, tag = "next", minSize = 16f) } }
@@ -679,7 +679,7 @@ private fun RestOverScreen(snap: WatchState.Snapshot, card: SetCard, ambient: Bo
     Line(WatchCopy.REST_IS_OVER, px, 52f, if (ambient) FontWeight.SemiBold else FontWeight.ExtraBold, text, Modifier.padding(bottom = px.dp(10f)), spacing = -0.03f, lineHeight = 1.02f, maxLines = 2, balanced = true, tag = "restIsOver")
     if (card.setLabel.isNotEmpty()) {
       Line(card.setLabel, px, small, FontWeight.Bold, text, tabular = true, tag = "setLabel")
-      card.previous?.let { Line(it, px, small, FontWeight.SemiBold, text, tabular = true, maxWidth = 340f, tag = "previous") }
+      card.previous?.let { Line(it, px, small, FontWeight.SemiBold, text, tabular = true, maxWidth = 340f, tag = "previous", minSize = LINE_MIN) }
       val goal = snap.next.goal.trim()
       if (goal.isNotEmpty()) {
         Row(verticalAlignment = Alignment.Bottom) {
@@ -750,7 +750,7 @@ private fun ExerciseDoneScreen(
     ) {
       Line(WatchCopy.NEXT_EXERCISE, px, small, FontWeight.SemiBold, ink.grey, Modifier.padding(top = px.dp(7f)), lineHeight = lh)
       Line(card.exercise, px, 32f, if (ambient) FontWeight.SemiBold else FontWeight.ExtraBold, ink.ink, Modifier.padding(top = px.dp(1f)), spacing = -0.02f, lineHeight = if (tight) 1f else 1.05f, maxWidth = 300f, maxLines = 2, balanced = true, tag = "exercise", minSize = 16f)
-      card.previous?.let { Line(it, px, small, FontWeight.Medium, ink.grey, lineHeight = lh, tabular = true, maxWidth = 330f, tag = "previous") }
+      card.previous?.let { Line(it, px, small, FontWeight.Medium, ink.grey, lineHeight = lh, tabular = true, maxWidth = 330f, tag = "previous", minSize = LINE_MIN) }
       val goal = snap.next.goal.trim()
       if (goal.isNotEmpty()) {
         Row(Modifier.padding(top = px.dp(5f), bottom = px.dp(14f)), verticalAlignment = Alignment.Bottom) {

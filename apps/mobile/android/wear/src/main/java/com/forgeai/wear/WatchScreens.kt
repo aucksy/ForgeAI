@@ -391,6 +391,9 @@ private fun NextSetLines(
 private const val STATUS_MAX_WIDTH_RING = 300f
 private const val STATUS_MAX_WIDTH = 320f
 
+/** R-674: the smallest a Previous / Next line shrinks to before "…" (16 px at 456, as the log screens). */
+internal const val LINE_MIN = 16f
+
 /** UAT 1 Nov 2026: what the phone says when it names no set ([WatchCopy.statusLine]), up to two lines. */
 @Composable
 private fun StatusLine(text: String, px: Px, color: Color, maxWidth: Float, size: Float = 20f) {
@@ -523,13 +526,15 @@ internal fun RestTimerScreen(
         twoLineSize = RestTimerSizes.NEXT_SET_TWO_LINES,
       )
       status?.let { StatusLine(it, px, pal.text, maxWidth = STATUS_MAX_WIDTH_RING, size = RestTimerSizes.STATUS) }
+      // R-674 item 11: "Previous workout 22.5 kg each × 10" is wider than the ring allows on a small watch;
+      // the line shrinks to fit (never "…", never on the ring).
       card.previous?.let {
         Spacer(Modifier.height(px.dp(6f)))
-        Line(it, px, RestTimerSizes.PREVIOUS_NEXT, FontWeight.Medium, pal.grey, tabular = true, tag = "previous")
+        Line(it, px, RestTimerSizes.PREVIOUS_NEXT, FontWeight.Medium, pal.grey, tabular = true, maxWidth = STATUS_MAX_WIDTH_RING, tag = "previous", minSize = LINE_MIN)
       }
       card.next?.let {
         Spacer(Modifier.height(px.dp(2f)))
-        Line(it, px, RestTimerSizes.PREVIOUS_NEXT, FontWeight.ExtraBold, pal.accent, tabular = true, tag = "next")
+        Line(it, px, RestTimerSizes.PREVIOUS_NEXT, FontWeight.ExtraBold, pal.accent, tabular = true, maxWidth = STATUS_MAX_WIDTH_RING, tag = "next", minSize = LINE_MIN)
       }
     }
   }
@@ -567,8 +572,8 @@ internal fun RestIsOverScreen(card: SetCard, overtime: String, ambient: Boolean,
       // The column's 6 px gap also sits between the two long-name lines.
       NextSetLines(card, long, px, ink, ink, ink, FontWeight.ExtraBold, gap = 0f)
       status?.let { StatusLine(it, px, ink, maxWidth = STATUS_MAX_WIDTH) }
-      card.previous?.let { Line(it, px, 20f, FontWeight.Medium, ink, tabular = true, tag = "previous") }
-      card.next?.let { Line(it, px, 20f, FontWeight.ExtraBold, nextInk, tabular = true, tag = "next") }
+      card.previous?.let { Line(it, px, 20f, FontWeight.Medium, ink, tabular = true, maxWidth = STATUS_MAX_WIDTH, tag = "previous", minSize = LINE_MIN) }
+      card.next?.let { Line(it, px, 20f, FontWeight.ExtraBold, nextInk, tabular = true, maxWidth = STATUS_MAX_WIDTH, tag = "next", minSize = LINE_MIN) }
     }
   }
 }
@@ -629,10 +634,10 @@ internal fun BetweenRestsScreen(card: SetCard, heart: WatchCopy.HeartLine?, ambi
         Spacer(Modifier.height(px.dp(8f)))
         StatusLine(it, px, pal.text, maxWidth = STATUS_MAX_WIDTH_RING)
       }
-      card.previous?.let { Line(it, px, 20f, FontWeight.Medium, pal.grey, tabular = true, tag = "previous") }
+      card.previous?.let { Line(it, px, 20f, FontWeight.Medium, pal.grey, tabular = true, maxWidth = STATUS_MAX_WIDTH_RING, tag = "previous", minSize = LINE_MIN) }
       card.next?.let {
         Spacer(Modifier.height(px.dp(2f)))
-        Line(it, px, 20f, FontWeight.ExtraBold, pal.accent, tabular = true, tag = "next")
+        Line(it, px, 20f, FontWeight.ExtraBold, pal.accent, tabular = true, maxWidth = STATUS_MAX_WIDTH_RING, tag = "next", minSize = LINE_MIN)
       }
       if (heart != null) {
         Spacer(Modifier.height(px.dp(12f)))
