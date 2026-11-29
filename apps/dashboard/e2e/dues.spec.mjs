@@ -114,4 +114,17 @@ test('J14 dues list: 10, 40 and 70 days in their age groups; collect from the li
   await open(page, 'Money');
   await expect(page.getByRole('main')).toContainText('Lalit Bansal');
   await expect(page.getByRole('main').getByRole('link', { name: '2026-27/0001' })).toBeVisible();
+
+  // R-692 G6 life events: the count stays right after a full reload, after a trip to the other Money view and back,
+  // and at the computer width (same number as the Money badge every time).
+  await page.reload();
+  await expect(moneyTab(page)).toHaveText(/^Money\s*2$/);
+  await expect(duesTab(page)).toHaveText(/^Dues\s*2$/);
+  await duesTab(page).tap();
+  await expect(duesRow(page, 'Manju Yadav')).toBeVisible();
+  await page.getByRole('group', { name: 'Money view' }).getByRole('button', { name: /^Collections/ }).tap();
+  await expect(duesTab(page)).toHaveText(/^Dues\s*2$/);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(duesTab(page)).toHaveText(/^Dues\s*2$/);
+  await page.screenshot({ path: 'e2e/.results/uat/r692-dues-tab-computer.png' });
 });

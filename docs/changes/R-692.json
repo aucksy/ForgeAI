@@ -25,7 +25,7 @@
     "apps/dashboard/src/crm/ui/screens/Money.tsx (the Dues tab passes count)",
     "apps/dashboard/src/crm/branches/logic.ts (R-692 G5 family fix: branchSummary 'owing' and the 'owing' across-branches list call lateMembers instead of their own copy of the late rule; same numbers as today)",
     "apps/dashboard/test/crm/r692.test.ts",
-    "apps/dashboard/e2e/dues.spec.mjs (asserts the Dues tab count 3 then 2; three review pictures r692-dues-tab-3/-2/-2-top.png)",
+    "apps/dashboard/e2e/dues.spec.mjs (asserts the Dues tab count 3 then 2; three review pictures r692-dues-tab-3/-2/-2-top.png; G6 life events: reload, Collections and back, computer width, picture r692-dues-tab-computer.png)",
     "docs/changes/R-692.json"
   ],
   "gates": {
@@ -56,7 +56,7 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "Commit 94406c57f on main (collections.ts lateMemberCount, CrmApp.tsx badge calls it, Money.tsx Dues tab count; only files in the boundary). CI 46297211627 on e12aa60a2: test/crm/r692.test.ts 9 tests green; e2e/dues.spec.mjs J14 green (Dues tab 3 then 2 next to the Money badge); all 481 app and 175 dashboard unit files green. The run's only red step was R-680's G2 delete-account website test (1 of 352: 'Settings' found twice after c1a24a103), not R-692; R-680's helper fixed it in 91be215cf. Pictures r692-dues-tab-3.png and r692-dues-tab-2.png read from artifact 15324804749 (30 Nov ~00:45 IST): tab reads 'Dues 3' with the Money badge 3; after a collection the list shows All 2 with the Money badge 2. Family fix 30 Nov: collections.ts gets lateMembers() (lateMemberCount = its length); branches/logic.ts branchSummary and acrossBranches call it; no number changes. CI run id: see the next card update. 30 Nov ~01:18 IST: branches/logic.ts acrossBranches(owing) now walks the shared lateMembers list (archived members included, their view built there); collections.ts comment no longer overclaims; r692.test.ts tidy (one import, no cast). CI run id: see the next card update."
+      "evidence": "Commit 94406c57f on main (collections.ts lateMemberCount, CrmApp.tsx badge calls it, Money.tsx Dues tab count; only files in the boundary). CI 46297211627 on e12aa60a2: test/crm/r692.test.ts 9 tests green; e2e/dues.spec.mjs J14 green (Dues tab 3 then 2 next to the Money badge); all 481 app and 175 dashboard unit files green. The run's only red step was R-680's G2 delete-account website test (1 of 352: 'Settings' found twice after c1a24a103), not R-692; R-680's helper fixed it in 91be215cf. Pictures r692-dues-tab-3.png and r692-dues-tab-2.png read from artifact 15324804749 (30 Nov ~00:45 IST): tab reads 'Dues 3' with the Money badge 3; after a collection the list shows All 2 with the Money badge 2. Family fix 30 Nov: collections.ts gets lateMembers() (lateMemberCount = its length); branches/logic.ts branchSummary and acrossBranches call it; no number changes. CI run id for the family fix: 46301039370. 30 Nov ~01:18 IST: branches/logic.ts acrossBranches(owing) now walks the shared lateMembers list (archived members included, their view built there); collections.ts comment no longer overclaims; r692.test.ts tidy (one import, no cast). CI 46303027031 on 73731d4e1 (30 Nov, completed, success): every job green, r692.test.ts included."
     },
     "G5_review": {
       "done": true,
@@ -70,11 +70,11 @@
     },
     "G6_proven": {
       "done": false,
-      "evidence": ""
+      "evidence": "CI 46303027031 on 73731d4e1 (green, 30 Nov ~01:52 IST): r692.test.ts, whose checks were written first and failed on the old code (no lateMemberCount / lateMembers; branches/logic.ts kept its own late rule; the Fees due list left the archived member out, Rs 1,000 against the card Rs 3,000), now pass. Driven UAT: e2e/dues.spec.mjs J14 drives Money -> Dues in a real browser and checks Dues 3 next to Money 3, then Dues 2 next to Money 2 after a collection (green in CI 46297211627, 46301039370 and 46303027031); pictures read by eye in CI 46301039370 (r692-dues-tab-2-top.png). 30 Nov ~02:00 IST: life-event steps added to J14 (full reload, Collections view and back, computer width 1280x900, picture r692-dues-tab-computer.png); G6 closes when that CI run is green."
     },
     "G7_delivered": {
       "done": false,
-      "evidence": ""
+      "evidence": "Waits: the admin panel deploy needs the owner's yes (R-659). Built on my pick - review. Main has it; members and owners do not have it yet."
     }
   },
   "escapes": []
