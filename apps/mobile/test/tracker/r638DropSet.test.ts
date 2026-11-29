@@ -324,8 +324,8 @@ describe('R-638 (8c): a superset stays on the exercise for its own drop set', ()
 // ------------------------------------------------------------------ the drop set's name (approval item 8a)
 // Item 8a (owner yes, 29 Nov 2026 20:16 IST): on the watch and in the phone's workout notification a drop set
 // reads "Set 4 of 4 · drop" (exact words), so the member knows the next set is the drop. Tests first:
-// BUILT_8A = false lands these as it.fails; the 8a build flips it to true.
-const BUILT_8A = false;
+// Tests first: BUILT_8A = false landed these as it.fails; the 8a build flipped it to true.
+const BUILT_8A = true;
 const check8a = BUILT_8A ? it : it.fails;
 
 describe('R-638 (8a): a drop set reads "Set 4 of 4 · drop" on the watch and in the notification', () => {

@@ -125,14 +125,19 @@ export function liveFrom(exercises: readonly DraftExercise[]): string | null {
   return afterSetCompleted([...exercises], last.exKey, last.setKey, 0).nextExKey ?? last.exKey;
 }
 
-/** "Set 3 of 5" / "Warm-up 1 of 2" for a row of `ex`. PURE. */
+/**
+ * "Set 3 of 5" / "Warm-up 1 of 2" for a row of `ex`; a drop row reads "Set 4 of 4 · drop" (R-638 8a, owner
+ * yes 29 Nov 2026: the watch and the notification name the drop set; drops still count in the "of"). The
+ * watch reads the number and count with an unanchored "Set N of M", so the tail is safe there. PURE.
+ */
 export function setPosition(ex: DraftExercise, setKey: string): string | null {
   const warm = ex.sets.filter((s) => s.isWarmup);
   const work = ex.sets.filter((s) => !s.isWarmup);
   const wi = warm.findIndex((s) => s.key === setKey);
   if (wi >= 0) return `Warm-up ${wi + 1} of ${warm.length}`;
   const i = work.findIndex((s) => s.key === setKey);
-  return i >= 0 ? `Set ${i + 1} of ${work.length}` : null;
+  if (i < 0) return null;
+  return `Set ${i + 1} of ${work.length}${work[i].setType === 'drop' ? ' · drop' : ''}`;
 }
 
 const NOT_SAVED: Record<'reps' | 'weight' | 'time' | 'distance', string> = {
