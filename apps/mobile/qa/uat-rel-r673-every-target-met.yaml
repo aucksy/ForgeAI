@@ -2,7 +2,8 @@
 # the phone clock back at day 29 after flow a (flows b and c discarded theirs, so flow a's 1,780 kg workout is
 # still the previous one), and this flow does flow b's day to the end with EVERY target box met:
 #   Hip Thrust Machine 10 x 11, 10 x 12, 15 x 10 = 380 kg (target 380 kg against 360 kg);
-#   Lateral Raise, the weight step: 22.5 kg x 15, 13, 11, 15 = 1,215 kg (target 1,215 kg against 1,420 kg).
+#   Lateral Raise, the weight step: 22.5 kg x 15, 13, 12, 14 = 1,215 kg (target 1,215 kg against 1,420 kg; run
+#     46307194631 showed the rows aim 12 then 14 after 15, 13, "Set 4 aims for up to 2 extra reps").
 # Each row is ticked empty, so it saves its own aim (sub-uat-r454-hint.yaml proves the reps). Set 1 of the
 # Lateral Raise is at the new 22.5 kg (never the old 20 kg: rule 7f would keep the old target), no warm-ups,
 # no drop sets. Today is lighter than the previous workout (1,595 vs 1,780 kg, 87 of 102 reps: not "a shorter
@@ -77,14 +78,14 @@ appId: com.mettleup.app
       EX: "Lateral Raise"
       N: "3"
       KG: "22.5"
-      REPS: "11"
+      REPS: "12"
 - runFlow:
     file: sub-uat-r454-hint.yaml
     env:
       EX: "Lateral Raise"
       N: "4"
       KG: "22.5"
-      REPS: "15"
+      REPS: "14"
 - runFlow:
     file: sub-find.yaml
     env:
