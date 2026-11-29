@@ -159,9 +159,20 @@ object SelfDim {
 
   /**
    * R-636: off the wrist ([HeartRate.Status.OFF_WRIST]) a workout change is not activity: only the watch's own input
-   * counts, so a watch left on a bench goes dark after the idle wait as before. PURE.
+   * counts, so a watch left on a bench goes dark after the idle wait as before. Review fix (29 Nov 2026): with heart
+   * rate not allowed ([heartAllowed] false) or no sensor, nothing can say the watch is on a bench, so a change does
+   * not count either (only the watch's own input holds the screen, as before R-636). PURE.
    */
-  fun countsChange(status: HeartRate.Status): Boolean = status != HeartRate.Status.OFF_WRIST
+  fun countsChange(status: HeartRate.Status, heartAllowed: Boolean): Boolean =
+    heartAllowed && status != HeartRate.Status.OFF_WRIST && status != HeartRate.Status.NO_SENSOR
+
+  /**
+   * R-636 review fix (29 Nov 2026): a reading above 0 while the sensor still says it is searching means it reads
+   * (Health Services can send data before AVAILABLE); without this the dim screen hid a number the bright one showed.
+   * Off the wrist, unavailable and no sensor are left as they are. PURE.
+   */
+  fun statusOnReading(status: HeartRate.Status, bpm: Double): HeartRate.Status =
+    if (status == HeartRate.Status.WAITING && bpm > 0.0) HeartRate.Status.READING else status
 
   /**
    * R-636: is the heart sensor on? [onScreen]: MettleUp in front. [systemDim]: the watch's own dim state (Always-on

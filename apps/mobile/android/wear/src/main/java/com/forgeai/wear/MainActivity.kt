@@ -187,7 +187,10 @@ class MainActivity : ComponentActivity() {
     AmbientDiag.note(this, "create", if (savedInstanceState != null) "restored" else "")
     // Watch update ready (10 Nov 2026): the phone reads this app's version from the Data Layer.
     WatchVersion.publish(this, "start")
-    heart = HeartRate(this, { bpm = it }, ::onHeartStatus)
+    heart = HeartRate(this, {
+      bpm = it
+      hrStatus = SelfDim.statusOnReading(hrStatus, it)
+    }, ::onHeartStatus)
     setContent {
       val snap = WatchState.snapshot
       // R-442: dimmed by the watch (ambient) or by the app itself (Always-on display off): drawn the same.
@@ -382,7 +385,9 @@ class MainActivity : ComponentActivity() {
       }
       WatchScreen(
         snap,
-        bpm,
+        // R-636 review fix (29 Nov 2026): no number while the sensor is off. The frame that enters the watch's own
+        // dim state is drawn before the sensor's off clears bpm, and that screen redraws only once a minute.
+        if (measure) bpm else null,
         hrStatus,
         hrAllowed,
         dimmed,
@@ -675,7 +680,7 @@ class MainActivity : ComponentActivity() {
     val old = lastSnap
     lastSnap = snap
     if (old == null || !SelfDim.workoutChanged(old, snap)) return
-    if (!SelfDim.countsChange(hrStatus)) return
+    if (!SelfDim.countsChange(hrStatus, hrAllowed)) return
     changeAt = System.currentTimeMillis()
     if (released == "idle" && onScreen) refreshSelfDim(SelfDim.WHY_CHANGE)
   }

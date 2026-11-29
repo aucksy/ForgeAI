@@ -189,11 +189,35 @@ class SelfDimTest {
   /** R-636: off the wrist, a workout change is not activity (a watch left on a bench goes dark as today). */
   @Test
   fun aChangeOffTheWristDoesNotCount() {
-    assertFalse(SelfDim.countsChange(HeartRate.Status.OFF_WRIST))
-    assertTrue(SelfDim.countsChange(HeartRate.Status.READING))
-    assertTrue(SelfDim.countsChange(HeartRate.Status.WAITING))
-    assertTrue(SelfDim.countsChange(HeartRate.Status.UNAVAILABLE))
-    assertTrue(SelfDim.countsChange(HeartRate.Status.NO_SENSOR))
+    assertFalse(SelfDim.countsChange(HeartRate.Status.OFF_WRIST, heartAllowed = true))
+    assertTrue(SelfDim.countsChange(HeartRate.Status.READING, heartAllowed = true))
+    assertTrue(SelfDim.countsChange(HeartRate.Status.WAITING, heartAllowed = true))
+    assertTrue(SelfDim.countsChange(HeartRate.Status.UNAVAILABLE, heartAllowed = true))
+  }
+
+  /**
+   * R-636 review (29 Nov 2026): with heart rate not allowed, or no sensor, the watch cannot tell it is on a bench,
+   * so phone changes do not hold the screen (only the watch's own input does, as before R-636). Before this, the
+   * status stayed WAITING for ever and a watch on a bench was held for the whole workout.
+   */
+  @Test
+  fun withoutTheHeartSensorAPhoneChangeDoesNotCount() {
+    for (s in HeartRate.Status.values()) assertFalse("$s", SelfDim.countsChange(s, heartAllowed = false))
+    assertFalse(SelfDim.countsChange(HeartRate.Status.NO_SENSOR, heartAllowed = true))
+  }
+
+  /**
+   * R-636 review (29 Nov 2026): a reading that comes before the sensor says AVAILABLE is a reading: the dim screen
+   * shows it (it showed nothing while the bright screen showed the number). A 0 or no reading changes nothing.
+   */
+  @Test
+  fun aReadingMeansTheSensorReads() {
+    assertEquals(HeartRate.Status.READING, SelfDim.statusOnReading(HeartRate.Status.WAITING, 128.0))
+    assertEquals(HeartRate.Status.READING, SelfDim.statusOnReading(HeartRate.Status.READING, 128.0))
+    assertEquals(HeartRate.Status.WAITING, SelfDim.statusOnReading(HeartRate.Status.WAITING, 0.0))
+    assertEquals(HeartRate.Status.OFF_WRIST, SelfDim.statusOnReading(HeartRate.Status.OFF_WRIST, 128.0))
+    assertEquals(HeartRate.Status.UNAVAILABLE, SelfDim.statusOnReading(HeartRate.Status.UNAVAILABLE, 128.0))
+    assertEquals(HeartRate.Status.NO_SENSOR, SelfDim.statusOnReading(HeartRate.Status.NO_SENSOR, 128.0))
   }
 
   /** R-636: the test-only live workout push and the QA idle key count only on a test build of the watch's system. */
