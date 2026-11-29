@@ -163,14 +163,8 @@ export function tellProfileChangeLost(): void {
     });
 }
 
-/** "No profile yet" (demo data loading, just after Erase all data) is a read that worked: nothing to show yet. */
-const nullIfNoProfile = (e: unknown): null => {
-  if (isNoProfileYet(e)) return null;
-  throw e;
-};
-
 /** The number could not be read (every quiet try failed): the card still opens, with the box empty. */
-const phoneUnread = (e: unknown): null => {
+const reportPhoneUnread = (e: unknown): null => {
   reportCaught('profile/phone-read', e);
   return null;
 };
@@ -227,14 +221,23 @@ export function ProfileCard({ onSaved, showHint = true }: { onSaved?: () => void
     let alive = true;
     const wanted = () => alive;
     Promise.all([
-      readWithRetry(() => qaRead('profile/details-read', getProfile).catch(nullIfNoProfile), {
-        wanted,
-        onRetry: (e) => reportCaught('profile/details-read/retried', e),
-      }),
+      // "No profile yet" (demo data loading, just after Erase all data) is a read that worked: nothing to
+      // show yet. Any other failure is handed on, so it is tried again.
+      readWithRetry(
+        () =>
+          qaRead('profile/details-read', getProfile).catch((e: unknown) => {
+            if (isNoProfileYet(e)) return null;
+            throw e;
+          }),
+        {
+          wanted,
+          onRetry: (e) => reportCaught('profile/details-read/retried', e),
+        },
+      ),
       readWithRetry(() => getMemberPhone(), {
         wanted,
         onRetry: (e) => reportCaught('profile/phone-read/retried', e),
-      }).catch(phoneUnread),
+      }).catch(reportPhoneUnread),
     ])
       .then(([p, phone]) => {
         if (!alive) return;
