@@ -192,6 +192,24 @@ object AmbientDiag {
     "?"
   }
 
+  /**
+   * R-695 tests-first stub (30 Nov 2026): AmbientDiagStoreTest calls this, so it must exist for the watch tests to
+   * compile at all. NOT built yet: the R-695 build deletes the old diary here. Until then the test fails on purpose.
+   */
+  @Suppress("UNUSED_PARAMETER")
+  fun clean(ctx: Context) {}
+
+  /**
+   * R-695 tests-first stub (30 Nov 2026): the /forge/diag item. NOT built yet: it still carries the "log" key, so
+   * theItemCarriesOnlyTheTime fails on purpose until the R-695 build makes it carry only the time.
+   */
+  fun presenceItem(at: Long): PutDataMapRequest {
+    val req = PutDataMapRequest.create(PATH)
+    req.dataMap.putString("log", "")
+    req.dataMap.putLong("at", at)
+    return req
+  }
+
   /** Copies the diary to the Data Layer (/forge/diag), at most once per [PUSH_EVERY_MS]. */
   fun push(ctx: Context, force: Boolean = false) {
     val now = System.currentTimeMillis()
