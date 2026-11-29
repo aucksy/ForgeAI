@@ -71,7 +71,10 @@ export function pendingLinks(rows: readonly PhoneLinkRow[]): PhoneLinkRow[] {
 
 export const PHONE_LINK_WORDS = {
   title: 'Numbers to confirm', // member-words
-  why: 'Say yes only if the number is really theirs. This stops anyone checking in with someone else’s number.', // member-words
+  // R-653 (Q3 = A): the desk confirms only with the person in front of them; the app shows them "First check-in: go
+  // to the front desk and ask them to confirm your mobile number." (CheckInScreen). Fresh-reader check: the button
+  // named, one meaning of "check" only, what to do when they are not there.
+  why: 'Tap “Yes, it’s theirs” only when the member is at the desk with you. Ask them to open the MettleUp app: it says “go to the front desk and ask them to confirm your mobile number”. This stops people using someone else’s number. Not at the desk? Leave it for later.', // member-words
   yes: 'Yes, it’s theirs', // member-words
   no: 'No', // member-words
   working: 'Saving…', // member-words

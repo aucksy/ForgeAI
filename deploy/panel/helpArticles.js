@@ -212,7 +212,8 @@ export const ALL_HELP_ARTICLES = [
       '3. Tap "Save enquiry". ' +
       'The list shows who to call today. To move a call, tap "Follow-up date", pick a day, then "Save date". ' +
       'When they join, tap "Mark joined and open" or "Add as member". If they will not join, tap "Not interested". ' +
-      '"Where enquiries came from" counts the answers to "Where did they hear about us?".',
+      '"Where enquiries came from" counts the answers to "Where did they hear about us?". ' +
+      'Enquiries from your web page or from "Bring a friend" show "Number not confirmed": the number was typed, so it may be wrong. Ask the person when you call.',
     screens: ['apps/dashboard/src/crm/ui/screens/Enquiries.tsx'],
   },
   {
@@ -504,14 +505,31 @@ export const ALL_HELP_ARTICLES = [
       '3. Tap "Make sign-in code", then "Copy the code" or "Send on WhatsApp". The code works once, for a few minutes. ' +
       'The same code lets you use a new phone. ' +
       '"Set my PIN" lets you sign in with your mobile number and a PIN. "Sign out other devices" signs you out elsewhere. ' +
-      'To change someone’s mobile number, tap "Change number" on their row. They are signed out. To sign in again, they tap "Forgot your PIN?" and use the new number, or you make them a sign-in code. ' +
+      'New number or forgotten PIN? See "Change a staff mobile number" and "Forgot your PIN".',
+    screens: ['apps/dashboard/src/crm/auth/PeopleScreen.tsx'],
+  },
+  {
+    // R-653: split out of staff-and-sign-in (each article at most 120 words).
+    id: 'change-staff-number',
+    who: 'owner',
+    title: 'Change a staff mobile number',
+    text:
+      'Open "Staff & sign-in" and tap "Change number" on the person’s row. Type the new number. They are signed out. ' +
+      'To sign in again, they tap "Forgot your PIN?" and use the new number, or you make them a sign-in code. ' +
       'For your own number, the new one starts working when you confirm it with "Forgot your PIN?" within 7 days. Until then, your current number still works. ' +
-      'You cannot change another owner’s number. They change it themselves. ' +
-      'Forgot your PIN? On the sign-in screen, tap "Forgot your PIN?" and confirm your number on WhatsApp. ' +
+      'You cannot change another owner’s number. They change it themselves.',
+  },
+  {
+    // R-653: split out of staff-and-sign-in (each article at most 120 words).
+    id: 'forgot-pin',
+    who: 'owner',
+    title: 'Forgot your PIN',
+    text:
+      'On the sign-in screen, tap "Forgot your PIN?" and confirm your number on WhatsApp. ' +
       'If your number is added to more than one gym, pick the gym: each gym has its own PIN. ' +
       'The new PIN signs you out on every other phone and computer, and the gym owners see a notice in the bell. ' +
+      'If no one has signed in with your number in the last 90 days, the WhatsApp check alone cannot set a new PIN. Ask an owner of your gym to make you a sign-in code in "Staff & sign-in", or contact MettleUp help. ' +
       'No WhatsApp button on the sign-in screen? Where you are still signed in, make yourself a code and sign in with it.',
-    screens: ['apps/dashboard/src/crm/auth/PeopleScreen.tsx'],
   },
   {
     id: 'your-growth-report',

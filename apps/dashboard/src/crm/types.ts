@@ -343,6 +343,12 @@ export interface Enquiry extends GymScoped {
    */
   selfJoin?: EnquirySelfJoin | null;
   /**
+   * R-653 (supabase 0123): set by the gym server on an enquiry a web form made ("Ask the gym", "Bring a friend", the
+   * web page chat): the number was typed and nobody confirmed it. Never on Join online. Read it through
+   * logic/numberNotChecked.ts `numberNotChecked`.
+   */
+  numberNotChecked?: boolean | null;
+  /**
    * F207: set by the gym server when the person asked a question on the gym's web page (supabase 0080
    * gym_page_ask_send). The newest question only. Read it through gympage/logic.ts `pageAskOf`.
    */

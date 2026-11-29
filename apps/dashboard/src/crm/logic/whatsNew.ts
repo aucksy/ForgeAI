@@ -720,6 +720,10 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
         text: 'Staff & sign-in: you can now change a person’s mobile number. They sign in with the new number and set a new PIN with “Forgot your PIN?”. For your own number, confirm it the same way within 7 days.',
         go: { label: 'Open Staff & sign-in', path: '/settings/people' },
       },
+      {
+        text: 'New enquiries from your web page and from “Bring a friend” now show “Number not confirmed”. If the number is already on an enquiry, you get a new one and the old one stays as it is.',
+        go: { label: 'Open Enquiries', path: '/enquiries' },
+      },
     ],
   },
   {

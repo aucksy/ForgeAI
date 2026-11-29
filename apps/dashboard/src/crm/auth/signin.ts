@@ -304,6 +304,8 @@ export type AuthErrorCode =
   // R-653 (0122): Change number on Staff & sign-in.
   | 'OTHER_OWNER'
   | 'SAME_PHONE'
+  // R-653 (0123): Forgot PIN on a login nobody used for 90+ days.
+  | 'IDLE_LOGIN'
   // Billing step 1 (0062): the plan ran out (basic mode, read-only) or the plan lacks a Pro extra.
   | PlanRefusal
   // UAT work package 3 (0021): the server's receipt rules.
@@ -339,7 +341,7 @@ export const PLAN_REFUSALS: readonly PlanRefusal[] = ['PLAN_READ_ONLY', 'PLAN_BA
 const CODES: readonly AuthErrorCode[] = [
   'BAD_PHONE', 'NO_CODE', 'WRONG_CODE', 'TOO_MANY_TRIES', 'PHONE_TAKEN', 'OWNER_ONLY', 'SELF',
   'LAST_OWNER', 'TOO_MANY', 'GONE', 'BAD_KEY', 'EMPTY', 'BUSY', 'SUSPENDED', 'STAFF_ELSEWHERE',
-  'BAD_PIN', 'WEAK_PIN', 'NEED_CURRENT', 'WRONG_PIN', 'NO_PERSON', 'PHONE_CHECK', 'OTHER_OWNER', 'SAME_PHONE', ...RECEIPT_REFUSALS, ...PLAN_REFUSALS,
+  'BAD_PIN', 'WEAK_PIN', 'NEED_CURRENT', 'WRONG_PIN', 'NO_PERSON', 'PHONE_CHECK', 'OTHER_OWNER', 'SAME_PHONE', 'IDLE_LOGIN', ...RECEIPT_REFUSALS, ...PLAN_REFUSALS,
 ];
 
 /** Launch audit 3 Nov 2026: MettleUp's support email, shown wherever a gym is told to contact us. */
@@ -504,6 +506,10 @@ export function authErrorWords(err: unknown): string {
       return 'Only that owner can change their own number.';
     case 'SAME_PHONE':
       return 'That is already their number.';
+    case 'IDLE_LOGIN':
+      // Owner, 29 Nov 2026 (Q1 = A). member-words + fresh-reader check: says the PIN was not saved, who can help, and
+      // that MettleUp never calls the number (a recycled number reaches the new holder).
+      return 'Your new PIN was not saved. No one has signed in with this number in the last 90 days, so the WhatsApp check is not enough. Ask an owner of your gym to make you a sign-in code in “Staff & sign-in”. If no owner can help, email contact@mettleup.fit. We confirm who you are from your gym’s records, never by calling this number.';
     case 'OWNER_ONLY':
       return 'Only an owner can do this.';
     case 'SELF':

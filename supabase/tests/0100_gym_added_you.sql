@@ -121,7 +121,7 @@ begin
   u_lena := pg_temp.t100_user(pg_temp.t100_email(lena_ph, 0), 1);
   u_pia := pg_temp.t100_user(pg_temp.t100_email(pia_ph, 0), 1);
   u_dev := pg_temp.t100_user(pg_temp.t100_email(dev_ph, 0), 1);
-  u_sam := pg_temp.t100_user(pg_temp.t100_email(sam_ph, 0), 5);
+  u_sam := pg_temp.t100_user(pg_temp.t100_email(sam_ph, 0), 120);
   -- An account with a phone-account e-mail that the Edge Function did NOT make (via is not 'phone').
   u_fake := pg_temp.t100_user(pg_temp.t100_email(fake_ph, 0), 1);
   update auth.users set raw_app_meta_data = jsonb_build_object('via', 'google') where id = u_fake;
@@ -249,12 +249,12 @@ begin
   r := public.phone_account_gyms('Dev');
   checks := checks + 1; fails := fails || pg_temp.t100_is('16desk', (r->'matches'->0->>'gymName') || '/' || (r->'matches'->0->>'role'), 'T100 Delta/desk');
 
-  -- 17. Recycled number, new holder not signed in yet. Before 0103 the first name hid the new holder's staff job from
-  -- the old holder (still the newest account). 0103 (number alone) shows the gym name and role: an OPEN GAP, written
-  -- on card R-648 (escapes) for the owner's decision. Until then: the answer never carries the new holder's name or number.
+  -- 17. Recycled number, new holder not signed in yet: the old holder's account (still the newest, proven 120 days
+  -- ago) must prove the number again first (0123, R-653, owner 29 Nov 2026 "A for both"): no match at all.
   perform pg_temp.t100_as(u_sam);
   r := public.phone_account_gyms('Sam');
-  checks := checks + 1; fails := fails || pg_temp.t100_is('17recycled', (r::text ~* 'Kiran|90001000')::text, 'false');
+  checks := checks + 1; fails := fails || pg_temp.t100_is('17recycled', (r->>'error') || '/' || coalesce(jsonb_array_length(r->'matches'), 0), 'PROVE_AGAIN/0');
+  checks := checks + 1; fails := fails || pg_temp.t100_is('17noname', (r::text ~* 'Kiran|90001000')::text, 'false');
 
   -- 18. A phone-account e-mail on an account the Edge Function did not make: refused.
   perform pg_temp.t100_as(u_fake);

@@ -65,6 +65,16 @@ describe('the words', () => {
     expect(PHONE_LINK_WORDS.why).toContain('someone else’s number');
   });
 
+  it('R-653 (Q3 = A): the desk says yes only with the member there, and the line quotes what the app shows them', () => {
+    expect(PHONE_LINK_WORDS.why).toContain('Tap “Yes, it’s theirs” only when the member is at the desk with you.');
+    expect(PHONE_LINK_WORDS.why).toContain('Not at the desk? Leave it for later.');
+    const quoted = /“(go to the front desk[^”]*)”/.exec(PHONE_LINK_WORDS.why)?.[1];
+    expect(quoted).toBeTruthy();
+    // The member app's own words on that check-in (apps/mobile/src/shop/checkIn.ts, DESK_CHECK).
+    const app = readFileSync(fileURLToPath(new URL('../../../mobile/src/shop/checkIn.ts', import.meta.url)), 'utf8');
+    expect(app).toContain(quoted!);
+  });
+
   it('turns the server’s refusals into plain words', () => {
     expect(linkErrorWords(new Error('ALREADY_DECIDED'))).toContain('already answered');
     expect(linkErrorWords({ message: 'GONE' })).toContain('no longer there');

@@ -37,6 +37,7 @@ import {
   type EnquiryFormDraft,
 } from '../../logic/enquiries';
 import { alreadyRewarded, friendReward, invitedAgainOf, invitedAgainWords, referralOf, type FriendReward } from '../../logic/referrals';
+import { NUMBER_NOT_CHECKED_WORDS, numberNotChecked } from '../../logic/numberNotChecked';
 import { t } from '../../lang/lang';
 import { memberPrefill, selfJoinOf, sellPlanFor, sellStartFor } from '../../logic/selfJoin';
 import { PAGE_ASK_PREFIX, pageAskOf } from '../../gympage/logic';
@@ -436,6 +437,13 @@ function EnquiryRow({
           <div style={{ fontFamily: font.mono, fontSize: 13, color: color.inkSecondary, marginTop: 2 }}>
             {numberless ? <span style={{ fontFamily: font.body }}>No number left yet</span> : formatPhone(e.phone)}
           </div>
+          {/* R-653 (0123): a web form's typed number; nobody confirmed it. Never on Join online. */}
+          {!numberless && numberNotChecked(e) && (
+            <div data-testid="number-not-confirmed" style={{ marginTop: 2, minWidth: 0 }}>
+              <div style={{ fontFamily: font.body, fontSize: 13, fontWeight: 700, color: color.warning }}>{t(NUMBER_NOT_CHECKED_WORDS.label)}</div>
+              <div style={{ fontFamily: font.body, fontSize: 13, color: color.inkSecondary, overflowWrap: 'anywhere' }}>{t(NUMBER_NOT_CHECKED_WORDS.line)}</div>
+            </div>
+          )}
           {/* R-513: the server's "Joined online: ..." note (F210: "Free trial online: ...") is the older app's copy of the line below. */}
           {e.interest && !(selfJoinLine(e) && (e.interest.startsWith('Joined online:') || e.interest.startsWith('Free trial online:'))) && !(asked && e.interest.startsWith(PAGE_ASK_PREFIX)) && !(chat && PAGE_CHAT_PREFIXES.some((x) => e.interest?.startsWith(x))) && (
             <div style={{ fontFamily: font.body, fontSize: 13, color: color.ink, marginTop: 4, overflowWrap: 'anywhere' }}>

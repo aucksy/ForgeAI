@@ -148,6 +148,8 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t94_is('8call', (r->>'ok') || '/' || (r->>'status'), 'true/wants_call');
   select data into e from public.crm_records where gym_id = ga and kind = 'enquiry' and id = eid;
   checks := checks + 1; fails := fails || pg_temp.t94_is('8lead', (e->>'name') || '/' || (e->>'phone') || '/' || (e->'pageChat'->>'wants'), 'Pooja Meena/+919000093001/call');
+  -- 0123 (R-653, Q2 = A): the typed number is marked "Number not checked".
+  checks := checks + 1; fails := fails || pg_temp.t94_is('8notchecked', e->>'numberNotChecked', 'true');
   checks := checks + 1; fails := fails || pg_temp.t94_is('8alert', (select count(*) from public.gym_alerts where gym_id = ga and kind = 'page_question'
     and line = 'Pooja asked for a call, from the chat on your web page. Open Enquiries to call them.')::text, '1');
   r := pg_temp.t94_contact(sla, v1, 'Pooja Meena', '9000093001', true, 'join');

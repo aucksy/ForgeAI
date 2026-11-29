@@ -187,16 +187,18 @@ begin
     'Ravi asked a question on your web page. Reply from Enquiries.');
   checks := checks + 1; fails := fails || pg_temp.t80_is('8othergym', (select count(*) from public.crm_records where gym_id = gb and kind = 'enquiry')::text, '0');
 
-  -- 9. Neha has an open enquiry: the question goes on THAT enquiry (her name and interest kept), still one row for her.
+  -- 9. Neha's number has an open enquiry: 0123 (R-653, Q2 = A): a typed number is not the person, so the question
+  -- makes a NEW enquiry marked "Number not checked", and Neha's own enquiry is not touched.
   r := public.gym_page_ask_send(sl, 'Neha Sharma', neha, 'What are the fees for students?', true);
   checks := checks + 1; fails := fails || pg_temp.t80_is('9ok', r->>'ok', 'true');
   select data into e from public.crm_records where gym_id = ga and kind = 'enquiry' and id = 't80-enq';
   checks := checks + 1; fails := fails || pg_temp.t80_is('9name', e->>'name', 'Neha');
   checks := checks + 1; fails := fails || pg_temp.t80_is('9interest', e->>'interest', 'Evening batch');
-  checks := checks + 1; fails := fails || pg_temp.t80_is('9question', e->'pageAsk'->>'question', 'What are the fees for students?');
-  checks := checks + 1; fails := fails || pg_temp.t80_is('9follow', e->>'followUpOn', d_today);
-  checks := checks + 1; fails := fails || pg_temp.t80_is('9one', (select count(*) from public.crm_records where gym_id = ga and kind = 'enquiry' and public._norm_phone(data->>'phone') = neha)::text, '1');
-  checks := checks + 1; fails := fails || pg_temp.t80_is('9alert', (select count(*) from public.gym_alerts where gym_id = ga and kind = 'page_question' and ref_id = 't80-enq')::text, '1');
+  checks := checks + 1; fails := fails || pg_temp.t80_is('9untouched', (e ? 'pageAsk')::text || '/' || (e ? 'numberNotChecked')::text, 'false/false');
+  checks := checks + 1; fails := fails || pg_temp.t80_is('9two', (select count(*) from public.crm_records where gym_id = ga and kind = 'enquiry' and public._norm_phone(data->>'phone') = neha)::text, '2');
+  select data into e from public.crm_records where gym_id = ga and kind = 'enquiry' and id <> 't80-enq' and public._norm_phone(data->>'phone') = neha;
+  checks := checks + 1; fails := fails || pg_temp.t80_is('9new', (e->>'name') || '/' || (e->'pageAsk'->>'question') || '/' || (e->>'numberNotChecked'), 'Neha Sharma/What are the fees for students?/true');
+  checks := checks + 1; fails := fails || pg_temp.t80_is('9alert', (select count(*) from public.gym_alerts where gym_id = ga and kind = 'page_question' and ref_id = e->>'id')::text, '1');
 
   -- 10. Limits: 3 a day per number, 40 a day per gym.
   for i in 2..3 loop

@@ -41,56 +41,49 @@ begin
   code := public.member_friend_invite(ka)->>'code';
   code2 := public.member_friend_invite(kb)->>'code';
 
-  -- 1. An open enquiry's number: "sent"; a note on THAT enquiry, follow-up today, version moved on, one instant alert.
-  select crm_version into v0 from public.gyms where gym_id = gid;
+  -- 1. An open enquiry's number. 0123 (R-653, Q2 = A): a typed number is not the person, so nothing is added to
+  -- that enquiry; a NEW friend enquiry marked "Number not checked" (as 0056: referral row and instant alert).
   r := public.friend_invite_send(code, 'Ravi K', '98765 08411', 'evening');
   checks := checks + 1; fails := fails || pg_temp.t85_is('1ok', r::text, '{"ok": true}');
   select data into e from public.crm_records where gym_id = gid and kind = 'enquiry' and id = 't85-walkin';
-  checks := checks + 1; fails := fails || pg_temp.t85_is('1by', e->'invitedAgain'->>'by', 'Asha Rao');
-  checks := checks + 1; fails := fails || pg_temp.t85_is('1time', e->'invitedAgain'->>'time', 'evening');
-  checks := checks + 1; fails := fails || pg_temp.t85_is('1v', e->'invitedAgain'->>'v', '1');
-  checks := checks + 1; fails := fails || pg_temp.t85_is('1follow', e->>'followUpOn', today);
-  checks := checks + 1; fails := fails || pg_temp.t85_is('1interest', e->>'interest', '3 months, evening batch');
-  checks := checks + 1; fails := fails || pg_temp.t85_is('1name', e->>'name', 'Ravi Kumar');
-  checks := checks + 1; fails := fails || pg_temp.t85_is('1updated', ((e->>'updatedAt')::bigint > 1)::text, 'true');
-  checks := checks + 1; fails := fails || pg_temp.t85_is('1version',
-    ((select crm_version from public.gyms where gym_id = gid) = v0 + 1
-     and (select version from public.crm_records where gym_id = gid and id = 't85-walkin') = v0 + 1)::text, 'true');
-  checks := checks + 1; fails := fails || pg_temp.t85_is('1noenquiry',
-    (select count(*) from public.crm_records where gym_id = gid and kind = 'enquiry')::text, '3');
-  checks := checks + 1; fails := fails || pg_temp.t85_is('1noreferral',
-    (select count(*) from public.gym_friend_referrals where gym_id = gid)::text, '0');
-  select * into a from public.gym_alerts where gym_id = gid and ref_id = 't85-walkin';
-  checks := checks + 1; fails := fails || pg_temp.t85_is('1alert', a.kind || ' ' || a.audience || ' ' || a.urgent || ' ' || a.route,
-    'friend_referred all true /enquiries');
-  checks := checks + 1; fails := fails || pg_temp.t85_is('1line', a.line,
-    'Asha invited Ravi to your gym. Ravi already asked about joining: call them from Enquiries today.');
-  checks := checks + 1; fails := fails || pg_temp.t85_is('1nophone', (a.line ~ '[0-9]{5}')::text, 'false');
+  checks := checks + 1; fails := fails || pg_temp.t85_is('1untouched', (e ? 'invitedAgain')::text || '/' || (e->>'followUpOn') || '/' || (e->>'updatedAt'),
+    'false/' || to_char(public._ist_today() + 7, 'YYYY-MM-DD') || '/1');
+  checks := checks + 1; fails := fails || pg_temp.t85_is('1version', (select version from public.crm_records where gym_id = gid and id = 't85-walkin')::text, '1');
+  checks := checks + 1; fails := fails || pg_temp.t85_is('1enquiries',
+    (select count(*) from public.crm_records where gym_id = gid and kind = 'enquiry')::text, '4');
+  select data into e from public.crm_records where gym_id = gid and kind = 'enquiry' and id <> 't85-walkin' and data->>'phone' = '+919876508411';
+  checks := checks + 1; fails := fails || pg_temp.t85_is('1new', (e->>'name') || '/' || (e->>'source') || '/' || (e->'referral'->>'by') || '/' || (e->>'numberNotChecked'),
+    'Ravi K/friend/Asha Rao/true');
+  checks := checks + 1; fails := fails || pg_temp.t85_is('1referral',
+    (select count(*) from public.gym_friend_referrals where gym_id = gid)::text, '1');
+  checks := checks + 1; fails := fails || pg_temp.t85_is('1alert',
+    (select count(*) from public.gym_alerts where gym_id = gid and tag = 'friend:' || (e->>'id'))::text, '1');
+  checks := checks + 1; fails := fails || pg_temp.t85_is('1nonote',
+    (select count(*) from public.gym_alerts where gym_id = gid and ref_id = 't85-walkin')::text, '0');
 
-  -- 2. The same again today from the same link: "sent", nothing more (one note and one alert a day).
+  -- 2. The same again today from the same link: "sent", nothing more.
   select crm_version into v0 from public.gyms where gym_id = gid;
   r := public.friend_invite_send(code, 'Ravi K', '9876508411', 'morning');
   checks := checks + 1; fails := fails || pg_temp.t85_is('2ok', r->>'ok', 'true');
   checks := checks + 1; fails := fails || pg_temp.t85_is('2same', (select crm_version from public.gyms where gym_id = gid)::text, v0::text);
-  checks := checks + 1; fails := fails || pg_temp.t85_is('2time',
-    (select data->'invitedAgain'->>'time' from public.crm_records where gym_id = gid and id = 't85-walkin'), 'evening');
-  checks := checks + 1; fails := fails || pg_temp.t85_is('2alerts',
-    (select count(*) from public.gym_alerts where gym_id = gid and ref_id = 't85-walkin')::text, '1');
+  checks := checks + 1; fails := fails || pg_temp.t85_is('2one',
+    (select count(*) from public.crm_records where gym_id = gid and kind = 'enquiry' and data->>'phone' = '+919876508411')::text, '2');
 
-  -- 3. Another member's link for the same enquiry: its own note (the newest wins) and its own alert.
+  -- 3. Another member's link for the same number: its own new enquiry (each link its own friend).
   r := public.friend_invite_send(code2, 'Ravi', '9876508411', 'any');
-  checks := checks + 1; fails := fails || pg_temp.t85_is('3by',
-    (select data->'invitedAgain'->>'by' from public.crm_records where gym_id = gid and id = 't85-walkin'), 'Bina');
-  checks := checks + 1; fails := fails || pg_temp.t85_is('3alerts',
-    (select count(*) from public.gym_alerts where gym_id = gid and ref_id = 't85-walkin')::text, '2');
+  checks := checks + 1; fails := fails || pg_temp.t85_is('3own',
+    (select count(*) from public.crm_records where gym_id = gid and kind = 'enquiry' and data->>'phone' = '+919876508411'
+        and data->'referral'->>'by' = 'Bina')::text, '1');
+  checks := checks + 1; fails := fails || pg_temp.t85_is('3walkin',
+    (select (data ? 'invitedAgain')::text from public.crm_records where gym_id = gid and id = 't85-walkin'), 'false');
 
-  -- 4. An overdue follow-up stays overdue.
+  -- 4. An overdue enquiry's number: it stays as it was (still overdue); a new friend enquiry instead.
   perform public.friend_invite_send(code, 'Sunil', '9876508412', 'any');
   checks := checks + 1; fails := fails || pg_temp.t85_is('4overdue',
     (select data->>'followUpOn' from public.crm_records where gym_id = gid and id = 't85-late'),
     to_char(public._ist_today() - 3, 'YYYY-MM-DD'));
-  checks := checks + 1; fails := fails || pg_temp.t85_is('4note',
-    (select data->'invitedAgain'->>'by' from public.crm_records where gym_id = gid and id = 't85-late'), 'Asha Rao');
+  checks := checks + 1; fails := fails || pg_temp.t85_is('4new',
+    (select count(*) from public.crm_records where gym_id = gid and kind = 'enquiry' and data->>'phone' = '+919876508412')::text, '2');
 
   -- 5. A member's number: "sent", nothing added to the member, one alert in plain words opening the member's page.
   select crm_version into v0 from public.gyms where gym_id = gid;
@@ -123,7 +116,7 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t85_is('7alert',
     (select count(*) from public.gym_alerts where gym_id = gid and tag = 'friend:' || (e->>'id'))::text, '1');
 
-  -- 8. The link's 5 a day counts these notes too: Asha's link has 3 (Ravi, Sunil, Mohan); 2 new friends, then TOO_MANY.
+  -- 8. The link's 5 a day: Asha's link has 3 (Ravi and Sunil, new friends since 0123; Mohan's alert); 2 more, then TOO_MANY.
   checks := checks + 1; fails := fails || pg_temp.t85_is('8a', public.friend_invite_send(code, 'Friend A', '9876508421', 'any')->>'ok', 'true');
   checks := checks + 1; fails := fails || pg_temp.t85_is('8b', public.friend_invite_send(code, 'Friend B', '9876508422', 'any')->>'ok', 'true');
   checks := checks + 1; fails := fails || pg_temp.t85_is('8cap', public.friend_invite_send(code, 'Friend C', '9876508423', 'any')->>'error', 'TOO_MANY');
