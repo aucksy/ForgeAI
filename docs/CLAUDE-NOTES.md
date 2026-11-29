@@ -13,6 +13,7 @@ He said: "Yes" (29 Nov, to "Run the No Gaps flow (Full lane) on fix batches A an
 Batch A = card R-660 "target numbers" (pilot families 1+2). Batch B = card R-661 "where am I mid-set" (families 3-7). Both touch the active workout screen, so they run one after the other, not side by side (same files). A starts now as its own session; B starts when A finishes its build or a session frees up (max 6 token users). Pilot report: docs/system-map/PILOT-ACTIVE-WORKOUT.md.
 STATE 15:00: Remote Control blocks new sessions, so batch A (R-660) runs as a background helper of the main chat in its own worktree (1 sub-helper at a time, pushes to main). Batch B (R-661) is queued: start it after A pushes its build, or when he is next at the desktop as a session.
 STATE 15:10: batch A helper also has the round-2 coach findings C1-C17 (commit 00998c39, PILOT-ACTIVE-WORKOUT.md "Round 2" + PILOT-P2-TABLE-ROUND2.md). Sessions idle on CI: s1-testdata-identity (fix f8a3bf19, re-run), s1-privacy-consent (run 46246379070), f291-f292 (run 46247469008), feel-audit-pilot (picture run 46246681176, score next). Usage cron 64c4e90b at 15:18. Next: report A, then start B (R-661).
+STATE 15:20: usage 5% (5-hour) / 11% (weekly), next check cron 4e2aa492 at 16:19. s1-testdata-identity pushed 8bc2dba5 (enquiry note names who typed the number), cloud tests running. s1-privacy-consent: second reviewer on new pictures. Batch A helper still running. No new instructions from him.
 
 ## R-659. Next few days: fix every audit issue, collect, no release - 29 Nov 2026
 
