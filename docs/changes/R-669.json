@@ -1,0 +1,112 @@
+{
+  "id": "R-669",
+  "framework": 3,
+  "title": "Member app My orders shows both facts on every shop order: where it is (Ordered, Ready, Collected, Cancelled) and whether it is paid (for example \"Collected · Paid\"), with one pay line that never contradicts the pill",
+  "lane": "full",
+  "family": "the member's order words read only the pickup state (shop_orders.status) and never the payment (the order's shop pay request, or the gym's rule that Collected means the desk took the money), so a paid order reads like an unpaid one",
+  "touches": [
+    "screen",
+    "words",
+    "numbers"
+  ],
+  "findings": [
+    "F234 (owner, 18 Nov 2026): desk confirmed a shop payment; member app dropped the pay button but the order still said only \"Collected\""
+  ],
+  "approved_by": "Owner, 29 Nov 2026 ~19:08 IST, via the main chat approval page (pictures 1-today-order.jpg and 1-mock-order-paid.jpg): \"Yes, I'm good with the rest of it.\" Covers exactly the 7 lines in docs/designs/R-669.md section 13 (pill words, the moved paid line, the waiting line, the offline line, the cancelled-and-paid line, no Cancel order on a paid order, the What's new line). Backlog row F234.",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/shop/gym.ts",
+    "apps/mobile/src/shop/OrdersScreen.tsx",
+    "apps/mobile/src/shop/PayPanel.tsx",
+    "apps/mobile/src/shop/memberPay.ts",
+    "apps/mobile/src/shop/money.ts",
+    "apps/mobile/src/lib/whatsNew.ts",
+    "apps/mobile/test/shop/r669OrderPaid.test.ts",
+    "apps/mobile/test/shop/gym.test.ts",
+    "apps/mobile/qa/xj-1-collected.yaml",
+    "apps/mobile/qa/xj-1-ready.yaml",
+    "apps/mobile/qa/xj-1-join-order.yaml",
+    "apps/mobile/qa/xc-2c-orders-closed.yaml",
+    "docs/changes/R-669.json",
+    "docs/designs/R-669.md",
+    "docs/CLAUDE-NOTES.md",
+    "PROGRESS.md"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: gym.ts gymStatusBadge/gymStatusText/gymPayText take only o.status; the paid fact lives apart (memberPay shop request, read once on focus in OrdersScreen, shown only inside OrderPay). Searched: grep -rIl 'Collected' over the repo (no node_modules); grep gymStatusBadge|gymPayText|gymStatusText|ORDER_STATUS_TEXT|orderPaid in apps/mobile src+test+qa; grep 'shopPaid|Paid online|Collected (paid)' in apps/dashboard; read supabase 0002_shop.sql (shop_orders has no paid column, member_orders = select *), deploy/panel/pay.js mine/recorded/settleForDesk (paid lives in pay_requests kind shop, ref = order id), dashboard shop/logic.ts (desk's only hand-over button is \"Collected (paid)\"). No iPhone twin of the shop (no Swift/Kotlin file has the order words). Siblings: S1 member pill (gymStatusBadge) pickup only = FIX; S2 member foot (gymPayText) says \"Pay ... when you collect it\" even when paid online while Ordered/Ready = FIX (contradicts OrderPay's \"Paid. The gym can see it.\"); S3 OrderPay keeps its own paid state the card never hears = FIX (lift it up); S4 Cancelled + paid online shows no word about the money = FIX (one line); S5 money.ts ORDER_STATUS_TEXT dead pickup-only copy = B delete; S6 cloud phone flows xj-1-collected/xj-1-ready/xj-1-join-order/xc-2c assert ^Collected$/^Ready$/^Ordered$ = update; S7 owner dashboard order pill reads only status (desk sees paid in its pay sheet; Ready + paid online has no pill) = C later card; S8 leave flow and member Cancel on an order paid online (cancel rules do not know payment, server side) = C later card; S9 owner help article (Collected (paid)) and demo guide (Pay and collect at the desk) = consistent, no change. Family guard: one pure rule orderPayState() feeds the pill, the pay line and the pay panel, and a test walks every pickup state x every payment state and asserts the pill always names both facts and the line never contradicts the pill."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-669.md: pay-state table (every pickup x every payment state), Collected = Paid rule from the desk's only button \"Collected (paid)\", unknown-pay rule (no \"Not paid\" guess offline), test payments never count as Paid, one pure rule feeds pill + grey line + pay part, Sees / Must NOT see lines.",
+      "checks": {
+        "moment": "Section 3: a member at the desk or on the gym floor, one hand, 2-5 s glance: is my order ready, did my payment go through.",
+        "picture": "Section 3: text mock of one card today vs after; rendered pictures of every state at G5.",
+        "leader": "N/A: touches has no workout_flow (section 5 notes shop apps show order state and payment as two facts)."
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic (15 findings) + goldfish-promises (11), one round, run in parallel 29 Nov 2026. A (7, all go into the build): a failed pay refresh wiped a known Paid (keep the last answer, Paid never goes back in a visit); an open UPI request the desk has not confirmed would read Not paid and push a second payment (new 'waiting' state, no Not paid); no pay re-check on return from the UPI app (AppState re-check like My membership); the test-payment rule contradicted Collected = Paid and could mark real desk money as test (rule dropped: a paid request is Paid); Cancel order showed on a paid order (hidden when paid); a late refresh could overwrite Paid; the server's 20-request cap can drop a recent order (no request + full list = unknown, not Not paid). B (6): cloud phone flows must accept old and new pill (fix); TalkBack label for the pill (fix); test-row unfinished (gone with the rule); owner yes on new words (asked, below); pill colour follows pickup only (kept: colour is the pickup fact); paid amount vs total (kept: totals do not change after ordering). C (7, later cards): desk not warned about an earlier online shop payment and no desk save step for shop UPI (server/admin); shop online payments get no receipt; Collected is only enforced by the admin button, not the server step; no refund state; admin 'money collected today' may count online-paid orders twice; privacy notice says no real payment is taken yet, while the UPI QR moves real money (owner words, legal); bag screen and member help still say only 'pay at the desk'; leave-the-gym flow cancels paid orders (S8). HELD 29 Nov: main chat rule, new words or screen states need the owner's yes before the build; exact words sent to main chat."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/mobile/test/shop/r669OrderPaid.test.ts landed first as it.fails (BUILT = false; one plain it that holds today): 28 pairs (4 pickup states x 7 payment states: not reached, reached nothing asked, list of 20 full, open, paid, cancelled, expired) each asserting state, pill, grey line, pay part shown, can cancel; always-rules (Collected always Paid, never Not paid offline, open never Not paid, paid wins, line never contradicts the pill and Paid said once, spoken pill \"Ready, paid\"); visit memory (a failed refresh keeps the last answer, Paid never goes back, a paid request off the list of 20 kept, list full at 20, one fresh request merged, fees never read as an order payment); the 4 approved lines exactly. Local run not possible (this laptop has no esbuild binary); proof is the cloud CI run on the commit.",
+      "checks": {
+        "examples": "The 28-pair EXPECT table in the test is the example table (every pickup x every payment state), matching design note sections 4 and 13.",
+        "item_kinds": "Pay request kinds fee and shop: a fee is never read as an order payment (test). Orders have one shape."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "gate": "G0",
+      "at": "2026-11-29",
+      "A": 4,
+      "B": 1,
+      "C": 2
+    },
+    {
+      "gate": "G2",
+      "at": "2026-11-29",
+      "A": 7,
+      "B": 6,
+      "C": 7
+    }
+  ],
+  "escapes": []
+}
