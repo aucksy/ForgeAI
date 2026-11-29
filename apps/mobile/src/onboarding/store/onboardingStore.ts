@@ -28,6 +28,7 @@ import { useRestTimer } from '@/tracker/store/restTimerStore';
 import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
 
 import { bootFailureFrom, type BootFailure } from '../bootFailure';
+import { retryForgetPushAddress } from '../eraseDevice';
 import { initMemberSchema } from '../db/memberSchema';
 import type { OnboardingInput } from '../form';
 import {
@@ -98,14 +99,47 @@ export const LEAVE_SETTLE_MS = 120;
  * action failed — that would show "nothing happened" over an emptied database.
  */
 async function resetInMemoryState(): Promise<void> {
+  // R-632: each part on its own, so one that fails never skips the rest (before: a failed workout reset
+  // skipped the phone clean-up, and the reminders kept coming).
+  const part = async (what: string, run: () => unknown): Promise<void> => {
+    try {
+      await run();
+    } catch (e) {
+      console.warn(`[ForgeErr] reset after a data change: ${what}`, e);
+    }
+  };
+  await part('rest timer', () => useRestTimer.getState().skip());
+  await part('workout', () => useActiveWorkout.getState().discard());
+  await part('screens', () => Promise.all([useDashboard.getState().refresh(), useChat.getState().load()]));
+  // v0.27.0: reminders and Health Connect sending off, widgets blank (a fresh start).
+  await part('phone clean-up', () => phoneAfterErase());
+}
+
+/**
+ * R-632, after an erase only: every reminder still waiting is cancelled and every pop-up shown is cleared, after
+ * the rest timer and workout are reset so nothing sets one again. Never on finishing the welcome screen or
+ * loading the demo: a gym joined there sets its reminders.
+ */
+async function clearPopUps(): Promise<void> {
   try {
-    useRestTimer.getState().skip();
-    await useActiveWorkout.getState().discard();
-    await Promise.all([useDashboard.getState().refresh(), useChat.getState().load()]);
-    // v0.27.0: reminders and Health Connect sending off, widgets blank (a fresh start).
-    await phoneAfterErase();
-  } catch {
-    /* caches only — the committed write stands */
+    const n = await import('expo-notifications');
+    await n.cancelAllScheduledNotificationsAsync().catch((e: unknown) => console.warn('[ForgeErr] erase: reminders not cancelled', e));
+    await n.dismissAllNotificationsAsync().catch((e: unknown) => console.warn('[ForgeErr] erase: pop-ups not cleared', e));
+  } catch (e) {
+    console.warn('[ForgeErr] erase: pop-ups', e);
+  }
+}
+
+/**
+ * R-632: once the welcome screen is up, light or dark is shown as "Same as phone" (the erase saved it). Not
+ * earlier: the app re-draws from its root, and the Erase screen may still be saying what was left behind.
+ */
+async function showFreshLook(): Promise<void> {
+  try {
+    const { setLookChoice } = await import('@/theme/appearance');
+    setLookChoice('system');
+  } catch (e) {
+    console.warn('[ForgeErr] erase: look not reset', e);
   }
 }
 
@@ -204,6 +238,8 @@ export const useOnboarding = create<OnboardingState>()((set, get) => ({
   },
 
   boot: async () => {
+    // R-632: a pop-up address an offline erase left is dropped now. Never waited for, never throws.
+    void retryForgetPushAddress();
     try {
       const [profile, demo] = await Promise.all([hasMemberProfile(), isDemoData()]);
       set({ status: profile ? 'ready' : 'welcome', demo, bootError: null });
@@ -259,6 +295,7 @@ export const useOnboarding = create<OnboardingState>()((set, get) => ({
     try {
       const failed = (await eraseAllData()) ?? [];
       await resetInMemoryState();
+      await clearPopUps();
       // v0.25.1: the body figure is the member's own choice — the next member on this phone
       // starts on the default figure, like a fresh install.
       try {
@@ -273,6 +310,7 @@ export const useOnboarding = create<OnboardingState>()((set, get) => ({
       }
       await leaveFirst(opts?.beforeWelcome);
       set({ status: 'welcome', demo: false, busy: false });
+      await showFreshLook();
       return [];
     } catch (err) {
       set({ busy: false });
@@ -283,5 +321,6 @@ export const useOnboarding = create<OnboardingState>()((set, get) => ({
   welcomeAfterErase: async (beforeWelcome) => {
     await leaveFirst(beforeWelcome);
     set({ status: 'welcome', demo: false, busy: false });
+    await showFreshLook();
   },
 }));

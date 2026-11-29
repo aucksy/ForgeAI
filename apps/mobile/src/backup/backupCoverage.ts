@@ -110,6 +110,7 @@ export const STORAGE_LEFT_OUT: Readonly<Record<string, string>> = {
   'forgeai-gym-theme': 'the gym\'s branding (the gym sets it)',
   'forgeai-widget-token': 'home-screen widget key of this phone',
   'forgeai-gym-hours': 'gym opening hours (from the gym\'s server)',
+  'mettleup-push-forget': "R-632: the date of an erase made offline, until this phone's pop-up address is dropped (this phone only)",
 };
 
 /** Files that read or write a key worked out at run time, and what those keys are. */

@@ -4,7 +4,6 @@
  * Google's own call. With no internet it keeps a note (only the date, nothing about the person) and tries
  * again at the next start, but never once a new person has linked a gym or signed in: that address is theirs.
  *
- * G3 (tests first): `it.failing` until G4 builds it.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -21,11 +20,11 @@ vi.mock('@/tracker/services/trainerVideos', () => ({ forgetTrainerVideos: async 
 
 import { mem, notifications, resetFakes } from './eraseFakes';
 import * as erase from '@/onboarding/eraseDevice';
+import { PUSH_FORGET_KEY } from '@/onboarding/eraseList';
 import { useGymShop } from '@/shop/gymStore';
 
 const PUSH_FORGET = 'mettleup-push-forget';
-/** Built in G4; read loosely until then so the tests load. */
-const retry = (): Promise<void> => (erase as unknown as { retryForgetPushAddress: () => Promise<void> }).retryForgetPushAddress();
+const retry = erase.retryForgetPushAddress;
 
 beforeEach(() => {
   resetFakes();
@@ -34,13 +33,13 @@ beforeEach(() => {
 });
 
 describe('the pop-up address', () => {
-  it.failing('is dropped by the erase', async () => {
+  it('is dropped by the erase', async () => {
     await erase.eraseDeviceData();
     expect(notifications.unregisterForNotificationsAsync).toHaveBeenCalledTimes(1);
     expect(mem.has(PUSH_FORGET)).toBe(false);
   });
 
-  it.failing('with no internet: no left-behind line, and a note holding only the date', async () => {
+  it('with no internet: no left-behind line, and a note holding only the date', async () => {
     notifications.unregisterForNotificationsAsync.mockRejectedValue(new Error('SERVICE_NOT_AVAILABLE'));
     const failed = await erase.eraseDeviceData();
     expect(failed).not.toContain('push-address');
@@ -48,18 +47,37 @@ describe('the pop-up address', () => {
     expect(Object.keys(note)).toEqual(['at']);
   });
 
-  it.failing('the next start drops it and forgets the note', async () => {
+  it('the next start drops it and forgets the note', async () => {
     mem.set(PUSH_FORGET, JSON.stringify({ at: '2026-11-29' }));
     await retry();
     expect(notifications.unregisterForNotificationsAsync).toHaveBeenCalledTimes(1);
     expect(mem.has(PUSH_FORGET)).toBe(false);
   });
 
-  it.failing('never drops a new person\'s address: once a gym is linked, only the note goes', async () => {
+  it('never drops a new person\'s address: once a gym is linked, only the note goes', async () => {
     mem.set(PUSH_FORGET, JSON.stringify({ at: '2026-11-29' }));
     useGymShop.setState({ link: { memberKey: 'new-member' } as never });
     await retry();
     expect(notifications.unregisterForNotificationsAsync).not.toHaveBeenCalled();
     expect(mem.has(PUSH_FORGET)).toBe(false);
+  });
+
+  it('never drops a new person\'s address: once someone signs in, only the note goes', async () => {
+    mem.set(PUSH_FORGET, JSON.stringify({ at: '2026-11-29' }));
+    mem.set('sb-abcd-auth-token', '{"access_token":"x"}');
+    await retry();
+    expect(notifications.unregisterForNotificationsAsync).not.toHaveBeenCalled();
+    expect(mem.has(PUSH_FORGET)).toBe(false);
+  });
+
+  it('still offline at the next start: the note stays for the start after', async () => {
+    mem.set(PUSH_FORGET, JSON.stringify({ at: '2026-11-29' }));
+    notifications.unregisterForNotificationsAsync.mockRejectedValue(new Error('SERVICE_NOT_AVAILABLE'));
+    await retry();
+    expect(mem.has(PUSH_FORGET)).toBe(true);
+  });
+
+  it('the app list names the note', () => {
+    expect(PUSH_FORGET_KEY).toBe(PUSH_FORGET);
   });
 });

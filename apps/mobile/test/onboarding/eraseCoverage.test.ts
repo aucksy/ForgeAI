@@ -6,9 +6,8 @@
  *  - the sign-in session key goes too (it has no app prefix), while another app's key stays;
  *  - the four workout settings stores go back to their first-install state;
  *  - the gym store is never reset by the settings step, so the gym is still told the member left;
- *  - the look goes back to "Same as phone" at once.
+ *  - the look is saved as "Same as phone" (shown once the welcome screen is up: onboardingStore.test.ts).
  *
- * G3 (tests first): the ones not built yet are `it.failing`; G4 turns them into `it`.
  */
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -35,12 +34,15 @@ vi.mock('@/shop/pendingLeave', () => ({
 vi.mock('@/shop/gymReminders', () => ({ forgetGymReminders: async () => undefined }));
 vi.mock('@/tracker/services/trainerVideos', () => ({ forgetTrainerVideos: async () => undefined }));
 const look = vi.hoisted(() => ({ choices: [] as string[] }));
-vi.mock('@/theme/appearance', () => ({
-  setLookChoice: (c: string) => void look.choices.push(c),
+vi.mock('@/theme/lookChoice', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/theme/lookChoice')>()),
+  writeLookChoice: (c: string) => void look.choices.push(c),
 }));
 
 import { mem, resetFakes } from './eraseFakes';
 import { eraseDeviceData } from '@/onboarding/eraseDevice';
+import { APP_KEY_PREFIX, KEPT_STORAGE_KEYS, PUSH_FORGET_KEY } from '@/onboarding/eraseList';
+import { useGymShop } from '@/shop/gymStore';
 import { useFolderOpen } from '@/tracker/store/folderOpenStore';
 import { useMuscleTips } from '@/tracker/store/muscleTipsStore';
 import { usePlateSetup } from '@/tracker/store/plateSetupStore';
@@ -48,6 +50,8 @@ import { useRestAlertPrefs } from '@/tracker/store/restAlertPrefsStore';
 
 /** Kept on purpose (design note section 9), each with its reason there. */
 const KEPT = ['mettleup-member-plan', 'forgeai-gym-leave-pending', 'forgeai-widget-token', 'mettleup-push-forget'];
+/** The pop-up note goes too when the address was dropped (these tests have internet). */
+const KEPT_AFTER = KEPT.filter((k) => k !== PUSH_FORGET_KEY);
 const SESSION = ['sb-abcd-auth-token', 'sb-abcd-auth-token-code-verifier', 'sb-abcd-auth-token-user'];
 const OTHER_APP = 'some-library-cache';
 
@@ -61,22 +65,42 @@ beforeEach(() => {
 });
 
 describe('every saved key', () => {
-  it.failing('is gone after an erase, except the ones kept on purpose; the sign-in session goes; another app keeps its key', async () => {
+  it('is gone after an erase, except the ones kept on purpose; the sign-in session goes; another app keeps its key', async () => {
     for (const k of [...scanned, ...SESSION, OTHER_APP]) mem.set(k, '{"v":1}');
     await eraseDeviceData();
     const left = [...mem.keys()].sort();
-    expect(left).toEqual([...KEPT.filter((k) => scanned.includes(k)), OTHER_APP].sort());
+    expect(left).toEqual([...KEPT_AFTER.filter((k) => scanned.includes(k)), OTHER_APP].sort());
+  });
+
+  it('the test list and the app list agree on what is kept', () => {
+    expect(Object.keys(KEPT_STORAGE_KEYS).sort()).toEqual([...KEPT].sort());
+  });
+
+  it('every key the app\'s source uses has an app prefix, so the last step finds it', () => {
+    expect(scanned.length).toBeGreaterThan(20);
+    expect(scanned.filter((k) => !APP_KEY_PREFIX.test(k))).toEqual([]);
+  });
+});
+
+describe('the gym', () => {
+  it('is still told the member left: the settings step never empties the gym store before the gym step', async () => {
+    useGymShop.setState({ link: { memberKey: 'mk-1' } as never });
+    await eraseDeviceData();
+    expect(gym.left).toEqual(['mk-1']);
+    expect(useGymShop.getState().link).toBeNull();
   });
 });
 
 describe('the saved stores', () => {
-  it.failing('the four workout settings stores go back to their first-install state', async () => {
-    for (const s of [useFolderOpen, usePlateSetup, useMuscleTips, useRestAlertPrefs]) s.setState({ probe: 1 } as never);
+  it('the four workout settings stores go back to their first-install state', async () => {
+    type Store = { setState: (p: object) => void; getState: () => object };
+    const stores = [useFolderOpen, usePlateSetup, useMuscleTips, useRestAlertPrefs] as unknown as Store[];
+    for (const s of stores) s.setState({ probe: 1 });
     await eraseDeviceData();
-    for (const s of [useFolderOpen, usePlateSetup, useMuscleTips, useRestAlertPrefs]) expect(s.getState()).not.toHaveProperty('probe');
+    for (const s of stores) expect(s.getState()).not.toHaveProperty('probe');
   });
 
-  it.failing('the look goes back to "Same as phone", applied at once', async () => {
+  it('the look is saved as "Same as phone"', async () => {
     await eraseDeviceData();
     expect(look.choices).toEqual(['system']);
   });

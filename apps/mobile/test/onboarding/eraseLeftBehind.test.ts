@@ -63,25 +63,25 @@ function fakeFiles(fails: string, cacheFiles: string[] = []) {
 }
 
 describe('R-632: every file left behind is named', () => {
-  it.failing('a progress photo or the profile photo that could not be deleted (before: "erased" while it stayed)', async () => {
+  it('a progress photo or the profile photo that could not be deleted (before: "erased" while it stayed)', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     expect(await runEraseSteps(fileEraseSteps(fakeFiles('profile-photo/')))).toContain('progress-photos');
     expect(await runEraseSteps(fileEraseSteps(fakeFiles('progress-photos/')))).toContain('progress-photos');
     warn.mockRestore();
   });
 
-  it.failing('a shared or imported file that could not be deleted (before: the cache step swallowed it)', async () => {
+  it('a shared or imported file that could not be deleted (before: the cache step swallowed it)', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     expect(await runEraseSteps(fileEraseSteps(fakeFiles('cache/share', ['share'])))).toContain('cache');
     warn.mockRestore();
   });
 
-  it.failing('the Google Drive upload copies are the member\'s own files', () => {
+  it('the Google Drive upload copies are the member\'s own files', () => {
     expect(isPrivateCacheEntry('drive-upload')).toBe(true);
     expect(isPrivateCacheEntry('drive-upload/')).toBe(true);
   });
 
-  it.failing('the new parts have plain words, never a raw step name', () => {
+  it('the new parts have plain words, never a raw step name', () => {
     expect(eraseStepWords('progress-photos')).toBe('progress photos and profile photo');
     expect(eraseStepWords('saved-keys')).toBe('other saved settings');
   });

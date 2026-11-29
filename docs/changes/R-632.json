@@ -117,7 +117,8 @@
     "apps/mobile/test/backup/storageScan.ts",
     "apps/mobile/test/onboarding/",
     "docs/designs/R-632.md",
-    "docs/changes/R-632.json"
+    "docs/changes/R-632.json",
+    "apps/mobile/src/backup/backupCoverage.ts"
   ],
   "gates": {
     "G0_family": {

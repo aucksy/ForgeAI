@@ -424,14 +424,14 @@ describe('loadDemoData', () => {
     expect(h.state.meta.has('help_questions')).toBe(false);
   });
 
-  it.failing('R-632: deletes the member\'s own exercise photos and videos, as its warning says', async () => {
+  it('R-632: deletes the member\'s own exercise photos and videos, as its warning says', async () => {
     await loadDemoData();
     expect(sqls()).toContain('DELETE EXERCISE MEDIA');
   });
 });
 
 describe('R-632: a waiting under-18 delete', () => {
-  it.failing('survives Erase all data (before: the erase removed the job, and the delete was never sent)', async () => {
+  it('survives Erase all data (before: the erase removed the job, and the delete was never sent)', async () => {
     expect(KEPT_META_KEYS).toContain('under18_delete_job');
     h.state.meta.set('under18_delete_job', '{"gym":"todo","account":"none","last":"offline"}');
     await eraseAllData();

@@ -32,7 +32,7 @@ import { deleteAllWorkoutPhotoFiles } from '@/tracker/services/workoutPhotos';
 
 import { insertExerciseCatalog } from './catalog';
 import { computeTargets, normalizeName, type OnboardingInput } from '../form';
-import { eraseDeviceData } from '../eraseDevice';
+import { eraseDeviceData, eraseExerciseMedia } from '../eraseDevice';
 
 type TxLike = Pick<SQLiteDatabase, 'runAsync' | 'getFirstAsync'>;
 
@@ -102,6 +102,8 @@ export const WIPE_TABLES_IN_ORDER = [
  *   first_run_at — when MettleUp first ran here (not personal data). "Send past workouts" keeps
  *     older workouts (the old ForgeAI app's) out by default; a reset would move that line to the
  *     erase and keep MettleUp's own earlier workouts out too.
+ *   under18_delete_job — R-632: a delete of an under-18 member's data still waiting to reach the gym or the
+ *     account server (cloud/under18Job.ts, R-630). Losing it would mean the delete is never sent.
  */
 export const KEPT_META_KEYS = [
   'schema_version',
@@ -110,6 +112,7 @@ export const KEPT_META_KEYS = [
   'exercise_catalog_version',
   'cloud_client_version',
   'first_run_at',
+  'under18_delete_job',
 ] as const;
 
 /**
@@ -412,6 +415,9 @@ export async function eraseAllData(): Promise<string[]> {
  */
 export async function loadDemoData(): Promise<void> {
   await wipeDatabaseAndFiles([...KEPT_META_KEYS, ...DEMO_KEEPS_META_KEYS]);
+  // R-632: the member's own exercise photos and videos go too, as the demo's warning says (their rows went
+  // in the wipe). A folder that stays is logged; the demo still loads.
+  await eraseExerciseMedia().catch((e: unknown) => console.warn('[ForgeErr] demo: exercise photos and videos not deleted', e));
   // Flag BEFORE seeding: if the app dies mid-seed, "flagged but empty" is a
   // harmless state, whereas "seeded but unflagged" would present Arjun's 13 weeks
   // as the member's own training with no demo badge — the exact W1 failure.

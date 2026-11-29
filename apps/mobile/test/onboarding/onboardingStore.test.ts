@@ -96,6 +96,8 @@ vi.mock('@/onboarding/eraseDevice', () => ({
   },
 }));
 vi.mock('expo-notifications', async () => (await import('./eraseFakes')).fakeNative);
+const look = vi.hoisted(() => ({ choices: [] as string[] }));
+vi.mock('@/theme/appearance', () => ({ setLookChoice: (c: string) => void look.choices.push(c) }));
 
 import { notifications, resetFakes } from './eraseFakes';
 import { useOnboarding } from '@/onboarding/store/onboardingStore';
@@ -273,17 +275,18 @@ describe('R-632: the phone after an erase', () => {
   beforeEach(() => {
     phone.afterErase = 0;
     phone.retries = 0;
+    look.choices = [];
     resetFakes();
   });
 
-  it.failing('the phone clean-up runs even when the workout reset before it fails (before: one try skipped it)', async () => {
+  it('the phone clean-up runs even when the workout reset before it fails (before: one try skipped it)', async () => {
     useOnboarding.setState({ status: 'ready' });
     failing.discard = true;
     await useOnboarding.getState().erase();
     expect(phone.afterErase).toBe(1);
   });
 
-  it.failing('every waiting reminder is cancelled and every shown pop-up cleared', async () => {
+  it('every waiting reminder is cancelled and every shown pop-up cleared', async () => {
     useOnboarding.setState({ status: 'ready' });
     await useOnboarding.getState().erase();
     expect(notifications.cancelAllScheduledNotificationsAsync).toHaveBeenCalledTimes(1);
@@ -295,7 +298,24 @@ describe('R-632: the phone after an erase', () => {
     expect(notifications.cancelAllScheduledNotificationsAsync).not.toHaveBeenCalled();
   });
 
-  it.failing('each start tries again to drop a pop-up address an offline erase left', async () => {
+  it('the look is shown as "Same as phone" once the welcome screen is up, not while the Erase screen still talks', async () => {
+    useOnboarding.setState({ status: 'ready' });
+    h.state.eraseFailed = ['ai-keys'];
+    await useOnboarding.getState().erase();
+    expect(look.choices).toEqual([]);
+    await useOnboarding.getState().welcomeAfterErase();
+    expect(look.choices).toEqual(['system']);
+    h.state.eraseFailed = [];
+    await useOnboarding.getState().erase();
+    expect(look.choices).toEqual(['system', 'system']);
+  });
+
+  it('loading the demo never changes the look', async () => {
+    await useOnboarding.getState().loadDemo();
+    expect(look.choices).toEqual([]);
+  });
+
+  it('each start tries again to drop a pop-up address an offline erase left', async () => {
     h.state.hasProfile = true;
     await useOnboarding.getState().boot();
     await new Promise((r) => setTimeout(r, 0));

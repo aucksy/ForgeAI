@@ -10,7 +10,9 @@
  *   - the AI keys (SecureStore) — the next person must not spend the last one's credit,
  *   - the gym link and its signed-in session, and the Drive link,
  *   - the Shop: the sample shop's bag and demo orders, and the gym shop's member key and lists,
- *   - the app's settings (units, AI choices, tracker and phone preferences).
+ *   - the app's settings (units, AI choices, tracker and phone preferences),
+ *   - R-632: progress photos and the profile photo (named when one stays), this phone's pop-up address,
+ *     and, last, every other saved key the app owns except the few kept on purpose (eraseList.ts).
  *
  * NOT here, and said on the confirm instead: workouts already sent to Health Connect. Android
  * only lets an app remove what it can read back, and this erase must not hang on a permission
@@ -20,6 +22,8 @@
  * keys behind. Device modules are imported lazily so the database layer stays light (and the
  * pure-TS tests can load it).
  */
+import { PHOTO_FOLDERS, PUSH_FORGET_KEY, SESSION_KEY, erasesSavedKey } from './eraseList';
+
 export interface EraseStep {
   name: string;
   run: () => Promise<unknown>;
@@ -56,6 +60,8 @@ const STEP_WORDS: Record<string, string> = {
   shop: 'shop bag and orders',
   'gym-shop': 'gym shop',
   'pending-pick': 'picked photo',
+  'progress-photos': 'progress photos and profile photo',
+  'saved-keys': 'other saved settings',
 };
 
 /**
@@ -94,7 +100,8 @@ export function isExportFile(name: string): boolean {
  * whole: Expo keeps the app's own sounds and fonts there while it runs.
  */
 export function isPrivateCacheEntry(name: string): boolean {
-  return /^(?:mettleup|forgeai)/i.test(name) || /^(share|ImagePicker|DocumentPicker)$/i.test(name.replace(/\/$/, '')) || /\.(csv|xlsx|xls|json|db|sqlite)$/i.test(name);
+  // R-632: drive-upload/ holds the copies made for a Google Drive upload.
+  return /^(?:mettleup|forgeai)/i.test(name) || /^(share|ImagePicker|DocumentPicker|drive-upload)$/i.test(name.replace(/\/$/, '')) || /\.(csv|xlsx|xls|json|db|sqlite)$/i.test(name);
 }
 
 interface FileApi {
@@ -123,6 +130,17 @@ export function fileEraseSteps(fs: FileApi): EraseStep[] {
       },
     },
     {
+      // R-632: progress photos, their backup copies and the profile photo. Every folder is tried; one that
+      // stays fails the step, so the Erase button names it (before: the screen said they were erased).
+      name: 'progress-photos',
+      run: async () => {
+        if (!docs) return;
+        const left = await Promise.allSettled(PHOTO_FOLDERS.map((f) => fs.deleteAsync(`${docs}${f}`, { idempotent: true })));
+        const failed = left.find((r): r is PromiseRejectedResult => r.status === 'rejected');
+        if (failed) throw failed.reason;
+      },
+    },
+    {
       name: 'exports',
       run: async () => {
         if (!docs) return;
@@ -135,9 +153,13 @@ export function fileEraseSteps(fs: FileApi): EraseStep[] {
       name: 'cache',
       run: async () => {
         if (!cache) return;
+        // R-632: every file is tried; one that stays fails the step once (before: it was swallowed).
+        const left: unknown[] = [];
         for (const name of await fs.readDirectoryAsync(cache)) {
-          if (isPrivateCacheEntry(name)) await fs.deleteAsync(`${cache}${name}`, { idempotent: true }).catch(() => undefined);
+          if (!isPrivateCacheEntry(name)) continue;
+          await fs.deleteAsync(`${cache}${name}`, { idempotent: true }).catch((e: unknown) => left.push(e));
         }
+        if (left.length > 0) throw left[0] instanceof Error ? left[0] : new Error(`${left.length} cache files left`);
       },
     },
   ];
@@ -199,6 +221,22 @@ function deviceSteps(): EraseStep[] {
         // question saved every erased one back).
         const { useHelpHistory } = await import('@/lib/helpHistoryStore');
         useHelpHistory.getState().forget();
+        // R-632: the other workout settings stores, reset in memory first, so none writes the last person's
+        // choices back after "saved-keys" removes their keys. Never the gym, inbox, plan or widget stores:
+        // their own steps handle them (the gym step still needs the member key to tell the gym).
+        const { useFolderOpen } = await import('@/tracker/store/folderOpenStore');
+        useFolderOpen.setState(useFolderOpen.getInitialState(), true);
+        const { useMuscleTips } = await import('@/tracker/store/muscleTipsStore');
+        useMuscleTips.setState(useMuscleTips.getInitialState(), true);
+        const { usePlateSetup } = await import('@/tracker/store/plateSetupStore');
+        usePlateSetup.setState(usePlateSetup.getInitialState(), true);
+        const { useRestAlertPrefs } = await import('@/tracker/store/restAlertPrefsStore');
+        useRestAlertPrefs.setState(useRestAlertPrefs.getInitialState(), true);
+        // Light or dark back to "Same as phone": saved here; shown once the welcome screen is up
+        // (onboardingStore). Shown now, the app re-draws from its root while the Erase screen still waits
+        // to say what was left behind.
+        const { writeLookChoice } = await import('@/theme/lookChoice');
+        writeLookChoice('system');
       },
     },
     {
@@ -267,13 +305,90 @@ function deviceSteps(): EraseStep[] {
       },
     },
     {
+      // R-632: this phone's pop-up address (Firebase), so a reply to the last person's help question or a
+      // gym message no longer pops up here. After the gym step, which has already told the gym.
+      name: 'push-address',
+      run: forgetPushAddress,
+    },
+    {
       name: 'pending-pick',
       run: async () => {
         const AsyncStorage = (await import('@react-native-async-storage/async-storage')).default;
         await AsyncStorage.removeItem('forgeai.pendingPick');
       },
     },
+    {
+      // R-632: always last, after every store above is reset: every other saved key the app owns, and the
+      // sign-in session, except the few kept on purpose (eraseList.ts). Another library's keys stay.
+      name: 'saved-keys',
+      run: async () => {
+        const AsyncStorage = (await import('@react-native-async-storage/async-storage')).default;
+        const keys = (await AsyncStorage.getAllKeys()).filter(erasesSavedKey);
+        if (keys.length > 0) await AsyncStorage.multiRemove(keys);
+      },
+    },
   ];
+}
+
+/** Google's call that drops the pop-up address, given at most 8 seconds so an erase offline never hangs. */
+async function dropPushAddress(): Promise<void> {
+  const n = await import('expo-notifications');
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      n.unregisterForNotificationsAsync(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('no answer from Google in 8 seconds')), 8000);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+/**
+ * The "push-address" step. Never fails the erase: the member can do nothing about it. With no internet it
+ * keeps a note holding only the date, and the next start tries again (retryForgetPushAddress).
+ */
+async function forgetPushAddress(): Promise<void> {
+  const AsyncStorage = (await import('@react-native-async-storage/async-storage')).default;
+  try {
+    await dropPushAddress();
+    await AsyncStorage.removeItem(PUSH_FORGET_KEY);
+  } catch (e) {
+    console.warn('[ForgeErr] erase: pop-up address not dropped, tried again at the next start', e);
+    await AsyncStorage.setItem(PUSH_FORGET_KEY, JSON.stringify({ at: new Date().toISOString().slice(0, 10) })).catch(
+      (w: unknown) => console.warn('[ForgeErr] erase: pop-up retry note not kept', w),
+    );
+  }
+}
+
+/**
+ * R-632, at every start: drop the pop-up address an offline erase left. Only while the phone has no gym link
+ * and no sign-in: once a new person links a gym or signs in, the address is theirs, so only the note goes.
+ * Never throws.
+ */
+export async function retryForgetPushAddress(): Promise<void> {
+  try {
+    const AsyncStorage = (await import('@react-native-async-storage/async-storage')).default;
+    if (!(await AsyncStorage.getItem(PUSH_FORGET_KEY))) return;
+    const { useGymShop } = await import('@/shop/gymStore');
+    if (!useGymShop.persist.hasHydrated()) await useGymShop.persist.rehydrate();
+    const signedIn = (await AsyncStorage.getAllKeys()).some((k) => SESSION_KEY.test(k));
+    if (!useGymShop.getState().link && !signedIn) await dropPushAddress();
+    await AsyncStorage.removeItem(PUSH_FORGET_KEY);
+  } catch (e) {
+    console.warn('[ForgeErr] pop-up address retry (tried again at the next start)', e);
+  }
+}
+
+/**
+ * R-632: the member's own exercise photos and videos. Loading the demo deletes them too, as its warning says.
+ * Throws when the folder stays.
+ */
+export async function eraseExerciseMedia(): Promise<void> {
+  const fs = await import('expo-file-system/legacy');
+  if (fs.documentDirectory) await fs.deleteAsync(`${fs.documentDirectory}exercise-media/`, { idempotent: true });
 }
 
 /** Clear everything outside the database. Never throws. */
