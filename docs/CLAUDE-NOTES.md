@@ -7,6 +7,12 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## R-657. Run F291 + F292; what does No gaps cost? - 29 Nov 2026
+
+He said: "yes you can run it" (Full lane on F291 and F292; started as session f291-f292, cards R-657/R-658). Then: what % of the weekly limit of the $100 plan (he is on $200 now, judge by $100) does a fix cost without the framework, and with it?
+Measured (count = input + cache writes + cache reads + output of every assistant message, all sessions and helpers): on the $100 plan, 1 weekly all-models point = about 34M tokens (26 Nov busy test 444M / 13 points; 27 Nov 406M / 12 points). Helpers: goldfish-critic median 2.5M, goldfish-promises 2.2M, goldfish-newcomer 0.8M, code review 2.9M, fresh-eyes 0.14M, numbers-coach 0.13M. Sessions today: identity R-653 (G0-G2 + one build) 58M; feel pilot 30M. About 97% of every count is cache reads: long chats cost more per step.
+Answer given: a Full fix without the framework about 1-2% of the $100 weekly limit; the framework adds about 0.5-0.8% (goldfish 6-8M + design note and answers 10-20M); Standard adds about 0.2-0.3%; Light about 0.1%. Exact split per gate to come from F291/F292 (gate start times asked of that session).
+
 ## R-656. After WhatsApp, the sign-in screen still says "send the message" - 29 Nov 2026
 
 He said: coming back from WhatsApp after sending the code, "it showed me a screen that I felt I did not need because it kind of automatically then verified itself and moved forward ... that screen ... had a button that still said continue with WhatsApp number or something like that. So just check whether there's something wrong there."
