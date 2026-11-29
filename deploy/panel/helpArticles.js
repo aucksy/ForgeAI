@@ -608,6 +608,23 @@ export const ALL_HELP_ARTICLES = [
     ],
   },
   {
+    // R-630 slice B (29 Nov 2026): the "terms changed" sheet (app/terms-changed.tsx, shop/termsReask.ts). Not in a
+    // released app yet; a member only asks about it after seeing it. Checked against termsTickRun.ts.
+    id: 'terms-changed-ask-again',
+    who: 'member',
+    unreleased: 'R-630 slice B: the sheet is in the next app version, not released yet',
+    title: 'Why the app asks you to agree to the terms again',
+    text:
+      'Our terms and privacy notice changed on 29 Nov 2026. If you are in a gym or signed in, the app shows "Our terms and privacy notice changed" when you open it. ' +
+      '1. Read what changed. "Terms" and "Privacy notice" open them in full. ' +
+      '2. In a gym, choose what to share with it. You stay in your gym either way. ' +
+      '3. Tick "I\'m 18 or older, and I agree" and tap "Agree and continue". ' +
+      '"Not now" lets you keep using the app; it asks again at the next open. ' +
+      'Until you agree, your gym gets nothing new from the app. Check-ins and payments still work. ' +
+      'Change what you share later in Settings, under "Your gym".',
+    screens: ['apps/mobile/src/app/terms-changed.tsx'],
+  },
+  {
     // F220 (15 Nov 2026): live since 0.78.0. Checked against shop/gymTalk.ts, shop/gymMessages.ts and GymTalkScreen.tsx.
     // R-600 (16 Nov 2026): "Who should read it?" (0096, live; the app that asks it is 0.79.0), so both ways are said.
     id: 'message-your-gym',
