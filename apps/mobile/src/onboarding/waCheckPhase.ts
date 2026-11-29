@@ -40,5 +40,5 @@ export const WA_CHECK_WORDS = {
   slowBody: 'In WhatsApp, check that the message to MettleUp was sent. If it was not, tap “Open WhatsApp again” and tap Send.',
   openAgain: 'Open WhatsApp again',
   /** Phase 3 when the last check got no answer at all (no internet): never "check that it was sent". */
-  offlineBody: 'We cannot reach MettleUp right now. Check your internet. We keep trying.',
+  offlineBody: 'The app cannot connect right now. Check your internet. We will keep trying.',
 } as const;

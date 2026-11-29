@@ -77,7 +77,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
     lines: [
       { text: 'If your gym adds your number after you sign up, the Workout tab now tells you and helps you join.' },
       // R-658 (F292): the WhatsApp number check after coming back from WhatsApp.
-      { text: 'After you send the WhatsApp message to check your number, the app now says “Checking your number…” at once.' },
+      { text: 'When you come back from WhatsApp, the app now says “Checking your number…”, so you know it is working.' },
     ],
   },
   {

@@ -99,7 +99,7 @@
         "pictures": "",
         "screen_facts": "",
         "feel_review": "",
-        "words": ""
+        "words": "started 2026-11-29T07:05Z. member-words skill, fresh-reader fallback (Gemini not used: the owner did not ask for it in this chat). A fresh helper (\"R-658 G5 words fresh reader\") read only the 19 lines (phone, desk, owner, Hindi) in scratchpad words_g5.txt. 12 lines fine. Changed: offline line -> 'The app cannot connect right now. Check your internet. We will keep trying.' (was 'We cannot reach MettleUp... We keep trying'); phone What's new -> 'When you come back from WhatsApp, the app now says “Checking your number…”, so you know it is working.'; admin What's new label -> 'Signing in with WhatsApp on your phone:'; no-members pop-up -> '...will see this message. Send now?'. Kept on purpose: 'We have not got your message yet' (the main chat's brief gave these words; plain and clear); Hindi D3 reads naturally."
       }
     },
     "G6_proven": {

@@ -697,7 +697,7 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     id: 'pending-whatsapp-checking',
     lines: [
       {
-        text: 'Checking your number on WhatsApp: when you come back from WhatsApp on your phone, the page now says “Checking your number…” and hides the WhatsApp button for about 20 seconds, so you do not send the message twice by mistake.',
+        text: 'Signing in with WhatsApp on your phone: when you come back from WhatsApp, the page now says “Checking your number…” and hides the WhatsApp button for about 20 seconds, so you do not send the message twice by mistake.',
       },
     ],
   },

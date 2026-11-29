@@ -110,7 +110,7 @@ describe('the family: all 3 phone screens draw the shared waiting view', () => {
   });
 
   it('no answer from the server at 20 s: a calm internet line, not "check that it was sent"', () => {
-    expect(WA_CHECK_WORDS.offlineBody).toBe('We cannot reach MettleUp right now. Check your internet. We keep trying.');
+    expect(WA_CHECK_WORDS.offlineBody).toBe('The app cannot connect right now. Check your internet. We will keep trying.');
     expect(read('onboarding/components/WaCheckWaiting.tsx')).toContain('noAnswer ? WA_CHECK_WORDS.offlineBody : WA_CHECK_WORDS.slowBody');
   });
 
