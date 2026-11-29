@@ -12,7 +12,10 @@
  */
 import { resolve } from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+// crashReport.ts reads the app version from expo-constants, a native module the test lane cannot load.
+vi.mock('expo-constants', () => ({ default: { expoConfig: { version: '0.0.0-test', extra: {} } } }));
 
 const SRC = resolve(__dirname, '../../src/lib');
 type Mod = Record<string, unknown>;

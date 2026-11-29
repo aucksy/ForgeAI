@@ -187,7 +187,8 @@
   "apps/mobile/qa/uat-rel-r634-f-saved.yaml",
   ".github/workflows/qa-device.yml",
   "scripts/ci/qa_shards.py",
-  "deploy/panel/helpArticles.js"
+  "deploy/panel/helpArticles.js",
+  "apps/mobile/test/tracker/v0281.test.ts"
  ],
  "gates": {
   "G0_family": {
@@ -298,7 +299,8 @@
   "Add measures: a 'pictures only' Save closes without moving the pictures to the chosen day (a missing move, not a caught failure).",
   "Photo backup service (src/tracker/services/photoBackup.ts) swallows its own restore failures, so the start-up restore and Progress photos never see them (outside slice 1 files; slice 3 backup).",
   "The app-wide sheet (confirmStore) replaces a question that is already open when a new sheet arrives (shared component, frozen folder).",
-  "Typecheck on main is red from another card's tests (test/plan/r633-*.test.ts use it.failing, which vitest does not have): run 46260091029 stopped at Typecheck before vitest; R-634's own files have no type error in that log. Owner of the fix: card R-633."
+  "Typecheck on main is red from another card's tests (test/plan/r633-*.test.ts use it.failing, which vitest does not have): run 46260091029 stopped at Typecheck before vitest; R-634's own files have no type error in that log. Owner of the fix: card R-633.",
+  "CI run 46262089556 (main at 83022e2ce): besides R-634's own two (reportCaught test needed an expo-constants mock; the v0.28.1 import source check needed the new logged form, same behaviour), 11 other unit tests fail from other cards' work on main today: eraseCoverage x2 and demoSandbox (R-632 erase changes), targetSettingsReal and targetsReal ('|plus' in the Target signature, R-633), phoneSignIn welcome wiring (R-658 WelcomeScreen), and ios_parity forge-billing.onPurchase/ownedTokens with no iPhone twin. Owners: those cards."
  ],
  "gate_log": [
   {

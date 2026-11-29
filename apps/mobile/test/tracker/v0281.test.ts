@@ -179,7 +179,8 @@ describe('the audit fixes are wired where the member meets them', () => {
 
   // [source-text check] Reads source text, not behaviour: passes on dead code, fails on a harmless rename (audit QA-12).
   it('[source-text check] a failed check never starts the import on Replace', () => {
-    expect(read('src/app/import/index.tsx')).toMatch(/isDemoData\(\)\.catch\(\(\) => false\)/);
+    // R-634: the failed check is now logged too, and still counts as "not demo data".
+    expect(read('src/app/import/index.tsx')).toMatch(/isDemoData\(\)\.catch\(\(e: unknown\) => \{\s*reportCaught\('import\/demo-check', e\);\s*return false;\s*\}\)/);
   });
 
   // [source-text check] Reads source text, not behaviour: passes on dead code, fails on a harmless rename (audit QA-12).
