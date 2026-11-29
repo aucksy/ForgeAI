@@ -1,0 +1,51 @@
+# Sub-flow (called with runFlow; not a part of its own): R-638 UAT. Bring the app back to the open workout
+# (after Home, after the app was stopped, or after a shade tap), then bring the card of EX's menu button on screen.
+#   - runFlow:
+#       file: sub-uat-r638-back.yaml
+#       env:
+#         EX: "Hip Thrust Machine"
+# Opened again without stopping it first (its notifications stay). A stopped app opens on the tabs: then
+# the Workout tab's "Resume workout". No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- launchApp:
+    stopApp: false
+- tapOn:
+    text: "Wait"
+    optional: true
+- extendedWaitUntil:
+    visible: 'More for .*|Mark .* complete|.* complete. Tap to undo|^Add exercise$|^Add set$|Resume workout|^Workout$'
+    timeout: 60000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'More for .*|Mark .* complete|.* complete. Tap to undo|^Add exercise$|^Add set$|Resume workout|^Workout$'
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    when:
+      notVisible: 'More for .*|Mark .* complete|.* complete. Tap to undo|^Add exercise$|^Add set$'
+    commands:
+      - tapOn:
+          text: "^Workout$"
+          index: 0
+          optional: true
+      - scrollUntilVisible:
+          element: "Resume workout"
+          direction: UP
+          centerElement: true
+          timeout: 15000
+          optional: true
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Resume workout'
+      - tapOn: "Resume workout"
+- extendedWaitUntil:
+    visible: 'More for .*|Mark .* complete|.* complete. Tap to undo|^Add exercise$|^Add set$'
+    timeout: 30000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "More for .*${EX}.*"

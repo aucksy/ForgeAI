@@ -1,0 +1,89 @@
+# Part UAT, R-638 flow b: the app is CLOSED (run-device-qa.sh stopped its process after flow a, as Android
+# does in the background; the phone in a pocket). The live card in the shade names
+# Single-Arm Overhead Dumbbell Extension "Set 1 of 2" (rows 1, D; neither ticked).
+#   "Complete set": set 1 is saved and NO rest starts, because its drop set is next: the card moves to
+#   "Set 2 of 2" and no rest card ("Rest 0:30 · ends ...") shows.
+#   "Complete set" again (the drop set, the workout's last set): the rest starts as usual (0:30).
+# The script reads the notification list after this flow (rest card up, alone).
+appId: com.mettleup.app
+---
+- swipe:
+    start: 50%, 1%
+    end: 50%, 75%
+    duration: 600
+- waitForAnimationToEnd:
+    timeout: 3000
+# The shade swipe sometimes lands on the launcher instead (run 38038041222): try twice more.
+- runFlow:
+    when:
+      notVisible: 'Set 1 of 2.*'
+    commands:
+      - swipe:
+          start: 50%, 0%
+          end: 50%, 80%
+          duration: 800
+      - waitForAnimationToEnd:
+          timeout: 3000
+- runFlow:
+    when:
+      notVisible: 'Set 1 of 2.*'
+    commands:
+      - swipe:
+          start: 50%, 0%
+          end: 50%, 80%
+          duration: 800
+- extendedWaitUntil:
+    visible: 'Set 1 of 2.*'
+    timeout: 15000
+# A notification lower in the shade shows its buttons only when opened out.
+- runFlow:
+    when:
+      notVisible: '^Complete set$'
+    commands:
+      - swipe:
+          from:
+            text: 'Set 1 of 2.*'
+          direction: DOWN
+- takeScreenshot: rel-r638-10-shade-before
+- tapOn:
+    text: '^Complete set$'
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: 'Set 2 of 2.*'
+    timeout: 15000
+# negative: no rest before the drop set, from the shade either (a rest card would show at once).
+- extendedWaitUntil:
+    visible: "never shown, a 3 s wait for a rest card that must not come"
+    timeout: 3000
+    optional: true
+- assertNotVisible: 'Rest .* · ends .*'
+- assertNotVisible: 'Open MettleUp to .*'
+- runFlow:
+    when:
+      notVisible: '^Complete set$'
+    commands:
+      - swipe:
+          from:
+            text: 'Set 2 of 2.*'
+          direction: DOWN
+- takeScreenshot: rel-r638-11-shade-set-1-no-rest
+- tapOn:
+    text: '^Complete set$'
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: 'Rest 0:30 · ends .*'
+    timeout: 15000
+- runFlow:
+    when:
+      notVisible: '.*All sets done.*'
+    commands:
+      - swipe:
+          from:
+            text: 'Rest 0:30 · ends .*'
+          direction: DOWN
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '.*All sets done.*'
+- takeScreenshot: rel-r638-12-shade-drop-done-rest
+- pressKey: Back

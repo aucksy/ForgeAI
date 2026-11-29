@@ -207,7 +207,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p7 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u461 u482 u484 u517 u203 u239 u630 u637 u634 u632 utour feel"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u638 u461u482 u484 u517 u203 u239 u630 u637 u634 u632 utour feel"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -2109,6 +2109,7 @@ part_uat() {
   part_u436
   part_u454
   part_u576
+  part_u638
   part_uage
   # part_u458: out of the chain while the staff card is hidden (R-493, owner 14 Nov 2026: "I did not want this").
   part_u461
@@ -2583,6 +2584,72 @@ part_u576() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# R-638 (owner, approval item 4b, 29 Nov 2026): "Add drop set" in an exercise's menu, and no rest before a
+# drop set ("Drop set next · no rest" where the rest would show). From a fresh install with the demo: flow a
+# (menu, one tap = one drop row, set 1 ticked: no rest and no In use, Home and back, the app stopped and
+# opened, the drop set's own rest, untick, "Add set" rests as before, Remove set + Undo, the longest name).
+# The watch: the phone's own log of what it tells the watch after set 1 ("watch next: Hip Thrust Machine |
+# Set 2 of 2"). The app is stopped; flow b ticks the long-name exercise's two rows from the shade (no rest
+# card after set 1, the rest card alone after its drop set); flow c opens the app (both ticked, no line);
+# flow d: a superset keeps its round rule (approval item 8c, held); flow e finishes. Also runs alone with
+# only=u638. Pictures rel-r638-*.png.
+part_u638() {
+  local rc=0 w
+  adb logcat -c >/dev/null 2>&1 || true
+  uat_flow uatr638a uat-rel-r638-a-drop.yaml || { status=1; return 1; }
+  adb logcat -d -s ForgeWear:I > "$OUT/r638-a-logcat.txt" 2>/dev/null || true
+  w=$(grep -o 'watch next: Hip Thrust Machine | Set 2 of 2.*' "$OUT/r638-a-logcat.txt" | head -n 1)
+  log "UAT R-638 a: after set 1 the watch was told: ${w:-nothing}"
+  if [ -n "$w" ]; then
+    log "UAT R-638 a PASSED (watch): after set 1 the watch names Hip Thrust Machine, Set 2 of 2 (its drop set)"
+  else
+    log "UAT R-638 a FAILED (watch): no 'watch next: Hip Thrust Machine | Set 2 of 2' line after set 1"; rc=1
+  fi
+  # 8a (owner yes 29 Nov 2026 20:16 IST): the watch and the notification name a drop set "Set N of M · drop".
+  if grep -q 'watch next: Hip Thrust Machine | Set 2 of 2 · drop |' "$OUT/r638-a-logcat.txt"; then
+    log "UAT R-638 8a PASSED (watch): the drop set is named 'Set 2 of 2 · drop'"
+  else
+    log "UAT R-638 8a FAILED (watch): no 'Set 2 of 2 · drop' for Hip Thrust Machine's drop set"; rc=1
+  fi
+  sleep 3
+  adb shell am kill "$PKG"
+  sleep 3
+  log "UAT R-638: app process after kill: '$(adb shell pidof $PKG | tr -d '\r')' (empty = stopped)"
+  adb shell dumpsys notification --noredact > "$OUT/r638-before-shade.txt" 2>/dev/null || true
+  python3 "$QA_DIR/notif.py" live-back "$OUT/r638-before-shade.txt" "Complete set" >> "$OUT/timeline.txt" || rc=1
+  adb logcat -c >/dev/null 2>&1 || true
+  if uat_flow uatr638b uat-rel-r638-b-shade.yaml; then
+    adb shell dumpsys notification --noredact > "$OUT/r638-after-shade.txt" 2>/dev/null || true
+    adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+    python3 "$QA_DIR/notif.py" rest-up "$OUT/r638-after-shade.txt" "Rest 0:30" "All sets done" >> "$OUT/timeline.txt" || rc=1
+    python3 "$QA_DIR/notif.py" alone "$OUT/r638-after-shade.txt" >> "$OUT/timeline.txt" || rc=1
+    adb logcat -d -s ForgeWear:I > "$OUT/r638-b-logcat.txt" 2>/dev/null || true
+    log "UAT R-638 b: the watch was told (app closed): $(grep -o 'watch next: .*' "$OUT/r638-b-logcat.txt" | tr '\n' ';' | cut -c1-400)"
+    # 8a with the app closed (the plan the app left behind names the drop set the same way).
+    if grep -q 'watch next: Single-Arm Overhead Dumbbell Extension | Set 2 of 2 · drop |' "$OUT/r638-b-logcat.txt"; then
+      log "UAT R-638 8a PASSED (app closed): the drop set is named 'Set 2 of 2 · drop'"
+    else
+      log "UAT R-638 8a FAILED (app closed): no 'Set 2 of 2 · drop' for the long-name exercise's drop set"; rc=1
+    fi
+  else
+    rc=1
+  fi
+  uat_flow uatr638c uat-rel-r638-c-open.yaml || rc=1
+  adb logcat -c >/dev/null 2>&1 || true
+  uat_flow uatr638d uat-rel-r638-d-superset.yaml || rc=1
+  adb logcat -d -s ForgeWear:I > "$OUT/r638-d-logcat.txt" 2>/dev/null || true
+  log "UAT R-638 d: the watch was told (superset): $(grep -o 'watch next: .*' "$OUT/r638-d-logcat.txt" | tr '\n' ';' | cut -c1-400)"
+  # 8c: after Lateral Raise set 3 the app stays on Lateral Raise's own drop set (8a words), then goes on to B.
+  w=$(grep -o 'watch next: [^|]* | [^|]*' "$OUT/r638-d-logcat.txt" | grep -n 'Lateral Raise | Set 4 of 4 · drop' | head -n 1 | cut -d: -f1)
+  if [ -n "$w" ] && grep -o 'watch next: [^|]* | [^|]*' "$OUT/r638-d-logcat.txt" | tail -n +"$w" | grep -q 'watch next: Triceps Pushdown | '; then
+    log "UAT R-638 8c PASSED (watch): after Lateral Raise set 3 the next set is 'Lateral Raise | Set 4 of 4 · drop', then Triceps Pushdown"
+  else
+    log "UAT R-638 8c FAILED (watch): no 'Lateral Raise | Set 4 of 4 · drop' followed by Triceps Pushdown"; rc=1
+  fi
+  uat_flow uatr638e uat-rel-r638-e-finish.yaml || rc=1
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # R-429 (start-up splash follows the phone's light/dark): the app is stopped, opened cold, and the screen is
 # photographed a few moments after the launch, with the phone in light mode, then in dark mode; the phone's own
 # setting is put back after. Pictures only (rel-r429-splash-<look>-<seconds>s.png), read by a person: light =
@@ -3050,6 +3117,7 @@ qa_runs u439 && ! qa_runs uat && { log "gate part U439 begins"; part_u439; }
 qa_runs u436 && ! qa_runs uat && { log "gate part U436 begins"; part_u436; }
 qa_runs u454 && ! qa_runs uat && { log "gate part U454 begins"; part_u454; }
 qa_runs u576 && ! qa_runs uat && { log "gate part U576 begins"; part_u576; }
+qa_runs u638 && ! qa_runs uat && { log "gate part U638 begins"; part_u638; }
 qa_runs u336 && ! qa_runs uat && { log "gate part U336 begins"; part_u336; }
 qa_runs u61 && ! qa_runs uat && { log "gate part U61 begins"; part_u61; }
 qa_runs ulook && ! qa_runs uat && { log "gate part ULOOK begins"; part_ulook; }

@@ -21,6 +21,7 @@
     "apps/mobile/src/lib/whatsNew.ts",
     "apps/mobile/test/tracker/",
     "apps/mobile/qa/",
+    "scripts/ci/qa_shards.py",
     "branding/mettleup/store/listing-draft.txt",
     "apps/dashboard/public/member-site/index.html",
     "apps/dashboard/public/home/index.html",

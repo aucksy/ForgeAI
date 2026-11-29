@@ -1,0 +1,51 @@
+# Part UAT, R-638 flow e: the workout is finished (the rows left unticked are left out). The finish screen
+# is photographed at the top and scrolled down, so a person can read how the drop sets are counted there.
+# Its own finish steps: sub-uat-r358-finish.yaml clears a rest first and fails when none runs.
+appId: com.mettleup.app
+---
+- tapOn:
+    text: "Skip rest"
+    optional: true
+    waitToSettleTimeoutMs: 300
+- scrollUntilVisible:
+    element: "Finish workout"
+    direction: UP
+    timeout: 20000
+- tapOn:
+    text: "Finish workout"
+    index: 0
+- extendedWaitUntil:
+    visible: 'Finish workout\?'
+    timeout: 10000
+- takeScreenshot: rel-r638-14-finish-question
+- tapOn:
+    text: "Leave them out"
+    optional: true
+- tapOn:
+    text: "Finish workout"
+    above:
+      text: "Keep going"
+- extendedWaitUntil:
+    visible: "Update routine|Workout complete"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Update routine|Workout complete'
+- runFlow:
+    when:
+      visible: "Update routine"
+    commands:
+      - tapOn:
+          text: "Keep original"
+          below:
+            text: "Update routine"
+- extendedWaitUntil:
+    visible: "Workout complete"
+    timeout: 30000
+- takeScreenshot: rel-r638-15-finish-top
+- scroll
+- takeScreenshot: rel-r638-16-finish-scrolled
+- scroll
+- takeScreenshot: rel-r638-17-finish-scrolled-more

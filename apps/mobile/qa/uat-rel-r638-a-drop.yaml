@@ -1,0 +1,401 @@
+# Part UAT, R-638 flow a (owner, approval item 4b, 29 Nov 2026): "Add drop set" in an exercise's ⋯ menu,
+# right under "Add warm-up sets". One tap adds one drop set ("D") after the last set. When the set just
+# before a drop set is ticked, no rest timer starts, and under that set the card says
+# "Drop set next · no rest". Starts afresh (gate-demo: clearState + demo).
+#   Hip Thrust Machine is not in the demo history, so its card starts with ONE set (rows: 1). It is a
+#   machine, so a rest would open "In use" by itself 0.3 s later: the check that no In use opens is real.
+#   happy path: the menu picture, Add drop set (rows 1, D), tick set 1: no rest, no In use, the line.
+#   negative: before the tick no line; one tap adds ONE drop row (no "drop set 2").
+#   interruptions: Home and back, then the app stopped and opened again: still no rest, the line stays.
+#   the drop set ticked: the rest starts (0:30) and the line goes; untick and tick again.
+#   regression: "Add set" (rows 1, D, 2), set 2 ticked: its rest starts as before, no line.
+#   a drop set added while set 2's rest runs: photographed (rel-r638-06-*; reported, not changed).
+#   undo/delete: "Remove set" on that drop row, "Undo" brings it back, removed again.
+#   edge (long name): Single-Arm Overhead Dumbbell Extension (the longest weight-and-reps name), rest
+#   0:30 (a setting change), its drop set added, both rows typed, NOT ticked. Home. The shell then
+#   stops the app and the shade's "Complete set" ticks them (flow b).
+# Pictures rel-r638-*.png (qa-out/uat-release/).
+appId: com.mettleup.app
+---
+- runFlow: gate-demo.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Start empty workout$"
+- tapOn: "^Start empty workout$"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- runFlow: sub-start-blank.yaml
+- extendedWaitUntil:
+    visible: "Log a set to finish|Finish workout|^Add exercise$"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Log a set to finish|Finish workout|^Add exercise$'
+# ---------------------------------------------------------------- Hip Thrust Machine: one set, rest 0:30
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Add exercise$"
+- tapOn: "^Add exercise$"
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
+- tapOn: "Search exercises"
+- inputText: " Hip Thrust Machine"
+- tapOn:
+    text: "Select Hip Thrust Machine"
+    index: 0
+- tapOn: "Add 1"
+- extendedWaitUntil:
+    visible: "Hip Thrust Machine set 1 weight, kilograms"
+    timeout: 20000
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Hip Thrust Machine set 1 weight, kilograms"
+      VALUE: " 60"
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Hip Thrust Machine set 1 reps"
+      VALUE: " 10"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Rest timer .*. Change'
+- tapOn:
+    text: 'Rest timer .*\. Change'
+    below:
+      text: "More for .*Hip Thrust Machine.*"
+    waitToSettleTimeoutMs: 300
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Rest 0:30'
+- tapOn: "Rest 0:30"
+- extendedWaitUntil:
+    notVisible: 'For .*Remembered for next time\.'
+    timeout: 10000
+# negative: one set, no drop row, no line yet.
+- assertNotVisible: 'Hip Thrust Machine drop set 1\. Change set type'
+- assertNotVisible: 'Drop set next · no rest'
+- takeScreenshot: rel-r638-00-card-before
+# ---------------------------------------------------------------- the menu: "Add drop set"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "More for .*Hip Thrust Machine.*"
+- tapOn:
+    text: "More for .*Hip Thrust Machine.*"
+    index: 0
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Add drop set$'
+- takeScreenshot: rel-r638-01-menu
+- tapOn: "^Add drop set$"
+- extendedWaitUntil:
+    notVisible: '^Add drop set$'
+    timeout: 5000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Hip Thrust Machine drop set 1. Change set type'
+# negative: ONE tap adds ONE drop row; nothing ticked, so no line.
+- assertNotVisible: 'Hip Thrust Machine drop set 2\. Change set type'
+- assertNotVisible: 'Drop set next · no rest'
+- takeScreenshot: rel-r638-02-drop-row-added
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Hip Thrust Machine drop set 1 weight, kilograms"
+      VALUE: " 40"
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Hip Thrust Machine drop set 1 reps"
+      VALUE: " 8"
+# ---------------------------------------------------------------- set 1 ticked: NO rest, NO In use, the line
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Hip Thrust Machine set 1"
+- runFlow: sub-popup-gone.yaml
+- extendedWaitUntil:
+    visible: 'Drop set next · no rest'
+    timeout: 8000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Drop set next · no rest'
+# In use would open 0.3 s after a rest starts (a machine): wait long enough for it, then check none came.
+- extendedWaitUntil:
+    visible: "never shown, a 3 s wait for a rest or In use that must not come"
+    timeout: 3000
+    optional: true
+- assertNotVisible: "Skip rest"
+- assertNotVisible: '.*[Ii]n use\. .*Back in .*'
+- assertVisible: 'Hip Thrust Machine set 1 complete\. Tap to undo'
+- takeScreenshot: rel-r638-03-set-1-ticked-no-rest
+# ---------------------------------------------------------------- interruption: Home and back
+- pressKey: Home
+- extendedWaitUntil:
+    visible: "never shown, a 3 s wait in the background"
+    timeout: 3000
+    optional: true
+- runFlow:
+    file: sub-uat-r638-back.yaml
+    env:
+      EX: "Hip Thrust Machine"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Drop set next · no rest'
+- assertNotVisible: "Skip rest"
+- takeScreenshot: rel-r638-03b-after-home-and-back
+# ---------------------------------------------------------------- interruption: the app stopped mid-workout
+- stopApp
+- runFlow:
+    file: sub-uat-r638-back.yaml
+    env:
+      EX: "Hip Thrust Machine"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Drop set next · no rest'
+- assertVisible: 'Hip Thrust Machine set 1 complete\. Tap to undo'
+- assertNotVisible: "Skip rest"
+- takeScreenshot: rel-r638-03c-after-app-stopped
+# ---------------------------------------------------------------- the drop set ticked: the rest starts, the line goes
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Hip Thrust Machine drop set 1"
+- extendedWaitUntil:
+    visible: 'Skip rest|.*[Ii]n use\. .*Back in .*'
+    timeout: 8000
+- runFlow: sub-inuse-close.yaml
+- assertVisible: "Skip rest"
+- assertNotVisible: 'Drop set next · no rest'
+- takeScreenshot: rel-r638-04-drop-ticked-rest-runs
+- tapOn:
+    text: "Skip rest"
+    waitToSettleTimeoutMs: 300
+# edit/undo: untick the drop set: the line is back (set 1 is ticked, its drop set is next again), no rest.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Hip Thrust Machine drop set 1 complete. Tap to undo'
+- tapOn:
+    text: 'Hip Thrust Machine drop set 1 complete\. Tap to undo'
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: 'Drop set next · no rest'
+    timeout: 5000
+- assertNotVisible: "Skip rest"
+- takeScreenshot: rel-r638-04b-drop-unticked
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Hip Thrust Machine drop set 1"
+- extendedWaitUntil:
+    visible: 'Skip rest|.*[Ii]n use\. .*Back in .*'
+    timeout: 8000
+- runFlow: sub-uat-rest-clear.yaml
+- assertNotVisible: 'Drop set next · no rest'
+# ---------------------------------------------------------------- regression: "Add set" rests as before
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Add set$'
+- tapOn: "^Add set$"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Hip Thrust Machine set 2 weight, kilograms"
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Hip Thrust Machine set 2 weight, kilograms"
+      VALUE: " 60"
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Hip Thrust Machine set 2 reps"
+      VALUE: " 9"
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Hip Thrust Machine set 2"
+- extendedWaitUntil:
+    visible: 'Skip rest|.*[Ii]n use\. .*Back in .*'
+    timeout: 8000
+- runFlow: sub-inuse-close.yaml
+- assertVisible: "Skip rest"
+- assertNotVisible: 'Drop set next · no rest'
+- takeScreenshot: rel-r638-05-added-set-rests
+# ---------------------------------------------------------------- a drop set added while set 2's rest runs
+# Not changed by R-638 (reported to the owner): the line shows under set 2 while its rest still counts.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "More for .*Hip Thrust Machine.*"
+- tapOn:
+    text: "More for .*Hip Thrust Machine.*"
+    index: 0
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Add drop set$'
+- tapOn: "^Add drop set$"
+- extendedWaitUntil:
+    notVisible: '^Add drop set$'
+    timeout: 5000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Hip Thrust Machine drop set 2. Change set type'
+- takeScreenshot: rel-r638-06-OBS-drop-added-during-rest
+- tapOn:
+    text: "Skip rest"
+    optional: true
+    waitToSettleTimeoutMs: 300
+# ---------------------------------------------------------------- undo/delete: Remove set, Undo, remove again
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Drop set next · no rest'
+- tapOn:
+    text: 'Hip Thrust Machine drop set 2\. Change set type'
+    waitToSettleTimeoutMs: 300
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Remove set'
+- tapOn: "Remove set"
+# The "Set removed · Undo" bar goes by itself after 4 s: picture and Undo at once, the checks after the
+# second removal below.
+- extendedWaitUntil:
+    visible: "Set removed"
+    timeout: 3000
+- takeScreenshot: rel-r638-07-drop-removed
+- tapOn:
+    text: "^Undo$"
+    waitToSettleTimeoutMs: 300
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Hip Thrust Machine drop set 2. Change set type'
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Drop set next · no rest'
+- takeScreenshot: rel-r638-07b-drop-back-after-undo
+- tapOn:
+    text: 'Hip Thrust Machine drop set 2\. Change set type'
+    waitToSettleTimeoutMs: 300
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Remove set'
+- tapOn: "Remove set"
+- extendedWaitUntil:
+    notVisible: 'Hip Thrust Machine drop set 2\. Change set type'
+    timeout: 5000
+- assertNotVisible: 'Drop set next · no rest'
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Hip Thrust Machine set 2 complete. Tap to undo'
+- takeScreenshot: rel-r638-07c-drop-removed-again
+# ---------------------------------------------------------------- edge: the longest name, its drop set, not ticked
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Add exercise$"
+- tapOn: "^Add exercise$"
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
+- tapOn: "Search exercises"
+- inputText: " Single-Arm Overhead Dumbbell Extension"
+- tapOn:
+    text: "Select Single-Arm Overhead Dumbbell Extension"
+    index: 0
+- tapOn: "Add 1"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Single-Arm Overhead Dumbbell Extension set 1 weight, kilograms"
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Single-Arm Overhead Dumbbell Extension set 1 weight, kilograms"
+      VALUE: " 12"
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Single-Arm Overhead Dumbbell Extension set 1 reps"
+      VALUE: " 10"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "More for .*Single-Arm Overhead Dumbbell Extension.*"
+- tapOn:
+    text: 'Rest timer .*\. Change'
+    below:
+      text: "More for .*Single-Arm Overhead Dumbbell Extension.*"
+    waitToSettleTimeoutMs: 300
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Rest 0:30'
+- tapOn: "Rest 0:30"
+- extendedWaitUntil:
+    notVisible: 'For .*Remembered for next time\.'
+    timeout: 10000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "More for .*Single-Arm Overhead Dumbbell Extension.*"
+- tapOn:
+    text: "More for .*Single-Arm Overhead Dumbbell Extension.*"
+    index: 0
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Add drop set$'
+- takeScreenshot: rel-r638-08-menu-long-name
+- tapOn: "^Add drop set$"
+- extendedWaitUntil:
+    notVisible: '^Add drop set$'
+    timeout: 5000
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Single-Arm Overhead Dumbbell Extension drop set 1 weight, kilograms"
+      VALUE: " 8"
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Single-Arm Overhead Dumbbell Extension drop set 1 reps"
+      VALUE: " 8"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Single-Arm Overhead Dumbbell Extension drop set 1. Change set type'
+- assertNotVisible: 'Drop set next · no rest'
+- takeScreenshot: rel-r638-08b-long-name-card
+# The app goes to the background; the shell stops it and the shade ticks these two rows (flow b).
+- pressKey: Home
+- extendedWaitUntil:
+    visible: "never shown, a 3 s wait in the background"
+    timeout: 3000
+    optional: true

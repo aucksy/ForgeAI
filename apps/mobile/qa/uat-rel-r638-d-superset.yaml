@@ -1,0 +1,143 @@
+# Part UAT, R-638 flow d (approval item 8c, owner yes 29 Nov 2026 20:16 IST): in a superset the app stays on
+# A's own drop set. Carries on in the open workout. Lateral Raise and Triceps Pushdown (3 sets each from the
+# demo history) are added and made a superset; Lateral Raise gets a drop set (rows 1, 2, 3, D).
+#   Lateral Raise set 3 ticked: no rest, and "Drop set next · no rest" shows under it (the app stays on
+#   Lateral Raise for its drop set). Lateral Raise's drop set ticked: still no rest (the round goes on to
+#   Triceps Pushdown). run-device-qa.sh reads what the watch was told after each tick (8a + 8c): first
+#   "Lateral Raise | Set 4 of 4 · drop", then Triceps Pushdown.
+# The pictures come BEFORE each 8c check, so a run on the code before 8c (the Today pictures) still takes
+# them: rel-r638-8c-01..04.
+appId: com.mettleup.app
+---
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Add exercise$"
+- tapOn: "^Add exercise$"
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
+- tapOn: "Search exercises"
+- inputText: " Lateral Raise"
+- tapOn:
+    text: "Select Lateral Raise"
+    index: 0
+- tapOn: "Add 1"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Lateral Raise set 3 weight, kilograms"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Add exercise$"
+- tapOn: "^Add exercise$"
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
+- tapOn: "Search exercises"
+- inputText: " Triceps Pushdown"
+- tapOn:
+    text: "Select Triceps Pushdown"
+    index: 0
+- tapOn: "Add 1"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Triceps Pushdown set 1 weight, kilograms"
+# ---------------------------------------------------------------- the superset, then Lateral Raise's drop set
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "More for .*Lateral Raise.*"
+- tapOn:
+    text: "More for .*Lateral Raise.*"
+    index: 0
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Superset$'
+- tapOn: "^Superset$"
+- extendedWaitUntil:
+    visible: "Superset with .*Triceps.*"
+    timeout: 10000
+- tapOn: "Superset with .*Triceps.*"
+- extendedWaitUntil:
+    visible: "Edit superset"
+    timeout: 10000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "More for .*Lateral Raise.*"
+- tapOn:
+    text: "More for .*Lateral Raise.*"
+    index: 0
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Add drop set$'
+- takeScreenshot: rel-r638-8c-01-superset-menu
+- tapOn: "^Add drop set$"
+- extendedWaitUntil:
+    notVisible: '^Add drop set$'
+    timeout: 5000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Lateral Raise drop set 1. Change set type'
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Lateral Raise set 3 weight, kilograms"
+      VALUE: " 10"
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Lateral Raise set 3 reps"
+      VALUE: " 12"
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Lateral Raise set 3"
+- runFlow: sub-inuse-close.yaml
+- extendedWaitUntil:
+    visible: "never shown, a 3 s wait for a rest that must not come"
+    timeout: 3000
+    optional: true
+# No rest: the drop set is next (8c). Before 8c the round went on to Triceps Pushdown, also with no rest.
+- assertNotVisible: "Skip rest"
+- takeScreenshot: rel-r638-8c-02-after-tick
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Lateral Raise set 3 complete. Tap to undo'
+- takeScreenshot: rel-r638-8c-03-lateral-raise-rows
+# 8c CHECK: the line shows under Lateral Raise set 3, because the app stays on Lateral Raise's drop set.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Drop set next · no rest'
+# ---------------------------------------------------------------- Lateral Raise's drop set, then on to B
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Lateral Raise drop set 1 weight, kilograms"
+      VALUE: " 6"
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Lateral Raise drop set 1 reps"
+      VALUE: " 12"
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Lateral Raise drop set 1"
+- runFlow: sub-inuse-close.yaml
+- extendedWaitUntil:
+    visible: "never shown, a 3 s wait for a rest that must not come"
+    timeout: 3000
+    optional: true
+# The round goes on to Triceps Pushdown with no rest (its rest comes at the end of the round).
+- assertNotVisible: "Skip rest"
+- assertNotVisible: 'Drop set next · no rest'
+- takeScreenshot: rel-r638-8c-04-after-drop
