@@ -201,7 +201,7 @@ describe('Erase all data', () => {
     });
     const failed = await runEraseSteps(steps);
     expect(failed).toEqual(['workout-photos']);
-    expect(eraseLeftBehindText(failed)).toBe('Your workouts were erased, but not your workout photos. Tap Erase all data to try again.');
+    expect(eraseLeftBehindText(failed)).toBe('Your workouts were erased, but not your workout photos. Tap Try again below.');
     warn.mockRestore();
   });
 });

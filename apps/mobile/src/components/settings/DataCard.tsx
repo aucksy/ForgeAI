@@ -46,6 +46,9 @@ const caption = () => ({
 /** How long the hidden demo switch must be held. */
 export const DEMO_SWITCH_HOLD_MS = 2000;
 
+/** R-632 G5: under "Start over anyway" after a partial erase, so the member knows what the tap leaves. */
+export const LEFT_BEHIND_START_OVER_SUB = 'Takes you to the welcome screen. What could not be erased stays on this phone.';
+
 /**
  * The erase confirm's body: what goes, in one line, plus the Drive file when Drive was used, plus
  * Health Connect when used, plus the gym the member leaves (C6-2: told now, or the next time the
@@ -209,6 +212,7 @@ export function DataCard() {
   };
 
   // After a partial erase: the member can still start over without what was left behind.
+  // LEFT_BEHIND_START_OVER_SUB (below the button) says so before the tap.
   const onStartOver = (): void => {
     if (working) return;
     setProblem(null);
@@ -282,8 +286,12 @@ export function DataCard() {
       ) : null}
       {problem ? <Text style={{ ...caption(), color: color.criticalText }}>{problem}</Text> : null}
       {leftBehind ? (
-        <View style={{ marginTop: space.sm }}>
+        // R-632 G5 (fresh-eyes, A): "Erase all data" above reads as a title, so the way to try again is a real
+        // button here, first; "Start over anyway" says what it leaves behind.
+        <View style={{ marginTop: space.sm, gap: space.sm }}>
+          <GhostButton label="Try again" icon="trash" onPress={() => void onErase()} />
           <GhostButton label="Start over anyway" onPress={onStartOver} />
+          <Text style={{ ...caption(), marginTop: 0 }}>{LEFT_BEHIND_START_OVER_SUB}</Text>
         </View>
       ) : null}
 

@@ -89,11 +89,11 @@ describe('R-632: every file left behind is named', () => {
 
 describe('eraseLeftBehindText', () => {
   it('names one thing left behind', () => {
-    expect(eraseLeftBehindText(['ai-keys'])).toBe('Your workouts were erased, but not your AI keys. Tap Erase all data to try again.');
+    expect(eraseLeftBehindText(['ai-keys'])).toBe('Your workouts were erased, but not your AI keys. Tap Try again below.');
   });
   it('names several, joined in plain English', () => {
     expect(eraseLeftBehindText(['ai-keys', 'drive-link', 'gym-link'])).toBe(
-      'Your workouts were erased, but not your AI keys, Google Drive link and gym sign-in. Tap Erase all data to try again.',
+      'Your workouts were erased, but not your AI keys, Google Drive link and gym sign-in. Tap Try again below.',
     );
   });
   it('an unknown step keeps its own name', () => {

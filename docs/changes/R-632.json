@@ -122,7 +122,10 @@
     "apps/mobile/qa/run-device-qa.sh",
     "apps/mobile/qa/uat-rel-r632-erase.yaml",
     "scripts/ci/qa_shards.py",
-    "apps/mobile/test/onboarding/demoSandbox.test.ts"
+    "apps/mobile/test/onboarding/demoSandbox.test.ts",
+    "apps/mobile/src/components/settings/DataCard.tsx",
+    "apps/mobile/test/db/workoutPhotosReal.test.ts",
+    "apps/mobile/test/onboarding/eraseLeftBehind.test.ts"
   ],
   "gates": {
     "G0_family": {
@@ -234,7 +237,8 @@
     "delete-account.html (lines 18 and 26) promises that are already untrue. Slice 3 / owner wording.",
     "Money, owner decision: keeping the free month's first day means the next owner of a handed-on phone gets no free month. Gate off today (MEMBER_PLAN_GATE_ON false).",
     "The under-18 delete job is kept by the erase, but its gym and account parts need the gym key and sign-in the erase removes, so it can never finish. R-630's file (cloud/under18Job.ts).",
-    "The demo warning in DataCard (lines 91-92) says photos but not videos. Words, owner screen; later card."
+    "The demo warning in DataCard (lines 91-92) says photos but not videos. Words, owner screen; later card.",
+    "G5 feel review (slice 1), C: no \"Everything erased\" message after a full erase; the welcome after \"Start over anyway\" looks the same as after a full erase; the erase question has no verb and does not say what the gym or an online copy keeps; two red actions under \"Erase or start over\"; the welcome screen's empty gap, \"Try another way\" and phone-number line; the Light or dark help line and chip wrap; the chat bubble cut at the right edge."
   ],
   "gate_log": [
     {

@@ -85,7 +85,7 @@ export function eraseStepWords(name: string): string {
 export function eraseLeftBehindText(failed: readonly string[]): string {
   const words = [...new Set(failed.map(eraseStepWords))];
   const list = words.length <= 1 ? (words[0] ?? 'some data') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`;
-  return `Your workouts were erased, but not your ${list}. Tap Erase all data to try again.`;
+  return `Your workouts were erased, but not your ${list}. Tap Try again below.`;
 }
 
 /** Files the app wrote into the documents folder for the member to share (spreadsheets). */

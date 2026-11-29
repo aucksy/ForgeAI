@@ -58,16 +58,24 @@ appId: com.mettleup.app
       FIND: '^Erase everything$'
 - tapOn: "^Erase everything$"
 - extendedWaitUntil:
-    visible: 'Your workouts were erased, but not your progress and profile photos\. Tap Erase all data to try again\.'
+    visible: 'Your workouts were erased, but not your progress and profile photos\. Tap Try again below\.'
     timeout: 60000
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'Your workouts were erased, but not your progress and profile photos\. Tap Erase all data to try again\.'
+      FIND: 'Your workouts were erased, but not your progress and profile photos\. Tap Try again below\.'
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Try again$"
 - runFlow:
     file: sub-find.yaml
     env:
       FIND: "^Start over anyway$"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Takes you to the welcome screen\. What could not be erased stays on this phone\.'
 # Negative: no other step is named.
 - assertNotVisible: '.*other saved settings.*'
 - assertNotVisible: '.*Could not erase your data.*'
@@ -77,7 +85,7 @@ appId: com.mettleup.app
 - launchApp:
     stopApp: false
 - extendedWaitUntil:
-    visible: 'Your workouts were erased, but not your progress and profile photos\. Tap Erase all data to try again\.'
+    visible: 'Your workouts were erased, but not your progress and profile photos\. Tap Try again below\.'
     timeout: 20000
 - runFlow:
     file: sub-find.yaml
