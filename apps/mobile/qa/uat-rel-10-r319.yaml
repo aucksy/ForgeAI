@@ -7,9 +7,10 @@
 #    steps and, inside that branch only, "Have a Hevy routine link?" -> "Paste a Hevy link".
 #    (Flow 1 reads the routines offer after the Hevy import: "Hevy's file has your workouts ...".)
 #  - 5: "Erase all data" with no account and no Drive: the one question as before, no Drive line.
-#    Cancelled (flows 7-8 need this phone). The signed-in choice ("Erase this phone only" / "...
-#    and delete my MettleUp account") needs a Google sign-in the cloud phone cannot do: unit test
-#    test/onboarding/eraseWords.test.ts, and a short check on his phone after release.
+#    Cancelled (flows 7-8 need this phone). The signed-in choice (R-680: "Start over on this phone" /
+#    "Delete my account") needs a sign-in the cloud phone cannot do (Google, or a phone number with its
+#    WhatsApp proof): unit tests test/onboarding/eraseWords.test.ts and eraseQuietRetry.test.ts, and a
+#    short check on his phone before release.
 # Leaves the app on the tabs.
 appId: com.mettleup.app
 ---
@@ -170,7 +171,8 @@ appId: com.mettleup.app
       FIND: 'Erase all data\?'
 - assertVisible: 'Every workout, record, routine, body entry, photo and video, .*This phone goes back to new\..*'
 - assertNotVisible: '.*Your backup file in Google Drive stays.*'
-- assertNotVisible: "^Erase this phone only$"
+- assertNotVisible: "^Start over on this phone$"
+- assertNotVisible: '^What do you want to do\?$'
 - takeScreenshot: rel-77-erase-question-no-account
 - runFlow:
     file: sub-see.yaml

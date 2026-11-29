@@ -1,14 +1,18 @@
-# Part U632 (also alone: only=u632). R-632 slice 1 (No Gaps card, 29 Nov 2026): "Erase all data" clears every
-# place the app keeps something on this phone, names what it could not clear, and puts the look back to "Same as
-# phone". Runs with the phone set to LIGHT (the part sets it). From a fresh install with the demo:
+# Part U632 (also alone: only=u632). R-632 slice 1 and R-680 (No Gaps cards, 29 Nov 2026): "Erase all data" clears
+# every place the app keeps something on this phone and puts the look back to "Same as phone". If a part cannot be
+# cleared, the app tries again by itself; if that fails too, it says only "Something went wrong. Please try again."
+# with a "Try again" button (owner, 29 Nov 2026: never explain what the app is doing). Runs with the phone set to
+# LIGHT (the part sets it). From a fresh install with the demo:
 #  1. Settings -> Light or dark -> "Dark" (the member's own choice).
-#  2. The QA build's stand-in fails the progress-photo step once (mettleup://qa-fail?at=erase/progress-photos):
-#     Erase all data -> Erase everything -> the line names what stayed, exactly; "Start over anyway" shows.
-#     The app is still dark (the look changes only once the welcome screen is up).
+#  2. The QA build's stand-in fails the progress-photo step 4 times (mettleup://qa-fail?at=erase/progress-photos*4):
+#     the erase's own quiet retry fails (2), so the short line and "Try again" show. No step is named, and the
+#     two grey lines (what Erase does, where training is stored) stay on screen. The app is still dark.
 #  3. Home and back: the line is still there.
-#  4. "Start over anyway" -> the welcome screen, now light ("Same as phone"; the phone is light).
+#  4. "Try again" fails as well (the other 2): the app goes to the welcome screen anyway (what stayed is finished
+#     at the next start), now light ("Same as phone"; the phone is light).
 #  5. Into the app with the demo: Settings -> Light or dark shows "Same as phone".
-#  6. A full erase (nothing fails) lands on the welcome; stopped and opened again, still the welcome.
+#  6. Fails twice only (*2): the line and "Try again" show; "Try again" works, "Everything erased." shows for a
+#     moment, then the welcome; stopped and opened again, still the welcome.
 # Pictures rel-r632-*.png (qa-out/uat-release/). Run on his phone (profile owner) and with the largest text
 # (env font=2.0).
 appId: com.mettleup.app
@@ -35,8 +39,8 @@ appId: com.mettleup.app
       notVisible: "^Workout$"
     commands:
       - back
-# ---------------------------------------------------------------- 2. one step fails on purpose
-- openLink: "mettleup://qa-fail?at=erase/progress-photos"
+# ---------------------------------------------------------------- 2. one step fails 4 times on purpose
+- openLink: "mettleup://qa-fail?at=erase/progress-photos*4"
 - runFlow:
     file: sub-settings-page.yaml
     env:
@@ -45,7 +49,6 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: "^Erase all data$"
-# Before any failure the grey promise is there (R-632 item 10 hides it only after a part failure).
 # in-view: it is the line right under "Erase all data", which sub-find just centred
 - assertVisible: 'Deletes everything on this phone and starts over from the welcome screen\.'
 - tapOn: "^Erase all data$"
@@ -61,47 +64,49 @@ appId: com.mettleup.app
       FIND: '^Erase everything$'
 - tapOn: "^Erase everything$"
 - extendedWaitUntil:
-    visible: 'Everything else was erased, but not your progress and profile photos \(the app.s own copies, not your phone.s Gallery\)\. Tap Try again below\.'
+    visible: 'Something went wrong\. Please try again\.'
     timeout: 60000
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'Everything else was erased, but not your progress and profile photos \(the app.s own copies, not your phone.s Gallery\)\. Tap Try again below\.'
-# R-632 item 10: in the failure state the grey promise above is hidden (it sits just above this line, so it
-# would be on screen here).
-- assertNotVisible: 'Deletes everything on this phone and starts over from the welcome screen\.'
+      FIND: 'Something went wrong\. Please try again\.'
 - runFlow:
     file: sub-find.yaml
     env:
       FIND: "^Try again$"
+# R-680: the two grey lines stay (R-632 item 10 used to hide them in this state).
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Start over anyway$"
+      FIND: 'Your training is stored on this phone\.'
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: 'Takes you to the welcome screen\. What could not be erased stays on this phone\.'
-# R-632 item 10: the bottom line (right under this one when shown) is hidden in the failure state.
-- assertNotVisible: 'Your training is stored on this phone\.'
-# Negative: no other step is named.
-- assertNotVisible: '.*other saved settings.*'
+      FIND: 'Deletes everything on this phone and starts over from the welcome screen\.'
+# Negative: no step is named, and the R-632 words are gone.
+- assertNotVisible: '.*progress and profile photos.*'
+- assertNotVisible: '.*Everything else was erased.*'
+- assertNotVisible: '^Start over anyway$'
 - assertNotVisible: '.*Could not erase your data.*'
-- takeScreenshot: rel-r632-03-left-behind-line
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Try again$"
+- takeScreenshot: rel-r632-03-something-went-wrong
 # ---------------------------------------------------------------- 3. Home and back: the line stays
 - pressKey: Home
 - launchApp:
     stopApp: false
 - extendedWaitUntil:
-    visible: 'Everything else was erased, but not your progress and profile photos \(the app.s own copies, not your phone.s Gallery\)\. Tap Try again below\.'
+    visible: 'Something went wrong\. Please try again\.'
     timeout: 20000
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Start over anyway$"
-- takeScreenshot: rel-r632-04-left-behind-after-home
-# ---------------------------------------------------------------- 4. Start over anyway: the welcome, light
-- tapOn: "^Start over anyway$"
+      FIND: "^Try again$"
+- takeScreenshot: rel-r632-04-line-after-home
+# ---------------------------------------------------------------- 4. Try again fails too: the welcome, light
+- tapOn: "^Try again$"
 # R-248: the intro screens come first after an erase. Skip them.
 # in-view: the welcome screen just opened, so its top is in view
 - extendedWaitUntil:
@@ -112,6 +117,7 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: '^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead'
+- assertNotVisible: 'Something went wrong\. Please try again\.'
 - tapOn:
     text: "^Skip$"
     optional: true
@@ -154,7 +160,8 @@ appId: com.mettleup.app
       notVisible: "^Workout$"
     commands:
       - back
-# ---------------------------------------------------------------- 6. a full erase, then stopped and opened
+# ---------------------------------------------------------------- 6. fails twice: Try again works, then reopened
+- openLink: "mettleup://qa-fail?at=erase/progress-photos*2"
 - runFlow:
     file: sub-settings-page.yaml
     env:
@@ -173,11 +180,26 @@ appId: com.mettleup.app
     env:
       FIND: '^Erase everything$'
 - tapOn: "^Erase everything$"
+- extendedWaitUntil:
+    visible: 'Something went wrong\. Please try again\.'
+    timeout: 60000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Try again$"
+- tapOn: "^Try again$"
+# The done line shows for 1.2 seconds only; the picture may already show the welcome screen.
+# in-view: it is the line under "Erase all data", where the failure line was
+- extendedWaitUntil:
+    visible: 'Everything erased\.'
+    timeout: 10000
+    optional: true
+- takeScreenshot: rel-r632-07-everything-erased
 # in-view: the welcome screen just opened, so its top is in view
 - extendedWaitUntil:
     visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
     timeout: 90000
-- assertNotVisible: 'Everything else was erased, but not your.*'
+- assertNotVisible: 'Something went wrong\. Please try again\.'
 - tapOn:
     text: "^Skip$"
     optional: true
@@ -189,7 +211,6 @@ appId: com.mettleup.app
     element: "Get stronger every week"
     direction: UP
     timeout: 20000
-- takeScreenshot: rel-r632-07-welcome-after-full-erase
 - launchApp
 - tapOn:
     text: "Wait"

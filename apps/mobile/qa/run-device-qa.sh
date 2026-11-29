@@ -2392,10 +2392,11 @@ part_u456() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
-# R-632 slice 1 (No Gaps card, 29 Nov 2026): "Erase all data" names what it could not clear and puts the look back to
-# "Same as phone". The QA build's 'readFail' stand-in fails the progress-photo step once on purpose
-# (mettleup://qa-fail?at=erase/progress-photos), so the left-behind line, "Start over anyway", Home and back,
-# and the light welcome after a Dark choice are photographed; then a full erase and a restart. The phone is set
+# R-632 slice 1 and R-680 (No Gaps cards, 29 Nov 2026): "Erase all data" puts the look back to "Same as phone"; a part
+# it cannot clear (after its own quiet retry) shows only "Something went wrong. Please try again." and "Try again".
+# The QA build's 'readFail' stand-in fails the progress-photo step on purpose (mettleup://qa-fail?at=
+# erase/progress-photos*4, then *2), so the line, Home and back, "Try again" failing too (the welcome anyway),
+# the light welcome after a Dark choice, and "Try again" working are photographed; then a restart. The phone is set
 # to light for the flow and put back after. The '[ForgeErr] erase step "progress-photos" failed' line it makes is
 # expected here only. Starts afresh itself (demo). Also runs alone with only=u632. Pictures rel-r632-*.png.
 part_u632() {
