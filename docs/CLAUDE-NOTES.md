@@ -56,6 +56,16 @@ He said: "One more thing, do not fix any user experience issues on your own. Fir
 - Asked him about the already-built or his-own items: R-634 failure states (slice 1 on main, unreleased), R-636 watch keeps the workout on screen (his O-05/O-40 ask), R-637 card row (he said "I'm okay with the design"), R-638 drop set (his ask, waiting).
 - Keep going (not UI/UX): R-632 erase, R-667 D-01 release truth, R-669 (was R-665 in the helper; id clash with the pilot's R-665) F234 shop status bug (told: no new words or layout without asking), R-668 queue. The queue marks every UI/UX item 'Waits for your yes'; no helper takes one before his yes.
 
+## R-667. D-01: "shipped" only when Google Play really serves it - 29 Nov 2026
+
+Audit family D-01 (S1, his go of 29 Nov: "start fixing the most dangerous issues found"): releases were written down as shipped because a tag existed or an upload ran, never because Play served them. Built (Full lane, card docs/changes/R-667.json, design docs/designs/R-667.md):
+- store-truth.yml reads Play every 6 hours (public page + track list through a read-only edit that is deleted) and commits docs/release/store-truth.json when it changes (3-day heartbeat). Live phone version = the lower of the public page and the newest production release Play calls completed (Google's API says completed before managed publishing goes live).
+- The tracker (owner_inbox_page.py mark_shipped) moves a row to Live only when that read shows the release live; it moves back rows it had flipped wrongly; Admin app and watch rows are held; a read older than 7 days moves nothing.
+- ci.yml "Live claims match the store": a Live row saying "Released in vX" with X newer than the store read fails CI.
+- play-upload.yml ends with a read-back table of every track; a track without the build turns the run red (watch testing tracks waiting for Google's review get their own reason: re-run the upload after the review).
+- PROGRESS.md: a version moves to RELEASED only when the store read shows it live.
+Nothing released, nothing changed on Play.
+
 ## R-666. In what order are we fixing? - 29 Nov 2026
 
 He asked (about 19:15 IST): "In what sequence are we fixing the issues? I am in the impression that we are fixing the most dangerous, most serious issues from the audit, alongside the issues that I personally shared, I think they are about 40 or something, and maybe the new audit ... the feel audit ... We are picking those up as well, I'm not sure you tell me"

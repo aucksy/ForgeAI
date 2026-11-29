@@ -1912,35 +1912,50 @@ window.addEventListener("hashchange", fromHash);
 """
 
 
-def mark_shipped(text):
+_LOAD_TRUTH = object()
+
+
+def mark_shipped(text, truth=_LOAD_TRUTH, tag_for=None, now=None):
     """R-233 (owner, 31 Oct 2026: "they are now released ... I shouldn't have to tell you this every time").
-    A backlog row still at "Next release" whose F-id is named in a commit that a release tag already holds
-    is flipped to "Live", with the first release that had it. Runs on every build, so it never goes stale."""
+    R-667 (family D-01, 29 Nov 2026): a TAG is not Play. A backlog row at "Next release" whose F-id is named in a
+    commit that a release tag holds moves to "Live" only when Google Play really serves that release to every
+    member (docs/release/store-truth.json, a machine read of the public Play page + Play's track list, taken
+    from origin/main when it is newer). A row the old rule flipped for a version Play does not serve goes back.
+    A store read that is missing, older than 7 days or unknown moves nothing either way. Admin app rows and
+    watch rows are held back (a phone release proves neither). scripts/ci/store_truth.py has the rules."""
     import subprocess
+    from datetime import datetime, timezone
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "ci"))
+    import store_truth
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
     def git(*a):
         try:
             return subprocess.run(["git", "-C", root, *a], capture_output=True, text=True, timeout=30).stdout
         except Exception as e:  # quiet: no git here = nothing flipped, said once
             print("mark_shipped: git not usable (" + str(e) + "); rows left as they are")
             return ""
-    flipped = []
-    def one(m):
-        fid = m.group(2)
+
+    def first_tag(fid):
         commits = git("log", "--format=%H", "-E", r"--grep=\b" + fid + r"\b").split()
         if not commits:
-            return m.group(0)
+            return None
         # The NEWEST commit naming the item (15 Nov 2026): the oldest one is often a note that only named it
         # (F217 was first named in the 0.78.0 review notes, inside v0.78.0), which flipped unreleased work to Live.
         tags = git("tag", "--contains", commits[0], "--sort=creatordate", "--list", "v*").split()
-        if not tags:
-            return m.group(0)
-        flipped.append(fid + " -> " + tags[0])
-        return m.group(1) + "Live" + m.group(3) + "Released in " + tags[0] + ". "
-    text = re.sub(r"^(\| (F\d+) [^|\n]*\| )Next release( \| )", one, text, flags=re.M)
-    for f in flipped:
-        print("R-233: shipped, now Live: " + f)
-    return text, len(flipped)
+        return tags[0] if tags else None
+
+    if truth is _LOAD_TRUTH:
+        truth = store_truth.load_truth(root)
+    text, rep = store_truth.apply_live_truth(text, truth, tag_for or first_tag, now or datetime.now(timezone.utc))
+    print("R-667: " + rep["line"])
+    for f in rep["flipped"]:
+        print("R-667: Google Play serves it, now Live: " + f)
+    for f in rep["back"]:
+        print("R-667: back to Next release (Play does not serve it yet): " + f)
+    for f in rep["held"]:
+        print("R-667: stays Next release: " + f)
+    return text, len(rep["flipped"]) + len(rep["back"])
 
 
 def main(argv):
