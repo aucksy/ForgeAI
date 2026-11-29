@@ -1,10 +1,11 @@
 // R-692 (F267, O-22, owner 27 Nov 2026): the Dues tab on Money shows how many members are late to pay,
 // always (also 0), and it is the SAME number as the Money badge on the menu and bottom bar. One shared
 // pure function counts it, so the two can never drift apart (audit family D-05).
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import * as collections from '../../src/crm/logic/collections';
 import { lateMemberCount } from '../../src/crm/logic/collections';
 import { makeMember, makeMembership, makePayment } from './fixtures';
 
@@ -70,5 +71,41 @@ describe('R-692 family check: the Money badge and the Dues tab use the one share
     expect(money).toMatch(/\{ value: 'dues', label: 'Dues', count: lateCount \}/);
     expect(money).toMatch(/\{ value: 'collections', label: 'Collections' \}/);
     expect(money).toMatch(/const lateCount = useMemo\(\s*\(\) => lateMemberCount\(snapshot\.members, snapshot\.memberships, snapshot\.payments, today\),/);
+  });
+
+  // R-692 G5 code review (30 Nov): branches/logic.ts had its own copy of the late rule in two places (the branch
+  // card's 'owing' and the 'owing' list across branches). Now every place asks the one shared lateMembers list.
+  it('lateMembers is the shared list, and lateMemberCount is its length', () => {
+    const lateMembers = (collections as Record<string, unknown>).lateMembers as
+      | ((...a: unknown[]) => { member: { id: string }; totalP: number }[])
+      | undefined;
+    expect(typeof lateMembers).toBe('function');
+    const late = makeMember({ id: 'late' });
+    const early = makeMember({ id: 'early' });
+    const ms1 = makeMembership({ id: 'ms1', memberId: 'late', priceP: 200_000, joiningFeeP: 0, startsOn: '2026-07-01' });
+    const ms2 = makeMembership({ id: 'ms2', memberId: 'early', priceP: 200_000, joiningFeeP: 0, startsOn: '2026-08-02', endsOn: '2026-09-01' });
+    const rows = lateMembers!([late, early], [ms1, ms2], [], TODAY);
+    expect(rows.map((r) => r.member.id)).toEqual(['late']);
+    expect(rows.length).toBe(lateMemberCount([late, early], [ms1, ms2], [], TODAY));
+  });
+
+  it('no file under src/crm writes the late rule itself, except logic/collections.ts', () => {
+    const crm = resolve(__dirname, '../../src/crm');
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const name of readdirSync(dir)) {
+        const p = join(dir, name);
+        if (statSync(p).isDirectory()) walk(p);
+        else if (/\.(ts|tsx)$/.test(name)) files.push(p);
+      }
+    };
+    walk(crm);
+    const inline = files
+      .filter((p) => relative(crm, p).split('\\').join('/') !== 'logic/collections.ts')
+      .filter((p) => /bucket !== 'upcoming'/.test(readFileSync(p, 'utf8')))
+      .map((p) => relative(crm, p).split('\\').join('/'));
+    expect(inline).toEqual([]);
+    expect(src('branches/logic.ts')).toMatch(/lateMembers\(snap\.members, snap\.memberships, snap\.payments, today\)/);
+    expect(src('branches/logic.ts')).toMatch(/lateMembers\(b\.snap\.members, b\.snap\.memberships, b\.snap\.payments, today\)/);
   });
 });

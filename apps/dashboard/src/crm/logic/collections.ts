@@ -423,10 +423,23 @@ export function duesByMember(rows: readonly DueRow[]): MemberDueRow[] {
   );
 }
 /**
+ * R-692 (F267, O-22): the members who are LATE to pay, one row per person. A plan that has not started yet is a
+ * sale, not a debt, so it does not count; an archived member who still owes does (archiving does not cancel a
+ * debt). The one home of this rule: the Money badge, the Dues tab, the branch card's 'owing' and the 'owing' list
+ * across branches all ask it, so they can never disagree (R-692 G5 family fix, 30 Nov 2026). PURE.
+ */
+export function lateMembers(
+  members: readonly Member[],
+  memberships: readonly Membership[],
+  payments: readonly Payment[],
+  today: DateISO,
+): MemberDueRow[] {
+  return duesByMember(duesLedger(members, memberships, payments, today).filter((d) => d.bucket !== 'upcoming'));
+}
+
+/**
  * R-692 (F267, O-22): how many members are LATE to pay, counted in people. The Money badge (menu and bottom bar)
- * and the Dues tab on Money both show this one number, so they can never disagree. A plan that has not started
- * yet is a sale, not a debt, so it does not count; an archived member who still owes does (archiving does not
- * cancel a debt). PURE.
+ * and the Dues tab on Money both show this one number. PURE.
  */
 export function lateMemberCount(
   members: readonly Member[],
@@ -434,5 +447,5 @@ export function lateMemberCount(
   payments: readonly Payment[],
   today: DateISO,
 ): number {
-  return duesByMember(duesLedger(members, memberships, payments, today).filter((d) => d.bucket !== 'upcoming')).length;
+  return lateMembers(members, memberships, payments, today).length;
 }

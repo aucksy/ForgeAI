@@ -8,7 +8,7 @@
 
 import type { CrmSnapshot } from '../data/adapter';
 import type { KeyValueStore } from '../data/local';
-import { duesByMember, duesLedger } from '../logic/collections';
+import { lateMembers } from '../logic/collections';
 import { addDays, type DateISO } from '../logic/dates';
 import { collectedOn, inTile } from '../logic/homeTiles';
 import { buildMemberView } from '../logic/membership';
@@ -176,7 +176,7 @@ export function branchSummary(
 ): BranchSummary {
   const views = branchViews(snap, today);
   const month = today.slice(0, 7);
-  const dues = duesByMember(duesLedger(snap.members, snap.memberships, snap.payments, today).filter((d) => d.bucket !== 'upcoming'));
+  const dues = lateMembers(snap.members, snap.memberships, snap.payments, today);
   let collectedMonthP = 0;
   for (const p of snap.payments) if (!p.voided && p.paidOn.slice(0, 7) === month) collectedMonthP += p.amountP;
   let inToday = 0;
@@ -238,9 +238,7 @@ export function acrossBranches(
   for (const b of branches) {
     const views = branchViews(b.snap, today);
     const owed = new Map(
-      duesByMember(duesLedger(b.snap.members, b.snap.memberships, b.snap.payments, today).filter((d) => d.bucket !== 'upcoming')).map(
-        (d) => [d.member.id, d.totalP],
-      ),
+      lateMembers(b.snap.members, b.snap.memberships, b.snap.payments, today).map((d) => [d.member.id, d.totalP]),
     );
     for (const view of views) {
       const dueP = owed.get(view.member.id) ?? 0;
