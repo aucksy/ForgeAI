@@ -29,7 +29,8 @@
     "docs/changes/R-688.json",
     "apps/mobile/src/tracker/services/draftSets.ts",
     "apps/mobile/src/tracker/store/activeWorkoutStore.ts",
-    "apps/mobile/src/tracker/services/volumeService.ts"
+    "apps/mobile/src/tracker/services/volumeService.ts",
+    "apps/mobile/src/tracker/engine/logTypes.ts"
   ],
   "gates": {
     "G0_family": {
