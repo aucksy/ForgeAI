@@ -14,7 +14,8 @@
     "Cause 3 (covered on a phone): the bell panel sits inside the sticky header (z-index 20); the AI Assistant button (fixed, z-index 35, 90 px above the bottom) hides only for [aria-modal] or [data-floating] overlays, and the bell panel has neither, so on a phone the button lies over the lower right of the panel and a tap there opens the Assistant instead of the card.",
     "Not reproduced: a card that ignores every tap. The History button's onClick is the same in the code and in the live bundle (checked against app.mettleup.fit's index bundle), CSS has no pointer-events block, and the existing e2e tap of a just-removed History card passes in CI. The three causes above are the ways a real owner's tap shows nothing; the fix covers all three.",
     "G5 code review 30 Nov: a finished online join lands on Enquiries' 'due' filter, where it is not shown (fix owed).",
-    "G5 code review 30 Nov: the e2e checks only the address, not that the card's person is on the opened page (fix owed)."
+    "G5 code review 30 Nov: the e2e checks only the address, not that the card's person is on the opened page (fix owed).",
+    "G5 fix plan 30 Nov: an alert carries no enquiry id or member id (supabase 0075 _alert_json sends id, kind, line, route, urgent, at; History adds doneHow from 0098). So a finished enquiry card (online_join, friend_referred, page_question) opens Enquiries on the chip that holds it, from doneHow: joined -> Joined, not_interested -> Not interested, called -> Later, anything else -> All. A finished check-in number still opens the full Members list (no member id to open)."
   ],
   "approved_by": "Standard lane, no ask needed. Owner, 29 Nov 2026 ~22:18 IST: \"Yo, I'm going to sleep, so you keep implementing the fixes basis your best decisions. I'll review them in the morning\"",
   "status": "active",
@@ -30,7 +31,12 @@
     "apps/dashboard/e2e/bell-history-open.spec.mjs",
     "docs/changes/R-687.json",
     "docs/system-map/FIX-QUEUE.md",
-    "docs/OWNER-INBOX.md"
+    "docs/OWNER-INBOX.md",
+    "apps/dashboard/src/crm/logic/enquiries.ts (G5 fix 1: the chip an address opens, /enquiries/<chip>, and the address that shows one enquiry)",
+    "apps/dashboard/src/crm/ui/screens/Enquiries.tsx (G5 fix 1: the page starts on the chip in its address; no other change)",
+    "apps/dashboard/src/crm/CrmApp.tsx (G5 fix 1: one line at the enquiries case passes the address segment and keys the page by it; R-692 code is done, same coordinator)",
+    "apps/dashboard/src/crm/assistant/execute.ts (G0 family: the Assistant's \"Enquiry saved\" opens the chip that shows the new enquiry)",
+    "apps/dashboard/test/crm/assistant/planExecute.test.ts (G3: the failing test for the Assistant's enquiry address)"
   ],
   "gates": {
     "G0_family": {

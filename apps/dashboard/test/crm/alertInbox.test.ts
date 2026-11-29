@@ -21,6 +21,8 @@ import {
   unreadIds,
   type AlertInbox,
 } from '../../src/crm/logic/alertInbox';
+import { enquiryFilterFrom, filterEnquiries } from '../../src/crm/logic/enquiries';
+import type { Enquiry } from '../../src/crm/types';
 
 const NOW = Date.parse('2026-11-16T11:00:00+05:30');
 const MIN = 60_000;
@@ -210,8 +212,53 @@ describe('the words', () => {
 // waits, so a finished online join or check-in number (both point at Today) opens where it now lives.
 describe('where a History card opens', () => {
   it('a finished online join opens Enquiries, a finished check-in number opens Members', () => {
-    expect(historyRoute({ kind: 'online_join', done: true }, '/')).toBe('/enquiries');
+    expect(historyRoute({ kind: 'online_join', done: true, doneHow: 'joined' }, '/')).toMatch(/^\/enquiries/);
     expect(historyRoute({ kind: 'phone_link', done: true }, '/')).toBe('/members');
+  });
+
+  // G5 code review 30 Nov: Enquiries opens on "Follow up today", and a finished request is not there. A finished
+  // enquiry card opens Enquiries on the chip that holds the person (the server's doneHow, 0098), or on All.
+  it('a finished enquiry card opens Enquiries on the chip that holds it', () => {
+    expect(historyRoute({ kind: 'online_join', done: true, doneHow: 'joined' }, '/')).toBe('/enquiries/joined');
+    expect(historyRoute({ kind: 'online_join', done: true, doneHow: 'not_interested' }, '/')).toBe('/enquiries/lost');
+    expect(historyRoute({ kind: 'online_join', done: true, doneHow: 'called' }, '/')).toBe('/enquiries/later');
+    expect(historyRoute({ kind: 'online_join', done: true, doneHow: 'gone' }, '/')).toBe('/enquiries/all');
+    expect(historyRoute({ kind: 'online_join', done: true }, '/')).toBe('/enquiries/all');
+    // The same for a friend's enquiry and a web page question (both point at Enquiries).
+    expect(historyRoute({ kind: 'friend_referred', done: true, doneHow: 'joined' }, '/enquiries')).toBe('/enquiries/joined');
+    expect(historyRoute({ kind: 'page_question', done: true, doneHow: 'not_interested' }, '/enquiries')).toBe('/enquiries/lost');
+    expect(historyRoute({ kind: 'page_question', done: true, doneHow: 'chat_done' }, '/enquiries')).toBe('/enquiries/all');
+    // A friend who is already a member is news about that member: its own page.
+    expect(historyRoute({ kind: 'friend_referred', done: true }, '/members/m1')).toBe('/members/m1');
+    // Not done yet: it still waits where it pointed (Today, or Follow up today).
+    expect(historyRoute({ kind: 'friend_referred', done: false }, '/enquiries')).toBe('/enquiries');
+  });
+
+  it('the chip it opens shows that person', () => {
+    const today = '2026-11-16';
+    const base: Enquiry = {
+      id: 'e1', gymId: 'g1', name: 'Kiran Patel', phone: '+919829011111', interest: null, followUpOn: today, status: 'open', memberId: null, createdAt: NOW, updatedAt: NOW,
+    } as Enquiry;
+    const cases: [string, Enquiry][] = [
+      ['joined', { ...base, status: 'joined' }],
+      ['not_interested', { ...base, status: 'lost' }],
+      ['called', { ...base, followUpOn: '2026-11-20' }],
+      ['gone', base],
+    ];
+    for (const [how, e] of cases) {
+      const route = historyRoute({ kind: 'online_join', done: true, doneHow: how }, '/');
+      const chip = enquiryFilterFrom(route.split('/')[2]);
+      expect(chip, route).toBeDefined();
+      expect(filterEnquiries([e], chip!, today).map((x) => x.name), route).toEqual(['Kiran Patel']);
+    }
+    // The page's own start, "Follow up today", would hide a joined one: the reason for the chip.
+    expect(filterEnquiries([{ ...base, status: 'joined' }], 'due', today)).toEqual([]);
+  });
+
+  it('keeps the doneHow the server sends on a History card', () => {
+    const box = inbox([], [{ ...q('h1', NOW - 9 * MIN), kind: 'online_join', route: '/', read: true, left: 'done', leftAt: NOW - 5 * MIN, done: true, doneHow: 'joined' }]);
+    expect(box.history[0]?.doneHow).toBe('joined');
+    expect(historyRoute(box.history[0]!, box.history[0]!.route)).toBe('/enquiries/joined');
   });
 
   it('one that still waits opens Today, where it still waits', () => {

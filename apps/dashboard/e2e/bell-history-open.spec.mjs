@@ -2,6 +2,8 @@
 // to open. A History card must always open something the person can see:
 //  1. Phone 390: a finished online join opens Enquiries and a finished check-in number opens Members (Today lists only
 //     what still waits, so Today would show nothing); a payment and an app join older than 7 days open their pages.
+//     Code review 30 Nov: the card's person must be ON the page that opens, not only the address right. Enquiries
+//     starts on "Follow up today", where a joined request is not, so a finished request opens the Joined chip.
 //  2. Phone 390: a card whose page is already open closes the panel and brings that page back to its top (navigate()
 //     alone does nothing when the address is already that page).
 //  3. Phone 390 with the AI Assistant on: its button is gone while the bell is open (it lay over the panel's lower
@@ -13,7 +15,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { NoSuchFunction, installAlertInbox, openApp, startOnlineGym } from './support.mjs';
+import { NoSuchFunction, addMember, addPlan, installAlertInbox, openApp, sell, startOnlineGym } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -38,19 +40,66 @@ const fabOf = (page) => page.locator('[data-assistant-fab]');
 /** Everything here is in History: two finished requests whose page was Today, and two older-than-7-days news lines. */
 function historyItems(t) {
   return [
-    { id: 'j1', kind: 'online_join', ref: 'e1', line: 'Kiran asked to join your gym online (Monthly, from 30 Nov). Make them a member on Today.', route: '/', at: t - 3 * 60 * MIN, handledAt: t - 2 * 60 * MIN, handledBy: 'Owner' },
-    { id: 'p1', kind: 'phone_link', ref: 'l1', line: 'Meena typed their number at the check-in poster. Confirm it on Today.', route: '/', at: t - 5 * 60 * MIN, handledAt: t - 4 * 60 * MIN, handledBy: 'Owner' },
+    { id: 'j1', kind: 'online_join', ref: 'e1', line: 'Kiran asked to join your gym online (Monthly, from 30 Nov). Make them a member on Today.', route: '/', at: t - 3 * 60 * MIN, handledAt: t - 2 * 60 * MIN, handledHow: 'joined', handledBy: 'Owner' },
+    { id: 'p1', kind: 'phone_link', ref: 'l1', line: 'Meena typed their number at the check-in poster. Confirm it on Today.', route: '/', at: t - 5 * 60 * MIN, handledAt: t - 4 * 60 * MIN, handledHow: 'decided', handledBy: 'Owner' },
     { id: 'm1', kind: 'paid_online', line: 'Neha paid online for Monthly. See it on Money.', route: '/money', at: t - 8 * DAY },
     { id: 'v1', kind: 'member_joined', line: 'Vikram joined your gym in the MettleUp app. See them in Members using the app.', route: '/members/app', at: t - 9 * DAY },
   ];
+}
+
+/** The people the cards are about (full names: a card says the first name only). */
+const PEOPLE = { Kiran: 'Kiran Patel', Meena: 'Meena Joshi', Neha: 'Neha Gupta', Vikram: 'Vikram Rao' };
+
+/** 0098 sends how a done item was handled (doneHow). The shared pretend server says 'reply' for all, so set ours. */
+function withDoneHow(server, box) {
+  const inner = server.answer.bind(server);
+  const fix = (out) => {
+    for (const h of out?.history ?? []) {
+      const a = box.list.find((x) => x.id === h.id);
+      if (a?.handledHow) h.doneHow = a.handledHow;
+    }
+    return out;
+  };
+  server.answer = (fn, args) => {
+    const out = inner(fn, args);
+    if (fn !== 'owner_alert_list') return out;
+    return out && typeof out.then === 'function' ? out.then(fix) : fix(out);
+  };
 }
 
 async function gymWithHistory(page) {
   const server = await openApp(page);
   const box = installAlertInbox(server);
   box.on = true;
+  withDoneHow(server, box);
+  // Vikram joined in the MettleUp app (owner_app_members).
+  server.appMembers = [{ member_id: 'app-vikram', name: PEOPLE.Vikram, phone: null, joined_at: '2026-10-10T10:00:00Z', last_seen: '2026-10-16T10:00:00Z', orders: 0, spent_p: 0 }];
   await startOnlineGym(page);
+  // Neha bought Monthly (Money lists her payment). Meena is a member (her check-in number was confirmed).
+  // The shared steps use the phone's bottom bar, so a computer adds them at phone size first.
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await addPlan(page, { name: 'Monthly', price: '1500' });
+  await addMember(page, { name: PEOPLE.Neha, phone: '98290 72222' });
+  await sell(page, { received: '1500' });
+  await addMember(page, { name: PEOPLE.Meena, phone: '98290 71111' });
+  await expect
+    .poll(() => server.rows('member').map((m) => m.fullName).sort().join(), { message: 'the members reached the server', timeout: 15_000 })
+    .toBe([PEOPLE.Meena, PEOPLE.Neha].join());
+  if (size) await page.setViewportSize(size);
   const t = await page.evaluate(() => Date.now());
+  // Kiran's online join request: made a member, so the enquiry is closed as Joined (0077; 0098 doneHow 'joined').
+  server.version += 1;
+  server.records.set('enquiry:join-kiran', {
+    k: 'enquiry',
+    id: 'join-kiran',
+    x: false,
+    ver: server.version,
+    d: {
+      id: 'join-kiran', gymId: server.gym.gymId, name: PEOPLE.Kiran, phone: '+919829073333', interest: 'Monthly',
+      followUpOn: null, status: 'joined', memberId: null, createdAt: t - 3 * 60 * MIN, updatedAt: t - 2 * 60 * MIN,
+    },
+  });
   box.list.push(...historyItems(t));
   await page.reload();
   return { server, box };
@@ -72,7 +121,7 @@ const click = (l) => l.click();
 
 async function everyCardOpens(page, press, size) {
   const cases = [
-    ['Kiran', '#/enquiries'],
+    ['Kiran', '#/enquiries/joined'],
     ['Meena', '#/members'],
     ['Neha', '#/money'],
     ['Vikram', '#/members/app'],
@@ -87,8 +136,12 @@ async function everyCardOpens(page, press, size) {
     await press(card.getByRole('button'));
     await expect.poll(() => hash(page), { message: `${who}'s History card opens ${where}` }).toBe(where);
     await expect(panelOf(page)).toHaveCount(0);
+    // The person the card is about is on the page that opened (code review: the address alone proves nothing).
+    const person = page.getByRole('main').getByText(PEOPLE[who], { exact: true }).first();
+    await expect(person, `${PEOPLE[who]} shows on ${where}`).toBeVisible({ timeout: 15_000 });
+    await person.scrollIntoViewIfNeeded();
+    await shot(page, `bell-history-2-${size}-opened-${who.toLowerCase()}`);
   }
-  await shot(page, `bell-history-2-${size}-opened`);
 }
 
 test('Phone: every History card opens a page that shows it', async ({ page }) => {

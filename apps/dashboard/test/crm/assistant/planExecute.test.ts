@@ -196,6 +196,18 @@ describe('doing a confirmed task', () => {
     expect(writer.recordPayment).toHaveBeenCalledWith(expect.objectContaining({ memberId: 'm_pooja', membershipId: 'ms_pooja', amountP: 200_000, method: 'upi', paidOn: TODAY, requestId: 'req-record_payment' }));
   });
 
+  // R-687 G0 family (30 Nov 2026): Enquiries opens on "Follow up today". The Assistant's new enquiry is called back
+  // tomorrow unless told a day, so "Enquiry saved" must open the chip that shows it, not a list without it.
+  it('a saved enquiry opens Enquiries on the chip that shows it', async () => {
+    const { deps } = fakeDeps();
+    const later = draftOf({ tool: 'add_enquiry', input: { name: 'Kiran', phone: '9811122233', interest: '', follow_up: '', notes: '' } });
+    const r1 = await executeTask({ id: 't-enq-later', drafts: [later] }, d, deps);
+    expect(r1.steps[0]).toMatchObject({ ok: true, path: '/enquiries/later' });
+    const today = draftOf({ tool: 'add_enquiry', input: { name: 'Amit', phone: '9811122244', interest: '', follow_up: TODAY, notes: '' } });
+    const r2 = await executeTask({ id: 't-enq-today', drafts: [today] }, d, deps);
+    expect(r2.steps[0]).toMatchObject({ ok: true, path: '/enquiries' });
+  });
+
   it('a message: the app members by id, the rest to the WhatsApp queue', async () => {
     const { deps, calls } = fakeDeps();
     const dr = draftOf(message({ audience: { group: 'members', days: 0, plan: '', batch: '', trainer: '', names: ['Preeti', 'Pooja'] } }));
