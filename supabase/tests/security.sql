@@ -132,6 +132,9 @@ declare
     -- 0120 (R-653): a test run marks the gym it just made (needs the test key, whose SHA-256 only the database holds;
     -- marks only a gym under 30 minutes old that never paid; audit row).
     'qa_mark_test_gym',
+    -- 0122 (R-653): an owner changes a number on Staff & sign-in (the key first: the gym OWNER only, his own row or a
+    -- desk row; his own new number only waits until a WhatsApp code proves it).
+    'owner_change_person_phone',
     -- 0068: find my gym by my proven number (a one-use signed 'member' proof; the link also needs the member key).
     'member_find_gyms','member_claim_phone',
     -- 0093: sign in with your phone number (the same one-use signed 'member' proof; answers only the proven number's own gyms and roles).

@@ -120,7 +120,8 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t24_is('8mine', d->>'name', 'Asha strength v2');
 
   -- 9. The identity checks are 0023's: a different first name and a typed-only number see nothing.
-  update public.gym_members set name = 'Imposter' where key_hash = public._hash_key(ka);
+  -- R-653 (0121): typed only, never confirmed in the app.
+  update public.gym_members set name = 'Imposter', phone_checked_at = null where key_hash = public._hash_key(ka);
   r := public.member_gym_plans(ka);
   checks := checks + 1; fails := fails || pg_temp.t24_is('9name', r->>'error', 'NAME_MISMATCH');
   update public.gym_members set name = 'Asha', checkin_phone = null where key_hash = public._hash_key(ka);

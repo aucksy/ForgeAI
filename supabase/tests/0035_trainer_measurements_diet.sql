@@ -192,7 +192,8 @@ begin
 
   -- ================================================================ people who are no longer allowed
   -- 14. The identity checks are 0023's: a different first name sees nothing.
-  update public.gym_members set name = 'Imposter' where key_hash = public._hash_key(ka);
+  -- R-653 (0121): typed only, never confirmed in the app.
+  update public.gym_members set name = 'Imposter', phone_checked_at = null where key_hash = public._hash_key(ka);
   checks := checks + 1; fails := fails || pg_temp.t35_is('14name', public.member_measurements(ka)->>'error', 'NAME_MISMATCH');
   checks := checks + 1; fails := fails || pg_temp.t35_is('14namediet', public.member_diet_plans(ka)->>'error', 'NAME_MISMATCH');
   update public.gym_members set name = 'Asha' where key_hash = public._hash_key(ka);

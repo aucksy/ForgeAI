@@ -58,6 +58,8 @@ begin
   -- R-653 (0121): a typed number is no longer the person. These test members confirmed their number in the app.
   update public.gym_members set phone_checked_at = now()
     where gym_id in (ga, gb) and checkin_phone is not null and phone_checked_at is null;
+  -- R-653 (0121): this one only TYPED the number (never confirmed it), so the name decides nothing: refused.
+  update public.gym_members set phone_checked_at = null where key_hash = public._hash_key(kw);
 
   -- 1. The gym's own start date.
   r := public.member_join_day(ka);

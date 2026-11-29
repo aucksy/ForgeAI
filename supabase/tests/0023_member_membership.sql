@@ -81,7 +81,8 @@ begin
   if r->>'error' is distinct from 'NOT_ON_ROSTER' then fails := fails || ' 5:' || r::text; end if;
 
   -- 6. On the list with no plan at all: ok, nothing current, nothing next.
-  update public.gym_members set checkin_phone = '+919829054321' where key_hash = public._hash_key(kb);
+  -- R-653 (0121): Bilal confirms the number in the app (a typed number alone no longer opens the list person).
+  update public.gym_members set checkin_phone = '+919829054321', phone_checked_at = now() where key_hash = public._hash_key(kb);
   r := public.member_membership(kb);
   checks := checks + 1;
   if r->>'ok' is distinct from 'true' or jsonb_typeof(r->'current') <> 'null' or jsonb_typeof(r->'next') <> 'null'
@@ -90,7 +91,8 @@ begin
   end if;
 
   -- 6b. Someone who typed another member's number (a different first name) sees nothing of theirs.
-  update public.gym_members set name = 'Imposter' where key_hash = public._hash_key(kb);
+  -- R-653 (0121): typed only, never confirmed in the app.
+  update public.gym_members set name = 'Imposter', phone_checked_at = null where key_hash = public._hash_key(kb);
   r := public.member_membership(kb);
   checks := checks + 1;
   if r->>'error' is distinct from 'NAME_MISMATCH' or r::text ~ 'Bilal' then fails := fails || ' 6b:' || r::text; end if;
