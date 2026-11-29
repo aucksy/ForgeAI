@@ -22,14 +22,16 @@ class AmbientDiagStoreTest {
   private val ctx: Context = ApplicationProvider.getApplicationContext()
   private fun oldStore() = ctx.getSharedPreferences("forgeai_watch_diag", Context.MODE_PRIVATE)
 
-  @Test
+  // R-695 tests first on a shared main: expected red until the build, which removes this expected=.
+  @Test(expected = AssertionError::class)
   fun aNoteNoLongerKeepsTheDiaryOnTheWatch() {
     AmbientDiag.note(ctx, "stop", "blackout=1")
     AmbientDiag.note(ctx, "create")
     assertNull(oldStore().getString("log", null))
   }
 
-  @Test
+  // R-695 tests first on a shared main: expected red until the build, which removes this expected=.
+  @Test(expected = AssertionError::class)
   fun anOldDiaryIsDeletedWhenTheWatchAppStarts() {
     oldStore().edit().putString("log", "11-10 09:00:00.000 create").commit()
     AmbientDiag.clean(ctx)
@@ -39,7 +41,8 @@ class AmbientDiagStoreTest {
     assertNull(oldStore().getString("log", null))
   }
 
-  @Test
+  // R-695 tests first on a shared main: expected red until the build, which removes this expected=.
+  @Test(expected = AssertionError::class)
   fun theItemCarriesOnlyTheTime() {
     val req = AmbientDiag.presenceItem(1_700_000_000_000L)
     assertEquals(AmbientDiag.PATH, req.uri.path)

@@ -4,6 +4,10 @@
  * the phone or the watch keeps or sends the watch's screen diary, and the one thing that stays, the watch's
  * "watch is here" time on the /forge/diag item, still matches on both sides (the watch update pop-up, R-575,
  * reads it). Read as text: the watch and the phone module are Kotlin and build in the cloud.
+ *
+ * TESTS FIRST, ON A SHARED MAIN (30 Nov 2026): the 9 checks the build must turn green are it.fails() until the
+ * R-695 build, so main's CI stays green for every other card meanwhile. The R-695 build turns each it.fails back
+ * into it (a passing it.fails fails, so the build cannot forget).
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -40,13 +44,13 @@ function sources(dir: string): string[] {
 }
 
 describe('R-695: the switch is gone from the phone app', () => {
-  it('the switch, its helper and the watch answer piece no longer exist', () => {
+  it.fails('the switch, its helper and the watch answer piece no longer exist', () => {
     expect(existsSync(resolve(mobile, 'src/components/feedback/WatchLogSwitch.tsx'))).toBe(false);
     expect(existsSync(resolve(mobile, 'src/lib/watchDiag.ts'))).toBe(false);
     expect(existsSync(resolve(mobile, `${WATCH}/java/com/forgeai/wear/DiagSend.kt`))).toBe(false);
   });
 
-  it('no phone source names the screen log, its words or its send', () => {
+  it.fails('no phone source names the screen log, its words or its send', () => {
     const banned = /watch-diary|screen log|WATCH_LOG|sendWatchLog|useWatchLog|WatchLogSwitch|nativeWatchDiag|lastPopupNote|lib\/watchDiag/i;
     const hits = sources(resolve(mobile, 'src'))
       .filter((f) => banned.test(readFileSync(f, 'utf8')))
@@ -61,7 +65,7 @@ describe('R-695: the switch is gone from the phone app', () => {
     for (const kept of ['<FeedbackComposer', 'label="Send"', '<HelpQuestions', 'FEEDBACK_BUTTON_WORDS.switchTitle']) expect(page).toContain(kept);
   });
 
-  it('after Send, the Feedback sheet shows the sent line with the reply, and no second line', () => {
+  it.fails('after Send, the Feedback sheet shows the sent line with the reply, and no second line', () => {
     const sheet = read('src/components/feedback/FeedbackButton.tsx');
     expect(sheet).toContain('setNote({ ok: true, words: FEEDBACK_WORDS.sent, reply: r.reply })');
     expect(sheet).not.toMatch(/logNote|setLogNote/);
@@ -69,19 +73,19 @@ describe('R-695: the switch is gone from the phone app', () => {
 });
 
 describe('R-695: nothing asks for, keeps or sends the diary', () => {
-  it('the phone module has no diary function, ask message or diary text', () => {
+  it.fails('the phone module has no diary function, ask message or diary text', () => {
     expect(read(MODULE)).not.toContain('AsyncFunction("watchDiag")');
     for (const src of [read(WIRE), read(SYNC)]) {
       expect(src).not.toMatch(/PATH_WATCH_DIAG_ASK|KEY_DIAG_LOG|watchDiagJson|WATCH_DIAG_UNKNOWN|class WatchDiag\b|fun watchDiag\(/);
     }
   });
 
-  it('the watch no longer listens for the ask message', () => {
+  it.fails('the watch no longer listens for the ask message', () => {
     expect(read(MANIFEST)).not.toContain('/forge/diag-ask');
     expect(read(LISTENER)).not.toContain('DiagSend');
   });
 
-  it('the watch writes no diary to its storage and sends no diary text', () => {
+  it.fails('the watch writes no diary to its storage and sends no diary text', () => {
     const diag = read(AMBIENT);
     expect(diag).not.toContain('putString("log"');
     expect(diag).not.toMatch(/putString\(KEY\b/);
@@ -117,13 +121,13 @@ describe('R-695: the "watch is here" time still matches on both sides (moved fro
 });
 
 describe('R-695: what stays outside the app', () => {
-  it('the team reader keeps hiding old diary rows from the new list, and loses its watch command', () => {
+  it.fails('the team reader keeps hiding old diary rows from the new list, and loses its watch command', () => {
     const py = readRepo('scripts/feedback.py');
     expect(py).toContain("screen <> 'watch-diary'");
     expect(py).not.toContain('cmd == "watch"');
   });
 
-  it('the data-flows row keeps its words and points at code that stays', () => {
+  it.fails('the data-flows row keeps its words and points at code that stays', () => {
     const flows = JSON.parse(readRepo('docs/legal/data-flows.json')) as {
       rows: { id: string; what: string; source_link?: string; code?: { markers?: { file: string; has: string }[] } }[];
     };
@@ -133,7 +137,7 @@ describe('R-695: what stays outside the app', () => {
     expect(row?.source_link ?? '').not.toContain('watchDiag');
   });
 
-  it('the iOS parity list no longer names the diary function', () => {
+  it.fails('the iOS parity list no longer names the diary function', () => {
     expect(readRepo('docs/ios/PARITY.yaml')).not.toContain('forge-rest.watchDiag');
   });
 });
