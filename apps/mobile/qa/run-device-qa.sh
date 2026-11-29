@@ -2461,7 +2461,8 @@ part_u637() {
 # workout + Leg Extension, 20 kg x 12 typed); then three turns, each photographed with its screen tree:
 # T1 the screen held sideways whatever the app asks (wm set-fix-to-user-rotation) and upright again,
 # T2 a landscape-shaped screen (wm size 2400x1080) and back, T3 back from Settings held sideways, then
-# upright. qa/r690_boxes.py fails the part when a KG / REPS box changes width or is under 44 dp.
+# upright. qa/r690_boxes.py fails the part when a KG / REPS box changes width or height in ANY of the 7 trees
+# (the ones during the turns too) or is under 44 dp wide.
 # Also runs alone with only=u690 (his phone: profile owner; largest text: env font=2.0). Pictures
 # feel/r690-*.png (+ tree) and uat-release/rel-690-*.png. The turn commands are written out here: the
 # feel part's feel_rotate is read only after the gate parts have run.
@@ -2493,14 +2494,16 @@ part_u690() {
   for t in r690-t1-sideways r690-t2-landscape r690-t3-back-sideways; do
     log "U690: $t picture $(python3 "$QA_DIR/feel_facts.py" size "$OUT/feel/$t.png" 2>/dev/null | tr '\n' ' ')"
   done
-  python3 "$QA_DIR/r690_boxes.py" "${dpi:-160}" "$(feel_tree r690-before)" "$(feel_tree r690-t1-after)" \
-    "$(feel_tree r690-t2-after)" "$(feel_tree r690-t3-after)" > "$OUT/u690-boxes.txt" 2>&1 || rc=1
+  # Every tree, the ones taken during the turns too: the broken build changed only in t2-landscape.
+  python3 "$QA_DIR/r690_boxes.py" "${dpi:-160}" "$(feel_tree r690-before)" "$(feel_tree r690-t1-sideways)" \
+    "$(feel_tree r690-t1-after)" "$(feel_tree r690-t2-landscape)" "$(feel_tree r690-t2-after)" \
+    "$(feel_tree r690-t3-back-sideways)" "$(feel_tree r690-t3-after)" > "$OUT/u690-boxes.txt" 2>&1 || rc=1
   sed 's/^/[u690] /' "$OUT/u690-boxes.txt" | tee -a "$OUT/timeline.txt"
   for t in before t1-sideways t1-after t2-landscape t2-after t3-back-sideways t3-after; do
     cp "$OUT/feel/r690-$t.png" "$OUT/uat-release/rel-690-$t.png" 2>/dev/null || true
   done
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-690-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-690-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
-  [ "$rc" = 0 ] || { status=1; log "PART U690 FAILED (u690-boxes.txt: a KG / REPS box changed size after a turn)"; }
+  [ "$rc" = 0 ] || { status=1; log "PART U690 FAILED (u690-boxes.txt: a KG / REPS box changed size during or after a turn)"; }
   return $rc
 }
 # R-438 (owner, 10 Nov 2026, design 2 "Watch in hand"): the phone's "Your watch app has an update" pop-up, on

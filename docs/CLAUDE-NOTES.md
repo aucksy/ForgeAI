@@ -130,6 +130,13 @@ STATE 19:30 (resume here; chat compacts at 20% now; after it, read these notes b
   - Helpers now (6/6): a7ce R-688, a88d R-636 chain, a80b R-680 code review, a39e R-637 feel fixes, ac3c R-687 fix, a5af R-690 screen-critic.
   - Queue: resume a042 (R-680 flows); R-673 'Every target met.' phone flow; screen-critic for R-637 after a39e; R-687 fresh-eyes after ac3c; R-692 G4 when 46297211627 is green; R-691 G2 (2 slots), item 16 erase fixes, F227 + item 17, F285, F283, R-691b, F242.
 
+- 30 Nov ~02:00 IST (after a compaction): tracker published as version 483 (F232, F225, F284 rows: Doing, Built on my pick - review).
+- R-690 gate gap FIXED in _wt_r690g: r690_boxes.py measures width + height; part u690 passes all 7 trees. Proof on saved runs: u690-before FAIL (6), t2-landscape 54->59 dp; u690-after2 PASS (6 boxes, 7 pictures). Owed: code review of the check diff by a non-author, one cloud run of only=u690.
+- a042 (R-680) ended its turn while its reruns ran: 46299331783 (owner; u632, ue, uatc) and 46299334549 (font 2.0, width 360; u632). Read them myself. Migration 0125 NOT applied (needs his yes).
+- a7ce (R-688, F225) DONE: live total line under the clock, hidden until the first working set is ticked. Commits up to 49909f511. Owed: pictures of the FINAL version (next workout-picture run), then feel review + words.
+- Do NOT check out or reset /d/Apps/_wt_r631: a39e has uncommitted edits there (RestPickerSheet.tsx, TrackerSheet.tsx).
+- Running helpers at this point: a88d (R-636 -> R-674 -> R-689), a80b (R-680 code review), a39e (R-637 feel fixes), ac3c (R-687 fix).
+- 30 Nov: Chat compacts at 20% now; after it, read these notes before saying we never discussed or he never approved something.
 ## R-686. Overnight: build on my best decisions (29 Nov 2026 ~22:20 IST)
 - His words ~22:18 IST: "Yo, I'm going to sleep, so you keep implementing the fixes basis your best decisions. I'll review them in the morning"
 - Meaning: tonight, items marked 'Waits for your yes' are built on my pick, pushed to main, NOT released. Each one goes on the approval page as 'Built on my pick - review' with Before/After, so he can review in the morning and undo any. Release rule unchanged (R-659): no bump, no tag, no upload.
