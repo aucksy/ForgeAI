@@ -28,6 +28,17 @@ STATE 19:30 (resume here; chat compacts at 20% now; after it, read these notes b
 - Order: 1 S1 families not done; 2 his finds broken today ([Fix] Planned rows + open O-rows that are bugs), regressions/money/data loss first; 3 one screen at a time (active workout first: R-660, R-661, R-636, R-637, R-638; then the 4 other main screens from AUDIT-METHOD-V2.md) with feel + his finds + audit findings; 4 S2 families in FIX-PLAN wave order; 5 his features and ideas, then polish. In-progress cards show as Doing on top.
 - Helpers: R-632 a026e3709a9b3acad, R-634 aca7c672154872380 (waiting on phone run), R-660 a126fa597dabc8d93 (waiting on 2 runs), R-665 a4f3e3a3a50c45821 (F234), R-667 a67308bbb676301f9 (D-01) + feel-audit-pilot session (T17/T19/T20/T23 rescore) = 6 of 6. Guard cron 7be750dc at 19:27 (re-arm if work runs).
 
+## State 29 Nov 2026 20:00 IST: resume point before compaction
+
+- His newest instruction: "Yes to all" (29 Nov 19:31 IST) = approval items 1-5. Hard rule: every UX fix goes to him first (Before / Problem / Fix, pictures for layout, old -> new words), on ONE page: https://claude.ai/artifact/UNLuJ2VLucjjRZByHPDzRK (v5). Away mode until 05:37.
+- Waiting for his answer: item 6 (yes = land commit 2a39e733), item 7 (pick a-h), item 8 (8a, 8b, 8c), item 9 (watch, pick a-o).
+- Running helpers: a12d703c92364ec8f (R-638 drop set; 8c in its own commit, not on main before his yes; asks main for a slot before G5; sends 8c pictures), a4f3e3a3a50c45821 (R-669 shop order Paid), ade2f2987e198dabc (fresh review of the fix queue).
+- Ended turns while waiting: a026e3709a9b3acad (R-632), aca7c672154872380 (R-634). Resume each with SendMessage when its runs end.
+- Background watcher bng6pe69l waits on runs 46269970914 + 46269974500 (u632, item 5 After picture), 46269946285 (main CI, R-632 slice 1 G5 fixes), 46269615327 (u634).
+- Next when runs end: get the Erase After picture (crop top 55%, width 540, q82) -> img/5-after-erase.jpg -> replace the item 5 placeholder -> republish the page. Resume a026 and aca7 if they did not wake.
+- Usage guard cron 3800e309 fires 20:33 IST; re-arm only if helpers still run. Cap 6 token users.
+- Tracker v482 published; T84 privacy row merged into T102.
+
 ## State 29 Nov 2026 19:58 IST: watch audit findings are approval item 9
 
 - The feel-audit pilot session (local_7accd5e1) finished: commit c937623da. Its watch report ends with 15 findings for him; nothing built.
