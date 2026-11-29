@@ -196,7 +196,7 @@ describe('C1, C2: the card hands the pick to the store, which knows the saved re
 });
 
 describe('F9 and the new words in the phone test', () => {
-  it.fails('pictures of a rest running, then the rest changed while it runs; the new words', () => {
+  it('pictures of a rest running, then the rest changed while it runs; the new words', () => {
     expect(flow).toContain('takeScreenshot: rel-637-08-rest-running');
     expect(flow).toContain('takeScreenshot: rel-637-09-rest-changed');
     expect(flow).toContain("'^Rest 2:45 saved$'");

@@ -15,6 +15,7 @@
 #     (spoken "Rest 1:30, default"), and no second plain 1:30. A typed 2:45 says "Rest 2:45 saved"; Undo puts 2:00 back.
 #  3. The ••• menu opens; G5 (a, 30 Nov 2026): no "Body part" line (the tag under the name says it), no "Rest timer"
 #     row, no "History" line.
+#  3b. Round 3 (F9): set 1 ticked, the rest runs (picture 08); the rest is changed to 3:00 while it runs (picture 09).
 #  4. Round 3 (C5): Leg Curl is added and paired with Leg Extension; the flow ends on that row (name link, "Superset A"
 #     chip, rest button), which the part measures (qa/r637_targets.py). The routine's row is the next flow,
 #     uat-rel-r637-routine-row.yaml.
@@ -174,6 +175,69 @@ appId: com.mettleup.app
     notVisible: '^(Add note|Edit note)$'
     timeout: 10000
 - assertVisible: '^Rest timer 2:00\. Change$'
+# ---------------------------------------------------------------- 3b. a rest running, then changed while it runs
+# Round 3 (F9, 30 Nov 2026): set 1 typed and ticked, so the 2:00 rest runs (rel-637-08-rest-running). The rest button
+# then picks 3:00 while it runs: the button reads 3:00, one line says "Rest 3:00 saved", and the rest still runs
+# (rel-637-09-rest-changed). Leg Extension is a machine, so "In use" may open after the tick; it is closed first.
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Leg Extension set 1 weight, kilograms"
+      VALUE: " 20"
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Leg Extension set 1 reps"
+      VALUE: " 12"
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Leg Extension set 1"
+- runFlow: sub-inuse-close.yaml
+- extendedWaitUntil:
+    visible: "Skip rest"
+    timeout: 10000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "More for .*Leg Extension.*"
+- takeScreenshot: rel-637-08-rest-running
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Rest timer 2:00\. Change$'
+- tapOn:
+    text: '^Rest timer 2:00\. Change$'
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: 'For Leg Extension\. Saved for next time\.'
+    timeout: 10000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Rest 3:00$'
+- tapOn:
+    text: '^Rest 3:00$'
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible: 'For .*Saved for next time\.'
+    timeout: 10000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Rest 3:00 saved$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Rest timer 3:00\. Change$'
+- assertVisible: "Skip rest"
+- takeScreenshot: rel-637-09-rest-changed
+- tapOn:
+    text: "Skip rest"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible: "Skip rest"
+    timeout: 10000
 # ---------------------------------------------------------------- 4. a superset: the row's three tap targets
 # Round 3 (C5, 30 Nov 2026): Leg Curl is added and paired with Leg Extension, so the row has all three: the name
 # link (the name and the "Quads" tag), the "Superset A" chip and the rest button. The part then measures them on
