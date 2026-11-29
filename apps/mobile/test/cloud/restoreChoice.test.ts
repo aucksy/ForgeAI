@@ -13,7 +13,9 @@ import { bootRealApp, type RealDb } from '../helpers/realDb';
 
 vi.setConfig({ testTimeout: 30_000 });
 
-vi.mock('expo-file-system/legacy', () => ({
+// The file calls share one stand-in with other native pieces (Platform among them): keep its other names.
+vi.mock('expo-file-system/legacy', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   documentDirectory: 'file:///docs/',
   cacheDirectory: 'file:///cache/',
   getInfoAsync: async () => ({ exists: false, size: 0 }),

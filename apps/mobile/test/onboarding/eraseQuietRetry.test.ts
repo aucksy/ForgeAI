@@ -220,6 +220,23 @@ describe('ERASE_LEFT: what still fails after Try again is finished at the next s
     expect(note()).toBeNull();
   });
 
+  it('review G5 #1: a sign-in the failed erase itself left is not "someone new": the step still runs next start', async () => {
+    mem.set('sb-abcd-auth-token', '{"v":1}');
+    await keepEraseLeft(['saved-keys'], phoneFiles({}));
+    expect(note()).toEqual({ steps: ['saved-keys'], files: [], leftSignIn: true });
+    await retryEraseLeft({ hasProfile: false, fs: phoneFiles({}) });
+    expect(mem.has('sb-abcd-auth-token')).toBe(false);
+    expect(note()).toBeNull();
+  });
+
+  it('review G5 #1: a left-over sign-in never shields a new profile: the step is still dropped', async () => {
+    mem.set('sb-abcd-auth-token', '{"v":1}');
+    await keepEraseLeft(['saved-keys'], phoneFiles({}));
+    await retryEraseLeft({ hasProfile: true, fs: phoneFiles({}) });
+    expect(mem.get('sb-abcd-auth-token')).toBe('{"v":1}');
+    expect(note()).toBeNull();
+  });
+
   it('no note: nothing is touched; a broken note never throws', async () => {
     const fs = phoneFiles({ 'docs/progress-photos/': ['a.jpg'] });
     await retryEraseLeft({ hasProfile: false, fs });

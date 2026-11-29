@@ -449,6 +449,32 @@ interface EraseLeftNote {
   steps: string[];
   /** The old files to delete, by their full names: always safe, a new member's files have other names. */
   files: string[];
+  /**
+   * Review G5 #1: a sign-in or gym link the failed erase itself left behind. Without this, the left-over
+   * sign-in looked like "someone new uses this phone" and the steps that remove it were dropped for good.
+   */
+  leftSignIn?: boolean;
+  leftGymLink?: boolean;
+}
+
+/** Is a sign-in saved on this phone, and is a gym linked? Never throws (false when it cannot tell). */
+async function signInAndLink(): Promise<{ signIn: boolean; gymLink: boolean }> {
+  let signIn = false;
+  let gymLink = false;
+  try {
+    const AsyncStorage = (await import('@react-native-async-storage/async-storage')).default;
+    signIn = (await AsyncStorage.getAllKeys()).some((k) => SESSION_KEY.test(k));
+  } catch {
+    // cannot tell: treated as none
+  }
+  try {
+    const { useGymShop } = await import('@/shop/gymStore');
+    if (!useGymShop.persist.hasHydrated()) await useGymShop.persist.rehydrate();
+    gymLink = !!useGymShop.getState().link;
+  } catch {
+    // cannot tell: treated as none
+  }
+  return { signIn, gymLink };
 }
 
 /** The folders (inside documents) each photo step clears, so a stuck one keeps its old file names. */
@@ -460,8 +486,15 @@ const STEP_FOLDERS: Record<string, readonly string[]> = {
 
 async function writeEraseLeft(note: EraseLeftNote): Promise<void> {
   const AsyncStorage = (await import('@react-native-async-storage/async-storage')).default;
-  if (note.steps.length === 0 && note.files.length === 0) await AsyncStorage.removeItem(ERASE_LEFT_KEY);
-  else await AsyncStorage.setItem(ERASE_LEFT_KEY, JSON.stringify(note));
+  if (note.steps.length === 0 && note.files.length === 0) {
+    await AsyncStorage.removeItem(ERASE_LEFT_KEY);
+    return;
+  }
+  // The left-over marks matter only while a step waits, and only when true.
+  const kept: EraseLeftNote = { steps: note.steps, files: note.files };
+  if (note.steps.length > 0 && note.leftSignIn === true) kept.leftSignIn = true;
+  if (note.steps.length > 0 && note.leftGymLink === true) kept.leftGymLink = true;
+  await AsyncStorage.setItem(ERASE_LEFT_KEY, JSON.stringify(kept));
 }
 
 /**
@@ -491,20 +524,27 @@ export async function keepEraseLeft(failed: readonly string[], fs?: FileApi): Pr
       }
       if (!read) note.steps.push(name);
     }
+    if (note.steps.length > 0) {
+      const now = await signInAndLink();
+      note.leftSignIn = now.signIn;
+      note.leftGymLink = now.gymLink;
+    }
     await writeEraseLeft(note);
   } catch (e) {
     console.warn('[ForgeErr] erase: what was left could not be kept for the next start', e);
   }
 }
 
-/** No profile, no gym link and no sign-in: nobody new uses this phone yet. */
-async function phoneStillEmpty(hasProfile: boolean): Promise<boolean> {
+/**
+ * No profile, and no gym link or sign-in other than the ones the failed erase left: nobody new uses this
+ * phone yet. A left-over sign-in cannot be told from a new one; a new member signs in on the welcome screen
+ * and has a profile right after (restore or setup), so at worst one is signed out once mid-setup.
+ */
+async function phoneStillEmpty(hasProfile: boolean, note: EraseLeftNote): Promise<boolean> {
   if (hasProfile) return false;
-  const AsyncStorage = (await import('@react-native-async-storage/async-storage')).default;
-  if ((await AsyncStorage.getAllKeys()).some((k) => SESSION_KEY.test(k))) return false;
-  const { useGymShop } = await import('@/shop/gymStore');
-  if (!useGymShop.persist.hasHydrated()) await useGymShop.persist.rehydrate();
-  return !useGymShop.getState().link;
+  const now = await signInAndLink();
+  if (now.signIn && note.leftSignIn !== true) return false;
+  return !(now.gymLink && note.leftGymLink !== true);
 }
 
 /**
@@ -524,7 +564,12 @@ export async function retryEraseLeft(opts: { hasProfile: boolean; fs?: FileApi }
       console.warn('[ForgeErr] erase: the note of what was left could not be read; dropped');
     }
     const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
-    const left: EraseLeftNote = { steps: strings(parsed?.steps), files: strings(parsed?.files) };
+    const left: EraseLeftNote = {
+      steps: strings(parsed?.steps),
+      files: strings(parsed?.files),
+      leftSignIn: parsed?.leftSignIn === true,
+      leftGymLink: parsed?.leftGymLink === true,
+    };
     const fs = opts.fs ?? (await phoneFiles());
     const files: string[] = [];
     for (const file of left.files) {
@@ -538,14 +583,14 @@ export async function retryEraseLeft(opts: { hasProfile: boolean; fs?: FileApi }
     }
     let steps: string[] = [];
     if (left.steps.length > 0) {
-      if (await phoneStillEmpty(opts.hasProfile)) {
+      if (await phoneStillEmpty(opts.hasProfile, left)) {
         const all = [...(fs ? fileEraseSteps(fs) : []), ...deviceSteps()];
         steps = await runEraseSteps(all.filter((s) => left.steps.includes(s.name)));
       } else {
         console.warn(`[ForgeErr] erase: dropped ${left.steps.join(', ')}: someone new uses this phone now`);
       }
     }
-    await writeEraseLeft({ steps, files });
+    await writeEraseLeft({ steps, files, leftSignIn: left.leftSignIn, leftGymLink: left.leftGymLink });
   } catch (e) {
     console.warn('[ForgeErr] erase: finishing what was left failed; tried again at the next start', e);
   }

@@ -172,8 +172,9 @@ begin
   delete from public.phone_code_settings;
   insert into public.phone_code_settings(secret) values ('r680-made-up-secret-0123456789abcdef');
   insert into auth.users(id, email) values (u5, 'm-' || substr(encode(extensions.hmac('account:9876543210', 'r680-made-up-secret-0123456789abcdef', 'sha256'), 'hex'), 1, 40) || '@phone.mettleup.fit');
-  insert into public.member_items(member_id, kind, item_id, v, data, edited_at) values
-    (u5, 'w', 'w-1', 1, '["Phone member"]', old_ms), (u5, 'w', 'w-later', 1, '["Saved by another phone later"]', now_ms + 60000);
+  insert into public.member_items(member_id, kind, item_id, v, data, edited_at, saved_at) values
+    (u5, 'w', 'w-1', 1, '["Phone member"]', old_ms, now()),
+    (u5, 'w', 'w-later', 1, '["Saved by another phone later"]', now_ms + 60000, now() + interval '1 minute');
   perform set_config('request.jwt.claims', format('{"role":"authenticated","sub":"%s"}', u5), true);
   -- 11. A Start fresh that waited offline trashes only what was edited before the tap, never a later save.
   r := public.member_copy_start_fresh(now_ms);
@@ -200,13 +201,27 @@ begin
   checks := checks + 1; if not exists (select 1 from auth.users where id = u5) then fails := fails || ' 12account'; end if;
 
   -- 13. A phone clock set ahead cannot trash what is saved after the server's own now.
-  insert into public.member_items(member_id, kind, item_id, v, data, edited_at) values
-    (u5, 'w', 'w-future', 1, '["Saved later"]', now_ms + 3600000);
+  insert into public.member_items(member_id, kind, item_id, v, data, edited_at, saved_at) values
+    (u5, 'w', 'w-future', 1, '["Saved later"]', now_ms + 3600000, now() + interval '1 hour');
   perform set_config('request.jwt.claims', format('{"role":"authenticated","sub":"%s"}', u5), true);
   r := public.member_copy_start_fresh(now_ms + 86400000);
   checks := checks + 1;
   if (select data from public.member_items where member_id = u5 and item_id = 'w-future') is distinct from '["Saved later"]' then
     fails := fails || ' 13future:' || coalesce(r::text, 'null');
+  end if;
+
+  -- 14. Review G5 #2: an item the server saved before the tap goes, even when the phone's clock stamped its edit
+  -- 2 hours ahead. Before, it escaped Start fresh and came back.
+  insert into public.member_items(member_id, kind, item_id, v, data, edited_at) values
+    (u5, 'w', 'w-ahead', 1, '["Edited on a phone set ahead"]', now_ms + 7200000);
+  r := public.member_copy_start_fresh(now_ms + 1000);
+  checks := checks + 1;
+  if (select data from public.member_items where member_id = u5 and item_id = 'w-ahead') is not null then
+    fails := fails || ' 14ahead:' || coalesce(r::text, 'null');
+  end if;
+  checks := checks + 1;
+  if (select data from public.member_items where member_id = u5 and item_id = 'w-future') is distinct from '["Saved later"]' then
+    fails := fails || ' 14future';
   end if;
 
   if fails = '' then raise exception 'RESULT PASS (% checks)', checks;

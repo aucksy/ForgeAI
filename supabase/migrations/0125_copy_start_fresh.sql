@@ -97,6 +97,9 @@ end $$;
 -- p_before_ms: the phone's clock when the member tapped Start fresh (ms). Only items last edited at or before it are
 -- trashed, so a Start fresh that waited offline for days never removes what another phone saved in the meantime.
 -- Never later than the server's own clock (a phone set ahead cannot reach into the future). Null = up to now.
+-- An item the server had already saved before that moment goes too, whatever its edit time says: a phone whose
+-- clock runs ahead stamps its own edits up to a day later, and those must not escape the member's choice (review
+-- G5 #2, 30 Nov 2026).
 drop function if exists public.member_copy_start_fresh();
 create or replace function public.member_copy_start_fresh(p_before_ms bigint default null) returns jsonb
   language plpgsql volatile security definer set search_path = public as $$
@@ -110,12 +113,14 @@ begin
   select m.member_id, (select public._copy_trash_who(au.email) from auth.users au where au.id = uid),
          m.kind, m.item_id, m.v, m.data, m.edited_at, now()
     from public.member_items m
-   where m.member_id = uid and m.data is not null and (p_before_ms is null or m.edited_at <= p_before_ms)
+   where m.member_id = uid and m.data is not null
+     and (m.edited_at <= p_before_ms or m.saved_at <= to_timestamp(p_before_ms / 1000.0))
   on conflict do nothing;
   get diagnostics n = row_count;
   update public.member_items
      set data = null, edited_at = edited_at + 1, saved_at = now()
-   where member_id = uid and data is not null and (p_before_ms is null or edited_at <= p_before_ms);
+   where member_id = uid and data is not null
+     and (edited_at <= p_before_ms or saved_at <= to_timestamp(p_before_ms / 1000.0));
   return jsonb_build_object('trashed', n);
 end $$;
 
