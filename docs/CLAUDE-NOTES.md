@@ -28,6 +28,13 @@ STATE 19:30 (resume here; chat compacts at 20% now; after it, read these notes b
 - Order: 1 S1 families not done; 2 his finds broken today ([Fix] Planned rows + open O-rows that are bugs), regressions/money/data loss first; 3 one screen at a time (active workout first: R-660, R-661, R-636, R-637, R-638; then the 4 other main screens from AUDIT-METHOD-V2.md) with feel + his finds + audit findings; 4 S2 families in FIX-PLAN wave order; 5 his features and ideas, then polish. In-progress cards show as Doing on top.
 - Helpers: R-632 a026e3709a9b3acad, R-634 aca7c672154872380 (waiting on phone run), R-660 a126fa597dabc8d93 (waiting on 2 runs), R-665 a4f3e3a3a50c45821 (F234), R-667 a67308bbb676301f9 (D-01) + feel-audit-pilot session (T17/T19/T20/T23 rescore) = 6 of 6. Guard cron 7be750dc at 19:27 (re-arm if work runs).
 
+## R-680. Erase and start over: his yes and his design (29 Nov 2026 ~21:45 IST)
+- His words: "if you anticipate a scenario where while they are trying to start over on their phone or deleting their data from the app, if you anticipate an issue, then you may keep a try again button, but do not explain to the user what you're doing, okay?"
+- "So start over on this phone and delete my account. Yes, those two options look good, and both give them a concise, simple to understand line what it does."
+- "Now for the start over, we should give them an option to restore. Like when they log in with the phone number, we ask them that we have detected your data, do you want to restore? Or they can skip this and start over fresh."
+- "The second option, delete my account, we explain to them clearly that this deletes your account completely, you lose your data permanently, things like that."
+- So: remove the left-behind line. Rare trouble: quiet retry; a plain Try again button only, no reason text. Two actions named 'Start over on this phone' and 'Delete my account', each with one short plain line. After sign-in with a number that has saved data: ask Restore or Start fresh. Delete my account: say clearly the account and all data go for good.
+
 ## R-679b. Voice repeat: cause found, fix half done (29 Nov 2026 21:43 IST)
 - Cause (real log): the voice said the same erase-card question at 21:30:59, 21:32:11 and 21:35:22. The last two replies were started by helpers finishing and used slightly new words. The repeat check matches the whole line exactly, so it missed them. Also 21:23:29: a Stop hook blocked a reply; the voice waits only 6 s for the rewrite, so it said both.
 - Card: ~/.claude/change-360/cards/smart-speak/V-2.json (Standard, active). G0, G1, G3 done. Test: ~/.claude/smart-speak/test_repeat.py (fails on the live hook, as it should).
