@@ -2425,18 +2425,44 @@ part_u632() {
 # (qa-out/feel-r634/screen-facts.md). The '[ForgeErr] ... QA stand-in ... failed on purpose' lines these flows make
 # are expected in their own parts only. Starts afresh itself (demo). Also runs alone with only=u634.
 # Pictures rel-r634-*.png.
+# R-691 G5: flow d also fails the mobile number's read (G5 4) and checks one photos hiccup stays hidden; after
+# it the phone log must hold no '[ForgeErr] body/photos-read' line (G5 2: a quiet retry that worked is never
+# reported; its '[ForgeRetry]' lines go to r634-d-retry-log.txt). Flow d2 is every photo try failing. Flow g
+# (G5 14) is a member WITH a progress photo (the two SAMPLE gallery pictures are pushed first): Body and the
+# Progress photos page with every read failing, and Try again bringing the photo back.
 part_u634() {
-  local rc=0 p
-  for p in UATR634A UATR634B UATR634C UATR634D UATR634E UATR634F; do
+  local rc=0 p n
+  for p in UATR634A UATR634B UATR634C UATR634D UATR634D2 UATR634E UATR634F UATR634G; do
     printf '%s\t%s\n' "$p" 'QA stand-in: .* failed on purpose' >> "$OUT/expected-errors.txt"
   done
   mkdir -p "$OUT/feel" "$OUT/feel-r634"
   uat_flow uatr634a uat-rel-r634-a-calendar.yaml && feel_shot r634-a-calendar-day-failed || rc=1
   [ "$rc" = 0 ] && { uat_flow uatr634b uat-rel-r634-b-profile.yaml && feel_shot r634-b-profile-failed || rc=1; }
   [ "$rc" = 0 ] && { uat_flow uatr634c uat-rel-r634-c-details.yaml && feel_shot r634-c-details-failed || rc=1; }
-  [ "$rc" = 0 ] && { uat_flow uatr634d uat-rel-r634-d-photos.yaml && feel_shot r634-d-photos-failed || rc=1; }
+  if [ "$rc" = 0 ]; then
+    adb logcat -c 2>/dev/null || true
+    if uat_flow uatr634d uat-rel-r634-d-photos.yaml; then
+      adb logcat -d 2>/dev/null | tr -d '\r' | grep -E '\[Forge(Retry|Err)\] (body|profile)/(photos|phone)-read' > "$OUT/r634-d-retry-log.txt" || true
+      n=$(grep -c '\[ForgeErr\] body/photos-read' "$OUT/r634-d-retry-log.txt" 2>/dev/null) || n=0
+      log "U634 photos hiccup: $(grep -c '\[ForgeRetry\] body/photos-read' "$OUT/r634-d-retry-log.txt" 2>/dev/null) quiet retry line(s), $n report line(s)"
+      if [ "$n" != 0 ]; then
+        rc=1
+        log "PART UATR634D FAILED: one photos hiccup was reported ([ForgeErr] body/photos-read; r634-d-retry-log.txt)"
+      fi
+    else
+      rc=1
+    fi
+  fi
+  [ "$rc" = 0 ] && { uat_flow uatr634d2 uat-rel-r634-d2-photos-failed.yaml && feel_shot r634-d-photos-failed || rc=1; }
   [ "$rc" = 0 ] && { uat_flow uatr634e uat-rel-r634-e-save.yaml && feel_shot r634-e-save-refused || rc=1; }
   [ "$rc" = 0 ] && { uat_flow uatr634f uat-rel-r634-f-saved.yaml && feel_shot r634-f-saved || rc=1; }
+  if [ "$rc" = 0 ]; then
+    push_fixture "$QA_DIR/fixtures/sample-progress-1.png" /sdcard/Pictures/forgeai-sample-1.png
+    push_fixture "$QA_DIR/fixtures/sample-progress-2.png" /sdcard/Pictures/forgeai-sample-2.png
+    adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
+    log "media store: $(wait_media forgeai-sample 2 20 images/media) sample pictures (U634 flow g)"
+    uat_flow uatr634g uat-rel-r634-g-photos-kept.yaml && feel_shot r634-g-photos-kept || rc=1
+  fi
   # The deliberate errors are excused only in each part's own log (qa_report.py); clear the phone log so the
   # run's final logcat does not list the last part's ones again as new errors (R-691, run 46312356383).
   adb logcat -c 2>/dev/null || true

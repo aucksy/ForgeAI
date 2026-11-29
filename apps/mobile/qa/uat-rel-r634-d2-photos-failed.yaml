@@ -1,0 +1,24 @@
+# Part U634 flow d2. Starts on Body (flow d), photos read.
+# Back, then Body again with the photos read failing 4 times (every try): R-691 G5 10: the photos block is a
+# warning card, "Couldn't load your photos just now.", and the whole card is the Try again button (spoken
+# "Try loading your progress photos again"). The "Add" button beside Progress photos is hidden while the photos
+# cannot be read (an added photo would look like the only one).
+# Ends on the failed photos block: run-device-qa.sh photographs it with its screen tree (feel_shot).
+appId: com.mettleup.app
+---
+- runFlow: sub-back-to-tabs.yaml
+- openLink: "mettleup://qa-fail?at=body/photos-read*4"
+- runFlow:
+    file: sub-progress-row.yaml
+    env:
+      ROW: "Body"
+# in-view: the photos block at the top of the page just opened
+- extendedWaitUntil:
+    visible: "^Couldn.t load your photos just now\\.$"
+    timeout: 20000
+# in-view: the photos block at the top of the page just opened
+- assertVisible: "^Try loading your progress photos again$"
+# The heading's "Add" (spoken "Add a progress photo") is gone, and the "no photos yet" card is not shown.
+- assertNotVisible: "^Add a progress photo$"
+- assertNotVisible: "^Add$"
+- takeScreenshot: rel-r634-07-photos-failed

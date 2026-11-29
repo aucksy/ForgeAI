@@ -12,7 +12,7 @@ import { isStorageFull } from '@/components/saveProblemStore';
 import { askConfirm, Card, GhostButton, IconButton, PrimaryButton, Screen } from '@/components/ui';
 import { getBodyWeightHistory } from '@/db/repos/userRepo';
 import { qaRead } from '@/lib/qaFault';
-import { readWithRetry } from '@/lib/retryRead';
+import { quietRetryLog, readWithRetry } from '@/lib/retryRead';
 import { todayISO } from '@/lib/date';
 import { trimNum } from '@/lib/format';
 import { success } from '@/lib/haptics';
@@ -66,19 +66,43 @@ export default function AddMeasuresScreen() {
   onScreen.current = { weight, typed, day };
   // R-691 S2b: failed saves in a row on this page; a save that works resets it.
   const failedSaves = useRef(0);
-  const notSavedLine = (): string =>
-    failedSaves.current >= 2
-      ? "It still isn't saving. Write your numbers down, then close the app and open it again."
-      : 'The numbers you typed are still filled in on this page.';
+  /**
+   * R-691 G5 7: the numbers the page kept, named ("Body weight 81.5 kg, Waist 84 cm"), so the member
+   * sees inside the sheet that nothing was lost. Up to three, then "and N more".
+   */
+  const keptLine = (): string => {
+    const { weight: w, typed: t } = onScreen.current;
+    const parts: string[] = [];
+    if (w.trim() !== '') parts.push(`Body weight ${w.trim()} ${weightUnitOf(units)}`);
+    for (const c of MEASURE_CHIPS) {
+      if (c === 'bodyweight') continue;
+      const v = (t[c] ?? '').trim();
+      if (v !== '') parts.push(`${MEASURE_LABEL[c]} ${v} ${measureUnit(c, units)}`);
+    }
+    if (parts.length === 0) return 'Your numbers are still here.';
+    const shown = parts.length > 3 ? `${parts.slice(0, 3).join(', ')} and ${parts.length - 3} more` : parts.join(', ');
+    return `Your numbers are still here: ${shown}.`;
+  };
+  /**
+   * R-691 G5 6, 8, 9: the second failure in a row has its own title, and the advice names the button the
+   * member really has (Try again on the sheet, Save on the page). No "write them down", no "close the app".
+   */
+  const notSavedTitle = (): string => (failedSaves.current >= 2 ? 'Still not saved' : "Couldn't save just now");
+  const tryAgainLine = (): string =>
+    `${keptLine()} ${failedSaves.current >= 2 ? 'Wait a minute, then tap Try again.' : 'Tap Try again to save them.'}`;
+  const saveAgainLine = (): string =>
+    `${keptLine()} ${failedSaves.current >= 2 ? 'Wait a minute, then tap Save again.' : 'Tap Save to try again.'}`;
 
   /**
    * R-691: the day's earlier entries, tried again quietly (4 tries, about 4 s) before a read counts
    * as failed. Each quiet retry leaves a log line; the member sees nothing unless every try fails.
    */
-  const readHistory = (where: string, wanted?: () => boolean) =>
-    readWithRetry(() => Promise.all([qaRead('add-measures/history', getBodyWeightHistory), getMeasurements()]), {
+  // G5 2: a quiet retry is logged, never reported. G5 5: the open read and the Save read each have their
+  // own QA switch (named after `where`), so a phone test can fail one without the other.
+  const readHistory = (where: 'add-measures/history-read' | 'add-measures/history-reread', wanted?: () => boolean) =>
+    readWithRetry(() => Promise.all([qaRead(where, getBodyWeightHistory), getMeasurements()]), {
       wanted,
-      onRetry: (e) => reportCaught(`${where}/retried`, e),
+      onRetry: quietRetryLog(where),
     });
 
   useEffect(() => {
@@ -90,7 +114,11 @@ export default function AddMeasuresScreen() {
         setEntries(m);
         setHistoryRead(true);
       })
-      .catch((e: unknown) => reportCaught('add-measures/history-read', e));
+      .catch((e: unknown) => {
+        // G5 5: a read stopped because the page closed is not a failure.
+        if (!alive) return;
+        reportCaught('add-measures/history-read', e);
+      });
     return () => {
       alive = false;
     };
@@ -165,12 +193,13 @@ export default function AddMeasuresScreen() {
           [weights, entries] = await readHistory('add-measures/history-reread', () => onPage.current);
         } catch (e) {
           // Every quiet try failed. No reason is shown (R-691 N1): the numbers stay in the boxes.
-          reportCaught('add-measures/history-reread', e);
+          // G5 5: a read stopped because the page closed is not a failure.
           if (!onPage.current) return;
+          reportCaught('add-measures/history-reread', e);
           failedSaves.current += 1;
           again = await askConfirm({
-            title: "Couldn't save just now",
-            body: notSavedLine(),
+            title: notSavedTitle(),
+            body: tryAgainLine(),
             confirmLabel: 'Try again',
             cancelLabel: 'Close',
           });
@@ -186,6 +215,11 @@ export default function AddMeasuresScreen() {
       }
       const dayNow = onScreen.current.day;
       const today = todayISO();
+      // R-691 G5 5: a day after today is refused with its real reason (never "try again"), and is not a failure.
+      if (dayNow > today) {
+        void tell('Pick today or an earlier day', 'MettleUp saves numbers only for today or earlier days. Tap Date to change the day.');
+        return;
+      }
       if (plan.weightKg != null) {
         const hit = bodyWeightTypo(plan.weightKg, weights, { dateISO: dayNow });
         if (hit && !(await askConfirm({ title: bodyWeightTypoText(hit, plan.weightKg, units), confirmLabel: 'Keep it', cancelLabel: 'Fix it' }))) return;
@@ -233,12 +267,18 @@ export default function AddMeasuresScreen() {
         void tell(kept === 1 ? 'Saved. A picture kept its old date' : `Saved. ${kept} pictures kept their old date`, 'Change the date in Progress photos.');
       }
     } catch (e) {
+      // R-691 G5 5: the store's own "day in the future" refusal (the day turned while the page was open) gets
+      // the same real reason as above, and is not a failure.
+      if (e instanceof Error && /in the future/i.test(e.message)) {
+        if (onPage.current) void tell('Pick today or an earlier day', 'MettleUp saves numbers only for today or earlier days. Tap Date to change the day.');
+        return;
+      }
       // A failed write is not tried again by itself (R-691 write rule): one Close, the numbers stay.
       reportCaught('add-measures/save', e);
       if (!onPage.current) return;
       failedSaves.current += 1;
       // S4b: only a full phone is named, because only the member can fix it.
-      void tell("Couldn't save just now", isStorageFull(e) ? "Your phone's storage may be full. Free some space, then tap Save again." : notSavedLine());
+      void tell(notSavedTitle(), isStorageFull(e) ? "Your phone's storage may be full. Free some space, then tap Save again." : saveAgainLine());
     } finally {
       busy.current = false;
       setSaving(false);

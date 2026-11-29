@@ -1,18 +1,20 @@
 # Part U634 flow e. Starts on flow d's Body page with the photos failed.
-#  1. Try again: a small spinner, then the photos block is back; the failure line is gone.
-#  2. Add measures with its read of earlier entries failing (R-691: 4 tries when the page opens, 4 more at
-#     Save, then 4 at flow f's Save = 12 armed): a typed weight and Save say "Couldn't save just now" and
-#     "The numbers you typed are still filled in on this page." No reason is shown, and nothing is saved
-#     that could replace a weigh-in without asking.
+#  1. Try again (the whole warning card): a small spinner, then the photos block is back; the failure line is gone.
+#  2. Add measures with its read of earlier entries failing (R-691: 4 tries when the page opens; R-691 G5 5:
+#     the read at Save has its own switch, 4 at this Save and 4 at flow f's Save = 8): a typed weight and Save
+#     say "Couldn't save just now" and, R-691 G5 7 and 9, name the kept number and what Try again does:
+#     "Your numbers are still here: Body weight 81.5 kg. Tap Try again to save them." No reason is shown,
+#     and nothing is saved that could replace a weigh-in without asking.
 # Ends on the refused save: run-device-qa.sh photographs it with its screen tree (feel_shot).
 appId: com.mettleup.app
 ---
+# in-view: the photos block at the top of the page
 - tapOn: "^Try loading your progress photos again$"
 - extendedWaitUntil:
-    notVisible: "^Couldn.t load them just now\\.$"
+    notVisible: "^Couldn.t load your photos just now\\.$"
     timeout: 20000
 - takeScreenshot: rel-r634-08-photos-retried
-- openLink: "mettleup://qa-fail?at=add-measures/history*12"
+- openLink: "mettleup://qa-fail?at=add-measures/history-read*4,add-measures/history-reread*8"
 # in-view: the page title bar button, pinned at the top
 - extendedWaitUntil:
     visible: "^Add measures$"
@@ -35,7 +37,11 @@ appId: com.mettleup.app
     visible: "^Couldn.t save just now$"
     timeout: 30000
 # in-view: a pop-up sheet over the page, it does not scroll
-- assertVisible: "^The numbers you typed are still filled in on this page\\.$"
+- assertVisible: "^Your numbers are still here: Body weight 81\\.5 (kg|lb)\\. Tap Try again to save them\\.$"
+# in-view: a pop-up sheet over the page, it does not scroll
+- assertNotVisible: "^Still not saved$"
+# in-view: a pop-up sheet over the page, it does not scroll
+- assertNotVisible: ".*Write your numbers down.*"
 - assertNotVisible: ".*earlier entries.*"
 - assertNotVisible: "^Could not save$"
 - takeScreenshot: rel-r634-09-save-refused

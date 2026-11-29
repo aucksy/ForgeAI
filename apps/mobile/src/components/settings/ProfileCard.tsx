@@ -25,7 +25,7 @@ import { ageToText, EXPERIENCE_OPTIONS, heightForUnits, heightToText } from '@/c
 import { Card, Icon, LoadError, UndoBar } from '@/components/ui';
 import { getProfile } from '@/db/repos/userRepo';
 import { qaRead } from '@/lib/qaFault';
-import { readWithRetry } from '@/lib/retryRead';
+import { quietRetryLog, readWithRetry } from '@/lib/retryRead';
 import { useRereadWhenFailed } from '@/lib/useRereadWhenFailed';
 import { updateProfile } from '@/db/queuedWrites';
 import { getMemberPhone, setMemberPhone } from '@/onboarding/db/dataActions';
@@ -95,14 +95,6 @@ const overline = () => ({
   marginBottom: space.sm,
 }) as const;
 
-// R-691 S15b/S25: a label over a box is in normal letters (like Name, Bio and Link on Your profile); a heading
-// over a group of choices stays in capitals (overline). Capitals wrapped at large text.
-const boxLabel = () => ({
-  fontFamily: type.bodySemi,
-  fontSize: type.size.sub,
-  color: color.inkSecondary,
-  marginBottom: space.sm,
-}) as const;
 
 type Texts = Record<ProfileTextField, string>;
 
@@ -163,16 +155,27 @@ export function tellProfileChangeLost(): void {
     });
 }
 
-/** The number could not be read (every quiet try failed): the card still opens, with the box empty. */
-const reportPhoneUnread = (e: unknown): null => {
+/** R-691 G5 4: what the number read gives when every quiet try failed (never confused with "no number"). */
+const UNREAD = Symbol('phone unread');
+/** The number could not be read (every quiet try failed): reported, and the card opens with the box locked. */
+const reportPhoneUnread = (e: unknown): typeof UNREAD => {
   reportCaught('profile/phone-read', e);
-  return null;
+  return UNREAD;
 };
 
 /** The hidden copy of the failure card (it only gives the spinner card its size) does nothing. */
 const noop = (): void => undefined;
 
-export function ProfileCard({ onSaved, showHint = true }: { onSaved?: () => void; showHint?: boolean }) {
+export function ProfileCard({
+  onSaved,
+  showHint = true,
+  onLoadFailedChange,
+}: {
+  onSaved?: () => void;
+  showHint?: boolean;
+  /** R-691 G5 13f: told when the card starts or stops showing its load failure (Your profile hides a line above it). */
+  onLoadFailedChange?: (failed: boolean) => void;
+}) {
   const units = useUnits();
   const bodyFigure = useTrackerPrefs((s) => s.bodyFigure);
   const setBodyFigure = useTrackerPrefs((s) => s.setBodyFigure);
@@ -183,14 +186,20 @@ export function ProfileCard({ onSaved, showHint = true }: { onSaved?: () => void
   const [status, setStatus] = useState<'idle' | 'saved' | 'failed'>('idle');
   // The number just removed, while its Undo bar shows ("Number removed · Undo").
   const [undoPhone, setUndoPhone] = useState<string | null>(null);
-  // R-634: the card's own read failed (not "no profile yet"): "Couldn't load your fitness details" + Try again.
+  // R-634: the card's own read failed (not "no profile yet"): "Couldn't load your goal, age and height" + Try again.
   const [loadFailed, setLoadFailed] = useState(false);
   // R-691 S8/S12: Try again was tapped after a failure: a spinner in a card the size of the failure card.
   const [retrying, setRetrying] = useState(false);
   // R-691 S12 (G2 critic 18): the card is still reading (first time, or tried again quietly): the whole card
-  // in its normal size, boxes locked, a small spinner beside "Mobile number (optional)", no chip picked.
+  // in its normal size, boxes locked, a small spinner beside "Mobile number · optional", no chip picked.
   const [reading, setReading] = useState(true);
   const [attempt, setAttempt] = useState(0);
+  // R-691 G5 4: the mobile number alone could not be read. Its box is locked and never saved (a save would
+  // replace the number on record with whatever the box shows), with a calm line and its own Try again.
+  const [phoneUnread, setPhoneUnread] = useState(false);
+  const [phoneRetrying, setPhoneRetrying] = useState(false);
+  /** Numbers each read of the mobile number: only the newest one changes the card. */
+  const phoneGen = useRef(0);
   const mounted = useRef(true);
   useEffect(
     () => () => {
@@ -200,8 +209,8 @@ export function ProfileCard({ onSaved, showHint = true }: { onSaved?: () => void
   );
 
   // The latest of everything, for saves that run after a pause (never a stale closure).
-  const live = useRef({ profile, texts, savedPhone, units });
-  live.current = { profile, texts, savedPhone, units };
+  const live = useRef({ profile, texts, savedPhone, units, phoneUnread });
+  live.current = { profile, texts, savedPhone, units, phoneUnread };
   /** What each box said when it was last loaded or saved — an untouched box is never re-saved (#12). */
   const seeded = useRef<Texts>(EMPTY_TEXTS);
   const shownUnits = useRef(units);
@@ -220,6 +229,8 @@ export function ProfileCard({ onSaved, showHint = true }: { onSaved?: () => void
   useEffect(() => {
     let alive = true;
     const wanted = () => alive;
+    // This read also reads the number, so it is the newest number read.
+    const phoneMine = ++phoneGen.current;
     Promise.all([
       // "No profile yet" (demo data loading, just after Erase all data) is a read that worked: nothing to
       // show yet. Any other failure is handed on, so it is tried again.
@@ -229,31 +240,37 @@ export function ProfileCard({ onSaved, showHint = true }: { onSaved?: () => void
             if (isNoProfileYet(e)) return null;
             throw e;
           }),
-        {
-          wanted,
-          onRetry: (e) => reportCaught('profile/details-read/retried', e),
-        },
+        // R-691 G5 2: a quiet retry is logged, never reported; only a read whose every try failed is.
+        { wanted, onRetry: quietRetryLog('profile/details-read') },
       ),
-      readWithRetry(() => getMemberPhone(), {
-        wanted,
-        onRetry: (e) => reportCaught('profile/phone-read/retried', e),
-      }).catch(reportPhoneUnread),
+      readWithRetry(() => qaRead('profile/phone-read', getMemberPhone), { wanted, onRetry: quietRetryLog('profile/phone-read') }).catch((e: unknown) =>
+        // R-691 G5 5: a read stopped because the card closed is not a failure.
+        // quiet: reportPhoneUnread reports every real failure; only a read the closed card stopped is quiet.
+        alive ? reportPhoneUnread(e) : UNREAD,
+      ),
     ])
-      .then(([p, phone]) => {
+      .then(([p, read]) => {
         if (!alive) return;
         setReading(false);
         setRetrying(false);
         setLoadFailed(false);
         if (p == null) return;
+        const unread = read === UNREAD;
+        const phone = read === UNREAD ? null : read;
         const t = textsFrom(p, phone, shownUnits.current);
         seeded.current = t;
         setProfile(p);
-        setSavedPhone(phone);
+        if (phoneGen.current === phoneMine) {
+          setSavedPhone(phone);
+          setPhoneUnread(unread);
+          setPhoneRetrying(false);
+        }
         setTexts(t);
       })
       .catch((e: unknown) => {
-        reportCaught('profile/details-read', e);
+        // R-691 G5 5: a read stopped because the card closed (or a newer read began) is not a failure.
         if (!alive) return;
+        reportCaught('profile/details-read', e);
         setReading(false);
         setRetrying(false);
         setLoadFailed(true);
@@ -262,13 +279,42 @@ export function ProfileCard({ onSaved, showHint = true }: { onSaved?: () => void
       alive = false;
     };
   }, [attempt]);
-  // A card that failed reads again by itself when the app comes back to the front or something is saved.
-  useRereadWhenFailed(loadFailed, () => setAttempt((a) => a + 1));
+  // R-691 S8 + G5 3: Try again (and the reread below) shows the spinner card, so only one read runs at a time.
   const tryAgain = (): void => {
     if (retrying) return;
     setRetrying(true);
     setAttempt((a) => a + 1);
   };
+  // A card that failed reads again by itself when the app comes back to the front or something is saved,
+  // the same way as Try again (G5 3: a tap while it runs finds the spinner, not a second read).
+  useRereadWhenFailed(loadFailed, tryAgain);
+  // R-691 G5 13f: Your profile hides "Changes save as you type." while this card shows its failure.
+  useEffect(() => {
+    onLoadFailedChange?.(loadFailed);
+  }, [loadFailed, onLoadFailedChange]);
+
+  // R-691 G5 4: read the mobile number again on its own (its Try again, app front, after a save).
+  const readPhoneAgain = (): void => {
+    if (phoneRetrying) return;
+    setPhoneRetrying(true);
+    const mine = ++phoneGen.current;
+    const wanted = () => mounted.current && phoneGen.current === mine;
+    readWithRetry(() => qaRead('profile/phone-read', getMemberPhone), { wanted, onRetry: quietRetryLog('profile/phone-read') })
+      .then((phone) => {
+        if (!wanted()) return;
+        setSavedPhone(phone);
+        seeded.current = { ...seeded.current, phone: phone ?? '' };
+        setTexts((t) => ({ ...t, phone: phone ?? '' }));
+        setPhoneUnread(false);
+        setPhoneRetrying(false);
+      })
+      .catch((e: unknown) => {
+        if (!wanted()) return;
+        reportCaught('profile/phone-read', e);
+        setPhoneRetrying(false);
+      });
+  };
+  useRereadWhenFailed(phoneUnread && !phoneRetrying, readPhoneAgain);
 
   const showSaved = useCallback(() => {
     setStatus('saved');
@@ -321,6 +367,8 @@ export function ProfileCard({ onSaved, showHint = true }: { onSaved?: () => void
     async (field: ProfileTextField, reveal: boolean): Promise<void> => {
       const { profile: p, texts: t, savedPhone: phone, units: u } = live.current;
       if (!p) return;
+      // R-691 G5 4: never save a field whose read failed: the box does not show the number on record.
+      if (field === 'phone' && live.current.phoneUnread) return;
       const text = t[field];
       if (text === seeded.current[field] && !retryList.current.fields.includes(field)) {
         setErrors((e) => (e[field] ? { ...e, [field]: undefined } : e));
@@ -482,7 +530,7 @@ export function ProfileCard({ onSaved, showHint = true }: { onSaved?: () => void
       onChangeText={(t) => edit(field, t)}
       onBlur={leave(field)}
       onSubmitEditing={leave(field)}
-      editable={profile != null}
+      editable={profile != null && !(field === 'phone' && phoneUnread)}
       placeholderTextColor={color.inkFaint}
       accessibilityLabel={label}
       returnKeyType="done"
@@ -497,10 +545,10 @@ export function ProfileCard({ onSaved, showHint = true }: { onSaved?: () => void
       <Card>
         <View>
           <View style={{ opacity: 0 }} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <LoadError compact what="your fitness details" onRetry={noop} />
+            <LoadError compact what="your goal, age and height" onRetry={noop} />
           </View>
           <View style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' }}>
-            <ActivityIndicator color={color.accent} accessibilityLabel="Loading your fitness details" />
+            <ActivityIndicator color={color.accent} accessibilityLabel="Loading your goal, age and height" />
           </View>
         </View>
       </Card>
@@ -509,7 +557,7 @@ export function ProfileCard({ onSaved, showHint = true }: { onSaved?: () => void
   if (loadFailed) {
     return (
       <Card>
-        <LoadError compact what="your fitness details" onRetry={tryAgain} />
+        <LoadError compact what="your goal, age and height" onRetry={tryAgain} />
       </Card>
     );
   }
@@ -555,10 +603,10 @@ export function ProfileCard({ onSaved, showHint = true }: { onSaved?: () => void
 
       <View>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: space.sm, marginBottom: space.sm }}>
-          {/* R-691 S15: normal letters, like Name, Bio and Link above (capitals wrapped at large text). */}
-          <Text style={[boxLabel(), { flexShrink: 1, marginBottom: 0 }]}>Mobile number (optional)</Text>
+          {/* R-691 G5 13c: back in capitals like GOAL and EXPERIENCE (the label family before R-691). */}
+          <Text style={[overline(), { flexShrink: 1, marginBottom: 0 }]}>Mobile number · optional</Text>
           {reading ? (
-            <ActivityIndicator size="small" color={color.accent} accessibilityLabel="Loading your fitness details" />
+            <ActivityIndicator size="small" color={color.accent} accessibilityLabel="Loading your details" />
           ) : showHint ? null : (
             savedMark
           )}
@@ -601,9 +649,29 @@ export function ProfileCard({ onSaved, showHint = true }: { onSaved?: () => void
             />
           </View>
         ) : null}
-        {!errors.phone && !undoPhone ? (
+        {phoneUnread ? (
+          // R-691 G5 4: calm, and the box above is locked, so nothing typed can replace the number on record.
+          <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: space.sm, marginTop: space.xs }}>
+            <Text accessibilityLiveRegion="polite" style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkMuted, flexShrink: 1 }}>
+              {"Couldn't load your mobile number just now."}
+            </Text>
+            {phoneRetrying ? (
+              <ActivityIndicator size="small" color={color.accent} accessibilityLabel="Loading your mobile number" style={{ minHeight: 48 }} />
+            ) : (
+              <Pressable
+                onPress={readPhoneAgain}
+                accessibilityRole="button"
+                accessibilityLabel="Try loading your mobile number again"
+                style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', paddingHorizontal: space.sm, opacity: pressed ? 0.6 : 1 })}
+              >
+                <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>Try again</Text>
+              </Pressable>
+            )}
+          </View>
+        ) : !errors.phone && !undoPhone ? (
+          // R-691 G5 13d: the approved words from before R-691 (the owner's approved text wins).
           <Text style={{ fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted, marginTop: space.xs, lineHeight: 17 }}>
-            {"Any country. It is kept on this phone, and in your phone's own Google backup if that is on. Find my gym fills it in for you."}
+            Any country. Stays on this phone; only your gym will use it, once you link one.
           </Text>
         ) : null}
       </View>
@@ -628,12 +696,12 @@ export function ProfileCard({ onSaved, showHint = true }: { onSaved?: () => void
           when the phone's text is large. */}
       <View style={{ marginTop: space.lg, flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
         <View style={{ flexGrow: 1, flexBasis: 140 }}>
-          <Text style={boxLabel()}>Age (optional)</Text>
+          <Text style={overline()}>Age · optional</Text>
           {box('age', { label: 'Age in years, optional', placeholder: 'e.g. 28', keyboardType: 'number-pad', maxLength: 3 })}
           <FieldError message={errors.age} />
         </View>
         <View style={{ flexGrow: 1, flexBasis: 140 }}>
-          <Text style={boxLabel()}>{units === 'imperial' ? 'Height in inches (optional)' : 'Height in cm (optional)'}</Text>
+          <Text style={overline()}>{units === 'imperial' ? 'Height (in) · optional' : 'Height (cm) · optional'}</Text>
           {box('height', {
             label: units === 'imperial' ? 'Height in inches, optional' : 'Height in centimetres, optional',
             placeholder: units === 'imperial' ? 'e.g. 69' : 'e.g. 175',

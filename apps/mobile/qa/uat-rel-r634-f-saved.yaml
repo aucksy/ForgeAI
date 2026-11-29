@@ -1,8 +1,9 @@
 # Part U634 flow f. Starts on flow e's "Couldn't save just now" sheet.
 #  1. Close keeps the typed weight on Add measures.
 #  2. Save again: the earlier entries fail 4 more times (the last 4 armed), so the sheet shows again, now
-#     with the second-failure line "It still isn't saving. Write your numbers down, then close the app and
-#     open it again." (R-691 S2b).
+#     looking different (R-691 G5 8): the title "Still not saved" and "Your numbers are still here: Body
+#     weight 81.5 kg. Wait a minute, then tap Try again." Never "Write your numbers down" or "close the app"
+#     (R-691 G5 6).
 #  3. Try again on the sheet runs Save once more (R-691 S3): the read works now, so it saves and goes back to
 #     Body, with no "Couldn't save just now".
 appId: com.mettleup.app
@@ -11,7 +12,7 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Close$"
     below:
-      text: "^The numbers you typed are still filled in on this page\\.$"
+      text: "^Your numbers are still here: Body weight 81\\.5 (kg|lb)\\. Tap Try again to save them\\.$"
 - extendedWaitUntil:
     notVisible: "^Couldn.t save just now$"
     timeout: 10000
@@ -29,18 +30,23 @@ appId: com.mettleup.app
 - tapOn: "^Save$"
 # in-view: a pop-up sheet over the page
 - extendedWaitUntil:
-    visible: "^Couldn.t save just now$"
+    visible: "^Still not saved$"
     timeout: 30000
 # in-view: a pop-up sheet over the page, it does not scroll
-- assertVisible: "^It still isn.t saving\\. Write your numbers down, then close the app and open it again\\.$"
+- assertVisible: "^Your numbers are still here: Body weight 81\\.5 (kg|lb)\\. Wait a minute, then tap Try again\\.$"
+# in-view: a pop-up sheet over the page, it does not scroll
+- assertNotVisible: ".*Write your numbers down.*"
+# in-view: a pop-up sheet over the page, it does not scroll
+- assertNotVisible: "^Couldn.t save just now$"
 - takeScreenshot: rel-r634-09b-save-refused-again
 - tapOn:
     text: "^Try again$"
     below:
-      text: "^It still isn.t saving\\. Write your numbers down, then close the app and open it again\\.$"
+      text: "^Your numbers are still here: Body weight 81\\.5 (kg|lb)\\. Wait a minute, then tap Try again\\.$"
 # in-view: the page title, pinned at the top
 - extendedWaitUntil:
     visible: "^Body$"
     timeout: 20000
 - assertNotVisible: "^Couldn.t save just now$"
+- assertNotVisible: "^Still not saved$"
 - takeScreenshot: rel-r634-10-saved

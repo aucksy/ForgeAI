@@ -29,6 +29,25 @@ export interface RetryOptions {
   onRetry?: (err: unknown, attempt: number) => void;
 }
 
+/**
+ * The `onRetry` every screen uses (R-691 G5): a retry that is about to be tried again is the app's
+ * own passing trouble, so it is LOGGED (console.log, tag [ForgeRetry]) and never reported. Only a
+ * read whose every try failed goes to `reportCaught` ([ForgeErr] + a report), so the QA log scan and
+ * the crash reports count real failures only. The line carries an Error's message and nothing else:
+ * any other thrown value (which could hold a member's data) is logged as "not an Error".
+ * (No crashReport import here: it pulls in expo-constants, which this pure module must not.)
+ */
+export function quietRetryLog(where: string, log: Pick<Console, 'log'> = console): (err: unknown, attempt: number) => void {
+  return (err, attempt) => {
+    const message = err instanceof Error ? err.message : 'not an Error';
+    try {
+      log.log(`[ForgeRetry] ${where}: try ${attempt} failed: ${message}`);
+    } catch {
+      // quiet: a log line that fails has nowhere else to go, and must never stop the retry
+    }
+  };
+}
+
 const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 
 /**

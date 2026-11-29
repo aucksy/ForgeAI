@@ -1,20 +1,52 @@
 # Part U634 flow d. Starts on flow c's failed details card.
-#  1. Try again: a small spinner, then the card shows its choices again ("Goal"); the failure line is gone.
+#  1. R-691 G5 4: the link arms the mobile number's read for 4 (every try). Try again on the card (or the read
+#     the app makes by itself when the link brings it to the front): the card shows its choices again ("Goal"),
+#     the failure line is gone, and under the mobile number box the calm line "Couldn't load your mobile number
+#     just now." with its own Try again. The box is locked meanwhile, so nothing typed can replace the saved
+#     number. Try again (nothing armed now): the line goes and the approved help line is back.
 #  2. Body (Profile tab -> Your progress -> Body) with ONE photos-read failure armed: the quiet retry (R-691)
 #     hides it, so the photos block never says it could not load. A passing hiccup shows the member nothing.
-#  3. Back, then Body again with the photos read failing 4 times (every try): the photos block is the same
-#     card as "no photos yet", saying "Couldn't load them just now." with a small Try again, and the "Add"
-#     button beside Progress photos (spoken "Add a progress photo") stays, because adding a photo still works.
-# Ends on the failed photos block: run-device-qa.sh photographs it with its screen tree (feel_shot).
+#     R-691 G5 2: run-device-qa.sh then reads the phone log: a "[ForgeRetry] body/photos-read" line is fine,
+#     a "[ForgeErr] body/photos-read" line fails the part (the hiccup was reported).
+#     R-691 G5 14: no step waits for the failure line here, so no step picture is named for a message it does
+#     not show.
+# Flow d2 (uat-rel-r634-d2-photos-failed) goes on from Body.
 appId: com.mettleup.app
 ---
-- tapOn: "^Try again: Couldn.t load your fitness details$"
+- openLink: "mettleup://qa-fail?at=profile/phone-read*4"
+# The link brings the app to the front, which may read the card again by itself; else Try again does.
+- runFlow:
+    when:
+      visible: "^Try again: Couldn.t load your goal, age and height$"
+    commands:
+      - tapOn: "^Try again: Couldn.t load your goal, age and height$"
 - runFlow:
     file: sub-see.yaml
     env:
       FIND: "^Goal$"
-- assertNotVisible: "^Couldn.t load your fitness details$"
+- assertNotVisible: "^Couldn.t load your goal, age and height$"
 - takeScreenshot: rel-r634-06-details-retried
+# ---------------------------------------------------------------- the mobile number could not be read
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Couldn.t load your mobile number just now\\.$"
+# in-view: the button sits on the same line, just brought into view
+- assertVisible: "^Try loading your mobile number again$"
+# in-view: the help line sits in the same place, just brought into view
+- assertNotVisible: "^Any country\\. Stays on this phone; only your gym will use it, once you link one\\.$"
+- takeScreenshot: rel-r634-06p1-phone-unread
+- tapOn:
+    text: "^Try loading your mobile number again$"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible: "^Couldn.t load your mobile number just now\\.$"
+    timeout: 15000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Any country\\. Stays on this phone; only your gym will use it, once you link one\\.$"
+- takeScreenshot: rel-r634-06p2-phone-retried
 # ---------------------------------------------------------------- one failure: nothing shows
 - runFlow: sub-back-to-tabs.yaml
 - openLink: "mettleup://qa-fail?at=body/photos-read*1"
@@ -26,27 +58,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Progress photos$"
     timeout: 20000
-# Wait up to 6 s for a failure line to appear: it must not (one quiet retry, 0.3 s, reads the photos).
+# The "no photos yet" card (this member has none) or its heading's "Add": the photos were read.
 # in-view: the photos block at the top of the page just opened
 - extendedWaitUntil:
-    visible: "^Couldn.t load them just now\\.$"
-    timeout: 6000
-    optional: true
-- assertNotVisible: "^Couldn.t load them just now\\.$"
-- takeScreenshot: rel-r634-06b-photos-one-hiccup
-# ---------------------------------------------------------------- every try fails
-- runFlow: sub-back-to-tabs.yaml
-- openLink: "mettleup://qa-fail?at=body/photos-read*4"
-- runFlow:
-    file: sub-progress-row.yaml
-    env:
-      ROW: "Body"
-# in-view: the photos block at the top of the page just opened
-- extendedWaitUntil:
-    visible: "^Couldn.t load them just now\\.$"
+    visible: "^Add a progress photo$"
     timeout: 20000
-# in-view: the photos block at the top of the page just opened
-- assertVisible: "^Try loading your progress photos again$"
-# in-view: the heading's button, at the top of the page just opened
-- assertVisible: "^Add a progress photo$"
-- takeScreenshot: rel-r634-07-photos-failed
+- assertNotVisible: "^Couldn.t load your photos just now\\.$"
+- assertNotVisible: "^Try loading your progress photos again$"
+- takeScreenshot: rel-r634-06b-photos-one-hiccup

@@ -24,18 +24,19 @@
     "apps/mobile/src/app/measures/index.tsx",
     "apps/mobile/src/app/measures/add.tsx",
     "apps/mobile/src/app/photos/index.tsx (added at G2, critic 11)",
+    "apps/mobile/src/app/calendar.tsx (added at G5, item 12: the day sheet failure says the workouts are safe, and its Try again shows them in the sheet; savedLine, dayOpen.count and the retry flag only)",
     "apps/mobile/src/tracker/db/bodyEntries.ts (added at G2, critic 4: additive saveDayEntries, one transaction)",
     "apps/mobile/src/components/settings/ChipGroup.tsx (added at G2, critic 18: selectedId may be null; additive)",
     "apps/mobile/src/components/settings/DataCard.tsx (one line: 'Could not load the demo' -> 'Couldn't', the same words as the sign-up page, B5 sweep)",
-    "apps/mobile/src/lib/retryRead.ts (additive onRetry option)",
+    "apps/mobile/src/lib/retryRead.ts (additive onRetry option; G5 2: additive quietRetryLog, the [ForgeRetry] log line)",
     "apps/mobile/src/lib/qaFault.ts (cap 9 -> 20)",
     "apps/mobile/test/lib/retryRead.test.ts",
     "apps/mobile/test/lib/qaFault.test.ts",
     "apps/mobile/test/app/r691.test.ts",
     "apps/mobile/test/app/r634Slice1.test.ts",
     "apps/mobile/test/tracker/r691SaveDay.test.ts (new, G2)",
-    "apps/mobile/qa/uat-rel-r634-*.yaml (arming counts and new words only)",
-    "apps/mobile/qa/run-device-qa.sh (part_u634 only: clear the phone log after the last flow, as part_u632 does; phone run 46312356383)",
+    "apps/mobile/qa/uat-rel-r634-*.yaml (arming counts and new words; G5: flow d also fails the mobile number read and drops the optional wait for the error, flow d2 is split off from d, flow g is new: a member WITH a progress photo, G5 14)",
+    "apps/mobile/qa/run-device-qa.sh (part_u634 only: clear the phone log after the last flow, as part_u632 does, phone run 46312356383; G5: flows d2 and g, the two SAMPLE gallery pictures pushed before g, and the phone-log check that one photos hiccup is never reported, G5 2 and 14)",
     "docs/designs/R-691.md",
     "docs/changes/R-691.json"
   ],
@@ -66,7 +67,7 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": ""
+      "evidence": "G5 FIXER (30 Nov 2026, worktree _wt_r634b). The tests went first in 82f811c95 (55 G5 checks as expected failures). Then the fix commit flipped them all, and 0 were left open (local node checker: test/app/r691.test.ts G5_CHECKS 55/0 open, CHECKS 49/0, test/app/r634Slice1.test.ts 29/0, caughtGuard clean, silent_catch_ratchet and flow_scroll_lint pass). MUST FIX behaviour, each Built on my pick - review: (1) The Progress photos page Try again uses the newest-read-wins guard (readGen) and never updates a closed page (onPage). (2) A quiet retry that worked logs [ForgeRetry] (retryRead.ts quietRetryLog, console.log) on every screen: profile/read, profile/details-read, profile/phone-read, body/photos-read, body/measures-read, photos/read, add-measures/history-read and history-reread. Only a read whose every try failed is reported ([ForgeErr]). part_u634 checks it on the phone: one photos hiccup leaves no [ForgeErr] body/photos-read line. (3) No two retries at once: on Your profile the spinner takes the place of Try again and a newer read ends the older one; the Settings profile card (tryAgain, readPhoneAgain with phoneRetrying) and Body and Progress photos (photosRetrying, retrying) ignore a tap while one runs. (4) A failed mobile number read is a separate UNREAD state. The box is locked, save skips the field, and a calm line \"Couldn't load your mobile number just now.\" has its own 48 dp Try again. It is reread on app front and after a save. Its QA switch is profile/phone-read. (5) A cancelled read is never reported (wanted/alive checked before reportCaught on all 8 reads). The shared switch add-measures/history is split into history-read and history-reread. \"a third\" is now \"a fifth\". A future day shows \"Pick today or an earlier day\" with the reason. The 9 s \"no profile yet\" poll is written down in edit-profile. MUST FIX feel, each Built on my pick - review: (6) No \"Write your numbers down, then close the app\": the sheet stays calm and keeps the member on the page. (7) The sheet names the kept numbers (\"Your numbers are still here: Body weight 81.5 kg.\"). (8) The second failure has its own title, \"Still not saved\" (Add measures), and its own page, \"Your profile still isn't loading\" (Your profile). (9) The advice names the button the member really has: Try again on the sheet, Save on the page. On Your profile the line is under the title and above both buttons. (10) The photos failure is a warning card (info glyph, warning tint) saying \"your photos\". The whole card is Try again, 72 dp tall. Body hides \"Add\" and the Progress photos page hides \"Add a photo\" while the photos cannot be read. (11) The help line says \"tap Tell us\", and a \"Tell us\" button opens Help and feedback right there. (12) The calendar day sheet says \"Your workout is saved. Tap Try again to see it.\" (or \"Your N workouts are saved...\"). Try again shows the list in the sheet. calendar.tsx was added to the boundary for this. (13) Reverts, checked against f215f6752: (a) calendar scroll not caused by R-691, written in not_here; (b) the title is \"your goal, age and height\" again; (c) the labels are capitals with \"· optional\" again; (d) the help lines are the approved words from before R-691; (e) the placeholder is \"instagram.com/yourname\"; (f) \"Changes save as you type.\" is hidden while the details card shows its load failure. (14) Flow g is a member WITH a progress photo, failing on Body and on the Progress photos page, then Try again. Flow d no longer waits for an error it must not show (that wait made step-033-assertCondition-^Couldn.t_load_them_just.png, a picture named for an error that shows none). Every optional wait left in the r634 flows waits for a thing to GO, so a step picture it leaves shows the thing it is named for. WRITTEN DOWN ONLY (older than R-691, not fixed here): critic 14 (two ways to close the save sheet; it covers the Add picture card), 15 (no \"Saved\" message; no \"Is 81.5 right?\" check on a +3.9 kg overnight jump), 16 (the chart's value tag sits on the line and repeats the big number), 17 (first half fixed by G5 10; the 48 dp rule is now met by the whole card), 18 (an exercise name breaks across lines in the day sheet), 19 (the feedback bubble is cut at the right edge and covers the chart card and Link box), 20 (the Profile chart drops to 0 for the week just started), 21 (the failed profile page is mostly empty; it could show what the app last knew); fresh-eyes 11 (the top of Your profile is cut off in the picture: avatar sliced, no title), 14 (the calendar month heading out of view), 15 (the picked day is not marked; the ring on 30 is unexplained), 16 (\"Mon, 2 Nov\" twice in the day sheet), 17 (8,275 kg and 1h unlabelled; no chevron), 21 (the body weight shows three times), 22 (three ways to add within reach), 23 (no \"Saved\" message; no typo check on a big jump), 24 (no unit on the chart side numbers; Body fat and the bubble cut off), 25 (\"72 workouts\" and \"last 3 months\" twice; the week-so-far drop to 0); top-apps 23 (Strong and Hevy keep the last loaded copy with a small \"Couldn't refresh\" strip) and 24 (a failed save stays queued and saves later by itself). Both are bigger designs for a later card. G5 STAYS OPEN: the main chat records G5 after a fresh re-check."
     },
     "G6_proven": {
       "done": false,
@@ -79,8 +80,10 @@
   },
   "escapes": [],
   "not_here": [
-    "B7 Calendar day at largest text, and the A3 Calendar line: after R-688 ends (calendar.tsx), as R-691b",
+    "B7 Calendar day at largest text, and the A3 Calendar line (quiet retries for the day read): R-691b. G5 item 12 edits calendar.tsx for the day sheet words only.",
     "B5 drop the x on notices: src/components/ui/Sheet.tsx is frozen; needs his yes to unlock",
-    "Item 16 chat bubble (B3 second half)"
+    "Item 16 chat bubble (B3 second half)",
+    "G5 6: a draft of Add measures that survives an app restart (the typed numbers kept after the app is closed): a later card.",
+    "G5 13a: the Calendar month heading scrolled out of view in rel-r634-01/02. Not caused by R-691: f215f6752 (before R-691) scrolls the same way."
   ]
 }

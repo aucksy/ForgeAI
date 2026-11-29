@@ -187,7 +187,7 @@ describe('onWriteDone: a failed screen reads again after the next save', () => {
  * report. Only a read whose every try failed is reported, by the screen, with reportCaught.
  */
 describe('quietRetryLog: a quiet retry is logged, never reported', () => {
-  it.fails('logs "[ForgeRetry] <where>: try N failed: <message>" with console.log, not console.warn', async () => {
+  it('logs "[ForgeRetry] <where>: try N failed: <message>" with console.log, not console.warn', async () => {
     const mod = (await import('@/lib/retryRead')) as Record<string, unknown>;
     const quietRetryLog = mod.quietRetryLog as (where: string, log?: Pick<Console, 'log'>) => (err: unknown, attempt: number) => void;
     const lines: string[] = [];
@@ -195,7 +195,7 @@ describe('quietRetryLog: a quiet retry is logged, never reported', () => {
     expect(lines).toEqual(['[ForgeRetry] body/photos-read: try 2 failed: database is locked']);
   });
 
-  it.fails('a read that fails once and then works leaves one [ForgeRetry] line and no [ForgeErr] line', async () => {
+  it('a read that fails once and then works leaves one [ForgeRetry] line and no [ForgeErr] line', async () => {
     const mod = (await import('@/lib/retryRead')) as Record<string, unknown>;
     const quietRetryLog = mod.quietRetryLog as (where: string, log?: Pick<Console, 'log'>) => (err: unknown, attempt: number) => void;
     const lines: string[] = [];
@@ -214,7 +214,7 @@ describe('quietRetryLog: a quiet retry is logged, never reported', () => {
     warn.mockRestore();
   });
 
-  it.fails('a value that is not an Error is described by its kind only (no member data)', async () => {
+  it('a value that is not an Error is described by its kind only (no member data)', async () => {
     const mod = (await import('@/lib/retryRead')) as Record<string, unknown>;
     const quietRetryLog = mod.quietRetryLog as (where: string, log?: Pick<Console, 'log'>) => (err: unknown, attempt: number) => void;
     const lines: string[] = [];

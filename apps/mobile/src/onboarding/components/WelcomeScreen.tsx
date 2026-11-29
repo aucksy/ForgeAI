@@ -147,15 +147,6 @@ const inputStyle = () => ({
 }) as const;
 
 // Read when drawn: gym branding repaints the tokens.
-// R-691 S15b/S25: a label over a box is in normal letters (like Name, Bio and Link on Your profile); a heading
-// over a group of choices stays in capitals (overline). Capitals wrapped at large text.
-const boxLabel = () => ({
-  fontFamily: type.bodySemi,
-  fontSize: type.size.sub,
-  color: color.inkSecondary,
-  marginBottom: space.sm,
-}) as const;
-
 const overline = () => ({
   fontFamily: type.bodySemi,
   fontSize: type.size.caption,
@@ -798,7 +789,7 @@ export function WelcomeScreen() {
                   </Text>
                 ) : null}
                 <View onLayout={at('name')} style={{ marginBottom: space.lg }}>
-                  <Text style={boxLabel()}>Your name</Text>
+                  <Text style={overline()}>Your name</Text>
                   <TextInput
                     ref={nameRef}
                     value={draft.name}
@@ -819,7 +810,7 @@ export function WelcomeScreen() {
                 </View>
 
                 <View onLayout={at('phone')} style={{ marginBottom: space.lg }}>
-                  <Text style={boxLabel()}>Mobile number (optional)</Text>
+                  <Text style={overline()}>Mobile number · optional</Text>
                   <TextInput
                     ref={phoneRef}
                     value={draft.phone}
@@ -838,7 +829,8 @@ export function WelcomeScreen() {
                   />
                   <FieldError message={errFor('phone')} />
                   {/* R-691 S26 (G2 promises 2, R-631 D5): only true facts, the same words as Your profile. */}
-                  <Hint>{"Any country. It is kept on this phone, and in your phone's own Google backup if that is on. Find my gym fills it in for you."}</Hint>
+                  {/* R-691 G5 13c, 13d: the labels and help line from before R-691 (the owner's approved text wins). */}
+                  <Hint>Any country. Only for your gym, once you link one. Add or remove it any time in Profile.</Hint>
                 </View>
 
                 {kept > 0 ? (

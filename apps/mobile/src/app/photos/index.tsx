@@ -19,7 +19,7 @@
  */
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, FlatList, Linking, Modal, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -28,12 +28,12 @@ import { askConfirm, EmptyState, GhostButton, Icon, IconButton, PrimaryButton, S
 import { dateWithYear, tinyDateWithYear } from '@/lib/date';
 import { goBack } from '@/lib/goBack';
 import { qaRead } from '@/lib/qaFault';
-import { readWithRetry } from '@/lib/retryRead';
+import { quietRetryLog, readWithRetry } from '@/lib/retryRead';
 import { reportCaught } from '@/lib/reportCaught';
 import { useRereadWhenFailed } from '@/lib/useRereadWhenFailed';
 import { color, radius, space, type } from '@/theme/tokens';
 import { popupBarsFollowLook } from '@/theme/appearance';
-import { inkTint } from '@/theme/tint';
+import { inkTint, tint } from '@/theme/tint';
 import { BeforeAfterShare } from '@/tracker/components/BeforeAfterShare';
 import { DatePickerSheet } from '@/tracker/components/DatePickerSheet';
 import { Glyph } from '@/tracker/components/TrackerGlyph';
@@ -89,10 +89,20 @@ export default function ProgressPhotosScreen() {
   const { width } = useWindowDimensions();
   const [photos, setPhotos] = useState<ProgressPhoto[] | null>(null);
   // PG-23: a failed read never shows "No photos yet". R-691 S27/S28 (G2 critic 11): the read is tried
-  // again quietly first; only then a calm card says "Couldn't load them just now." with a small Try again.
+  // again quietly first; only then a calm card says "Couldn't load your photos just now." (the whole card is Try again).
   const [failed, setFailed] = useState(false);
-  // R-691 S28: Try again is working (a small spinner shows in its place).
+  // R-691 S28: Try again is working (a small spinner shows in the card, which cannot be tapped then).
   const [retrying, setRetrying] = useState(false);
+  // R-691 G5 1: each read gets a number; only the newest one may change the page, and never a page that
+  // has closed (Try again used to change the page whenever its read ended, even after the page closed).
+  const readGen = useRef(0);
+  const onPage = useRef(true);
+  useEffect(() => {
+    onPage.current = true;
+    return () => {
+      onPage.current = false;
+    };
+  }, []);
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
   const [viewing, setViewing] = useState<ProgressPhoto | null>(null);
@@ -112,7 +122,8 @@ export default function ProgressPhotosScreen() {
   const [dating, setDating] = useState<{ photo: ProgressPhoto; why: 'undated' | 'change' } | null>(null);
 
   const load = useCallback(() => {
-    let alive = true;
+    const mine = ++readGen.current;
+    const wanted = () => onPage.current && readGen.current === mine;
     // PG-17: after a fresh install, photos come back from the backup folder first; then a
     // photo taken while Android closed the app behind the camera is saved.
     relinkPhotosFromBackup()
@@ -127,32 +138,30 @@ export default function ProgressPhotosScreen() {
         }),
       )
       // R-691 S27: tried again quietly (4 tries, about 4 s) before the page says it failed; each quiet
-      // retry leaves a log line. The QA switch `photos/read` lets a phone test show both.
+      // retry leaves a [ForgeRetry] log line (G5 2: never a report). The QA switch `photos/read` shows both.
       .then(() =>
         readWithRetry(() => qaRead('photos/read', getProgressPhotos), {
-          wanted: () => alive,
-          onRetry: (e) => reportCaught('photos/read/retried', e),
+          wanted,
+          onRetry: quietRetryLog('photos/read'),
         }),
       )
       .then((p) => {
-        if (!alive) return;
+        if (!wanted()) return;
         setPhotos(p);
         setFailed(false);
         setRetrying(false);
       })
-      .catch((e) => {
+      .catch((e: unknown) => {
+        // G5 5: a read stopped because the page closed (or a newer read began) is not a failure.
         // Photos already on screen stay; with none, the page shows the calm card.
+        if (!wanted()) return;
         reportCaught('photos/read', e);
-        if (!alive) return;
         setFailed(true);
         setRetrying(false);
       });
     isPhotoBackupOn()
-      .then((on) => alive && setBackupOn(on))
+      .then((on) => onPage.current && setBackupOn(on))
       .catch((e) => reportCaught('photos/backup-setting-read', e));
-    return () => {
-      alive = false;
-    };
   }, []);
   useFocusEffect(load);
   const retry = (): void => {
@@ -161,9 +170,8 @@ export default function ProgressPhotosScreen() {
     load();
   };
   // R-691 S27: while the page shows the failure, coming back to the app (or a save) reads again by itself.
-  useRereadWhenFailed(failed && photos === null, () => {
-    load();
-  });
+  // G5 3: it goes through Try again, so the card shows the spinner and a tap cannot start a second read.
+  useRereadWhenFailed(failed && photos === null, retry);
 
   const changed = (): void => {
     load();
@@ -341,7 +349,10 @@ export default function ProgressPhotosScreen() {
               </View>
             ) : (
               <View style={{ gap: space.md }}>
-                <PrimaryButton label="Add a photo" icon="camera" loading={busy} onPress={() => setAdding(true)} />
+                {/* R-691 G5 10: no "Add a photo" while the photos cannot be read (a new one would look like the only one). */}
+                {photos === null && failed ? null : (
+                  <PrimaryButton label="Add a photo" icon="camera" loading={busy} onPress={() => setAdding(true)} />
+                )}
                 {photos && photos.length >= 2 ? (
                   <GhostButton label="Compare two photos" icon="camera" onPress={() => setPicking(true)} />
                 ) : null}
@@ -367,25 +378,26 @@ export default function ProgressPhotosScreen() {
         }
         ListEmptyComponent={
           photos === null && failed ? (
-            <View style={{ minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: color.surface, borderWidth: 1, borderColor: color.border }}>
-              <Icon name="camera" size={20} color={color.accent} />
-              <Text style={{ flex: 1, fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary }}>
-                {"Couldn't load them just now."}
+            // R-691 G5 10: a warning look (never the "No photos yet" look), "your photos", and the whole card
+            // is the Try again button (72 dp tall). While a read runs it shows a spinner and cannot be tapped.
+            <Pressable
+              onPress={retry}
+              disabled={retrying}
+              accessibilityRole="button"
+              accessibilityState={{ busy: retrying, disabled: retrying }}
+              accessibilityLabel="Try loading your progress photos again"
+              style={{ minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: tint(color.warning, 0.08), borderWidth: 1, borderColor: tint(color.warning, 0.35) }}
+            >
+              <Glyph name="info" size={20} color={color.warning} />
+              <Text style={{ flex: 1, fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.ink }}>
+                {"Couldn't load your photos just now."}
               </Text>
               {retrying ? (
                 <ActivityIndicator size="small" color={color.accent} accessibilityLabel="Loading your photos" style={{ minWidth: 44, minHeight: 44 }} />
               ) : (
-                <Pressable
-                  onPress={retry}
-                  accessibilityRole="button"
-                  accessibilityLabel="Try loading your progress photos again"
-                  hitSlop={8}
-                  style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: space.sm }}
-                >
-                  <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>Try again</Text>
-                </Pressable>
+                <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent, paddingHorizontal: space.sm }}>Try again</Text>
               )}
-            </View>
+            </Pressable>
           ) : photos === null ? (
             <Skeleton width="100%" height={tile} radius={radius.md} />
           ) : (

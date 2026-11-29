@@ -18,14 +18,16 @@ import { askConfirm, Card, Chip, EmptyState, Icon, IconButton, LoadError, Screen
 import { CHIP_TOUCH_SLOP } from '@/components/ui/Chip';
 import { getBodyWeightHistory } from '@/db/repos/userRepo';
 import { qaRead } from '@/lib/qaFault';
-import { readWithRetry } from '@/lib/retryRead';
+import { quietRetryLog, readWithRetry } from '@/lib/retryRead';
 import { dateWithYear, tinyDateWithYear, todayISO } from '@/lib/date';
 import { trimNum } from '@/lib/format';
 import { reportCaught } from '@/lib/reportCaught';
 import { success, tap } from '@/lib/haptics';
 import { kgToShown, shownToKg, weightUnitOf } from '@/lib/units';
 import { useUnits } from '@/lib/useUnits';
+import { tint } from '@/theme/tint';
 import { chart, color, radius, space, type } from '@/theme/tokens';
+import { Glyph } from '@/tracker/components/TrackerGlyph';
 import { BodyEntrySheet, FloatAtBottom } from '@/tracker/components/BodyEntrySheet';
 import { DateLineChart } from '@/tracker/components/DateLineChart';
 import {
@@ -87,31 +89,47 @@ export default function MeasuresScreen() {
   const [gym, setGym] = useState<GymMeasuresStore>({});
   const gymLink = useGymShop((st) => st.link);
 
-  // R-691: Try again on the photos card is working (a small spinner shows in its place).
+  // R-691: a photos read is working (a small spinner shows in the failure card, which cannot be tapped then).
   const [photosRetrying, setPhotosRetrying] = useState(false);
+  // R-691 G5 1: each photos read gets a number; only the newest one may change the page, and never after
+  // the page closed (Try again included, which used to change the page whenever it ended).
+  const photosGen = useRef(0);
+  const onPage = useRef(true);
+  useEffect(() => {
+    onPage.current = true;
+    return () => {
+      onPage.current = false;
+    };
+  }, []);
   /** The photos, tried again quietly (4 tries, about 4 s) before the card says they did not load. */
-  const readPhotos = useCallback(
-    (wanted: () => boolean) =>
-      readWithRetry(() => qaRead('body/photos-read', getProgressPhotos), {
-        wanted,
-        onRetry: (e) => reportCaught('body/photos-read/retried', e),
-      }).then(
-        (p) => {
-          if (!wanted()) return;
-          setPhotos(p);
-          setPhotosFailed(false);
-        },
-        (e: unknown) => {
-          reportCaught('body/photos-read', e);
-          if (wanted()) setPhotosFailed(true);
-        },
-      ),
-    [],
-  );
+  const readPhotos = useCallback((wanted: () => boolean): Promise<void> => {
+    // G5 3: every read (the page's own or Try again) shows the spinner, so two never run at once by a tap.
+    setPhotosRetrying(true);
+    const mine = ++photosGen.current;
+    const current = () => wanted() && onPage.current && photosGen.current === mine;
+    return readWithRetry(() => qaRead('body/photos-read', getProgressPhotos), {
+      wanted: current,
+      // G5 2: a quiet retry is logged, never reported.
+      onRetry: quietRetryLog('body/photos-read'),
+    }).then(
+      (p) => {
+        if (!current()) return;
+        setPhotos(p);
+        setPhotosFailed(false);
+        setPhotosRetrying(false);
+      },
+      (e: unknown) => {
+        // G5 5: a read stopped because the page closed (or a newer read began) is not a failure.
+        if (!current()) return;
+        reportCaught('body/photos-read', e);
+        setPhotosFailed(true);
+        setPhotosRetrying(false);
+      },
+    );
+  }, []);
   const retryPhotos = (): void => {
     if (photosRetrying) return;
-    setPhotosRetrying(true);
-    void readPhotos(() => true).finally(() => setPhotosRetrying(false));
+    void readPhotos(() => true);
   };
 
   // R-691 S19b (G2 critic 9): each read gets a number; only the newest one may change the page, so an
@@ -125,7 +143,7 @@ export default function MeasuresScreen() {
     // switch `body/measures-read` lets a phone test show the quiet retry and the failure (G2 critic 10).
     void readWithRetry(() => Promise.all([qaRead('body/measures-read', getBodyWeightHistory), getMeasurements()]), {
       wanted,
-      onRetry: (e) => reportCaught('body/measures-read/retried', e),
+      onRetry: quietRetryLog('body/measures-read'),
     })
       .then(([w, m]) => {
         if (!wanted()) return;
@@ -134,8 +152,10 @@ export default function MeasuresScreen() {
         setFailed(false);
       })
       .catch((e: unknown) => {
+        // G5 5: a read stopped because the page closed (or a newer read began) is not a failure.
+        if (!wanted()) return;
         reportCaught('body/measures-read', e);
-        if (wanted()) setFailed(true);
+        setFailed(true);
       });
     void readPhotos(wanted);
     // R-120: the kept copy at once (works offline), then ask the gym (at most every 10 minutes).
@@ -321,30 +341,31 @@ export default function MeasuresScreen() {
         <StatHeading
           title="Progress photos"
           sub={photos.length > 0 ? `${photos.length} ${photos.length === 1 ? 'photo' : 'photos'}` : undefined}
-          action={{ label: photos.length > 0 ? 'See all' : 'Add', spoken: photos.length > 0 ? 'See all progress photos' : 'Add a progress photo', onPress: () => router.push('/photos') }}
+          // R-691 G5 10: no "Add" while the photos cannot be read (adding one then would look like the only photo).
+          action={photosDown ? undefined : { label: photos.length > 0 ? 'See all' : 'Add', spoken: photos.length > 0 ? 'See all progress photos' : 'Add a progress photo', onPress: () => router.push('/photos') }}
         />
         {photosDown ? (
           failed && weights == null ? null : (
-            // R-691: the same card as "no photos yet", with calm words and a small Try again at its right.
-            <View style={{ minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: color.surface, borderWidth: 1, borderColor: color.border }}>
-              <Icon name="camera" size={20} color={color.accent} />
-              <Text style={{ flex: 1, fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary }}>
-                {"Couldn't load them just now."}
+            // R-691 G5 10: a warning look (not the "no photos yet" card), "your photos", and the whole card is
+            // the Try again button (72 dp tall). While a read runs it shows a spinner and cannot be tapped.
+            <Pressable
+              onPress={retryPhotos}
+              disabled={photosRetrying}
+              accessibilityRole="button"
+              accessibilityState={{ busy: photosRetrying, disabled: photosRetrying }}
+              accessibilityLabel="Try loading your progress photos again"
+              style={{ minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: tint(color.warning, 0.08), borderWidth: 1, borderColor: tint(color.warning, 0.35) }}
+            >
+              <Glyph name="info" size={20} color={color.warning} />
+              <Text style={{ flex: 1, fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.ink }}>
+                {"Couldn't load your photos just now."}
               </Text>
               {photosRetrying ? (
                 <ActivityIndicator size="small" color={color.accent} accessibilityLabel="Loading your photos" style={{ minWidth: 44, minHeight: 44 }} />
               ) : (
-                <Pressable
-                  onPress={retryPhotos}
-                  accessibilityRole="button"
-                  accessibilityLabel="Try loading your progress photos again"
-                  hitSlop={8}
-                  style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: space.sm }}
-                >
-                  <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>Try again</Text>
-                </Pressable>
+                <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent, paddingHorizontal: space.sm }}>Try again</Text>
               )}
-            </View>
+            </Pressable>
           )
         ) : photos.length === 0 ? (
           <Pressable

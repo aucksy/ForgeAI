@@ -5,15 +5,19 @@
 #     R-691: a read now tries 4 times (about 4 s) before it fails, so every failure the member SEES costs 4
 #     armed failures. 20 are armed (the most qaFault takes): 4 when the page opens, 4 for each of two Try
 #     again taps, 4 for the read the app makes by itself after Home and back (R-691 S7), 4 to spare.
-#  3. Try again twice, both failing: after the second one, "It still isn't loading. Close the app and open
-#     it again. If it keeps failing, tell us in Settings -> Help and feedback." shows under the message (R-691
-#     S9). After the first, it does not.
+#  3. R-691 G5 8, 9, 11: Try again, failing: from the first failed tap the page looks different. Its title is
+#     "Your profile still isn't loading", the line is "Wait a minute, then tap Try again. If it keeps
+#     failing, tap Tell us.", and both buttons are under it. Never "Close the app" and never "Settings ->
+#     Help and feedback". "Tell us" opens the Help and feedback sheet right there; Close shuts it again.
+#     Try again once more, failing: the same page.
 #  4. Life event: Home, then back into the app (not closed): the page reads again by itself and fails again,
 #     so the same failure and Try again are still there. Before it, the link arms 20 more failures (the most
 #     qaFault takes): the link's own page closes and the page is shown again, which reads again by itself
 #     (R-691 S7, G2 critic 7); Home and back reads again. More than one read can start at once there, so
 #     8 ran out on phone run 46309277545 and the page loaded; 20 leaves room for both.
 # Ends on the failed page: run-device-qa.sh photographs it with its screen tree (feel_shot).
+# R-691 G5 14: each optional wait waits for the message to GO (the spinner takes its place), so a step picture
+# it leaves behind shows the message it is named for.
 appId: com.mettleup.app
 ---
 - tapOn: "^Try again: Couldn.t load this day$"
@@ -41,52 +45,80 @@ appId: com.mettleup.app
 - assertVisible: "^Try again: Couldn.t load your profile$"
 - assertNotVisible: "^Your details are safe.*"
 - assertNotVisible: "^OK$"
-- assertNotVisible: "^It still isn.t loading.*"
+- assertNotVisible: "^Your profile still isn.t loading$"
 - takeScreenshot: rel-r634-03-profile-failed
-# ---------------------------------------------------------------- R-691 S9: two failed Try again taps
-- tapOn: "^Try again: Couldn.t load your profile$"
-# While it reads (about 4 s) a spinner sits where the message was; then the message comes back.
-- extendedWaitUntil:
-    notVisible: "^Couldn.t load your profile$"
-    timeout: 5000
-# in-view: the failure is the whole page
-- extendedWaitUntil:
-    visible: "^Couldn.t load your profile$"
-    timeout: 20000
-- assertNotVisible: "^It still isn.t loading.*"
+# ---------------------------------------------------------------- R-691 G5 8, 9, 11: a failed Try again
 # The spinner turns, so the screen never settles: a short settle wait, or the tap would wait out the whole read.
-# The spinner check is a soft one; the "It still isn't loading" line below proves that each tap read again.
 - tapOn:
     text: "^Try again: Couldn.t load your profile$"
     waitToSettleTimeoutMs: 300
+# While it reads (about 4 s) a spinner sits where the message was: the first message goes.
+# (R-691 G5 14: an optional wait waits for a thing to GO, so a step picture it leaves shows what it is named for.)
 - extendedWaitUntil:
     notVisible: "^Couldn.t load your profile$"
     timeout: 5000
     optional: true
 # in-view: the failure is the whole page
 - extendedWaitUntil:
-    visible: "^Couldn.t load your profile$"
+    visible: "^Your profile still isn.t loading$"
     timeout: 20000
-# in-view: the line sits right under the Try again button
-- assertVisible: "^It still isn.t loading\\. Close the app and open it again\\. If it keeps failing, tell us in Settings . Help and feedback\\.$"
+# in-view: the whole page, centred, it does not scroll
+- assertVisible: "^Wait a minute, then tap Try again\\. If it keeps failing, tap Tell us\\.$"
+# in-view: the whole page, centred, it does not scroll
+- assertVisible: "^Try loading your profile again$"
+# in-view: the whole page, centred, it does not scroll
+- assertVisible: "^Tell us your profile isn.t loading$"
+- assertNotVisible: "^Couldn.t load your profile$"
+- assertNotVisible: ".*Close the app.*"
+- assertNotVisible: ".*Settings . Help and feedback.*"
 - takeScreenshot: rel-r634-03b-profile-still-failing
+# "Tell us" opens the Help and feedback sheet here, on top of the page.
+- tapOn: "^Tell us your profile isn.t loading$"
+# in-view: a pop-up sheet over the page
+- extendedWaitUntil:
+    visible: "^Help and feedback$"
+    timeout: 10000
+- takeScreenshot: rel-r634-03c-profile-tell-us
+- tapOn:
+    text: "^Close$"
+    index: 0
+- extendedWaitUntil:
+    notVisible: "^Help and feedback$"
+    timeout: 10000
+# Try again once more, failing: the same page.
+- tapOn:
+    text: "^Try loading your profile again$"
+    waitToSettleTimeoutMs: 300
+# The spinner takes the page while it reads: the message goes, then comes back.
+- extendedWaitUntil:
+    notVisible: "^Your profile still isn.t loading$"
+    timeout: 5000
+    optional: true
+# in-view: the failure is the whole page
+- extendedWaitUntil:
+    visible: "^Your profile still isn.t loading$"
+    timeout: 20000
+# in-view: the whole page, centred, it does not scroll
+- assertVisible: "^Try loading your profile again$"
 # ---------------------------------------------------------------- life event: Home and back
 - openLink: "mettleup://qa-fail?at=profile/read*20"
 # The page shows again and reads again by itself (a spinner, about 4 s), then the failure is back.
+# The spinner takes the page while it reads: the message goes, then comes back.
 - extendedWaitUntil:
-    notVisible: "^Couldn.t load your profile$"
+    notVisible: "^Your profile still isn.t loading$"
     timeout: 5000
     optional: true
 # in-view: the failure is the whole page
 - extendedWaitUntil:
-    visible: "^Couldn.t load your profile$"
+    visible: "^Your profile still isn.t loading$"
     timeout: 20000
 - pressKey: Home
 - launchApp:
     stopApp: false
 # in-view: the page just opened: the failure is the whole page
 - extendedWaitUntil:
-    visible: "^Couldn.t load your profile$"
+    visible: "^Your profile still isn.t loading$"
     timeout: 20000
-- assertVisible: "^Try again: Couldn.t load your profile$"
+# in-view: the whole page, centred, it does not scroll
+- assertVisible: "^Try loading your profile again$"
 - takeScreenshot: rel-r634-04-profile-failed-after-home

@@ -33,12 +33,23 @@ const HEAD = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const SEARCH_PAUSE_MS = 250;
 
+/**
+ * R-691 G5 12: what a day sheet says when the day's workouts could not be read. The calendar already knows
+ * how many there are, so the member hears that they are safe, and what Try again will do.
+ */
+function savedLine(count: number): string {
+  return count === 1
+    ? 'Your workout is saved. Tap Try again to see it.'
+    : `Your ${count} workouts are saved. Tap Try again to see them.`;
+}
+
 export default function CalendarScreen() {
   const router = useRouter();
   const [mode, setMode] = useState<View_>('month');
   const [searching, setSearching] = useState(false);
   const [past, setPast] = useState(false);
-  const [dayOpen, setDayOpen] = useState<{ day: string; items: HistoryItem[] | null; failed?: boolean } | null>(null);
+  // R-691 G5 12: `count` is the number of workouts the calendar shows on that day (for the failure line).
+  const [dayOpen, setDayOpen] = useState<{ day: string; count: number; items: HistoryItem[] | null; failed?: boolean } | null>(null);
   // R-634: the day the open sheet is for; a read that comes back for another day (or a closed sheet) is dropped.
   const dayAsked = useRef<string | null>(null);
   // Which read is the newest: an older read of the same day that ends late is dropped too.
@@ -61,19 +72,20 @@ export default function CalendarScreen() {
   const openSession = useCallback((id: string) => router.push({ pathname: '/session/[id]', params: { id } }), [router]);
 
   const onDay = useCallback(
-    async (day: string, count: number) => {
-      const what = dayTap(count);
-      if (what === 'none') return;
+    async (day: string, count: number, retry = false) => {
+      // A Try again inside the sheet shows the workouts in that sheet (it never jumps away to one of them).
+      const what = retry ? 'list' : dayTap(count);
+      if (dayTap(count) === 'none') return;
       dayAsked.current = day;
       const req = ++dayReq.current;
-      setDayOpen({ day, items: null });
+      setDayOpen({ day, count, items: null });
       let items: HistoryItem[];
       try {
         items = await qaRead('calendar/day-read', () => getHistoryOnDay(day));
       } catch (e) {
         reportCaught('calendar/day-read', e);
         if (dayAsked.current !== day || dayReq.current !== req) return;
-        setDayOpen({ day, items: null, failed: true });
+        setDayOpen({ day, count, items: null, failed: true });
         return;
       }
       if (dayAsked.current !== day || dayReq.current !== req) return;
@@ -83,7 +95,7 @@ export default function CalendarScreen() {
         openSession(items[0].id);
         return;
       }
-      setDayOpen({ day, items });
+      setDayOpen({ day, count, items });
     },
     [openSession],
   );
@@ -220,7 +232,7 @@ export default function CalendarScreen() {
         }}
       >
         {dayOpen?.failed ? (
-          <LoadError compact what="this day" onRetry={() => void onDay(dayOpen.day, 2)} />
+          <LoadError compact what="this day" detail={savedLine(dayOpen.count)} onRetry={() => void onDay(dayOpen.day, dayOpen.count, true)} />
         ) : dayOpen?.items == null ? (
           <ActivityIndicator color={color.accent} />
         ) : dayOpen.items.length === 0 ? (

@@ -4,25 +4,36 @@
 # already read the page again by itself (R-691 S7); if the failure is still there, Try again loads it.
 # The page loads (the name box is back), and the details card under it (goal, experience, age, height, mobile
 # number) has its own read failing: the card in its normal size with a small spinner while it tries again,
-# then "Couldn't load your fitness details" and its own Try again ("Your details are safe." is gone, R-691
-# G2); the rest of the page still works.
+# then "Couldn't load your goal, age and height" (R-691 G5 13b: the title from before R-691) and its own Try
+# again ("Your details are safe." is gone, R-691 G2); the rest of the page still works.
+# R-691 G5 13f: "Changes save as you type." is not shown above a card that could not load.
 # Ends on the failed card: run-device-qa.sh photographs it with its screen tree (feel_shot).
 appId: com.mettleup.app
 ---
 - openLink: "mettleup://qa-fail?at=profile/details-read*4"
+# The page may still show the failure (first or second look): Try again loads it.
+- runFlow:
+    when:
+      visible: "^Try loading your profile again$"
+    commands:
+      - tapOn: "^Try loading your profile again$"
 - runFlow:
     when:
       visible: "^Try again: Couldn.t load your profile$"
     commands:
       - tapOn: "^Try again: Couldn.t load your profile$"
 - extendedWaitUntil:
+    notVisible: "^Your profile still isn.t loading$"
+    timeout: 20000
+- extendedWaitUntil:
     notVisible: "^Couldn.t load your profile$"
     timeout: 20000
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Couldn.t load your fitness details$"
-- assertVisible: "^Try again: Couldn.t load your fitness details$"
+      FIND: "^Couldn.t load your goal, age and height$"
+- assertVisible: "^Try again: Couldn.t load your goal, age and height$"
 - assertNotVisible: "^Your details are safe.*"
-- assertNotVisible: "^Couldn.t load your goal, age and height$"
+- assertNotVisible: "^Couldn.t load your fitness details$"
+- assertNotVisible: "^Changes save as you type\\.$"
 - takeScreenshot: rel-r634-05-details-failed
