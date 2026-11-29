@@ -56,10 +56,40 @@ export function eraseNeedsChoice(signedIn: boolean): boolean {
   return signedIn;
 }
 
-/** What the phone part of the erase removes, in one line. Names the Drive link only while there is one (R-320). */
-export function erasePhoneWhat(withCoach: boolean, driveLinked = false): string {
-  const links = driveLinked ? 'your gym and Google Drive links' : 'your gym link';
-  return `${ERASE_WORDS.what} ${withCoach ? 'your AI keys, ' : ''}${links}, and your settings. The app will be like new.`;
+/**
+ * What the phone part of the erase removes, in one line. Names the Drive link only while there is one (R-320), and
+ * the gym link only for a member who has a gym (R-680 fix 4, G5 pictures: a solo member read "your gym link").
+ */
+export function erasePhoneWhat(withCoach: boolean, driveLinked = false, hasGym = false): string {
+  const links = hasGym && driveLinked ? 'your gym and Google Drive links' : hasGym ? 'your gym link' : driveLinked ? 'your Google Drive link' : '';
+  const extra = [withCoach ? 'your AI keys' : '', links].filter(Boolean).map((x) => `${x}, `).join('');
+  return `${ERASE_WORDS.what} ${extra}and your settings. The app will be like new.`;
+}
+
+/**
+ * R-680 fix 1 and 2 (G5 pictures, 30 Nov 2026): the erase card says ONE thing at a time. Before, the done line
+ * showed while "Erasing…" and both grey lines were still there (four messages at once), and after a failure the
+ * grey lines ("Deletes everything…", "Your training is stored on this phone.") read as false. PURE.
+ */
+export type EraseCardState = 'normal' | 'erasing' | 'done' | 'failed';
+
+export function eraseCardState(s: { erasing: boolean; done: boolean; failed: boolean }): EraseCardState {
+  if (s.done) return 'done';
+  if (s.erasing) return 'erasing';
+  if (s.failed) return 'failed';
+  return 'normal';
+}
+
+/**
+ * What each state shows. `link`: "Erase all data" (its label says "Erasing…" while erasing). `captions`: the two
+ * grey lines, the second one also the hidden demo switch (normal state only). `demo`: the demo badge and "Remove
+ * demo data". The failure state adds only the owner's line and "Try again" (no word about what is left).
+ */
+export function eraseCardShows(state: EraseCardState): { link: boolean; captions: boolean; demo: boolean } {
+  if (state === 'done') return { link: false, captions: false, demo: false };
+  if (state === 'erasing') return { link: true, captions: false, demo: false };
+  if (state === 'failed') return { link: true, captions: false, demo: true };
+  return { link: true, captions: true, demo: true };
 }
 
 /** The short line shown for about a second after everything finished, before the welcome screen. */
@@ -71,9 +101,9 @@ export function eraseDoneLine(scope: EraseScope | null): string {
 
 /**
  * The final confirm's body for one choice. `scope` null = not signed in (the old single question).
- * Delete: the account line first. Then what goes from the phone; Start over: still saved, photos and meals that
- * do not come back, changes not sent yet; not signed in and never saved: cannot bring them back. Then the Drive
- * file, Health Connect, the gym (and, on Delete, that the gym keeps its own records).
+ * Delete: the account line first. Then the gym the member leaves (and, on Delete, that the gym keeps its own
+ * records). Then what goes from the phone; Start over: still saved, photos and meals that do not come back, changes
+ * not sent yet; not signed in and never saved: cannot bring them back. Then the Drive file and Health Connect.
  */
 export function eraseConfirmBody(opts: {
   scope: EraseScope | null;
@@ -87,7 +117,12 @@ export function eraseConfirmBody(opts: {
 }): string {
   const lines: string[] = [];
   if (opts.scope === 'phone-and-account') lines.push(ERASE_WORDS.deleteWarn);
-  lines.push(erasePhoneWhat(opts.withCoach, opts.driveUsed));
+  // R-680 fix 5 (G5 pictures): leaving the gym is the news, so it comes first (after the account line on Delete).
+  if (opts.gymNote) {
+    lines.push(opts.gymNote);
+    if (opts.scope === 'phone-and-account') lines.push(ERASE_WORDS.gymRecords);
+  }
+  lines.push(erasePhoneWhat(opts.withCoach, opts.driveUsed, opts.gymNote !== ''));
   if (opts.scope === 'phone') {
     lines.push(ERASE_WORDS.stillSaved);
     if (opts.hasMedia) lines.push(ERASE_WORDS.mediaNotSaved);
@@ -96,9 +131,5 @@ export function eraseConfirmBody(opts: {
   if (opts.scope === null && opts.neverSaved && !opts.driveUsed) lines.push(ERASE_WORDS.neverSaved);
   if (opts.driveUsed) lines.push(ERASE_WORDS.driveStays);
   if (opts.healthConnectUsed) lines.push(ERASE_WORDS.healthConnect);
-  if (opts.gymNote) {
-    lines.push(opts.gymNote);
-    if (opts.scope === 'phone-and-account') lines.push(ERASE_WORDS.gymRecords);
-  }
   return lines.join(' ');
 }

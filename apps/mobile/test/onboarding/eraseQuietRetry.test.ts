@@ -31,7 +31,7 @@ vi.mock('@/lib/keys', () => ({
 import { mem, resetFakes } from './eraseFakes';
 import * as eraseDevice from '@/onboarding/eraseDevice';
 import { ERASE_LEFT_KEY, KEPT_STORAGE_KEYS, erasesSavedKey } from '@/onboarding/eraseList';
-import { ERASE_WORDS, eraseConfirmBody, eraseDoneLine } from '@/onboarding/eraseWords';
+import { ERASE_WORDS, eraseCardShows, eraseCardState, eraseConfirmBody, eraseDoneLine } from '@/onboarding/eraseWords';
 
 const { fileEraseSteps, keepEraseLeft, retryEraseLeft, runEraseSteps } = eraseDevice;
 
@@ -249,7 +249,9 @@ describe('ERASE_LEFT: what still fails after Try again is finished at the next s
 
 describe('the two choices and their confirms', () => {
   const base = { withCoach: false, driveUsed: false, healthConnectUsed: false, gymNote: '', hasMedia: false, unsent: false, neverSaved: false };
-  const WHAT = 'This erases from this phone: every workout, record, routine, body entry, photo and video, your gym link, and your settings. The app will be like new.';
+  // R-680 fix 4 (G5 pictures, 30 Nov 2026): "your gym link" is named only for a member who has a gym.
+  const WHAT = 'This erases from this phone: every workout, record, routine, body entry, photo and video, and your settings. The app will be like new.';
+  const WHAT_GYM = 'This erases from this phone: every workout, record, routine, body entry, photo and video, your gym link, and your settings. The app will be like new.';
 
   it('the choice: two plain options, each with one line that says what it does', () => {
     expect(ERASE_WORDS.chooseTitle).toBe('What do you want to do?');
@@ -287,7 +289,7 @@ describe('the two choices and their confirms', () => {
     expect(ERASE_WORDS.deleteConfirm).toBe('Delete my account');
     const b = eraseConfirmBody({ ...base, scope: 'phone-and-account', gymNote: eraseDevice.eraseGymNote('Iron Temple Fitness') });
     expect(b).toBe(
-      `This deletes your MettleUp account. Everything saved in it is deleted permanently after 7 days. To get it back, write to contact@mettleup.fit within those 7 days. ${WHAT} You also leave Iron Temple Fitness. If you are offline, the gym is told when your phone is back online. Your gym keeps its own records of your membership and visits.`,
+      `This deletes your MettleUp account. Everything saved in it is deleted permanently after 7 days. To get it back, write to contact@mettleup.fit within those 7 days. You also leave Iron Temple Fitness. If you are offline, the gym is told when your phone is back online. Your gym keeps its own records of your membership and visits. ${WHAT_GYM}`,
     );
     expect(b).not.toContain('still saved');
   });
@@ -307,7 +309,27 @@ describe('the two choices and their confirms', () => {
   });
 
   it('the AI keys are named only when the member used them', () => {
-    expect(eraseConfirmBody({ ...base, scope: null, withCoach: true })).toContain('photo and video, your AI keys, your gym link');
+    expect(eraseConfirmBody({ ...base, scope: null, withCoach: true })).toContain('photo and video, your AI keys, and your settings.');
+    expect(eraseConfirmBody({ ...base, scope: null, withCoach: true, gymNote: 'You also leave Iron Gym.' })).toContain('photo and video, your AI keys, your gym link, and your settings.');
+  });
+
+  it('R-680 fix 4: "your gym link" only for a member with a gym; the Drive link alone reads as one link', () => {
+    expect(eraseConfirmBody({ ...base, scope: null })).not.toContain('gym link');
+    expect(eraseConfirmBody({ ...base, scope: 'phone' })).not.toContain('gym');
+    expect(eraseConfirmBody({ ...base, scope: null, driveUsed: true })).toContain('photo and video, your Google Drive link, and your settings.');
+    expect(eraseConfirmBody({ ...base, scope: null, driveUsed: true, gymNote: 'You also leave Iron Gym.' })).toContain('your gym and Google Drive links, and your settings.');
+  });
+
+  it('R-680 fix 5: the gym line comes first (after the account line on Delete), word for word', () => {
+    const note = eraseDevice.eraseGymNote('QA Test Gym');
+    const erase = eraseConfirmBody({ ...base, scope: null, gymNote: note });
+    expect(erase.startsWith('You also leave QA Test Gym. If you are offline, the gym is told when your phone is back online. This erases')).toBe(true);
+    // The phone flow uat-e reads it with this pattern.
+    expect(erase).toMatch(/You also leave QA Test Gym\..*the gym is told/i);
+    const startOver = eraseConfirmBody({ ...base, scope: 'phone', gymNote: note });
+    expect(startOver.startsWith(`${note} ${WHAT_GYM}`)).toBe(true);
+    const del = eraseConfirmBody({ ...base, scope: 'phone-and-account', gymNote: note });
+    expect(del.startsWith(`${ERASE_WORDS.deleteWarn} ${note} ${ERASE_WORDS.gymRecords} `)).toBe(true);
   });
 });
 
@@ -317,5 +339,50 @@ describe('R-680: the older "Delete my account" (Settings, Backup and restore) sa
     expect(ACCOUNT_WORDS.deleteBody).toBe(
       'This deletes your MettleUp account. Everything saved in it is deleted permanently after 7 days. To get it back, write to contact@mettleup.fit within those 7 days. The workouts on this phone stay.',
     );
+  });
+});
+
+describe('R-680 fix 1 and 2 (G5 pictures, 30 Nov 2026): the erase card says one thing at a time', () => {
+  // Before: while the done line showed, the card still said "Erasing…", "Deletes everything on this phone…",
+  // "Everything is erased." and "Your training is stored on this phone." at once (rel-r632-07); after a failure
+  // it still said "Deletes everything…" and "Your training is stored on this phone." (rel-r632-03 / -04).
+  it('picks one state: done beats erasing beats failed beats normal', () => {
+    expect(eraseCardState({ erasing: false, done: false, failed: false })).toBe('normal');
+    expect(eraseCardState({ erasing: true, done: false, failed: false })).toBe('erasing');
+    expect(eraseCardState({ erasing: true, done: true, failed: false })).toBe('done');
+    expect(eraseCardState({ erasing: false, done: false, failed: true })).toBe('failed');
+    expect(eraseCardState({ erasing: true, done: false, failed: true })).toBe('erasing');
+  });
+
+  it('normal: the link, both grey lines (the hidden demo hold line too) and the demo part', () => {
+    expect(eraseCardShows('normal')).toEqual({ link: true, captions: true, demo: true });
+  });
+
+  it('erasing: only "Erasing…" (no grey lines, no demo part)', () => {
+    expect(eraseCardShows('erasing')).toEqual({ link: true, captions: false, demo: false });
+  });
+
+  it('done: only the done line (no "Erasing…", no grey lines)', () => {
+    expect(eraseCardShows('done')).toEqual({ link: false, captions: false, demo: false });
+  });
+
+  it("failed: the link, the owner's line and Try again; the two grey lines are hidden, and nothing about what is left", () => {
+    expect(eraseCardShows('failed')).toEqual({ link: true, captions: false, demo: true });
+    expect(ERASE_WORDS.failed).toBe('Something went wrong. Please try again.');
+    expect(ERASE_WORDS.tryAgain).toBe('Try again');
+  });
+
+  it("the card draws from these, keeps the hold line for the hidden demo switch, and stops the phone's back while erasing", () => {
+    const card = src('components/settings/DataCard.tsx');
+    expect(card).toMatch(/eraseCardState\(\{ erasing: working === 'erase', done: done != null, failed: retry != null \}\)/);
+    expect(card).toMatch(/shows\.link \?/);
+    expect(card).toMatch(/shows\.captions \?/);
+    expect(card).toMatch(/demo && shows\.demo/);
+    expect(card).toMatch(/onLongPress=\{\(\) => void onHiddenDemo\(\)\}/);
+    expect(card).toMatch(/BackHandler\.addEventListener\('hardwareBackPress', \(\) => true\)/);
+    // Fix 7: Try again has its bin icon back.
+    expect(card).toMatch(/label=\{ERASE_WORDS\.tryAgain\} icon="trash"/);
+    // Still never the old way out (owner design: the second failure goes on to the welcome screen).
+    expect(card).not.toMatch(/Start over anyway/);
   });
 });

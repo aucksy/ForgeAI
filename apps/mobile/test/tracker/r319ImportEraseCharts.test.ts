@@ -93,12 +93,13 @@ describe('item 5: Erase all data says where the data lives', () => {
   });
   it('not signed in, no Drive link: what goes, without Google Drive (R-320; R-680 words)', () => {
     expect(eraseConfirmBody({ ...base, scope: null })).toBe(
-      'This erases from this phone: every workout, record, routine, body entry, photo and video, your gym link, and your settings. The app will be like new.',
+      // R-680 fix 4: no gym, so no "gym link".
+      'This erases from this phone: every workout, record, routine, body entry, photo and video, and your settings. The app will be like new.',
     );
   });
   it('R-320: Google Drive is named only while a Drive link still exists on this phone', () => {
     const b = eraseConfirmBody({ ...base, scope: null, driveUsed: true });
-    expect(b.startsWith('This erases from this phone: every workout, record, routine, body entry, photo and video, your gym and Google Drive links, and your settings.')).toBe(true);
+    expect(b.startsWith('This erases from this phone: every workout, record, routine, body entry, photo and video, your Google Drive link, and your settings.')).toBe(true);
     expect(read('store/backupStore.ts')).toMatch(/return \(await getMeta\(LINKED_KEY\)\) === '1';/);
   });
   it('this phone only: the workouts stay saved in the account and come back (R-680 words)', () => {
@@ -117,10 +118,11 @@ describe('item 5: Erase all data says where the data lives', () => {
     expect(ERASE_WORDS.driveStays).toBe('Your backup file in Google Drive stays. Delete it in Google Drive if you want it gone.');
     expect(eraseConfirmBody({ ...base, scope: null })).not.toContain('Google Drive stays');
   });
-  it('Health Connect and the gym keep their lines, last', () => {
+  it('Health Connect keeps its line, last; the gym line comes first (R-680 fix 5)', () => {
     const b = eraseConfirmBody({ ...base, scope: 'phone', driveUsed: true, healthConnectUsed: true, gymNote: 'You also leave Iron Gym.' });
     expect(b.indexOf('Google Drive stays')).toBeLessThan(b.indexOf('Health Connect stay there'));
-    expect(b.endsWith('You also leave Iron Gym.')).toBe(true);
+    expect(b.startsWith('You also leave Iron Gym. This erases from this phone:')).toBe(true);
+    expect(b.endsWith('You can remove them in Health Connect.')).toBe(true);
   });
   it('the account is deleted BEFORE the phone is erased, and a failed delete erases nothing', () => {
     const src = read('components/settings/DataCard.tsx');

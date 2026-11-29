@@ -13,6 +13,9 @@
  *                      A failure says only "Something went wrong. Please try again." with "Try again"
  *                      (owner: "do not explain to the user what you're doing"); the second failure goes on
  *                      to the welcome screen and the rest is finished at the next start (eraseDevice).
+ *                      R-680 fix 1 and 2 (G5 pictures, 30 Nov 2026): one state at a time (eraseCardShows): while
+ *                      erasing only "Erasing…", then only the done line; after a failure the two grey lines hide.
+ *                      The phone's back button does nothing while the erase runs.
  *
  * HIDDEN SALES SWITCH (for gym sales demos — do not advertise to members): press and HOLD the
  * line "Your training is stored on this phone." under the buttons for 2 seconds. It offers "Load demo
@@ -21,7 +24,7 @@
  */
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { BackHandler, Pressable, Text, View } from 'react-native';
 
 import { DangerLink } from '@/components/DangerLink';
 import { Card, GhostButton, askConfirm } from '@/components/ui';
@@ -34,7 +37,15 @@ import { success, thud, warn } from '@/lib/haptics';
 import { countOwnWorkouts } from '@/onboarding/db/dataActions';
 import { confirmAndRemoveDemo } from '@/onboarding/demoRemoval';
 import { eraseGymNote, healthConnectWasUsed, phoneHasMediaNotInCopy } from '@/onboarding/eraseDevice';
-import { ERASE_WORDS, eraseConfirmBody, eraseDoneLine, eraseNeedsChoice, type EraseScope } from '@/onboarding/eraseWords';
+import {
+  ERASE_WORDS,
+  eraseCardShows,
+  eraseCardState,
+  eraseConfirmBody,
+  eraseDoneLine,
+  eraseNeedsChoice,
+  type EraseScope,
+} from '@/onboarding/eraseWords';
 import { useAccount } from '@/store/accountStore';
 import { driveUsedOnThisPhone } from '@/store/backupStore';
 import { useGymShop } from '@/shop/gymStore';
@@ -144,6 +155,18 @@ export function DataCard() {
   useEffect(() => {
     void refreshDemoFlag();
   }, [refreshDemoFlag]);
+
+  // R-680 fix 1 and 2: one state at a time. The done line shows while the erase is still finishing, so it wins.
+  const shows = eraseCardShows(eraseCardState({ erasing: working === 'erase', done: done != null, failed: retry != null }));
+
+  // R-680 fix 1 (critic #11): leaving half way is how a half-erased phone happens, so the phone's back button does
+  // nothing while the erase runs (and while the done line shows, just before the welcome screen).
+  const holdBack = working === 'erase' || done != null;
+  useEffect(() => {
+    if (!holdBack) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => true);
+    return () => sub.remove();
+  }, [holdBack]);
 
   const onRemoveDemo = async (): Promise<void> => {
     if (working) return;
@@ -316,7 +339,7 @@ export function DataCard() {
 
   return (
     <Card>
-      {demo ? (
+      {demo && shows.demo ? (
         <>
           <View style={{ flexDirection: 'row', marginBottom: space.md }}>
             <Badge label="Demo data loaded" tone="warn" />
@@ -329,8 +352,10 @@ export function DataCard() {
         </>
       ) : null}
 
-      <DangerLink label={eraseLabel} onPress={() => void onErase()} />
-      <Text style={caption()}>Deletes everything on this phone and starts over from the welcome screen.</Text>
+      {shows.link ? <DangerLink label={eraseLabel} onPress={() => void onErase()} /> : null}
+      {shows.captions ? (
+        <Text style={caption()}>Deletes everything on this phone and starts over from the welcome screen.</Text>
+      ) : null}
       {choosing ? (
         <View testID="erase-choice" style={{ marginTop: space.md, gap: space.sm }}>
           <Text accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
@@ -357,17 +382,19 @@ export function DataCard() {
       {retry ? (
         // R-632 G5 (fresh-eyes, A): "Erase all data" above reads as a title, so the way to try again is a real button.
         <View style={{ marginTop: space.sm }}>
-          <GhostButton label={ERASE_WORDS.tryAgain} onPress={onTryAgain} />
+          <GhostButton label={ERASE_WORDS.tryAgain} icon="trash" onPress={onTryAgain} />
         </View>
       ) : null}
 
-      <Pressable
-        onLongPress={() => void onHiddenDemo()}
-        delayLongPress={DEMO_SWITCH_HOLD_MS}
-        accessible={false}
-      >
-        <Text style={caption()}>Your training is stored on this phone.</Text>
-      </Pressable>
+      {shows.captions ? (
+        <Pressable
+          onLongPress={() => void onHiddenDemo()}
+          delayLongPress={DEMO_SWITCH_HOLD_MS}
+          accessible={false}
+        >
+          <Text style={caption()}>Your training is stored on this phone.</Text>
+        </Pressable>
+      ) : null}
     </Card>
   );
 }

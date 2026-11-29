@@ -6,13 +6,15 @@
 #  1. Settings -> Light or dark -> "Dark" (the member's own choice).
 #  2. The QA build's stand-in fails the progress-photo step 4 times (mettleup://qa-fail?at=erase/progress-photos*4):
 #     the erase's own quiet retry fails (2), so the short line and "Try again" show. No step is named, and the
-#     two grey lines (what Erase does, where training is stored) stay on screen. The app is still dark.
+#     two grey lines (what Erase does, where training is stored) are hidden: they read false after a failure
+#     (R-680 fix 2, G5 pictures 30 Nov 2026). The app is still dark.
 #  3. Home and back: the line is still there.
 #  4. "Try again" fails as well (the other 2): the app goes to the welcome screen anyway (what stayed is finished
 #     at the next start), now light ("Same as phone"; the phone is light).
 #  5. Into the app with the demo: Settings -> Light or dark shows "Same as phone".
 #  6. Fails twice only (*2): the line and "Try again" show; "Try again" works, "Everything is erased." shows for a
-#     moment, then the welcome; stopped and opened again, still the welcome.
+#     moment ALONE (R-680 fix 1: no "Erasing…", no grey lines with it), then the welcome; stopped and opened again,
+#     still the welcome.
 # Pictures rel-r632-*.png (qa-out/uat-release/). Run on his phone (profile owner) and with the largest text
 # (env font=2.0).
 appId: com.mettleup.app
@@ -75,15 +77,9 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: "^Try again$"
-# R-680: the two grey lines stay (R-632 item 10 used to hide them in this state).
-- runFlow:
-    file: sub-find.yaml
-    env:
-      FIND: 'Your training is stored on this phone\.'
-- runFlow:
-    file: sub-find.yaml
-    env:
-      FIND: 'Deletes everything on this phone and starts over from the welcome screen\.'
+# R-680 fix 2 (G5 pictures, 30 Nov 2026): after a failure the two grey lines are hidden (they read false then).
+- assertNotVisible: 'Your training is stored on this phone\.'
+- assertNotVisible: 'Deletes everything on this phone and starts over from the welcome screen\.'
 # Negative: no step is named, and the R-632 words are gone.
 - assertNotVisible: '.*progress and profile photos.*'
 - assertNotVisible: '.*Everything else was erased.*'
@@ -207,6 +203,14 @@ appId: com.mettleup.app
     timeout: 10000
     optional: true
 - takeScreenshot: rel-r632-07-everything-erased
+# R-680 fix 1: while the done line shows, it is the only thing the card says.
+- runFlow:
+    when:
+      visible: 'Everything is erased\.'
+    commands:
+      - assertNotVisible: '^Erasing…$'
+      - assertNotVisible: 'Deletes everything on this phone and starts over from the welcome screen\.'
+      - assertNotVisible: 'Your training is stored on this phone\.'
 # in-view: the welcome screen just opened, so its top is in view
 - extendedWaitUntil:
     visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"

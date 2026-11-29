@@ -34,6 +34,8 @@ appId: com.mettleup.app
 # R-320: Google Drive is named only while a Drive link exists (none on this phone).
 - assertVisible: '(?i).*every workout, record, routine, body entry, photo and video.*your settings.*'
 - assertNotVisible: '.*You also leave .*'
+# R-680 fix 4: no gym, so no "gym link" in what goes.
+- assertNotVisible: '.*gym link.*'
 - takeScreenshot: ue-01-erase-solo-question
 - runFlow:
     file: sub-see.yaml
