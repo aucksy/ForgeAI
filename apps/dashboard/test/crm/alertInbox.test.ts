@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import {
   INBOX_WORDS,
   alertInboxFrom,
+  historyRoute,
   historyTag,
   historyWhileOpen,
   markOpened,
@@ -202,5 +203,27 @@ describe('the words', () => {
     }
     expect(INBOX_WORDS.allDone).toMatch(/\.$/);
     expect(INBOX_WORDS.removed).toMatch(/\.$/);
+  });
+});
+
+// R-687 (F232, owner find 18 Nov 2026): a History card must open a page that shows it. Today lists only what still
+// waits, so a finished online join or check-in number (both point at Today) opens where it now lives.
+describe('where a History card opens', () => {
+  it('a finished online join opens Enquiries, a finished check-in number opens Members', () => {
+    expect(historyRoute({ kind: 'online_join', done: true }, '/')).toBe('/enquiries');
+    expect(historyRoute({ kind: 'phone_link', done: true }, '/')).toBe('/members');
+  });
+
+  it('one that still waits opens Today, where it still waits', () => {
+    expect(historyRoute({ kind: 'online_join', done: false }, '/')).toBe('/');
+    expect(historyRoute({ kind: 'phone_link', done: false }, '/')).toBe('/');
+    expect(historyRoute({ kind: 'phone_link' }, '/')).toBe('/');
+  });
+
+  it('every other card opens its own page, done or not', () => {
+    expect(historyRoute({ kind: 'trainer_question', done: true }, '/questions')).toBe('/questions');
+    expect(historyRoute({ kind: 'paid_online', done: true }, '/money')).toBe('/money');
+    expect(historyRoute({ kind: 'member_question', done: true }, '/member-messages/question')).toBe('/member-messages/question');
+    expect(historyRoute({ kind: 'test_alert', done: true }, '/')).toBe('/');
   });
 });
