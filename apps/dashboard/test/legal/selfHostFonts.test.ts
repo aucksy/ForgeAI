@@ -147,6 +147,16 @@ describe('R-631 D2: no page a visitor opens loads letters from Google', () => {
     expect(readRepoFile('deploy/panel/gymPageServe.js')).toContain(`"font-src 'self'"`);
   });
 
+  // Review 29 Nov 2026: /assets/* is kept for a year, but fonts.css keeps its name while each build may write new
+  // font file names (Google bumps v20 to v21). A browser holding last year's sheet would ask for files that are gone.
+  it('the font sheet is always re-checked; the font files keep the year-long rule', () => {
+    const headers = readRepoFile('apps/dashboard/public/_headers').replace(/\r\n/g, '\n');
+    const assets = headers.indexOf('/assets/*\n  Cache-Control: public, max-age=31536000, immutable');
+    const sheet = headers.indexOf('/assets/fonts/fonts.css\n  ! Cache-Control\n  Cache-Control: no-cache');
+    expect(assets, 'the year-long rule for built files').toBeGreaterThanOrEqual(0);
+    expect(sheet, 'fonts.css: drop the year-long rule, then re-check every time').toBeGreaterThan(assets);
+  });
+
   it('every build and the dev server make the copy first; git never keeps it', () => {
     const vite = readRepoFile('apps/dashboard/vite.config.ts');
     expect(vite).toContain("from './scripts/selfHostFonts.mjs'");
