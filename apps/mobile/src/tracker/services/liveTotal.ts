@@ -86,6 +86,15 @@ export function liveTotalText(t: LiveTotal, u: UnitSystem): string {
   return t.distanceM > 0 ? `${fmtTotalDistance(t.distanceM)} · ${sets}` : sets;
 }
 
+/**
+ * Whether the line shows: only once a working set is ticked (G5 feel review, 29 Nov 2026). At 0 it
+ * sat beside a ticked warm-up as "0 kg lifted · 0 sets" (looked wrong), repeated the card's
+ * "0 kg done" and cost a row at the workout start. PURE.
+ */
+export function liveTotalShown(t: LiveTotal): boolean {
+  return t.sets > 0;
+}
+
 /** What a screen reader says: "This workout so far: 1,470 kg lifted, 3 sets". PURE. */
 export function liveTotalA11y(t: LiveTotal, u: UnitSystem): string {
   return `This workout so far: ${liveTotalText(t, u).replace(' · ', ', ')}`;

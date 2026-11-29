@@ -1,8 +1,8 @@
 /**
  * R-688 (F225): the running total under the workout clock, "1,470 kg lifted · 3 sets", as Hevy
- * shows volume and sets while you train. It reads "0 kg lifted · 0 sets" from the start, so an
- * empty workout or a new custom exercise always has a total, and it never jumps the page when the
- * first set is ticked. The numbers and words are the finish screen's (services/liveTotal.ts).
+ * shows volume and sets while you train. It shows from the first ticked working set, so an
+ * empty workout or a new custom exercise has a total as soon as anything is lifted (hidden at 0:
+ * G5 feel review, 29 Nov 2026). The numbers and words are the finish screen's (services/liveTotal.ts).
  *
  * The exercises' saved settings (pull-ups add body weight, "each" dumbbells count both) are read
  * once per change of lifts; until then, and if that read fails, each card counts by what it shows.
@@ -18,6 +18,7 @@ import {
   liveBodyweight,
   liveTotal,
   liveTotalA11y,
+  liveTotalShown,
   liveTotalText,
   loadLiveRules,
   type LiveRule,
@@ -68,6 +69,9 @@ export const LiveTotal = memo(function LiveTotal({
     () => liveTotal(exercises, read?.rules ?? NO_RULES, read ? liveBodyweight(read.bw, dateISO) : null),
     [exercises, read, dateISO],
   );
+
+  // Hidden until the first working set is ticked (G5: a ticked warm-up beside "0 sets" looked wrong).
+  if (!liveTotalShown(total)) return null;
 
   return (
     <Text

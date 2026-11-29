@@ -38,7 +38,7 @@
       "evidence": "Standard lane: [F] checks answered here (no design note).",
       "checks": {
         "moment": "A gym member between sets, 60-90 seconds of rest, sweaty hands, one glance at the top of the screen to see how much they have done so far.",
-        "picture": "Today's active workout screen: header row = minimise button / running clock / feedback button, then the exercise cards. Change marked: one small centred line under the header row, '1,240 kg lifted · 6 sets' (from the start '0 kg lifted · 0 sets'). Before/After pictures come from the cloud QA run (G5).",
+        "picture": "Today's active workout screen: header row = minimise button / running clock / feedback button, then the exercise cards. Change marked: one small centred line under the header row, '1,240 kg lifted · 6 sets', shown from the first ticked working set (G5 feel review: hidden at 0). Before/After pictures come from the cloud QA run (G5).",
         "leader": "Step: total while training | Hevy: header shows duration, completed sets and volume next to the stopwatch from the start (hevyapp.com/features/track-workouts, help.hevyapp.com) | Us before: no workout total; a kg line only beside a lift with a previous workout | Us after: one line under the clock, kg lifted and sets of ticked working sets, as Hevy. Step: warm-ups | Hevy: excluded by default (a setting can include them) | Us: excluded (our rule, kept). Step: bodyweight pull-ups and dips | Hevy: counts body weight when set | Us: same rule as our finish screen (body weight x share + added). Difference kept for him to choose later: Hevy shows the line as three labelled stats; we show one plain sentence the finish screen already uses."
       }
     },
@@ -62,9 +62,9 @@
       "done": false,
       "evidence": "",
       "checks": {
-        "pictures": "",
+        "pictures": "Before: qa-device run 46258175072, partial/feel/feel-s00-top.png (clock, then the first card; no total). After: the coordinator's real-workout pictures w-20-workout-open, w-21-bench-table, w-31-back-from-shade (the line read '0 kg lifted · 0 sets'). Pictures of the hidden-at-0 version are not taken yet.",
         "screen_facts": "",
-        "feel_review": "",
+        "feel_review": "fresh-eyes-screens (run by the coordinator), 3 findings. A1 fixed: after a ticked warm-up the line still read '0 kg lifted · 0 sets' beside a green row; the line now shows only once a working set is ticked (liveTotalShown, test 'G5: the line shows only once...'). B2 fixed at the start: '0 kg lifted' sat above the card's '0 kg done'; with one lift done the two numbers still match (written down: the workout total differs from the second lift on). A3 fixed at the start: the line cost a row, cutting set 3 in half on his phone at workout open; it now appears only after the first working set, a one-time move of one row 60-90 s before the next tap (written down). Not chosen: the clock's row (the line does not fit beside the 42 dp buttons at his largest text).",
         "words": "member-words skill, 29 Nov 2026: the line reuses the finish screen's approved words ('kg lifted' / 'lb lifted', never 'volume'), digits, one idea. Screen reader: 'This workout so far: 1,470 kg lifted, 3 sets'. Gemini was not used (only when the owner asks); a fresh-reader helper was not allowed in this run."
       }
     },

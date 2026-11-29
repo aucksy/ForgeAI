@@ -14,7 +14,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { setDisplayUnits } from '@/lib/units';
 import type { DraftExercise } from '@/tracker/store/activeWorkoutStore';
-import { liveTotal, liveTotalA11y, liveTotalDateISO, liveTotalText, type LiveRule } from '@/tracker/services/liveTotal';
+import { liveTotal, liveTotalA11y, liveTotalDateISO, liveTotalShown, liveTotalText, type LiveRule } from '@/tracker/services/liveTotal';
 
 type S = { w?: number | null; r?: number | null; t?: number; d?: number; warm?: boolean; done?: boolean; type?: 'normal' | 'drop' | 'failure' };
 
@@ -187,5 +187,14 @@ describe('R-688: which day the body weight is read for (Asia/Kolkata)', () => {
 
   it('a past workout being corrected uses its own date', () => {
     expect(liveTotalDateISO(Date.parse('2026-11-30T23:30:00+05:30'), '2026-10-02')).toBe('2026-10-02');
+  });
+
+  it('G5: the line shows only once a working set is ticked, never "0 sets" beside a ticked warm-up', () => {
+    const warmOnly = liveTotal([card('bench', [{ w: 40, r: 10, warm: true }])], RULES, null);
+    expect(warmOnly.sets).toBe(0);
+    expect(liveTotalShown(warmOnly)).toBe(false);
+    expect(liveTotalShown({ kg: 0, sets: 0, distanceM: 0 })).toBe(false);
+    expect(liveTotalShown({ kg: 600, sets: 1, distanceM: 0 })).toBe(true);
+    expect(liveTotalShown({ kg: 0, sets: 1, distanceM: 0 })).toBe(true);
   });
 });
