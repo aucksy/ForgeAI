@@ -180,3 +180,46 @@ describe('onWriteDone: a failed screen reads again after the next save', () => {
     stop();
   });
 });
+
+/**
+ * R-691 G5 (code review 2): a quiet retry that then worked is not a failure. It writes one plain log line under
+ * its own tag ("[ForgeRetry]", never "[ForgeErr]", which the phone test counts as an error) and sends no crash
+ * report. Only a read whose every try failed is reported, by the screen, with reportCaught.
+ */
+describe('quietRetryLog: a quiet retry is logged, never reported', () => {
+  it.fails('logs "[ForgeRetry] <where>: try N failed: <message>" with console.log, not console.warn', async () => {
+    const mod = (await import('@/lib/retryRead')) as Record<string, unknown>;
+    const quietRetryLog = mod.quietRetryLog as (where: string, log?: Pick<Console, 'log'>) => (err: unknown, attempt: number) => void;
+    const lines: string[] = [];
+    quietRetryLog('body/photos-read', { log: (m: string) => void lines.push(m) })(new Error('database is locked'), 2);
+    expect(lines).toEqual(['[ForgeRetry] body/photos-read: try 2 failed: database is locked']);
+  });
+
+  it.fails('a read that fails once and then works leaves one [ForgeRetry] line and no [ForgeErr] line', async () => {
+    const mod = (await import('@/lib/retryRead')) as Record<string, unknown>;
+    const quietRetryLog = mod.quietRetryLog as (where: string, log?: Pick<Console, 'log'>) => (err: unknown, attempt: number) => void;
+    const lines: string[] = [];
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    let n = 0;
+    const read = async () => {
+      n++;
+      if (n < 2) throw new Error('busy');
+      return 'photos';
+    };
+    await expect(
+      readWithRetry(read, { wait: async () => undefined, onRetry: quietRetryLog('photos/read', { log: (m: string) => void lines.push(m) }) }),
+    ).resolves.toBe('photos');
+    expect(lines).toEqual(['[ForgeRetry] photos/read: try 1 failed: busy']);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it.fails('a value that is not an Error is described by its kind only (no member data)', async () => {
+    const mod = (await import('@/lib/retryRead')) as Record<string, unknown>;
+    const quietRetryLog = mod.quietRetryLog as (where: string, log?: Pick<Console, 'log'>) => (err: unknown, attempt: number) => void;
+    const lines: string[] = [];
+    quietRetryLog('profile/read', { log: (m: string) => void lines.push(m) })({ details: 'name=Asha', code: 5 }, 1);
+    expect(lines[0]).toBe('[ForgeRetry] profile/read: try 1 failed: not an Error');
+    expect(lines[0]).not.toMatch(/Asha/);
+  });
+});

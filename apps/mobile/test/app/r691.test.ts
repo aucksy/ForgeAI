@@ -29,6 +29,8 @@ interface Check {
   has?: RegExp;
   lacks?: RegExp;
   open: boolean;
+  /** Read the source WITH its comments (for a check on a comment's own words). */
+  raw?: boolean;
 }
 
 const PROFILE = 'app/edit-profile.tsx';
@@ -38,6 +40,7 @@ const ADD = 'app/measures/add.tsx';
 const WELCOME = 'onboarding/components/WelcomeScreen.tsx';
 const PHOTOS = 'app/photos/index.tsx';
 const CHIPS = 'components/settings/ChipGroup.tsx';
+const CALENDAR = 'app/calendar.tsx';
 
 const CHECKS: Record<string, Check[]> = {
   [PROFILE]: [
@@ -133,6 +136,96 @@ describe('R-691: a failed read tries again by itself; the words are calm and the
       for (const c of checks) {
         (c.open ? it.fails : it)(c.name, () => {
           const src = code(file);
+          if (c.has) expect(src).toMatch(c.has);
+          if (c.lacks) expect(src).not.toMatch(c.lacks);
+        });
+      }
+    });
+  }
+});
+
+/**
+ * R-691 G5 (code review, critic, fresh eyes, 30 Nov 2026): the fixes after the first build, numbered as
+ * on the card's G5 fix list. Written first (`open: true`), then made to hold by the build.
+ */
+const G5_CHECKS: Record<string, Check[]> = {
+  [PROFILE]: [
+    { name: 'G5-2: a quiet retry logs under [ForgeRetry] and is never reported', has: /quietRetryLog\('profile\/read'\)/, lacks: /reportCaught\('profile\/read\/retried'/, open: true },
+    { name: 'G5-3: a read the page starts by itself shows the spinner, so Try again cannot run a second read beside it', has: /const rereadQuietly = \(\): void => \{\s*setFailed\(false\);\s*setAttempt\(\(a\) => a \+ 1\);\s*\};[\s\S]*useRereadWhenFailed\(failed \|\| waiting, rereadQuietly\)/, open: true },
+    { name: 'G5-3: coming back to the page reads again the same quiet way', has: /if \(stuck\.current\) rereadQuietly\(\);/, open: true },
+    { name: 'G5-5: a read cancelled by leaving the page is not reported as a failure', has: /\.catch\(\(e: unknown\) => \{\s*if \(!alive\) return;/, open: true },
+    { name: 'G5-5: the comment says where the spinner really sits (a fifth down the page)', has: /about a fifth down the page/, lacks: /about a third down/, raw: true, open: true },
+    { name: 'G5-8: the second failure looks different: its own title "Your profile still isn\'t loading"', has: /failedTaps >= 1 \?[\s\S]{0,1200}Your profile still isn't loading/, open: true },
+    { name: 'G5-9: its advice matches its Try again button', has: /Wait a minute, then tap Try again\. If it keeps failing, tap Tell us\./, lacks: /Close the app and open it again/, open: true },
+    { name: 'G5-11: "Tell us" opens the feedback sheet right here, instead of naming Settings', has: /label="Tell us"[\s\S]{0,300}useFeedbackButton\.getState\(\)\.open\(/, lacks: /Settings → Help and feedback/, open: true },
+    { name: 'G5-13e: the Link example is back to "instagram.com/yourname"', has: /placeholder="instagram\.com\/yourname"/, open: true },
+    { name: 'G5-13f: "Changes save as you type." never sits above a details card that failed', has: /saved \? 'Saved' : detailsFailed \? '' : 'Changes save as you type\.'/, open: true },
+    { name: 'G5-13f: the page hears when the details card failed', has: /onLoadFailedChange=\{setDetailsFailed\}/, open: true },
+  ],
+  [CARD]: [
+    { name: 'G5-2: the quiet retries log under [ForgeRetry] and are never reported', has: /quietRetryLog\('profile\/details-read'\)[\s\S]*quietRetryLog\('profile\/phone-read'\)/, lacks: /reportCaught\('profile\/(details|phone)-read\/retried'/, open: true },
+    { name: 'G5-3: a read the card starts by itself goes through Try again\'s spinner (one read at a time)', has: /useRereadWhenFailed\(loadFailed, tryAgain\)/, open: true },
+    { name: 'G5-5: a read cancelled by leaving is not reported as a failure', has: /\.catch\(\(e: unknown\) => \{\s*if \(!alive\) return;\s*reportCaught\('profile\/details-read', e\);/, open: true },
+    { name: 'G5-4: a mobile number that could not be read is marked, never shown as an empty number', has: /setPhoneUnread\(/, open: true },
+    { name: 'G5-4: its box is locked, so nothing typed there can replace the saved number', has: /editable=\{profile != null && !\(field === 'phone' && phoneUnread\)\}/, open: true },
+    { name: 'G5-4: and the card never writes the number while it is unread', has: /if \(field === 'phone' && live\.current\.phoneUnread\) return;/, open: true },
+    { name: 'G5-4: the member is told calmly, with a Try again for the number alone', has: /Couldn't load your mobile number just now\.[\s\S]{0,800}onPress=\{readPhoneAgain\}/, open: true },
+    { name: 'G5-13b: the title is back to "Couldn\'t load your goal, age and height"', has: /<LoadError compact what="your goal, age and height" onRetry=\{tryAgain\} \/>/, lacks: /your fitness details/, open: true },
+    { name: 'G5-13c: the mobile label is back in capitals, like GOAL: "Mobile number · optional"', has: /<Text style=\{\[overline\(\), \{ flexShrink: 1, marginBottom: 0 \}\]\}>Mobile number · optional<\/Text>/, open: true },
+    { name: 'G5-13c: Age and Height match it again', has: /<Text style=\{overline\(\)\}>Age · optional<\/Text>[\s\S]*<Text style=\{overline\(\)\}>\{units === 'imperial' \? 'Height \(in\) · optional' : 'Height \(cm\) · optional'\}<\/Text>/, lacks: /boxLabel|\(optional\)<\/Text>/, open: true },
+    { name: 'G5-13d: the help line is back to its approved words', has: /Any country\. Stays on this phone; only your gym will use it, once you link one\./, lacks: /Google backup if that is on/, open: true },
+    { name: 'G5-13f: the card tells its page when it failed', has: /onLoadFailedChange\?\.\(loadFailed\)/, open: true },
+  ],
+  [WELCOME]: [
+    { name: 'G5-13c: the sign-up labels are back in capitals', has: /<Text style=\{overline\(\)\}>Your name<\/Text>[\s\S]*<Text style=\{overline\(\)\}>Mobile number · optional<\/Text>/, lacks: /boxLabel/, open: true },
+    { name: 'G5-13d: the sign-up help line is back to its approved words', has: /<Hint>Any country\. Only for your gym, once you link one\. Add or remove it any time in Profile\.<\/Hint>/, lacks: /Google backup if that is on/, open: true },
+  ],
+  [BODY]: [
+    { name: 'G5-1: the photos read has its own "newest read wins" number, Try again too', has: /const photosGen = useRef\(0\);[\s\S]*photosGen\.current === mine/, lacks: /readPhotos\(\(\) => true\)\.finally/, open: true },
+    { name: 'G5-1: no read changes the page after it closed', has: /const onPage = useRef\(true\);[\s\S]*onPage\.current && photosGen\.current === mine/, open: true },
+    { name: 'G5-2: the quiet retries log under [ForgeRetry] and are never reported', has: /quietRetryLog\('body\/photos-read'\)/, lacks: /\/retried'/, open: true },
+    { name: 'G5-2: the measures read too', has: /quietRetryLog\('body\/measures-read'\)/, open: true },
+    { name: 'G5-5: a cancelled photos read is not reported as a failure', has: /if \(!current\(\)\) return;\s*reportCaught\('body\/photos-read', e\);/, open: true },
+    { name: 'G5-5: a cancelled measures read is not reported as a failure', has: /\.catch\(\(e: unknown\) => \{\s*if \(!wanted\(\)\) return;\s*reportCaught\('body\/measures-read', e\);/, open: true },
+    { name: 'G5-3: while any photos read runs, the card shows its spinner and cannot be tapped', has: /setPhotosRetrying\(true\);[\s\S]*disabled=\{photosRetrying\}/, open: true },
+    { name: 'G5-10: the card says "your photos"', has: /Couldn't load your photos just now\./, lacks: /Couldn't load them just now\./, open: true },
+    { name: 'G5-10: the card is tinted with the warning colour', has: /tint\(color\.warning, /, open: true },
+    { name: 'G5-10: the whole card is the Try again button (72 dp tall)', has: /<Pressable\s+onPress=\{retryPhotos\}\s+disabled=\{photosRetrying\}[\s\S]{0,200}accessibilityLabel="Try loading your progress photos again"[\s\S]{0,200}minHeight: 72/, open: true },
+    { name: 'G5-10: "Add" is hidden while the photos cannot be read', has: /action=\{photosDown \? undefined/, open: true },
+  ],
+  [ADD]: [
+    { name: 'G5-2: the quiet retries log under [ForgeRetry] and are never reported', has: /onRetry: quietRetryLog\(where\)/, lacks: /\/retried`/, open: true },
+    { name: 'G5-5: the open read and the Save read have their own QA switches', has: /qaRead\(where, getBodyWeightHistory\)/, lacks: /qaRead\('add-measures\/history'/, open: true },
+    { name: 'G5-5: a read cancelled by leaving the page is not reported as a failure', has: /\.catch\(\(e: unknown\) => \{\s*if \(!alive\) return;\s*reportCaught\('add-measures\/history-read', e\);/, open: true },
+    { name: 'G5-5: a future day gets its real reason, never "try again"', has: /if \(dayNow > today\) \{[\s\S]{0,400}Pick today or an earlier day[\s\S]*\/in the future\/i\.test/, open: true },
+    { name: 'G5-6: no "write your numbers down" or "close the app"', lacks: /Write your numbers down|close the app/i, open: true },
+    { name: 'G5-7: the sheet names the numbers it kept ("Body weight 81.5 kg")', has: /const keptLine = \(\): string =>[\s\S]{0,900}Your numbers are still here: /, open: true },
+    { name: 'G5-8: the second failure has its own title, "Still not saved"', has: /failedSaves\.current >= 2 \? 'Still not saved' : "Couldn't save just now"/, open: true },
+    { name: 'G5-9: the advice matches the button under it', has: /Tap Try again to save them\.[\s\S]*Tap Save to try again\./, open: true },
+  ],
+  [PHOTOS]: [
+    { name: 'G5-1: reads are numbered; only the newest changes the page, and never a closed page', has: /const mine = \+\+readGen\.current;\s*const wanted = \(\) => onPage\.current && readGen\.current === mine;/, open: true },
+    { name: 'G5-3: a read the page starts by itself goes through Try again\'s spinner (one read at a time)', has: /useRereadWhenFailed\(failed && photos === null, retry\)/, open: true },
+    { name: 'G5-2: a quiet retry logs under [ForgeRetry] and is never reported', has: /quietRetryLog\('photos\/read'\)/, lacks: /reportCaught\('photos\/read\/retried'/, open: true },
+    { name: 'G5-5: a cancelled read is not reported as a failure', has: /if \(!wanted\(\)\) return;\s*reportCaught\('photos\/read', e\);/, open: true },
+    { name: 'G5-10: the card says "your photos"', has: /Couldn't load your photos just now\./, lacks: /Couldn't load them just now\./, open: true },
+    { name: 'G5-10: the card is tinted with the warning colour', has: /tint\(color\.warning, /, open: true },
+    { name: 'G5-10: the whole card is the Try again button (72 dp tall)', has: /<Pressable\s+onPress=\{retry\}\s+disabled=\{retrying\}[\s\S]{0,200}accessibilityLabel="Try loading your progress photos again"[\s\S]{0,200}minHeight: 72/, open: true },
+    { name: 'G5-10: "Add a photo" is hidden while the photos cannot be read', has: /\{photos === null && failed \? null : \(?\s*<PrimaryButton/, open: true },
+  ],
+  [CALENDAR]: [
+    { name: 'G5-12: a day with a workout says the workout is saved, and Try again shows it', has: /Your workout is saved\. Tap Try again to see it\.[\s\S]{0,300}Tap Try again to see them\./, open: true },
+    { name: 'G5-12: the line sits in the failure itself', has: /<LoadError compact what="this day" detail=\{savedLine\(dayOpen\.count\)\}/, open: true },
+    { name: 'G5-12: Try again keeps the day\'s real count', has: /onDay\(dayOpen\.day, dayOpen\.count, true\)/, open: true },
+  ],
+};
+
+describe('R-691 G5: the fixes after the first build', () => {
+  for (const [file, checks] of Object.entries(G5_CHECKS)) {
+    describe(file, () => {
+      for (const c of checks) {
+        (c.open ? it.fails : it)(c.name, () => {
+          const src = c.raw ? raw(file) : code(file);
           if (c.has) expect(src).toMatch(c.has);
           if (c.lacks) expect(src).not.toMatch(c.lacks);
         });
