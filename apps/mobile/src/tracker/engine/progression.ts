@@ -40,7 +40,7 @@ import type { GymPlates } from '@/tracker/services/plateMath';
 import type { Exercise, OverloadTarget, UserProfile } from '@/types/models';
 
 import { fmtDurationWords, isBodyweightFamily, type LoadMode, type LogType } from './logTypes';
-import { buildLadder, downRungKg, jumpRungKg, ladderKind, machineStepKg, pairsUp, rackStep, sameRungKg, upRungsKg, type MachineStep } from './weightLadder';
+import { buildLadder, downRungKg, floorRungKg, jumpRungKg, ladderKind, machineStepKg, pairsUp, rackStep, sameRungKg, upRungsKg, type MachineStep } from './weightLadder';
 
 /**
  * Settings → Workouts → Weight jumps (Oct 2026, owner): how much a Target adds when every main
@@ -175,6 +175,22 @@ export interface ProgressionTarget extends OverloadTarget {
   heldGoals?: number[];
   /** R-576: goal places (0-based) that missed their goal in the previous workout and aim for it again (R-300). */
   againGoals?: number[];
+  /** R-660 (H): last time's reps on each main set, in set order (the easy week's base at an unchanged weight). */
+  lastReps?: number[];
+  /**
+   * R-660 (E): the weight an easy week keeps: the rack weight at or below last time's real weight in the unit on
+   * screen (17.6 lb last time -> 15 lb, never 20 lb). Weight x reps lifts only.
+   */
+  easyWeightKg?: number;
+  /** R-660 (H): an easy week's hint per working set (`toEasyTarget`): each set's base minus 3, at least 1. */
+  easyReps?: number[];
+  /**
+   * R-660 (D): planned from a workout in another routine (the "Same routine" scope found none in this one):
+   * no box, and PREVIOUS stays empty (`fromOtherRoutine`).
+   */
+  otherRoutine?: boolean;
+  /** R-660 (D): a machine or cable from another routine: the reps are planned, the member picks the weight. */
+  pickWeight?: boolean;
 }
 
 /** R-308: the lighter weight a stall offers, with each set's goal there (`stepBackGoals`). */
@@ -241,11 +257,24 @@ export function withoutStepBack(t: ProgressionTarget): ProgressionTarget {
  */
 export function toEasyTarget(t: ProgressionTarget, reason: string, sets: (n: number) => number): ProgressionTarget {
   if (t.free || t.action === 'start') return t;
-  const same = t.change === 'up' && t.last ? t.sameWeightKg ?? t.last.weightKg : t.targetWeightKg;
+  // R-660 (E, H): after a step back or a comeback the easy week keeps the NEW weight; otherwise the rack weight
+  // at or below last time's real weight (never heavier than last time, in kg or lb).
+  const moved = t.change === 'down' || t.breakWeeks != null;
+  const same = moved
+    ? t.targetWeightKg
+    : t.easyWeightKg ?? (t.change === 'up' && t.last ? t.sameWeightKg ?? t.last.weightKg : t.targetWeightKg);
+  // R-660 (H): each set's own hint, 3 under its base (the normal goal at a new weight, else last time's reps on
+  // that set), at least 1, and never more than the normal week's goal for that set.
+  const base = moved ? t.setGoals : t.lastReps ?? [];
+  const easyReps =
+    t.logType !== 'time' && base.length > 0
+      ? base.map((r, i) => Math.max(1, Math.min(r - EASY_REPS_LEFT, t.setGoals[i] ?? t.setGoals[t.setGoals.length - 1] ?? Infinity)))
+      : undefined;
   const hold = t.logType === 'time' && t.change === 'up' && t.holdSec != null ? Math.max(1, t.holdSec - HOLD_STEP_SEC) : t.holdSec;
   return {
     ...t,
     easy: true,
+    easyReps,
     holdSec: hold,
     targetSets: sets(t.targetSets),
     targetWeightKg: same,
@@ -271,7 +300,39 @@ export function toEasyTarget(t: ProgressionTarget, reason: string, sets: (n: num
  */
 export function withEffort(t: ProgressionTarget, rir: number | null, reason: string): ProgressionTarget {
   if (rir == null || t.free || t.easy || t.action === 'start' || t.logType === 'time') return t;
+  // R-660 (A): a step up already aims fewer reps at the heavier weight; an RPE on top would be a second brake.
+  if (t.change === 'up') return t;
   return { ...t, effortRpe: 10 - rir, reason: `${t.reason} ${reason}` };
+}
+
+/**
+ * R-660 (D, owner may reverse, design section 6): under "Same routine" a lift never done in this routine but
+ * done in another is not "First time". A free weight keeps the other routine's plan (the same weight is the same
+ * everywhere); a machine or cable keeps the reps and asks for the weight (machines differ between gyms). No box,
+ * since PREVIOUS stays empty under the scope. PURE.
+ */
+export function fromOtherRoutine(
+  t: ProgressionTarget,
+  o: { equipment: Exercise['equipment']; routine: string | null },
+): ProgressionTarget {
+  if (t.free || t.action === 'start') return t;
+  const where = o.routine && o.routine.trim() ? o.routine.trim() : 'another workout';
+  const machine = o.equipment === 'machine' || o.equipment === 'cable';
+  const base: ProgressionTarget = { ...t, otherRoutine: true, extraReps: undefined, heldGoals: undefined, againGoals: undefined, stepBack: undefined };
+  if (!machine) return { ...base, reason: `New in this routine. Last time in ${where}: ${t.reason}` };
+  const goals = t.setGoals.length > 0 ? t.setGoals.join(', ') : t.repGoal != null ? `${t.repGoal}` : null;
+  return {
+    ...base,
+    pickWeight: true,
+    targetWeightKg: 0,
+    change: null,
+    action: 'hold',
+    dropNote: undefined,
+    stepUpKg: undefined,
+    stepDownKg: undefined,
+    easyWeightKg: undefined,
+    reason: `New in this routine. Last time in ${where}. Machines differ, so pick the weight.${goals ? ` Aim for ${goals}.` : ''}`,
+  };
 }
 
 /** Rules look at this many recent workouts; the step is learned from the whole input. */
@@ -492,12 +553,30 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
   // the other unit) keeps that total as "the same weight": never 10% heavier under "Same weight".
   const same = per === 2 && Math.abs(sameRung - w) > w * 0.03 + 1e-9 ? w : sameRung;
   const upTo = (n: number): number => upRungsKg(w / per, n, ladder)[n - 1] * per;
-  const lighter = (): number | null => both(downRungKg(w / per, ladder));
   /** F74: the next rung above / a small step (about 5%) below any weight on this ladder. */
   const upTo1 = (kg: number): number => upRungsKg(kg / per, 1, ladder)[0] * per;
   const lighterOf = (kg: number): number | null => {
     const d = both(downRungKg(kg / per, ladder, 0.05));
     return d == null ? null : round3(d);
+  };
+  /** R-660 (E): the easy week's weight, the rack weight at or below last time's real weight (weight x reps only). */
+  const easyKg =
+    logType === 'weight_reps' && !assisted && !bodyweightOnly && w > 0 ? round3(floorRungKg(w / per, ladder) * per) : null;
+  /**
+   * R-660 (A, B): the reps a set of `r` at `w` predicts at `next` — the mean of the Epley estimate and equal
+   * kilos, rounded down; at most r - 1 (heavier is fewer), at least half of r and 1, never past the range top;
+   * on a step of 25 % or less, at least the range bottom when the set reached it (still at most r - 1).
+   */
+  const stepGoal = (r: number, next: number): number => {
+    if (r <= 1) return 1;
+    const e = (w * (30 + r)) / next - 30;
+    const q = (w * r) / next;
+    let g = Math.floor((e + q) / 2 + 1e-9);
+    g = Math.min(g, r - 1);
+    g = Math.max(g, Math.ceil(r / 2));
+    g = Math.min(g, max);
+    if (next <= w * 1.25 + 1e-9 && r >= min) g = Math.max(g, Math.min(min, r - 1));
+    return Math.max(1, g);
   };
   /** " at 40 kg", " at +10 kg", " with 20 kg of help" — how the weight reads in a sentence. */
   const at = (kg: number) =>
@@ -524,8 +603,17 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
      */
     rangeTop?: number,
   ): ProgressionTarget => {
-    // Last time's weight on the ladder is "the same weight", even when it reads cleaner.
-    const change = sameWeight(weightKg, same) ? null : weightKg > w + 1e-6 ? 'up' : weightKg < w - 1e-6 ? 'down' : null;
+    // Last time's weight on the ladder is "the same weight", even when it reads cleaner. R-660 (E): unless
+    // that rung is more than 2 % heavier than the real weight (17.6 lb last time -> 20 lb on the rack is a step up).
+    const change = sameWeight(weightKg, same)
+      ? weightKg > w * 1.02 + 1e-9 && w > 0
+        ? 'up'
+        : null
+      : weightKg > w + 1e-6
+        ? 'up'
+        : weightKg < w - 1e-6
+          ? 'down'
+          : null;
     const setGoals = perSet && perSet.length > 0 ? perSet : Array.from({ length: Math.max(1, target.targetSets) }, () => repGoal);
     // F74: one step of the member's own ladder above and below the Target weight. R-512 (14 Nov 2026):
     // the live "felt easy / very hard" suggestion that used these is gone; the data stays for goalAtWeight.
@@ -548,6 +636,8 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
       rule,
       topSetOnly: L.ramp,
       version,
+      lastReps: L.mainSets.map((s) => s.reps),
+      ...(easyKg != null ? { easyWeightKg: easyKg } : {}),
     };
   };
 
@@ -621,7 +711,7 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
     const before = input.history.filter((h) => h.dateISO < L.dateISO);
     if (before.length === 0) return null;
     const prev = computeAt({ ...input, history: before, todayISO: L.dateISO, breakFromISO: null }, depth + 1);
-    if (prev.action === 'start' || prev.version || prev.setGoals.length === 0 || !sameWeight(prev.targetWeightKg, w)) return null;
+    if (prev.action === 'start' || prev.version || prev.setGoals.length === 0 || !nearSame(prev.targetWeightKg, w)) return null;
     const did = L.mainSets.map((s) => s.reps);
     // Only a set that missed its goal takes it again; one rep short already aims for it (+1), so the
     // note shows only when a goal really changes.
@@ -679,16 +769,23 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
       const cut = gap < 91 ? 0.1 : gap < 183 ? 0.2 : 0.3;
       const down = assisted ? clean(round3(w - step)) : both(downRungKg(w / per, ladder, cut));
       if (down !== null) {
+        // R-660 (J): each set aims for its own last reps minus 2, inside the range (80 x 10, 9, 8 -> 72.5 x 8, 7, 6).
+        const back = assisted
+          ? undefined
+          : Array.from({ length: nSets }, (_, i) => Math.max(min, Math.min(max, L.mainSets[Math.min(i, L.mainSets.length - 1)].reps - 2)));
         return withDrop(`${weeks} weeks off, so a lighter start at ${targetKgText(down)}.`, {
           ...out(
             'R1b',
             down,
-            min,
+            back ? Math.max(...back) : min,
             assisted
               ? `${weeks} weeks since your last ${name}. Start with a little more help, ${load(down)}, and build back.`
               : cut > 0.1
                 ? `${weeks} weeks since your last ${name}. Start lighter at ${targetKgText(down)} and build back.`
                 : `${weeks} weeks since your last ${name}. Start a little lighter at ${targetKgText(down)} and build back.`,
+            null,
+            back,
+            max,
           ),
           breakWeeks: weeks,
         });
@@ -726,7 +823,9 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
   // B1 / B2cap — bodyweight the member has never loaded: reps only, never kilos. The same +1 rep a
   // set, up to the move's rep cap; then a harder version (its "one step").
   if (bodyweightOnly) {
-    const cap = Math.max(input.repCap && input.repCap > 0 ? input.repCap : bodyweightCap(name), max + 2);
+    // R-660 (G): the move's own cap or the range top, whichever is larger, with no extra 2 on top (a 20-30
+    // range never aims 31 or 32).
+    const cap = Math.max(input.repCap && input.repCap > 0 ? input.repCap : bodyweightCap(name), max);
     if (allAt(cap)) {
       // Never fill fewer reps than were just done (20, 20, 20 against a cap of 15 keeps 20).
       const keep = Math.max(cap, lowestReps);
@@ -756,7 +855,9 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
     }
     // R-576 rule 3: the reps add up to more than last time's (a set after a long rest is not raised).
     const b = beat(0, plain, cap, heldGoalsOf(L, cap));
-    return marked(out('B1', 0, Math.max(...b.goals), plusOneWords(L, b.goals, null) + longRestNote(heldRest(L).held), null, b.goals), {
+    // R-660 (G): the card's range top is the cap (a set already past it keeps its own count).
+    const bTop = Math.min(cap, Math.max(max, ...b.goals));
+    return marked(out('B1', 0, Math.max(...b.goals), plusOneWords(L, b.goals, null) + longRestNote(heldRest(L).held), null, b.goals, Math.max(bTop, max)), {
       extra: b.extra,
       held: heldGoalsOf(L, cap),
     });
@@ -784,46 +885,79 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
     // Oct 2026 (owner, "Weight jumps"): the heaviest rung within the chosen 2.5 / 5 / 10% —
     // never less than one step of his own ladder (pairs of dumbbells, the gym's plates).
     const next = w > 0 ? jumpRungKg(w / per, jumpShare, ladder) * per : upTo(1);
-    // Each set aims for the reps that lift about the kg it lifted last time, inside the range
-    // (30 x 13, 12, 10 -> 32.5 kg: 12, 11, 9 -> 10, 10, 9 in 6-10). Added weight on a bodyweight
-    // move is small next to the body itself, so there every set starts from the bottom.
-    const step2 =
-      isBodyweight || !(next > 0)
-        ? Array.from({ length: nSets }, () => min)
-        : Array.from({ length: nSets }, (_, i) => {
-            const s = L.mainSets[Math.min(i, L.mainSets.length - 1)];
-            return Math.min(max, Math.max(min, Math.floor((w * s.reps) / next + 1e-9)));
-          });
-    // R-576 rule 3 (owner, 15 Nov 2026): the heavier sets still add up to more than last time (30 x 13, 12, 10
-    // = 1,050 kg -> 32.5 kg x 12, 11, 10 = 1,072.5, not 10, 10, 9 = 942.5). The range's top stays the range's.
-    const b = beat(next, step2, max);
-    const goals = b.goals;
-    return marked(out('R2', next, Math.max(...goals), `${did} Move up to ${targetKgText(next)}: ${goals.join(', ')}.`, null, goals, max), {
-      extra: b.extra,
-    });
+    // Added weight on a bodyweight move is small next to the body itself, so there every set starts from
+    // the bottom (and keeps R-576's top-up, as before).
+    if (isBodyweight || !(next > 0)) {
+      const b = beat(next, Array.from({ length: nSets }, () => min), max);
+      return marked(out('R2', next, Math.max(...b.goals), `${did} Move up to ${targetKgText(next)}: ${b.goals.join(', ')}.`, null, b.goals, max), {
+        extra: b.extra,
+      });
+    }
+    // R-660 (A, B; owner Full lane, 29 Nov 2026): a heavier weight aims FEWER reps than last time, the reps
+    // that weight predicts (`stepGoal`: 100 x 8, 8, 8 -> 105 x 6, 6, 6), inside the range. No R-576 top-up on
+    // a step up: the total is planned lower on purpose, and the box says so.
+    const goals = Array.from({ length: nSets }, (_, i) => stepGoal(L.mainSets[Math.min(i, L.mainSets.length - 1)].reps, next));
+    const lastTop = Math.max(...L.mainSets.map((s) => s.reps));
+    const fewer = goals.some((g, i) => g < L.mainSets[Math.min(i, L.mainSets.length - 1)].reps) ? ' Heavier weight, so each set aims for fewer reps.' : '';
+    const above =
+      lastTop > max
+        ? goals.every((g) => g === goals[0])
+          ? ` Your range is ${min}-${max}, so each set aims for ${goals[0]}.`
+          : ` Your range is ${min}-${max}, so no set aims past ${max}.`
+        : '';
+    const build = goals.some((g) => g < min) ? ` Build back up to ${min} at this weight.` : '';
+    return out('R2', next, Math.max(...goals), `${did} Move up to ${targetKgText(next)}: ${goals.join(', ')}.${fewer}${above}${build}`, null, goals, max);
+  }
+
+  // R-660 (pre-mortem): the newest run of workouts at this weight (2 % counts as the same). Within 3 workouts
+  // of a step up to it, neither step back below fires (a step up aims under the range on purpose).
+  const run: Summary[] = [];
+  for (const s of sessions) {
+    if (!nearSame(s.mainWeight, w)) break;
+    run.push(s);
+  }
+  const fresh = run.length < 3 && sessions[run.length] != null && sessions[run.length].mainWeight < w * 0.98;
+  const downShare = jumpKey === 'small' ? 0.05 : 0.1;
+
+  // R-660 (B): far below the routine's range (best set more than 2 reps under the bottom: 8s in 12-20) — the
+  // range changed, not the lifter: one step back after ONE workout; each set aims for the reps the lighter
+  // weight predicts (Epley), as many as last time or more, never past the top.
+  if (logType === 'weight_reps' && !isBodyweight && !assisted && w > 0 && !L.ramp && best(L) < min - 2 && !fresh) {
+    const down = both(downRungKg(w / per, ladder, downShare));
+    if (down !== null && down > 0 && down < w - 1e-6) {
+      const goals = Array.from({ length: nSets }, (_, i) => {
+        const r = L.mainSets[Math.min(i, L.mainSets.length - 1)].reps;
+        return Math.max(1, r, Math.min(max, Math.floor((w * (30 + r)) / down - 30 + 1e-9)));
+      });
+      const build = goals.some((g) => g < min) ? ` Build back up to ${min} at this weight.` : '';
+      return withDrop(
+        `Your range is ${min}-${max}, so a step back to ${targetKgText(down)}.`,
+        out('R3', down, Math.max(...goals), `Your range is ${min}-${max}, so a lighter weight: ${targetKgText(down)} × ${goals.join(', ')}.${build}`, null, goals, max),
+      );
+    }
   }
 
   // Rule 3 — the one safety rule: under the bottom of the range (every set) two workouts running at
   // this weight -> one step lighter (assisted: one step more help), every set at the bottom.
-  const run: Summary[] = [];
-  for (const s of sessions) {
-    if (!sameWeight(s.mainWeight, w)) break;
-    run.push(s);
-  }
-  if (!L.ramp && run.length >= 2 && best(run[0]) < min && best(run[1]) < min) {
+  // R-660 (K): the words count the real workouts running ("3 workouts", never "twice" for three), name the
+  // weight as PREVIOUS shows it (198.4 lb), and small jumps step back about 5 % (standard and large 10 %).
+  let under = 0;
+  while (under < run.length && best(run[under]) < min) under++;
+  if (!L.ramp && !fresh && under >= 2) {
+    const count = `${under} workouts`;
     if (assisted) {
       const more = clean(round3(w - step));
-      return out('R3', more, min, `You did under ${min} reps twice${atLast}. Use ${load(more)}: ${min} on every set.`);
+      return out('R3', more, min, `You did under ${min} reps in ${count} running${atLast}. Use ${load(more)}: ${min} on every set.`);
     }
-    const down = lighter();
+    const down = both(downRungKg(w / per, ladder, downShare));
     if (down !== null) {
       // R-576 rule 3: the lighter sets still add up to more than last time (extra reps, at most 2 a set).
       const b = beat(down, Array.from({ length: nSets }, () => min), max);
       const aim = b.extra ? `: ${b.goals.join(', ')}` : ` × ${min}`;
       return withDrop(
-        `Reps fell under ${min} twice, so a step back to ${targetKgText(down)}.`,
+        `Reps fell under ${min} in ${count} running, so a step back to ${targetKgText(down)}.`,
         marked(
-          out('R3', down, Math.max(...b.goals), `You did under ${min} reps twice at ${targetKgText(same)}. Go one step lighter: ${targetKgText(down)}${aim}.`, null, b.goals, max),
+          out('R3', down, Math.max(...b.goals), `You did under ${min} reps in ${count} running at ${prevKgText(w)}. Go one step lighter: ${targetKgText(down)}${aim}.`, null, b.goals, max),
           { extra: b.extra },
         ),
       );
@@ -840,10 +974,24 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
   }
   // C3-12: the goals come from the newest FULL workout at this weight (a single cut-short set of 4
   // set every goal to 4).
-  const G = sessions.find((s) => sameWeight(s.mainWeight, w) && s.mainSets.length >= needOf(s)) ?? L;
+  const G = sessions.find((s) => nearSame(s.mainWeight, w) && s.mainSets.length >= needOf(s)) ?? L;
   const plus = plusOne(G, max);
   // R-300: after a short day, each set aims again for its missed goal (nothing piled on top).
   const again = missedGoals(plus, max);
+  // R-660 (L, E): the rack weight in the unit on screen is more than 2 % off last time's real weight (a kg
+  // history read in lb). Lighter (26.5 lb -> 25 lb): the usual goals, never topped up past the range top, and
+  // the why names the rack weight. Heavier (17.6 lb -> 20 lb): a step up, so fewer reps, as rule 2 plans them.
+  if (!assisted && !bodyweightOnly && w > 0 && !nearSame(same, w)) {
+    const kit = exercise.equipment === 'dumbbell' ? 'dumbbell' : 'weight';
+    const near = `${targetKgText(same)} is the nearest ${kit} to your ${prevKgText(w)}.`;
+    if (same < w) {
+      const goals = again ?? plus;
+      return out('R5', same, Math.max(...goals), `${near} Aim for ${goals.join(', ')}.`, null, goals, max);
+    }
+    const goals = Array.from({ length: nSets }, (_, i) => stepGoal(G.mainSets[Math.min(i, G.mainSets.length - 1)].reps, same));
+    const build = goals.some((g) => g < min) ? ` Build back up to ${min} at this weight.` : '';
+    return out('R5', same, Math.max(...goals), `${near} Heavier weight, so each set aims for fewer reps: ${goals.join(', ')}.${build}`, null, goals, max);
+  }
   // R-576 rule 3: when these do not add up to more than last time (fewer sets than last time, a set after a
   // long rest, a lighter set moved up), 1 rep at a time on the first sets, at most 2 a set.
   const b = beat(same, again ?? plus, max, heldGoalsOf(G, max));
@@ -962,7 +1110,7 @@ export function heldAt(sets: readonly ProgSet[], i: number): boolean {
  */
 function normalRestReps(sessions: readonly Summary[], G: Summary, w: number, i: number): number | null {
   for (const s of sessions) {
-    if (s === G || !sameWeight(s.mainWeight, w)) continue;
+    if (s === G || !nearSame(s.mainWeight, w)) continue;
     const x = s.mainSets[i];
     if (x && !heldAt(s.mainSets, i) && x.reps > 0) return x.reps;
   }
@@ -1256,16 +1404,21 @@ export function targetFill(
         ProgressionTarget,
         | 'logType' | 'holdSec' | 'version' | 'free' | 'easy' | 'last' | 'setGoals' | 'change' | 'targetRepsMin' | 'targetRepsMax' | 'sameWeightKg'
         | 'effortRpe' | 'stepUpKg' | 'stepDownKg' | 'targetSets' | 'bodyweightOnly' | 'countingChanged'
+        | 'easyReps' | 'breakWeeks' | 'otherRoutine' | 'pickWeight'
       >
     >,
 ): TargetFill | null {
   if (t.action === 'start' || t.version || t.free) return null;
+  // R-660 (D): a machine from another routine plans the reps only; the member picks the weight.
+  if (t.pickWeight) return t.repGoal != null ? { weightKg: 0, reps: t.repGoal, ...(perSetLine(t.setGoals) != null ? { setReps: [...(t.setGoals as readonly number[])] } : {}) } : null;
   if (t.logType === 'time') return t.holdSec != null && t.holdSec > 0 ? { weightKg: 0, reps: 0, durationSec: t.holdSec } : null;
   if (t.topSetOnly) return null;
   const weightKg = t.logType === 'assisted' ? Math.abs(t.targetWeightKg) : t.targetWeightKg;
   // LW-22 / TG-09: an easy week's rows hint the easy Target — its weight, and last time's
   // reps less 3 ("stop with 3 or more reps left"), never last normal week's near-failure set.
   if (t.easy && t.repGoal == null) {
+    // R-660 (H): each set its own easy hint (`toEasyTarget`), never set 1's copied to every row.
+    if (t.easyReps && t.easyReps.length > 0) return { weightKg, reps: t.easyReps[0], setReps: [...t.easyReps] };
     const top = t.last?.topReps ?? 0;
     return top > 0 ? { weightKg, reps: Math.max(1, top - EASY_REPS_LEFT) } : null;
   }
@@ -1402,9 +1555,12 @@ export interface PlanPlace {
  */
 export function beatMode(
   t: Pick<ProgressionTarget, 'action' | 'targetWeightKg' | 'targetSets' | 'repGoal' | 'topSetOnly'> &
-    Partial<Pick<ProgressionTarget, 'logType' | 'bodyweightOnly' | 'free' | 'easy' | 'version' | 'countingChanged'>>,
+    Partial<Pick<ProgressionTarget, 'logType' | 'bodyweightOnly' | 'free' | 'easy' | 'version' | 'countingChanged' | 'breakWeeks' | 'otherRoutine'>>,
 ): 'kg' | 'reps' | null {
   if (t.action === 'start' || t.free || t.easy || t.topSetOnly || t.version || t.countingChanged) return null;
+  // R-660 (J, D): no box on a comeback after 6+ weeks (the plan is lighter on purpose), nor for a lift planned
+  // from another routine (PREVIOUS is empty under "Same routine", so there is nothing to beat on screen).
+  if (t.breakWeeks != null || t.otherRoutine) return null;
   if (t.repGoal == null || !(t.targetSets > 0)) return null;
   const lt = t.logType ?? 'weight_reps';
   if (lt === 'reps' || (lt === 'weight_reps' && t.bodyweightOnly)) return 'reps';
@@ -1555,6 +1711,19 @@ function daysBetween(fromISO: string, toISO: string): number {
 
 function sameWeight(a: number, b: number): boolean {
   return Math.abs(a - b) < 1e-6;
+}
+
+/**
+ * R-660 (L): two weights within 2 % are the same weight for the rules (a ticked 220 lb hint is 99.79 kg after
+ * 100 kg). Smaller than the smallest step (2.5 %), so a real step is never "the same". PURE.
+ */
+function nearSame(a: number, b: number): boolean {
+  return Math.abs(a - b) <= 0.02 * Math.max(Math.abs(a), Math.abs(b)) + 1e-9;
+}
+
+/** R-660 (K): a past weight as the PREVIOUS column shows it (90 kg in lb: "198.4 lb"). PURE. */
+function prevKgText(kg: number): string {
+  return `${trimNum(kgToShown(kg), 1)} ${weightUnitOf(displayUnits())}`;
 }
 
 function round3(n: number): number {
