@@ -24,7 +24,7 @@ import { PinFields } from './PinForms';
 import { GymPicker } from './GymPicker';
 import { PickGymError, type GymChoice } from './gymPick';
 import { PhoneCodeFailure, phoneCodeMode, phoneCodeWords, resetPinWithProof, sendPhoneCode, verifyPhoneCode, type PhoneCodeMode } from './phoneCode';
-import { authErrorWords, CHECK_RAN_OUT, cleanCode, formatMobile, newPinError, normalizeMobile, OTHER_WAYS, SUPPORT_EMAIL } from './signin';
+import { authErrorWords, CHECK_RAN_OUT, cleanCode, formatMobile, newPinError, normalizeMobile, OTHER_WAYS, SignInError, SUPPORT_EMAIL } from './signin';
 import { NumberChecked, SameNumberNote, WhatsAppButton, WhatsAppSteps, WhatsAppWaiting, beginInbound, inboundWords, type Begun } from './WhatsAppVerify';
 
 /** Which WhatsApp way is on: 'off' until the Worker says otherwise (asked once per screen). */
@@ -145,6 +145,8 @@ function ForgotPinInbound({ startPhone, onBack }: { startPhone: string; onBack: 
   // The new PIN is saved, and it opens two or more gyms: "Which gym?" for signing in (code review 29 Nov: the
   // reset's own list must never show after the PIN is already set).
   const [signInChoices, setSignInChoices] = useState<GymChoice[] | null>(null);
+  // 0123: the login was not used for 90 days, so WhatsApp alone does not reset it.
+  const [idle, setIdle] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const verify = async () => {
@@ -188,6 +190,10 @@ function ForgotPinInbound({ startPhone, onBack }: { startPhone: string; onBack: 
         setChecked(null);
         setBegun(null);
         setError(t(CHECK_RAN_OUT));
+      } else if (e instanceof SignInError && e.code === 'IDLE_LOGIN') {
+        setChoices(null);
+        setIdle(true);
+        setError(authErrorWords(e));
       } else {
         setError(e instanceof PhoneCodeFailure ? phoneCodeWords(e) : authErrorWords(e));
       }
@@ -218,11 +224,13 @@ function ForgotPinInbound({ startPhone, onBack }: { startPhone: string; onBack: 
   if (signInChoices) {
     return (
       <>
-        <GymPicker gyms={signInChoices} busy={busy} onPick={(id) => void signInAt(id)} onBack={onBack} />
+        <GymPicker gyms={signInChoices} busy={busy} saved onPick={(id) => void signInAt(id)} onBack={onBack} />
         {error && <ErrorBanner>{error}</ErrorBanner>}
       </>
     );
   }
+
+  if (idle && error) return <IdleLogin error={error} onBack={onBack} />;
 
   if (choices) {
     return (
@@ -298,6 +306,23 @@ function ForgotPinInbound({ startPhone, onBack }: { startPhone: string; onBack: 
   );
 }
 
+/** 0123 (Q1 = A): the login was not used for 90 days. Only the reason and the way back: no PIN boxes to retry. */
+function IdleLogin({ error, onBack }: { error: string; onBack: () => void }) {
+  return (
+    <div role="group" aria-label={t('Forgot your PIN?')}>
+      <h3 style={{ margin: `${space.md}px 0 0`, fontFamily: font.display, fontSize: 16, fontWeight: 600, color: color.ink }}>{t('Forgot your PIN?')}</h3>
+      <div style={{ marginTop: space.md }}>
+        <ErrorBanner>{error}</ErrorBanner>
+      </div>
+      <div style={{ marginTop: space.lg }}>
+        <Button variant="ghost" full onClick={onBack}>
+          {t('Back to sign in')}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 /** The old way: we send a 6-digit code on WhatsApp (F187). Kept for when Meta lets our messages through. */
 function ForgotPinByCode({ startPhone, onBack }: { startPhone: string; onBack: () => void }) {
   const { adopt } = useAuth();
@@ -314,6 +339,7 @@ function ForgotPinByCode({ startPhone, onBack }: { startPhone: string; onBack: (
   // The new PIN is saved, and it opens two or more gyms: "Which gym?" for signing in (code review 29 Nov: the
   // reset's own list must never show after the PIN is already set).
   const [signInChoices, setSignInChoices] = useState<GymChoice[] | null>(null);
+  const [idle, setIdle] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const ask = async () => {
@@ -362,6 +388,10 @@ function ForgotPinByCode({ startPhone, onBack }: { startPhone: string; onBack: (
           if (proof) setProof(null);
         }
         setError(phoneCodeWords(e));
+      } else if (e instanceof SignInError && e.code === 'IDLE_LOGIN') {
+        setChoices(null);
+        setIdle(true);
+        setError(authErrorWords(e));
       } else {
         setError(authErrorWords(e));
       }
@@ -391,11 +421,13 @@ function ForgotPinByCode({ startPhone, onBack }: { startPhone: string; onBack: (
   if (signInChoices) {
     return (
       <>
-        <GymPicker gyms={signInChoices} busy={busy} onPick={(id) => void signInAt(id)} onBack={onBack} />
+        <GymPicker gyms={signInChoices} busy={busy} saved onPick={(id) => void signInAt(id)} onBack={onBack} />
         {error && <ErrorBanner>{error}</ErrorBanner>}
       </>
     );
   }
+
+  if (idle && error) return <IdleLogin error={error} onBack={onBack} />;
 
   if (choices) {
     return (

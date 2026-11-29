@@ -59,7 +59,7 @@ import { staffRightsWords } from './permissions';
 import { useBranches } from '../branches/context';
 import { SetPinSheet } from './PinForms';
 import { usePhoneCodeMode } from './ForgotPin';
-import { CHANGE_NUMBER_WORDS, canChangeNumber, numberProblem, waitDay } from './changeNumber';
+import { CHANGE_NUMBER_WORDS, canChangeNumber, numberProblem, waitDay, waitEnds, type PhoneChange } from './changeNumber';
 import {
   authErrorCode,
   authErrorWords,
@@ -488,9 +488,13 @@ export function PeopleScreen() {
           people={people ?? []}
           onClose={closeSheet}
           change={(ten) => authApi.changePersonPhone(key, sheet.person.staffId, ten)}
-          onChanged={async (waiting) => {
+          onChanged={async (r) => {
             setSheet(null);
-            setToast(waiting ? t(CHANGE_NUMBER_WORDS.doneMe) : t(CHANGE_NUMBER_WORDS.doneOther, { name: sheet.person.name }));
+            setToast(
+              r.waiting
+                ? t(CHANGE_NUMBER_WORDS.doneMe, { day: waitEnds(r, Date.now()) })
+                : t(CHANGE_NUMBER_WORDS.doneOther, { name: sheet.person.name }),
+            );
             await load();
           }}
           fail={fail}
@@ -637,7 +641,7 @@ function AddPersonSheet({
 }
 
 /**
- * R-653 (0122): "Change number", two steps: type the new number, then "Is this number right?" with the number in big
+ * R-653 (0122): "Change number", two steps: type the new number, then "Is this <name>’s new number?" with the number in big
  * digits (a typo on the owner's own row would otherwise wait 7 days for nothing; on a desk row it signs them out).
  */
 function ChangeNumberSheet({
@@ -651,8 +655,8 @@ function ChangeNumberSheet({
   person: PersonRow;
   people: readonly PersonRow[];
   onClose: () => void;
-  change: (ten: string) => Promise<{ waiting: boolean }>;
-  onChanged: (waiting: boolean) => Promise<void>;
+  change: (ten: string) => Promise<PhoneChange>;
+  onChanged: (r: PhoneChange) => Promise<void>;
   fail: (e: unknown) => string;
 }) {
   const [phone, setPhone] = useState('');
@@ -675,7 +679,7 @@ function ChangeNumberSheet({
     setError(null);
     try {
       const r = await change(sure);
-      await onChanged(r.waiting);
+      await onChanged(r);
     } catch (e) {
       setError(fail(e));
       setBusy(false);
@@ -684,7 +688,15 @@ function ChangeNumberSheet({
 
   return (
     <Sheet
-      title={sure ? t(W.confirmTitle) : person.me ? t(W.titleMe) : t(W.titleOther, { name: person.name })}
+      title={
+        sure
+          ? person.me
+            ? t(W.confirmTitleMe)
+            : t(W.confirmTitleOther, { name: person.name })
+          : person.me
+            ? t(W.titleMe)
+            : t(W.titleOther, { name: person.name })
+      }
       onClose={onClose}
       footer={
         sure ? (
@@ -708,12 +720,17 @@ function ChangeNumberSheet({
     >
       {error && <ErrorBanner>{error}</ErrorBanner>}
       {sure ? (
-        <div
-          aria-label={`+91 ${formatMobile(sure)}`}
-          style={{ textAlign: 'center', fontFamily: font.mono, fontSize: 32, fontWeight: 800, color: color.ink, padding: `${space.lg}px 0` }}
-        >
-          +91 {formatMobile(sure)}
-        </div>
+        <>
+          <div
+            aria-label={`+91 ${formatMobile(sure)}`}
+            style={{ textAlign: 'center', fontFamily: font.mono, fontSize: 32, fontWeight: 800, color: color.ink, padding: `${space.lg}px 0 ${space.sm}px` }}
+          >
+            +91 {formatMobile(sure)}
+          </div>
+          <p style={{ ...bodyText, textAlign: 'center' }}>
+            {person.me ? t(W.confirmLineMe) : t(W.confirmLineOther, { name: person.name })}
+          </p>
+        </>
       ) : (
         <>
           <TextField

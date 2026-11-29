@@ -1,7 +1,7 @@
 // R-653 (A-02, Q2 = A; supabase 0123): "Number not checked" on a web form's enquiry.
 import { describe, expect, it } from 'vitest';
 
-import { NUMBER_NOT_CHECKED_WORDS, numberNotChecked } from '../../src/crm/logic/numberNotChecked';
+import { NUMBER_NOT_CHECKED_WORDS, numberNotChecked, numberNotCheckedLine } from '../../src/crm/logic/numberNotChecked';
 
 describe('Number not checked', () => {
   it('shows only when the server marked the enquiry ("Number not confirmed")', () => {
@@ -20,7 +20,16 @@ describe('Number not checked', () => {
   it('the label is short and the line says what to do', () => {
     expect(NUMBER_NOT_CHECKED_WORDS.label).toBe('Number not confirmed');
     // Fresh-reader check: "checked" clashes with "check in" at a gym.
-    expect(NUMBER_NOT_CHECKED_WORDS.label + NUMBER_NOT_CHECKED_WORDS.line).not.toMatch(/check/i);
-    expect(NUMBER_NOT_CHECKED_WORDS.line).toMatch(/call/);
+    for (const line of [NUMBER_NOT_CHECKED_WORDS.lineFriend, NUMBER_NOT_CHECKED_WORDS.lineWeb]) {
+      expect(NUMBER_NOT_CHECKED_WORDS.label + line).not.toMatch(/check/i);
+      expect(line).toMatch(/call/);
+    }
+  });
+
+  it('the line names where this number came from (feel review 29 Nov)', () => {
+    expect(numberNotCheckedLine(true)).toContain('“Bring a friend” invite');
+    expect(numberNotCheckedLine(true)).not.toContain('web page');
+    expect(numberNotCheckedLine(false)).toContain('your web page');
+    expect(numberNotCheckedLine(false)).not.toContain('Bring a friend');
   });
 });

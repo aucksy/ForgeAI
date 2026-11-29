@@ -20,11 +20,16 @@ export const CHANGE_NUMBER_WORDS = {
   lineMe:
     'Keep using your current number until you confirm the new one. To confirm it, sign out, tap “Forgot your PIN?” on the sign-in page, and type the new number. You check the number on WhatsApp and set a new PIN. If you do not confirm it within 7 days, the new number is cancelled and your current number keeps working.',
   next: 'Next',
-  confirmTitle: 'Is this number right?',
+  /** Feel review 29 Nov: the confirm step names whose number it is and says what saving does. */
+  confirmTitleOther: 'Is this {name}’s new number?',
+  confirmTitleMe: 'Is this your new number?',
+  confirmLineOther: 'When you save, {name} is signed out on every phone and computer.',
+  confirmLineMe: 'Your current number keeps working until you confirm this one.',
   back: 'Back',
   save: 'Yes, save it',
   doneOther: '{name}’s number is changed. {name} is now signed out.',
-  doneMe: 'Saved. To finish, sign out and tap “Forgot your PIN?” on the sign-in page within 7 days.',
+  /** Feel review 29 Nov: the same day as the line on the row, not "within 7 days". */
+  doneMe: 'Saved. To make the new number active, sign out and tap “Forgot your PIN?” on the sign-in page by {day}.',
   waiting:
     'Your new number +91 {phone} is not active yet. To make it active, tap “Forgot your PIN?” on the sign-in page by {day}. Until then, sign in with your current number.',
   cancel: 'Cancel new number',
@@ -43,9 +48,11 @@ export function fill(words: string, values: Record<string, string>): string {
  * Does this row get "Change number"? A desk row always; his own row only while "Forgot your PIN?" by WhatsApp works
  * here (else the new number could never be confirmed); another owner's row never. PURE.
  */
-export function canChangeNumber(p: Pick<PersonRow, 'role' | 'me'>, whatsAppOn: boolean): boolean {
+export function canChangeNumber(p: Pick<PersonRow, 'role' | 'me' | 'phoneWaiting'>, whatsAppOn: boolean): boolean {
   if (p.role !== 'owner') return true;
-  return p.me && whatsAppOn;
+  // Feel review 29 Nov: while my own new number waits, the row offers "Cancel new number" only (two numbers
+  // waiting at once would confuse which one "Forgot your PIN?" confirms).
+  return p.me && whatsAppOn && !p.phoneWaiting;
 }
 
 /** The answer of owner_change_person_phone. PURE. */
@@ -60,6 +67,11 @@ export function phoneChangeFrom(raw: unknown): PhoneChange {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const until = typeof r.until === 'string' ? Date.parse(r.until) : typeof r.until === 'number' ? r.until : NaN;
   return { waiting: r.waiting === true, until: Number.isFinite(until) ? until : null };
+}
+
+/** The day the wait ends: the server's, else 7 days from now. PURE. */
+export function waitEnds(change: PhoneChange, now: number): string {
+  return waitDay(change.until ?? now + 7 * 86_400_000);
 }
 
 /** "6 Dec" in India time. PURE. */

@@ -37,7 +37,7 @@ import {
   type EnquiryFormDraft,
 } from '../../logic/enquiries';
 import { alreadyRewarded, friendReward, invitedAgainOf, invitedAgainWords, referralOf, type FriendReward } from '../../logic/referrals';
-import { NUMBER_NOT_CHECKED_WORDS, numberNotChecked } from '../../logic/numberNotChecked';
+import { NUMBER_NOT_CHECKED_WORDS, numberNotChecked, numberNotCheckedLine } from '../../logic/numberNotChecked';
 import { t } from '../../lang/lang';
 import { memberPrefill, selfJoinOf, sellPlanFor, sellStartFor } from '../../logic/selfJoin';
 import { PAGE_ASK_PREFIX, pageAskOf } from '../../gympage/logic';
@@ -439,9 +439,15 @@ function EnquiryRow({
           </div>
           {/* R-653 (0123): a web form's typed number; nobody confirmed it. Never on Join online. */}
           {!numberless && numberNotChecked(e) && (
-            <div data-testid="number-not-confirmed" style={{ marginTop: 2, minWidth: 0 }}>
+            // Feel review 29 Nov: a warning bar on the left, so it does not read like the grey notes around it.
+            <div
+              data-testid="number-not-confirmed"
+              style={{ marginTop: space.xs, minWidth: 0, borderLeft: `3px solid ${color.warning}`, paddingLeft: space.sm }}
+            >
               <div style={{ fontFamily: font.body, fontSize: 13, fontWeight: 700, color: color.warning }}>{t(NUMBER_NOT_CHECKED_WORDS.label)}</div>
-              <div style={{ fontFamily: font.body, fontSize: 13, color: color.inkSecondary, overflowWrap: 'anywhere' }}>{t(NUMBER_NOT_CHECKED_WORDS.line)}</div>
+              <div style={{ fontFamily: font.body, fontSize: 13, color: color.inkSecondary, overflowWrap: 'anywhere' }}>
+                {t(numberNotCheckedLine(referralOf(e) != null))}
+              </div>
             </div>
           )}
           {/* R-513: the server's "Joined online: ..." note (F210: "Free trial online: ...") is the older app's copy of the line below. */}

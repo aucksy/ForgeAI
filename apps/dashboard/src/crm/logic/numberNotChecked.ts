@@ -12,8 +12,15 @@ import type { Enquiry } from '../types';
  */
 export const NUMBER_NOT_CHECKED_WORDS = {
   label: 'Number not confirmed',
-  line: 'Typed on your web page or in a “Bring a friend” invite, so it may be wrong. Ask the person when you call.',
+  /** Feel review 29 Nov: say where THIS number came from, not both places. */
+  lineFriend: 'Typed in a “Bring a friend” invite, so it may be wrong. Ask the person when you call.',
+  lineWeb: 'Typed on your web page, so it may be wrong. Ask the person when you call.',
 } as const;
+
+/** The line under the label: a friend invite, or the gym's web page. PURE. */
+export function numberNotCheckedLine(fromFriend: boolean): string {
+  return fromFriend ? NUMBER_NOT_CHECKED_WORDS.lineFriend : NUMBER_NOT_CHECKED_WORDS.lineWeb;
+}
 
 /** Does this enquiry's row say "Number not checked"? Never on a Join online enquiry. PURE. */
 export function numberNotChecked(e: Pick<Enquiry, 'numberNotChecked' | 'selfJoin'> | null | undefined): boolean {

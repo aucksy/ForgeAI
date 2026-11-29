@@ -21,6 +21,9 @@ describe('Change number', () => {
     expect(canChangeNumber({ role: 'owner', me: true }, true)).toBe(true);
     expect(canChangeNumber({ role: 'owner', me: true }, false)).toBe(false);
     expect(canChangeNumber({ role: 'owner', me: false }, true)).toBe(false);
+    // Feel review 29 Nov: not while my own new number waits (the row offers "Cancel new number").
+    expect(canChangeNumber({ role: 'owner', me: true, phoneWaiting: '9829044444' }, true)).toBe(false);
+    expect(canChangeNumber({ role: 'owner', me: true, phoneWaiting: null }, true)).toBe(true);
   });
 
   it('names who already has the number, and refuses the same number', () => {
@@ -41,6 +44,9 @@ describe('Change number', () => {
 
   it('the wait ends on an India date (19:00 UTC on 5 Dec is 6 Dec in India)', () => {
     expect(waitDay(Date.parse('2026-12-05T19:00:00Z'))).toBe('6 Dec');
+    // The toast says the same day as the row: the server's day, else 7 days on.
+    expect(waitEnds({ waiting: true, until: Date.parse('2026-12-05T19:00:00Z') }, 0)).toBe('6 Dec');
+    expect(waitEnds({ waiting: true, until: null }, Date.parse('2026-11-29T06:00:00Z'))).toBe('6 Dec');
   });
 
   it('the list row carries the waiting number only when the server sends a real one', () => {

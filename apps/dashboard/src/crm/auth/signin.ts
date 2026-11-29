@@ -509,7 +509,8 @@ export function authErrorWords(err: unknown): string {
     case 'IDLE_LOGIN':
       // Owner, 29 Nov 2026 (Q1 = A). member-words + fresh-reader check: says the PIN was not saved, who can help, and
       // that MettleUp never calls the number (a recycled number reaches the new holder).
-      return 'Your new PIN was not saved. No one has signed in with this number in the last 90 days, so the WhatsApp check is not enough. Ask an owner of your gym to make you a sign-in code in “Staff & sign-in”. If no owner can help, email contact@mettleup.fit. We confirm who you are from your gym’s records, never by calling this number.';
+      // Feel review 29 Nov: shorter, and the owner (who has no other owner to ask) is told what to do.
+      return 'Your new PIN was not saved. Nobody has signed in with this number for 90 days, so we need more than a WhatsApp check. Ask an owner of your gym to make you a sign-in code in “Staff & sign-in”. If you are the owner, email contact@mettleup.fit.';
     case 'OWNER_ONLY':
       return 'Only an owner can do this.';
     case 'SELF':

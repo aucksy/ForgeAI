@@ -35,6 +35,7 @@ test('R-653 Which gym?: a number on two gyms picks one, and only that one opens'
   await expect(page.getByRole('heading', { name: 'Which gym?' })).toBeVisible();
   await expect(page.getByText('Your mobile number is added to more than one gym. Pick the gym you want to open now.')).toBeVisible();
   await expect(page.getByRole('button', { name: `${OWNER.gym} · Owner` })).toBeVisible();
+  await expect(page.getByText('Your new PIN is saved.')).toHaveCount(0);
   await expectFitsPhone(page, 'on Which gym?');
   await page.screenshot({ path: `${DIR}/r653-which-gym.png`, fullPage: true });
   expect(server.calls.filter((c) => c === 'staff_sign_in_gym')).toHaveLength(0);
@@ -98,6 +99,7 @@ test('R-653 Forgot PIN: after the new PIN is saved, "Which gym?" is for signing 
 
   await expect(page.getByRole('heading', { name: 'Which gym?' })).toBeVisible();
   await expect(page.getByText('Pick the gym you want to open now.', { exact: false })).toBeVisible();
+  await expect(page.getByText('Your new PIN is saved.', { exact: true })).toBeVisible();
   await expect(page.getByText('gets this new PIN', { exact: false })).toHaveCount(0);
   await page.screenshot({ path: `${DIR}/r653-forgot-pin-then-which-gym.png`, fullPage: true });
   await page.getByRole('button', { name: 'Body Shop Gym · Staff' }).tap();
@@ -149,7 +151,12 @@ test('R-653 Forgot PIN: a login unused for 90 days is not reset by WhatsApp alon
 
   await expect(page.getByText('Your new PIN was not saved.', { exact: false })).toBeVisible();
   await expect(page.getByText('Ask an owner of your gym to make you a sign-in code in “Staff & sign-in”.', { exact: false })).toBeVisible();
-  await expect(page.getByText('never by calling this number', { exact: false })).toBeVisible();
+  await expect(page.getByText('If you are the owner, email contact@mettleup.fit.', { exact: false })).toBeVisible();
+  // Only the reason and the way back: no PIN boxes, no Save, no "Number checked" to retry with.
+  await expect(page.getByRole('button', { name: 'Save new PIN' })).toHaveCount(0);
+  await expect(page.getByText('Number checked', { exact: false })).toHaveCount(0);
+  await expect(page.getByLabel('Choose a new 6-digit PIN')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Back to sign in', exact: true })).toBeVisible();
   // Nothing opened, and the old PIN still works.
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toHaveCount(0);
   expect(resets).toHaveLength(1);

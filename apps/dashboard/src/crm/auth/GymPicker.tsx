@@ -15,23 +15,33 @@ export const GYM_PICK_WORDS = {
   back: 'Back to sign in',
   /** Forgot PIN: Back goes to the Forgot PIN form, not to sign-in (code review 29 Nov). */
   backPin: 'Back',
+  /** Feel review 29 Nov: after Forgot PIN, say the PIN is already saved, so the list is not read as a second step. */
+  saved: 'Your new PIN is saved.',
 } as const;
 
 export function GymPicker({
   gyms,
   busy,
   forPin,
+  saved,
   onPick,
   onBack,
 }: {
   gyms: readonly GymChoice[];
   busy: boolean;
   forPin?: boolean;
+  /** The new PIN is already saved (Forgot PIN, then this list for signing in). */
+  saved?: boolean;
   onPick: (gymId: string) => void;
   onBack: () => void;
 }) {
   return (
     <div role="group" aria-label={t(GYM_PICK_WORDS.title)}>
+      {saved && (
+        <p role="status" style={{ margin: `0 0 ${space.sm}px`, fontFamily: font.body, fontSize: 15, fontWeight: 700, color: color.goodText }}>
+          {t(GYM_PICK_WORDS.saved)}
+        </p>
+      )}
       <h2 style={{ margin: `0 0 ${space.xs}px`, fontFamily: font.display, fontSize: 20, color: color.ink }}>
         {t(GYM_PICK_WORDS.title)}
       </h2>

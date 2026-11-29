@@ -47,7 +47,9 @@ test('R-653 Enquiries: "Number not confirmed" on a web form enquiry only', async
   const marks = main.getByTestId('number-not-confirmed');
   await expect(marks).toHaveCount(1);
   await expect(marks).toContainText('Number not confirmed');
-  await expect(marks).toContainText('Typed on your web page or in a “Bring a friend” invite, so it may be wrong. Ask the person when you call.');
+  // Ravi came from a friend invite: the line names that, not the web page.
+  await expect(marks).toContainText('Typed in a “Bring a friend” invite, so it may be wrong. Ask the person when you call.');
+  await expect(marks).not.toContainText('web page');
   await expectFitsPhone(page, 'on Enquiries with a number not confirmed');
   await page.screenshot({ path: `${DIR}/r653-enquiries-number-not-confirmed.png`, fullPage: true });
 });

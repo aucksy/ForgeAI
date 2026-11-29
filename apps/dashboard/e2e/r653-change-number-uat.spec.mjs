@@ -52,14 +52,15 @@ test('R-653 Change number: a desk number changes now; my own new number waits an
   // The confirm step repeats the number; Back keeps the box; "Yes, save it" changes it.
   await box.getByLabel('New mobile number').fill('9829033333');
   await box.getByRole('button', { name: 'Next', exact: true }).tap();
-  const sure = sheet(page, 'Is this number right?');
+  const sure = sheet(page, 'Is this Suresh’s new number?');
   await expect(sure.getByText('+91 98290 33333')).toBeVisible();
-  await expectFitsPhone(page, 'on Is this number right?');
+  await expect(sure.getByText('When you save, Suresh is signed out on every phone and computer.')).toBeVisible();
+  await expectFitsPhone(page, 'on Is this Suresh’s new number?');
   await page.screenshot({ path: `${DIR}/r653-change-number-confirm.png`, fullPage: true });
   await sure.getByRole('button', { name: 'Back', exact: true }).tap();
   await expect(sheet(page, 'Change Suresh’s number').getByLabel('New mobile number')).toBeVisible();
   await sheet(page, 'Change Suresh’s number').getByRole('button', { name: 'Next', exact: true }).tap();
-  await sheet(page, 'Is this number right?').getByRole('button', { name: 'Yes, save it', exact: true }).tap();
+  await sheet(page, 'Is this Suresh’s new number?').getByRole('button', { name: 'Yes, save it', exact: true }).tap();
   await expect(toast(page)).toContainText('Suresh’s number is changed. Suresh is now signed out.');
   await expect(page.getByText(/\+91 98290 33333/)).toBeVisible();
   expect(server.phoneChanges).toEqual([{ staffId: `s-staff-${SURESH}`, phone: '9829033333' }]);
@@ -70,14 +71,22 @@ test('R-653 Change number: a desk number changes now; my own new number waits an
   await expect(mine.getByText('Keep using your current number until you confirm the new one.')).toBeVisible();
   await mine.getByLabel('New mobile number').fill('9829044444');
   await mine.getByRole('button', { name: 'Next', exact: true }).tap();
-  await sheet(page, 'Is this number right?').getByRole('button', { name: 'Yes, save it', exact: true }).tap();
-  await expect(toast(page)).toContainText('Saved. To finish, sign out and tap “Forgot your PIN?”');
+  const mineSure = sheet(page, 'Is this your new number?');
+  await expect(mineSure.getByText('Your current number keeps working until you confirm this one.')).toBeVisible();
+  await mineSure.getByRole('button', { name: 'Yes, save it', exact: true }).tap();
+  // The toast names the same day as the row's line.
+  await expect(toast(page)).toContainText(/Saved\. To make the new number active, sign out and tap “Forgot your PIN\?” on the sign-in page by \d{1,2} [A-Z][a-z]{2}\./);
+  const day = (await toast(page).textContent()).match(/by (\d{1,2} [A-Z][a-z]{2})\./)[1];
   await expect(page.getByText('Your new number +91 98290 44444 is not active yet.')).toBeVisible();
+  await expect(page.getByText(`on the sign-in page by ${day}. Until then`, { exact: false })).toBeVisible();
+  // While it waits, my row offers only "Cancel new number" (Suresh and Priya keep theirs).
+  await expect(buttons).toHaveCount(2);
   await expectFitsPhone(page, 'on Staff & sign-in with a waiting number');
   await page.screenshot({ path: `${DIR}/r653-change-number-waiting.png`, fullPage: true });
   await page.getByRole('button', { name: 'Cancel new number', exact: true }).tap();
   await expect(toast(page)).toContainText('The new number is cancelled. You keep your current number.');
   await expect(page.getByText('Your new number +91 98290 44444 is not active yet.')).toHaveCount(0);
+  await expect(buttons).toHaveCount(3);
 });
 
 test('R-653 Change number: my own row has no button while "Forgot your PIN?" by WhatsApp is off', async ({ page }) => {
