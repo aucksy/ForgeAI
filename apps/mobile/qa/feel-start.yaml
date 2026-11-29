@@ -8,15 +8,17 @@ appId: com.mettleup.app
 - tapOn:
     text: "Wait"
     optional: true
-# in-view: the Workout tab opens at its top, where the Up next card sits
+# After part W's finished Push A the top card reads "Done: Push A ... / Next: Pull A / Start Pull A"
+# (run 46229716571); on a day with no workout yet it reads "Up next: <routine>" with "Start".
+# in-view: the Workout tab opens at its top, where that card sits
 - extendedWaitUntil:
-    visible: 'Up next: .*'
+    visible: 'Up next: .*|Next: .*'
     timeout: 60000
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Start$"
-- tapOn: "^Start$"
+      FIND: "^Start( .+)?$"
+- tapOn: "^Start( .+)?$"
 - tapOn:
     text: "(?i)^allow$"
     optional: true

@@ -3129,7 +3129,8 @@ part_feel() {
   n=0; : > "$OUT/feel/taps.txt"
   for i in 0 1 2 3 4 5 6 7 8 9; do
     feel_shot "_page$i"
-    while IFS= read -r line; do
+    # The list comes in on fd 3: adb and maestro inside the loop read stdin and would eat it.
+    while IFS= read -r line <&3; do
       xy=$(echo "$line" | cut -f1); k=$(echo "$line" | cut -f2); label=$(echo "$line" | cut -f3)
       grep -qxF "$k" "$OUT/feel/taps-done.txt" 2>/dev/null && continue
       echo "$k" >> "$OUT/feel/taps-done.txt"
@@ -3139,7 +3140,7 @@ part_feel() {
       printf 'feel-t%02d\t%s\t%s\n' "$n" "$xy" "$label" >> "$OUT/feel/taps.txt"
       [ "$(python3 "$QA_DIR/feel_facts.py" sig "$(feel_tree "$(printf 'feel-t%02d' "$n")")")" = "$(python3 "$QA_DIR/feel_facts.py" sig "$(feel_tree "_page$i")")" ] \
         || { adb shell input keyevent KEYCODE_BACK; sleep 2; feel_back_to_workout; }
-    done < <(python3 "$QA_DIR/feel_facts.py" taps "$(feel_tree "_page$i")")
+    done 3< <(python3 "$QA_DIR/feel_facts.py" taps "$(feel_tree "_page$i")")
     [ "$n" -gt 60 ] && break
     adb shell input swipe 540 1800 540 800 400 >/dev/null 2>&1; sleep 1
   done
