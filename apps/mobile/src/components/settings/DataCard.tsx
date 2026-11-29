@@ -24,7 +24,7 @@
  */
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { BackHandler, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { DangerLink } from '@/components/DangerLink';
 import { Card, GhostButton, askConfirm } from '@/components/ui';
@@ -51,6 +51,7 @@ import { driveUsedOnThisPhone } from '@/store/backupStore';
 import { useGymShop } from '@/shop/gymStore';
 import { useOnboarding } from '@/onboarding/store/onboardingStore';
 import { color, space, type } from '@/theme/tokens';
+import { useHoldLeave } from '@/components/settings/SettingsPage';
 
 // Read when drawn: gym branding repaints the tokens.
 const caption = () => ({
@@ -142,9 +143,13 @@ export function DataCard() {
   const [working, setWorking] = useState<null | 'demo' | 'erase' | 'remove' | 'saving'>(null);
   const [problem, setProblem] = useState<string | null>(null);
   // R-680: after a failure, "Try again" runs the same erase once more (the choice is not asked again).
-  const [retry, setRetry] = useState<{ scope: EraseScope | null } | null>(null);
+  // G5 code review fix 3: `phoneTouched` false = only the account delete failed and nothing on the phone was touched,
+  // so the card keeps its grey lines and the hidden demo switch.
+  const [retry, setRetry] = useState<{ scope: EraseScope | null; phoneTouched: boolean } | null>(null);
   // R-680: the short line shown for a moment once everything is gone, before the welcome screen.
   const [done, setDone] = useState<string | null>(null);
+  // G5 code review fix 1: true only while the phone itself is erased, not while the account delete waits for the internet.
+  const [erasingPhone, setErasingPhone] = useState(false);
   // R-319 item 5 / R-680: a signed-in member chooses what goes; what the confirm needs is read once, here.
   const [choosing, setChoosing] = useState<{ hc: boolean; driveUsed: boolean; gymName: string | null } | null>(null);
   // A fast double tap must not open two questions (A5 audit): set before the first await.
@@ -157,16 +162,14 @@ export function DataCard() {
   }, [refreshDemoFlag]);
 
   // R-680 fix 1 and 2: one state at a time. The done line shows while the erase is still finishing, so it wins.
-  const shows = eraseCardShows(eraseCardState({ erasing: working === 'erase', done: done != null, failed: retry != null }));
+  const shows = eraseCardShows(eraseCardState({ erasing: working === 'erase', done: done != null, failed: retry != null && retry.phoneTouched }));
 
-  // R-680 fix 1 (critic #11): leaving half way is how a half-erased phone happens, so the phone's back button does
-  // nothing while the erase runs (and while the done line shows, just before the welcome screen).
-  const holdBack = working === 'erase' || done != null;
-  useEffect(() => {
-    if (!holdBack) return;
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => true);
-    return () => sub.remove();
-  }, [holdBack]);
+  // R-680 fix 1 (critic #11) and G5 code review fix 1: leaving half way is how a half-erased phone happens. While the
+  // phone is erased (and while the done line shows, just before the welcome screen) the page holds: the header arrow,
+  // the swipe back and the phone's back button do nothing (SettingsPage). The account delete before it is not held,
+  // because it can wait long for the internet; the phone part still follows if the member left.
+  const holdBack = erasingPhone || done != null;
+  useHoldLeave(holdBack);
 
   const onRemoveDemo = async (): Promise<void> => {
     if (working) return;
@@ -194,6 +197,9 @@ export function DataCard() {
     setWorking('erase');
     setProblem(null);
     setRetry(null);
+    // G5 code review fix 2: a new try never starts in the done state.
+    setDone(null);
+    let phoneTouched = false;
     try {
       // The under-18 question was answered before the first try; "Try again" does not ask it twice.
       if (!lastTry) {
@@ -210,7 +216,7 @@ export function DataCard() {
         if (useAccount.getState().account != null) {
           thud();
           setProblem(ERASE_WORDS.accountNotDeleted);
-          setRetry({ scope });
+          setRetry({ scope, phoneTouched: false });
           return;
         }
       }
@@ -224,19 +230,24 @@ export function DataCard() {
         }
         router.dismissTo('/workout');
       };
+      phoneTouched = true;
+      setErasingPhone(true);
       const failed = await erase({ beforeWelcome, lastTry });
       if (failed.length > 0 && !lastTry) {
         // Already tried twice inside; the screen never says what or why.
         thud();
         setProblem(ERASE_WORDS.failed);
-        setRetry({ scope });
+        setRetry({ scope, phoneTouched: true });
       }
     } catch (e) {
       console.warn('[ForgeErr] erase all data failed', e);
       thud();
+      // G5 code review fix 2: a failure after the done line showed takes the done line away again.
+      setDone(null);
       setProblem(ERASE_WORDS.failed);
-      setRetry({ scope });
+      setRetry({ scope, phoneTouched });
     } finally {
+      setErasingPhone(false);
       setWorking(null);
     }
   };

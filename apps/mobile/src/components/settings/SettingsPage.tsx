@@ -8,9 +8,9 @@
  * (`useNewHere`, e.g. "Sleep and workouts" on Health apps). A page that IS the feature (Ask an AI) draws no
  * page dot: a dot in the title row's corner pointed at nothing (fresh-eyes review, 7 Nov 2026).
  */
-import { usePathname, useRouter } from 'expo-router';
+import { useNavigation, usePathname, useRouter } from 'expo-router';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { BackHandler, View } from 'react-native';
 
 import { Screen } from '@/components/ui';
 import { goBack } from '@/lib/goBack';
@@ -25,6 +25,21 @@ export function useNewHere(): `page:${string}` | null {
   return useContext(NewHere);
 }
 
+/**
+ * R-680 G5 code review fix 1 (30 Nov 2026): a part of the page (the erase card) can hold the page while work runs that
+ * must not be left half way. Held: the header arrow, the swipe back and the phone's back button do nothing. Leaving
+ * by code (router.dismissTo after the erase) still works.
+ */
+const HoldLeave = createContext<(held: boolean) => void>(() => {});
+
+export function useHoldLeave(held: boolean): void {
+  const setHeld = useContext(HoldLeave);
+  useEffect(() => {
+    setHeld(held);
+    return () => setHeld(false);
+  }, [held, setHeld]);
+}
+
 export function SettingsPage({ title, children }: { title: string; children: ReactNode }) {
   const router = useRouter();
   const path = usePathname();
@@ -37,14 +52,29 @@ export function SettingsPage({ title, children }: { title: string; children: Rea
     markNewDotsSeen(here.map((f) => f.id));
   }, [here]);
   const spot = newHere ? (`page:${path}` as const) : null;
+  const navigation = useNavigation();
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    if (!held) return;
+    navigation.setOptions({ gestureEnabled: false });
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => true);
+    return () => {
+      sub.remove();
+      navigation.setOptions({ gestureEnabled: true });
+    };
+  }, [held, navigation]);
   return (
     <NewHere.Provider value={spot}>
-      <Screen
-        title={title}
-        onBack={() => goBack(router, '/settings')}
-      >
-        <View style={{ gap: space.md }}>{children}</View>
-      </Screen>
+      <HoldLeave.Provider value={setHeld}>
+        <Screen
+          title={title}
+          onBack={() => {
+            if (!held) goBack(router, '/settings');
+          }}
+        >
+          <View style={{ gap: space.md }}>{children}</View>
+        </Screen>
+      </HoldLeave.Provider>
     </NewHere.Provider>
   );
 }

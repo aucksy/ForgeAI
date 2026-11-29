@@ -376,12 +376,23 @@ describe('R-680 fix 1 and 2 (G5 pictures, 30 Nov 2026): the erase card says one 
 
   it("the card draws from these, keeps the hold line for the hidden demo switch, and stops the phone's back while erasing", () => {
     const card = src('components/settings/DataCard.tsx');
-    expect(card).toMatch(/eraseCardState\(\{ erasing: working === 'erase', done: done != null, failed: retry != null \}\)/);
+    expect(card).toMatch(/eraseCardState\(\{ erasing: working === 'erase', done: done != null, failed: retry != null && retry\.phoneTouched \}\)/);
     expect(card).toMatch(/shows\.link \?/);
     expect(card).toMatch(/shows\.captions \?/);
     expect(card).toMatch(/demo && shows\.demo/);
     expect(card).toMatch(/onLongPress=\{\(\) => void onHiddenDemo\(\)\}/);
-    expect(card).toMatch(/BackHandler\.addEventListener\('hardwareBackPress', \(\) => true\)/);
+    // G5 code review fix 1: the page holds every way out while the phone is erased, not only the phone's back button.
+    expect(card).toMatch(/useHoldLeave\(holdBack\)/);
+    expect(card).toMatch(/const holdBack = erasingPhone \|\| done != null;/);
+    expect(card).not.toMatch(/BackHandler/);
+    const page = src('components/settings/SettingsPage.tsx');
+    expect(page).toMatch(/BackHandler\.addEventListener\('hardwareBackPress', \(\) => true\)/);
+    expect(page).toMatch(/gestureEnabled: false/);
+    expect(page).toMatch(/if \(!held\) goBack\(router, '\/settings'\);/);
+    // G5 code review fix 2: a new try and a failure both clear the done line, so the card never sticks in "done".
+    expect((card.match(/setDone\(null\)/g) ?? []).length).toBeGreaterThanOrEqual(2);
+    // G5 code review fix 3: "Your account was not deleted" touched nothing on the phone, so the card keeps its lines.
+    expect(card).toMatch(/setRetry\(\{ scope, phoneTouched: false \}\)/);
     // Fix 7: Try again has its bin icon back.
     expect(card).toMatch(/label=\{ERASE_WORDS\.tryAgain\} icon="trash"/);
     // Still never the old way out (owner design: the second failure goes on to the welcome screen).

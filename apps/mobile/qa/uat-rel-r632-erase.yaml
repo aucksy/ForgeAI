@@ -78,6 +78,11 @@ appId: com.mettleup.app
     env:
       FIND: "^Try again$"
 # R-680 fix 2 (G5 pictures, 30 Nov 2026): after a failure the two grey lines are hidden (they read false then).
+# G5 code review fix 6: scroll to "Erase all data" first; the first grey line sits right under it, so it is in view.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Erase all data$"
 - assertNotVisible: 'Your training is stored on this phone\.'
 - assertNotVisible: 'Deletes everything on this phone and starts over from the welcome screen\.'
 # Negative: no step is named, and the R-632 words are gone.
@@ -202,8 +207,8 @@ appId: com.mettleup.app
     visible: 'Everything is erased\.'
     timeout: 10000
     optional: true
-- takeScreenshot: rel-r632-07-everything-erased
-# R-680 fix 1: while the done line shows, it is the only thing the card says.
+# R-680 fix 1: while the done line shows, it is the only thing the card says. G5 code review fix 5: checked at once,
+# before the picture, because the line lasts 1.2 seconds. The sure check is the unit test (eraseCardShows('done')).
 - runFlow:
     when:
       visible: 'Everything is erased\.'
@@ -211,6 +216,7 @@ appId: com.mettleup.app
       - assertNotVisible: '^Erasing…$'
       - assertNotVisible: 'Deletes everything on this phone and starts over from the welcome screen\.'
       - assertNotVisible: 'Your training is stored on this phone\.'
+- takeScreenshot: rel-r632-07-everything-erased
 # in-view: the welcome screen just opened, so its top is in view
 - extendedWaitUntil:
     visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"

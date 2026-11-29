@@ -223,7 +223,7 @@ features:
     covers:
       files: [src/app/session/active.tsx, src/app/plan/build.tsx, src/app/routines/first.tsx,
               src/onboarding/components/IntroSlides.tsx, src/onboarding/components/WelcomeScreen.tsx,
-              src/components/settings/DataCard.tsx]
+              src/components/settings/SettingsPage.tsx]
       app_json_android: [predictiveBackGestureEnabled]
 
   - id: app-identity
