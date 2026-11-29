@@ -69,16 +69,20 @@ export function eraseBody(
 /** The hidden demo switch's confirm body: exactly what is replaced. PURE. */
 /**
  * R-630: an unfinished under-18 delete is kept in `meta`, which "Erase all data" and "Load demo data" empty; the
- * server would then keep the copy for ever. Try the delete once more; null = it is done (or was never needed), else
- * the line that says why nothing was erased.
+ * server would then keep the copy for ever. Try the delete once more. If a part is still to do, ask the member: the
+ * reason, what going on means and where to ask later (fresh review 29 Nov 2026: never a refusal with no way on, since
+ * the delete may never finish). go = erase or load the demo; else the status line to show for "Wait".
  */
-async function under18DeleteStillToDo(): Promise<string | null> {
+async function under18AskFirst(action: 'erase' | 'demo'): Promise<{ go: true } | { go: false; waits: string }> {
   const { readUnder18Job, runUnder18Job } = await import('@/cloud/under18Run');
-  const { eraseWaitsForUnder18 } = await import('@/cloud/under18Job');
+  const { eraseAnywayAsk, eraseWaitsForUnder18 } = await import('@/cloud/under18Job');
   const { thisPhoneOs } = await import('@/cloud/under18Ask');
-  if (!eraseWaitsForUnder18(await readUnder18Job())) return null;
+  if (!eraseWaitsForUnder18(await readUnder18Job())) return { go: true };
   await runUnder18Job(useGymShop.getState().link ?? null);
-  return eraseWaitsForUnder18(await readUnder18Job(), thisPhoneOs());
+  const ask = eraseAnywayAsk(await readUnder18Job(), action, thisPhoneOs());
+  if (!ask) return { go: true };
+  const ok = await askConfirm({ title: ask.title, body: ask.body, confirmLabel: ask.confirmLabel, cancelLabel: ask.cancelLabel, destructive: true });
+  return ok ? { go: true } : { go: false, waits: ask.waits };
 }
 
 export function loadDemoBody(ownWorkouts: number): string {
@@ -131,10 +135,9 @@ export function DataCard() {
     setWorking('erase');
     setLeftBehind(false);
     try {
-      const waits = await under18DeleteStillToDo();
-      if (waits) {
-        thud();
-        setProblem(waits);
+      const first = await under18AskFirst('erase');
+      if (!first.go) {
+        setProblem(first.waits);
         return;
       }
       if (scope === 'phone-and-account') {
@@ -228,10 +231,9 @@ export function DataCard() {
     setWorking('demo');
     setProblem(null);
     try {
-      const waits = await under18DeleteStillToDo();
-      if (waits) {
-        thud();
-        setProblem(waits);
+      const first = await under18AskFirst('demo');
+      if (!first.go) {
+        setProblem(first.waits);
         return;
       }
       await loadDemo();

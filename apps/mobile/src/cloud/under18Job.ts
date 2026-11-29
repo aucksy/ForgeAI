@@ -118,6 +118,37 @@ export function eraseWaitsForUnder18(job: Under18Job | null, os: PhoneOs = 'andr
   return `${under18DeleteWords(now, os)} Try again after that, so nothing is left behind on MettleUp.`;
 }
 
+/** What the member is asked when they erase or load the demo before the delete is done. */
+export interface EraseAnywayAsk {
+  title: string;
+  body: string;
+  confirmLabel: string;
+  cancelLabel: string;
+  /** The status line to show when they pick "Wait". */
+  waits: string;
+}
+
+/**
+ * R-630, fresh review 29 Nov 2026: the erase must never wait for ever. When the delete cannot finish (the server has
+ * no 0101 yet, or the member can never sign in again), they are asked once, with the reason, and may go on. Erasing
+ * empties `meta` and with it this job, so the words say the app stops trying and where to ask instead. Null = nothing
+ * to ask. PURE. Words finalized by Claude (owner rule 27 Nov 2026: he does not read privacy words).
+ */
+export function eraseAnywayAsk(job: Under18Job | null, action: 'erase' | 'demo', os: PhoneOs = 'android'): EraseAnywayAsk | null {
+  const waits = eraseWaitsForUnder18(job, os);
+  if (!waits || !job) return null;
+  const state = jobState(job);
+  const now = state === 'staff' || state === 'deleted' ? 'pending' : state;
+  const doing = action === 'erase' ? 'erase this phone' : 'load the demo';
+  return {
+    title: 'Your saved copy is not deleted yet',
+    body: `${under18DeleteWords(now, os)} If you ${doing} now, the app stops trying, and MettleUp keeps that copy. You can still ask us to delete it: email contact@mettleup.fit.`,
+    confirmLabel: action === 'erase' ? 'Erase anyway' : 'Load demo anyway',
+    cancelLabel: 'Wait',
+    waits,
+  };
+}
+
 /** The words for the 'staff' state. Needs the owner's yes before release (R-630 HIM question 3). */
 export const STAFF_LOGIN_WORDS =
   'This sign-in is also a gym staff login, so MettleUp did not delete it. Nothing more is saved from this phone.';
