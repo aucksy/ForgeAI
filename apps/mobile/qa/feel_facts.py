@@ -4,6 +4,9 @@ would feel at a glance, by machine.
   python3 feel_facts.py taps  <tree>          -> "x y<TAB>key<TAB>label" per tappable view, top to bottom
   python3 feel_facts.py sig   <tree>          -> one line: the screen's labels, to tell two screens apart
   python3 feel_facts.py facts <dir>           -> markdown: the screen check over every *.tree.* in <dir>
+  python3 feel_facts.py next  <tree> <done>   -> the first tap row whose kind is not done yet (R-663 T11)
+  python3 feel_facts.py where <tree> <label>  -> "x y" of the control with that label in a fresh tree (T11)
+  python3 feel_facts.py tip   <tree>          -> Android's own tip covering the app, if any (T12)
   python3 feel_facts.py brief <dir>           -> markdown: each picture and the exact control tapped
                                                  or event done just before it (R-662 T1: reviewers get
                                                  the real tap words, never a guess)
@@ -35,6 +38,10 @@ DATE = re.compile(r"^\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b
 # Opens a NEW sheet or page (with its own close), so F5's open/closed word is not needed.
 NEW_PLACE = re.compile(r"(?i)^more for |^show how to do |open its history|\bopens?\b|tap for why|more information"
                        r"|\. change$|^edit |^note for |^switch to |^swap |^watch |what this means")
+# Android's own tips that cover the app after a turn (R-663 T12): the letterbox "See and do more"
+# card and its close. Its close button is tapped first, so a tap shuts the tip and never opens it.
+TIP = re.compile(r"(?i)see and do more|double-tap .*(move|reposition)|restart for a better view")
+TIP_CLOSE = re.compile(r"(?i)^(got it|dismiss|close|ok)$")
 # The set table: one of these per set row is the design, never "the same control on 3+ rows".
 SET_ROW = re.compile(r"(?i)^set #|^# ?(×|x) ?#|^@ ?#|previous rpe|mark .*complete|change set type|start the timer"
                      r"|add rpe|^delete set|^(kg|lb|lbs|reps|rpe|set|previous|#|—|-)$|^# ?(kg|lb)$")
@@ -276,6 +283,29 @@ if __name__ == "__main__":
             if v["tap"] and v["label"] and want.search(v["label"]) and (y1 + y2) // 2 >= low:
                 print("%d %d\t%s" % ((x1 + x2) // 2, (y1 + y2) // 2, v["label"].replace("\t", " ").replace("\n", " ")[:120]))
                 break
+    elif cmd == "next":  # next <tree> <done-file>: the first tap row whose kind is not in <done-file> (R-663 T11)
+        try:
+            done = set(open(sys.argv[3], encoding="utf-8").read().splitlines())
+        except OSError:
+            done = set()
+        for row in taps(arg):
+            if row.split("	")[1] not in done:
+                print(row)
+                break
+    elif cmd == "where":  # where <tree> <label>: "x y" of the control with that exact label now (R-663 T11:
+        # rows move; set 2's RPE has the same kind as set 1's, so the kind alone could tap the wrong row)
+        want = sys.argv[3]
+        for v in sorted(read(arg), key=lambda v: (v["box"][1], v["box"][0])):
+            x1, y1, x2, y2 = v["box"]
+            if v["tap"] and " ".join(v["label"].split()).startswith(" ".join(want.split())) and (y1 + y2) // 2 >= 200:
+                print("%d %d" % ((x1 + x2) // 2, (y1 + y2) // 2))
+                break
+    elif cmd == "tip":  # tip <tree>: "x y<TAB>label" of Android's own tip or its close, if one covers the app (R-663 T12)
+        vs = read(arg)
+        if any(TIP.search(v["label"]) for v in vs):  # only when the tip is there: the app has its own "Close"
+            v = next((v for v in vs if v["tap"] and TIP_CLOSE.search(v["label"])), None)                 or next(v for v in vs if TIP.search(v["label"]))
+            x1, y1, x2, y2 = v["box"]
+            print("%d %d	%s" % ((x1 + x2) // 2, (y1 + y2) // 2, v["label"][:80]))
     elif cmd == "span":  # span <tree>: "W H" of the app's own views (letterboxed = still upright inside)
         vs = read(arg)
         print("%d %d" % (max(v["box"][2] for v in vs) - min(v["box"][0] for v in vs),

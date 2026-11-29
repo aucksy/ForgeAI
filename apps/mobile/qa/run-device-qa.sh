@@ -3161,6 +3161,10 @@ feel_back_to_workout() {
   feel_open_mini
   feel_on_workout || log "FEEL: could not get back to the live workout screen ($(python3 "$QA_DIR/feel_facts.py" sig "$(feel_tree _probe)" | cut -c1-120))"
 }
+feel_kbd_shut() {  # R-663 T11: a keyboard left open moves every row up; shut it before reading tap places
+  adb shell dumpsys input_method 2>/dev/null | grep -qE 'mInputShown=true|isInputViewShown=true' || return 0
+  adb shell input keyevent KEYCODE_BACK; sleep 1
+}
 feel_rotate() { adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation "$1"; sleep 4; }
 feel_scroll_top() { for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do adb shell input swipe 540 700 540 2000 150 >/dev/null 2>&1; done; sleep 1; }
 part_feel() {
@@ -3185,22 +3189,32 @@ part_feel() {
   done
   feel_scroll_top
   # 2. Every kind of control, tapped once, a picture of what it opens, then Back.
-  n=0; : > "$OUT/feel/taps.txt"
+  # R-663 T11: round 2 read each page's tap places ONCE, then a keyboard, the rest bar or a sheet moved
+  # the rows, and 9 taps hit the control below (RPE of set 1 opened set 2). Now every tap reads a fresh
+  # tree after the keyboard is shut, picks the next kind of control by its label, reads again a second
+  # later and taps where that label is THEN (a row that is still moving is tapped where it stops).
+  n=0; : > "$OUT/feel/taps.txt"; : > "$OUT/feel/taps-done.txt"
   for i in 0 1 2 3 4 5 6 7 8 9; do
-    feel_shot "_page$i"
-    # The list comes in on fd 3: adb and maestro inside the loop read stdin and would eat it.
-    while IFS= read -r line <&3; do
-      xy=$(echo "$line" | cut -f1); k=$(echo "$line" | cut -f2); label=$(echo "$line" | cut -f3)
-      grep -qxF "$k" "$OUT/feel/taps-done.txt" 2>/dev/null && continue
+    while [ "$n" -lt 60 ]; do
+      feel_kbd_shut
+      feel_shot "_page$i"
+      line=$(python3 "$QA_DIR/feel_facts.py" next "$(feel_tree "_page$i")" "$OUT/feel/taps-done.txt")
+      [ -z "$line" ] && break
+      k=$(echo "$line" | cut -f2); label=$(echo "$line" | cut -f3)
       echo "$k" >> "$OUT/feel/taps-done.txt"
-      n=$((n + 1)); [ "$n" -gt 60 ] && break
+      sleep 1; feel_shot _settle
+      xy=$(python3 "$QA_DIR/feel_facts.py" where "$(feel_tree _settle)" "$label")
+      [ -z "$xy" ] && { log "FEEL: T11 '$label' gone from the screen before its tap, not tapped"; continue; }
+      [ "$xy" != "$(echo "$line" | cut -f1)" ] && log "FEEL: T11 '$label' moved from $(echo "$line" | cut -f1) to $xy before its tap"
+      n=$((n + 1))
       adb shell input tap $xy; sleep 2
       feel_shot "$(printf 'feel-t%02d' "$n")"
-      printf 'feel-t%02d\t%s\t%s\n' "$n" "$xy" "$label" >> "$OUT/feel/taps.txt"
-      [ "$(python3 "$QA_DIR/feel_facts.py" sig "$(feel_tree "$(printf 'feel-t%02d' "$n")")")" = "$(python3 "$QA_DIR/feel_facts.py" sig "$(feel_tree "_page$i")")" ] \
-        || { adb shell input keyevent KEYCODE_BACK; sleep 2; feel_back_to_workout; }
-    done 3< <(python3 "$QA_DIR/feel_facts.py" taps "$(feel_tree "_page$i")")
-    [ "$n" -gt 60 ] && break
+      printf 'feel-t%02d	%s	%s
+' "$n" "$xy" "$label" >> "$OUT/feel/taps.txt"
+      [ "$(python3 "$QA_DIR/feel_facts.py" sig "$(feel_tree "$(printf 'feel-t%02d' "$n")")")" = "$(python3 "$QA_DIR/feel_facts.py" sig "$(feel_tree _settle)")" ]         || { adb shell input keyevent KEYCODE_BACK; sleep 2; feel_back_to_workout; }
+    done
+    [ "$n" -ge 60 ] && break
+    feel_kbd_shut
     adb shell input swipe 540 1800 540 800 400 >/dev/null 2>&1; sleep 1
   done
   log "FEEL: $n controls tapped (qa-out/feel/taps.txt)"
@@ -3214,7 +3228,7 @@ part_feel() {
              '^Show how to do ' '^Note for '; do
     n=$((n + 1)); feel_back_to_workout; feel_scroll_top; row=""
     for i in 0 1 2 3 4 5 6 7; do
-      feel_shot _find
+      feel_kbd_shut; feel_shot _find
       row=$(python3 "$QA_DIR/feel_facts.py" find "$(feel_tree _find)" "$pat")
       [ -n "$row" ] && break
       adb shell input swipe 540 1800 540 1000 400 >/dev/null 2>&1; sleep 1
@@ -3244,7 +3258,24 @@ part_feel() {
   # a big-screen mode does; the log reads the sideways picture's size to prove it turned.
   feel_on_workout || log "FEEL: L1 starts off the live workout screen"
   adb shell wm set-ignore-orientation-request true >/dev/null 2>&1 || true
+  # R-663 T12: round 2's sideways picture showed only Android's "See and do more" tip, never the app.
+  # Turn that tip off, and if one still shows, close it and take the picture after it goes. The log
+  # then says whether the app itself is in the sideways picture.
+  adb shell wm set-letterbox-style --isEducationEnabled false >/dev/null 2>&1 || true
   feel_shot feel-L1-before; feel_rotate 1; sleep 2; feel_shot feel-L1-sideways
+  for _ in 1 2 3; do
+    tip=$(python3 "$QA_DIR/feel_facts.py" tip "$(feel_tree feel-L1-sideways)")
+    [ -z "$tip" ] && break
+    log "FEEL: T12 Android's tip covers the sideways app ($(echo "$tip" | cut -f2)): closing it"
+    adb shell input tap $(echo "$tip" | cut -f1); sleep 3; feel_shot feel-L1-sideways
+  done
+  if [ -n "$(python3 "$QA_DIR/feel_facts.py" tip "$(feel_tree feel-L1-sideways)")" ]; then
+    log "FEEL: T12 the sideways picture still shows Android's tip: L1 sideways shows no app"
+  elif grep -q "$PKG" "$(feel_tree feel-L1-sideways)" 2>/dev/null; then
+    log "FEEL: T12 the sideways picture shows the app"
+  else
+    log "FEEL: T12 the sideways picture does not show the app ($(python3 "$QA_DIR/feel_facts.py" sig "$(feel_tree feel-L1-sideways)" | cut -c1-120))"
+  fi
   set -- $(python3 "$QA_DIR/feel_facts.py" size "$OUT/feel/feel-L1-sideways.png") \
          $(python3 "$QA_DIR/feel_facts.py" span "$(feel_tree feel-L1-sideways)")
   if [ "${1:-0}" -le "${2:-0}" ]; then log "FEEL: L1 did NOT turn: the sideways picture is ${1:-0} x ${2:-0}"

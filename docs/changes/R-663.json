@@ -1,0 +1,82 @@
+{
+  "id": "R-663",
+  "framework": 3,
+  "title": "Audit pilot, watch round: method fixes T11 and T12 in the test-only phone feel part, then one blind feel round on the watch workout screen; no app change",
+  "lane": "light",
+  "family": "the feel audit could not see the watch at all (BLIND-CHECK-2 watch 17%): no watch pictures of every sheet, no watch life events (screen dims, warm-up typed on the watch, phone out of reach), and on the phone two method gaps from round 2 (stale tap places after a keyboard or bar opens, Android's turn tip covering the L1 picture)",
+  "touches": [
+    "none"
+  ],
+  "findings": [],
+  "approved_by": "Light lane: no yes needed. Main audit chat order, 29 Nov 2026: 'open a Light test-only card for the watch workout screen round, put method fixes T11 and T12 in first, then run the watch round blind the same way'.",
+  "status": "active",
+  "session_id": "bdfb8df3-9c5f-40cb-8508-179a8da15afa",
+  "also_sessions": [],
+  "project_path": "d:/apps/_wt_watch",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/qa/run-device-qa.sh",
+    "apps/mobile/qa/feel_facts.py",
+    ".github/workflows/watch-feel.yml",
+    "scripts/ci/watch_feel.sh",
+    "docs/changes/R-663.json",
+    "docs/system-map/PILOT-WATCH-WORKOUT.md"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: the audit method had no watch pass, so the watch blind check found 0 of 3 items (17% with one partly). Round 2 on the phone also lists T11 (taps by a place read before a keyboard or bar moved the rows: 9 wrong pictures) and T12 (L1 sideways picture showed Android's own tip, not the app). Family guard: fix T11 and T12 in the shared phone feel part, and add one reusable watch feel run (every watch sheet, the watch life events, a view tree per picture) so every later watch audit gets it."
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "moment": "",
+        "picture": "",
+        "leader": ""
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
