@@ -30,7 +30,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^This is your choice\\. You stay in your gym either way\\.$"
+      FIND: "^This stays on from before\\. Untick it to stop sharing\\. You stay in your gym either way\\.$"
 - takeScreenshot: rel-r630-b-${BIG}-2-box
 # the bottom of the sheet: both buttons and the quiet line, fully on screen
 - runFlow:
@@ -52,11 +52,12 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "^Please tick \"I'm 18 or older, and I agree\" first\\.$"
+# G5 feel review 29 Nov 2026: take the picture while the message shows (it was taken after scrolling back up)
+- takeScreenshot: rel-r630-b-${BIG}-4-need-tick
 - runFlow:
     file: sub-see.yaml
     env:
       FIND: "^Our terms and privacy notice changed$"
-- takeScreenshot: rel-r630-b-${BIG}-4-need-tick
 # Not now: back to the app
 - runFlow:
     file: sub-find.yaml

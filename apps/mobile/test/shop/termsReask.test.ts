@@ -6,6 +6,7 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { reaskOptionalLine, SHARING_WORDS } from '@/shop/joinSharing';
 import { agreementKept, agreementRecord, TERMS_AGREED_VERSION } from '@/shop/joinTerms';
 import {
   REASK_WORDS,
@@ -114,7 +115,11 @@ describe('R-630 3d: the sheet', () => {
     expect(REASK_WORDS.laterNote).toMatch(/ask again/);
     const screen = src('app/terms-changed.tsx');
     expect(screen).toContain('REASK_WORDS.laterNote');
-    expect(screen).toContain('SHARING_WORDS.optionalReask');
+    expect(screen).toContain('reaskOptionalLine(choice)');
+    // G5 feel review: a box that opens ticked says it is on from before, and how to stop it.
+    expect(reaskOptionalLine({ trainers: true, machines: true, messages: true })).toMatch(/on from before.*Untick/);
+    expect(reaskOptionalLine({ trainers: true, machines: false, messages: false })).toMatch(/Part of this.*Choose one by one/);
+    expect(reaskOptionalLine({ trainers: false, machines: false, messages: false })).toBe(SHARING_WORDS.optionalReask);
     expect(screen).toContain('<JoinAgreement');
     expect(screen).toContain('<JoinSharingBox');
     expect(screen).toContain('agreeFromReask(');

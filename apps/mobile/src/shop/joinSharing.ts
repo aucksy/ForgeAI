@@ -33,6 +33,12 @@ export function boxState(c: SharingChoice): 'on' | 'off' | 'some' {
   return n === 3 ? 'on' : n === 0 ? 'off' : 'some';
 }
 
+/** The line under the box on the "terms changed" sheet: a box that opens ticked says it is on from before. PURE. */
+export function reaskOptionalLine(c: SharingChoice): string {
+  const s = boxState(c);
+  return s === 'on' ? SHARING_WORDS.optionalReaskOn : s === 'some' ? SHARING_WORDS.optionalReaskSome : SHARING_WORDS.optionalReask;
+}
+
 /** The setters joining uses (usePhonePrefs has them all). */
 export interface SharingPrefs {
   setShareWithTrainers: (on: boolean) => void;
@@ -62,6 +68,9 @@ export const SHARING_WORDS = {
   optional: 'You can join without ticking this.',
   /** On the "terms changed" sheet: the member is already in the gym (a fresh reader feared losing it). */
   optionalReask: 'This is your choice. You stay in your gym either way.',
+  /** G5 feel review 29 Nov 2026: an old member's box opens ticked (their switches as they are); say why. */
+  optionalReaskOn: 'This stays on from before. Untick it to stop sharing. You stay in your gym either way.',
+  optionalReaskSome: 'Part of this stays on from before. Tap "Choose one by one" to see which. You stay in your gym either way.',
   infoLabel: 'What each one does',
   info: {
     trainers:
