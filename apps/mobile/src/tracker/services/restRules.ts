@@ -12,7 +12,7 @@
  *    before a drop set: no rest there (R-638, owner 28 Nov 2026: "If there's a drop set after a
  *    set, then there should not be no rest timer there"). The card says why under that set
  *    ("Drop set next · no rest", `dropNextLine`), so the missing rest never reads as a broken timer.
- *    A superset keeps its round rule below until the owner approves item 8c (stay on A's drop).
+ *    In a superset the app stays on that exercise for its drop set, then the round goes on (item 8c).
  *  - Supersets rest per ROUND, not per exercise: ticking A1 jumps to B1 with no
  *    timer; ticking the last exercise of the round starts the rest and points back
  *    at the first exercise that still has a set to do.
@@ -83,19 +83,15 @@ export function dropSetNext(sets: readonly Row[], setKey: string): boolean {
   return next != null && !next.done && !next.isWarmup && next.setType === 'drop';
 }
 
-function inSuperset(exercises: readonly DraftExercise[], ex: DraftExercise): boolean {
-  const group = ex.supersetGroup ?? null;
-  return group != null && exercises.filter((e) => (e.supersetGroup ?? null) === group).length >= 2;
-}
-
 /**
- * R-638: ticking this set starts no rest, because its own drop set comes next. Not in a superset yet
- * (approval item 8c): there the round rule still moves to the partner. The one rule behind the phone's
- * rest bar, the app-closed plan (notification and watch) and the card's line. PURE.
+ * R-638: ticking this set starts no rest, because its own drop set comes next. In a superset too
+ * (approval item 8c): the app stays on this exercise for its drop instead of moving to the partner;
+ * the round goes on after the drop. The one rule behind the phone's rest bar, the app-closed plan
+ * (notification and watch) and the card's line. PURE.
  */
 export function skipsRestForDrop(exercises: readonly DraftExercise[], exKey: string, setKey: string): boolean {
   const ex = exercises.find((e) => e.key === exKey);
-  return ex != null && !inSuperset(exercises, ex) && dropSetNext(ex.sets, setKey);
+  return ex != null && dropSetNext(ex.sets, setKey);
 }
 
 /** R-638 (approval item 4b): the line where the rest would show, under a set with its drop set next. */

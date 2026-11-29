@@ -281,40 +281,43 @@ describe('R-638: no rest timer before a drop set (owner, 28 Nov 2026)', () => {
   });
 });
 
-// ------------------------------------------------------------------ superset (approval item 8c not yet given)
-// Main chat, 29 Nov 2026: "stay on A's own drop" in a superset is a change a member sees, so it waits for the
-// owner's yes (approval page item 8c) in its own commit. Until then a superset keeps today's round rule in full,
-// and the card never says "Drop set next · no rest" where the app still moves to the partner.
-describe('R-638: a superset keeps today\'s round rule until item 8c is approved', () => {
-  it("A's set with A's drop next: today's round rule (go to B, no rest yet)", () => {
+// ------------------------------------------------------------------ superset (approval item 8c)
+// Item 8c: in a superset, ticking A's set with A's own drop set next stays on A for the drop (no rest, no
+// move to B). After the drop the round goes on as today: on to B with no rest, or the round's rest at its end.
+describe('R-638 (8c): a superset stays on the exercise for its own drop set', () => {
+  it("A's set with A's drop next: stay on A, no rest", () => {
     const a = card('a', [row('a1', { done: true }), drop('ad'), row('a2')], { supersetGroup: 1 });
     const b = card('b', [row('b1'), row('b2')], { supersetGroup: 1 });
-    expect(afterSetCompleted([a, b], 'a', 'a1', 90)).toEqual({ restSec: null, nextExKey: 'b' });
+    expect(afterSetCompleted([a, b], 'a', 'a1', 90)).toEqual({ restSec: null, nextExKey: null });
   });
 
-  it("the last exercise of the round with its own drop next: today's rest, back to A", () => {
+  it("A's drop ticked: on to B as today, no rest yet", () => {
+    const a = card('a', [row('a1', { done: true }), drop('ad', { done: true }), row('a2')], { supersetGroup: 1 });
+    const b = card('b', [row('b1'), row('b2')], { supersetGroup: 1 });
+    expect(afterSetCompleted([a, b], 'a', 'ad', 90)).toEqual({ restSec: null, nextExKey: 'b' });
+  });
+
+  it("the last exercise of the round with its own drop next: stay on it, no rest; its drop ends the round", () => {
     const a = card('a', [row('a1', { done: true }), row('a2')], { supersetGroup: 1 });
     const b = card('b', [row('b1', { done: true }), drop('bd'), row('b2')], { supersetGroup: 1 });
-    expect(afterSetCompleted([a, b], 'b', 'b1', 90)).toEqual({ restSec: 90, nextExKey: 'a' });
+    expect(afterSetCompleted([a, b], 'b', 'b1', 90)).toEqual({ restSec: null, nextExKey: null });
+    const bDone = card('b', [row('b1', { done: true }), drop('bd', { done: true }), row('b2')], { supersetGroup: 1 });
+    expect(afterSetCompleted([a, bDone], 'b', 'bd', 90)).toEqual({ restSec: 90, nextExKey: 'a' });
   });
 
-  check('no "Drop set next · no rest" line in a superset (the app moves to the partner, not the drop)', () => {
+  check('"Drop set next · no rest" shows in a superset too', () => {
     const line = rules.dropNextLine as (exercises: readonly DraftExercise[], exKey: string, setKey: string, correcting: boolean) => string | null;
     const a = card('a', [row('a1', { done: true }), drop('ad')], { supersetGroup: 1 });
     const b = card('b', [row('b1', { done: true }), drop('bd')], { supersetGroup: 1 });
-    expect(line([a, b], 'a', 'a1', false)).toBeNull();
-    expect(line([a, b], 'b', 'b1', false)).toBeNull();
-    // A superset of one (its partner removed) is a plain exercise: the drop rule applies.
-    const solo = card('a', [row('a1', { done: true }), drop('ad')], { supersetGroup: 1 });
-    expect(line([solo], 'a', 'a1', false)).toBe('Drop set next · no rest');
-    expect(afterSetCompleted([solo], 'a', 'a1', 90).restSec).toBeNull();
+    expect(line([a, b], 'a', 'a1', false)).toBe('Drop set next · no rest');
+    expect(line([a, b], 'b', 'b1', false)).toBe('Drop set next · no rest');
   });
 
-  it('the live card (notification and watch) keeps naming the partner in a superset', () => {
+  it('the live card (notification and watch) names A\'s drop next, not the partner', () => {
     const a = card('a', [row('a1', { weightKg: 60, reps: 8, done: true, doneAt: 1 }), drop('ad', { weightKg: 40, reps: 10 }), row('a2')], { supersetGroup: 1 });
     const b = card('b', [row('b1', { weightKg: 20, reps: 10 })], { supersetGroup: 1, name: 'Cable Fly' });
     const c = liveCardContent({ startedAt: 1, exercises: [a, b] }, (ex, k) => fillForSet(ex, k), 'metric');
-    expect(c.done?.setKey).toBe('b1');
+    expect(c.done?.setKey).toBe('ad');
   });
 });
 

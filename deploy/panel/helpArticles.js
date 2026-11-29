@@ -836,7 +836,7 @@ export const ALL_HELP_ARTICLES = [
     text:
       'During a workout, tap ⋯ on an exercise, then "Add drop set". It adds one drop set after your last set of that exercise. ' +
       'When you tick the set just before a drop set, no rest timer starts, so you can go straight on. Under that set the app says "Drop set next · no rest". ' +
-      'The rest timer starts as usual after your last drop set. In a superset, the rest timer works as before.',
+      'The rest timer starts as usual after your last drop set. In a superset, the app stays on that exercise for its drop set, then moves on to the next exercise.',
     unreleased: 'R-638: Add drop set is in the next app version, not released yet',
   },
   {
