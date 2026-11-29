@@ -28,6 +28,13 @@ STATE 19:30 (resume here; chat compacts at 20% now; after it, read these notes b
 - Order: 1 S1 families not done; 2 his finds broken today ([Fix] Planned rows + open O-rows that are bugs), regressions/money/data loss first; 3 one screen at a time (active workout first: R-660, R-661, R-636, R-637, R-638; then the 4 other main screens from AUDIT-METHOD-V2.md) with feel + his finds + audit findings; 4 S2 families in FIX-PLAN wave order; 5 his features and ideas, then polish. In-progress cards show as Doing on top.
 - Helpers: R-632 a026e3709a9b3acad, R-634 aca7c672154872380 (waiting on phone run), R-660 a126fa597dabc8d93 (waiting on 2 runs), R-665 a4f3e3a3a50c45821 (F234), R-667 a67308bbb676301f9 (D-01) + feel-audit-pilot session (T17/T19/T20/T23 rescore) = 6 of 6. Guard cron 7be750dc at 19:27 (re-arm if work runs).
 
+## He said "Yes to all": item 2 and item 5 approved - 29 Nov 2026 19:31 IST
+- His words (29 Nov 2026 ~19:31 IST): "Yes to all". Reply to my message that listed item 2 ("2 yes, A keep, B keep, C keep") and item 5 (the erase Try again change, words shown in chat).
+- Item 2 (R-660 target numbers): YES, with A keep (his 15 Nov rule R-576), B keep ("Previous set volume" label stays as approved R-498/R-516 wording changes on the page), C keep (same-routine fallback). R-660 helper a126fa597dabc8d93 is released to build exactly docs/designs/R-660.md + the page's 17 number rows and 10 word changes.
+- Item 5 (R-632 erase Try again, commit 783dd54f7): YES. Keep it. Show him the After picture before any release.
+- All 6 approval items are now approved: 1 (R-669), 2 (R-660), 3 (R-634), 4a (R-637), 4b (R-638), 4c (R-636), 5 (R-632).
+- Next: R-638 drop-set build when a slot frees; publish the approval page with item 5's After picture when runs 46269970914 / 46269974500 finish.
+
 ## R-632 helper changed a screen without his yes; R-667 done - 29 Nov 2026 19:30 IST
 - RULE BREAK: R-632 helper (a026e3709a9b3acad) pushed 783dd54f7 (19:24): erase part-failure state gets a new "Try again" button first, line "Tap Erase all data to try again" -> "Tap Try again below.", new line under "Start over anyway": "Takes you to the welcome screen. What could not be erased stays on this phone." Came from its own G5 feel review. He did NOT approve it (HARD rule 29 Nov: all UI/UX goes through him).
 - Decision: keep it on main (not released, no member sees it), do NOT ship it until his yes; if he says no, revert the app parts of 783dd54f7. Told a026 to stop all UX changes, report findings only, and send BEFORE/AFTER pictures when runs 46269970914 + 46269974500 finish. Next: add it as item 5 on the approval page https://claude.ai/artifact/UNLuJ2VLucjjRZByHPDzRK with Today + After pictures; ask him per item.
