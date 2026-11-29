@@ -4,13 +4,17 @@
   "title": "Admin app bell: every History card opens something you can see (F232, fix queue item 4)",
   "lane": "standard",
   "family": "A bell card that looks tappable but whose tap shows nothing new: the tap lands on the page already open, on a page that no longer shows the item, or under the AI Assistant button",
-  "touches": ["screen"],
+  "touches": [
+    "screen"
+  ],
   "findings": [
     "F232 (owner find, 18 Nov 2026): the history cards under Notifications cannot be tapped any more; they used to open.",
     "Cause 1 (same page): the bell's open-a-card step calls navigate(route), and navigate returns early when the address is already that page (router.tsx). The panel closes and nothing else moves, so on Today (where online joins and check-in numbers point) or on the card's own page the tap looks dead.",
     "Cause 2 (nothing left to open): online_join and phone_link alerts point at Today ('/'). Before R-604 (16 Nov) such a row only showed while it waited, so its tap reached Today where the request still waited. Since R-604 a finished one lives in History, and Today lists only what still waits, so a History tap on it opens a page that does not show it.",
     "Cause 3 (covered on a phone): the bell panel sits inside the sticky header (z-index 20); the AI Assistant button (fixed, z-index 35, 90 px above the bottom) hides only for [aria-modal] or [data-floating] overlays, and the bell panel has neither, so on a phone the button lies over the lower right of the panel and a tap there opens the Assistant instead of the card.",
-    "Not reproduced: a card that ignores every tap. The History button's onClick is the same in the code and in the live bundle (checked against app.mettleup.fit's index bundle), CSS has no pointer-events block, and the existing e2e tap of a just-removed History card passes in CI. The three causes above are the ways a real owner's tap shows nothing; the fix covers all three."
+    "Not reproduced: a card that ignores every tap. The History button's onClick is the same in the code and in the live bundle (checked against app.mettleup.fit's index bundle), CSS has no pointer-events block, and the existing e2e tap of a just-removed History card passes in CI. The three causes above are the ways a real owner's tap shows nothing; the fix covers all three.",
+    "G5 code review 30 Nov: a finished online join lands on Enquiries' 'due' filter, where it is not shown (fix owed).",
+    "G5 code review 30 Nov: the e2e checks only the address, not that the card's person is on the opened page (fix owed)."
   ],
   "approved_by": "Standard lane, no ask needed. Owner, 29 Nov 2026 ~22:18 IST: \"Yo, I'm going to sleep, so you keep implementing the fixes basis your best decisions. I'll review them in the morning\"",
   "status": "active",
@@ -41,23 +45,70 @@
         "picture": "Today's screen: bell-4-phone-history.png in the dashboard-uat-pictures artifact of CI run 46285584470 (History unfolded on a 390 px phone, two cards, chevrons on the right). The change marked: the same picture with the Assistant button gone while the panel is open, and a tap on either card now always lands on a page that shows it. No mock needed: nothing drawn changes except the Assistant button hiding."
       }
     },
-    "G2_goldfish": {"done": false, "evidence": ""},
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
     "G3_tests_first": {
       "done": true,
       "evidence": "Tests written before the fix and pushed on their own first, so the cloud run of that commit shows them failing on the old code: apps/dashboard/e2e/bell-history-open.spec.mjs (phone 390: a done online join must open #/enquiries, a done check-in number #/members, an opened payment #/money, an older-than-7-days app join #/members/app, a removed question #/questions; on #/money a History card for Money must close the panel and bring the page back to its top; with the AI Assistant on, the Assistant button must be gone while the panel is open and back after; computer 1280: the same History taps) and apps/dashboard/test/crm/alertInbox.test.ts (historyRoute: done online_join and phone_link leave Today, waiting ones and every other route stay as they are). On the old code the online join tap stays on #/ (router.tsx navigate returns early, and the old route is '/'), the same-page tap leaves the page scrolled down, and the Assistant button stays visible over the panel, so those expectations cannot pass; historyRoute does not exist, so the unit file fails to import.",
-      "checks": {"examples": "", "item_kinds": ""}
+      "checks": {
+        "examples": "",
+        "item_kinds": ""
+      }
     },
-    "G4_build": {"done": true, "evidence": "Commits 94aa3df24 (tests) and 2888ef7b9 (fix), only files in the boundary. Their own CI runs 46290907072 and 46291052490 stopped at an unrelated red step (R-688's mobile parse error), before any dashboard step. First run that reached the dashboard: CI 46291832871 on 5e7aed563 (contains both commits). Attempt 1: dashboard typecheck, dashboard unit tests (historyRoute block included) and all 4 bell-history-open tests green; 1 failure of 352 journeys, r579-uat R579-1 (member page, reads a button's box right after a resize; no dashboard change but this card's landed between its last green and this run). Attempt 2 of the same run on the same commit: check, database and razorpay-test-mode all success, so R579-1 was a flake."},
-    "G5_review": {"done": false, "evidence": "Not done: no independent code review yet (this helper wrote the code and may not start helpers), and the one owed feel reviewer (fresh-eyes-screens) has not looked.",
-      "checks": {"pictures": "dashboard-uat-pictures of CI 46291832871 attempt 1: bell-history-1-phone-open, bell-history-2-phone-opened (lands on Members, Joined in the app), bell-history-3-phone-assistant-on (Assistant button gone over the open bell), bell-history-1-computer-open, bell-history-2-computer-opened; before: bell-4-phone-history of CI 46285584470. 6 pictures; no before picture with the Assistant on.", "screen_facts": "By eye (no screen-facts script for the panel yet): no text twice, every card has its tag and time, chevrons on each card, nothing changed size between before and after. Seen and written down, not this card's cause: (1) a History card for an older-than-7-days item says 'Older than 7 days' over a time like 'Yesterday' (the time it left, not when it came); (2) a finished online join's line still says 'Make them a member on Today' while its tap now opens Enquiries (the line is the server's alert text).", "feel_review": "", "words": "No words changed by this card."}},
-    "G6_proven": {"done": false, "evidence": "Not done: the tests-first commit's own cloud run (46290907072) never reached the dashboard steps, so the 'failed before' half is shown by the code (historyRoute did not exist; router.tsx navigate returns early on the same page; the Assistant button had no hide rule for the bell), not by a red cloud run. Passes now: CI 46291832871.",
-      "checks": {"life_events": "", "regression_30d": "Partial: all 352 admin journeys green in CI 46291832871 attempt 2, including the older bell and Today-handled journeys; no hand drive of every bell control.", "untested_neighbours": "", "new_person": "", "paired": ""}},
-    "G7_delivered": {"done": false, "evidence": ""}
+    "G4_build": {
+      "done": true,
+      "evidence": "Commits 94aa3df24 (tests) and 2888ef7b9 (fix), only files in the boundary. Their own CI runs 46290907072 and 46291052490 stopped at an unrelated red step (R-688's mobile parse error), before any dashboard step. First run that reached the dashboard: CI 46291832871 on 5e7aed563 (contains both commits). Attempt 1: dashboard typecheck, dashboard unit tests (historyRoute block included) and all 4 bell-history-open tests green; 1 failure of 352 journeys, r579-uat R579-1 (member page, reads a button's box right after a resize; no dashboard change but this card's landed between its last green and this run). Attempt 2 of the same run on the same commit: check, database and razorpay-test-mode all success, so R579-1 was a flake."
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "Code review DONE 30 Nov ~01:10 IST by the main chat (code-review skill, high; it did not write the code; diff 94aa3df tests + 2888ef7 fix): 2 important + 1 nit, NOT FIXED YET. (1) important: a finished online join opens Enquiries, but Enquiries always opens on its 'due' filter and a finished join is 'joined' or 'lost' (0098), so the person is not on screen; fix: Enquiries takes a starting filter from the address and historyRoute uses it, or open the person's own page. (2) important: e2e bell-history-open.spec checks only the address, never that the name shows on the opened page. (3) nit: a finished check-in number opens the full Members list. Fine: the AI button hide (data-floating, the Fab's MutationObserver) and the same-page scroll to top. Feel review (fresh-eyes-screens) still owed.",
+      "checks": {
+        "pictures": "dashboard-uat-pictures of CI 46291832871 attempt 1: bell-history-1-phone-open, bell-history-2-phone-opened (lands on Members, Joined in the app), bell-history-3-phone-assistant-on (Assistant button gone over the open bell), bell-history-1-computer-open, bell-history-2-computer-opened; before: bell-4-phone-history of CI 46285584470. 6 pictures; no before picture with the Assistant on.",
+        "screen_facts": "By eye (no screen-facts script for the panel yet): no text twice, every card has its tag and time, chevrons on each card, nothing changed size between before and after. Seen and written down, not this card's cause: (1) a History card for an older-than-7-days item says 'Older than 7 days' over a time like 'Yesterday' (the time it left, not when it came); (2) a finished online join's line still says 'Make them a member on Today' while its tap now opens Enquiries (the line is the server's alert text).",
+        "feel_review": "",
+        "words": "No words changed by this card."
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "Not done: the tests-first commit's own cloud run (46290907072) never reached the dashboard steps, so the 'failed before' half is shown by the code (historyRoute did not exist; router.tsx navigate returns early on the same page; the Assistant button had no hide rule for the bell), not by a red cloud run. Passes now: CI 46291832871.",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "Partial: all 352 admin journeys green in CI 46291832871 attempt 2, including the older bell and Today-handled journeys; no hand drive of every bell control.",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
   },
   "gate_log": [
-    {"at": "2026-11-29T23:40+05:30", "gate": "G0", "A": 3, "B": 0, "C": 0},
-    {"at": "2026-11-30T01:30+05:30", "gate": "G4", "A": 0, "B": 0, "C": 1},
-    {"at": "2026-11-30T01:30+05:30", "gate": "G5", "A": 0, "B": 0, "C": 2}
+    {
+      "at": "2026-11-29T23:40+05:30",
+      "gate": "G0",
+      "A": 3,
+      "B": 0,
+      "C": 0
+    },
+    {
+      "at": "2026-11-30T01:30+05:30",
+      "gate": "G4",
+      "A": 0,
+      "B": 0,
+      "C": 1
+    },
+    {
+      "at": "2026-11-30T01:30+05:30",
+      "gate": "G5",
+      "A": 0,
+      "B": 0,
+      "C": 2
+    }
   ],
   "escapes": []
 }
