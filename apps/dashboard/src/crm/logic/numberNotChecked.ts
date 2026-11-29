@@ -13,8 +13,9 @@ import type { Enquiry } from '../types';
 export const NUMBER_NOT_CHECKED_WORDS = {
   label: 'Number not confirmed',
   /** Feel review 29 Nov: say where THIS number came from, not both places. */
-  lineFriend: 'Typed in a “Bring a friend” invite, so it may be wrong. Ask the person when you call.',
-  lineWeb: 'Typed on your web page, so it may be wrong. Ask the person when you call.',
+  // Fresh reader 29 Nov: say who typed it, and what to do on the call (no "check": it clashes with check-in).
+  lineFriend: 'The person typed this number on a “Bring a friend” invite, so it may be wrong. When you call, first make sure you are talking to the right person.',
+  lineWeb: 'The person typed this number on your web page, so it may be wrong. When you call, first make sure you are talking to the right person.',
 } as const;
 
 /** The line under the label: a friend invite, or the gym's web page. PURE. */

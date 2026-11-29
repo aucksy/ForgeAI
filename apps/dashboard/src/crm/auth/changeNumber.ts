@@ -24,12 +24,13 @@ export const CHANGE_NUMBER_WORDS = {
   confirmTitleOther: 'Is this {name}’s new number?',
   confirmTitleMe: 'Is this your new number?',
   confirmLineOther: 'When you save, {name} is signed out on every phone and computer.',
-  confirmLineMe: 'Your current number keeps working until you confirm this one.',
+  /** Fresh reader 29 Nov: "until you confirm" read as if "Yes, save it" were the confirming. */
+  confirmLineMe: 'Saving does not switch it yet. Your current number keeps working until you check the new one on WhatsApp.',
   back: 'Back',
   save: 'Yes, save it',
   doneOther: '{name}’s number is changed. {name} is now signed out.',
   /** Feel review 29 Nov: the same day as the line on the row, not "within 7 days". */
-  doneMe: 'Saved. To make the new number active, sign out and tap “Forgot your PIN?” on the sign-in page by {day}.',
+  doneMe: 'Saved, but not active yet. To make it active, sign out, tap “Forgot your PIN?” on the sign-in page and type the new number by {day}.',
   waiting:
     'Your new number +91 {phone} is not active yet. To make it active, tap “Forgot your PIN?” on the sign-in page by {day}. Until then, sign in with your current number.',
   cancel: 'Cancel new number',

@@ -72,10 +72,10 @@ test('R-653 Change number: a desk number changes now; my own new number waits an
   await mine.getByLabel('New mobile number').fill('9829044444');
   await mine.getByRole('button', { name: 'Next', exact: true }).tap();
   const mineSure = sheet(page, 'Is this your new number?');
-  await expect(mineSure.getByText('Your current number keeps working until you confirm this one.')).toBeVisible();
+  await expect(mineSure.getByText('Saving does not switch it yet. Your current number keeps working until you check the new one on WhatsApp.')).toBeVisible();
   await mineSure.getByRole('button', { name: 'Yes, save it', exact: true }).tap();
   // The toast names the same day as the row's line.
-  await expect(toast(page)).toContainText(/Saved\. To make the new number active, sign out and tap “Forgot your PIN\?” on the sign-in page by \d{1,2} [A-Z][a-z]{2}\./);
+  await expect(toast(page)).toContainText(/Saved, but not active yet\. To make it active, sign out, tap “Forgot your PIN\?” on the sign-in page and type the new number by \d{1,2} [A-Z][a-z]{2}\./);
   const day = (await toast(page).textContent()).match(/by (\d{1,2} [A-Z][a-z]{2})\./)[1];
   await expect(page.getByText('Your new number +91 98290 44444 is not active yet.')).toBeVisible();
   await expect(page.getByText(`on the sign-in page by ${day}. Until then`, { exact: false })).toBeVisible();

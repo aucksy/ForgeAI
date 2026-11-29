@@ -150,8 +150,8 @@ test('R-653 Forgot PIN: a login unused for 90 days is not reset by WhatsApp alon
   await forgot.getByRole('button', { name: 'Save new PIN' }).tap();
 
   await expect(page.getByText('Your new PIN was not saved.', { exact: false })).toBeVisible();
-  await expect(page.getByText('Ask an owner of your gym to make you a sign-in code in “Staff & sign-in”.', { exact: false })).toBeVisible();
-  await expect(page.getByText('If you are the owner, email contact@mettleup.fit.', { exact: false })).toBeVisible();
+  await expect(page.getByText('Staff: ask your gym owner to make you a sign-in code in “Staff & sign-in”.', { exact: false })).toBeVisible();
+  await expect(page.getByText('Owner: email contact@mettleup.fit with your gym name and this number.', { exact: false })).toBeVisible();
   // Only the reason and the way back: no PIN boxes, no Save, no "Number checked" to retry with.
   await expect(page.getByRole('button', { name: 'Save new PIN' })).toHaveCount(0);
   await expect(page.getByText('Number checked', { exact: false })).toHaveCount(0);
