@@ -2495,7 +2495,7 @@ part_u690() {
     log "U690: $t picture $(python3 "$QA_DIR/feel_facts.py" size "$OUT/feel/$t.png" 2>/dev/null | tr '\n' ' ')"
   done
   # Every tree, the ones taken during the turns too: the broken build changed only in t2-landscape.
-  python3 "$QA_DIR/r690_boxes.py" "${dpi:-160}" "$(feel_tree r690-before)" "$(feel_tree r690-t1-sideways)" \
+  python3 "$QA_DIR/r690_boxes.py" "${dpi:-unread}" "$(feel_tree r690-before)" "$(feel_tree r690-t1-sideways)" \
     "$(feel_tree r690-t1-after)" "$(feel_tree r690-t2-landscape)" "$(feel_tree r690-t2-after)" \
     "$(feel_tree r690-t3-back-sideways)" "$(feel_tree r690-t3-after)" > "$OUT/u690-boxes.txt" 2>&1 || rc=1
   sed 's/^/[u690] /' "$OUT/u690-boxes.txt" | tee -a "$OUT/timeline.txt"
