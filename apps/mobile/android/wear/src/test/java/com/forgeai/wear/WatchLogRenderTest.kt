@@ -185,18 +185,22 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
   @Test fun noHeartRate() = both("L18-no-heart-rate", Shot(nextSet(), bpm = null))
 
   // R-636 (owner, 28 Nov 2026: "not capturing the heart rate when it's dim"): the dim top bar shows the live heart
-  // rate next to the time while the sensor reads; with no reading (searching, off the wrist, none yet) no line.
+  // rate next to the time while the sensor reads. 30 Nov 2026 G5 feel review: searching or off the wrist, "♥ —" in
+  // the same place (as bright), never the old number; unavailable or no reading yet: no line.
   @Test fun dimHeartRateNextSet() = both("L28-dim-heart-rate", Shot(nextSet(), bpm = 128.0, present = listOf("heart")))
 
   @Test fun dimHeartRateRest() = both("L29-dim-heart-rate-rest", Shot(resting(), bpm = 128.0, ring = true, present = listOf("heart")))
 
   @Test fun dimHeartRateSearching() =
-    shot("L30-dim-heart-rate-searching-ambient", Shot(nextSet(), bpm = 128.0, status = HeartRate.Status.WAITING, absent = listOf("heart")), ambient = true)
+    shot("L30-dim-heart-rate-searching-ambient", Shot(nextSet(), bpm = 128.0, status = HeartRate.Status.WAITING, present = listOf("heart")), ambient = true)
 
   @Test fun dimHeartRateOffWrist() =
-    shot("L31-dim-heart-rate-off-wrist-ambient", Shot(nextSet(), bpm = null, status = HeartRate.Status.OFF_WRIST, absent = listOf("heart")), ambient = true)
+    shot("L31-dim-heart-rate-off-wrist-ambient", Shot(nextSet(), bpm = null, status = HeartRate.Status.OFF_WRIST, present = listOf("heart")), ambient = true)
 
   @Test fun dimHeartRateNone() = shot("L32-dim-heart-rate-none-ambient", Shot(nextSet(), bpm = null, absent = listOf("heart")), ambient = true)
+
+  @Test fun dimHeartRateUnavailable() =
+    shot("L33-dim-heart-rate-unavailable-ambient", Shot(nextSet(), bpm = 128.0, status = HeartRate.Status.UNAVAILABLE, absent = listOf("heart")), ambient = true)
 
   // R-354: the lower time row leaves less room here; the largest text must still fit above Go.
   @Test fun largestTextExerciseDone() = both(

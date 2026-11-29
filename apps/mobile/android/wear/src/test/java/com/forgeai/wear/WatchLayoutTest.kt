@@ -307,11 +307,13 @@ class WatchLayoutTest {
 
   /**
    * R-636 (owner, 28 Nov 2026: "not capturing the heart rate when it's dim"): the dim screen shows the heart line
-   * while the sensor reads a real number; never "♥ —", never an old number while searching, off the wrist or
-   * unavailable, never 0. The bright screen is as before.
+   * while the sensor reads a real number. 30 Nov 2026 G5 feel review: while the sensor searches or the watch is off
+   * the wrist, the dim screen shows "♥ —" in the same place, as the bright screen does (an empty space looked like a
+   * watch with no sensor, and the screen jumped when a reading came or went). Never an old number, never 0;
+   * unavailable or no sensor: no line. The bright screen is as before.
    */
   @Test
-  fun heartLineShowsDimOnlyWhileReading() {
+  fun heartLineShowsDimNumberWhileReadingAndDashWhileSearching() {
     // Bright: as before.
     assertEquals(WatchCopy.HeartLine("♥ 132", false), WatchCopy.heartLine(true, HeartRate.Status.READING, 132.0, false))
     assertEquals(WatchCopy.HeartLine("♥ —", true), WatchCopy.heartLine(true, HeartRate.Status.WAITING, null, false))
@@ -319,16 +321,37 @@ class WatchLayoutTest {
     assertNull(WatchCopy.heartLine(true, HeartRate.Status.NO_SENSOR, null, false))
     // Dim and reading: the live number.
     assertEquals(WatchCopy.HeartLine("♥ 128", false), WatchCopy.heartLine(true, HeartRate.Status.READING, 128.0, true))
-    // Dim and searching, off the wrist or unavailable: no line, even with a number left over.
-    assertNull(WatchCopy.heartLine(true, HeartRate.Status.WAITING, 128.0, true))
-    assertNull(WatchCopy.heartLine(true, HeartRate.Status.OFF_WRIST, 128.0, true))
+    // Dim and searching or off the wrist: "♥ —" (the space is kept), never the number left over.
+    assertEquals(WatchCopy.HeartLine("♥ —", true), WatchCopy.heartLine(true, HeartRate.Status.WAITING, 128.0, true))
+    assertEquals(WatchCopy.HeartLine("♥ —", true), WatchCopy.heartLine(true, HeartRate.Status.WAITING, null, true))
+    assertEquals(WatchCopy.HeartLine("♥ —", true), WatchCopy.heartLine(true, HeartRate.Status.OFF_WRIST, 128.0, true))
+    assertEquals(WatchCopy.HeartLine("♥ —", true), WatchCopy.heartLine(true, HeartRate.Status.OFF_WRIST, null, true))
+    // Dim and unavailable: no line, even with a number left over.
     assertNull(WatchCopy.heartLine(true, HeartRate.Status.UNAVAILABLE, 128.0, true))
-    // Dim, reading, but 0 or no number yet: no line (never "♥ —" on a dim screen).
+    // Dim, reading, but 0 or no number yet: no line (never "♥ 0").
     assertNull(WatchCopy.heartLine(true, HeartRate.Status.READING, 0.0, true))
     assertNull(WatchCopy.heartLine(true, HeartRate.Status.READING, null, true))
     // Dim, not allowed or no sensor: no line.
     assertNull(WatchCopy.heartLine(false, HeartRate.Status.READING, 128.0, true))
+    assertNull(WatchCopy.heartLine(false, HeartRate.Status.WAITING, null, true))
     assertNull(WatchCopy.heartLine(true, HeartRate.Status.NO_SENSOR, 128.0, true))
+  }
+
+  /**
+   * 30 Nov 2026 G5 feel review: the dim heart was a white filled heart with a bold number on the rest screens and a
+   * thin orange outline with a bold white number (brighter than the clock) on the logging screens. Now one style on
+   * every dim screen: a filled heart in the dim grey-white (never the gym's accent), the number SemiBold in the dim
+   * grey (the logging screens' dim clock colour, so never brighter than the clock).
+   */
+  @Test
+  fun dimHeartHasOneStyleOnEveryScreen() {
+    assertEquals(androidx.compose.ui.text.font.FontWeight.SemiBold, DimHeart.WEIGHT)
+    for (brand in listOf(null, 0xFF2A7BF2.toInt(), 0xFFF26B2A.toInt())) {
+      val pal = paletteFor(ambient = true, brand = brand)
+      assertEquals(AmbientPalette.text, DimHeart.markInk(pal))
+      assertEquals(AmbientPalette.grey, DimHeart.numberInk(pal))
+      assertTrue(DimHeart.markInk(pal) != pal.accent)
+    }
   }
 
   // ---------------------------------------------------------------- UAT 1 Nov 2026

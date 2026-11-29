@@ -121,16 +121,20 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
   @Test fun restTimer() = both("01-rest-timer", Shot(resting(), ring = true))
 
   // R-636 (owner, 28 Nov 2026: "not capturing the heart rate when it's dim"): the dim rest timer and between-rests
-  // screens show the live heart rate while the sensor reads; while it searches or is off the wrist, no line.
+  // screens show the live heart rate while the sensor reads. 30 Nov 2026 G5 feel review: while it searches or is off
+  // the wrist, "♥ —" in the same place (as bright), never the old number; unavailable: no line.
   @Test fun dimHeartRestTimer() = shot("15-dim-heart-rest-timer-ambient", Shot(resting(), ring = true, bpm = 128.0, present = listOf("heart")), ambient = true)
 
   @Test fun dimHeartBetweenRests() = shot("16-dim-heart-between-rests-ambient", Shot(workout("Bench Press", betweenSet), ring = true, bpm = 128.0, present = listOf("heart")), ambient = true)
 
   @Test fun dimHeartSearching() =
-    shot("17-dim-heart-searching-ambient", Shot(resting(), ring = true, bpm = 128.0, hrStatus = HeartRate.Status.WAITING, absent = listOf("heart")), ambient = true)
+    shot("17-dim-heart-searching-ambient", Shot(resting(), ring = true, bpm = 128.0, hrStatus = HeartRate.Status.WAITING, present = listOf("heart")), ambient = true)
 
   @Test fun dimHeartOffWrist() =
-    shot("18-dim-heart-off-wrist-ambient", Shot(workout("Bench Press", betweenSet), ring = true, bpm = null, hrStatus = HeartRate.Status.OFF_WRIST, absent = listOf("heart")), ambient = true)
+    shot("18-dim-heart-off-wrist-ambient", Shot(workout("Bench Press", betweenSet), ring = true, bpm = null, hrStatus = HeartRate.Status.OFF_WRIST, present = listOf("heart")), ambient = true)
+
+  @Test fun dimHeartUnavailable() =
+    shot("18b-dim-heart-unavailable-ambient", Shot(resting(), ring = true, bpm = 128.0, hrStatus = HeartRate.Status.UNAVAILABLE, absent = listOf("heart")), ambient = true)
 
   @Test fun restIsOver() = both("02-rest-is-over", Shot(over(), ring = false))
 
