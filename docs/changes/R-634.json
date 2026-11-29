@@ -1,5 +1,6 @@
 {
  "id": "R-634",
+ "framework": 3,
  "title": "Member screens show a clear failure state and every failure is reported",
  "lane": "full",
  "family": "failures are caught and drawn as normal states (M11)",
@@ -10,6 +11,10 @@
   "D-08",
   "C-25",
   "C-28"
+ ],
+ "touches": [
+  "screen",
+  "words"
  ],
  "findings": [
   "FN-B-alerts-phone-tracker-services-2-b-02",
@@ -148,26 +153,54 @@
   "FN-A5-phone-tracker-services-2-1-01"
  ],
  "approved_by": "his words, 27 Nov 2026: \"Okay go ahead with these 5 fixes\" (after the list of five)",
- "status": "waiting",
- "session_id": "",
+ "status": "active",
+ "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
  "dark": false,
- "file_boundary": [],
+ "file_boundary": [
+  "apps/mobile/src/lib/reportCaught.ts",
+  "apps/mobile/src/lib/crashReport.ts",
+  "apps/mobile/src/app/calendar.tsx",
+  "apps/mobile/src/app/edit-profile.tsx",
+  "apps/mobile/src/app/measures/index.tsx",
+  "apps/mobile/src/app/measures/add.tsx",
+  "apps/mobile/src/app/exercise/[id].tsx",
+  "apps/mobile/src/app/import/index.tsx",
+  "apps/mobile/src/app/(tabs)/workout.tsx",
+  "apps/mobile/src/app/(tabs)/profile.tsx",
+  "apps/mobile/src/app/photos/index.tsx",
+  "apps/mobile/src/app/_layout.tsx",
+  "apps/mobile/src/components/settings/ProfileCard.tsx",
+  "apps/mobile/test/lib/reportCaught.test.ts",
+  "apps/mobile/test/lib/caughtGuard.test.ts",
+  "apps/mobile/test/app/r634Slice1.test.ts",
+  "docs/designs/R-634.md",
+  "docs/changes/R-634.json"
+ ],
  "gates": {
   "G0_family": {
    "done": true,
    "evidence": "docs/system-map/FAMILIES.md sub-families D-03, D-04, C-02, D-08, C-25, C-28"
   },
   "G1_design": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "docs/designs/R-634.md sections 1-9 (slice 1 of 4): problem in the member's words, family and guard (caughtGuard over 11 files, both catch forms), what members see and must NOT see, sending switched off until the privacy notice line is approved, tests, plan, file boundary.",
+   "checks": {
+    "moment": "A member at home or between sets, one glance, sweaty hands, often right after a backup or import: one calm line and one Try again button, no codes.",
+    "picture": "docs/designs/R-634.md section 3 'Picture (mock)': Calendar day sheet, Body page photos block and Your profile, before and after.",
+    "leader": "n/a: this change does not touch workout_flow (failure states only)."
+   }
   },
   "G2_goldfish": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "One round, 3 fresh reviewers (goldfish-newcomer, goldfish-critic, goldfish-promises), 36 points merged into 10 A (all fixed in the note), 10 B fixed in the note, 1 B written down, 4 C moved to not_here. Second round: none; the two data-loss points (half-done Body Undo, Add measures replacing a weigh-in without asking) are pre-existing bugs fixed in the design and each is proven by its own test. Record: docs/designs/R-634.md section 10. Owner rule change (29 Nov 2026, 'cut both for now'): G2 is now goldfish-critic + goldfish-promises only, goldfish-newcomer only for a NEW screen; this round had already run all three before the change arrived, so nothing is re-run. G5 feel review will use fresh-eyes-screens only (no new screen in this slice, so no screen-critic)."
   },
   "G3_tests_first": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "Three test files written first, each failing check as it.fails so main CI stays green: apps/mobile/test/lib/caughtGuard.test.ts (guard over 11 files, both catch forms; 11 it.fails, one per file: all 11 have silent catches today, 78 silent handlers in all; plus 2 parser self-tests that pass), apps/mobile/test/lib/reportCaught.test.ts (8 it.fails: one log line with the message only, never throws, no-profile-yet is normal, sending switched off, kind-only body, own limit of 5, server-safe place name), apps/mobile/test/app/r634Slice1.test.ts (28 source checks on the 8 screens: 26 it.fails for the states and words of design section 3 and the 10 G2 A points, 2 plain regression checks that hold today).",
+   "checks": {
+    "examples": "",
+    "item_kinds": ""
+   }
   },
   "G4_build": {
    "done": false,
@@ -175,16 +208,111 @@
   },
   "G5_review": {
    "done": false,
-   "evidence": ""
+   "evidence": "",
+   "checks": {
+    "pictures": "",
+    "screen_facts": "",
+    "feel_review": "",
+    "words": ""
+   }
   },
   "G6_proven": {
    "done": false,
-   "evidence": ""
+   "evidence": "",
+   "checks": {
+    "life_events": "",
+    "regression_30d": "",
+    "untested_neighbours": "",
+    "new_person": "",
+    "paired": ""
+   }
   },
   "G7_delivered": {
    "done": false,
    "evidence": ""
   }
  },
- "escapes": []
+ "escapes": [],
+ "also_sessions": [],
+ "slices": [
+  {
+   "n": 1,
+   "name": "Phone: one shared failure reporter, plus Body, Profile, Calendar, Exercise page, Import, Workout tab, Progress photos",
+   "findings": [
+    "FN-A5-phone-screens-1-1-01",
+    "FN-A5-phone-screens-1-1-02",
+    "FN-B-run-phone-screens-1-a-01",
+    "FN-B-run-phone-screens-1-a-02",
+    "FN-B-run-phone-screens-1-a-03",
+    "FN-B-run-phone-screens-1-b-01",
+    "FN-B-run-phone-screens-1-b-02",
+    "FN-B-run-phone-screens-1-b-03",
+    "FN-L14-phone-screens-1-01",
+    "FN-L16-phone-screens-1-03",
+    "FN-L16-phone-screens-1-04",
+    "FN-L16-phone-components-2-03",
+    "FN-L14-phone-lib-core-03"
+   ],
+   "status": "active"
+  },
+  {
+   "n": 2,
+   "name": "Phone: workout, routines, plan and stats screens (screens-2, tracker components)",
+   "status": "later"
+  },
+  {
+   "n": 3,
+   "name": "Phone: settings, backup, cloud, onboarding, shop, native alerts, widgets, watch",
+   "status": "later"
+  },
+  {
+   "n": 4,
+   "name": "Owner dashboard (panel), admin (hq), website and server",
+   "status": "later"
+  }
+ ],
+ "not_here": [
+  "Your profile: values refused on leaving (blank name, bad link, age under 18) are dropped without a word (validation on leave, not a caught failure).",
+  "Add measures: a 'pictures only' Save closes without moving the pictures to the chosen day (a missing move, not a caught failure).",
+  "Photo backup service (src/tracker/services/photoBackup.ts) swallows its own restore failures, so the start-up restore and Progress photos never see them (outside slice 1 files; slice 3 backup).",
+  "The app-wide sheet (confirmStore) replaces a question that is already open when a new sheet arrives (shared component, frozen folder)."
+ ],
+ "gate_log": [
+  {
+   "gate": "setup",
+   "start": "2026-11-29 16:57",
+   "end": "2026-11-29 17:00",
+   "A": 0,
+   "B": 0,
+   "C": 0,
+   "note": "card made active, framework 3, 134 findings split into 4 slices by screen group"
+  },
+  {
+   "gate": "G1",
+   "start": "2026-11-29 17:00",
+   "end": "2026-11-29 17:07",
+   "A": 0,
+   "B": 0,
+   "C": 0,
+   "note": "slice 1 design note written; privacy: sending built switched off"
+  },
+  {
+   "gate": "G2",
+   "start": "2026-11-29 17:07",
+   "end": "2026-11-29 17:16",
+   "A": 10,
+   "B": 11,
+   "C": 4,
+   "note": "one round of 3 reviewers; 10 A + 10 B fixed in the note, 1 B written down, 4 C to not_here"
+  },
+  {
+   "gate": "G3",
+   "start": "2026-11-29 17:16",
+   "end": "2026-11-29 17:40",
+   "A": 0,
+   "B": 0,
+   "C": 0,
+   "note": "3 test files, 45 expected-to-fail checks; the guard parser was probed locally with node on the 11 files"
+  }
+ ]
 }
