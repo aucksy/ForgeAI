@@ -122,7 +122,7 @@ describe('the family guard: no result line names what was left', () => {
   it('the result lines are the plain ones from the design', () => {
     expect(ERASE_WORDS.doneStartOver).toBe('This phone is cleared.');
     expect(ERASE_WORDS.doneDelete).toBe('Your account is deleted.');
-    expect(ERASE_WORDS.doneErase).toBe('Everything erased.');
+    expect(ERASE_WORDS.doneErase).toBe('Everything is erased.');
     expect(ERASE_WORDS.failed).toBe('Something went wrong. Please try again.');
     expect(ERASE_WORDS.accountNotDeleted).toBe('Your account was not deleted. Check your internet and try again.');
     expect(ERASE_WORDS.tryAgain).toBe('Try again');
@@ -254,9 +254,9 @@ describe('the two choices and their confirms', () => {
   it('the choice: two plain options, each with one line that says what it does', () => {
     expect(ERASE_WORDS.chooseTitle).toBe('What do you want to do?');
     expect(ERASE_WORDS.startOver).toBe('Start over on this phone');
-    expect(ERASE_WORDS.startOverSub).toBe('Clears this phone. Your workouts stay saved in your MettleUp account for when you sign in again.');
+    expect(ERASE_WORDS.startOverSub).toBe('It clears this phone. Your workouts stay saved in your MettleUp account for when you sign in again.');
     expect(ERASE_WORDS.deleteAccount).toBe('Delete my account');
-    expect(ERASE_WORDS.deleteAccountSub).toBe('Deletes your MettleUp account and everything saved in it, and clears this phone.');
+    expect(ERASE_WORDS.deleteAccountSub).toBe('It deletes your MettleUp account and everything saved in it. It also clears this phone.');
     expect(ERASE_WORDS.cancel).toBe('Cancel');
   });
 
@@ -287,7 +287,7 @@ describe('the two choices and their confirms', () => {
     expect(ERASE_WORDS.deleteConfirm).toBe('Delete my account');
     const b = eraseConfirmBody({ ...base, scope: 'phone-and-account', gymNote: eraseDevice.eraseGymNote('Iron Temple Fitness') });
     expect(b).toBe(
-      `Your MettleUp account is deleted. Everything saved in it is deleted permanently after 7 days. To get it back, write to contact@mettleup.fit within those 7 days. ${WHAT} You also leave Iron Temple Fitness. If you are offline, the gym is told when your phone is back online. Your gym keeps its own records of your membership and visits.`,
+      `This deletes your MettleUp account. Everything saved in it is deleted permanently after 7 days. To get it back, write to contact@mettleup.fit within those 7 days. ${WHAT} You also leave Iron Temple Fitness. If you are offline, the gym is told when your phone is back online. Your gym keeps its own records of your membership and visits.`,
     );
     expect(b).not.toContain('still saved');
   });
@@ -315,7 +315,7 @@ describe('R-680: the older "Delete my account" (Settings, Backup and restore) sa
   it('says the account is deleted, kept 7 days, how to get it back, and that this phone keeps its workouts', async () => {
     const { ACCOUNT_WORDS } = await import('@/cloud/accountWords');
     expect(ACCOUNT_WORDS.deleteBody).toBe(
-      'Your MettleUp account is deleted. Everything saved in it is deleted permanently after 7 days. To get it back, write to contact@mettleup.fit within those 7 days. The workouts on this phone stay.',
+      'This deletes your MettleUp account. Everything saved in it is deleted permanently after 7 days. To get it back, write to contact@mettleup.fit within those 7 days. The workouts on this phone stay.',
     );
   });
 });

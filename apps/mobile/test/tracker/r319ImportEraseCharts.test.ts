@@ -108,7 +108,7 @@ describe('item 5: Erase all data says where the data lives', () => {
   });
   it('this phone and the account: says the account goes too, for good', () => {
     const b = eraseConfirmBody({ ...base, scope: 'phone-and-account' });
-    expect(b).toContain('Your MettleUp account is deleted. Everything saved in it is deleted permanently after 7 days. To get it back, write to contact@mettleup.fit within those 7 days.');
+    expect(b).toContain('This deletes your MettleUp account. Everything saved in it is deleted permanently after 7 days. To get it back, write to contact@mettleup.fit within those 7 days.');
     expect(b).not.toContain('cannot be undone');
     expect(b).not.toContain('still saved');
   });

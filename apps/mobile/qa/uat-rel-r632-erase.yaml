@@ -11,7 +11,7 @@
 #  4. "Try again" fails as well (the other 2): the app goes to the welcome screen anyway (what stayed is finished
 #     at the next start), now light ("Same as phone"; the phone is light).
 #  5. Into the app with the demo: Settings -> Light or dark shows "Same as phone".
-#  6. Fails twice only (*2): the line and "Try again" show; "Try again" works, "Everything erased." shows for a
+#  6. Fails twice only (*2): the line and "Try again" show; "Try again" works, "Everything is erased." shows for a
 #     moment, then the welcome; stopped and opened again, still the welcome.
 # Pictures rel-r632-*.png (qa-out/uat-release/). Run on his phone (profile owner) and with the largest text
 # (env font=2.0).
@@ -203,7 +203,7 @@ appId: com.mettleup.app
 # The done line shows for 1.2 seconds only; the picture may already show the welcome screen.
 # in-view: it is the line under "Erase all data", where the failure line was
 - extendedWaitUntil:
-    visible: 'Everything erased\.'
+    visible: 'Everything is erased\.'
     timeout: 10000
     optional: true
 - takeScreenshot: rel-r632-07-everything-erased

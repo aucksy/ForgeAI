@@ -354,7 +354,7 @@ describe('R-680: the words', () => {
     const { RESTORE_WORDS } = await import('@/cloud/restoreAsk');
     expect(RESTORE_WORDS.confirmTitle).toBe('Delete your saved data?');
     expect(RESTORE_WORDS.confirmBody(12)).toBe(
-      'Your saved data, including 12 workouts, is removed from your account right away, and from any other phone signed in to it. It is deleted permanently after 7 days. To get it back, write to contact@mettleup.fit within those 7 days.',
+      'This removes your saved data, including 12 workouts, from your account right away, and from any other phone signed in to it. It is deleted permanently after 7 days. To get it back, write to contact@mettleup.fit within those 7 days.',
     );
     expect(RESTORE_WORDS.confirmBody(1)).toContain('including 1 workout,');
     expect(RESTORE_WORDS.confirm).toBe('Delete and start fresh');

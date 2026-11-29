@@ -34,7 +34,7 @@ export const RESTORE_WORDS = {
   fresh: "Don't restore",
   confirmTitle: 'Delete your saved data?',
   confirmBody: (n: number): string =>
-    `Your saved data, including ${plural(n)}, is removed from your account right away, and from any other phone signed in to it. It is deleted permanently after 7 days. To get it back, write to contact@mettleup.fit within those 7 days.`,
+    `This removes your saved data, including ${plural(n)}, from your account right away, and from any other phone signed in to it. It is deleted permanently after 7 days. To get it back, write to contact@mettleup.fit within those 7 days.`,
   confirm: 'Delete and start fresh',
   back: 'Go back',
 } as const;
