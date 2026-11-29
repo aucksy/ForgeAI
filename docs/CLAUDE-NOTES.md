@@ -28,6 +28,17 @@ STATE 19:30 (resume here; chat compacts at 20% now; after it, read these notes b
 - Order: 1 S1 families not done; 2 his finds broken today ([Fix] Planned rows + open O-rows that are bugs), regressions/money/data loss first; 3 one screen at a time (active workout first: R-660, R-661, R-636, R-637, R-638; then the 4 other main screens from AUDIT-METHOD-V2.md) with feel + his finds + audit findings; 4 S2 families in FIX-PLAN wave order; 5 his features and ideas, then polish. In-progress cards show as Doing on top.
 - Helpers: R-632 a026e3709a9b3acad, R-634 aca7c672154872380 (waiting on phone run), R-660 a126fa597dabc8d93 (waiting on 2 runs), R-665 a4f3e3a3a50c45821 (F234), R-667 a67308bbb676301f9 (D-01) + feel-audit-pilot session (T17/T19/T20/T23 rescore) = 6 of 6. Guard cron 7be750dc at 19:27 (re-arm if work runs).
 
+## State 29 Nov 2026 20:10 IST: main CI blocked by R-666; admin test flaky; Erase After picture ready
+
+- Chat compacts at 20% now; after it, read these notes before saying we never discussed or he never approved something.
+- MAIN CI RED (1): card R-666 (pilot session local_7accd5e1, its own card) has status "later"; the "No Gaps card check" refuses it, so every main CI since ~19:40 stops there. I messaged the pilot session to set it to "waiting" and push. Check that it did (grep status in docs/changes/R-666.json on origin/main).
+- MAIN CI RED (2): dashboard test e2e/alerts-uat.spec.mjs:441 ("Latest from your members ... the desk who trains") is FLAKY: expected 2 lines after the revisit, got 4 (R-593 news-once). Failed on runs 46269521272, 46269709594, 46269946285, 46270038814; passed on 46269927067, 46269615659. Next: find why (news lines not cleared on the next visit within 10 s), when a helper slot is free. Not yet carded.
+- Token users now at 6 (cap): a12d703c92364ec8f (R-638), a4f3e3a3a50c45821 (R-669), ade2f2987e198dabc (fix-queue review), a026e3709a9b3acad (R-632, closing G5-G7), aca7c672154872380 (R-634, waits on 2 runs), pilot session. Start nothing new.
+- R-632 phone runs 46269970914 + 46269974500 green. Erase After picture (owner profile): scratchpad/r632-after-owner/uat-release/rel-r632-03-left-behind-line.png. Make img/5-after-erase.jpg (crop top 55%, width 540, q82), replace the item 5 placeholder on the approval page, republish. a026 keeps all 8 pictures in scratchpad/r632-{before,after}-{owner,large}/uat-release until told.
+- R-638 (a12d): on main a superset keeps today's rule and never shows "Drop set next"; 8c stays its own commit off main. What's new/help say "except in a superset" until his yes.
+- Background watcher bng6pe69l (runs 46269970914, 46269974500, 46269946285, 46269615327). Usage guard cron 3800e309 at 20:33.
+- Waiting for him: approval items 6, 7, 8, 9 (https://claude.ai/artifact/UNLuJ2VLucjjRZByHPDzRK v5).
+
 ## State 29 Nov 2026 20:00 IST: resume point before compaction
 
 - His newest instruction: "Yes to all" (29 Nov 19:31 IST) = approval items 1-5. Hard rule: every UX fix goes to him first (Before / Problem / Fix, pictures for layout, old -> new words), on ONE page: https://claude.ai/artifact/UNLuJ2VLucjjRZByHPDzRK (v5). Away mode until 05:37.
