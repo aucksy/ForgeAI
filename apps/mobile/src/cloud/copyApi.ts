@@ -96,6 +96,16 @@ export function copyPageOf(raw: unknown): CopyPage {
   return page;
 }
 
+/**
+ * R-680 "Don't restore" (0125): the saved items last edited at or before the tap move to a 7-day trash and become
+ * deleted markers. Sending it twice is safe (the second call finds only markers). 'not-ready' = no 0125 yet.
+ */
+export async function apiCopyStartFresh(beforeMs: number): Promise<CopyAnswer<{ trashed: number }>> {
+  const r = await rpc('member_copy_start_fresh', { p_before_ms: Math.floor(beforeMs) }, WRITE_MS);
+  if (!r.ok) return { ok: false, failure: r.failure };
+  return { ok: true, data: { trashed: Number((r.data as { trashed?: unknown } | null)?.trashed) || 0 } };
+}
+
 export async function apiCopyCount(): Promise<CopyAnswer<{ items: number; workouts: number }>> {
   const r = await rpc('member_copy_count', undefined, READ_MS);
   if (!r.ok) return r;

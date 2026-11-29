@@ -36,6 +36,7 @@ import { gymInitial } from '@/shop/gym';
 import { JoinAgreement } from '@/shop/JoinAgreement';
 import { useTermsAgreement } from '@/shop/useTermsAgreement';
 import { useAccount } from '@/store/accountStore';
+import { useRestoreAsk } from '@/cloud/restoreAsk';
 import { color, radius, space, type } from '@/theme/tokens';
 
 import {
@@ -140,6 +141,9 @@ export function WelcomePhone({
     // Review (25 Nov): a slow network must never hold the gym back. After 20 s the gym search goes on; the backup
     // carries on by itself and its line shows when it ends.
     await Promise.race([done, new Promise<void>((r) => setTimeout(r, BACKUP_WAIT_MS))]);
+    // R-680: the member is choosing "Restore" or "Don't restore": the gym search waits for the answer (no timer on a
+    // question the member is reading).
+    if (useRestoreAsk.getState().open) await done;
   }, []);
 
   /** "Set up the app": a profile saved on MettleUp opens the app as theirs; otherwise the 3 questions. */

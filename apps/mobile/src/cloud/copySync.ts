@@ -19,6 +19,10 @@
  * rule, or the server holding newer edits, MERGE_PENDING_KEY is set: the next copy brings the server
  * copy in before anything on the phone is sent, so an older phone never overwrites a newer copy.
  *
+ * RESTORE OR START FRESH (R-680). While the restore question is open (RESTORE_ASK_KEY) the copy does nothing. A
+ * confirmed Start fresh (FRESH_PENDING_KEY) is sent before anything else and nothing else is sent until the server
+ * answers it. A mark of another account is dropped, never acted on.
+ *
  * NEVER for demo data (isDemoData): the sample member's made-up weeks never reach the server.
  * Google Drive backup is separate and stays as an optional extra copy.
  */
@@ -27,7 +31,17 @@ import { enqueueWrite, onWriteDone } from '@/db/writeQueue';
 import { isDemoData } from '@/onboarding/db/dataActions';
 import { dataStamp } from '@/tracker/db/dataStamp';
 
-import { COPY_FULL_KEY, getStoredAccount, LAST_COPY_KEY, MERGE_PENDING_KEY, NEEDS_SIGN_IN_KEY } from './accountMeta';
+import {
+  COPY_FULL_KEY,
+  FRESH_PENDING_KEY,
+  getStoredAccount,
+  LAST_COPY_KEY,
+  MERGE_PENDING_KEY,
+  NEEDS_SIGN_IN_KEY,
+  parseRestoreMark,
+  RESTORE_ASK_KEY,
+  type RestoreMark,
+} from './accountMeta';
 import type { CopyAnswer, CopyPage, PutAnswer } from './copyApi';
 import { isAccountBuild } from './config';
 import { nextTryAt, planMerge, planScan, type MergePlan, type QueueOp, type ScanPlan, type SendFailure, type ServerItem } from './copyPlan';
@@ -47,10 +61,12 @@ import {
 } from './copyLocal';
 import { packHash } from './pack';
 
-/** The two calls the copy needs; the real ones load lazily (tests pass their own). */
+/** The calls the copy needs; the real ones load lazily (tests pass their own). */
 export interface CopyApi {
   put: (ops: readonly QueueOp[]) => Promise<CopyAnswer<PutAnswer>>;
   get: (afterKind: string, afterId: string, limit: number) => Promise<CopyAnswer<CopyPage>>;
+  /** R-680 Start fresh (0125). Missing = the server cannot do it yet ('not-ready'). */
+  startFresh?: (beforeMs: number) => Promise<CopyAnswer<{ trashed: number }>>;
 }
 
 let apiForTests: CopyApi | null = null;
@@ -62,7 +78,7 @@ export function setCopyApi(api: CopyApi | null): void {
 async function copyApi(): Promise<CopyApi> {
   if (apiForTests) return apiForTests;
   const m = await import('./copyApi');
-  return { put: m.apiCopyPut, get: m.apiCopyGet };
+  return { put: m.apiCopyPut, get: m.apiCopyGet, startFresh: m.apiCopyStartFresh };
 }
 
 export const SEND_BATCH = 100;
@@ -170,6 +186,8 @@ async function drainOnce(now: () => number): Promise<DrainResult> {
   const result: DrainResult = { sent: 0, failure: null, left: 0 };
   if (!(await getStoredAccount())) return result;
   if (await profileUnder18()) return result;
+  // R-680: nothing is sent while the restore question is open or a Start fresh waits for the server.
+  if (await heldForRestore()) return result;
   const api = await copyApi();
   for (let round = 0; round < MAX_ROUNDS; round++) {
     const due = await dueOps(now(), SEND_BATCH);
@@ -250,6 +268,8 @@ export async function pullCopy(): Promise<CopyAnswer<ServerItem[]>> {
 export async function bringBackCopy(now: () => number = Date.now, pulled?: ServerItem[]): Promise<BringBack> {
   await initCloudCopySchema();
   if (await isDemoData()) return { ok: false, failure: 'demo' };
+  // R-680: the saved copy never comes back while the member decides, or after Start fresh before the server moved it.
+  if (await heldForRestore()) return { ok: false, failure: 'not-ready' };
   let server = pulled;
   if (!server) {
     const r = await pullCopy();
@@ -315,12 +335,22 @@ export async function haltCopyAndWait(maxMs = 60_000): Promise<boolean> {
   return false;
 }
 
+let current: Promise<void> | null = null;
+
 /**
  * Bring back first when one is pending, then scan (when anything changed since the last scan, or
- * `force`) and send. Never throws. Never during a workout.
+ * `force`) and send. Never throws. Never during a workout. A call while a copy is running waits for
+ * that copy to end (R-680: "copy now, then look" always sees the copy done).
  */
-export async function copyNow(why: string, opts: { force?: boolean } = {}): Promise<void> {
-  if (running || paused) return;
+export function copyNow(why: string, opts: { force?: boolean } = {}): Promise<void> {
+  if (paused) return Promise.resolve();
+  current ??= copyOnce(why, opts).finally(() => {
+    current = null;
+  });
+  return current;
+}
+
+async function copyOnce(why: string, opts: { force?: boolean }): Promise<void> {
   running = true;
   try {
     if (!(await getStoredAccount())) return;
@@ -330,6 +360,8 @@ export async function copyNow(why: string, opts: { force?: boolean } = {}): Prom
     // workout's own saves must not wait behind it. The finish screen copies right after.
     const { useActiveWorkout } = await import('@/tracker/store/activeWorkoutStore');
     if (useActiveWorkout.getState().active) return;
+    // R-680: while the restore question is open nothing happens; a confirmed Start fresh goes first.
+    if (!(await restoreGoesFirst(why))) return;
     const before = foreignSeen;
     let force = opts.force === true;
     if ((await getMeta(MERGE_PENDING_KEY)) === '1') {
@@ -366,6 +398,58 @@ export async function copyNow(why: string, opts: { force?: boolean } = {}): Prom
   } finally {
     running = false;
   }
+}
+
+// ------------------------------------------------------------------ R-680: restore or start fresh
+
+/**
+ * This account's restore marks (see accountMeta). A mark of another account (signed out, or someone else signed in
+ * since) or an unreadable one is dropped and logged, never acted on: a waiting Start fresh never empties a different
+ * account's copy.
+ */
+export async function restoreMarks(userId: string): Promise<{ ask: RestoreMark | null; fresh: RestoreMark | null }> {
+  const out: { ask: RestoreMark | null; fresh: RestoreMark | null } = { ask: null, fresh: null };
+  for (const [key, slot] of [
+    [RESTORE_ASK_KEY, 'ask'],
+    [FRESH_PENDING_KEY, 'fresh'],
+  ] as const) {
+    const raw = await getMeta(key);
+    if (!raw) continue;
+    const mark = parseRestoreMark(raw);
+    if (mark && mark.user === userId && (slot === 'ask' ? mark.n > 0 : mark.at > 0)) {
+      out[slot] = mark;
+      continue;
+    }
+    console.warn(`[cloud copy] a ${key} mark of another account (or unreadable) was dropped`);
+    await setMeta(key, '');
+  }
+  return out;
+}
+
+/** Is the copy held: the restore question open, or a Start fresh not yet answered by the server? */
+async function heldForRestore(): Promise<boolean> {
+  const account = await getStoredAccount();
+  if (!account) return false;
+  const marks = await restoreMarks(account.userId);
+  return marks.ask !== null || marks.fresh !== null;
+}
+
+/** The copy may go on: no question open, and a waiting Start fresh (if any) was answered by the server. */
+async function restoreGoesFirst(why: string): Promise<boolean> {
+  const account = await getStoredAccount();
+  if (!account) return false;
+  const marks = await restoreMarks(account.userId);
+  if (marks.ask) return false;
+  if (!marks.fresh) return true;
+  const api = await copyApi();
+  const r: CopyAnswer<{ trashed: number }> = api.startFresh ? await api.startFresh(marks.fresh.at) : { ok: false, failure: 'not-ready' };
+  if (!r.ok) {
+    console.warn(`[cloud copy] ${why}: start fresh not ready (${r.failure}); nothing sent, tried again later`);
+    return false;
+  }
+  console.log(`[cloud copy] start fresh: ${r.data.trashed} saved item(s) moved to the 7-day trash`);
+  await setMeta(FRESH_PENDING_KEY, '');
+  return true;
 }
 
 /** After a sign-in or a bring-back: the next copy reads everything again. */

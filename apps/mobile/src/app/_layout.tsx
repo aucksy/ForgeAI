@@ -9,6 +9,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BrandOpening } from '@/components/BrandOpening';
 import { FeedbackButtonHost } from '@/components/feedback/FeedbackButton';
 import { GymIconOfferHost } from '@/shop/GymIconOffer';
+import { RestoreChoiceHost } from '@/components/RestoreChoiceHost';
 import { KeyboardRoom } from '@/components/KeyboardRoom';
 import { logScreenCrash, ScreenCrashFallback, ScreenErrorBoundary } from '@/components/ScreenErrorBoundary';
 import { SaveProblemBanner } from '@/components/SaveProblemBanner';
@@ -121,6 +122,11 @@ export default function RootLayout() {
       // Audit PG-17 / D11: after a fresh install, photos come back from the backup folder; the
       // opt-in copies are kept current. In the background, never in the way of the start-up.
       if (useOnboarding.getState().status === 'ready') void photoBackupAtStart().catch((e) => reportCaught('start/photo-backup', e));
+      // R-680: the app was killed while the restore question was open: it is asked again (welcome screen too).
+      if (useOnboarding.getState().status !== 'error')
+        void import('@/cloud/restoreAsk')
+          .then((m) => m.resumeRestoreAsk())
+          .catch((e: unknown) => console.warn('[ForgeErr] restore: could not check for an open question', e));
       // Cloud is fully gated: init() no-ops (and starts NO network watcher)
       // unless a gym is linked, so the offline app makes zero network calls.
       // Gym sync is hidden until its own phase (D4) — not even started then.
@@ -246,6 +252,9 @@ export default function RootLayout() {
       {ready && opening ? <BrandOpening key={opening.id} opening={opening} onDone={dismissOpening} /> : null}
       {/* R-77: after a join, once the welcome has gone, the gym's home-screen icon is offered. */}
       {ready ? <GymIconOfferHost /> : null}
+      {/* R-680: "We found your saved workouts" after a sign-in on an empty phone; outside RootFrame so it stays
+          on screen while the welcome gives way to the app. */}
+      {ready ? <RestoreChoiceHost /> : null}
     </>
   );
 }

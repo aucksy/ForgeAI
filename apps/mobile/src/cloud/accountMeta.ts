@@ -76,3 +76,36 @@ export async function getStoredAccount(): Promise<StoredAccount | null> {
 export async function setStoredAccount(a: StoredAccount | null): Promise<void> {
   await setMeta(ACCOUNT_KEY, a ? JSON.stringify(a) : '');
 }
+
+/**
+ * R-680: the restore question is open for this account: {user, n}. Written before the sheet shows; while it is set the
+ * copy does nothing (no scan, no send, no bring-back). Cleared by the answer. A wipe of `meta` clears it too.
+ */
+export const RESTORE_ASK_KEY = 'restore_ask';
+/**
+ * R-680: the member confirmed Start fresh at `at` (ms): {user, at}. The copy sends member_copy_start_fresh(at) before
+ * anything else and clears it only when the server answers; until then nothing is sent.
+ */
+export const FRESH_PENDING_KEY = 'fresh_pending';
+
+/** RESTORE_ASK / FRESH_PENDING: whose mark it is, the count shown, and the tap time. */
+export interface RestoreMark {
+  user: string;
+  n: number;
+  at: number;
+}
+
+/** A mark in a `meta` value, or null when there is none or it is unreadable. PURE. */
+export function parseRestoreMark(raw: string | null | undefined): RestoreMark | null {
+  if (!raw) return null;
+  try {
+    const v = JSON.parse(raw) as { user?: unknown; n?: unknown; at?: unknown } | null;
+    if (!v || typeof v.user !== 'string' || !v.user) return null;
+    const n = Number(v.n);
+    const at = Number(v.at);
+    return { user: v.user, n: Number.isFinite(n) && n > 0 ? Math.floor(n) : 0, at: Number.isFinite(at) && at > 0 ? at : 0 };
+  } catch {
+    // quiet: an unreadable mark is dropped by the caller (logged there)
+    return null;
+  }
+}

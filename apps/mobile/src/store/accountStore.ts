@@ -6,13 +6,28 @@
  * Sign-in brings the copy back at once: the whole server copy is read, merged into the phone (no
  * duplicate workouts, the newest edit wins), and on a phone still on the welcome screen the
  * member's profile is made from it, so the app opens as theirs.
+ *
+ * R-680: on a phone that is still empty, while the account holds saved workouts, the member is asked first
+ * ("Restore" or "Don't restore", cloud/restoreAsk.ts). Restore goes on as above; Don't restore brings nothing back
+ * and the set-up starts from the beginning.
  */
 import { create } from 'zustand';
 
 import { AccountError, ACCOUNT_WORDS, copyFailureWords } from '@/cloud/accountWords';
 import { getStoredAccount, MERGE_PENDING_KEY, type StoredAccount } from '@/cloud/accountMeta';
 import type { ServerItem } from '@/cloud/copyPlan';
-import { bringBackCopy, copyNow, copyStatus, forgetCopyStamp, pullCopy, setCopyPaused, stopWatchingCloudCopy, watchCloudCopy, type CopyStatus } from '@/cloud/copySync';
+import {
+  bringBackCopy,
+  copyNow,
+  copyStatus,
+  forgetCopyStamp,
+  pullCopy,
+  restoreMarks,
+  setCopyPaused,
+  stopWatchingCloudCopy,
+  watchCloudCopy,
+  type CopyStatus,
+} from '@/cloud/copySync';
 import { setMeta } from '@/db';
 import { unpackProfile, type ProfileRow } from '@/cloud/pack';
 import type { OnboardingInput } from '@/onboarding/form';
@@ -170,6 +185,8 @@ export const useAccount = create<AccountState>()((set, get) => ({
         : await signInWithGoogle();
       if (!account) return { kind: 'cancelled' };
       set({ account });
+      // R-680: a restore mark left by another account is dropped now, never acted on for this one.
+      await restoreMarks(account.userId);
       watchCloudCopy();
       forgetCopyStamp();
       copyAfter = true;
@@ -179,6 +196,13 @@ export const useAccount = create<AccountState>()((set, get) => ({
         const note = copyFailureWords(pulled.failure);
         set({ note });
         return { kind: 'signed-in', broughtBack: 0, setUp: Boolean(opts.fromWelcome), name: account.name, note };
+      }
+      // R-680: an empty phone asks before anything comes back (the copy stays paused while the member decides).
+      const { askRestoreIfNeeded } = await import('@/cloud/restoreAsk');
+      if ((await askRestoreIfNeeded(account.userId, pulled.data)) === 'fresh') {
+        const { hasMemberProfile } = await import('@/onboarding/db/dataActions');
+        await refreshScreens();
+        return { kind: 'signed-in', broughtBack: 0, setUp: !(await hasMemberProfile()), name: account.name, note: null };
       }
       const first = await bringBackCopy(Date.now, pulled.data);
       if (!first.ok) {
@@ -295,3 +319,41 @@ export const useAccount = create<AccountState>()((set, get) => ({
     }
   },
 }));
+
+/**
+ * R-680: the app was killed while the restore question was open, and the member tapped Restore at the next start. The
+ * same as a sign-in's bring-back: read the copy, bring it back, set the app up from the saved profile when this phone
+ * has none, then bring back again (the profile in full). A failure leaves MERGE_PENDING set, so the copy tries the
+ * bring-back again before sending anything.
+ */
+export async function finishRestoreAfterRelaunch(): Promise<void> {
+  setCopyPaused(true);
+  try {
+    forgetCopyStamp();
+    const pulled = await pullCopy();
+    if (!pulled.ok) {
+      console.warn(`[account] restore after a restart: the copy could not be read (${pulled.failure}); tried again later`);
+      return;
+    }
+    const first = await bringBackCopy(Date.now, pulled.data);
+    if (!first.ok) {
+      console.warn(`[account] restore after a restart: nothing came back (${first.failure}); tried again later`);
+      return;
+    }
+    const { hasMemberProfile } = await import('@/onboarding/db/dataActions');
+    const profile = profileIn(pulled.data);
+    if (profile && !(await hasMemberProfile())) {
+      const { useOnboarding } = await import('@/onboarding/store/onboardingStore');
+      await useOnboarding.getState().complete(onboardingFromProfile(profile));
+      await bringBackCopy(Date.now, pulled.data);
+    }
+    await setMeta(MERGE_PENDING_KEY, '');
+    await refreshScreens();
+  } catch (e) {
+    console.warn('[account] restore after a restart failed; the bring-back is tried again before the next copy', e);
+  } finally {
+    setCopyPaused(false);
+    void copyNow('restored after a restart', { force: true });
+    void useAccount.getState().refreshStatus();
+  }
+}
