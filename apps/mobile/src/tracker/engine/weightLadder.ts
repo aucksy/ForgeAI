@@ -335,11 +335,6 @@ export function upRungsKg(wKg: number, n: number, l: Ladder): number[] {
   const w = kgToUnit(wKg, l.units);
   const out: number[] = [];
   let cur = rungOf(wKg, l);
-  // R-660 (E): last time's weight was logged in the other unit and its clean rung here is 5 % or more above it
-  // (an 8 kg dumbbell = 17.6 lb reads as the 20 lb dumbbell): that rung IS the next weight up, not 25 lb.
-  if (cur >= w * 1.05 - EPS && cur > w + EPS) {
-    out.push(cur);
-  }
   while (out.length < n) {
     const from = Math.max(cur, w);
     const rung = l.rungs.find((r) => r > from + EPS);
@@ -418,22 +413,6 @@ export function downRungKg(
     if (v >= w - EPS) return null;
   }
   return v > EPS ? unitToKg(v, l.units) : null;
-}
-
-/**
- * R-660 (E, F): the heaviest weight on this ladder AT OR BELOW `wKg` in the unit on screen (kg): 100 kg read in
- * lb is 220 lb (never 220.5), an 8 kg dumbbell is 15 lb (never 20). A weight already on the ladder is kept
- * exactly. Falls back to `wKg` when nothing lighter is on it. PURE.
- */
-export function floorRungKg(wKg: number, l: Ladder): number {
-  const w = kgToUnit(wKg, l.units);
-  if (Math.abs(rungOf(wKg, l) - w) < 1e-6) return wKg;
-  const pool = l.kind === 'dumbbell' ? [...l.rungs, ...dumbbellSeries(l.units)] : [...l.rungs];
-  if (l.step != null && l.step > EPS) pool.push(r3(Math.floor((w + EPS) / l.step) * l.step));
-  let best: number | null = null;
-  for (const r of pool) if (r > EPS && r <= w + EPS && (best == null || r > best)) best = r;
-  if (best == null) return wKg;
-  return Math.abs(best - w) < 1e-6 ? wKg : unitToKg(best, l.units);
 }
 
 /** Last time's weight, as the Target shows and fills it: its rung (kg). */

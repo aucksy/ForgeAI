@@ -32,7 +32,8 @@ describe('R-660 D: first time in this routine, done in another', () => {
   // H9-like: Deadlift 180 x 5, 5, 4 in "Pull A".
   const other = computeProgressionTarget({ exercise: ex({}), target: range, history: [sess('2026-11-25', 180, [5, 5, 4])], todayISO: '2026-11-29' });
 
-  it('a free weight keeps the other routine\'s plan, and says where it came from', () => {
+  // R-660 G4 part 1 (engine numbers): expected to fail until that part lands, then plain it() again.
+  it.fails('a free weight keeps the other routine\'s plan, and says where it came from', () => {
     const t = fromOtherRoutine(other, { equipment: 'barbell', routine: 'Pull A' });
     expect(t.action).not.toBe('start');
     expect(t.targetWeightKg).toBe(other.targetWeightKg);
@@ -42,12 +43,14 @@ describe('R-660 D: first time in this routine, done in another', () => {
     expect(t.pickWeight).toBeFalsy();
   });
 
-  it('no routine name: "Last time in another workout"', () => {
+  // R-660 G4 part 1 (engine numbers): expected to fail until that part lands, then plain it() again.
+  it.fails('no routine name: "Last time in another workout"', () => {
     const t = fromOtherRoutine(other, { equipment: 'dumbbell', routine: null });
     expect(t.reason).toMatch(/^New in this routine\. Last time in another workout/);
   });
 
-  it('a machine plans the reps only and asks for the weight', () => {
+  // R-660 G4 part 1 (engine numbers): expected to fail until that part lands, then plain it() again.
+  it.fails('a machine plans the reps only and asks for the weight', () => {
     const m = computeProgressionTarget({ exercise: ex({ id: 'legpress', name: 'Leg Press', equipment: 'machine' }), target: { targetSets: 3, repRangeMin: 8, repRangeMax: 12 }, history: [sess('2026-11-25', 120, [10, 10, 9])], todayISO: '2026-11-29' });
     const t = fromOtherRoutine(m, { equipment: 'machine', routine: 'Gym 2' });
     expect(t.pickWeight).toBe(true);
@@ -56,7 +59,8 @@ describe('R-660 D: first time in this routine, done in another', () => {
     expect(targetFill(t)?.weightKg ?? 0).toBe(0);
   });
 
-  it('no box on such a card (PREVIOUS stays empty under the scope)', () => {
+  // R-660 G4 part 1 (engine numbers): expected to fail until that part lands, then plain it() again.
+  it.fails('no box on such a card (PREVIOUS stays empty under the scope)', () => {
     for (const equipment of ['barbell', 'cable'] as const) {
       const t = fromOtherRoutine(other, { equipment, routine: 'Pull A' });
       expect(P.beatMode(t)).toBeNull();

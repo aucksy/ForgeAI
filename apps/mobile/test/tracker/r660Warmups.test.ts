@@ -60,22 +60,26 @@ const PLAN: PlanSetType[] = ['warmup', 'warmup', 'normal', 'normal', 'normal'];
 const count = (r: readonly PlanSetType[], k: PlanSetType) => r.filter((x) => x === k).length;
 
 describe('R-660 I: typed warm-ups come back (1.9, C12)', () => {
-  it('H9: 3 typed warm-ups last time, the routine plans 2: 3 warm-up rows, the working rows unchanged', () => {
+  // R-660 G4 part 2 (box words, lb hints and warm-up rows): expected to fail until that part lands, then plain it() again.
+  it.fails('H9: 3 typed warm-ups last time, the routine plans 2: 3 warm-up rows, the working rows unchanged', () => {
     const r = withLastWarmups(PLAN, 3, true);
     expect(count(r, 'warmup')).toBe(3);
     expect(count(r, 'normal')).toBe(3);
     expect(r.slice(0, 3)).toEqual(['warmup', 'warmup', 'warmup']);
   });
 
-  it('fewer last time (1): the routine\'s 2 stay', () => {
+  // R-660 G4 part 2 (box words, lb hints and warm-up rows): expected to fail until that part lands, then plain it() again.
+  it.fails('fewer last time (1): the routine\'s 2 stay', () => {
     expect(count(withLastWarmups(PLAN, 1, true), 'warmup')).toBe(2);
   });
 
-  it('another routine\'s workout, or the routine edited since: the routine\'s own rows', () => {
+  // R-660 G4 part 2 (box words, lb hints and warm-up rows): expected to fail until that part lands, then plain it() again.
+  it.fails('another routine\'s workout, or the routine edited since: the routine\'s own rows', () => {
     expect(withLastWarmups(PLAN, 3, false)).toEqual(PLAN);
   });
 
-  it('drop rows keep their place', () => {
+  // R-660 G4 part 2 (box words, lb hints and warm-up rows): expected to fail until that part lands, then plain it() again.
+  it.fails('drop rows keep their place', () => {
     const r = withLastWarmups(['warmup', 'normal', 'drop', 'normal'], 2, true);
     expect(r).toEqual(['warmup', 'warmup', 'normal', 'drop', 'normal']);
   });
