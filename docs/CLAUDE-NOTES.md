@@ -82,6 +82,10 @@ STATE 19:30 (resume here; chat compacts at 20% now; after it, read these notes b
   - NEXT unchanged: G2 for R-691 when 2 slots free, then commit _wt_r634b, CI, cloud U634.
 - Chat compacts at 20% now; after it, read these notes before saying we never discussed or he never approved something.
 
+- 30 Nov ~00:00 IST: small-item search. F256 (Verify with WhatsApp) BLOCKED: its files (phoneSignIn.ts, WelcomePhone.tsx, findGym.ts) are in R-658, an active card of ANOTHER chat (e1487a2b, only G7 open); WelcomePhone.tsx is also in my R-680 (a042). D-82 (free plan offers online pay of zero rupees) also touches join-online.html in R-658: wait. F234 (Collected + Paid) is already BUILT in R-669 (only G7 open): its tracker row 'Planned' is stale. C-87/C-14/D-15 need migrations or many files: not inline.
+  - 7 helpers run now: the 6 listed before plus a80b3bd9f62841a0f (code review of the R-680 commits, G5). Start no new helper until two end. R-689 (watch phone-change sync) is in a88d's queue after R-636/R-674.
+  - Next inline pick: F267 (a count badge on the admin Dues tab), if no open card owns its files.
+
 ## R-686. Overnight: build on my best decisions (29 Nov 2026 ~22:20 IST)
 - His words ~22:18 IST: "Yo, I'm going to sleep, so you keep implementing the fixes basis your best decisions. I'll review them in the morning"
 - Meaning: tonight, items marked 'Waits for your yes' are built on my pick, pushed to main, NOT released. Each one goes on the approval page as 'Built on my pick - review' with Before/After, so he can review in the morning and undo any. Release rule unchanged (R-659): no bump, no tag, no upload.
