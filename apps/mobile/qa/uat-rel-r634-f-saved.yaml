@@ -1,0 +1,24 @@
+# Part U634 flow f. Starts on flow e's "Could not save" sheet. Close keeps the typed weight on Add measures;
+# Save again (the read works now) saves and goes back to Body, with no "Could not save".
+appId: com.mettleup.app
+---
+# The backdrop and the page's × are also called "Close": tap the button under the message.
+- tapOn:
+    text: "^Close$"
+    below:
+      text: "^Couldn.t check that day.s earlier entries, so nothing was saved\\. Try again\\.$"
+- extendedWaitUntil:
+    notVisible: "^Could not save$"
+    timeout: 10000
+- assertVisible: "81\\.5"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Save$"
+- tapOn: "^Save$"
+# in-view: the page title, pinned at the top
+- extendedWaitUntil:
+    visible: "^Body$"
+    timeout: 20000
+- assertNotVisible: "^Could not save$"
+- takeScreenshot: rel-r634-10-saved

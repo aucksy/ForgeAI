@@ -14,6 +14,7 @@ import { leavePage } from '@/components/stats/parts';
 import { EmptyState, GhostButton, Icon, IconButton, LoadError, Screen, Sheet, Skeleton, type IconName } from '@/components/ui';
 import { dateWithYear, todayISO } from '@/lib/date';
 import { reportCaught } from '@/lib/reportCaught';
+import { qaRead } from '@/lib/qaFault';
 import { streakText } from '@/lib/streak';
 import { useLoad } from '@/lib/useLoad';
 import { color, radius, space, type } from '@/theme/tokens';
@@ -65,7 +66,7 @@ export default function CalendarScreen() {
       setDayOpen({ day, items: null });
       let items: HistoryItem[];
       try {
-        items = await getHistoryOnDay(day);
+        items = await qaRead('calendar/day-read', () => getHistoryOnDay(day));
       } catch (e) {
         reportCaught('calendar/day-read', e);
         if (dayAsked.current !== day) return;

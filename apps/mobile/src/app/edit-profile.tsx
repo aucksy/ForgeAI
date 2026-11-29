@@ -19,6 +19,7 @@ import { ProfileCard, tellProfileChangeLost } from '@/components/settings/Profil
 import { AUTOSAVE_DELAY_MS, SAVED_SHOWN_MS } from '@/components/settings/profileAutosave';
 import { updateProfile } from '@/db/queuedWrites';
 import { getProfile } from '@/db/repos/userRepo';
+import { qaRead } from '@/lib/qaFault';
 import { goBack } from '@/lib/goBack';
 import { isNoProfileYet, reportCaught } from '@/lib/reportCaught';
 import { tell } from '@/lib/tell';
@@ -88,7 +89,7 @@ export default function EditProfileScreen() {
 
   useEffect(() => {
     let alive = true;
-    Promise.all([getProfile(), getProfileExtras()])
+    Promise.all([qaRead('profile/read', getProfile), getProfileExtras()])
       .then(([p, x]) => {
         if (!alive) return;
         stored.current = { name: p.name, bio: x.bio, link: x.link };

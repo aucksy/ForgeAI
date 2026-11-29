@@ -1055,6 +1055,7 @@ export const NO_HELP_SCREENS = {
   'apps/mobile/src/app/qa-signin.tsx': 'Redirect: a test-build link that switches "Continue with your phone number" on for one phone test (F203); goes straight back.',
   'apps/mobile/src/app/qa-help.tsx': 'Redirect: a test-build link that adds a made-up answered question for the reply pictures (R-452); goes straight back.',
   'apps/mobile/src/app/qa-push.tsx': 'Redirect: a test-build link that makes the gym message channels for the cloud pop-up check (R-501); goes straight back.',
+  'apps/mobile/src/app/qa-fail.tsx': 'Redirect: a test-build link that makes one named read fail on purpose for the "Couldn\'t load" pictures (R-634); goes straight back.',
   'apps/mobile/src/app/analytics.tsx': 'Redirect: an old link that opens Charts.',
   'apps/mobile/src/app/bodyweight.tsx': 'Redirect: an old link that opens Body.',
   'apps/mobile/src/app/library/index.tsx': 'Redirect: an old link that opens Exercises.',

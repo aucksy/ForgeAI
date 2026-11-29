@@ -174,7 +174,20 @@
   "apps/mobile/test/lib/caughtGuard.test.ts",
   "apps/mobile/test/app/r634Slice1.test.ts",
   "docs/designs/R-634.md",
-  "docs/changes/R-634.json"
+  "docs/changes/R-634.json",
+  "apps/mobile/src/lib/qaFault.ts",
+  "apps/mobile/src/app/qa-fail.tsx",
+  "apps/mobile/test/lib/qaFault.test.ts",
+  "apps/mobile/qa/run-device-qa.sh",
+  "apps/mobile/qa/uat-rel-r634-a-calendar.yaml",
+  "apps/mobile/qa/uat-rel-r634-b-profile.yaml",
+  "apps/mobile/qa/uat-rel-r634-c-details.yaml",
+  "apps/mobile/qa/uat-rel-r634-d-photos.yaml",
+  "apps/mobile/qa/uat-rel-r634-e-save.yaml",
+  "apps/mobile/qa/uat-rel-r634-f-saved.yaml",
+  ".github/workflows/qa-device.yml",
+  "scripts/ci/qa_shards.py",
+  "deploy/panel/helpArticles.js"
  ],
  "gates": {
   "G0_family": {
@@ -275,7 +288,8 @@
   "Your profile: values refused on leaving (blank name, bad link, age under 18) are dropped without a word (validation on leave, not a caught failure).",
   "Add measures: a 'pictures only' Save closes without moving the pictures to the chosen day (a missing move, not a caught failure).",
   "Photo backup service (src/tracker/services/photoBackup.ts) swallows its own restore failures, so the start-up restore and Progress photos never see them (outside slice 1 files; slice 3 backup).",
-  "The app-wide sheet (confirmStore) replaces a question that is already open when a new sheet arrives (shared component, frozen folder)."
+  "The app-wide sheet (confirmStore) replaces a question that is already open when a new sheet arrives (shared component, frozen folder).",
+  "Typecheck on main is red from another card's tests (test/plan/r633-*.test.ts use it.failing, which vitest does not have): run 46260091029 stopped at Typecheck before vitest; R-634's own files have no type error in that log. Owner of the fix: card R-633."
  ],
  "gate_log": [
   {

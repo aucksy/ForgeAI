@@ -24,6 +24,7 @@ import type { ChipOption } from '@/components/settings/ChipGroup';
 import { ageToText, EXPERIENCE_OPTIONS, heightForUnits, heightToText } from '@/components/settings/profileFields';
 import { Card, Icon, LoadError, UndoBar } from '@/components/ui';
 import { getProfile } from '@/db/repos/userRepo';
+import { qaRead } from '@/lib/qaFault';
 import { updateProfile } from '@/db/queuedWrites';
 import { getMemberPhone, setMemberPhone } from '@/onboarding/db/dataActions';
 import { NAME_MAX } from '@/onboarding/form';
@@ -190,7 +191,7 @@ export function ProfileCard({ onSaved, showHint = true }: { onSaved?: () => void
   useEffect(() => {
     let alive = true;
     Promise.all([
-      getProfile(),
+      qaRead('profile/details-read', getProfile),
       getMemberPhone().catch((e: unknown) => {
         reportCaught('profile/phone-read', e);
         return null;

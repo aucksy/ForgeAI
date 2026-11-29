@@ -1,0 +1,37 @@
+# Part U634 flow e. Starts on flow d's Body page with the photos failed.
+#  1. Try again: the photos block is back, the failure line is gone.
+#  2. Add measures with its read of earlier entries failing (when the page opens AND again at Save): a typed
+#     weight and Save say "Could not save" and "Couldn't check that day's earlier entries, so nothing was
+#     saved. Try again." (never a save that could replace a weigh-in without asking).
+# Ends on the refused save: run-device-qa.sh photographs it with its screen tree (feel_shot).
+appId: com.mettleup.app
+---
+- tapOn: "^Try again: Couldn.t load your photos$"
+- extendedWaitUntil:
+    notVisible: "^Couldn.t load your photos$"
+    timeout: 20000
+- takeScreenshot: rel-r634-08-photos-retried
+- openLink: "mettleup://qa-fail?at=add-measures/history*2"
+# in-view: the page title bar button, pinned at the top
+- extendedWaitUntil:
+    visible: "^Add measures$"
+    timeout: 20000
+- tapOn: "^Add measures$"
+- extendedWaitUntil:
+    visible: "Body weight in (kg|lb)"
+    timeout: 20000
+- tapOn: "Body weight in (kg|lb)"
+- inputText: " 81.5"
+- hideKeyboard
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Save$"
+- tapOn: "^Save$"
+# in-view: a pop-up sheet over the page
+- extendedWaitUntil:
+    visible: "^Could not save$"
+    timeout: 20000
+# in-view: a pop-up sheet over the page, it does not scroll
+- assertVisible: "^Couldn.t check that day.s earlier entries, so nothing was saved\\. Try again\\.$"
+- takeScreenshot: rel-r634-09-save-refused

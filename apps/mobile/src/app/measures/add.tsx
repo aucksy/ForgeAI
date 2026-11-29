@@ -10,6 +10,7 @@ import { Text, View } from 'react-native';
 
 import { askConfirm, Card, GhostButton, IconButton, PrimaryButton, Screen } from '@/components/ui';
 import { getBodyWeightHistory } from '@/db/repos/userRepo';
+import { qaRead } from '@/lib/qaFault';
 import { logBodyWeight } from '@/db/queuedWrites';
 import { todayISO } from '@/lib/date';
 import { trimNum } from '@/lib/format';
@@ -51,7 +52,7 @@ export default function AddMeasuresScreen() {
 
   useEffect(() => {
     let alive = true;
-    void Promise.all([getBodyWeightHistory(), getMeasurements()])
+    void Promise.all([qaRead('add-measures/history', getBodyWeightHistory), getMeasurements()])
       .then(([w, m]) => {
         if (!alive) return;
         setWeights(w);
@@ -121,7 +122,7 @@ export default function AddMeasuresScreen() {
       let entries = entriesRead;
       if (!historyRead) {
         try {
-          [weights, entries] = await Promise.all([getBodyWeightHistory(), getMeasurements()]);
+          [weights, entries] = await Promise.all([qaRead('add-measures/history', getBodyWeightHistory), getMeasurements()]);
           setWeights(weights);
           setEntries(entries);
           setHistoryRead(true);

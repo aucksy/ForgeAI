@@ -1,0 +1,16 @@
+# Part U634 flow c. Starts on flow b's failed Your profile page. Try again: the page loads (the name box is
+# back), and the details card under it (goal, experience, age, height) has its own read failing:
+# "Couldn't load your goal, age and height" with its own Try again; the rest of the page still works.
+# Ends on the failed card: run-device-qa.sh photographs it with its screen tree (feel_shot).
+appId: com.mettleup.app
+---
+- tapOn: "^Try again: Couldn.t load your profile$"
+- extendedWaitUntil:
+    notVisible: "^Couldn.t load your profile$"
+    timeout: 20000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Couldn.t load your goal, age and height$"
+- assertVisible: "^Try again: Couldn.t load your goal, age and height$"
+- takeScreenshot: rel-r634-05-details-failed

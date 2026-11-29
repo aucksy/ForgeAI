@@ -17,6 +17,7 @@ import { StatHeading, leavePage } from '@/components/stats/parts';
 import { askConfirm, Card, Chip, EmptyState, Icon, IconButton, LoadError, Screen, Skeleton, UndoBar } from '@/components/ui';
 import { CHIP_TOUCH_SLOP } from '@/components/ui/Chip';
 import { getBodyWeightHistory } from '@/db/repos/userRepo';
+import { qaRead } from '@/lib/qaFault';
 import { dateWithYear, tinyDateWithYear, todayISO } from '@/lib/date';
 import { trimNum } from '@/lib/format';
 import { reportCaught } from '@/lib/reportCaught';
@@ -98,7 +99,7 @@ export default function MeasuresScreen() {
         reportCaught('body/measures-read', e);
         if (alive) setFailed(true);
       });
-    getProgressPhotos()
+    qaRead('body/photos-read', getProgressPhotos)
       .then((p) => {
         if (!alive) return;
         setPhotos(p);

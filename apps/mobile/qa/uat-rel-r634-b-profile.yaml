@@ -1,0 +1,41 @@
+# Part U634 flow b. Starts on flow a's failed day sheet.
+#  1. Try again: the day's workouts show ("1 workout" under the date), the failure line is gone.
+#  2. Your profile (Profile tab -> Edit profile) with its read failing: "Couldn't load your profile" with
+#     Try again, never the old grey pop-up or an empty page.
+#  3. Life event: Home, then back into the app (not closed): the same failure and Try again are still there.
+# Ends on the failed page: run-device-qa.sh photographs it with its screen tree (feel_shot).
+appId: com.mettleup.app
+---
+- tapOn: "^Try again: Couldn.t load this day$"
+# in-view: the subtitle of a pop-up sheet
+- extendedWaitUntil:
+    visible: "^\\d+ workouts?$"
+    timeout: 20000
+- assertNotVisible: "^Couldn.t load this day$"
+- takeScreenshot: rel-r634-02-calendar-day-retried
+- runFlow: sub-back-to-tabs.yaml
+- openLink: "mettleup://qa-fail?at=profile/read,profile/details-read"
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 30000
+- tapOn:
+    text: "^Profile$"
+    index: 0
+- tapOn: "^Edit profile$"
+# in-view: the page just opened: the failure is the whole page
+- extendedWaitUntil:
+    visible: "^Couldn.t load your profile$"
+    timeout: 20000
+- assertVisible: "^Try again: Couldn.t load your profile$"
+- assertNotVisible: "^OK$"
+- takeScreenshot: rel-r634-03-profile-failed
+# ---------------------------------------------------------------- life event: Home and back
+- pressKey: Home
+- launchApp:
+    stopApp: false
+# in-view: the page just opened: the failure is the whole page
+- extendedWaitUntil:
+    visible: "^Couldn.t load your profile$"
+    timeout: 20000
+- assertVisible: "^Try again: Couldn.t load your profile$"
+- takeScreenshot: rel-r634-04-profile-failed-after-home

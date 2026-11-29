@@ -1,0 +1,27 @@
+# Part U634 flow d. Starts on flow c's failed details card.
+#  1. Try again: the card shows its choices again ("Goal"), the failure line is gone.
+#  2. Body (Profile tab -> Your progress -> Body) with the photos read failing: "Couldn't load your photos"
+#     with Try again, and no "Add a progress photo" button while the photos are unknown.
+# Ends on the failed photos block: run-device-qa.sh photographs it with its screen tree (feel_shot).
+appId: com.mettleup.app
+---
+- tapOn: "^Try again: Couldn.t load your goal, age and height$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Goal$"
+- assertNotVisible: "^Couldn.t load your goal, age and height$"
+- takeScreenshot: rel-r634-06-details-retried
+- runFlow: sub-back-to-tabs.yaml
+- openLink: "mettleup://qa-fail?at=body/photos-read"
+- runFlow:
+    file: sub-progress-row.yaml
+    env:
+      ROW: "Body"
+# in-view: the photos block at the top of the page just opened
+- extendedWaitUntil:
+    visible: "^Couldn.t load your photos$"
+    timeout: 20000
+- assertVisible: "^Try again: Couldn.t load your photos$"
+- assertNotVisible: "^Add a progress photo$"
+- takeScreenshot: rel-r634-07-photos-failed

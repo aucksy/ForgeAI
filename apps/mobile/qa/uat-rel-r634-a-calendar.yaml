@@ -1,0 +1,32 @@
+# Part U634 flow a (also alone: only=u634). R-634 slice 1: a read that fails shows "Couldn't load ..." with
+# Try again, never an empty or blank page. The QA build's 'readFail' stand-in makes one named read fail on
+# purpose (mettleup://qa-fail?at=<place>, lib/qaFault.ts); each place fails once, so Try again then works.
+# From a fresh install with the demo: Profile -> Calendar -> a day with a workout. The day sheet says
+# "Couldn't load this day" with Try again, and never "No workout that day." (the old answer, which was wrong).
+# Ends on the failed sheet: run-device-qa.sh photographs it with its screen tree (feel_shot).
+appId: com.mettleup.app
+---
+- runFlow: gate-demo.yaml
+- openLink: "mettleup://qa-fail?at=calendar/day-read"
+- runFlow:
+    file: sub-profile-tile.yaml
+    env:
+      TILE: "Calendar"
+# in-view: the top of the page just opened
+- extendedWaitUntil:
+    visible: "Log a past workout"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "^\\w{3} \\d+ \\w+, \\d+ workouts?$"
+    timeout: 20000
+    centerElement: true
+- tapOn:
+    text: "^\\w{3} \\d+ \\w+, \\d+ workouts?$"
+    index: 0
+- extendedWaitUntil:
+    visible: "^Couldn.t load this day$"
+    timeout: 20000
+# in-view: a sheet over the calendar, it does not scroll
+- assertVisible: "^Try again: Couldn.t load this day$"
+- assertNotVisible: "^No workout that day\\.$"
+- takeScreenshot: rel-r634-01-calendar-day-failed
