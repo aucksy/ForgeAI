@@ -532,7 +532,7 @@ internal object RestTimerSizes {
   const val STATUS = 22f
 }
 
-/** Rest timer (screen 1; 4b without the heart line; 5a with "♥ Finding pulse", round 3; was "♥ —"). */
+/** Rest timer (screen 1; 4b without the heart line; 5a with "♥ Finding…", round 3; was "♥ —"). */
 @Composable
 internal fun RestTimerScreen(
   card: SetCard,

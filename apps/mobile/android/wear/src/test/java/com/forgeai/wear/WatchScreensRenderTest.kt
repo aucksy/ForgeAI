@@ -132,7 +132,7 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
 
   // R-636 (owner, 28 Nov 2026: "not capturing the heart rate when it's dim"): the dim rest timer and between-rests
   // screens show the live heart rate while the sensor reads. 30 Nov 2026 G5 feel review round 3: while it searches,
-  // "♥ Finding pulse"; off the body, "♥ Check strap", in the same place (as bright), grey, never the old number;
+  // "♥ Finding…"; off the body, "♥ Check strap", in the same place (as bright), grey, never the old number;
   // unavailable: no line.
   @Test fun dimHeartRestTimer() = shot("15-dim-heart-rest-timer-ambient", Shot(resting(), ring = true, bpm = 128.0, present = listOf("heart", "clock")), ambient = true)
 

@@ -309,7 +309,7 @@ class WatchLayoutTest {
    * R-636 (owner, 28 Nov 2026: "not capturing the heart rate when it's dim"): the dim screen shows the heart line
    * while the sensor reads a real number. Never an old number, never 0; unavailable or no sensor: no line.
    * 30 Nov 2026 G5 feel review round 3 (both reviewers, MUST FIX): words, not a bare dash. Searching says
-   * "♥ Finding pulse" (bright and dim; was "♥ —"). Off the body says "♥ Check strap" (was "♥ Off wrist", which is
+   * "♥ Finding…" (bright and dim; was "♥ —"). Off the body says "♥ Check strap" (was "♥ Off wrist", which is
    * false for someone wearing a loose watch, and did not say what to do).
    */
   @Test
@@ -317,9 +317,9 @@ class WatchLayoutTest {
     // Bright: the number while it reads.
     assertEquals(WatchCopy.HeartLine("♥ 132", false), WatchCopy.heartLine(true, HeartRate.Status.READING, 132.0, false))
     // Searching: words, bright and dim, never the number left over.
-    assertEquals(WatchCopy.HeartLine("♥ Finding pulse", true), WatchCopy.heartLine(true, HeartRate.Status.WAITING, null, false))
-    assertEquals(WatchCopy.HeartLine("♥ Finding pulse", true), WatchCopy.heartLine(true, HeartRate.Status.WAITING, 128.0, true))
-    assertEquals(WatchCopy.HeartLine("♥ Finding pulse", true), WatchCopy.heartLine(true, HeartRate.Status.WAITING, null, true))
+    assertEquals(WatchCopy.HeartLine("♥ Finding…", true), WatchCopy.heartLine(true, HeartRate.Status.WAITING, null, false))
+    assertEquals(WatchCopy.HeartLine("♥ Finding…", true), WatchCopy.heartLine(true, HeartRate.Status.WAITING, 128.0, true))
+    assertEquals(WatchCopy.HeartLine("♥ Finding…", true), WatchCopy.heartLine(true, HeartRate.Status.WAITING, null, true))
     assertNull(WatchCopy.heartLine(false, HeartRate.Status.READING, 132.0, false))
     assertNull(WatchCopy.heartLine(true, HeartRate.Status.NO_SENSOR, null, false))
     // Dim and reading: the live number.
@@ -412,8 +412,9 @@ class WatchLayoutTest {
     val s = LogLayout.topRowSize(24.8f, ring = true) { size -> 8.5f * size }
     assertTrue("$s", s < 24.8f && s > 24.8f * 0.7f && 8.5f * s <= LogLayout.topRowRoom(s, ring = true) + 0.01f)
     assertTrue("$s", 8.5f * (s + 0.5f) > LogLayout.topRowRoom(s + 0.5f, ring = true))
-    // Never below 70 % of the size asked for.
-    assertEquals(24.8f * 0.7f, LogLayout.topRowSize(24.8f, ring = true) { size -> 100f * size }, 0.01f)
+    // Never below 70 % of the normal size (also at the largest text).
+    assertEquals(22f * 0.7f, LogLayout.topRowSize(24.8f, ring = true) { size -> 100f * size }, 0.01f)
+    assertEquals(20f * 0.7f, LogLayout.topRowSize(20f, ring = true) { size -> 100f * size }, 0.01f)
     // The ring leaves less room than the glass.
     assertTrue(LogLayout.topRowRoom(22f, ring = true) < LogLayout.topRowRoom(22f, ring = false))
   }

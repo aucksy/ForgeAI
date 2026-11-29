@@ -368,7 +368,7 @@ object WatchCopy {
   }
 
   /**
-   * The heart-rate line: [text] is "♥ 132", or words while [waiting] (no reading): "♥ Finding pulse" ([FINDING]),
+   * The heart-rate line: [text] is "♥ 132", or words while [waiting] (no reading): "♥ Finding…" ([FINDING]),
    * "♥ Check strap" ([OFF_WRIST]), or "♥ —" (bright only: the sensor is not running).
    */
   data class HeartLine(val text: String, val waiting: Boolean)
@@ -381,7 +381,7 @@ object WatchCopy {
   const val OFF_WRIST = "Check strap"
 
   /** Round 3 (both reviewers, MUST FIX: a bare "♥ —" meant nothing): the words while the sensor looks for a pulse. */
-  const val FINDING = "Finding pulse"
+  const val FINDING = "Finding…"
 
   /**
    * Null (no line, the column re-centres) when the member said no or the watch has no sensor. Bright: the
@@ -393,7 +393,7 @@ object WatchCopy {
    * went); never the old number. Unavailable, or READING with 0 or no number: no line.
    * Round 2 (30 Nov 2026, both fresh reviewers, MUST FIX): off the wrist is not "searching": bright and dim say
    * their own words, so the member can tell "wait" from "the watch is loose".
-   * Round 3 (30 Nov 2026, both reviewers, MUST FIX): words, not a dash. Searching (WAITING) says "♥ Finding pulse"
+   * Round 3 (30 Nov 2026, both reviewers, MUST FIX): words, not a dash. Searching (WAITING) says "♥ Finding…"
    * ([FINDING]) bright and dim, never a number left over; off the body "♥ Check strap" ([OFF_WRIST]). The bright
    * "♥ —" stays only where nothing is searching (the sensor is off, or no number yet with no live status).
    */

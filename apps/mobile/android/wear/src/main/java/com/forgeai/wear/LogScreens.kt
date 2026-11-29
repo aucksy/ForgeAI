@@ -66,7 +66,7 @@ import kotlin.math.ceil
  * 6 exercise done, 7 not saved; each has its always-on (dim) form: black, ink #BDBDBD, grey
  * #7A7A7A, outlines only, no fills, no seconds, no buttons; R-636 (28 Nov 2026, owner: "not capturing the
  * heart rate when it's dim"): the live heart rate next to the time while the sensor reads (before: none);
- * 30 Nov 2026 G5 feel review: words there while it searches or is off the wrist (round 3: "♥ Finding pulse",
+ * 30 Nov 2026 G5 feel review: words there while it searches or is off the wrist (round 3: "♥ Finding…",
  * "♥ Check strap"), and the dim heart is the one
  * small filled grey-white mark every dim screen uses (DimHeartLine), the only fill on a dim screen.
  * The flow itself (what each tap does) is pure, in WatchLog.kt; MainActivity keeps its state.
@@ -192,10 +192,11 @@ internal object LogLayout {
   /**
    * Round 3 (words in the heart's place, both reviewers): the row's text size. Unchanged when the row fits
    * ([widthAt] gives its width in px at 456 for a size); else the largest size, in 0.5 px steps down, that fits
-   * [topRowRoom]; never below 70 % of [size]. Only the rest screen's row inside the ring needs it today.
+   * [topRowRoom]; never below 70 % of the normal size (topBarText at 1, so the largest text never ends
+   * up bigger than the room allows; measured: "Check strap" fits from 15.5 px, "Finding…" from 18.5). Only the rest screen's row inside the ring needs it today.
    */
   fun topRowSize(size: Float, ring: Boolean, widthAt: (Float) -> Float): Float {
-    val floor = size * 0.7f
+    val floor = minOf(size, topBarText(1f)) * 0.7f
     var s = size
     while (s > floor) {
       if (widthAt(s) <= topRowRoom(s, ring)) return s
@@ -260,7 +261,7 @@ private fun fillIcon(d: String, color: Color): ImageVector =
  * is off the wrist ([WatchCopy.heartLine]). 30 Nov 2026 G5 feel review: the dim heart is [DimHeartLine], the
  * same grey-white filled heart and SemiBold grey number as the dim rest screens (was a thin orange outline with
  * a bold white number brighter than the clock).
- * Round 3 (both reviewers, MUST FIX): "♥ Finding pulse" / "♥ Check strap", and the heart grey with no reading
+ * Round 3 (both reviewers, MUST FIX): "♥ Finding…" / "♥ Check strap", and the heart grey with no reading
  * ([HeartInk], the bright one was the accent). Words are wider than a number: inside the rest ring ([ring]) the
  * whole row is drawn a little smaller when it would touch the ring ([LogLayout.topRowSize]); elsewhere it fits.
  */

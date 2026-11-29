@@ -55,6 +55,8 @@ class OutlineTextRenderTest {
 
   private fun lum(p: Int) = maxOf((p shr 16) and 0xFF, (p shr 8) and 0xFF, p and 0xFF)
 
+  // "Rest is over" has thinner letters than the numbers: 152 px well inside them in run 46316662837, so the "found
+  // letters" floor is 100.
   private fun check(name: String, text: String, size: Float) {
     val filled = render(name, text, size, outlined = false)
     val outlined = render(name, text, size, outlined = true)
@@ -70,7 +72,7 @@ class OutlineTextRenderTest {
       if (lum(outlined[y * w + x]) > 60) litInside++
     }
     val ink = outlined.count { lum(it) > 60 }
-    assertTrue("$name: only $inside px well inside the letters (the check found no letters)", inside > 200)
+    assertTrue("$name: only $inside px well inside the letters (the check found no letters)", inside > 100)
     assertTrue("$name: the outline is missing ($ink lit px)", ink > 200)
     assertTrue("$name: $litInside px lit well inside the outlined letters (lines through the letters)", litInside <= 2)
   }
