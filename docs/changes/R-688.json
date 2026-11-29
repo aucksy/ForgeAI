@@ -30,7 +30,8 @@
     "apps/mobile/src/tracker/services/draftSets.ts",
     "apps/mobile/src/tracker/store/activeWorkoutStore.ts",
     "apps/mobile/src/tracker/services/volumeService.ts",
-    "apps/mobile/src/tracker/engine/logTypes.ts"
+    "apps/mobile/src/tracker/engine/logTypes.ts",
+    "apps/mobile/qa/real-workout-w3.yaml"
   ],
   "gates": {
     "G0_family": {
