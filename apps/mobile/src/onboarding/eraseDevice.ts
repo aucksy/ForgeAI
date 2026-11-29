@@ -61,10 +61,11 @@ export async function runEraseSteps(steps: readonly EraseStep[]): Promise<string
 /**
  * PURE (C6-2). The line the Erase confirm adds while the phone is in a gym: the gym is told the
  * member left — at once, or when the phone is back online. Empty when in no gym.
+ * R-680 fix 6 (G5 fresh eyes, 30 Nov 2026): no "also" — the line now comes first, so "also" pointed at nothing.
  */
 export function eraseGymNote(gymName: string | null | undefined): string {
   if (!gymName) return '';
-  return `You also leave ${gymName}. If you are offline, the gym is told when your phone is back online.`;
+  return `You leave ${gymName}. If you are offline, the gym is told when your phone is back online.`;
 }
 
 /** Files the app wrote into the documents folder for the member to share (spreadsheets). */

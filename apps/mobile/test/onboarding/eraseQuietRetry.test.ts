@@ -249,9 +249,8 @@ describe('ERASE_LEFT: what still fails after Try again is finished at the next s
 
 describe('the two choices and their confirms', () => {
   const base = { withCoach: false, driveUsed: false, healthConnectUsed: false, gymNote: '', hasMedia: false, unsent: false, neverSaved: false };
-  // R-680 fix 4 (G5 pictures, 30 Nov 2026): "your gym link" is named only for a member who has a gym.
+  // R-680 fix 4 and fix 6 (G5, 30 Nov 2026): "your gym link" is never named; a gym member reads "You leave <gym>." first.
   const WHAT = 'This erases from this phone: every workout, record, routine, body entry, photo and video, and your settings. The app will be like new.';
-  const WHAT_GYM = 'This erases from this phone: every workout, record, routine, body entry, photo and video, your gym link, and your settings. The app will be like new.';
 
   it('the choice: two plain options, each with one line that says what it does', () => {
     expect(ERASE_WORDS.chooseTitle).toBe('What do you want to do?');
@@ -289,14 +288,14 @@ describe('the two choices and their confirms', () => {
     expect(ERASE_WORDS.deleteConfirm).toBe('Delete my account');
     const b = eraseConfirmBody({ ...base, scope: 'phone-and-account', gymNote: eraseDevice.eraseGymNote('Iron Temple Fitness') });
     expect(b).toBe(
-      `This deletes your MettleUp account. Everything saved in it is deleted permanently after 7 days. To get it back, write to contact@mettleup.fit within those 7 days. You also leave Iron Temple Fitness. If you are offline, the gym is told when your phone is back online. Your gym keeps its own records of your membership and visits. ${WHAT_GYM}`,
+      `This deletes your MettleUp account. Everything saved in it is deleted permanently after 7 days. To get it back, write to contact@mettleup.fit within those 7 days. You leave Iron Temple Fitness. If you are offline, the gym is told when your phone is back online. Your gym keeps its own records of your membership and visits. ${WHAT}`,
     );
     expect(b).not.toContain('still saved');
   });
 
   it('the gym records line is on Delete only, never on Start over', () => {
     const b = eraseConfirmBody({ ...base, scope: 'phone', gymNote: eraseDevice.eraseGymNote('Iron Gym') });
-    expect(b).toContain('You also leave Iron Gym.');
+    expect(b).toContain('You leave Iron Gym.');
     expect(b).not.toContain('own records');
   });
 
@@ -310,24 +309,27 @@ describe('the two choices and their confirms', () => {
 
   it('the AI keys are named only when the member used them', () => {
     expect(eraseConfirmBody({ ...base, scope: null, withCoach: true })).toContain('photo and video, your AI keys, and your settings.');
-    expect(eraseConfirmBody({ ...base, scope: null, withCoach: true, gymNote: 'You also leave Iron Gym.' })).toContain('photo and video, your AI keys, your gym link, and your settings.');
+    expect(eraseConfirmBody({ ...base, scope: null, withCoach: true, gymNote: 'You leave Iron Gym.' })).toContain('photo and video, your AI keys, and your settings.');
   });
 
-  it('R-680 fix 4: "your gym link" only for a member with a gym; the Drive link alone reads as one link', () => {
+  it('R-680 fix 4 and 6: "your gym link" is never named (a gym member read "You leave <gym>." first); the Drive link reads as one link', () => {
     expect(eraseConfirmBody({ ...base, scope: null })).not.toContain('gym link');
     expect(eraseConfirmBody({ ...base, scope: 'phone' })).not.toContain('gym');
     expect(eraseConfirmBody({ ...base, scope: null, driveUsed: true })).toContain('photo and video, your Google Drive link, and your settings.');
-    expect(eraseConfirmBody({ ...base, scope: null, driveUsed: true, gymNote: 'You also leave Iron Gym.' })).toContain('your gym and Google Drive links, and your settings.');
+    expect(eraseConfirmBody({ ...base, scope: null, driveUsed: true, gymNote: 'You leave Iron Gym.' })).toContain('photo and video, your Google Drive link, and your settings.');
+    expect(eraseConfirmBody({ ...base, scope: 'phone', gymNote: 'You leave Iron Gym.' })).not.toContain('gym link');
+    // fix 6: "also" pointed at nothing once the gym line came first.
+    expect(eraseDevice.eraseGymNote('Iron Gym')).not.toMatch(/\balso\b/);
   });
 
   it('R-680 fix 5: the gym line comes first (after the account line on Delete), word for word', () => {
     const note = eraseDevice.eraseGymNote('QA Test Gym');
     const erase = eraseConfirmBody({ ...base, scope: null, gymNote: note });
-    expect(erase.startsWith('You also leave QA Test Gym. If you are offline, the gym is told when your phone is back online. This erases')).toBe(true);
+    expect(erase.startsWith('You leave QA Test Gym. If you are offline, the gym is told when your phone is back online. This erases')).toBe(true);
     // The phone flow uat-e reads it with this pattern.
-    expect(erase).toMatch(/You also leave QA Test Gym\..*the gym is told/i);
+    expect(erase).toMatch(/You leave QA Test Gym\..*the gym is told/i);
     const startOver = eraseConfirmBody({ ...base, scope: 'phone', gymNote: note });
-    expect(startOver.startsWith(`${note} ${WHAT_GYM}`)).toBe(true);
+    expect(startOver.startsWith(`${note} ${WHAT}`)).toBe(true);
     const del = eraseConfirmBody({ ...base, scope: 'phone-and-account', gymNote: note });
     expect(del.startsWith(`${ERASE_WORDS.deleteWarn} ${note} ${ERASE_WORDS.gymRecords} `)).toBe(true);
   });

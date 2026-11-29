@@ -57,11 +57,12 @@ export function eraseNeedsChoice(signedIn: boolean): boolean {
 }
 
 /**
- * What the phone part of the erase removes, in one line. Names the Drive link only while there is one (R-320), and
- * the gym link only for a member who has a gym (R-680 fix 4, G5 pictures: a solo member read "your gym link").
+ * What the phone part of the erase removes, in one line. Names the Drive link only while there is one (R-320).
+ * R-680 fix 4 then fix 6 (G5 fresh eyes, 30 Nov 2026): never "your gym link". A solo member has none, and a gym
+ * member already read "You leave <gym>." first, so naming the link again said the same thing twice.
  */
-export function erasePhoneWhat(withCoach: boolean, driveLinked = false, hasGym = false): string {
-  const links = hasGym && driveLinked ? 'your gym and Google Drive links' : hasGym ? 'your gym link' : driveLinked ? 'your Google Drive link' : '';
+export function erasePhoneWhat(withCoach: boolean, driveLinked = false): string {
+  const links = driveLinked ? 'your Google Drive link' : '';
   const extra = [withCoach ? 'your AI keys' : '', links].filter(Boolean).map((x) => `${x}, `).join('');
   return `${ERASE_WORDS.what} ${extra}and your settings. The app will be like new.`;
 }
@@ -122,7 +123,7 @@ export function eraseConfirmBody(opts: {
     lines.push(opts.gymNote);
     if (opts.scope === 'phone-and-account') lines.push(ERASE_WORDS.gymRecords);
   }
-  lines.push(erasePhoneWhat(opts.withCoach, opts.driveUsed, opts.gymNote !== ''));
+  lines.push(erasePhoneWhat(opts.withCoach, opts.driveUsed));
   if (opts.scope === 'phone') {
     lines.push(ERASE_WORDS.stillSaved);
     if (opts.hasMedia) lines.push(ERASE_WORDS.mediaNotSaved);

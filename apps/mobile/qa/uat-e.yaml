@@ -33,8 +33,8 @@ appId: com.mettleup.app
     timeout: 10000
 # R-320: Google Drive is named only while a Drive link exists (none on this phone).
 - assertVisible: '(?i).*every workout, record, routine, body entry, photo and video.*your settings.*'
-- assertNotVisible: '.*You also leave .*'
-# R-680 fix 4: no gym, so no "gym link" in what goes.
+- assertNotVisible: '.*You leave .*'
+# R-680 fix 4 and 6: "gym link" is never named in what goes.
 - assertNotVisible: '.*gym link.*'
 - takeScreenshot: ue-01-erase-solo-question
 - runFlow:
@@ -215,7 +215,9 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: 'Erase all data\?'
     timeout: 10000
-- assertVisible: '(?i).*You also leave ${TGYM}\..*the gym is told.*'
+- assertVisible: '(?i).*You leave ${TGYM}\..*the gym is told.*'
+# R-680 fix 6: the gym is said once, not again as "your gym link".
+- assertNotVisible: '.*gym link.*'
 - takeScreenshot: ue-06-erase-gym-question
 - runFlow:
     file: sub-see.yaml
