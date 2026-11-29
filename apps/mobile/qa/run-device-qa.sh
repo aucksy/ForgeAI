@@ -2403,6 +2403,9 @@ part_u632() {
   adb shell cmd uimode night no >/dev/null 2>&1 || true
   mkdir -p "$OUT/feel" "$OUT/feel-r632"
   uat_flow uatr632 uat-rel-r632-erase.yaml && feel_shot r632-reopened-welcome || rc=1
+  # The deliberate progress-photo error is excused only in this part's own log (qa_report.py); clear the
+  # phone log so the run's final logcat does not list it again as a new error (runs 46266595592, 46266617145).
+  adb logcat -c 2>/dev/null || true
   adb shell cmd uimode night "${was:-no}" >/dev/null 2>&1 || true
   cp "$OUT"/feel/r632-* "$OUT/feel-r632/" 2>/dev/null || true
   python3 "$QA_DIR/feel_facts.py" facts "$OUT/feel-r632" > "$OUT/feel-r632/screen-facts.md" 2>> "$OUT/feel-r632/facts.err" || true
