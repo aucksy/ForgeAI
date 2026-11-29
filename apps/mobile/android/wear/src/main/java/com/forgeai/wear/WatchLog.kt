@@ -177,6 +177,9 @@ object LogMath {
   fun showsWarmChip(e: SetEntry, setLabel: String): Boolean =
     e.warm && !setLabel.trim().startsWith(WatchCopy.WARM_UP_CHIP, ignoreCase = true)
 
+  /** R-674 feel review: the set line itself is the warm-up pill when it says so ("Warm-up 1 of 2"). PURE. */
+  fun warmLabelPill(setLabel: String): Boolean = setLabel.trim().startsWith(WatchCopy.WARM_UP_CHIP, ignoreCase = true)
+
   /*
    * R-455 (owner, 12 Nov 2026: "it's not that clearly apparent ... that someone can actually tap the numbers and
    * change it using the dial ... keep it minimalistic"). The dial now works at once (a turn with nothing tapped

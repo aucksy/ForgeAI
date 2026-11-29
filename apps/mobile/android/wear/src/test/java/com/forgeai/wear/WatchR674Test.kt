@@ -94,12 +94,24 @@ class WatchR674Test {
     assertEquals("Previous workout 60 kg × 8", c.previous)
   }
 
+  // R-674 feel review (30 Nov 2026): "Rest over" names the same set as the rest line before it. Both read the one
+  // card made from the phone's next row, and the rest running out does not change that row.
+  @Test fun restOverNamesTheSetTheRestLineNamed() {
+    val c = WatchCopy.card("Bench Press", NextSet(set = "Set 3 of 4", goal = "20 kg × 16", last = "20 kg × 15"))
+    assertEquals("Next: set 3 of 4, 20 kg × 16", WatchCopy.restNext(c, warm = false))
+    assertEquals("Set 3 of 4", c.setLabel)
+  }
+
   @Test fun theWarmUpIsWrittenOut() {
     assertEquals("Warm-up", WatchCopy.WARM_UP_CHIP)
     val warm = e.copy(warm = true, rpe = false)
     assertTrue(LogMath.showsWarmChip(warm, "Set 1 of 4"))
     // The set line already says it ("Warm-up 1 of 2"): no second "Warm-up" on the same screen.
     assertFalse(LogMath.showsWarmChip(warm, "Warm-up 1 of 2"))
+    // R-674 feel review (30 Nov 2026): then the set line itself is drawn as the pill; a working set is not.
+    assertTrue(LogMath.warmLabelPill("Warm-up 1 of 2"))
+    assertFalse(LogMath.warmLabelPill("Set 1 of 4"))
+    assertFalse(LogMath.warmLabelPill(""))
     assertFalse(LogMath.showsWarmChip(e, "Set 1 of 4"))
   }
 

@@ -407,7 +407,16 @@ private fun NextSetScreen(
           }
           Spacer(Modifier.width(px.dp(8f)))
         }
-        if (card.setLabel.isNotEmpty()) Line(card.setLabel, px, small, FontWeight.SemiBold, ink.grey, lineHeight = if (tight) 1.1f else 1.25f, tabular = true, tag = "setLabel")
+        if (LogMath.warmLabelPill(card.setLabel)) {
+          // R-674 feel review (30 Nov 2026): the set line "Warm-up 1 of 2" sits in the pill itself, so a warm-up
+          // still stands out from a working set at a glance (the lone "W" did that before).
+          val chip = RoundedCornerShape(px.dp(14f * k))
+          Box(Modifier.border(px.dp(1.5f), ink.grey, chip).padding(horizontal = px.dp(10f)).testTag("warmUp"), contentAlignment = Alignment.Center) {
+            Line(card.setLabel, px, small, FontWeight.Bold, ink.ink, lineHeight = if (tight) 1.1f else 1.25f, tabular = true, tag = "setLabel")
+          }
+        } else if (card.setLabel.isNotEmpty()) {
+          Line(card.setLabel, px, small, FontWeight.SemiBold, ink.grey, lineHeight = if (tight) 1.1f else 1.25f, tabular = true, tag = "setLabel")
+        }
       }
       // R-455: the one-time tip takes Previous's line on the first set of an exercise (until used 3 times).
       val tipHere = LogMath.showsTip(dialTip, card.setLabel, e, adjust, ambient)

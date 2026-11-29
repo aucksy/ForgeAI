@@ -65,7 +65,7 @@
       "checks": {
         "pictures": "The same before/after sets as R-674: before 46260594145 artifact 15309299885 (2466 pictures), after 46296343027 artifact 15323673785. The change is in what the boxes hold, not how they look: L01 next set and L02 warm-up show the numbers the phone sent.",
         "screen_facts": "By eye on L01, L02, L03, L07 at 198dp: no text twice, each number has its kg or x next to it.",
-        "feel_review": "",
+        "feel_review": "Shared with R-674 (same pictures, 30 Nov ~01:20, two fresh readers): no finding on the numbers the phone sent into the boxes (L01 next set, L02 warm-up). Their findings are on R-674's G5 feel_review.",
         "words": "No new or changed words on this card."
       }
     },

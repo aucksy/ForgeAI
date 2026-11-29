@@ -143,7 +143,12 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
 
   @Test fun saved() = both("L08-saved", Shot(resting(), LogUi(savedAt = now - 600L), ring = true))
 
-  @Test fun restOver() = both("L09-rest-over", Shot(nextSet().copy(overAt = now - 1_500L), edgeRing = true))
+  // R-674 feel review (30 Nov 2026): the rest ends on the same row the rest screen named ("Next: set 3 of 4"), as on a
+  // real watch (both read the phone's next row). The picture used set 2 and looked like it went back a set.
+  @Test fun restOver() = both(
+    "L09-rest-over",
+    Shot(nextSet(n = NextSet("Set 3 of 4", "20 kg × 15", "20 kg × 16")).copy(overAt = now - 1_500L), edgeRing = true),
+  )
 
   @Test fun exerciseDone() = both(
     "L10-exercise-done",
