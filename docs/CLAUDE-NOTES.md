@@ -7,6 +7,11 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## R-660. Fix batches A and B from the feel pilot (Full lane) - 29 Nov 2026
+
+He said: "Yes" (29 Nov, to "Run the No Gaps flow (Full lane) on fix batches A and B?"). This is his Full-lane yes for both.
+Batch A = card R-660 "target numbers" (pilot families 1+2). Batch B = card R-661 "where am I mid-set" (families 3-7). Both touch the active workout screen, so they run one after the other, not side by side (same files). A starts now as its own session; B starts when A finishes its build or a session frees up (max 6 token users). Pilot report: docs/system-map/PILOT-ACTIVE-WORKOUT.md.
+
 ## R-659. Next few days: fix every audit issue, collect, no release - 29 Nov 2026
 
 He said: "we're gonna be fixing a lot of issues in the next few days. In fact all the issues we found in Audit. So let's just keep fixing and keep collating all the changes and I'll tell you if I want to push anything light if I find any major issue."
