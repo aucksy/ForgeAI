@@ -17,16 +17,18 @@ import { join, relative, resolve, sep } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mem = vi.hoisted(() => new Map<string, string>());
-vi.mock('@react-native-async-storage/async-storage', () => ({
-  default: {
-    getItem: async (k: string) => mem.get(k) ?? null,
-    setItem: async (k: string, v: string) => void mem.set(k, v),
-    removeItem: async (k: string) => void mem.delete(k),
-    multiRemove: async (ks: string[]) => ks.forEach((k) => mem.delete(k)),
-  },
+const store = vi.hoisted(() => ({
+  getItem: async (k: string) => mem.get(k) ?? null,
+  setItem: async (k: string, v: string) => void mem.set(k, v),
+  removeItem: async (k: string) => void mem.delete(k),
+  multiRemove: async (ks: string[]) => ks.forEach((k) => mem.delete(k)),
 }));
+vi.mock('@react-native-async-storage/async-storage', () => ({ default: store }));
 
+// vitest aliases react-native and async-storage to ONE stub file, so whichever mock runs last
+// stands for both: this one carries the storage as its default too.
 const fakeRN = vi.hoisted(() => ({
+  default: store,
   Platform: { OS: 'android' as string, select: (o: Record<string, unknown>) => o.android ?? o.default },
   AppState: { currentState: 'background' as string, addEventListener: () => ({ remove: () => undefined }) },
 }));

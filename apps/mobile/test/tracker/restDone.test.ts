@@ -370,7 +370,7 @@ describe('the request kept for the app', () => {
 
   it('R-764: a late Done read with the app in the background is held and shown when the app comes to the front', async () => {
     const run = (await import(/* @vite-ignore */ '@/tracker/services/restDoneRun')) as { LATE_DONE_TEXT?: string };
-    expect(run.LATE_DONE_TEXT).toBe('Not saved from the notification. Tick it here.');
+    expect(run.LATE_DONE_TEXT).toBe("This set wasn't saved from the notification. Tick it here.");
     useActiveWorkout.setState({ hydrated: true });
     start();
     pending = { workout: 1_000_000, exKey: 'a', setKey: 's2', endsAt: 3_700_000, at: 5_000_000 - 20 * 60_000, open: false, label: 'Bench Press, set 2', values: '80|8||' };
