@@ -41,6 +41,9 @@ object ScreenSelector {
     news: Boolean = false,
     locked: Boolean = false,
   ): WatchScreenKind = when {
+    // R-730: the lock first. Before the permission asks (the locked app uses neither) and before "phone not
+    // connected" (the words came from the phone and stay true while it is away).
+    locked -> WatchScreenKind.LOCKED
     // 1. Unasked permissions: heart rate first, then alerts.
     askHeartRate -> WatchScreenKind.PERMISSION_HEART_RATE
     askAlerts -> WatchScreenKind.PERMISSION_ALERTS
@@ -234,9 +237,19 @@ object WatchCopy {
    * can change them without a watch update). Each sentence is its own line block, so nothing is squeezed into one
    * line and cut. At most [LOCK_MAX_LINES] blocks; "" = none. PURE.
    */
-  fun lockLines(text: String): List<String> = listOf(text)
+  fun lockLines(text: String): List<String> {
+    val all = text.split(SENTENCE_END).map { it.trim() }.filter { it.isNotEmpty() }
+    if (all.size <= LOCK_MAX_LINES) return all
+    return all.take(LOCK_MAX_LINES - 1) + all.drop(LOCK_MAX_LINES - 1).joinToString(" ")
+  }
+
+  /** The space after a sentence's full stop, "!" or "?" (the stop stays with its sentence). */
+  private val SENTENCE_END = Regex("""(?<=[.!?])\s+""")
 
   const val LOCK_MAX_LINES = 4
+
+  /** R-730: the lock screen's title when an item carries none (the phone always sends planWords.ts WATCH_LOCKED). */
+  const val LOCK_TITLE = "MettleUp Plus"
 
   /** Watch logging (3 Nov 2026, the owner's approved design): every word of the logging screens. */
   const val NOT_SAVED = "Not saved"

@@ -62,6 +62,8 @@ object WatchSync {
       // Watch logging (3 Nov 2026): the phone takes sets logged here, and the next set's boxes.
       m.getBoolean("logFlow", false),
       entry(m),
+      // R-730: the phone's lock item (MettleUp Plus needed); an older phone app sends none (a workout as before).
+      locked = m.getBoolean("locked", false),
     )
   }
 

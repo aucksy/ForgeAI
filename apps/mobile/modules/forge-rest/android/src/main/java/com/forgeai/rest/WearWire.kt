@@ -437,10 +437,12 @@ internal object WearWire {
   /**
    * F56 / R-730: the /forge/workout item while the watch is locked (the free part of MettleUp Plus): an open
    * workout with the lock's words and no set. An older watch app shows the words on its between-sets screen.
+   * R-730: + locked = true, so a newer watch shows its own lock screen and does no workout work (no heart rate,
+   * no screen hold, no workout service, no self-open).
    */
   fun lockedItem(title: String, text: String, accent: String): Map<String, Any> = linkedMapOf(
     "active" to true, "title" to title, "text" to text, "done" to "", "set" to "", "last" to "", "goal" to "",
-    "accent" to accent, "saved" to false, "logFlow" to false, "eOn" to false,
+    "accent" to accent, "saved" to false, "logFlow" to false, "eOn" to false, "locked" to true,
   )
 
   /** The row JSON without its "watch" lines (the watch gets them as their own fields). */

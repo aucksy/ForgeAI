@@ -52,8 +52,7 @@ class WatchLockTest {
     putString("set", "Set 2 of 4")
   }
 
-  // R-730 tests first on a shared main: expected red until the build, which removes this expected=.
-  @Test(expected = AssertionError::class)
+  @Test
   fun aLockedItemIsNoWorkoutOnTheWatch() {
     WatchSync.workout(ctx, lockedItem(), 1L)
     val s = snap()
@@ -64,8 +63,7 @@ class WatchLockTest {
     assertEquals(WORDS, s.text)
   }
 
-  // R-730 tests first on a shared main: expected red until the build, which removes this expected=.
-  @Test(expected = AssertionError::class)
+  @Test
   fun aLockedItemStartsNothingOnTheWatch() {
     WatchSync.workout(ctx, lockedItem(), 1L)
     snap()
@@ -76,8 +74,7 @@ class WatchLockTest {
     assertTrue("no 'Workout in progress' or 'Workout started' notice", shadowOf(nm).allNotifications.isEmpty())
   }
 
-  // R-730 tests first on a shared main: expected red until the build, which removes this expected=.
-  @Test(expected = AssertionError::class)
+  @Test
   fun unlockingMidWorkoutOpensTheWorkoutAndClosingClearsTheLock() {
     WatchSync.workout(ctx, lockedItem(), 1L)
     assertTrue(snap().locked)
@@ -106,8 +103,7 @@ class WatchLockTest {
     assertTrue(s.workoutActive)
   }
 
-  // R-730 tests first on a shared main: expected red until the build, which removes this expected=.
-  @Test(expected = AssertionError::class)
+  @Test
   fun theLockComesFirstOnTheWatch() {
     val locked = WatchState.Snapshot(null, false, TITLE, WORDS, locked = true)
     // Before the permission asks (the locked app uses neither) and before "phone not connected" (the words
@@ -118,8 +114,7 @@ class WatchLockTest {
     assertEquals(WatchScreenKind.NOTHING_OPEN, ScreenSelector.select(locked.copy(locked = false), false, false, true))
   }
 
-  // R-730 tests first on a shared main: expected red until the build, which removes this expected=.
-  @Test(expected = AssertionError::class)
+  @Test
   fun theHeartSensorStaysOffWhileLocked() {
     val locked = WatchState.Snapshot(null, false, TITLE, WORDS, locked = true)
     val workout = WatchState.Snapshot(null, true, "Bench Press")
@@ -129,8 +124,7 @@ class WatchLockTest {
     assertFalse(SelfDim.measureHeart(onScreen = true, systemDim = false, selfDim = false, held = false, allowed = true, snap = locked.copy(workoutActive = true)))
   }
 
-  // R-730 tests first on a shared main: expected red until the build, which removes this expected=.
-  @Test(expected = AssertionError::class)
+  @Test
   fun theWordsSplitIntoOneBlockPerSentence() {
     assertEquals(
       listOf("The watch app is part of Plus.", "It is free if your gym uses MettleUp.", "Keep logging on your phone."),

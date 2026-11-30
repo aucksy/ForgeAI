@@ -310,7 +310,12 @@ export function suggestionLockedLine(iphone: boolean): string {
 
 /** What the watch shows during a workout on the free part (tiny screen: short). */
 // R-721: no buy hint ("to get it"): Plus comes from a gym.
-export const WATCH_LOCKED = { title: PLUS_NAME, text: 'Your watch needs MettleUp Plus. It is free if your gym uses MettleUp.' } as const;
+// R-730: three short sentences, each its own block on the watch (WatchCopy.lockLines), so none is cut on a small
+// round watch; the title already names MettleUp Plus, so the body says "Plus"; and what to do now (the phone).
+export const WATCH_LOCKED = {
+  title: PLUS_NAME,
+  text: 'The watch app is part of Plus. It is free if your gym uses MettleUp. Keep logging on your phone.',
+} as const;
 
 /**
  * R-715 (30 Nov 2026): the "With MettleUp Plus" lines for this phone. The iPhone build has no watch app yet, so

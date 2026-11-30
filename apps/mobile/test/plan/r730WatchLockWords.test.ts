@@ -14,8 +14,7 @@ import * as W from '@/plan/planWords';
 const sentences = (t: string) => t.split(/(?<=[.!?])\s+/).map((s) => s.trim()).filter(Boolean);
 
 describe('R-730 the locked watch words', () => {
-  // R-730 tests first on a shared main: expected red until the build, which removes this .fails.
-  it.fails('are the agreed words, short enough for a small round watch', () => {
+  it('are the agreed words, short enough for a small round watch', () => {
     expect(W.WATCH_LOCKED.title).toBe('MettleUp Plus');
     expect(W.WATCH_LOCKED.text).toBe('The watch app is part of Plus. It is free if your gym uses MettleUp. Keep logging on your phone.');
     // The title already says "MettleUp Plus": the body does not repeat it.

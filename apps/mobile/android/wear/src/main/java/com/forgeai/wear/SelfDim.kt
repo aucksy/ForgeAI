@@ -206,7 +206,7 @@ object SelfDim {
 
   /** R-730: [measureHeart] for what the phone published ([snap]), as the screen asks it. PURE. */
   fun measureHeart(onScreen: Boolean, systemDim: Boolean, selfDim: Boolean, held: Boolean, allowed: Boolean, snap: WatchState.Snapshot): Boolean =
-    measureHeart(onScreen, systemDim, selfDim, held, allowed, snap.workoutActive || snap.rest != null, locked = false)
+    measureHeart(onScreen, systemDim, selfDim, held, allowed, snap.workoutActive || snap.rest != null, locked = snap.locked)
 
   /**
    * The watch's system is a test build ([buildType] = Build.TYPE, not "user"): only there do the QA idle key and the

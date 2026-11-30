@@ -483,8 +483,7 @@ class WearWireTest {
     assertEquals("cap=fail:error", WearWire.step("cap", 2, "!!"))
   }
   // ------------------------------------------------------------------ R-730: the locked watch item
-  // R-730 tests first on a shared main: expected red until the build, which removes this expected=.
-  @Test(expected = AssertionError::class)
+  @Test
   fun theLockedItemSaysItIsLocked() {
     val item = WearWire.lockedItem("MettleUp Plus", "The watch app is part of Plus.", "#1A2B3C")
     // R-730: the watch can tell the lock from a workout (it drew a between-sets screen and read the heart rate).

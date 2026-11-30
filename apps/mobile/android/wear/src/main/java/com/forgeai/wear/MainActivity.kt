@@ -243,16 +243,15 @@ class MainActivity : ComponentActivity() {
       // R-636 (owner, 28 Nov 2026: "not capturing the heart rate when it's dim"): bright as before, and on the
       // app's own dim screen while it holds the screen (the 0.60.0 battery choice reversed for that case only, at
       // his request); never in the watch's own dim state (Always-on on), never after a let-go.
-      // locked = false: the watch cannot tell the "needs MettleUp Plus" screen today (the phone sends it as an
-      // ordinary workout, WearSync.workoutLocked, and the plan switch is off for everyone).
+      // R-730: never on the "needs MettleUp Plus" screen. The phone's lock item says locked = true (WearSync
+      // .workoutLocked; the lock is on for Basic members since R-721), and a locked workout is no workout here.
       val measure = SelfDim.measureHeart(
         onScreen = onScreen,
         systemDim = ambient,
         selfDim = selfDim,
         held = selfDimOn,
         allowed = hrAllowed,
-        workoutOrRest = snap.workoutActive || snap.rest != null,
-        locked = false,
+        snap = snap,
       )
       DisposableEffect(measure) {
         if (measure) heart.start()
@@ -805,6 +804,8 @@ class MainActivity : ComponentActivity() {
         j.optBoolean("saved", false),
         j.optBoolean("logFlow", false),
         null,
+        // R-730: the lock item, as the phone sends it (WearWire.lockedItem).
+        locked = j.optBoolean("locked", false),
       )
       AmbientDiag.note(this, "qa-workout", "seq ${j.optLong("seq", 0L)}")
       true

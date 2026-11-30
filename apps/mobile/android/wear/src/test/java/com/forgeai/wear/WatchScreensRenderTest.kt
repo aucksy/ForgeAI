@@ -337,21 +337,18 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
   private val lockTags = listOf("lockTitle", "lock1", "lock2", "lock3")
   private val locked = WatchState.Snapshot(null, false, WatchLockTest.TITLE, WatchLockTest.WORDS, locked = true)
 
-  // R-730 tests first on a shared main: expected red until the build, which removes this expected=.
-  @Test(expected = AssertionError::class)
+  @Test
   fun needsMettleUpPlus() =
     both("20-needs-mettleup-plus", Shot(locked, ring = false, present = lockTags, whole = lockTags, onGlass = lockTags, absent = listOf("heart")))
 
-  // R-730 tests first on a shared main: expected red until the build, which removes this expected=.
-  @Test(expected = AssertionError::class)
+  @Test
   fun needsMettleUpPlusLargestText() = both(
     "20b-needs-mettleup-plus-largest-text",
     Shot(locked, ring = false, fontScale = WatchSizes.LARGEST_FONT, present = lockTags, whole = lockTags, onGlass = lockTags, absent = listOf("heart")),
   )
 
-  // R-730 tests first on a shared main: expected red until the build, which removes this expected=.
   // Even with the permission asks still open and no phone in reach, the lock shows (it needs neither).
-  @Test(expected = AssertionError::class)
+  @Test
   fun needsMettleUpPlusBeforeTheAsks() = shot(
     "20c-needs-mettleup-plus-before-asks",
     Shot(locked, ring = false, askHeartRate = true, askAlerts = true, phoneConnected = false, present = lockTags, onGlass = lockTags),

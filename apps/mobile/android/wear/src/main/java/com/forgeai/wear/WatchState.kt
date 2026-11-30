@@ -99,9 +99,12 @@ object WatchState {
       null
     }
     val next = NextSet(p.getString("set", "") ?: "", p.getString("last", "") ?: "", p.getString("goal", "") ?: "")
+    val open = WorkoutLive.openOnScreen(p.getBoolean("active", false), p.getLong("workoutAt", 0L), now)
+    // R-730: a locked workout is no workout on the watch (same freshness cap, so a silent phone lets it go too).
+    val locked = p.getBoolean("locked", false)
     return Snapshot(
       rest,
-      WorkoutLive.openOnScreen(p.getBoolean("active", false), p.getLong("workoutAt", 0L), now),
+      open && !locked,
       p.getString("title", "") ?: "",
       p.getString("text", "") ?: "",
       next,
@@ -111,6 +114,7 @@ object WatchState {
       p.getBoolean("logFlow", false),
       readEntry(p),
       p.getString("done", "") ?: "",
+      locked = open && locked,
     )
   }
 
@@ -152,7 +156,9 @@ object WatchState {
    */
   fun workoutOpen(ctx: Context): Boolean {
     val p = prefs(ctx)
-    return p.getBoolean("active", false) && WorkoutLive.fresh(p.getLong("workoutAt", 0L), System.currentTimeMillis())
+    // R-730: the phone's lock item (MettleUp Plus needed) keeps no workout service, notice or screen hold.
+    return p.getBoolean("active", false) && !p.getBoolean("locked", false) &&
+      WorkoutLive.fresh(p.getLong("workoutAt", 0L), System.currentTimeMillis())
   }
 
   /** R-297: when the phone last spoke of the open workout (epoch ms; 0 = never). */
@@ -291,12 +297,14 @@ object WatchState {
     val p = prefs(ctx)
     if (seq != 0L && seq <= p.getLong("workoutSeq", 0L)) return
     // R-269: Finish on the phone (saved = true) for a workout the watch had open: "Workout saved".
-    val justSaved = WorkoutSaved.justSaved(active, saved, p.getBoolean("active", false))
+    // R-730: a locked item (MettleUp Plus needed) ran no workout here: it is "none open" for these two.
+    val wasOpen = p.getBoolean("active", false) && !p.getBoolean("locked", false)
+    val justSaved = WorkoutSaved.justSaved(active, saved, wasOpen)
     // R-237: a workout the watch did not know of yet (none open, or the last one went silent over
     // WorkoutLive.CAP_MS ago): open the app, for when the phone's /forge/open was lost.
     // An open workout with no workoutAt was saved by an older watch app (before 0.63.0): known, no buzz.
     val at = p.getLong("workoutAt", 0L)
-    val began = active && !(p.getBoolean("active", false) && (at == 0L || WorkoutLive.fresh(at, System.currentTimeMillis())))
+    val began = active && !locked && !(wasOpen && (at == 0L || WorkoutLive.fresh(at, System.currentTimeMillis())))
     // R-207: "Rest is over" waits for the set after the rest; the phone naming another row (the set
     // was logged) or closing the workout moves the screen on.
     if (p.getLong("overAt", 0L) > 0L && (!active || setKey(done, next.set) != (p.getString("overKey", "") ?: ""))) {
@@ -331,10 +339,13 @@ object WatchState {
       .putBoolean("eRpe", entry?.rpe ?: false)
       .putLong("eRest", (entry?.rest ?: 0).toLong())
       .putBoolean("eWNeed", entry?.wNeed ?: false)
+      // R-730: every item says whether it is the lock (absent = an older phone app, or not locked).
+      .putBoolean("locked", active && locked)
       .commit()
-    if (!active) WorkoutStarted.cancel(ctx)
+    if (!active || locked) WorkoutStarted.cancel(ctx)
     // R-236: the whole workout keeps the app on the watch (dim, bright on a wrist raise).
-    WorkoutLive.sync(ctx, active)
+    // R-730: a locked workout keeps nothing up (no service, notice, heart rate or screen hold).
+    WorkoutLive.sync(ctx, active && !locked)
     if (began) {
       // R-437: the screen's self-heal starts over for each workout.
       AmbientDiag.newWorkout()

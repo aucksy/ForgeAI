@@ -7,13 +7,18 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -288,7 +293,8 @@ internal fun WatchScreen(
           RestIsOverScreen(card, WatchCopy.overtime(now, snap.overAt), ambient, px, status)
         }
       WatchScreenKind.BETWEEN_RESTS -> BetweenRestsScreen(card, heart, ambient, px, status)
-      WatchScreenKind.LOCKED -> BetweenRestsScreen(card, heart, ambient, px, status)
+      // R-730: its own screen (the lock's words whole, no heart line, no ring), never the between-sets screen.
+      WatchScreenKind.LOCKED -> LockedScreen(snap.title, snap.text, ambient, px)
       WatchScreenKind.WHATS_NEW -> {
         // Seen once it has been in view a few seconds (bright), so it never comes back after the watch app closes.
         if (!ambient) {
@@ -866,6 +872,9 @@ private const val BELL_BODY = "M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"
 private const val BELL_CLAPPER = "M10 20.5a2 2 0 0 0 4 0"
 private const val CHECK_CIRCLE = "M12 2.75a9.25 9.25 0 1 1 0 18.5a9.25 9.25 0 1 1 0 -18.5z"
 private const val CHECK_MARK = "M7.5 12.4l3 3l6 -6.3"
+private const val LOCK_BODY = "M7.5 10.5h9a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1 -1.5 1.5h-9a1.5 1.5 0 0 1 -1.5 -1.5v-7a1.5 1.5 0 0 1 1.5 -1.5z"
+private const val LOCK_SHACKLE = "M8.5 10.5v-3a3.5 3.5 0 0 1 7 0v3"
+private const val LOCK_HOLE = "M12 14.5v2"
 
 internal class IconPath(val d: String, val color: Color)
 
@@ -985,6 +994,73 @@ internal fun WhatsNewScreen(lines: List<String>, ambient: Boolean, px: Px, onDon
 
 /** R-723: the news lines' width (456 - 2 x 64 side padding). */
 private const val NEWS_MAX_WIDTH = 328f
+
+// ------------------------------------------------------------------ R-730: needs MettleUp Plus
+
+/**
+ * R-730 (R-724's cloud picture: the words were squeezed into the between-sets set line and cut after "It is free
+ * if your", with a heart number under them): a workout is open on the phone, but the watch app is a MettleUp Plus
+ * feature this member does not have. A lock, [title] ("MettleUp Plus"), then each sentence of [text] (the phone's
+ * words, planWords.ts WATCH_LOCKED) as its own grey block ([WatchCopy.lockLines]), sized like the other labels and
+ * shrunk to fit before any "…". No heart line, no ring, no buttons: the watch does no workout work while locked.
+ * The column scrolls only as a safety net (a longer text from a future phone app); the top and bottom padding
+ * keep it clear of the clock when it does.
+ */
+@Composable
+internal fun LockedScreen(title: String, text: String, ambient: Boolean, px: Px) {
+  val pal = palette(ambient)
+  BoxWithConstraints(Modifier.fillMaxSize()) {
+    Column(
+      Modifier
+        .fillMaxWidth()
+        .verticalScroll(rememberScrollState())
+        .heightIn(min = maxHeight)
+        .padding(top = px.dp(LOCK_PAD_Y), bottom = px.dp(LOCK_PAD_Y), start = px.dp(64f), end = px.dp(64f)),
+      verticalArrangement = Arrangement.spacedBy(px.dp(8f), Alignment.CenterVertically),
+      horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+      StrokeIcon(px.dp(30f), "lockIcon", "lock", pal.accent) {
+        strokeIcon(
+          listOf(IconPath(LOCK_BODY, pal.accent), IconPath(LOCK_SHACKLE, pal.accent), IconPath(LOCK_HOLE, pal.accent)),
+          1.7f,
+          StrokeCap.Round,
+          StrokeJoin.Round,
+        )
+      }
+      Line(
+        title.ifBlank { WatchCopy.LOCK_TITLE },
+        px,
+        24f,
+        FontWeight.ExtraBold,
+        pal.text,
+        lineHeight = 1.15f,
+        maxWidth = NEWS_MAX_WIDTH,
+        maxLines = 2,
+        balanced = true,
+        tag = "lockTitle",
+      )
+      WatchCopy.lockLines(text).forEachIndexed { i, t ->
+        Line(
+          t,
+          px,
+          18f,
+          FontWeight.Medium,
+          pal.grey,
+          lineHeight = 1.3f,
+          maxWidth = NEWS_MAX_WIDTH,
+          maxLines = 3,
+          balanced = true,
+          label = true,
+          minSize = 14f,
+          tag = "lock${i + 1}",
+        )
+      }
+    }
+  }
+}
+
+/** R-730: the lock screen's top and bottom padding (below the clock, which ends near 64 px). */
+private const val LOCK_PAD_Y = 64f
 
 // ------------------------------------------------------------------ R-269: no MettleUp on the phone
 
