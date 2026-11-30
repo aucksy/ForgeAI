@@ -67,8 +67,8 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Build commit bcc609f2e on main. CI run 46360931370 green: typecheck (mobile), unit tests (mobile) in UTC, Asia/Kolkata and America/New_York, phone-test scroll lint, No Gaps card check and iPhone parity gate all passed. r707TopFive.test.ts (14 tests) flipped from it.fails to it and passes; the five source checks that follow the new look (auditC1LiveWorkout, batch2Screens, r498GreenLine, r637FeelReview, r673Words) pass. Kept R-637's boxSelection next to restButtonLook in restButton.ts on the rebase (both changes kept)."
     },
     "G5_review": {
       "done": false,
@@ -105,6 +105,13 @@
         "G3_tests_first"
       ],
       "note": "tests first pushed"
+    },
+    {
+      "at": "2026-11-30",
+      "gates": [
+        "G4_build"
+      ],
+      "note": "build green, CI 46360931370"
     }
   ],
   "escapes": []
