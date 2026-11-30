@@ -1,0 +1,99 @@
+{
+  "id": "R-706",
+  "framework": 3,
+  "title": "The fix queue ranks every open problem by how many members meet it and how often (phone first, then watch, then the rest, rare problems last), groups small fixes by screen, and tags each one for the iPhone (shared / redo / check) with its own iPhone checklist",
+  "lane": "standard",
+  "family": "the fix queue ordered work by audit severity tiers alone, never by how often a member meets the problem or which device it is on, so rare edge cases (largest text, failed reads, old data) sat above problems every workout hits, and nothing said which fixes the iPhone app (target mid-December 2026) gets free and which must be redone",
+  "touches": [
+    "words"
+  ],
+  "findings": [],
+  "approved_by": "Standard lane, no question owed (owner 29 Nov 2026: the framework runs by default). Brief from the main chat, 30 Nov 2026: owner's priority 1) Android phone app, 2) watch app, 3) problems members rarely meet, last; iPhone app ready by mid-December 2026.",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "scripts/audit/fix_queue.py",
+    "scripts/audit/test_fix_queue.py",
+    "docs/system-map/FIX-QUEUE.md (written only by fix_queue.py)",
+    "docs/system-map/FIX-QUEUE.json (written only by fix_queue.py)",
+    "docs/system-map/IPHONE-CHECKLIST.md (new, written only by fix_queue.py)",
+    "docs/OWNER-INBOX.md (only the lines between the fix-queue marker comments in '## Claude's tasks')",
+    "docs/changes/R-706.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: scripts/audit/fix_queue.py (R-668) sorts by five fixed tiers (S1, his [Fix] rows, his screen finds, S2, the rest) and never asks how many members meet a problem or how often, nor which device it is on; nothing tags the iPhone. Searched: fix_queue.py sort_key (tiers only); docs/system-map/FIX-QUEUE.json (366 open items; e.g. rare-path families such as D-48 'big font on a narrow phone' and B-41 'dates without a year' ranked with or above every-workout finds); FIX-PLAN.json groups (309 families: surface phone 112 / panel 119 / server 54 / hq 9 / watch 8 / web 7, each with its files list); docs/changes/*.json (46 cards; 5 carry a hand-typed 'iphone' note, R-705 and others; none machine-derived); docs/ios/PARITY.yaml (28 features naming the Android-only files and the shared files that switch on Android). Siblings with this cause: S1 order ignores frequency [fix here: likelihood band from a path table]; S2 order ignores device [fix here: surface field, phone then watch then the rest]; S3 small fixes on one screen are spread across the list [fix here: small items of one screen ride together]; S4 no iPhone tag, so the mid-December iPhone work has no list [fix here: iphone field derived from files and words, plus IPHONE-CHECKLIST.md]; S5 the hand-typed 'iphone' notes on 5 cards [C: left as they are; the derived tag sits beside them]. Family guard: every new field is worked out by code from short tables (path words, file paths, PARITY.yaml), never typed per item, and test_fix_queue.py locks the bands, the surface order, the rare-last rule, the batching and the iPhone tags."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Standard lane, [F] answers on this card. Likelihood band per item from one table, first match wins in this order: rare (only under an odd condition: largest text, screen reader, phone sideways, offline or a failed read, double press, full storage, midnight or a year boundary, old data or an older app version, odd phone settings) > behind the scenes (the item is about tests, CI, releases, backlog or records, which no member sees) > every workout (start, log a set, rest, finish, the watch workout; on the admin app the desk, dues and money) > weekly (history, progress, gym messages, shop, reminders, backup, routines) > setup (sign-in, launch, join, privacy words, erase, Plus) > cannot tell. Surface: phone, watch, admin (gym panel and HQ), server, web, from the audit's surface or the item's screen. Order: section 1 problems members meet (phone, then watch, then admin, server, web; inside each by band, then harm: S1, his [Fix] finds, S2, his other finds, S3, S4); section 2 rare problems (same surface order); section 3 behind the scenes; section 4 his features and ideas (not problems). S1 items keep the top of their surface whatever the band (danger beats frequency). Small fixes (S4, light lane, or words/colour/label-only) of one screen ride together after the first of them. In progress = an active card covers the whole item; waiting = a waiting card; neither is offered as next. iPhone: redo when the fix touches Android-only files (android/, native modules, Kotlin, Wear OS) or names an Android-only thing (Health Connect, notifications and reminders, keyboard, back button, watch); check when it touches a shared file PARITY.yaml lists as switching on Android, or names something that behaves differently on iPhone (big text, sideways, scroll or drag, sounds, background, permissions, sharing, backup, purchases, dates, links, launch screen); shared otherwise (and for admin, server and web work, which both phones get). Refinement found while building (G4): an item whose head opens with a behind-the-scenes subject (first 30 characters, e.g. 'Phone tests never...') is behind even when a rare word follows; rare words are read with brackets removed and failure words only in the head; on the sign-in and start screens setup words come before weekly.",
+      "checks": {
+        "moment": "The owner opens the tracker's Claude's tasks tab or the Fix queue page on his phone between other work and glances at the top rows to see what is fixed next and why; Claude's free helper slots read the same top rows. For the iPhone checklist he glances once to see how much iPhone work there is before mid-December.",
+        "picture": "",
+        "leader": ""
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Owed on the Full lane only; this card is Standard (one script and its pages, no app code)."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "scripts/audit/test_fix_queue.py rewritten for the new order before the ranking code was final: the old tier-order tests (5) failed against the new rule and were replaced by Order, Likelihood and IPhone classes (51 tests in all). They lock: ranks 1..N and sections never go backwards; phone, watch, then the rest inside each section; S1 at the top of the phone in wave order; every workout, then weekly, then setup, then cannot tell; harm order inside each band; rare after members-meet, behind after rare, features and ideas last; screens from words then files; in-progress and waiting items get no next number; small fixes on one screen batch, never across a band or a catch-all row; the iPhone tag from files (Android-only share of a third or more = redo, one Android file among shared = check, a PARITY.yaml file the iPhone has not done = check), from words only when no app files are known, watch always redo; a card on its own is labelled as a card, not his find; the inbox block lists only items to fix; IPHONE-CHECKLIST.md lists every redo and check item.",
+      "checks": {
+        "examples": "Owed for numbers only; this card touches words. The worked examples are the fixture families W-01..W-04 and the sentence cases in the Likelihood and IPhone classes.",
+        "item_kinds": "Owed for watch only; this card touches words."
+      }
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Only files in the boundary changed: fix_queue.py (likelihood table, surface and screen rules, iPhone rule, rank key, small-fix batching, new FIX-QUEUE.md layout, new IPHONE-CHECKLIST.md, inbox block lists to-fix items only), test_fix_queue.py, the three generated pages and the marker block of OWNER-INBOX.md (one hunk, CRLF kept). Real run 30 Nov 2026: 368 open (308 to fix, 54 in progress, 6 waiting), 6 closed, 1 not placed (this card: tooling). Sections: members meet 237, rare 60, behind the scenes 53, features and ideas 18. iPhone: 264 shared, 28 redo, 76 check. The cards the brief named (R-636, R-637, R-673, R-687, R-688, R-699 to R-705) are in progress and never offered as next."
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Fresh code-review helper at high effort (did not write the code; got the diff and the requirement, not my conclusions): 6 A, 3 B, 2 C. Fixed: A1 rare words in brackets or in a failure-as-result made serious items rare (A-15, A-23, A-09, A-35): rare words now read with brackets removed, failure words in the head only; A2 a word ('watch') beat the files for the iPhone tag (A-32, A-47, C-69): words now decide only when no app files are known; A3 a bracketed side list picked the screen (D-38 on sign-in): brackets removed before the screen rules (table order kept on purpose, specific rows before broad ones; earliest-word matching was tried and put broad words like 'member' ahead of the real subject); A4 sign-in finds came out weekly (F292, C-97): setup before weekly on sign-in and start screens; A5 F294 (shop order) sat on the server: a find whose title names a phone screen and no admin or server word stays on the phone; A6 batching crossed bands and lumped catch-all rows: same band and real screens only. B7 cards now read 'a change card already open'; B8 inbox line shortened (no rank number, no matched word, shorter shared reason); B9 S1-S4 defined, 'device' changed to 'part', file path dropped from the iPhone page intro. Each fix has its test. C10 (F224 and F243 look like one watch bug) and C11 (test gaps, now closed by the added tests) written down here.",
+      "checks": {
+        "pictures": "Owed for screen only; this card touches words.",
+        "screen_facts": "Owed for screen only; this card touches words.",
+        "feel_review": "Owed for screen only; this card touches words.",
+        "words": "The reviewer read the inbox header, one details line and both page intros as a first-time product reader; its 3 wording points (B7-B9) are fixed."
+      }
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "python -m unittest test_fix_queue: 51 tests OK in about 3 seconds (before the rewrite 5 of the old tier tests failed against the new order). Mutation check, one rule broken at a time with the suite rerun: weekly ranked before every = 1 failure; watch before phone = 2 failures; behind lead switched off = 1 failure; batching switched off = 1 failure; unchanged = 0. Real run on the repo printed the counts in G4, and the inbox diff is one hunk between the markers.",
+      "checks": {
+        "life_events": "Owed for screen or watch only.",
+        "regression_30d": "Owed for screen only.",
+        "untested_neighbours": "Owed for screen only.",
+        "new_person": "Owed for links only.",
+        "paired": "Owed for watch only."
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-11-30 G0-G1",
+      "gate": "G0/G1",
+      "A": 0,
+      "B": 0,
+      "C": 1
+    },
+    {
+      "time": "2026-11-30 G3-G6",
+      "gate": "G5 code review",
+      "A": 6,
+      "B": 3,
+      "C": 2
+    }
+  ],
+  "escapes": []
+}

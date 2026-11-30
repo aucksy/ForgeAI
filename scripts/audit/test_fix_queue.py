@@ -1,5 +1,7 @@
-"""Tests for scripts/audit/fix_queue.py (R-668): the order rules, the card rules, the UI/UX yes flag and the
-marker-only write into the tracker's Claude's tasks section. Run: python -m unittest discover -s scripts/audit -p 'test_fix_queue.py'
+"""Tests for scripts/audit/fix_queue.py (R-668, R-706): the order rules (phone, watch, then the rest; inside each by
+how often members meet the problem; rare, behind-the-scenes, then features last), the iPhone tag, the card rules,
+the UI/UX yes flag and the marker-only write into the tracker's Claude's tasks section.
+Run: python -m unittest discover -s scripts/audit -p 'test_fix_queue.py'
 """
 import json
 import os
@@ -18,9 +20,9 @@ CRLF = "\r\n"
 LF = chr(10)
 
 
-def fam(fid, worst, cause, members, surface="phone", lane="full"):
+def fam(fid, worst, cause, members, surface="phone", lane="full", files=()):
     return {"id": fid, "worst": worst, "cause": cause, "surface": surface, "lane": lane, "findings": len(members),
-            "master": "M01", "master_title": "x", "guard": "", "his_call": [], "files": []}
+            "master": "M01", "master_title": "x", "guard": "", "his_call": [], "files": list(files)}
 
 
 FAMS = [
@@ -32,7 +34,30 @@ FAMS = [
     ("Y-03", "S2", "Erase misses stores on the server database.", ["fy3a", "fy3b"], 2),
     ("Z-01", "S3", "A button colour differs between screens.", ["fz1"], 1),
     ("Z-02", "S4", "Things drift over time.", ["fz2"], 1),
+    ("W-01", "S2", "Phone tests never open the rest timer, so a broken timer ships to members.", ["fw1"], 1),
+    ("W-02", "S3", "The rest timer bar jumps when a set is ticked.", ["fw2"], 1),
+    ("W-03", "S3", "The set row label sits under the kg box.", ["fw3"], 1),
+    ("W-04", "S3", "The progress chart legend covers the dates.", ["fw4"], 1),
 ]
+SHARED = ["apps/mobile/src/tracker/components/Set%d.tsx" % i for i in range(4)]
+FILES = {
+    "W-02": ["apps/mobile/android/app/src/main/java/com/x/RestService.kt",
+             "apps/mobile/src/tracker/components/RestBar.tsx"],  # half Android-only: redo
+    "W-03": SHARED + ["apps/mobile/android/app/src/main/java/com/x/SetRow.kt"],  # one Android file of five: check
+    "W-04": ["apps/mobile/src/components/charts/Legend.tsx"],  # a PARITY file the iPhone has not done: check
+}
+PARITY_YAML = LF.join([
+    "features:",
+    "  - id: charts",
+    "    ios: todo",
+    "    covers:",
+    "      files: [src/components/charts/Legend.tsx]",
+    "  - id: rest-bar",
+    "    ios: done",
+    "    covers:",
+    "      files: [src/tracker/components/RestBar.tsx]",
+    "",
+])
 
 OBS = """# Owner observations
 
@@ -100,7 +125,10 @@ def make_repo(root):
     sm = os.path.join(root, "docs", "system-map")
     os.makedirs(sm)
     os.makedirs(os.path.join(root, "docs", "changes"))
-    groups = [fam(f, w, c, m) for f, w, c, m, _ in FAMS]
+    os.makedirs(os.path.join(root, "docs", "ios"))
+    with open(os.path.join(root, "docs", "ios", "PARITY.yaml"), "w", encoding="utf-8", newline="") as f:
+        f.write(PARITY_YAML)
+    groups = [fam(f, w, c, m, files=FILES.get(f, ())) for f, w, c, m, _ in FAMS]
     batches = [{"id": "B%02d" % i, "families": [f], "wave": wave, "lane": "full", "surface": "phone", "findings": 1,
                 "files": [], "master": "M01"} for i, (f, _, _, _, wave) in enumerate(FAMS)]
     plan = {"made": "2026-11-27", "counts": {}, "full": groups, "batches": batches, "groups": groups}
@@ -137,51 +165,201 @@ class Base(unittest.TestCase):
         return self.by_key[key]["rank"]
 
 
-class TierOrder(Base):
-    def test_tiers_never_go_backwards(self):
-        tiers = [it["tier"] for it in self.items]
-        self.assertEqual(tiers, sorted(tiers))
+class Order(Base):
+    """R-706: phone, watch, then the rest; inside each by how often members meet it; rare, behind, features last."""
+
+    def test_ranks_are_one_to_n_and_sections_never_go_backwards(self):
         self.assertEqual([it["rank"] for it in self.items], list(range(1, len(self.items) + 1)))
+        secs = [it["section"] for it in self.items]
+        self.assertEqual(secs, sorted(secs))
 
-    def test_s1_first_in_wave_order(self):
+    def test_phone_then_watch_then_the_rest_inside_each_section(self):
+        for sec in set(it["section"] for it in self.items):
+            surf = [fix_queue.SURFACE_RANK[it["surface"]] for it in self.items if it["section"] == sec]
+            self.assertEqual(surf, sorted(surf), sec)
+        self.assertEqual(self.by_key["F10"]["surface"], "watch")
+        self.assertEqual(self.by_key["F20"]["surface"], "admin")
+        self.assertEqual(self.by_key["F25"]["surface"], "server")
+        self.assertLess(self.rank("F22"), self.rank("F10"))
+        self.assertLess(self.rank("F14"), self.rank("F20"))
+
+    def test_s1_tops_the_phone_whatever_its_path(self):
+        # X-02 is behind-the-scenes and X-01 is setup, but S1 danger stays at the top, in wave order.
         self.assertEqual([it["key"] for it in self.items[:2]], ["X-02", "X-01"])
-        self.assertEqual({self.by_key[k]["tier"] for k in ("X-02", "X-01")}, {1})
+        self.assertEqual(self.by_key["X-02"]["likelihood"], "behind")
+        self.assertEqual(self.by_key["X-02"]["section"], 0)
 
-    def test_owner_fix_rows_are_tier_2_regression_then_money_then_data(self):
-        t2 = [it["key"] for it in self.items if it["tier"] == 2]
-        self.assertEqual(t2[:2], ["F20", "F21"])
-        self.assertLess(t2.index("F10"), t2.index("F22"))
-        self.assertLess(t2.index("F25"), t2.index("F22"))
+    def test_every_workout_then_weekly_then_setup_then_unclear(self):
+        rank = {"every": 0, "weekly": 1, "setup": 2, "unclear": 3}
+        phone = [it for it in self.items if it["section"] == 0 and it["surface"] == "phone" and it.get("severity") != "S1"]
+        bands = [rank[it["likelihood"]] for it in phone]
+        self.assertEqual(bands, sorted(bands))
+        # How often beats how much it hurts: an S3 on the rest timer comes before his broken shop order.
+        self.assertEqual(self.by_key["W-02"]["likelihood"], "every")
+        self.assertEqual(self.by_key["F21"]["likelihood"], "weekly")
+        self.assertLess(self.rank("W-02"), self.rank("F21"))
+        self.assertLess(self.rank("Y-01"), self.rank("F12"))
+        self.assertEqual(self.by_key["F12"]["likelihood"], "setup")
+
+    def test_inside_a_band_his_broken_find_before_s2_before_his_find_before_s3(self):
+        every = [it["key"] for it in self.items if it["section"] == 0 and it["surface"] == "phone"
+                 and it["likelihood"] == "every"]
+        self.assertLess(every.index("F22"), every.index("F11"))
+        self.assertLess(every.index("F11"), every.index("W-02"))
+
+    def test_rare_after_members_meet_then_behind_then_features_and_ideas(self):
+        self.assertEqual(self.by_key["Y-02"]["likelihood"], "rare")  # "after a failed read"
+        self.assertEqual(self.by_key["Y-02"]["section"], 1)
+        self.assertGreater(self.rank("Y-02"), max(it["rank"] for it in self.items if it["section"] == 0))
+        self.assertEqual(self.by_key["W-01"]["likelihood"], "behind")  # "Phone tests never..."
+        self.assertEqual(self.by_key["W-01"]["section"], 2)
+        self.assertGreater(self.rank("W-01"), self.rank("Y-02"))
+        self.assertEqual([it["key"] for it in self.items[-2:]], ["F13", "O-05"])
+        self.assertEqual(self.by_key["F13"]["group"], "feature")
+        self.assertEqual(self.by_key["O-05"]["group"], "idea")
+
+    def test_owner_rows_join_and_stay_out_when_not_open(self):
+        self.assertIn("O-01", self.by_key["F10"]["sources"])
+        self.assertNotIn("O-01", self.by_key)
         self.assertNotIn("F23", self.by_key)  # a Planned row not marked [Fix] and not his O-row stays out
         self.assertNotIn("F24", self.by_key)  # Live is not open
 
-    def test_o_row_joins_its_fix_row(self):
-        self.assertIn("O-01", self.by_key["F10"]["sources"])
-        self.assertNotIn("O-01", self.by_key)
+    def test_screens_come_from_words_then_files(self):
+        self.assertEqual(self.by_key["W-02"]["screen_name"], "Active workout")
+        self.assertEqual(self.by_key["F21"]["screen_name"], "Gym tab and shop")
+        self.assertEqual(self.by_key["W-04"]["screen_name"], "Profile, history and progress")
+        self.assertEqual(fix_queue.screen_rule_of("phone", ("A box looks odd",), ["apps/mobile/src/app/session/x.tsx"]),
+                         "active")
+        self.assertEqual(fix_queue.screen_rule_of("phone", ("A box looks odd",), []), "many")
+        self.assertEqual(fix_queue.screen_rule_of("admin", ("x",), [], raw_surface="hq"), "hq")
 
-    def test_screens_one_at_a_time_active_workout_first(self):
-        t3 = [it for it in self.items if it["tier"] == 3]
-        keys = [it["key"] for it in t3]
-        for k in ("R-4", "F11", "F14", "F12"):
-            self.assertIn(k, keys)
-        self.assertEqual(self.by_key["F11"]["screen"], self.by_key["R-4"]["screen"])
-        self.assertLess(max(keys.index("R-4"), keys.index("F11")), keys.index("F14"))
-        self.assertLess(keys.index("F14"), keys.index("F12"))
+    def test_in_progress_and_waiting_get_no_next_number(self):
+        for k in ("F22", "R-4", "F11"):
+            self.assertIsNone(self.by_key[k]["next"], k)
+        self.assertEqual(self.by_key["F22"]["state"], "in progress")
+        todo = [it for it in self.items if it["status"] == "To do"]
+        self.assertEqual([it["next"] for it in todo], list(range(1, len(todo) + 1)))
+        self.assertEqual(self.q["counts"]["to_fix"], len(todo))
 
-    def test_s2_after_screens_in_wave_order(self):
-        t4 = [it["key"] for it in self.items if it["tier"] == 4]
-        self.assertEqual(t4, ["Y-02", "Y-03", "Y-01"])
-        self.assertGreater(self.rank("Y-02"), max(it["rank"] for it in self.items if it["tier"] == 3))
+    def test_small_fixes_on_one_screen_sit_together(self):
+        def it(key, small, screen, status="To do"):
+            return {"key": key, "small": small, "status": status, "section": 0, "surface": "phone",
+                    "screen_key": screen}
+        rows = [it("a", True, "active"), it("b", False, "active"), it("c", True, "finish"),
+                it("d", True, "active"), it("e", True, "active", "Doing")]
+        self.assertEqual([x["key"] for x in fix_queue.batch_small(rows)], ["a", "d", "b", "c", "e"])
 
-    def test_features_then_ideas_then_polish(self):
-        t5 = [it for it in self.items if it["tier"] == 5]
-        groups = [it["group"] for it in t5]
-        order = {"feature": 0, "idea": 1, "polish": 2}
-        self.assertEqual(groups, sorted(groups, key=order.get))
-        self.assertEqual(self.by_key["F13"]["group"], "feature")
-        self.assertEqual(self.by_key["O-05"]["group"], "idea")
-        polish = [it["key"] for it in t5 if it["group"] == "polish"]
-        self.assertEqual(polish, ["Z-01", "Z-02"])
+    def test_batching_never_crosses_a_band_or_a_catch_all_row(self):
+        def it(key, screen, band):
+            return {"key": key, "small": True, "status": "To do", "section": 0, "surface": "phone",
+                    "screen_key": screen, "band": band}
+        rows = [it("a", "many", "every"), it("b", "active", "every"), it("c", "many", "every"),
+                it("d", "active", "weekly")]
+        self.assertEqual([x["key"] for x in fix_queue.batch_small(rows)], ["a", "b", "c", "d"])
+
+    def test_harm_order_inside_each_band(self):
+        harm = {v: k for k, v in fix_queue.HARM_NAME.items()}
+        harm["a change card already open"] = 3
+        groups = {}
+        for it in self.items:
+            if it["section"] == 0 and it.get("severity") != "S1":
+                groups.setdefault((it["surface"], it["likelihood"]), []).append(harm[it["harm"]])
+        for g, hs in groups.items():
+            self.assertEqual(hs, sorted(hs), g)
+
+    def test_a_card_on_its_own_is_not_his_find(self):
+        self.assertEqual(self.by_key["R-4"]["kind"], "card")
+        self.assertEqual(self.by_key["R-4"]["harm"], "a change card already open")
+        self.assertEqual(self.by_key["F12"]["harm"], "your find")
+
+    def test_a_find_naming_a_phone_screen_stays_on_the_phone(self):
+        self.assertEqual(fix_queue.surface_of("fix", "", 'Shop: "Place order" can spin for good',
+                                              'Shop: "Place order" can spin, on a server older than 0020', "other"),
+                         "phone")
+        self.assertEqual(fix_queue.surface_of("fix", "", "Admin app: the shop orders list is slow",
+                                              "the admin panel", "other"), "admin")
+
+
+class Likelihood(unittest.TestCase):
+    def band(self, text, surface="phone"):
+        return fix_queue.likelihood_of(text, surface)[0]
+
+    def test_the_table(self):
+        self.assertEqual(self.band("The rest timer stops when the screen dims."), "every")
+        self.assertEqual(self.band("The history list skips a day."), "weekly")
+        self.assertEqual(self.band("The sign-in screen hides the first name box."), "setup")
+        self.assertEqual(self.band("A box looks odd."), "unclear")
+
+    def test_rare_beats_the_workout_path(self):
+        self.assertEqual(self.band("The rest timer covers the kg box with the largest text."), "rare")
+
+    def test_behind_subject_beats_rare_and_only_the_head_counts(self):
+        self.assertEqual(self.band("Phone tests never run with the largest text."), "behind")
+        self.assertEqual(self.band("The weekly summary of members is never written down anywhere."), "behind")
+        # What it leads to does not make it behind the scenes.
+        self.assertEqual(self.band("The rest timer ends early, so the release checks miss it."), "every")
+
+    def test_a_rare_word_in_brackets_or_a_failure_as_the_result_is_not_rare(self):
+        self.assertEqual(self.band("The rest timer resets (after a restart or offline) between sets."), "every")
+        self.assertNotEqual(self.band("Paid limits have no early warning, so the first sign is a failure."), "rare")
+        self.assertEqual(self.band("When a read fails, the screen shows zero."), "rare")
+        self.assertEqual(self.band("Text is sized in fixed pixels, so it ignores the bigger text setting."), "rare")
+
+    def test_sign_in_screen_words_are_setup_before_weekly(self):
+        t = "After WhatsApp the screen says checking, not send the message"
+        self.assertEqual(fix_queue.likelihood_of(t, "phone", screen="signin")[0], "setup")
+        self.assertEqual(fix_queue.likelihood_of(t, "phone")[0], "weekly")
+
+    def test_desk_words_are_every_day_only_on_the_admin_app(self):
+        self.assertEqual(self.band("The desk list hides yesterday's check-ins.", "admin"), "every")
+        self.assertNotEqual(self.band("The desk list hides yesterday's check-ins.", "phone"), "every")
+
+    def test_watch_items_default_to_every_workout(self):
+        self.assertEqual(self.band("The face looks dull.", "watch"), "every")
+        self.assertEqual(self.band("The face looks dull.", "phone"), "unclear")
+
+
+class IPhone(Base):
+    def tag(self, surface, text, files=(), parity=None):
+        return fix_queue.iphone_of(surface, text, list(files), parity or {})[0]
+
+    def test_from_the_files_the_fix_touches(self):
+        self.assertEqual(self.by_key["W-02"]["iphone"], "redo")   # half its code is Android-only
+        self.assertEqual(self.by_key["W-03"]["iphone"], "check")  # one Android file among shared ones
+        self.assertIn("mostly shared", self.by_key["W-03"]["iphone_why"])
+        self.assertEqual(self.by_key["W-04"]["iphone"], "check")  # PARITY: the iPhone has not done this feature
+        self.assertIn("charts", self.by_key["W-04"]["iphone_why"])
+        self.assertEqual(self.by_key["W-01"]["iphone"], "shared")
+
+    def test_watch_is_always_redo(self):
+        for k in ("F10", "F14"):
+            self.assertEqual(self.by_key[k]["iphone"], "redo", k)
+
+    def test_from_the_words(self):
+        self.assertEqual(self.tag("phone", "Health Connect misses a workout."), "redo")
+        self.assertEqual(self.tag("phone", "The back button skips the finish screen."), "redo")
+        self.assertEqual(self.tag("phone", "The list jumps while you scroll."), "check")
+        self.assertEqual(self.tag("phone", "A label says the wrong thing."), "shared")
+        self.assertEqual(self.tag("admin", "The panel shows the wrong total."), "shared")
+        self.assertEqual(self.tag("admin", "HQ counts iPhone members as Android."), "check")
+
+    def test_known_files_beat_words(self):
+        self.assertEqual(self.tag("phone", "The watch copy is not wiped.", SHARED), "shared")
+        self.assertEqual(self.tag("phone", "The watch copy is not wiped.", SHARED + FILES["W-03"][-1:]), "check")
+        self.assertEqual(self.tag("phone", "The watch copy is not wiped."), "redo")  # no files: the words decide
+
+    def test_brackets_do_not_pick_the_screen(self):
+        self.assertEqual(fix_queue.screen_rule_of(
+            "phone", ("Progress maths ignore the real training span (join date, pauses)",), []), "profile")
+
+    def test_done_parity_feature_is_not_a_check(self):
+        parity = fix_queue.parse_parity(self.root)
+        self.assertIn("apps/mobile/src/components/charts/Legend.tsx", parity)
+        self.assertNotIn("apps/mobile/src/tracker/components/RestBar.tsx", parity)
+
+    def test_counts_add_up(self):
+        c = self.q["counts"]["iphone"]
+        self.assertEqual(sum(c.values()), len(self.items))
 
 
 class Cards(Base):
@@ -299,6 +477,14 @@ class Outputs(Base):
             md = f.read()
         for it in self.items:
             self.assertIn(it["title"], md)
+        self.assertIn("## Next ", md)
+        with open(os.path.join(sm, "IPHONE-CHECKLIST.md"), encoding="utf-8") as f:
+            ios = f.read()
+        for it in self.items:
+            if it["iphone"] == "shared":
+                self.assertNotIn("| " + it["title"] + " |", ios)
+            else:
+                self.assertIn(it["title"], ios)
 
     def test_inbox_only_between_markers_and_crlf_kept(self):
         text = self.run_main()
@@ -325,7 +511,11 @@ class Outputs(Base):
         self.assertEqual([r["num"] for r in mine], [8, 9, 10, 11])  # next free T-numbers after T7
         for r in mine:
             self.assertIn(r["status"], ("Doing", "Blocked", "To do"))
-        self.assertTrue(mine[0]["task"].startswith(self.items[0]["title"][:20]))
+        todo = [it for it in self.items if it["status"] == "To do"]
+        for r, it in zip(mine, todo):
+            self.assertTrue(r["task"].startswith(it["title"][:20]), (r["task"], it["title"]))
+        a, b = text.index(fix_queue.START), text.index(fix_queue.END)
+        self.assertNotIn(self.by_key["F22"]["title"][:30], text[a:b])  # in progress: not in "next"
         fixed, added = page.ensure_tids(text.replace(CRLF, LF))
         self.assertEqual(added, 0)
 

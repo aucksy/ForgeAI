@@ -36,6 +36,25 @@ suggestion, prompt...) or has no plumbing word either (unsure = set). A screen s
 server, money and privacy plumbing, tests and CI are not UI/UX by his rule, so words that only say something is on
 a screen (screen, shows, line, status) do not set it on their own. Families are judged on cause + guard.
 
+Re-rank (R-706, 30 Nov 2026). Owner's priority: 1) the Android phone app, 2) the watch app, 3) problems members
+rarely meet, last; the iPhone app is due mid-December 2026. The tiers above still name where an item came from,
+but the ORDER is now worked out from three derived fields (short tables below, never typed per item):
+  surface     phone / watch / admin (gym panel and HQ) / server / web
+  likelihood  how many members meet it and how often, from the path it sits on (LIKELIHOOD table): every workout
+              (start, log a set, rest, finish; on the admin app: the desk, dues and money), weekly, setup (once per
+              member), cannot tell, rare (only under an odd condition: largest text, a failed read, the phone
+              sideways, old data, midnight...), behind the scenes (tests, CI, releases, records: no member sees it)
+  iphone      shared (the fix is in shared React Native code: the iPhone gets it free), redo (Android-only code:
+              Health Connect, notifications, keyboard, back button, Wear OS, Kotlin), check (shared code that may
+              behave differently on an iPhone); from the files the fix touches (the audit's file list, or its
+              cards' file boundary) and docs/ios/PARITY.yaml, else from its words
+Order: section 1 problems members meet (phone, then watch, then admin, server, web; inside each by likelihood, then
+harm: S1, his [Fix] finds, S2, his other finds, S3, S4); section 2 rare problems (same surface order); section 3
+behind the scenes; section 4 his features and ideas. S1 keeps the top of its surface (danger beats frequency).
+Small fixes (S4, light lane, or words/colour/label only) on one screen ride together after the first of them.
+In progress = an active card covers the whole item; waiting = a waiting card. Neither is offered as next.
+Also writes docs/system-map/IPHONE-CHECKLIST.md (every redo and check item).
+
 Usage: python scripts/audit/fix_queue.py [--root DIR] [--top 15] [--date YYYY-MM-DD] [--no-inbox]
 """
 import argparse
@@ -53,6 +72,8 @@ INBOX = os.path.join("docs", "OWNER-INBOX.md")
 CARDS = os.path.join("docs", "changes")
 OUT_MD = os.path.join("docs", "system-map", "FIX-QUEUE.md")
 OUT_JSON = os.path.join("docs", "system-map", "FIX-QUEUE.json")
+OUT_IPHONE = os.path.join("docs", "system-map", "IPHONE-CHECKLIST.md")
+PARITY = os.path.join("docs", "ios", "PARITY.yaml")
 
 START = "<!-- fix-queue:start -->"
 END = "<!-- fix-queue:end -->"
@@ -117,6 +138,149 @@ T2_CLASSES = (  # tier 2 inside order: what hurts most first
 FAMILY_ID_RE = re.compile(r"\b(?![OR]-)[A-Z]-\d{2,3}\b")  # audit family ids; O-xx are his finds, R-xxx cards
 OWNER_ID_RE = re.compile(r"\b(O-\d+|F\d+)\b")
 FIX_ROW_RE = re.compile(r"^F(\d+)\s+(.+)$")
+
+# ---- R-706: surface, screen, likelihood, iPhone -------------------------------------------------------------------
+
+SURFACES = ("phone", "watch", "admin", "server", "web")
+SURFACE_RANK = {s: i for i, s in enumerate(SURFACES)}
+SURFACE_TITLE = {"phone": "Phone app", "watch": "Watch app", "admin": "Admin app and HQ", "server": "Server",
+                 "web": "Website and store listing"}
+PLAN_SURFACE = {"phone": "phone", "watch": "watch", "panel": "admin", "hq": "admin", "server": "server", "web": "web"}
+WEB_WORDS = re.compile(r"play listing|store listing|promo video|\bwebsite\b|web page", re.I)
+ADMIN_WORDS = re.compile(r"\bHQ\b|\badmin\b|\bpanel\b|\bdesk\b", re.I)
+SERVER_WORDS = re.compile(r"\bserver\b|\bdatabase\b|\bresearch\b", re.I)
+
+# The likelihood table: (band, name, who meets it, words). Checked top to bottom; the first band whose words match
+# decides. rare is checked first on purpose: a problem on the workout path that shows only with the largest text is
+# still rare. "behind" is matched on the item's first clause only (what it is about, not what it leads to).
+LIKELIHOOD = (
+    ("rare", "Rare", "a few members, now and then (an odd setting or moment)",
+     r"larg\w* text|big(?:ger)? (?:text|font)|\bfonts?\b|font scale|screen readers?|read (?:out|aloud)|spoken (?:name|date)|"
+     r"keyboard focus|focus ring|contrast|by colou?r|sideways|narrow (?:window|phone)|landscape|tablet|offline|"
+     r"no internet|without internet|weak line|lost answer|stalled|time limit|slow|"
+     r"cannot (?:read|save)|double taps?|(?:press\w*|tap\w*|order|run) (?:it |them )?twice|twice in a row|"
+     r"too-big|impossible (?:numbers?|values?)|full (?:device|store|storage)|size budget|midnight|month-end|festival|"
+     r"a year later|without a year|no year|old data|older (?:phones?|versions?|app)|newer or older|their versions|"
+     r"restart\w*|part-way|mid-way|off-wrist|seconds before|under-18|minors|formula|hindi digits|hinglish|"
+     r"two or more branches|more than one gym|do not disturb|battery settings|silent mode|\boem\b|time ?zone|clock"),
+    ("behind", "Behind the scenes", "no member directly (tests, releases, records)",
+     r"\btest(?:s|ed)?\b(?! or live| message| payment)|\bCI\b|workflows?|nothing simulates|crash report\w*|release checks|releases are recorded|before release|cloud (?:build|run)|"
+     r"change files|backlog|feature (?:list|map)|planning notes|set-up notes|dead-code|licen[cs]e|register of|"
+     r"usage events|one person's accounts|security holes|written journeys|sales demo|log rows|nothing checks|"
+     r"never decided|written down|launch checklist|live features|copied by hand into several files"),
+    ("every", "Every workout", "every member, every workout (admin: every desk shift)",
+     r"active workout|live workout|workout screen|watch workout|exercise card|set (?:row|box|table|card|entry)|"
+     r"\b(?:warm-up|drop|working|next|each|completed|typed) sets?\b|\breps?\b|\bkg\b|"
+     r"rest (?:time|timer|button|bar|alarm|alerts?|countdown|screen)|suggestion|target box|target numbers?|'i'|"
+     r"running total|weight-lifted|drag\w* an exercise|\btick(?:s|ed|ing)?\b|\beffort\b|\brpe\b|heart rate|finish screen|"
+     r"workout complete|keeps counting|screen dims|\bdim\b|\bcrown\b|kg lifted|replace an exercise|"
+     r"swap\w* an exercise|past numbers"),
+    ("weekly", "Weekly", "most members, about once a week",
+     r"history|progress|charts?|strength score|muscles ready|body map|weigh-in|personal records?|\bPRs?\b|streak|\bshar(?:e|es|ing)\b|"
+     r"what's new|messages?|\bnews\b|shop|orders?|reminders?|notifications?|pop-?ups?|alerts?|badges?|routines?|"
+     r"gym plan|workout plans?|backups?|sync\w*|photos?|undo|gym tab|profile|leaderboard|offers?|refresh\w*|"
+     r"search\w*|exports?|import\w*|calendar|week\w*|payments?|money|paying|\bpays?\b|\bbell\b"),
+    ("setup", "Setup", "every member, once (sign-in, first run, account)",
+     r"sign-?in|sign in|sign-?up|sign up|\bjoin\w*|first name|last name|verif\w*|whatsapp|splash|launch|\blogo|"
+     r"install\w*|\bpair\w*|onboarding|tours?\b|welcome|consent|terms|privacy|notice|\bage\b|\bpin\b|erase|restore|"
+     r"delete (?:my |their )?account|start over|\bplus\b|free month|trial|update prompt|invite\w*|\bqr\b|"
+     r"new member|new owner|set-?up|identity|password"),
+)
+LIKELIHOOD_RE = {band: re.compile(words, re.I) for band, _, _, words in LIKELIHOOD}
+# The admin app's every-day path (the desk shift): only for admin items, so a phone item that mentions desk staff
+# is not counted as every workout.
+ADMIN_EVERY_RE = re.compile(r"\bdesk\b|\bcheck-?ins?\b|\bdues\b|receipts?|\bcash\b|\bbell\b|\bdoor\b|entry-machine|"
+                            r"\bfees?\b|payments?|\bpaid\b|today's", re.I)
+# A failure or refusal is an odd moment when it is what the item is about ("When a read fails, ..."), not when it is
+# what the item leads to ("..., so the first sign is a failure"): these words count in the head only.
+RARE_HEAD_RE = re.compile(r"\bfail\w*|refus\w*", re.I)
+BEHIND_LEAD = 30  # a behind-the-scenes word this early in the head names what the item is about
+BAND_NAME = {band: name for band, name, _, _ in LIKELIHOOD}
+BAND_WHO = {band: who for band, _, who, _ in LIKELIHOOD}
+BAND_NAME["unclear"], BAND_WHO["unclear"] = "Cannot tell", "unclear from its words; placed after setup"
+BAND_RANK = {b: i for i, b in enumerate(("every", "weekly", "setup", "unclear", "rare", "behind"))}
+SECTIONS = {0: "Problems members meet", 1: "Rare problems (an odd setting or moment)",
+            2: "Behind the scenes (no member sees it directly)", 3: "Your features and ideas (not problems)"}
+HARM_NAME = {0: "S1 (most dangerous)", 1: "your find, broken today", 2: "S2 (serious)", 3: "your find",
+             4: "S3 (smaller)", 5: "S4 (smallest)", 6: "feature", 7: "idea"}
+
+# Screens: (key, name, surface, words, file paths). The item's own words decide first (its title, or a family's
+# first clause, then the whole text); else most of its app files; else the surface's last row (the catch-all).
+SCREEN_RULES = (
+    ("routines", "Routines and plans", "phone", r"\broutines?\b|gym plan|imported routine|plan builder|rest picker",
+     r"src/app/(?:routines|plan|programs|library)/|src/plan/|src/tracker/plans/"),
+    ("active", "Active workout", "phone",
+     r"active workout|live workout|workout screen|exercise card|set (?:row|box|table|card)|"
+     r"\b(?:warm-up|drop|working|next|each|completed) sets?\b|\breps?\b|\bkg\b|rest (?:time|timer|button|bar)|"
+     r"suggestion|target box|'i'|running total|weight-lifted|drag\w* an exercise|forgotten-workout|exercise",
+     r"src/app/session/|src/tracker/components/(?:Set|Rest|Exercise|Live|Elapsed|Target|Suggest|Warm|Drop|Effort)|"
+     r"src/tracker/(?:services/(?:suggest|liveTotal|rest|session)|engine/)"),
+    ("finish", "Finish screen", "phone", r"finish screen|workout complete|after a weak day|finish sheet",
+     r"(?:Finish|Complete|Summary)\w*\.tsx$"),
+    ("signin", "Sign-in and joining", "phone",
+     r"sign-?in|sign in|sign-?up|sign up|whatsapp|first name|last name|verif|join code|\bjoin|consent|under-18|"
+     r"\bage\b|terms|\bPIN\b|invite|new member",
+     r"src/onboarding/|src/app/j/|/auth"),
+    ("start", "Start screen", "phone", r"splash|at launch|launch screen|\blogo", r"Splash"),
+    ("gym", "Gym tab and shop", "phone",
+     r"gym messages?|\bshop\b|orders?\b|gym tab|membership|gym mates|gym offer|leads?\b|\bUPI\b|\bnews\b",
+     r"src/shop/|src/app/shop/|src/components/chat/"),
+    ("profile", "Profile, history and progress", "phone",
+     r"\bprofile\b|progress|charts?|strength score|muscles ready|body map|weigh-in|history|before and after|"
+     r"photos?|calendar|\brecords?\b",
+     r"src/components/(?:analytics|charts)/|src/app/(?:progress|photos|measures|measurements|report)/|"
+     r"src/tracker/share/"),
+    ("plus", "Plus and the coach", "phone", r"\bplus\b|free plan|free month|free-plan|subscription|\bcoach\b",
+     r"src/ai/|forge-billing"),
+    ("settings", "Settings, backup and erase", "phone",
+     r"erase|restore|backups?|back up|exports?|settings?|switch(?:es)?\b|delete my account|start over|\bdemo\b|"
+     r"spreadsheet",
+     r"src/app/settings/|src/components/settings/|src/backup/|src/cloud/"),
+    ("alerts", "Notifications and pop-ups", "phone",
+     r"notifications?|reminders?|\balerts?\b|pop-?ups?|badges?|channels?|\btray\b|what's new|undo bars?",
+     r"src/tracker/phone/reminders|forge-rest|Alert\w*\.tsx?$"),
+    ("many", "Across the app", "phone", r"$^", r"$^"),
+    ("watch-link", "Watch and phone link", "watch",
+     r"\bsync\w*|\blink\b|copies|copy of|versions?|hand-off|reach (?:the )?phone|update prompt", r"$^"),
+    ("watch", "Watch workout", "watch", r"$^", r"$^"),
+    ("hq", "HQ dashboard", "admin", r"\bHQ\b", r"^apps/hq/|^deploy/hq/"),
+    ("admin-ai", "Admin: assistant and AI", "admin", r"\bAI\b|assistant|credits?|spoken request", r"assist|aiMatch"),
+    ("admin-money", "Admin: money and dues", "admin",
+     r"money|\bdues\b|payments?|receipts?|\bcash\b|\bGST\b|refund|\bfee\b|\bpaid\b|prices?|\bUPI\b|\bpay\b",
+     r"/pay\w*\.|Money|money|receipt"),
+    ("admin-desk", "Admin: desk and check-in", "admin",
+     r"\bdesk\b|check-?in|door|entry-machine|machines?\b|pass visits?|visits?\b|booking|classes", r"desk|door|entry"),
+    ("admin-messages", "Admin: messages and alerts", "admin",
+     r"messages?|\bbell\b|alerts?|pop-?ups?|\bsends?\b|whatsapp|reminders?|notifications?", r"push|alert|bell"),
+    ("admin-members", "Admin: members and gym", "admin",
+     r"members?\b|import|excel|branch|staff|stopped coming|pause|status changes", r"member|branch"),
+    ("admin", "Admin app", "admin", r"$^", r"$^"),
+    ("server", "Server", "server", r"$^", r"$^"),
+    ("web", "Website and store listing", "web", r"$^", r"$^"),
+)
+SCREEN_TEXT_RE = {k: re.compile(t, re.I) for k, _, _, t, _ in SCREEN_RULES}
+SCREEN_PATH_RE = {k: re.compile(p) for k, _, _, _, p in SCREEN_RULES}
+NEW_SCREEN_NAME = {k: n for k, n, _, _, _ in SCREEN_RULES}
+APP_PATH_RE = re.compile(r"^(?:apps|packages|supabase|deploy)/")
+TEST_PATH_RE = re.compile(r"(?:^|/)(?:test|tests|e2e|qa|__tests__)/|\.test\.|\.spec\.|^\.github/|^scripts/|^docs/")
+
+# The iPhone table. redo: Android-only code; check: shared code that may behave differently on an iPhone.
+REDO_PATH_RE = re.compile(r"^apps/mobile/android/|^apps/mobile/modules/[^/]+/android/|\.(?:kt|kts|java|gradle)$|"
+                          r"AndroidManifest\.xml$|(?:^|/)wear/|^\.github/workflows/(?:play|release-apk|wear)")
+REDO_WORDS_RE = re.compile(
+    r"health connect|wear os|\bwatch\b|back button|back-button|keyboard|notifications?|reminders?|\bpush\b|"
+    r"channels?\b|lock screen|\bandroid\b|kotlin|google play|play (?:store|billing|rules|console|listing)|widgets?|"
+    r"edge-to-edge|navigation bar|do not disturb|battery settings|\boem\b", re.I)
+CHECK_WORDS_RE = re.compile(
+    r"larg\w* text|big(?:ger)? (?:text|font)|\bfonts?\b|screen readers?|spoken|read out|sideways|phone turns|"
+    r"turn(?:ing)? the phone|rotat\w*|narrow|scroll\w*|drag\w*|gesture|swipe|haptic|sounds?\b|background|closed-app|"
+    r"app (?:is|being) closed|permissions?|\bshar(?:e|es|ing)\b|backups?|\bdrive\b|restore|photos?|camera|"
+    r"purchase|\bplus\b|subscription|time ?zone|midnight|deep links?|invite links?|verified links?|safe area|"
+    r"status bar|splash|launch|google sign|apple|icloud|iphone|\bios\b|update (?:check|prompt|path)|install\w*",
+    re.I)
+IPHONE_WORDS_RE = re.compile(r"iphone|apple|\bios\b", re.I)
+SMALL_RE = re.compile(r"\b(?:words?|wording|labels?|colou?rs?|spacing|text|says|reads|lines?|'i'|icons?|names?|"
+                      r"plural|caption|repeated)\b", re.I)
 
 
 def waits_for_yes(text):
@@ -238,8 +402,10 @@ def load_cards(root):
         # The family text names audit families only when it starts with one ("D-01 ...", "C-01 (...) + A-02 ...");
         # a family text that mentions an id in passing ("which is how D-01 slipped") names nothing.
         fam_named = family if FAMILY_ID_RE.match(family.strip()) else ""
+        files = [re.split(r" \(", str(f), 1)[0].strip() for f in (c.get("file_boundary") or [])]
         cards.append({"id": c["id"], "status": str(c.get("status") or "").lower(), "title": str(c.get("title") or ""),
-                      "family": family, "touches": c.get("touches"),
+                      "family": family, "touches": c.get("touches"), "lane": str(c.get("lane") or ""),
+                      "files": [f for f in files if f],
                       "findings": set(findings),
                       "owner_ids": set(OWNER_ID_RE.findall(named_text)),
                       "family_ids": set(FAMILY_ID_RE.findall(named_text + " " + fam_named))})
@@ -271,9 +437,181 @@ def family_members(root):
     return out
 
 
-def new_item(key, kind, title, sources, flag_text, tier, group="", screen="other", order=()):
+def new_item(key, kind, title, sources, flag_text, tier, group="", screen="other", order=(), match=None, head=None):
     return {"key": key, "kind": kind, "title": title, "sources": list(dict.fromkeys(sources)), "flag_text": flag_text,
-            "tier": tier, "group": group, "screen": screen, "order": order, "cards": [], "status": "To do"}
+            "tier": tier, "group": group, "screen": screen, "order": order, "cards": [], "status": "To do",
+            "match": flag_text if match is None else match, "head": title if head is None else head, "files": []}
+
+
+def parse_parity(root):
+    """{repo path: feature id} for every shared file PARITY.yaml lists under a feature the iPhone has not done."""
+    path = os.path.join(root, PARITY)
+    if not os.path.exists(path):
+        return {}
+    out = {}
+    for block in re.split(r"\n\s*- id:\s*", read_text(path).replace("\r\n", "\n"))[1:]:
+        fid = block.split()[0] if block.split() else "?"
+        ios = re.search(r"\n\s*ios:\s*(\S+)", block)
+        m = re.search(r"\bfiles:\s*\[([^\]]*)\]", block)
+        if not m or (ios and ios.group(1) == "done"):
+            continue
+        for f in m.group(1).split(","):
+            f = f.strip().strip("'\"")
+            if f:
+                out["apps/mobile/" + f] = fid
+    return out
+
+
+def first_clause(text):
+    """What an item is about: its text up to the first ', so' / ', because' / ';' / ':' (not what it leads to)."""
+    s = re.sub(r"\s+", " ", text or "").strip()
+    cuts = [s.find(sep) for sep in (", so ", ", because ", "; ", " because ", ": ", ", which ")]
+    cuts = [i for i in cuts if i > 20]
+    return s[:min(cuts)] if cuts else s
+
+
+def bare(text):
+    """Text without its brackets: a list of states or a side note in brackets is not what the item is about."""
+    prev = None
+    while prev != text:
+        prev, text = text, re.sub(r"\([^()]*\)", " ", text or "")
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def likelihood_of(text, surface, head="", screen=""):
+    """(band, the words that decided). The LIKELIHOOD table, first match wins, with these refinements: 'rare' words
+    are looked for with brackets removed (a list of states or examples in brackets is not the odd condition), and
+    failure words only in the head; 'behind' is looked for in the head only (what it is about, not what it leads
+    to); an item whose head opens with a behind-the-scenes subject ("Phone tests never...") is behind even when a
+    rare word follows; the admin app's desk words count as every day only on the admin app; and on the sign-in and
+    start screens the setup words come before the weekly ones."""
+    head = bare(head or first_clause(text))
+    lead = LIKELIHOOD_RE["behind"].search(head)
+    if lead and lead.start() < BEHIND_LEAD:
+        return "behind", lead.group(0)
+    m = LIKELIHOOD_RE["rare"].search(bare(text)) or RARE_HEAD_RE.search(head)
+    if m:
+        return "rare", m.group(0)
+    if lead:
+        return "behind", lead.group(0)
+    # The every-workout words are the member's workout path; the admin app's every-day path is the desk shift.
+    every = ADMIN_EVERY_RE if surface == "admin" else LIKELIHOOD_RE["every"]
+    m = every.search(text or "")
+    if m:
+        return "every", m.group(0)
+    for band in ("setup", "weekly") if screen in ("signin", "start") else ("weekly", "setup"):
+        m = LIKELIHOOD_RE[band].search(text or "")
+        if m:
+            return band, m.group(0)
+    if surface == "watch":
+        return "every", "the watch is worn for the workout"
+    return "unclear", ""
+
+
+def surface_of(kind, raw_surface, title, text, old_screen):
+    if kind == "family":
+        return PLAN_SURFACE.get(raw_surface, "server")
+    if WEB_WORDS.search(title or ""):
+        return "web"
+    if old_screen == "watch":
+        return "watch"
+    if old_screen == "admin":
+        return "admin"
+    if old_screen in MEMBER_SCREENS:
+        return "phone"
+    if re.search(r"member app", text or "", re.I):
+        return "phone"
+    # A find whose title names a member-app screen (and no admin or server word) is on the phone, even when its
+    # details mention the server ("Shop: Place order spins ... on a server older than 0020").
+    if not ADMIN_WORDS.search(title or "") and not SERVER_WORDS.search(title or "") and any(
+            SCREEN_TEXT_RE[k].search(title or "") for k, _, surf, _, _ in SCREEN_RULES if surf == "phone"):
+        return "phone"
+    if ADMIN_WORDS.search(text or ""):
+        return "admin"
+    if SERVER_WORDS.search(text or ""):
+        return "server"
+    return "phone"
+
+
+def app_files(files, surface=""):
+    out = [f for f in files if APP_PATH_RE.match(f) and not TEST_PATH_RE.search(f)]
+    if surface in ("phone", "watch"):
+        out = [f for f in out if f.startswith(("apps/mobile/", "packages/"))]
+    elif surface == "admin":
+        out = [f for f in out if not f.startswith("apps/mobile/")]
+    return out
+
+
+def screen_rule_of(surface, texts, files, raw_surface=""):
+    """The screen key: the first text that names a screen of this surface (brackets removed), else the screen most
+    of its app files sit on (half or more), else the surface's catch-all row (phone: across the app)."""
+    rules = [r[0] for r in SCREEN_RULES if r[2] == surface]
+    if surface == "admin" and raw_surface == "hq":
+        return "hq"
+    # The table runs from specific rows to broad ones, so the first row that matches wins; a list in brackets is a
+    # side note ("Progress maths ... (join date ...)" is about progress, not sign-in), so brackets are removed first.
+    for t in texts:
+        t = bare(t)
+        for key in rules:
+            if SCREEN_TEXT_RE[key].search(t):
+                return key
+    code = app_files(files, surface)
+    if code:
+        votes = {}
+        for f in code:
+            k = next((key for key in rules if SCREEN_PATH_RE[key].search(f)), None)
+            if k:
+                votes[k] = votes.get(k, 0) + 1
+        if votes:
+            best = max(votes, key=lambda k: (votes[k], -rules.index(k)))
+            if votes[best] * 2 >= len(code):
+                return best
+    return rules[-1]
+
+
+def iphone_of(surface, text, files, parity):
+    """(shared | redo | check, why). Files decide first (they are what the fix really touches), then words."""
+    if surface == "watch":
+        return "redo", "Wear OS watch app: the Apple Watch needs its own version"
+    if surface != "phone":
+        m = IPHONE_WORDS_RE.search(text or "")
+        return ("check", "names " + m.group(0)) if m else ("shared", "not phone code: both phones get it")
+    code = app_files(files, "phone")
+    android = [f for f in code if REDO_PATH_RE.search(f)]
+    # Android-only files decide when they are a real share of the fix (a third or more); a long shared fix that
+    # also touches one Android file is a check, not a redo.
+    if android and len(android) * 3 >= len(code):
+        return "redo", "touches Android-only " + android[0]
+    m = None if code else REDO_WORDS_RE.search(text or "")
+    if m:
+        return "redo", "Android-only: " + m.group(0)
+    if android:
+        return "check", "mostly shared, but also touches Android-only " + android[0]
+    f = next((f for f in code if f in parity), None)
+    if f:
+        return "check", "touches " + f + " (switches on Android: " + parity[f] + ")"
+    m = CHECK_WORDS_RE.search(text or "")
+    if m:
+        return "check", "may differ on iPhone: " + m.group(0)
+    return "shared", "shared phone code: the iPhone gets the fix too"
+
+
+def harm_of(it):
+    if it["kind"] == "family":
+        return {"S1": 0, "S2": 2, "S3": 4}.get(it.get("severity", ""), 5)
+    if it["kind"] == "fix":
+        return 1
+    return {"feature": 6, "idea": 7}.get(it["group"], 3)
+
+
+def small_of(it):
+    if it["kind"] == "family":
+        return it.get("severity") == "S4" or it.get("lane") == "light"
+    if it["group"] in ("feature", "idea"):
+        return False
+    if it["kind"] == "card":
+        return it.get("lane") == "light"
+    return bool(SMALL_RE.search(it["title"] or ""))
 
 
 def build_queue(root):
@@ -281,6 +619,7 @@ def build_queue(root):
         plan = json.load(f)
     members = family_members(root)
     waves = wave_order(plan)
+    parity = parse_parity(root)
     inbox_text = read_text(os.path.join(root, INBOX))
     backlog = load_backlog(inbox_text)
     by_f = {r["id"]: r for r in backlog}
@@ -292,11 +631,14 @@ def build_queue(root):
     for g in plan.get("groups") or plan.get("full") or []:
         worst = str(g.get("worst") or "")
         tier, group = {"S1": (1, ""), "S2": (4, "")}.get(worst, (5, "polish"))
-        it = new_item(g["id"], "family", plain_title(g.get("cause")), [g["id"]],
-                      str(g.get("cause") or "") + " " + str(g.get("guard") or ""), tier, group,
-                      screen=str(g.get("surface") or "other"),
-                      order=({"S3": 0, "S4": 1}.get(worst, 2),) + waves.get(g["id"], (999, 0, 0)))
+        cause = str(g.get("cause") or "")
+        it = new_item(g["id"], "family", plain_title(cause), [g["id"]], cause + " " + str(g.get("guard") or ""),
+                      tier, group, screen=str(g.get("surface") or "other"),
+                      order=({"S3": 0, "S4": 1}.get(worst, 2),) + waves.get(g["id"], (999, 0, 0)),
+                      match=cause, head=first_clause(cause))
         it["severity"], it["members"] = worst, members.get(g["id"], set())
+        it["lane"], it["raw_surface"] = str(g.get("lane") or ""), str(g.get("surface") or "")
+        it["files"] = [str(x) for x in (g.get("files") or [])]
         items[it["key"]] = it
 
     # His finds broken today: Planned + [Fix].
@@ -306,7 +648,7 @@ def build_queue(root):
             cls = next((i for i, (_, rx) in enumerate(T2_CLASSES) if rx.search(text)), len(T2_CLASSES))
             scr = screen_of(r["title"], r["details"])
             it = new_item(r["id"], "fix", r["title"], [r["id"]] + r["olinks"], text, 2, screen=scr,
-                          order=(cls, SCREEN_RANK.get(scr, 99), r["num"]))
+                          order=(cls, SCREEN_RANK.get(scr, 99), r["num"]), match=r["title"] + " " + r["details"])
             items[it["key"]] = it
     fix_keys = {k for k, it in items.items() if it["kind"] == "fix"}
 
@@ -323,6 +665,7 @@ def build_queue(root):
             for c in fixes:
                 items[c]["sources"] = list(dict.fromkeys(items[c]["sources"] + [o["id"]]))
                 items[c]["flag_text"] += " " + o["text"]
+                items[c]["match"] += " " + o["text"]
             continue
         open_rows = [c for c in cands if by_f[c]["status"].lower() not in ("live", "not doing", "done")]
         row = by_f[open_rows[0]] if open_rows else None
@@ -330,6 +673,7 @@ def build_queue(root):
         if key in items:
             items[key]["sources"] = list(dict.fromkeys(items[key]["sources"] + [o["id"]]))
             items[key]["flag_text"] += " " + o["text"]
+            items[key]["match"] += " " + o["text"]
             continue
         title = row["title"] if row else clip(re.split(r"(?<=\.)\s", o["text"])[0], 120)
         text = o["text"] + (" " + row["title"] + " " + row["how"] if row else "")
@@ -343,7 +687,8 @@ def build_queue(root):
         else:
             tier, group = 5, "feature"
         sources = ([row["id"]] if row else []) + [o["id"]]
-        items[key] = new_item(key, "owner", title, sources, text, tier, group, screen=scr)
+        items[key] = new_item(key, "owner", title, sources, text, tier, group, screen=scr,
+                              match=title + " " + o["text"])
 
     # Cards: attach, close, or stand alone.
     unplaced = []
@@ -360,20 +705,23 @@ def build_queue(root):
             if named or overlap:
                 hit = True
                 it["cards"].append({"id": c["id"], "status": c["status"], "closes": c["status"] == "done" and
-                                    (named or full), "part": not (named or full), "touches": touches_of(c)})
+                                    (named or full), "part": not (named or full), "touches": touches_of(c),
+                                    "files": c["files"]})
         if hit or c["status"] in ("done", "skipped"):
             continue
-        if touches_of(c) == ["none"]:
+        tooling = bool(c["files"]) and not any(APP_PATH_RE.match(f) for f in c["files"])
+        if touches_of(c) == ["none"] or tooling:
             unplaced.append({"key": c["id"], "title": clip(c["title"], 160),
-                             "why": "a card that matches no source item and changes nothing a person sees (touches "
-                                    "none): audit or tool work, not a fix"})
+                             "why": "a card that matches no source item and changes no app code (touches none, or "
+                                    "its files are all scripts and docs): audit or tool work, not a fix"})
             continue
         scr = screen_of(c["title"], c["family"])
         member = scr in MEMBER_SCREENS
         it = new_item(c["id"], "card", clip(c["title"], 120), [c["id"]], c["title"] + " " + c["family"],
-                      3 if member else 5, "" if member else "work", screen=scr)
+                      3 if member else 5, "" if member else "work", screen=scr, match=c["title"])
+        it["lane"] = c["lane"]
         it["cards"].append({"id": c["id"], "status": c["status"], "closes": False, "part": False,
-                            "touches": touches_of(c)})
+                            "touches": touches_of(c), "files": c["files"]})
         items[it["key"]] = it
 
     open_items = []
@@ -387,46 +735,106 @@ def build_queue(root):
         # shown as "part" and the family stays To do, so a free helper can still take the rest.
         whole = {x["status"] for x in it["cards"] if not x["part"]}
         it["status"] = "Doing" if "active" in whole else "Waiting" if "waiting" in whole else "To do"
+        if it["kind"] != "family":
+            it["files"] = list(dict.fromkeys(f for x in it["cards"] for f in x["files"]))
+        derive(it, parity)
         open_items.append(it)
 
-    def sort_key(it):
-        t = it["tier"]
-        if t in (1, 4):
-            rest = it["order"][1:]
-        elif t == 2:
-            rest = it["order"]
-        elif t == 3:
-            rest = (SCREEN_RANK.get(it["screen"], 99), STATUS_ORDER[it["status"]], natural(it["key"]))
-        elif it["group"] == "polish":
-            rest = it["order"]
-        else:
-            rest = (STATUS_ORDER[it["status"]], SCREEN_RANK.get(it["screen"], 99), natural(it["key"]))
-        return (t, GROUP_ORDER.get(it["group"], 0), rest)
-
-    open_items.sort(key=sort_key)
+    open_items.sort(key=rank_key)
+    open_items = batch_small(open_items)
     out = []
+    nxt = 0
     for rank, it in enumerate(open_items, 1):
-        out.append({"rank": rank, "tier": it["tier"], "tier_name": TIER_NAMES[it["tier"]], "group": it["group"],
+        state = STATE_NAME[it["status"]]
+        if it["status"] == "To do":
+            nxt += 1
+        out.append({"rank": rank, "next": nxt if it["status"] == "To do" else None,
+                    "section": it["section"], "section_name": SECTIONS[it["section"]],
+                    "surface": it["surface"], "surface_name": SURFACE_TITLE[it["surface"]],
+                    "screen": it["screen_key"], "screen_name": NEW_SCREEN_NAME[it["screen_key"]],
+                    "likelihood": it["band"], "likelihood_name": BAND_NAME[it["band"]],
+                    "likelihood_who": BAND_WHO[it["band"]], "likelihood_why": it["band_why"],
+                    "harm": "a change card already open" if it["kind"] == "card" else HARM_NAME[it["harm"]],
+                    "small": it["small"],
+                    "iphone": it["iphone"], "iphone_why": it["iphone_why"],
+                    "state": state, "tier": it["tier"], "tier_name": TIER_NAMES[it["tier"]], "group": it["group"],
                     "key": it["key"], "kind": it["kind"], "title": it["title"], "sources": it["sources"],
-                    "severity": it.get("severity", ""), "screen": it["screen"],
-                    "screen_name": SCREEN_NAME.get(it["screen"], it["screen"]),
+                    "severity": it.get("severity", ""),
                     "cards": [{"id": x["id"], "status": x["status"], "part": x["part"]} for x in it["cards"]],
                     "status": it["status"],
-                    # His new features and ideas always add something a person sees or does; so does an item whose
-                    # own open card says it touches a screen, words, numbers or the workout flow.
+                    # Kept from R-668 as a plain fact ("changes what people see"); no lane waits for his yes any
+                    # more (owner, 29 Nov 2026), so nothing is held back by it.
                     "waits_for_yes": (it["kind"] == "owner" and it["group"] in ("feature", "idea"))
                     or any(x["status"] in ("active", "waiting") and not x["part"] and set(x["touches"]) & UI_TOUCHES
                            for x in it["cards"])
                     or waits_for_yes(it["flag_text"])})
     counts = {"open": len(out), "closed": len(closed), "unplaced": len(unplaced),
-              "waits_for_yes": sum(1 for x in out if x["waits_for_yes"]), "tiers": {}}
-    for t in TIER_NAMES:
-        rows = [x for x in out if x["tier"] == t]
-        counts["tiers"][str(t)] = {"name": TIER_NAMES[t], "items": len(rows),
-                                   "waits_for_yes": sum(1 for x in rows if x["waits_for_yes"]),
-                                   "doing": sum(1 for x in rows if x["status"] == "Doing")}
+              "to_fix": sum(1 for x in out if x["status"] == "To do"),
+              "in_progress": sum(1 for x in out if x["status"] == "Doing"),
+              "waiting": sum(1 for x in out if x["status"] == "Waiting"),
+              "waits_for_yes": sum(1 for x in out if x["waits_for_yes"]),
+              "sections": {}, "likelihood": {}, "iphone": {k: 0 for k in IPHONE_TAGS}}
+    for x in out:
+        sec = counts["sections"].setdefault(str(x["section"]), {"name": x["section_name"], "items": 0,
+                                                                 "surfaces": {s: 0 for s in SURFACES}})
+        sec["items"] += 1
+        sec["surfaces"][x["surface"]] += 1
+        counts["likelihood"][x["likelihood"]] = counts["likelihood"].get(x["likelihood"], 0) + 1
+        counts["iphone"][x["iphone"]] += 1
+    counts["sections"] = dict(sorted(counts["sections"].items()))
     closed.sort(key=lambda x: natural(x["key"]))
     return {"items": out, "closed": closed, "unplaced": unplaced, "counts": counts}
+
+
+IPHONE_TAGS = ("shared", "redo", "check")
+STATE_NAME = {"Doing": "in progress", "Waiting": "waits for answers", "To do": "to fix"}
+
+
+def derive(it, parity):
+    """Fill surface, screen, likelihood band, harm, section, small and the iPhone tag on one open item."""
+    text, head = it["match"], first_clause(it["head"])
+    it["surface"] = surface_of(it["kind"], it.get("raw_surface", ""), it["title"], text, it["screen"])
+    it["screen_key"] = screen_rule_of(it["surface"], (head, text), it["files"], it.get("raw_surface", ""))
+    it["band"], it["band_why"] = likelihood_of(text, it["surface"], head, it["screen_key"])
+    it["harm"] = harm_of(it)
+    if it["group"] in ("feature", "idea"):
+        it["section"] = 3
+    elif it["harm"] == 0:
+        it["section"] = 0  # S1: danger beats frequency
+    else:
+        it["section"] = {"behind": 2, "rare": 1}.get(it["band"], 0)
+    it["small"] = small_of(it)
+    it["iphone"], it["iphone_why"] = iphone_of(it["surface"], text + " " + it["title"], it["files"], parity)
+
+
+def rank_key(it):
+    band = 0 if it["harm"] == 0 else BAND_RANK[it["band"]]
+    return (it["section"], SURFACE_RANK[it["surface"]], band, it["harm"], it["order"], natural(it["key"]))
+
+
+CATCH_ALL = {"many", "admin", "server", "web"}  # not one screen: small items there are not one pass
+
+
+def batch_small(items):
+    """When a small item to fix is placed, the later small items to fix on the same screen (same section, surface
+    and how-often band) move up right behind it, so one pass on a screen clears them together. Catch-all rows
+    ("across the app") are not one screen and never batch."""
+    out, used = [], set()
+    for i, it in enumerate(items):
+        if i in used:
+            continue
+        used.add(i)
+        out.append(it)
+        if not (it["small"] and it["status"] == "To do"):
+            continue
+        for j in range(i + 1, len(items)):
+            o = items[j]
+            if j not in used and o["small"] and o["status"] == "To do" and \
+                    it["screen_key"] not in CATCH_ALL and o.get("band") == it.get("band") and \
+                    (o["section"], o["surface"], o["screen_key"]) == (it["section"], it["surface"], it["screen_key"]):
+                used.add(j)
+                out.append(o)
+    return out
 
 
 def card_text(it):
@@ -434,52 +842,118 @@ def card_text(it):
                      (", covers part of it" if c["part"] else "") + ")" for c in it["cards"])
 
 
-def where_text(x):
-    name = SURFACE_NAME.get(x["screen"]) if x["kind"] == "family" else None
-    name = name or x["screen_name"]
-    return name + (" / " + GROUP_NAME.get(x["group"], x["group"]) if x["group"] else "")
+def how_often(x):
+    why = x["likelihood_why"]
+    return x["likelihood_name"] + (" (" + why + ")" if why else "")
 
 
-def yes_text(x):
-    if x["status"] == "Doing":
-        return "Changes what people see: you see it before it ships."
-    return "Waits for your yes: it changes what people see, so you see the fix before it is built."
+def iphone_text(x):
+    return {"shared": "Shared", "redo": "Redo", "check": "Check"}[x["iphone"]]
 
 
-def render_md(q, date):
+def state_text(x):
+    return x["state"] + (" " + card_text(x) if x["cards"] and x["status"] != "To do" else "")
+
+
+def screen_groups(rows):
+    """[(surface, screen name, rows)] in queue order: surfaces in their order, screens by their first rank."""
+    out = []
+    for s in SURFACES:
+        names = []
+        for x in rows:
+            if x["surface"] == s and x["screen_name"] not in names:
+                names.append(x["screen_name"])
+        for n in names:
+            out.append((s, n, [x for x in rows if x["surface"] == s and x["screen_name"] == n]))
+    return out
+
+
+def render_md(q, date, top=15):
     c = q["counts"]
     lines = ["# Fix queue", "",
-             "Made %s by a script (scripts/audit/fix_queue.py, R-668); never edit by hand, run the script again. "
-             "Claude takes the top item that is not Doing whenever a helper is free." % date, "",
-             "The order: 1 the most dangerous audit problems (S1); 2 your finds that are broken today (your backlog "
-             "rows marked [Fix]: things that broke again first, then money, then lost data); 3 your other finds, "
-             "screen by screen (active workout first, then watch, finish, sign-in, start, gym tab, profile); 4 the "
-             "serious audit problems (S2); 5 other work already in progress, your features, your ideas, then the "
-             "smaller audit problems (S3, then S4). The audit problems keep the order of the audit's fix plan. Your "
-             "other planned features stay in your backlog, not here.", "",
-             "\"Waits for your yes\" means the fix changes what a person sees, reads or does (or the text cannot "
-             "tell), so you see it before it is built. A row is closed when a finished change card covers all of "
-             "it; a card that covers only part of an audit problem is shown, and the rest stays open.", "",
-             "Open items: %d (%d wait for your yes). Closed: %d. Not placed in the order: %d." %
-             (c["open"], c["waits_for_yes"], c["closed"], c["unplaced"]), "",
-             "| Tier | Items | Waits for your yes | Doing |", "|---|---|---|---|"]
-    for t, v in c["tiers"].items():
-        lines.append("| %s %s | %d | %d | %d |" % (t, v["name"], v["items"], v["waits_for_yes"], v["doing"]))
-    for t, name in TIER_NAMES.items():
-        rows = [x for x in q["items"] if x["tier"] == t]
-        lines += ["", "## %d. %s (%d)" % (t, name, len(rows)), ""]
+             "Made %s by a script (scripts/audit/fix_queue.py, R-668 and R-706); never edit by hand, run the script "
+             "again. Claude takes the top item marked \"to fix\" whenever a helper is free." % date, "",
+             "How it is ordered (30 Nov 2026): the Android phone app first, then the watch, then the admin "
+             "app and HQ, the server and the website. Inside each, by how many members meet the problem and how "
+             "often: every workout (start, log a set, rest, finish), then weekly (history, messages, shop, "
+             "reminders, backup), then setup (sign-in, first run), then the ones whose words do not say. Then how "
+             "much it hurts: the most dangerous audit problems (S1), your finds broken today, serious audit "
+             "problems (S2), your other finds, then the smaller ones (S3, S4). S1 problems stay at the top of their "
+             "part (phone, watch, admin and so on) however often members meet them. Rare problems (only with the largest text, a failed read, the phone "
+             "sideways, old data, midnight and so on) come after every problem members meet; behind-the-scenes "
+             "work (tests, releases, records) after those; your features and ideas last. Small fixes on one screen "
+             "(words, a label, a colour) sit together, so one pass clears them.", "",
+             "How often and the iPhone tag are worked out by the script from short tables (the words of the problem "
+             "and the files its fix touches), never typed per item. iPhone: Shared = the fix is in code both phones "
+             "run; Redo = Android-only code (Health Connect, Android notifications, keyboard, back button, the Wear "
+             "OS watch), the iPhone needs its own version; Check = shared code that may behave differently on an "
+             "iPhone, so test it there. The iPhone list is IPHONE-CHECKLIST.md next to this page.", "",
+             "Open items: %d (%d to fix, %d in progress, %d waiting for answers). Closed: %d. Not placed: %d." %
+             (c["open"], c["to_fix"], c["in_progress"], c["waiting"], c["closed"], c["unplaced"]), "",
+             "| Section | Items | " + " | ".join(SURFACE_TITLE[s] for s in SURFACES) + " |",
+             "|---|---|" + "---|" * len(SURFACES)]
+    for k, v in c["sections"].items():
+        lines.append("| %s | %d | %s |" % (v["name"], v["items"], " | ".join(str(v["surfaces"][s]) for s in SURFACES)))
+    lines += ["", "iPhone: %d shared, %d redo, %d check." % (c["iphone"]["shared"], c["iphone"]["redo"],
+                                                            c["iphone"]["check"])]
+    nxt = [x for x in q["items"] if x["next"]][:top]
+    lines += ["", "## Next %d to fix" % len(nxt), "",
+              "| Next | # | What | Where | How often | Hurts | iPhone |", "|---|---|---|---|---|---|---|"]
+    for x in nxt:
+        lines.append("| %d | %d | %s | %s | %s | %s | %s |" % (
+            x["next"], x["rank"], cell(x["title"]), cell(x["surface_name"] + ": " + x["screen_name"]),
+            cell(how_often(x)), cell(x["harm"]), iphone_text(x)))
+    for sec, name in SECTIONS.items():
+        rows = [x for x in q["items"] if x["section"] == sec]
+        lines += ["", "## %d. %s (%d)" % (sec + 1, name, len(rows))]
         if not rows:
-            lines.append("Nothing open.")
+            lines += ["", "Nothing open."]
             continue
-        lines += ["| # | What | Sources | Card | Status | Waits for your yes | Where |", "|---|---|---|---|---|---|---|"]
-        for x in rows:
-            lines.append("| %d | %s | %s | %s | %s | %s | %s |" % (
-                x["rank"], cell(x["title"]), cell(", ".join(x["sources"])), cell(card_text(x)) or "-", x["status"],
-                "Yes" if x["waits_for_yes"] else "No", cell(where_text(x))))
+        cur = None
+        for s, scr, grp in screen_groups(rows):
+            if s != cur:
+                lines += ["", "### %s" % SURFACE_TITLE[s]]
+                cur = s
+            lines += ["", "**%s** (%d)" % (scr, len(grp)), "",
+                      "| # | What | How often | Hurts | State | iPhone | Sources |", "|---|---|---|---|---|---|---|"]
+            for x in grp:
+                lines.append("| %d | %s%s | %s | %s | %s | %s | %s |" % (
+                    x["rank"], cell(x["title"]), " (small)" if x["small"] else "", cell(how_often(x)),
+                    cell(x["harm"]), cell(state_text(x)), iphone_text(x), cell(", ".join(x["sources"]))))
     lines += ["", "## Closed (%d)" % len(q["closed"]), ""]
     lines += ["- %s: %s" % (x["key"], cell(x["why"])) for x in q["closed"]] or ["None."]
     lines += ["", "## Not placed (%d)" % len(q["unplaced"]), ""]
     lines += ["- %s %s: %s" % (x["key"], cell(x["title"]), cell(x["why"])) for x in q["unplaced"]] or ["None."]
+    return "\n".join(lines) + "\n"
+
+
+def render_iphone(q, date):
+    c = q["counts"]["iphone"]
+    lines = ["# iPhone checklist", "",
+             "Made %s by scripts/audit/fix_queue.py (R-706); never edit by hand. Target: the iPhone app ready by "
+             "mid-December 2026." % date, "",
+             "Every open item in the fix queue gets one iPhone tag. Shared: the fix is in code both phones run, so "
+             "the iPhone gets it free. Redo: the fix is in Android-only code (Health Connect, Android "
+             "notifications, the keyboard, the back button, the Wear OS watch, Kotlin), so the iPhone needs its "
+             "own version. Check: shared code that may behave differently on an iPhone (big text, sideways, "
+             "scrolling, sounds, the app in the background, permissions, sharing, backup, purchases, dates, links, "
+             "the launch screen), so test it on an iPhone. The tag comes from the files the fix touches (and "
+             "the iPhone parity list of shared files that switch on Android), else from its words.", "",
+             "Open items: %d shared, %d redo, %d check. This page lists the redo and check items, in queue order." %
+             (c["shared"], c["redo"], c["check"])]
+    for tag, name in (("redo", "Redo on iPhone"), ("check", "Check on an iPhone")):
+        rows = [x for x in q["items"] if x["iphone"] == tag]
+        lines += ["", "## %s (%d)" % (name, len(rows))]
+        cur = None
+        for s, scr, grp in screen_groups(rows):
+            if s != cur:
+                lines += ["", "### %s" % SURFACE_TITLE[s]]
+                cur = s
+            lines += ["", "**%s** (%d)" % (scr, len(grp)), "", "| # | What | Why | State | Sources |",
+                      "|---|---|---|---|---|"]
+            for x in grp:
+                lines.append("| %d | %s | %s | %s | %s |" % (x["rank"], cell(x["title"]), cell(x["iphone_why"]),
+                                                            cell(x["state"]), cell(", ".join(x["sources"]))))
     return "\n".join(lines) + "\n"
 
 
@@ -511,27 +985,30 @@ def update_inbox(text, q, top, date, tids):
     outside = body[:a] + body[b + len(END):] if has_block else body
     used = {int(n) for n in re.findall(r"^\|\s*T(\d+)\s", outside, re.M)}
     nxt = max(used | set(tids.values()) | {0}) + 1
-    shown = q["items"][:top]
+    shown = [x for x in q["items"] if x["status"] == "To do"][:top]
     rows = []
     for x in shown:
         n = tids.get(x["key"])
         if n is None or n in used:
             n, nxt = nxt, nxt + 1
             tids[x["key"]] = n
-        details = "#%d of %d. %s." % (x["rank"], q["counts"]["open"], x["tier_name"])
-        if x["waits_for_yes"]:
-            details += " " + yes_text(x)
+        details = "Next %d. %s: %s. How often: %s. Hurts: %s. iPhone: %s." % (
+            x["next"], x["surface_name"], x["screen_name"], x["likelihood_name"].lower(), x["harm"],
+            "shared, the iPhone gets this fix too" if x["iphone"] == "shared" else
+            iphone_text(x).lower() + " (" + x["iphone_why"] + ")")
         if x["cards"]:
             details += " Change card " + card_text(x) + "."
         details += " From: " + ", ".join(x["sources"]) + "."
         rows.append("| T%d %s | %s | %s |" % (n, cell(x["title"]), INBOX_STATUS[x["status"]], cell(details)))
     block = eol.join([START,
-                      "**Fix queue: the next %d of %d open items** (worked out %s from the audit's fix plan, your "
-                      "list of finds, your backlog rows marked [Fix] and the change cards; the full list is the Fix "
-                      "queue page of the system map). Order: the most dangerous audit problems, then your finds "
-                      "broken today, then your other finds screen by screen (active workout first), then the serious "
-                      "audit problems, then the rest. Claude takes the top row that is not Doing." %
-                      (len(shown), q["counts"]["open"], date),
+                      "**Fix queue: the next %d to fix of %d open items** (%d more are in progress or waiting; "
+                      "worked out %s from the audit's fix plan, your list of finds, your backlog rows marked [Fix] "
+                      "and the change cards; the full list is the Fix queue page, and the iPhone list is the "
+                      "iPhone checklist page next to it). Order: the phone app first, then the watch, then the admin app, "
+                      "server and website; inside each, the problems members meet every workout first, then weekly, "
+                      "then at setup; rare problems, behind-the-scenes work and your features come after. Claude "
+                      "takes the top row." % (len(shown), q["counts"]["open"],
+                                              q["counts"]["in_progress"] + q["counts"]["waiting"], date),
                       "",
                       "| Task | Status | Details |",
                       "|---|---|---|"] + rows + [END])
@@ -572,16 +1049,17 @@ def main(argv=None):
         new, tids = update_inbox(text, q, args.top, args.date, tids)
         if new != text:
             write_file(ipath, new)
-    data = {"made": args.date, "made_by": "scripts/audit/fix_queue.py (R-668)", "counts": q["counts"],
+    data = {"made": args.date, "made_by": "scripts/audit/fix_queue.py (R-668, R-706)", "counts": q["counts"],
             "items": q["items"], "closed": q["closed"], "unplaced": q["unplaced"], "tids": tids}
     write_file(jpath, json.dumps(data, indent=1, ensure_ascii=False) + "\n")
-    write_file(os.path.join(root, OUT_MD), render_md(q, args.date))
+    write_file(os.path.join(root, OUT_MD), render_md(q, args.date, args.top))
+    write_file(os.path.join(root, OUT_IPHONE), render_iphone(q, args.date))
     c = q["counts"]
-    print("fix queue: %d open (%d wait for your yes), %d closed, %d not placed" %
-          (c["open"], c["waits_for_yes"], c["closed"], c["unplaced"]))
-    for t, v in c["tiers"].items():
-        print("  tier %s %s: %d (%d wait for your yes, %d doing)" % (t, v["name"], v["items"], v["waits_for_yes"],
-                                                                     v["doing"]))
+    print("fix queue: %d open (%d to fix, %d in progress, %d waiting), %d closed, %d not placed" %
+          (c["open"], c["to_fix"], c["in_progress"], c["waiting"], c["closed"], c["unplaced"]))
+    for k, v in c["sections"].items():
+        print("  %s: %d (%s)" % (v["name"], v["items"], ", ".join("%s %d" % (s, n) for s, n in v["surfaces"].items())))
+    print("  iphone: %d shared, %d redo, %d check" % (c["iphone"]["shared"], c["iphone"]["redo"], c["iphone"]["check"]))
     return 0
 
 
