@@ -8,6 +8,8 @@
 # Cancel), the only way under the limit (merge two own exercises -> a new one saves), bought then come back
 # (mettleup://qa-plan?bought=yearly while the form is open -> Save saves), reset (qa-plan?reset=1).
 # "Buy (test, no money)" is never tapped here: buying is the qa-plan link's stand-in.
+# R-702 18a (the owner's trust yes, 30 Nov 2026): at the limit a NEW form says it at the top, before typing:
+# "You have 7 own exercises. Free members can have 7." Not shown with the plan off, nor under 7 (after the merge).
 # Pictures rel-r702-*.png. Starts from the demo (gate-demo). Runs alone with only=u702.
 appId: com.mettleup.app
 ---
@@ -42,6 +44,8 @@ appId: com.mettleup.app
     env:
       ROW: "equipment"
       PICK: "bodyweight"
+# in-view: the line would sit at the top of the form, above Name
+- assertNotVisible: "^You have \\d+ own exercises\\..*"
 - takeScreenshot: rel-r702-00-off-form
 # in-view: Save is pinned to the bottom of the form (R-572)
 - tapOn: "^Save exercise$"
@@ -282,6 +286,8 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: "Exercise name"
+# in-view: the line would sit at the top of the form, above Name (6 own exercises after the merge)
+- assertNotVisible: "^You have \\d+ own exercises\\..*"
 - tapOn: "Exercise name"
 - inputText: "R702 after merge"
 - hideKeyboard
@@ -325,6 +331,9 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: "Exercise name"
+# in-view: the line sits at the top of the form, above Name (7 own exercises again)
+- assertVisible: "^You have 7 own exercises\\. Free members can have 7\\.$"
+- takeScreenshot: rel-r702-13-limit-note-before-typing
 - tapOn: "Exercise name"
 - inputText: "R702 after buying"
 - hideKeyboard

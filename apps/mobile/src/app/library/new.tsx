@@ -55,6 +55,7 @@ import { exerciseHasSets, getTrackerExercise, type TrackerExercise } from '@/tra
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 import { exercisesChanged } from '@/tracker/store/exerciseListStore';
 import { dropPickedOnClose, saveEnd } from '@/tracker/exerciseSaveEnd';
+import { ownLimitNoteNow } from '@/tracker/ownLimitNote';
 import { guessFromName, missingForSave } from '@/tracker/services/exerciseGuess';
 import { LOG_TYPE_LABEL, LOG_TYPES, type LogType } from '@/tracker/engine/logTypes';
 import { tell } from '@/lib/tell';
@@ -198,6 +199,19 @@ export default function NewExerciseScreen() {
     },
     [],
   );
+
+  // R-702 H1 (18a): a new exercise at the free limit says so at the top, before the member types (Save still asks).
+  const [limitNote, setLimitNote] = useState<string | null>(null);
+  useEffect(() => {
+    if (editId) return;
+    let alive = true;
+    void ownLimitNoteNow().then((t) => {
+      if (alive) setLimitNote(t);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [editId]);
 
   // Phase 3 review: a photo or video taken while Android closed the app behind the camera
   // comes back into the form (before, it was lost; the rest of the form starts over).
@@ -492,6 +506,11 @@ export default function NewExerciseScreen() {
           </Text>
         ) : (
           <>
+            {limitNote && !editId ? (
+              <Text testID="own-limit-note" style={{ fontFamily: type.body, fontSize: type.size.body, lineHeight: 21, color: color.inkSecondary }}>
+                {limitNote}
+              </Text>
+            ) : null}
             {/* name */}
             <View style={{ gap: space.sm }}>
               <FieldLabel>Name</FieldLabel>
