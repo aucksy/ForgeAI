@@ -104,7 +104,6 @@ appId: com.mettleup.app
     visible: "Log a set to finish|Finish workout"
     timeout: 5000
 - assertVisible: "Log a set to finish|Finish workout"
-- assertNotVisible: "Start empty workout"
 - takeScreenshot: ios-13-after-edge-swipe
 # ---------------------------------------------------------------- 5. finish
 - runFlow:

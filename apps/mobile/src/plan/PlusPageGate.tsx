@@ -14,19 +14,24 @@ import { useEffect, type ReactNode } from 'react';
 import { onIphone } from '@/lib/onIphone';
 
 import { plusPageOpen } from './memberPlan';
-import { isQaPlanBuild, useMemberAccess } from './memberPlanStore';
+import { isQaPlanBuild, useMemberAccess, useMemberPlan } from './memberPlanStore';
 
 export function PlusPageGate({ page, kind, children }: { page: string; kind: 'plus' | 'find-gym'; children: ReactNode }) {
   const router = useRouter();
   const { why } = useMemberAccess();
-  const open = plusPageOpen({ page: kind, qaBuild: isQaPlanBuild(), iphone: onIphone(), why });
+  const iphone = onIphone();
+  // R-715 review: on iPhone the answer depends on the saved plan (a gym's or staff Plus), so a link that opens the
+  // app straight onto this page waits for it to load instead of leaving with the empty plan. Android never waits.
+  const waiting = iphone && !useMemberPlan.persist.hasHydrated();
+  const open = plusPageOpen({ page: kind, qaBuild: isQaPlanBuild(), iphone, why });
   const behind = !open && router.canGoBack();
   useEffect(() => {
-    if (open) return;
+    if (open || waiting) return;
     console.warn(`[plan] ${page} was opened while MettleUp Plus is off here; leaving it`);
     if (behind) router.back();
-  }, [open, behind, page, router]);
+  }, [open, waiting, behind, page, router]);
   if (open) return <>{children}</>;
+  if (waiting) return null;
   // Opened alone (the link started the app here): nothing to go back to, so the Workout tab.
   return behind ? null : <Redirect href="/workout" />;
 }

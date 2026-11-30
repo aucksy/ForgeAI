@@ -44,7 +44,8 @@ export const START_WORDS = {
   /** Only in a build whose Google button looks in the member's Google Drive (WelcomeGoogle goDrive). */
   driveNote: 'Saved a backup to Google Drive? Go back and tap Continue with Google to find it.',
   /** R-715: iPhone has no Google sign-in, so a Google Drive backup cannot be reached there. */
-  driveNoteIphone: 'Backup on Google Drive? Open MettleUp on your old phone, save a backup file, and pick it here.',
+  driveNoteIphone:
+    'Is your backup on Google Drive? On your old phone, open MettleUp and go to Settings > Backup and restore > Download my data. Send that file to this iPhone, then tap "A MettleUp backup" above.',
   /** The title of the backup-file view (also the Settings row's name). */
   restoreFile: 'Restore from a backup',
   replaceTitle: 'Replace the workouts on this phone?',
