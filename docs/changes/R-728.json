@@ -15,7 +15,9 @@
     "tag": "check",
     "why": "All shared phone code (tracker engine, Progress, Ready today, Charts, the before-and-after share sheet); raised to check by the queue for C-54 because it touches photos and the share sheet. No Platform branch is touched.",
     "parity": "",
-    "real_iphone": []
+    "real_iphone": [
+      "none: no sound, buzz, notification, keyboard, safe-area or platform branch is touched; the drawing taps, the note lines and the photo picker are shared React Native views, and the system share sheet that opens after the pick is unchanged."
+    ]
   },
   "findings": [
     "FN-B-truth-phone-screens-2-b-01",
@@ -26,7 +28,7 @@
     "FN-A5-phone-tracker-services-1-1-01"
   ],
   "approved_by": "Standard lane: no owner yes needed (change-360, 29 Nov 2026). Coordinator brief 30 Nov 2026 relaying the owner's \"We have to keep going\"; UX decisions are the builder's, design kept minimal.",
-  "status": "active",
+  "status": "done",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "",
@@ -81,39 +83,39 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "CI 46481567398 green on 98463bffe (every job: check = lint, typecheck, unit tests incl. r728ProgressTruth.test.ts 22/22, flow lint; database; razorpay-test-mode). R-728 commits on main: tests 701e7a8a1, build f204ae1ee, phone flows 0e6dbad02, review fix 291e0dae2, body map tap fix 183e6439e, flow fixes 076ccc4dc, 5c428c011, 98463bffe. Earlier red CI runs on these commits (46466947822, 46469694928, 46476040062) failed only on other cards' files (R-731 typecheck in r731IdleEverywhere.test.ts, R-727/R-729/R-750 tests, R-726 lint); typecheck and the r728 tests were green in 46466947822.",
       "checks": {
-        "iphone_build": ""
+        "iphone_build": "not owed: switch.json has no iphone_runs (iPhone runs are switched off)"
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Code review at high effort by fresh helper aba94e033dcc50554: 0 A; the phone-test clock fix landed in 291e0dae2; B/C written down (strengthWhy matches lifts by exercise name; a workout crossing midnight counts as yesterday, by design; Ready today's 'ready in' times age while the page stays open). The body map tap fix found by the phone run (183e6439e, one pointerEvents attribute plus its guard test) is proven by its test and by run 46469724990 (taps open Biceps and Side shoulders). Pictures from device runs 46469724990 and 46481591385 read by eye; feel review ae000ecc578d98eff.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
-        "iphone_pictures": ""
+        "pictures": "12 pictures on the owner phone profile (1080x2400, density 480, text 1.3). Run 46469724990: rel-r728-01-charts-side-shoulder-note, rel-r728-02-charts-strength-why, rel-r728-03-before-after-default, rel-r728-04-after-picker-before-greyed, rel-r728-05-repick-older-stays-before, rel-r728-06-ready-side-note, and the before/after pairs r728-ready-biceps-before / r728-ready-biceps and r728-ready-front_shoulder-before / r728-ready-front_shoulder (a finger on the drawing). Run 46481591385: rel-r728-07-home-and-back-pair-kept, rel-r728-08-killed-and-reopened-why-line (plus 01-06 again). Neighbours: 17 rel-f199 pictures and 10 rel-r404 pictures in run 46476190067.",
+        "screen_facts": "By eye on each picture: no line shown twice on one screen (the shoulder note appears once per screen: Charts and Ready today); the why line is 21 words, sits under the Strength score chart and starts with the number it explains ('Down from 82 at the end of November'); every date in the before-and-after sheet sits next to its slot name (Before 1 Aug 2026 / After 1 Oct 2026); the greyed photo in the picker carries its slot name; the Ready today line names the day ('Your workout yesterday gave it 6 sets'). Boxes keep their size before and after a tap (r728-ready-*-before against r728-ready-*). Written down: the '67' chart label sits on the line; the Share button is below the fold at text 1.3.",
+        "feel_review": "ae000ecc578d98eff (fresh-eyes-screens, member role, pictures and the moment line only): 16 findings, the four new lines read correctly. Reviewer's A marks 1-3: a lit shoulder cap next to 'Ready: Front shoulders' or 'Not trained: Front shoulders', and a tap on the cap opens Side shoulders. This is the D-77 design (Hevy-like lighting; the note line says why); colouring each cap only by its own head is an owner choice, written down. Reviewer's A mark 4: the smooth strength curve looks like weakening; the why line under it explains the drop; the chart drawing is its own card (C). B/C written down, mostly from before this card: the greyed tile shows 'Before' rather than its date; no highlight on the tapped muscle; only 'Front'/'Back' hint that the drawing is tappable; 'Almost ready' in the legend; the long Ready list; the chat bubble and the home bar over text; chips cut at the edge and '4.5' half sets; '1 time' with no label; the Share button below the fold; the sample photos look alike (test pictures); the note on two screens; 'Your workout today gave it 4 sets' reads stiffly. Reviewer's 5 (the swap unexplained) is answered by the hint line 'The older photo is Before. Tap Before or After to pick another photo.' Fixed in this card: 0 (no finding hurts a member on the changed lines).",
+        "words": "member-words read-back of the four new lines (shoulder note, strength why line, Ready today day line, greyed photo label 'Photo from 1 Jun 2026, already Before'): complete sentences, no 'session', 'volume' or 'PR' (usesBannedWord test green in CI 46481567398); the fresh reader ae000ecc578d98eff explained each line correctly from the pictures alone.",
+        "iphone_pictures": "not owed: switch.json has no iphone_runs (iPhone runs are switched off)"
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Device runs on the owner phone profile: 46469724990 and 46481591385 (u728: parts uat-rel-r728-a-progress and uat-rel-r728-b-ready, both green), 46476190067 (u199 profile-progress and u404 bar charts, green). The r728 tests failed first (it.fails, 701e7a8a1) and pass now (CI 46481567398). The body map tap bug failed in run 46458641041 and passes since 183e6439e.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
+        "life_events": "Run 46481591385: Home and back on the before-and-after sheet keeps the picked pair, older still Before (rel-r728-07); the app killed and opened again, Charts still says why the score fell from the saved history (rel-r728-08); every part starts from a fresh install restoring a backup (qa-r728-progress.zip). Time: run 46481591385 crossed midnight on the phone into 1 Dec, so the why line compared with 'the end of November' (the 1st of the month case) and Ready today kept its day words. Offline changes nothing here: these screens read only the phone's own data. The app is portrait-locked, so turning the phone has no screen to change.",
+        "regression_30d": "Every control on the changed screens driven: Charts 7-day body map with its chips and the shoulder note, the Strength score card, Body > Progress photos > Share before and after (both slots, re-pick, the greyed photo), Ready today with a finger on the biceps and the shoulder cap (runs 46469724990, 46481591385); Profile > Your progress, Charts, Exercises, Records, Body, Reports, the week/month/duration/reps pickers and an old link after a restart (u199), the sets bar chart's week and month boxes, back and restart (u404), all green in run 46476190067.",
+        "untested_neighbours": "Profile > Your progress, Exercises, Records, Body weight chart and Reports next to the changed cards: one real run each with the restored history in run 46476190067 (rel-f199-01..17); the sets bar chart under the body map (rel-r404-01..10). rel-f199-04 shows the body map with no shoulder note when the caps' own heads are trained, as designed.",
         "new_person": "not owed: touches has no links",
         "paired": "not owed: touches has no watch",
-        "iphone_flows": "",
-        "iphone_life_events": ""
+        "iphone_flows": "not owed: switch.json has no iphone_runs (iPhone runs are switched off)",
+        "iphone_life_events": "not owed: switch.json has no iphone_runs (iPhone runs are switched off)"
       }
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "On main: tests 701e7a8a1, build f204ae1ee, phone flows 0e6dbad02, review fix 291e0dae2, body map tap fix 183e6439e, flow fixes 076ccc4dc, 5c428c011 and 98463bffe (CI 46481567398 green; device runs 46469724990, 46481591385, 46476190067 green); this card, the owner list and the fix queue in the commit that sets status done. Which version people have: none yet holds it; it reaches Android phones with the next version the owner releases, and iPhones with the App Store version after that (shared code). scripts/audit/fix_queue.py run again so D-79, D-80, D-77 and C-54 leave the queue. No living map is named for this project. Nothing released, tagged or uploaded; no server or database change."
     }
   },
   "gate_log": [
@@ -140,6 +142,30 @@
       "B": 1,
       "C": 0,
       "note": "device run 46458641041: A = body map taps never reached a muscle on Android (outline on top), fixed; B = the restore check expected 'Up next' while today's workout is done, flow fixed"
+    },
+    {
+      "at": "2026-11-30",
+      "gate": "G4",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "CI 46481567398 green; earlier red runs failed only on other cards' files"
+    },
+    {
+      "at": "2026-11-30",
+      "gate": "G5",
+      "A": 0,
+      "B": 10,
+      "C": 6,
+      "note": "code review aba94e033dcc50554 0 A; feel review ae000ecc578d98eff 16 findings: reviewer A 1-3 = the D-77 shoulder colour owner choice, A 4 = chart drawing (C); the rest written down"
+    },
+    {
+      "at": "2026-12-01",
+      "gate": "G6",
+      "A": 0,
+      "B": 2,
+      "C": 0,
+      "note": "run 46464272269 stopped at a chip check without 'sets' (flow fixed 076ccc4dc); run 46476062651 stopped after the restart because one search from the top of Charts ran out of time (flow fixed 98463bffe); run 46481591385 green"
     }
   ],
   "escapes": []
