@@ -427,7 +427,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
   // cannot show, each thing once: the reason note when there is one ("You did 65, 40. That's plenty: try Pistol
   // Squat next ..."), else the short news (a first time, another version). Nothing to say: no box. A box that only
   // holds the "i" (reasons about some sets) keeps the plan line.
-  const plainHead = !kgLine && target && line ? boxHead(boxNews(target, line, startLine != null), boxed.notes) : null;
+  const plainHead = !kgLine && target && line ? boxHead(boxNews(target, line, startLine != null, fillTarget != null && !fillTarget.pickWeight), boxed.notes) : null;
   const plainTop = plainHead ? (plainHead.head ?? (boxed.showI ? line : null)) : null;
   const boxNotes = plainHead?.head != null ? plainHead.notes : boxed.notes;
   // A note on top reads as a note (ink, never cut), as it did under the plan line.

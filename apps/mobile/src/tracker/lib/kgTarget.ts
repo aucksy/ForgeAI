@@ -404,8 +404,10 @@ export function boxWhy(
  * With no live total box, the box's top line is only news the rows cannot show: a first time with no starting
  * weight keeps its words ('First time · find a weight for 8–12 reps'); an easy week, another version and help
  * taken away are said short. A plain plan (weight, reps, a hold, added weight, a routine's starting weight) is no
- * news: null. `line` is the Target line as the card writes it; `planStart`: it came from the routine's starting
- * weight (planStartLine). PURE.
+ * news: null, as long as the rows hint it. The plan line stays when the rows cannot show it (`rowsHint` false: a
+ * pyramid planned for its top set only, a machine where the member picks the weight) and when the weight changes
+ * (the "Up" / "Lighter" badge sits beside it). `line` is the Target line as the card writes it; `planStart`: it
+ * came from the routine's starting weight (planStartLine). PURE.
  */
 export function boxNews(
   t: {
@@ -415,15 +417,18 @@ export function boxNews(
     countingChanged?: boolean;
     logType?: string | null;
     version?: { kind: 'harder' | 'easier' } | null;
+    change?: 'up' | 'down' | null;
   },
   line: string,
   planStart: boolean,
+  rowsHint: boolean,
 ): string | null {
   if (t.free || t.countingChanged) return null;
   if (t.action === 'start') return planStart ? null : line;
   if (t.easy) return 'This is an easy week.';
   if (t.version?.kind === 'harder') return t.logType === 'assisted' ? 'Try it without help' : 'Try a harder version';
   if (t.version?.kind === 'easier') return 'Try an easier version';
+  if (!rowsHint || t.change != null) return line;
   return null;
 }
 

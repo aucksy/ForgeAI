@@ -24,8 +24,9 @@ type NewsIn = {
   countingChanged?: boolean;
   logType?: string | null;
   version?: { kind: 'harder' | 'easier' } | null;
+  change?: 'up' | 'down' | null;
 };
-type News = (t: NewsIn, line: string, planStart: boolean) => string | null;
+type News = (t: NewsIn, line: string, planStart: boolean, rowsHint: boolean) => string | null;
 type Head = (news: string | null, notes: readonly string[]) => { head: string | null; notes: string[]; note: boolean };
 const pick = <T>(name: string): T => (kg as unknown as Record<string, T>)[name];
 const boxNews: News = (...a) => pick<News>('boxNews')(...a);
@@ -33,33 +34,42 @@ const boxHead: Head = (...a) => pick<Head>('boxHead')(...a);
 
 describe('R-732 the box top line is only what the rows cannot show (F286)', () => {
   it('a plain plan is no news: weight, reps, a hold, added weight, a range', () => {
-    expect(boxNews({ action: 'progress' }, '40 kg each · aim for 8', false)).toBeNull();
-    expect(boxNews({ action: 'progress', logType: 'weighted' }, '+20 kg · aim for 8', false)).toBeNull();
-    expect(boxNews({ action: 'progress', logType: 'time' }, 'Hold 45 s', false)).toBeNull();
-    expect(boxNews({ action: 'hold' }, '42.5 kg × 8–12', false)).toBeNull();
-    expect(boxNews({ action: 'progress', logType: 'reps' }, 'Bodyweight × 8–12', false)).toBeNull();
+    expect(boxNews({ action: 'progress' }, '40 kg each · aim for 8', false, true)).toBeNull();
+    expect(boxNews({ action: 'progress', logType: 'weighted' }, '+20 kg · aim for 8', false, true)).toBeNull();
+    expect(boxNews({ action: 'progress', logType: 'time' }, 'Hold 45 s', false, true)).toBeNull();
+    expect(boxNews({ action: 'hold' }, '42.5 kg × 8–12', false, true)).toBeNull();
+    expect(boxNews({ action: 'progress', logType: 'reps' }, 'Bodyweight × 8–12', false, true)).toBeNull();
   });
 
   it("a routine's starting weight is no news (the rows hint it)", () => {
-    expect(boxNews({ action: 'start' }, 'First time · start at 20 kg × 10', true)).toBeNull();
+    expect(boxNews({ action: 'start' }, 'First time · start at 20 kg × 10', true, true)).toBeNull();
   });
 
   it('a first time with no starting weight keeps its words', () => {
-    expect(boxNews({ action: 'start' }, 'First time · find a weight for 8–12 reps', false)).toBe('First time · find a weight for 8–12 reps');
-    expect(boxNews({ action: 'start', logType: 'time' }, 'First time · find a time you can hold', false)).toBe('First time · find a time you can hold');
+    expect(boxNews({ action: 'start' }, 'First time · find a weight for 8–12 reps', false, true)).toBe('First time · find a weight for 8–12 reps');
+    expect(boxNews({ action: 'start', logType: 'time' }, 'First time · find a time you can hold', false, true)).toBe('First time · find a time you can hold');
   });
 
   it('an easy week and another version are news, said short', () => {
-    expect(boxNews({ action: 'progress', easy: true }, 'Easy week · 40 kg · 2 sets', false)).toBe('This is an easy week.');
-    expect(boxNews({ action: 'progress', version: { kind: 'harder' } }, 'Bodyweight · try a harder version', false)).toBe('Try a harder version');
-    expect(boxNews({ action: 'progress', version: { kind: 'easier' } }, '40 kg · try an easier version', false)).toBe('Try an easier version');
-    expect(boxNews({ action: 'progress', logType: 'time', version: { kind: 'harder' } }, 'Hold 60 s · try a harder version', false)).toBe('Try a harder version');
-    expect(boxNews({ action: 'progress', logType: 'assisted', version: { kind: 'harder' } }, 'Try it without help', false)).toBe('Try it without help');
+    expect(boxNews({ action: 'progress', easy: true }, 'Easy week · 40 kg · 2 sets', false, true)).toBe('This is an easy week.');
+    expect(boxNews({ action: 'progress', version: { kind: 'harder' } }, 'Bodyweight · try a harder version', false, true)).toBe('Try a harder version');
+    expect(boxNews({ action: 'progress', version: { kind: 'easier' } }, '40 kg · try an easier version', false, true)).toBe('Try an easier version');
+    expect(boxNews({ action: 'progress', logType: 'time', version: { kind: 'harder' } }, 'Hold 60 s · try a harder version', false, true)).toBe('Try a harder version');
+    expect(boxNews({ action: 'progress', logType: 'assisted', version: { kind: 'harder' } }, 'Try it without help', false, true)).toBe('Try it without help');
+  });
+
+  // Code review (G5): a pyramid planned for its top set and a pick-the-weight machine leave the rows without the
+  // plan, and a weight change carries the "Up" / "Lighter" badge: the plan line is the only place that says so.
+  it('the plan line stays when the rows cannot show it, or the weight changes', () => {
+    expect(boxNews({ action: 'progress' }, '100 kg · aim for 6', false, false)).toBe('100 kg · aim for 6');
+    expect(boxNews({ action: 'progress' }, 'Pick a weight · aim for 10', false, false)).toBe('Pick a weight · aim for 10');
+    expect(boxNews({ action: 'progress', logType: 'weighted', change: 'up' }, '+22.5 kg · aim for 8', false, true)).toBe('+22.5 kg · aim for 8');
+    expect(boxNews({ action: 'progress', change: 'down' }, '35 kg · aim for 8', false, true)).toBe('35 kg · aim for 8');
   });
 
   it('a free target and another Counting have no top line of their own', () => {
-    expect(boxNews({ action: 'progress', free: true }, 'Time', false)).toBeNull();
-    expect(boxNews({ action: 'progress', countingChanged: true }, '40 kg × 8', false)).toBeNull();
+    expect(boxNews({ action: 'progress', free: true }, 'Time', false, true)).toBeNull();
+    expect(boxNews({ action: 'progress', countingChanged: true }, '40 kg × 8', false, true)).toBeNull();
   });
 });
 
@@ -103,6 +113,7 @@ describe('R-732 the card draws the box only with something to say', () => {
 
   it('the card works the top line out with boxNews and boxHead', () => {
     expect(card).toMatch(/boxNews\(/);
+    expect(card).toMatch(/fillTarget != null && !fillTarget\.pickWeight/);
     expect(card).toMatch(/boxHead\(/);
   });
 
