@@ -67,6 +67,9 @@ describe('R-723 "Your watch is updated"', () => {
     expect(reread).not.toContain("setStep('offer')");
     expect(reread).not.toContain('retry.current');
     expect(reread).toContain("AppState.addEventListener('change'");
+    // Review: each "Update on watch" / "Try again" tap starts the 10 minutes again.
+    expect(src).toContain('[waiting, qa, phoneVersion, taps]');
+    expect(src).toContain('setTaps((n) => n + 1)');
     // "Try again" only when the step has one.
     expect(src).toMatch(/after\.again \?/);
   });

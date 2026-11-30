@@ -78,6 +78,20 @@ class Watch(unittest.TestCase):
         self.assertFalse(rc.watch_changed(["apps/mobile/src/lib/whatsNew.ts", ""]))
 
 
+class Review(unittest.TestCase):
+    """Review G5 fixes (B1 last tag by version, B4 blank lines)."""
+
+    def test_last_release_tag_is_by_version_not_history(self):
+        tags = ["v0.77.0", "v0.80.0", "v0.81.0", "v0.80.1-rc", "junk", " v0.79.0 "]
+        self.assertEqual(rc.last_release_tag(tags, "0.81.0"), "v0.80.0")
+        self.assertEqual(rc.last_release_tag(tags, "0.82.0"), "v0.81.0")
+        self.assertIsNone(rc.last_release_tag(tags, "0.70.0"))
+        self.assertIsNone(rc.last_release_tag([], "1.0.0"))
+
+    def test_blank_lines_never_count(self):
+        self.assertEqual(rc.problems(log("1.0.0", FIVE + ["", "  "]), "1.0.0", watch_changed=False), [])
+
+
 class RealFile(unittest.TestCase):
     def test_versions_newer_than_0_81_0_keep_the_rules(self):
         # 0.81.0 and older are history (R-722: their texts are not rewritten); every later entry keeps the rules.

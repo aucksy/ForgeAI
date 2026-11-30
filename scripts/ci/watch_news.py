@@ -59,6 +59,8 @@ def escape_res(s):
     """A string as an Android string resource reads it back unchanged. PURE."""
     s = s.replace("\\", "\\\\").replace("'", "\\'").replace('"', '\\"')
     s = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    # A % would read as a format placeholder to the resource compiler.
+    s = s.replace("%", "\\%")
     if s[:1] in ("@", "?"):
         s = "\\" + s
     return s

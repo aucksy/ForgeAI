@@ -108,6 +108,8 @@ export function WatchUpdatePrompt() {
   const [step, setStep] = useState<CardStep>('offer');
   const [busy, setBusy] = useState(false);
   const [closed, setClosed] = useState(false);
+  // R-723 review: each "Update on watch" / "Try again" tap starts the 10 minutes of re-reads again.
+  const [taps, setTaps] = useState(0);
   const lastCheck = useRef(0);
   const retry = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** R-596: the last read said 'away' (an older watch out of reach): coming back to the front reads again. */
@@ -232,7 +234,7 @@ export function WatchUpdatePrompt() {
       if (timer) clearTimeout(timer);
       sub.remove();
     };
-  }, [waiting, qa, phoneVersion]);
+  }, [waiting, qa, phoneVersion, taps]);
 
   const decision =
     found != null
@@ -292,7 +294,10 @@ export function WatchUpdatePrompt() {
         console.warn('[watch update] "Update on watch" failed', e);
         return 'failed';
       })
-      .then((r) => setStep(stepAfter(r)))
+      .then((r) => {
+        setStep(stepAfter(r));
+        setTaps((n) => n + 1);
+      })
       .finally(() => setBusy(false));
   };
   const news = watchNews(phoneVersion, oldestWatchVersion(found.stale));

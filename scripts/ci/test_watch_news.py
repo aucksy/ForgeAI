@@ -73,6 +73,8 @@ class Xml(unittest.TestCase):
         self.assertEqual(wn.escape_res("@home"), "\\@home")
         self.assertEqual(wn.escape_res("?why"), "\\?why")
         self.assertEqual(wn.escape_res("back\\slash"), "back\\\\slash")
+        # Review G5 (B3): a % never reads as a format placeholder.
+        self.assertEqual(wn.escape_res("Any % of it"), "Any \\% of it")
 
     def test_the_file_carries_its_version_and_lines(self):
         xml = wn.render_xml("0.9.1", ['Bigger "Done".'])

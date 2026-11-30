@@ -33,12 +33,14 @@ WEAR_NOT_CODE = ("/src/test/", "/src/main/res/values/watch_news.xml")
 
 def _hand_lines(ts_source, version):
     """The entry's typed lines, without the line the stability flag adds. PURE."""
-    return whats_new_lines(re.sub(r"\bstability:\s*true\b", "stability: false", ts_source), version)
+    lines = whats_new_lines(re.sub(r"\bstability:\s*true\b", "stability: false", ts_source), version)
+    return [t for t in lines if t.strip()]
 
 
 def problems(ts_source, version, watch_changed):
     """Every rule `version`'s entry breaks, as plain messages ([] when none). PURE."""
-    lines = whats_new_lines(ts_source, version)
+    # A blank line shows nowhere (Play and the app drop it), so it never counts.
+    lines = [t for t in whats_new_lines(ts_source, version) if t.strip()]
     if not lines:
         return [f"{version}: no What's new entry, or it has no lines. Add the release's lines to WHATS_NEW_LOG."]
     out = []
@@ -101,13 +103,23 @@ def _git(*args):
     return subprocess.run(["git", *args], capture_output=True, text=True, check=False)
 
 
+def last_release_tag(tags, version):
+    """The highest plain release tag (vX.Y.Z, no pre-release) below `version`, or None. By version, not by
+    history: some releases were tagged off main (v0.71.0, v0.72.0, v0.77.0), where git describe cannot
+    see them and would pick an older tag. PURE."""
+    plain = [t.strip() for t in tags if re.fullmatch(r"v\d+\.\d+\.\d+", t.strip())]
+    below = [t for t in plain if newer(version, t[1:])]
+    return max(below, key=lambda t: _key(t[1:])) if below else None
+
+
 def changed_since_last_tag(version):
     """(last tag, changed paths) between the last release tag (not this one, not a pre-release) and HEAD;
     (None, []) when there is no earlier tag."""
-    r = _git("describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", "--exclude", f"v{version}",
-             "--exclude", "*-*", "HEAD")
-    tag = r.stdout.strip()
-    if r.returncode != 0 or not tag:
+    r = _git("tag", "--list", "v[0-9]*")
+    if r.returncode != 0:
+        raise RuntimeError(f"git tag --list failed: {r.stderr.strip()}")
+    tag = last_release_tag(r.stdout.splitlines(), version)
+    if not tag:
         return None, []
     d = _git("diff", "--name-only", tag, "HEAD")
     if d.returncode != 0:
