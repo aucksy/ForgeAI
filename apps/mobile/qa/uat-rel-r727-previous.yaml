@@ -2,7 +2,7 @@
 # routine used to start blank (no PREVIOUS, no next-set numbers) even when it was done in another workout. Now,
 # until it has history in this routine, its card reads the latest time anywhere, and the line under its name says
 # where ("Previous: <date> · <its name>"). The demo's own workouts carry no name (no title, no routine), so here
-# the line is the date alone ("Previous: 25 Nov", run 46467040769); the name form is the unit test's. The routine (qa/fixtures/qa-r727.forgeai.json, pushed to Downloads by
+# the line is the date alone ("Previous: 25 Nov" with a no-break space before the month, runs 46467040769, 46475016465); the name form is the unit test's. The routine (qa/fixtures/qa-r727.forgeai.json, pushed to Downloads by
 # part u727): "R727 Arms" with Barbell Curl (the demo did it in Pull Day A, 25 Nov) and R727 Band Pull (never done: blank).
 # Types (R-364): setting change (Same routine), happy path (the curl's card has a Previous line and its numbers), negative (the band
 # pull, never done anywhere, still has no "Previous:" line), regression (Any workout: the same card the same way),
@@ -64,14 +64,14 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: '^Previous: [0-9]{1,2} [A-Z][a-z]{2}( · .+)?$'
+      FIND: '^Previous: [0-9]{1,2}.[A-Z][a-z]{2}(.·.+)?$'
 - takeScreenshot: rel-r727-02-curl-previous-from-pull-day
 # Negative: the band pull was never done anywhere, so exactly one card has a "Previous:" line.
 - runFlow:
     file: sub-find.yaml
     env:
       FIND: "More for R727 Band Pull"
-- assertNotVisible: "^Previous: .* · R727 Arms$"
+- assertNotVisible: "^Previous: .*·.*R727.Arms$"
 - takeScreenshot: rel-r727-03-band-pull-blank
 # ---------------------------------------------------------------- clean up, then regression: Any workout
 - runFlow: sub-uat-r576-discard.yaml
@@ -103,7 +103,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: '^Previous: [0-9]{1,2} [A-Z][a-z]{2}( · .+)?$'
+      FIND: '^Previous: [0-9]{1,2}.[A-Z][a-z]{2}(.·.+)?$'
 - takeScreenshot: rel-r727-04-any-workout-same
 - runFlow: sub-uat-r576-discard.yaml
 - openLink: "mettleup://qa-plan?reset=1"
