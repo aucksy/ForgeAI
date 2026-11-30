@@ -1,0 +1,56 @@
+# Part UAT, R-775 (D-66, tracker T125), flow a: a plank countdown rings "Time's up" at zero while MettleUp is in the
+# background. This flow starts an empty workout, adds Plank, types 20 s into set 1's time box, starts the countdown
+# and goes Home with it running. Part u775 then waits past zero and reads Android's own notification list for
+# "Time's up" (the app was away, so only the system alert can ring), photographs the shade, opens the app again and
+# runs flow b (the set is saved). Types (R-364): happy path (rings with the app away), interruption (Home mid-hold),
+# negative in flow b (no "Start timer" left open). Pictures rel-r775-*.png. Starts from the demo (gate-demo).
+# Runs alone with only=u775.
+appId: com.mettleup.app
+---
+- runFlow: xc-sub-back-to-tabs.yaml
+- runFlow: sub-workout-fresh.yaml
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Start empty workout'
+- tapOn: "Start empty workout"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- runFlow: sub-start-blank.yaml
+- extendedWaitUntil:
+    visible: "Add exercise"
+    timeout: 20000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Add exercise'
+- tapOn: "Add exercise"
+- tapOn: "Search exercises"
+- inputText: " plank"
+- hideKeyboard
+- tapOn:
+    text: "Select Plank"
+    index: 0
+- tapOn: "Add 1"
+# The time box names its exercise and set (unitText.boxLabel): typing 20 sets a 20 s goal, so the sheet counts down.
+- extendedWaitUntil:
+    visible: "Plank set 1 time.*"
+    timeout: 15000
+- tapOn: "Plank set 1 time.*"
+- inputText: "20"
+- hideKeyboard
+- tapOn: "Start the timer for .* set 1"
+- extendedWaitUntil:
+    visible: "Start timer"
+    timeout: 10000
+- assertVisible: "0:20 left"
+- takeScreenshot: rel-r775-1-countdown-ready
+- tapOn: "Start timer"
+- extendedWaitUntil:
+    visible: "0:1[0-9] left"
+    timeout: 10000
+- takeScreenshot: rel-r775-2-counting
+# Away mid-hold, as a member who locks the phone or opens music: the countdown's screen timer stops here.
+- pressKey: Home

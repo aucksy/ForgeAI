@@ -74,12 +74,12 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": "",
+      "evidence": "Code: a fresh helper ran code-review at high on 3a24e23c6: A2 B4 C1, 1 rejected; fixed in 07beee52f (plank alert rang at zero away from the app instead of being cancelled; watch late buzz when the phone is out of reach; queued panel sweep, never with the tab hidden). Outcome table: docs/designs/R-775.md 'G5 code review outcome'. Open: screen pictures and the feel review.",
       "checks": {
         "pictures": "",
         "screen_facts": "",
         "feel_review": "",
-        "words": "",
+        "words": "member-words read-back on every new line (no Gemini: the owner did not ask): 4 lines rewritten in 3ab0691a1, before/after table in docs/designs/R-775.md 'G5 words outcome'",
         "iphone_pictures": ""
       }
     },
@@ -132,6 +132,22 @@
       "B": 0,
       "C": 0,
       "note": "32 it.fails cases in 3 files; card id moved R-765 -> R-775 (R-765 was taken on main by A-62)"
+    },
+    {
+      "at": "2026-12-01",
+      "gate": "G4",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "build 3a24e23c6; wear-build 46522486777 red only from a Robolectric download error (MavenArtifactFetcher IOException), 1052 of 1053 watch tests green"
+    },
+    {
+      "at": "2026-12-01",
+      "gate": "G5",
+      "A": 2,
+      "B": 4,
+      "C": 1,
+      "note": "code-review at high (1 rejected); A2 and B4/B6 fixed in 07beee52f; member-words: 4 lines rewritten in 3ab0691a1"
     }
   ],
   "escapes": []

@@ -1,0 +1,15 @@
+# Part UAT, R-775 (D-66, tracker T125), flow b: back in MettleUp after "Time's up" rang with the app away (flow a,
+# then part u775's wait and notification check). The plank set is saved with its full 20 s (dated from the real end,
+# not from this return), and the countdown sheet is not left open asking to start. Then the workout is discarded.
+# Pictures rel-r775-3-*.png. Runs only inside part u775.
+appId: com.mettleup.app
+---
+- extendedWaitUntil:
+    visible: "Plank set 1 complete.*"
+    timeout: 20000
+- assertNotVisible: "Start timer"
+- takeScreenshot: rel-r775-3-back-saved
+- tapOn:
+    text: "Skip rest"
+    optional: true
+- runFlow: sub-uat-r576-discard.yaml
