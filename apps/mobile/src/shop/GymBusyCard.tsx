@@ -41,7 +41,7 @@ import type { GymLink } from './types';
 const BAR_MAX = 44;
 
 export function GymBusyCard({ link, hours, refreshKey }: { link: GymLink; hours: GymHours | null; refreshKey: number }) {
-  const [busy, setBusy] = useState<GymBusy | null>(() => peekGymBusy(link));
+  const [crowd, setCrowd] = useState<GymBusy | null>(() => peekGymBusy(link));
   const [picked, setPicked] = useState<DayKey | null>(null);
   const now = useNowTick(60000);
   const askedFor = useRef(refreshKey);
@@ -52,8 +52,8 @@ export function GymBusyCard({ link, hours, refreshKey }: { link: GymLink; hours:
       let live = true;
       const apply = (r: BusyRead): void => {
         if (!live) return;
-        if (r.kind === 'busy') setBusy(r.busy);
-        else if (r.kind === 'hidden') setBusy(null);
+        if (r.kind === 'busy') setCrowd(r.busy);
+        else if (r.kind === 'hidden') setCrowd(null);
       };
       // A new pull to refresh asks at once; opening the tab asks at most every 5 minutes.
       const force = askedFor.current !== refreshKey;
@@ -67,7 +67,7 @@ export function GymBusyCard({ link, hours, refreshKey }: { link: GymLink; hours:
   );
 
   // R-763: open past FRESH.busyNow (the tab left open, the phone back from sleep): ask again, hide without an answer.
-  const shownAt = busy ? (lastGymBusy(link)?.at ?? null) : null;
+  const shownAt = crowd ? (lastGymBusy(link)?.at ?? null) : null;
   const stale = shownAt != null && !isFresh(shownAt, now, FRESH.busyNow);
   useEffect(() => {
     if (!stale) return undefined;
@@ -77,25 +77,25 @@ export function GymBusyCard({ link, hours, refreshKey }: { link: GymLink; hours:
       lastAsk.current = t;
       void readGymBusy(link).then((r) => {
         if (!live) return;
-        if (r.kind === 'busy') setBusy(r.busy);
-        else setBusy(peekGymBusy(link));
+        if (r.kind === 'busy') setCrowd(r.busy);
+        else setCrowd(peekGymBusy(link));
       });
-    } else setBusy(peekGymBusy(link));
+    } else setCrowd(peekGymBusy(link));
     return () => {
       live = false;
     };
   }, [stale, now, link, shownAt]);
 
-  if (!busy || stale) return null;
-  const span = hourSpan(busy);
+  if (!crowd || stale) return null;
+  const span = hourSpan(crowd);
   const at = indiaDayHour(now);
-  const level = levelNow(busy, hours, now);
-  const about = aboutLine(busy, level);
+  const level = levelNow(crowd, hours, now);
+  const about = aboutLine(crowd, level);
   const day = picked ?? at.day;
   const isToday = day === at.day;
   const closedToday = isToday && closedAllToday(hours, at.dateISO);
-  const quiet = quietestLine(busy, day, now, hours);
-  const bars = span ? busy.week[day].slice(span.from, span.to + 1) : [];
+  const quiet = quietestLine(crowd, day, now, hours);
+  const bars = span ? crowd.week[day].slice(span.from, span.to + 1) : [];
   const muted = { fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary } as const;
 
   return (
@@ -155,7 +155,7 @@ export function GymBusyCard({ link, hours, refreshKey }: { link: GymLink; hours:
           {quiet ? <Text style={{ ...muted, fontFamily: type.bodySemi, color: color.ink }}>{quiet}</Text> : null}
         </>
       ) : null}
-      <Text style={{ ...muted, color: color.inkMuted }}>{sourceLine(busy.weeks)}</Text>
+      <Text style={{ ...muted, color: color.inkMuted }}>{sourceLine(crowd.weeks)}</Text>
     </Card>
   );
 }
