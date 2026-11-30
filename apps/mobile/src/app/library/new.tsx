@@ -54,6 +54,7 @@ import { createCustomExercise, setExerciseMedia, updateCustomExercise } from '@/
 import { exerciseHasSets, getTrackerExercise, type TrackerExercise } from '@/tracker/db/exerciseInfo';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 import { exercisesChanged } from '@/tracker/store/exerciseListStore';
+import { dropPickedOnClose, saveEnd } from '@/tracker/exerciseSaveEnd';
 import { guessFromName, missingForSave } from '@/tracker/services/exerciseGuess';
 import { LOG_TYPE_LABEL, LOG_TYPES, type LogType } from '@/tracker/engine/logTypes';
 import { tell } from '@/lib/tell';
@@ -131,6 +132,8 @@ export default function NewExerciseScreen() {
   // A picked file is being copied in: buttons and Save wait for it.
   const [mediaBusy, setMediaBusy] = useState(false);
   const savingRef = useRef(false);
+  /** R-702: the exercise was created or updated in this visit (the clean-up keeps its files; busy never clears). */
+  const savedRef = useRef(false);
   /** Files picked during this visit — deleted again if the member leaves without saving. */
   const pickedHere = useRef<string[]>([]);
   /** A photo or video brought back after Android closed the app wins over the saved one. */
@@ -191,7 +194,7 @@ export default function NewExerciseScreen() {
   // Leaving without saving: drop files copied in during this visit.
   useEffect(
     () => () => {
-      if (!savingRef.current) for (const uri of pickedHere.current) void deleteKeptMedia(uri);
+      if (dropPickedOnClose(savedRef.current)) for (const uri of pickedHere.current) void deleteKeptMedia(uri);
     },
     [],
   );
@@ -287,6 +290,7 @@ export default function NewExerciseScreen() {
       if (editId && !existing) throw new Error('not-loaded');
       if (existing && isLibrary) {
         await setExerciseMedia(existing.id, { uri: media?.uri ?? null, type: media?.type ?? null });
+        savedRef.current = true;
       } else {
         if (!trimmed || muscle === null || equipment === null) throw new Error('incomplete');
         // Exact (case/space-insensitive) name-collision guard only — NOT the fuzzy
@@ -338,13 +342,18 @@ export default function NewExerciseScreen() {
         const m = { uri: media?.uri ?? null, type: media?.type ?? null };
         if (existing) {
           await updateCustomExercise(existing.id, input, m, typeLocked);
+          savedRef.current = true;
         } else {
           // #43: the free plan's limit (switched off at launch; gym members never meet it).
           if (await reachedLimit('customExercises')) {
-            void explainLimit('customExercises', () => router.push('/plus'));
+            // R-702: Save stays busy while the pop-up is open, then works again (router.push keeps this form open).
+            await explainLimit('customExercises', () => router.push('/plus'));
+            savingRef.current = false;
+            setSaving(false);
             return;
           }
           const id = await createCustomExercise(input, m);
+          savedRef.current = true;
           exercisesChanged();
           await dropUnused();
           if (forWorkout) {
@@ -381,10 +390,23 @@ export default function NewExerciseScreen() {
       if (before && before !== media?.uri) await deleteKeptMedia(before);
       await dropUnused();
       router.back();
-    } catch {
-      savingRef.current = false;
-      setSaving(false);
-      void tell('Could not save', 'Something went wrong saving the exercise. Please try again.');
+    } catch (err) {
+      // R-702: once the exercise exists, a later step that fails (fetching it back, adding it to the workout) logs
+      // and leaves like a normal save; "Could not save" only for a save that created nothing.
+      const end = saveEnd({ saved: savedRef.current, error: true, limit: false });
+      if (end.log) console.warn('[exercise] save failed', savedRef.current ? 'after the exercise was created' : '', err);
+      if (end.leaveBack) {
+        try {
+          router.back();
+        } catch (navErr) {
+          console.warn('[exercise] could not leave after saving', navErr);
+        }
+      }
+      if (end.clearBusy) {
+        savingRef.current = false;
+        setSaving(false);
+      }
+      if (end.tellCouldNotSave) void tell('Could not save', 'Something went wrong saving the exercise. Please try again.');
     }
   };
 

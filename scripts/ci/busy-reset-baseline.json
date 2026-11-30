@@ -1,0 +1,40 @@
+{
+  "about": "R-702 busy-reset ratchet. 'handlers' is the named list of file::function::flag the check found on 30 Nov 2026; CI fails on any pair not in it. Take a fixed pair out by hand with --update.",
+  "clean_up_first": [
+    "apps/mobile/src/shop/BagScreen.tsx::onPlace::Busy - money: the order step has no error handling, so a throw keeps Place order spinning (fix-queue R702-Q2). Not in 'handlers': the check does not judge paths that end by a throw.",
+    "apps/mobile/src/shop/PayPanel.tsx::start::Busy - money: two taps inside one frame may make two payment links (fix-queue R702-Q3)."
+  ],
+  "handlers": [
+    "apps/dashboard/src/crm/assistant/ui/CreditsSheet.tsx::save::Busy",
+    "apps/dashboard/src/crm/brand/BrandingScreen.tsx::take::Busy",
+    "apps/dashboard/src/crm/pay/PaymentsScreen.tsx::save::Pending",
+    "apps/dashboard/src/crm/shop/ProductSheet.tsx::save::Saving",
+    "apps/dashboard/src/crm/ui/screens/DietPlans.tsx::MemberDietCard/inline::Starting",
+    "apps/dashboard/src/crm/ui/screens/ImportMembers.tsx::PastImports/inline::Asking",
+    "apps/mobile/src/app/import/index.tsx::onDeleteProgress::Removing",
+    "apps/mobile/src/app/routines/[id].tsx::retryLoad::Loading",
+    "apps/mobile/src/app/routines/view/[id].tsx::RoutinePreviewScreen/inline/inline::Loading",
+    "apps/mobile/src/app/settings/gym-sees.tsx::flip::BoardNamePending",
+    "apps/mobile/src/app/settings/gym-sees.tsx::flipShare::MateSharePending",
+    "apps/mobile/src/app/settings/gym-sees.tsx::flipTrainers::TrainerSharePending",
+    "apps/mobile/src/app/workout/start.tsx::onStart::Starting",
+    "apps/mobile/src/backup/backupSettings.ts::apply/inline::TrainerSharePending",
+    "apps/mobile/src/components/analytics/useAnalyticsData.ts::useAnalyticsData/useEffect::Loading",
+    "apps/mobile/src/components/chat/InputBar.tsx::handleMicOut::flushPendingRef",
+    "apps/mobile/src/onboarding/components/WelcomeGymCode.tsx::WelcomeGymCode/inline::Scanning",
+    "apps/mobile/src/onboarding/components/WelcomeGymCode.tsx::save::inFlight",
+    "apps/mobile/src/shop/GymIconOffer.tsx::add::Busy",
+    "apps/mobile/src/shop/GymReportPanel.tsx::no::Busy",
+    "apps/mobile/src/shop/GymTalkScreen.tsx::fetchAll::Pulling",
+    "apps/mobile/src/shop/InviteScreen.tsx::onJoin::Busy",
+    "apps/mobile/src/shop/PayPanel.tsx::start::Busy",
+    "apps/mobile/src/shop/PlanRequestPanel.tsx::send::Sending",
+    "apps/mobile/src/shop/ShopScreen.tsx::refresh/inline::Pulling",
+    "apps/mobile/src/shop/joinSharing.ts::applyJoinSharing::TrainerSharePending",
+    "apps/mobile/src/tracker/components/HoldTimerSheet.tsx::requestClose::Asking",
+    "apps/mobile/src/tracker/components/RestTimerBar.tsx::t::AutoPending",
+    "apps/mobile/src/tracker/components/RestTimerBar.tsx::useEffect/inline::Asking",
+    "apps/mobile/src/tracker/components/ShareSheet.tsx::onShare::Busy",
+    "apps/mobile/src/tracker/components/WorkoutPhotos.tsx::WorkoutPhotos/inline/inline::Adding"
+  ]
+}

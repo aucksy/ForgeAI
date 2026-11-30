@@ -1,0 +1,379 @@
+# Part UAT, R-702 (family C-63, 30 Nov 2026): after the free plan's own-exercise pop-up ("You have made 7
+# exercises of your own. More are part of MettleUp Plus"), Save on New exercise kept spinning for good. Now Save
+# stays busy only while the pop-up is open, then works again with the form as it was.
+# Types (R-364): negative first (plan switched off: an own exercise saves, no pop-up), happy path (plan on with
+# mettleup://qa-plan?gate=1&day=31, own exercises made until the 8th meets the pop-up), the fix ("Not now" ->
+# Save works again; Save again -> the pop-up again), "See MettleUp Plus" then back (the form is still there and
+# Save works), regression ("Already in your library" still answers a name already used, and Save works after
+# Cancel), the only way under the limit (merge two own exercises -> a new one saves), bought then come back
+# (mettleup://qa-plan?bought=yearly while the form is open -> Save saves), reset (qa-plan?reset=1).
+# "Buy (test, no money)" is never tapped here: buying is the qa-plan link's stand-in.
+# Pictures rel-r702-*.png. Starts from the demo (gate-demo). Runs alone with only=u702.
+appId: com.mettleup.app
+---
+- runFlow: sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- negative: plan switched off, an own exercise saves
+- runFlow:
+    file: sub-progress-row.yaml
+    env:
+      ROW: "Exercises"
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Create an exercise"
+- tapOn: "Create an exercise"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Exercise name"
+- tapOn: "Exercise name"
+- inputText: "R702 first own"
+- hideKeyboard
+- runFlow:
+    file: sub-exercise-pick.yaml
+    env:
+      ROW: "muscle"
+      PICK: "abs"
+- runFlow:
+    file: sub-exercise-pick.yaml
+    env:
+      ROW: "equipment"
+      PICK: "bodyweight"
+- takeScreenshot: rel-r702-00-off-form
+# in-view: Save is pinned to the bottom of the form (R-572)
+- tapOn: "^Save exercise$"
+- extendedWaitUntil:
+    visible: "No sets logged yet"
+    timeout: 20000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "No sets logged yet"
+- assertNotVisible: "^You have made 7 exercises of your own.*"
+- takeScreenshot: rel-r702-01-off-saved
+- runFlow: sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- the plan on, the free month ended (day 31)
+- openLink: "mettleup://qa-plan?gate=1&day=31"
+- extendedWaitUntil:
+    visible: "^Your free month has ended$"
+    timeout: 30000
+    optional: true
+# The sheet's backdrop and its x are also called "Close": tap the button under "See MettleUp Plus" (u461's trap).
+- runFlow:
+    when:
+      visible: "^Your free month has ended$"
+    commands:
+      # in-view: a pop-up sheet over the page, its buttons do not scroll
+      - tapOn:
+          text: "^Close$"
+          below:
+            text: "^See MettleUp Plus$"
+      - extendedWaitUntil:
+          notVisible: "^Your free month has ended$"
+          timeout: 10000
+- runFlow: sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- own exercises until the limit (7 of your own)
+# Each round makes one more own exercise (a random name) and stops when Save meets the pop-up. The demo's own
+# exercises and the one above count too, so the pop-up comes on the 8th own exercise at the latest.
+- repeat:
+    while:
+      notVisible: "^You have made 7 exercises of your own.*"
+    times: 9
+    commands:
+      - runFlow:
+          file: sub-progress-row.yaml
+          env:
+            ROW: "Exercises"
+      - extendedWaitUntil:
+          visible: "Search exercises"
+          timeout: 20000
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "Create an exercise"
+      - tapOn: "Create an exercise"
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "Exercise name"
+      - tapOn: "Exercise name"
+      - inputText: "Own lift "
+      - inputRandomText:
+          length: 6
+      - hideKeyboard
+      - runFlow:
+          file: sub-exercise-pick.yaml
+          env:
+            ROW: "muscle"
+            PICK: "abs"
+      - runFlow:
+          file: sub-exercise-pick.yaml
+          env:
+            ROW: "equipment"
+            PICK: "bodyweight"
+      # in-view: Save is pinned to the bottom of the form (R-572)
+      - tapOn: "^Save exercise$"
+      # in-view: either the new exercise's page opens at its top, or the pop-up sheet shows over the form
+      - extendedWaitUntil:
+          visible: "(No sets logged yet|You have made 7 exercises of your own.*)"
+          timeout: 20000
+          optional: true
+      - runFlow:
+          when:
+            notVisible: "^You have made 7 exercises of your own.*"
+          commands:
+            - runFlow: sub-back-to-tabs.yaml
+# in-view: a pop-up sheet over the form, it does not scroll
+- assertVisible: "^You have made 7 exercises of your own\\. More are part of MettleUp Plus$"
+# in-view: a pop-up sheet over the form, it does not scroll
+- assertVisible: "^Your workouts, history and routines stay free\\..*"
+- takeScreenshot: rel-r702-02-limit-popup
+# ---------------------------------------------------------------- the fix: "Not now" -> Save works again
+# The backdrop and the x are also called "Not now": tap the button under "See MettleUp Plus".
+# in-view: a pop-up sheet over the form, its buttons do not scroll
+- tapOn:
+    text: "^Not now$"
+    below:
+      text: "^See MettleUp Plus$"
+- extendedWaitUntil:
+    notVisible: "^You have made 7 exercises of your own.*"
+    timeout: 10000
+# in-view: Save is pinned to the bottom of the form; before R-702 it stayed a spinner here, with no words
+- extendedWaitUntil:
+    visible:
+      text: "^Save exercise$"
+      enabled: true
+    timeout: 10000
+- takeScreenshot: rel-r702-03-not-now-save-works
+# in-view: Save is pinned to the bottom of the form (R-572)
+- tapOn: "^Save exercise$"
+# in-view: a pop-up sheet over the form, it does not scroll
+- extendedWaitUntil:
+    visible: "^You have made 7 exercises of your own\\. More are part of MettleUp Plus$"
+    timeout: 15000
+- takeScreenshot: rel-r702-04-save-again-popup-again
+# ---------------------------------------------------------------- "See MettleUp Plus", then back to the form
+# in-view: a pop-up sheet over the form, its buttons do not scroll
+- tapOn: "^See MettleUp Plus$"
+- extendedWaitUntil:
+    visible: "^Free for everyone, always$"
+    timeout: 20000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Free for everyone, always$"
+- takeScreenshot: rel-r702-05-plus-screen
+- back
+# in-view: Save is pinned to the bottom of the form (R-572)
+- extendedWaitUntil:
+    visible:
+      text: "^Save exercise$"
+      enabled: true
+    timeout: 15000
+- takeScreenshot: rel-r702-06-back-on-form
+# ---------------------------------------------------------------- regression: "Already in your library" still works
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Exercise name"
+- tapOn: "Exercise name"
+- eraseText: 40
+- inputText: "R702 first own"
+- hideKeyboard
+# in-view: Save is pinned to the bottom of the form (R-572)
+- tapOn: "^Save exercise$"
+# in-view: a pop-up sheet over the form, it does not scroll
+- extendedWaitUntil:
+    visible: "^Already in your library$"
+    timeout: 15000
+- takeScreenshot: rel-r702-07-already-in-library
+# The backdrop is also called "Cancel": tap the button under "Open it".
+# in-view: a pop-up sheet over the form, its buttons do not scroll
+- tapOn:
+    text: "^Cancel$"
+    below:
+      text: "^Open it$"
+- extendedWaitUntil:
+    notVisible: "^Already in your library$"
+    timeout: 10000
+# in-view: Save is pinned to the bottom of the form (R-572)
+- extendedWaitUntil:
+    visible:
+      text: "^Save exercise$"
+      enabled: true
+    timeout: 10000
+# ---------------------------------------------------------------- merge: the only way back under the limit
+- hideKeyboard
+- runFlow: sub-back-to-tabs.yaml
+- runFlow:
+    file: sub-progress-row.yaml
+    env:
+      ROW: "Exercises"
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
+- tapOn: "Search exercises"
+- inputText: "Own lift"
+- hideKeyboard
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Own lift .+"
+- tapOn:
+    text: "^Own lift .+"
+    index: 0
+- extendedWaitUntil:
+    visible: "No sets logged yet"
+    timeout: 20000
+    optional: true
+# in-view: the options button sits in the page's header
+- tapOn: "^Options for Own lift .+"
+# in-view: the options sheet just opened
+- extendedWaitUntil:
+    visible: "^Merge into…$"
+    timeout: 10000
+# in-view: the options sheet just opened
+- tapOn: "^Merge into…$"
+# in-view: the merge list just opened, its line at the top
+- extendedWaitUntil:
+    visible: "^Pick the exercise to keep\\..*"
+    timeout: 15000
+# in-view: the search box sits at the top of the merge list
+- tapOn:
+    text: "Search.*exercises"
+    below:
+      text: "^Pick the exercise to keep\\..*"
+- inputText: "Own lift"
+- hideKeyboard
+- tapOn:
+    text: "^Own lift .+"
+    below:
+      text: "^Pick the exercise to keep\\..*"
+    index: 0
+# in-view: a pop-up sheet over the list, it does not scroll
+- extendedWaitUntil:
+    visible: "^Merge into Own lift .+\\?$"
+    timeout: 15000
+- takeScreenshot: rel-r702-08-merge-ask
+# in-view: a pop-up sheet over the list, its buttons do not scroll
+- tapOn: "^Merge$"
+- extendedWaitUntil:
+    notVisible: "^Merge into Own lift .+\\?$"
+    timeout: 15000
+- runFlow: sub-back-to-tabs.yaml
+- runFlow:
+    file: sub-progress-row.yaml
+    env:
+      ROW: "Exercises"
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Create an exercise"
+- tapOn: "Create an exercise"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Exercise name"
+- tapOn: "Exercise name"
+- inputText: "R702 after merge"
+- hideKeyboard
+- runFlow:
+    file: sub-exercise-pick.yaml
+    env:
+      ROW: "muscle"
+      PICK: "abs"
+- runFlow:
+    file: sub-exercise-pick.yaml
+    env:
+      ROW: "equipment"
+      PICK: "bodyweight"
+# in-view: Save is pinned to the bottom of the form (R-572)
+- tapOn: "^Save exercise$"
+- extendedWaitUntil:
+    visible: "No sets logged yet"
+    timeout: 20000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "No sets logged yet"
+- assertNotVisible: "^You have made 7 exercises of your own.*"
+- takeScreenshot: rel-r702-09-after-merge-saved
+- runFlow: sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- bought, then come back to the form
+- runFlow:
+    file: sub-progress-row.yaml
+    env:
+      ROW: "Exercises"
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Create an exercise"
+- tapOn: "Create an exercise"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Exercise name"
+- tapOn: "Exercise name"
+- inputText: "R702 after buying"
+- hideKeyboard
+- runFlow:
+    file: sub-exercise-pick.yaml
+    env:
+      ROW: "muscle"
+      PICK: "abs"
+- runFlow:
+    file: sub-exercise-pick.yaml
+    env:
+      ROW: "equipment"
+      PICK: "bodyweight"
+# in-view: Save is pinned to the bottom of the form (R-572)
+- tapOn: "^Save exercise$"
+# in-view: a pop-up sheet over the form, it does not scroll
+- extendedWaitUntil:
+    visible: "^You have made 7 exercises of your own\\. More are part of MettleUp Plus$"
+    timeout: 15000
+# in-view: a pop-up sheet over the form, its buttons do not scroll
+- tapOn:
+    text: "^Not now$"
+    below:
+      text: "^See MettleUp Plus$"
+- extendedWaitUntil:
+    notVisible: "^You have made 7 exercises of your own.*"
+    timeout: 10000
+# The test store's year plan, set by the QA link (no Buy button, no money); the link goes back to the form.
+- openLink: "mettleup://qa-plan?bought=yearly"
+# in-view: Save is pinned to the bottom of the form (R-572)
+- extendedWaitUntil:
+    visible:
+      text: "^Save exercise$"
+      enabled: true
+    timeout: 20000
+- takeScreenshot: rel-r702-10-bought-back-on-form
+# in-view: Save is pinned to the bottom of the form (R-572)
+- tapOn: "^Save exercise$"
+- extendedWaitUntil:
+    visible: "No sets logged yet"
+    timeout: 20000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "No sets logged yet"
+- assertNotVisible: "^You have made 7 exercises of your own.*"
+- takeScreenshot: rel-r702-11-bought-saved
+# ---------------------------------------------------------------- reset: the plan off again for later parts
+- openLink: "mettleup://qa-plan?reset=1"
+- runFlow: sub-back-to-tabs.yaml
+- takeScreenshot: rel-r702-12-reset

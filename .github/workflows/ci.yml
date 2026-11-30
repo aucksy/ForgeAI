@@ -60,6 +60,14 @@ jobs:
       - name: Silent-catch ratchet
         run: python3 scripts/ci/silent_catch_ratchet.py
 
+      # R-702 (C-63): a save handler that turns busy on must turn it off (or leave the screen) on every return.
+      # Named list in scripts/ci/busy-reset-baseline.json; a new pair fails. Seconds.
+      - name: Busy-reset ratchet
+        run: python3 scripts/ci/busy_reset_ratchet.py
+
+      - name: Busy-reset ratchet tests
+        run: python3 -m unittest discover -s scripts/ci -p 'test_busy_reset_ratchet.py'
+
       # R-653 (C-01): every gym a test makes on the live server is MARKED as a test gym, and nothing (HQ, the night
       # job, the gym maker) recognises a test gym by its name. Seconds.
       - name: Test gyms go by their mark, never their name

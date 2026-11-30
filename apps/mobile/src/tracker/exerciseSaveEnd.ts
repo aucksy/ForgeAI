@@ -1,0 +1,39 @@
+/**
+ * R-702 (family C-63): how a save on New exercise / Edit exercise ends, as one rule. PURE.
+ *
+ * Two facts decide it: was the exercise row already created ("saved"), and did something go wrong. A save that
+ * already created the exercise never turns busy off again (a second tap would save it twice), never says
+ * "Could not save" (it was saved), and leaves like a normal save. The own-exercise limit pop-up ends a save that
+ * created nothing: busy turns off once the pop-up has closed, so Save works again.
+ */
+
+export type SaveEndState = {
+  /** The exercise row was created or updated in this attempt. */
+  saved: boolean;
+  /** Something threw. */
+  error: boolean;
+  /** The own-exercise limit pop-up ended this attempt (it has closed). */
+  limit: boolean;
+};
+
+export type SaveEnd = {
+  /** Turn `saving` and `savingRef` off so Save can be tapped again. */
+  clearBusy: boolean;
+  /** Show "Could not save". */
+  tellCouldNotSave: boolean;
+  /** Write the error to the log (a try-again message must log). */
+  log: boolean;
+  /** Close the screen with router.back(): it was saved but a later step failed. */
+  leaveBack: boolean;
+};
+
+export function saveEnd(s: SaveEndState): SaveEnd {
+  if (s.saved) return { clearBusy: false, tellCouldNotSave: false, log: s.error, leaveBack: s.error };
+  if (s.error) return { clearBusy: true, tellCouldNotSave: true, log: true, leaveBack: false };
+  return { clearBusy: s.limit, tellCouldNotSave: false, log: false, leaveBack: false };
+}
+
+/** When the screen closes: delete the photos and videos picked in this visit only when nothing was saved. */
+export function dropPickedOnClose(saved: boolean): boolean {
+  return !saved;
+}

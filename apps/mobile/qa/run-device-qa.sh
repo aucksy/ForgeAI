@@ -207,7 +207,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p7 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u638 u461 u482 u484 u517 u203 u239 u630 u637 u690 u634 u632 utour feel"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u638 u461 u702 u482 u484 u517 u203 u239 u630 u637 u690 u634 u632 utour feel"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -3077,6 +3077,20 @@ part_u461() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# R-702 (C-63, 30 Nov 2026): Save on New exercise after the own-exercise limit pop-up. Plan off first (an own
+# exercise saves), then mettleup://qa-plan?gate=1&day=31, own exercises until the pop-up, "Not now" -> Save works
+# again, Save again -> the pop-up again, "See MettleUp Plus" and back, "Already in your library", a merge to get
+# under the limit, bought (the QA link, never the Buy button) then back to the form, reset=1. Starts from the demo.
+# Also runs alone with only=u702. Pictures rel-r702-*.png.
+part_u702() {
+  local rc=0
+  gate_flow u702_seed gate-demo.yaml || { status=1; return 1; }
+  uat_flow uatr702 uat-rel-r702-limit.yaml || rc=1
+  mkdir -p "$OUT/uat-release"
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r702-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r702-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # R-482 (owner, 13 Nov 2026: "build all 5"): the Up next muscle tips judge the ROUTINES. Five backup files made from
 # the phone's day (qa/tools/make_r482_backups.py) are restored on a fresh install, one per flow: (a) tip 1 "None of
 # your routines trains your calves..." Add, Undo, Add, the routine, a restart; (b) the owner's own case (calf raise in
@@ -3293,6 +3307,7 @@ qa_runs ulook && ! qa_runs uat && { log "gate part ULOOK begins"; part_ulook; }
 qa_runs uage && ! qa_runs uat && { log "gate part UAGE begins"; part_uage; }
 qa_runs u458 && ! qa_runs uat && { log "gate part U458 begins"; part_u458; }
 qa_runs u461 && ! qa_runs uat && { log "gate part U461 begins"; part_u461; }
+qa_runs u702 && ! qa_runs uat && { log "gate part U702 begins"; part_u702; }
 qa_runs u482 && ! qa_runs uat && { log "gate part U482 begins"; part_u482; }
 qa_runs u484 && ! qa_runs uat && { log "gate part U484 begins"; part_u484; }
 qa_runs u517 && ! qa_runs uat && { log "gate part U517 begins"; part_u517; }
