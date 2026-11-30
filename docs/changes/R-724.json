@@ -1,0 +1,81 @@
+{
+  "id": "R-724",
+  "framework": 3,
+  "title": "Watch lock cloud test (test only, no app change): a phone on Basic starts a workout and the watch keeps it; the workout finishes and the watch says it needs MettleUp Plus; the phone gets gym Plus and the watch opens at once, with a watch picture and word check at each step",
+  "lane": "standard",
+  "family": "R-721 made the watch a MettleUp Plus feature on Basic (lock waits for an open workout, unlock at once), but no run ever showed the watch screen at those moments: CI has a phone emulator test and a watch emulator test that never meet, so the phone's lock message and the watch's screen were each proven alone",
+  "touches": [
+    "watch",
+    "workout_flow"
+  ],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "none",
+    "why": "Test only: a GitHub workflow, two CI scripts and Maestro flows for the Android phone and the Wear OS watch. No app file changes; the watch app and its lock exist only on Android (R-721 note section 13: no watch lock on iPhone).",
+    "real_iphone": [
+      "none: no iPhone code or behaviour changes; the iPhone has no watch lock"
+    ]
+  },
+  "findings": [],
+  "approved_by": "Owner, 30 Nov 2026: \"Yes build it\" (to: \"I build one cloud test that runs the 3 watch steps; you do nothing\"), relayed by the coordinator brief. Standard lane: no further yes needed.",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    ".github/workflows/watch-lock.yml (new)",
+    "scripts/ci/watch_lock_phone.sh (new), scripts/ci/watch_lock_watch.sh (new), scripts/ci/watch_lock_items.py (new)",
+    "apps/mobile/qa/watchlock-*.yaml (new Maestro flows, used only by watch-lock.yml)",
+    "docs/changes/R-724.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: no CI run puts the phone and the watch together. Searched .github/workflows (25 files) for pair, wear, emulator and Data Layer: watch-feel.yml, watch-video.yml and wear-build.yml run a Wear OS emulator alone; qa-device.yml runs a phone emulator alone and reads the phone's 'watch next:' log lines (WearSync.kt, R-355) because the cloud has no watch; scripts/ci/watch_feel.sh says 'No phone exists in CI' and writes the watch's saved state by hand. True pairing needs the Wear OS companion app from the Play Store with a Google account sign-in on the phone (developer.android.com/training/wearables/get-started/connect-phone, read 30 Nov 2026), which a CI emulator cannot do. Siblings with the same cause: every watch behaviour that starts on the phone (rest, workout, lock, accent, open) is proven only half on each side; R-721 item 20 (no lock mid-workout) and R-633 A7 (lock and unlock at once) are the two this card covers. Family guard: one reusable two-emulator workflow (phone job captures exactly what the phone hands the watch at each step; watch job puts that on the watch and photographs it), so later watch cards add steps to it instead of proving one side."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Standard lane, answers on the card. Test only: no screen, words or numbers change. Phone side: the real QA phone build (qa-device run artifact qa-apk, 'memberPlan' stand-in) on an API 34 phone emulator, driven by Maestro: free month day 5, start an empty workout and tick a set; mettleup://qa-plan?day=31 (Basic) mid-workout and tick another set; finish; start a second workout; mettleup://qa-plan?gym=...&ends=<future>. After each step the phone's Wear hand-off is read (ForgeWear log lines and, with adb root, the phone's saved watch outbox and lock words). Watch side: the real watch APK (wear-build artifact mettleup-wear) on a Wear OS 5 emulator; each captured item is written as the watch saves it (WatchState.onWorkout keys) and the app is opened, then a picture, the screen tree and a word check. What it cannot prove is written in the report and G6.",
+      "checks": {
+        "leader": "Hevy: the Wear OS and Apple Watch app is free on every plan (help.hevyapp.com article 33106320824727, Hevy Features, read 30 Nov 2026). MettleUp locks the watch on Basic by the owner's R-461 and R-721 decisions; this card tests that decision and does not change it."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Test-only card: the cloud test is the change, so its checks are written here before its scripts. Step 1 (Basic, workout open): the phone's lock words stay empty after day=31 while the workout is open, a set ticked on Basic still sends 'watch next: Dumbbell Preacher Curl | ...', and the watch picture shows Dumbbell Preacher Curl, not 'needs MettleUp Plus'. Step 2 (finished): the phone saves the lock words 'MettleUp Plus' / 'Your watch needs MettleUp Plus. It is free if your gym uses MettleUp.'; the watch picture after Finish is recorded as it really is; at the next workout start the phone sends 'watch next: locked' and the watch picture shows 'Your watch needs MettleUp Plus'. Step 3 (gym Plus): within 15 s of the link the phone logs 'watch lock changed: workout sent again' and 'watch next: Dumbbell Preacher Curl', the lock words are empty, and the watch picture shows Dumbbell Preacher Curl and no 'needs MettleUp Plus'. Any failed check fails the run.",
+      "checks": {
+        "item_kinds": "The three /forge/workout items of this story, each captured from the real phone app and put on the real watch app: an open workout item (exercise title, set lines, entry boxes), the closed item with saved=true (Finish), and the locked item (active, title and text from WATCH_LOCKED, no set lines, logFlow false). Warm-up, drop and failure kinds are unchanged by the lock (WearSync.workoutLocked replaces every kind the same way) and stay with the R-663 watch round."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {}
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "paired": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    "2026-11-30 G0 G1 G3: card opened, 0 A / 0 B / 0 C"
+  ],
+  "escapes": []
+}
