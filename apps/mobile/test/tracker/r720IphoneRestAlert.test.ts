@@ -185,7 +185,10 @@ describe('R-720 iPhone: one scheduled alert per rest', () => {
     await m.cancelIphoneRestAlert();
     expect(fake.cancelScheduledNotificationAsync).toHaveBeenCalledWith('forgeai-rest-end');
     const store = fs.readFileSync(path.join(ROOT, 'src/tracker/store/restTimerStore.ts'), 'utf8');
-    const body = store.slice(store.indexOf('afterTickRest:'), store.indexOf('noteTick:'));
+    // The store's body, not its type line (which comes first and also says "afterTickRest:").
+    const from = store.indexOf('afterTickRest: (sec, ');
+    expect(from).toBeGreaterThan(0);
+    const body = store.slice(from, from + 1500);
     expect(body).toContain('cancelIphoneRestAlert()');
   });
 
