@@ -275,9 +275,11 @@ appId: com.mettleup.app
     visible: '.*\d+ (Photos|Photo|Items|Item)$'
     timeout: 20000
 # output.* can vanish across runFlow blocks, so keep the step-0 count only now, right before the second read.
-- evalScript: "${output.before = parseInt(maestro.copiedText.split(', ').pop())}"
+# String(...) keeps this safe when step 0 found no count (copiedText undefined, run 46500608711 threw a TypeError
+# here): the count is then NaN, and the check below fails with its own clear line instead of a script error.
+- evalScript: "${output.before = parseInt(String(maestro.copiedText).split(', ').pop())}"
 # in-view: the same header, just seen.
 - copyTextFrom:
     text: '.*\d+ (Photos|Photo|Items|Item)$'
 - takeScreenshot: ios-28-iphone-photos-after
-- assertTrue: "${parseInt(maestro.copiedText.split(', ').pop()) == output.before + 1}"
+- assertTrue: "${parseInt(String(maestro.copiedText).split(', ').pop()) == output.before + 1}"
