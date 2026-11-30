@@ -135,7 +135,8 @@ describe('R-259: the "steel plate" name (branding/mettleup/_src/steel_wordmark.p
 describe('R-256 / R-259: the logo sits top-right on Workout, Progress and Gym, not Profile', () => {
   const src = (p: string) => readFileSync(join(__dirname, '..', '..', 'src', ...p.split('/')), 'utf8');
   it('the 3 tabs pass the BrandCorner as the right side of the page header', () => {
-    expect(src('app/(tabs)/workout.tsx')).toContain('<Screen title="Workout" right={<BrandCorner />}>');
+    // R-721: the PLUS pill sits under the logo on this tab only, so the BrandCorner may carry it as a child.
+    expect(src('app/(tabs)/workout.tsx')).toMatch(/<Screen title="Workout" right=\{<BrandCorner( \/>\}>|>\{planLabel \? <PlanLabel \/> : null\}<\/BrandCorner>\}>)/);
     // F199 (R-403): the Progress tab is gone (its route only redirects to Profile, which has no corner logo).
     expect(src('app/(tabs)/progress.tsx')).toContain('<Redirect href="/profile" />');
     const gym = src('shop/ShopScreen.tsx');

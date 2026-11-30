@@ -46,7 +46,8 @@ const STATES: readonly [string, MemberAccess][] = [
 ];
 
 /** Anything that hints Plus can be bought, or names a price (Must NOT see, section 4). */
-const BUY_HINT = /₹|\bRs\b|a month|a year|for life|\bBuy\b|I already paid|Google Play|get MettleUp Plus|to get it/i;
+// "get MettleUp Plus free" says what a gym gives; "get MettleUp Plus" with no "free" after it is a buy hint.
+const BUY_HINT = /₹|\bRs\b|a month|a year|for life|\bBuy\b|I already paid|Google Play|get MettleUp Plus(?! free)|to get it/i;
 
 const blob = (p: Partial<PlanBlob>): PlanBlob => ({ ...EMPTY_PLAN, ...p });
 const gymFacts = (endsOn: string | null, lockAfterEnd: boolean | null = true) => ({ memberId: 'm1', gymName: GYM, endsOn, lockAfterEnd });

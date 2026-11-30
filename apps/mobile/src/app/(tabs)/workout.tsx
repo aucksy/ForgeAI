@@ -393,10 +393,10 @@ export default function WorkoutScreen() {
     router.push('/today');
   };
 
+  // R-721: the PLUS pill under the logo, on this tab only. Passed only when shown: an empty child would move the
+  // logo up for everyone (BrandCorner top-aligns when it has children).
   return (
     <View style={{ flex: 1 }}>
-      {/* R-721: the PLUS pill under the logo, on this tab only. Passed only when shown: an empty child would
-          move the logo up for everyone (BrandCorner top-aligns when it has children). */}
       <Screen title="Workout" right={<BrandCorner>{planLabel ? <PlanLabel /> : null}</BrandCorner>}>
         <View style={{ gap: space.lg }}>
           {/* R-336: while a newer version exists, the slim orange line sits above everything (no close

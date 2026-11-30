@@ -33,7 +33,8 @@ describe('Settings → Your gym: join with a code', () => {
     expect(page).toMatch(/if \(hydrated && !link\) return <Redirect href="\/shop" \/>/);
     expect(page).not.toMatch(/<JoinGymCard|<GymCard/);
     const shop = read('src/shop/ShopScreen.tsx');
-    expect(shop).toMatch(/\{notice \? <DemoNote text=\{notice\} \/> : null\}\s*(\{\/\*[^]*?\*\/\}\s*)?<GymAddedYouCard \/>\s*<JoinGymCard scan \/>/);
+    // R-721: the "Connect your gym membership" card may sit between the two (Android, members without Plus).
+    expect(shop).toMatch(/\{notice \? <DemoNote text=\{notice\} \/> : null\}\s*(\{\/\*[^]*?\*\/\}\s*)?<GymAddedYouCard \/>\s*(\{\/\*[^]*?\*\/\}\s*\{connectCardShown\(access, onIphone\(\)\) \? <ConnectGymCard access=\{access\} \/> : null\}\s*)?<JoinGymCard scan \/>/);
     // The settings list's no-gym row opens the Gym tab.
     expect(read('src/components/settings/settingsLines.ts')).toMatch(/title: 'Join your gym', href: '\/shop'/);
   });
