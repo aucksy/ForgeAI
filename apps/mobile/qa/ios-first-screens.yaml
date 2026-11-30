@@ -57,6 +57,11 @@ appId: com.mettleup.app
     commands:
       - assertVisible: "Start empty workout"
       - takeScreenshot: ios-03-workout-tab
+      # R-721: iPhone has everything open and no Plus words: no PLUS pill in the Workout tab's corner.
+      # in-view: the tab's top corner does not scroll
+      - assertNotVisible:
+          id: "plan-label"
+      - assertNotVisible: ".*MettleUp Plus.*"
 # Gym tab: the tab reads "Gym" (or "Gym, New" with a dot); "Scan the poster" / "Join your gym" are its own.
 - tapOn:
     text: "^Gym(, New)?$"
@@ -72,6 +77,10 @@ appId: com.mettleup.app
     commands:
       - assertVisible: "Scan the poster|Join your gym|With your gym in the app"
       - takeScreenshot: ios-05-gym-tab
+      # R-721: no "Connect your gym membership" card on iPhone (it sits at the top of the no-gym page on Android).
+      # in-view: the top of the page just opened
+      - assertNotVisible: ".*Connect your gym membership.*"
+      - assertNotVisible: ".*MettleUp Plus.*"
 # Profile tab: the tab reads "Profile, New" while a new feature waits; "Edit profile" is its header button.
 - tapOn:
     text: "^Profile(, New)?$"
@@ -117,6 +126,10 @@ appId: com.mettleup.app
     commands:
       - assertVisible: ".*Light or dark.*|.*Rest timer and sounds.*"
       - takeScreenshot: ios-07-settings
+      # R-721: no "Plan" row in Settings on iPhone.
+      # in-view: the top of the page just opened
+      - assertNotVisible: "^Plan$"
+      - assertNotVisible: ".*MettleUp Plus.*"
 - scrollUntilVisible:
     element: "Not on iPhone yet.*"
     centerElement: true

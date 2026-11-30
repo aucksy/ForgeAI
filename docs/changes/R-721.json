@@ -33,7 +33,7 @@
     "routine-making callers: apps/mobile/src/ai/tools.ts, src/app/plan/build.tsx, src/app/programs/index.tsx, src/app/programs/[key].tsx, src/app/routines/first.tsx, src/app/routines/[id].tsx, src/app/session/finish.tsx, src/tracker/components/RoutineImportSteps.tsx, src/tracker/components/WorkoutRoutines.tsx, src/tracker/lib/useWorkoutActions.ts",
     "comments only: apps/mobile/src/cloud/limits.ts, apps/mobile/src/cloud/limitsFlag.ts",
     "apps/mobile/test/plan/*, test/shop/findGym.test.ts, test/lib/r715Iphone.test.ts, test/lib/r716AppleBasics.test.ts, new test/plan/r721*.test.ts, and tests whose source checks follow these files",
-    "apps/mobile/qa/uat-rel-r461-plus.yaml, uat-rel-r702-limit.yaml, uat-r721-plan.yaml (new), and the qa-device part list that names UAT flows",
+    "apps/mobile/qa/uat-rel-r461-plus.yaml, uat-rel-r702-limit.yaml, uat-rel-r721-routines.yaml (new; the design named it uat-r721-plan.yaml), uat-rel-f203-phone-sign-in.yaml and sub-gym-none.yaml (the connect card above the join box), ios-first-screens.yaml (iPhone: no PLUS pill, connect card or Plan row), and run-device-qa.sh (part u721 and the part list)",
     "deploy/panel/helpArticles.js ('mettleup-plus' article only)",
     "docs/ios/PARITY.yaml, docs/system-map/promises.json (plan rows), docs/designs/R-721.md, docs/changes/R-721.json",
     "apps/mobile/src/shop/InviteScreen.tsx, apps/mobile/src/plan/planSync.ts, apps/mobile/src/lib/whatsNew.ts (Android-only mark), apps/mobile/src/app/(tabs)/workout.tsx",
