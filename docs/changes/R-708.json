@@ -60,8 +60,8 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Built on main in db7bd573d (words), cdae74dba (18a review fixes), 1c8407cb5 and 16c9a3682 (tests). CI green on main at a220697fe, run 46371001540, which holds all four: unit tests, typecheck and every check passed. Earlier red runs: 46366140299 (an old pattern in the r702 limit-note test, fixed in 16c9a3682) and 46367308998 (another card's tests-first file, R-715)."
     },
     "G5_review": {
       "done": true,
