@@ -35,6 +35,15 @@ appId: com.mettleup.app
     env:
       FIND: 'A new MettleUp is here'
 - takeScreenshot: rel-r401-02-full-screen
+# R-722 (owner, 30 Nov 2026): the screen lists up to 5 picked lines plus "Stability improvements." (6 at most).
+# Scroll the list to its end: the 5th numbered line is there, a 7th never is, and the buttons stay put.
+- scrollUntilVisible:
+    element: "^5$"
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- assertNotVisible: "^7$"
+- takeScreenshot: rel-r401-02b-full-screen-last-line
 # 0.77.0: the buttons stay at the bottom of the full screen; "Later" is on screen with no scroll.
 - assertVisible: "^Later$"
 - tapOn: "^Later$"
