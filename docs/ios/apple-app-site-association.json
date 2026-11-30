@@ -1,0 +1,13 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["6LR22K4WZ9.com.mettleup.app"],
+        "components": [
+          { "/": "/j/*", "comment": "Join a gym (same as the Android app link pathPrefix /j/)" },
+          { "/": "/c/*", "comment": "Check in at a gym (same as the Android app link pathPrefix /c/)" }
+        ]
+      }
+    ]
+  }
+}

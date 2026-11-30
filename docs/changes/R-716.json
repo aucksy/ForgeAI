@@ -1,0 +1,126 @@
+{
+  "id": "R-716",
+  "framework": 3,
+  "title": "iPhone Apple basics for the first store build: privacy manifest, encryption answer, minimum iOS 18.0, true permission lines, verified join and check-in links, an upload job that can read the App Store key, the gym-ended lock on iPhone, and no edge swipe out of a running import",
+  "lane": "full",
+  "family": "App Store settings the iPhone build never got, and iPhone branches that skip an Android rule: the iPhone app was set up from the Android one, so Apple's own keys, links and the gym-ended lock were left out",
+  "touches": [
+    "screen",
+    "words",
+    "links"
+  ],
+  "findings": [],
+  "approved_by": "Full lane: no owner yes needed (change-360, 29 Nov 2026). Items 1-8 from the helper brief of 30 Nov 2026; permission texts final from the coordinator on 30 Nov 2026 (microphone line with \"Help and feedback\").",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "iphone": {
+    "tag": "iphone-only",
+    "machine_tag": "iphone-only",
+    "why": "Every behaviour change is an iPhone setting in app.json, lives in the iPhone workflows, or is gated on the iPhone check (onIphone or an iphone flag). Android keeps every screen, word, permission and setting it has today; the import swipe rule is iPhone-only because Android has no edge swipe there.",
+    "real_iphone": [
+      "Tap a join link and a check-in link on a real iPhone once the link file is served on both web addresses: the app opens on the right screen",
+      "See the camera, photos, microphone and speech questions on a real iPhone: the words match docs/designs/R-716-permission-facts.md",
+      "Upload one build to TestFlight when the owner says release: Apple's email lists no missing privacy reason"
+    ]
+  },
+  "file_boundary": [
+    "apps/mobile/app.json (iPhone keys and the permission texts only)",
+    "apps/mobile/src/plan/memberPlan.ts, locked.ts, planWords.ts (iPhone lock only)",
+    "apps/mobile/src/app/calculators/one-rep-max.tsx and apps/mobile/src/tracker/components/ExerciseLogCard.tsx (the locked line and pop-up only)",
+    "apps/mobile/src/lib/swipeBack.ts and apps/mobile/src/app/import/index.tsx (screen option only)",
+    "apps/mobile/src/components/chat/InputBar.tsx (one comment)",
+    ".github/workflows/ios.yml (two check steps), .github/workflows/ios-release.yml (key file step), .github/workflows/ci.yml (one test line)",
+    "scripts/ci/apple_basics.py, scripts/ci/asc_key.py, scripts/ci/test_apple_basics.py (new)",
+    "apps/mobile/test/lib/r716AppleBasics.test.ts (new) and tests whose source checks follow these files",
+    "docs/ios/apple-app-site-association.json (new), docs/ios/PARITY.yaml, docs/ios/ANDROID-ONLY-INVENTORY.md",
+    "docs/designs/R-716.md, docs/designs/R-716-permission-facts.md, docs/changes/R-716.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/designs/R-716.md section 2: git grep on origin/main 38f023b59 for every writer of an iPhone purpose line (5 plugins, read in their published sources), every permission call in src (PosterScanner, 4 photo services, FeedbackComposer, lib/voice), every way to a lock (accessOf, explainLocked through limitsPrompt and allowOrExplain, ExerciseLogCard, one-rep-max, PlanNotice, Settings row), every beforeRemove or Back guard (8 screens), and every place minimum iOS is named (2 docs). Family check: test/lib/r716AppleBasics.test.ts plus scripts/ci/apple_basics.py on the built iPhone app."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-716.md (sections 1-9) and docs/designs/R-716-permission-facts.md",
+      "checks": {
+        "moment": "iPhone gym member between sets, 60-90 s, one glance, after their gym plan ended; at home on the sofa bringing in a Hevy or Strong file, 1-3 minutes; first permission question, 3-5 s to read (note section 3)",
+        "picture": "run 46371494715 artifact iphone-screens: ios-07-settings and ios-11 (set 1 and rest); Android import preview docs/uat/shots/app-w-02-import-preview.png (note section 3)",
+        "leader": "Hevy and Strong ask for the camera, photos and microphone with one plain sentence each and show no store words on a lock; the iPhone lock here sends the member to their gym desk, never to a price (note sections 4 and 6)"
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic (3 A, 8 B, 7 C) and goldfish-promises (2 A, 4 B, 5 C), one round, 30 Nov 2026; outcome in docs/designs/R-716.md 'G2 outcome': iPhone background audio mode removed, add-to-photos line added (coordinator yes), lock pop-up words without a pay call or a free promise, one-line key survives and the key file is deleted, one-rep-max with nothing behind it, manifest drift fails the scan, M27 fixed; leave-gym escape and privacy-notice checks reported to the coordinator."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/mobile/test/lib/r716AppleBasics.test.ts: 27 checks from the note's Sees and Must NOT see lines, 20 as it.fails before the build (app config keys, permission texts, background-audio remover, iPhone gym lock, iPhone lock sheet, import swipe) and 7 plain locks that hold today (link file, Android expo-audio defaults, no background play, Android gym lock, iPhone open cases, switch off, R-715 swipe list); scripts/ci/test_apple_basics.py: 8 checks as expectedFailure (key rebuild shapes, built-app faults, missing library reasons), run here in 0.02 s; ci.yml runs it. CI on the tests-first commit.",
+      "checks": {
+        "examples": "no numbers touched: the gym-lock table is in the test (gym ended and locks, gym ended and does not lock, free month, free part, switch off; iPhone and Android; today 2026-11-30)",
+        "item_kinds": "no watch data touched",
+        "platform_sides": "both sides in r716AppleBasics.test.ts: the gym lock, the lock sheet and the suggested-weight line are each checked with the iPhone flag on and off (Android answers equal today's); the iPhone-only config keys are checked next to Android locks (expo-audio Android defaults kept, Android app-link hosts and paths equal the iPhone ones)"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "at": "2026-11-30T14:05+05:30",
+      "gate": "G0-G1",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    {
+      "at": "2026-11-30T15:10+05:30",
+      "gate": "G2",
+      "A": 5,
+      "B": 12,
+      "C": 12
+    },
+    {
+      "at": "2026-11-30T15:40+05:30",
+      "gate": "G3",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    }
+  ],
+  "escapes": [],
+  "notes": [
+    "Voice typing is not in the iPhone microphone text because its only user, the AI coach, is off. If the AI coach comes back, update the iPhone microphone text in app.json to include voice typing (comment beside the coach's voice button in components/chat/InputBar.tsx).",
+    "Coordinator, 30 Nov 2026: yes to the add-to-photos line (\"MettleUp adds a picture or video to your photos only when you choose \\\"Save Image\\\" or \\\"Save Video\\\" in the share menu.\") with a Save to phone gallery check on the iPhone simulator, and yes to removing the iPhone background audio mode once the R-720 rest alert is confirmed to use a scheduled notification sound."
+  ]
+}

@@ -81,8 +81,9 @@ M26. Does it add or change a join, invite or QR link? Until the iPhone app has v
      on an iPhone opens the website. The website page must work on its own for an iPhone visitor, and say how to
      get the iPhone app.
 M27. Does it add a permission, a background mode, a sign-in way, a payment or a store-listing line? Then read
-     APPLE-REVIEW-CHECKLIST.md and answer every line it wakes up. The microphone purpose line must cover both the
-     AI coach and spoken feedback (two plugins set it today with different texts).
+     APPLE-REVIEW-CHECKLIST.md and answer every line it wakes up. Every iPhone purpose line must match
+     docs/designs/R-716-permission-facts.md and every plugin that writes a line must give the same text (R-716).
+     The AI coach is off, so the microphone line leaves voice typing out; if the coach comes back, add it.
 M28. Does it depend on the app running in the background (a timer, an upload, a reminder)? On iPhone the app is
      paused a few seconds after the member leaves it. The card says what the member sees when they come back, and
      which part only a real iPhone can prove.

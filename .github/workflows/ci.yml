@@ -87,6 +87,10 @@ jobs:
           git cat-file -e "$base^{commit}" 2>/dev/null || git fetch --quiet --depth=200 origin "$base" || true
           python3 scripts/ci/card_check.py --base "$base" --head "${{ github.sha }}" --summary "$GITHUB_STEP_SUMMARY"
 
+      # R-716 (30 Nov 2026): the App Store key rebuild and the built-iPhone-app checks used by ios.yml and
+      # ios-release.yml, on made-up inputs (never the real key). Seconds.
+      - name: Apple basics scripts
+        run: python3 -m unittest discover -s scripts/ci -p 'test_apple_basics.py'
       # R-339 (5 Nov 2026, docs/ios/RESEARCH.md E6): every Android-only piece (native function,
       # permission, plugin, Gradle library, Android switch in TS, the Wear app) needs its iPhone twin
       # or a line in docs/ios/PARITY.yaml saying what iPhone does instead. Seconds; pyyaml is above.
