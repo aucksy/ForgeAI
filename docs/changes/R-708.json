@@ -64,18 +64,18 @@
       "evidence": ""
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Code review (code-review skill, high) of db7bd573d, cdae74dba and 1c8407cb5: findings fixed in cdae74dba and 16c9a3682, the rest written down. Pictures: before owner run 46349261782, after runs 46365935820 (text 1.3) and 46365939564 (text 2.0) on cdae74dba. Feel review: 21 findings, none harms behaviour, money or privacy; the heading cut at 1.3 is fixed; the rest are written down.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": ""
+        "pictures": "BEFORE: owner run 46349261782 on 09276d2b7 (360 dp, text 1.3): rel-r702-00-off-form, -02-limit-popup, -03-not-now-save-works, -05-plus-screen, -06-back-on-form. AFTER on cdae74dba (the R-708 words plus the 18a review fixes): owner run 46365935820 (360 dp, text 1.3) the same five plus -10-bought-back-on-form, -11-bought-saved, -13-limit-note-before-typing; larger text run 46365939564 (360 dp, text 2.0 from the env row; the profile line reads 1.3 because it prints before the row is applied, the pictures show the larger text): -02, -05, -13. Default run 46365942563 passed too. All three u702 runs passed both parts. Read by range reads; 16 pictures.",
+        "screen_facts": "By eye (no screen-facts script). Line above Name: before \"You have 7 own exercises. Free members can have 7.\", after \"You have 7 exercises of your own. Free members can have 7.\" (two lines at 1.3, three at 2.0, not cut). Pop-up heading: before cut to \"You have made 7 exercises of your own. ...\" at 1.3; after \"You have 7 exercises of your own\" in full at 1.3 and cut to \"You have 7 exercises of your o..\" at 2.0 (the frozen shared sheet allows two title lines). Pop-up body: before 2 sentences, after 5 (says the exercise is not saved and that \"Not now\" keeps the typing). After buying (10) the line is gone and Save is live; 11 shows the saved exercise. Buttons \"See MettleUp Plus\" and \"Not now\" unchanged.",
+        "feel_review": "fresh-eyes-screens (member, pictures only, 30 Nov 2026): 21 findings. Fixed by this change: the heading is no longer cut at 1.3 text. Caused by this change, kept on purpose and written down: the body grew from 2 to 5 sentences (each answers a question the words check reader asked: is it saved, is my typing kept, what stays free); the heading repeats the line above Name word for word (item 22a asked for the same words). Already there before or outside this change, written down: heading still cut at text 2.0 (frozen sheet), no price on the pop-up, the Plus screen opens with \"Your free month has ended\", X and \"Not now\" both close, the chat bubble covers row arrows, nothing after buying says Plus is on (item 18b, payments, not this card). No behaviour, money or privacy harm found.",
+        "words": "member-words, 30 Nov 2026, fresh reader with only the words (no Gemini: short lines, he did not ask). It did not know the exercise was not saved and feared \"Not now\" drops the typing: the pop-up body now says both."
       }
     },
     "G6_proven": {
       "done": false,
-      "evidence": "",
+      "evidence": "Light lane. Proven on the phone on cdae74dba: u702 runs 46365935820 (owner, text 1.3), 46365939564 (text 2.0) and 46365942563 (default) passed: pop-up, \"Not now\" then Save again, See MettleUp Plus and back, Already in your library, merge, bought then save. Open: no phone step turns the phone or leaves the app while the pop-up is up; uat-rel-r702-limit.yaml needs one step for each.",
       "checks": {
         "life_events": "",
         "regression_30d": "",
@@ -86,7 +86,7 @@
     },
     "G7_delivered": {
       "done": false,
-      "evidence": ""
+      "evidence": "On main since db7bd573d (30 Nov 2026), in no release yet. A release waits for the owner's word."
     }
   },
   "gate_log": [],
@@ -99,6 +99,10 @@
     "Item 22e (the 160 to 80 weigh-in question asks once): kept as it is, no code change, as decided.",
     "R-702 18a code review: the line above Name appears a moment after the form opens and moves the fields down by one block. Not changed: the read finishes during the screen's opening slide, and holding the whole form or keeping an empty gap for every member costs more than it saves. Watch for it in the pictures.",
     "R-702 18a code review (test only): the 'Already in your library' step now uses a fresh form, so a name clash on a form that went through the pop-up is no longer tried, and no phone step opens Edit at the limit to check the line stays away. A later flow change can add both.",
-    "Words check (fresh reader): it also wanted the price, a way to check if its gym uses MettleUp, and a way to make room. The Plus screen shows the prices and has 'Find my gym'; merging two own exercises makes room but is not offered from the pop-up. Left for a later card."
+    "Words check (fresh reader): it also wanted the price, a way to check if its gym uses MettleUp, and a way to make room. The Plus screen shows the prices and has 'Find my gym'; merging two own exercises makes room but is not offered from the pop-up. Left for a later card.",
+    "G5 feel review: the pop-up heading is still cut at text 2.0 (\"You have 7 exercises of your o..\", run 46365939564). The shared sheet in src/components/ui (frozen) allows two title lines; the fix is a three-line title or a shorter heading such as \"7 of 7 used\", with an owner yes for the sheet.",
+    "G5 feel review: the pop-up body is 5 sentences (9 lines at text 2.0) and the heading repeats the line above Name. Kept: each sentence answers a question the words reader asked. A later words pass can try \"Add more with MettleUp Plus\" in place of \"More are part of MettleUp Plus\".",
+    "G5 feel review: the name box hint is cut at text 2.0 (\"e.g. Incline Bench\") and the line above Name leaves \"7.\" alone on a third line. Outside this change.",
+    "G5 feel review: no price on the pop-up and nothing after buying says Plus is on (item 18b, payments, another card)."
   ]
 }
