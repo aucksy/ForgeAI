@@ -14,7 +14,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { GhostButton, PrimaryButton, Sheet } from '@/components/ui';
-import { buttonLabel } from '@/tracker/lib/narrowWindow';
+import { buttonLabel, tightWindow } from '@/tracker/lib/narrowWindow';
 import { color, radius, space, type } from '@/theme/tokens';
 
 import {
@@ -182,8 +182,11 @@ export function FinishSheet({
   const nothing = overview.sets === 0;
   // R-705 (19g): one line in a narrow window ("Finish"), the long words spoken.
   const [footW, setFootW] = useState(0);
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, height: winH } = useWindowDimensions();
   const finishLong = nothing ? 'Tick a set to finish' : 'Finish workout';
+  // R-705 (19g): forced sideways at large text the two buttons left the sheet no room and "Keep going" ran under
+  // the system bar; the x (spoken "Keep going") and Back still close it.
+  const tight = tightWindow(winH, fontScale);
 
   return (
     <Sheet
@@ -202,7 +205,7 @@ export function FinishSheet({
             disabled={nothing || saving}
             onPress={() => onFinish({ keepUnticked, endedAt, name, note })}
           />
-          <GhostButton label="Keep going" onPress={onClose} />
+          {tight ? null : <GhostButton label="Keep going" onPress={onClose} />}
         </View>
       }
     >

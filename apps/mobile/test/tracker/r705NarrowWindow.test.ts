@@ -17,7 +17,7 @@ import { describe, expect, it } from 'vitest';
 
 import * as layout from '@/tracker/components/setRowLayout';
 import * as live from '@/tracker/services/liveTotal';
-import { buttonLabel, headerScrolls, restBarStacked } from '@/tracker/lib/narrowWindow';
+import { buttonLabel, headerScrolls, restBarStacked, tightWindow } from '@/tracker/lib/narrowWindow';
 import { LOG_TYPES, hasDistance, hasReps, hasTime, hasWeight, type LogType } from '@/tracker/engine/logTypes';
 
 const SRC = join(__dirname, '..', '..', 'src');
@@ -195,5 +195,44 @@ describe('R-705 19g: the rest bar and the column heads in a narrow window', () =
     expect(row).toMatch(/key=\{prevW\} numberOfLines=\{2\} adjustsFontSizeToFit/);
     expect(row).toMatch(/key=\{L\.rpeW\} numberOfLines=\{1\} adjustsFontSizeToFit/);
     expect(read('app/session/active.tsx')).toMatch(/<ElapsedClock key=\{winW\}/);
+  });
+});
+
+describe('R-705 19g: the exercise picker and the Finish sheet in a short window', () => {
+  it('a tight window is a short one with large text; text 1.0 and upright phones never are', () => {
+    for (const h of [360, 411]) {
+      expect(tightWindow(h, 2), `${h} at 2`).toBe(true);
+      expect(tightWindow(h, 1.3), `${h} at 1.3`).toBe(true);
+      expect(tightWindow(h, 1), `${h} at 1`).toBe(false);
+    }
+    for (const h of [568, 640, 732, 915]) for (const f of [1, 1.3, 2]) expect(tightWindow(h, f), `${h} at ${f}`).toBe(false);
+    expect(tightWindow(0, 2)).toBe(false);
+  });
+
+  it('the workout picker drops its title only when tight, and keeps its button clear of the system bar', () => {
+    const src = read('app/session/add-exercise.tsx');
+    expect(src).toMatch(/const tight = tightWindow\(winH, fontScale\)/);
+    expect(src).toMatch(/title=\{tight \? undefined : swapKey \? 'Swap exercise' : 'Add exercise'\}/);
+    expect(src).toMatch(/subtitle=\{tight \? undefined :/);
+    expect(src).toMatch(/paddingTop: space\.sm, paddingBottom: Math\.max\(insets\.bottom, space\.md\)/);
+    const routine = read('app/routines/add-exercise.tsx');
+    expect(routine).toMatch(/title=\{tightWindow\(winH, fontScale\) \? undefined : 'Add exercise'\}/);
+    // The hook runs before the "No routine" early return (rules of hooks).
+    expect(routine.indexOf('useWindowDimensions()')).toBeLessThan(routine.indexOf('if (!dayId)'));
+  });
+
+  it('the picker filters scroll with the list in a short window, drawn once either way', () => {
+    const src = read('tracker/components/ExercisePickerList.tsx');
+    expect(src).toMatch(/const short = headerScrolls\(useWindowDimensions\(\)\.height\)/);
+    expect(src).toMatch(/\{short \? null : filters\}/);
+    expect(src).toMatch(/\{short \? filters : null\}/);
+    expect(src).toMatch(/short \|\| header \|\| showRecent \?/);
+  });
+
+  it('the Finish sheet drops "Keep going" only when tight; the x (spoken "Keep going") still closes it', () => {
+    const src = read('tracker/components/FinishSheet.tsx');
+    expect(src).toMatch(/const tight = tightWindow\(winH, fontScale\)/);
+    expect(src).toMatch(/\{tight \? null : <GhostButton label="Keep going" onPress=\{onClose\} \/>\}/);
+    expect(src).toMatch(/closeLabel="Keep going"/);
   });
 });

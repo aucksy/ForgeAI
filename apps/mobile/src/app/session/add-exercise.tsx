@@ -10,7 +10,8 @@
  */
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IconButton, PrimaryButton, Screen } from '@/components/ui';
 import { ADD_EXERCISE_FAILED, navigateOnce, runGuarded } from '@/lib/guardedAction';
@@ -20,6 +21,7 @@ import { ExercisePickerList } from '@/tracker/components/ExercisePickerList';
 import { HeaderCreateButton } from '@/tracker/components/HeaderCreateButton';
 import type { TrackerExercise } from '@/tracker/db/exerciseInfo';
 import { getRecentExerciseIds } from '@/tracker/db/recentExercises';
+import { tightWindow } from '@/tracker/lib/narrowWindow';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 
 const SWAP_FAILED = "Couldn't swap it. Try again.";
@@ -98,11 +100,17 @@ export default function AddExerciseScreen() {
   };
 
   const n = picked.length;
+  // R-705 (19g): forced sideways at large text the page title broke one piece per line and left the list no
+  // room; there the list (its rows read "Select" or "Swap to") says enough. Create and Close stay.
+  const { height: winH, fontScale } = useWindowDimensions();
+  const tight = tightWindow(winH, fontScale);
+  // R-705 (19g): the screen does not pad for the system bar when it does not scroll, so the button sat under it (as plan/avoid).
+  const insets = useSafeAreaInsets();
   return (
     <Screen
       scroll={false}
-      title={swapKey ? 'Swap exercise' : 'Add exercise'}
-      subtitle={swapKey ? (swapName ? `Instead of ${swapName}, for this workout only` : 'For this workout only') : undefined}
+      title={tight ? undefined : swapKey ? 'Swap exercise' : 'Add exercise'}
+      subtitle={tight ? undefined : swapKey ? (swapName ? `Instead of ${swapName}, for this workout only` : 'For this workout only') : undefined}
       right={
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
           {swapKey ? null : <HeaderCreateButton onPress={() => create(typed)} />}
@@ -122,7 +130,7 @@ export default function AddExerciseScreen() {
         onQueryChange={setTyped}
       />
       {swapKey ? null : (
-        <View style={{ paddingTop: space.sm }}>
+        <View style={{ paddingTop: space.sm, paddingBottom: Math.max(insets.bottom, space.md) }}>
           <PrimaryButton
             label={n === 0 ? 'Pick exercises to add' : `Add ${n}`}
             icon="plus"

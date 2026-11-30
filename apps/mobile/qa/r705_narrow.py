@@ -14,7 +14,12 @@ the screen). Prints the window and every finding per tree. Exit 1 when:
   - the Finish button is over 60 dp high (one line is 54 dp; wrapped onto two lines it was 75 dp);
   - the total line shows while the clock still has its "WORKOUT DURATION" caption (19c);
   - a workout tree (its file name holds "workout") shows no KG / REPS box or no Finish / Save button in the
-    window: the checks above would pass with nothing measured.
+    window: the checks above would pass with nothing measured;
+  - a picker tree (its file name holds "picker") has its list under 120 dp tall (the page title broke one piece
+    per line and the filters stayed pinned: the list got a sliver), or its "Pick exercises to add" button
+    reaches the window's bottom 8 dp (it sat under the system bar);
+  - a Finish sheet tree (its file name holds "finish") has its Finish or Keep going button in the window's
+    bottom 8 dp (forced sideways at text 2.0, Keep going ran under the system bar).
 Views wholly outside the window (a scrolled-away carousel item) are not counted as cut.
 """
 import json
@@ -28,6 +33,11 @@ FINISH = re.compile(r"^(Finish workout|Save workout|Save changes|Tick a set to f
 TOTAL = re.compile(r"^This workout so far: ")
 MIN_BOX_DP = 40
 FINISH_MAX_DP = 60
+ROW = re.compile(r"^(Select|Unselect|Swap to) \S")
+PICK = re.compile(r"^(Pick exercises to add|Add \d+)$")
+BOTTOM_GAP_DP = 8
+PICKER_LIST_DP = 120
+SHEET_BOTTOM = re.compile(FINISH.pattern[:-2] + "|Keep going)$")
 
 
 def bounds(s):
@@ -74,7 +84,7 @@ def read(path):
     return [v for v in out if v[3] and v[3][2] > v[3][0] and v[3][3] > v[3][1]]
 
 
-def check(path, dpi, need_rows=False):
+def check(path, dpi, need_rows=False, picker=False, sheet=False):
     dp = lambda px: round(px * 160.0 / dpi)  # noqa: E731
     views = read(path)
     if not views:
@@ -90,7 +100,7 @@ def check(path, dpi, need_rows=False):
     head = "%s: window %d x %d dp at x=%d" % (path.rsplit("/", 1)[-1], dp(wx2 - wx1), dp(wy2 - wy1), dp(wx1))
     bad = []
     labels = []
-    seen_box = seen_finish = False
+    seen_box = seen_finish = seen_row = False
     for cls, text, desc, (x1, y1, x2, y2), _rid, in_hscroll in views:
         label = (desc or text).strip().replace("\n", " ")
         if not label:
@@ -112,6 +122,17 @@ def check(path, dpi, need_rows=False):
             bad.append("FAIL squashed box: %r is %d dp wide (least %d)" % (label[:60], dp(x2 - x1), MIN_BOX_DP))
         if FINISH.match(label) and dp(y2 - y1) > FINISH_MAX_DP:
             bad.append("FAIL wrapped button: %r is %d dp high (one line is 54)" % (label, dp(y2 - y1)))
+        # Android reports a row cut by the list at its visible size: a 23 dp sliver is not a row the member can read.
+        if ROW.match(label) and y1 >= wy1 and y2 <= wy2 and dp(y2 - y1) >= 40:
+            seen_row = True
+        # The sheet's see-through backdrop (a tap outside closes it) speaks "Keep going" too: it fills the window.
+        backdrop = (y2 - y1) >= 0.85 * (wy2 - wy1)
+        if ((picker and PICK.match(label)) or (sheet and SHEET_BOTTOM.match(label))) and not backdrop \
+                and dp(wy2 - y2) < BOTTOM_GAP_DP:
+            bad.append("FAIL under the system bar: %r ends %d dp above the window's bottom (least %d)"
+                       % (label, dp(wy2 - y2), BOTTOM_GAP_DP))
+        if picker and (PICK.match(label) or ROW.match(label)):
+            head += "\n  %s: %d x %d dp, %d dp above the bottom" % (label[:50], dp(x2 - x1), dp(y2 - y1), dp(wy2 - y2))
         seen_box = seen_box or bool(BOX.search(label))
         seen_finish = seen_finish or bool(FINISH.match(label))
         if FINISH.match(label) or BOX.search(label):
@@ -122,12 +143,18 @@ def check(path, dpi, need_rows=False):
         bad.append("FAIL nothing measured: no KG / REPS box in the window")
     if need_rows and not seen_finish:
         bad.append("FAIL nothing measured: no Finish / Save button in the window")
+    if picker:
+        box = largest_list(path)
+        tall = dp(box[3] - box[1]) if box else 0
+        head += "\n  the list: %d dp tall%s" % (tall, ", a whole row shows" if seen_row else "")
+        if tall < PICKER_LIST_DP:
+            bad.append("FAIL no room: the picker's list is %d dp tall (least %d)" % (tall, PICKER_LIST_DP))
     return bad, head
 
 
-def list_swipe(path):
-    """'x y_from x y_to': drag the workout list up by most of its height (the largest view that scrolls up and down;
-    a full-screen ScrollView that does not scroll is skipped)."""
+def largest_list(path):
+    """The box of the largest view that scrolls up and down (a full-screen ScrollView that does not scroll is
+    skipped); None when there is none."""
     try:
         raw = open(path, encoding="utf-8", errors="replace").read()
     except OSError:
@@ -153,9 +180,15 @@ def list_swipe(path):
         cls, b = a.get("class") or "", bounds(a.get("bounds"))
         if a.get("scrollable") == "true" and b and not cls.endswith("HorizontalScrollView") and b[3] - b[1] > 40:
             lists.append(b)
-    if not lists:
+    return max(lists, key=lambda b: (b[2] - b[0]) * (b[3] - b[1])) if lists else None
+
+
+def list_swipe(path):
+    """'x y_from x y_to': drag the workout list up by most of its height."""
+    box = largest_list(path)
+    if not box:
         return None
-    x1, y1, x2, y2 = max(lists, key=lambda b: (b[2] - b[0]) * (b[3] - b[1]))
+    x1, y1, x2, y2 = box
     x, h = (x1 + x2) // 2, y2 - y1
     return "%d %d %d %d" % (x, y2 - h * 15 // 100, x, y1 + h * 15 // 100)
 
@@ -190,7 +223,8 @@ def main(argv):
             print("FAIL: a tree is missing")
             fails += 1
             continue
-        bad, head = check(path, dpi, need_rows="workout" in path.rsplit("/", 1)[-1])
+        name = path.rsplit("/", 1)[-1]
+        bad, head = check(path, dpi, need_rows="workout" in name, picker="picker" in name, sheet="finish" in name)
         if head:
             print(head)
         for b in bad:

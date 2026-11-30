@@ -59,6 +59,16 @@ export function headerScrolls(winH: number): boolean {
 }
 
 /**
+ * A short window with large text (1.3 and up): screens around the workout leave out words the member does not need
+ * there. The exercise picker drops its page title (it broke one piece per line, "A / dd / ex / erc / ise", and left
+ * the list no room); the Finish sheet drops "Keep going" (the x and Back do the same; it ran under the system bar).
+ * At text 1.0 both fit, so they stay. PURE.
+ */
+export function tightWindow(winH: number, fontScale: number): boolean {
+  return headerScrolls(winH) && (fontScale || 1) >= 1.3;
+}
+
+/**
  * The words for the button: the long ones when they fit on one line in a bar `barWidth` dp wide at text size
  * `fontScale` (on a `look` button), else the short word. An unmeasured bar (0) keeps the long words. PURE.
  */

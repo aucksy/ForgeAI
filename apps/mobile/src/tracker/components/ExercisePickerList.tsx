@@ -11,7 +11,7 @@
  * exercise, add it, mark it).
  */
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { Chip, EmptyState, Icon, LoadError, Sheet, SheetRow, Skeleton } from '@/components/ui';
 import type { IconName } from '@/components/ui';
@@ -25,6 +25,7 @@ import { getAllTrackerExercises, type TrackerExercise } from '../db/exerciseInfo
 import { getHiddenExerciseIds } from '../db/exerciseManage';
 import { getRecentExerciseIds } from '../db/recentExercises';
 import { createOffer, didYouMean, filterExercises } from '../services/exerciseSearch';
+import { headerScrolls } from '../lib/narrowWindow';
 import { BAND_TITLE, exercisesRows, lastDoneText, type ExercisesRow, type LastDone } from '../lib/exercisesView';
 import { useExerciseList } from '../store/exerciseListStore';
 import { ExerciseDemoSheet } from './ExerciseDemoSheet';
@@ -164,6 +165,7 @@ export function ExercisePickerList({
   // A new search or filter starts at the top: the best match is first, never left scrolled
   // out of sight above the list (phone run 38063413760, "pull-up" in the library).
   const resultsRef = useRef<FlatList<ExercisesRow<TrackerExercise>>>(null);
+  const short = headerScrolls(useWindowDimensions().height);
   useEffect(() => {
     resultsRef.current?.scrollToOffset({ offset: 0, animated: false });
   }, [searched, muscle, gear]);
@@ -229,49 +231,10 @@ export function ExercisePickerList({
     </View>
   ) : null;
 
-  return (
-    <View style={{ flex: 1, gap: space.md }}>
-      {/* search */}
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: space.sm,
-          minHeight: 48,
-          paddingLeft: space.md,
-          borderRadius: radius.md,
-          backgroundColor: color.surfaceSunken,
-          borderWidth: 1,
-          borderColor: color.border,
-        }}
-      >
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder={placeholderCount && shown.length > 0 ? `Search ${shown.length} exercises` : 'Search exercises'}
-          placeholderTextColor={color.inkMuted}
-          autoCorrect={false}
-          accessibilityLabel="Search exercises"
-          style={{
-            flex: 1,
-            fontFamily: type.bodyMedium,
-            fontSize: type.size.body,
-            color: color.ink,
-            paddingVertical: 0,
-          }}
-        />
-        {query !== '' ? (
-          <Pressable
-            onPress={() => setQuery('')}
-            accessibilityRole="button"
-            accessibilityLabel="Clear the search"
-            style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
-          >
-            <Icon name="close" size={18} color={color.inkMuted} />
-          </Pressable>
-        ) : null}
-      </View>
-
+  // R-705 (19g): the search filters. In a short window (forced sideways) they scroll with the list, as the
+  // workout screen's header does; pinned above it they left the list no room for one whole row.
+  const filters = (
+    <>
       {filterMenus ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
           <Chip
@@ -329,6 +292,53 @@ export function ExercisePickerList({
           style={{ flexGrow: 0, flexShrink: 0 }}
         />
       ) : null}
+    </>
+  );
+
+  return (
+    <View style={{ flex: 1, gap: space.md }}>
+      {/* search */}
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: space.sm,
+          minHeight: 48,
+          paddingLeft: space.md,
+          borderRadius: radius.md,
+          backgroundColor: color.surfaceSunken,
+          borderWidth: 1,
+          borderColor: color.border,
+        }}
+      >
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder={placeholderCount && shown.length > 0 ? `Search ${shown.length} exercises` : 'Search exercises'}
+          placeholderTextColor={color.inkMuted}
+          autoCorrect={false}
+          accessibilityLabel="Search exercises"
+          style={{
+            flex: 1,
+            fontFamily: type.bodyMedium,
+            fontSize: type.size.body,
+            color: color.ink,
+            paddingVertical: 0,
+          }}
+        />
+        {query !== '' ? (
+          <Pressable
+            onPress={() => setQuery('')}
+            accessibilityRole="button"
+            accessibilityLabel="Clear the search"
+            style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <Icon name="close" size={18} color={color.inkMuted} />
+          </Pressable>
+        ) : null}
+      </View>
+
+      {short ? null : filters}
 
       <InlineError message={error} />
 
@@ -356,8 +366,9 @@ export function ExercisePickerList({
           )
         }
         ListHeaderComponent={
-          header || showRecent ? (
+          short || header || showRecent ? (
             <View style={{ gap: space.sm, marginBottom: space.xs }}>
+              {short ? filters : null}
               {header}
               {showRecent ? (
                 <>
