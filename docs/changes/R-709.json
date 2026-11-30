@@ -61,16 +61,16 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Commits on main, each inside the file boundary (number-box code, its tests, the u709 phone flows, the card): 64a4db367 tests first; 6d472f9d7 the fix (components/TapSelectInput.tsx + lib/tapSelect.ts, used by all 14 boxes); 7d728b157 code-review fixes; 691de8814 and de0ed95f7 life-event and neighbour flows; 833b17b1d and d06caf181 phone-test scrolling and picture names; 3585ee378 test first for the past-workout editor at font 2.0; 5f0bba3cf its fix; 38f023b59 life flows tap the box again after Android closes the keyboard. Cloud CI 46373119860 green at de0ed95f7. CI 46377900507 at 5f0bba3cf: r709SlowKeys.test.ts 19 of 19 pass; its single red test is r705NarrowWindow.test.ts:242 from card R-705 (another helper's live-workout work), red the same way on R-705's own commit fac512745 in CI 46377618643, so it sits outside this card. Device QA u709 runs 46371756988 (owner), 46371760122 (default) and 46379674449 (owner, at 38f023b59) all success."
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Code: code-review at high by a helper that did not write the code, 9 findings, 4 fixed in 7d728b157: a paste was cut to one character (#1); a drag that began on a box selected it (#3); the gym code box selected again after the first key (#4); phone asserts could match a different box (#7). Written down 5: #2 (A, rare, older than this card) several keys landing before the box has focus give 60100; #5 (B) a delete as the first key keeps the old number; #6 (B) the phone runs send the first key with a leading space, so the late-digit path is proven by the unit model in r709SlowKeys.test.ts, not on the phone; #8 (C) the keyboard-open re-tap does not tell the helper; #9 (C) iPhone proof lives in the card's iphone line (tag check). Screens: pictures, screen facts and one feel reviewer below; 1 feel finding (A) fixed in 5f0bba3cf, the rest written down as older than this card or as test artefacts.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
+        "pictures": "BEFORE run 46368737590 (24 pictures, owner profile): the gym code read Z7 after Q, pause, Z, pause, 7 (uatr709e-failed.png). AFTER run 46371756988 (19 pictures) and run 46379674449 at 38f023b59 (36 pictures, owner profile, set rows at his font 1.3 as rel-709-own-a1..a6 and again at font 2.0 as rel-709-a1..a6, every other box at font 2.0): set row weight 37 and 42.5, reps 47 and 29 (a2, a4, a5, a6); treadmill speed 8.5, incline 17, distance 3.2, time 24 (b2-b4); plate target 100 and one-rep max 85 by 12 (c2, c4); log-a-past-workout sheet 07:45, 90 minutes (d2); past-workout editor 09:35, 65 minutes (d4); gym code QZ7 (e2). Keyboard open and closed both pictured (a6, b5, l5). Read by eye in this chat.",
+        "screen_facts": "By eye (MettleUp's screen-facts script does not cover these boxes), every AFTER picture of run 46379674449: no text twice on one screen, no repeated icon rows added, every number sits under its column label (KG EACH, REPS, KM, TIME) or beside its unit (km/h, % incline) or under its field label (START, MINUTES, Gym code); no long text added; no box changed size between before and after apart from the past-workout editor's start and minutes boxes, which keep their 44 high box and lose only the inner top and bottom padding, so 09:35 and 65 now show whole at font 2.0 (d4).",
+        "feel_review": "1 reviewer (fresh-eyes-screens) with only the before and after pictures, the moment line and the feel questions: 21 findings. Fixed 1: #1 (A) the past-workout editor cut the start time and minutes digits at font 2.0 (older than this card; fixed in 5f0bba3cf, test 3585ee378, proven whole in rel-709-d4-editor-09-35-65.png). Written down 20: #2 (B) cursor still blinking after Back, judged keyboard timing; #3 (B) gym code keyboard closed, the test's own hideKeyboard; #4-#11 (B, all older than this card) no focused-box highlight, plate results under the keyboard, word suggestions on the gym code, Join button under the keyboard, speed box without a column label, 'Target' wrapping, a 1.3 plate, no AM/PM; #12 (C) grey scan card in one AFTER picture, a hideKeyboard artefact; #13-#21 (C, older than this card). None is behaviour, money or privacy caused by this change.",
         "words": "Not owed: this card's touches list has no words (no line changes)."
       }
     },
@@ -104,6 +104,20 @@
       "A": 0,
       "B": 0,
       "C": 0
+    },
+    {
+      "time": "2026-11-30 15:14 IST",
+      "gate": "G4",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    {
+      "time": "2026-11-30 15:14 IST",
+      "gate": "G5",
+      "A": 5,
+      "B": 13,
+      "C": 12
     }
   ],
   "escapes": []
