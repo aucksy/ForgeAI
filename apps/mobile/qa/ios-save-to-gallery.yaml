@@ -16,10 +16,25 @@ appId: com.mettleup.app
 # which survives the sub-flows below (output.* may not); nothing else in this flow or its sub-flows copies text.
 - launchApp:
     appId: com.apple.mobileslideshow
-# Photos can open on its "What's New in Photos" page (run 46475102279: on its second opening, ios-27); close it.
-- tapOn:
-    text: "^Continue$"
+# Photos can open on its "What's New in Photos" page (run 46475102279 ios-27; run 46500608711 ios-19, where it came
+# up slowly, after a plain optional tap had already given up). Wait for either page, then close the welcome page:
+# by its "Continue" text, or by the button's place (centre bottom) when the text cannot be read.
+# in-view: Photos just opened; its welcome page or its Library header fills the screen.
+- extendedWaitUntil:
+    visible: '(?i)^continue$|.*\d+ (Photos|Photo|Items|Item)$|.*what.s new in photos.*'
+    timeout: 60000
     optional: true
+- runFlow:
+    when:
+      visible: '(?i)^continue$'
+    commands:
+      - tapOn: '(?i)^continue$'
+- runFlow:
+    when:
+      visible: '(?i).*what.s new in photos.*'
+    commands:
+      - tapOn:
+          point: "50%, 93%"
 # in-view: the Photos Library header holds its count under the title.
 - extendedWaitUntil:
     visible: '.*\d+ (Photos|Photo|Items|Item)$'
@@ -236,15 +251,31 @@ appId: com.mettleup.app
 # The count read in step 0 is still in maestro.copiedText. Keep it in output.before, read the header again, and
 # require exactly one more picture, so a run where the save silently failed can no longer pass.
 # (One brace-free expression each: Maestro ends a script at the first closing brace.)
-- evalScript: "${output.before = parseInt(maestro.copiedText.split(', ').pop())}"
-# Photos can open on its "What's New in Photos" page (run 46475102279: on its second opening, ios-27); close it.
-- tapOn:
-    text: "^Continue$"
+# Photos can open on its "What's New in Photos" page (run 46475102279 ios-27; run 46500608711 ios-19, where it came
+# up slowly, after a plain optional tap had already given up). Wait for either page, then close the welcome page:
+# by its "Continue" text, or by the button's place (centre bottom) when the text cannot be read.
+# in-view: Photos just opened; its welcome page or its Library header fills the screen.
+- extendedWaitUntil:
+    visible: '(?i)^continue$|.*\d+ (Photos|Photo|Items|Item)$|.*what.s new in photos.*'
+    timeout: 60000
     optional: true
+- runFlow:
+    when:
+      visible: '(?i)^continue$'
+    commands:
+      - tapOn: '(?i)^continue$'
+- runFlow:
+    when:
+      visible: '(?i).*what.s new in photos.*'
+    commands:
+      - tapOn:
+          point: "50%, 93%"
 # in-view: the Photos Library header holds its count under the title.
 - extendedWaitUntil:
     visible: '.*\d+ (Photos|Photo|Items|Item)$'
     timeout: 20000
+# output.* can vanish across runFlow blocks, so keep the step-0 count only now, right before the second read.
+- evalScript: "${output.before = parseInt(maestro.copiedText.split(', ').pop())}"
 # in-view: the same header, just seen.
 - copyTextFrom:
     text: '.*\d+ (Photos|Photo|Items|Item)$'
