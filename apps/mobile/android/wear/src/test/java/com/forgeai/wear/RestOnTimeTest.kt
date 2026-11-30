@@ -43,4 +43,11 @@ class RestOnTimeTest {
     // The phone ended the rest first (negative lateness): the watch buzzes now.
     assertTrue(RestOnTime.buzzOwn(Plan.BRIDGE, -3_000L))
   }
+
+  // G5 review: the phone's copy cannot reach a watch whose phone is out of reach, so the late alarm buzzes.
+  @Test
+  fun aLateOwnAlarmStillBuzzesWhenThePhoneIsOutOfReach() {
+    assertTrue(RestOnTime.buzzLate(phoneConnected = false))
+    assertFalse(RestOnTime.buzzLate(phoneConnected = true))
+  }
 }

@@ -48,6 +48,8 @@ describe('D-66 family: no promised job waits in a JS timer for the app to go to 
     expect(s).toMatch(/cancelHoldEnd\(/);
     expect(s).toMatch(/holdEndedAt\(/);
     expect(s).toMatch(/holdEndSound\(/);
+    // G5 review: away at zero, the alert rings now (or already rang); the save never cancels it.
+    expect(s).toMatch(/ringHoldEndNow\(owner, endsAt/);
     // The set and the rest are dated from the real end, not from the moment the app came back.
     const card = read('mobile/src/tracker/components/ExerciseLogCard.tsx');
     expect(card).toMatch(/completeTimedSet\([^)]*endedAt/);
@@ -72,6 +74,8 @@ describe('D-66 family: no promised job waits in a JS timer for the app to go to 
     expect(read(`${WEAR}/RestOnTime.kt`)).toMatch(/LATE_MS\s*=\s*10_000L/);
     expect(read(`${WEAR}/WorkoutService.kt`)).toMatch(/fun timeRest\(/);
     expect(read(`${WEAR}/RestAlerts.kt`)).toMatch(/WorkoutService\.timeRest\(/);
+    // G5 review: a late own alarm stays quiet only while the phone (whose copy buzzed) is connected.
+    expect(read(`${WEAR}/RestAlerts.kt`)).toMatch(/RestOnTime\.buzzLate\(phoneConnected = nodes\.isNotEmpty\(\)\)/);
     expect(read(`${WEAR}/Bridging.kt`)).toMatch(/fun excludedTags\(canPost: Boolean, ownOnTime: Boolean/);
   });
 

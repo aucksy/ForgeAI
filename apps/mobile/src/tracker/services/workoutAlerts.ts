@@ -134,35 +134,66 @@ export async function scheduleHoldEnd(owner: object, endsAt: number, name: strin
     await n.cancelScheduledNotificationAsync(HOLD_ID);
     if (seq !== holdSeq) return;
     if (endsAt - Date.now() < 1000) return;
-    const prefs = useTrackerPrefs.getState();
-    const quiet = !prefs.sounds;
-    const words = holdAlertWords(name, goalSec);
-    const data = { kind: 'hold', route: WORKOUT_ROUTE, endsAt };
-    if (onIphone()) {
-      await n.scheduleNotificationAsync({
-        identifier: HOLD_ID,
-        content: {
-          ...words,
-          data,
-          sound: iphoneRestSoundFile(prefs.restSound, quiet),
-          // A timer the member started, as the rest alert (R-720).
-          interruptionLevel: 'timeSensitive',
-        },
-        trigger: { type: n.SchedulableTriggerInputTypes.DATE, date: endsAt },
-      });
-      return;
-    }
-    await n.scheduleNotificationAsync({
-      identifier: HOLD_ID,
-      content: { ...words, data, sound: quiet ? false : 'default', priority: 'max', color: color.accent },
-      trigger: {
-        type: n.SchedulableTriggerInputTypes.DATE,
-        date: endsAt,
-        channelId: holdChannel({ hasCard: hasRestCard(), quiet, restSound: prefs.restSound }),
-      },
-    });
+    await n.scheduleNotificationAsync(holdRequest(n, endsAt, name, goalSec, false));
   } catch (e) {
     console.warn('[ForgeErr] hold alert: scheduling', e);
+  }
+}
+
+/** The "Time's up" request: at `endsAt`, or at once (`now`). The same id, so one replaces the other. */
+function holdRequest(
+  n: NotificationsModule,
+  endsAt: number,
+  name: string,
+  goalSec: number,
+  now: boolean,
+): Parameters<NotificationsModule['scheduleNotificationAsync']>[0] {
+  const prefs = useTrackerPrefs.getState();
+  const quiet = !prefs.sounds;
+  const words = holdAlertWords(name, goalSec);
+  const data = { kind: 'hold', route: WORKOUT_ROUTE, endsAt };
+  if (onIphone()) {
+    return {
+      identifier: HOLD_ID,
+      content: {
+        ...words,
+        data,
+        sound: iphoneRestSoundFile(prefs.restSound, quiet),
+        // A timer the member started, as the rest alert (R-720).
+        interruptionLevel: 'timeSensitive',
+      },
+      trigger: now ? null : { type: n.SchedulableTriggerInputTypes.DATE, date: endsAt },
+    };
+  }
+  const channelId = holdChannel({ hasCard: hasRestCard(), quiet, restSound: prefs.restSound });
+  return {
+    identifier: HOLD_ID,
+    content: { ...words, data, sound: quiet ? false : 'default', priority: 'max', color: color.accent },
+    // Android: a trigger with only the channel posts at once, on that channel.
+    trigger: now ? { channelId } : { type: n.SchedulableTriggerInputTypes.DATE, date: endsAt, channelId },
+  };
+}
+
+/**
+ * R-775 (G5 review, finding 1): the sheet's own clock reached zero while MettleUp was not open
+ * (Android can keep it ticking with the phone locked). Saving the set must not call off a "Time's
+ * up" whose alarm runs late (an inexact alarm without "Alarms & reminders"): this sheet lets go of
+ * it at once, so the save's cancel passes it by, and it rings now unless it already rang.
+ */
+export async function ringHoldEndNow(owner: object, endsAt: number, name: string, goalSec: number): Promise<void> {
+  if (holdOwner !== owner) return;
+  const n = holdModule();
+  if (!n) return;
+  const seq = ++holdSeq;
+  holdOwner = null;
+  try {
+    const shown = await n.getPresentedNotificationsAsync();
+    if (shown.some((x) => x.request.identifier === HOLD_ID)) return;
+    // A new countdown scheduled meanwhile owns the id now: leave it.
+    if (seq !== holdSeq) return;
+    await n.scheduleNotificationAsync(holdRequest(n, endsAt, name, goalSec, true));
+  } catch (e) {
+    console.warn('[ForgeErr] hold alert: ringing at the end', e);
   }
 }
 

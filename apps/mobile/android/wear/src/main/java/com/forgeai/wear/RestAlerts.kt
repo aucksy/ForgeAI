@@ -18,6 +18,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.wear.ongoing.OngoingActivity
 import androidx.wear.ongoing.Status
+import com.google.android.gms.wearable.Wearable
 
 /**
  * The watch's side of a rest:
@@ -111,16 +112,35 @@ object RestAlerts {
     // on time (Bridging, tag "rest-over"), so this is the one buzz; the copy was muted while the phone
     // was in use, which left a member who refused notifications with no buzz at all.
     // R-775: with no exact alarms and no workout service (RestOnTime.Plan.BRIDGE) the phone's copy is
-    // the on-time buzz; this alarm, come over 10 s late, then posts its card without a second buzz.
+    // the on-time buzz; this alarm, come over 10 s late, then posts its card without a second buzz,
+    // but only while the phone is connected (G5 review): out of reach, no copy came, so this buzzes.
     val plan = plan(ctx)
     val late = System.currentTimeMillis() - r.endsAt
     if (RestOnTime.buzzOwn(plan, late)) {
       buzz(ctx, r.ringThroughDnd)
     } else {
-      Log.i(TAG, "rest over ${late} ms late with no exact alarm or workout service: card only, the phone's copy buzzed")
+      buzzIfPhoneAway(ctx.applicationContext, r, late)
     }
     if (!Bridging.canPost(ctx)) Log.i(TAG, "rest over: buzzed; notifications refused, so no card")
     postOver(ctx, r, done)
+  }
+
+  /** R-775 (G5 review): a late own end in the BRIDGE plan buzzes unless the phone (whose copy buzzed) is connected. */
+  private fun buzzIfPhoneAway(app: Context, r: WatchState.Rest, late: Long) {
+    val away = { why: String ->
+      Log.i(TAG, "rest over ${late} ms late, $why: the watch buzzes")
+      buzz(app, r.ringThroughDnd)
+    }
+    try {
+      Wearable.getNodeClient(app).connectedNodes
+        .addOnSuccessListener { nodes ->
+          if (RestOnTime.buzzLate(phoneConnected = nodes.isNotEmpty())) away("no phone connected")
+          else Log.i(TAG, "rest over ${late} ms late with no exact alarm or workout service: card only, the phone's copy buzzed")
+        }
+        .addOnFailureListener { e -> away("phone check failed: ${e.message}") }
+    } catch (e: Exception) {
+      away("phone check threw: ${e.message}")
+    }
   }
 
   /** C5-9: the workout was finished or discarded on the phone: the countdown, its alarm and a "Rest is over" still up all go. */

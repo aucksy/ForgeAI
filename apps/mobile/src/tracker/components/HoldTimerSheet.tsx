@@ -32,7 +32,7 @@ import { color, radius, space, type } from '@/theme/tokens';
 import { fmtDuration } from '../engine/logTypes';
 import { holdCloseIntent, holdEndedAt, holdEndSound, type HoldCloseSource } from '../services/holdTimerRules';
 import { noteHoldTimer } from '../services/holdTimerState';
-import { cancelHoldEnd, scheduleHoldEnd } from '../services/workoutAlerts';
+import { cancelHoldEnd, ringHoldEndNow, scheduleHoldEnd } from '../services/workoutAlerts';
 import { playWorkoutSound } from '../services/workoutSounds';
 import { Glyph } from './TrackerGlyph';
 
@@ -141,6 +141,9 @@ export function HoldTimerSheet({ visible, title, goalSec, onSave, onClose }: Hol
       if (holdEndSound(AppState.currentState, Date.now(), endsAt)) {
         success();
         playWorkoutSound('rest');
+      } else if (AppState.currentState !== 'active') {
+        // Away at zero: the system alert rings now unless it already rang; the save below cannot cancel it.
+        void ringHoldEndNow(owner, endsAt, title, goal);
       }
       save(goal, endsAt);
     }

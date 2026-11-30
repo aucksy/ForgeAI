@@ -29,4 +29,11 @@ object RestOnTime {
 
   /** Does this app's own end buzz, [lateMs] after the rest's end? */
   fun buzzOwn(plan: Plan, lateMs: Long): Boolean = plan != Plan.BRIDGE || lateMs <= LATE_MS
+
+  /**
+   * G5 review: when [buzzOwn] says no, the phone's copy is the buzz only if it could reach the watch.
+   * Phone out of reach (left on a bench, Bluetooth gone): no copy came, so the late own alarm buzzes.
+   * Phone in use (Pixel Watch mutes the copy): the phone itself shows and sounds it in the member's hand.
+   */
+  fun buzzLate(phoneConnected: Boolean): Boolean = !phoneConnected
 }

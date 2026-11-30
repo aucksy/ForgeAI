@@ -60,6 +60,8 @@ export function PaidOnlineJob(): null {
   const { state, key } = useDeskPay();
   const on = state?.on === true && state.connectOn;
   const running = useRef(false);
+  // G5 review: a sweep asked by the sheet while another runs is not dropped; it runs right after.
+  const again = useRef(false);
   const latest = useRef({ snapshot, today, recordPayment, session });
   latest.current = { snapshot, today, recordPayment, session };
 
@@ -67,15 +69,20 @@ export function PaidOnlineJob(): null {
     if (!key || running.current) return;
     running.current = true;
     try {
-      const { paid } = await paidOnline(key);
-      const { snapshot: snap, today: day, recordPayment: save, session: who } = latest.current;
-      const unpaid = (id: string) => {
-        const m = snap.memberships.find((x) => x.id === id);
-        return m ? unpaidForMembership(m, snap.payments) : 0;
-      };
-      setStuckPaid(await sweepPaid(key, paid, { snap, unpaid, day, taker: takerOf(who), save }));
-    } catch (e) {
-      console.warn('[pay] paid-online check failed; trying again later', e instanceof Error ? e.message : e);
+      do {
+        again.current = false;
+        try {
+          const { paid } = await paidOnline(key);
+          const { snapshot: snap, today: day, recordPayment: save, session: who } = latest.current;
+          const unpaid = (id: string) => {
+            const m = snap.memberships.find((x) => x.id === id);
+            return m ? unpaidForMembership(m, snap.payments) : 0;
+          };
+          setStuckPaid(await sweepPaid(key, paid, { snap, unpaid, day, taker: takerOf(who), save }));
+        } catch (e) {
+          console.warn('[pay] paid-online check failed; trying again later', e instanceof Error ? e.message : e);
+        }
+      } while (again.current);
     } finally {
       running.current = false;
     }
@@ -84,7 +91,12 @@ export function PaidOnlineJob(): null {
   useEffect(() => {
     if (!on || !key) return undefined;
     const stop = startVisiblePoll(sweep, EVERY_MS);
-    const off = registerPaidSweep(() => void sweep());
+    // R-522: never with the tab hidden; the poll sweeps at once when the tab is back in view.
+    const off = registerPaidSweep(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      if (running.current) again.current = true;
+      else void sweep();
+    });
     return () => {
       stop();
       off();

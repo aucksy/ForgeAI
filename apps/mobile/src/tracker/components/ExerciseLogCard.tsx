@@ -1317,7 +1317,8 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
           setTimerFor(null);
           if (!key) return;
           // R-775: a countdown that ended with the phone locked is dated from its real end, and its
-          // rest starts there too (or is already over), never from the moment the member came back.
+          // rest starts there too (or is already over). Back more than 10 minutes later, the rest rule
+          // (watchRestStart) still starts a fresh rest from now, as before this card: a later card.
           completeTimedSet(exercise.key, key, sec, endedAt);
           afterTick(exercise.key, key, endedAt);
         }}

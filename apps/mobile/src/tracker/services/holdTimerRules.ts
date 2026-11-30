@@ -16,6 +16,8 @@ export function holdCloseIntent(source: HoldCloseSource, started: boolean): 'clo
  * R-775 (D-66): the real end of a countdown = first start + goal + the time it sat paused. The
  * system alert is set for this moment, and the set and its rest are dated from it, so coming back
  * to the app 40 s later never moves them. PURE.
+ * Careful (G5 review): `pausedMs` here is the time spent PAUSED. The sheet's own `pausedMs` state is the
+ * time already COUNTED before the last Resume, so the sheet calls this as (startedAt - counted, 0, goal).
  */
 export function holdEndedAt(startedAt: number, pausedMs: number, goalSec: number): number {
   return startedAt + goalSec * 1000 + pausedMs;

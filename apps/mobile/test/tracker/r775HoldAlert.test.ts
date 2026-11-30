@@ -48,6 +48,7 @@ function fakeNotifications() {
     cancelScheduledNotificationAsync: vi.fn(async () => undefined),
     dismissNotificationAsync: vi.fn(async () => undefined),
     scheduleNotificationAsync: vi.fn(async () => 'id'),
+    getPresentedNotificationsAsync: vi.fn(async (): Promise<Array<{ request: { identifier: string } }>> => []),
     getPermissionsAsync: vi.fn(async () => ({ granted: true, canAskAgain: true, status: 'granted', ios: {} })),
     requestPermissionsAsync: vi.fn(async () => ({ granted: true, status: 'granted', ios: {} })),
   };
@@ -61,7 +62,8 @@ type Hold = {
   holdChannel: (o: { hasCard: boolean; quiet: boolean; restSound: string }) => string;
   holdAlertWords: (name: string, goalSec: number) => { title: string; body: string };
   scheduleHoldEnd: (owner: object, endsAt: number, name: string, goalSec: number) => Promise<void>;
-  cancelHoldEnd: (owner: object) => Promise<void>;
+  cancelHoldEnd: (owner: object, dismiss?: boolean) => Promise<void>;
+  ringHoldEndNow: (owner: object, endsAt: number, name: string, goalSec: number) => Promise<void>;
   setupWorkoutAlerts: () => Promise<void>;
 };
 
@@ -190,6 +192,41 @@ describe.each(['android', 'ios'] as const)('R-775 hold alert on %s', (os) => {
     await m.cancelHoldEnd(mine);
     expect(fake.cancelScheduledNotificationAsync).toHaveBeenCalledWith('forgeai-hold-end');
     expect(fake.dismissNotificationAsync).toHaveBeenCalledWith('forgeai-hold-end');
+  });
+
+  // G5 review, finding 1: the sheet's clock can reach zero with the phone locked before a late (inexact) alarm.
+  it('zero reached away from the app before the alarm: it rings now, and the save does not cancel it', async () => {
+    const m = await load(os);
+    const owner = {};
+    const endsAt = Date.now() + 60_000;
+    await m.scheduleHoldEnd(owner, endsAt, 'Plank', 60);
+    fake.scheduleNotificationAsync.mockClear();
+    fake.cancelScheduledNotificationAsync.mockClear();
+    const ring = m.ringHoldEndNow(owner, endsAt, 'Plank', 60);
+    // The sheet saves the set in the same moment; its cancel must pass the alert by.
+    await m.cancelHoldEnd(owner, false);
+    await ring;
+    expect(fake.cancelScheduledNotificationAsync).not.toHaveBeenCalled();
+    const all = holdSchedules();
+    expect(all).toHaveLength(1);
+    expect(all[0]!.content.title).toBe("Time's up");
+    expect(all[0]!.content.body).toBe('Plank: 60 s hold time is up.');
+    if (os === 'ios') expect(all[0]!.trigger).toBeNull();
+    else expect(all[0]!.trigger).toEqual({ channelId: 'rest-over-sound' });
+  });
+
+  it('zero reached away after the alert already rang: no second ring', async () => {
+    const m = await load(os);
+    const owner = {};
+    const endsAt = Date.now() + 60_000;
+    await m.scheduleHoldEnd(owner, endsAt, 'Plank', 60);
+    fake.scheduleNotificationAsync.mockClear();
+    fake.getPresentedNotificationsAsync.mockResolvedValueOnce([{ request: { identifier: 'forgeai-hold-end' } }]);
+    await m.ringHoldEndNow(owner, endsAt, 'Plank', 60);
+    expect(holdSchedules()).toHaveLength(0);
+    // Another sheet's ring does nothing either.
+    await m.ringHoldEndNow({}, endsAt, 'Plank', 60);
+    expect(holdSchedules()).toHaveLength(0);
   });
 
   it('a leftover alert from a killed app is cancelled when the alerts are set up', async () => {

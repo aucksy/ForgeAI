@@ -83,6 +83,13 @@ describe('R-775 where the sweep lives, and the words', () => {
     expect(card).toMatch(/useStuckPaid\(/);
   });
 
+  it('the sheet\'s extra sweep is never dropped by one already running, and never runs with the tab hidden', () => {
+    const job = read('pay/paidOnlineJob.tsx');
+    expect(job).toMatch(/if \(running\.current\) again\.current = true;/);
+    expect(job).toMatch(/\} while \(again\.current\);/);
+    expect(job).toMatch(/document\.hidden\) return;/);
+  });
+
   it('a failed save asks for a sweep after the claim ends, and says so truthfully (English and Hinglish)', () => {
     const sheet = read('pay/CollectOnline.tsx');
     expect(sheet).toMatch(/sweepSoon\(CLAIM_MS \+ 15_000\)/);
