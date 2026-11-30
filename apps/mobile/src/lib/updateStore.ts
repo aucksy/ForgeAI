@@ -71,10 +71,15 @@ export interface UpdateState {
   qaStandIn: (behind: number) => Promise<void>;
 }
 
+// R-722: as many lines as a real release may carry (NEWS_MAX: 5 picked + "Stability improvements."), so the
+// device UAT photographs the longest list the screen can get (uat-rel-r401-whats-new.yaml).
 export const QA_STAND_IN_NEWS = [
   'See which muscles are ready to train today.',
   'A quick workout for the time you have.',
   'Invite a friend to your gym.',
+  'Your rest timer shows on the lock screen.',
+  'Share a finished workout as a picture.',
+  'Stability improvements.',
 ];
 
 /** QA builds only: turn the made-up update on (behind >= 1) or off (0). */

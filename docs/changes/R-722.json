@@ -35,7 +35,7 @@
     ".github/workflows/ci.yml (run the release-notes Python tests), .github/workflows/release-apk.yml (the release-notes check)",
     "docs/changes/R-722.json",
     "apps/mobile/qa/uat-rel-r401-whats-new.yaml (the update screen scrolled to its last line: picture rel-r401-02b, buttons still on screen)",
-    "apps/mobile/src/lib/updateStore.ts (comment only: the line count it names follows NEWS_MAX)"
+    "apps/mobile/src/lib/updateStore.ts (its comment follows NEWS_MAX; the QA builds' made-up update carries the full 6 lines so the device UAT photographs the longest list)"
   ],
   "gates": {
     "G0_family": {
