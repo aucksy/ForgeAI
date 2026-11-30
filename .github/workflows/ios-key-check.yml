@@ -1,0 +1,66 @@
+name: iPhone - check the App Store key (read only)
+
+# 30 Nov 2026 (R-715). The owner added ASC_KEY_P8 on 30 Nov; ASC_KEY_ID and ASC_ISSUER_ID date from 19 Nov.
+# This proves the three secrets belong together, and nothing else: it signs a short-lived App Store Connect
+# token and READS the app record for the bundle ID. It builds nothing, uploads nothing, changes nothing on
+# App Store Connect, and never prints a secret or the token. Uploads stay in ios-release.yml and wait for the
+# owner's "release".
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-key-check
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Tools for signing the token
+        run: python3 -m pip install --quiet --disable-pip-version-check "pyjwt[crypto]==2.10.1"
+
+      - name: Ask App Store Connect for the app (read only)
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          BUNDLE_ID: com.mettleup.app
+        shell: python3 {0}
+        run: |
+          import json, os, sys, time, urllib.error, urllib.parse, urllib.request
+          import jwt
+
+          missing = [n for n in ("ASC_KEY_ID", "ASC_ISSUER_ID", "ASC_KEY_P8") if not os.environ.get(n, "").strip()]
+          if missing:
+              print("key check failed: missing secret " + ", ".join(missing))
+              sys.exit(1)
+          now = int(time.time())
+          try:
+              token = jwt.encode(
+                  {"iss": os.environ["ASC_ISSUER_ID"].strip(), "iat": now, "exp": now + 600, "aud": "appstoreconnect-v1"},
+                  os.environ["ASC_KEY_P8"].strip() + "\n",
+                  algorithm="ES256",
+                  headers={"kid": os.environ["ASC_KEY_ID"].strip(), "typ": "JWT"},
+              )
+          except Exception as e:  # a bad .p8 text: say which kind of error, never the text itself
+              print("key check failed: the .p8 text could not sign a token (" + type(e).__name__ + ")")
+              sys.exit(1)
+          print("::add-mask::" + token)
+          url = "https://api.appstoreconnect.apple.com/v1/apps?" + urllib.parse.urlencode(
+              {"filter[bundleId]": os.environ["BUNDLE_ID"], "fields[apps]": "name,bundleId"})
+          req = urllib.request.Request(url, headers={"Authorization": "Bearer " + token})
+          try:
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  body = json.load(r)
+          except urllib.error.HTTPError as e:
+              print("key check failed: HTTP " + str(e.code))
+              sys.exit(1)
+          apps = body.get("data") or []
+          if not apps:
+              print("key works, but no app has bundle ID " + os.environ["BUNDLE_ID"])
+              sys.exit(1)
+          print("key works: " + str(apps[0].get("attributes", {}).get("name")))

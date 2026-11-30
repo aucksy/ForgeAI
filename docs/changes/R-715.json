@@ -1,0 +1,109 @@
+{
+ "id": "R-715",
+ "framework": 3,
+ "title": "iPhone first store build: no Google sign-in or Plus buying on iPhone, a rest-over sound and buzz, no edge swipe out of a live workout, crash reports kept until sent, a daily iPhone test that runs one full workout, and a read-only check of the App Store key",
+ "lane": "full",
+ "family": "Android-only parts showing or missing on iPhone: the iPhone build reuses Android words and paths (Google sign-in, Google Play buying, Android-only sound, Android Back guard) without an iPhone check of its own",
+ "touches": [
+  "screen",
+  "words",
+  "links",
+  "workout_flow"
+ ],
+ "findings": [],
+ "approved_by": "Full lane: no owner yes needed (change-360, 29 Nov 2026). Items a-g decided in the helper brief of 30 Nov 2026; the key check asked by the coordinator on 30 Nov 2026 (owner added ASC_KEY_P8 at 11:42 IST).",
+ "status": "active",
+ "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+ "also_sessions": [],
+ "project_path": "",
+ "dark": false,
+ "iphone": "iphone-only: every behaviour change is gated on the iPhone check (onIphone or Platform.OS ios) or lives in the iPhone workflows; Android keeps every screen, word and path it has today.",
+ "file_boundary": [
+  ".github/workflows/ios.yml (daily start, Pro Max simulator, launch-picture retry, full-workout flow)",
+  ".github/workflows/ios-key-check.yml (new, read-only App Store key check)",
+  "apps/mobile/qa/ios-first-screens.yaml and apps/mobile/qa/ios-full-workout.yaml (new)",
+  "apps/mobile/src/cloud/googleHere.ts (new pure helper)",
+  "apps/mobile/src/onboarding/components/WelcomeGoogle.tsx, WelcomeScreen.tsx",
+  "apps/mobile/src/app/settings/index.tsx (the Plus row rule only); apps/mobile/src/plan/planWords.ts (iPhone paid list)",
+  "apps/mobile/src/components/settings/AccountCard.tsx, BackupCard.tsx; apps/mobile/src/app/settings/backup.tsx",
+  "apps/mobile/src/plan/memberPlan.ts, memberPlanStore.ts, PlusPageGate.tsx; apps/mobile/src/app/plus.tsx, find-gym.tsx",
+  "apps/mobile/src/tracker/services/workoutSounds.ts; apps/mobile/src/components/settings/settingsLines.ts",
+  "apps/mobile/src/app/_layout.tsx (screen options only) and apps/mobile/src/app/swipeBack.ts (new)",
+  "apps/mobile/src/components/settings/Under18Status.tsx, apps/mobile/src/cloud/ageRule.ts, apps/mobile/src/cloud/backupWords.ts (iPhone words only)",
+  "apps/mobile/test/lib/r715Iphone.test.ts (new) and tests whose source checks follow these files",
+  "docs/ios/PARITY.yaml, docs/designs/R-715.md, docs/changes/R-715.json"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "docs/designs/R-715.md section 2: git grep on origin/main 56e1f29f2 over apps/mobile/src, app.json, .github, docs/ios for signInWithGoogle|googleButton|isDriveConfigured|accountOffered|linkGoogle (5 places), every way into /plus or a lock (11 files, all through accessOf and PlusPageGate), Platform.OS !== 'android' in tracker/services (3 files, 1 fixed), hardwareBackPress (6 files) plus beforeRemove guards from G2 (import/index, import/routines). Family check: test/lib/r715Iphone.test.ts plus the iPhone cloud run."
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "docs/designs/R-715.md (sections 1-12, G2 outcome)",
+   "checks": {
+    "moment": "iPhone gym member between sets, 60-90 s, sweaty hands, one glance; first open at the gym desk, 10-20 s (note section 3)",
+    "picture": "run 43193347088 artifact iphone-screens: ios-02-welcome, ios-03-workout-tab, ios-07-settings, ios-08-settings-not-on-iphone (note section 3)",
+    "leader": "note section 5: Hevy table, 5 steps; differences (screen-off alert, Apple sign-in, App Store buying) are later cards"
+   }
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "goldfish-critic (7 A, 6 B, 3 C) and goldfish-promises (3 A, 4 B, 5 C), one round, 30 Nov 2026; outcome in docs/designs/R-715.md 'G2 outcome': crash queue dropped (privacy line), iPhone sound mix fixed, Plus row rule, Google note for Android Google members, under-18 iPhone words, import/routines swipe; money point (iPhone free part) goes to the owner before Plus is switched on."
+  },
+  "G3_tests_first": {
+   "done": true,
+   "evidence": "apps/mobile/test/lib/r715Iphone.test.ts: 15 checks, 13 as it.fails before the build (2 plain locks: gym and staff Plus on iPhone, crash reporter shared); CI on the tests-first commit",
+   "checks": {
+    "examples": "no numbers touched: the Plus access table is in the test (trial, free, staff, gym on iPhone and Android, today 2026-11-30)",
+    "item_kinds": "no watch data touched"
+   }
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": ""
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "pictures": "",
+    "screen_facts": "",
+    "feel_review": "",
+    "words": ""
+   }
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "life_events": "",
+    "regression_30d": "",
+    "untested_neighbours": "",
+    "new_person": "",
+    "paired": ""
+   }
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "gate_log": [
+  {
+   "at": "2026-11-30T12:40+05:30",
+   "gate": "G0-G1",
+   "A": 0,
+   "B": 0,
+   "C": 0
+  },
+  {
+   "at": "2026-11-30T13:00+05:30",
+   "gate": "G2",
+   "A": 9,
+   "B": 8,
+   "C": 7
+  }
+ ],
+ "escapes": []
+}
