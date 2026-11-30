@@ -3072,6 +3072,11 @@ part_u454() {
 # discarded. 20 more days (7 weeks); flow c: the break, lower on purpose and said. Then 20 days back (day 29):
 # R-673 flow b's day finished with every target met ("Every target met."). Also runs alone with
 # only=u576. Pictures rel-r576-*.png.
+# R-732: make today day $1 of the free month (QA builds only, mettleup://qa-plan), wherever the phone clock is.
+u576_plan() {
+  adb shell am start -W -a android.intent.action.VIEW -d "mettleup://qa-plan?day=$1" "$PKG" >/dev/null 2>&1 || true
+  sleep 3
+}
 part_u576() {
   local rc=0 now
   gate_flow u576_seed gate-demo.yaml || { status=1; return 1; }
@@ -3080,21 +3085,29 @@ part_u576() {
   adb shell settings put global auto_time 0 >/dev/null 2>&1 || true
   adb shell "su 0 date @$((now + 29 * 86400))" >/dev/null 2>&1 || true
   log "UAT R576 b: phone clock moved to $(adb shell date '+%F %T %z' | tr -d '\r') (29 days on)"
+  # R-732 (1 Dec 2026): since R-721 the free month counts on the phone clock, so 29 days on the "Your free month
+  # ends today" sheet covered the Workout tab (flow b's last check failed, then flows c and r673 never started),
+  # and at day 49 Plus (the target box) would be off. Each clock move pins the free month at day 2, as the box is
+  # what this part tests; day 1 again with the clock back.
+  u576_plan 2
   uat_flow uatr576b uat-rel-r576-b-normal-and-step.yaml || rc=1
   now=$(adb shell date +%s | tr -d '\r')
   adb shell "su 0 date @$((now + 20 * 86400))" >/dev/null 2>&1 || true
   log "UAT R576 c: phone clock moved to $(adb shell date '+%F %T %z' | tr -d '\r') (49 days on)"
+  u576_plan 2
   uat_flow uatr576c uat-rel-r576-c-break.yaml || rc=1
   # R-673 (7h): the clock back at day 29 (flows b and c discarded theirs); flow b's day finished with every
   # target box met, lighter than flow a: the finish screen says "Every target met.". Picture rel-r673-*.png.
   now=$(adb shell date +%s | tr -d '\r')
   adb shell "su 0 date @$((now - 20 * 86400))" >/dev/null 2>&1 || true
   log "UAT R673: phone clock moved to $(adb shell date '+%F %T %z' | tr -d '\r') (29 days on)"
+  u576_plan 2
   uat_flow uatr673 uat-rel-r673-every-target-met.yaml || rc=1
   now=$(adb shell date +%s | tr -d '\r')
   adb shell "su 0 date @$((now - 29 * 86400))" >/dev/null 2>&1 || true
   adb shell settings put global auto_time 1 >/dev/null 2>&1 || true
   log "UAT R576: phone clock back to $(adb shell date '+%F %T' | tr -d '\r')"
+  u576_plan 1
   [ "$rc" = 0 ] || status=1
   return $rc
 }

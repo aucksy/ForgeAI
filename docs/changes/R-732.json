@@ -32,7 +32,8 @@
     "apps/mobile/src/tracker/lib/kgTarget.ts (new pure functions boxNews, boxHead)",
     "apps/mobile/test/tracker/r732BoxNews.test.ts (new), and any existing test or phone flow that reads the old top line of a box with no live total",
     "apps/mobile/qa/*.yaml, apps/mobile/qa/run-device-qa.sh (only lines that read that old top line)",
-    "docs/changes/R-732.json, docs/system-map/FIX-QUEUE.json, docs/OWNER-INBOX.md row F286 (status only)"
+    "docs/changes/R-732.json, docs/system-map/FIX-QUEUE.json, docs/OWNER-INBOX.md row F286 (status only)",
+    "apps/mobile/qa/run-device-qa.sh part_u576 (added 1 Dec 2026, test harness only): after each phone-clock move the free month is pinned at day 2 (u576_plan), because since R-721 the 'Your free month ends today' sheet covered the Workout tab in run 46476121017 (flow b's last check failed, flows c and r673 never started) and at day 49 Plus would be off. No app code."
   ],
   "gates": {
     "G0_family": {
@@ -106,6 +107,14 @@
       "B": 0,
       "C": 0,
       "note": "6 siblings checked; only the Active workout Target box repeats the set rows"
+    },
+    {
+      "at": "2026-12-01",
+      "gate": "G6",
+      "A": 0,
+      "B": 0,
+      "C": 1,
+      "note": "Device run 46476121017 (fa4aa5a3e): u576 flow b passed every Target box check and failed only its last check (the free-month sheet over the Workout tab after the 29-day clock move); flows c and r673 failed at their first step under the same sheet. Not this card's change; the part now pins the free month (boundary widened, harness only). C: the plan sheet at day 29/30 is a real member moment the u576 part no longer sees."
     }
   ],
   "escapes": []
