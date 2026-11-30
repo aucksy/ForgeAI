@@ -2,10 +2,10 @@
 # rest picker's custom entry hid its "Use 2:45" button half under the sheet's lower edge while the keyboard was up
 # (Device QA 46327676839, rel-637-06). Now the button is pinned under the sheet's body, so it shows with the
 # keyboard up and no moving the sheet.
-# From a fresh install with the demo: an empty workout + Leg Extension, its rest button, "Custom rest", 2 minutes
-# and 45 seconds typed. The flow ends with the keyboard still up: the part photographs the screen and reads its
-# tree (feel/r637-keyboard), and qa/r637_keyboard.py checks the button is whole and 48 dp tall with the keyboard
-# shown. Then uat-rel-r637-keyboard-use.yaml taps it as it stands. Picture rel-637-11-keyboard-up.png.
+# From a fresh install with the demo: an empty workout + Leg Extension, its rest button, "Custom rest". The flow
+# ends the moment the entry opens, keyboard up, nothing typed: the part photographs the screen and reads its tree
+# (feel/r637-keyboard), and qa/r637_keyboard.py checks the button is whole, 48 dp tall and above the keyboard.
+# Then uat-rel-r637-keyboard-use.yaml types 2:45 and taps it as it stands. Picture rel-637-11-keyboard-up.png.
 appId: com.mettleup.app
 ---
 - runFlow: gate-demo.yaml
@@ -65,14 +65,13 @@ appId: com.mettleup.app
     env:
       FIND: '^Custom rest$'
 - tapOn: '^Custom rest$'
+# The moment the bug showed (Device QA 46346496405, rel-637-06): the entry has just opened and the keyboard has
+# just come up on the minutes box. Nothing is typed yet: after a keystroke the old sheet laid itself out again and
+# the button came back, so a reading taken then passed on the old code.
 # in-view: the entry opens with the keyboard up on the minutes box; the two boxes are its top rows.
-- tapOn: '^Minutes$'
-- eraseText: 4
-- inputText: '2'
-# in-view: the seconds box sits beside the minutes box.
-- tapOn: '^Seconds$'
-- eraseText: 4
-- inputText: '45'
+- extendedWaitUntil:
+    visible: '^Minutes$'
+    timeout: 10000
 # in-view: the pinned button shows with the keyboard up (what this flow proves; the part measures it next).
 - assertVisible: '^Use this rest$'
 - takeScreenshot: rel-637-11-keyboard-up

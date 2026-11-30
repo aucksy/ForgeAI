@@ -4,8 +4,9 @@ entry button ("Use 2:45") whole on the screen, with no scrolling?
   python3 r637_keyboard.py <density> <tree> <ime>
 
 <density> is the phone's dpi (adb shell wm density). <tree> is a uiautomator XML dump or a `maestro hierarchy` JSON
-(read by feel_facts.read), taken right after typing into the custom entry, keyboard still up. <ime> holds the output
-of `dumpsys input_method` and `dumpsys window InputMethod` read at the same moment.
+(read by feel_facts.read), taken the moment the custom entry opens, keyboard up, nothing typed yet (where the old
+sheet cut the button). <ime> holds the output of `dumpsys input_method` and `dumpsys window InputMethod` read at
+the same moment.
 
 Passes when all hold:
   - the keyboard was up (an "...InputShown=true" line); a tree read with the keyboard down proves nothing;

@@ -94,6 +94,10 @@ describe('19d: a sheet with a text box pins its main button under the scrolling 
     const after = flow.slice(flow.indexOf("tapOn: '^Custom rest$'"));
     expect(after).not.toContain('sub-see');
     expect(after).not.toContain('scroll');
+    // Measured the moment the entry opens (where the old sheet cut the button); a keystroke laid the old sheet out
+    // again and hid the bug, so the typing lives in the next flow.
+    expect(after).not.toContain('inputText');
+    expect(read('qa/uat-rel-r637-keyboard-use.yaml')).toContain("inputText: '45'");
   });
 });
 

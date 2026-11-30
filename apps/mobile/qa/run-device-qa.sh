@@ -2540,10 +2540,11 @@ part_u634() {
 # qa/r637_targets.py: the name link, the "Superset A" chip and the rest button must each be 48 dp or more both
 # ways on the real screen (r637-targets.txt). Then the routine flow (uat-rel-r637-routine-row) starts afresh.
 # Round 4 (30 Nov 2026): a view the list's lower edge slices (above "Finish workout") is skipped by r637_targets.py.
-# Item 19d: uat-rel-r637-keyboard opens the custom rest entry and types 2:45, keyboard still up; its screen and tree
-# (feel/r637-keyboard) and the keyboard's state (r637-keyboard-ime.txt) go to qa/r637_keyboard.py: the pinned
-# "Use 2:45" button must be whole, 48 dp tall and above the keyboard (r637-keyboard.txt). Then
-# uat-rel-r637-keyboard-use taps it as it stands and sees "Rest 2:45 saved".
+# Item 19d: uat-rel-r637-keyboard opens the custom rest entry and stops the moment it opens, keyboard up, nothing
+# typed (where the old sheet cut the button); its screen and tree (feel/r637-keyboard) and the keyboard's state
+# (r637-keyboard-ime.txt) go to qa/r637_keyboard.py: the pinned "Use" button must be whole, 48 dp tall and above
+# the keyboard (r637-keyboard.txt). Then uat-rel-r637-keyboard-use types 2:45, taps it as it stands and sees
+# "Rest 2:45 saved".
 part_u637() {
   local rc=0 dpi
   mkdir -p "$OUT/feel" "$OUT/uat-release"
