@@ -2601,7 +2601,11 @@ part_u709() {
   local rc=0 kfont f
   mkdir -p "$OUT/uat-release"
   uat_flow uatr709n uat-rel-r709-set-row.yaml || rc=1
-  for f in "$PWD"/rel-709-a*.png; do [ -f "$f" ] && mv "$f" "$(dirname "$f")/rel-709-own-$(basename "$f" | sed 's/^rel-709-//')"; done
+  # Maestro may save the pictures under the part's output folder or the working folder: rename them in both, or
+  # the font 2.0 round's pictures of the same names replace them (run 46371756988 kept only one set).
+  { find "$PWD" -maxdepth 1 -name 'rel-709-a*.png'; find "$OUT/part-uatr709n" -name 'rel-709-a*.png'; } 2>/dev/null | while read -r f; do
+    mv "$f" "$(dirname "$f")/rel-709-own-$(basename "$f" | sed 's/^rel-709-//')"
+  done
   # G6 life events between two keys (run font): flow a types 6, goes Home 10 s and back, types 4 (64); here the
   # phone turns sideways and back, then the screen goes off 20 s and on; flow b types . and 5 (64.5).
   if uat_flow uatr709la uat-rel-r709-life-a.yaml; then
