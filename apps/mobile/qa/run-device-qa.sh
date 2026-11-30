@@ -2802,7 +2802,8 @@ part_u725() {
     timeout 60 maestro hierarchy > "$f.json" 2>/dev/null || true
     echo "$f.json"
   }
-  u725_top() { for k in 1 2 3 4 5 6 7 8 9 10; do adb shell input swipe 90 $(( h * 30 / 100 )) 90 $(( h * 80 / 100 )) 150 >/dev/null 2>&1; done; sleep 1.5; }
+  # 25 flings: from the bottom of 12 whole cards (after B) 10 were not enough to reach the top (run 46456857770).
+  u725_top() { for k in $(seq 1 25); do adb shell input swipe 90 $(( h * 30 / 100 )) 90 $(( h * 80 / 100 )) 150 >/dev/null 2>&1; done; sleep 1.5; }
   # The whole order: from the top, read, scroll down a third of a screen (slowly, from the left edge: the set
   # boxes swallow a drag that starts on them), read again, until the bottom (a swipe moved nothing: the top and
   # bottom name rows sit at the same places).
@@ -2887,7 +2888,18 @@ part_u725() {
   for k in 1 2 3; do adb shell input swipe 90 $(( h * 70 / 100 )) 90 $(( h * 40 / 100 )) 700 >/dev/null 2>&1; sleep 0.5; done
   sleep 1
   feel_shot r725-09-middle
-  row=$(python3 "$QA_DIR/r725_drag.py" mid "$(feel_tree r725-09-middle)" "$h")
+  # The row nearest two thirds down: a held card stays under the finger, and the folded card above it (name, muscle,
+  # rest: about a quarter of the screen) must still show its name below the header (run 46456857770 held one too high).
+  row=$(python3 "$QA_DIR/r725_drag.py" mid "$(feel_tree r725-09-middle)" "$h" 0.66)
+  # Too high (only one name on screen): bring it down to about 60% with one slow drag on the left edge, then pick again.
+  if [ "$row" != "missing" ]; then
+    read -r _x _y <<< "${row##*|}"
+    if [ "$_y" -lt $(( h * 45 / 100 )) ]; then
+      adb shell input swipe 90 $(( h * 30 / 100 )) 90 $(( h * 30 / 100 + h * 60 / 100 - _y )) 900 >/dev/null 2>&1; sleep 1.5
+      feel_shot r725-09-middle
+      row=$(python3 "$QA_DIR/r725_drag.py" mid "$(feel_tree r725-09-middle)" "$h" 0.66)
+    fi
+  fi
   if [ "$row" = "missing" ]; then
     log "U725 C FAIL: no name row near the middle (r725-09-middle)"; rc=1
   else

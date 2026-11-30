@@ -3,7 +3,7 @@ tree (uiautomator XML or `maestro hierarchy` JSON, via drag_check.py) for the lo
 
   python3 r725_drag.py last  <tree>                -> "name|x y": the lowest name row a finger can hold
   python3 r725_drag.py first <tree>                -> "name|x y": the highest one
-  python3 r725_drag.py mid   <tree> <screen_h>     -> "name|x y": the one nearest the screen's middle
+  python3 r725_drag.py mid   <tree> <screen_h> [f] -> "name|x y": the one nearest f of the way down (default 0.5)
   python3 r725_drag.py above <tree> <name>         -> "name|x y": the row just above <name> (while it is held)
   python3 r725_drag.py order <tree> [<tree> ...]   -> every name, top to bottom, "|"-joined: the trees are read
                                                       in scroll order (top of the list first), each name once
@@ -57,7 +57,8 @@ def main():
         say(ex[0])
     elif cmd == "mid":
         h = int(sys.argv[3])
-        say(min(ex, key=lambda r: abs(centre(r[1])[1] - h // 2)))
+        f = float(sys.argv[4]) if len(sys.argv) > 4 else 0.5
+        say(min(ex, key=lambda r: abs(centre(r[1])[1] - h * f)))
     elif cmd == "above":
         names = [n for n, _ in ex]
         i = names.index(sys.argv[3]) if sys.argv[3] in names else -1
