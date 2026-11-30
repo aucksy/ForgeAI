@@ -157,7 +157,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^If your gym uses MettleUp, your membership gives you MettleUp Plus free\\. To check your number, you send us one WhatsApp message\\.$"
+      FIND: "^If your gym uses MettleUp, your membership gives you MettleUp Plus free\\. To check your mobile number, you send us one WhatsApp message\\.$"
 - takeScreenshot: rel-r461-10-plan-basic-connect
 - assertNotVisible: ".*₹.*"
 - assertNotVisible: "^I already paid$"

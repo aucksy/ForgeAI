@@ -132,9 +132,10 @@ export function planSubLine(a: MemberAccess, today: string): string {
 export function connectCardWords(a: MemberAccess): { title: string; body: string; button: string } {
   return {
     // member-words fresh reader (30 Nov 2026): "Unlock" read as paying; "We check ... with one WhatsApp message" left
-    // who sends it unclear; "No join code needed" confused a member who never saw a code.
+    // who sends it unclear; "No join code needed" confused a member who never saw a code. G5 feel review (30 Nov 2026):
+    // "your number" read as a membership number, so it says "mobile number".
     title: a.why === 'trial' ? 'Keep every feature after your free month' : 'Get every feature free through your gym',
-    body: `If your gym uses MettleUp, your membership gives you ${PLUS_NAME} free. To check your number, you send us one WhatsApp message.`,
+    body: `If your gym uses MettleUp, your membership gives you ${PLUS_NAME} free. To check your mobile number, you send us one WhatsApp message.`,
     button: 'Connect your gym membership',
   };
 }
@@ -148,7 +149,7 @@ export const PLAN_PAGE = {
   active: 'Active',
   /** A member in a gym whose membership is not linked to their number yet (joined with a code). */
   linkTitle: (gymName: string): string => `Link your membership at ${gymName}`,
-  linkBody: `To check your number on your gym's list, you send us one WhatsApp message. If your membership is there, ${PLUS_NAME} opens at once.`,
+  linkBody: `To check your mobile number on your gym's list, you send us one WhatsApp message. If your membership is there, ${PLUS_NAME} opens at once.`,
   linkButton: 'Check my number',
 } as const;
 

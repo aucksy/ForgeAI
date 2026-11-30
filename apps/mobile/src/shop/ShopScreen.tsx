@@ -144,7 +144,7 @@ function ConnectGymCard({ access }: { access: MemberAccess }) {
         {w.title}
       </Text>
       <Text style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary }}>{w.body}</Text>
-      <GhostButton label={w.button} icon="search" onPress={() => router.push('/find-gym')} />
+      <GhostButton label={w.button} onPress={() => router.push('/find-gym')} />
     </Card>
   );
 }

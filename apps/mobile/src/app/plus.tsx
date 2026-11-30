@@ -180,7 +180,7 @@ function PlusScreen() {
                 {way.title}
               </Text>
               <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 20 }}>{way.body}</Text>
-              {way.button ? <GhostButton label={way.button} icon="search" onPress={() => router.push('/find-gym')} /> : null}
+              {way.button ? <GhostButton label={way.button} onPress={() => router.push('/find-gym')} /> : null}
             </Card>
           </View>
         ) : null}
