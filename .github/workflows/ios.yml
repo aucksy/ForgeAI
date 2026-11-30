@@ -361,7 +361,7 @@ jobs:
           bad=0
           for part in ios-rest-alert ios-rest-alert-open ios-rest-alert-closed; do
             rm -rf "$RUNNER_TEMP/series/$part"; mkdir -p "$RUNNER_TEMP/series/$part"
-            ( i=0; while :; do xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/series/$part/$(printf %04d $i).png" >/dev/null 2>&1; i=$((i+1)); sleep 2; done ) &
+            ( i=0; while :; do xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/series/$part/$(printf %04d $i).png" >/dev/null 2>&1 || true; i=$((i+1)); sleep 2; done ) &
             shooter=$!
             set +e
             maestro --device "$UDID" test "$GITHUB_WORKSPACE/apps/mobile/qa/$part.yaml" \
@@ -383,6 +383,18 @@ jobs:
             --predicate 'process == "usernotificationsd" AND eventMessage CONTAINS "com.mettleup.app"' \
             > "$OUT/rest-alert-notification-log.txt" 2>&1 || true
           grep -ciE "deliver|present" "$OUT/rest-alert-notification-log.txt" || true
+          # Part 2 is judged here, not in Maestro (it cannot see the iPhone's banner over an open app):
+          # each alert that lands with MettleUp in front logs "shown" or "hidden". "shown" = two alerts.
+          xcrun simctl spawn "$UDID" log show --last 20m --style compact --info --debug \
+            --predicate 'eventMessage CONTAINS "[ForgeRest]"' > "$OUT/rest-alert-app-log.txt" 2>&1 || true
+          shown=$(grep -c "app in front: shown" "$OUT/rest-alert-app-log.txt" || true)
+          hidden=$(grep -c "app in front: hidden" "$OUT/rest-alert-app-log.txt" || true)
+          echo "Rest alerts with the app in front: hidden=$hidden shown=$shown"
+          if [ "${shown:-0}" -gt 0 ]; then
+            echo "::error::A rest alert showed with MettleUp open (two alerts for one rest). See rest-alert-app-log.txt"; bad=1
+          elif [ "${hidden:-0}" -eq 0 ]; then
+            echo "::warning::No [ForgeRest] line in the app log: part 2 (app open, no banner) is unproven; read the rest-series pictures."
+          fi
           ls -la "$OUT/shots" "$OUT/shots/rest-series" | tail -20
           exit $bad
 

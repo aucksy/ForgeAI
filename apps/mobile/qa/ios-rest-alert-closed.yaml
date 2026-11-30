@@ -19,9 +19,10 @@ appId: com.mettleup.app
 - runFlow: sub-ios-rest-short.yaml
 - stopApp
 - extendedWaitUntil:
-    visible: "Rest is over"
+    visible: ".*Rest is over.*"
     timeout: 75000
     optional: true
 - takeScreenshot: ios-33-closed-rest-over
-# in-view: the iPhone's own banner over the home screen (it never scrolls).
-- assertVisible: "Rest is over"
+# in-view: the iPhone's own banner over the home screen (it never scrolls). Its text is one line
+# ("MettleUp, Rest is over, Next: ..."), and Maestro matches whole text: hence .* on both sides.
+- assertVisible: ".*Rest is over.*"

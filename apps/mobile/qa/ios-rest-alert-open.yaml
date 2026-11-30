@@ -23,9 +23,7 @@ appId: com.mettleup.app
     notVisible: 'Rest, [0-9]+ seconds left.*'
     timeout: 60000
 - takeScreenshot: ios-32-open-rest-end
-# A banner shows for about 5 s: look for it for 6 s after the rest's end.
-- extendedWaitUntil:
-    visible: "Rest is over"
-    timeout: 6000
-    optional: true
-- assertNotVisible: "Rest is over"
+# "No banner" is NOT judged here: with MettleUp in front a test runner reads only MettleUp's own screen,
+# never the iPhone's banner, so an assertNotVisible could not fail (G5 review, 30 Nov 2026). ios.yml
+# waits 10 s after this part, then reads the app's "[ForgeRest] rest alert with the app in front:
+# hidden" log line instead. The picture series (shots/rest-series/) shows the screen meanwhile.

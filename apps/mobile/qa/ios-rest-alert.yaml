@@ -62,9 +62,10 @@ appId: com.mettleup.app
 - pressKey: Home
 # The banner comes from the iPhone itself, over the home screen. Wait past the rest's end.
 - extendedWaitUntil:
-    visible: "Rest is over"
+    visible: ".*Rest is over.*"
     timeout: 75000
     optional: true
 - takeScreenshot: ios-31-home-rest-over
-# in-view: the iPhone's own banner over the home screen (it never scrolls).
-- assertVisible: "Rest is over"
+# in-view: the iPhone's own banner over the home screen (it never scrolls). Its text is one line
+# ("MettleUp, Rest is over, Next: ..."), and Maestro matches whole text: hence .* on both sides.
+- assertVisible: ".*Rest is over.*"

@@ -15,6 +15,8 @@ const h = vi.hoisted(() => ({
   plat: { OS: 'ios' as string },
   app: { currentState: 'background' as string, addEventListener: () => ({ remove: () => undefined }) },
   prefs: { sounds: true, restSound: 'forge' as string },
+  /** Calls into Android's own rest card: proves which path a rest really took. */
+  card: [] as string[],
 }));
 
 vi.mock('react-native', () => ({ Platform: h.plat, AppState: h.app }));
@@ -25,7 +27,12 @@ vi.mock('@/shop/gymPopup', () => ({ frontPushPost: () => null, gymPopupPlan: () 
 vi.mock('@/tracker/phone/liveWorkout', () => ({ liveWorkout: () => null }));
 vi.mock('@/tracker/services/restCard', async (orig) => {
   const real = (await orig()) as typeof import('@/tracker/services/restCard');
-  return { ...real, showRestCard: () => false, hasRestCard: () => false, clearRestCard: () => undefined };
+  return {
+    ...real,
+    showRestCard: () => { h.card.push('show'); return false; },
+    hasRestCard: () => false,
+    clearRestCard: () => { h.card.push('clear'); },
+  };
 });
 
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -51,6 +58,7 @@ let fake: Fake;
 
 async function load(os: 'ios' | 'android') {
   h.plat.OS = os;
+  h.card.length = 0;
   vi.resetModules();
   const m = await import('@/tracker/services/workoutAlerts');
   fake = fakeNotifications();
@@ -99,6 +107,10 @@ describe('R-720 pure parts', () => {
     // Relaunched after the system closed the app: the timer is gone, the alert is the only one.
     expect(m.iphoneRestBanner(t, 'active', { endsAt: null, overFrom: null })).toBe(true);
     expect(m.iphoneRestBanner(t, 'background', { endsAt: t, overFrom: null })).toBe(true);
+    // G5 review: +15 a moment before the end; the old alert lands while the timer still runs 15 s.
+    expect(m.iphoneRestBanner(t, 'active', { endsAt: t + 15_000, overFrom: null })).toBe(false);
+    // ...but with the app in the background the moved alert is still the member's only alert.
+    expect(m.iphoneRestBanner(t, 'background', { endsAt: t + 15_000, overFrom: null })).toBe(true);
   });
 });
 
@@ -197,13 +209,24 @@ describe('R-720 iPhone: one scheduled alert per rest', () => {
 });
 
 describe('R-720 Android side: unchanged', () => {
-  it('a rest on Android never reaches the iPhone module', async () => {
+  it('a rest on Android takes Android\'s own rest card and never reaches the iPhone module', async () => {
     const m = await load('android');
     await m.scheduleRestEnd(Date.now() + 90_000, 'Row · set 1');
     await m.cancelRestEnd();
+    // G5 review A3: silence from the iPhone fake alone cannot fail (its loader returns nothing on
+    // Android). So also prove the Android path really ran: its rest card was shown, then cleared.
+    expect(h.card).toEqual(['show', 'clear']);
     expect(fake.scheduleNotificationAsync).not.toHaveBeenCalled();
     expect(fake.cancelScheduledNotificationAsync).not.toHaveBeenCalled();
     expect(fake.requestPermissionsAsync).not.toHaveBeenCalled();
+  });
+
+  it('a rest on iPhone never touches Android\'s rest card', async () => {
+    const m = await load('ios');
+    await m.scheduleRestEnd(Date.now() + 90_000, 'Row · set 1');
+    await m.cancelRestEnd();
+    expect(h.card).toEqual([]);
+    expect(fake.scheduleNotificationAsync).toHaveBeenCalledTimes(1);
   });
 });
 

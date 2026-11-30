@@ -18,7 +18,9 @@
       "Buzz with the app closed: tick a set, swipe home, wait for rest end - phone buzzes (owner item 103 check 1)",
       "Chosen rest sound at lock, then silent switch on = buzz only (item 103 checks 2 and 3)",
       "Focus on (Do Not Disturb) + allow Time Sensitive: alert shows on the lock screen (item 103 check 4)",
-      "Workout sounds off: the silent alert still buzzes (2 minutes, one rest)"
+      "Workout sounds off: the silent alert still buzzes (2 minutes, one rest)",
+      "Swipe MettleUp away from the app switcher mid-rest: 'Rest is over' still comes at the rest's end (2 minutes, one rest)",
+      "Scheduled Summary on: the rest alert still comes on time and is not held for the summary (Time Sensitive; 2 minutes)"
     ]
   },
   "findings": [],
@@ -70,7 +72,7 @@
     },
     "G4_build": {
       "done": false,
-      "evidence": "",
+      "evidence": "Commit 438eeef66 on main (CI run 46394037854, iPhone run 46394236296: results below once read). Apple side: Time Sensitive Notifications switched ON for App ID com.mettleup.app in the Apple Developer portal on 30 Nov 2026 by the coordinator with the owner's yes (only that capability; In-App Purchase was already on). Apple said the existing provisioning profiles for this App ID are now invalid; ios-release.yml signs automatically with -allowProvisioningUpdates, so the next iPhone release build makes fresh ones. No TestFlight upload, tag or release was made.",
       "checks": {
         "iphone_build": ""
       }
@@ -101,7 +103,7 @@
     },
     "G7_delivered": {
       "done": false,
-      "evidence": ""
+      "evidence": "Not delivered yet: waits for the next iPhone release (TestFlight, then Apple's review). Before it: the App ID already has Time Sensitive Notifications ON (30 Nov 2026, owner's yes); the old provisioning profiles are invalid and are remade by automatic signing in ios-release.yml on that build. Tracker: 'Live on Android, waiting on iPhone' until the App Store version that holds it is out."
     }
   },
   "gate_log": [
@@ -128,6 +130,14 @@
       "B": 3,
       "C": 1,
       "note": "iPhone hint + silenced words, store capability note, PARITY rows; help page later card"
+    },
+    {
+      "at": "2026-11-30",
+      "gate": "G5 code-review (high, fresh helper a19b9fb700af85091)",
+      "A": 3,
+      "B": 2,
+      "C": 2,
+      "note": "A1 banner text needs .* (Maestro whole-text match): fixed in ios-rest-alert.yaml and -closed.yaml. A2 'no banner with the app open' assert could not fail: removed; ios.yml now judges part 2 from the app's [ForgeRest] log line. A3 Android-side test could not fail: now proves Android's rest card ran, plus an iPhone twin. C5 +15 just before the end: banner hidden while the timer runs to a later end (fixed, tested). B6 screenshot loop || true (fixed). B7 wording kept (plain 'hear' reads better). C4 tapping the banner within 1.5 s of the end can ring the in-app bell too: later card."
     }
   ],
   "escapes": []

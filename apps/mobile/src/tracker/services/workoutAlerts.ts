@@ -99,6 +99,9 @@ export function iphoneRestBanner(
   const at = typeof alertEndsAt === 'number' ? alertEndsAt : Number(alertEndsAt);
   if (!Number.isFinite(at)) return true;
   const same = (v: number | null): boolean => v != null && Math.abs(v - at) < 1000;
+  // G5 review: +15 tapped a moment before the end, so the old alert fired before it was moved. The
+  // timer on screen still runs to a later end: hidden (the moved alert is the one that counts).
+  if (rest.endsAt != null && rest.endsAt - at >= 1000) return false;
   return !(same(rest.endsAt) || same(rest.overFrom));
 }
 
@@ -124,6 +127,9 @@ async function setupIphoneAlerts(): Promise<void> {
         } catch (e) {
           console.warn('[ForgeErr] rest alert: reading the timer on iPhone', e);
         }
+        // One line per alert that lands with MettleUp in front: the iPhone run (ios.yml, R-720) reads
+        // it to prove "never two alerts for one rest" (a test runner cannot see the iPhone's banner).
+        console.log(`[ForgeRest] rest alert with the app in front: ${show ? 'shown' : 'hidden'}`);
         return { shouldShowBanner: show, shouldShowList: show, shouldPlaySound: show, shouldSetBadge: false };
       },
     });
