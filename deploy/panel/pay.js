@@ -780,7 +780,7 @@ export async function handlePay(request, env, url, deps = {}) {
       case '/api/pay/member-check':
         return await memberCheck(env, db, b, f, now);
       case '/api/pay/shop':
-        return await shopRequest(env, db, b, f, now, url.origin);
+        return await shopRequest(env, db, b, f, now, url.origin, deps.sleep || ((ms) => new Promise((r) => setTimeout(r, ms))));
       case '/api/pay/settle':
         return await settleForDesk(env, db, b, f, now);
       case '/api/pay/switches':
@@ -1373,8 +1373,55 @@ export async function remake(env, db, row, f, now) {
   return requestOf(db, row.id);
 }
 
+// R-702 H2 (30 Nov 2026): the tap that makes a shop request's company link holds it this long (pay_link_holds, migration
+// 0017); another tap meanwhile re-reads the request up to LINK_WAIT_TRIES times, LINK_WAIT_MS apart (8 D1 queries at most).
+const LINK_HOLD_MS = 20000;
+const LINK_WAIT_TRIES = 8;
+const LINK_WAIT_MS = 500;
+const noHoldTable = (e) => e instanceof Error && /pay_link_holds/.test(e.message);
+
+/**
+ * True when this tap may make the request's company link: no other tap holds it, or that hold ran out. Before
+ * migration 0017 is applied (no pay_link_holds table) every tap may, as before. One D1 query.
+ */
+export async function holdLink(db, requestId, now = Date.now()) {
+  try {
+    const r = await db
+      .prepare(
+        `INSERT INTO pay_link_holds (request_id, until) VALUES (?, ?)
+         ON CONFLICT (request_id) DO UPDATE SET until = excluded.until WHERE pay_link_holds.until < ?`,
+      )
+      .bind(requestId, nowIso(now + LINK_HOLD_MS), nowIso(now))
+      .run();
+    return ((r.meta && r.meta.changes) || 0) > 0;
+  } catch (e) {
+    if (noHoldTable(e)) return true;
+    throw e;
+  }
+}
+
+/** The link was not made: the next tap may try at once. Best effort (the hold also ends by itself). */
+async function letGoOfLink(db, requestId) {
+  try {
+    await db.prepare('DELETE FROM pay_link_holds WHERE request_id = ?').bind(requestId).run();
+  } catch (e) {
+    if (!noHoldTable(e)) console.warn('[pay] link hold not let go', e instanceof Error ? e.message : 'error');
+  }
+}
+
+/** Another tap is making the link: the request once that link is there (or it stops being open), else as it is. */
+async function waitForLink(db, row, sleep) {
+  let fresh = row;
+  for (let i = 0; i < LINK_WAIT_TRIES; i++) {
+    await sleep(LINK_WAIT_MS);
+    fresh = (await requestOf(db, row.id)) || fresh;
+    if (fresh.link_url || fresh.status !== 'open') break;
+  }
+  return fresh;
+}
+
 /** A member pays for their own shop order: the amount is the order's, read from the gym server. */
-async function shopRequest(env, db, b, f, now, origin) {
+async function shopRequest(env, db, b, f, now, origin, sleep) {
   const who = await memberWho(env, b.memberKey, f);
   // R-528: "Take payments in the member app" is off: no new payment; the app says to pay at the desk.
   if (!(await switchesOf(db, who.gymId)).app) return ok({ on: true, deskOnly: true, request: null });
@@ -1402,24 +1449,40 @@ async function shopRequest(env, db, b, f, now, origin) {
   }
   if (!row) {
     const id = newRequestId();
+    // R-702 H2: OR IGNORE + migration 0017's index (one OPEN shop request per gym and order). Two taps at once: the
+    // second insert is ignored and that tap reads the first tap's request, so one order never has two requests.
     await db
       .prepare(
-        `INSERT INTO pay_requests (id, gym_id, kind, app_member, ref, amount_p, label, note, upi, payee, created_at)
+        `INSERT OR IGNORE INTO pay_requests (id, gym_id, kind, app_member, ref, amount_p, label, note, upi, payee, created_at)
          VALUES (?, ?, 'shop', ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(id, who.gymId, who.memberId, orderId, amountP, `Order ${Number(order.order_no) || ''}`.trim(), `Order ${Number(order.order_no) || ''}`.trim(), gym ? gym.upi : '', gym ? gym.payee : '', nowIso(now))
       .run();
-    row = await requestOf(db, id);
+    row =
+      (await requestOf(db, id)) ||
+      (await db
+        .prepare("SELECT * FROM pay_requests WHERE gym_id = ? AND kind = 'shop' AND ref = ? AND status IN ('open', 'paid') ORDER BY created_at DESC LIMIT 1")
+        .bind(who.gymId, orderId)
+        .first());
+    if (!row) return no(500, 'FAILED');
   }
   if (row.status === 'open' && !row.link_url && hasMasterKey(env)) {
     const conns = await linkConnections(env, db, who.gymId);
-    if (conns[0]) {
+    if (conns[0] && !(await holdLink(db, row.id, now))) {
+      // R-702 H2: another tap is making this request's link right now: wait for that link, never make a second one.
+      return ok({ request: memberView(await waitForLink(db, row, sleep)) });
+    }
+    // Held: read once more, since a tap that just finished may have made the link after this tap read the request.
+    if (conns[0]) row = (await requestOf(db, row.id)) || row;
+    if (conns[0] && row.status === 'open' && !row.link_url) {
       try {
         await makeLink(env, db, row, conns[0], { name: who.name, phone: b.phone }, f, origin);
       } catch (e) {
         console.warn('[pay] shop link not made', conns[0].provider, e instanceof PayError ? e.code : 'error');
       }
     }
+    // Made or not, the hold ends here: once made, every later tap sees the link; not made, the next tap tries again.
+    if (conns[0]) await letGoOfLink(db, row.id);
   }
   return ok({ request: memberView(await requestOf(db, row.id)) });
 }

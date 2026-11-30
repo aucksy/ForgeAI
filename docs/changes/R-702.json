@@ -18,7 +18,7 @@
   "project_path": "",
   "dark": false,
   "file_boundary": [
-    "apps/mobile/src/app/library/new.tsx (onSave and the clean-up effect only)",
+    "apps/mobile/src/app/library/new.tsx (onSave, the clean-up effect, and the 18a limit note above Name)",
     "apps/mobile/src/tracker/exerciseSaveEnd.ts (new, a pure function pulled out of the save handler)",
     "apps/mobile/test/library/r702-save-after-limit.test.ts (new, vitest)",
     "scripts/ci/busy_reset_ratchet.py (new)",
@@ -27,6 +27,13 @@
     ".github/workflows/ci.yml (two steps beside the silent catch ratchet)",
     "apps/mobile/qa/uat-rel-r702-limit.yaml (new phone flow and pictures)",
     "apps/mobile/qa/run-device-qa.sh (one new part with its uat_flow line)",
+    "deploy/panel/pay.js (18b: shopRequest and its link hold only)",
+    "deploy/panel/migrations/0017_one_open_shop_request.sql (new, 18b; applied live by the main chat)",
+    "deploy/panel/payShopOnce.test.mjs (new, 18b)",
+    "apps/mobile/src/tracker/services/plansService.ts (18c: one comment, no code change)",
+    "apps/mobile/test/library/r702-plans-at-limit.test.ts (new, 18c)",
+    "apps/mobile/src/tracker/ownLimitNote.ts (new, 18a)",
+    "apps/mobile/test/library/r702-limit-note.test.ts (new, 18a)",
     "docs/changes/R-702.json",
     "docs/designs/R-702.md"
   ],
