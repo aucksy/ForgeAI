@@ -115,6 +115,9 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Workout$"
     index: 0
+# The corner scrolls with the page: check it at the page's top, or "not visible" passes for the wrong reason.
+- runFlow: sub-uat-r721-top.yaml
+# in-view: the top of the page, brought back just above
 - assertNotVisible:
     id: "plan-label"
 # ---------------------------------------------------------------- Settings -> Plan: Basic is the active plan
@@ -202,7 +205,8 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Workout$"
     index: 0
-# in-view: the pill sits in the Workout tab's top corner, which does not scroll
+- runFlow: sub-uat-r721-top.yaml
+# in-view: the top of the page, brought back just above (the pill's corner scrolls with the page)
 - extendedWaitUntil:
     visible:
       id: "plan-label"
@@ -249,7 +253,8 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Workout$"
     index: 0
-# in-view: the pill sits in the Workout tab's top corner, which does not scroll
+- runFlow: sub-uat-r721-top.yaml
+# in-view: the top of the page, brought back just above (the pill's corner scrolls with the page)
 - extendedWaitUntil:
     visible:
       id: "plan-label"

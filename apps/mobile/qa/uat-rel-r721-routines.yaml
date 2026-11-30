@@ -65,7 +65,9 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Workout$"
     index: 0
-# Basic: no PLUS pill in the Workout tab's corner.
+# Basic: no PLUS pill in the Workout tab's corner (the corner scrolls with the page: go to its top first).
+- runFlow: sub-uat-r721-top.yaml
+# in-view: the top of the page, brought back just above
 - assertNotVisible:
     id: "plan-label"
 # Nothing was deleted: the first and the last of the demo's 6 routines are still there.
@@ -163,7 +165,9 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Workout$"
     index: 0
-# in-view: the pill sits in the Workout tab's top corner, which does not scroll
+# The pill sits in the Workout tab's top corner, which scrolls with the page: go to its top first.
+- runFlow: sub-uat-r721-top.yaml
+# in-view: the top of the page, brought back just above
 - extendedWaitUntil:
     visible:
       id: "plan-label"

@@ -1,0 +1,21 @@
+# Sub-flow (called with runFlow; not a part of its own): R-721 UAT. Bring the Workout tab back to its top, where
+# the PLUS pill sits under the logo. The page's header scrolls with the page (Screen puts it inside the
+# ScrollView), and the tab keeps its place, so a check after a scroll further down saw only the routines (CI
+# 46402009113: "plan-label is visible" failed with the header scrolled away; a "not visible" check would have
+# passed for the wrong reason). Then prove the top is in view: the page title "Workout" shows beside the tab's
+# own "Workout" label, so a second "Workout" text must be on screen.
+appId: com.mettleup.app
+---
+- repeat:
+    times: 4
+    commands:
+      - swipe:
+          start: 50%, 30%
+          end: 50%, 85%
+          duration: 400
+- waitForAnimationToEnd:
+    timeout: 5000
+# in-view: swiped to the top of the page just above
+- assertVisible:
+    text: "^Workout$"
+    index: 1
