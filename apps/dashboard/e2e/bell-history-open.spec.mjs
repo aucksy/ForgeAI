@@ -246,7 +246,10 @@ test('Phone: every History card opens a page that shows its person first', async
   const hitAt = (x, y) =>
     page.evaluate(([px, py]) => {
       const hit = document.elementFromPoint(px, py);
-      return hit?.closest('[data-bell-scrim]') ? 'dim cover' : (hit?.tagName ?? 'nothing');
+      if (hit?.closest('[data-bell-scrim]')) return 'dim cover';
+      // Code review 4: the panel now reaches down to the tab bar, so a spot can sit under the panel itself.
+      if (hit?.closest('[data-bell-layer]')) return 'bell panel';
+      return hit?.tagName ?? 'nothing';
     }, [x, y]);
   expect(await hitAt(below.x, below.y), 'just below the panel').toBe('dim cover');
   // Code review 4: the bottom tab bar is dimmed too and takes no tap, and the panel ends above it (its last History
@@ -266,7 +269,7 @@ test('Phone: every History card opens a page that shows its person first', async
   const send = page.getByRole('main').getByRole('button', { name: /Send link on WhatsApp/ });
   if ((await send.count()) > 0) {
     const b = await send.first().boundingBox();
-    if (b) expect(await hitAt(b.x + b.width / 2, b.y + b.height / 2), 'where Send link on WhatsApp sits').toBe('dim cover');
+    if (b) expect(['dim cover', 'bell panel'], 'where Send link on WhatsApp sits: covered, never pressed').toContain(await hitAt(b.x + b.width / 2, b.y + b.height / 2));
   }
   await page.touchscreen.tap(below.x, below.y);
   await expect(panelOf(page)).toHaveCount(0);
