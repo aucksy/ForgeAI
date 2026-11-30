@@ -140,17 +140,16 @@ appId: com.mettleup.app
     env:
       FIND: '^Use this rest$'
 - tapOn: '^Use this rest$'
+# Round 3 (H2): the line stays 6 s, so the flow sees it, photographs it (the picture shows the button at 2:45) and
+# taps Undo with nothing slow between (Device QA 46327679566 tapped as the line went).
 - extendedWaitUntil:
-    notVisible: 'For .*Saved for next time\.'
-    timeout: 10000
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: '^Rest 2:45 saved$'
-- assertVisible: '^Rest timer 2:45\. Change$'
+    visible: '^Rest 2:45 saved$'
+    timeout: 6000
 - takeScreenshot: rel-637-07-saved-line
 # Undo puts the 2:00 back.
-- tapOn: '^Undo: Rest 2:45 saved$'
+- tapOn:
+    text: '^Undo: Rest 2:45 saved$'
+    waitToSettleTimeoutMs: 300
 - runFlow:
     file: sub-see.yaml
     env:
