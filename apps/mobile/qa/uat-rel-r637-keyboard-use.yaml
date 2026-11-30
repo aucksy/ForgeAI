@@ -1,6 +1,8 @@
 # Part UAT (also alone: only=u637). R-637 round 4 (item 19d): right after uat-rel-r637-keyboard.yaml (the entry
 # open, keyboard up, measured), 2 minutes and 45 seconds are typed and the pinned "Use 2:45" button is tapped where
 # it stands, keyboard still up; the rest is kept: "Rest 2:45 saved". Picture rel-637-12-kept-with-keyboard.png.
+# The seconds go in one key at a time and the button is read after each (a quick '45' came out as 5 twice), so a
+# lost or replaced key fails at the key that lost it. Pictures rel-637-12a (after 4) and rel-637-12b (after 5).
 appId: com.mettleup.app
 ---
 # in-view: the entry is open with the keyboard up; the two boxes are its top rows.
@@ -10,7 +12,18 @@ appId: com.mettleup.app
 # in-view: the seconds box sits beside the minutes box.
 - tapOn: '^Seconds$'
 - eraseText: 4
-- inputText: '45'
+- inputText: '4'
+# in-view: the button is pinned under the sheet's body, above the keyboard; its words follow the boxes.
+- extendedWaitUntil:
+    visible: '^Use 2:04$'
+    timeout: 4000
+- takeScreenshot: rel-637-12a-after-4
+- inputText: '5'
+# in-view: the same pinned button.
+- extendedWaitUntil:
+    visible: '^Use 2:45$'
+    timeout: 4000
+- takeScreenshot: rel-637-12b-after-5
 # in-view: the button is pinned under the sheet's body, above the keyboard; the tap must work without moving it.
 - tapOn:
     text: '^Use this rest$'

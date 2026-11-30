@@ -97,7 +97,14 @@ describe('19d: a sheet with a text box pins its main button under the scrolling 
     // Measured the moment the entry opens (where the old sheet cut the button); a keystroke laid the old sheet out
     // again and hid the bug, so the typing lives in the next flow.
     expect(after).not.toContain('inputText');
-    expect(read('qa/uat-rel-r637-keyboard-use.yaml')).toContain("inputText: '45'");
+    // The seconds go in one key at a time, each checked on the button (a quick '45' came out as 5 twice), so a lost
+    // or replaced key shows at the key that lost it.
+    const use = read('qa/uat-rel-r637-keyboard-use.yaml');
+    expect(use).toContain("inputText: '4'");
+    expect(use).toContain("visible: '^Use 2:04$'");
+    expect(use).toContain("inputText: '5'");
+    expect(use).toContain("visible: '^Use 2:45$'");
+    expect(use).not.toContain("inputText: '45'");
   });
 });
 
