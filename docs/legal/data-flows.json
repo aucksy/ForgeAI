@@ -87,6 +87,7 @@
       { "key": "supabase:public.shop_products", "why": "A gym's shop items (name, price, picture). No person." },
       { "key": "supabase:public.gym_groups", "why": "The name of a group of gym branches. No person." },
       { "key": "panel:hq_messages", "why": "MettleUp's own news lines to gyms (title, text, link). No person." },
+      { "key": "panel:pay_link_holds", "why": "R-702 (0017): a payment request's id and a time, held for 20 seconds while one tap makes that request's payment link. No person." },
       { "key": "supabase:bucket:gym-logos", "why": "Gym logos the owner uploads. Public on purpose; no person." },
       { "key": "supabase:bucket:product-photos", "why": "Shop item pictures. Public on purpose; no person." }
     ],

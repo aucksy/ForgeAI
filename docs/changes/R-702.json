@@ -36,6 +36,7 @@
     "apps/mobile/test/library/r702-plans-at-limit.test.ts (new, 18c)",
     "apps/mobile/src/tracker/ownLimitNote.ts (new, 18a)",
     "apps/mobile/test/library/r702-limit-note.test.ts (new, 18a)",
+    "docs/legal/data-flows.json (18b: one non-personal store line for pay_link_holds)",
     "docs/changes/R-702.json",
     "docs/designs/R-702.md"
   ],
