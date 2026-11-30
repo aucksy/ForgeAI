@@ -140,6 +140,14 @@
       "B": 0,
       "C": 0,
       "note": "Owner picked the 0.81.0 lines himself (30 Nov 2026, from the full list of 24): target fewer reps, exercise card date + rest button, My orders paid, no old gym messages for new members, watch stays open, + Stability improvements. Two fact fixes to his words: session -> workout (banned word), rest time reset button -> a button to change your rest time. Play notes 453 of 500. The Basic/Plus line and the drop-set line are out by his choice."
+    },
+    {
+      "at": "2026-11-30",
+      "gate": "G4",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "CI 46438871336 red: the exercise-card line was 127 letters, the app cap is 120 per line (whatsNew.test.ts). Cut to: Each exercise card now shows the date of your last workout on the left, and a button to change rest time on the right. (118). Commit 20c3caeb3; its own CI stopped at the card check (subject named no card), so this commit re-runs the tests."
     }
   ],
   "escapes": []
