@@ -150,12 +150,18 @@ appId: com.mettleup.app
 - takeScreenshot: ios-23-share-menu
 - tapOn: '(?i)^save image$'
 # ---------------------------------------------------------------- 6. the iPhone asks to add to photos (our line)
+# Optional: in run 46405001285 the iPhone saved through the share list's "Save Image" without asking
+# (the share list saves for the app) and MettleUp went straight back to the photo. If the question does
+# show, it carries our line; photograph whatever is on screen, then answer it.
 # in-view: the iPhone's own question is a pop-up in the middle of the screen.
 - extendedWaitUntil:
     visible: '(?i).*add to your photos.*|MettleUp adds a picture or video to your photos.*'
     timeout: 15000
+    optional: true
 - takeScreenshot: ios-24-add-to-photos-ask
-- tapOn: '(?i)^allow$'
+- tapOn:
+    text: '(?i)^allow$'
+    optional: true
 # ---------------------------------------------------------------- 7. back on the photo: no error, still running
 # in-view: the viewer's close button sits in its fixed head.
 - extendedWaitUntil:
