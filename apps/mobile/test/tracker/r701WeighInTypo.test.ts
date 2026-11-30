@@ -26,25 +26,25 @@ describe('R-701: the typo question never compares with the weigh-in being replac
     expect(bodyWeightTypoText(hit!, 800, 'metric')).toBe("800 kg — that's not a usual body weight. Keep it?");
   });
 
-  it.fails('only entry is today\'s mistake 765: fixing it to 76.5 today asks nothing (before: "far below your last (765 kg)")', () => {
+  it('only entry is today\'s mistake 765: fixing it to 76.5 today asks nothing (before: "far below your last (765 kg)")', () => {
     expect(bodyWeightTypo(76.5, [w('t', '2026-11-30', 765)], { dateISO: '2026-11-30' })).toBeNull();
   });
 
-  it.fails('28 Nov 76 and today 765: fixing today to 76.5 asks nothing', () => {
+  it('28 Nov 76 and today 765: fixing today to 76.5 asks nothing', () => {
     expect(bodyWeightTypo(76.5, [w('a', '2026-11-28', 76), w('t', '2026-11-30', 765)], { dateISO: '2026-11-30' })).toBeNull();
   });
 
-  it.fails('a real typo 80 -> 800 still asks, compared with the other day (80), not today\'s 82 it replaces', () => {
+  it('a real typo 80 -> 800 still asks, compared with the other day (80), not today\'s 82 it replaces', () => {
     const hit = bodyWeightTypo(800, [w('a', '2026-11-28', 80), w('t', '2026-11-30', 82)], { dateISO: '2026-11-30' });
     expect(hit?.lastKg).toBe(80);
     expect(bodyWeightTypoText(hit!, 800, 'metric')).toBe("800 kg — that's 10× your last. Keep it?");
   });
 
-  it.fails('an earlier day: 27 Nov holds 765, picking 27 Nov and typing 76.5 asks no typo question', () => {
+  it('an earlier day: 27 Nov holds 765, picking 27 Nov and typing 76.5 asks no typo question', () => {
     expect(bodyWeightTypo(76.5, [w('a', '2026-11-26', 76), w('b', '2026-11-27', 765)], { dateISO: '2026-11-27' })).toBeNull();
   });
 
-  it.fails('edit sheet: 29 Nov 76.4 moved onto 30 Nov (which holds 765) asks nothing', () => {
+  it('edit sheet: 29 Nov 76.4 moved onto 30 Nov (which holds 765) asks nothing', () => {
     const history = [w('a', '2026-11-28', 76), w('c', '2026-11-29', 76.4), w('d', '2026-11-30', 765)];
     expect(bodyWeightTypo(76.4, history, { dateISO: '2026-11-30', excludeId: 'c' })).toBeNull();
   });
@@ -67,7 +67,7 @@ describe('R-701: the day edge (the member\'s own day; CI runs Asia/Kolkata)', ()
   });
   const history = [w('a', '2026-11-28', 76), w('y', '2026-11-29', 765)];
 
-  it.fails('23:55 on 29 Nov: fixing that day\'s 765 to 76.5 asks nothing', () => {
+  it('23:55 on 29 Nov: fixing that day\'s 765 to 76.5 asks nothing', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 10, 29, 23, 55));
     expect(todayISO()).toBe('2026-11-29');

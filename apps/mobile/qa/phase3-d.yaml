@@ -404,6 +404,71 @@ appId: com.mettleup.app
     timeout: 10000
 - assertNotVisible: '.*765 kg.*'
 - takeScreenshot: 47g-weight-fixed
+# ---------------------------------------------------------------- R-701: fixing today's weigh-in on "+"
+# A wrong 765 kept for today, then the right 76.5 typed on Add measures for today: the save
+# replaces 765, so there is no "far below your last (765 kg). Keep it?" question (before R-701 it
+# compared with the very weigh-in being replaced). The list then shows 76.5 kg and no 765 kg.
+- scrollUntilVisible:
+    element: "Add measures"
+    direction: UP
+    centerElement: true
+    timeout: 20000
+- tapOn: "Add measures"
+- extendedWaitUntil:
+    visible: "Body weight in kg"
+    timeout: 15000
+- tapOn: "Body weight in kg"
+- eraseText
+- inputText: " 765"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "^Save$"
+    centerElement: true
+    timeout: 15000
+- tapOn: "^Save$"
+- extendedWaitUntil:
+    visible: '765 kg — that.s .*× your last\. Keep it\?'
+    timeout: 10000
+- tapOn: "Keep it"
+- extendedWaitUntil:
+    notVisible: "Body weight in kg"
+    timeout: 15000
+- scrollUntilVisible:
+    element: '.*, 765 kg\. Fix or delete'
+    centerElement: true
+    timeout: 20000
+- takeScreenshot: 47h-r701-765-kept-today
+- scrollUntilVisible:
+    element: "Add measures"
+    direction: UP
+    centerElement: true
+    timeout: 20000
+- tapOn: "Add measures"
+- extendedWaitUntil:
+    visible: "Body weight in kg"
+    timeout: 15000
+- tapOn: "Body weight in kg"
+- eraseText
+- inputText: " 76.5"
+- hideKeyboard
+- takeScreenshot: 47i-r701-plus-76-5
+- scrollUntilVisible:
+    element: "^Save$"
+    centerElement: true
+    timeout: 15000
+- tapOn: "^Save$"
+# No typo question: the form closes straight back to Body.
+- extendedWaitUntil:
+    notVisible: "Body weight in kg"
+    timeout: 15000
+- assertNotVisible: '.*Keep it\?'
+- assertNotVisible: '.*far below your last.*'
+- scrollUntilVisible:
+    element: '.*, 76\.5 kg\. Fix or delete'
+    centerElement: true
+    timeout: 20000
+- assertNotVisible: '.*765 kg.*'
+- takeScreenshot: 47j-r701-fixed-on-plus
 # ---------------------------------------------------------------- measurements
 # The Waist chip, then "+": the form opens with the Waist box first (the measure on show).
 - scrollUntilVisible:

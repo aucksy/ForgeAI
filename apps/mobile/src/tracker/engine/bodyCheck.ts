@@ -23,18 +23,23 @@ export interface BodyWeightTypo {
 }
 
 /**
- * The weigh-in to compare against: the latest one on or before `dateISO`, else the earliest
- * after it — leaving out the entry being edited (`excludeId`).
+ * The weigh-in to compare against: the latest one before `dateISO`, else the earliest after it —
+ * leaving out the entry being edited (`excludeId`) and the chosen day's own weigh-in. R-701: one
+ * weigh-in is kept per day, so a save on that day REPLACES it (a fix of today's 765 is never
+ * "far below your last (765 kg)"), on Add measures and on the Body history edit sheet alike.
  */
 function lastBefore(
   history: readonly { id?: string; dateISO: string; weightKg: number }[],
   dateISO: string,
   excludeId?: string,
 ): number | null {
-  const others = history.filter((h) => h.id == null || h.id !== excludeId).filter((h) => h.weightKg > 0);
+  const others = history
+    .filter((h) => h.id == null || h.id !== excludeId)
+    .filter((h) => h.dateISO !== dateISO)
+    .filter((h) => h.weightKg > 0);
   if (others.length === 0) return null;
   const sorted = [...others].sort((a, b) => (a.dateISO < b.dateISO ? -1 : a.dateISO > b.dateISO ? 1 : 0));
-  const before = sorted.filter((h) => h.dateISO <= dateISO);
+  const before = sorted.filter((h) => h.dateISO < dateISO);
   return before.length > 0 ? before[before.length - 1].weightKg : sorted[0].weightKg;
 }
 

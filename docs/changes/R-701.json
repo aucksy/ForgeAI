@@ -20,6 +20,7 @@
   "file_boundary": [
     "apps/mobile/src/tracker/engine/bodyCheck.ts (the comparison weigh-in rule in lastBefore only)",
     "apps/mobile/test/tracker/r701WeighInTypo.test.ts (new)",
+    "apps/mobile/qa/phase3-d.yaml (one new block after 47g-weight-fixed: fix today's 765 on Add measures, no question)",
     "docs/changes/R-701.json"
   ],
   "gates": {
@@ -42,7 +43,7 @@
     },
     "G3_tests_first": {
       "done": true,
-      "evidence": "Written from the card lines before the build: apps/mobile/test/tracker/r701WeighInTypo.test.ts (12 checks). Six are marked it.fails because the old rule gives the wrong answer (so main stays green while they wait): only entry is today's 765, fix to 76.5 -> no question; 28 Nov 76 + today 765, fix to 76.5 -> no question; 28 Nov 80 + today 82, type 800 -> 10x against 80 (old: 9.5x against 82); earlier day 27 Nov 765 fixed to 76.5 -> no question; edit sheet 29 Nov 76.4 moved onto 30 Nov 765 -> no question; 23:55 on 29 Nov fixing that day's 765 -> no question. Six are plain checks that already hold and must keep holding: empty history 80 and 800; yesterday's 765 stays so 76.5 today still asks against 765; a later-only weigh-in is still compared; 00:05 on 30 Nov is a new day; the family check that only Add measures and the edit sheet call bodyWeightTypo, each with the full history it read. Why the six fail on the old code (bodyCheck.ts lastBefore keeps h.dateISO <= day, so the chosen day's own entry is the last one): worked by hand above. Days use the member's own clock (fake time from local date parts), so the edge checks hold under both CI zones, Asia/Kolkata and America/New_York.",
+      "evidence": "Written from the card lines before the build: apps/mobile/test/tracker/r701WeighInTypo.test.ts (12 checks). Six are marked it.fails because the old rule gives the wrong answer (so main stays green while they wait): only entry is today's 765, fix to 76.5 -> no question; 28 Nov 76 + today 765, fix to 76.5 -> no question; 28 Nov 80 + today 82, type 800 -> 10x against 80 (old: 9.5x against 82); earlier day 27 Nov 765 fixed to 76.5 -> no question; edit sheet 29 Nov 76.4 moved onto 30 Nov 765 -> no question; 23:55 on 29 Nov fixing that day's 765 -> no question. Six are plain checks that already hold and must keep holding: empty history 80 and 800; yesterday's 765 stays so 76.5 today still asks against 765; a later-only weigh-in is still compared; 00:05 on 30 Nov is a new day; the family check that only Add measures and the edit sheet call bodyWeightTypo, each with the full history it read. Why the six fail on the old code (bodyCheck.ts lastBefore keeps h.dateISO <= day, so the chosen day's own entry is the last one): worked by hand above. Days use the member's own clock (fake time from local date parts), so the edge checks hold under both CI zones, Asia/Kolkata and America/New_York. Red before, in the cloud: CI run 46335697674 on 98eb49a50 (the tests only, old engine): Unit tests (mobile) and (mobile, TZ=Asia/Kolkata) green with test/tracker/r701WeighInTypo.test.ts 12 tests, which means all six it.fails checks FAILED on the old rule (an it.fails that passes turns the step red) and the six plain checks held.",
       "checks": {
         "examples": "Worked weigh-ins (kg), input -> answer -> compared with: [] + 80 -> none -> nothing; [] + 800 -> odd -> nothing; [30 Nov 765] + 76.5 on 30 Nov -> none -> nothing (old: low vs 765); [28 Nov 76, 30 Nov 765] + 76.5 on 30 Nov -> none -> 28 Nov 76 (old: low vs 765); [28 Nov 80, 30 Nov 82] + 800 on 30 Nov -> 10x -> 28 Nov 80 (old: 9.5x vs 82); [26 Nov 76, 27 Nov 765] + 76.5 on 27 Nov -> none -> 26 Nov 76 (old: low vs 765); edit c [28 Nov 76, 29 Nov 76.4 (c), 30 Nov 765] + 76.4 onto 30 Nov -> none -> 28 Nov 76 (old: low vs 765); [28 Nov 76, 29 Nov 765] + 76.5 on 30 Nov -> low -> 29 Nov 765 (unchanged, the entry stays); [30 Nov 80] + 800 on 20 Nov -> 10x -> 30 Nov 80 (unchanged). Setting touched: units only change the words (kg or lb), not which weigh-in is compared; the existing pound check in auditPhase5Body.test.ts covers the words.",
         "item_kinds": "No watch item: the watch has no weigh-in (touches has no watch)."
@@ -78,6 +79,14 @@
       "evidence": ""
     }
   },
-  "gate_log": [],
+  "gate_log": [
+    {
+      "time": "2026-11-30 ~07:10 IST",
+      "gate": "G3",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    }
+  ],
   "escapes": []
 }
