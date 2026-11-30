@@ -17,15 +17,11 @@
  * R-311 (owner, 3 Nov 2026): the picked point's label stays and opens the workout behind it
  * (`workoutForPoint`), on every range, "All time" too, so an old high day can be looked at.
  */
-import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
-import { chartAllowed } from '@/cloud/limitsFlag';
-import { explainLimit, monthsOfRange } from '@/cloud/limitsPrompt';
-import { rangeForPlan } from '@/cloud/limits';
-import { useMemberAccess } from '@/plan/memberPlanStore';
+import { usePlanRange } from '@/plan/usePlanRange';
 import { Card } from '@/components/ui';
 import { tinyDateWithYear, todayISO } from '@/lib/date';
 import { tap } from '@/lib/haptics';
@@ -103,16 +99,15 @@ export function ExerciseMetricChart({
   };
   const today = todayISO();
   const [ownRange, setOwnRange] = useState<ChartRange>(() => openingRange(history.map((h) => h.dateISO), today));
-  // R-633 (A6): a free member's chart never opens past the free part (the remembered choice comes back with Plus).
-  const access = useMemberAccess();
-  const range = rangeForPlan(heldRange ?? ownRange, '3m', access);
-  const setRange = (r: ChartRange): void => {
-    setOwnRange(r);
-    onRangeChange?.(r);
-  };
-  const router = useRouter();
   const [inspect, setInspect] = useState<{ x: string; y: number } | null>(null);
   const [picking, setPicking] = useState(false);
+  // R-769 (C-81): one plan check for the opening range and every tap. A Basic member's chart never draws past
+  // 3 months (the remembered choice comes back with Plus); a tap on a longer range asks about Plus instead.
+  const { range, pick: pickRange } = usePlanRange(heldRange ?? ownRange, '3m', (r: ChartRange) => {
+    setInspect(null);
+    setOwnRange(r);
+    onRangeChange?.(r);
+  });
 
   const all = useMemo(() => bestPerDay(metric, metricSeries(metric, history, bestSet, units, distUnit)), [metric, history, bestSet, units, distUnit]);
   const data = useMemo(() => pointsInRange(all, range, today), [all, range, today]);
@@ -168,17 +163,7 @@ export function ExerciseMetricChart({
             label="Range"
             options={CHART_RANGES}
             value={range}
-            onChange={(r) => {
-              // #43: the free plan shows 3 months of charts (switched off at launch; gym members never meet it).
-              void chartAllowed(monthsOfRange(r)).then((ok) => {
-                if (!ok) {
-                  void explainLimit('charts', () => router.push('/plus'));
-                  return;
-                }
-                setInspect(null);
-                setRange(r);
-              });
-            }}
+            onChange={pickRange}
           />
         </View>
         <View testID="chart-readout" accessible accessibilityLabel={shown ? `${shownLabel}: ${metricValueText(metric, shown.y, units, distUnit)}, ${tinyDateWithYear(shown.x)}` : undefined} style={{ marginBottom: space.sm }}>

@@ -8,10 +8,7 @@
  */
 import { useRouter } from 'expo-router';
 
-import { chartAllowed } from '@/cloud/limitsFlag';
-import { explainLimit, monthsOfRange } from '@/cloud/limitsPrompt';
-import { rangeForPlan } from '@/cloud/limits';
-import { useMemberAccess } from '@/plan/memberPlanStore';
+import { usePlanRange } from '@/plan/usePlanRange';
 import { useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
@@ -104,27 +101,14 @@ export default function StatisticsScreen() {
     { onFocus: true },
   );
 
-  // R-633 (A6): if the plan closes while this screen is open, a longer range falls back to the free part.
-  const access = useMemberAccess();
+  // R-769 (C-81): one plan check for the range drawn and every tap (F56: on Basic, charts show the last 3 months;
+  // if the plan closes while this screen is open, a longer range falls back to the free part).
   const [pickedRange, setRange] = useState<StatRange>('3m');
-  const range = rangeForPlan(pickedRange, '3m', access);
-  // F56 (R-461): on the free part of MettleUp Plus, charts show the last 3 months.
-  const pickRange = (r: StatRange): void => {
-    void chartAllowed(monthsOfRange(r)).then((ok) => {
-      if (ok) setRange(r);
-      else void explainLimit('charts', () => router.push('/plus'));
-    });
-  };
+  const { range, pick: pickRange } = usePlanRange(pickedRange, '3m', setRange);
   const [grouping, setGrouping] = useState<StatGrouping>('week');
   const [picked, setPicked] = useState<StatGroup[]>(STAT_GROUPS.map((g) => g.id));
   const [pickedDistRange, setDistRange] = useState<DistRange>('30d');
-  const distRange = rangeForPlan(pickedDistRange, '30d', access);
-  const pickDistRange = (r: DistRange): void => {
-    void chartAllowed(monthsOfRange(r)).then((ok) => {
-      if (ok) setDistRange(r);
-      else void explainLimit('charts', () => router.push('/plus'));
-    });
-  };
+  const { range: distRange, pick: pickDistRange } = usePlanRange(pickedDistRange, '30d', setDistRange);
 
   const today = top.data?.today ?? todayISO();
   const first = top.data?.first ?? null;

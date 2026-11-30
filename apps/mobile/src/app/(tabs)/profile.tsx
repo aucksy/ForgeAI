@@ -17,12 +17,9 @@
  * Audit Phase 8 (years of data): coming back with nothing saved since (and the same day) reads
  * nothing; the chart keeps each range it read until the data changes.
  */
-import { chartAllowed } from '@/cloud/limitsFlag';
-import { explainLimit, monthsOfRange } from '@/cloud/limitsPrompt';
-import { rangeForPlan } from '@/cloud/limits';
-import { useMemberAccess } from '@/plan/memberPlanStore';
+import { rangeNeedsRead, usePlanRange } from '@/plan/usePlanRange';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Linking, Pressable, Text, View } from 'react-native';
 
 import { GymBrandMark } from '@/components/GymBrandMark';
@@ -158,11 +155,12 @@ export default function ProfileScreen() {
   // R-132: 'sets' was an old Progress tab mode; Profile has no chip for it (a restored pref could hold it).
   const savedMetric = useTrackerPrefs((s) => s.chartMetric);
   const metric = savedMetric === 'sets' ? DEFAULT_METRIC : savedMetric;
-  // R-633 (A6): a free member's chart never opens past the free part (the remembered choice comes back with Plus).
-  const access = useMemberAccess();
-  const range = rangeForPlan(useTrackerPrefs((s) => s.chartRange), 'weeks', access);
-  const setMetric = useTrackerPrefs((s) => s.setChartMetric);
+  // R-769 (C-81): one plan check for the range drawn and every tap. A Basic member's chart never draws past 3 months
+  // (the remembered choice comes back with Plus); a tap on a longer range asks about Plus. A tap that goes through
+  // only saves the pick; the effect below reads its bars.
   const setRange = useTrackerPrefs((s) => s.setChartRange);
+  const { range, pick: pickRange } = usePlanRange(useTrackerPrefs((s) => s.chartRange), 'weeks', setRange);
+  const setMetric = useTrackerPrefs((s) => s.setChartMetric);
   const today = todayISO();
 
   const [header, setHeader] = useState<ProfileHeader | null>(null);
@@ -192,8 +190,11 @@ export default function ProfileScreen() {
   loaded.current = items.length;
   const rangeRef = useRef(range);
   rangeRef.current = range;
+  // The range the chart last asked bars for (R-769: null until the first load).
+  const lastRead = useRef<ChartRange | null>(null);
 
   const loadChart = useCallback(async (r: ChartRange, stamp: string | null) => {
+    lastRead.current = r;
     const key = stamp == null ? null : `${stamp}|${r}`;
     const kept = key ? chartCache.current.get(key) : undefined;
     if (kept) {
@@ -286,23 +287,18 @@ export default function ProfileScreen() {
   // the next save (not only on a tap on Try again).
   useRereadWhenFailed(headerFailed || chartFailed || feedStatus === 'error', () => void loadAll(null));
 
-  const pickRange = (r: ChartRange): void => {
-    // #43: the free plan shows 3 months of charts (switched off at launch; gym members never meet it).
-    void chartAllowed(monthsOfRange(r)).then((ok) => {
-      if (ok) showRange(r);
-      else void explainLimit('charts', () => router.push('/plus'));
-    });
-  };
-  const showRange = (r: ChartRange): void => {
-    setRange(r);
-    rangeRef.current = r;
+  // R-769 (G2 A1): read the bars whenever the drawn range changes: a tap, or the plan answer changing while Profile
+  // is open (the free month ends, a gym answer arrives). Before, a plan change dropped the old bars and read nothing,
+  // so the card said "No workouts yet" until the next save. The first load (above) reads the opening range.
+  useEffect(() => {
+    if (!rangeNeedsRead(lastRead.current, range)) return;
     void historyStamp()
       .catch((e) => {
         reportCaught('profile-tab/history-stamp', e);
         return null;
       })
-      .then((stamp) => loadChart(r, stamp));
-  };
+      .then((stamp) => loadChart(range, stamp));
+  }, [range, loadChart]);
 
   const loadMore = useCallback(async (): Promise<void> => {
     if (!next || more === 'loading') return;

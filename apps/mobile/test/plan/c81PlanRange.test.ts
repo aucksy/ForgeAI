@@ -2,8 +2,8 @@
  * R-769 (No Gaps, Full lane): family C-81. Every chart range (opening, remembered, tapped) goes through ONE plan
  * check, so a Basic member's chart never draws past 3 months, and the tap reads the plan at the tap.
  * Design: docs/designs/R-769.md (FN-A5-phone-tracker-components-1-2-01; G2 fixes A1, A2 and the exact guard).
- * G3: written before the build as expected-to-fail (`it.fails`); the build flips them back to `it`.
- * The hook module is loaded by name so this file runs before it exists.
+ * G3: written before the build as expected-to-fail (`it.fails`); the G4 build flipped them back to `it`.
+ * The hook module is loaded by name (it did not exist when these were written).
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -58,7 +58,7 @@ beforeEach(() => {
 });
 
 describe('C-81 one plan check for every range (R-769)', () => {
-  it.fails('Basic: an opening or remembered long range is drawn as the free range, on every chart', async () => {
+  it('Basic: an opening or remembered long range is drawn as the free range, on every chart', async () => {
     const { usePlanRange } = await hook();
     for (const c of CHARTS) {
       for (const r of c.long) expect(usePlanRange<string>(r, c.fallback, vi.fn()).range, c.name).toBe(c.fallback);
@@ -66,7 +66,7 @@ describe('C-81 one plan check for every range (R-769)', () => {
     }
   });
 
-  it.fails('Basic: a tap on a long range asks once and does not change the chart', async () => {
+  it('Basic: a tap on a long range asks once and does not change the chart', async () => {
     const { usePlanRange } = await hook();
     for (const c of CHARTS) {
       for (const r of c.long) {
@@ -80,7 +80,7 @@ describe('C-81 one plan check for every range (R-769)', () => {
     }
   });
 
-  it.fails('Basic: a tap on a range inside the free part changes the chart and asks nothing', async () => {
+  it('Basic: a tap on a range inside the free part changes the chart and asks nothing', async () => {
     const { usePlanRange } = await hook();
     const set = vi.fn();
     usePlanRange<string>('3m', '30d', set).pick('30d');
@@ -89,7 +89,7 @@ describe('C-81 one plan check for every range (R-769)', () => {
     expect(plan.explain).not.toHaveBeenCalled();
   });
 
-  it.fails('the "Get Plus" button in the question opens the Plus page', async () => {
+  it('the "Get Plus" button in the question opens the Plus page', async () => {
     const { usePlanRange } = await hook();
     usePlanRange<string>('3m', '3m', vi.fn()).pick('all');
     const openPlus = plan.explain.mock.calls[0]?.[1] as (() => void) | undefined;
@@ -97,7 +97,7 @@ describe('C-81 one plan check for every range (R-769)', () => {
     expect(plan.push).toHaveBeenCalledWith('/plus');
   });
 
-  it.fails('Plus (or every feature open): every range is kept and every tap goes through', async () => {
+  it('Plus (or every feature open): every range is kept and every tap goes through', async () => {
     const { usePlanRange } = await hook();
     plan.drawn = plan.OPEN;
     plan.now = plan.OPEN;
@@ -113,7 +113,7 @@ describe('C-81 one plan check for every range (R-769)', () => {
     expect(plan.explain).not.toHaveBeenCalled();
   });
 
-  it.fails('the tap reads the plan at the tap: drawn open, closed by the time of the tap, it asks (G2 A2)', async () => {
+  it('the tap reads the plan at the tap: drawn open, closed by the time of the tap, it asks (G2 A2)', async () => {
     const { usePlanRange } = await hook();
     plan.drawn = plan.OPEN;
     const set = vi.fn();
@@ -124,7 +124,7 @@ describe('C-81 one plan check for every range (R-769)', () => {
     expect(plan.explain).toHaveBeenCalledTimes(1);
   });
 
-  it.fails('the tap reads the plan at the tap: drawn closed, open by the time of the tap, it goes through', async () => {
+  it('the tap reads the plan at the tap: drawn closed, open by the time of the tap, it goes through', async () => {
     const { usePlanRange } = await hook();
     const set = vi.fn();
     const p = usePlanRange<string>('3m', '3m', set);
@@ -134,7 +134,7 @@ describe('C-81 one plan check for every range (R-769)', () => {
     expect(plan.explain).not.toHaveBeenCalled();
   });
 
-  it.fails('Profile reads bars again when the drawn range changes without a tap (G2 A1)', async () => {
+  it('Profile reads bars again when the drawn range changes without a tap (G2 A1)', async () => {
     const { rangeNeedsRead } = await hook();
     expect(rangeNeedsRead(null, 'weeks')).toBe(false); // nothing read yet: the first load reads
     expect(rangeNeedsRead('weeks', 'weeks')).toBe(false);
@@ -142,7 +142,7 @@ describe('C-81 one plan check for every range (R-769)', () => {
     expect(rangeNeedsRead('weeks', 'year')).toBe(true); // plan opened (or a tap): read the remembered range
   });
 
-  it.fails('one rule answers both the drawn range and the tap', () => {
+  it('one rule answers both the drawn range and the tap', () => {
     expect(F.rangeAllowed('3m', plan.FREE)).toBe(true);
     expect(F.rangeAllowed('weeks', plan.FREE)).toBe(true);
     expect(F.rangeAllowed('30d', plan.FREE)).toBe(true);
@@ -182,13 +182,13 @@ function sources(): [string, string][] {
 describe('C-81 family guard: no chart wires its own plan check (R-769)', () => {
   const ALL = sources();
 
-  it.fails('only the plan files call the chart plan rules', () => {
+  it('only the plan files call the chart plan rules', () => {
     const allowed = new Set(['cloud/limits.ts', 'cloud/limitsFlag.ts', 'plan/usePlanRange.ts']);
     const bad = ALL.filter(([f, t]) => !allowed.has(f) && /\b(chartAllowed|rangeForPlan|chartMonthsAllowed)\(/.test(t)).map(([f]) => f);
     expect(bad).toEqual([]);
   });
 
-  it.fails('every screen that holds a chart range gets it from usePlanRange', () => {
+  it('every screen that holds a chart range gets it from usePlanRange', () => {
     const holders = ALL.filter(([f, t]) => f.endsWith('.tsx') && /useState<\s*(ChartRange|StatRange|DistRange)\b|\bs\.chartRange\b/.test(t));
     expect(holders.length).toBeGreaterThanOrEqual(4);
     for (const [f, t] of holders) {
@@ -202,7 +202,7 @@ describe('C-81 family guard: no chart wires its own plan check (R-769)', () => {
     }
   });
 
-  it.fails('every range control is fed by usePlanRange', () => {
+  it('every range control is fed by usePlanRange', () => {
     const shows = ALL.filter(([f, t]) => f.endsWith('.tsx') && /options=\{(CHART_RANGES|STAT_RANGES|DIST_RANGES)\}|CHART_RANGES\.map/.test(t));
     expect(shows.length).toBeGreaterThanOrEqual(3);
     for (const [f, t] of shows) {
@@ -214,12 +214,12 @@ describe('C-81 family guard: no chart wires its own plan check (R-769)', () => {
     expect(profile).toMatch(/onRange=\{pickRange\}/);
   });
 
-  it.fails('Statistics checks both its range and its period', () => {
+  it('Statistics checks both its range and its period', () => {
     const stats = ALL.find(([f]) => f === 'app/stats.tsx')?.[1] ?? '';
     expect(stats.match(/usePlanRange\(/g)?.length).toBe(2);
   });
 
-  it.fails('Profile reads bars when the drawn range changes (G2 A1)', () => {
+  it('Profile reads bars when the drawn range changes (G2 A1)', () => {
     const profile = ALL.find(([f]) => f === 'app/(tabs)/profile.tsx')?.[1] ?? '';
     expect(profile).toMatch(/rangeNeedsRead\([^)]*,\s*range\)/);
   });

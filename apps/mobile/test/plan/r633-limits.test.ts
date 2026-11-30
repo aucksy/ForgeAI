@@ -34,9 +34,11 @@ describe('R-633 a chart opens inside the free part (A6)', () => {
   });
 
   it('the exercise chart and Profile both use it', () => {
+    // R-769 (C-81): the screens now reach rangeForPlan through the one hook, plan/usePlanRange.ts.
     for (const f of ['tracker/components/ExerciseMetricChart.tsx', 'app/(tabs)/profile.tsx']) {
-      expect(readFileSync(join(SRC, f), 'utf8')).toMatch(/rangeForPlan\(/);
+      expect(readFileSync(join(SRC, f), 'utf8')).toMatch(/usePlanRange\(/);
     }
+    expect(readFileSync(join(SRC, 'plan/usePlanRange.ts'), 'utf8')).toMatch(/rangeForPlan\(/);
   });
 });
 

@@ -31,5 +31,13 @@ export function monthsOfRange(range: string): number | null {
  * open the range is kept. The remembered choice itself is not changed (it comes back with Plus). PURE.
  */
 export function rangeForPlan<R extends string>(range: R, freeFallback: R, a: MemberAccess): R {
-  return chartMonthsAllowed(a, monthsOfRange(range)) ? range : freeFallback;
+  return rangeAllowed(range, a) ? range : freeFallback;
+}
+
+/**
+ * R-769 (C-81): the one answer to "may this plan draw this chart range?", used for the range a chart is drawn on
+ * (rangeForPlan) and for a tapped range (plan/usePlanRange). PURE.
+ */
+export function rangeAllowed(range: string, a: MemberAccess): boolean {
+  return chartMonthsAllowed(a, monthsOfRange(range));
 }
