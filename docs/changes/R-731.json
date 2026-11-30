@@ -72,7 +72,7 @@
     },
     "G4_build": {
       "done": false,
-      "evidence": "",
+      "evidence": "IN PROGRESS (30 Nov 2026): code commit a24fb119f on main. Runs: CI 46471214917 (vitest+typecheck), Wear OS build 46471215171 (forge-rest JVM tests), Device QA only=u731 owner profile 46471351027, iPhone build 46471409806. Fill results when they finish.",
       "checks": {
         "iphone_build": ""
       }
