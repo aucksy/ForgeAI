@@ -14,6 +14,7 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Workout$"
     index: 0
+# in-view: the round button floats over every screen at a fixed spot, it never scrolls
 - extendedWaitUntil:
     visible: "^Send feedback about this screen$"
     timeout: 30000
@@ -21,12 +22,14 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Profile$"
     index: 0
+# in-view: the round button floats over every screen at a fixed spot, it never scrolls
 - extendedWaitUntil:
     visible: "^Send feedback about this screen$"
     timeout: 30000
 - takeScreenshot: rel-704-06b-bubble-profile
 # ---------------------------------------------------------------- P6. a list screen and a pinned-button screen
 - openLink: "mettleup://routines"
+# in-view: the round button floats over every screen at a fixed spot, it never scrolls
 - extendedWaitUntil:
     visible: "^Send feedback about this screen$"
     timeout: 30000
@@ -36,12 +39,14 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Body weight in (kg|lb)"
     timeout: 30000
+# in-view: the round button floats over every screen at a fixed spot, it never scrolls
 - extendedWaitUntil:
     visible: "^Send feedback about this screen$"
     timeout: 15000
 - takeScreenshot: rel-704-06d-bubble-pinned-button
 # Neighbour: a tap on the round button still opens the feedback sheet.
 - tapOn: "^Send feedback about this screen$"
+# in-view: the feedback sheet opens from the bottom with its box at the top
 - extendedWaitUntil:
     visible: "^Type here, or tap Speak$"
     timeout: 15000
@@ -59,7 +64,9 @@ appId: com.mettleup.app
       FIND: 'Automatic follows your phone\.'
 # in-view: the three choices sit right under the line sub-see just brought into view
 - assertVisible: "^Automatic$"
+# in-view: the same row as Automatic
 - assertVisible: "^Light$"
+# in-view: the same row as Automatic
 - assertVisible: "^Dark$"
 - assertNotVisible: ".*Same as phone.*"
 - assertNotVisible: ".*the app turns light or dark when your phone does.*"

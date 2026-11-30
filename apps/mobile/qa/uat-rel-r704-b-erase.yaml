@@ -53,6 +53,7 @@ appId: com.mettleup.app
     visible:
       id: "erased-note"
     timeout: 60000
+# in-view: the words of the bar just waited for
 - assertVisible: 'Everything erased\.'
 - assertVisible:
     id: "intro-screens"
