@@ -2646,7 +2646,7 @@ part_u690() {
 # qa/r705_narrow.py fails on a view cut at the window's edge, a KG / REPS box under 40 dp or a wrapped Finish.
 # Pictures rel-705-*.png.
 part_u705() {
-  local rc=0 dpi rot t
+  local rc=0 dpi rot t sw
   uat_flow uatr705 uat-rel-r705-narrow.yaml || { status=1; return 1; }
   mkdir -p "$OUT/feel" "$OUT/uat-release"
   dpi=$(adb shell wm density | tr -d '\r' | sed -n 's/^Override density: //p')
@@ -2658,6 +2658,17 @@ part_u705() {
   adb shell wm set-ignore-orientation-request true >/dev/null 2>&1 || true
   adb shell wm set-letterbox-style --isEducationEnabled false >/dev/null 2>&1 || true
   adb shell settings put system user_rotation 1; sleep 6
+  # The moment right after the turn. At text 2.0 the list may show the card's top with the sets one swipe below
+  # (run 46362059347: nothing pulled the ticked row into view once its box lost the cursor). A member swipes the
+  # list to the sets, so the check does too (inside the list, up to 3 swipes), then measures the boxes.
+  feel_shot r705-side-turned
+  t=r705-side-turned
+  for _ in 1 2 3; do
+    python3 "$QA_DIR/r705_narrow.py" --box-in-view "${dpi:-0}" "$(feel_tree $t)" && break
+    sw=$(python3 "$QA_DIR/r705_narrow.py" --list-swipe "${dpi:-0}" "$(feel_tree $t)") || break
+    adb shell input swipe $sw 800; sleep 2
+    t=r705-side-probe; feel_shot $t
+  done
   feel_shot r705-side-workout
   # Back closes the sheet only when it opened (else Back would minimise the workout and fail the later steps too).
   uat_flow uatr705b uat-rel-r705-finish.yaml && { sleep 1; feel_shot r705-side-finish-sheet; adb shell input keyevent 4; sleep 2; } || rc=1
@@ -2668,14 +2679,14 @@ part_u705() {
   sleep 6
   feel_shot r705-upright-again
   adb shell settings put system accelerometer_rotation "${rot:-1}" >/dev/null 2>&1 || true
-  for t in r705-side-workout r705-side-finish-sheet r705-side-picker; do
+  for t in r705-side-turned r705-side-workout r705-side-finish-sheet r705-side-picker; do
     log "U705: $t picture $(python3 "$QA_DIR/feel_facts.py" size "$OUT/feel/$t.png" 2>/dev/null | tr '\n' ' ')"
   done
-  python3 "$QA_DIR/r705_narrow.py" "${dpi:-unread}" "$(feel_tree r705-upright)" "$(feel_tree r705-side-workout)" \
+  python3 "$QA_DIR/r705_narrow.py" "${dpi:-unread}" "$(feel_tree r705-upright)" "$(feel_tree r705-side-turned)" "$(feel_tree r705-side-workout)" \
     "$(feel_tree r705-side-finish-sheet)" "$(feel_tree r705-side-picker)" "$(feel_tree r705-side-workout-again)" \
     "$(feel_tree r705-upright-again)" > "$OUT/u705-narrow.txt" 2>&1 || rc=1
   sed 's/^/[u705] /' "$OUT/u705-narrow.txt" | tee -a "$OUT/timeline.txt"
-  for t in upright side-workout side-finish-sheet side-picker side-workout-again upright-again; do
+  for t in upright side-turned side-workout side-finish-sheet side-picker side-workout-again upright-again; do
     cp "$OUT/feel/r705-$t.png" "$OUT/uat-release/rel-705-$t.png" 2>/dev/null || true
   done
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-705-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-705-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done

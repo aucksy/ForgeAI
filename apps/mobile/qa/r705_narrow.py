@@ -1,6 +1,8 @@
 """Part U705 helper (R-705, approval item 19g): is anything on the workout screen cut or squashed in a narrow window?
 
   python3 r705_narrow.py <density> <tree> [<tree> ...]
+  python3 r705_narrow.py --box-in-view <density> <tree>   exit 0 when a KG / REPS box is in the window
+  python3 r705_narrow.py --list-swipe <density> <tree>    prints "x1 y1 x2 y2": a swipe up inside the list
 
 <density> is the phone's dpi (adb shell wm density). Each tree is a uiautomator XML dump or a `maestro hierarchy`
 JSON. The app's window is the tree's first FrameLayout (forced sideways it is a 252 dp letterbox in the middle of
@@ -123,7 +125,54 @@ def check(path, dpi, need_rows=False):
     return bad, head
 
 
+def list_swipe(path):
+    """'x y_from x y_to': drag the workout list up by most of its height (the largest view that scrolls up and down;
+    a full-screen ScrollView that does not scroll is skipped)."""
+    try:
+        raw = open(path, encoding="utf-8", errors="replace").read()
+    except OSError:
+        return None
+    lists = []
+    if "<hierarchy" in raw:
+        try:
+            nodes = ET.fromstring(raw[raw.find("<"):]).iter("node")
+        except ET.ParseError:
+            return None
+        attrs = [n.attrib for n in nodes]
+    else:
+        try:
+            stack = [json.loads(raw[raw.find("{"):])]
+        except ValueError:
+            return None
+        attrs = []
+        while stack:
+            n = stack.pop()
+            attrs.append(n.get("attributes") or {})
+            stack.extend(n.get("children") or [])
+    for a in attrs:
+        cls, b = a.get("class") or "", bounds(a.get("bounds"))
+        if a.get("scrollable") == "true" and b and not cls.endswith("HorizontalScrollView") and b[3] - b[1] > 40:
+            lists.append(b)
+    if not lists:
+        return None
+    x1, y1, x2, y2 = max(lists, key=lambda b: (b[2] - b[0]) * (b[3] - b[1]))
+    x, h = (x1 + x2) // 2, y2 - y1
+    return "%d %d %d %d" % (x, y2 - h * 15 // 100, x, y1 + h * 15 // 100)
+
+
 def main(argv):
+    if len(argv) == 4 and argv[1] in ("--box-in-view", "--list-swipe"):
+        if argv[1] == "--list-swipe":
+            sw = list_swipe(argv[3])
+            if sw:
+                print(sw)
+            return 0 if sw else 1
+        try:
+            dpi = float(argv[2])
+        except ValueError:
+            dpi = 0
+        bad, _ = check(argv[3], dpi or 420, need_rows=True)
+        return 1 if any("no KG / REPS box" in b for b in bad) else 0
     if len(argv) < 3:
         print(__doc__)
         return 2
