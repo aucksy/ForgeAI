@@ -57,8 +57,8 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Built in commit 9edf75dc3 on main. apps/mobile/src/app/library/new.tsx: the own-exercise limit branch now awaits the pop-up and turns busy off (savingRef and setSaving), so Save works again with the form unchanged; a saved mark set right after the row is created or updated decides how a later failure ends (log and leave, never 'Could not save', never a second save) and keeps picked photos on close. apps/mobile/src/tracker/exerciseSaveEnd.ts (new, pure): saveEnd() and dropPickedOnClose(). apps/mobile/test/library/r702-save-after-limit.test.ts: all 13 checks are plain it (it.fails marks removed), static import of the new module. scripts/ci/busy_reset_ratchet.py with scripts/ci/busy-reset-baseline.json: named list of 31 handlers today; the old new.tsx gives onSave::Saving and onSave::savingRef, the fixed file gives none; Bag onPlace and PayPanel start sit on the clean_up_first list. scripts/ci/test_busy_reset_ratchet.py: 13 unittest checks passed locally in 6 seconds. Two CI steps added after 'Silent-catch ratchet' in .github/workflows/ci.yml. apps/mobile/qa/uat-rel-r702-limit.yaml (flow_scroll_lint clean) and part_u702 in run-device-qa.sh (only=u702): plan off first save, qa-plan?gate=1&day=31, own exercises until the 7-of-your-own pop-up, Not now and Save again, See MettleUp Plus and back, Already in your library, merge, bought via qa-plan?bought=yearly then back and save, ends with qa-plan?reset=1; never taps Buy. Cloud runs started on 9edf75dc3: CI 46343012362, Device QA only=u702 profile default 46343056075, profile owner 46343058883; their results are judged at G6."
     },
     "G5_review": {
       "done": false,
@@ -110,6 +110,12 @@
       "date": "2026-11-30",
       "by": "helper of chat 939ae594",
       "note": "vitest file with 10 expected-to-fail and 3 holding checks; card active"
+    },
+    {
+      "gate": "G4_build",
+      "date": "2026-11-30",
+      "by": "helper of chat 939ae594",
+      "note": "fix, pure end rule, it.fails removed, busy-reset ratchet with tests, phone flow u702; commit 9edf75dc3"
     }
   ],
   "escapes": [],
