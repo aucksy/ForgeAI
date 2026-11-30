@@ -64,7 +64,7 @@ jobs:
           pod install 2>&1 | tee "$OUT/pod-install.log"
 
       # R-716: every required-reason API the native libraries declare must be in app.json ios.privacyManifests.
-      # The run goes on to the pictures either way; "Apple basics passed" at the end fails the job.
+      # The run goes on to the pictures either way; "Apple basics and gallery save passed" at the end fails the job.
       - name: Privacy reasons of the libraries (R-716 scan)
         id: privacy_scan
         continue-on-error: true
@@ -325,7 +325,11 @@ jobs:
       # R-716: "Save to phone gallery" on the iPhone (the share menu's "Save Image" asks to add to photos with
       # app.json's NSPhotoLibraryAddUsageDescription line). An undated sample picture goes into the simulator's
       # photos first, so the picker has a picture and the app's "When was this photo taken?" shows too.
+      # The flow's own result gates the job in "Apple basics and gallery save passed (R-716)": run 46484165807
+      # went green while the flow had failed (the pipe into tee hid maestro's exit code). The flow checks the
+      # iPhone Photos count rose by one, so a save that silently does nothing now turns the run red.
       - name: Save to phone gallery (Maestro)
+        id: gallery
         if: steps.maestro.outcome == 'success' && env.CRASHED != '1'
         continue-on-error: true
         timeout-minutes: 20
@@ -335,7 +339,8 @@ jobs:
           xcrun simctl addmedia "$UDID" "$GITHUB_WORKSPACE/apps/mobile/qa/fixtures/sample-progress-1.png"
           maestro --device "$UDID" test "$GITHUB_WORKSPACE/apps/mobile/qa/ios-save-to-gallery.yaml" \
             --test-output-dir "$OUT/maestro-gallery" --debug-output "$OUT/maestro-gallery" 2>&1 | tee "$OUT/maestro-gallery.log"
-          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-gallery" -name 'ios-2*.png' \
+          rc=${PIPESTATUS[0]}
+          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-gallery" \( -name 'ios-2*.png' -o -name 'ios-19*.png' \) \
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
           ls -la "$OUT/shots"
           if xcrun simctl spawn "$UDID" launchctl list | grep -q "com.mettleup.app"; then
@@ -344,6 +349,7 @@ jobs:
             echo "::error::MettleUp is not running after Save to phone gallery (crash?). See crash reports in the artifact."
             echo "CRASHED=1" >> "$GITHUB_ENV"
           fi
+          exit $rc
 
       # R-720 (owner, 30 Nov 2026: "The app need to make the sound even when it's not in foreground"):
       # "Rest is over" with MettleUp in the background (Home), open (no banner: the app's own sound is the
@@ -439,11 +445,11 @@ jobs:
           done
           exit $missing
 
-      - name: Apple basics passed (R-716)
+      - name: Apple basics and gallery save passed (R-716)
         if: always()
         run: |
-          echo "privacy scan: ${{ steps.privacy_scan.outcome }}, built app: ${{ steps.apple_built.outcome }}"
-          [ "${{ steps.privacy_scan.outcome }}" = "success" ] && [ "${{ steps.apple_built.outcome }}" = "success" ]
+          echo "privacy scan: ${{ steps.privacy_scan.outcome }}, built app: ${{ steps.apple_built.outcome }}, gallery save: ${{ steps.gallery.outcome }}"
+          [ "${{ steps.privacy_scan.outcome }}" = "success" ] && [ "${{ steps.apple_built.outcome }}" = "success" ] && [ "${{ steps.gallery.outcome }}" = "success" ]
 
       - name: Rest alert passed (R-720)
         if: always()
