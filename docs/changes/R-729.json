@@ -13,7 +13,7 @@
     "F293"
   ],
   "approved_by": "Full lane: no owner yes needed (change-360, 29 Nov 2026). Coordinator 30 Nov 2026: decide what the member sees, never delete a member's exercises, no price or plan rule changes (the existing 7 applies everywhere).",
-  "status": "active",
+  "status": "done",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "",
@@ -71,32 +71,32 @@
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Code review by a helper that did not write the code (code-review at high), one round over both cards (R-727 and R-729 share the build): 2 important and 2 smaller points plus 3 notes. Fixed in 3727e6d1a (CI green in 46478229024): A1 a machine or cable card never takes its grey weight hint from another routine, live or while editing a past workout; B2 no drop rows are copied from another routine. Kept and written down: B3 an update to an imported file makes its exercises before the limit question (the count then already includes them; the limit is off today); B4 with no room left the routines come in with those exercises left out (the question says so); C: 'Same folder' has no Target fallback of its own, a gym's plan and workout of the day sync with no maximum, exercises from Hevy files or the AI are not counted, own exercises inside gym routines are not counted (gym folder rule R-702). Picture review and words below.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
-        "iphone_pictures": ""
+        "pictures": "Device QA in the cloud, owner profile: run 46475016465 (6443723aa, part u729) passed: rel-r729-01-question (a file with 3 new exercises at 7 of 7), rel-r729-02-not-now-nothing-added, rel-r729-03-added-left-out (the notice names the 3 left out), rel-r729-04-folder, rel-r729-05-plus-whole (Plus: the whole file), rel-r729-06-reset.",
+        "screen_facts": "Checked by eye: one pop-up with two buttons (Add routines, Not now) and one notice with Close, both the app's existing sheet; nothing else on the page moves.",
+        "feel_review": "fresh-eyes-screens (one reviewer, pictures only, with the moment line) read the u727 and u729 pictures: 21 findings. Fixed in code: 0. Written down: (1) under 'Same routine' the curl's card shows rows filled 30 x 12/12/11 with no Target box and no reason, while 'Any workout' shows the box and its reason: by design (R-727 note B3, the R-660 D rule: from another routine the Target plans the rows but sets no bar to beat; the member chose 'Same routine'), and the box itself is R-725's area this round; (2) the Previous line shows the date alone: the demo's workouts have no name, the name form ('Previous: 25 Nov · Pull Day A') is in the unit test; (11, 13, 14) the import pop-up and the 'Routines added' notice could say more (a count, a mark on the routine): the limit is switched off for everyone today, so no member sees these yet, passed to the fix queue for when it is switched on; (12, 15-18) word choices in the import sheet, kept after the member-words read; the rest are screens this change does not touch and the BEFORE pictures show the same: the Any workout box repeats its numbers (R-707/R-732 area), the band pull shows as bodyweight with blank rows, the Settings page layout, the Workout tab's folder wrap, the chat button over Start routine and the icon labels.",
+        "words": "member-words with a fresh reader (ab41d82630fb48747; no Gemini, the owner did not ask for it): every new line read; fixed in a1a79399f and 3ba11524f: the pop-up says what an own exercise is ('ones not in the app's list'), how many fit and what happens to the rest; the notice names what was left out ('Left out of the routines (over Basic's 7 exercises of your own): ...'); the Same routine setting line says the first time in a routine reads your latest other workout. No banned word ('session', 'volume', 'PR').",
+        "iphone_pictures": "Not owed: switch.json has no iphone_runs; on iPhone everything is open so the question never shows (the all-open unit test). iPhone run 46475102279 on 6443723aa (all phone flows on the simulator): the picture of the card shows 'Previous: 24 Nov' and its Target box; one step in ios-full-workout did not find 'Skip rest' after the first tick, while 4 later flows in the same run show 'Skip rest' normally (a flaky step, not this change)."
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Proven by driven runs: r729ExerciseLimit.test.ts (13 tests, 8 written to fail first) and r702-plans-at-limit 3 green in CI 46478229024; Device QA u729 passed in run 46475016465 on the owner profile.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
-        "paired": "",
-        "iphone_flows": "",
-        "iphone_life_events": ""
+        "life_events": "u729 drives the pop-up twice (Not now, then Add routines) and the notice after; the app is reset and the folder re-read (rel-r729-04, -06). A pop-up open across turn or kill is the app's existing sheet (R-750 pattern runs it); the question asks again on the next import, nothing is half-made (the Not now test makes nothing).",
+        "regression_30d": "R-702 and R-708 (the limit words and the gym folder rule) touched this in 30 days: their locks r702-limit-note 8, r708-limit-words 8 and r702-plans-at-limit 3 green in 46478229024; a gym's plan still opens whole (rel-r729-05 and the plain test).",
+        "untested_neighbours": "The family walk test lists every place that makes an own exercise (the New exercise form, the member's file, the two gym syncs); each has a test row.",
+        "new_person": "Not owed: touches has no links.",
+        "paired": "Not owed: touches has no watch.",
+        "iphone_flows": "Not owed: switch.json has no iphone_runs; the all-open side is a unit test. iPhone run 46475102279 on 6443723aa (all phone flows on the simulator): the picture of the card shows 'Previous: 24 Nov' and its Target box; one step in ios-full-workout did not find 'Skip rest' after the first tick, while 4 later flows in the same run show 'Skip rest' normally (a flaky step, not this change).",
+        "iphone_life_events": "Not owed: switch.json has no iphone_runs."
       }
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "On main: tests 7859db828, build 8c16adafd, flows a495ba177, review fixes 3727e6d1a, words a1a79399f (CI 46478229024 green on 3ba11524f), flows 6443723aa; this card, the owner list and the fix queue in the commit that sets status done. Which version people have: none yet holds it; it reaches Android phones with the next version the owner releases (the limit itself stays switched off). Owner list row F293 now says 'Waiting for release' with what a member sees; scripts/audit/fix_queue.py run again. No living map is named for this project. Nothing released, tagged or uploaded; no server, price or plan change."
     }
   },
   "gate_log": [
@@ -127,6 +127,15 @@
       "A": 0,
       "B": 1,
       "C": 0
+    },
+    {
+      "at": "2026-12-01",
+      "gates": [
+        "G5_review",
+        "G6_proven",
+        "G7_delivered"
+      ],
+      "note": "G5 code review (A1, B2 fixed), feel review written down, words; G6 u729; G7 inbox F293"
     }
   ],
   "escapes": [],

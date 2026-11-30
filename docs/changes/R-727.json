@@ -15,7 +15,7 @@
     "F285"
   ],
   "approved_by": "Full lane: no owner yes needed (change-360, 29 Nov 2026). The owner's own find (28 Nov 2026, R-643) and the planned fix in the Project Tracker (F285 'How it will work'); coordinator 30 Nov 2026: 'We have to keep going'.",
-  "status": "active",
+  "status": "done",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "",
@@ -73,32 +73,32 @@
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Code review by a helper that did not write the code (code-review at high), one round over both cards (R-727 and R-729 share the build): 2 important and 2 smaller points plus 3 notes. Fixed in 3727e6d1a (CI green in 46478229024): A1 a machine or cable card never takes its grey weight hint from another routine, live or while editing a past workout; B2 no drop rows are copied from another routine. Kept and written down: B3 an update to an imported file makes its exercises before the limit question (the count then already includes them; the limit is off today); B4 with no room left the routines come in with those exercises left out (the question says so); C: 'Same folder' has no Target fallback of its own, a gym's plan and workout of the day sync with no maximum, exercises from Hevy files or the AI are not counted, own exercises inside gym routines are not counted (gym folder rule R-702). Picture review and words below.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
-        "iphone_pictures": ""
+        "pictures": "Device QA in the cloud, owner profile (his phone size): run 46484484912 (0f4221932, part u727) passed: rel-r727-01-same-routine-setting, rel-r727-02 (the curl's card in a routine new to it: PREVIOUS 30 x 9/8/7, rows filled, 'Previous: 25 Nov' under the name), rel-r727-03 (R727 Band Pull, never done: blank, no 'Previous:' line), rel-r727-04-any-workout-same. Life events run 46485411658 (aa3ed8777): rel-r727-l-sideways, -upright, -wake, -reopened, rel-r727-l1-back-from-home, rel-r727-l2-after-turn-screen-off-killed. Before: the owner's own note (F285) and the run 46467040769 picture on the old flow.",
+        "screen_facts": "Checked by eye against the pictures: one new line under the name (date, and the workout's name when it has one); no new control; the PREVIOUS column and the rows are the existing ones.",
+        "feel_review": "fresh-eyes-screens (one reviewer, pictures only, with the moment line) read the u727 and u729 pictures: 21 findings. Fixed in code: 0. Written down: (1) under 'Same routine' the curl's card shows rows filled 30 x 12/12/11 with no Target box and no reason, while 'Any workout' shows the box and its reason: by design (R-727 note B3, the R-660 D rule: from another routine the Target plans the rows but sets no bar to beat; the member chose 'Same routine'), and the box itself is R-725's area this round; (2) the Previous line shows the date alone: the demo's workouts have no name, the name form ('Previous: 25 Nov · Pull Day A') is in the unit test; (11, 13, 14) the import pop-up and the 'Routines added' notice could say more (a count, a mark on the routine): the limit is switched off for everyone today, so no member sees these yet, passed to the fix queue for when it is switched on; (12, 15-18) word choices in the import sheet, kept after the member-words read; the rest are screens this change does not touch and the BEFORE pictures show the same: the Any workout box repeats its numbers (R-707/R-732 area), the band pull shows as bodyweight with blank rows, the Settings page layout, the Workout tab's folder wrap, the chat button over Start routine and the icon labels.",
+        "words": "member-words with a fresh reader (ab41d82630fb48747; no Gemini, the owner did not ask for it): every new line read; fixed in a1a79399f and 3ba11524f: the pop-up says what an own exercise is ('ones not in the app's list'), how many fit and what happens to the rest; the notice names what was left out ('Left out of the routines (over Basic's 7 exercises of your own): ...'); the Same routine setting line says the first time in a routine reads your latest other workout. No banned word ('session', 'volume', 'PR').",
+        "iphone_pictures": "Not owed: switch.json has no iphone_runs. iPhone run 46475102279 on 6443723aa (all phone flows on the simulator): the picture of the card shows 'Previous: 24 Nov' and its Target box; one step in ios-full-workout did not find 'Skip rest' after the first tick, while 4 later flows in the same run show 'Skip rest' normally (a flaky step, not this change)."
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Proven by driven runs: r727PreviousFallback.test.ts (21 tests, 12 written to fail first), previousSourceReal 7 and r660OtherRoutine 9 green in CI 46478229024; Device QA u727 passed in run 46484484912 and with its life events in run 46485411658; u729 in run 46475016465.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
-        "paired": "",
-        "iphone_flows": "",
-        "iphone_life_events": ""
+        "life_events": "Run 46485411658 (aa3ed8777, part u727) passed, owner profile, the curl's card from another routine open: L1 turn the phone sideways and back (rel-r727-l-sideways, -upright: the app stays upright, the card unchanged), L2 screen off and on (rel-r727-l-wake), L3 home and back (rel-r727-l1-back-from-home), L4 the app killed in the background and opened again (rel-r727-l-reopened shows 'Workout in progress', Resume), then flow b resumes and finds the same card: 'Previous: 25 Nov', PREVIOUS 30 x 9/8/7, rows 30 x 12/12/11 (rel-r727-l2-after-turn-screen-off-killed). The card keeps its line and numbers in every one.",
+        "regression_30d": "Commits in 30 days on the history reads (R-660 targets, R-702, R-707 box, R-708 words, R-637): driven again: 'Any workout' gives the same card as before (rel-r727-04 and rel-r727-04-any-workout-same in flow b), a never-done exercise stays blank (rel-r727-03), u729 (import and plans) in run 46475016465; unit locks r637FeelReview2 34, r702 3+8, r708 8, historyScope green in 46478229024.",
+        "untested_neighbours": "Every path that builds a card was run with a test of the same history (G0 family guard): start a routine, add mid-workout, editing a past workout (r727 rows 2, 2a, 8a); the row weight hint for machines (row 9, review fix A1); warm-ups not copied (row 11); drops not copied (B2).",
+        "new_person": "Not owed: touches has no links.",
+        "paired": "Not driven: a real phone and watch cannot be paired in CI (scripts/ci/watch_lock_phone.sh). No watch file changed; the watch reads the phone's draft rows, whose shape is unchanged (G3 item_kinds). Named 2-minute check before release: start a routine with an exercise new to it on the phone, the watch shows the same PREVIOUS numbers.",
+        "iphone_flows": "Not owed: switch.json has no iphone_runs. iPhone run 46475102279 on 6443723aa (all phone flows on the simulator): the picture of the card shows 'Previous: 24 Nov' and its Target box; one step in ios-full-workout did not find 'Skip rest' after the first tick, while 4 later flows in the same run show 'Skip rest' normally (a flaky step, not this change).",
+        "iphone_life_events": "Not owed: switch.json has no iphone_runs; shared code, no platform branch."
       }
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "On main: tests 7859db828, build 8c16adafd, flows a495ba177, review fixes 3727e6d1a, words a1a79399f and 3ba11524f (CI 46478229024 green), flows 6443723aa, 0f4221932, aa3ed8777; this card, the owner list and the fix queue in the commit that sets status done. Which version people have: none yet holds it; it reaches Android phones with the next version the owner releases, and iPhones with the App Store version after that (shared code). Owner list row F285 now says 'Waiting for release' with what a member sees; scripts/audit/fix_queue.py run again. No living map is named for this project. Nothing released, tagged or uploaded; no server or database change. Overlap named: activeWorkoutStore.ts is also R-725's file."
     }
   },
   "gate_log": [
@@ -129,6 +129,15 @@
       "A": 0,
       "B": 1,
       "C": 0
+    },
+    {
+      "at": "2026-12-01",
+      "gates": [
+        "G5_review",
+        "G6_proven",
+        "G7_delivered"
+      ],
+      "note": "G5 code review (A1, B2 fixed), feel review 21 written down, words; G6 u727 + life events, u729; G7 inbox F285"
     }
   ],
   "escapes": [],
