@@ -70,17 +70,17 @@
       "done": false,
       "evidence": "Commits 48fa022eb (build: app.json iPhone keys, permission words, lock sheet, import swipe, key rebuild, scans), 3e1ff38f2 (L01 test reads only the backup key), 5e931e06f (Save to phone gallery simulator check), 4540d23de (Google library's UserDefaults reason C56D.1), 67f708f19 (gallery check opens the Body row by swiping). CI 46385677236 on 3e1ff38f2: success (6523 tests); CI 46393210076 on 4540d23de: success. iPhone build 46393226788 on 4540d23de: build, privacy scan of every library and Apple basics in the built app all success (minimum iOS 18.0, no export-encryption question, privacy file inside the app, applinks for app.mettleup.fit and forgeai.aakashpahuja.in, 5 purpose lines match, no Face ID line); the run went red only on the gallery pictures (see G6). Earlier iPhone build 46384320377 found the missing C56D.1 reason, fixed in 4540d23de.",
       "checks": {
-        "iphone_build": "iPhone run 46393226788 on 4540d23de: build, privacy scan and Apple basics in the built app success.",
-        "android_run": "Pending: Android emulator run 46404395538 on 51a223268 (parts u461 Plus and gym locks, w real workout, i) to prove Android did not change."
+        "iphone_build": "iPhone runs 46393226788 (4540d23de), 46459442317 (331f957c9), 46475102279 (6443723aa) and 46500608711 (c49d15b8e): build, privacy scan of every library and Apple basics in the built app all success in each.",
+        "android_run": "Android emulator run 46404395538 on 51a223268: parts A-F, H1-H3, P1, P2, I, u461, W passed, crash scan clean. Part G failed there and in rerun 46423585796: the floating Help button covers the routine folder's menu, so Help and feedback opens. Known neighbour failure owned by R-704 (bubble over row ends); android_run closes on 46404395538 when R-704's part G run is green."
       }
     },
     "G5_review": {
       "done": false,
       "evidence": "",
       "checks": {
-        "pictures": "iPhone run 46393226788 (simulator): 15 pictures ios-01..08 and ios-10..16 read by eye, same screens as run 46384320377: onboarding, welcome, Workout, Profile rows, Gym, Profile, Settings with the Not on iPhone yet row, workout start, set 1 and 2 with rest, edge swipe stays in the workout, finish sheet, summary 1,050 kg, history. No change from R-716 shows on them (Plus is off, so the lock sheet cannot be reached).",
-        "screen_facts": "",
-        "feel_review": "",
+        "pictures": "Run 46393226788: ios-01..08 and ios-10..16 read by eye (no R-716 change visible; Plus off). Run 46459442317 and 46475102279: gallery pictures ios-19..27 read: Photos before (7 Photos), picker, undated-photo question, viewer, share list, the iPhone question with our line, after-save, photos page, iPhone Photos.",
+        "screen_facts": "ios-24 (run 46475102279): iPhone question 'MettleUp would like to add to your Photos' with our line 'MettleUp adds a picture or video to your photos only when you choose \"Save Image\" or \"Save Video\" in the share menu.' ios-25 is byte-identical to ios-22 (160959 bytes): no confirmation after saving.",
+        "feel_review": "Fresh-eyes review (agent a8d0ca180f67a9c53) on ios-20..27: serious = no 'Saved' confirmation, share list instead of a direct save, (Photos count unchanged was the test's mis-tap, fixed). Also: the word 'gallery' is Android's, the share list shows the file's long id name. Routed by the owner's coordinator to a new card after R-716: on iPhone the button says 'Save to Photos', saves in one tap with no share list, and shows 'Saved to Photos'. Not built in R-716.",
         "words": "Permission words put in exactly as the coordinator wrote them (docs/designs/R-716-permission-facts.md), microphone line names Help and feedback in all 3 plugins; built app's 5 purpose lines checked by scripts/ci/apple_basics.py in run 46393226788."
       }
     },
@@ -89,8 +89,8 @@
       "evidence": "",
       "checks": {
         "life_events": "Not run: R-716's own screen change (the iPhone lock sheet) cannot be reached while Plus is off; the rest are app settings and system questions.",
-        "regression_30d": "iPhone run 46393226788: first screens (all tabs and Settings) and one full workout by Maestro all green on 4540d23de.",
-        "untested_neighbours": "Save to phone gallery on the simulator: run 46393226788 stopped before the photo picker (the shared row helper tapped the Body row while it sat under the tab bar); flow fixed in 67f708f19, rerun 46404098418 pending.",
+        "regression_30d": "iPhone runs 46393226788 and 46459442317: first screens (all tabs and Settings) and one full workout by Maestro green. Later runs 46475102279 and 46500608711 failed in ios-first-screens / ios-full-workout steps owned by R-720/R-721 flow changes (welcome not seen after Skip; 'Skip rest' not visible after the in-use close), not R-716 files.",
+        "untested_neighbours": "Save to phone gallery on the iPhone simulator. Run 46459442317 went green but saved nothing (simulator log success=NO; the text tap missed Save Image): fixed in 75ad5dac9 (tap by place). Run 46475102279: saved (simulator log 'did complete activity ... SaveToCameraRoll (success=YES)'), the iPhone asked with our add-to-photos line (ios-24), app still running, no error line. The test now also requires the iPhone Photos count to rise by one (e8f6cc60e, af2f6801b, fca9c3db4), and ios.yml now fails the run when this flow fails (c49d15b8e; before that, run 46484165807 was green with the flow failed). Run 46500608711 was correctly red: Photos' welcome page hid the count (test fault, not app). Count proof run pending. (Earlier note naming 46404098418 was wrong: that run was never the gallery proof.)",
         "new_person": "Fresh install with clearState in run 46393226788: welcome, demo data, workout, history.",
         "paired": ""
       }
@@ -128,6 +128,14 @@
       "A": 0,
       "B": 1,
       "C": 0
+    },
+    {
+      "at": "2026-12-01T03:25+05:30",
+      "gate": "G6",
+      "A": 0,
+      "B": 1,
+      "C": 0,
+      "note": "green run hid a failed save; ios.yml now gates on the gallery flow (c49d15b8e)"
     }
   ],
   "escapes": [],
