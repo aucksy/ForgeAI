@@ -58,8 +58,8 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Commit 3e76191db (fold + jump). Tracker-only Python builder, no app CI: scripts/test_owner_inbox_review.py 6/6 pass; rebuilt and published as artifact version 491 (1796059420-4244).",
       "checks": {
         "iphone_build": "n/a: iPhone tag none"
       }
@@ -76,10 +76,10 @@
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Driven in his Chrome on version 491, 30 Nov: Release approval tab count 4; orange 24, 23, 22, 21 at the top; '20 reviewed - tap to see the numbers' folded; item 24 open; opening the fold shows 20 green numbers; tapping 14 opened the folded 'Reviewed' box and landed on item 14, open. Absorb before rebuild: 0 approvals lost.",
       "checks": {
-        "life_events": "",
+        "life_events": "n/a: static page",
         "regression_30d": "",
         "untested_neighbours": "",
         "new_person": "",
@@ -89,8 +89,8 @@
       }
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Live at the tracker URL, version 491 (owner-only page; no store or server)."
     }
   },
   "escapes": []
