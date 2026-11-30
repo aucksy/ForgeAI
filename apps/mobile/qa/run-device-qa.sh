@@ -207,7 +207,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p7 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u638 u461 u702 u721 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 utour feel"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u638 u461 u702 u721 u727 u729 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 utour feel"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -3552,6 +3552,38 @@ part_u721() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# R-727 (F285, 30 Nov 2026): with "Same routine", an exercise new to a routine reads the latest time anywhere and
+# names it. A routine file puts "R727 Arms" (Barbell Curl, done in the demo's Pull Day A) on a fresh demo.
+# Also runs alone with only=u727. Pictures rel-r727-*.png.
+part_u727() {
+  local rc=0
+  gate_flow u727_seed gate-demo.yaml || { status=1; return 1; }
+  adb shell rm -f /sdcard/Download/qa-r727.forgeai.json >/dev/null 2>&1 || true
+  push_fixture "$QA_DIR/fixtures/qa-r727.forgeai.json" /sdcard/Download/qa-r727.forgeai.json
+  adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
+  log "UAT R727: downloads: $(wait_media qa-r727 1 20 downloads) routine file"
+  uat_flow uatr727 uat-rel-r727-previous.yaml || rc=1
+  mkdir -p "$OUT/uat-release"
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r727-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r727-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
+# R-729 (F293, 30 Nov 2026): a routine file on Basic at 7 exercises of your own asks first, then adds the routines
+# without the new ones (named); "Not now" adds nothing; Plus from a gym is never asked.
+# Also runs alone with only=u729. Pictures rel-r729-*.png.
+part_u729() {
+  local rc=0
+  gate_flow u729_seed gate-demo.yaml || { status=1; return 1; }
+  adb shell rm -f /sdcard/Download/qa-r729.forgeai.json >/dev/null 2>&1 || true
+  push_fixture "$QA_DIR/fixtures/qa-r729.forgeai.json" /sdcard/Download/qa-r729.forgeai.json
+  adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
+  log "UAT R729: downloads: $(wait_media qa-r729 1 20 downloads) routine file"
+  uat_flow uatr729 uat-rel-r729-import-limit.yaml || rc=1
+  mkdir -p "$OUT/uat-release"
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r729-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r729-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # Also runs alone with only=u702. Pictures rel-r702-*.png.
 part_u702() {
   local rc=0
@@ -3785,6 +3817,8 @@ qa_runs u458 && ! qa_runs uat && { log "gate part U458 begins"; part_u458; }
 qa_runs u461 && ! qa_runs uat && { log "gate part U461 begins"; part_u461; }
 qa_runs u702 && ! qa_runs uat && { log "gate part U702 begins"; part_u702; }
 qa_runs u721 && ! qa_runs uat && { log "gate part U721 begins"; part_u721; }
+qa_runs u727 && ! qa_runs uat && { log "gate part U727 begins"; part_u727; }
+qa_runs u729 && ! qa_runs uat && { log "gate part U729 begins"; part_u729; }
 qa_runs u482 && ! qa_runs uat && { log "gate part U482 begins"; part_u482; }
 qa_runs u484 && ! qa_runs uat && { log "gate part U484 begins"; part_u484; }
 qa_runs u517 && ! qa_runs uat && { log "gate part U517 begins"; part_u517; }

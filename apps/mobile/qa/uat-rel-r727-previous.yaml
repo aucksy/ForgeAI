@@ -1,0 +1,109 @@
+# Part UAT, R-727 (F285, 30 Nov 2026): with Settings -> Previous numbers -> "Same routine", an exercise new to a
+# routine used to start blank (no PREVIOUS, no next-set numbers) even when it was done in another workout. Now,
+# until it has history in this routine, its card reads the latest time anywhere, and the line under its name says
+# where ("Previous: <date> · Pull Day A"). The routine (qa/fixtures/qa-r727.forgeai.json, pushed to Downloads by
+# part u727): "R727 Arms" with Barbell Curl (the demo did it in Pull Day A) and R727 Band Pull (never done: blank).
+# Types (R-364): setting change (Same routine), happy path (the curl's card names Pull Day A), negative (the band
+# pull, never done anywhere, still has no "Previous:" line), regression (Any workout: the same card the same way),
+# clean up (the workout discarded, Any workout again, a new free month).
+# Pictures rel-r727-*.png. Starts from the demo (gate-demo). Runs alone with only=u727.
+appId: com.mettleup.app
+---
+- runFlow: sub-back-to-tabs.yaml
+# The free month (day 5), so the file's one new exercise is never asked about (R-729).
+- openLink: "mettleup://qa-plan?day=5"
+- runFlow: sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- the setting: Same routine
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "Previous numbers"
+- scrollUntilVisible:
+    element: "^Same routine$"
+    timeout: 30000
+- tapOn: "^Same routine$"
+- scrollUntilVisible:
+    element: "Previous, Target and notes come from the previous time you did it in this routine\\. An exercise new to this routine takes its numbers and Target from your other workouts\\..*"
+    timeout: 30000
+- takeScreenshot: rel-r727-01-same-routine-setting
+# ---------------------------------------------------------------- a routine the curl is new to
+- runFlow:
+    file: sub-uat-r729-import.yaml
+    env:
+      FILE: "qa-r727.*"
+# in-view: the app's notice sheet opens over the page
+- extendedWaitUntil:
+    visible: "Routines added"
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Close$'
+- tapOn: "^Close$"
+- extendedWaitUntil:
+    notVisible: "Routines added"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "^R727 Arms$"
+    centerElement: true
+    timeout: 20000
+- tapOn: "^R727 Arms$"
+- scrollUntilVisible:
+    element: "^Start routine$"
+    centerElement: true
+    timeout: 20000
+- tapOn: "^Start routine$"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- extendedWaitUntil:
+    visible: "More for Barbell Curl"
+    timeout: 30000
+# ---------------------------------------------------------------- happy path: the curl reads Pull Day A
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Previous: .* · Pull Day A$"
+- takeScreenshot: rel-r727-02-curl-previous-from-pull-day
+# Negative: the band pull was never done anywhere, so exactly one card has a "Previous:" line.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "More for R727 Band Pull"
+- assertNotVisible: "^Previous: .* · R727 Arms$"
+- takeScreenshot: rel-r727-03-band-pull-blank
+# ---------------------------------------------------------------- clean up, then regression: Any workout
+- runFlow: sub-uat-r576-discard.yaml
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "Previous numbers"
+- scrollUntilVisible:
+    element: "^Any workout$"
+    timeout: 30000
+- tapOn: "^Any workout$"
+- runFlow: sub-back-to-tabs.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- scrollUntilVisible:
+    element: "^R727 Arms$"
+    centerElement: true
+    timeout: 20000
+- tapOn: "^R727 Arms$"
+- scrollUntilVisible:
+    element: "^Start routine$"
+    centerElement: true
+    timeout: 20000
+- tapOn: "^Start routine$"
+- extendedWaitUntil:
+    visible: "More for Barbell Curl"
+    timeout: 30000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Previous: .* · Pull Day A$"
+- takeScreenshot: rel-r727-04-any-workout-same
+- runFlow: sub-uat-r576-discard.yaml
+- openLink: "mettleup://qa-plan?reset=1"
+- runFlow: sub-back-to-tabs.yaml

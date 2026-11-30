@@ -1,0 +1,17 @@
+{
+  "kind": "forgeai-routines",
+  "version": 1,
+  "folder": "R729 Shared",
+  "routines": [
+    {
+      "name": "R729 Day",
+      "dayType": "full",
+      "exercises": [
+        { "name": "Barbell Curl", "catalogKey": "barbell_curl", "logType": "weight_reps", "sets": 3, "repMin": 8, "repMax": 12, "primary": ["biceps"] },
+        { "name": "R729 Sled Drag", "catalogKey": null, "logType": "weight_reps", "sets": 3, "repMin": 8, "repMax": 12, "primary": ["quads"] },
+        { "name": "R729 Band Walk", "catalogKey": null, "logType": "reps", "sets": 2, "repMin": 15, "repMax": 20, "primary": ["glutes"] },
+        { "name": "R729 Rope Climb", "catalogKey": null, "logType": "reps", "sets": 2, "repMin": 3, "repMax": 6, "primary": ["lats"] }
+      ]
+    }
+  ]
+}

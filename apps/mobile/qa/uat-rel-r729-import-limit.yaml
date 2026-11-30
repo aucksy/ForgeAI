@@ -1,0 +1,189 @@
+# Part UAT, R-729 (F293, 30 Nov 2026): a routine file the member opens obeys Basic's 7 exercises of your own, like
+# typing them by hand. Before, a file made every new exercise past the limit with no word.
+# The file (qa/fixtures/qa-r729.forgeai.json, pushed to Downloads by part u729): one routine "R729 Day" with
+# Barbell Curl (a library exercise: never counts) and 3 exercises the phone does not have.
+# Types (R-364): setup (Basic with mettleup://qa-plan?day=31; own exercises made until the 8th meets the form's
+# pop-up, so the member has 7), the question before anything is made ("This file has 3 new exercises", the count,
+# "none fit"), negative ("Not now" adds nothing: no notice, no folder), happy path ("Add routines": the folder with
+# the routine, the 3 named as left out), Plus from a gym (the same file again, "Update the existing folder": never
+# asked, the 3 made), reset (qa-plan?reset=1).
+# Pictures rel-r729-*.png. Starts from the demo (gate-demo). Runs alone with only=u729.
+appId: com.mettleup.app
+---
+- runFlow: sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- Basic: the free month ended (day 31)
+- openLink: "mettleup://qa-plan?day=31"
+- extendedWaitUntil:
+    visible: "^Your free month has ended$"
+    timeout: 30000
+    optional: true
+# The sheet's backdrop and its x are also called "Close": tap the button under "See your plan" (u461's trap).
+- runFlow:
+    when:
+      visible: "^Your free month has ended$"
+    commands:
+      # in-view: a pop-up sheet over the page, its buttons do not scroll
+      - tapOn:
+          text: "^Close$"
+          below:
+            text: "^See your plan$"
+      - extendedWaitUntil:
+          notVisible: "^Your free month has ended$"
+          timeout: 10000
+- runFlow: sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- own exercises until the limit (7 of your own)
+# As R-702's flow: each round makes one more own exercise and stops when Save meets the pop-up.
+- repeat:
+    while:
+      notVisible: "^You have 7 exercises of your own$"
+    times: 9
+    commands:
+      - runFlow:
+          file: sub-progress-row.yaml
+          env:
+            ROW: "Exercises"
+      - extendedWaitUntil:
+          visible: "Search exercises"
+          timeout: 20000
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "Create an exercise"
+      - tapOn: "Create an exercise"
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "Exercise name"
+      - tapOn: "Exercise name"
+      - inputText: "Own lift "
+      - inputRandomText:
+          length: 6
+      - hideKeyboard
+      - runFlow:
+          file: sub-exercise-pick.yaml
+          env:
+            ROW: "muscle"
+            PICK: "abs"
+      - runFlow:
+          file: sub-exercise-pick.yaml
+          env:
+            ROW: "equipment"
+            PICK: "bodyweight"
+      # in-view: Save is pinned to the bottom of the form (R-572)
+      - tapOn: "^Save exercise$"
+      # in-view: either the new exercise's page opens at its top, or the pop-up sheet shows over the form
+      - extendedWaitUntil:
+          visible: "(No sets logged yet|^You have 7 exercises of your own$)"
+          timeout: 20000
+          optional: true
+      - runFlow:
+          when:
+            notVisible: "^You have 7 exercises of your own$"
+          commands:
+            - runFlow: sub-back-to-tabs.yaml
+# in-view: a pop-up sheet over the form, it does not scroll
+- assertVisible: "^You have 7 exercises of your own$"
+# in-view: a pop-up sheet over the form, its buttons do not scroll
+- tapOn:
+    text: "^Not now$"
+    below:
+      text: "^See your plan$"
+- extendedWaitUntil:
+    notVisible: "^You have 7 exercises of your own$"
+    timeout: 10000
+# ---------------------------------------------------------------- the file at 7: asked before anything is made
+- runFlow:
+    file: sub-uat-r729-import.yaml
+    env:
+      FILE: "qa-r729.*"
+# in-view: the app's own question sheet opens over the page
+- extendedWaitUntil:
+    visible: "^This file has 3 new exercises$"
+    timeout: 20000
+# in-view: the question sheet, it does not scroll
+- assertVisible: "^On Basic you can have 7 exercises of your own\\. You have \\d+, so none fit\\. Add the routines without them\\? MettleUp Plus has no limit, and it is free through a gym that uses MettleUp\\.$"
+# in-view: the question sheet's button, it does not scroll
+- assertVisible: "^Add routines$"
+- takeScreenshot: rel-r729-01-question
+# ---------------------------------------------------------------- negative: "Not now" adds nothing
+# The sheet's backdrop is also called "Not now": tap the button under "Add routines".
+# in-view: the question sheet, its buttons do not scroll
+- tapOn:
+    text: "^Not now$"
+    below:
+      text: "^Add routines$"
+- extendedWaitUntil:
+    notVisible: "^This file has 3 new exercises$"
+    timeout: 10000
+- assertNotVisible: "Routines added"
+- assertNotVisible: "Could not open that file"
+- takeScreenshot: rel-r729-02-not-now-nothing-added
+- runFlow: sub-back-to-tabs.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- extendedWaitUntil:
+    visible: "^Workout$"
+    timeout: 15000
+# in-view: the Workout tab; no "R729 Shared" folder anywhere on it (looked for by scrolling to the end)
+- scrollUntilVisible:
+    element: "R729 Shared.*"
+    timeout: 8000
+    optional: true
+- assertNotVisible: "R729 Shared.*"
+# ---------------------------------------------------------------- happy path: "Add routines"
+- runFlow:
+    file: sub-uat-r729-import.yaml
+    env:
+      FILE: "qa-r729.*"
+- extendedWaitUntil:
+    visible: "^This file has 3 new exercises$"
+    timeout: 20000
+# in-view: the question sheet, its buttons do not scroll
+- tapOn: "^Add routines$"
+# in-view: the app's notice sheet opens over the page
+- extendedWaitUntil:
+    visible: "Routines added"
+    timeout: 20000
+# in-view: the app's notice sheet, it does not scroll
+- assertVisible: "(?s).*Left out \\(over Basic's 7 exercises of your own\\): R729 Sled Drag, R729 Band Walk, R729 Rope Climb\\..*"
+- assertNotVisible: "(?s).*New in your library.*"
+- takeScreenshot: rel-r729-03-added-left-out
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Close$'
+- tapOn: "^Close$"
+- extendedWaitUntil:
+    notVisible: "Routines added"
+    timeout: 10000
+- scrollUntilVisible:
+    element: 'R729 Shared \(1\)'
+    centerElement: true
+    timeout: 20000
+- takeScreenshot: rel-r729-04-folder
+# ---------------------------------------------------------------- Plus from a gym: the same file, never asked
+- openLink: "mettleup://qa-plan?gym=QA%20UAT%20Gym&ends=2027-12-31"
+- runFlow:
+    file: sub-uat-r729-import.yaml
+    env:
+      FILE: "qa-r729.*"
+# in-view: the "update or copy" sheet opens over the page
+- extendedWaitUntil:
+    visible: "Update the existing folder"
+    timeout: 20000
+- tapOn: "Update the existing folder"
+# in-view: the app's notice sheet opens over the page
+- extendedWaitUntil:
+    visible: "Folder updated"
+    timeout: 20000
+# in-view: the app's notice sheet, it does not scroll
+- assertNotVisible: "^This file has \\d+ new exercises?$"
+- assertVisible: "(?s).*New in your library: R729 Sled Drag, R729 Band Walk, R729 Rope Climb\\..*"
+- assertNotVisible: "(?s).*Left out \\(over Basic.*"
+- takeScreenshot: rel-r729-05-plus-whole
+- tapOn: "^Close$"
+# ---------------------------------------------------------------- reset: a new free month (no gym) for later parts
+- openLink: "mettleup://qa-plan?reset=1"
+- runFlow: sub-back-to-tabs.yaml
+- takeScreenshot: rel-r729-06-reset

@@ -1,0 +1,39 @@
+# Sub-flow (called with runFlow; not a part of its own): R-727 / R-729 UAT. From the app's tabs, Workout tab ->
+# "Find a plan" -> "Import a routine file" -> Android's file picker -> the file in Downloads whose name matches FILE
+# (a regex, e.g. "qa-r729.*"; the part pushed it there). Ends right after the file is tapped: the caller waits for
+# what the app shows next (a question, "Routines added", or the "update or copy" sheet). As part G's import.
+# No `env:` default here: a flow-level default would override the caller's (trap 22).
+appId: com.mettleup.app
+---
+- runFlow: sub-back-to-tabs.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- scrollUntilVisible:
+    element: "Find a plan"
+    centerElement: true
+    timeout: 20000
+- tapOn: "Find a plan"
+- scrollUntilVisible:
+    element: "Import a routine file"
+    centerElement: true
+    timeout: 20000
+- tapOn: "Import a routine file"
+- extendedWaitUntil:
+    visible: '(?i).*(recent|downloads|files|qa-r7).*'
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      notVisible: ${FILE}
+    commands:
+      - tapOn:
+          text: "Show roots"
+          optional: true
+      - tapOn:
+          text: "Downloads"
+          optional: true
+- extendedWaitUntil:
+    visible: ${FILE}
+    timeout: 20000
+- tapOn: ${FILE}

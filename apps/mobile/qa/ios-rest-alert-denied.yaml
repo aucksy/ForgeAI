@@ -75,6 +75,7 @@ appId: com.mettleup.app
 # in-view: the same pinned rest bar, nothing scrolled since.
 - assertVisible: ".*Notifications are off.*"
 # The same line ends with "Turn on" (it opens the iPhone's notification settings).
+# in-view: the same pinned rest bar, nothing scrolled since.
 - assertVisible: ".*Notifications are off.*Turn on.*"
 - takeScreenshot: ios-34-rest-alerts-off
 # Not the Android words on iPhone.
