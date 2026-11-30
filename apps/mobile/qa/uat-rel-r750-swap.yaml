@@ -34,6 +34,12 @@ appId: com.mettleup.app
     visible: "More for (Barbell )?Bench Press"
     timeout: 30000
 # ---------------------------------------------------------------- happy path: Lateral Raise -> Seated Lateral Raise
+# Each card is tall at his display size: the 15 s scroll in sub-find stops a card or two short (run 46473300932).
+- scrollUntilVisible:
+    element: "More for Lateral Raise"
+    centerElement: true
+    timeout: 60000
+    optional: true
 - runFlow:
     file: sub-find.yaml
     env:
@@ -75,6 +81,13 @@ appId: com.mettleup.app
 # Negative: the old card's own "Previous:" line is gone with it; the new card has no PREVIOUS of its own.
 - assertNotVisible: "^Previous: .* · .*Seated Lateral Raise.*"
 # ---------------------------------------------------------------- switch off: Overhead Press -> Machine Shoulder Press
+# Back up from the fifth card to the second: a long scroll up first (sub-find goes down before it goes up).
+- scrollUntilVisible:
+    element: "More for Overhead Press"
+    direction: UP
+    centerElement: true
+    timeout: 60000
+    optional: true
 - runFlow:
     file: sub-find.yaml
     env:
@@ -165,6 +178,12 @@ appId: com.mettleup.app
 - takeScreenshot: rel-r750-05-dumbbell-bench-reps-only
 # ---------------------------------------------------------------- neighbour (G6): "Choose any exercise" still opens the
 # full picker from the same sheet, and closing it leaves the card as it was.
+# Each card is tall at his display size: the 15 s scroll in sub-find stops a card or two short (run 46473300932).
+- scrollUntilVisible:
+    element: "More for Cable Fly"
+    centerElement: true
+    timeout: 60000
+    optional: true
 - runFlow:
     file: sub-find.yaml
     env:
