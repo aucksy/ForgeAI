@@ -1,0 +1,135 @@
+{
+  "id": "R-721",
+  "framework": 3,
+  "title": "MettleUp Plus for gym members only (no buying, no prices), a 4-routine limit on Basic, a \"Connect your gym membership\" button on the Gym tab, a Plus label at the top, and a Plan page in Settings",
+  "lane": "full",
+  "family": "The plan switch has been off since Plus was built (R-461), so every place that talks about plans was written for \"everything is free\" or \"buy Plus\", never for \"Plus comes only from your gym\"; turning the switch on means every one of them must say the gym-only truth at once, and every way to make a routine must respect one limit",
+  "touches": [
+    "screen",
+    "numbers",
+    "words",
+    "links",
+    "workout_flow"
+  ],
+  "findings": [],
+  "approved_by": "Owner decision 30 Nov 2026 (F299 option A, gym-only Plus; \"just build it carefully and ensure everything goes through the no gaps review\"; routine limit \"I think the heavy app also does it the same way\"), relayed by the coordinator brief of 30 Nov 2026. Full lane: no further owner yes needed (change-360, 29 Nov 2026). Prices, money and legal words stay his.",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "iphone": {
+    "tag": "check",
+    "machine_tag": "shared",
+    "why": "Shared code (plan rules, words, Gym tab, Settings, routine store), raised to check because it touches purchases, the store and sign-in (find-gym phone check). Apple 3.1.1 makes an iPhone lock that only a gym membership opens a review risk, so the iPhone side answers everything open in every case (docs/designs/R-721.md section 13).",
+    "real_iphone": []
+  },
+  "file_boundary": [
+    "packages/theme/src/memberPlan.ts",
+    "apps/mobile/src/plan/memberPlan.ts, memberPlanStore.ts, planWords.ts, locked.ts, PlusPageGate.tsx, PlanNotice.tsx, routineLimit.ts (new), PlanLabel.tsx (new)",
+    "apps/mobile/src/app/plus.tsx, apps/mobile/src/app/settings/index.tsx, apps/mobile/src/components/settings/settingsLines.ts, apps/mobile/src/components/brand/BrandCorner.tsx",
+    "apps/mobile/src/shop/ShopScreen.tsx, apps/mobile/src/shop/findGym.ts",
+    "apps/mobile/src/tracker/db/routineRepo.ts, apps/mobile/src/tracker/db/folderRepo.ts, apps/mobile/src/tracker/services/routineMerge.ts (limit guards only; no signature change)",
+    "routine-making callers: apps/mobile/src/ai/tools.ts, src/app/plan/build.tsx, src/app/programs/index.tsx, src/app/programs/[key].tsx, src/app/routines/first.tsx, src/app/routines/[id].tsx, src/app/session/finish.tsx, src/tracker/components/RoutineImportSteps.tsx, src/tracker/components/WorkoutRoutines.tsx, src/tracker/lib/useWorkoutActions.ts",
+    "comments only: apps/mobile/src/cloud/limits.ts, apps/mobile/src/cloud/limitsFlag.ts",
+    "apps/mobile/test/plan/*, test/shop/findGym.test.ts, test/lib/r715Iphone.test.ts, test/lib/r716AppleBasics.test.ts, new test/plan/r721*.test.ts, and tests whose source checks follow these files",
+    "apps/mobile/qa/uat-rel-r461-plus.yaml, uat-rel-r702-limit.yaml, uat-r721-plan.yaml (new), and the qa-device part list that names UAT flows",
+    "deploy/panel/helpArticles.js ('mettleup-plus' article only)",
+    "docs/ios/PARITY.yaml, docs/system-map/promises.json (plan rows), docs/designs/R-721.md, docs/changes/R-721.json",
+    "apps/mobile/src/shop/InviteScreen.tsx, apps/mobile/src/plan/planSync.ts, apps/mobile/src/lib/whatsNew.ts (Android-only mark), apps/mobile/src/app/(tabs)/workout.tsx",
+    "apps/mobile/src/tracker/services/routineImport.ts, plansService.ts, firstRoutineGuide.ts, saveFirstRoutine.ts, routineShare.ts (pass the limit error through)",
+    "apps/dashboard/src/crm/logic/plusLock.ts and whatsNew.ts ('pending-plus-lock' words only); deploy/panel/helpArticles.js 'find-my-gym-by-number' and 'plus-lock-admin' too"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/designs/R-721.md section 2: git grep and ripgrep on origin/main 951c7b03f over apps/, packages/, deploy/, supabase/, apps/dashboard/public, branding/ and the QA flows for MEMBER_PLAN_GATE_ON, MEMBER_PAYMENTS_LIVE, PLUS_WORDS, accessLine, lockedSheet, LOCKED_BODY, TRIAL_*_BODY, FIND_GYM, findGymCardShown, plusPageOpen, plusRowShown, 'every feature free', 'free for everyone', every routine-making function and every INSERT into workout_plans or plan_days. Found: 17 places that read the switch (incl. admin plusLock card and the unused server free_limits row), 13 ways a member makes a routine plus 3 that must never be limited (gym sync, workout of the day, restore), and 15 promises (help articles, terms, privacy notice, store listing, website, code headers; fate table in section 8). Family guards: one shared rule (FREE_OWN_ROUTINES, ownRoutinesWouldGoOver), a store-level refusal under every screen, a family walk test that every caller of a routine-making function uses the pop-up helper, and a words test that no plan line names a price or free routines. iPhone twin of each sibling (tag check; note section 13): the same shared code runs on iPhone with accessOf(..., iphone=true) answering everything open, so on iPhone the 17 switch readers show today's open state (no PLUS pill, no connect card, no Plan row, plusPageOpen false, no lock pop-up, no watch lock), the 13 routine-making ways never refuse (ownRoutinesWouldGoOver false), the 3 never-limited ways are unchanged, and of the 15 promises the in-app What's new and help lines that name Plus are marked Android-only (linesForPhone, 'On Android phones'); the Find my gym check itself is shared and behaves the same on iPhone."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-721.md (sections 1-13, Detailed Implementation Plan, Target Scope & File Boundary)",
+      "checks": {
+        "moment": "Gym tab with no gym: at home or the desk, 5-10 s, deciding if the tab is for them; Plus label: one glance back on the Workout tab after connecting; routine limit: at home planning, 1-3 min; Plan page: curious in Settings, 20-60 s (note section 3)",
+        "picture": "today's Gym tab with no gym docs/uat/shots/app-r-21-your-gym-join-card.png, Settings docs/uat/shots/app-r-16-settings.png and app-r-16b-settings-bottom.png, with text mocks of the connect card, the corner label and the Plan page (note section 3)",
+        "leader": "Hevy free plan: 4 routines, 7 custom exercises, 3 months of graphs; after Pro ends the routines above 4 are kept but no new ones can be made (help.hevyapp.com articles 35119778922263 and 34896183826455). Ours matches; gym routines do not count, and Plus comes only from a gym. Searched again 30 Nov 2026 for where Hevy shows a Pro label and what an import over the limit does (Hevy help centre, App Store listing, adapty.io paywall library, reviews): no public source shows either, so ours is our own choice (pill top right of the Workout tab, as he asked; whole import refused, raised to him as a decision). A screen recording of Hevy on his phone would settle both (note section 5)."
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic (3 A, 9 B, 3 C), goldfish-promises (6 A, 5 B, 2 C) and goldfish-newcomer (7 A, 4 B, 3 C), one round, 30 Nov 2026; outcome in docs/designs/R-721.md 'G2 outcome': gym Plus kept on a gym server error, Find my gym links an already-joined member, no watch lock in an open workout, routines counted by the folder they land in and read inside the write queue, connect-vs-join words, findGym words matched to the privacy notice, the superseded switch line, iPhone words outside screens, admin extras words; owner decisions (terms line, privacy Meta row, R-633 HIM wordings, whole-import refusal, iPhone with no Plus) and release-time website and listing lines listed for the report."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "41 checks in 3 new files, pushed with this card before any code: apps/mobile/test/plan/r721GymOnlyPlus.test.ts (22 as it.fails, 3 plain locks that hold today: payments stay off, Android answers with the switch on, iPhone free month and Basic answer open), r721RoutineLimit.test.ts (6 it.fails incl. the family walk over every caller of the 18 routine-making functions, 1 plain lock: gym sync, workout of the day and restore never ask about the limit) and r721Keep.test.ts (9 it.fails for G2 items 18-22 and the Find my gym words). Every Sees / Must NOT see line in docs/designs/R-721.md section 4 maps to one of them; each it.fails holds an assertion that fails on 951c7b03f (missing export, switch off, old words present). CI run on the tests-first commit is recorded in G4.",
+      "checks": {
+        "examples": "docs/designs/R-721-examples.md: 224 rows (own routines 0/3/4/6 x gym routines 0/2/9 x 7 plan states x adding 1, a program of 2, a file of 10, the same file again), each with the answer and what is compared (own routines only, limit 4). The same rule is locked as a 17-row table in r721GymOnlyPlus (ownRoutinesWouldGoOver) and in r721RoutineLimit (routinesAdded). No numbers-coach helper: the coordinator brief allows only the G2 and G5 reviewers; the rule has no coaching judgement (a count against 4), and the owner set the number.",
+        "item_kinds": "no watch data touched: the watch lock words are unchanged (R-461)",
+        "platform_sides": "r721GymOnlyPlus.test.ts describe 'platform sides': accessOf with iphone true answers {all, why:'off'} for free month, Basic, gym, staff and gym-ended; plusRowShown, plusPageOpen, planLabelShown and connectCardShown false on iPhone for every why, page and build; ownRoutinesWouldGoOver never true on iPhone at 6 routines; the same rows with iphone false give the Android answers"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "no watch data touched",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "at": "2026-11-30T17:30+05:30",
+      "gate": "G0-G1",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    {
+      "at": "2026-11-30T18:30+05:30",
+      "gate": "G2",
+      "A": 16,
+      "B": 18,
+      "C": 8
+    },
+    {
+      "at": "2026-11-30T19:30+05:30",
+      "gate": "G3",
+      "A": 0,
+      "B": 1,
+      "C": 0
+    }
+  ],
+  "escapes": [],
+  "notes": [
+    "Admin app: the gym owner's 'lock the extras after a member's plan ends' card reads MEMBER_PLAN_GATE_ON, so it appears at the first panel deploy after this is on main; move 'pending-plus-lock' into ADMIN_NEWS at that deploy (coordinator).",
+    "Owner decisions to raise in the report: (1) terms.html says 'a free workout log for your phone and watch' while Basic locks the watch after the free month; (2) an import that would go over 4 routines is refused whole (alternative: bring in the first N); (3) iPhone gets no Plus and no locks until App Store buying exists (Apple 3.1.1).",
+    "Release-time items for the coordinator: member website lines (member-site/index.html 14, 268, 317, 325, 419, English and Hindi) to 'free for members of a MettleUp gym'; one store listing line that some extras come with MettleUp Plus, free through a gym; deploy the panel together with the app release; un-hide the 'mettleup-plus' and 'find-my-gym-by-number' help articles at the release."
+  ]
+}
