@@ -1,0 +1,103 @@
+# Part U709 (R-709): logging a past workout (Profile -> Calendar -> "Log a past workout") and then its editor
+# ("Logging a past workout", the same start-time and minutes boxes as editing a saved workout). Each box is typed
+# one key at a time with a pause after each key (sub-r709-pause) and read after the last; the sheet's button
+# then says the time typed ("Log <day> · 07:45"), so the values reached the app, not only the box.
+# Back -> Discard at the end: nothing is saved. Pictures rel-709-d*.png.
+appId: com.mettleup.app
+---
+- runFlow: gate-demo.yaml
+- tapOn:
+    text: "^Profile$"
+    index: 0
+- extendedWaitUntil:
+    visible: "Edit profile"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-profile-tile.yaml
+    env:
+      TILE: "Calendar"
+- extendedWaitUntil:
+    visible: "Log a past workout"
+    timeout: 20000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Log a past workout'
+- tapOn: "Log a past workout"
+- extendedWaitUntil:
+    visible: "Pick the day, when it started and how long it lasted."
+    timeout: 15000
+    optional: true
+# ---- The sheet: start hour (keyboard closed), then start minute and minutes with the keyboard up.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Start hour, 0 to 23'
+- tapOn: 'Start hour, 0 to 23'
+- inputText: " 0"
+- runFlow: sub-r709-pause.yaml
+- takeScreenshot: rel-709-d1-hour-after-0
+- inputText: "7"
+- runFlow: sub-r709-pause.yaml
+- assertVisible: "^07$"
+- tapOn: 'Start minute, 0 to 59'
+- inputText: " 4"
+- runFlow: sub-r709-pause.yaml
+- inputText: "5"
+- runFlow: sub-r709-pause.yaml
+- assertVisible: "^45$"
+- tapOn: 'Workout length in minutes, 1 to 600'
+- inputText: " 9"
+- runFlow: sub-r709-pause.yaml
+- inputText: "0"
+- runFlow: sub-r709-pause.yaml
+- assertVisible: "^90$"
+- hideKeyboard
+- takeScreenshot: rel-709-d2-sheet-07-45-90
+# in-view: the sheet's main button is pinned in its footer, under the scrolling body.
+- assertVisible: 'Log [A-Z][a-z]{2}, \d{1,2} [A-Z][a-z]{2}( \d{4})? · 07:45'
+- tapOn: 'Log [A-Z][a-z]{2}, \d{1,2} [A-Z][a-z]{2}( \d{4})? · 07:45'
+# in-view: the editor's title sits at the top of the screen it just opened.
+- extendedWaitUntil:
+    visible: "Logging a past workout"
+    timeout: 20000
+# ---- The editor's start time and minutes (EditSessionHeader).
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Start hour, 0 to 23'
+- tapOn: 'Start hour, 0 to 23'
+- inputText: " 0"
+- runFlow: sub-r709-pause.yaml
+- inputText: "9"
+- runFlow: sub-r709-pause.yaml
+- assertVisible: "^09$"
+- tapOn: 'Start minute, 0 to 59'
+- inputText: " 3"
+- runFlow: sub-r709-pause.yaml
+- takeScreenshot: rel-709-d3-editor-minute-after-3
+- inputText: "5"
+- runFlow: sub-r709-pause.yaml
+- assertVisible: "^35$"
+- tapOn: 'Workout length in minutes, 1 to 600'
+- inputText: " 6"
+- runFlow: sub-r709-pause.yaml
+- inputText: "5"
+- runFlow: sub-r709-pause.yaml
+- assertVisible: "^65$"
+- hideKeyboard
+- assertVisible: "^09$"
+- assertVisible: "^35$"
+- takeScreenshot: rel-709-d4-editor-09-35-65
+- back
+# in-view: a centred dialog, never scrolled.
+- extendedWaitUntil:
+    visible: 'Discard this workout\?'
+    timeout: 10000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Discard$'
+- tapOn: "^Discard$"

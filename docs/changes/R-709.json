@@ -1,0 +1,110 @@
+{
+  "id": "R-709",
+  "framework": 3,
+  "title": "Every number box keeps each key a member types slowly: weight and reps in a live workout, a machine's speed, incline and level, the plate calculator's target, the 1-rep max boxes, a past workout's start time and minutes (logging and editing), and the gym code box",
+  "lane": "standard",
+  "family": "a box that selects its whole text when it gains focus (React Native's selectTextOnFocus): on Android the select fires once at the box's first layout while focused, and that layout often comes after the first key (the box re-measures, the keyboard was already up), so the first key is selected and the next key, typed a moment later, replaces it. The same cause R-637 fixed in the rest picker's minutes and seconds boxes (5f0859460, b1c536c9e, 9d470bf5e).",
+  "touches": [
+    "screen",
+    "workout_flow"
+  ],
+  "findings": [
+    "Main chat brief, 30 Nov 2026: find and fix every number box that drops a digit when typed slowly, the R-637 family (rest picker: 4 then 5 a moment later saved 5)."
+  ],
+  "approved_by": "Standard lane: no owner yes owed (owner 29 Nov 2026: no lane asks him first). Behaviour kept from his own rule of 5 Nov 2026 (part USEL): a tap on a number box selects the whole number so typing replaces it.",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "iphone": "check: shared React Native code (the box helper is used by both apps). On iPhone selectTextOnFocus has no one-shot layout trap, so the bug is Android's; the new helper selects through the box's selection, which iPhone honours too. Check on an iPhone before an iPhone release: tap a set's weight, type 3, wait, type 7, the box reads 37.",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/lib/tapSelect.ts",
+    "apps/mobile/src/components/TapSelectInput.tsx",
+    "apps/mobile/src/tracker/components/SetRow.tsx",
+    "apps/mobile/src/tracker/components/MachineDetailsRow.tsx",
+    "apps/mobile/src/tracker/components/PlateCalcSheet.tsx",
+    "apps/mobile/src/tracker/components/LogPastSheet.tsx",
+    "apps/mobile/src/tracker/components/EditSessionHeader.tsx",
+    "apps/mobile/src/tracker/components/RetapLayer.tsx",
+    "apps/mobile/src/tracker/lib/selectAllOnTap.ts",
+    "apps/mobile/src/app/one-rep-max.tsx",
+    "apps/mobile/src/onboarding/components/WelcomeGymCode.tsx",
+    "apps/mobile/test/",
+    "apps/mobile/qa/",
+    "scripts/ci/qa_shards.py",
+    "docs/"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Search (worktree at 16c9a3682): git grep -n 'selectTextOnFocus|selectAllOnFocus|selectAll()' over the whole repo (apps, watch, admin, scripts; node_modules left out), then every 'selection=' and 'setSelection' in apps/mobile/src, then every TextInput with keyboardType number-pad / decimal-pad / numeric in apps/mobile/src. Cause found in React Native 0.85.3 ReactEditText.kt: setSelectTextOnFocus sets a flag that onLayout spends once (selectAll() at the first layout while focused). Same cause, 7 files, 14 boxes: (1) SetRow.tsx shared box(): weight, reps, time, distance of every live and edited set; (2) MachineDetailsRow.tsx: speed, incline, level; (3) PlateCalcSheet.tsx: Target; (4) one-rep-max.tsx Box: weight, reps; (5) LogPastSheet.tsx: start hour, start minute, minutes; (6) EditSessionHeader.tsx: start hour, start minute, minutes (editing a saved workout and logging a past one); (7) WelcomeGymCode.tsx: the gym code (letters and digits, same trap). Already fixed (R-637): RestPickerSheet.tsx NumBox (minutes, seconds; selection prop and freshDigits), kept as it is. Number boxes with no select-on-focus, so not this cause: BodyEntrySheet (body weight), app/nutrition.tsx, settings/CloudCard.tsx, shop/StaffDoorCard.tsx (phone, PIN), PlateSetupCard.tsx; no select code there, each key simply adds. Watch app (Kotlin): no selectAll on any box. The fix removes the cause once: a shared TapSelectInput (components/TapSelectInput.tsx + lib/tapSelect.ts) selects the whole text through the box's selection on a tap, and lets go after the first key; every box in the list uses it. The family guard: test/tracker/r709SlowKeys.test.ts fails when any file under apps/mobile/src passes selectTextOnFocus to a box."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Standard lane: [F] answers below. No new screen and no new words: every box looks the same; only what a second key typed a moment later does changes (it adds a digit instead of replacing the first).",
+      "checks": {
+        "moment": "A member between sets, 60-90 seconds, sweaty hands, one glance: taps the weight box of the next set, types 3, looks up at the bar, then types 7, and expects 37 kg saved. Same moment for reps, a treadmill's speed, the plate calculator's target; a calmer one (at home, a few minutes) for logging or editing a past workout, the 1-rep max page and the gym code.",
+        "picture": "Today's screen: Device QA 46361293794 (owner, font 2.0), the R-637 card pictures rel-637-* show the live set rows these boxes sit in; the change marks nothing new on them (same box, same size, same words). Before and after pictures of each box after the first and the second key come from part u709 (rel-709-*.png).",
+        "leader": "Step | Hevy | us after the fix | source. Tap a set's weight box | the cursor goes in the box | the whole number is selected (owner rule USEL, 5 Nov 2026) | our own part USEL. Type 3, wait, type 7 | 37 | 37 | the plain rule every Android and iPhone text box follows (each key adds); no Hevy recording of slow typing is on file. Difference: only the select-on-tap, which is his own earlier choice, not new here."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": "Standard lane: no goldfish round owed."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/mobile/test/tracker/r709SlowKeys.test.ts, pushed before the fix: 8 plain tests (the rule on a model of the phone's box: the old select-on-focus turns 3 then 7 into 7 and 60 then 1,0,0 into 00; the new rule keeps 37, 100, 42.5, 07, QZ7, and a first key that beat the selection still replaces the old number; the phone flows type one key per inputText with a 1.5 s pause after each; part u709 runs all five flows, the set rows at the run font and all five at font 2.0) and 9 expected-to-fail tests (it.fails) that the fix turns into plain tests: the family guard (no file under apps/mobile/src passes selectTextOnFocus), one per box file (SetRow, MachineDetailsRow, PlateCalcSheet, one-rep-max, LogPastSheet x3, EditSessionHeader x3, WelcomeGymCode) and the shared TapSelectInput. Local run, one worker: 8 passed, 9 expected fail. Phone tests, one per box, typing like a person: qa/uat-rel-r709-set-row.yaml (weight 37, reps 12, weight 42.5 after a retap, reps 15), uat-rel-r709-machine.yaml (speed 8.5, incline 12), uat-rel-r709-plates.yaml (target 100, 1-rep max weight 85 and reps 12), uat-rel-r709-past.yaml (log a past workout 07:45 for 90 min, then edit it 09:35 for 65 min), uat-rel-r709-gym-code.yaml (QZ7); part u709 in qa/run-device-qa.sh.",
+      "checks": {
+        "examples": "Not owed: this card's touches list has no numbers (no number is worked out; the boxes only keep what is typed).",
+        "item_kinds": "Not owed: this card's touches list has no watch."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "Not owed: this card's touches list has no words (no line changes)."
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "Not owed: this card's touches list has no links.",
+        "paired": "Not owed: this card's touches list has no watch."
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-11-30 12:30 IST",
+      "gate": "G0",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    {
+      "time": "2026-11-30 12:15 IST",
+      "gate": "G3",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    }
+  ],
+  "escapes": []
+}

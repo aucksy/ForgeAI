@@ -1,0 +1,36 @@
+# Sub-flow (called with runFlow; not a part of its own). R-709: an empty workout with the exercise EX (the search
+# words) added, picked by its row PICK ("Select Treadmill Run"), waiting for the box READY to show. Like
+# sub-uat-r358-start.yaml, for any exercise. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- runFlow: sub-workout-fresh.yaml
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Start empty workout'
+- tapOn: "Start empty workout"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- runFlow: sub-start-blank.yaml
+- extendedWaitUntil:
+    visible: "Add exercise"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Add exercise'
+- tapOn: "Add exercise"
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
+- tapOn: "Search exercises"
+- inputText: " ${EX}"
+- tapOn:
+    text: "${PICK}"
+    index: 0
+- tapOn: "Add 1"
+- extendedWaitUntil:
+    visible: "${READY}"
+    timeout: 20000

@@ -1,0 +1,9 @@
+# Sub-flow (called with runFlow; not a part of its own). R-709: a person's pause between two keys, about 1.5 s
+# (a member looks up at the bar between the 3 and the 7). It waits for a line the app never shows, so it always
+# waits the whole time and goes on. No `env:` here (trap 22).
+appId: com.mettleup.app
+---
+- extendedWaitUntil:
+    visible: "R709 pause between two keys"
+    timeout: 1500
+    optional: true

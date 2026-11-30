@@ -207,7 +207,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p7 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u638 u461 u702 u482 u484 u517 u203 u239 u630 u637 u690 u705 u634 u632 u704 utour feel"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u638 u461 u702 u482 u484 u517 u203 u239 u630 u637 u690 u705 u634 u632 u704 u709 utour feel"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -2588,6 +2588,32 @@ part_u637() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# R-709 (30 Nov 2026): every number box keeps each key typed slowly: one key, a pause (~1.5 s, sub-r709-pause),
+# the next, the box read after the last. Before, Android's select-on-focus selected the first key again at the
+# box's next layout and the second key replaced it (3, then 7, saved 7). Flows: a set's weight and reps (a), a
+# treadmill's speed and incline (b), the plate calculator's Target and the 1-rep max boxes (c), logging a past
+# workout and its editor's start time and minutes (d), the welcome's gym code (e). The set rows once at the run's
+# own font (pictures renamed rel-709-own-*), then all five at the largest text (font 2.0, set back after).
+# Also runs alone with only=u709. Pictures rel-709-*.png.
+part_u709() {
+  local rc=0 kfont f
+  mkdir -p "$OUT/uat-release"
+  uat_flow uatr709n uat-rel-r709-set-row.yaml || rc=1
+  for f in "$PWD"/rel-709-a*.png; do [ -f "$f" ] && mv "$f" "$(dirname "$f")/rel-709-own-$(basename "$f" | sed 's/^rel-709-//')"; done
+  kfont=$(adb shell settings get system font_scale | tr -d '\r')
+  adb shell settings put system font_scale 2.0 >/dev/null 2>&1 || true
+  log "UAT R709: font scale $(adb shell settings get system font_scale | tr -d '\r') (was ${kfont:-1.0})"
+  uat_flow uatr709a uat-rel-r709-set-row.yaml || rc=1
+  uat_flow uatr709b uat-rel-r709-machine.yaml || rc=1
+  uat_flow uatr709c uat-rel-r709-plates.yaml || rc=1
+  uat_flow uatr709d uat-rel-r709-past.yaml || rc=1
+  uat_flow uatr709e uat-rel-r709-gym-code.yaml || rc=1
+  adb shell settings put system font_scale "${kfont:-1.0}" >/dev/null 2>&1 || true
+  log "UAT R709: font scale back to $(adb shell settings get system font_scale | tr -d '\r')"
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-709-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-709-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # R-690 (F284, the owner's gym note, 28 Nov 2026): after he came back from an app held sideways, the KG and
 # REPS boxes were thin strips ("20" as 2 over 0). Flow uat-rel-r690-boxes sets the scene (demo, an empty
 # workout + Leg Extension, 20 kg x 12 typed); then three turns, each photographed with its screen tree:
@@ -3439,6 +3465,7 @@ qa_runs u705 && ! qa_runs uat && { log "gate part U705 begins"; part_u705; }
 qa_runs u634 && ! qa_runs uat && { log "gate part U634 begins"; part_u634; }
 qa_runs u632 && ! qa_runs uat && { log "gate part U632 begins"; part_u632; }
 qa_runs u704 && ! qa_runs uat && { log "gate part U704 begins"; part_u704; }
+qa_runs u709 && ! qa_runs uat && { log "gate part U709 begins"; part_u709; }
 qa_runs u438 && ! qa_runs uat && { log "gate part U438 begins"; part_u438; }
 qa_runs u444 && ! qa_runs uat && { log "gate part U444 begins"; part_u444; }
 qa_runs u439 && ! qa_runs uat && { log "gate part U439 begins"; part_u439; }

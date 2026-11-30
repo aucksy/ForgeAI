@@ -1,0 +1,63 @@
+# Part U709 (R-709, 30 Nov 2026): a set's weight and reps boxes keep every key typed slowly. Before the fix a tap
+# selected the whole number (Android's select-on-focus), and Android selected it AGAIN at the box's next layout,
+# which often came after the first key: 3, a moment later 7, saved 7 (the rest picker's 4 then 5 = 5, R-637).
+# Each key is its own inputText with a pause after it (sub-r709-pause), and the box is read after the last key.
+# The first inputText of a box starts with a space (trap 5: the emulator can drop the first key; the box drops
+# the space). Cases: A keyboard closed, first tap; B keyboard already up, the next box (where the layout comes
+# after the key); C a second tap on a box that has the cursor (the see-through retap layer), a decimal typed
+# one key at a time; D after Back closed the keyboard. Part u709 runs it at the largest text (font 2.0).
+# Pictures rel-709-a*.png.
+appId: com.mettleup.app
+---
+- runFlow: gate-demo.yaml
+- runFlow:
+    file: sub-uat-r358-start.yaml
+    env:
+      COUNTING: "keep"
+# ---- A. Keyboard closed: tap set 1's weight, type 3, pause, 7.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Dumbbell Preacher Curl set 1 weight, .*"
+- tapOn: "Dumbbell Preacher Curl set 1 weight, .*"
+- inputText: " 3"
+- runFlow: sub-r709-pause.yaml
+- takeScreenshot: rel-709-a1-weight-after-3
+- inputText: "7"
+- runFlow: sub-r709-pause.yaml
+- assertVisible: "^37$"
+- takeScreenshot: rel-709-a2-weight-37
+# ---- B. Keyboard up: the reps box of the same set, 1, pause, 2.
+- tapOn: "Dumbbell Preacher Curl set 1 reps.*"
+- inputText: " 1"
+- runFlow: sub-r709-pause.yaml
+- takeScreenshot: rel-709-a3-reps-after-1
+- inputText: "2"
+- runFlow: sub-r709-pause.yaml
+- assertVisible: "^12$"
+- assertVisible: "^37$"
+- takeScreenshot: rel-709-a4-reps-12
+# ---- C. Keyboard up: tap the weight again (it has no cursor now; then again with the cursor in it), 4 2 . 5.
+- tapOn: "Dumbbell Preacher Curl set 1 weight, .*"
+- tapOn: "Dumbbell Preacher Curl set 1 weight, .*"
+- inputText: " 4"
+- runFlow: sub-r709-pause.yaml
+- inputText: "2"
+- runFlow: sub-r709-pause.yaml
+- inputText: "."
+- runFlow: sub-r709-pause.yaml
+- inputText: "5"
+- runFlow: sub-r709-pause.yaml
+- assertVisible: "^42[.]5$"
+- takeScreenshot: rel-709-a5-weight-42-5
+# ---- D. Back closes the keyboard; tap the reps box again, 1, pause, 5.
+- hideKeyboard
+- tapOn: "Dumbbell Preacher Curl set 1 reps.*"
+- inputText: " 1"
+- runFlow: sub-r709-pause.yaml
+- inputText: "5"
+- runFlow: sub-r709-pause.yaml
+- assertVisible: "^15$"
+- hideKeyboard
+- assertVisible: "^42[.]5$"
+- takeScreenshot: rel-709-a6-reps-15-keyboard-closed

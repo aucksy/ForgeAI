@@ -1,0 +1,77 @@
+# Part U709 (R-709): the plate calculator's Target box, then the 1-rep max page's Weight and Reps boxes (opened
+# from the calculator's "1-rep max and %" link), each typed one key at a time with a pause after each key
+# (sub-r709-pause) and read after the last. The Target box keeps a typed space (run 42014514589), so its check
+# allows one. Pictures rel-709-c*.png.
+appId: com.mettleup.app
+---
+- runFlow: gate-demo.yaml
+- runFlow:
+    file: sub-r709-start.yaml
+    env:
+      EX: "bench press"
+      PICK: "Select Barbell Bench Press"
+      READY: "Barbell Bench Press set 1 weight, .*"
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Barbell Bench Press set 1 weight, .*"
+      VALUE: " 60"
+- tapOn:
+    text: "More for Barbell Bench Press.*"
+    index: 0
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Plate calculator$"
+- tapOn: "^Plate calculator$"
+# in-view: the sheet's close button is in its fixed header.
+- extendedWaitUntil:
+    visible: "Close the plate calculator"
+    timeout: 10000
+# in-view: the Target box is the calculator's first row, under its title.
+- tapOn:
+    text: "^60$"
+    rightOf: "^Target$"
+- inputText: " 1"
+- runFlow: sub-r709-pause.yaml
+- takeScreenshot: rel-709-c1-target-after-1
+- inputText: "0"
+- runFlow: sub-r709-pause.yaml
+- inputText: "0"
+- runFlow: sub-r709-pause.yaml
+# in-view: the same first row.
+- assertVisible:
+    text: "^ ?100$"
+    rightOf: "^Target$"
+- takeScreenshot: rel-709-c2-target-100
+- hideKeyboard
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Open the 1-rep max and percent calculator"
+- tapOn: "Open the 1-rep max and percent calculator"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "Weight in kilograms"
+- tapOn: "Weight in kilograms"
+- inputText: " 8"
+- runFlow: sub-r709-pause.yaml
+- takeScreenshot: rel-709-c3-1rm-weight-after-8
+- inputText: "5"
+- runFlow: sub-r709-pause.yaml
+- assertVisible: "^85$"
+# The Reps box sits right of the Weight box (its label "Reps" is above it).
+- tapOn:
+    text: "Reps"
+    rightOf: "Weight in kilograms"
+- inputText: " 1"
+- runFlow: sub-r709-pause.yaml
+- inputText: "2"
+- runFlow: sub-r709-pause.yaml
+- assertVisible:
+    text: "^12$"
+    rightOf: "Weight in kilograms"
+- assertVisible: "^85$"
+- hideKeyboard
+- takeScreenshot: rel-709-c4-1rm-85-by-12

@@ -1,0 +1,39 @@
+# Part U709 (R-709): a treadmill set's Speed and Incline boxes (F64) keep every key typed slowly, one inputText
+# per key with a pause after it (sub-r709-pause), the box read after the last key. Speed first (keyboard
+# closed), then Incline with the keyboard already up. Pictures rel-709-b*.png.
+appId: com.mettleup.app
+---
+- runFlow: gate-demo.yaml
+- runFlow:
+    file: sub-r709-start.yaml
+    env:
+      EX: "treadmill run"
+      PICK: "Select Treadmill Run"
+      READY: "Speed for .*"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Speed for .*"
+- tapOn:
+    text: "Speed for .*"
+    index: 0
+- inputText: " 8"
+- runFlow: sub-r709-pause.yaml
+- takeScreenshot: rel-709-b1-speed-after-8
+- inputText: "."
+- runFlow: sub-r709-pause.yaml
+- inputText: "5"
+- runFlow: sub-r709-pause.yaml
+- assertVisible: "^8[.]5$"
+- takeScreenshot: rel-709-b2-speed-8-5
+- tapOn:
+    text: "Incline for .*"
+    index: 0
+- inputText: " 1"
+- runFlow: sub-r709-pause.yaml
+- inputText: "2"
+- runFlow: sub-r709-pause.yaml
+- assertVisible: "^12$"
+- assertVisible: "^8[.]5$"
+- hideKeyboard
+- takeScreenshot: rel-709-b3-incline-12

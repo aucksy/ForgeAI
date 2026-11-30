@@ -1,0 +1,44 @@
+# Part U709 (R-709): the welcome's gym code box (Other ways to start -> Join my gym) keeps every letter typed
+# slowly: Q, a pause, Z, a pause, 7 reads QZ7 (the first key after a space, trap 5; three of the six, so nothing is looked up). A fresh install, no
+# demo data. Picture rel-709-e*.png.
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- tapOn:
+    text: "Wait"
+    optional: true
+- extendedWaitUntil:
+    visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
+    timeout: 90000
+    optional: true
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- extendedWaitUntil:
+    visible: "Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Your name|^Next$|Restore from a backup|Load demo data instead"
+    timeout: 90000
+    optional: true
+- runFlow: sub-other-ways.yaml
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Join my gym$'
+- tapOn: '^Join my gym$'
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '\d letters or numbers'
+- tapOn: '\d letters or numbers'
+- inputText: " Q"
+- runFlow: sub-r709-pause.yaml
+- takeScreenshot: rel-709-e1-code-after-q
+- inputText: "Z"
+- runFlow: sub-r709-pause.yaml
+- inputText: "7"
+- runFlow: sub-r709-pause.yaml
+- assertVisible: "^ ?QZ7$"
+- hideKeyboard
+- takeScreenshot: rel-709-e2-code-qz7
