@@ -283,3 +283,37 @@ export const SLEEP_NOT_ALLOWED =
   'Health Connect isn\'t letting MettleUp read your sleep yet. Tap "Open Health Connect" below and turn on "Sleep".';
 /** Under the finish screen's line on a QA build with the made-up night. */
 export const QA_SLEEP_NOTE = 'Test build: made-up sleep.';
+
+// ---------------------------------------------------------------- R-726 (tests first; built in G4)
+
+/** R-726: last night as the finish screen's weak-day card uses it. */
+export type SleepState = SleepNight | 'off' | 'none' | 'unclear' | 'not-allowed' | 'error';
+/** R-726: the weak-day card's main line. */
+export const WEAK_DAY_LINE = '';
+/** R-726: the sleep row when no night reached Health Connect. */
+export const NO_SLEEP_LINE = '';
+/** R-726: the sleep row when Health Connect does not share sleep. */
+export const SLEEP_BLOCKED_LINE = '';
+/** R-726: the weak-day card. */
+export interface WeakDayNote {
+  text: string;
+  sleep: { text: string; muted: boolean } | null;
+}
+/** R-726: the sleep row for a known night. PURE. */
+export function sleepNightLine(_min: number): string {
+  throw new Error('R-726: sleepNightLine is built in G4');
+}
+/** R-726: the weak-day card, or null. PURE. */
+export function weakDayNote(_o: {
+  tone: 'up' | 'same' | 'down' | 'first' | 'met' | null | undefined;
+  easyWeek: boolean;
+  drop: number | undefined;
+  fair: boolean | undefined;
+  sleep: SleepState;
+}): WeakDayNote | null {
+  throw new Error('R-726: weakDayNote is built in G4');
+}
+/** R-726: last night's sleep state before a workout. Never throws once built. */
+export async function readSleepState(_workoutStartMs: number): Promise<SleepState> {
+  throw new Error('R-726: readSleepState is built in G4');
+}

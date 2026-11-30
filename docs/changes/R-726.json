@@ -1,0 +1,137 @@
+{
+  "id": "R-726",
+  "framework": 3,
+  "title": "Finish screen: one clear line after a clearly lighter workout (short sleep or too little protein, look after both), plus last night's sleep or why it is missing when the sleep link is on (F287)",
+  "lane": "full",
+  "family": "The line under the finish screen's big card chose ONE message (sleep only under 6 hours, else a rotating protein tip every 3 days) and hid every sleep state, so a member with the sleep link on never saw sleep; it also showed after any small drop and after an unfair comparison with another routine",
+  "touches": [
+    "screen",
+    "numbers",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "check",
+    "tag": "check",
+    "why": "sleepLink.ts holds a Platform.OS branch and a health permission read; the finish screen is shared, so the iPhone shows the main line and must never show a sleep row or the words Health Connect",
+    "parity": "docs/ios/PARITY.yaml sleep-link: android done, ios todo (Apple Health later); its reason now says the iPhone finish screen shows the main line only",
+    "real_iphone": [
+      "Largest text (AX5) on an iPhone SE: finish a workout 20 kg lighter than the previous one; the card under the big card shows the whole line with no cut words, and Done is reachable by scrolling (2 minutes)."
+    ]
+  },
+  "findings": [
+    "F287"
+  ],
+  "approved_by": "Full lane: no owner yes needed (change-360, 29 Nov 2026: \"You don't have to ask me to run the no gaps framework to all the fixes\"). The plan is the owner's own (docs/OWNER-INBOX.md F287 row, 28 Nov 2026); coordinator relayed \"We have to keep going\", 30 Nov 2026.",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/tracker/phone/sleepLink.ts",
+    "apps/mobile/src/tracker/components/ShortDayLine.tsx",
+    "apps/mobile/src/app/session/finish.tsx (ShortDayLine props and the hero state only)",
+    "apps/mobile/src/app/qa-sleep.tsx (comment only)",
+    "apps/mobile/src/tracker/services/kgHero.ts (optional drop share on a lighter result)",
+    "apps/mobile/src/tracker/services/coachNote.ts (fair flag from comparisonWorkout)",
+    "apps/mobile/test/tracker/r726WeakDay.test.ts (new)",
+    "apps/mobile/test/tracker/sleepLink.test.ts",
+    "apps/mobile/qa/uat-rel-r344-b-line.yaml",
+    "apps/mobile/qa/uat-rel-r344-c-states.yaml",
+    "scripts/ci/flow-scroll-baseline.json (only if a scroll count moves)",
+    "docs/ios/PARITY.yaml (sleep-link reason)",
+    "docs/designs/R-726.md",
+    "docs/changes/R-726.json",
+    "docs/system-map/FIX-QUEUE.json, docs/system-map/FIX-QUEUE.md, docs/OWNER-INBOX.md (G7 only)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Searched git grep 'Lighter than|lighter|weaker|short sleep|protein|You slept|sleepLine|shortDayNote|tone === down' over apps/mobile/src, apps/mobile/android/wear, apps/dashboard and deploy, plus every reader of kgHero, getSessionCoachNote and sleepLink. Siblings (table in docs/designs/R-726.md section 2): (1) finish screen line under the big card, ShortDayLine.tsx + sleepLink.ts shortDayNote: THE FIX; (2) the big card KgHeroCard/kgHero.ts 'Lighter than previous': words kept, gains a drop share; (3) CompareNote/buildSessionNote: facts only, hidden when the big card compares; (4) which workout is previous, coachNote comparisonWorkout (Legs 1 vs Leg 2, F287 part c): guarded here by a fair flag, changing the big card's previous is a later card; (5) Settings words SLEEP_ABOUT/SLEEP_ON: still true; (6) privacy notice docs/legal/privacy.body.html line 111 and live help deploy/panel/helpArticles.js:900 say 'tells you if you slept under 6 hours': reading still covered, words older, owner's yes needed, reported not edited. Not siblings: history detail, share picture (shareLine null on a lighter day), watch (android/wear only 'Previous' labels), notifications (none). iPhone twin of each: the finish screen is shared code; on iPhone canReadSleep() is false (Apple Health not built, PARITY sleep-link), so the iPhone member sees the main line only, never a sleep row and never the words Health Connect; history, share picture and notifications behave the same as Android; the watch is Wear OS only. Cause removed: one pure weakDayNote decides the whole block from tone, drop share, fair flag and a full sleep state. Family guard: test r726WeakDay.test.ts (both platforms) and the device flows uat-rel-r344-b-line.yaml / c-states.yaml."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-726.md (all [F] questions, group O answers in section 13, promises in section 8, pre-mortem in section 10).",
+      "checks": {
+        "moment": "A member has just tapped Finish, still at the gym, sweaty and a bit tired, maybe disappointed by a lighter day; one glance of 5-10 seconds before tapping Done.",
+        "picture": "Today: device picture rel-r344-06-protein-tip.png (R-344 UAT): big card 'Lighter than previous. Every workout counts.' and under it the meal icon with the palm-sized protein tip. After: the mock in docs/designs/R-726.md section 3 (main row with meal icon, sleep row with clock icon).",
+        "leader": "not owed: touches has no workout_flow"
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic a98a2a216ccbf122e: 5 A, 11 B, 3 C; goldfish-promises a22959c727b2818f2: 2 A, 4 B, 2 C. A fixed in docs/designs/R-726.md (freestyle fair rule, per-set rule, recency rule, S5 points to Health Connect, read sleep only when the card shows); B fixed or written down in the note's two \"G2 round 1\" sections; C to new cards (Settings sleep status, the big card's previous, restore and Settings switch states). Privacy notice EN/HI, live privacy page, help article and the Play Health declaration say \"under 6 hours\": reading is still covered; their words go to the owner as a release blocker, not edited here."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/mobile/test/tracker/r726WeakDay.test.ts: every S and N line as an expected-to-fail vitest it.fails test against stub exports (sleepLink.ts SleepState/WEAK_DAY_LINE/NO_SLEEP_LINE/SLEEP_BLOCKED_LINE/sleepNightLine/weakDayNote/readSleepState; kgHero.ts sets/drop/WEAK_DROP/FAIR_DAYS/workingSets/fairCompare), so main stays green; readLastNight keeps a plain guard test. G4 turns each it.fails into a plain it.",
+      "checks": {
+        "examples": "Table of 21 histories + a month of 8 Push 1 runs + iPhone (first workout, switch off, short 5 h 10 min, good 7 h 40 min, nothing in Health Connect, not shared, read error, nap only, 9% and exactly 10% drops, fewer sets, fewer and lighter sets, much shorter, easy week, targets met, heavier, other routine, no routine, 40 and 14 and 15 days, no-weight reps) with \"compared with\" per row: EXAMPLES in r726WeakDay.test.ts runs the real kgHero + fairCompare + weakDayNote per row. numbers-coach acd2ba3e89437d4da marked 8 of 23: fixed 3 (good-sleep row says \"That's a good night.\", targets-met numbers, fair window 14 days not 28, each now a test row), 5 written down as C/B in docs/designs/R-726.md \"G3 numbers-coach\".",
+        "item_kinds": "not owed: touches has no watch",
+        "platform_sides": "r726WeakDay.test.ts \"reading the sleep state, Android and iPhone\": Platform.OS faked to android (night, none, unclear, not-allowed, error with [ForgeErr] log, off for switch off / access removed / no Health Connect, QA stand-in -1/-2/N) and to ios (switch on, still off, Health Connect never asked, the card has no \"Health Connect\" words)."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "not owed: touches has no links",
+        "paired": "not owed: touches has no watch",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "at": "2026-11-30",
+      "gate": "G0+G1",
+      "A": 0,
+      "B": 0,
+      "C": 1,
+      "note": "10 surfaces searched, 6 siblings; C: the big card's choice of previous (Legs 1 vs Leg 2) is a later card, guarded here by the fair flag. Privacy notice and help article words reported to the owner, not edited."
+    },
+    {
+      "at": "2026-11-30",
+      "gate": "G2",
+      "A": 7,
+      "B": 15,
+      "C": 5,
+      "note": "critic + promises; all A fixed in the design note; privacy words to the owner."
+    },
+    {
+      "at": "2026-11-30",
+      "gate": "G3",
+      "A": 3,
+      "B": 4,
+      "C": 1,
+      "note": "numbers-coach 8 of 23; fixed good-sleep words, targets-met example, 14-day fair window; exercise-level compare is a new card."
+    }
+  ],
+  "escapes": []
+}

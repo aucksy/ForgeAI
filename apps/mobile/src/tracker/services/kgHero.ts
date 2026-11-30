@@ -25,6 +25,8 @@ export interface HeroTotals {
   kg: number;
   /** Reps of the working sets. */
   reps: number;
+  /** R-726: working sets (warm-ups out); optional, older callers leave it out. */
+  sets?: number;
 }
 
 export interface HeroLast extends HeroTotals {
@@ -52,6 +54,8 @@ export interface KgHero {
   lastLine: string | null;
   /** R-147: the share picture's short brag ("+45 kg more than last time"), only when today beat last time. */
   shareLine: string | null;
+  /** R-726: on a lighter result only, how much lighter (0.15 = 15 %), the smaller of the total and per-set drops. */
+  drop?: number;
 }
 
 /** Under this share of last time's reps, today is a different-sized workout and is not compared. */
@@ -110,4 +114,21 @@ export function workingReps(d: { exercises: readonly { sets: readonly { reps: nu
   let n = 0;
   for (const e of d.exercises) for (const s of e.sets) if (!s.isWarmup && Number.isFinite(s.reps)) n += Math.max(0, s.reps);
   return n;
+}
+
+// ---------------------------------------------------------------- R-726 (tests first; built in G4)
+
+/** R-726: a day at least this much lighter (in total AND per working set) is a clearly weaker day. */
+export const WEAK_DROP = 0.1;
+/** R-726: a previous workout older than this many days is not a fair comparison. */
+export const FAIR_DAYS = 14;
+
+/** R-726: working sets of a workout (warm-ups out). PURE. */
+export function workingSets(_d: { exercises: readonly { sets: readonly { isWarmup: boolean }[] }[] }): number {
+  throw new Error('R-726: workingSets is built in G4');
+}
+
+/** R-726: was "previous" a fair comparison (own routine or no routine, at most FAIR_DAYS old)? PURE. */
+export function fairCompare(_o: { routine: 'same' | 'other' | 'none'; todayISO: string; prevISO: string | null }): boolean {
+  throw new Error('R-726: fairCompare is built in G4');
 }
