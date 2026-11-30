@@ -290,7 +290,10 @@ export default function ActiveWorkoutScreen() {
   // R-725 (F283 + A-64, 30 Nov 2026): the list's box on screen, the held card's finger, each row's
   // height, the top spacer and the auto-scroll's frame, for scrolling the list while a card is held.
   const box = useRef({ top: 0, h: 0 });
-  // Feel review (1 Dec 2026): the same box for the held card, which stops at its edges (DragList `edges`).
+  // Feel review (1 Dec 2026): the room the held card has inside the list, measured from its own top at the lift in the
+  // list's frame (DragList `edges`): it stops at the list's edges. Its folded top sits `lift.screenY` below the list's
+  // top, so it may go up by that much and down to the list's height. Screen places were tried first and stopped the
+  // card 290 px short of the bottom on the cloud phone (run 46489844636).
   const dragEdges = useSharedValue({ top: 0, bottom: 0 });
   // The card just let go: brought into view once the full cards are laid out (`settleScroll`).
   const settleTo = useRef<{ key: string; since: number; t: ReturnType<typeof setTimeout> | null } | null>(null);
@@ -303,12 +306,9 @@ export default function ActiveWorkoutScreen() {
   const autoAt = useRef(0);
   const measureBox = useCallback(() => {
     scrollRef.current?.getNativeScrollRef?.()?.measureInWindow((_x: number, y: number, _w: number, h: number) => {
-      if (h > 0) {
-        box.current = { top: y, h };
-        dragEdges.value = { top: y, bottom: y + h };
-      }
+      if (h > 0) box.current = { top: y, h };
     });
-  }, [dragEdges]);
+  }, []);
   const stopAutoScroll = useCallback(() => {
     if (autoFrame.current != null) cancelAnimationFrame(autoFrame.current);
     autoFrame.current = null;
@@ -328,6 +328,8 @@ export default function ActiveWorkoutScreen() {
     // R-725 (A-64): never the scroll remembered from before the cards folded (it can be stale, and the
     // held card was then drawn, and dropped, far from the finger). The planned place counts.
     dragShift.value = 0;
+    const vh = viewH.current || box.current.h;
+    if (vh > 0) dragEdges.value = { top: -l.screenY, bottom: vh - l.screenY };
     setDragPad({ top, bottom: desired > 0 ? desired + viewH.current : 0 });
     measureBox();
     // After the spacers are drawn. A scroll that cannot reach it still reports its real place (onScroll).
@@ -338,7 +340,7 @@ export default function ActiveWorkoutScreen() {
       dragShift.value = 0;
       l.placed = true;
     });
-  }, [dragShift, measureBox]);
+  }, [dragShift, dragEdges, measureBox]);
   // R-725 (F283): while the held card's finger is near the list's top or bottom edge (or past it), the
   // list scrolls by itself, faster nearer the edge (dragOrder.edgeSpeed), only as far as the list's
   // first and last cards; the held card keeps under the finger because its shift follows the scroll.
@@ -350,7 +352,7 @@ export default function ActiveWorkoutScreen() {
       const b = box.current;
       // The height as laid out now (the keyboard closing at the lift can still be growing the box).
       const h = viewH.current || b.h;
-      if (b.h > 0 && dragEdges.value.bottom !== b.top + h) dragEdges.value = { top: b.top, bottom: b.top + h };
+      if (h > 0 && dragEdges.value.bottom !== h - l.screenY) dragEdges.value = { top: -l.screenY, bottom: h - l.screenY };
       const f = finger.current;
       // Up only once the finger went up from its lowest place since the lift, down only once it went down from its
       // highest: lifting a card near an edge never scrolls by itself, and coming back to that edge does.
@@ -404,10 +406,11 @@ export default function ActiveWorkoutScreen() {
       lift.current = { key, screenY: listTop.current + (rowY.current[key] ?? 0) - scrollY.current, desired: null, placed: false };
       finger.current = { on: false, y: 0, lo: 0, hi: 0 };
       dragShift.value = 0;
+      dragEdges.value = { top: 0, bottom: 0 };
       measureBox();
       setDragKey(key);
     },
-    [dragShift, measureBox],
+    [dragShift, dragEdges, measureBox],
   );
   // The cards are short now: place the held one (its own layout usually comes first; this is
   // the fallback when its place did not change).

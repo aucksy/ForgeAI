@@ -85,15 +85,17 @@ export function autoScrollStep(y: number, speed: number, dtMs: number, lo: numbe
 }
 
 /**
- * R-725 (feel review, 1 Dec 2026): the finger place the held card is drawn at, so the card stays inside the
- * list's box on screen. The finger may go past an edge (over the clock or the Finish bar, where the list scrolls
- * fastest), but the card stops at the edge: its name stays in sight, and it lands where it is shown. `grab` is how
- * far below the card's top the finger holds it, `h` the card's height. A box too short for the card leaves it be.
+ * R-725 (feel review, 1 Dec 2026): how far the held card is drawn from its place (`dy`, down is +), so it stays
+ * inside the list's box. The finger may go past an edge (over the clock or the Finish bar, where the list scrolls
+ * fastest), but the card stops at the edge: its name stays in sight, and it lands where it is shown. `top` and
+ * `bottom` are the box's edges measured from the card's own top at the lift (so `top` is 0 or less), in the list's
+ * own frame: no screen places and no finger grab are needed (device run 46489844636 showed a screen-frame clamp
+ * stopping the card 290 px short of the bottom). `h` is the card's height. No room set, or too little, leaves it be.
  */
-export function heldFingerY(fingerY: number, grab: number, h: number, top: number, bottom: number): number {
+export function heldDy(dy: number, h: number, top: number, bottom: number): number {
   'worklet';
-  if (!(h > 0) || bottom - top <= h) return fingerY;
-  return Math.min(Math.max(fingerY, top + grab), bottom - h + grab);
+  if (!(h > 0) || bottom - top <= h) return dy;
+  return Math.min(Math.max(dy, top), bottom - h);
 }
 
 /** The ids with the one at `from` moved to `to`. Null when nothing moved. */

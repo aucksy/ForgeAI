@@ -19,8 +19,9 @@
  * out again whenever the held card moves on screen, by the finger OR by `shift` (a scroll, the cards
  * folding), and once more at the release: it used to follow the finger only, so a card shown at one
  * place could land at another.
- * Feel review (1 Dec 2026): `edges` is the list's box on screen; the held card stops at its top and bottom edge
- * (the finger may go on, over the clock or the Finish bar), so the card's name never slides out of sight.
+ * Feel review (1 Dec 2026): `edges` is the room the held card has, measured from its own top at the lift; it stops
+ * at the list's top and bottom edge (the finger may go on, over the clock or the Finish bar), so the card's name
+ * never slides out of sight.
  *
  * Maths in ../lib/dragOrder.ts (tested). Built on react-native-gesture-handler + reanimated, which
  * the app already ships (no new native code).
@@ -30,11 +31,9 @@ import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type Rea
 import { View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
-  measure,
   runOnJS,
   runOnUI,
   useAnimatedReaction,
-  useAnimatedRef,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -43,7 +42,7 @@ import Animated, {
 
 import { tap } from '@/lib/haptics';
 
-import { dropIndex, heldFingerY, movedIds, shiftFor } from '../lib/dragOrder';
+import { dropIndex, heldDy, movedIds, shiftFor } from '../lib/dragOrder';
 
 /** How long a finger rests on a card before it lifts (ms): long enough that a scroll never lifts one. */
 export const HOLD_MS = 350;
@@ -81,7 +80,10 @@ export function DragList<T extends { id: string }>({
   shift?: SharedValue<number>;
   /** R-725: while a card is held, the finger's place on screen (dp) and how far it went since the lift. */
   onDragMove?: (absoluteY: number, travelled: number) => void;
-  /** R-725: the list's box on screen (dp, the same frame as the finger); the held card stays inside it. */
+  /**
+   * R-725: how far the held card may be drawn up (`top`, 0 or less) and down to its bottom edge (`bottom`), in dp
+   * from its own top at the lift, in the list's frame; it stays inside. {0, 0} (the default) leaves it free.
+   */
   edges?: SharedValue<{ top: number; bottom: number }>;
 }) {
   const heights = useSharedValue<number[]>(items.map(() => 0));
@@ -97,8 +99,6 @@ export function DragList<T extends { id: string }>({
   const extra = shift ?? noShift;
   const noEdges = useSharedValue({ top: 0, bottom: 0 });
   const box = edges ?? noEdges;
-  // How far below the held card's top the finger holds it (dp).
-  const grab = useSharedValue(0);
   const dragging = useRef(false);
   // Review (15 Oct 2026): every drop counts, so the lift is dropped even when the saved order comes
   // back the same (a card let go inside a superset jumps back after it) — it used to stay floating.
@@ -192,7 +192,6 @@ export function DragList<T extends { id: string }>({
           live={live}
           extra={extra}
           box={box}
-          grab={grab}
           onLift={lifted}
           onDrop={drop}
           onCancel={cancelled}
@@ -219,7 +218,6 @@ const DragRow = memo(function DragRow({
   live,
   extra,
   box,
-  grab,
   onLift,
   onDrop,
   onCancel,
@@ -240,7 +238,6 @@ const DragRow = memo(function DragRow({
   live: SharedValue<boolean>;
   extra: SharedValue<number>;
   box: SharedValue<{ top: number; bottom: number }>;
-  grab: SharedValue<number>;
   onLift: (id: string) => void;
   onDrop: (from: number, to: number) => void;
   onCancel: () => void;
@@ -249,7 +246,6 @@ const DragRow = memo(function DragRow({
   onMove?: (absoluteY: number, travelled: number) => void;
 }) {
   const id = item.id;
-  const ref = useAnimatedRef<Animated.View>();
   // Written on the UI thread, one card at a time: every card measures itself in the same burst
   // when a folder opens, and JS-side read-copy-write lost all but the last height (review).
   const onLayout = (e: LayoutChangeEvent) => {
@@ -268,10 +264,7 @@ const DragRow = memo(function DragRow({
       Gesture.Pan()
         .enabled(enabled)
         .activateAfterLongPress(HOLD_MS)
-        .onStart((e) => {
-          // Where the finger holds the card: the card's top on screen, measured now (else the hold area's top).
-          const m = measure(ref);
-          grab.value = m ? Math.max(0, e.absoluteY - m.pageY) : e.y;
+        .onStart(() => {
           fromId.value = id;
           from.value = index;
           to.value = index;
@@ -283,7 +276,7 @@ const DragRow = memo(function DragRow({
           // The drop place follows in DragList's reaction (the finger and the list's own moves).
           // The card stops at the list's edge; the finger past it still scrolls the list (onMove).
           const h = heights.value[from.value] ?? 0;
-          dy.value = e.translationY + heldFingerY(e.absoluteY, grab.value, h, box.value.top, box.value.bottom) - e.absoluteY;
+          dy.value = heldDy(e.translationY, h, box.value.top, box.value.bottom);
           if (onMove) runOnJS(onMove)(e.absoluteY, e.translationY);
         })
         .onEnd((_e, success) => {
@@ -302,7 +295,7 @@ const DragRow = memo(function DragRow({
             runOnJS(onCancel)();
           }
         }),
-    [enabled, id, index, gap, heights, fromId, from, to, dy, live, extra, box, grab, ref, onLift, onDrop, onCancel, onMove],
+    [enabled, id, index, gap, heights, fromId, from, to, dy, live, extra, box, onLift, onDrop, onCancel, onMove],
   );
 
   const animated = useAnimatedStyle(() => {
