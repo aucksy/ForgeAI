@@ -7,6 +7,8 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+STATE 01 Dec 02:34: Started D-66 timed-work helper (a5f428) and A-62 What's-new-waits-for-proof helper (a00b16), both Full/Standard via No Gaps, each must give a 5-line Release approval text. Running: a20d9b D-24, a9f671 drag, a2ab46 F249, a5f428 D-66, a00b16 A-62; waiting on CI: ae5bf9 R-716, a7ffe3 R-720. Tracker v496 (item 33 = R-764). Weekly usage 90% at 02:3x. Next when a slot frees: C-81, C-88. Chat compacts at 20% now; after it, read these notes before saying we never discussed or he never approved something.
+
 STATE 01 Dec 02:33: R-764 D-46 built (1688d2381, CI 46510449052 green; iPhone build + pictures + phone test open). Tracker item 33. Typecheck on main green again (R-725 fixed). Waiting: a20d9b D-24, ae5bf9 R-716 proof run, a7ffe3 R-720, a9f671 drag, a2ab46 F249, a249411 R-764 G5 review. Next: D-66, A-62, C-81, C-88.
 
 STATE 1 Dec 01:00 (real time; the 02:05 line below was mis-timed): R-731 forgotten-workout pause DONE (f56c91697; iPhone rerun 46484165807 passed, no serious find; feel follow-ups: paused notification has no reason/label/Resume). Tracker v495 item 32 R-731. D-46 outbox helper started (Full lane). Waiting: ae5bf9 R-716, a7ffe3 R-720, a9f671 drag, a2ab46 F249, a20d9b D-24. Next: D-66, A-62, C-81, C-88.
