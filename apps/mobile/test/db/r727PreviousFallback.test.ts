@@ -6,7 +6,7 @@
  * docs/designs/R-727-examples.md (the row number is in each test's name); the table is printed to the log.
  *
  * Folder "Gym A": Push A, Push B. Folder "Gym B": Push C. The member opens Push B.
- * `it.fails` = the behaviour R-727 builds (G3, tests first); the build turns each back into `it`.
+ * Pushed first as expected-to-fail (G3); the build (G4) turned each back into a plain test.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -164,7 +164,7 @@ describe('R-727: an exercise new to this routine starts with its latest numbers 
     expect(v.hints.every((h) => h == null)).toBe(true);
   });
 
-  it.fails('row 2: done only in Push A: PREVIOUS, the hints and the line all come from Push A', async () => {
+  it('row 2: done only in Push A: PREVIOUS, the hints and the line all come from Push A', async () => {
     addWorkout(daysAgo(6), 'A', [{ ex: bench(), kg: 20, reps: 16 }, { ex: bench(), kg: 20, reps: 14 }]);
     const v = await startB('routine', bench());
     print('2', 'routine', v);
@@ -176,7 +176,7 @@ describe('R-727: an exercise new to this routine starts with its latest numbers 
     expect(v.line).toMatch(/^Previous: .+ · Push A$/);
   });
 
-  it.fails('row 2 parity (and rows 4, 5): the card shows exactly what "Any workout" shows, kg and lb, barbell and dumbbell', async () => {
+  it('row 2 parity (and rows 4, 5): the card shows exactly what "Any workout" shows, kg and lb, barbell and dumbbell', async () => {
     const db1 = exOf('dumbbell').id;
     addWorkout(daysAgo(6), 'A', [...three(100, 8), { ex: db1, kg: 20, reps: 12 }, { ex: db1, kg: 20, reps: 12 }]);
     const { setDisplayUnits } = await import('@/lib/units');
@@ -194,7 +194,7 @@ describe('R-727: an exercise new to this routine starts with its latest numbers 
     }
   });
 
-  it.fails('row 2a: a card added mid-workout reads the same way', async () => {
+  it('row 2a: a card added mid-workout reads the same way', async () => {
     addWorkout(daysAgo(6), 'A', three(60, 10));
     await setting('routine');
     const { useActiveWorkout } = await import('@/tracker/store/activeWorkoutStore');
@@ -216,7 +216,7 @@ describe('R-727: an exercise new to this routine starts with its latest numbers 
     expect(v.card.lastFrom?.name).toBe(NAMES.A);
   });
 
-  it.fails('row 2c: a workout left open under the retired "Same folder" reads the same way', async () => {
+  it('row 2c: a workout left open under the retired "Same folder" reads the same way', async () => {
     addWorkout(daysAgo(6), 'C', three(60, 10));
     const v = await startB('folder', bench());
     print('2c', 'folder', v);
@@ -243,7 +243,7 @@ describe('R-727: an exercise new to this routine starts with its latest numbers 
     expect(v.line).toBeNull();
   });
 
-  it.fails('row 6b: the newest Push A workout deleted: the one before it is read', async () => {
+  it('row 6b: the newest Push A workout deleted: the one before it is read', async () => {
     addWorkout(daysAgo(12), 'A', three(55, 10));
     const gone = addWorkout(daysAgo(6), 'A', three(60, 10));
     const { deleteSession } = await import('@/db/repos/workoutRepo');
@@ -253,7 +253,7 @@ describe('R-727: an exercise new to this routine starts with its latest numbers 
     expect(pair(v.previous[0])).toEqual([55, 10]);
   });
 
-  it.fails('row 7: an easy week is skipped: the normal workout before it is read', async () => {
+  it('row 7: an easy week is skipped: the normal workout before it is read', async () => {
     addWorkout(daysAgo(6), 'A', three(60, 10));
     addWorkout(daysAgo(3), 'A', three(50, 6), { easy: true });
     const v = await startB('routine', bench());
@@ -278,7 +278,7 @@ describe('R-727: an exercise new to this routine starts with its latest numbers 
     expect(v.card.sets.length).toBe(3);
   });
 
-  it.fails('row 13: done only in the other folder (Push C): read too (the latest time anywhere)', async () => {
+  it('row 13: done only in the other folder (Push C): read too (the latest time anywhere)', async () => {
     addWorkout(daysAgo(6), 'C', three(60, 10));
     const v = await startB('routine', bench());
     print('13', 'routine', v);
@@ -286,7 +286,7 @@ describe('R-727: an exercise new to this routine starts with its latest numbers 
     expect(v.card.lastFrom?.name).toBe(NAMES.C);
   });
 
-  it.fails('row 14: 2 sets last time, 3 planned: set 3 has no PREVIOUS and follows the row above', async () => {
+  it('row 14: 2 sets last time, 3 planned: set 3 has no PREVIOUS and follows the row above', async () => {
     addWorkout(daysAgo(6), 'A', [{ ex: bench(), kg: 80, reps: 8 }, { ex: bench(), kg: 80, reps: 8 }]);
     const v = await startB('routine', bench());
     print('14', 'routine', v);
@@ -295,7 +295,7 @@ describe('R-727: an exercise new to this routine starts with its latest numbers 
     expect(v.hints[2]?.weightKg).toBe(80);
   });
 
-  it.fails('row 9: a machine new to this routine shows PREVIOUS from Push A too', async () => {
+  it('row 9: a machine new to this routine shows PREVIOUS from Push A too', async () => {
     const m = exOf('machine').id;
     addWorkout(daysAgo(6), 'A', [0, 1, 2].map(() => ({ ex: m, kg: 120, reps: 10 })));
     const v = await startB('routine', m);
@@ -321,7 +321,7 @@ describe('R-727: editing a past workout of Push B (rows 8, 8a)', () => {
     expect(card.previousSets).toEqual([]);
   });
 
-  it.fails('row 8a: Push A done BEFORE the edited workout: its numbers and its line', async () => {
+  it('row 8a: Push A done BEFORE the edited workout: its numbers and its line', async () => {
     await setting('routine');
     addWorkout(daysAgo(12), 'A', three(60, 10));
     const edited = addWorkout(daysAgo(10), 'B', three(70, 8));
@@ -331,7 +331,7 @@ describe('R-727: editing a past workout of Push B (rows 8, 8a)', () => {
     expect(card.lastFrom?.name).toBe(NAMES.A);
   });
 
-  it.fails('row 8a easy week: the edit skips an easy week of Push A like every other read', async () => {
+  it('row 8a easy week: the edit skips an easy week of Push A like every other read', async () => {
     await setting('routine');
     addWorkout(daysAgo(14), 'A', three(60, 10));
     addWorkout(daysAgo(12), 'A', three(50, 6), { easy: true });

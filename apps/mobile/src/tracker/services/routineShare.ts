@@ -8,8 +8,11 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { Share } from 'react-native';
 
+import { askConfirm } from '@/components/ui/confirmStore';
 import type { PlanDayFull } from '@/db/repos/planRepo';
 import { SHARE_FOLDER } from '@/lib/tempPictures';
+import type { ExerciseQuestion } from '@/plan/exerciseLimit';
+import { EXERCISE_FILE_YES, exerciseFileBody, exerciseFileTitle, NOT_NOW } from '@/plan/planWords';
 
 import { parseRoutineFile, ROUTINE_FILE_MAX_BYTES, RoutineFileProblem, routineFileJson, routineFileName, routinesText } from '../plans/routineFile';
 import { existingFileFolder, importRoutineFile, routineFileOf, sharedRoutinesOf, type ExistingChoice, type ImportResult } from './plansService';
@@ -34,8 +37,21 @@ export async function shareRoutinesAsFile(folder: string | null, routines: reado
 }
 
 /**
- * Pick a routine file and add it as a new folder. null when the member cancelled; a
- * plain-English Error when the file cannot be used.
+ * R-729: a file's new exercises would pass Basic's 7 of the member's own. Asked before anything is written:
+ * "Add routines" = the routines with what fits; "Not now" = nothing added.
+ */
+export function askFileExercises(q: ExerciseQuestion): Promise<boolean> {
+  return askConfirm({
+    title: exerciseFileTitle(q.adding),
+    body: exerciseFileBody({ have: q.have, room: q.room, over: Math.max(0, q.adding - q.room) }),
+    confirmLabel: EXERCISE_FILE_YES,
+    cancelLabel: NOT_NOW,
+  });
+}
+
+/**
+ * Pick a routine file and add it as a new folder. null when the member cancelled (also "Not now" on the R-729
+ * exercise question); a plain-English Error when the file cannot be used.
  */
 export async function pickAndImportRoutineFile(
   /** RP-18: asked when this file was imported before — "update" that folder, add a "copy", or null to stop. */
@@ -53,7 +69,7 @@ export async function pickAndImportRoutineFile(
   if (before && choose) {
     const pick = await choose(before.name);
     if (!pick) return null;
-    return importRoutineFile(parsed.file, { existing: pick });
+    return importRoutineFile(parsed.file, { existing: pick, askExercises: askFileExercises });
   }
-  return importRoutineFile(parsed.file);
+  return importRoutineFile(parsed.file, { askExercises: askFileExercises });
 }

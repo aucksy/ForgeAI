@@ -91,7 +91,7 @@ async function today(): Promise<string> {
 describe('first time in a scope (idea 2)', () => {
   // R-727 (F285, owner's find R-643): nothing in this routine / folder now means "the latest time anywhere",
   // not blank. This lock of idea 2 ("no PREVIOUS or hint from it") is reversed; R-727's build makes it plain.
-  it.fails('Same folder, nothing in Gym A: PREVIOUS, the hints and "Previous: <today> · Gym B Push" all come from Gym B (R-727)', async () => {
+  it('Same folder, nothing in Gym A: PREVIOUS, the hints and "Previous: <today> · Gym B Push" all come from Gym B (R-727)', async () => {
     await setting('folder');
     const { card, line, previous, hints } = await startA1();
     expect(card.previousSets.map((p) => [p.weightKg, p.reps])).toEqual([

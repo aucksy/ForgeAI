@@ -13,6 +13,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { goBack } from '@/lib/goBack';
 import { tell } from '@/lib/tell';
+import { overLimitLine } from '@/plan/planWords';
 import { showIfRoutineLimit } from '@/plan/routineLimitPrompt';
 import { Card, Icon, Screen, SectionHeader, type IconName } from '@/components/ui';
 import { color, space, type } from '@/theme/tokens';
@@ -71,6 +72,8 @@ export default function ProgramsScreen() {
       useFolderOpen.getState().setOpen(res.folderId, true);
       const lines: string[] = [];
       if (res.added.length > 0) lines.push(`New in your library: ${res.added.join(', ')}.`);
+      // R-729: the new exercises over Basic's 7 of your own (the member said "Add routines" to that).
+      if (res.overLimit && res.overLimit.length > 0) lines.push(overLimitLine(res.overLimit));
       if (res.skipped.length > 0) lines.push(`Left out (no muscles in the file): ${res.skipped.join(', ')}.`);
       // C3-22: an update merges — the member's own changes are kept.
       if (res.keptEdits && res.keptEdits.length > 0) lines.push(`Your changes were kept in: ${res.keptEdits.join(', ')}.`);

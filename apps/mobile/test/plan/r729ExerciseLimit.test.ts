@@ -8,8 +8,7 @@
  *    the 7, except routines the member put into a gym folder (R-721's OWN_IN_GYM_KEY);
  *  - nothing a member already has is ever deleted; Plus (and the iPhone, where everything is open) is never asked.
  *
- * `it.fails` = what R-729 builds (G3, tests first). New names are read through the module (or a path in a string)
- * so the type check stays green while the tests are red; the build turns each back into a plain `it`.
+ * Written first as `it.fails` (G3, tests first); the build (G4) turned each back into a plain `it`.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -127,7 +126,7 @@ beforeEach(() => {
 });
 
 describe('R-729: a routine file asks before it passes Basic\'s 7 exercises of your own', () => {
-  it.fails('5 own, a file with 4 new: asked with 2 that fit; "Add routines" makes 2 and leaves out 2, named', async () => {
+  it('5 own, a file with 4 new: asked with 2 that fit; "Add routines" makes 2 and leaves out 2, named', async () => {
     await memberWith(5);
     const asked: Asked[] = [];
     const file = await fileOf('From a friend', [ex('Cable Fly A'), ex('Cable Fly B'), ex('Hack Squat', { primary: ['quads'] }), ex('Hack Lunge', { primary: ['quads'] })]);
@@ -144,7 +143,7 @@ describe('R-729: a routine file asks before it passes Basic\'s 7 exercises of yo
     expect(rows.map((r) => r.name).sort()).toEqual(['Cable Fly A', 'Cable Fly B']);
   });
 
-  it.fails('"Not now": nothing is made, no folder, no exercise', async () => {
+  it('"Not now": nothing is made, no folder, no exercise', async () => {
     await memberWith(5);
     const folders = await folderCount();
     const asked: Asked[] = [];
@@ -156,7 +155,7 @@ describe('R-729: a routine file asks before it passes Basic\'s 7 exercises of yo
     expect(await folderCount()).toBe(folders);
   });
 
-  it.fails('at 7 (none fit): asked with room 0; "Add routines" makes the routines with library moves only', async () => {
+  it('at 7 (none fit): asked with room 0; "Add routines" makes the routines with library moves only', async () => {
     await memberWith(7);
     const asked: Asked[] = [];
     const file = await fileOf('From a friend', [ex('Barbell Bench Press', { catalogKey: null }), ex('Cable Fly A'), ex('Hack Squat')]);
@@ -179,7 +178,7 @@ describe('R-729: a routine file asks before it passes Basic\'s 7 exercises of yo
 
   it('Plus (and the iPhone, where everything is open): never asked, the file opens whole', async () => {
     await memberWith(7);
-    h.access = { all: true, why: 'plus' } as MemberAccess;
+    h.access = { all: true, why: 'bought', option: 'yearly' } as MemberAccess;
     const asked: Asked[] = [];
     const file = await fileOf('From a friend', [ex('Cable Fly A'), ex('Hack Squat')]);
     const res = await openFile(file, false, asked);
@@ -188,7 +187,7 @@ describe('R-729: a routine file asks before it passes Basic\'s 7 exercises of yo
     expect(await ownCount()).toBe(9);
   });
 
-  it.fails('a file past Basic\'s 4 routines is refused FIRST: no question, no exercise left behind', async () => {
+  it('a file past Basic\'s 4 routines is refused FIRST: no question, no exercise left behind', async () => {
     await memberWith(3);
     const asked: Asked[] = [];
     const file = await fileOf('Big plan', [ex('Cable Fly A')], 5);
@@ -204,7 +203,7 @@ describe('R-729: a routine file asks before it passes Basic\'s 7 exercises of yo
 
   it('nothing the member already has is deleted: 9 own (made on Plus) stay 9 after a file on Basic', async () => {
     await memberWith(7);
-    h.access = { all: true, why: 'plus' } as MemberAccess;
+    h.access = { all: true, why: 'bought', option: 'yearly' } as MemberAccess;
     await openFile(await fileOf('Old', [ex('Plus Move 1'), ex('Plus Move 2')]), true, []);
     h.access = FREE;
     await openFile(await fileOf('New', [ex('Barbell Bench Press')]), true, []);
@@ -229,17 +228,17 @@ describe("R-729: the gym's exercises never count toward the 7", () => {
     return day!.id;
   }
 
-  it.fails('7 own, 3 of them used by the gym\'s routine: the count is 4 and New exercise saves', async () => {
+  it('7 own, 3 of them used by the gym\'s routine: the count is 4 and New exercise saves', async () => {
     await threeInGym();
-    const L = (await import(/* @vite-ignore */ String('@/plan/exerciseLimit'))) as Record<string, () => Promise<number | null>>;
-    expect(await L.ownExerciseCount()).toBe(4);
+    const { ownExerciseCount } = await import('@/plan/exerciseLimit');
+    expect(await ownExerciseCount()).toBe(4);
     const { reachedLimit } = await import('@/cloud/limitsFlag');
     expect(await reachedLimit('customExercises')).toBe(false);
     const { ownExercisesNow } = await import('@/tracker/ownLimitNote');
     expect(await ownExercisesNow()).toBe(4);
   });
 
-  it.fails('a routine the member put into the gym folder (OWN_IN_GYM_KEY) does not free its exercises', async () => {
+  it('a routine the member put into the gym folder (OWN_IN_GYM_KEY) does not free its exercises', async () => {
     const day = await threeInGym();
     const { OWN_IN_GYM_KEY } = await import('@/plan/routineLimit');
     await (await db()).runAsync('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)', [OWN_IN_GYM_KEY, JSON.stringify([day])]);
@@ -261,7 +260,7 @@ describe("R-729: the gym's exercises never count toward the 7", () => {
 describe('R-729: the words (member-words; no "session", "volume" or "PR")', () => {
   const W = async () => (await import('@/plan/planWords')) as unknown as Record<string, (...a: unknown[]) => string>;
 
-  it.fails('the question', async () => {
+  it('the question', async () => {
     const w = await W();
     expect(w.exerciseFileTitle(4)).toBe('This file has 4 new exercises');
     expect(w.exerciseFileTitle(1)).toBe('This file has 1 new exercise');
@@ -277,7 +276,7 @@ describe('R-729: the words (member-words; no "session", "volume" or "PR")', () =
     expect(w.EXERCISE_FILE_YES ?? (w as unknown as Record<string, string>).EXERCISE_FILE_YES).toBe('Add routines');
   });
 
-  it.fails('the line in the "Routines added" notice', async () => {
+  it('the line in the "Routines added" notice', async () => {
     const w = await W();
     expect(w.overLimitLine(['Cable Fly', 'Hack Squat'])).toBe("Left out (over Basic's 7 exercises of your own): Cable Fly, Hack Squat.");
     for (const s of [w.exerciseFileTitle(3), w.exerciseFileBody({ have: 5, room: 2, over: 1 }), w.overLimitLine(['X'])]) {

@@ -17,8 +17,11 @@
  *
  * Scoped (the live workout's past numbers): PREVIOUS and the rows it prefills
  * (`exerciseHistory`), the Target's history (`progressionHistory` via `coachTargets`), and the
- * carried exercise note (`exercisePrefs`). No fallback: the first time in scope, PREVIOUS is
- * empty and the Target is its first-time line.
+ * carried exercise note (`exercisePrefs`). R-727 (30 Nov 2026, F285): the first time in scope,
+ * PREVIOUS, the rows it prefills and the Target fall back to the last time ANYWHERE (the
+ * workout store's `readFallback`, `coachTargets`); the card's "Previous: date · name" line says
+ * which workout. From the second time in scope, the scope's own numbers take over. The carried
+ * note stays scoped (no fallback).
  *
  * R-136 (28 Oct 2026): body-weight moves are never scoped while the switch "Always use all
  * workouts for body-weight moves" is on (the default): `scopeFor` is the one rule.
@@ -285,7 +288,7 @@ export const PREVIOUS_FROM_CHOICES: readonly { value: PreviousFrom; label: strin
     // sentence is too. Separate heavy and light days: "Same routine".
     line: 'Previous, Target and notes come from the previous time you did the exercise, in any folder. Applies from your next workout.',
   },
-  { value: 'routine', label: 'Same routine', line: 'Previous, Target and notes come from the previous time you did it in this routine. An exercise new to this routine gets its Target from your other workouts. Applies from your next workout.' },
+  { value: 'routine', label: 'Same routine', line: 'Previous, Target and notes come from the previous time you did it in this routine. An exercise new to this routine takes its numbers and Target from your other workouts. Applies from your next workout.' },
   // R-61 (owner, 22 Oct 2026: "It shouldn't be even folder"): "Same folder" is retired; a saved one
   // reads as Any workout (`shownPreviousFrom`). Its scope stays for the Target's folder check.
 ];

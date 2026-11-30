@@ -80,9 +80,11 @@ describe('R-702 18a: the words', () => {
     expect(ownLimitWords(3)).toBe('You have 7 exercises of your own. On Basic you can have 7.');
   });
 
-  it('counts own exercises exactly as the limit does (src/cloud/limitsFlag.ts)', async () => {
-    const { OWN_EXERCISES_SQL } = await import('@/tracker/ownLimitNote');
-    expect(SRC('cloud/limitsFlag.ts')).toContain(`'${OWN_EXERCISES_SQL}'`);
+  it('counts own exercises exactly as the limit does (R-729: both read src/plan/exerciseLimit.ts)', async () => {
+    for (const f of ['cloud/limitsFlag.ts', 'tracker/ownLimitNote.ts']) {
+      expect(SRC(f)).toContain("import { ownExerciseCount } from '@/plan/exerciseLimit';");
+      expect(SRC(f)).not.toMatch(/FROM exercises WHERE/);
+    }
   });
 });
 

@@ -294,10 +294,12 @@ describe('review 7: a long name never leaves a short last word alone', () => {
 });
 
 describe('review 8: the other workout\'s name is read beside the other reads, not after them', () => {
-  it('no read of the "elsewhere" names waits for the others to finish', () => {
+  // R-727 (30 Nov 2026): the "elsewhere" read is gone (that workout is now PREVIOUS itself). Its name is
+  // read with the warm-ups, in one Promise.all, in both the live card read and the editor.
+  it('the source names are read beside the warm-ups, never after them', () => {
+    expect(store).not.toContain('readElsewhereNamed');
     expect(store).not.toContain('const otherNames = await readSourceNames(elsewhereSessions(');
-    expect(store).toContain('readElsewhereNamed(empty, scope, before)');
-    expect(store.match(/readElsewhereNamed\(empty, scope, before\),/g) ?? []).toHaveLength(2);
+    expect(store.match(/Promise\.all\(\[readWarmups\(sources\), readSourceNames\(sources\.map\(\(x\) => x\.sessionId\)\)\]\)/g) ?? []).toHaveLength(2);
   });
 });
 

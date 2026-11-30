@@ -104,7 +104,7 @@ describe('R-660 D review fix: a machine from another routine never hints or save
 
   // R-727 (F285): PREVIOUS now comes from the other routine too, so under "Pick a weight" its weight must not
   // hint either (the card would contradict its own Target line).
-  it.fails("R-727: under \"Pick a weight\" the row's PREVIOUS weight (another routine's machine) is not hinted", () => {
+  it("R-727: under \"Pick a weight\" the row's PREVIOUS weight (another routine's machine) is not hinted", () => {
     const c = card([row('a')], [{ weightKg: 100, reps: 10 }]);
     // No weight to hint = no grey row hint at all (as with no PREVIOUS above); the rep aims stay on the Target line.
     const fill = fillForSet(c, 'a', P.rowTargetFill(t));

@@ -140,7 +140,8 @@ describe('the three settings, on PREVIOUS, the Target and the carried note', () 
   });
 
   // R-660 D (29 Nov 2026, finding 1.4 / C7): a lift new to this routine but done in another one is no longer
-  // "First time": a free weight keeps that workout's Target and says where it came from. PREVIOUS stays empty.
+  // "First time": a free weight keeps that workout's Target and says where it came from. The scoped read stays
+  // empty (R-727: the card then falls back to that same workout; r727PreviousFallback.test.ts).
   it('a routine never done: PREVIOUS empty, the Target from another routine', async () => {
     await setting('routine');
     const { addExerciseToRoutine, createRoutine } = await import('@/tracker/db/routineRepo');

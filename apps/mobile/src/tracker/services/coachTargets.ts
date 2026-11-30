@@ -229,7 +229,8 @@ async function targetsFor(
   const counts = (h: { dateISO: string }): boolean => (includeToday ? h.dateISO <= today : h.dateISO < today);
   // R-660 D (29 Nov 2026, finding 1.4 / C7): under "Same routine", a lift never done in this routine but done
   // in another is not "First time": its Target is planned from that workout (`fromOtherRoutine`: a machine or
-  // cable plans the reps and asks for the weight). PREVIOUS and the box still obey the setting.
+  // cable plans the reps and asks for the weight). R-727 (30 Nov 2026): PREVIOUS and the box now fall back to
+  // that same last time too (the workout store's `readFallback`). A saved "Same folder" loads as "Any workout".
   const other = new Map<number, { sessions: ProgSession[]; routine: string | null }>();
   const otherAt =
     scope?.kind === 'routine'

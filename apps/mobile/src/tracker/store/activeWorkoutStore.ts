@@ -237,6 +237,8 @@ export interface DraftExercise {
    * form, in the card's counting) and (R-637, 28 Nov 2026) its name (title, else routine name;
    * null or absent = none), so the card reads "Previous: 3 Oct · Legs B" as idea 1 does.
    * Information only: never PREVIOUS, a hint, a fill or a Target. Optional (older drafts).
+   * R-727 (30 Nov 2026): no longer written. That last time is now PREVIOUS itself (`lastFrom`
+   * names it); kept so a draft saved before the update still shows its line.
    */
   elsewhere?: { scope: 'routine' | 'folder'; dateISO: string; set: PrevSet; name?: string | null };
   sets: DraftSet[];
@@ -944,10 +946,11 @@ interface CardFacts {
   /** The name of each card's PREVIOUS workout, and of each `elsewhere` workout (R-637) (`getWorkoutSourceNames`); empty when it could not be read. */
   names: Map<string, string | null>;
   /**
-   * Idea 2: for exercises with nothing in the "Previous values" scope, the last workout ANYWHERE
-   * (no scope, limit 1, easy weeks skipped). Empty under "Any workout" or when it could not be read.
+   * R-727 (F285, 30 Nov 2026): the exercises whose `hist` is the last time ANYWHERE because the "Previous values"
+   * scope had nothing for them yet (no scope, easy weeks passed over, the same `before`). Their warm-up rows are
+   * never added from that other workout (`sameRoutineAsLastTime`).
    */
-  elsewhere: Map<string, ExerciseHistoryEntry[]>;
+  fellBack: Set<string>;
 }
 
 /** `getWorkoutSourceNames` that never throws: a failed read is no names (the line shows the day alone). */
@@ -961,24 +964,26 @@ async function readSourceNames(ids: readonly string[]): Promise<Map<string, stri
 }
 
 /**
- * Idea 2: the last workout anywhere for exercises with no history in `scope` — read only under
- * "Same routine" / "Same folder", only for those exercises. Never throws (a failed read is none).
+ * R-727 (F285, 30 Nov 2026): last time ANYWHERE for exercises the "Previous values" scope found nothing for yet
+ * ("Same routine" and a saved "Same folder" only). From the second time in this routine its own numbers take over,
+ * because the scoped read then finds them first. Same `before` (a past workout reads only workouts before it) and
+ * easy weeks passed over, as every PREVIOUS read. Never throws (a failed read is none: the card stays blank).
  */
-async function readElsewhere(
+async function readFallback(
   exerciseIds: readonly string[],
-  scope: HistoryScope | null,
+  limit: number,
   before: HistoryBefore | null,
 ): Promise<Map<string, ExerciseHistoryEntry[]>> {
-  if (!scope?.kind || exerciseIds.length === 0) return new Map();
+  if (exerciseIds.length === 0) return new Map();
   try {
-    return await getBoundedExerciseHistories(exerciseIds, 1, { skipEasy: true, before: before ?? undefined });
+    return await getBoundedExerciseHistories(exerciseIds, limit, { skipEasy: true, before: before ?? undefined });
   } catch {
     return new Map();
   }
 }
 
 /**
- * Idea 2: the card's facts when nothing in this routine / folder, from the last workout anywhere
+ * Idea 2 (kept for drafts saved before R-727, whose cards still carry `elsewhere`): the card's facts when nothing in this routine / folder, from the last workout anywhere
  * (`elsewhere`, newest first): its day, its best working set (typed and in the card's counting)
  * and (R-637) its name from `names` (`readSourceNames`; none read = null). undefined when there
  * is nothing to say (no scope kind, no workout). PURE.
@@ -997,25 +1002,6 @@ export function elsewhereOf(
     logType,
   );
   return best ? { scope: scope.kind, dateISO: last.dateISO, set: best, name: names.get(last.sessionId) ?? null } : undefined;
-}
-
-/** R-637: the sessions the "elsewhere" reads came from (the newest of each), for `readSourceNames`. PURE. */
-function elsewhereSessions(elsewhere: ReadonlyMap<string, readonly ExerciseHistoryEntry[]>): string[] {
-  return [...new Set([...elsewhere.values()].flatMap((h) => (h[0] ? [h[0].sessionId] : [])))];
-}
-
-/**
- * R-637 review item 8 (30 Nov 2026): `readElsewhere` and then the names of those workouts, as ONE read that runs
- * beside the warm-up and PREVIOUS-name reads (the names waited for all of them before, so "Previous: 3 Oct · Legs B"
- * could show late). Never throws.
- */
-async function readElsewhereNamed(
-  ids: readonly string[],
-  scope: HistoryScope | null,
-  before: HistoryBefore | null,
-): Promise<[Map<string, ExerciseHistoryEntry[]>, Map<string, string | null>]> {
-  const elsewhere = await readElsewhere(ids, scope, before);
-  return [elsewhere, await readSourceNames(elsewhereSessions(elsewhere))];
 }
 
 /**
@@ -1053,24 +1039,30 @@ async function prefetchCardFacts(
       infosRead,
     ]);
     const hist = new Map([...h1, ...h12]);
+    // R-727 (F285): nothing in this routine yet = last time anywhere (a back-off card looks as far back as its own
+    // read). R-136: a body-weight move already read every workout (no scope), so it is never in this list.
+    const empty = ids.filter((id) => (hist.get(id) ?? []).length === 0 && scopeOf(id)?.kind != null);
+    const fellBack = new Set<string>();
+    if (empty.length > 0) {
+      const [f1, f12] = await Promise.all([
+        readFallback(empty.filter((id) => !deep.has(id)), 1, before),
+        readFallback(empty.filter((id) => deep.has(id)), CARD_LOOKBACK, before),
+      ]);
+      for (const [id, h] of [...f1, ...f12]) {
+        if (h.length === 0) continue;
+        hist.set(id, h);
+        fellBack.add(id);
+      }
+    }
     // Warm-ups on PREVIOUS: one more read for every card, from the workout each card's PREVIOUS
     // comes from. A failed read never blocks a start (the warm-up rows then show no PREVIOUS).
     const sources = cards.flatMap((c) => {
       const src = lastCardSource(hist.get(c.exerciseId) ?? [], c.card);
       return src ? [{ sessionId: src.sessionId, exerciseId: c.exerciseId }] : [];
     });
-    // The "Previous: 3 Oct · Push 1A" line names each card's PREVIOUS workout; idea 2 reads the last
-    // workout anywhere for exercises the scope found nothing for. Beside the warm-ups, never
-    // blocking a start.
-    // R-136: a body-weight move already read every workout: nothing "elsewhere" to say.
-    const empty = ids.filter((id) => (hist.get(id) ?? []).length === 0 && scopeOf(id) != null);
-    // R-637: the other workout's name too, so its line reads "Previous: 3 Oct · Legs B".
-    const [warm, names, [elsewhere, otherNames]] = await Promise.all([
-      readWarmups(sources),
-      readSourceNames(sources.map((x) => x.sessionId)),
-      readElsewhereNamed(empty, scope, before),
-    ]);
-    return { hist, rest, notes, bests, infos, warm, names: new Map([...names, ...otherNames]), elsewhere };
+    // The "Previous: 3 Oct · Push 1A" line names each card's PREVIOUS workout (R-727: the other routine's too).
+    const [warm, names] = await Promise.all([readWarmups(sources), readSourceNames(sources.map((x) => x.sessionId))]);
+    return { hist, rest, notes, bests, infos, warm, names, fellBack };
   } catch {
     return null;
   }
@@ -1112,7 +1104,7 @@ async function buildDraftExercise(
   const known: Pick<Exercise, 'equipment'> & { logType?: LogType | null } | null =
     !workoutScope ? null : facts ? facts.infos.get(ex.id) ?? ex : (await getTrackerExercise(ex.id).catch(() => null)) ?? ex;
   const scope = known ? scopeFor(workoutScope, known) : null;
-  const [hist, restSec, note, bests, info] = facts
+  const [scopedHist, restSec, note, bests, info] = facts
     ? [
         facts.hist.get(ex.id) ?? [],
         facts.rest.get(ex.id) ?? null,
@@ -1131,6 +1123,13 @@ async function buildDraftExercise(
     // Phase 2: how it is logged. A failed read logs it as weight × reps, as before.
     getTrackerExercise(ex.id).catch(() => null),
   ]);
+  // R-727 (F285): nothing in this routine yet = last time anywhere (`readFallback`; `facts` already did it).
+  let hist = scopedHist;
+  let fellBack = facts ? facts.fellBack.has(ex.id) : false;
+  if (!facts && hist.length === 0 && scope?.kind) {
+    hist = (await readFallback([ex.id], card > 0 ? CARD_LOOKBACK : 1, opts.before ?? null)).get(ex.id) ?? [];
+    fellBack = hist.length > 0;
+  }
   const logType: LogType = info?.logType ?? 'weight_reps';
   // TG-03: last time read in today's counting (a set with no counting of its own was logged
   // under the exercise's saved one, which is today's).
@@ -1154,13 +1153,6 @@ async function buildDraftExercise(
     const names = facts ? facts.names : await readSourceNames([source.sessionId]);
     if (dateISO) lastFrom = { dateISO, name: names.get(source.sessionId) ?? null };
   }
-  // Idea 2: nothing in this routine / folder — say when it was last done anywhere (info only).
-  let elsewhere: DraftExercise['elsewhere'];
-  if (hist.length === 0 && scope?.kind) {
-    const other = facts ? facts.elsewhere.get(ex.id) : (await readElsewhere([ex.id], scope, opts.before ?? null)).get(ex.id);
-    const otherNames = facts ? facts.names : await readSourceNames(other?.[0] ? [other[0].sessionId] : []);
-    elsewhere = elsewhereOf(scope, other, logType, mode, otherNames);
-  }
   // An easy week asks for exactly half the sets, even when last time had more rows.
   // TG-08: last time's drop sets come back AS drop sets, in their place (their PREVIOUS is the
   // drop), and only normal sets count toward the routine's set count.
@@ -1180,7 +1172,8 @@ async function buildDraftExercise(
   } else if (planned) {
     // RP-19: the routine's sets exactly as saved — warm-ups as warm-ups, drops as drops.
     // R-660 (1.9): plus the warm-ups typed last time, when last time was this routine as it is now.
-    rowTypes = withLastWarmups(typesOf(planned), previousWarmups.length, sameRoutineAsLastTime(workoutScope, planned, lastSets));
+    // R-727: never when last time was another routine's workout (`fellBack`).
+    rowTypes = withLastWarmups(typesOf(planned), previousWarmups.length, sameRoutineAsLastTime(fellBack ? null : workoutScope, planned, lastSets));
     addedWarmups = rowTypes.length - planned.length;
   } else if (routine) {
     // RP-21: from a routine the ROUTINE decides how many sets (lowering it is respected even
@@ -1228,7 +1221,6 @@ async function buildDraftExercise(
     previousWarmups,
     prevTyped: true,
     ...(lastFrom ? { lastFrom } : {}),
-    ...(elsewhere ? { elsewhere } : {}),
     sets,
     restSec: cardRest,
     bests,
@@ -1789,10 +1781,11 @@ function rawFillForSet(
   // moves ("we're not changing the weight for the warm-up sets"); it used to scale with it (10 kg
   // for 20 kg became 7.5 kg for 15 kg).
   // R-660 review fix: a machine from another routine (`pickWeight`) has no Target weight — its 0
-  // must never become the hint, or a tick with the weight left blank would save 0 kg.
+  // must never become the hint, or a tick with the weight left blank would save 0 kg. R-727 (F285): nor
+  // PREVIOUS's weight, which is now that other routine's machine; only a weight typed above carries down.
   const noTgtKg = tgt?.pickWeight === true;
   let weightKg =
-    lt === 'reps' ? 0 : pick((s) => present(s.weightKg), (p) => (noTgtKg && p === tgt ? null : present(p?.weightKg)), true);
+    lt === 'reps' ? 0 : pick((s) => present(s.weightKg), (p) => (noTgtKg ? null : present(p?.weightKg)), true);
   // The row's own goal: the Target's goal for its working-set number (warm-ups and drops not counted).
   let goal: number | null = null;
   if (tgt) {
@@ -3061,7 +3054,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
       const infos = await getTrackerExercisesByIds(session.exercises.map((g) => g.exercise.id));
       const scopeOfEx = (exerciseId: string): HistoryScope | null =>
         scopeFor(scope, infos.get(exerciseId) ?? session.exercises.find((g) => g.exercise.id === exerciseId)?.exercise);
-      const [meta, histories] = await Promise.all([
+      const [meta, scoped] = await Promise.all([
         getSessionSetMeta(session.id),
         Promise.all(
           session.exercises.map(async (g) => ({
@@ -3070,6 +3063,15 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
           })),
         ),
       ]);
+      // R-727 (F285): nothing in this routine before this workout = last time anywhere, as a live
+      // workout does. A failed fallback read keeps the empty one (never refuses the edit).
+      const histories = await Promise.all(
+        scoped.map(async (h) =>
+          previousExcludingSession(h.history, session.id).length === 0 && scopeOfEx(h.exerciseId)?.kind != null
+            ? { ...h, history: await getBoundedExerciseHistory(h.exerciseId, 1, { before, skipEasy: true }).catch(() => h.history) }
+            : h,
+        ),
+      );
       const kinds: ExerciseKinds = {};
       for (const [id, info] of infos) {
         kinds[id] = { logType: info.logType, loadMode: info.loadMode, distUnit: info.distUnit, catalogKey: info.catalogKey };
@@ -3086,29 +3088,18 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
       }
       // A failed read never refuses the edit: the warm-up rows then show no PREVIOUS, and the card's
       // "Previous: ..." line no name (or no line).
-      const priorOf = new Map(histories.map((h) => [h.exerciseId, previousExcludingSession(h.history, session.id)]));
       const dayOf = new Map(histories.flatMap((h) => h.history.map((x) => [x.sessionId, x.dateISO] as const)));
-      const empty = histories
-        .filter((h) => (priorOf.get(h.exerciseId) ?? []).length === 0 && scopeOfEx(h.exerciseId) != null)
-        .map((h) => h.exerciseId);
-      // R-637: the other workout's name, for "Previous: 3 Oct · Legs B" (review 8: beside the other reads).
-      const [warm, names, [other, otherNames]] = await Promise.all([
-        readWarmups(sources),
-        readSourceNames(sources.map((x) => x.sessionId)),
-        readElsewhereNamed(empty, scope, before),
-      ]);
+      // R-637: the other workout's name, for "Previous: 3 Oct · Legs B".
+      const [warm, names] = await Promise.all([readWarmups(sources), readSourceNames(sources.map((x) => x.sessionId))]);
       const warmOf = (exerciseId: string): PrevSet[] => {
         const src = sources.find((x) => x.exerciseId === exerciseId);
         const lt = kinds[exerciseId]?.logType ?? 'weight_reps';
         return src ? (warm.get(src.sessionId)?.get(exerciseId) ?? []).map((s) => toPrevSet(s, lt)) : [];
       };
-      const fromOf = (exerciseId: string): Pick<DraftExercise, 'lastFrom' | 'elsewhere'> => {
+      const fromOf = (exerciseId: string): Pick<DraftExercise, 'lastFrom'> => {
         const src = sources.find((x) => x.exerciseId === exerciseId);
         const dateISO = src ? dayOf.get(src.sessionId) : undefined;
-        if (src && dateISO) return { lastFrom: { dateISO, name: names.get(src.sessionId) ?? null } };
-        const lt = kinds[exerciseId]?.logType ?? 'weight_reps';
-        const found = elsewhereOf(scopeOfEx(exerciseId), other.get(exerciseId), lt, kinds[exerciseId]?.loadMode ?? 'one', otherNames);
-        return found ? { elsewhere: found } : {};
+        return src && dateISO ? { lastFrom: { dateISO, name: names.get(src.sessionId) ?? null } } : {};
       };
       const exercises = buildEditDraft(session, meta, previous, { makeKey: uuid }, kinds).map((e) => ({
         ...e,

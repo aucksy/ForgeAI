@@ -1,7 +1,8 @@
 /**
  * R-702 F293 (the owner's trust yes, 30 Nov 2026, item 18c), on a REAL database: a member on the free part who
- * already has 7 own exercises still gets a shared routine file and a gym's plan opened whole. The exercises they
- * add count toward the 7 (so the New exercise form still asks), but nothing in the plans path refuses them.
+ * already has 7 own exercises still gets a gym's plan opened whole (its routines' exercises never count, R-729).
+ * R-729 (30 Nov 2026, D1): the member's OWN routine file is judged like typing the exercises by hand: at 7 it makes
+ * the routines with what fits (none) and names the rest (test/plan/r729ExerciseLimit.test.ts has the question).
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -84,8 +85,7 @@ beforeEach(() => {
 });
 
 describe('R-702 F293: plans still open whole at the free limit', () => {
-  // R-729: a file at 7 makes only what fits (none) and names the rest.
-  it.fails('a shared routine file opens whole at 7 own exercises; what it adds still counts', async () => {
+  it('R-729: a shared routine file at 7 own exercises makes the routines without the new ones and names them', async () => {
     const f = await atLimit();
     const { importRoutineFile } = await import('@/tracker/services/plansService');
     const { makeRoutineFile } = await import('@/tracker/plans/routineFile');
@@ -93,9 +93,10 @@ describe('R-702 F293: plans still open whole at the free limit', () => {
       { name: 'Upper', dayType: 'upper', exercises: [ex('Sender Only Press'), ex('Sender Only Row', { primary: ['lats'] })] as never },
     ]);
     const res = await importRoutineFile(file);
-    expect(res.added).toEqual(['Sender Only Press', 'Sender Only Row']);
+    expect(res.added).toEqual([]);
+    expect(res.overLimit).toEqual(['Sender Only Press', 'Sender Only Row']);
     expect(res.skipped).toEqual([]);
-    expect(await ownCount()).toBe(9);
+    expect(await ownCount()).toBe(7);
     // The form's Save still asks: the limit is reached and stays reached.
     expect(await f.reachedLimit('customExercises')).toBe(true);
   });
@@ -115,11 +116,14 @@ describe('R-702 F293: plans still open whole at the free limit', () => {
     expect(await ownCount()).toBe(9);
   });
 
-  // R-729: the file path now reads the limit (the gym's plan path still does not).
-  it.fails('the plans path never asks the limit, and the line says why', () => {
+  it("R-729: the file path reads the limit's own count; the gym's plan path passes no limit", () => {
     const src = readFileSync(resolve(__dirname, '../../src/tracker/services/plansService.ts'), 'utf8');
     expect(src).not.toMatch(/limitsFlag|reachedLimit|limitsPrompt|explainLimit/);
-    expect(src).toContain('R-702 F293');
-    expect(src).toContain('the New exercise form\'s Save is the only place');
+    expect(src).toContain("import { exerciseQuestionFor, type ExerciseQuestion } from '@/plan/exerciseLimit';");
+    expect(src).toContain('R-702 18c kept');
+    for (const f of ['gymPlansSync.ts', 'gymWodSync.ts']) {
+      const sync = readFileSync(resolve(__dirname, `../../src/tracker/services/${f}`), 'utf8');
+      expect(sync).toMatch(/resolveSharedRoutines\((plan|wod)\.file\)/);
+    }
   });
 });

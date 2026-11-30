@@ -5,6 +5,8 @@
 import type { PlanDayFull } from '@/db/repos/planRepo';
 import { getProfile } from '@/db/repos/userRepo';
 import { todayISO } from '@/lib/date';
+import { exerciseQuestionFor, type ExerciseQuestion } from '@/plan/exerciseLimit';
+import { refuseIfOverUnqueued, routinesAdded } from '@/plan/routineLimit';
 
 import { catalogEntryByName } from '../catalog/exerciseCatalog';
 import { coarseOf, type MuscleMap } from '../catalog/muscles';
@@ -165,6 +167,8 @@ export interface ImportResult {
   updated?: boolean;
   /** C3-22: routines whose changes by the member were kept over the file's (updated only). */
   keptEdits?: string[];
+  /** R-729: new exercises left out (over Basic's 7 of the member's own, after the member said "Add routines"). */
+  overLimit?: string[];
 }
 
 /** RP-18: the folder this file was imported into before, or null. */
@@ -176,13 +180,31 @@ export function existingFileFolder(file: RoutineFile): Promise<Omit<Folder, 'rou
  * Import a shared file as a new folder. Each exercise lands on the member's library exercise
  * with the same library key, else the same name; one only the sender had is added as the
  * member's own (its name, how it is logged and its main muscles come with the file).
+ *
+ * R-729 (F293, 30 Nov 2026): the member's own file obeys Basic's limits like typing it by hand. First a NEW folder
+ * past Basic's 4 routines is refused (RoutineLimitError, R-721), before any exercise is made. Then, when its new
+ * exercises would pass Basic's 7, `askExercises` is asked BEFORE anything is written: false ("Not now") = nothing
+ * added and null returned; true ("Add routines") = the routines with the new exercises that fit (file order), the
+ * rest left out and named in `overLimit`. No `askExercises` = make what fits. Plus and the iPhone are never asked.
  */
-export async function importRoutineFile(file: RoutineFile, opts: { existing?: ExistingChoice } = {}): Promise<ImportResult> {
-  const { routines, added, skipped } = await resolveSharedRoutines(file);
-  const name = file.folder ?? (file.routines.length === 1 ? file.routines[0].name : 'Shared routines');
+export async function importRoutineFile(file: RoutineFile, opts?: { existing?: ExistingChoice }): Promise<ImportResult>;
+export async function importRoutineFile(
+  file: RoutineFile,
+  opts: { existing?: ExistingChoice; askExercises: (q: ExerciseQuestion) => Promise<boolean> },
+): Promise<ImportResult | null>;
+export async function importRoutineFile(
+  file: RoutineFile,
+  opts: { existing?: ExistingChoice; askExercises?: (q: ExerciseQuestion) => Promise<boolean> } = {},
+): Promise<ImportResult | null> {
   // RP-18: the same file again updates the folder it made (unless the member asked for a copy).
   const fromFile = fileFingerprint(file);
   const before = opts.existing === 'copy' ? null : await fileFolder(fromFile);
+  // R-721: a new folder is judged before anything is made (a file updating its own folder is judged at its save).
+  if (!before) await refuseIfOverUnqueued(routinesAdded({ kind: 'folder', routines: file.routines.length }));
+  const question = await exerciseQuestionFor(await newSharedExercises(file));
+  if (question && opts.askExercises && !(await opts.askExercises(question))) return null;
+  const { routines, added, skipped, overLimit } = await resolveSharedRoutines(file, question ? { max: question.room } : {});
+  const name = file.folder ?? (file.routines.length === 1 ? file.routines[0].name : 'Shared routines');
   // 16 Oct 2026 audit (C3-22): saved the way a Hevy link is (`saveImportedFolder`) — what was
   // copied is remembered per row, so opening the same file again merges: a row he changed keeps
   // his version, a row he deleted stays deleted, his own added rows stay; only rows still exactly
@@ -191,41 +213,84 @@ export async function importRoutineFile(file: RoutineFile, opts: { existing?: Ex
     follow: false,
     todayISO: todayISO(),
   });
-  return before ? { folderId: saved.folderId, added, skipped, updated: true, keptEdits: saved.keptEdits } : { folderId: saved.folderId, added, skipped };
+  const over = overLimit.length > 0 ? { overLimit } : {};
+  return before
+    ? { folderId: saved.folderId, added, skipped, updated: true, keptEdits: saved.keptEdits, ...over }
+    : { folderId: saved.folderId, added, skipped, ...over };
+}
+
+type SharedExercise = SharedRoutine['exercises'][number];
+
+/**
+ * How a file's exercises find the member's rows, without making any: by catalogue key, then by library name (or one
+ * of its link names), then by the member's own name. null = not on this phone.
+ */
+async function sharedLookup(all: readonly SharedExercise[]): Promise<(e: SharedExercise) => string | null> {
+  const byKey = await exerciseIdsForKeys(all.flatMap((e) => (e.catalogKey ? [e.catalogKey] : [])));
+  // A name that is a library name (or one of its link names) lands on that library exercise.
+  const libKeys = all.flatMap((e) => (byKey.has(e.catalogKey ?? '') ? [] : [catalogEntryByName(e.name)?.key ?? null])).filter((k): k is string => !!k);
+  for (const [k, v] of await exerciseIdsForKeys(libKeys)) byKey.set(k, v);
+  const byName = await exerciseIdsByName(all.map((e) => e.name));
+  return (e) => {
+    if (e.catalogKey && byKey.has(e.catalogKey)) return byKey.get(e.catalogKey)!;
+    const lib = catalogEntryByName(e.name);
+    if (lib && byKey.has(lib.key)) return byKey.get(lib.key)!;
+    return byName.get(e.name) ?? null;
+  };
+}
+
+/** R-729: the exercises a file would add as the member's own, in file order, once each (none made here). */
+async function newSharedExercises(file: Pick<RoutineFile, 'routines'>): Promise<string[]> {
+  const all = file.routines.flatMap((r) => r.exercises);
+  const found = await sharedLookup(all);
+  const seen = new Set<string>();
+  const names: string[] = [];
+  for (const e of all) {
+    const norm = e.name.trim().toLowerCase();
+    if (seen.has(norm) || found(e) != null || e.primary.length === 0) continue;
+    seen.add(norm);
+    names.push(e.name);
+  }
+  return names;
 }
 
 /**
  * A routine file's routines as this phone's routines: each exercise found by catalogue key, then by
  * library name, then by the member's own name, else made as a custom exercise (needs its muscles;
  * else skipped). Shared by the file import and the gym's plans (OWNER-INBOX #6).
+ *
+ * R-729 (F293, 30 Nov 2026): `max` = make at most this many new exercises (the member's own file, after they said
+ * "Add routines"); the rest are left out of the routines and named in `overLimit`, in file order. The gym's plan and
+ * workout of the day pass no `max` and open whole (R-702 18c kept): a gym routine's exercises never count toward the
+ * 7 (src/plan/exerciseLimit.ts). Locked by test/plan/r729ExerciseLimit.test.ts and test/library/r702-plans-at-limit.test.ts.
  */
-export async function resolveSharedRoutines(file: Pick<RoutineFile, 'routines'>): Promise<{ routines: NewRoutine[]; added: string[]; skipped: string[] }> {
-  const all = file.routines.flatMap((r) => r.exercises);
-  const byKey = await exerciseIdsForKeys(all.flatMap((e) => (e.catalogKey ? [e.catalogKey] : [])));
-  // A name that is a library name (or one of its link names) lands on that library exercise.
-  const libKeys = all.flatMap((e) => (byKey.has(e.catalogKey ?? '') ? [] : [catalogEntryByName(e.name)?.key ?? null])).filter((k): k is string => !!k);
-  for (const [k, v] of await exerciseIdsForKeys(libKeys)) byKey.set(k, v);
-  const byName = await exerciseIdsByName(all.map((e) => e.name));
+export async function resolveSharedRoutines(
+  file: Pick<RoutineFile, 'routines'>,
+  opts: { max?: number } = {},
+): Promise<{ routines: NewRoutine[]; added: string[]; skipped: string[]; overLimit: string[] }> {
+  const found = await sharedLookup(file.routines.flatMap((r) => r.exercises));
   const added: string[] = [];
   const skipped: string[] = [];
+  const overLimit: string[] = [];
+  const left = new Set<string>();
   const made = new Map<string, string>();
 
-  const idFor = async (e: SharedRoutine['exercises'][number]): Promise<string | null> => {
-    if (e.catalogKey && byKey.has(e.catalogKey)) return byKey.get(e.catalogKey)!;
-    const lib = catalogEntryByName(e.name);
-    if (lib && byKey.has(lib.key)) return byKey.get(lib.key)!;
-    if (byName.has(e.name)) return byName.get(e.name)!;
+  const idFor = async (e: SharedExercise): Promise<string | null> => {
+    const have = found(e);
+    if (have) return have;
     const norm = e.name.trim().toLowerCase();
     if (made.has(norm)) return made.get(norm)!;
     if (e.primary.length === 0) {
       if (!skipped.includes(e.name)) skipped.push(e.name);
       return null;
     }
+    if (left.has(norm)) return null;
+    if (opts.max != null && added.length >= opts.max) {
+      left.add(norm);
+      overLimit.push(e.name);
+      return null;
+    }
     const muscles: MuscleMap = { primary: [...e.primary], secondary: [] };
-    // R-702 F293 (the owner's trust yes, 30 Nov 2026): no free-plan limit here, on purpose. A gym's plan, a gym WOD
-    // or a shared routine opens whole even when the member has 7 own exercises; a half-opened plan is worse than one
-    // more exercise. What is made here still counts toward the 7, and the New exercise form's Save is the only place
-    // the limit asks. Locked by test/library/r702-plans-at-limit.test.ts.
     const id = await createCustomExercise(
       {
         name: e.name,
@@ -263,5 +328,5 @@ export async function resolveSharedRoutines(file: Pick<RoutineFile, 'routines'>)
     }
     routines.push({ name: r.name, dayType: r.dayType, exercises });
   }
-  return { routines, added, skipped };
+  return { routines, added, skipped, overLimit };
 }

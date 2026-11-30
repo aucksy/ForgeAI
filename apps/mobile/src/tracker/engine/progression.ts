@@ -186,7 +186,7 @@ export interface ProgressionTarget extends OverloadTarget {
   easyReps?: number[];
   /**
    * R-660 (D): planned from a workout in another routine (the "Same routine" scope found none in this one):
-   * no box, and PREVIOUS stays empty (`fromOtherRoutine`).
+   * no box (`fromOtherRoutine`). R-727: PREVIOUS shows that same other workout.
    */
   otherRoutine?: boolean;
   /** R-660 (D): a machine or cable from another routine: the reps are planned, the member picks the weight. */
@@ -308,8 +308,8 @@ export function withEffort(t: ProgressionTarget, rir: number | null, reason: str
 /**
  * R-660 (D, owner may reverse, design section 6): under "Same routine" a lift never done in this routine but
  * done in another is not "First time". A free weight keeps the other routine's plan (the same weight is the same
- * everywhere); a machine or cable keeps the reps and asks for the weight (machines differ between gyms). No box,
- * since PREVIOUS stays empty under the scope. PURE.
+ * everywhere); a machine or cable keeps the reps and asks for the weight (machines differ between gyms). No box
+ * (R-727, 30 Nov 2026: PREVIOUS now shows that other workout, with its date and name on the card). PURE.
  */
 export function fromOtherRoutine(
   t: ProgressionTarget,
@@ -1599,7 +1599,7 @@ export function beatMode(
 ): 'kg' | 'reps' | null {
   if (t.action === 'start' || t.free || t.easy || t.topSetOnly || t.version || t.countingChanged) return null;
   // R-660 (J, D): no box on a comeback after 6+ weeks (the plan is lighter on purpose), nor for a lift planned
-  // from another routine (PREVIOUS is empty under "Same routine", so there is nothing to beat on screen).
+  // from another routine (its first time in this routine; R-727 B3: no box yet, written down).
   if (t.breakWeeks != null || t.otherRoutine) return null;
   if (t.repGoal == null || !(t.targetSets > 0)) return null;
   const lt = t.logType ?? 'weight_reps';

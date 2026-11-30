@@ -34,7 +34,7 @@
     "apps/mobile/src/tracker/db/historyScope.ts (the doc comment and the 'Same routine' Settings line)",
     "apps/mobile/src/tracker/lib/previousSource.ts (comments only)",
     "apps/mobile/src/tracker/services/coachTargets.ts and apps/mobile/src/tracker/engine/progression.ts (comments only)",
-    "apps/mobile/test/db/r727PreviousFallback.test.ts (new), apps/mobile/test/db/previousSourceReal.test.ts and apps/mobile/test/db/historyScopeReal.test.ts (idea 2 locks that this change reverses), tests that pin the Settings line, apps/mobile/test/tracker/r660OtherRoutine.test.ts (the R-660 lock 'the row's own PREVIOUS weight still hints' this reverses)",
+    "apps/mobile/test/db/r727PreviousFallback.test.ts (new), apps/mobile/test/db/previousSourceReal.test.ts and apps/mobile/test/db/historyScopeReal.test.ts (idea 2 locks that this change reverses), tests that pin the Settings line, apps/mobile/test/tracker/r660OtherRoutine.test.ts (the R-660 lock 'the row's own PREVIOUS weight still hints' this reverses), apps/mobile/test/tracker/r637FeelReview2.test.ts (review 8 locked the blank row this reverses)",
     "apps/mobile/qa/uat-rel-r727-previous.yaml (new) and apps/mobile/qa/run-device-qa.sh (part u727)",
     "docs/designs/R-727.md, docs/designs/R-727-examples.md, docs/changes/R-727.json, docs/system-map rows, docs/system-map/FIX-QUEUE.json and docs/OWNER-INBOX.md (F285 status)"
   ],

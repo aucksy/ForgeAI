@@ -31,7 +31,7 @@
     "apps/mobile/src/tracker/services/plansService.ts (importRoutineFile: the routine limit first, then the exercise question before anything is made; resolveSharedRoutines gets an optional limit; no signature removed)",
     "apps/mobile/src/plan/exerciseLimit.ts (new: the one count, leaving out exercises the gym's routines use), apps/mobile/src/plan/planWords.ts (the question and the left-out line)",
     "apps/mobile/src/cloud/limitsFlag.ts and apps/mobile/src/tracker/ownLimitNote.ts (read the one count)",
-    "apps/mobile/src/tracker/plans/routineShare.ts and apps/mobile/src/app/programs/index.tsx (ask the question, show the left-out line)",
+    "apps/mobile/src/tracker/services/routineShare.ts and apps/mobile/src/app/programs/index.tsx (ask the question, show the left-out line)",
     "apps/mobile/test/library/r702-plans-at-limit.test.ts and r702-limit-note.test.ts (R-702 18c locks this reverses), apps/mobile/test/plan/r708-limit-words.test.ts, apps/mobile/test/plan/r729ExerciseLimit.test.ts (new)",
     "apps/mobile/qa/uat-rel-r729-import-limit.yaml (new) and apps/mobile/qa/run-device-qa.sh (part u729), plus any QA-only hook the flow needs",
     "docs/designs/R-729.md, docs/changes/R-729.json, docs/designs/R-702.md (18c superseded line), docs/system-map rows, FIX-QUEUE.json and OWNER-INBOX.md (F293 status)"

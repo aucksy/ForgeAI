@@ -163,6 +163,26 @@ export function routinesImportOverLine(inFile: number, room: number, what: 'file
   return room > 0 ? `${file} On Basic you have room for ${room} more, so none were added.` : `${file} On Basic you have no room for more, so none were added.`;
 }
 
+/** R-729: the question when a routine file's new exercises would pass Basic's 7 of your own. PURE. */
+export function exerciseFileTitle(adding: number): string {
+  return `This file has ${adding} new ${adding === 1 ? 'exercise' : 'exercises'}`;
+}
+
+/** R-729: the question's body: the limit, the count now, what fits, and what "Add routines" does. PURE. */
+export function exerciseFileBody(q: { have: number; room: number; over: number }): string {
+  const fits = q.room <= 0 ? 'none fit' : q.room === 1 ? '1 fits' : `${q.room} fit`;
+  const ask = q.room <= 0 ? 'Add the routines without them?' : `Add the routines and leave out the other ${q.over}?`;
+  return `On Basic you can have ${FREE_OWN_EXERCISES} exercises of your own. You have ${q.have}, so ${fits}. ${ask} ${PLUS_NAME} has no limit, and it is free through a gym that uses MettleUp.`;
+}
+
+/** R-729: the question's yes ("Not now" adds nothing). */
+export const EXERCISE_FILE_YES = 'Add routines';
+
+/** R-729: the line in the "Routines added" notice naming the exercises left out. PURE. */
+export function overLimitLine(names: readonly string[]): string {
+  return `Left out (over Basic's ${FREE_OWN_EXERCISES} exercises of your own): ${names.join(', ')}.`;
+}
+
 /**
  * The gym card on the MettleUp Plus screen. A member whose gym plan ended (and whose gym locks the extras) sees
  * "Renew at <gym>": renewing happens at the gym's desk, so it only tells them, with no button (coordinator, 12 Nov

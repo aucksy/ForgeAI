@@ -166,6 +166,8 @@ export function firstTimeLine(e: DraftExercise['elsewhere'] | null | undefined, 
 
 /**
  * The card's one line: idea 1 when it has a previous, else idea 2, else none. PURE.
+ * R-727 (30 Nov 2026): a card new to the routine now has that other workout AS its previous, so idea 1
+ * names it; idea 2 is left only for drafts saved before the update.
  */
 export function cardSourceLine(
   ex: Pick<DraftExercise, 'previousSets' | 'lastFrom' | 'elsewhere' | 'logType' | 'loadMode' | 'distUnit'>,
