@@ -439,6 +439,27 @@ appId: com.mettleup.app
     optional: true
 - assertNotVisible: ".*made no sound.*"
 - takeScreenshot: rel-f198-16b-0-79-0-after-home-and-back
+# R-765 G6 untested neighbour: a "go" link on this page opens its screen (no phone run tapped one before). Optional:
+# once 0.80.0 leaves the last 3 updates its link is off this page.
+- scrollUntilVisible:
+    element: "^Open Backup and restore.*"
+    direction: UP
+    centerElement: true
+    timeout: 20000
+    optional: true
+- tapOn:
+    text: "^Open Backup and restore.*"
+    optional: true
+- extendedWaitUntil:
+    visible: "^Backup and restore$"
+    timeout: 10000
+    optional: true
+- takeScreenshot: rel-f198-16c-go-link-opens-backup
+- back
+- extendedWaitUntil:
+    visible: "^Version 0[.].*"
+    timeout: 10000
+    optional: true
 # The older updates' headers below the fold: none shows a year either (code review, G5).
 - scroll
 - assertNotVisible: '^Version .* [0-9]{4}$'
