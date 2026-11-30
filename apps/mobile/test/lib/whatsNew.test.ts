@@ -36,7 +36,7 @@ describe('R-56 / R-98: the last 3 updates (owner, 24 Oct: "the last three update
   it('the log is newest first, one entry per version, each with a date and lines', () => {
     for (let i = 1; i < WHATS_NEW_LOG.length; i++) expect(isNewer(WHATS_NEW_LOG[i - 1].version, WHATS_NEW_LOG[i].version)).toBe(true);
     for (const e of WHATS_NEW_LOG) {
-      expect(e.date).toMatch(/^\d{1,2} [A-Z][a-z]{2}$/);
+      expect(e.date).toMatch(/^\d{1,2} [A-Z][a-z]{2} \d{4}$/); // R-703: the year is stored
       expect(e.lines.length).toBeGreaterThan(0);
     }
   });

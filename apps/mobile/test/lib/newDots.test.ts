@@ -27,7 +27,7 @@ const ist = (s: string): number => Date.parse(`${s}+05:30`);
 const LOG: WhatsNewEntry[] = [
   {
     version: '0.74.0',
-    date: '7 Nov',
+    date: '7 Nov 2026',
     lines: [
       { text: 'New A', go: { label: 'A', href: '/settings/ask-ai' }, feature: true },
       { text: 'A fix with a button', go: { label: 'Rest', href: '/settings/rest' } },
@@ -36,18 +36,18 @@ const LOG: WhatsNewEntry[] = [
   },
   {
     version: '0.73.0',
-    date: '6 Nov',
+    date: '6 Nov 2026',
     lines: [{ text: 'Sleep', go: { label: 'Sleep and workouts', href: '/settings/health' }, feature: true }],
   },
   {
     version: '0.72.0',
-    date: '5 Nov',
+    date: '5 Nov 2026',
     lines: [
       { text: 'Gym', go: { label: 'Open the Gym tab', href: '/shop', section: 'gym' }, feature: true },
       { text: 'Feature with nowhere to go', feature: true },
     ],
   },
-  { version: '0.71.0', date: '4 Nov', lines: [{ text: 'Watch', go: { label: 'Your watch', href: '/settings/watch' }, feature: true }] },
+  { version: '0.71.0', date: '4 Nov 2026', lines: [{ text: 'Watch', go: { label: 'Your watch', href: '/settings/watch' }, feature: true }] },
 ];
 
 const NOW = ist('2026-11-07T12:00:00');
@@ -75,7 +75,7 @@ describe('the trail comes from the line’s go', () => {
 
 describe('fixes never light a dot', () => {
   it('only lines marked as a feature with a place to go', () => {
-    const ids = featuresOf(LOG, NOW).map((f) => f.id);
+    const ids = featuresOf(LOG).map((f) => f.id);
     expect(ids).toEqual(['0.74.0|/settings/ask-ai', '0.73.0|/settings/health', '0.72.0|/shop#gym', '0.71.0|/settings/watch']);
     expect(ids.some((id) => id.includes('/settings/rest'))).toBe(false);
   });
@@ -89,7 +89,7 @@ describe('fixes never light a dot', () => {
     }
   });
   it('the real log: Sleep and workouts (0.73.0) is a feature on Health apps', () => {
-    const f = featuresOf(WHATS_NEW_LOG, ist('2026-11-07T12:00:00')).find((x) => x.version === '0.73.0');
+    const f = featuresOf(WHATS_NEW_LOG).find((x) => x.version === '0.73.0');
     expect(f?.href).toBe('/settings/health');
   });
 });
@@ -97,7 +97,7 @@ describe('fixes never light a dot', () => {
 describe('30 days from the entry’s date, India time', () => {
   const sleep = (now: number) => litFeatures({ log: LOG, now, seen: none }).some((f) => f.version === '0.73.0');
   it('the entry’s date is midnight in India', () => {
-    expect(liveAtOf('6 Nov', NOW)).toBe(ist('2026-11-06T00:00:00'));
+    expect(liveAtOf('6 Nov 2026')).toBe(ist('2026-11-06T00:00:00'));
   });
   it('lit on its own day from India midnight, and for 29 more days', () => {
     expect(sleep(ist('2026-11-06T00:00:00'))).toBe(true);
@@ -108,16 +108,18 @@ describe('30 days from the entry’s date, India time', () => {
     expect(new Date(ist('2026-12-06T00:00:00')).getUTCDate()).toBe(5);
     expect(DOT_DAYS).toBe(30);
   });
-  it('just before India midnight the day before it went live: not yet (that date is last year’s)', () => {
+  it('just before India midnight the day before it went live: not yet', () => {
     expect(sleep(ist('2026-11-05T23:59:00'))).toBe(false);
   });
-  it('a December entry read in January is last year’s', () => {
-    expect(liveAtOf('28 Dec', ist('2027-01-10T09:00:00'))).toBe(ist('2026-12-28T00:00:00'));
+  it('a December entry read in January keeps its own year (R-703: the date carries it)', () => {
+    expect(liveAtOf('28 Dec 2026')).toBe(ist('2026-12-28T00:00:00'));
     expect(stillNew({ liveAt: ist('2026-12-28T00:00:00') }, ist('2027-01-10T09:00:00'))).toBe(true);
   });
   it('an unreadable date lights nothing', () => {
-    expect(liveAtOf('soon', NOW)).toBeNull();
-    expect(featuresOf([{ version: '9.0.0', date: 'soon', lines: [{ text: 'x', go: { label: 'x', href: '/settings/rest' }, feature: true }] }], NOW)).toEqual([]);
+    expect(liveAtOf('soon')).toBeNull();
+    expect(liveAtOf('31 Nov 2026')).toBeNull();
+    expect(liveAtOf('6 Nov')).toBeNull();
+    expect(featuresOf([{ version: '9.0.0', date: 'soon', lines: [{ text: 'x', go: { label: 'x', href: '/settings/rest' }, feature: true }] }])).toEqual([]);
   });
   it('India day numbers turn at 18:30 UTC', () => {
     expect(istDay(Date.parse('2026-11-06T18:29:59Z'))).toBe(istDay(Date.parse('2026-11-06T00:00:00Z')));
@@ -182,22 +184,22 @@ describe('broken storage stays quiet', () => {
 
 describe('a first install shows no dots (R-581)', () => {
   it('every feature up to the installed version is already seen: nothing lights', () => {
-    const seen = seenOnFirstInstall(LOG, '0.74.0', NOW);
+    const seen = seenOnFirstInstall(LOG, '0.74.0');
     expect(seen).toEqual(['0.74.0|/settings/ask-ai', '0.73.0|/settings/health', '0.72.0|/shop#gym', '0.71.0|/settings/watch']);
     expect(litFeatures({ log: LOG, now: NOW, seen: new Set(seen) })).toEqual([]);
   });
   it('a feature of a LATER update still lights after a first install', () => {
-    const seen = seenOnFirstInstall(LOG, '0.73.0', NOW);
+    const seen = seenOnFirstInstall(LOG, '0.73.0');
     expect(seen).not.toContain('0.74.0|/settings/ask-ai');
     expect(litFeatures({ log: LOG, now: NOW, seen: new Set(seen) }).map((f) => f.id)).toContain('0.74.0|/settings/ask-ai');
   });
   it('an unknown version seeds nothing (the old behaviour, never fewer dots by mistake)', () => {
-    expect(seenOnFirstInstall(LOG, null, NOW)).toEqual([]);
-    expect(seenOnFirstInstall(LOG, 'dev', NOW)).toEqual([]);
+    expect(seenOnFirstInstall(LOG, null)).toEqual([]);
+    expect(seenOnFirstInstall(LOG, 'dev')).toEqual([]);
   });
   it('the real log: a fresh install of the newest version lights nothing', () => {
     const top = WHATS_NEW_LOG[0].version;
-    const seen = seenOnFirstInstall(WHATS_NEW_LOG, top, NOW);
+    const seen = seenOnFirstInstall(WHATS_NEW_LOG, top);
     expect(litFeatures({ log: WHATS_NEW_LOG, now: NOW, seen: new Set(seen) })).toEqual([]);
   });
 });

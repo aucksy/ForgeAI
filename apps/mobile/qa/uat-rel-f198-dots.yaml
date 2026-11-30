@@ -8,7 +8,8 @@
 # dot gone, the button and tab dots stay for Ask an AI; both opened -> none; the page's own dot gone on the
 # next visit), negative (no dot on the Gym tab: nothing new there for a member without a gym; no dot after
 # both are opened), interruption (app killed and opened: still none), time (India midnight: 5 Dec 23:59 IST
-# Sleep lit and Ask an AI gone (its day 30); 6 Dec 00:00 IST none). Largest text: uat-rel-f198-b-big-text.yaml.
+# Sleep lit and Ask an AI gone (its day 30); 6 Dec 00:00 IST none; R-703: a year later, 26 Nov 2027, still none,
+# and Settings > What's new keeps its header with no year). Largest text: uat-rel-f198-b-big-text.yaml.
 # Pictures rel-f198-*.png. Runs alone with only=u198.
 appId: com.mettleup.app
 ---
@@ -359,3 +360,58 @@ appId: com.mettleup.app
 - assertNotVisible:
     id: "new-dot-tab-profile"
 - takeScreenshot: rel-f198-13-all-dots-gone
+# ---------------------------------------------------------------- R-703: a year later, no dot comes back
+# 26 Nov 2027, 12:00 India time, nothing seen. Before R-703 the log's dates had no year ("25 Nov"), so 0.80.0's
+# Backup and restore (25 Nov 2026) and the other November features lit again for 30 days. Now every date carries
+# its year and none of them is new any more.
+- openLink: "mettleup://qa-dots?at=2027-11-26T06:30:00Z&reset=1"
+- extendedWaitUntil:
+    visible: "Edit profile"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Edit profile'
+- assertNotVisible:
+    id: "new-dot-tab-profile"
+- assertNotVisible:
+    id: "new-dot-gear"
+- takeScreenshot: rel-f198-14-a-year-later-no-dots
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Settings'
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element: "^Backup and restore$"
+    centerElement: true
+    timeout: 30000
+- assertNotVisible:
+    id: "new-dot-row-backup"
+- takeScreenshot: rel-f198-14b-a-year-later-settings-no-dots
+# Settings > What's new: each update's header reads like "Version 0.80.0 · 25 Nov", as before (the stored year
+# is left off the screen).
+- scrollUntilVisible:
+    element: "^What's new$"
+    centerElement: true
+    timeout: 30000
+- tapOn: "^What's new$"
+# in-view: the page's first line, just opened
+- extendedWaitUntil:
+    visible: "What changed in the last 3 updates.*"
+    timeout: 15000
+# in-view: the newest update's header sits just under the page's first line
+- assertVisible: '^Version 0[.][0-9]+[.][0-9]+ · [0-9]{1,2} [A-Z][a-z]{2}$'
+- assertNotVisible: '^Version .* [0-9]{4}$'
+- takeScreenshot: rel-f198-15-whats-new-header-no-year
+- back
+- back
+- extendedWaitUntil:
+    visible: "Edit profile"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Edit profile'

@@ -11,7 +11,7 @@
  *  - Clears: opening the page marks that feature seen on this phone. The page's own dot shows for that visit
  *    (so the member sees where it is) and is gone the next time. A parent dot (tab, button, row) goes at once,
  *    unless another unseen feature sits under it.
- *  - Expiry: no dot from 30 days after the entry's date (India time). At most 3 features carry dots at once,
+ *  - Expiry: no dot from 30 days after the entry's date (India time; the date carries its year, R-703). At most 3 features carry dots at once,
  *    newest first: a seen one makes room for the next.
  *  - Seen unknown (storage could not be read): no dots at all, never dots that cannot be cleared.
  * PURE (no React, no storage).
@@ -54,21 +54,21 @@ export function istDay(ms: number): number {
 }
 
 /**
- * An entry's "6 Nov" as midnight India time, epoch ms. The log has no year: it is the latest such day
- * that is not after today (India time), so an entry of late December read in January is last year's.
- * Null for a date that cannot be read.
+ * An entry's "6 Nov 2026" as midnight India time, epoch ms. R-703 (fix list #129): the date carries its year;
+ * one without a year ("6 Nov", the old form) or a day that does not exist is null, so it never lights a dot.
+ * (Before, the year was guessed from today, so a feature line came back with its dots every year.)
  */
-export function liveAtOf(date: string, now: number): number | null {
-  const m = /^\s*(\d{1,2})\s+([A-Za-z]{3})/.exec(date);
+export function liveAtOf(date: string): number | null {
+  const m = /^\s*(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})\s*$/.exec(date);
   if (!m) return null;
   const day = Number(m[1]);
   const month = MONTHS.indexOf(m[2].toLowerCase());
-  if (month < 0 || day < 1 || day > 31) return null;
-  const todayIst = new Date(now + IST_MS);
-  let year = todayIst.getUTCFullYear();
-  const at = (y: number) => Date.UTC(y, month, day) - IST_MS;
-  if (istDay(at(year)) > istDay(now)) year -= 1;
-  return at(year);
+  const year = Number(m[3]);
+  if (month < 0) return null;
+  const at = new Date(Date.UTC(year, month, day));
+  // "31 Nov" would roll over to 1 Dec: not a real day, so not a date.
+  if (at.getUTCDate() !== day || at.getUTCMonth() !== month) return null;
+  return at.getTime() - IST_MS;
 }
 
 /** The bottom tab a place lives under. */
@@ -97,10 +97,10 @@ export function pageKey(href: string, section?: string): string {
 }
 
 /** Every feature line of the log that has a place to go, newest first. PURE. */
-export function featuresOf(log: readonly WhatsNewEntry[], now: number): NewFeature[] {
+export function featuresOf(log: readonly WhatsNewEntry[]): NewFeature[] {
   const out: NewFeature[] = [];
   for (const e of log) {
-    const liveAt = liveAtOf(e.date, now);
+    const liveAt = liveAtOf(e.date);
     if (liveAt == null) continue;
     for (const l of e.lines) {
       // Fixes never light a dot: only a line marked as a feature, with a place to go.
@@ -138,7 +138,7 @@ export interface DotInput {
 /** The features that carry dots now: young, on this phone, not yet seen; newest first, at most 3. PURE. */
 export function litFeatures({ log, now, seen, available = () => true, limit = DOT_LIMIT }: DotInput): NewFeature[] {
   if (!seen) return [];
-  return featuresOf(log, now)
+  return featuresOf(log)
     .filter((f) => stillNew(f, now) && !seen.has(f.id) && available(f))
     .slice(0, limit);
 }
@@ -194,9 +194,9 @@ function laterThan(v: string, current: string): boolean {
  * since you last used the app". A fresh install has met nothing older, so every feature up to the installed
  * version is already "seen"; only features of later updates light. `current` unknown = nothing seeded. PURE.
  */
-export function seenOnFirstInstall(log: readonly WhatsNewEntry[], current: string | null | undefined, now: number): string[] {
+export function seenOnFirstInstall(log: readonly WhatsNewEntry[], current: string | null | undefined): string[] {
   if (!current || !versionNums(current)) return [];
-  return featuresOf(log, now)
+  return featuresOf(log)
     .filter((f) => !laterThan(f.version, current))
     .map((f) => f.id);
 }

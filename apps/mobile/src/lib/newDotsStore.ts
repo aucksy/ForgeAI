@@ -49,7 +49,7 @@ export function loadNewDots(): Promise<void> {
       else if (raw == null) {
         const current = Constants.expoConfig?.version;
         if (!(await installMetEarlierVersion(current))) {
-          seen = seenOnFirstInstall(WHATS_NEW_LOG, current, Date.now());
+          seen = seenOnFirstInstall(WHATS_NEW_LOG, current);
           await AsyncStorage.setItem(KEY, JSON.stringify(seen));
           console.log(`[new dots] first install of ${current ?? '?'}: ${seen.length} features already seen`);
         }

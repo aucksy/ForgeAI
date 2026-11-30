@@ -19,6 +19,7 @@
   "dark": false,
   "file_boundary": [
     "apps/mobile/src/lib/newDots.ts",
+    "apps/mobile/src/lib/newDotsStore.ts (one call: seenOnFirstInstall no longer takes the clock)",
     "apps/mobile/src/lib/whatsNew.ts",
     "apps/mobile/src/components/WhatsNewList.tsx",
     "apps/mobile/test/lib/r703-dates-carry-year.test.ts",

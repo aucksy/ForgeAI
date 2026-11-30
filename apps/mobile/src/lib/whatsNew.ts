@@ -11,6 +11,7 @@
  *
  * Add a version's entry at the TOP of `WHATS_NEW_LOG` when it is released; a version with no lines
  * shows nothing. Only what a member can see or feel. Member words: never "volume", "PR" or "session".
+ * Its date carries the year, like '25 Nov 2026' (R-703): the new-feature dots count 30 days from it.
  */
 import { getMeta, setMeta } from '@/db';
 import { enqueueWrite } from '@/db/writeQueue';
@@ -62,9 +63,20 @@ export function goFor(line: WhatsNewLine, inGym: boolean, here?: string): { labe
 
 export interface WhatsNewEntry {
   version: string;
-  /** The day it was released, e.g. "22 Oct". */
+  /**
+   * The day it was released, with its year: "22 Oct 2026". R-703 (fix list #129): without the year the dots
+   * guessed it from today and a feature came back with its dots a year later; a date with no year lights none.
+   */
   date: string;
   lines: readonly WhatsNewLine[];
+}
+
+/**
+ * An entry's header on Settings → What's new and "See earlier updates": "Version 0.80.0 · 25 Nov". The stored
+ * year is left off, as the screen always showed it (R-703 kept its words). PURE.
+ */
+export function entryHeading(e: Pick<WhatsNewEntry, 'version' | 'date'>): string {
+  return `Version ${e.version} · ${e.date.replace(/\s+\d{4}\s*$/, '')}`;
 }
 
 /** Newest first. */
@@ -73,7 +85,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
     // DRAFT for the next release (not released; app.json is still 0.80.0, so no build shows it yet). The releaser sets
     // the version and date when the owner says "release". F239 / R-629 "A gym added you" (owner, 26 Nov 2026).
     version: '0.81.0',
-    date: '26 Nov',
+    date: '26 Nov 2026',
     lines: [
       { text: 'If your gym adds your number after you sign up, the Workout tab now tells you and helps you join.' },
       // R-658 (F292): the WhatsApp number check after coming back from WhatsApp.
@@ -97,7 +109,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
     // member sees them): "Delete my account" waits for a running save first (audit S1), and members under 18 save
     // nothing on MettleUp's server (audit FN-L4-02).
     version: '0.80.0',
-    date: '25 Nov',
+    date: '25 Nov 2026',
     lines: [
       {
         text: 'Signing in with your phone number now also keeps your workouts safe. On a new phone, sign in again to get them back.',
@@ -115,7 +127,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
     // (R-590, the app rings itself where the phone took the sound). The watch line starts "Your watch" so the phone's
     // watch update card lists it under "New on your watch".
     version: '0.79.0',
-    date: '17 Nov',
+    date: '17 Nov 2026',
     lines: [
       {
         text: '"Message your gym" on the Gym tab now lets you pick who reads it, like the owner or a trainer.',
@@ -136,7 +148,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
     // clearer lines): the bigger gym logo (R-517), "Last 3 months" on the Profile chart (R-500), muscle tips' (i)
     // (R-482/R-492), BENCH IN USE (R-456/R-457), the Next / Previous words (R-499), Up next after an old backup (R-484).
     version: '0.78.0',
-    date: '15 Nov',
+    date: '15 Nov 2026',
     lines: [
       {
         text: 'On the Gym tab, tap "Message your gym" to ask a question, give feedback or make a complaint.',
@@ -157,7 +169,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
     // link, R-411 and R-440 (fixes), R-441 (the switch explains itself). The watch line starts "Your watch" so the
     // phone's watch update card lists it under "New on your watch".
     version: '0.77.0',
-    date: '11 Nov',
+    date: '11 Nov 2026',
     lines: [
       {
         text: "Light mode is here: the app now follows your phone's light or dark setting.",
@@ -175,7 +187,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
     // Owner's release, 8 Nov 2026 ("You can also release whatever other changes are pending", R-407): F199 + R-402 +
     // R-403 + R-404 + R-401. member-words: Gemini gave no answer in 90 s, so a fresh-reader helper checked the lines.
     version: '0.76.0',
-    date: '8 Nov',
+    date: '8 Nov 2026',
     lines: [
       { text: 'Your progress is now on the Profile tab: Charts, Exercises, Records, Body and Reports.', go: { label: 'Open Profile', href: '/profile' } },
       { text: 'On any chart, tap a dot or bar, then tap the date to see those workouts.' },
@@ -187,7 +199,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
     // Owner's release, 7 Nov 2026 ~23:3x IST ("Okay you can release next 2 features", R-400): F194 + R-398 + R-397.
     // member-words: Gemini timed out twice, so a fresh-reader helper checked the lines (clearer "add up", "dot").
     version: '0.75.0',
-    date: '8 Nov',
+    date: '8 Nov 2026',
     lines: [
       {
         text: 'In Settings, Plates and bars, pick 2.5 kg or 5 kg steps for machines and cables, so suggested weights match your gym.',
@@ -202,7 +214,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
     // Owner's release, 7 Nov 2026 15:2x IST ("first build the dot functionality and release it"). F198 only;
     // member-words + Gemini 3.8 Flash pass (location first).
     version: '0.74.0',
-    date: '7 Nov',
+    date: '7 Nov 2026',
     lines: [
       { text: 'New features now have a small dot. Start on the Profile tab and follow the dots to find them.' },
     ],
@@ -211,7 +223,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
     // R-373 (owner's release, 5 Nov 2026 22:48 IST): member-words + Gemini 3.8 Flash pass; with Play's "• " each
     // line, 474 of 500 characters (R-313).
     version: '0.73.0',
-    date: '6 Nov',
+    date: '6 Nov 2026',
     lines: [
       { text: 'Suggested weights are simpler: 1 more rep on each set until all sets reach the top of your rep range, then more weight.' },
       { text: "Bodyweight exercises: the green line says when you beat last time's total reps." },
@@ -227,7 +239,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
     // the screens show them. Pay your gym (test mode) and pass members are left out: few members see them yet.
     // With Play's "• " each line, 486 of 500 characters (R-313).
     version: '0.72.0',
-    date: '5 Nov',
+    date: '5 Nov 2026',
     lines: [
       { text: 'Ask your own AI app about your workouts: open Settings, then "Ask an AI about your workouts".', go: { label: 'Ask an AI', href: '/settings/ask-ai' }, feature: true },
       { text: 'If you train at a gym, your share pictures can show its logo. In Progress photos, tap "Share before and after".' },
@@ -238,7 +250,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
     // R-315 (owner's release, 3 Nov 22:34 IST): member-words, short complete sentences; fresh-reader pass on the watch
     // words (R-312..R-314). Together these fit Play's 500 characters (R-313).
     version: '0.71.0',
-    date: '4 Nov',
+    date: '4 Nov 2026',
     lines: [
       { text: 'After a set on a machine or barbell, your phone shows "In use" and how many kg you need to beat your previous total.' },
       { text: 'Each set now gets its own rep goal. If you are stuck at a weight, the app asks before it suggests a lighter one.', go: { label: 'Workout choices', href: '/settings/workout-choices' } },
@@ -251,7 +263,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
     // R-295: member-words; short complete sentences, no Gemini (owner rule 1 Nov). Server parts 0049-0051 live
     // 3 Nov (R-294). Trainer lines use the words he approved in #86; the busy-machines line follows #84.
     version: '0.70.0',
-    date: '3 Nov',
+    date: '3 Nov 2026',
     lines: [
       { text: 'Your gym can post a workout of the day. Find it on the Workout tab and start it with one tap.', go: { label: 'Open Workout', href: '/workout' } },
       { text: 'If your trainer filmed an exercise, tap "Watch your trainer" on that exercise\'s page.' },
@@ -268,7 +280,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
     // stays hidden until its server part is switched on, and new members never see this list, so no line
     // for either it or the first-routine guide (F186). Facts checked against the code.
     version: '0.69.0',
-    date: '3 Nov',
+    date: '3 Nov 2026',
     lines: [
       { text: 'Your main lifts now show a strength level on the exercise page. Your body weight stays private.' },
       { text: 'Earn badges by training, like 50 workouts. Tap "Badges" on your Profile to see them all.' },
@@ -282,7 +294,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
     // R-281 (R-276..R-280): member-words; short lines, no Gemini (owner rule 1 Nov). The new welcome screen
     // is for new members only and help answers are not live until the AI credit lands, so no line for them.
     version: '0.68.0',
-    date: '2 Nov',
+    date: '2 Nov 2026',
     lines: [
       { text: 'Exercise pictures now use the MettleUp colours. The exercise list shows a close-up of each one.' },
       { text: 'Triceps Dip, Cable Lateral Raise, Walking Lunge and Plank now have pictures.' },
@@ -292,7 +304,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
     // R-263 + R-267 + R-269 (0.66.0 was never published; it ships here): member-words; owner rule 1 Nov:
     // complete simple sentences, no Gemini for short lines. Facts checked against the code.
     version: '0.67.0',
-    date: '1 Nov',
+    date: '1 Nov 2026',
     lines: [
       {
         text: "Settings → Health Connect can now add weigh-ins from your smart scale to your body weight, and show today's steps.",
@@ -308,7 +320,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
     // line and "touch and hold ... instead of leaving you on the Workout tab"); its "Later ... so it never
     // interrupts you" dropped (wrong cause). Facts checked.
     version: '0.65.0',
-    date: '31 Oct',
+    date: '31 Oct 2026',
     lines: [
       { text: 'The new MettleUp logo now shows when the app opens and at the top of the Workout, Progress and Gym tabs.' },
       { text: 'When a new version is ready, a pop-up tells you (never during a workout). "Later" asks again in 3 days.' },
@@ -319,7 +331,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
     // R-248: member-words, Gemini Flash pass (took "at the top of the screen"); facts checked. The intro
     // screens are for new members only, so no line.
     version: '0.64.0',
-    date: '31 Oct',
+    date: '31 Oct 2026',
     lines: [
       { text: 'Have a Wear OS watch? Start a workout and tap "Install on watch" at the top to see rest, next set and heart rate there.' },
     ],
@@ -328,7 +340,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
     // R-234 / R-236: member-words, Gemini 3.6 Flash pass (line 6 took its "Progress
     // photos screen"); its invented "check your form" dropped. Facts checked.
     version: '0.63.0',
-    date: '31 Oct',
+    date: '31 Oct 2026',
     lines: [
       { text: 'Your watch now keeps MettleUp open all workout. It dims with your wrist down and lights up when you look.' },
       { text: 'During a workout, each exercise now shows your next set first, like "Next: 75 kg × 5".' },
@@ -344,7 +356,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
   {
     // R-228: member-words, fresh-reader pass on the scanner words; facts checked.
     version: '0.62.1',
-    date: '30 Oct',
+    date: '30 Oct 2026',
     lines: [
       {
         text: '"Check in" on the Gym tab now opens a scanner in MettleUp. Point it at the QR poster at your gym’s desk.',
@@ -356,7 +368,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
   {
     // R-225 + R-224: member-words, fresh-reader pass (lines 2, 4, 5 and 6 took its wording), facts checked.
     version: '0.62.0',
-    date: '30 Oct',
+    date: '30 Oct 2026',
     lines: [
       {
         text: 'The Gym tab now has 3 parts at the top: "Shop" (only if your gym sells things), "My gym" and "Leaderboard".',
@@ -375,7 +387,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
   {
     // R-206 + R-195: member-words, Gemini 3.8 Flash pass (line 1 took its "writes it as text"), facts checked.
     version: '0.61.0',
-    date: '29 Oct',
+    date: '29 Oct 2026',
     lines: [
       {
         text: 'In the feedback box, tap "Speak" and talk in Hindi or English. The app writes it as text you can fix before "Send".',
@@ -391,7 +403,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
     // R-181: member-words, Gemini 3.8 Flash pass, facts checked. 6 lines max, so the finish-screen kg and
     // the History kg share a line; the watch app (testers only, Wear OS track) is left to its Play notes.
     version: '0.60.0',
-    date: '29 Oct',
+    date: '29 Oct 2026',
     lines: [
       {
         text: 'Tap the round button on any screen to tell us what is wrong or what you want, by speaking or typing.',
@@ -409,7 +421,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
   },
   {
     version: '0.59.0',
-    date: '28 Oct',
+    date: '28 Oct 2026',
     lines: [
       {
         // R-153 (0.58.1 never reached members, so its line is merged here): FCM push + the 15-minute check.
@@ -425,7 +437,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
   },
   {
     version: '0.58.0',
-    date: '26 Oct',
+    date: '26 Oct 2026',
     lines: [
       {
         // R-133: words checked by a fresh reader.
@@ -440,7 +452,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
   },
   {
     version: '0.57.1',
-    date: '25 Oct',
+    date: '25 Oct 2026',
     lines: [
       {
         // R-132: words checked by a fresh reader (Gemini timed out).
@@ -458,7 +470,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
   },
   {
     version: '0.57.0',
-    date: '25 Oct',
+    date: '25 Oct 2026',
     lines: [
       {
         // R-123: the backup file, for every member (with or without a gym).
@@ -486,7 +498,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
   },
   {
     version: '0.56.1',
-    date: '25 Oct',
+    date: '25 Oct 2026',
     lines: [
       {
         // Google Play policy: the app can no longer turn this on by itself; the member allows it once.
@@ -497,7 +509,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
   },
   {
     version: '0.56.0',
-    date: '24 Oct',
+    date: '24 Oct 2026',
     lines: [
       { text: 'ForgeAI is now called MettleUp, with a new orange logo. Same app: your workouts and history are all still here.' },
       { text: 'At the bottom of the screen, the same 4 tabs always show: Workout, Progress, Gym and Profile. They never move.' },
@@ -521,7 +533,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
   },
   {
     version: '0.55.1',
-    date: '24 Oct',
+    date: '24 Oct 2026',
     lines: [
       {
         text: '"What\'s new" is now easier to read, and a button under a change takes you straight to it.',
@@ -532,7 +544,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
   },
   {
     version: '0.55.0',
-    date: '23 Oct',
+    date: '23 Oct 2026',
     lines: [
       {
         text: 'Gym members: your gym can reward you for training. Hit its target days and get free days on your membership.',
@@ -543,12 +555,12 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
   },
   {
     version: '0.54.1',
-    date: '22 Oct',
+    date: '22 Oct 2026',
     lines: [{ text: 'Scrolling a workout is easier. A swipe that starts on a weight or reps box now scrolls the page.' }],
   },
   {
     version: '0.54.0',
-    date: '22 Oct',
+    date: '22 Oct 2026',
     lines: [
       {
         text: "Joined a gym that has its own look? The app changes to your gym's name and colours.",
@@ -560,7 +572,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
   },
   {
     version: '0.53.0',
-    date: '22 Oct',
+    date: '22 Oct 2026',
     lines: [
       { text: 'After a workout, see if you beat your last time on the same routine. Tap the result to see each exercise.' },
       {
@@ -575,7 +587,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
   },
   {
     version: '0.52.0',
-    date: '22 Oct',
+    date: '22 Oct 2026',
     lines: [
       { text: 'Each exercise shows how many kilos you still need to beat last time. It turns green when you do.' },
       {
@@ -596,7 +608,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
   },
   {
     version: '0.51.0',
-    date: '22 Oct',
+    date: '22 Oct 2026',
     lines: [
       { text: "During a workout, your phone's notifications show how long you've been training." },
       {
@@ -607,7 +619,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
   },
   {
     version: '0.50.0',
-    date: '22 Oct',
+    date: '22 Oct 2026',
     lines: [
       { text: 'Did a workout without a routine? Save it as a routine in one tap when you finish.' },
       { text: 'Resting? Tap the rest timer to show a big "In use" screen, so others know the machine is taken.' },
@@ -618,7 +630,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
   },
   {
     version: '0.49.0',
-    date: '21 Oct',
+    date: '21 Oct 2026',
     lines: [
       { text: 'The Workout tab now tells you when a new version of MettleUp is ready.' },
       { text: 'Tell us what to fix or add, by typing or speaking.', go: { label: 'Send feedback', href: '/settings/feedback' } },
@@ -628,7 +640,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
   },
   {
     version: '0.48.0',
-    date: '18 Oct',
+    date: '18 Oct 2026',
     lines: [
       { text: "Your trainer's workout plans now appear on your Workout tab by themselves." },
       { text: 'In a routine, each exercise shows the kilos to beat, and each set shows what to aim for.' },
@@ -642,7 +654,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
   },
   {
     version: '0.47.1',
-    date: '18 Oct',
+    date: '18 Oct 2026',
     lines: [
       { text: 'After you rate how hard a set felt, the tick shows once and keeps the numbers you typed.' },
       { text: 'Switching gyms while a shop order is waiting now asks you first, because switching cancels it.' },
@@ -650,7 +662,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
   },
   {
     version: '0.47.0',
-    date: '17 Oct',
+    date: '17 Oct 2026',
     lines: [
       { text: 'Join your gym with its code.', go: { label: 'Open the Gym tab', href: '/shop' } },
       { text: 'Rate how hard a set felt, and the set ticks itself before your rest starts.' },
@@ -660,7 +672,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
   },
   {
     version: '0.46.0',
-    date: '16 Oct',
+    date: '16 Oct 2026',
     lines: [
       { text: 'New: the MettleUp watch app. Your rest counts down and buzzes on your Wear OS watch.' },
       { text: "Said no to the camera? The app now tells you and opens your phone's Settings to allow it." },
@@ -669,7 +681,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
   },
   {
     version: '0.45.0',
-    date: '16 Oct',
+    date: '16 Oct 2026',
     lines: [
       {
         text: 'The rep range you set in Settings now shows when you edit a routine.',
@@ -680,7 +692,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
   },
   {
     version: '0.44.0',
-    date: '15 Oct',
+    date: '15 Oct 2026',
     lines: [
       { text: 'Rate how hard a set felt with one tap, and your rest timer starts.' },
       { text: 'The "Rest is over" sound is now the same with the screen off as with the app open.' },

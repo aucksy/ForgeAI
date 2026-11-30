@@ -7,7 +7,7 @@
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
-import { goFor, type WhatsNewEntry, type WhatsNewLine, type WhatsNewTab } from '@/lib/whatsNew';
+import { entryHeading, goFor, type WhatsNewEntry, type WhatsNewLine, type WhatsNewTab } from '@/lib/whatsNew';
 import { useGymShop } from '@/shop/gymStore';
 import { requestGymSection } from '@/shop/gymSectionRequest';
 import { color, space, type } from '@/theme/tokens';
@@ -55,14 +55,14 @@ export function WhatsNewLines({ lines, onGo, here }: LinesProps) {
   );
 }
 
-/** Each update: "Version 0.50.0 · 22 Oct", then its lines. */
+/** Each update: "Version 0.50.0 · 22 Oct" (the stored year left off, R-703), then its lines. */
 export function WhatsNewList({ entries, onGo, here }: { entries: readonly WhatsNewEntry[]; onGo?: () => void; here?: string }) {
   return (
     <View style={{ gap: space.md }}>
       {entries.map((e) => (
         <View key={e.version} style={{ gap: space.xs }}>
           <Text accessibilityRole="header" style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.ink }}>
-            {`Version ${e.version} · ${e.date}`}
+            {entryHeading(e)}
           </Text>
           <WhatsNewLines lines={e.lines} onGo={onGo} here={here} />
         </View>
