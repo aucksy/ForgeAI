@@ -101,7 +101,12 @@ def phone_check(out: str) -> int:
         k, _, v = line.partition(" ")
         if v.strip().isdigit():
             times[k] = int(v)
-    logs = log_lines(o / "phone" / "logcat-end.txt")
+    # The whole-test reader (logcat-all.txt) plus every read taken after a step: Maestro clears the log
+    # when each flow starts, so no single read after the fact holds it all.
+    seen_lines: set[tuple[int, str]] = set()
+    for f in [o / "phone" / "logcat-all.txt", o / "phone" / "logcat-end.txt", *sorted((o / "phone").glob("p*-logcat.txt"))]:
+        seen_lines.update(log_lines(f))
+    logs = sorted(seen_lines)
     cap = {}
     for s in ("p1", "p2", "p3", "p4", "p5"):
         f = o / "items" / f"{s}.json"
@@ -153,8 +158,8 @@ def phone_check(out: str) -> int:
     # Step 1, Basic mid-workout: nothing locks, the next set still goes to the watch.
     ok, saw = seen("p2", r"^watch next: locked")
     check("P2 Basic mid-workout: no lock is sent while the workout is open", not ok, saw)
-    ok, saw = seen("p2", rf"^watch next: {ex} \|")
-    check("P2 Basic mid-workout: a set ticked on Basic still sends the next set", ok, saw)
+    ok, saw = seen("p2", rf"^watch next: {ex} \| Set 3 of 3 \|")
+    check("P2 Basic mid-workout: set 2 ticked on Basic still sends set 3", ok, saw)
     check("P2 Basic mid-workout: the phone's saved lock words stay empty", cap["p2"].get("prefs_read") and cap["p2"].get("lockTitle") == "", f"lockTitle={cap['p2'].get('lockTitle')!r}")
     w = item("p2")
     check("P2 Basic mid-workout: the item the watch gets is the open workout", w.get("active") is True and w.get("title") == EXERCISE and w.get("logFlow") is True, show("p2"))

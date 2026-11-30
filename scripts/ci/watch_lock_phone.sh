@@ -61,6 +61,10 @@ done
 adb shell am force-stop $GMS 2>/dev/null || true
 sleep 3
 adb logcat -c || true
+# Maestro clears the phone's log when each flow starts, so a log read after a flow misses most of it. One
+# reader runs for the whole test instead and keeps every watch line (a clear does not stop a running reader).
+adb logcat -v epoch -s ForgeWear:* ReactNativeJS:* > "$P/logcat-all.txt" 2>/dev/null &
+LOGPID=$!
 
 free_maestro() {
   adb shell am force-stop dev.mobile.maestro >/dev/null 2>&1 || true
@@ -108,6 +112,8 @@ step p5 watchlock-p5.yaml
 sleep 12  # P5's resend has 15 s; the check reads the log times, this only lets late lines land
 echo "end $(now_ms)" >> "$P/times.txt"
 adb logcat -d -v epoch -s ForgeWear:* ReactNativeJS:* > "$P/logcat-end.txt" 2>/dev/null || true
+kill "$LOGPID" 2>/dev/null || true
+wait "$LOGPID" 2>/dev/null || true
 adb shell cat /data/data/$PKG/shared_prefs/forgeai_wear_sync.xml > "$P/p5-wear-sync-late.xml" 2>/dev/null || true
 python3 "$ITEMS" phone "$P/p5-wear-sync-late.xml" p5 > "$OUT/items/p5-late.json"
 # The late read wins for P5 when it has the item (a resend can land after the first read).
