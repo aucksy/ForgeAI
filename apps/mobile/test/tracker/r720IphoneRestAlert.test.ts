@@ -67,7 +67,7 @@ async function load(os: 'ios' | 'android') {
 }
 
 type Req = { identifier: string; content: Record<string, unknown>; trigger: Record<string, unknown> };
-const lastSchedule = (): Req => fake.scheduleNotificationAsync.mock.calls.at(-1)?.[0] as unknown as Req;
+const lastSchedule = (): Req => (fake.scheduleNotificationAsync.mock.calls.at(-1) as unknown[] | undefined)?.[0] as Req;
 
 beforeEach(() => {
   h.prefs.sounds = true;
