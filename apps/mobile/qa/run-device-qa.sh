@@ -3660,6 +3660,8 @@ part_u750() {
   log "UAT R750: font scale $(adb shell settings get system font_scale | tr -d '') for the largest-text pass"
   uat_flow uatr750b uat-rel-r750-big-text.yaml || rc=1
   adb shell settings put system font_scale "${BASE_FONT:-1.0}" >/dev/null 2>&1 || true
+  # The big-text flow leaves its workout open: thrown away at normal text, where "Discard workout" is in reach.
+  sleep 3; uat_flow uatr750bz sub-uat-r576-discard.yaml || rc=1
   mkdir -p "$OUT/uat-release"
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r750-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r750-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   [ "$rc" = 0 ] || status=1

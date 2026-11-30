@@ -63,4 +63,5 @@ appId: com.mettleup.app
     env:
       FIND: "^Your Overhead Press .*: .*"
 - takeScreenshot: rel-r750-13-big-text-line-and-hints
-- runFlow: sub-uat-r576-discard.yaml
+# No discard here: at the largest text a 20 s scroll ends on the third card, far above "Discard workout" (run
+# 46495241560). Part u750 puts the text size back first, then discards with sub-uat-r576-discard.yaml.
