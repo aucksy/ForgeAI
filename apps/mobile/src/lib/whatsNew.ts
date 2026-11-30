@@ -83,7 +83,8 @@ export function entryHeading(e: Pick<WhatsNewEntry, 'version' | 'date'>): string
 export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
   {
     // DRAFT for the next release (not released; app.json is still 0.80.0, so no build shows it yet). The releaser sets
-    // the version and date when the owner says "release". F239 / R-629 "A gym added you" (owner, 26 Nov 2026).
+    // the version and date (with its year, like '2 Dec 2026': a date with no year lights no dot, R-703) when the owner
+    // says "release". F239 / R-629 "A gym added you" (owner, 26 Nov 2026).
     version: '0.81.0',
     date: '26 Nov 2026',
     lines: [

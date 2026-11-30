@@ -36,16 +36,21 @@ describe('R-703: an old note never shows a dot', () => {
     expect(featuresOf(log)[0]?.liveAt).toBe(ist('2026-11-06T00:00:00'));
   });
   it('the real log, a year after each feature line, lights nothing', () => {
+    let checked = 0;
     for (const e of WHATS_NEW_LOG) {
       if (!e.lines.some((l) => l.feature && l.go)) continue;
-      const m = /^(\d{1,2}) ([A-Za-z]{3})/.exec(e.date);
+      const m = /^(\d{1,2}) ([A-Za-z]{3}) (\d{4})$/.exec(e.date);
       expect(m, e.version).toBeTruthy();
       const month = MONTHS.indexOf(m![2].toLowerCase());
       expect(month, e.version).toBeGreaterThanOrEqual(0);
-      // The same day and month one year on (2027), at noon in India.
-      const later = Date.UTC(2027, month, Number(m![1]), 12) - IST_MS;
-      expect(lit(WHATS_NEW_LOG, later), `${e.version} a year later`).toEqual([]);
+      // The same day and month one year after the entry's own year, at noon in India. Only this entry's
+      // features count: a later entry may rightly be new on that day (code review, G5).
+      const later = Date.UTC(Number(m![3]) + 1, month, Number(m![1]), 12) - IST_MS;
+      const own = lit(WHATS_NEW_LOG, later).filter((id) => id.startsWith(`${e.version}|`));
+      expect(own, `${e.version} a year later`).toEqual([]);
+      checked += 1;
     }
+    expect(checked).toBeGreaterThan(0);
   });
 });
 

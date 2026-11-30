@@ -364,6 +364,15 @@ appId: com.mettleup.app
 # 26 Nov 2027, 12:00 India time, nothing seen. Before R-703 the log's dates had no year ("25 Nov"), so 0.80.0's
 # Backup and restore (25 Nov 2026) and the other November features lit again for 30 days. Now every date carries
 # its year and none of them is new any more.
+# Control first (code review, G5): 26 Nov 2026, nothing seen, so 0.80.0's Backup and restore (25 Nov 2026) is
+# new and the Profile tab has its dot. This proves the clock link works before the year-later step checks
+# that the dot is gone.
+- openLink: "mettleup://qa-dots?at=2026-11-26T06:30:00Z&reset=1"
+- extendedWaitUntil:
+    visible:
+      id: "new-dot-tab-profile"
+    timeout: 30000
+- takeScreenshot: rel-f198-14a-control-dot-in-its-own-month
 - openLink: "mettleup://qa-dots?at=2027-11-26T06:30:00Z&reset=1"
 - extendedWaitUntil:
     visible: "Edit profile"
@@ -405,6 +414,12 @@ appId: com.mettleup.app
 - assertVisible: '^Version 0[.][0-9]+[.][0-9]+ · [0-9]{1,2} [A-Z][a-z]{2}$'
 - assertNotVisible: '^Version .* [0-9]{4}$'
 - takeScreenshot: rel-f198-15-whats-new-header-no-year
+# The older updates' headers below the fold: none shows a year either (code review, G5).
+- scroll
+- assertNotVisible: '^Version .* [0-9]{4}$'
+- scroll
+- assertNotVisible: '^Version .* [0-9]{4}$'
+- takeScreenshot: rel-f198-15b-whats-new-older-headers-no-year
 - back
 - back
 - extendedWaitUntil:
