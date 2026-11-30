@@ -65,32 +65,32 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Wear OS build run 46405300194 (dc6461eb0) green: Kotlin compile, watch unit tests (WatchNews rules), watch-screens pictures, and watch UAT on 3 emulators (small round api 34, large round api 34 and api 35). Phone CI green: runs 46411566383, 46414765943, 46416513847.",
       "checks": {
         "iphone_build": "not owed: iPhone tag redo (no shared code changes)"
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Code review helper a74d22193b6b1c50f: B1-B4 fixed in dc6461eb0. Feel review a32750f39a3df492e: the 'newest' line fixed in de62575ac.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
+        "pictures": "Watch (run 46405300194 watch-screens): small-17 new-on-your-watch round, small largest-text 17b, small 17d not-during-rest, large 17c one line, small 17 ambient, 233dp largest-text 17; watch UAT small round: C-1 app with nothing open (no card on a first install), A-1 workout open, largest-1 nothing open. Phone: rel-r723-01 check your watch and 04 next open no pop-up (run 46405857520), rel-r723-01b back from the background and 02 your watch is updated (run 46416576755). 13 pictures read.",
+        "screen_facts": "By eye: the watch card has a title and at most 2 lines and one button, fits round small and large faces at the largest text; nothing over a workout or rest; back from the background the phone still shows 'Check your watch' with 'Got it' and 'Try again' (01b); the updated step shows 'Your watch is updated', the new line, one 'Got it' and no 'Try again'; the drawn watch shows 'Updated' under the version (02).",
+        "feel_review": "a32750f39a3df492e (fresh eyes, pictures only): 18 findings. Fixed: 'newest' read as false while the phone had an update waiting (de62575ac). Written down: long watch lines near 90 characters make the card long (keep watch lines short); '0.80' on the drawn watch has no label; no next step after 'Your watch is updated' (the member is done); the rest timer's 'Next' twice is not this card.",
+        "words": "member-words rules on 'New on your watch', the button, 'Your watch is updated', 'MettleUp on your watch now matches your phone.' and 'Updated'; usesBannedWord test green; fresh reader a32750f39a3df492e: one finding ('newest'), fixed and pinned by r723WatchNews.test.ts.",
         "iphone_pictures": "not owed: iPhone tag redo"
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Watch: WatchNews tests failed first (G3) and pass in run 46405300194; watch UAT on 3 emulators green. Phone: device run 46416576755 (u438: r723 flow, r440 pop-up bars, r438 looks) green.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
+        "life_events": "Watch: screen dims (ambient picture), largest text on the small watch, a workout and rest open (no card: 17d), first install (no card: C-1). Phone, run 46416576755: background and back keeps 'Check your watch' (01b), app killed and reopened shows no pop-up (04).",
+        "regression_30d": "Run 46416576755: the watch pop-up's offer, Update on watch, Later, Got it, the R-440 bars in both looks, R-438 flows; run 46405300194: the three watch workout UAT jobs (always-on off, dims after interruptions, app dims itself).",
+        "untested_neighbours": "The watch's own update line (WatchLayout) and the phone's watch news list (watchNews, 3 lines) read the same lines; both have unit tests and appear on the watch-screens pictures of run 46405300194.",
         "new_person": "not owed: touches has no links",
-        "paired": "",
+        "paired": "Item kinds: no new phone-watch message or data kind (the watch card reads lines built into the watch app; the phone reads the watch's version the way R-444 does), so the phone-watch contract is unchanged; a paired run is not possible in the cloud. Named 2-minute check on his watch BEFORE the release: with the new phone and watch builds installed, open MettleUp on the watch: 'New on your watch' shows once with this version's watch line, one tap closes it, it does not come back; on the phone, tap 'Update on watch' on an older watch and the pop-up turns into 'Your watch is updated' within a minute of the watch updating.",
         "iphone_flows": "not owed: iPhone tag redo",
         "iphone_life_events": "not owed: iPhone tag redo"
       }
@@ -124,6 +124,14 @@
       "B": 0,
       "C": 0,
       "note": "tests first, expected-to-fail; stubs in WatchNews.kt, WatchLayout.kt, watchUpdateCard.ts"
+    },
+    {
+      "at": "2026-11-30",
+      "gate": "G4+G5+G6",
+      "A": 1,
+      "B": 0,
+      "C": 4,
+      "note": "A: 'newest' wording fixed; background-and-back added to the phone flow. C: feel notes written down; the paired check is named for his watch before release"
     }
   ],
   "escapes": []
