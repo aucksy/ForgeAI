@@ -88,7 +88,7 @@ export interface RowLayout {
   inputW: number;
   /**
    * R-705: the PREVIOUS column shows. False only in a narrow window (a phone forced sideways is 252 dp), where it
-   * would leave the boxes under 40 dp; last time's numbers stay in each box's grey hint and the card's "Previous:" line.
+   * would leave the boxes under 40 dp; each box's grey hint still shows last time's numbers (or the plan's target).
    */
   prevCell: boolean;
 }

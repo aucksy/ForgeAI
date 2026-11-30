@@ -78,13 +78,20 @@ export const ElapsedClock = memo(function ElapsedClock({
           WORKOUT DURATION
         </Text>
       ) : null}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-        <Text numberOfLines={1} style={{ fontFamily: type.monoBold, fontSize: type.size.h3, color: paused ? color.inkSecondary : color.ink }}>
+      {/* R-705 (19g): past an hour at large text in a narrow window, the digits shrink to fit instead of ending in "..."; the paused badge keeps its size. */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexShrink: 1, minWidth: 0 }}>
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.6}
+          style={{ flexShrink: 1, fontFamily: type.monoBold, fontSize: type.size.h3, color: paused ? color.inkSecondary : color.ink }}
+        >
           {fmtDuration(elapsed)}
         </Text>
         {paused ? (
           <View
             style={{
+              flexShrink: 0,
               paddingHorizontal: space.sm,
               paddingVertical: 2,
               borderRadius: radius.pill,

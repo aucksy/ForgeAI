@@ -8,8 +8,7 @@
  * 19a: at the largest text the running total ended in "...". 19c: the "WORKOUT DURATION" caption stays once
  * the total line shows, which costs height between sets.
  *
- * Written before the fix (expected to fail until it lands): new exports are read through the module object or
- * a glob, so each test fails on its own line on the code before the fix.
+ * Written before the fix (marked it.fails until it landed); the new label helper is now imported directly.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -18,6 +17,7 @@ import { describe, expect, it } from 'vitest';
 
 import * as layout from '@/tracker/components/setRowLayout';
 import * as live from '@/tracker/services/liveTotal';
+import { buttonLabel } from '@/tracker/lib/narrowWindow';
 import { LOG_TYPES, hasDistance, hasReps, hasTime, hasWeight, type LogType } from '@/tracker/engine/logTypes';
 
 const SRC = join(__dirname, '..', '..', 'src');
@@ -84,12 +84,8 @@ describe('R-705 19g: the set row in a narrow window', () => {
 
 type LabelFn = (long: string, barWidth: number, fontScale: number) => string;
 async function finishLabel(): Promise<LabelFn> {
-  const mods = import.meta.glob('../../src/tracker/lib/narrowWindow.ts');
-  const load = Object.values(mods)[0];
-  expect(load, 'src/tracker/lib/narrowWindow.ts (R-705)').toBeDefined();
-  const m = (await load!()) as { buttonLabel?: LabelFn };
-  expect(typeof m.buttonLabel).toBe('function');
-  return m.buttonLabel!;
+  expect(typeof buttonLabel).toBe('function');
+  return buttonLabel;
 }
 
 describe('R-705 19g: the Finish / Save button keeps one line', () => {

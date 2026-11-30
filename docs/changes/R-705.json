@@ -101,7 +101,8 @@
   },
   "gate_log": [
     "30 Nov ~08:45 IST: G0 and G1 written (A 3 / B 0 / C 1: wide tablet rows written down).",
-    "30 Nov: G3 tests first committed (4e946ae49). G4 built; Finish sheet button added as sibling 6; phone part u705 added."
+    "30 Nov: G3 tests first committed (4e946ae49). G4 built; Finish sheet button added as sibling 6; phone part u705 added.",
+    "30 Nov: scroll lint fixed (698761e35). Code review (code-review skill, high, a helper that did not write the code): no blocking bug; fixed 3 (the clock's digits shrink instead of '...' past an hour at large text in a narrow window, with the paused badge kept whole; the checker fails when a sideways workout tree holds no box or no Finish; Back pressed only when the sheet opened); wrote down 3 (the header shrinks ~13 dp at the first tick at text 1.6+, the total line's 2nd line moves the list at text 1.5+ on 320-340 dp phones, a planned workout sideways shows the target, not last time, in the grey hints); 1 kept as designed ('Tick a set to finish' shortens at large text only when it would wrap); 1 nit left (SET cell touch area 40 dp sideways)."
   ],
   "escapes": []
 }

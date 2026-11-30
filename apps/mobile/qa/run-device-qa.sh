@@ -2638,10 +2638,9 @@ part_u705() {
   adb shell wm set-letterbox-style --isEducationEnabled false >/dev/null 2>&1 || true
   adb shell settings put system user_rotation 1; sleep 6
   feel_shot r705-side-workout
-  uat_flow uatr705b uat-rel-r705-finish.yaml && { sleep 1; feel_shot r705-side-finish-sheet; } || rc=1
-  adb shell input keyevent 4; sleep 2
-  uat_flow uatr705c uat-rel-r705-picker.yaml && { sleep 1; feel_shot r705-side-picker; } || rc=1
-  adb shell input keyevent 4; sleep 2
+  # Back closes the sheet only when it opened (else Back would minimise the workout and fail the later steps too).
+  uat_flow uatr705b uat-rel-r705-finish.yaml && { sleep 1; feel_shot r705-side-finish-sheet; adb shell input keyevent 4; sleep 2; } || rc=1
+  uat_flow uatr705c uat-rel-r705-picker.yaml && { sleep 1; feel_shot r705-side-picker; adb shell input keyevent 4; sleep 2; } || rc=1
   feel_shot r705-side-workout-again
   adb shell settings put system user_rotation 0
   adb shell wm set-ignore-orientation-request false >/dev/null 2>&1 || true

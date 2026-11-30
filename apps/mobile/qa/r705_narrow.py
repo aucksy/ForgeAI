@@ -10,7 +10,9 @@ the screen). Prints the window and every finding per tree. Exit 1 when:
     40 dp wide (the chat button was cut to 27 of 42 dp; Android reports it at its visible size);
   - a KG / REPS box is under 40 dp wide (they were 10 dp, "100" drawn as stacked digits);
   - the Finish button is over 60 dp high (one line is 54 dp; wrapped onto two lines it was 75 dp);
-  - the total line shows while the clock still has its "WORKOUT DURATION" caption (19c).
+  - the total line shows while the clock still has its "WORKOUT DURATION" caption (19c);
+  - a workout tree (its file name holds "workout") shows no KG / REPS box or no Finish / Save button in the
+    window: the checks above would pass with nothing measured.
 Views wholly outside the window (a scrolled-away carousel item) are not counted as cut.
 """
 import json
@@ -70,7 +72,7 @@ def read(path):
     return [v for v in out if v[3] and v[3][2] > v[3][0] and v[3][3] > v[3][1]]
 
 
-def check(path, dpi):
+def check(path, dpi, need_rows=False):
     dp = lambda px: round(px * 160.0 / dpi)  # noqa: E731
     views = read(path)
     if not views:
@@ -86,6 +88,7 @@ def check(path, dpi):
     head = "%s: window %d x %d dp at x=%d" % (path.rsplit("/", 1)[-1], dp(wx2 - wx1), dp(wy2 - wy1), dp(wx1))
     bad = []
     labels = []
+    seen_box = seen_finish = False
     for cls, text, desc, (x1, y1, x2, y2), _rid, in_hscroll in views:
         label = (desc or text).strip().replace("\n", " ")
         if not label:
@@ -107,10 +110,16 @@ def check(path, dpi):
             bad.append("FAIL squashed box: %r is %d dp wide (least %d)" % (label[:60], dp(x2 - x1), MIN_BOX_DP))
         if FINISH.match(label) and dp(y2 - y1) > FINISH_MAX_DP:
             bad.append("FAIL wrapped button: %r is %d dp high (one line is 54)" % (label, dp(y2 - y1)))
+        seen_box = seen_box or bool(BOX.search(label))
+        seen_finish = seen_finish or bool(FINISH.match(label))
         if FINISH.match(label) or BOX.search(label):
             head += "\n  %s: %d x %d dp%s" % (label[:50], dp(x2 - x1), dp(y2 - y1), (" reads %r" % text) if text and text != label else "")
     if any(TOTAL.search(l) for l in labels) and any(l == "WORKOUT DURATION" for l in labels):
         bad.append("FAIL 19c: the total line shows and the clock still has its WORKOUT DURATION caption")
+    if need_rows and not seen_box:
+        bad.append("FAIL nothing measured: no KG / REPS box in the window")
+    if need_rows and not seen_finish:
+        bad.append("FAIL nothing measured: no Finish / Save button in the window")
     return bad, head
 
 
@@ -132,7 +141,7 @@ def main(argv):
             print("FAIL: a tree is missing")
             fails += 1
             continue
-        bad, head = check(path, dpi)
+        bad, head = check(path, dpi, need_rows="workout" in path.rsplit("/", 1)[-1])
         if head:
             print(head)
         for b in bad:

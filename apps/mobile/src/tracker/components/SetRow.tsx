@@ -544,7 +544,7 @@ export const SetRow = memo(function SetRow({
           ) : null}
 
           {/* PREVIOUS — the numbers (a second line rather than cut off), then "@ 9" with Track RPE. R-705: not in a
-              narrow window (the phone forced sideways); last time's numbers stay in the boxes' grey hints. */}
+              narrow window (the phone forced sideways); the boxes' grey hints still show last time's numbers, or the plan's target. */}
           {L.prevCell ? (
             <View style={{ width: prevW, marginHorizontal: L.prevGap - L.gap, justifyContent: 'center' }}>
               <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} style={prevStyle()}>
