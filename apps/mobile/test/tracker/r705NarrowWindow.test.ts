@@ -108,6 +108,22 @@ describe('R-705 19g: the Finish / Save button keeps one line', () => {
     expect(f('Finish workout', 0, 2)).toBe('Finish workout');
   });
 
+  it('the picker button reads "Add" before anything is picked when its words cannot fit; "Add 3" is never shortened', async () => {
+    // Run 46373203902: forced sideways at text 2.0 "Pick exercises to add" took three lines and left the list 35 dp.
+    const f = await finishLabel();
+    expect(f('Pick exercises to add', 212, 2)).toBe('Add');
+    expect(f('Pick exercises to add', 320, 1)).toBe('Pick exercises to add');
+    expect(f('Pick exercises to add', 320, 1.3)).toBe('Pick exercises to add');
+    expect(f('Pick exercises to add', 0, 2)).toBe('Pick exercises to add');
+    expect(f('Add 3', 212, 2)).toBe('Add 3');
+    const src = read('app/session/add-exercise.tsx');
+    expect(src).toMatch(/label=\{buttonLabel\(addLong, barW, fontScale\)\}/);
+    expect(src).toMatch(/accessibilityLabel=\{addLong\}/);
+    // The search box's hint: "Search" in a tight window, where "Search exercises" wrapped and was cut.
+    const list = read('tracker/components/ExercisePickerList.tsx');
+    expect(list).toMatch(/placeholder=\{tightHint \? 'Search' : /);
+  });
+
   it('the screen passes the short label with the long words as its spoken label', () => {
     const src = read('app/session/active.tsx');
     expect(src).toMatch(/buttonLabel\(/);

@@ -29,6 +29,8 @@ const SHORT: Readonly<Record<string, string>> = {
   'Tick a set to finish': 'Tick a set',
   // R-705 (19g): the "+" stays beside it, so "+ Exercise" still reads as adding one.
   'Add exercise': 'Exercise',
+  // R-705 (19g): the picker's button before anything is picked; it stays off until one is, then reads "Add 3".
+  'Pick exercises to add': 'Add',
 };
 
 /**

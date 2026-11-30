@@ -21,7 +21,7 @@ import { ExercisePickerList } from '@/tracker/components/ExercisePickerList';
 import { HeaderCreateButton } from '@/tracker/components/HeaderCreateButton';
 import type { TrackerExercise } from '@/tracker/db/exerciseInfo';
 import { getRecentExerciseIds } from '@/tracker/db/recentExercises';
-import { tightWindow } from '@/tracker/lib/narrowWindow';
+import { buttonLabel, tightWindow } from '@/tracker/lib/narrowWindow';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 
 const SWAP_FAILED = "Couldn't swap it. Try again.";
@@ -106,6 +106,10 @@ export default function AddExerciseScreen() {
   const tight = tightWindow(winH, fontScale);
   // R-705 (19g): the screen does not pad for the system bar when it does not scroll, so the button sat under it (as plan/avoid).
   const insets = useSafeAreaInsets();
+  // R-705 (19g): the same one-line rule as Finish. At large text sideways "Pick exercises to add" took three lines
+  // and left the list 35 dp (run 46373203902); there it reads "+ Add" (still off until one is picked), the long words spoken.
+  const [barW, setBarW] = useState(0);
+  const addLong = n === 0 ? 'Pick exercises to add' : `Add ${n}`;
   return (
     <Screen
       scroll={false}
@@ -130,9 +134,13 @@ export default function AddExerciseScreen() {
         onQueryChange={setTyped}
       />
       {swapKey ? null : (
-        <View style={{ paddingTop: space.sm, paddingBottom: Math.max(insets.bottom, space.md) }}>
+        <View
+          style={{ paddingTop: space.sm, paddingBottom: Math.max(insets.bottom, space.md) }}
+          onLayout={(e) => setBarW(Math.round(e.nativeEvent.layout.width))}
+        >
           <PrimaryButton
-            label={n === 0 ? 'Pick exercises to add' : `Add ${n}`}
+            label={buttonLabel(addLong, barW, fontScale)}
+            accessibilityLabel={addLong}
             icon="plus"
             disabled={n === 0}
             onPress={onAdd}

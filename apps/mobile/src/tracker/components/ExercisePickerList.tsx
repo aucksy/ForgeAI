@@ -25,7 +25,7 @@ import { getAllTrackerExercises, type TrackerExercise } from '../db/exerciseInfo
 import { getHiddenExerciseIds } from '../db/exerciseManage';
 import { getRecentExerciseIds } from '../db/recentExercises';
 import { createOffer, didYouMean, filterExercises } from '../services/exerciseSearch';
-import { headerScrolls } from '../lib/narrowWindow';
+import { headerScrolls, tightWindow } from '../lib/narrowWindow';
 import { BAND_TITLE, exercisesRows, lastDoneText, type ExercisesRow, type LastDone } from '../lib/exercisesView';
 import { useExerciseList } from '../store/exerciseListStore';
 import { ExerciseDemoSheet } from './ExerciseDemoSheet';
@@ -165,7 +165,10 @@ export function ExercisePickerList({
   // A new search or filter starts at the top: the best match is first, never left scrolled
   // out of sight above the list (phone run 38063413760, "pull-up" in the library).
   const resultsRef = useRef<FlatList<ExercisesRow<TrackerExercise>>>(null);
-  const short = headerScrolls(useWindowDimensions().height);
+  const { height: winH, fontScale } = useWindowDimensions();
+  const short = headerScrolls(winH);
+  // R-705 (19g): at large text sideways "Search exercises" wrapped inside the one-line box and was cut; there it reads "Search".
+  const tightHint = tightWindow(winH, fontScale);
   useEffect(() => {
     resultsRef.current?.scrollToOffset({ offset: 0, animated: false });
   }, [searched, muscle, gear]);
@@ -314,7 +317,7 @@ export function ExercisePickerList({
         <TextInput
           value={query}
           onChangeText={setQuery}
-          placeholder={placeholderCount && shown.length > 0 ? `Search ${shown.length} exercises` : 'Search exercises'}
+          placeholder={tightHint ? 'Search' : placeholderCount && shown.length > 0 ? `Search ${shown.length} exercises` : 'Search exercises'}
           placeholderTextColor={color.inkMuted}
           autoCorrect={false}
           accessibilityLabel="Search exercises"
