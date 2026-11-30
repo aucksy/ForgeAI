@@ -36,7 +36,7 @@
     "apps/mobile/test/tracker/r705NarrowWindow.test.ts (new)",
     "apps/mobile/qa/uat-rel-r705-narrow.yaml (new)",
     "apps/mobile/qa/r705_narrow.py (new)",
-    "apps/mobile/qa/run-device-qa.sh (part u705, and part w's L1F check)",
+    "apps/mobile/qa/run-device-qa.sh (part u705 only; part w's sideways step stays information only)",
     "scripts/ci/qa_shards.py (u705 in a shard)",
     "apps/mobile/qa/uat-rel-r705-finish.yaml (new)",
     "apps/mobile/qa/uat-rel-r705-picker.yaml (new)",

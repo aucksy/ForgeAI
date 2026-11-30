@@ -66,6 +66,9 @@ appId: com.mettleup.app
 - tapOn:
     text: "Mark Leg Extension set 1 complete"
     waitToSettleTimeoutMs: 300
+# Leg Extension is a machine: the tick opens the In use screen by itself (R-304). Close it the member's way
+# (Back = "I'm back"); the rest keeps running, so the pictures show the real moment between sets.
+- runFlow: sub-inuse-close.yaml
 - extendedWaitUntil:
     visible: ".* lifted · 1 set"
     timeout: 15000
