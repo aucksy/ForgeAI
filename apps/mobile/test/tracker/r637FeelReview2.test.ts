@@ -95,8 +95,10 @@ describe('finding 12: the rest picker times are an even grid', () => {
     expect(picker).toContain("restGridRows([...restGridTimes(defaultSec), 'custom' as const], columns)");
     expect(picker).toContain('restGridColumns(gridW, win.fontScale)');
     // The custom boxes: a tap selects the old number, so the typed one replaces it (Device QA 46309258826 typed
-    // "2" in front of "2" and got 22 min).
-    expect(picker).toContain('selectTextOnFocus');
+    // "2" in front of "2" and got 22 min). Round 4: the app selects it itself (boxSelection), never Android's
+    // select-on-focus, which selected the first key again once it was written back (Device QA 46354041076).
+    expect(picker).toContain('selection={boxSelection(whole, value.length)}');
+    expect(picker).not.toContain('selectTextOnFocus');
     // R-690's family rule: the grid's own measured width, never the window's.
     // Round 3 (C7): the window width only stamps the measure, so a turn counts as not measured.
     expect(picker).toContain('onLayout={(e) => setMeasure({ w: e.nativeEvent.layout.width, win: win.width })}');
