@@ -12,7 +12,7 @@
     "FN-A5-phone-tracker-components-2-4-01 (fix list #151, S3): the same handler seen from the tracker audit; same cause, same fix."
   ],
   "approved_by": "Full lane: no yes needed (29 Nov 2026 rule). Overnight 29 Nov ~22:17 IST: 'you keep implementing the fixes basis your best decisions'. Built on my pick - review.",
-  "status": "waiting",
+  "status": "active",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "",
@@ -49,11 +49,11 @@
       "evidence": "Three fresh readers on docs/designs/R-702.md, 41 findings, all folded into the note (one round, review stopping rule). Newcomer, 15: the clean-up reads savingRef so a finally would delete a saved photo; the pop-up is not awaited; an existing QA plan link arms the limit; mark only checks that fail today; how the check counts and who lowers it; narrow the promise to New exercise; a glossary; an outcome per life event; how a member gets under the limit; exact button names See MettleUp Plus and Not now; must-NOT-see lines; the photo-only form; one phase order; corrected counts (168, 23, line 343); Could not save logs nothing; files outside this copy named. Critic, 14: a separate saved mark; router.push is not leaving; drop the new limit switch; the runner needs a uat_flow line; tests are vitest with it.fails and no render tests; the check keeps a named list lowered by hand; no delete on the phone, only merge; imported routines and gym plans count toward 7 and bypass the limit; the .then navigation case; a tap while the pop-up is open replaces the question; navigation that throws after create; a bought-then-back step; the real CI workflow path; the check's own Python test. Promises, 12: saved photo deleted when a step after create fails; drop the switch and keep the limitsFlag promise; Pay twice may make two payment links; Place order twice before 0020; Place order can spin for good; Save re-enabled behind the open pop-up; search every promise file for the limit (done, section 8: none mention it beyond the plan and help words, kept exactly); merge is the only way under the limit; reuse planWords wording; leaked picks are deleted by the fix; the flow never taps Buy and ends with reset; limit words kept. What changed: picks A to L of the main chat (wait for the pop-up, saved mark, leaving rule, the QA link instead of a switch with limitsFlag.ts out of the boundary and run-device-qa.sh in, vitest with a pure function, a named-list check with its Python test in ci.yml, Could not save logs, merge path and H1, three new fix-queue items R702-Q1 to Q3, narrowed promise and H2, the promise search, the wording fixes). Each pick is marked in the note for review."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "apps/mobile/test/library/r702-save-after-limit.test.ts (vitest, run by CI on this commit): 10 checks marked it.fails that fail on today's code (5 on the pure end-of-save rule saveEnd and dropPickedOnClose in the new file apps/mobile/src/tracker/exerciseSaveEnd.ts, which does not exist today; 5 on new.tsx: the limit branch awaits the pop-up, clears busy before it returns, a saved mark right after create, the clean-up reads the saved mark not savingRef, the Could not save path logs) and 3 plain checks that hold today (the clash path clears busy before its pop-up, the double-tap guard at the top of onSave, the limit asked only for a new exercise). Each condition was checked against new.tsx on main with a Python copy of the same patterns: the 5 screen checks fail today and the 3 plain ones hold. The G4 build turns it.fails back to it. The busy check and its Python test scripts/ci/test_busy_reset_ratchet.py land together at G4.",
       "checks": {
-        "examples": "",
-        "item_kinds": ""
+        "examples": "Not owed: touches has no numbers.",
+        "item_kinds": "Not owed: touches has no watch."
       }
     },
     "G4_build": {
@@ -104,6 +104,12 @@
       "date": "2026-11-30",
       "by": "helper of chat 939ae594",
       "note": "41 findings from three readers folded into the note; picks A to L"
+    },
+    {
+      "gate": "G3_tests_first",
+      "date": "2026-11-30",
+      "by": "helper of chat 939ae594",
+      "note": "vitest file with 10 expected-to-fail and 3 holding checks; card active"
     }
   ],
   "escapes": [],
