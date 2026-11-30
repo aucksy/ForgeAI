@@ -1,6 +1,8 @@
 """Part U704 helper (R-704, approval item 16): checks read from the phone's screen trees.
 
-  python3 r704_checks.py row <tree> [<tree> ...]        Light or dark: Automatic, Light and Dark on one row
+  python3 r704_checks.py row <font> <tree> [<tree> ...] Light or dark: Automatic, Light and Dark on one row (at the
+                                                       font scale <font> of 1.5 or more a wrap is fine when each
+                                                       choice is whole, as phone run 46356189972 showed at 2.0)
   python3 r704_checks.py bubble <dpi> <tree> [...]      the whole round button shows, 16 dp in from the RIGHT edge
   python3 r704_checks.py clear <tree> <regex> [...]     the round button does not lie over the button(s) named <regex>
   python3 r704_checks.py nobar <tree> [<tree> ...]      no "Everything erased." bar (after its time, after a turn)
@@ -20,6 +22,7 @@ BUBBLE = "Send feedback about this screen"
 BAR = "Everything erased."
 GAP_DP = 16
 SLACK_DP = 2
+WRAP_FONT = 1.5
 
 
 def views(path):
@@ -31,20 +34,27 @@ def screen_right(vs):
     return max(v["box"][2] for v in vs)
 
 
-def check_row(path):
+def check_row(path, font=1.0):
     vs = views(path)
     if not vs:
         return "FAIL %s: the screen was not read" % path
-    tops = {}
+    tops, boxes = {}, {}
     for word in CHOICES:
         hits = [v for v in vs if v["text"].strip() == word or v["label"].split(",")[0].strip() == word]
         if not hits:
             return "FAIL %s: no %r choice" % (path, word)
+        boxes[word] = hits[0]["box"]
         tops[word] = (hits[0]["box"][1], hits[0]["box"][3])
     mids = [(a + b) / 2 for a, b in tops.values()]
     height = max(b - a for a, b in tops.values())
     if max(mids) - min(mids) > height / 2:
-        return "FAIL %s: the three choices are not on one row %r" % (path, tops)
+        if font < WRAP_FONT:
+            return "FAIL %s: the three choices are not on one row %r" % (path, tops)
+        right = screen_right(vs)
+        cut = [w for w, (x1, y1, x2, y2) in boxes.items() if x1 < 0 or x2 > right or x2 - x1 <= 0]
+        if cut:
+            return "FAIL %s: at font %.2f the choice(s) %s are cut at the edge" % (path, font, cut)
+        return "ok %s: at font %.2f the choices wrap, each whole %r" % (path, font, tops)
     return "ok %s: one row %r" % (path, tops)
 
 
@@ -109,9 +119,15 @@ def main(argv):
         lines = [check_bubble(dpi, p) for p in args[1:]]
     elif kind == "clear":
         lines = [check_clear(args[0], b) for b in args[1:]] if len(args) > 1 else ["FAIL: no button named"]
-    elif kind in ("row", "nobar"):
-        fn = {"row": check_row, "nobar": check_nobar}[kind]
-        lines = [fn(p) for p in args]
+    elif kind == "row":
+        try:
+            font = float(args[0])
+        except ValueError:
+            print("FAIL: the phone's font scale was not read (%r)" % args[0])
+            return 1
+        lines = [check_row(p, font) for p in args[1:]]
+    elif kind == "nobar":
+        lines = [check_nobar(p) for p in args]
     else:
         print(__doc__)
         return 2

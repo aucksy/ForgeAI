@@ -5,10 +5,14 @@
  * and it is not a live region: the Erase card already announced the same line.
  *
  * The clock started at the erase (`erasedNote.until`), so a redrawn first screen shows only the time left.
+ *
+ * Phone run 46356187453: after Home and back the bar stayed on screen long after its time. Its fade-out started
+ * while the app was coming back and never finished, and a timer can be held while the app is away. So the bar
+ * has no fade-out (it simply goes), and it looks at the clock again whenever the app comes back.
  */
 import { useEffect, useState } from 'react';
-import { Text, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import { AppState, Text, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { useReduceMotion } from '@/components/ui/useReduceMotion';
 import { color, radius, shadow, space, type } from '@/theme/tokens';
@@ -28,12 +32,20 @@ export function ErasedNote({ style }: { style?: StyleProp<ViewStyle> }) {
     return () => clearTimeout(t);
   }, [left]);
 
+  const showing = left > 0;
+  useEffect(() => {
+    if (!showing) return;
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') setTick((n) => n + 1);
+    });
+    return () => sub.remove();
+  }, [showing]);
+
   if (!note || left <= 0) return null;
   return (
     <Animated.View
       pointerEvents="none"
       entering={reduced ? undefined : FadeIn.duration(200)}
-      exiting={reduced ? undefined : FadeOut.duration(300)}
       testID="erased-note"
       style={[
         {

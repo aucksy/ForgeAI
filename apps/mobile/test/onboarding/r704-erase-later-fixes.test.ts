@@ -59,6 +59,13 @@ describe('R-704 P1: a short bar after a full erase', () => {
   check('N: the bar never takes a tap (it can never block a button under it)', () => {
     expect(code('onboarding/components/ErasedNote.tsx')).toMatch(/pointerEvents="none"/);
   });
+  check('N: after Home and back the bar still goes on time (phone run 46356187453: it stayed)', () => {
+    const src = code('onboarding/components/ErasedNote.tsx');
+    // No fade-out: one started while the app came back never finished, and the bar stayed on screen.
+    expect(src).not.toMatch(/exiting=/);
+    // The bar reads the clock again when the app comes back, so a held timer cannot keep it up.
+    expect(src).toMatch(/AppState\.addEventListener\('change'[\s\S]*?'active'[\s\S]*?setTick/);
+  });
   check('S: the Erase card hands its done line to the erase', () => {
     expect(code('components/settings/DataCard.tsx')).toMatch(/erase\(\{[^}]*doneLine: eraseDoneLine\(doneScope\)/);
     // The card line and the bar say the same; a kept sign-in on Delete says "This phone is cleared." (G2).

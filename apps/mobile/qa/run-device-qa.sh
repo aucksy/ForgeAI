@@ -2441,7 +2441,8 @@ part_u704() {
     adb shell settings put system user_rotation 1; sleep 5; feel_shot r704-look-sideways
     adb shell settings put system user_rotation 0; adb shell wm set-ignore-orientation-request false >/dev/null 2>&1 || true
     sleep 5; feel_shot r704-look-after
-    python3 "$QA_DIR/r704_checks.py" row "$(feel_tree r704-look)" "$(feel_tree r704-look-after)" > "$OUT/u704-checks.txt" 2>&1 || rc=1
+    u704_font=$(adb shell settings get system font_scale 2>/dev/null | tr -d '\r'); case "$u704_font" in ''|null) u704_font=1.0 ;; esac
+    python3 "$QA_DIR/r704_checks.py" row "$u704_font" "$(feel_tree r704-look)" "$(feel_tree r704-look-after)" > "$OUT/u704-checks.txt" 2>&1 || rc=1
     python3 "$QA_DIR/r704_checks.py" bubble "${dpi:-unread}" "$(feel_tree r704-look)" "$(feel_tree r704-look-after)" >> "$OUT/u704-checks.txt" 2>&1 || rc=1
     # G5 code review 5: on a screen with a main button pinned at the bottom (New exercise: "Type a name" until
     # a name is typed) the round button lies clear of that button.
