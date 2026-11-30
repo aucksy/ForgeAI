@@ -10,7 +10,7 @@ import { catalogEntry } from '@/tracker/catalog/exerciseCatalog';
 import { LONG_BREAK_DAYS } from '@/tracker/engine/progression';
 import type { LoadMode, LogType } from '@/tracker/engine/logTypes';
 import { alternativesFor } from '@/tracker/plans/builder';
-import { buildStartFrom, CLOSE_GROUPS, closeGroupOf, START_MAX_AGE_DAYS, startWeightKg } from '@/tracker/lib/carryOver';
+import { buildStartFrom, carriesToAny, CLOSE_GROUPS, closeGroupOf, START_MAX_AGE_DAYS, startWeightKg } from '@/tracker/lib/carryOver';
 import type { PrevSet } from '@/tracker/store/activeWorkoutStore';
 import type { UnitSystem } from '@/types/models';
 
@@ -191,5 +191,31 @@ describe('R-750 family guard: every pair the swap sheet can list', () => {
       expect([...kinds], g.id).toEqual([g.kind === 'weight' ? 'weight_reps' : 'reps']);
       expect(new Set(g.keys.map((k) => catalogEntry(k)?.equipment)).size, g.id).toBe(1);
     }
+  });
+});
+
+describe('R-750 G5 review fixes', () => {
+  it('B3: dumbbells counted as the pair total give each hand a real dumbbell', () => {
+    // 40 kg total = 20 a hand -> 70% = 14 -> 12.5 a hand = 25 total (never 27.5 = 13.75 a hand).
+    expect(startWeightKg(40, 'dumbbell', KG, 'one')).toBe(25);
+    expect(startWeightKg(45, 'dumbbell', KG, 'one')).toBe(30);
+    // Two dumbbells typed one at a time are unchanged.
+    expect(startWeightKg(22.5, 'dumbbell', KG, 'both')).toBe(15);
+    for (let w = 0.5; w <= 200; w += 0.5) {
+      const got = startWeightKg(w, 'dumbbell', KG, 'one');
+      expect(got).toBeGreaterThan(0);
+      expect(got).toBeLessThanOrEqual(w + 1e-9);
+    }
+  });
+
+  it('B1: the switch shows only when at least one choice would get something', () => {
+    const opts = { units: KG, todayISO: TODAY };
+    const bench = { ...side('barbell_bench_press'), dateISO: FOUR_DAYS, sets: S([60, 8]) };
+    const push = { ...side('push_up'), dateISO: FOUR_DAYS, sets: S([0, 20]) };
+    expect(carriesToAny(bench, ['incline_barbell_press'], opts)).toBe(true);
+    expect(carriesToAny(bench, ['plank'], opts)).toBe(false);
+    expect(carriesToAny(push, ['decline_push_up'], opts)).toBe(false);
+    expect(carriesToAny(push, ['decline_push_up', 'wide_push_up'], opts)).toBe(true);
+    expect(carriesToAny(bench, ['no_such_exercise'], opts)).toBe(false);
   });
 });

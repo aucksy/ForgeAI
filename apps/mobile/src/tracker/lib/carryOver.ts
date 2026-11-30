@@ -15,6 +15,7 @@
  * harder version, no one-side move, no machine or cable, no chin-up -> pull-up.
  */
 import { KG_PER_LB } from '@/lib/units';
+import { catalogEntry } from '@/tracker/catalog/exerciseCatalog';
 import { buildLadder, floorRungKg, kgToUnit, ladderKind, rungOf } from '@/tracker/engine/weightLadder';
 import { convertCounting, type LoadMode, type LogType } from '@/tracker/engine/logTypes';
 import type { UnitSystem } from '@/types/models';
@@ -139,8 +140,11 @@ export function emptyBarKg(units: UnitSystem): number {
  * can load in their unit; a barbell set that was at least an empty bar never goes below the empty bar; never above
  * the old set. 0 = no weight hint for this row (nothing lighter to load).
  */
-export function startWeightKg(oldKg: number, equipment: string | null | undefined, units: UnitSystem): number {
+export function startWeightKg(oldKg: number, equipment: string | null | undefined, units: UnitSystem, mode: LoadMode = 'one'): number {
   if (!(oldKg > 0)) return 0;
+  // G5 review (B3, 30 Nov 2026): dumbbells counted as the pair's total ("Weight as typed") are rounded per dumbbell, then
+  // doubled, so each hand gets a real dumbbell (40 kg total -> 2 x 12.5 kg = 25, never 27.5 = 13.75 a hand).
+  if (equipment === 'dumbbell' && mode === 'one') return 2 * startWeightKg(oldKg / 2, equipment, units, 'both');
   const target = oldKg * START_SHARE;
   const ladder = buildLadder([], ladderKind(equipment as never, 'weight_reps'), { units });
   let kg = floorRungKg(target, ladder);
@@ -191,7 +195,7 @@ export function buildStartFrom(
       hints = raw.map((p) => ({ weightKg: 0, reps: p.reps, ...(p.setType ? { setType: p.setType } : {}) }));
     } else if (daysBetween(src.dateISO, opts.todayISO) <= START_MAX_AGE_DAYS) {
       hints = raw.map((p) => ({
-        weightKg: startWeightKg(p.weightKg, src.equipment, opts.units),
+        weightKg: startWeightKg(p.weightKg, src.equipment, opts.units, srcMode),
         reps: p.reps,
         ...(p.setType ? { setType: p.setType } : {}),
       }));
@@ -208,4 +212,21 @@ export function buildStartFrom(
     hints,
     showKg: sameKind && (srcLt !== 'reps'),
   };
+}
+
+/**
+ * G5 review (B1, 30 Nov 2026): would picking any of these catalog exercises carry something (a line or hints)? The swap
+ * sheet shows its switch only then, so the member never flips a switch that does nothing (Push-Up -> a decline push-up,
+ * a bench press -> a plank). Judged on each exercise's catalog defaults; an exercise with numbers of its own still
+ * starts from those. PURE.
+ */
+export function carriesToAny(
+  src: StartSide & { name: string; dateISO: string; sets: readonly PrevSet[] },
+  keys: readonly string[],
+  opts: { units: UnitSystem; todayISO: string },
+): boolean {
+  return keys.some((k) => {
+    const c = catalogEntry(k);
+    return c != null && buildStartFrom(src, { group: closeGroupOf(k), equipment: c.equipment, logType: c.type, loadMode: c.loadMode }, opts) != null;
+  });
 }

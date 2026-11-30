@@ -50,6 +50,7 @@ import { earlierCards, liveRecordFlags } from '../services/liveRecords';
 import { DROP_NEXT_LINE, dropNextLine, effectiveRestSec, fmtRest } from '../services/restRules';
 import { computeWarmups, warmupBarFor } from '../services/warmupMath';
 import { moveKind, supersetChoices } from '../services/workoutOrder';
+import { carriesToAny } from '../lib/carryOver';
 import { beatRows, canAddDropSet, fillForSet, prevForSet, startFromSourceOf, useActiveWorkout } from '../store/activeWorkoutStore';
 import type { DraftExercise } from '../store/activeWorkoutStore';
 import { toISO, todayISO } from '@/lib/date';
@@ -497,19 +498,20 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
     const st = useActiveWorkout.getState();
     const ctx = await swapContextFor(st.planDayId).catch(() => null);
     const exclude = st.exercises.flatMap((e) => (e.catalogKey ? [e.catalogKey] : []));
-    // R-750: the switch only when this card has numbers to carry and counts reps (a timed move carries nothing).
-    const src = startFromSourceOf(exercise, st.startedAt != null ? toISO(new Date(st.startedAt)) : todayISO());
-    const lt = src?.logType ?? 'weight_reps';
-    setCarryFrom(src && (lt === 'weight_reps' || lt === 'reps' || lt === 'weighted' || lt === 'assisted') ? src.name : null);
-    setSwapOptions(
-      alternativesFor(key, {
-        level: ctx?.level ?? 'intermediate',
-        exclude,
-        equipment: ctx?.equipment ?? 'gym',
-        sore: ctx?.sore ?? [],
-        avoid: ctx?.avoid ?? [],
-      }),
-    );
+    const alts = alternativesFor(key, {
+      level: ctx?.level ?? 'intermediate',
+      exclude,
+      equipment: ctx?.equipment ?? 'gym',
+      sore: ctx?.sore ?? [],
+      avoid: ctx?.avoid ?? [],
+    });
+    // R-750: the switch only when this card has numbers to carry AND at least one choice would get them (G5 B1: never a
+    // switch that does nothing, e.g. Push-Up -> a decline push-up, or a press -> a plank).
+    const day = st.startedAt != null ? toISO(new Date(st.startedAt)) : todayISO();
+    const src = startFromSourceOf(exercise, day);
+    const carries = src != null && carriesToAny(src, alts.map((a) => a.key), { units, todayISO: day });
+    setCarryFrom(carries && src ? src.name : null);
+    setSwapOptions(alts);
     setSheet('swap');
   };
   const onPickSwap = async (a: Alternative, carry: boolean): Promise<void> => {

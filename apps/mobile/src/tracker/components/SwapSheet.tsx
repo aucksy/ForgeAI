@@ -48,7 +48,7 @@ export function SwapSheet({
   return (
     <TrackerSheet visible={visible} title={`Swap ${name}`} subtitle={note} onClose={onClose}>
       {showCarry ? (
-        <ToggleRow title={`Use my ${carryFrom} numbers`} caption="Shows them on the new exercise" value={carry} onChange={setCarry} />
+        <ToggleRow title={`Use my ${carryFrom} numbers`} caption="They show as a guide on an exercise you have not logged yet." value={carry} onChange={setCarry} />
       ) : null}
       {options.length === 0 ? (
         <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkMuted }}>

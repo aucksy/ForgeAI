@@ -73,19 +73,19 @@
     },
     "G4_build": {
       "done": false,
-      "evidence": "",
+      "evidence": "Build commits f63871dd5 (pure rule carryOver.ts + tests) and df00d504a (store startFrom, carriedForSet, startFromSourceOf, swapExercise opts, startFromLine, SwapSheet switch, card wiring; the 9 it.fails flipped to it). CI 46465472400 on df00d504a stopped at 'Phone-test scroll lint' on R-720's ios-rest-alert-denied.yaml (not this card), so typecheck and vitest did not run; a495ba177 (R-727/R-729) unblocks that lint. Green typecheck + vitest run id is still owed here.",
       "checks": {
-        "iphone_build": ""
+        "iphone_build": "iPhone run 46465549587 on df00d504a queued; result owed"
       }
     },
     "G5_review": {
       "done": false,
-      "evidence": "",
+      "evidence": "Code review at high by a fresh helper (30 Nov 2026): 0 A, 4 B, 3 C. Fixed: B1 the switch showed when no choice would carry (carriesToAny, switch only when one would); B3 dumbbells counted as a pair total rounded per hand (40 kg -> 25, never 27.5). Written down: B2 hints round on the default 2.5 kg ladder, not the gym's own plates (always lighter, never heavier); B4 a chain after ticks on a carried card carries today's ticked sets (70% of 70%; lighter). C1 old saved drafts never offer the switch; C2 hints keep the unit of the swap moment; C3 same-set scaling does not apply to carried rows (as designed).",
       "checks": {
         "pictures": "",
         "screen_facts": "",
         "feel_review": "",
-        "words": "",
+        "words": "member-words pass 30 Nov 2026 (no Gemini: short lines, owner did not ask): title 'Use my Bench Press numbers' kept; caption 'Shows them on the new exercise' was wrong when the new exercise has its own numbers -> 'They show as a guide on an exercise you have not logged yet.'; card line 'Your Bench Press · 26 Nov: 60 kg × 8, 8, 7' kept (same form as 'Previous: 3 Oct · Push 1A'); What's new line goes to the owner (0.81.0 holds his 5 picked lines).",
         "iphone_pictures": ""
       }
     },
@@ -139,6 +139,14 @@
       "B": 5,
       "C": 0,
       "note": "numbers-coach 10 of 32 rows: 7 fixed in the rule (A), 5 written down (B); 4 rows added"
+    },
+    {
+      "time": "2026-11-30",
+      "gate": "G5",
+      "A": 0,
+      "B": 4,
+      "C": 3,
+      "note": "code review high: B1+B3 fixed with tests, B2+B4 written down; words: 1 caption fixed"
     }
   ],
   "escapes": []
