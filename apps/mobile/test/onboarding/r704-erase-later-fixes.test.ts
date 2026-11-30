@@ -142,7 +142,13 @@ describe('R-704 P6: the whole chat bubble, in the bottom right corner', () => {
   });
   check('N: over the tab bar or the minimised-workout bar on a tab screen', () => {
     const clear = any(bubble).bottomClearFor;
-    for (const p of ['/workout', '/profile', '/progress', '/shop', '/coach', '/']) expect(clear(p)).toBe(bubble.BOTTOM_CLEAR);
+    for (const p of ['/profile', '/progress', '/shop', '/coach', '/']) expect(clear(p)).toBe(bubble.BOTTOM_CLEAR);
+  });
+  check('S: the Workout tab keeps no room for the minimised-workout bar it never shows (G5: lower, clear of a card's "...")', () => {
+    const clear = any(bubble).bottomClearFor;
+    expect(clear('/workout')).toBe(any(bubble).WORKOUT_TAB_CLEAR);
+    expect(any(bubble).WORKOUT_TAB_CLEAR).toBe(bubble.BOTTOM_CLEAR - 44);
+    expect(raw('tracker/lib/miniBar.ts')).toMatch(/return p\.tab !== 'workout';/);
   });
   check('S: a drop keeps the screen\'s own band (the saved height is read back in the same band)', () => {
     const room = { ...pixel, bottomClear: 96 };

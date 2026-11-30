@@ -21,10 +21,16 @@ export const BOTTOM_CLEAR = 150;
 /** R-704: room kept clear at the bottom of any other screen: one pinned main button and its margin. */
 export const BOTTOM_CLEAR_NO_TABS = 96;
 /**
+ * R-704 G5 (picture reviewers): the Workout tab never shows the minimised-workout bar (its Up next card says
+ * Resume instead, tracker/lib/miniBar.ts), so it keeps no room for it: the button sits lower, in the corner, 8 dp
+ * above the demo strip (phone runs measured 52 dp of empty room there), clear of a routine card's "..." at rest.
+ */
+export const WORKOUT_TAB_CLEAR = BOTTOM_CLEAR - 44;
+/**
  * R-704 (approval item 16, point 6): the whole button shows, this far in from the edge it docks to (it used to
  * tuck half behind the edge as a 24 dp tab, UAT A-01). It sits low in the corner by default. Whole, it can cover a
- * control at the right end of a row (G5: a routine's "..." on Workout until the list is scrolled); the member scrolls
- * the row out from under it, drags it, or switches it off. Room at the end of every list is a follow-up (R-704 note).
+ * control at the right end of a row once a list scrolls under it; the member scrolls on, drags it, or switches it
+ * off. Room at the end of every list is a follow-up (R-704 note).
  */
 export const CORNER_GAP = 16;
 /**
@@ -78,7 +84,9 @@ const TAB_PATHS = new Set(['/', '/workout', '/profile', '/progress', '/shop', '/
 
 /** R-704: how much room the bottom of this screen needs kept clear. PURE. */
 export function bottomClearFor(pathname: string): number {
-  return TAB_PATHS.has(normalPath(pathname)) ? BOTTOM_CLEAR : BOTTOM_CLEAR_NO_TABS;
+  const path = normalPath(pathname);
+  if (path === '/workout') return WORKOUT_TAB_CLEAR;
+  return TAB_PATHS.has(path) ? BOTTOM_CLEAR : BOTTOM_CLEAR_NO_TABS;
 }
 
 /** The top and bottom limits for the button's top edge. A tiny screen still gets one spot. */
