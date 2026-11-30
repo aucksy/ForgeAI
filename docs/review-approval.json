@@ -1,6 +1,15 @@
 {
   "items": [
     {
+      "num": 32,
+      "title": "A forgotten workout pauses itself after an hour (R-731)",
+      "status": "Not reviewed yet · built 1 Dec, not released",
+      "reviewed": false,
+      "ui": true,
+      "imgs": [],
+      "html": "<p>If you leave a workout open and do no sets for an hour, it pauses itself, even when the app is closed. The Android notification says \"Paused\" and the timer stops. When you open the app, you see the pause and a \"Count it\" button to add the time back. The workout saves with its real length.</p><p class=\"note\">Follow-ups (not blockers): the paused notification gives no reason, its time has no label, the line is cut short, and it has no Resume or Finish button. On iPhone the pause is checked by unit tests only.</p>"
+    },
+    {
       "num": 31,
       "title": "Server test: a gym plan no longer expires inside the test (R-756)",
       "status": "Not reviewed yet · built 1 Dec, not released",
