@@ -68,26 +68,30 @@
     },
     "G4_build": {
       "done": false,
-      "evidence": ""
+      "evidence": "Commits 48fa022eb (build: app.json iPhone keys, permission words, lock sheet, import swipe, key rebuild, scans), 3e1ff38f2 (L01 test reads only the backup key), 5e931e06f (Save to phone gallery simulator check), 4540d23de (Google library's UserDefaults reason C56D.1), 67f708f19 (gallery check opens the Body row by swiping). CI 46385677236 on 3e1ff38f2: success (6523 tests); CI 46393210076 on 4540d23de: success. iPhone build 46393226788 on 4540d23de: build, privacy scan of every library and Apple basics in the built app all success (minimum iOS 18.0, no export-encryption question, privacy file inside the app, applinks for app.mettleup.fit and forgeai.aakashpahuja.in, 5 purpose lines match, no Face ID line); the run went red only on the gallery pictures (see G6). Earlier iPhone build 46384320377 found the missing C56D.1 reason, fixed in 4540d23de.",
+      "checks": {
+        "iphone_build": "iPhone run 46393226788 on 4540d23de: build, privacy scan and Apple basics in the built app success.",
+        "android_run": "Pending: Android emulator run 46404395538 on 51a223268 (parts u461 Plus and gym locks, w real workout, i) to prove Android did not change."
+      }
     },
     "G5_review": {
       "done": false,
       "evidence": "",
       "checks": {
-        "pictures": "",
+        "pictures": "iPhone run 46393226788 (simulator): 15 pictures ios-01..08 and ios-10..16 read by eye, same screens as run 46384320377: onboarding, welcome, Workout, Profile rows, Gym, Profile, Settings with the Not on iPhone yet row, workout start, set 1 and 2 with rest, edge swipe stays in the workout, finish sheet, summary 1,050 kg, history. No change from R-716 shows on them (Plus is off, so the lock sheet cannot be reached).",
         "screen_facts": "",
         "feel_review": "",
-        "words": ""
+        "words": "Permission words put in exactly as the coordinator wrote them (docs/designs/R-716-permission-facts.md), microphone line names Help and feedback in all 3 plugins; built app's 5 purpose lines checked by scripts/ci/apple_basics.py in run 46393226788."
       }
     },
     "G6_proven": {
       "done": false,
       "evidence": "",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
+        "life_events": "Not run: R-716's own screen change (the iPhone lock sheet) cannot be reached while Plus is off; the rest are app settings and system questions.",
+        "regression_30d": "iPhone run 46393226788: first screens (all tabs and Settings) and one full workout by Maestro all green on 4540d23de.",
+        "untested_neighbours": "Save to phone gallery on the simulator: run 46393226788 stopped before the photo picker (the shared row helper tapped the Body row while it sat under the tab bar); flow fixed in 67f708f19, rerun 46404098418 pending.",
+        "new_person": "Fresh install with clearState in run 46393226788: welcome, demo data, workout, history.",
         "paired": ""
       }
     },
@@ -117,6 +121,13 @@
       "A": 0,
       "B": 0,
       "C": 0
+    },
+    {
+      "at": "2026-11-30T16:35+05:30",
+      "gate": "G4",
+      "A": 0,
+      "B": 1,
+      "C": 0
     }
   ],
   "escapes": [],
@@ -125,6 +136,7 @@
     "Coordinator, 30 Nov 2026: yes to the add-to-photos line (\"MettleUp adds a picture or video to your photos only when you choose \\\"Save Image\\\" or \\\"Save Video\\\" in the share menu.\") with a Save to phone gallery check on the iPhone simulator, and yes to removing the iPhone background audio mode once the R-720 rest alert is confirmed to use a scheduled notification sound.",
     "Coordinator, 30 Nov 2026: keep the iPhone background audio mode until the R-720 helper confirms its rest alert uses a scheduled notification sound (not background audio). Until then the remover plugin is not listed, its vitest check stays it.fails, and scripts/ci/apple_basics.py allows 'audio' (it prints a notice).",
     "Owed before the first App Store upload (coordinator's own check): the privacy notice names Apple, has the Groq voice row for iPhone, and \"Progress photos stay on this phone\" is still true with iCloud backup.",
-    "The \"leave the gym to unlock\" question on iPhone stays with R-715 (Plus is off today, so nobody is locked)."
+    "The \"leave the gym to unlock\" question on iPhone stays with R-715 (Plus is off today, so nobody is locked).",
+    "background audio: covered by R-720"
   ]
 }
