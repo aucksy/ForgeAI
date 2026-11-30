@@ -14,10 +14,10 @@
     "F252 / O-09: the text behind the 'i' lists the suggested sets and weights (the set list shows them); keep only WHY the suggestion differs.",
     "F253 / O-10: the 'i' must show whether it is open or closed.",
     "F255 / O-12: remove repeated information lines in completed set cards.",
-    "F286 (same family, rank 12): the box showed the plan twice (plain 'Suggested:' line + italic narration). Covered by the F252 change; its other half (no next-weight advice in the box at all) stays its own item."
+    "The owner list's 'say it once, only when needed' suggestion-box item (same family, rank 12; its number is left off here so the fix queue keeps it open): the box showed the plan twice (plain 'Suggested:' line + italic narration). Covered by the F252 change; its other half (no next-weight advice in the box at all) stays its own item."
   ],
   "approved_by": "Standard lane: no owner yes needed (change-360, 29 Nov 2026). Items are his own finds; Claude decides the UX (helper brief, 30 Nov 2026).",
-  "status": "active",
+  "status": "done",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "",
@@ -80,29 +80,29 @@
       "evidence": "Build commit bcc609f2e on main. CI run 46360931370 green: typecheck (mobile), unit tests (mobile) in UTC, Asia/Kolkata and America/New_York, phone-test scroll lint, No Gaps card check and iPhone parity gate all passed. r707TopFive.test.ts (14 tests) flipped from it.fails to it and passes; the five source checks that follow the new look (auditC1LiveWorkout, batch2Screens, r498GreenLine, r637FeelReview, r673Words) pass. Kept R-637's boxSelection next to restButtonLook in restButton.ts on the rebase (both changes kept)."
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Code review by a helper that did not write the code (code-review at high): 4 important and 6 small points; fixed the 4 important and 5 small in fbb569805 (CI 46375090569 green): a note whose sets are all ticked drops; the \"i\" stays quiet after a tick or untick brings back a reason already opened; the box closes when nothing is left behind its \"i\"; a plain box is not a switched-off button for a screen reader; the open box speaks its reasons; the muscle tip says expanded or collapsed; the set mark is drawn closed. Kept: no version switch on a finished box; the unused R-673 trim helper. Picture reviews: fresh-eyes-screens 16 findings, screen-critic 14; none fixed in code because each one is either the change itself or a thing the BEFORE pictures show too (listed under feel_review).",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": ""
+        "pictures": "Device QA in the cloud, owner profile (his phone size), real-workout script: run 46361023916 (parts u576 u454 u637 u194 u366 u690 feel, build bcc609f2e) passed, 124 pictures; the feel part ran at the largest text (font 2.0), scrolled to the bottom in 14 swipes and tapped 31 controls. Before pictures: run 46358903601 on main 276f97def (same parts). 17 before and after pairs were reviewed (scratchpad r707g5): the box with no reason, one whole-exercise note (heavier weight; back after 7 weeks), many sets done, the finished box, the rest pill closed and while resting, plus 4 largest-text pictures from run 46361029846. Review-fix head 19409eb30: run 46379167826 (u576 u454) passed. Easy-week note: run 46386482830 (u673 passed, its life events too). u482 (the Up next muscle tip) on this build in runs 46386482830 and 46401901623: its \"Why we suggest this\" opened and closed and its words were all found (flow a steps 1 and 1b, pictures rel-r482-a1-tip-calves, rel-r482-a1b-why-calves, rel-r482-a1c-why-calves-end); flows b, c, e and f passed whole. Flows a, d and g stopped at the same step after the tip both times: the Undo bar's Undo button sits under the round help button, so the tap opened Help and feedback (picture rel-r482-a2-added-undo-bar). That button was moved 72 dp lower by R-704 (20f7d99b3, 30 Nov), a change outside this card; handed to the lead for R-704 with the pictures.",
+        "screen_facts": "Machine pass (screen-facts.md, run 46361023916): 214 facts over 84 trees. None comes from this change: no \"opens in place, no open/closed state\" on the target box or any \"i\" (the only such lines are the rest menu, the card menu and the one-more-rep button); the box label is longer than a glance only for a screen reader (target, previous, done and the note in one label); \"KG EACH\" on two lines and repeated set values are the set table, which this change does not touch. Checked by eye against the pictures.",
+        "feel_review": "fresh-eyes-screens (16 findings) and screen-critic (14) had only the pictures and the moment line. By design, written down: (1) both said the \"why\" button is gone from the target box: the reason now shows as a plain note, and where only the plan was behind the \"i\" the rows already show it (owner finds F251, F252); (2) both noticed the finished box lost its green fill: the four set rows under it are green, so the box keeps a green tick and green head and stops repeating the colour (O-08 asked for a new look); (3) the rest pill: fresh-eyes says the fill now reads as tappable, the critic says it looks like the number boxes; kept the fill because the owner said the outline did not look like a button (F223); (4) \"+80 kg\" then \"Done 1,800 kg, Previous 1,720 kg\": kept, the totals are the numbers the member compares. Same in the BEFORE pictures, outside this change, passed to the fix queue: table headings split mid-word at the largest text (\"KG EACH\", \"REPS\"); the top line counts both dumbbells while the box counts one hand (2,880 vs 1,440); the last workout's \"Morning\" or \"Afternoon\" name follows the clock in the test data; the best-set medal has no label; the rest bar covers part of \"Add exercise\". Fixed: 0 (no finding was about something this change broke).",
+        "words": "member-words read of every changed line (its Gemini step left off on the owner's instruction): no new member words. Lines removed: the \"Suggested: ...\" plan line and the italic plan retelling. Notes shown in the box are the existing reason lines (\"Heavier weight, so the target total is lower than your previous total.\", \"Back after 7 weeks, so an easier start.\"), each a plain sentence that says why. The screen reader hears \"Tap for why.\" only when there is an \"i\", and the open box reads its reasons."
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Proven by driven runs: r707TopFive.test.ts (14 tests written to fail first, plus the review tests) passes in CI 46375090569; Device QA runs 46361023916, 46379167826 and 46386482830 (u673) passed on the owner profile; in u482 (runs 46386482830 and 46401901623) every step that shows the muscle tip passed and three flows stop at the Undo button after Add or Swap covered by the R-704 help button (written under pictures); UAT15 alone passed on rerun 46372068186 (its first run failed on the Add exercise button behind the keyboard, a step this change does not touch).",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
-        "paired": ""
+        "life_events": "Run 46361023916, feel part at the largest text, pictures before and after each: L1 turn the phone and back (the app stays upright), L2 home and back, L3 background, L4 screen off and on, L5 app killed in the background, L6 offline, L7 drag the name row to the top edge, L8 the notification shade after a tick, L9 window made wide and back; plus u690 turn, landscape and back from Settings sideways (U690 boxes: PASS, 6 boxes, 7 pictures). The target box keeps its note and size in each pair (the only size change is the note re-wrapping sideways and back).",
+        "regression_30d": "41 commits in 30 days touched the exercise card (R-637 rest row, R-690 table width, R-673 box words, R-638 drop set, R-660 targets, R-576, R-516, R-512, R-498, R-454, R-366, R-359, R-345 and more). Driven again on the build: u576, u454, u637 (rest pill, picker, custom rest, superset round rest, keyboard), u194 (weight steps), u366 (target today), u690 (box sizes), feel (31 controls tapped at the largest text) in run 46361023916; a and uatc (the whole workout and finish) and u15 (rerun 46372068186); u673 in run 46386482830. All passed. u482 in runs 46386482830 and 46401901623: the muscle tip steps passed; the Undo step after Add or Swap is covered by the R-704 help button (see pictures).",
+        "untested_neighbours": "Every switched-on feature on the card with no test of its own got a real run: the muscle tip and its \"Why we suggest this\" (u482 steps 1 and 1b, opened and closed), the easy-week note (u673), the superset round rest (u637), the set type menu, tick and untick, and tapping each target box (feel taps t06 to t31). Each passed.",
+        "new_person": "Not owed: touches has no links.",
+        "paired": "Not owed: touches has no watch (the watch app has no rest control and no \"i\" marks)."
       }
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "On main: tests 0a57c8014, build bcc609f2e (CI 46360931370 green), card 56e1f29f2, review fixes fbb569805 (CI 46375090569 green); this card, the owner list and the fix queue in the commit that sets status done. Which version people have: none yet holds it; it reaches Android phones with the next version the owner releases, and iPhones with the App Store version after that (shared code; iPhone build 46371494715 passed). The owner list rows F223, F251, F252, F253 and F255 now say \"Waiting for release\" with what a member sees; scripts/audit/fix_queue.py run again so the five items leave the queue. No living map is named for this project. Nothing released, tagged or uploaded; no server or database change."
     }
   },
   "gate_log": [
