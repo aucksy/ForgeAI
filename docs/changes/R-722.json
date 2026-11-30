@@ -34,7 +34,8 @@
     "deploy/panel/whatsNewFeed.js and deploy/panel/whatsNewFeed.test.mjs (5 -> 6)",
     ".github/workflows/ci.yml (run the release-notes Python tests), .github/workflows/release-apk.yml (the release-notes check)",
     "docs/changes/R-722.json",
-    "apps/mobile/qa/uat-rel-r401-whats-new.yaml (the update screen scrolled to its last line: picture rel-r401-02b, buttons still on screen)"
+    "apps/mobile/qa/uat-rel-r401-whats-new.yaml (the update screen scrolled to its last line: picture rel-r401-02b, buttons still on screen)",
+    "apps/mobile/src/lib/updateStore.ts (comment only: the line count it names follows NEWS_MAX)"
   ],
   "gates": {
     "G0_family": {

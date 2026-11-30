@@ -42,7 +42,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'Your watch now has the newest version of MettleUp\.'
+      FIND: 'MettleUp on your watch now matches your phone\.'
 # Negative: nothing left to try, and the old step's words are gone.
 - assertNotVisible: "^Try again$"
 - assertNotVisible: "Nothing on your watch\\? Try again"

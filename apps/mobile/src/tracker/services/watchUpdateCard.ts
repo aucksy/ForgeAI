@@ -60,7 +60,9 @@ export const WATCH_UPDATE_WORDS = {
   tryAgain: 'Try again', // member-words
   // R-723: once the phone sees every watch on its version after "Update on watch".
   updatedTitle: 'Your watch is updated',
-  updated: 'Your watch now has the newest version of MettleUp.',
+  // Fresh reader (G5): "newest" read as false while the phone itself had an update waiting; the step only shows
+  // when the watch has the PHONE's version, so it says exactly that.
+  updated: 'MettleUp on your watch now matches your phone.',
   faceUpdated: 'Updated', // R-723: on the drawn watch, under the version
 } as const;
 

@@ -57,6 +57,10 @@ describe('R-723 "Your watch is updated"', () => {
     expect(w.body).toBe(WATCH_UPDATE_WORDS.updated);
     expect(w.again).toBe('');
     expect(usesBannedWord(`${w.title} ${w.body}`)).toBe(false);
+    // G5 fresh reader: "newest" read as false while the phone itself had an update waiting. The step shows only
+    // when the watch has the phone's version, so the line says exactly that, never "newest" or "latest".
+    expect(w.body).toBe('MettleUp on your watch now matches your phone.');
+    expect(w.body).not.toMatch(/newest|latest/i);
   });
 
   it('the pop-up re-reads on its own timer and never resets the step it shows', () => {

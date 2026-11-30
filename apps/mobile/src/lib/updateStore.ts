@@ -50,7 +50,7 @@ export interface UpdateState {
   url: string | null;
   /** How many versions behind (1 when unknown). */
   behind: number;
-  /** The newest version's What's new lines (up to 3); empty when they cannot be read. */
+  /** The newest version's What's new lines (up to NEWS_MAX: 5 picked + the stability line); empty when they cannot be read. */
   news: string[];
   /** QA builds only: a made-up update for the device UAT (the screen says so). */
   standIn: boolean;
