@@ -277,6 +277,33 @@ describe('erase / loadDemo', () => {
     expect(useOnboarding.getState().status).toBe('ready');
   });
 
+  // R-704 P1 (docs/designs/R-704.md): the first screen after a full erase shows the card's done line in a short bar.
+  // Tests first: it.fails until the build adds erasedNote.
+  it.fails('R-704: a full erase leaves its done line for the first screen, with a few seconds on its clock', async () => {
+    useOnboarding.setState({ status: 'ready', erasedNote: null } as never);
+    const before = Date.now();
+    await useOnboarding.getState().erase({ beforeWelcome: vi.fn(), doneLine: 'Everything erased.' } as never);
+    const note = (useOnboarding.getState() as unknown as { erasedNote: { line: string; until: number } | null }).erasedNote;
+    expect(note?.line).toBe('Everything erased.');
+    expect(note!.until).toBeGreaterThanOrEqual(before + 4000);
+  });
+
+  it.fails('R-704: no bar when something stayed on the last try, when the first try failed, or with no done line', async () => {
+    const noteOf = () => (useOnboarding.getState() as unknown as { erasedNote?: unknown }).erasedNote;
+    useOnboarding.setState({ status: 'ready', erasedNote: null } as never);
+    h.state.eraseFailed = ['progress-photos'];
+    await useOnboarding.getState().erase({ beforeWelcome: vi.fn(), lastTry: true, doneLine: 'Everything erased.' } as never);
+    expect(useOnboarding.getState().status).toBe('welcome');
+    expect(noteOf()).toBeNull();
+    useOnboarding.setState({ status: 'ready' });
+    await useOnboarding.getState().erase({ beforeWelcome: vi.fn(), doneLine: 'Everything erased.' } as never);
+    expect(noteOf()).toBeNull();
+    h.state.eraseFailed = [];
+    useOnboarding.setState({ status: 'ready' });
+    await useOnboarding.getState().erase({ beforeWelcome: vi.fn() });
+    expect(noteOf()).toBeNull();
+  });
+
   it('audit H1: a database that could not be wiped throws, and nothing moves', async () => {
     useOnboarding.setState({ status: 'ready' });
     h.state.eraseError = new Error('disk I/O error');

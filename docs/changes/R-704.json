@@ -1,0 +1,134 @@
+{
+  "id": "R-704",
+  "framework": 3,
+  "title": "Erase and start over, later fixes: a short 'Everything erased.' bar, one red button, clearer welcome and Light or dark words, the whole chat bubble in the corner",
+  "lane": "full",
+  "family": "Approval item 16 (six points). Causes: (1) after a full erase the app drops straight to the first screen with nothing that says it worked once Settings is gone; (3) DangerLink is the only link style on the Erase card, so a harmless 'Remove demo data' borrows the red that means 'you lose your own data'; (4) the welcome's button and link words are long or sound like a failure; (5) the Light or dark choice and its help line repeat a long name; (6) the floating chat bubble tucks half behind the edge (PEEK) and keeps a tab-bar-sized gap on every screen.",
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "findings": [
+    "Approval page item 16 (Fix Approvals, 29-30 Nov 2026), points 1-6; before pictures approvals/img/16-today-{welcome,question,buttons,look,bubble}.jpg, mocks 16-mock-{erased,buttons,welcome,look,bubble}.jpg."
+  ],
+  "approved_by": "Owner 30 Nov 2026 ~08:15 IST, Fix Approvals page, items 14-19: \"I am good with all items 14 to 19 ... I'm just relying on your decisions.\" TRUST YES: he approved Claude's picks without seeing pictures. Each point is built exactly as the page describes it; if a UI problem shows up later in these picks, it is Claude's decision, not a miss in his review.",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/onboarding/eraseWords.ts",
+    "apps/mobile/src/onboarding/store/onboardingStore.ts",
+    "apps/mobile/src/onboarding/components/ErasedNote.tsx (new)",
+    "apps/mobile/src/onboarding/components/WelcomeScreen.tsx",
+    "apps/mobile/src/onboarding/components/IntroSlides.tsx",
+    "apps/mobile/src/components/settings/DataCard.tsx",
+    "apps/mobile/src/components/DangerLink.tsx",
+    "apps/mobile/src/lib/feedbackButtonStore.ts (the saved-spot key, reset once)",
+    "apps/mobile/src/onboarding/phoneSignIn.ts",
+    "apps/mobile/src/theme/lookChoice.ts",
+    "apps/mobile/src/app/settings/look.tsx",
+    "apps/mobile/src/backup/backupCoverage.ts",
+    "apps/mobile/src/lib/feedbackButton.ts",
+    "apps/mobile/src/components/feedback/FeedbackButton.tsx",
+    "apps/mobile/test/onboarding/r704-erase-later-fixes.test.ts (new)",
+    "apps/mobile/test/onboarding/eraseQuietRetry.test.ts",
+    "apps/mobile/test/onboarding/phoneSignIn.test.ts",
+    "apps/mobile/test/onboarding/welcomeIntro.test.ts",
+    "apps/mobile/test/onboarding/onboardingStore.test.ts",
+    "apps/mobile/test/onboarding/eraseCoverage.test.ts",
+    "apps/mobile/test/theme/lightPalette.test.ts",
+    "apps/mobile/test/lib/feedbackButton.test.ts",
+    "apps/mobile/qa/uat-rel-r704-later-fixes.yaml (new)",
+    "apps/mobile/qa/run-device-qa.sh",
+    "apps/mobile/qa/*.yaml that quote a changed line (sub-other-ways, tour-first-run, phase1-a, uat-r658-wa-check, uat-rel-11-backup, uat-rel-6-member, uat-rel-f198-dots, uat-rel-f203-phone-sign-in, uat-rel-look-chips, uat-rel-look, uat-rel-r632-erase)",
+    ".github/workflows/qa-device.yml (the parts list in the 'only' description)",
+    "docs/designs/R-704.md",
+    "docs/changes/R-704.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/designs/R-704.md section 2. Searched origin/main 7e317b763 on 30 Nov 2026 with git grep over the whole repo (apps, deploy, docs, scripts, .github) for each changed line ('Same as phone', 'Try another way', 'Continue with your phone number', 'Everything is erased'), every DangerLink user (workout tab Discard, live workout Discard, CloudCard delete, DataCard Erase all data: all stay red; DataCard Remove demo data: changes), every reader of the bubble geometry (feedbackButton.ts PEEK/BOTTOM_CLEAR/spotToXY/freeBand/spotFromDrop, FeedbackButton.tsx; the live workout's top-bar button is not touched), every caller of onboardingStore.erase() (only DataCard), and every way onto the first screen (erase with nothing kept, erase with something kept, first install, Remove demo; the erase clears the intro mark, so the intro screens come first). Screens with a button below their scroll view (python scan of src/app): calendar and session/active (no bubble), exercise/[id], library/new, measures, routines/[id], routines/view/[id] (one button row each). Siblings changed with it: signInProblemWords('NOT_AVAILABLE') quotes the link; backupCoverage's note quotes 'Same as phone'; the Erase card's done line for a kept-sign-in account delete. Siblings written down, not changed: SIGN_IN.title (a title), Settings Backup's phoneButton (item 13 rebuild), the gym dashboard invite text and the help article (outside the app; wording for both app versions at release). Guard: test/onboarding/r704-erase-later-fixes.test.ts plus two store checks in onboardingStore.test.ts."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-704.md (Full lane note from DESIGN_TEMPLATE.md), written before any code; corrected after G2 round 1.",
+      "checks": {
+        "moment": "A member (or tester) who just erased the phone, a new member on the first screen, or one changing Light or dark: not mid-workout, one or two glances of a few seconds, asking 'did that work?' or 'which button?'. The bubble is on every screen, so it is also seen between sets (60-90 s, sweaty hands, one glance).",
+        "picture": "Approval page item 16 pictures, today and mock per point: scratchpad/approvals/img/16-today-{welcome,question,buttons,look,bubble}.jpg and 16-mock-{erased,buttons,welcome,look,bubble}.jpg (shown to both G2 reviewers).",
+        "leader": "Not owed: touches has no workout_flow."
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Round 1, 30 Nov 2026: goldfish-critic (15 findings) and goldfish-promises (10 findings), effort high, on docs/designs/R-704.md and the pictures. Sorted in the note's 'G2 round 1' section. A fixed in the plan: bar keeps its own clock (the root redraws on the look reset), bar near the top on the intro, saved bubble spots reset once, kept-sign-in delete says 'This phone is cleared.', Remove demo question keeps its red button. A checked by pictures: tab screens at font 2.0 with a workout minimised and the demo. B fixed: one announcement, drop uses the screen's band, the bar uses the Undo bar look. C written down: Remove demo's question should name same-day entries; Delete my account with a kept phone step shows no message; privacy notice 7-day wording; help article and gym invite wording for both app versions. No money, privacy or lock-out finding, so no round 2."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/mobile/test/onboarding/r704-erase-later-fixes.test.ts: 16 checks, each it.fails on today's code (words of P1, P4, P5; the bar's clock helper; ErasedNote on the intro and welcome, taking no taps; DataCard hands doneLine to erase(); PlainLink for Remove demo and one DangerLink; whole bubble 16 dp from each edge; 96 dp gap off tab screens, 150 on tabs; drop keeps the band; PEEK gone). Plus 2 it.fails store checks in test/onboarding/onboardingStore.test.ts (a full erase leaves its line with >= 4 s on its clock; none when kept, first try failed, or no line). No local runner on this laptop (no node_modules; rule: nothing heavy here): CI runs them on the commit named in G4.",
+      "checks": {
+        "examples": "Not owed: touches has no numbers.",
+        "item_kinds": "Not owed: touches has no watch."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "Not owed: touches has no links.",
+        "paired": "Not owed: touches has no watch."
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "gate": "G0_family",
+      "date": "2026-11-30",
+      "by": "helper of chat 939ae594",
+      "note": "6 points; siblings changed: problem line, backup note, kept-sign-in line; 4 written down"
+    },
+    {
+      "gate": "G1_design",
+      "date": "2026-11-30",
+      "by": "helper of chat 939ae594",
+      "note": "note before code"
+    },
+    {
+      "gate": "G2_goldfish",
+      "date": "2026-11-30",
+      "by": "helper of chat 939ae594",
+      "note": "25 findings: A 8 (6 fixed in plan, 1 decided, 1 by pictures), B 9, C 8"
+    },
+    {
+      "gate": "G3_tests_first",
+      "date": "2026-11-30",
+      "by": "helper of chat 939ae594",
+      "note": "16 + 2 it.fails checks"
+    }
+  ],
+  "escapes": [],
+  "iphone": "shared: every change is in shared React Native code (words, the store, the bar, the link style, the bubble's rules); no Android-only code. The bubble uses the safe-area insets, so it also needs no iPhone-only fix."
+}
