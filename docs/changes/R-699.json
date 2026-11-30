@@ -41,7 +41,7 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "Commit d29d55475 (KgHeroCard.tsx and CompareNote.tsx link words only). CI run 46333064543 attempt 2: every phone app check passed (unit tests, type check, ratchets, 352 admin journeys). One admin-panel journey failed: bell-history-open.spec.mjs \"Phone: every History card opens a page that shows its person first\" (Send link on WhatsApp hit test). That journey also fails on main for another card and touches no file of this change."
+      "evidence": "Commit d29d55475 (KgHeroCard.tsx and CompareNote.tsx link words only). CI run 46333064543 attempt 2: every phone app check passed (unit tests, type check, ratchets). One admin-panel journey failed: bell-history-open.spec.mjs \"Phone: every History card opens a page that shows its person first\". That journey belongs to R-687, touches no file of this change, and was fixed by R-687 commit 2f932735f, which landed after d29d55475. The later main CI runs 46333996173 (2f932735f) and 46337148588 (e747a8937, holds this change) are green."
     },
     "G5_review": {
       "done": false,
