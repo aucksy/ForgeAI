@@ -133,6 +133,8 @@ describe('L-01 the workout database is in Android automatic backup', () => {
     const plugins = appJson.expo.plugins;
     expect(plugins).toContain('./plugins/backup-rules/withBackupRules.js');
     // expo-secure-store must not point the manifest back at its sharedpref-only rules.
-    expect(plugins).toContainEqual(['expo-secure-store', { configureAndroidBackup: false }]);
+    // R-716 added its iPhone-only faceIDPermission: false to the same entry, so only this key is checked.
+    const secureStore = plugins.find((p) => Array.isArray(p) && p[0] === 'expo-secure-store') as [string, Record<string, unknown>] | undefined;
+    expect(secureStore?.[1]).toMatchObject({ configureAndroidBackup: false });
   });
 });
