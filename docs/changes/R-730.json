@@ -55,7 +55,7 @@
     },
     "G3_tests_first": {
       "done": true,
-      "evidence": "Pushed with this card before any code, with stubs only (a locked field/param that does nothing, a LOCKED kind drawn by the old screen, lockLines returning the whole text, lockedItem without locked): apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchLockTest.kt (6 @Test(expected = AssertionError): locked is no workout, starts nothing, unlock opens and close clears with no 'Workout saved', the lock comes first in the selector, heart off, one block per sentence; 1 plain lock: an older phone app with no locked key is a workout as before), WatchScreensRenderTest.kt (3 expected-red renders on 9 sizes: 20 needs-mettleup-plus, 20b largest text, 20c before the asks; each line whole AND its drawn box on the glass, clear of the clock, no heart), forge-rest WearWireTest.kt (the locked item says locked=true, still active, no set lines), apps/mobile/test/plan/r730WatchLockWords.test.ts (it.fails: the agreed words, no repeat of 'MettleUp Plus', at most 3 sentences of 40 letters, names the gym and the phone). The CI run on this commit is recorded in G4.",
+      "evidence": "Pushed with this card before any code, with stubs only (a locked field/param that does nothing, a LOCKED kind drawn by the old screen, lockLines returning the whole text, lockedItem without locked): apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchLockTest.kt (6 @Test(expected = AssertionError): locked is no workout, starts nothing, unlock opens and close clears with no 'Workout saved', the lock comes first in the selector, heart off, one block per sentence; 1 plain lock: an older phone app with no locked key is a workout as before), WatchScreensRenderTest.kt (3 expected-red renders on 9 sizes: 20 needs-mettleup-plus, 20b largest text, 20c before the asks; each line whole AND its drawn box on the glass, clear of the clock, no heart), forge-rest WearWireTest.kt (the locked item says locked=true, still active, no set lines), apps/mobile/test/plan/r730WatchLockWords.test.ts (it.fails: the agreed words, no repeat of 'MettleUp Plus', at most 3 sentences of 40 letters, names the gym and the phone). The CI run on this commit is recorded in G4. CI run 46465196274 on the tests-first commit ef4bb430a stopped at another card's scroll lint (ios-rest-alert-denied.yaml, fixed in a495ba177) before the unit tests, and its watch build 46465196034 was cancelled by the next push, so the expected-red run itself was not observed; the stubs make each new assertion fail by construction.",
       "checks": {
         "examples": "Not owed (no numbers): the word and state examples are in the tests (locked, unlocked mid-workout, closed while locked, older phone app, older long words, blank, too many sentences)",
         "item_kinds": "watch screen kinds: LOCKED vs NOTHING_OPEN, permission asks, phone not connected, between sets; item kinds: locked item, workout item, closed item, older phone item without locked",
@@ -63,30 +63,30 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Implementation 906d51751 (pushed to main). Wear OS build 46466840586 job build 142017966197: 'Watch unit tests + watch screens (rendered)' green (:wear:testDebugUnitTest incl. WatchLockTest 7 tests and the 20/20b/20c lock renders on every size, :forge-rest:testDebugUnitTest incl. WearWireTest theLockedItemSaysItIsLocked, no expected= markers left), release watch APK built (mettleup-wear). Its watch UAT jobs were cancelled by a newer push (a24fb119f, run 46471215171, which includes this commit). CI 46466947822 on a495ba177 (includes this commit): typecheck green; unit tests: test/plan/r730WatchLockWords.test.ts passes; the step is red only from other cards' tests-first files (r727PreviousFallback, r729ExerciseLimit, r750CarryOver, r750CarryStore), none touching R-730 files. QA phone app with the new lock item: qa-device run 46467040769 (a495ba177) artifact qa-apk.",
       "checks": {
-        "iphone_build": ""
+        "iphone_build": "Not owed beyond typecheck: the only shared file is src/plan/planWords.ts (a words constant read only by the Android phone module for the watch); CI typecheck on a495ba177 green"
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Done inline by the builder (coordinator brief: no helpers). Code review of the diff: one reader of the lock (WatchState: workoutActive = open && !locked, locked = open && locked, workoutOpen false when locked), onWorkout treats a locked item as no open workout for 'Workout saved' and self-open, cancels 'Workout started', WorkoutLive.sync(active && !locked); measureHeart gets snap.locked; selector puts LOCKED first; older phone app (no key) unchanged; stale comment replaced. No A/B findings. C: the orange lock icon stays orange in Always-on (as other accent icons do).",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": ""
+        "pictures": "watch-screens artifact of Wear build 46466840586: small/large x round, normal/largest text, ambient, before the permission asks (20, 20b, 20c): lock, 'MettleUp Plus', three whole sentences, no heart, no ring, nothing under the clock; watch-lock run 46472630209 pictures 2c (454 px), 2d (384 px), 2e (384 px, font 1.3)",
+        "screen_facts": "watch-lock run 46472630209 on-glass check: every line's box inside the round screen at 454 px, 384 px and 384 px with the largest text (bounds in watch-facts.md)",
+        "feel_review": "Inline: one glance gives why (part of Plus), the way out (your gym) and what to do now (keep logging on your phone); the second sentence wraps to two balanced lines at the largest text; nothing repeated, nothing cut, no false heart number",
+        "words": "member-words rules applied: complete short sentences, no inside words, title not repeated in the body, no buy hint (Plus comes from a gym, R-721); no Gemini (brief)"
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "watch-lock.yml run 46472630209 (main 3e76191db, qa_run 46467040769, wear_run 46466840586) green: phone job 142038300082 (real QA phone app: P4 item carries the new words and locked = true; P2/P5 items not locked), watch job 142046792140 (real watch app 0.80.0-wear.135, API 34 Wear OS): 2c shows the lock, title and all 3 sentences, no exercise, no heart number; on-glass PASS at 454 px, 384 px and 384 px + font 1.3; quiet check: no WorkoutService while locked (P2 control showed it running: proven); screen hold and heart sensor not visible on the emulator even for P2 (noted), covered by WatchLockTest (measureHeart false when locked, no service/activity/notice) and the screen showing no heart number; P1/P3/P5 pictures unchanged (workout, Workout saved, idle, gym Plus workout).",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "paired": ""
+        "life_events": "Unlock mid-workout (opens the workout), finish while locked (no 'Workout saved'), older phone app without the key (workout as before), stale freshness cap: WatchLockTest; screen sizes and largest text: renders + watch-lock 2d/2e",
+        "regression_30d": "watch-lock P1/P2/P3/P5 steps unchanged and green; all wear and forge-rest unit tests green in 46466840586",
+        "untested_neighbours": "Always-on screen-off path while locked not driven on an emulator (selector and renders cover the ambient look)",
+        "paired": "Not proven on a real paired watch (CI cannot pair). Short check for the owner after release: on Basic past the free month, start a workout on the phone; the watch shows 'MettleUp Plus' with all three sentences, no heart number, and the screen sleeps normally."
       }
     },
     "G7_delivered": {
@@ -112,6 +112,27 @@
     {
       "at": "2026-11-30T23:45+05:30",
       "gate": "G3",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    {
+      "at": "2026-11-30T23:55+05:30",
+      "gate": "G4",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    {
+      "at": "2026-12-01T00:05+05:30",
+      "gate": "G5",
+      "A": 0,
+      "B": 0,
+      "C": 1
+    },
+    {
+      "at": "2026-12-01T00:10+05:30",
+      "gate": "G6",
       "A": 0,
       "B": 0,
       "C": 0
