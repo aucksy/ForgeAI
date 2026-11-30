@@ -38,17 +38,55 @@ jobs:
           if missing:
               print("key check failed: missing secret " + ", ".join(missing))
               sys.exit(1)
+          import base64, re
+          raw = os.environ["ASC_KEY_P8"]
+          # Run 46366737287: the text as stored could not sign (ValueError). Say what SHAPE it has (yes/no
+          # and counts only, never a character of it), so the owner knows what to paste again.
+          shape = {
+              "BEGIN PRIVATE KEY line": "-----BEGIN PRIVATE KEY-----" in raw,
+              "END PRIVATE KEY line": "-----END PRIVATE KEY-----" in raw,
+              "other BEGIN line": bool(re.search(r"-----BEGIN (?!PRIVATE KEY)", raw)),
+              "real line breaks": raw.count("\n"),
+              "typed \\n instead of line breaks": "\\n" in raw,
+              "Windows line ends": "\r" in raw,
+              "spaces or quotes at the ends": raw != raw.strip() or raw.strip()[:1] in "\"'",
+          }
+          print("ASC_KEY_P8 shape: " + "; ".join(f"{k}: {v}" for k, v in shape.items()))
+          # Tolerant reading, the forms a .p8 is usually pasted in. The first one that signs is used, and
+          # its name is printed, so ios-release.yml can be taught the same form before any upload.
+          def forms(t):
+              t = t.strip().strip("\"'").replace("\r", "")
+              yield "as stored", t
+              yield "typed \\n turned into line breaks", t.replace("\\n", "\n")
+              body = re.sub(r"-----[A-Z ]+-----", "", t.replace("\\n", "\n"))
+              body = re.sub(r"\s+", "", body)
+              if body:
+                  pem = "-----BEGIN PRIVATE KEY-----\n" + "\n".join(body[i:i + 64] for i in range(0, len(body), 64)) + "\n-----END PRIVATE KEY-----"
+                  yield "re-wrapped at 64 characters", pem
+                  try:
+                      dec = base64.b64decode(body + "=" * (-len(body) % 4)).decode("utf-8", "ignore")
+                      if "PRIVATE KEY" in dec:
+                          yield "the whole file base64-encoded once more", dec.replace("\r", "")
+                  except Exception:
+                      pass
           now = int(time.time())
-          try:
-              token = jwt.encode(
-                  {"iss": os.environ["ASC_ISSUER_ID"].strip(), "iat": now, "exp": now + 600, "aud": "appstoreconnect-v1"},
-                  os.environ["ASC_KEY_P8"].strip() + "\n",
-                  algorithm="ES256",
-                  headers={"kid": os.environ["ASC_KEY_ID"].strip(), "typ": "JWT"},
-              )
-          except Exception as e:  # a bad .p8 text: say which kind of error, never the text itself
-              print("key check failed: the .p8 text could not sign a token (" + type(e).__name__ + ")")
+          token, used, errs = None, None, []
+          for name, text in forms(raw):
+              try:
+                  token = jwt.encode(
+                      {"iss": os.environ["ASC_ISSUER_ID"].strip(), "iat": now, "exp": now + 600, "aud": "appstoreconnect-v1"},
+                      text.strip() + "\n",
+                      algorithm="ES256",
+                      headers={"kid": os.environ["ASC_KEY_ID"].strip(), "typ": "JWT"},
+                  )
+                  used = name
+                  break
+              except Exception as e:  # say which kind of error, never the text itself
+                  errs.append(name + ": " + type(e).__name__)
+          if token is None:
+              print("key check failed: the .p8 text could not sign a token in any usual form (" + "; ".join(errs) + ")")
               sys.exit(1)
+          print("the .p8 text signs when read " + used)
           print("::add-mask::" + token)
           url = "https://api.appstoreconnect.apple.com/v1/apps?" + urllib.parse.urlencode(
               {"filter[bundleId]": os.environ["BUNDLE_ID"], "fields[apps]": "name,bundleId"})
