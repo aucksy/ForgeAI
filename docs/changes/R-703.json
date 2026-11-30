@@ -55,33 +55,33 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Fix 8b8efe3e7: cloud CI run 46340784039 green (attempt 2). Attempt 1 had every mobile part green (type check; the mobile tests 3 times, 6342 passed, r703-dates-carry-year 8 of 8, newDots 27, whatsNew 16) and failed only on a dashboard web journey, e2e/r448-uat R448-3 'Forgot your PIN' (a timing check in another card's area); the re-run of that job passed. The next main CI that holds the fix, 46343012362 on 9edf75dc3, is green too. Review fixes fe9404163 (one test, the phone flow, one code comment): CI 46344682065 had the mobile type check and all 3 mobile test passes green with r703-dates-carry-year 8 of 8; it was red only on the dashboard test dataFlows.test.ts for R-702's new table pay_link_holds (another card; listed by ff66f4e2a). Only files in the file boundary changed."
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Code: code-review skill at high on git show 8b8efe3e7, run by a helper that did not write the fix. 5 findings; 1 to 3 fixed in fe9404163, 4 half fixed there, 5 left on purpose: (1, important) the 'real log a year later' test hard-coded 2027 and checked the whole log, so a 2027 release in its own 30 days would turn CI red; it now uses each entry's own year + 1 and counts only that entry's features. (2) phone flow: the year-later step could pass if the clock link was ignored; a control step at 26 Nov 2026 must first show the Profile tab dot (picture rel-f198-14a). (3) phone flow: the What's new header check saw only the first screen; it now scrolls twice and checks the older headers (rel-f198-15b). (4) a release date with no year silently lights no dot: the draft entry's note now tells the releaser the year is needed; no runtime warning added, because whatsNew and r703 tests fail CI on any stored date without its year. (5) G3's text still speaks of it.fails: left as is, it records the tests-first state on e376901f0.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": ""
+        "pictures": "Phone run 46344694186 (only=u198, API 34, owner profile: 360 dp, font 1.3, India time), green, 28 pictures: rel-f198-01..15b (23) and the largest-text rel-f198-big-01..05 (5). Before: the same flow's pictures from run 45789912199 (26 Nov, before the fix), 18 pairs. New steps with no before: 14a (26 Nov 2026, dots on tab and Settings button), 14 and 14b (26 Nov 2027, no dot on tab, button or Backup row), 15 and 15b (What's new headers 'Version 0.80.0 · 25 Nov', '0.79.0 · 17 Nov', '0.78.0 · 15 Nov', no year).",
+        "screen_facts": "By eye (no screen-facts script yet): every before/after pair is the same layout, words and dot places; only the clock, demo numbers and scroll depth differ. No text shown twice by this change, no new number or date without a label, no box changed size.",
+        "feel_review": "1 fresh-eyes-screens reviewer, 23 findings, 0 fixed here: it found no pair that differs in design, so none comes from R-703. Written down for later cards: day-30 dot on 'Light or dark' with nothing new to see there; the Plates and bars steps page does not say what is new; dot placed in 3 different spots on rows; the Settings button dot is small at large text; Sleep and workouts card text squeezed by its switch; What's new shows 'Join your gym' under 'Message your gym'; the dotted features are not visible on What's new; 'Tap a button' but they are links; the header's date has no 'Released' word and no year (G1 note: a later card may show the year once the list spans two years); 'Next: 7,910 kg, 120 kg less than previous' next to the 0.79.0 line 'Today's target now always beats your previous workout'; the chart's last week drops to 0 with no label; chat bubble over row arrows; reused icons. Its doubts about the test itself: 14b shows only the lower Settings rows, but the tab and Settings button have no dot in 14, and any lit Settings feature lights both; the year-later clock moves only the dots (the QA link's purpose).",
+        "words": "No member words changed: the What's new header keeps 'Version 0.80.0 · 25 Nov' (pictures 15 and 15b). The only new words are a code comment for the releaser."
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Failed before, passes now: r703-dates-carry-year.test.ts was pushed first as 6 it.fails checks on the old code (CI 46340031102 on e376901f0 green, so each of the 6 failed there) and passes as plain checks on the fix (CI 46340784039, 8 of 8, three time zones) and after the review fix (CI 46344682065, 8 of 8). Real phone UAT: run 46344694186, only=u198, owner profile, green: control 26 Nov 2026 shows the Profile tab and Settings button dots (14a); 26 Nov 2027 with nothing seen shows no dot on the tab, the Settings button or the Backup and restore row (14, 14b); Settings > What's new headers carry no year on the first screen and after 2 scrolls (15, 15b); the flow's older F198 steps (trail, clear on open, restart, day 29/30, India midnight) all still pass.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
-        "paired": ""
+        "life_events": "App killed and opened again: rel-f198-09, same run, dots unchanged. Turn, background and screen off are not owed: the change moves no layout and holds no new state; the dot list is worked out again from the dated entry and the clock each time.",
+        "regression_30d": "Every dot control the flow knows was driven in 46344694186: Profile tab, Settings button, Health apps, Ask an AI, Plates and bars, Light or dark and Backup rows, the Sleep and workouts page dot, What's new open and back; all passed, at normal and largest text.",
+        "untested_neighbours": "The other place showing the header, the Workout tab card's 'See earlier updates', uses the same WhatsNewList and entryHeading, covered by the r703 test 'Version 0.80.0 · 25 Nov, no year added'. The watch has no What's new; release tools read no date (G0).",
+        "new_person": "Not owed: touches has no links.",
+        "paired": "Not owed: touches has no watch."
       }
     },
     "G7_delivered": {
       "done": false,
-      "evidence": ""
+      "evidence": "not released; waits for the owner's release"
     }
   },
   "gate_log": [
@@ -102,6 +102,24 @@
       "date": "2026-11-30",
       "by": "helper of chat 939ae594",
       "note": "6 expected-to-fail and 2 holding checks in one new vitest file"
+    },
+    {
+      "gate": "G4_build",
+      "date": "2026-11-30",
+      "by": "helper of chat 939ae594",
+      "note": "CI 46340784039 green on 8b8efe3e7 (attempt 2; attempt 1 red only on a dashboard web timing check); 46343012362 green"
+    },
+    {
+      "gate": "G5_review",
+      "date": "2026-11-30",
+      "by": "helper of chat 939ae594",
+      "note": "code review 5 findings, 3 fixed and 1 half fixed in fe9404163; fresh-eyes 23 findings, none from this change"
+    },
+    {
+      "gate": "G6_proven",
+      "date": "2026-11-30",
+      "by": "helper of chat 939ae594",
+      "note": "it.fails on old code then pass; phone run 46344694186 u198 owner green with a year-later step"
     }
   ],
   "escapes": []
