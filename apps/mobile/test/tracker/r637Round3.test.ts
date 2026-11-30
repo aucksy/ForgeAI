@@ -237,7 +237,7 @@ describe('H: the first digit typed after a tap replaces the number (Device QA 46
   it('the phone test checks "Rest 3:00 saved" straight after the pick, while the rest runs', () => {
     const at = flow.indexOf("text: '^Rest 3:00$'");
     expect(at).toBeGreaterThan(0);
-    const after = flow.slice(at, flow.indexOf('rel-637-09-rest-changed'));
+    const after = flow.slice(at, flow.indexOf('takeScreenshot: rel-637-09-rest-changed'));
     const saved = after.indexOf("visible: '^Rest 3:00 saved$'");
     expect(saved).toBeGreaterThan(0);
     expect(saved).toBeLessThan(after.indexOf("notVisible: 'For .*Saved for next time"));
