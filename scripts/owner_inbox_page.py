@@ -912,7 +912,7 @@ article.flash, .feat.flash { box-shadow: 0 0 0 3px var(--accent); transition: bo
     <button class="tab" type="button" data-f="all" aria-pressed="false"><span class="n"></span><span class="l">Questions &amp; answers</span></button>
     <button class="tab" type="button" data-f="backlog" aria-pressed="false"><span class="n"></span><span class="l">Feature backlog</span></button>
     <button class="tab" type="button" data-f="mine" aria-pressed="false"><span class="n"></span><span class="l">Claude's tasks</span></button>
-    <button class="tab" type="button" data-f="review" aria-pressed="false"><span class="n"></span><span class="l">Review approval</span></button>
+    <button class="tab" type="button" data-f="review" aria-pressed="false"><span class="n"></span><span class="l">Release approval</span></button>
   </nav>
 </div></header>
 
@@ -1626,7 +1626,7 @@ function renderTabs() {
   set("backlog", toBuild, false, "Feature backlog: " + toBuild + " not built yet");
   set("mine", open, false, "Claude's tasks: " + open + " open");
   const rvWait = DATA.review.filter((it) => !(DATA.approvals[it.num] || {}).ok).length;
-  set("review", rvWait, rvWait > 0, "Review approval: " + rvWait + " not approved yet");
+  set("review", rvWait, rvWait > 0, "Release approval: " + rvWait + " not approved yet");
   document.querySelectorAll(".tab").forEach((b) => b.setAttribute("aria-pressed", String(!query && b.dataset.f === filter)));
 }
 // R-182 (owner, 29 Oct 2026): "it cancels my response and refreshes the whole page". When Claude publishes a new
@@ -1701,7 +1701,7 @@ function reviewCard(it) {
 function reviewHtml() {
   const wait = DATA.review.filter((it) => !(DATA.approvals[it.num] || {}).ok);
   const done = DATA.review.filter((it) => (DATA.approvals[it.num] || {}).ok);
-  let out = '<div class="tabhead"><h2>Review approval</h2></div>' +
+  let out = '<div class="tabhead"><h2>Release approval</h2></div>' +
     '<p class="hint">Changes Claude decided. Tap one to see it. Leave a comment, or tap Approve when it is good to go out in the next release.</p>';
   if (!DATA.review.length) return out + '<p class="hint">Nothing to review.</p>';
   out += '<h3 class="rvsec">Waiting for your review (' + wait.length + ")</h3>" +

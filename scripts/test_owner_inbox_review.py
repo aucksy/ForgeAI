@@ -36,7 +36,7 @@ class ReviewTab(unittest.TestCase):
     def test_sixth_tab_and_data(self):
         html = self.page()
         self.assertIn('data-f="review"', html)
-        self.assertIn(">Review approval<", html)
+        self.assertIn(">Release approval<", html)
         self.assertIn("repeat(6, minmax(0, 1fr))", html)
         data = oip.page_data(html)
         self.assertEqual([i["num"] for i in data["review"]], [24, 14])
