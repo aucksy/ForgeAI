@@ -1,0 +1,36 @@
+{
+  "id": "R-755",
+  "framework": 3,
+  "title": "Project Tracker gets a 6th tab, Review approval: every Fix Approvals item, a comment box and an Approve button that marks it ready for release",
+  "lane": "standard",
+  "family": "Owner reviews live on a second page (Fix Approvals) with no way to comment or approve per item; his taps must flow back like the tracker's other taps",
+  "touches": ["screen", "words"],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "Owner-only tracker page (a claude.ai artifact built by scripts/owner_inbox_page.py); no app code changes",
+    "parity": "",
+    "real_iphone": ["none: no app file changes"]
+  },
+  "findings": [],
+  "approved_by": "Owner, 30 Nov 2026: \"can we update the project tracker and bring all items from fix approvals artifact in here under a new tab called review approval... here also add a comment box for me to leave comments and button for approve so it the change can be marked ready for release.. all ui/ux related items will have proper screenshots\"",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": ["scripts/owner_inbox_page.py", "docs/review-approval.json", "scripts/test_owner_inbox_review.py", "docs/changes/R-755.json"],
+  "gates": {
+    "G0_family": {"done": true, "evidence": "Searched the builder for every owner tap kind (answers, read, notes, moves, done, chatNames, ratings, scores): each is saved in DATA and moved out by --absorb. The new approvals tap follows the same path (DATA.approvals, absorb_review writes docs/review-approval.json, --absorb prints the changes). Siblings: the Fix Approvals page itself (kept read-only, superseded by this tab); no other surface holds owner approvals. Family check: test_owner_inbox_review.py asserts the tab, the taps and the absorb round trip."},
+    "G1_design": {"done": true, "evidence": "[F] answers: Sees: a 6th tab 'Review approval' with a count of items not approved; each item folds open to the original Fix Approvals text and pictures, a comment box, 'Approve: ready for release' and 'Save comment'; approved items move under 'Ready for release' with a 'Take back approval' button. Must NOT see: any release, tag or version change from Approve (the page says 'It does not release anything'); a UI item with no pictures pretending to be complete (it says 'Pictures not added yet'); styles from the old page leaking into other tabs (all scoped under .rvbody); '#12' in item text turned into a tracker link.",
+      "checks": {"moment": "Owner on his phone, reviewing Claude's decisions in a spare minute", "picture": "Browser-pane screenshot after publish", "leader": "n/a: internal tool"}},
+    "G2_goldfish": {"done": false, "evidence": "Standard lane: not required"},
+    "G3_tests_first": {"done": true, "evidence": "scripts/test_owner_inbox_review.py: 5 tests written from the [F] lines first; before the change all 5 errored (build() took 1 argument, no review tab); after the change all 5 pass locally (one small file, seconds).",
+      "checks": {"examples": "empty review file, one unapproved UI item with no pictures, one approved item with a picture, absorb twice (second is a no-op)", "item_kinds": "waiting, approved, UI without pictures, missing data file", "platform_sides": "n/a: iPhone tag none"}},
+    "G4_build": {"done": false, "evidence": "", "checks": {"iphone_build": "n/a: iPhone tag none"}},
+    "G5_review": {"done": false, "evidence": "", "checks": {"pictures": "", "screen_facts": "", "feel_review": "", "words": "", "iphone_pictures": "n/a"}},
+    "G6_proven": {"done": false, "evidence": "", "checks": {"life_events": "", "regression_30d": "", "untested_neighbours": "", "new_person": "", "paired": "", "iphone_flows": "n/a", "iphone_life_events": "n/a"}},
+    "G7_delivered": {"done": false, "evidence": ""}
+  },
+  "escapes": []
+}

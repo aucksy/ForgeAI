@@ -438,7 +438,36 @@ def parse_backlog(text):
     return items
 
 
-def build(md_path=INBOX):
+REVIEW = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "review-approval.json")
+
+
+def load_review(path=REVIEW):
+    """Owner, 30 Nov 2026: the "Review approval" tab. Items Claude decided, his comment and his Approve per item."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return {"items": [], "order_html": "", "approvals": {}}
+
+
+def absorb_review(data, path=REVIEW):
+    """Write the page's approvals (comment, ok, at) into docs/review-approval.json; return the ones that changed."""
+    page = data.get("approvals") or {}
+    if not page or not os.path.exists(path):
+        return {}
+    rv = load_review(path)
+    old = rv.get("approvals") or {}
+    changed = {k: v for k, v in page.items() if old.get(k) != v}
+    if changed:
+        old.update(page)
+        rv["approvals"] = old
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            json.dump(rv, f, ensure_ascii=False, indent=1)
+            f.write("\n")
+    return changed
+
+
+def build(md_path=INBOX, review_path=REVIEW):
     data = parse(open(md_path, encoding="utf-8").read())
     now = datetime.now(timezone.utc)
     data["updated"] = now.strftime("%d %b %Y, %H:%M UTC")
@@ -447,6 +476,10 @@ def build(md_path=INBOX):
     data["read"] = {}
     data["notes"] = {}
     data["moves"] = {}
+    rv = load_review(review_path)
+    data["review"] = rv.get("items") or []
+    data["reviewOrder"] = rv.get("order_html") or ""
+    data["approvals"] = rv.get("approvals") or {}
     return fill(TEMPLATE, data)
 
 
@@ -619,7 +652,8 @@ h1 span { color: var(--accent); }
 .find input::placeholder { color: var(--muted); opacity: 1; }
 .findmsg { margin: 6px 0 0; font-size: 0.88rem; color: var(--wait); }
 .findmsg:empty { display: none; }
-.tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 6px; }
+.tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 6px; }
+.tab .l { overflow-wrap: anywhere; }
 .tab { font: inherit; background: none; border: 0; border-bottom: 3px solid transparent; color: var(--muted); cursor: pointer; min-height: 54px; padding: 4px 2px 5px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1px; text-align: center; font-size: 0.74rem; line-height: 1.15; }
 .tab .n { font-family: var(--f-mono); font-weight: 700; font-size: 0.98rem; line-height: 1.3; color: var(--ink); font-variant-numeric: tabular-nums; min-height: 1.3em; display: flex; align-items: center; }
 .tab .n.hot { color: var(--accent); }
@@ -648,6 +682,48 @@ article { background: var(--surface); border: 1px solid var(--line); border-radi
 article.is-open { border-color: var(--line-strong); }
 .ch { display: grid; grid-template-columns: 2.9em 1fr; gap: 8px; align-items: start; }
 .num { font-family: var(--f-mono); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); font-size: 0.95rem; padding-top: 1px; }
+/* Owner, 30 Nov 2026: "Review approval". The item bodies come from the old Fix Approvals page; every rule is
+   scoped under .rvbody so none of them can restyle the rest of the tracker. */
+.rv { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; min-width: 0; box-shadow: var(--shadow); scroll-margin-top: calc(var(--hdr, 130px) + 12px); }
+.rvlist { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.rvsec { font-family: var(--f-display); font-size: 1.05rem; margin: 18px 0 0; }
+.rv > summary { display: flex; gap: 10px; align-items: flex-start; }
+.rv > summary .num { font-family: var(--f-mono); font-weight: 700; color: var(--accent); flex: none; min-width: 2ch; }
+.rv > summary .t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.rv > summary .chev { flex: none; width: 20px; height: 20px; color: var(--muted); transition: transform .15s; }
+.rv[open] > summary .chev { transform: rotate(180deg); }
+.rvtag { align-self: flex-start; font-size: 0.8rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--wait-bg); color: var(--wait); }
+.rvtag.ok { background: var(--done-bg); color: var(--done); }
+.rvwas { font-size: 0.85rem; color: var(--muted); }
+.rvnopic { margin: 0; padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--line-strong); color: var(--muted); font-size: 0.92rem; }
+.rvform { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.rvform label { font-weight: 700; font-size: 0.92rem; }
+.rvform .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.rvsaid { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--sunk); font-size: 0.95rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rvbody { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; min-width: 0; overflow-wrap: anywhere; }
+.rvbody p { margin: 0; }
+.rvbody h3 { font-size: 1rem; margin: 6px 0 0; }
+.rvbody .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+@media (max-width: 560px) { .rvbody .pair { grid-template-columns: 1fr; } }
+.rvbody figure { margin: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.rvbody figure img { width: 100%; border-radius: 12px; border: 1px solid var(--line); display: block; }
+.rvbody figcaption { font-size: 0.85rem; font-weight: 700; }
+.rvbody .lbl-mock { color: #7a218d; }
+.rvbody .lbl-after { color: var(--done); }
+.rvbody .scroll { overflow-x: auto; }
+.rvbody table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+.rvbody th, .rvbody td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.rvbody th { font-size: 0.78rem; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.rvbody dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; }
+.rvbody dt { font-weight: 700; }
+.rvbody dd { margin: 0; min-width: 0; }
+.rvbody .view, .rvbody .fix { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); }
+.rvbody .fix { border-left: 4px solid var(--accent); }
+.rvbody .note { color: var(--muted); font-size: 0.95rem; }
+.rvbody .ph { border: 1px dashed var(--line-strong); border-radius: 12px; padding: 32px 12px; color: var(--muted); text-align: center; }
+.rvbody ul { margin: 4px 0; padding-left: 20px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rvbody .lbl-mock { color: #d39be0; } }
+:root[data-theme="dark"] .rvbody .lbl-mock { color: #d39be0; }
 article h3 { font-family: var(--f-display); font-weight: 600; font-size: 1.04rem; line-height: 1.3; margin: 0; text-wrap: pretty; overflow-wrap: anywhere; }
 .meta { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin: 6px 0 0; font-size: 0.8rem; color: var(--muted); }
 .meta a { color: var(--muted); }
@@ -836,6 +912,7 @@ article.flash, .feat.flash { box-shadow: 0 0 0 3px var(--accent); transition: bo
     <button class="tab" type="button" data-f="all" aria-pressed="false"><span class="n"></span><span class="l">Questions &amp; answers</span></button>
     <button class="tab" type="button" data-f="backlog" aria-pressed="false"><span class="n"></span><span class="l">Feature backlog</span></button>
     <button class="tab" type="button" data-f="mine" aria-pressed="false"><span class="n"></span><span class="l">Claude's tasks</span></button>
+    <button class="tab" type="button" data-f="review" aria-pressed="false"><span class="n"></span><span class="l">Review approval</span></button>
   </nav>
 </div></header>
 
@@ -873,6 +950,8 @@ DATA.backlog = DATA.backlog || [];
 DATA.mine = DATA.mine || [];
 DATA.done = DATA.done || {}; // R-31: num -> when he tapped "I've done it", or false for "Not done yet" (moved into the .md by --absorb)
 DATA.chatNames = DATA.chatNames || {}; // R-28: chat as in the .md -> the owner's new name (written into the .md by --absorb)
+DATA.review = DATA.review || []; DATA.reviewOrder = DATA.reviewOrder || "";
+DATA.approvals = DATA.approvals || {}; // item num -> {comment, ok, at}: his Review approval taps (written into docs/review-approval.json by --absorb)
 DATA.moves = DATA.moves || {}; // R-81: feature id -> {group, name, to, at}: his "Move to" pick (written into the .md by --absorb)
 // R-81: Planned = Claude may build it; Waiting for you = it needs him.
 const MOVE_KIND = { "Planned": "planned", "Waiting for you": "waiting", "Idea": "idea", "Not doing": "no" };
@@ -880,7 +959,7 @@ const MOVE_LABEL = { "Planned": "Planned: Claude can build it", "Waiting for you
 const BL_KIND = { done: "Live", built: "Next release", waiting: "Waiting for you", planned: "Planned", idea: "Idea", no: "Not doing" };
 const BL_ORDER = ["waiting", "planned", "idea", "no", "built", "done"];
 const SHIPPED = ["done", "built"];
-const TABS = ["home", "waiting", "all", "backlog", "mine"];
+const TABS = ["home", "waiting", "all", "backlog", "mine", "review"];
 const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 const GO = '<svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
 const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
@@ -1519,7 +1598,7 @@ function enhance(root) {
   root.querySelectorAll(".body table").forEach((t) => { if (t.parentElement.classList.contains("tablebox")) return; const box = document.createElement("div"); box.className = "tablebox"; t.replaceWith(box); box.appendChild(t); });
   root.querySelectorAll(".body a, .taskbox a").forEach((a) => { if (!a.dataset.goto) { a.target = "_blank"; a.rel = "noopener"; } });
   root.querySelectorAll("p, li, td").forEach((el) => {
-    if (!/#\d/.test(el.textContent) || el.closest(".row, label, .rows, .waits, pre")) return;
+    if (!/#\d/.test(el.textContent) || el.closest(".row, label, .rows, .waits, pre, .rvbody")) return;
     const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     const nodes = [];
     while (walk.nextNode()) if (/#\d/.test(walk.currentNode.nodeValue) && !walk.currentNode.parentElement.closest("a, code, button")) nodes.push(walk.currentNode);
@@ -1546,15 +1625,18 @@ function renderTabs() {
   set("all", fresh || qa, fresh > 0, "Questions and answers: " + (fresh ? fresh + " new" : qa + " in all"));
   set("backlog", toBuild, false, "Feature backlog: " + toBuild + " not built yet");
   set("mine", open, false, "Claude's tasks: " + open + " open");
+  const rvWait = DATA.review.filter((it) => !(DATA.approvals[it.num] || {}).ok).length;
+  set("review", rvWait, rvWait > 0, "Review approval: " + rvWait + " not approved yet");
   document.querySelectorAll(".tab").forEach((b) => b.setAttribute("aria-pressed", String(!query && b.dataset.f === filter)));
 }
 // R-182 (owner, 29 Oct 2026): "it cancels my response and refreshes the whole page". When Claude publishes a new
 // version the open page reloads; what he was typing, his tab and his place must survive that. Every keystroke in a
 // reply box is kept on this phone (by entry number or feature id) until it is sent, and put back after any reload.
 const draftKey = (el) => {
-  const m = /^(note|fnote)(\d+)$/.exec(el.id || "");
+  const m = /^(note|fnote|rvnote)(\d+)$/.exec(el.id || "");
   if (!m) return null;
   if (m[1] === "note") return "e" + m[2];
+  if (m[1] === "rvnote") return "r" + m[2];
   const f = DATA.backlog[Number(m[2])];
   return f ? "f" + f.id : null;
 };
@@ -1564,6 +1646,7 @@ const saveDrafts = () => ls.set("inbox-drafts", JSON.stringify(drafts));
 // A reply already sent (it is in the page now) needs no draft.
 Object.keys(drafts).forEach((k) => {
   if ((k[0] === "e" && DATA.answers[k.slice(1)]) || (k[0] === "f" && DATA.notes[k.slice(1)])) delete drafts[k];
+  if (k[0] === "r" && DATA.approvals[k.slice(1)] && DATA.approvals[k.slice(1)].comment === drafts[k].trim()) delete drafts[k];
 });
 saveDrafts();
 function restoreDrafts(root) {
@@ -1591,12 +1674,63 @@ document.addEventListener("input", (ev) => {
 window.addEventListener("pagehide", () => {
   try { keepPlace(); keepTab(); } catch (e) { /* quiet: best effort while the page goes away */ }
 });
+// Owner, 30 Nov 2026: "bring all items from fix approvals ... under a new tab called review approval ... a comment
+// box for me to leave comments and button for approve so the change can be marked ready for release".
+// Approve only marks the item "Ready for release". It never releases anything: a release still needs his word.
+function reviewCard(it) {
+  const a = DATA.approvals[it.num] || {};
+  const ok = Boolean(a.ok);
+  const said = a.comment ? '<p class="rvsaid"><b>Your comment' + (a.at ? " (" + esc(a.at) + ")" : "") + ":</b> " + esc(a.comment) + "</p>" : "";
+  const nopic = it.ui && !(it.imgs || []).length
+    ? '<p class="rvnopic">Pictures not added yet. Claude adds the Today and After pictures from the next test run.</p>' : "";
+  const form = '<div class="rvform">' + said +
+    '<label for="rvnote' + it.num + '">' + (a.comment ? "Change your comment" : "Your comment (optional)") + "</label>" +
+    '<textarea id="rvnote' + it.num + '" rows="2" placeholder="e.g. Good, but make the button bigger"></textarea>' +
+    '<div class="actions">' +
+    (ok ? '<button class="btn ghost quiet" data-act="rvundo" data-n="' + it.num + '">Take back approval</button>'
+        : '<button class="btn" data-act="rvok" data-n="' + it.num + '">Approve: ready for release</button>') +
+    '<button class="btn ghost" data-act="rvsave" data-n="' + it.num + '">Save comment</button>' +
+    '<span class="msg" id="rvmsg' + it.num + '" role="status"></span></div>' +
+    '<p class="hint">Approve marks this change ready for the next release. It does not release anything.</p></div>';
+  return '<details class="rv" id="rv' + it.num + '"><summary>' +
+    '<span class="num">' + it.num + '</span><span class="t"><h3>' + it.title + "</h3>" +
+    '<span class="rvtag' + (ok ? " ok" : "") + '">' + (ok ? "Ready for release" + (a.at ? " · " + esc(a.at) : "") : "Waiting for your review") + "</span>" +
+    '<span class="rvwas">' + esc(it.status) + "</span></span>" + CHEV + "</summary>" +
+    '<div class="rvbody">' + nopic + it.html + "</div>" + form + "</details>";
+}
+function reviewHtml() {
+  const wait = DATA.review.filter((it) => !(DATA.approvals[it.num] || {}).ok);
+  const done = DATA.review.filter((it) => (DATA.approvals[it.num] || {}).ok);
+  let out = '<div class="tabhead"><h2>Review approval</h2></div>' +
+    '<p class="hint">Changes Claude decided. Tap one to see it. Leave a comment, or tap Approve when it is good to go out in the next release.</p>';
+  if (!DATA.review.length) return out + '<p class="hint">Nothing to review.</p>';
+  out += '<h3 class="rvsec">Waiting for your review (' + wait.length + ")</h3>" +
+    (wait.length ? '<div class="rvlist">' + wait.map(reviewCard).join("") + "</div>" : '<p class="hint">All approved.</p>');
+  if (done.length) out += '<h3 class="rvsec">Ready for release (' + done.length + ')</h3><div class="rvlist">' + done.map(reviewCard).join("") + "</div>";
+  if (DATA.reviewOrder) out += '<details class="rv" id="rvorder"><summary><span class="t"><h3>Fix order: what comes next</h3></span>' + CHEV +
+    '</summary><div class="rvbody">' + DATA.reviewOrder + "</div></details>";
+  return out;
+}
+function rvTap(n, ok) {
+  const it = DATA.review.find((x) => x.num === n);
+  if (!it) return;
+  const msg = $("rvmsg" + n);
+  const typed = ($("rvnote" + n).value || "").trim().slice(0, 2000);
+  const before = DATA.approvals[n] ? { ...DATA.approvals[n] } : null;
+  const comment = typed || (before && before.comment) || "";
+  if (ok === null && !typed) { msg.textContent = "Write your comment first."; return; }
+  const next = { comment, ok: ok === null ? Boolean(before && before.ok) : ok, at: stamp() };
+  const done = ok === true ? "Item " + n + " is ready for release." : ok === false ? "Item " + n + ": approval taken back." : "Comment saved on item " + n + ".";
+  save(() => { DATA.approvals[n] = next; delete drafts["r" + n]; saveDrafts(); },
+    () => { if (before) DATA.approvals[n] = before; else delete DATA.approvals[n]; }, msg,
+    "Item " + n + " (" + it.title.replace(/<[^>]+>/g, "") + "): " + (next.ok ? "approved" : "not approved") + (comment ? ". Comment: " + comment : ""), done);
+}
 function render() {
   renderTabs();
   $("chatbar").hidden = Boolean(query) || !(filter === "waiting" || filter === "all");
   if ($("chatbar").hidden) closeRename();
   const v = $("view");
-  v.innerHTML = query ? searchHtml() : filter === "home" ? homeHtml() : filter === "waiting" ? waitingHtml() : filter === "all" ? qaHtml() : filter === "backlog" ? backlogHtml() : mineHtml();
+  v.innerHTML = query ? searchHtml() : filter === "home" ? homeHtml() : filter === "waiting" ? waitingHtml() : filter === "all" ? qaHtml() : filter === "backlog" ? backlogHtml() : filter === "review" ? reviewHtml() : mineHtml();
   enhance(v);
   restoreDrafts(v);
   ls.set("inbox-blkind", blKind || "");
@@ -1829,6 +1963,9 @@ document.addEventListener("click", (ev) => {
   const act = b.dataset.act;
   if (act === "rate") { rateTap(b); return; }
   if (act === "ratesave") { rateSave(); return; }
+  if (act === "rvok") { rvTap(n, true); return; }
+  if (act === "rvundo") { rvTap(n, false); return; }
+  if (act === "rvsave") { rvTap(n, null); return; }
   if (act === "send") send(n);
   if (act === "agree") agree(n);
   if (act === "read") markRead(n, true);
@@ -1976,6 +2113,10 @@ def main(argv):
             print("feature moved by the owner (written into the inbox): " + json.dumps({"feature": fid, **mv}, ensure_ascii=False))
         print("feature ratings saved on the page (written into the inbox): " + str(len(saved.get("ratings") or {})))
         print("R-216 scores on the page (written into the inbox): " + str(len(saved.get("scores") or {})))
+        changed = absorb_review(saved)
+        print("review approvals changed on the page (written into docs/review-approval.json): " + str(len(changed)))
+        for num, a in sorted(changed.items(), key=lambda kv: -int(kv[0])):
+            print(json.dumps({"item": int(num), **a}, ensure_ascii=False))
         notes = saved.get("notes") or {}
         print("feature comments to act on (write each into the inbox as a new entry): " + str(len(notes)))
         for fid, n in notes.items():
