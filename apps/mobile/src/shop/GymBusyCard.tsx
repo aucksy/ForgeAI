@@ -35,7 +35,7 @@ import {
   sourceLine,
   type GymBusy,
 } from './gymBusy';
-import { gymBusyAskAgain, lastGymBusy, peekGymBusy, readGymBusy, type BusyRead } from './gymBusySync';
+import { afterAskAgain, gymBusyAskAgain, lastGymBusy, peekGymBusy, readGymBusy, type BusyRead } from './gymBusySync';
 import type { GymLink } from './types';
 
 const BAR_MAX = 44;
@@ -67,23 +67,34 @@ export function GymBusyCard({ link, hours, refreshKey }: { link: GymLink; hours:
   );
 
   // R-763: open past FRESH.busyNow (the tab left open, the phone back from sleep): ask again, hide without an answer.
+  // Review fix: one ask at a time, and its answer lands even when the next minute's tick re-ran this effect
+  // (before, that tick dropped the answer and cleared the card for good). The old level is never drawn.
   const shownAt = crowd ? (lastGymBusy(link)?.at ?? null) : null;
   const stale = shownAt != null && !isFresh(shownAt, now, FRESH.busyNow);
+  const asking = useRef(false);
+  const mounted = useRef(true);
+  const forKey = useRef(link.memberKey);
+  forKey.current = link.memberKey;
   useEffect(() => {
-    if (!stale) return undefined;
-    let live = true;
-    const t = Date.now();
-    if (gymBusyAskAgain(shownAt, lastAsk.current, t)) {
-      lastAsk.current = t;
-      void readGymBusy(link).then((r) => {
-        if (!live) return;
-        if (r.kind === 'busy') setCrowd(r.busy);
-        else setCrowd(peekGymBusy(link));
-      });
-    } else setCrowd(peekGymBusy(link));
+    mounted.current = true;
     return () => {
-      live = false;
+      mounted.current = false;
     };
+  }, []);
+  useEffect(() => {
+    if (!stale || asking.current) return;
+    const t = Date.now();
+    if (!gymBusyAskAgain(shownAt, lastAsk.current, t)) return;
+    lastAsk.current = t;
+    asking.current = true;
+    const key = link.memberKey;
+    void readGymBusy(link)
+      .then((r) => {
+        if (mounted.current && forKey.current === key) setCrowd((shown) => afterAskAgain(r, shown));
+      })
+      .finally(() => {
+        asking.current = false;
+      });
   }, [stale, now, link, shownAt]);
 
   if (!crowd || stale) return null;

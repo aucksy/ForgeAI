@@ -21,7 +21,7 @@ export const REFRESH_GYM_FACTS_MS = 6 * 3_600_000;
 /** After any try (it worked or not) the background waits this long before the next one. */
 export const RETRY_GYM_FACTS_MS = 3 * 3_600_000;
 /** A read time this far in the future (the clock moved back) is not trusted. */
-const CLOCK_SLACK_MS = 2 * 60_000;
+export const CLOCK_SLACK_MS = 2 * 60_000;
 
 /** The oldest of several read times: something acted on together is as old as its oldest part. Missing = null. PURE. */
 export function oldestRead(...ats: readonly (number | null | undefined)[]): number | null {

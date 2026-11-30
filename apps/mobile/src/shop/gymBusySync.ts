@@ -7,7 +7,7 @@
  * asking until it restarts. Offline or a slow signal: the last answer stays for 30 minutes, then the card hides; no log line.
  * R-763: the 30 minutes is FRESH.busyNow (lib/freshness), and a card left open past it asks again (gymBusyAskAgain).
  */
-import { FRESH, isFresh } from '@/lib/freshness';
+import { CLOCK_SLACK_MS, FRESH, isFresh } from '@/lib/freshness';
 
 import { apiGymBusy } from './gymApi';
 import type { GymBusy } from './gymBusy';
@@ -23,9 +23,14 @@ export type BusyRead = { kind: 'busy'; busy: GymBusy } | { kind: 'hidden' } | { 
 let missing = false;
 let kept: { key: string; at: number; busy: GymBusy | null } | null = null;
 
+/** R-763 review: kept less than maxMs ago; a read time in the future (the clock moved back) counts as old. PURE. */
+function within(at: number, now: number, maxMs: number): boolean {
+  return at - now <= CLOCK_SLACK_MS && now - at < maxMs;
+}
+
 /** The last answer for this gym link, from memory (null: none, or the gym is still learning). */
 export function peekGymBusy(link: GymLink | null, now = Date.now()): GymBusy | null {
-  return link && kept?.key === link.memberKey && now - kept.at < GYM_BUSY_STALE_MS ? kept.busy : null;
+  return link && kept?.key === link.memberKey && within(kept.at, now, GYM_BUSY_STALE_MS) ? kept.busy : null;
 }
 
 /**
@@ -34,6 +39,16 @@ export function peekGymBusy(link: GymLink | null, now = Date.now()): GymBusy | n
  */
 export function gymBusyAskAgain(keptAt: number | null, lastAskAt: number, now: number): boolean {
   return keptAt != null && !isFresh(keptAt, now, FRESH.busyNow) && now - lastAskAt >= GYM_BUSY_EVERY_MS;
+}
+
+/**
+ * R-763 review: what an open card holds after asking again for an old level. A new level shows; "hidden"
+ * hides the card; no answer (offline, slow: "keep") keeps the old level, which the card never draws while
+ * it is old, so the next ask (5 minutes on) can still bring the card back. PURE.
+ */
+export function afterAskAgain(r: BusyRead, shown: GymBusy | null): GymBusy | null {
+  if (r.kind === 'busy') return r.busy;
+  return r.kind === 'hidden' ? null : shown;
 }
 
 /**
@@ -48,7 +63,7 @@ export function lastGymBusy(link: GymLink | null): { busy: GymBusy | null; at: n
 export async function readGymBusy(link: GymLink, opts: { force?: boolean; now?: number } = {}): Promise<BusyRead> {
   if (missing) return { kind: 'hidden' };
   const now = opts.now ?? Date.now();
-  if (!opts.force && kept?.key === link.memberKey && now - kept.at < GYM_BUSY_EVERY_MS) {
+  if (!opts.force && kept?.key === link.memberKey && within(kept.at, now, GYM_BUSY_EVERY_MS)) {
     return kept.busy ? { kind: 'busy', busy: kept.busy } : { kind: 'hidden' };
   }
   try {
@@ -73,7 +88,7 @@ export async function readGymBusy(link: GymLink, opts: { force?: boolean; now?: 
 
 /** No new answer: keep what shows while it is still recent, else hide the card. */
 function keepOrHide(link: GymLink, now: number): BusyRead {
-  return kept?.key === link.memberKey && now - kept.at < GYM_BUSY_STALE_MS ? { kind: 'keep' } : { kind: 'hidden' };
+  return kept?.key === link.memberKey && within(kept.at, now, GYM_BUSY_STALE_MS) ? { kind: 'keep' } : { kind: 'hidden' };
 }
 
 /** Tests only. */

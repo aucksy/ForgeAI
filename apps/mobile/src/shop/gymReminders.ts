@@ -218,14 +218,22 @@ export async function refreshGymRemindersIfOld(): Promise<void> {
     if (!ready.every(Boolean)) return;
     const link = useGymShop.getState().link;
     if (!link || !usePhonePrefs.getState().gymRemindersOn) return;
-    const [auto, plan, tried] = await Promise.all([readKeptAnswer(link.memberId), readKeptMembership(link.memberId), readJson(GYM_REMINDERS_TRIED_KEY)]);
-    // No 0029 on the server keeps no dates: the plan alone says how old the copy is.
-    const readAt = auto ? oldestRead(plan?.at, auto.at) : oldestRead(plan?.at);
+    const [auto, plan, offer, tried] = await Promise.all([
+      readKeptAnswer(link.memberId),
+      readKeptMembership(link.memberId),
+      readKeptOfferAnswer(link.memberId),
+      readJson(GYM_REMINDERS_TRIED_KEY),
+    ]);
+    // No 0029 on the server keeps no dates, and a gym with no offer keeps no offer: only kept copies count.
+    // No plan kept yet (never read): null, so the gym is read.
+    const readAt = oldestRead(plan?.at, ...(auto ? [auto.at] : []), ...(offer ? [offer.at] : []));
     const t = tried && typeof tried === 'object' ? (tried as { memberId?: unknown; at?: unknown }) : null;
     const triedAt = t && t.memberId === link.memberId ? keptAt(t) : null;
     const now = new Date();
     if (!gymFactsNeedRefresh(readAt, now, triedAt)) return;
     await writeJson(GYM_REMINDERS_TRIED_KEY, { memberId: link.memberId, at: now.getTime() });
+    // R-763 review: a kept offer is read again too, so its "offer ending" reminders follow a fresh copy.
+    if (offer) await (await import('./offerActions')).rereadKeptOffer(link);
     await syncGymReminders();
   } catch (e) {
     console.warn('[ForgeErr] gym reminders: the background read', e);

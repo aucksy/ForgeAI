@@ -97,10 +97,28 @@ export async function readKeptOffer(memberId: string): Promise<{ answer: OffersA
   return answer ? { answer, at: o.at } : null;
 }
 
-async function keepOffer(memberId: string, answer: OffersAnswer): Promise<void> {
+async function keepOffer(memberId: string, answer: OffersAnswer, setReminders = true): Promise<void> {
   await writeJson(OFFER_KEPT_KEY, { memberId, answer: offersToRow(answer), at: Date.now() });
   // R-86: the offer's reminders (days added, ending soon, almost there) follow the kept answer.
+  if (!setReminders) return;
   void import('./gymReminders').then((m) => m.refreshGymReminders()).catch((e: unknown) => console.warn('[ForgeErr] offer: the gym reminders', e));
+}
+
+/**
+ * R-763: the background check (gymReminders.ts refreshGymRemindersIfOld) reads the offer again when its kept
+ * copy is old, so the "offer ending" reminders keep coming for a member who stopped opening the app. It only
+ * reads and keeps: workout dates still leave the phone only through syncOfferDates. The caller sets the
+ * reminders right after. Never rejects.
+ */
+export async function rereadKeptOffer(link: GymLink): Promise<void> {
+  try {
+    if (!hasFeature(link, 'workoutOffer')) return;
+    const epoch = offerEpoch;
+    const load = loadFrom(await apiOffers(link.memberKey));
+    if (load.kind === 'answer' && epoch === offerEpoch) await keepOffer(link.memberId, load.answer, false);
+  } catch (e) {
+    console.warn('[ForgeErr] offer: the background read', e);
+  }
 }
 
 /** A "Leave the offer" the gym has not confirmed: sent again before anything else. */

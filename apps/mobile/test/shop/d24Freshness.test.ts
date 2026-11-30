@@ -34,7 +34,7 @@ const fakeRN = vi.hoisted(() => ({
 }));
 vi.mock('react-native', () => fakeRN);
 
-const api = vi.hoisted(() => ({ calls: [] as string[] }));
+const api = vi.hoisted(() => ({ calls: [] as string[], offer: null as unknown }));
 vi.mock('@/shop/gymApi', () => ({
   apiAutoReminders: async () => {
     api.calls.push('member_auto_reminders');
@@ -44,11 +44,17 @@ vi.mock('@/shop/gymApi', () => ({
     api.calls.push('member_membership');
     return { ok: false, error: { kind: 'offline' } };
   },
+  apiOffers: async () => {
+    api.calls.push('member_offers');
+    return api.offer ?? { ok: false, error: { kind: 'offline' } };
+  },
 }));
 
 import { autoAnswerFromRow, planGymReminders, type PlanInput } from '@/shop/autoReminders';
 import { useGymShop } from '@/shop/gymStore';
-import { GYM_REMINDERS_KEY, setGymNotificationsForTest } from '@/shop/gymReminders';
+import { GYM_REMINDERS_KEY, GYM_REMINDERS_TRIED_KEY, setGymNotificationsForTest } from '@/shop/gymReminders';
+import type { GymBusy } from '@/shop/gymBusy';
+import { OFFER_KEPT_KEY, offersFromRow } from '@/shop/offer';
 import { MEMBERSHIP_STORAGE_KEY, membershipFromRow, type MembershipAnswer } from '@/shop/membership';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 
@@ -216,6 +222,22 @@ describe('R-763 the background check reads the gym for the reminders', () => {
     expect(api.calls).toEqual([]);
   });
 
+  it('review fix: a kept offer is read again with the rest, and kept fresh, so "offer ending" keeps coming', async () => {
+    const offerRow = { ok: true, gymName: "RAM'S FITNESS", offer: null, me: null, canJoin: 'NONE' };
+    keep(1);
+    mem.set(OFFER_KEPT_KEY, JSON.stringify({ memberId: 'm1', answer: offerRow, at: Date.now() - 7 * H }));
+    api.offer = { ok: true, data: offersFromRow(offerRow) };
+    await run();
+    expect(api.calls).toEqual(['member_offers', 'member_auto_reminders', 'member_membership']);
+    expect((JSON.parse(mem.get(OFFER_KEPT_KEY)!) as { at: number }).at).toBe(Date.now());
+    // Fresh offer, fresh plan: nothing is asked.
+    api.calls = [];
+    mem.delete(GYM_REMINDERS_TRIED_KEY);
+    await run();
+    expect(api.calls).toEqual([]);
+    api.offer = null;
+  });
+
   it('a failed read waits 3 hours before the next try', async () => {
     keep(7);
     await run();
@@ -274,6 +296,21 @@ describe('R-763 the busy card', () => {
     expect(gymBusyAskAgain(now - 31 * 60_000, now - 2 * 60_000, now)).toBe(false);
     expect(gymBusyAskAgain(now - 31 * 60_000, now - 5 * 60_000, now)).toBe(true);
     expect(gymBusyAskAgain(null, 0, now)).toBe(false);
+  });
+
+  it('review fix: after asking again, a new level shows, "hidden" hides, no answer keeps the old one (never drawn)', async () => {
+    const { afterAskAgain } = await import('@/shop/gymBusySync');
+    const old = { level: 'quiet' } as unknown as GymBusy;
+    const fresh = { level: 'busy' } as unknown as GymBusy;
+    expect(afterAskAgain({ kind: 'busy', busy: fresh }, old)).toBe(fresh);
+    expect(afterAskAgain({ kind: 'hidden' }, old)).toBeNull();
+    expect(afterAskAgain({ kind: 'keep' }, old)).toBe(old);
+    // The card: one ask at a time, its answer is not dropped by the next tick, and the old level is not drawn.
+    const card = readFileSync(join(SRC, 'shop', 'GymBusyCard.tsx'), 'utf8');
+    expect(card).toMatch(/afterAskAgain\(r, shown\)/);
+    expect(card).toMatch(/asking\.current/);
+    expect(card).not.toMatch(/setCrowd\(peekGymBusy\(link\)\)/);
+    expect(card).toMatch(/if \(!crowd \|\| stale\) return null;/);
   });
 });
 

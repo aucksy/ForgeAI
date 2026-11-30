@@ -197,6 +197,15 @@ describe('asking the gym', () => {
     expect(peekGymBusy(LINK, t0 + GYM_BUSY_STALE_MS)).toBeNull();
   });
 
+  it('R-763 review: an answer kept "in the future" (the clock moved back) is old: not shown, asked again', async () => {
+    const t0 = 10_000_000;
+    await readGymBusy(LINK, { now: t0 });
+    expect(peekGymBusy(LINK, t0 - 60_000)?.level).toBe('quiet');
+    expect(peekGymBusy(LINK, t0 - 3 * 60 * 60 * 1000)).toBeNull();
+    await readGymBusy(LINK, { now: t0 - 3 * 60 * 60 * 1000 });
+    expect(calls).toBe(2);
+  });
+
   it('a server without 0039: hidden, logged once, never asked again', async () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
     answer = { ok: false, missing: true };
