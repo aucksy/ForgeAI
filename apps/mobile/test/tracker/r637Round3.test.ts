@@ -243,3 +243,16 @@ describe('H: the first digit typed after a tap replaces the number (Device QA 46
     expect(saved).toBeLessThan(after.indexOf("notVisible: 'For .*Saved for next time"));
   });
 });
+
+describe('H2: Undo is tapped inside its 6 s (Device QA 46327679566: the tap came as the line went)', () => {
+  it.fails('after "Use this rest" the flow sees the saved line, photographs it and taps Undo, with no slow check between', () => {
+    const at = flow.indexOf("- tapOn: '^Use this rest$'");
+    expect(at).toBeGreaterThan(0);
+    const between = flow.slice(at, flow.indexOf("- tapOn: '^Undo: Rest 2:45 saved$'"));
+    expect(between).toContain("visible: '^Rest 2:45 saved$'");
+    expect(between).toContain('takeScreenshot: rel-637-07-saved-line');
+    expect(between).not.toContain('notVisible');
+    expect(between).not.toContain('sub-see.yaml');
+    expect(between).not.toContain('assertVisible');
+  });
+});
