@@ -60,7 +60,10 @@ async function gymWithPosterNumbers(page) {
     Object.assign(l, { status: args.p_decision, decidedAt: t, decidedBy: 'Owner' });
     return { ok: true };
   };
+  // The reload keeps the page addMember left open (Asha's own page); Today is opened from the bottom bar after it.
   await page.reload();
+  await expect(page.getByRole('heading', { name: PEOPLE.Asha, exact: true })).toBeVisible({ timeout: 15_000 });
+  await open(page, 'Today');
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible({ timeout: 15_000 });
   const today = await dayOf(page, t);
   const visitsOf = (name) => server.rows('visit').filter((v) => v.memberId === idOf(name) && v.visitedOn === today);
