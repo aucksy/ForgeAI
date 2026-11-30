@@ -64,8 +64,8 @@ export interface DeviceFix {
  * release check (scripts/ci/release_notes_check.py) keep the same text; a test checks the three agree.
  */
 export const PHONE_KIND_WORDS =
-  String.raw`\b(?:some|certain|older|a few|many|other|most) (?:android )?(?:phones|watches|devices)\b|\bphones? (?:that|which|where)\b|` +
-  String.raw`\b(?:oppo|oneplus|one plus|samsung|galaxy|xiaomi|redmi|poco|vivo|iqoo|realme|motorola|nokia|pixel|huawei|honor|` +
+  String.raw`\b(?:some|certain|older|a few|many|most) (?:android )?(?:phones|watches|devices)\b|\bphones (?:that|which|where)\b|` +
+  String.raw`\b(?:oppo|oneplus|one plus|samsung|galaxy|xiaomi|redmi|poco|vivo|iqoo|realme|motorola|nokia|pixel|huawei|tecno|infinix|` +
   String.raw`iphones?|ipads?|ios|android \d+)\b`;
 const PHONE_KIND = new RegExp(PHONE_KIND_WORDS, 'i');
 const PROOF_DATE = /^\d{1,2} [A-Z][a-z]{2} \d{4}$/;
@@ -78,8 +78,9 @@ export function namesPhoneKind(text: string): boolean {
   return PHONE_KIND.test(text);
 }
 
+/** The words of a phone's name that tell phones apart ("Android 14" stays one word: "android14"). */
 function names(s: string): Set<string> {
-  return new Set((s.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((w) => w.length >= 3 && !NOT_A_NAME.has(w)));
+  return new Set((s.toLowerCase().replace(/android (\d+)/g, 'android$1').match(/[a-z0-9]+/g) ?? []).filter((w) => w.length >= 3 && !NOT_A_NAME.has(w)));
 }
 
 /**
@@ -90,9 +91,10 @@ function names(s: string): Set<string> {
 export function phoneProofProblem(line: Pick<WhatsNewLine, 'text' | 'deviceFix'>): string | null {
   const fix = line.deviceFix;
   if (!fix) return namesPhoneKind(line.text) ? `"${line.text}" names a kind of phone but has no deviceFix` : null;
+  const on = names(fix.on);
+  if (on.size === 0) return `"${line.text}": deviceFix.on "${fix.on}" names no phone; write the kind, like 'OPPO and OnePlus phones'`;
   const p = fix.proof;
   if (!p) return `"${line.text}" is a fix for ${fix.on} that was never tested on a real one`;
-  const on = names(fix.on);
   if (![...names(p.device)].some((w) => on.has(w))) return `"${line.text}": the proof was on "${p.device}", not on ${fix.on}`;
   if (!PROOF_DATE.test(p.date.trim())) return `"${line.text}": the proof's date "${p.date}" needs day, month and year`;
   if (!p.what.trim()) return `"${line.text}": the proof does not say what was tested`;

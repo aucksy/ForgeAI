@@ -36,8 +36,8 @@ WEAR_NOT_CODE = ("/src/test/", "/src/main/res/values/watch_news.xml")
 # apps/mobile/src/lib/whatsNew.ts) and the admin panel (apps/dashboard/src/crm/logic/whatsNew.ts) keep the same text;
 # test_release_notes_check.py checks the three copies agree.
 PHONE_KIND_WORDS = (
-    r"\b(?:some|certain|older|a few|many|other|most) (?:android )?(?:phones|watches|devices)\b|\bphones? (?:that|which|where)\b|"
-    r"\b(?:oppo|oneplus|one plus|samsung|galaxy|xiaomi|redmi|poco|vivo|iqoo|realme|motorola|nokia|pixel|huawei|honor|"
+    r"\b(?:some|certain|older|a few|many|most) (?:android )?(?:phones|watches|devices)\b|\bphones (?:that|which|where)\b|"
+    r"\b(?:oppo|oneplus|one plus|samsung|galaxy|xiaomi|redmi|poco|vivo|iqoo|realme|motorola|nokia|pixel|huawei|tecno|infinix|"
     r"iphones?|ipads?|ios|android \d+)\b"
 )
 _PHONE_KIND = re.compile(PHONE_KIND_WORDS, re.I)
@@ -53,7 +53,9 @@ def names_phone_kind(text):
 
 
 def _names(s):
-    return {w for w in re.findall(r"[a-z0-9]+", (s or "").lower()) if len(w) >= 3 and w not in _NOT_A_NAME}
+    """The words of a phone's name that tell phones apart ("Android 14" stays one word: "android14")."""
+    s = re.sub(r"android (\d+)", r"android\1", (s or "").lower())
+    return {w for w in re.findall(r"[a-z0-9]+", s) if len(w) >= 3 and w not in _NOT_A_NAME}
 
 
 def phone_proof_problem(line):
@@ -63,6 +65,8 @@ def phone_proof_problem(line):
     if on is None:
         return (f"\"{text}\" names a kind of phone but has no deviceFix: add deviceFix: {{ on: '<that kind of phone>' }}"
                 if names_phone_kind(text) else None)
+    if not _names(on):
+        return f"\"{text}\": deviceFix.on \"{on}\" names no phone; write the kind, like 'OPPO and OnePlus phones'"
     device, date, what = line.get("device"), line.get("date"), line.get("what")
     if device is None:
         return (f"\"{text}\" is a fix for {on} that was never tested on a real one. Test it on that kind of phone and add "
@@ -140,7 +144,7 @@ def untagged_phone_lines(ts_source):
     for o in _objects(_no_comments(ts_source)):
         f = line_fields(o)
         p = phone_proof_problem(f)
-        if p and not (f["fix_on"] is not None and f["device"] is None):
+        if p and not (f["fix_on"] is not None and f["device"] is None and _names(f["fix_on"])):
             out.append(p)
     return out
 

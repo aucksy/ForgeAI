@@ -160,6 +160,22 @@ class PhoneProof(unittest.TestCase):
             src = log_objs("1.0.0", [f"{{ text: '{FIX}', deviceFix: {{ on: 'OPPO phones', {proof} }} }}"])
             self.assertTrue(rc.problems(src, "1.0.0", watch_changed=False), proof)
 
+    def test_review_fixes_android_version_proof_vague_kind_and_plain_words(self):
+        # Code review G5: "Android 14" must be provable; a vague kind ("some phones") can never be, so it is refused
+        # at once; ordinary words about a phone or other devices are not a kind of phone.
+        ok = "proof: { device: 'Pixel 7 on Android 14', date: '2 Dec 2026', what: 'rang' }"
+        src = log_objs("1.0.0", [f"{{ text: 'Fixed on Android 14: the alarm rings.', deviceFix: {{ on: 'Android 14', {ok} }} }}"])
+        self.assertEqual(rc.problems(src, "1.0.0", watch_changed=False), [])
+        bad = "proof: { device: 'Pixel 7 on Android 13', date: '2 Dec 2026', what: 'rang' }"
+        src = log_objs("1.0.0", [f"{{ text: 'Fixed on Android 14: the alarm rings.', deviceFix: {{ on: 'Android 14', {bad} }} }}"])
+        self.assertTrue(rc.problems(src, "1.0.0", watch_changed=False))
+        vague = log_objs("1.0.0", [f"{{ text: '{FIX}', deviceFix: {{ on: 'some phones' }} }}"])
+        self.assertTrue(any("names no phone" in x for x in rc.problems(vague, "1.0.0", watch_changed=False)))
+        self.assertTrue(rc.untagged_phone_lines(vague))
+        for t in ["Your backup stays on the phone where you made it.", "Signing out now also signs you out on other devices.",
+                  "Thanks for your honor code."]:
+            self.assertFalse(rc.names_phone_kind(t), t)
+
     def test_a_line_with_a_go_button_and_no_phone_words_is_untouched(self):
         src = log_objs("1.0.0", ["{ text: 'Open it.', go: { label: 'Open Profile', href: '/profile' }, feature: true }"])
         self.assertEqual(rc.problems(src, "1.0.0", watch_changed=False), [])

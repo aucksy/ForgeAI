@@ -415,12 +415,17 @@ appId: com.mettleup.app
 - assertNotVisible: '^Version .* [0-9]{4}$'
 - takeScreenshot: rel-f198-15-whats-new-header-no-year
 # R-765 (A-62): Version 0.79.0 shows its other lines, but not "On some phones, ... made no sound": that fix was never
-# heard on the OPPO it was written for, so it waits for a real test on one.
+# heard on the OPPO it was written for, so it waits for a real test on one. Optional: once 0.79.0 leaves the last 3
+# updates these lines are off this page (the unit test a62DeviceProof keeps guarding the list itself).
 - scrollUntilVisible:
     element: "Tapping a notification now opens its page.*"
     centerElement: true
     timeout: 30000
-- assertVisible: "In a workout, .Today's target. now always beats.*"
+    optional: true
+# in-view: the line just above the centred one; the hidden line sat between them
+- assertVisible:
+    text: "In a workout, .Today's target. now always beats.*"
+    optional: true
 - assertNotVisible: ".*made no sound.*"
 - takeScreenshot: rel-f198-16-0-79-0-no-unproven-phone-fix
 # The older updates' headers below the fold: none shows a year either (code review, G5).

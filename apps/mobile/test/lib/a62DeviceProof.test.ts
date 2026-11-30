@@ -61,6 +61,16 @@ describe('R-765 unproven phone fixes are never shown', () => {
     expect(api.phoneProofProblem({ text: 'x', deviceFix: { on, proof: PROOF } })).toBeNull();
     expect(api.phoneProofProblem({ text: 'Bar charts now show month names.' })).toBeNull();
   });
+
+  it('code review: "Android 14" can be proven, a vague kind never, plain phone words are not a kind', () => {
+    const t = 'Fixed on Android 14: the alarm rings.';
+    const proof = { device: 'Pixel 7 on Android 14', date: '2 Dec 2026', what: 'rang' };
+    expect(api.phoneProofProblem({ text: t, deviceFix: { on: 'Android 14', proof } })).toBeNull();
+    expect(api.phoneProofProblem({ text: t, deviceFix: { on: 'Android 14', proof: { ...proof, device: 'Pixel 7 on Android 13' } } })).toBeTruthy();
+    expect(api.phoneProofProblem({ text: t, deviceFix: { on: 'some phones', proof } })).toMatch(/names no phone/);
+    for (const s of ['Your backup stays on the phone where you made it.', 'Signing out now also signs you out on other devices.'])
+      expect(api.namesPhoneKind(s), s).toBe(false);
+  });
 });
 
 describe('R-765 the real log', () => {
