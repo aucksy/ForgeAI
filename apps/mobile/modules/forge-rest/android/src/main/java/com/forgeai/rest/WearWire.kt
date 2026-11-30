@@ -434,6 +434,15 @@ internal object WearWire {
   fun watchTitle(title: String, lines: WatchLines, row: String): String =
     if (lines.set.isNotBlank() || row.isNotEmpty()) title else ""
 
+  /**
+   * F56 / R-730: the /forge/workout item while the watch is locked (the free part of MettleUp Plus): an open
+   * workout with the lock's words and no set. An older watch app shows the words on its between-sets screen.
+   */
+  fun lockedItem(title: String, text: String, accent: String): Map<String, Any> = linkedMapOf(
+    "active" to true, "title" to title, "text" to text, "done" to "", "set" to "", "last" to "", "goal" to "",
+    "accent" to accent, "saved" to false, "logFlow" to false, "eOn" to false,
+  )
+
   /** The row JSON without its "watch" lines (the watch gets them as their own fields). */
   fun withoutWatch(rowJson: String): String {
     if (rowJson.isEmpty()) return rowJson

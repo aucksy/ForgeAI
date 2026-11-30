@@ -23,6 +23,8 @@ enum class WatchScreenKind {
   BETWEEN_RESTS,
   /** R-723: the one-time "New on your watch" card after the watch app updates ([WatchNews]); only with no workout open. */
   WHATS_NEW,
+  /** R-730: a workout is open on the phone, but the watch needs MettleUp Plus ([WatchState.Snapshot.locked]). */
+  LOCKED,
 }
 
 /** The hand-off's "Screen choice", in its order. */
@@ -37,6 +39,7 @@ object ScreenSelector {
     phoneAppMissing: Boolean = false,
     saved: Boolean = false,
     news: Boolean = false,
+    locked: Boolean = false,
   ): WatchScreenKind = when {
     // 1. Unasked permissions: heart rate first, then alerts.
     askHeartRate -> WatchScreenKind.PERMISSION_HEART_RATE
@@ -80,6 +83,7 @@ object ScreenSelector {
     phoneAppMissing = phoneAppMissing,
     saved = WorkoutSaved.showing(snap.savedAt, now),
     news = news,
+    locked = snap.locked,
   )
 }
 
@@ -224,6 +228,15 @@ object WatchCopy {
   const val OPEN_ON_PHONE = "Open on phone"
   const val GET_PHONE_APP_SENT = "Look at your phone to install MettleUp."
   const val GET_PHONE_APP_FAILED = "Your phone did not answer. Try again."
+
+  /**
+   * R-730: the "needs MettleUp Plus" screen's words come from the phone (planWords.ts WATCH_LOCKED, so the phone
+   * can change them without a watch update). Each sentence is its own line block, so nothing is squeezed into one
+   * line and cut. At most [LOCK_MAX_LINES] blocks; "" = none. PURE.
+   */
+  fun lockLines(text: String): List<String> = listOf(text)
+
+  const val LOCK_MAX_LINES = 4
 
   /** Watch logging (3 Nov 2026, the owner's approved design): every word of the logging screens. */
   const val NOT_SAVED = "Not saved"

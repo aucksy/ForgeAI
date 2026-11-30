@@ -36,28 +36,33 @@ object WatchSync {
           m.getString("done", "") ?: "",
         )
       } else {
-        WatchState.onWorkout(
-          ctx,
-          m.getBoolean("active", false),
-          m.getString("title", "") ?: "",
-          seq,
-          // C5-2: the live card's set line and the row its "Complete set" ticks.
-          m.getString("text", "") ?: "",
-          m.getString("done", "") ?: "",
-          // R-166: the next set's lines (an older phone app sends none: the screen uses text).
-          NextSet(m.getString("set", "") ?: "", m.getString("last", "") ?: "", m.getString("goal", "") ?: ""),
-          // The gym's colour, "#RRGGBB" (an older phone app sends none: MettleUp orange).
-          m.getString("accent", "") ?: "",
-          // R-269: the phone closed the workout with Finish (an older phone app sends none).
-          m.getBoolean("saved", false),
-          // Watch logging (3 Nov 2026): the phone takes sets logged here, and the next set's boxes.
-          m.getBoolean("logFlow", false),
-          entry(m),
-        )
+        workout(ctx, m, seq)
       }
     } catch (e: Exception) {
       Log.w(TAG, "phone item not read", e)
     }
+  }
+
+  /** A /forge/workout item's keys into [WatchState.onWorkout] (R-730: its own function, so a JVM test reads a real item). */
+  internal fun workout(ctx: Context, m: com.google.android.gms.wearable.DataMap, seq: Long) {
+    WatchState.onWorkout(
+      ctx,
+      m.getBoolean("active", false),
+      m.getString("title", "") ?: "",
+      seq,
+      // C5-2: the live card's set line and the row its "Complete set" ticks.
+      m.getString("text", "") ?: "",
+      m.getString("done", "") ?: "",
+      // R-166: the next set's lines (an older phone app sends none: the screen uses text).
+      NextSet(m.getString("set", "") ?: "", m.getString("last", "") ?: "", m.getString("goal", "") ?: ""),
+      // The gym's colour, "#RRGGBB" (an older phone app sends none: MettleUp orange).
+      m.getString("accent", "") ?: "",
+      // R-269: the phone closed the workout with Finish (an older phone app sends none).
+      m.getBoolean("saved", false),
+      // Watch logging (3 Nov 2026): the phone takes sets logged here, and the next set's boxes.
+      m.getBoolean("logFlow", false),
+      entry(m),
+    )
   }
 
   /** Watch logging: the next set's boxes from the item's "e…" keys; null = none (older phone app). */

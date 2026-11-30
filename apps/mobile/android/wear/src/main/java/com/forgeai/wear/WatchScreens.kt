@@ -47,6 +47,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -74,6 +76,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.toSize
 import androidx.wear.compose.material.TimeTextDefaults
 import kotlinx.coroutines.delay
 
@@ -285,6 +288,7 @@ internal fun WatchScreen(
           RestIsOverScreen(card, WatchCopy.overtime(now, snap.overAt), ambient, px, status)
         }
       WatchScreenKind.BETWEEN_RESTS -> BetweenRestsScreen(card, heart, ambient, px, status)
+      WatchScreenKind.LOCKED -> BetweenRestsScreen(card, heart, ambient, px, status)
       WatchScreenKind.WHATS_NEW -> {
         // Seen once it has been in view a few seconds (bright), so it never comes back after the watch app closes.
         if (!ambient) {
@@ -396,7 +400,11 @@ internal fun Line(
   val style = styleAt(shown)
   var m = modifier
   if (maxWidth > 0f) m = m.widthIn(max = px.dp(maxWidth))
-  if (tag.isNotEmpty()) m = m.testTag(tag)
+  if (tag.isNotEmpty()) {
+    // R-730: where the line really sits on the screen (unclipped, in px from the top left), so the tests can tell
+    // a line that is laid out but off the glass (scrolled away, below the screen) from one the member can read.
+    m = m.testTag(tag).onGloballyPositioned { c -> TextFit.box[tag] = Rect(c.positionInRoot(), c.size.toSize()) }
+  }
   val laidOut = remember { LaidOut() }
   if (outlined) {
     // A layer of its own (a little larger than the line, so the outline's outer edge is never cut), so the cut-out
@@ -445,6 +453,9 @@ internal object TextFit {
 
   /** R-636 G5 round 7: what a screen reader is given for each tagged line ("" = its own words), for the render tests. */
   val spoken = mutableMapOf<String, String>()
+
+  /** R-730: each tagged line's box on the screen (px, unclipped), for the "really on the glass" check. */
+  val box = mutableMapOf<String, Rect>()
 }
 
 /**

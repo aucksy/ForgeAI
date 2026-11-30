@@ -254,14 +254,7 @@ object WearSync {
     }
     lastWorkout = key
     Log.i(TAG, "watch next: locked")
-    put(
-      ctx,
-      PATH_WORKOUT,
-      linkedMapOf<String, Any>(
-        "active" to true, "title" to title, "text" to text, "done" to "", "set" to "", "last" to "", "goal" to "",
-        "accent" to accent, "saved" to false, "logFlow" to false, "eOn" to false,
-      ),
-    )
+    put(ctx, PATH_WORKOUT, WearWire.lockedItem(title, text, accent))
   }
 
   // ------------------------------------------------------------------ the free part (F56, R-461)

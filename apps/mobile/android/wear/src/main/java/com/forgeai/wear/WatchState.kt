@@ -65,6 +65,11 @@ object WatchState {
     val entry: SetEntry? = null,
     /** The row the phone's live card ticks next, as its JSON ("" = none); Done sends it back. */
     val row: String = "",
+    /**
+     * R-730: the phone's workout is open but the watch is a MettleUp Plus feature this member does not have
+     * (the phone's lock item, WearSync.workoutLocked): the "needs MettleUp Plus" screen, and no workout work.
+     */
+    val locked: Boolean = false,
   )
 
   private val main = Handler(Looper.getMainLooper())
@@ -281,6 +286,7 @@ object WatchState {
     saved: Boolean = false,
     logFlow: Boolean = false,
     entry: SetEntry? = null,
+    locked: Boolean = false,
   ) {
     val p = prefs(ctx)
     if (seq != 0L && seq <= p.getLong("workoutSeq", 0L)) return

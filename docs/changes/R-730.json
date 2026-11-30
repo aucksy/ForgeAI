@@ -1,0 +1,121 @@
+{
+  "id": "R-730",
+  "framework": 3,
+  "title": "The watch's \"needs MettleUp Plus\" screen shows its whole message on every watch size and text size, and the locked watch no longer reads heart rate, holds the screen on, runs the workout service or pops itself open",
+  "lane": "full",
+  "family": "The phone sends the Plus lock as an ordinary open workout (WearSync.workoutLocked: active=true, nothing else), so the watch cannot tell it apart and treats it as a workout everywhere: the between-sets screen (message cut to one line, heart rate shown), the heart sensor, the self-dim screen hold and wrist sensor, the workout service and Ongoing Activity, and the 'Workout started' pop-up.",
+  "touches": [
+    "screen",
+    "words",
+    "watch"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "shared",
+    "why": "Only shared file: src/plan/planWords.ts (WATCH_LOCKED words). The words go only to the Android watch through the Android phone module; the iPhone has no watch app and never locks one (R-721 note section 13: memberAccessNow is all-open on iPhone, so followWatch never sends a lock).",
+    "parity": "",
+    "real_iphone": [
+      "none: no iPhone screen or behaviour changes; the words are read only by the Wear OS watch"
+    ]
+  },
+  "findings": [
+    "R-724 G4 (cloud run 46457322219, picture watchlock-2c-next-workout-locked): message cut at 'It is free if your ...', heart rate shown and measured on the locked screen, stale 'plan switch is off for everyone' comment"
+  ],
+  "approved_by": "Full lane: no owner yes needed (change-360, 29 Nov 2026). Coordinator brief 30 Nov 2026: fix the cut message, stop heart rate and keep-awake work on the locked screen, fix the stale comment.",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WearSync.kt and WearWire.kt (the locked item carries locked=true; built by one pure function)",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchSync.kt, WatchState.kt, WatchLayout.kt, WatchScreens.kt, WatchCopy (if words move), SelfDim.kt, MainActivity.kt (locked state, LOCKED screen kind and screen, heart and screen-hold wiring, stale comment)",
+    "apps/mobile/src/plan/planWords.ts (WATCH_LOCKED words) and the tests that read them (test/plan/memberPlan.test.ts, test/plan/r721GymOnlyPlus.test.ts, test/plan/r730WatchLockWords.test.ts new)",
+    "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchLockTest.kt (new), WatchScreensRenderTest.kt, WatchLayoutTest.kt, SelfDimTest.kt; apps/mobile/modules/forge-rest/android/src/test/java/com/forgeai/rest/WearWireTest.kt",
+    "scripts/ci/watch_lock_items.py and scripts/ci/watch_lock_watch.sh (new words, locked pref, on-screen bounds check, small-watch and largest-text pictures), .github/workflows/watch-lock.yml only if an input is needed",
+    "docs/designs/R-730.md, docs/changes/R-730.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/designs/R-730.md section 2: on origin/main ab1b5423a, every reader of active, workoutActive, WatchState.workoutOpen, WorkoutLive.sync/onScreenUp, WorkoutStarted.onWorkoutBegan, SelfDim.measureHeart/wanted and refreshSelfDim in apps/mobile/android/wear, and every caller of WearSync.workout/workoutLocked/rest/openWatch/lock and canUseNow/memberAccessNow on the phone. 7 watch siblings (W1 between-sets screen cuts the words, W2 heart sensor, W3 screen hold + wrist sensor + recheck loop, W4 WorkoutService + Ongoing Activity incl. after reboot, W5 self-open + 'Workout started', W6 permission asks before the lock, W7 self-heal rebuild) and 5 phone places (P1-P5, already gated). One cause: the lock item says nothing about the lock. Fix at the cause: locked=true on the item, read in ONE place (WatchState) so W2/W3/W4/W7 follow; W5/W6 one line each. Family guard: WatchLockTest (no service, activity or notice; heart off; unlock and close clear it)."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-730.md (sections 1-13, G2 outcome, Detailed Implementation Plan, Target Scope & File Boundary)",
+      "checks": {
+        "moment": "A Basic member at the gym between sets, sweaty, has just started a workout on the phone and glances at the watch for 2-3 seconds; needs why, the way out (their gym) and that the phone still logs (note section 3)",
+        "picture": "today: R-724 run 46457322219 picture watchlock-2c-next-workout-locked (title, one cut grey line, heart 100); after: text mock in note section 3 (lock icon, title, three short sentences, no heart, no ring)",
+        "leader": "Not owed (no workout_flow). Hevy's watch app is believed free, so there is no locked watch screen to copy (unverified, note section 5)"
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Inline review by the builder (coordinator brief: no helpers), critic + newcomer + promises lenses, one round, 30 Nov 2026; outcome in docs/designs/R-730.md 'G2 outcome': A1 lines could sit under the clock at the largest text (render test now checks each line's drawn box is on the round glass and clear of the clock), A2 'Workout saved' after a locked workout (began/justSaved treat a locked item as no open workout; WatchLockTest asserts savedAt 0); B1-B4 fixed in the note or written down; C1 a 'Learn more' tap left for the owner."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Pushed with this card before any code, with stubs only (a locked field/param that does nothing, a LOCKED kind drawn by the old screen, lockLines returning the whole text, lockedItem without locked): apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchLockTest.kt (6 @Test(expected = AssertionError): locked is no workout, starts nothing, unlock opens and close clears with no 'Workout saved', the lock comes first in the selector, heart off, one block per sentence; 1 plain lock: an older phone app with no locked key is a workout as before), WatchScreensRenderTest.kt (3 expected-red renders on 9 sizes: 20 needs-mettleup-plus, 20b largest text, 20c before the asks; each line whole AND its drawn box on the glass, clear of the clock, no heart), forge-rest WearWireTest.kt (the locked item says locked=true, still active, no set lines), apps/mobile/test/plan/r730WatchLockWords.test.ts (it.fails: the agreed words, no repeat of 'MettleUp Plus', at most 3 sentences of 40 letters, names the gym and the phone). The CI run on this commit is recorded in G4.",
+      "checks": {
+        "examples": "Not owed (no numbers): the word and state examples are in the tests (locked, unlocked mid-workout, closed while locked, older phone app, older long words, blank, too many sentences)",
+        "item_kinds": "watch screen kinds: LOCKED vs NOTHING_OPEN, permission asks, phone not connected, between sets; item kinds: locked item, workout item, closed item, older phone item without locked",
+        "platform_sides": "Android phone module (WearWire/WearSync), Wear OS watch (WatchSync/WatchState/selector/screen/heart), shared words (planWords.ts); iPhone: none (no watch app; words never reach it)"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "paired": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "at": "2026-11-30T23:10+05:30",
+      "gate": "G0-G1",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    {
+      "at": "2026-11-30T23:30+05:30",
+      "gate": "G2",
+      "A": 2,
+      "B": 4,
+      "C": 1
+    },
+    {
+      "at": "2026-11-30T23:45+05:30",
+      "gate": "G3",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    }
+  ],
+  "escapes": []
+}

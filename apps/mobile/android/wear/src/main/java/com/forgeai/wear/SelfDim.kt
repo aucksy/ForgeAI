@@ -204,6 +204,10 @@ object SelfDim {
     locked: Boolean,
   ): Boolean = onScreen && allowed && workoutOrRest && !locked && !systemDim && (!selfDim || held)
 
+  /** R-730: [measureHeart] for what the phone published ([snap]), as the screen asks it. PURE. */
+  fun measureHeart(onScreen: Boolean, systemDim: Boolean, selfDim: Boolean, held: Boolean, allowed: Boolean, snap: WatchState.Snapshot): Boolean =
+    measureHeart(onScreen, systemDim, selfDim, held, allowed, snap.workoutActive || snap.rest != null, locked = false)
+
   /**
    * The watch's system is a test build ([buildType] = Build.TYPE, not "user"): only there do the QA idle key and the
    * test-only live workout push (MainActivity, "qaWorkout") count. Never on a member's watch. PURE.

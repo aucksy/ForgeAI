@@ -80,6 +80,12 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
     val spoken: String? = null,
     /** R-723: the "New on your watch" lines (empty = no card). */
     val news: List<String> = emptyList(),
+    /**
+     * R-730: tagged lines that must sit on the glass where the member can read them: inside the capture (not
+     * scrolled or pushed below the screen), their top and bottom inside the round screen, and clear of the clock.
+     * The ink near the round edge is checked by [checkRoundCapture].
+     */
+    val onGlass: List<String> = emptyList(),
   )
 
   /** Each screen in its active and its ambient form. */
@@ -93,6 +99,7 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
     TextFit.cut.clear()
     TextFit.shown.clear()
     TextFit.spoken.clear()
+    TextFit.box.clear()
     captureRoboImage(file.absolutePath) {
       // 30 Nov 2026 G5 round 3 (critic: before and after pairs at different clock times hid real moves): the
       // clock shows the test's fixed time, never the machine's.
@@ -124,6 +131,22 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
     for (tag in s.absent) assertTrue("${file.name}: \"$tag\" is drawn but must not be", TextFit.cut[tag] == null)
     for (tag in s.whole) assertTrue("${file.name}: \"$tag\" was cut off with …", TextFit.cut[tag] == false)
     s.spoken?.let { assertEquals("${file.name}: what a screen reader says for the heart", it, TextFit.spoken["heart"]) }
+    for (tag in s.onGlass) checkOnGlass(file.name, tag, size.px.toFloat())
+  }
+
+  /** R-730: [tag]'s line is where the member can read it on a round screen [w] px wide ([Shot.onGlass]). */
+  private fun checkOnGlass(name: String, tag: String, w: Float) {
+    val b = TextFit.box[tag]
+    assertTrue("$name: \"$tag\" has no place on the screen", b != null && b.width > 0f && b.height > 0f)
+    b!!
+    assertTrue("$name: \"$tag\" is off the screen at $b (screen $w px)", b.left >= -1f && b.top >= -1f && b.right <= w + 1f && b.bottom <= w + 1f)
+    val c = w / 2f
+    for (y in listOf(b.top, b.bottom)) {
+      assertTrue("$name: \"$tag\" runs past the round edge at y=$y ($b)", hypot(b.center.x - c, y - c) <= c)
+    }
+    TextFit.box["clock"]?.let { clock ->
+      assertTrue("$name: \"$tag\" ($b) sits under the clock ($clock)", !b.overlaps(clock))
+    }
   }
 
   @Composable
@@ -306,6 +329,33 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
   @Test fun newOnYourWatchOneLine() = both(
     "17c-new-on-your-watch-one-line",
     Shot(idle, ring = false, bpm = null, news = listOf("Bigger -15s and +15s buttons."), present = listOf("newsTitle", "news1"), absent = listOf("news2")),
+  )
+
+  // R-730 (R-724's cloud picture, 30 Nov 2026: the words were cut at "It is free if your ..." and a heart rate showed):
+  // the "needs MettleUp Plus" screen shows the title and each sentence whole, on the glass, at the normal and the
+  // largest text, on every size; no heart line (the locked watch does not read it).
+  private val lockTags = listOf("lockTitle", "lock1", "lock2", "lock3")
+  private val locked = WatchState.Snapshot(null, false, WatchLockTest.TITLE, WatchLockTest.WORDS, locked = true)
+
+  // R-730 tests first on a shared main: expected red until the build, which removes this expected=.
+  @Test(expected = AssertionError::class)
+  fun needsMettleUpPlus() =
+    both("20-needs-mettleup-plus", Shot(locked, ring = false, present = lockTags, whole = lockTags, onGlass = lockTags, absent = listOf("heart")))
+
+  // R-730 tests first on a shared main: expected red until the build, which removes this expected=.
+  @Test(expected = AssertionError::class)
+  fun needsMettleUpPlusLargestText() = both(
+    "20b-needs-mettleup-plus-largest-text",
+    Shot(locked, ring = false, fontScale = WatchSizes.LARGEST_FONT, present = lockTags, whole = lockTags, onGlass = lockTags, absent = listOf("heart")),
+  )
+
+  // R-730 tests first on a shared main: expected red until the build, which removes this expected=.
+  // Even with the permission asks still open and no phone in reach, the lock shows (it needs neither).
+  @Test(expected = AssertionError::class)
+  fun needsMettleUpPlusBeforeTheAsks() = shot(
+    "20c-needs-mettleup-plus-before-asks",
+    Shot(locked, ring = false, askHeartRate = true, askAlerts = true, phoneConnected = false, present = lockTags, onGlass = lockTags),
+    ambient = false,
   )
 
   // Never during a workout: the rest timer stays, the card waits.
