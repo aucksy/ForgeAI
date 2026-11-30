@@ -12,7 +12,8 @@ Passes when all hold:
   - the "Minutes" box is on screen (the entry is open);
   - the "Use this rest" button is at least 48 dp tall and wide (less 1 dp for px rounding). The tree clips a view
     to what its scrolling parent shows, so a button the sheet's edge cuts reads short (round 4 before: 24 dp);
-  - when the keyboard's top could be read (the InputMethod window's frame), the button ends above it.
+  - when the keyboard's top could be read (the InputMethod window's touchable region, else its content insets;
+    never its frame, which is the whole screen), the button ends above it.
 Exit 1 otherwise.
 """
 import os
@@ -29,7 +30,10 @@ MINUTES = re.compile(r"^Minutes$")
 SHOWN = re.compile(r"(?:mInputShown|mIsInputViewShown|InputShown)=(true|false)", re.I)
 INPUT_SHOWN = re.compile(r"\bmInputShown=(true|false)", re.I)
 IME_WINDOW = re.compile(r"Window\{[^}]*InputMethod\}")
-FRAME = re.compile(r"\bm?[Ff]rame=\[(\d+),(\d+)\]\[(\d+),(\d+)\]")
+# The keyboard window's frame is the whole screen on Android 14 (frame=[0,128][1080,2400]), so it never gives the
+# keyboard's top. Its touchable region and its content insets do.
+TOUCHABLE = re.compile(r"touchable region=SkRegion\(\((\d+),(\d+),(\d+),(\d+)\)")
+INSETS = re.compile(r"mGivenContentInsets=\[\d+,(\d+)\]")
 
 
 def keyboard(path):
@@ -46,17 +50,19 @@ def keyboard(path):
     else:
         states = [m.group(1).lower() == "true" for m in SHOWN.finditer(raw)]
         up = True if any(states) else (False if states else None)
-    # The keyboard's top: a frame inside the keyboard's own window block (Window{... InputMethod}), never another
-    # window's frame further down.
+    # The keyboard's top, read only inside the keyboard's own window block (Window{... InputMethod}): the top of its
+    # touchable region, else its content insets. Never a frame (full screen), never another window's lines.
     top = None
     for w in IME_WINDOW.finditer(raw):
         end = raw.find("Window{", w.end())
         block = raw[w.end():end if end >= 0 else len(raw)]
-        for m in FRAME.finditer(block):
-            y1, y2 = int(m.group(2)), int(m.group(4))
-            if y1 > 0 and y2 > y1:
-                top = y1
-                break
+        m = TOUCHABLE.search(block)
+        if m and int(m.group(2)) > 0 and int(m.group(4)) > int(m.group(2)):
+            top = int(m.group(2))
+        else:
+            m = INSETS.search(block)
+            if m and int(m.group(1)) > 0:
+                top = int(m.group(1))
         if top is not None:
             break
     return up, top

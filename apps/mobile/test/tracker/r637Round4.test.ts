@@ -192,11 +192,23 @@ describe('r637_keyboard.py: the Use button is whole on screen while the keyboard
   });
 
   it('the keyboard top comes from the keyboard window only: a button under it fails, another window is not read', () => {
+    // Android 14's real shape: the keyboard window's frame is the whole screen (y 128); its touchable region is the keys.
     const up = join(tmp, 'ime-frame.txt');
-    writeFileSync(up, 'mInputShown=true\n  Window #3 Window{a1 u0 InputMethod}:\n    mFrame=[0,1250][1080,2400]\n  Window #4 Window{b2 u0 com.app/Main}:\n    mFrame=[0,0][1080,2400]\n');
+    writeFileSync(up, 'mInputShown=true\n  Window #3 Window{a1 u0 InputMethod}:\n    mGivenContentInsets=[0,1200][0,0]\n    touchable region=SkRegion((0,1250,1080,2400))\n    Frames: parent=[0,128][1080,2400] frame=[0,128][1080,2400]\n  Window #4 Window{b2 u0 com.app/Main}:\n    touchable region=SkRegion((0,0,1080,2400))\n');
     const under = run('r637_keyboard.py', '480', tree('kb-under', ENTRY(1150, 1300)), up);
     expect(under.out).toMatch(/under the keyboard's top \(y 1250\)/);
     expect(under.code).toBe(1);
+    // The full-screen frame alone is never the keyboard's top (the before run read y 128 and failed a whole button).
+    const frameOnly = join(tmp, 'ime-frameonly.txt');
+    writeFileSync(frameOnly, 'mInputShown=true\n  Window #3 Window{a1 u0 InputMethod}:\n    Frames: parent=[0,128][1080,2400] frame=[0,128][1080,2400]\n');
+    const whole = run('r637_keyboard.py', '480', tree('kb-frameonly', ENTRY(1150, 1300)), frameOnly);
+    expect(whole.out).toContain('keyboard top not read');
+    expect(whole.code).toBe(0);
+    const insets = join(tmp, 'ime-insets.txt');
+    writeFileSync(insets, 'mInputShown=true\n  Window #3 Window{a1 u0 InputMethod}:\n    mGivenContentInsets=[0,1495][0,0]\n    frame=[0,128][1080,2400]\n');
+    const above = run('r637_keyboard.py', '480', tree('kb-insets', ENTRY(1150, 1300)), insets);
+    expect(above.out).toContain('keyboard top at y 1495');
+    expect(above.code).toBe(0);
     const other = join(tmp, 'ime-other.txt');
     writeFileSync(other, 'mInputShown=true\n  InputMethod client\n  Window #4 Window{b2 u0 com.app/Main}:\n    mFrame=[0,1200][1080,2400]\n');
     const r = run('r637_keyboard.py', '480', tree('kb-other', ENTRY(1150, 1300)), other);
