@@ -1,0 +1,103 @@
+{
+  "id": "R-702",
+  "framework": 3,
+  "title": "After the free plan's own-exercise limit pop-up, Save on New exercise can be tapped again instead of spinning",
+  "lane": "full",
+  "family": "C-63: a save handler turns its busy state on and one path ends (an early return after a pop-up) without turning it off while the screen stays open",
+  "touches": [
+    "screen"
+  ],
+  "findings": [
+    "FN-A5-phone-screens-1-2-02 (fix list #151, S3): New exercise Save stays disabled and spinning after the free limit pop-up (library/new.tsx onSave returns after explainLimit without clearing savingRef and saving).",
+    "FN-A5-phone-tracker-components-2-4-01 (fix list #151, S3): the same handler seen from the tracker audit; same cause, same fix."
+  ],
+  "approved_by": "Full lane: no yes needed (29 Nov 2026 rule). Overnight 29 Nov ~22:17 IST: 'you keep implementing the fixes basis your best decisions'. Built on my pick - review.",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/app/library/new.tsx (onSave only: the busy state is cleared on every path that keeps the screen open)",
+    "apps/mobile/src/cloud/limitsFlag.ts (a QA-build-only stand-in that arms the own-exercise limit; members never meet it)",
+    "apps/mobile/test/library/r702SaveAfterLimit.test.tsx (new)",
+    "apps/mobile/test/lib/r702BusyReset.test.ts (new: runs the ratchet on worked examples)",
+    "scripts/ci/busy_reset_ratchet.py (new)",
+    "scripts/ci/busy-reset-baseline.json (new)",
+    ".github/workflows/ci.yml (one step beside the silent catch ratchet)",
+    "apps/mobile/qa/uat-rel-r702-limit.yaml (new phone flow and pictures)",
+    "docs/changes/R-702.json",
+    "docs/designs/R-702.md"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Searched origin/main 506410792 on 30 Nov 2026: (1) the given git grep for saving, busy, submitting and working setters turned to true in apps/mobile/src, 39 lines in 34 files; (2) a wider scan of every busy-like turn-on (state setters, keyed setBusy('x'), and refs savingRef, busyRef, busy.current, inFlight, running.current) in apps/mobile/src and apps/dashboard/src: 303 turn-ons, 168 cleared in a finally, 6 with an await or return before the try, 129 with no finally; all 135 read by hand; (3) the watch app's busy state (log SENDING phase, ended by a no-answer timer); (4) every other explainLimit caller (profile tab, Stats, exercise chart: chart pickers with no busy state). Sibling, sure: phone New exercise (app/library/new.tsx onSave, the reachedLimit return) - Save spins for good after the free-limit pop-up; both findings are this one handler. Ruled out, sure: 167 handlers cleared in a finally; ShareSheet onShare (helper before the try catches its own errors, every early stop clears, 10 s guard); WatchUpdatePrompt and LiftsSection (.finally); navigation-only ends (routines/first, workout/start, new.tsx success). Ruled out for today, same shape with no sure reset (busy cleared on the line after a call whose helper never throws): Bag Place order, shop order Pay (12 s timer), Join your gym, Gym icon, report and plan request panels, Gym talk, Cancel order, Log a past workout, Save my measurements, Save data file, terms re-ask, Send feedback (two places), and the pull-to-refresh flags. Not in the family: sheet-open flags (setSharing, setPicking, setRenaming, setMerging, setRestoring, setChecking, setAsking, setAdding, setRetrying). Owner dashboard: no sibling found, likely (handlers read for early returns, not every helper). Separate cause noted for a later card: Pay's double-tap guard reads React state only (asks for the payment link twice, moves no money). Guard: a new ratchet scripts/ci/busy_reset_ratchet.py with a per-file baseline, run in ci.yml, plus a worked-example test; full list and reasons in docs/designs/R-702.md section 2."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-702.md",
+      "checks": {
+        "moment": "A member adding an exercise the library does not have, often mid-workout from the exercise picker, phone in one hand between sets (60-90 s, sweaty hands, one glance). They typed a name and picked muscles and want one tap on Save and to be back on the workout. A Save that keeps spinning reads as 'the app froze' and costs them the typing.",
+        "picture": "Today: New exercise with the form filled, the free-limit pop-up closed, and Save grey with its spinner for good. After: the same screen with Save back to its normal colour and label and the form unchanged; tapping it again shows the pop-up again. Nothing else on the screen changes. Taken by the new phone flow apps/mobile/qa/uat-rel-r702-limit.yaml on his phone size and the largest text, with the limit armed by a QA-build-only stand-in in reachedLimit (apps/mobile/src/cloud/limitsFlag.ts, the same style as qaFindAnswer and qaRead); before pictures from the same flow on 506410792.",
+        "leader": ""
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "gate": "G0_family",
+      "date": "2026-11-30",
+      "by": "helper of chat 939ae594",
+      "note": "family listed in the design note section 2; guard is a busy-reset ratchet"
+    },
+    {
+      "gate": "G1_design",
+      "date": "2026-11-30",
+      "by": "helper of chat 939ae594",
+      "note": "docs/designs/R-702.md written"
+    }
+  ],
+  "escapes": []
+}
