@@ -7,6 +7,8 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+STATE 01 Dec ~05:30: R-725 (drag in live workout) and R-732 (suggestion box says things once) done; Release approval items 37-38 added (tracker v499). New finds, need cards: (1) dumbbell 'KG EACH' exercises show 2,880 kg lifted in the top bar but 1,440 kg done in the box (older code); (2) the R-721 'free month ends today' sheet blocks test parts that move the phone clock forward (only u576 fixed). Still running: F249/R-750; R-716 iPhone run 46519405234; D-66/R-775 and C-81/R-769 wait on runs.
+
 STATE 01 Dec ~05:00: tracker v498 adds items 35 (R-765/A-62 OPPO line hidden until his test) and 36 (R-720 iPhone notifications-off line). R-720 helper done (run 46500608711 green; G4-G7 + feel review still open). R-716 helper waits on iPhone run 46519405234 (gallery wait now 60 s, e4768c48d). Running: drag R-725/R-732, F249/R-750, D-66/R-775, C-81/R-769. Weekly ~93%: small work only until 2 Dec reset.
 
 STATE 01 Dec ~04:00: A-62/R-765 G0-G6 done (helper a00b16; CI 46518456465 green incl. R-764 tests; phone 46515538059 + 46522859326). Needs tracker item 35 (batch it with the next finished helper). Its finds: OPPO line hidden until he tests on his OPPO (~2 min); 2 Nov gym-link line hidden only because it names iPhone; round chat button covers the end of lines on scrolling pages (needs own card). Resumed R-720 a7ffe3. Weekly 93%: after this, only small work until the 2 Dec reset; C-88 waits.
