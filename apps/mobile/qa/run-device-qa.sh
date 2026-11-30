@@ -3592,6 +3592,24 @@ part_u750() {
   local rc=0
   gate_flow u750_seed gate-demo.yaml || { status=1; return 1; }
   uat_flow uatr750 uat-rel-r750-swap.yaml || rc=1
+  # G6 life events on a carried card: flow a swaps with the switch on and goes Home 10 s and back; here the phone
+  # turns sideways and back and the screen goes off 20 s and on; flow b checks the line and discards the workout.
+  mkdir -p "$OUT/uat-release"
+  if uat_flow uatr750la uat-rel-r750-life-a.yaml; then
+    mkdir -p "$OUT/feel"
+    adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
+    adb shell wm set-fix-to-user-rotation enabled >/dev/null 2>&1 || true
+    adb shell settings put system user_rotation 1; sleep 5; feel_shot r750-l-sideways
+    adb shell settings put system user_rotation 0; adb shell wm set-fix-to-user-rotation default >/dev/null 2>&1 || true
+    sleep 5; feel_shot r750-l-upright
+    adb shell input keyevent KEYCODE_SLEEP; sleep 20
+    gate_wake; sleep 3; feel_shot r750-l-wake
+    adb shell settings put system accelerometer_rotation 1 >/dev/null 2>&1 || true
+    for f in sideways upright wake; do cp "$OUT/feel/r750-l-$f.png" "$OUT/uat-release/rel-r750-l-$f.png" 2>/dev/null || true; done
+    uat_flow uatr750lb uat-rel-r750-life-b.yaml || rc=1
+  else
+    rc=1
+  fi
   adb shell settings put system font_scale 2.0 >/dev/null 2>&1 || true
   log "UAT R750: font scale $(adb shell settings get system font_scale | tr -d '') for the largest-text pass"
   uat_flow uatr750b uat-rel-r750-big-text.yaml || rc=1

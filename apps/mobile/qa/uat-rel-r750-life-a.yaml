@@ -1,0 +1,68 @@
+# Part U750 (R-750 G6), life events on a carried card, flow a. Push Day A, Lateral Raise swapped to Seated Lateral
+# Raise with "Use my Lateral Raise numbers" on; the member leaves the app (Home, about 10 s) and comes back: the card
+# still names its numbers. Part u750 then turns the phone sideways and back and puts the screen off and on, and flow
+# b checks the line is still there, then discards the workout. Pictures rel-r750-l*.png.
+appId: com.mettleup.app
+---
+- runFlow: xc-sub-back-to-tabs.yaml
+- runFlow: sub-workout-fresh.yaml
+- scrollUntilVisible:
+    element: "Start routine Push Day A"
+    centerElement: true
+    timeout: 20000
+- tapOn: "Start routine Push Day A"
+- runFlow:
+    when:
+      visible: "A workout is already open"
+    commands:
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Discard and start new'
+      - tapOn: "Discard and start new"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- extendedWaitUntil:
+    visible: "More for (Barbell )?Bench Press"
+    timeout: 30000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "More for Lateral Raise"
+- tapOn: "More for Lateral Raise"
+# in-view: the card's menu opens over the page
+- extendedWaitUntil:
+    visible: "Swap exercise, This workout"
+    timeout: 10000
+- tapOn: "Swap exercise, This workout"
+# in-view: the swap sheet opens over the page
+- extendedWaitUntil:
+    visible: "For this workout only. Your routine stays."
+    timeout: 10000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "Swap to Seated Lateral Raise.*"
+- tapOn: "Swap to Seated Lateral Raise.*"
+- extendedWaitUntil:
+    notVisible: "For this workout only. Your routine stays."
+    timeout: 10000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Your Lateral Raise .*: .*"
+- takeScreenshot: rel-r750-l1-before-home
+# Home, about 10 s away (a line the app never shows), then back by the app's icon (stopApp: false keeps it running).
+- pressKey: Home
+- extendedWaitUntil:
+    visible: "R750 away from the app"
+    timeout: 10000
+    optional: true
+- launchApp:
+    stopApp: false
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Your Lateral Raise .*: .*"
+- takeScreenshot: rel-r750-l2-back-from-home
