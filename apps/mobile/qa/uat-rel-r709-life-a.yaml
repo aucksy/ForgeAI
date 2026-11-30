@@ -1,0 +1,37 @@
+# Part U709 (R-709 G6, 30 Nov 2026), life events between two keys, flow a. A member types the first digit of a
+# set's weight, leaves the app (a message, 10 s) and comes back, then types the next digit: the box keeps both
+# (6, Home and back, 4 = 64). The part then turns the phone sideways and back and puts the screen off and on,
+# and flow b types the rest (. 5 = 64.5). One key per inputText with a pause after it (sub-r709-pause), as in
+# uat-rel-r709-set-row.yaml; the first key starts with a space (trap 5). Pictures rel-709-l*.png.
+appId: com.mettleup.app
+---
+- runFlow: gate-demo.yaml
+- runFlow:
+    file: sub-uat-r358-start.yaml
+    env:
+      COUNTING: "keep"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Dumbbell Preacher Curl set 1 weight, .*"
+- tapOn: "Dumbbell Preacher Curl set 1 weight, .*"
+- inputText: " 6"
+- runFlow: sub-r709-pause.yaml
+- takeScreenshot: rel-709-l1-weight-after-6
+# Home, about 10 s away (a line the app never shows), then back by the app's icon (stopApp: false keeps it running).
+- pressKey: Home
+- extendedWaitUntil:
+    visible: "R709 away from the app"
+    timeout: 10000
+    optional: true
+- launchApp:
+    stopApp: false
+# in-view: the set row the box sits in is on screen again once the app is back.
+- extendedWaitUntil:
+    visible: "Dumbbell Preacher Curl set 1 weight, .*"
+    timeout: 15000
+- takeScreenshot: rel-709-l2-back-from-home
+- inputText: "4"
+- runFlow: sub-r709-pause.yaml
+- assertVisible: "^64$"
+- takeScreenshot: rel-709-l3-weight-64

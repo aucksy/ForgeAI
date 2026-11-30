@@ -2594,13 +2594,31 @@ part_u637() {
 # box's next layout and the second key replaced it (3, then 7, saved 7). Flows: a set's weight and reps (a), a
 # treadmill's speed and incline (b), the plate calculator's Target and the 1-rep max boxes (c), logging a past
 # workout and its editor's start time and minutes (d), the welcome's gym code (e). The set rows once at the run's
-# own font (pictures renamed rel-709-own-*), then all five at the largest text (font 2.0, set back after).
-# Also runs alone with only=u709. Pictures rel-709-*.png.
+# own font (pictures renamed rel-709-own-*), then life events between two keys at that font (life-a, life-b:
+# Home and back, turned sideways and back, screen off and on; 64.5 typed one key at a time), then all five at
+# the largest text (font 2.0, set back after). Also runs alone with only=u709. Pictures rel-709-*.png.
 part_u709() {
   local rc=0 kfont f
   mkdir -p "$OUT/uat-release"
   uat_flow uatr709n uat-rel-r709-set-row.yaml || rc=1
   for f in "$PWD"/rel-709-a*.png; do [ -f "$f" ] && mv "$f" "$(dirname "$f")/rel-709-own-$(basename "$f" | sed 's/^rel-709-//')"; done
+  # G6 life events between two keys (run font): flow a types 6, goes Home 10 s and back, types 4 (64); here the
+  # phone turns sideways and back, then the screen goes off 20 s and on; flow b types . and 5 (64.5).
+  if uat_flow uatr709la uat-rel-r709-life-a.yaml; then
+    mkdir -p "$OUT/feel"
+    adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
+    adb shell wm set-fix-to-user-rotation enabled >/dev/null 2>&1 || true
+    adb shell settings put system user_rotation 1; sleep 5; feel_shot r709-l-sideways
+    adb shell settings put system user_rotation 0; adb shell wm set-fix-to-user-rotation default >/dev/null 2>&1 || true
+    sleep 5; feel_shot r709-l-upright
+    adb shell input keyevent KEYCODE_SLEEP; sleep 20
+    gate_wake; sleep 3; feel_shot r709-l-wake
+    adb shell settings put system accelerometer_rotation 1 >/dev/null 2>&1 || true
+    for f in sideways upright wake; do cp "$OUT/feel/r709-l-$f.png" "$OUT/uat-release/rel-709-l-$f.png" 2>/dev/null || true; done
+    uat_flow uatr709lb uat-rel-r709-life-b.yaml || rc=1
+  else
+    rc=1
+  fi
   kfont=$(adb shell settings get system font_scale | tr -d '\r')
   adb shell settings put system font_scale 2.0 >/dev/null 2>&1 || true
   log "UAT R709: font scale $(adb shell settings get system font_scale | tr -d '\r') (was ${kfont:-1.0})"

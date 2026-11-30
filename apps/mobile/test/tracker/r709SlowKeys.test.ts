@@ -185,6 +185,8 @@ const FLOWS = [
   'qa/uat-rel-r709-past.yaml',
   'qa/uat-rel-r709-gym-code.yaml',
 ];
+/** G6: a first key, life events (Home and back; turned and back; screen off and on), then the rest. */
+const LIFE = ['qa/uat-rel-r709-life-a.yaml', 'qa/uat-rel-r709-life-b.yaml'];
 
 describe('R-709: part u709', () => {
   it('each flow types one key per inputText with a pause after each, and reads the box after the last', () => {
@@ -200,6 +202,22 @@ describe('R-709: part u709', () => {
     }
   });
 
+  it('the life-event flows (G6) also type one key per inputText with a pause after each, 64.5 in all', () => {
+    let all = '';
+    for (const f of LIFE) {
+      const lines = read(f).split('\n');
+      lines.forEach((l, i) => {
+        if (!/^- inputText: "/.test(l)) return;
+        expect(l, `${f}:${i + 1}`).toMatch(/^- inputText: " ?[0-9.]"$/);
+        expect(lines[i + 1], `${f}:${i + 2}`).toBe('- runFlow: sub-r709-pause.yaml');
+        all += l.replace(/^- inputText: " ?|"$/g, '');
+      });
+    }
+    expect(all).toBe('64.5');
+    expect(read(LIFE[0])).toContain('- pressKey: Home');
+    expect(read(LIFE[1])).toContain('- assertVisible: "^64[.]5$"');
+  });
+
   it('the pause really waits (a line the app never shows, optional) and is about 1.5 s', () => {
     const pause = read('qa/sub-r709-pause.yaml');
     expect(pause).toContain('timeout: 1500');
@@ -210,7 +228,9 @@ describe('R-709: part u709', () => {
   it('the part runs every flow, the set rows at the run font and all five at font 2.0, and runs alone', () => {
     const sh = read('qa/run-device-qa.sh');
     const part = sh.slice(sh.indexOf('part_u709() {'), sh.indexOf('\n}\n', sh.indexOf('part_u709() {')));
-    for (const f of FLOWS) expect(part).toContain(f.replace('qa/', ''));
+    for (const f of [...FLOWS, ...LIFE]) expect(part).toContain(f.replace('qa/', ''));
+    for (const ev of ['user_rotation 1', 'user_rotation 0', 'KEYCODE_SLEEP', 'gate_wake']) expect(part).toContain(ev);
+    expect(part.indexOf('uatr709la')).toBeLessThan(part.indexOf('uatr709lb'));
     expect(part).toContain('font_scale 2.0');
     expect(part.indexOf('uatr709n')).toBeLessThan(part.indexOf('font_scale 2.0'));
     expect(sh).toMatch(/^GATE_PARTS="[^"]* u709 [^"]*"$/m);
