@@ -32,6 +32,7 @@ import { liveTotalDateISO, liveTotalShowsFor } from '@/tracker/services/liveTota
 import { buttonLabel, headerScrolls } from '@/tracker/lib/narrowWindow';
 import { EntryBar, useEntryBar } from '@/tracker/components/EntryBar';
 import { DragList, type DragWrap } from '@/tracker/components/DragList';
+import { autoScrollStep, edgeSpeed } from '@/tracker/lib/dragOrder';
 import { ExerciseLogCard } from '@/tracker/components/ExerciseLogCard';
 import { RecordToast } from '@/tracker/components/RecordToast';
 import { RestTimerBar } from '@/tracker/components/RestTimerBar';
@@ -285,6 +286,26 @@ export default function ActiveWorkoutScreen() {
     requestAnimationFrame(() => scrollRef.current?.scrollTo({ y, animated: false }));
   }, [headerInList]);
   const viewH = useRef(0);
+  // R-725 (F283 + A-64, 30 Nov 2026): the list's box on screen, the held card's finger, each row's
+  // height, the top spacer and the auto-scroll's frame, for scrolling the list while a card is held.
+  const box = useRef({ top: 0, h: 0 });
+  const finger = useRef({ y: 0, travelled: 0 });
+  const rowH = useRef<Record<string, number>>({});
+  const liveKeys = useRef<string[]>([]);
+  const padTop = useRef(0);
+  const autoFrame = useRef<number | null>(null);
+  const autoAt = useRef(0);
+  const measureBox = useCallback(() => {
+    scrollRef.current?.measureInWindow?.((_x, y, _w, h) => {
+      if (h > 0) box.current = { top: y, h };
+    });
+  }, []);
+  const stopAutoScroll = useCallback(() => {
+    if (autoFrame.current != null) cancelAnimationFrame(autoFrame.current);
+    autoFrame.current = null;
+    autoAt.current = 0;
+  }, []);
+  useEffect(() => stopAutoScroll, [stopAutoScroll]);
   const fixLift = useCallback(() => {
     const l = lift.current;
     if (!l || l.desired != null) return;
@@ -294,20 +315,74 @@ export default function ActiveWorkoutScreen() {
     const top = Math.max(0, -raw);
     const desired = raw + top;
     l.desired = desired;
-    dragShift.value = scrollY.current - desired;
+    padTop.current = top;
+    // R-725 (A-64): never the scroll remembered from before the cards folded (it can be stale, and the
+    // held card was then drawn, and dropped, far from the finger). The planned place counts.
+    dragShift.value = 0;
     setDragPad({ top, bottom: desired > 0 ? desired + viewH.current : 0 });
-    // After the spacers are drawn.
-    requestAnimationFrame(() => scrollRef.current?.scrollTo({ y: desired, animated: false }));
-  }, [dragShift]);
+    measureBox();
+    // After the spacers are drawn. A scroll that cannot reach it still reports its real place (onScroll).
+    requestAnimationFrame(() => {
+      if (lift.current !== l) return;
+      scrollRef.current?.scrollTo({ y: desired, animated: false });
+      scrollY.current = desired;
+      dragShift.value = 0;
+    });
+  }, [dragShift, measureBox]);
+  // R-725 (F283): while the held card's finger is near the list's top or bottom edge (or past it), the
+  // list scrolls by itself, faster nearer the edge (dragOrder.edgeSpeed), only as far as the list's
+  // first and last cards; the held card keeps under the finger because its shift follows the scroll.
+  const autoStep = useCallback(
+    (now: number) => {
+      autoFrame.current = null;
+      const l = lift.current;
+      if (!l || l.desired == null) return;
+      const b = box.current;
+      const speed = edgeSpeed(finger.current.y, finger.current.travelled, b.top, b.top + b.h);
+      if (speed === 0) {
+        autoAt.current = 0;
+        return;
+      }
+      const dt = autoAt.current ? now - autoAt.current : 16;
+      autoAt.current = now;
+      let end = 0;
+      for (const k of liveKeys.current) {
+        const ry = rowY.current[k];
+        if (ry != null) end = Math.max(end, ry + (rowH.current[k] ?? 0));
+      }
+      const first = listTop.current + padTop.current;
+      const lo = Math.min(l.desired, Math.max(0, first - space.md));
+      const hi = Math.max(l.desired, first + end + space.md - b.h);
+      const y = autoScrollStep(scrollY.current, speed, dt, lo, hi);
+      if (y === scrollY.current) {
+        autoAt.current = 0;
+        return;
+      }
+      scrollRef.current?.scrollTo({ y, animated: false });
+      scrollY.current = y;
+      dragShift.value = y - l.desired;
+      autoFrame.current = requestAnimationFrame(autoStep);
+    },
+    [dragShift],
+  );
+  const onDragMove = useCallback(
+    (y: number, travelled: number) => {
+      finger.current = { y, travelled };
+      if (autoFrame.current == null && lift.current?.desired != null) autoFrame.current = requestAnimationFrame(autoStep);
+    },
+    [autoStep],
+  );
   const onLift = useCallback(
     (key: string) => {
       // Review: the cards fold, so a box being typed in goes — close the keyboard first.
       Keyboard.dismiss();
       lift.current = { key, screenY: listTop.current + (rowY.current[key] ?? 0) - scrollY.current, desired: null };
+      finger.current = { y: 0, travelled: 0 };
       dragShift.value = 0;
+      measureBox();
       setDragKey(key);
     },
-    [dragShift],
+    [dragShift, measureBox],
   );
   // The cards are short now: place the held one (its own layout usually comes first; this is
   // the fallback when its place did not change).
@@ -319,15 +394,18 @@ export default function ActiveWorkoutScreen() {
   const onSettle = useCallback(() => {
     const key = lift.current?.key ?? null;
     lift.current = null;
+    stopAutoScroll();
+    padTop.current = 0;
     dragShift.value = 0;
     setDragPad({ top: 0, bottom: 0 });
     setDragKey(null);
     // Back to full cards: bring the moved one into view once it has its new place.
     if (key) setTimeout(() => useWorkoutUi.getState().requestScroll(key), 150);
-  }, [dragShift]);
+  }, [dragShift, stopAutoScroll]);
   const onRowLayout = useCallback(
-    (key: string, y: number) => {
+    (key: string, y: number, h: number) => {
       rowY.current[key] = y;
+      rowH.current[key] = h;
       const abs = listTop.current + y;
       cardY.current[key] = abs;
       if (scrollToNew.current === key) {
@@ -413,6 +491,7 @@ export default function ActiveWorkoutScreen() {
   // so a plain dep would hand every card a fresh array and defeat their React.memo.
   const groupsKey = exercises.map((e) => e.supersetGroup ?? '').join(',');
   const dragItems = useMemo(() => exercises.map((ex) => ({ id: ex.key, ex })), [exercises]);
+  liveKeys.current = dragItems.map((d) => d.id);
   const existingGroups = useMemo(
     () =>
       [
@@ -688,6 +767,8 @@ export default function ActiveWorkoutScreen() {
             viewH.current = e.nativeEvent.layout.height;
           }}
           onScroll={(e) => {
+            // R-725: while the list scrolls itself the loop owns the place (a late event is an older one).
+            if (autoFrame.current != null) return;
             const y = e.nativeEvent.contentOffset.y;
             scrollY.current = y;
             const l = lift.current;
@@ -807,6 +888,7 @@ export default function ActiveWorkoutScreen() {
                 onSettle={onSettle}
                 onRowLayout={onRowLayout}
                 shift={dragShift}
+                onDragMove={onDragMove}
               />
               {dragPad.bottom > 0 ? <View style={{ height: dragPad.bottom }} /> : null}
             </View>

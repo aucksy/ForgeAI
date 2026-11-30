@@ -29,17 +29,17 @@ const TOP = 150;
 const BOTTOM = 750;
 
 describe('R-725 the list scrolls while a held card nears an edge (F283)', () => {
-  it.fails('does not scroll while the finger is in the middle of the list', () => {
+  it('does not scroll while the finger is in the middle of the list', () => {
     expect(edgeSpeed(450, -200, TOP, BOTTOM)).toBe(0);
     expect(edgeSpeed(450, 200, TOP, BOTTOM)).toBe(0);
   });
 
-  it.fails('scrolls up near the top edge and down near the bottom edge', () => {
+  it('scrolls up near the top edge and down near the bottom edge', () => {
     expect(edgeSpeed(TOP + 20, -300, TOP, BOTTOM)).toBeLessThan(0);
     expect(edgeSpeed(BOTTOM - 20, 300, TOP, BOTTOM)).toBeGreaterThan(0);
   });
 
-  it.fails('goes faster the closer the finger is to the edge, fastest at and past it', () => {
+  it('goes faster the closer the finger is to the edge, fastest at and past it', () => {
     const far = Math.abs(edgeSpeed(TOP + 50, -300, TOP, BOTTOM));
     const near = Math.abs(edgeSpeed(TOP + 10, -300, TOP, BOTTOM));
     const at = Math.abs(edgeSpeed(TOP, -300, TOP, BOTTOM));
@@ -53,7 +53,7 @@ describe('R-725 the list scrolls while a held card nears an edge (F283)', () => 
     expect(Math.abs(edgeSpeed(TOP - 80, -300, TOP, BOTTOM, 64, 500))).toBe(500);
   });
 
-  it.fails('only scrolls the way the finger went: a card lifted at the bottom edge and moved up does not scroll down', () => {
+  it('only scrolls the way the finger went: a card lifted at the bottom edge and moved up does not scroll down', () => {
     // Lifted 10 dp above the bottom edge, then moved up 30 dp: still inside the bottom zone.
     expect(edgeSpeed(BOTTOM - 40, -30, TOP, BOTTOM)).toBe(0);
     // Lifted 10 dp under the top edge and not moved yet: nothing scrolls on the lift alone.
@@ -61,11 +61,11 @@ describe('R-725 the list scrolls while a held card nears an edge (F283)', () => 
     expect(edgeSpeed(TOP + 10, -40, TOP, BOTTOM)).toBeLessThan(0);
   });
 
-  it.fails('a short list box keeps a middle where nothing scrolls', () => {
+  it('a short list box keeps a middle where nothing scrolls', () => {
     expect(edgeSpeed(200, -100, 150, 250)).toBe(0);
   });
 
-  it.fails('each frame moves by speed x time, a long frame counts as 50 ms, and never past the ends', () => {
+  it('each frame moves by speed x time, a long frame counts as 50 ms, and never past the ends', () => {
     expect(autoScrollStep(1000, -800, 16, 0, 3000)).toBeCloseTo(1000 - 12.8, 5);
     expect(autoScrollStep(1000, 800, 400, 0, 3000)).toBeCloseTo(1040, 5);
     expect(autoScrollStep(10, -800, 50, 0, 3000)).toBe(0);
@@ -78,13 +78,13 @@ describe('R-725 the list scrolls while a held card nears an edge (F283)', () => 
 });
 
 describe('R-725 the drop lands where the held card is shown (A-64)', () => {
-  it.fails('the drop place is worked out again when the list moves, not only when the finger does', () => {
+  it('the drop place is worked out again when the list moves, not only when the finger does', () => {
     const d = read('tracker/components/DragList.tsx');
     expect(d).toContain('useAnimatedReaction(');
     expect(d).toMatch(/useAnimatedReaction\(\s*\(\)\s*=>[\s\S]{0,200}dy\.value \+ extra\.value/);
   });
 
-  it.fails('the release works the drop place out fresh, never from a value set on the last finger move', () => {
+  it('the release works the drop place out fresh, never from a value set on the last finger move', () => {
     const d = read('tracker/components/DragList.tsx');
     expect(d).not.toContain('runOnJS(onDrop)(from.value, to.value)');
     const end = d.indexOf('.onEnd(');
@@ -92,7 +92,7 @@ describe('R-725 the drop lands where the held card is shown (A-64)', () => {
     expect(d.slice(end, end + 600)).toContain('dropIndex(heights.value, gap, from.value, dy.value + extra.value)');
   });
 
-  it.fails('the workout screen never sets the held card from a scroll remembered before the cards folded', () => {
+  it('the workout screen never sets the held card from a scroll remembered before the cards folded', () => {
     const a = read('app/session/active.tsx');
     expect(a).not.toContain('dragShift.value = scrollY.current - desired');
     // The planned place is scrolled to once the spacers are drawn, and that place is what counts.
@@ -128,12 +128,12 @@ describe('R-725 family guard: every press-and-hold list', () => {
     expect(u).toContain('app/session/active.tsx');
   });
 
-  it.fails('every other drag list scrolls while a card is held (passes onDragMove)', () => {
+  it('every other drag list scrolls while a card is held (passes onDragMove)', () => {
     const missing = users().filter((f) => !(f in NO_AUTO_SCROLL) && !read(f).includes('onDragMove={'));
     expect(missing).toEqual([]);
   });
 
-  it.fails('the drag list reports the finger to its screen, and the workout screen scrolls by it', () => {
+  it('the drag list reports the finger to its screen, and the workout screen scrolls by it', () => {
     const d = read('tracker/components/DragList.tsx');
     expect(d).toMatch(/onDragMove\?: \(absoluteY: number, travelled: number\) => void/);
     expect(d).toContain('e.absoluteY, e.translationY');

@@ -14,6 +14,12 @@
  *    `shift` moves the held card by a set amount (the screen keeps it under the finger while the
  *    cards around it shrink).
  *
+ * R-725 (F283 + A-64, 30 Nov 2026): `onDragMove` reports the finger's place on screen and how far it
+ * went, so the screen can scroll its list while a card is held near an edge. The drop place is worked
+ * out again whenever the held card moves on screen, by the finger OR by `shift` (a scroll, the cards
+ * folding), and once more at the release: it used to follow the finger only, so a card shown at one
+ * place could land at another.
+ *
  * Maths in ../lib/dragOrder.ts (tested). Built on react-native-gesture-handler + reanimated, which
  * the app already ships (no new native code).
  */
@@ -21,7 +27,15 @@
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { runOnJS, runOnUI, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, {
+  runOnJS,
+  runOnUI,
+  useAnimatedReaction,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
 
 import { tap } from '@/lib/haptics';
 
@@ -44,6 +58,7 @@ export function DragList<T extends { id: string }>({
   onSettle,
   onRowLayout,
   shift,
+  onDragMove,
 }: {
   items: readonly T[];
   gap: number;
@@ -59,6 +74,8 @@ export function DragList<T extends { id: string }>({
   onRowLayout?: (id: string, y: number, height: number) => void;
   /** Extra offset (px) for the held card, set by the screen; 0 when absent. */
   shift?: SharedValue<number>;
+  /** R-725: while a card is held, the finger's place on screen (dp) and how far it went since the lift. */
+  onDragMove?: (absoluteY: number, travelled: number) => void;
 }) {
   const heights = useSharedValue<number[]>(items.map(() => 0));
   // Which card is held, by id (not index: the new order re-numbers the rows before the lift is
@@ -67,6 +84,8 @@ export function DragList<T extends { id: string }>({
   const from = useSharedValue(-1);
   const to = useSharedValue(-1);
   const dy = useSharedValue(0);
+  // R-725: true only while a finger holds a card (the drop place stops following once it is let go).
+  const live = useSharedValue(false);
   const noShift = useSharedValue(0);
   const extra = shift ?? noShift;
   const dragging = useRef(false);
@@ -88,8 +107,8 @@ export function DragList<T extends { id: string }>({
   }, [idsKey, drops, fromId, from, to, dy]);
 
   // Callbacks read the latest props through a ref, so the rows (memoised) keep stable props.
-  const latest = useRef({ idsKey, onReorder, onLift, onSettle, onRowLayout });
-  latest.current = { idsKey, onReorder, onLift, onSettle, onRowLayout };
+  const latest = useRef({ idsKey, onReorder, onLift, onSettle, onRowLayout, onDragMove });
+  latest.current = { idsKey, onReorder, onLift, onSettle, onRowLayout, onDragMove };
 
   const drop = useCallback(
     (f: number, t: number) => {
@@ -123,6 +142,24 @@ export function DragList<T extends { id: string }>({
 
   const crossed = useCallback(() => tap(), []);
 
+  const moved = useCallback((y: number, travelled: number) => latest.current.onDragMove?.(y, travelled), []);
+
+  // R-725 (A-64): where the held card would land, worked out whenever it moves on screen (the finger,
+  // or `shift` when the list scrolls or the cards fold) or the cards change height, never only on a
+  // finger move. A light buzz each time it passes another card.
+  useAnimatedReaction(
+    () => ({ at: dy.value + extra.value, heights: heights.value }),
+    (now) => {
+      if (!live.value || fromId.value === '' || from.value < 0) return;
+      const t = dropIndex(now.heights, gap, from.value, now.at);
+      if (t !== to.value) {
+        to.value = t;
+        runOnJS(crossed)();
+      }
+    },
+    [gap, crossed],
+  );
+
   const rowLayout = useCallback((id: string, y: number, h: number) => latest.current.onRowLayout?.(id, y, h), []);
 
   return (
@@ -141,12 +178,13 @@ export function DragList<T extends { id: string }>({
           from={from}
           to={to}
           dy={dy}
+          live={live}
           extra={extra}
           onLift={lifted}
           onDrop={drop}
           onCancel={cancelled}
-          onCross={crossed}
           onRowLayout={rowLayout}
+          onMove={onDragMove ? moved : undefined}
         />
       ))}
     </View>
@@ -165,12 +203,13 @@ const DragRow = memo(function DragRow({
   from,
   to,
   dy,
+  live,
   extra,
   onLift,
   onDrop,
   onCancel,
-  onCross,
   onRowLayout,
+  onMove,
 }: {
   item: { id: string };
   index: number;
@@ -183,12 +222,14 @@ const DragRow = memo(function DragRow({
   from: SharedValue<number>;
   to: SharedValue<number>;
   dy: SharedValue<number>;
+  live: SharedValue<boolean>;
   extra: SharedValue<number>;
   onLift: (id: string) => void;
   onDrop: (from: number, to: number) => void;
   onCancel: () => void;
-  onCross: () => void;
   onRowLayout: (id: string, y: number, height: number) => void;
+  /** R-725: the finger's place on screen and how far it went (only when the screen asked for it). */
+  onMove?: (absoluteY: number, travelled: number) => void;
 }) {
   const id = item.id;
   // Written on the UI thread, one card at a time: every card measures itself in the same burst
@@ -214,22 +255,22 @@ const DragRow = memo(function DragRow({
           from.value = index;
           to.value = index;
           dy.value = 0;
+          live.value = true;
           runOnJS(onLift)(id);
         })
         .onUpdate((e) => {
+          // The drop place follows in DragList's reaction (the finger and the list's own moves).
           dy.value = e.translationY;
-          const t = dropIndex(heights.value, gap, index, e.translationY + extra.value);
-          // A light buzz each time the held card passes another one.
-          if (t !== to.value) {
-            to.value = t;
-            runOnJS(onCross)();
-          }
+          if (onMove) runOnJS(onMove)(e.absoluteY, e.translationY);
         })
         .onEnd((_e, success) => {
+          live.value = false;
           // Only a real release saves; a cancelled drag (another gesture took over) moves nothing.
-          if (success) runOnJS(onDrop)(from.value, to.value);
+          // R-725 (A-64): the place is worked out fresh here, from where the card is shown now.
+          if (success) runOnJS(onDrop)(from.value, dropIndex(heights.value, gap, from.value, dy.value + extra.value));
         })
         .onFinalize((_e, success) => {
+          if (fromId.value === id) live.value = false;
           if (!success && fromId.value === id) {
             fromId.value = '';
             from.value = -1;
@@ -238,7 +279,7 @@ const DragRow = memo(function DragRow({
             runOnJS(onCancel)();
           }
         }),
-    [enabled, id, index, gap, heights, fromId, from, to, dy, extra, onLift, onDrop, onCancel, onCross],
+    [enabled, id, index, gap, heights, fromId, from, to, dy, live, extra, onLift, onDrop, onCancel, onMove],
   );
 
   const animated = useAnimatedStyle(() => {

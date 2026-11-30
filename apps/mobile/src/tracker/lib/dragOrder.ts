@@ -4,7 +4,8 @@
  * and run unchanged inside the animation (worklet) code:
  *  - `dropIndex`: where the dragged card would land, from the cards' heights and how far it moved;
  *  - `shiftFor`: how far each other card slides to make the gap;
- *  - `movedIds`: the new order to save.
+ *  - `movedIds`: the new order to save;
+ *  - `edgeSpeed` / `autoScrollStep`: the list scrolling by itself near an edge (R-725).
  */
 
 /**
@@ -45,6 +46,42 @@ export function shiftFor(i: number, from: number, to: number, draggedHeight: num
   if (to > from && i > from && i <= to) return -(draggedHeight + gap);
   if (to < from && i < from && i >= to) return draggedHeight + gap;
   return 0;
+}
+
+/**
+ * R-725 (F283, 30 Nov 2026): how fast (dp a second, up is -) the list scrolls by itself while a held
+ * card's finger is at `fingerY` and the list's box runs from `top` to `bottom` on screen. Nothing in the
+ * middle; inside the `zone` next to an edge it speeds up the closer the finger gets, and is fastest at
+ * and past the edge (`max`). Only the way the finger went (`travelled` since the lift, more than a
+ * small wobble): a card lifted near an edge does not scroll on the lift alone, nor towards the edge
+ * it is moving away from. A short box keeps a still middle (each zone is at most a third of it).
+ */
+export function edgeSpeed(fingerY: number, travelled: number, top: number, bottom: number, zone = 64, max = 800): number {
+  'worklet';
+  const ARM = 16;
+  if (!(bottom > top)) return 0;
+  const inner = Math.min(zone, (bottom - top) / 3);
+  if (travelled < -ARM && fingerY < top + inner) {
+    return -max * Math.min(1, Math.max(0.1, (top + inner - fingerY) / inner));
+  }
+  if (travelled > ARM && fingerY > bottom - inner) {
+    return max * Math.min(1, Math.max(0.1, (fingerY - (bottom - inner)) / inner));
+  }
+  return 0;
+}
+
+/**
+ * R-725: the next scroll place for one frame of the auto-scroll: `speed` (dp a second) times the
+ * frame's time (a long frame counts as 50 ms, so a stall never jumps), never past `lo` / `hi`, and
+ * never back from a place already past an end (a list shorter than the planned place stays put).
+ */
+export function autoScrollStep(y: number, speed: number, dtMs: number, lo: number, hi: number): number {
+  'worklet';
+  const dt = Math.min(Math.max(dtMs, 0), 50);
+  const next = y + (speed * dt) / 1000;
+  if (speed > 0) return Math.max(y, Math.min(next, hi));
+  if (speed < 0) return Math.min(y, Math.max(next, lo));
+  return y;
 }
 
 /** The ids with the one at `from` moved to `to`. Null when nothing moved. */
