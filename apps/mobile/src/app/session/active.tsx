@@ -15,7 +15,8 @@ import { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DangerLink } from '@/components/DangerLink';
-import { EmptyState, GhostButton, Icon, IconButton, PrimaryButton, Screen, UndoBar, askConfirm } from '@/components/ui';
+import { EmptyState, GhostButton, Icon, IconButton, PrimaryButton, Screen, askConfirm } from '@/components/ui';
+import { UndoBarSpot } from '@/components/UndoBarSpot';
 import { useDashboard } from '@/store/dashboardStore';
 import { color, radius, space, type } from '@/theme/tokens';
 
@@ -863,7 +864,7 @@ export default function ActiveWorkoutScreen() {
           ) : null}
           {lastCopy ? (
             <View style={{ marginBottom: space.sm }}>
-              <UndoBar
+              <UndoBarSpot
                 key={lastCopy.id}
                 message={copiedText(lastCopy.count)}
                 onAction={undoCopy}
@@ -873,7 +874,7 @@ export default function ActiveWorkoutScreen() {
           ) : null}
           {lastRest ? (
             <View style={{ marginBottom: space.sm }}>
-              <UndoBar key={lastRest.id} message={lastRest.text} onAction={undoRest} onDismiss={() => dismissRest(lastRest.id)} />
+              <UndoBarSpot key={lastRest.id} message={lastRest.text} onAction={undoRest} onDismiss={() => dismissRest(lastRest.id)} />
             </View>
           ) : null}
           {leftOut && !entry ? (

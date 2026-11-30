@@ -22,7 +22,8 @@ import { AccessibilityInfo, ActivityIndicator, AppState, Platform, Pressable, Te
 import { ChipGroup } from '@/components/settings/ChipGroup';
 import type { ChipOption } from '@/components/settings/ChipGroup';
 import { ageToText, EXPERIENCE_OPTIONS, heightForUnits, heightToText } from '@/components/settings/profileFields';
-import { Card, Icon, LoadError, UndoBar } from '@/components/ui';
+import { Card, Icon, LoadError } from '@/components/ui';
+import { UndoBarSpot } from '@/components/UndoBarSpot';
 import { useAnnounce } from '@/components/ui/useAnnounce';
 import { phoneBackupWords } from '@/cloud/ageRule';
 import { getProfile } from '@/db/repos/userRepo';
@@ -645,7 +646,7 @@ export function ProfileCard({
         <FieldError message={errors.phone} />
         {undoPhone ? (
           <View style={{ marginTop: space.sm }}>
-            <UndoBar
+            <UndoBarSpot
               key={undoPhone}
               message="Number removed"
               onAction={undoRemovePhone}

@@ -52,6 +52,12 @@
     "apps/mobile/qa/*.yaml that quote a changed line (the welcome's link in many flows' comments; sub-other-ways, tour-first-run, phase1-a, uat-r658-wa-check, uat-rel-f198-dots, uat-rel-f203-phone-sign-in, uat-rel-look-chips, uat-rel-look, uat-rel-r632-erase; uat-rel-11-backup and uat-rel-6-member checked and left: they quote Settings Backup's button, which is unchanged)",
     ".github/workflows/qa-device.yml (the parts list in the 'only' description)",
     "scripts/ci/qa_shards.py (u704 in shard 5-uat-b)",
+    "apps/mobile/src/components/UndoBarSpot.tsx (new: R-704 escape, every Undo bar goes through it)",
+    "apps/mobile/src/lib/undoBarsShowing.ts (new: R-704 escape, the count of Undo bars on screen)",
+    "apps/mobile/src/app/(tabs)/workout.tsx, src/app/import/index.tsx, src/app/measures/index.tsx, src/app/session/active.tsx, src/components/settings/ProfileCard.tsx (R-704 escape: UndoBar -> UndoBarSpot only)",
+    "apps/mobile/test/lib/undoBarHidesBubble.test.ts (new: R-704 escape rule + family check)",
+    "apps/mobile/test/tracker/muscleTipUndoBar.test.ts (R-704 escape: reads <UndoBarSpot)",
+    "apps/mobile/qa/uat-rel-r482-a-add.yaml, uat-rel-r482-d-swap.yaml, uat-rel-r482-g-shoulder.yaml (R-704 escape: the button is gone over an Undo bar, back after)",
     "docs/designs/R-704.md",
     "docs/changes/R-704.json"
   ],
@@ -162,7 +168,14 @@
       "note": "u704 green on both profiles on 3 commits; life events by log; neighbours green"
     }
   ],
-  "escapes": [],
+  "escapes": [
+    {
+      "date": "2026-11-30",
+      "seen": "Phone run 46401901623 (qa-out, uat-release/rel-r482-a2-added-undo-bar.png; same in d2 and g2 swapped-undo-bar): after commit 20f7d99b3 moved the round help button lower to its true spot, it sat on top of the 'Undo' word of the Undo bar on the Workout tab ('Standing Calf Raise added to your Legs routine. Undo'). A member who taps Undo opens 'Help and feedback' instead, and the routine change stays.",
+      "gate": "G6: the phone pictures of the Undo bar (rel-r482-a2/d2/g2) were taken on the run after the move but not looked at; no flow asserted the button is off an Undo bar.",
+      "fix": "Owner's decision: while ANY Undo bar is on screen the round button hides; it comes back when the bar goes (about 6 s); it does not move up. Every Undo bar now goes through components/UndoBarSpot.tsx (the frozen UndoBar unchanged), which holds a count in lib/undoBarsShowing.ts while on screen; showsFloatingButton hides the button while the count is above 0. Family: Workout tab, Import, Body (measures), Settings profile card (Number removed), live workout (routed for one rule; it has no floating button). Family check test/lib/undoBarHidesBubble.test.ts fails if any file outside components/ui draws or imports UndoBar directly. Flows uat-rel-r482-a/d/g now assert the button is gone while each Undo bar shows and back after. Other bottom bars searched (RecordToast, RestTimerBar, MachineInUse, the live workout's own Undo line): all on the live workout screen, which has no floating button."
+    }
+  ],
   "iphone": {
     "machine_tag": "check",
     "tag": "check",

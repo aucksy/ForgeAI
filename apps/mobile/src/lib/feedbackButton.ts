@@ -130,9 +130,13 @@ export function parseSpot(raw: string | null | undefined): ButtonSpot {
 /**
  * Does the floating button show on this screen right now? R-452: a reply from the MettleUp team that is not
  * read yet (`unread`) brings it back even when the member switched it off, until they read the reply.
+ * R-704 escape (30 Nov 2026, phone run 46401901623): `undoBars` = how many Undo bars are on screen now
+ * (lib/undoBarsShowing.ts). While one shows the button hides, so a tap on "Undo" is never a tap on the button;
+ * it comes back when the bar goes (about 6 s). It hides rather than moves up, so it never jumps.
  */
-export function showsFloatingButton(p: { pathname: string; enabled: boolean; keyboardOpen: boolean; unread?: number }): boolean {
+export function showsFloatingButton(p: { pathname: string; enabled: boolean; keyboardOpen: boolean; unread?: number; undoBars?: number }): boolean {
   if ((!p.enabled && !(p.unread && p.unread > 0)) || p.keyboardOpen) return false;
+  if (p.undoBars && p.undoBars > 0) return false;
   return !HIDDEN_ON.has(normalPath(p.pathname));
 }
 

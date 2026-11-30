@@ -30,7 +30,8 @@ import { PlanEndsCard } from '@/shop/PlanEndsCard';
 import { GymAddedYouCard } from '@/shop/GymAddedYouCard';
 import { WatchInstallCard } from '@/components/WatchInstallCard';
 import { StraightInNoteCard } from '@/onboarding/components/StraightInNoteCard';
-import { Card, GhostButton, Screen, UndoBar, askConfirm } from '@/components/ui';
+import { Card, GhostButton, Screen, askConfirm } from '@/components/ui';
+import { UndoBarSpot } from '@/components/UndoBarSpot';
 import { todayISO } from '@/lib/date';
 import { runGuarded } from '@/lib/guardedAction';
 import { thud } from '@/lib/haptics';
@@ -523,7 +524,7 @@ export default function WorkoutScreen() {
           tip was, inside the page, so a member who had scrolled down never saw it (phone run 43564289562). */}
       {tipUndo ? (
         <View pointerEvents="box-none" style={{ position: 'absolute', left: space.screenX, right: space.screenX, bottom: space.md }}>
-          <UndoBar
+          <UndoBarSpot
             key={tipUndo.key}
             message={tipUndo.message}
             onAction={() => {

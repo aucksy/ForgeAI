@@ -53,6 +53,8 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: 'Dumbbell Shoulder Press now replaces Cable Fly in your Push routine\.'
     timeout: 6000
+# R-704 escape (run 46401901623): the round feedback button hides while an Undo bar shows, so it never sits on Undo
+- assertNotVisible: '^Send feedback about this screen.*'
 - takeScreenshot: rel-r482-g2-swapped-undo-bar
 # in-view: the Undo bar floats at the bottom of the screen (it goes after ~6 s, no time for a scroll)
 - tapOn:
@@ -68,6 +70,10 @@ appId: com.mettleup.app
       FIND: 'Your routines give your shoulders 3 sets a week and your chest 11\. Add 3 sets of Dumbbell Shoulder Press to your Push routine, or swap Cable Fly for it\?'
 - assertNotVisible: 'Dumbbell Shoulder Press now replaces.*'
 - takeScreenshot: rel-r482-g3-undone-tip-back
+# in-view: R-704 escape: the bar has gone, so the round feedback button (pinned, never in the page) is back
+- extendedWaitUntil:
+    visible: '^Send feedback about this screen.*'
+    timeout: 5000
 - runFlow:
     file: sub-find.yaml
     env:
@@ -113,6 +119,8 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: 'Dumbbell Shoulder Press added to your Push routine\.'
     timeout: 6000
+# R-704 escape (run 46401901623): the round feedback button hides while an Undo bar shows, so it never sits on Undo
+- assertNotVisible: '^Send feedback about this screen.*'
 - takeScreenshot: rel-r482-g5a-added-undo-bar
 - extendedWaitUntil:
     notVisible: 'Dumbbell Shoulder Press added to your Push routine\.'

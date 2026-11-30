@@ -14,7 +14,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { StatHeading, leavePage } from '@/components/stats/parts';
-import { askConfirm, Card, Chip, EmptyState, Icon, IconButton, LoadError, Screen, Skeleton, UndoBar } from '@/components/ui';
+import { askConfirm, Card, Chip, EmptyState, Icon, IconButton, LoadError, Screen, Skeleton } from '@/components/ui';
+import { UndoBarSpot } from '@/components/UndoBarSpot';
 import { CHIP_TOUCH_SLOP } from '@/components/ui/Chip';
 import { getBodyWeightHistory } from '@/db/repos/userRepo';
 import { qaRead } from '@/lib/qaFault';
@@ -548,7 +549,7 @@ export default function MeasuresScreen() {
       />
       {lastUndo ? (
         <FloatAtBottom>
-          <UndoBar
+          <UndoBarSpot
             key={`${undo.length}`}
             message={undoFailed ? "Couldn't undo it. Try again." : undo.length === 1 ? undoText(lastUndo) : `${undo.length} changes to your measures`}
             actionLabel={undo.length === 1 ? 'Undo' : 'Undo all'}

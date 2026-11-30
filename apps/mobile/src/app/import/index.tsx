@@ -24,7 +24,8 @@ import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
-import { Card, GhostButton, Icon, PrimaryButton, Screen, UndoBar, askConfirm } from '@/components/ui';
+import { Card, GhostButton, Icon, PrimaryButton, Screen, askConfirm } from '@/components/ui';
+import { UndoBarSpot } from '@/components/UndoBarSpot';
 import { InlineError } from '@/components/ui/InlineError';
 import { countOwnWorkouts, isDemoData, prepareImportOverDemo } from '@/onboarding/db/dataActions';
 import { replaceConfirmBody, replaceImpact, restoreSafetyCopy, takeSafetyCopy, type SafetyCopy } from '@/onboarding/db/importSafety';
@@ -882,7 +883,7 @@ export default function ImportScreen() {
       {phase === 'done' && result ? (
         <View style={{ gap: space.lg }}>
           {undoBar ? (
-            <UndoBar message={undoBar} actionLabel="Undo" onAction={() => void onUndo()} onDismiss={() => setUndoBar(null)} />
+            <UndoBarSpot message={undoBar} actionLabel="Undo" onAction={() => void onUndo()} onDismiss={() => setUndoBar(null)} />
           ) : null}
           <Card style={{ alignItems: 'center', paddingVertical: space.xl, gap: space.sm }}>
             <Icon name="check" size={30} color={color.accent} />

@@ -110,6 +110,8 @@ appId: com.mettleup.app
     timeout: 6000
 # in-view: the bar's Undo button, on screen with no scroll (the bug: it was above the screen)
 - assertVisible: 'Undo: Standing Calf Raise added to your Legs routine\.|^Undo$'
+# R-704 escape (run 46401901623): the round feedback button hides while an Undo bar shows, so it never sits on Undo
+- assertNotVisible: '^Send feedback about this screen.*'
 - takeScreenshot: rel-r482-a2-added-undo-bar
 # in-view: the Undo bar floats at the bottom of the screen (it goes after ~6 s, no time for a scroll)
 - tapOn:
@@ -125,6 +127,10 @@ appId: com.mettleup.app
       FIND: 'None of your routines trains your calves\. Add 3 sets of Standing Calf Raise to your Legs routine\?'
 - assertNotVisible: 'Standing Calf Raise added to your Legs routine\.'
 - takeScreenshot: rel-r482-a3-undone-tip-back
+# in-view: R-704 escape: the bar has gone, so the round feedback button (pinned, never in the page) is back
+- extendedWaitUntil:
+    visible: '^Send feedback about this screen.*'
+    timeout: 5000
 - runFlow:
     file: sub-find.yaml
     env:
@@ -177,6 +183,10 @@ appId: com.mettleup.app
 - assertNotVisible: 'None of your routines.*'
 - assertNotVisible: 'Your routines give.*'
 - takeScreenshot: rel-r482-a5-added-no-tip
+# in-view: R-704 escape: the bar has gone, so the round feedback button (pinned, never in the page) is back
+- extendedWaitUntil:
+    visible: '^Send feedback about this screen.*'
+    timeout: 5000
 - runFlow:
     file: sub-find.yaml
     env:

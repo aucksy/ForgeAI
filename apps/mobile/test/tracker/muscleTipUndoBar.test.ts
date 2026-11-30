@@ -62,7 +62,7 @@ describe('the Undo line after Add and after Swap (words unchanged)', () => {
   it('the Workout tab shows the Undo bar with that line after both, and Undo puts the routine back', () => {
     expect(TAB).toMatch(/const done = await applyMuscleTip\(tip, how\);/);
     expect(TAB).toMatch(/if \(done\) \{\s*setTipUndo\(\{ done, message: tipUndoLine\(tip, done\), key: Date\.now\(\) \}\);/);
-    expect(TAB).toMatch(/<UndoBar\s+key=\{tipUndo\.key\}\s+message=\{tipUndo\.message\}/);
+    expect(TAB).toMatch(/<UndoBarSpot\s+key=\{tipUndo\.key\}\s+message=\{tipUndo\.message\}/);
     expect(TAB).toMatch(/undoMuscleTip\(done\)/);
     // Default label: the button reads "Undo".
     expect(TAB.slice(TAB.indexOf('key={tipUndo.key}'), TAB.indexOf('key={tipUndo.key}') + 600)).not.toMatch(/actionLabel=/);
@@ -74,7 +74,7 @@ describe('the Undo bar is on screen whatever the page scroll', () => {
     const bar = TAB.indexOf('key={tipUndo.key}');
     expect(bar).toBeGreaterThan(TAB.indexOf('</Screen>'));
     expect(TAB.indexOf('</UpNextCard>')).toBeLessThan(TAB.indexOf('</Screen>'));
-    expect(TAB.match(/<UndoBar/g)).toHaveLength(1);
+    expect(TAB.match(/<UndoBarSpot/g)).toHaveLength(1);
   });
   it('it floats at the bottom, just above the tab bar, and lets taps through around it', () => {
     const holder = TAB.slice(TAB.lastIndexOf('<View', TAB.indexOf('key={tipUndo.key}')), TAB.indexOf('key={tipUndo.key}'));

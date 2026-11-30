@@ -44,6 +44,7 @@ import {
   type ScreenRoom,
 } from '@/lib/feedbackButton';
 import { useFeedbackButton } from '@/lib/feedbackButtonStore';
+import { useUndoBarsShowing } from '@/lib/undoBarsShowing';
 import { useGymShop } from '@/shop/gymStore';
 import { color, radius, shadow, space, type } from '@/theme/tokens';
 
@@ -64,6 +65,8 @@ export function FeedbackButtonHost() {
   const spot = useFeedbackButton((s) => s.spot);
   const sheetFor = useFeedbackButton((s) => s.sheetFor);
   const unread = useHelpHistory((s) => unreadReplies(s.items));
+  // R-704 escape: hidden while an Undo bar is on screen (it sat on the bar's "Undo" word, run 46401901623).
+  const undoBars = useUndoBarsShowing((s) => s.count);
 
   useEffect(() => {
     void useFeedbackButton.getState().load();
@@ -92,7 +95,7 @@ export function FeedbackButtonHost() {
     () => ({ width, height, insetTop: insets.top, insetBottom: insets.bottom, bottomClear: bottomClearFor(pathname) }),
     [width, height, insets.top, insets.bottom, pathname],
   );
-  const shows = loaded && sheetFor == null && showsFloatingButton({ pathname, enabled, keyboardOpen: kb != null, unread });
+  const shows = loaded && sheetFor == null && showsFloatingButton({ pathname, enabled, keyboardOpen: kb != null, unread, undoBars });
 
   return (
     <>
