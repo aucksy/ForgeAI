@@ -68,34 +68,34 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Build commit 450839c1e on main (tests from 20f7e5b3b flipped to passing). CI 46401732760 failed 5 unit tests: 4 were source checks that follow the changed screens (mettleUpMark, muscleTipUndoBar, settingsJoinGym, BUY_HINT), fixed in c3c3e9008 (CI 46404598735 green); the fifth, r720IphoneRestAlert, is R-720's. Code-review fixes 51a223268 (CI 46404231723). iPhone first-screens checks 176be6b9b (CI 46404962158: mobile green, only the dashboard What's new line over 220 characters failed, cut in c1fd5103f, CI 46407819239: only the Panel Worker help article over 120 words failed, cut in ca8ed5619, CI 46410833332 green). UAT flow fix 1195ba2f3 (CI 46412055199 green). G5 word fix d93c0f53f (CI 46419695226: mobile typecheck and unit tests green; attempt 1 failed only at the dashboard build when the font download failed, a network flake; attempt 2 built the dashboard and failed only on the admin-panel test R-593 Today (waits 61 s for a new alert, saw none), which this commit does not touch: the commit before it, 4b8cb8ee4, passed in full in CI 46418575981, and the next main commit containing d93c0f53f is CI 46423910938 on b4e0376dc: the check job (typecheck, unit tests, dashboard build, admin journeys with R-593 Today) passed; only the Razorpay real-API test failed, because Razorpay answered 429 too many requests). Each CI ran typecheck (mobile), unit tests in UTC, Asia/Kolkata and America/New_York, the phone-test scroll lint, the No Gaps card check and the iPhone parity gate.",
       "checks": {
-        "iphone_build": ""
+        "iphone_build": "iPhone run 46417264542 (ios.yml on 8c59ae31f, which contains every R-721 code commit through 1195ba2f3; d93c0f53f after it changed only Android-only words and an icon): build for the iPhone simulator, Apple basics, install-open-photograph, First screens (Maestro, with the R-721 asserts: no PLUS pill, no \"Connect your gym membership\" card, no Plan row, no Plus words), One full workout and Save to phone gallery all passed. Its last step, the rest alert outside the app, is R-720's and was still running when this was written. The earlier iPhone run 46405001285 on 176be6b9b also passed First screens with the R-721 asserts; it was red only on R-720's \"Skip rest\" step and an older photo-ask problem (already failing in 46393226788)."
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Code review (helper, high) at G4: fixed in 51a223268 (gym-folder loophole closed with own_routines_in_gym_folders, Hevy link error, multi-file re-check, demo plan excluded). Picture reviews on before and after pairs: fresh-eyes-screens 21 findings, screen-critic 24. Fixed in d93c0f53f: \"To check your number\" read as a membership number, now \"your mobile number\" (Gym tab card and Plan page); the magnifier on the \"Connect your gym membership\" button means only search and made the label wrap, removed on both buttons that open Find my gym. Not defects: the critic's \"PLUS pill shows on Basic\" was a guess from picture order (u461 and u721 assert no pill on Basic at the top of the Workout tab, runs 46412125770 and 46412120461); no price or buy button is the owner's decision (payments not live); Progress inside Profile is R-199; the chat bubble over content is R-704; the Demo data bar, the join card's inner box, the Edit routine header and the Settings order are older screens. Left for the owner: \"Plan\" now means the tier, a workout programme (\"Find a plan\") and a gym membership; two gym cards stack (\"Connect your gym membership\" over \"Join your gym\"); the pop-up title \"You have 6 routines of your own\" matches R-702's exercise pop-up and both reviewers flagged its tone; a folder like \"My PPL (6)\" counts as 6 routines.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
-        "iphone_pictures": ""
+        "pictures": "Device QA in the cloud. After: run 46402009113 and 46404988291 (default profile, u461 u702 u203, pictures rel-r461-03 06 08 09 10 13b 13c 13d 16, rel-r702-02 05 13) and run 46412125770 (owner profile, his phone size at large text, u461 u721 on 1195ba2f3, pictures rel-r721-01 to 07: Basic with 6 routines kept, the limit pop-up, Not now, the Plan page, the PLUS pill with gym Plus, the editor opening with gym Plus, reset). Before: u702 run 46365935820, ue-07 from 46372773161, and docs/uat/shots app-r-01 workout top, app-r-16 settings, app-r-21 gym join card. rel-r461-10 is the same as 09 (the connect state was not photographed); the Find my gym page itself is unchanged.",
+        "screen_facts": "No machine screen-facts trees for these screens: the feel_facts trees exist only for the live-workout feel part, which this change does not touch. The checks were done by flow instead: exact words asserted (pop-up text, Plan page rows, card body), no rupee sign anywhere (assertNotVisible), no PLUS pill on Basic with the Workout tab scrolled to its top (sub-uat-r721-top.yaml proves the top is in view before each pill check).",
+        "feel_review": "fresh-eyes-screens (member role, \"between sets, phone in one hand\" and \"setting up the app at home\") 21 findings; screen-critic (Nielsen's 10 plus the feel questions) 24 findings. Triage: 2 fixed in d93c0f53f (mobile number words, the magnifier icon); 8 not this change (R-199, R-704, older screens); 1 wrong reading (PLUS on Basic, disproved by the flows); 4 left for the owner (the word \"Plan\" with three meanings, two stacked gym cards, the pop-up title tone, a folder counting as several routines); the rest repeat these.",
+        "words": "member-words pass on the Gym tab card, the PLUS pill and what a screen reader says for it, the Settings Plan row and Plan page, the routine-limit pop-up and the What's new line (Android only), with a fresh-reader check and no Gemini (the owner did not ask for it). Help article cut to 120 words (ca8ed5619), the admin-panel news line to 220 characters (c1fd5103f). After the picture reviews, \"your number\" became \"your mobile number\" (d93c0f53f).",
+        "iphone_pictures": "Looked at the iPhone pictures from run 46405001285 (artifact 15380672246): ios-03-workout-tab shows the Workout tab with no PLUS pill next to the MettleUp mark; ios-05-gym-tab shows \"Join your gym\" with no \"Connect your gym membership\" card; ios-07-settings shows You, Workouts, Your gym (Join your gym) and Phone and watch, with no Plan row. iPhone stays fully open with no Plus words, as the owner decided."
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Proven by driven runs: the r721 unit tests (written to fail first in 20f7e5b3b) pass in CI 46412055199 and 46419695226; Device QA u461 and u721 passed on the owner profile (46412125770) and the default profile (46412120461) on 1195ba2f3; u461, u702 and u203 passed on both profiles in 46402009113, 46402003273, 46404988291 and 46404995640 (u721 failed there only on the old flow that checked the pill with the page scrolled, fixed in 1195ba2f3); u461 again after the word fix in 46420378475. Crash scans clean in every run. iPhone: ios-first-screens with the R-721 asserts (no pill, no connect card, no Plan row, no Plus words) passed in run 46417264542 (8c59ae31f) and in 46405001285 (176be6b9b); the full workout and save-to-gallery flows passed in 46417264542.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
-        "paired": "no watch data touched",
-        "iphone_flows": "",
-        "iphone_life_events": ""
+        "life_events": "Upgrade: 6 routines of the member's own made before the limit, then the free month ends (qa-plan day=31): all 6 stay (rel-r721-01). Free month ends while the app is open: the \"Your free month has ended\" sheet, closed (u461, u721). Gym Plus added and removed (qa-plan gym=..., reset=1): the pill comes and goes, New routine opens the editor (rel-r721-05, 06, 07). Gym membership ended: the Plan page says Basic and the gym's name (u461). The Workout tab keeps its scroll place: the pill checks swipe back to the top first (sub-uat-r721-top.yaml).",
+        "regression_30d": "R-702 (the 7-exercise limit) u702 passed in 46402009113, 46402003273, 46404988291, 46404995640; R-461 Plus u461 in every run listed; F203 phone sign-in u203 passed on both profiles; the routine import, programs and plan builder callers are covered by r721 unit tests (each refuses over the limit and lets gym routines through). The four older source checks that follow these screens were updated in c3c3e9008 and pass.",
+        "untested_neighbours": "Settings (the new Plan row, R-702's join row moved: settingsJoinGym test), the Gym tab with and without a gym (sub-gym-none.yaml accepts the connect card above the join card), Find my gym (opened from the card in u461), the routine editor (opened with gym Plus in u721), the What's new list (r721 test), the admin-panel news line and help article (CI).",
+        "new_person": "A new member: the first-screens flow on Android and iPhone passes; a new phone starts the 30-day free month with every feature (r721 unit tests on the trial clock); no pill, no limit during the free month.",
+        "paired": "No watch data changes, but the phone's watch lock (built in R-461) now really fires on Basic, and R-721 item 20 changes when: a lock waits until an open workout ends, an unlock goes at once (watchLockMove table, 10 rows, r721Keep.test.ts, green in CI 46412055199). The touches list does not name the watch; no paired run in the cloud. Named 2-minute check on his watch BEFORE the release: on a phone that is on Basic, start a workout - the watch keeps the workout; finish it - the watch says it needs MettleUp Plus; then give the phone gym Plus - the watch opens at once.",
+        "iphone_flows": "iPhone: ios-first-screens with the R-721 asserts (no pill, no connect card, no Plan row, no Plus words) passed in run 46417264542 (8c59ae31f) and in 46405001285 (176be6b9b); the full workout and save-to-gallery flows passed in 46417264542.",
+        "iphone_life_events": "Not owed beyond first screens: on iPhone everything stays open and no Plus words show (memberPlan returns full access for iPhone; r721 unit tests and ios-first-screens assert no PLUS pill, no connect card, no Plan row and no Plus words)."
       }
     },
     "G7_delivered": {
@@ -124,6 +124,27 @@
       "A": 0,
       "B": 1,
       "C": 0
+    },
+    {
+      "at": "2026-11-30T19:50+05:30",
+      "gate": "G4",
+      "A": 3,
+      "B": 7,
+      "C": 1
+    },
+    {
+      "at": "2026-11-30T19:50+05:30",
+      "gate": "G5",
+      "A": 0,
+      "B": 6,
+      "C": 8
+    },
+    {
+      "at": "2026-11-30T19:50+05:30",
+      "gate": "G6",
+      "A": 0,
+      "B": 1,
+      "C": 3
     }
   ],
   "escapes": [],
