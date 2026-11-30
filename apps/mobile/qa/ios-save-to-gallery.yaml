@@ -10,6 +10,22 @@
 # stops the flow, and ios.yml lists the later pictures as missing.
 appId: com.mettleup.app
 ---
+# ---------------------------------------------------------------- 0. the iPhone's Photos count before the save
+# Run 46459442317 went green but saved nothing: the Library said "7 Photos" before and after. So the flow reads
+# the count here and step 9 checks it rose by exactly one. copyTextFrom keeps the text in maestro.copiedText,
+# which survives the sub-flows below (output.* may not); nothing else in this flow or its sub-flows copies text.
+- launchApp:
+    appId: com.apple.mobileslideshow
+# in-view: the Photos Library header holds its count under the title.
+- extendedWaitUntil:
+    visible: '.*\d+ (Photos|Photo|Items|Item)$'
+    timeout: 30000
+    optional: true
+- takeScreenshot: ios-19-iphone-photos-before
+# in-view: the same header, just seen.
+- copyTextFrom:
+    text: '.*\d+ (Photos|Photo|Items|Item)$'
+    optional: true
 - launchApp:
     clearState: true
     permissions:
@@ -212,3 +228,17 @@ appId: com.mettleup.app
     timeout: 20000
     optional: true
 - takeScreenshot: ios-27-iphone-photos-app
+# ---------------------------------------------------------------- 9. the Photos count rose by one
+# The count read in step 0 is still in maestro.copiedText. Keep it in output.before, read the header again, and
+# require exactly one more picture, so a run where the save silently failed can no longer pass.
+# (One brace-free expression each: Maestro ends a script at the first closing brace.)
+- evalScript: "${output.before = parseInt(maestro.copiedText.split(', ').pop())}"
+# in-view: the Photos Library header holds its count under the title.
+- extendedWaitUntil:
+    visible: '.*\d+ (Photos|Photo|Items|Item)$'
+    timeout: 20000
+# in-view: the same header, just seen.
+- copyTextFrom:
+    text: '.*\d+ (Photos|Photo|Items|Item)$'
+- takeScreenshot: ios-28-iphone-photos-after
+- assertTrue: "${parseInt(maestro.copiedText.split(', ').pop()) == output.before + 1}"
