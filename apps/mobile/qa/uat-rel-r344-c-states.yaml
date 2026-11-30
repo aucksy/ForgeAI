@@ -1,10 +1,11 @@
-# Part UAT, R-344 flow 3 of 3 (R-364: state changes, negative, interruptions). Same day as flow 2, so the
-# protein tip is used up (one every 3 days) and only the sleep line can appear.
-#  E: switch OFF, made-up 5 h 10 min sleep -> NO sleep line (the switch wins). A protein tip may show (it needs no sleep).
-#  F: switch ON again (already allowed: no second ask) -> the sleep line is back.
+# Part UAT, R-344 flow 3 of 3 (R-364: state changes, negative, interruptions; R-726: the weak-day card).
+# Same day as flow 2: every 20 kg workout is clearly lighter than flow 1's 40 kg, so the main line
+# always shows; only the sleep row under it changes.
+#  E: switch OFF, made-up 5 h 10 min sleep -> the main line, NO sleep row (the switch wins).
+#  F: switch ON again (already allowed: no second ask) -> the sleep row is back.
 #  Killed on the finish screen: the app opens again normally on the Workout tab.
 #  "Stop and remove MettleUp's access" -> the sleep switch goes back to Off; the next lighter
-#  workout G has no sleep line.
+#  workout G has the main line and no sleep row.
 appId: com.mettleup.app
 ---
 - launchApp
@@ -45,7 +46,12 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: '.*Lighter than previous\. Every workout counts\..*'
-- assertNotVisible: "You slept .*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Short sleep or too little protein over a few days can cause an off day\. Look after both\.'
+- assertNotVisible: "Last night you slept .*"
+- assertNotVisible: ".*Health Connect.*"
 - assertNotVisible: 'Test build: made-up sleep\.'
 - takeScreenshot: rel-r344-09-off-no-line
 # Large text pushes "Done" below the edge (run 41994649037, font 2.0).
@@ -88,8 +94,12 @@ appId: com.mettleup.app
     env:
       KG: "20"
 - extendedWaitUntil:
-    visible: 'You slept 5 h 10 min last night\. A weaker day after short sleep is normal\. Aim for 7 hours or more tonight\.'
+    visible: 'Short sleep or too little protein over a few days can cause an off day\. Look after both\.'
     timeout: 15000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Last night you slept 5 h 10 min\. Aim for 7 hours or more tonight\.'
 - takeScreenshot: rel-r344-10-on-again
 # ---------------------------------------------------------------- the app is killed on the finish screen
 - stopApp
@@ -97,7 +107,8 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Workout$"
     timeout: 30000
-- assertNotVisible: "You slept .*"
+- assertNotVisible: "Last night you slept .*"
+- assertNotVisible: ".*Look after both.*"
 - takeScreenshot: rel-r344-11-after-kill
 # ---------------------------------------------------------------- access removed later -> switch Off, no line
 - runFlow:
@@ -150,7 +161,12 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: '.*Lighter than previous\. Every workout counts\..*'
-- assertNotVisible: "You slept .*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Short sleep or too little protein over a few days can cause an off day\. Look after both\.'
+- assertNotVisible: "Last night you slept .*"
+- assertNotVisible: ".*isn't sharing your sleep.*"
 - takeScreenshot: rel-r344-13-removed-no-line
 # Large text pushes "Done" below the edge (run 41994649037, font 2.0).
 - scrollUntilVisible:

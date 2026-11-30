@@ -3593,9 +3593,9 @@ part_u344() {
   # R-344 (5 Nov 2026): "Sleep and workouts" in Settings -> Health apps, then the finish screen's one line on
   # a lighter day. Flow a turns the switch on (Health Connect's own Allow) and finishes workout A (bench
   # 40 kg x 10). The phone's date then moves ONE day on (a lighter workout compares with an earlier day of
-  # the same kind), flow b finishes three 20 kg workouts: made-up 5 h 10 min sleep (the QA build's
-  # 'sleepSample' stand-in) -> the sleep line; unknown sleep -> the first protein tip; again -> nothing (one
-  # tip every 3 days). The date is put back afterwards. Pictures rel-r344-*.png.
+  # the same kind), flow b finishes four 20 kg workouts, each with R-726's weak-day line and a sleep row
+  # from the QA build's 'sleepSample' stand-in: 5 h 10 min, nothing recorded, 8 h, Health Connect not
+  # sharing. The date is put back afterwards. Pictures rel-r344-*.png.
   if uat_flow uatr344a uat-rel-r344-a-switch.yaml; then
     local now
     now=$(adb shell date +%s | tr -d '\r')

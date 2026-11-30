@@ -102,7 +102,7 @@ const MONTH = [2000, 2050, 2100, 1950, 2150, 1800, 2200, 2250];
 
 describe('R-726: the examples (G3 table)', () => {
   for (const ex of EXAMPLES) {
-    it.fails(`${ex.name}: ${ex.shows ? 'card' : 'no card'}${ex.sleep ? ` + "${ex.sleep}"` : ''}`, () => {
+    it(`${ex.name}: ${ex.shows ? 'card' : 'no card'}${ex.sleep ? ` + "${ex.sleep}"` : ''}`, () => {
       const { hero, note } = card(ex.input);
       expect(hero?.tone ?? null).toBe(ex.tone);
       expect(note != null).toBe(ex.shows);
@@ -112,14 +112,14 @@ describe('R-726: the examples (G3 table)', () => {
       }
     });
   }
-  it.fails('a month of one routine: the card shows once, on the one bad day (1,800 after 2,150)', () => {
+  it('a month of one routine: the card shows once, on the one bad day (1,800 after 2,150)', () => {
     const shown = MONTH.slice(1).map((kg, i) => card({ today: W(kg, 40, 16), last: W(MONTH[i], 40, 16), sleep: night(420) }).note != null);
     expect(shown).toEqual([false, false, false, false, true, false, false]);
   });
 });
 
 describe('R-726: the rules', () => {
-  it.fails('drop: the smaller of the total drop and the per-set drop, only on a lighter day', () => {
+  it('drop: the smaller of the total drop and the per-set drop, only on a lighter day', () => {
     expect(kgHero(W(1700, 40, 16), { ...W(2000, 40, 16), against: null }, 'metric')!.drop).toBeCloseTo(0.15, 5);
     expect(kgHero(W(1700, 170, 17), { ...W(2000, 200, 20), against: null }, 'metric')!.drop).toBeCloseTo(0, 5);
     expect(kgHero(W(2100, 40, 16), { ...W(2000, 40, 16), against: null }, 'metric')!.drop).toBeUndefined();
@@ -127,7 +127,7 @@ describe('R-726: the rules', () => {
     expect(kgHero({ kg: 1700, reps: 40 }, { kg: 2000, reps: 40, against: null }, 'metric')!.drop).toBeCloseTo(0.15, 5);
     expect(WEAK_DROP).toBe(0.1);
   });
-  it.fails('fair: own routine or no routine, previous at most 14 days old', () => {
+  it('fair: own routine or no routine, previous at most 14 days old', () => {
     expect(FAIR_DAYS).toBe(14);
     expect(fairCompare({ routine: 'same', todayISO: '2026-11-30', prevISO: '2026-11-23' })).toBe(true);
     expect(fairCompare({ routine: 'none', todayISO: '2026-11-30', prevISO: '2026-11-23' })).toBe(true);
@@ -138,10 +138,10 @@ describe('R-726: the rules', () => {
     // A clock moved back (previous "in the future") is not a fair comparison either.
     expect(fairCompare({ routine: 'same', todayISO: '2026-11-30', prevISO: '2026-12-05' })).toBe(false);
   });
-  it.fails('working sets leave warm-ups out', () => {
+  it('working sets leave warm-ups out', () => {
     expect(workingSets({ exercises: [{ sets: [{ isWarmup: true }, { isWarmup: false }, { isWarmup: false }] }, { sets: [{ isWarmup: false }] }] })).toBe(3);
   });
-  it.fails('the words: one steady main line, the sleep rows, never blame, no banned word', () => {
+  it('the words: one steady main line, the sleep rows, never blame, no banned word', () => {
     expect(WEAK_DAY_LINE).toBe(MAIN);
     expect(sleepNightLine(310)).toBe('Last night you slept 5 h 10 min. Aim for 7 hours or more tonight.');
     expect(sleepNightLine(419)).toBe('Last night you slept 6 h 59 min. Aim for 7 hours or more tonight.');
@@ -154,7 +154,7 @@ describe('R-726: the rules', () => {
       expect(t.split(/\s+/).length, t).toBeLessThanOrEqual(20);
     }
   });
-  it.fails('muted rows: no sleep and not shared are muted, a known night is not', () => {
+  it('muted rows: no sleep and not shared are muted, a known night is not', () => {
     const base = { tone: 'down' as const, easyWeek: false, drop: 0.2, fair: true };
     expect(weakDayNote({ ...base, sleep: night(300) })!.sleep).toEqual({ text: sleepNightLine(300), muted: false });
     expect(weakDayNote({ ...base, sleep: 'none' })!.sleep).toEqual({ text: NO_SLEEP_LINE, muted: true });
@@ -180,26 +180,26 @@ describe('R-726: reading the sleep state, Android and iPhone (platform sides)', 
     usePhonePrefs.setState({ sleepLinkOn: on, healthRevoked: false });
   };
 
-  it.fails('Android, switch on, a night: the night', async () => {
+  it('Android, switch on, a night: the night', async () => {
     reset(true);
     expect(await readSleepState(START)).toMatchObject({ asleepMin: 300 });
   });
-  it.fails('Android, switch on, Health Connect has nothing: none', async () => {
+  it('Android, switch on, Health Connect has nothing: none', async () => {
     reset(true);
     fake.native = hc({ healthReadSleep: async () => [] });
     expect(await readSleepState(START)).toBe('none');
   });
-  it.fails('Android, only a nap or nonsense in the window: unclear (never a guess)', async () => {
+  it('Android, only a nap or nonsense in the window: unclear (never a guess)', async () => {
     reset(true);
     fake.native = hc({ healthReadSleep: async () => [{ startMs: START - 5 * 3600e3, endMs: START - 4 * 3600e3, stages: [] }] });
     expect(await readSleepState(START)).toBe('unclear');
   });
-  it.fails('Android, Sleep not shared (the read returns null): not-allowed', async () => {
+  it('Android, Sleep not shared (the read returns null): not-allowed', async () => {
     reset(true);
     fake.native = hc({ healthReadSleep: async () => null });
     expect(await readSleepState(START)).toBe('not-allowed');
   });
-  it.fails('Android, the read throws: error, logged, never a crash', async () => {
+  it('Android, the read throws: error, logged, never a crash', async () => {
     reset(true);
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     fake.native = hc({ healthReadSleep: async () => { throw new Error('timeout'); } });
@@ -207,7 +207,7 @@ describe('R-726: reading the sleep state, Android and iPhone (platform sides)', 
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
   });
-  it.fails('Android, switch off, access removed, or no Health Connect: off, Health Connect never asked', async () => {
+  it('Android, switch off, access removed, or no Health Connect: off, Health Connect never asked', async () => {
     reset(false);
     let asked = false;
     fake.native = hc({ healthReadSleep: async () => ((asked = true), goodNight) });
@@ -220,7 +220,7 @@ describe('R-726: reading the sleep state, Android and iPhone (platform sides)', 
     expect(await readSleepState(START)).toBe('off');
     expect(asked).toBe(false);
   });
-  it.fails('iPhone, even with the switch on: off, so no sleep row and never "Health Connect"', async () => {
+  it('iPhone, even with the switch on: off, so no sleep row and never "Health Connect"', async () => {
     reset(true, 'ios');
     let asked = false;
     fake.native = hc({ healthReadSleep: async () => ((asked = true), goodNight) });
@@ -230,7 +230,7 @@ describe('R-726: reading the sleep state, Android and iPhone (platform sides)', 
     const n = weakDayNote({ tone: 'down', easyWeek: false, drop: 0.2, fair: true, sleep: s });
     expect(JSON.stringify(n ?? '')).not.toMatch(/Health Connect/);
   });
-  it.fails('QA stand-in: -1 = none, -2 = not-allowed, N = a night', async () => {
+  it('QA stand-in: -1 = none, -2 = not-allowed, N = a night', async () => {
     reset(true);
     fake.extra = { qaStandIns: ['sleepSample'] };
     setQaSleep(-1);

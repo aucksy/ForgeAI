@@ -106,7 +106,25 @@ export function kgHero(
   // R-673 (7h): lighter on a day every target was met (a heavier weight, fewer reps) is not a lesser day.
   if (targetsMet && !easyWeek) return { ...base, tone: 'met', line: TARGETS_MET_LINE, lastLine, shareLine: null };
   const kind = easyWeek ? 'Easy week: lighter on purpose.' : kgMode ? 'Lighter than previous. Every workout counts.' : 'Fewer reps than previous. Every workout counts.';
-  return { ...base, tone: 'down', line: kind, lastLine, shareLine: null };
+  return { ...base, tone: 'down', line: kind, lastLine, shareLine: null, drop: dropShare(today, last, kgMode) };
+}
+
+/**
+ * R-726: how much lighter today was, as a share (0.15 = 15 %): the smaller of the drop in total and the drop
+ * per working set, in raw kg (reps for a no-weight workout). Fewer sets at the same weights is 0. PURE.
+ */
+function dropShare(today: HeroTotals, last: HeroTotals, kgMode: boolean): number {
+  const now = kgMode ? today.kg : today.reps;
+  const then = kgMode ? last.kg : last.reps;
+  if (!(then > 0) || !Number.isFinite(now)) return 0;
+  let drop = (then - now) / then;
+  const a = today.sets ?? 0;
+  const b = last.sets ?? 0;
+  if (a > 0 && b > 0) {
+    const perThen = then / b;
+    drop = Math.min(drop, (perThen - now / a) / perThen);
+  }
+  return Math.max(0, drop);
 }
 
 /** Reps of a workout's working sets (warm-ups out). PURE. */
@@ -116,19 +134,32 @@ export function workingReps(d: { exercises: readonly { sets: readonly { reps: nu
   return n;
 }
 
-// ---------------------------------------------------------------- R-726 (tests first; built in G4)
+// ---------------------------------------------------------------- R-726 (F287): the weak-day card's two rules
 
 /** R-726: a day at least this much lighter (in total AND per working set) is a clearly weaker day. */
 export const WEAK_DROP = 0.1;
-/** R-726: a previous workout older than this many days is not a fair comparison. */
+/**
+ * R-726: a previous workout older than this many days is not a fair comparison: after a longer break a lighter
+ * day is lost fitness, not sleep or protein (numbers-coach, G3).
+ */
 export const FAIR_DAYS = 14;
 
 /** R-726: working sets of a workout (warm-ups out). PURE. */
-export function workingSets(_d: { exercises: readonly { sets: readonly { isWarmup: boolean }[] }[] }): number {
-  throw new Error('R-726: workingSets is built in G4');
+export function workingSets(d: { exercises: readonly { sets: readonly { isWarmup: boolean }[] }[] }): number {
+  let n = 0;
+  for (const e of d.exercises) for (const s of e.sets) if (!s.isWarmup) n += 1;
+  return n;
 }
 
-/** R-726: was "previous" a fair comparison (own routine or no routine, at most FAIR_DAYS old)? PURE. */
-export function fairCompare(_o: { routine: 'same' | 'other' | 'none'; todayISO: string; prevISO: string | null }): boolean {
-  throw new Error('R-726: fairCompare is built in G4');
+/**
+ * R-726: was "previous" a fair comparison? It must be this routine's own last run, or (today has no routine) the
+ * last workout of its kind; and at most FAIR_DAYS days old. A previous "in the future" (clock moved) is not. PURE.
+ */
+export function fairCompare(o: { routine: 'same' | 'other' | 'none'; todayISO: string; prevISO: string | null }): boolean {
+  if (o.routine === 'other' || !o.prevISO) return false;
+  const a = Date.parse(`${o.prevISO.slice(0, 10)}T00:00:00Z`);
+  const b = Date.parse(`${o.todayISO.slice(0, 10)}T00:00:00Z`);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return false;
+  const days = Math.round((b - a) / 86_400_000);
+  return days >= 0 && days <= FAIR_DAYS;
 }

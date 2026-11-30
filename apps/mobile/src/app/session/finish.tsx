@@ -112,7 +112,7 @@ export default function FinishScreen() {
   const [note, setNote] = useState<Pick<CoachNote, 'text' | 'exercises' | 'cause' | 'source'> | null>(null);
   // R-147: the big "kg lifted vs last time" card and the exercises it opens to (kept when the AI
   // note replaces the line).
-  const [hero, setHero] = useState<Pick<CoachNote, 'hero' | 'exercises' | 'cause' | 'againstId'> | null>(null);
+  const [hero, setHero] = useState<Pick<CoachNote, 'hero' | 'exercises' | 'cause' | 'againstId' | 'fair'> | null>(null);
   const [sharing, setSharing] = useState(false);
   const [routineLine, setRoutineLine] = useState<string | null>(null);
   // Backlog (21 Oct): no routines yet and an empty workout -> one quiet "Save as routine" button.
@@ -142,7 +142,7 @@ export default function FinishScreen() {
             setData(d);
             if (n) {
               setNote(n);
-              setHero({ hero: n.hero, exercises: n.exercises, cause: n.cause, againstId: n.againstId ?? null });
+              setHero({ hero: n.hero, exercises: n.exercises, cause: n.cause, againstId: n.againstId ?? null, fair: n.fair === true });
             }
             setLoading(false);
           }
@@ -283,9 +283,16 @@ export default function FinishScreen() {
         <View style={{ gap: space.lg }}>
           {/* R-147: kg lifted today against last time, the screen's headline. */}
           {hero?.hero ? <KgHeroCard hero={hero.hero} exercises={heroCompared ? hero.exercises : undefined} cause={hero.cause} onOpenLast={openLast} /> : null}
-          {/* R-344 (owner, 5 Nov 2026): a lighter day gets one calm line: last night's short sleep, or now and then a protein tip. */}
+          {/* R-726 (F287): after a clearly lighter day, compared fairly, one steady card; with the sleep link on, last night's sleep under it. */}
           {hero?.hero ? (
-            <ShortDayLine workoutId={data.session.id} startedAt={data.session.startedAt} dateISO={data.session.dateISO} tone={hero.hero.tone} easyWeek={!!data.easyWeek} />
+            <ShortDayLine
+              workoutId={data.session.id}
+              startedAt={data.session.startedAt}
+              tone={hero.hero.tone}
+              easyWeek={!!data.easyWeek}
+              drop={hero.hero.drop}
+              fair={hero.fair}
+            />
           ) : null}
 
           <HeroCard gradient={gradients.ember}>

@@ -109,7 +109,7 @@ features:
     name: Sleep and workouts - last night's sleep after a lighter workout (R-344, F193 step 1) [1a]
     android: done
     ios: todo
-    reason: Read last night's sleep from Apple Health (HKCategoryTypeIdentifierSleepAnalysis, asleep stages) with the same pure rules in sleepLink.ts. Until then the switch is hidden on iPhone and the finish screen shows only the protein tips.
+    reason: Read last night's sleep from Apple Health (HKCategoryTypeIdentifierSleepAnalysis, asleep stages) with the same pure rules in sleepLink.ts. Until then the switch is hidden on iPhone and, after a clearly lighter workout, the finish screen shows only R-726's main line (no sleep row, no Health Connect words).
     blocking: false
     covers:
       functions: [forge-phone.healthReadSleep]

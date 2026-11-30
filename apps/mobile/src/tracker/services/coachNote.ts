@@ -36,7 +36,7 @@ import { RECORD_LABEL } from '../engine/records';
 import { getTrackerExercisesByIds } from '../db/exerciseInfo';
 import { countingChangedNames, exerciseDeltas, mainCause, type CompareExercise, type ExerciseDelta } from '../lib/workoutCompare';
 import { dayTypeLabel } from './finishSummary';
-import { kgHero, workingReps, type KgHero } from './kgHero';
+import { fairCompare, kgHero, workingReps, workingSets, type KgHero } from './kgHero';
 import { offKgGrid, shownTotalNoise } from '../lib/kgTarget';
 import { recordValueText } from './recordText';
 import { getSetModesForSessions, withVolume } from './volumeService';
@@ -126,6 +126,11 @@ export interface CoachNote {
   hero?: KgHero | null;
   /** R-311 (owner, 3 Nov 2026): the id of the workout compared with, so its line opens it (null = none). */
   againstId?: string | null;
+  /**
+   * R-726 (F287): the workout compared with is a fair one for the weak-day card: this routine's own last run,
+   * or (today has no routine) the last of its kind, at most FAIR_DAYS days old. False with no comparison.
+   */
+  fair?: boolean;
 }
 
 /** R-75: a workout's exercises as the comparison reads them (warm-ups out). PURE. */
@@ -144,7 +149,12 @@ export function compareExercises(d: SessionDetail): CompareExercise[] {
  * kind in the same folder, else the last workout of the same kind anywhere (as before). With its name
  * in words ("Pull 1 on 15 Oct"); null when there is none.
  */
-async function comparisonWorkout(data: SessionSummaryData): Promise<{ detail: SessionDetail; against: string | null } | null> {
+/** R-726: which way "previous" was found: this routine's own last run, another routine's, or today has no routine. */
+type CompareRoutine = 'same' | 'other' | 'none';
+
+async function comparisonWorkout(
+  data: SessionSummaryData,
+): Promise<{ detail: SessionDetail; against: string | null; routine: CompareRoutine } | null> {
   const db = getDb();
   const me = await db.getFirstAsync<{ routine_id: string | null; started_at: number }>(
     'SELECT routine_id, started_at FROM workout_sessions WHERE id = ?',
@@ -154,12 +164,14 @@ async function comparisonWorkout(data: SessionSummaryData): Promise<{ detail: Se
     (await db.getFirstAsync<{ id: string }>(sql, args))?.id ?? null;
   const routineId = me?.routine_id && me.routine_id !== '' ? me.routine_id : null;
   let id: string | null = null;
+  let routine: CompareRoutine = routineId ? 'other' : 'none';
   if (routineId && me) {
     id = await pick(
       `SELECT id FROM workout_sessions WHERE routine_id = ? AND id != ? AND source != 'seed' AND started_at < ?
         ORDER BY started_at DESC LIMIT 1`,
       [routineId, data.session.id, me.started_at],
     );
+    if (id) routine = 'same';
     if (!id) {
       id = await pick(
         `SELECT ws.id FROM workout_sessions ws
@@ -177,6 +189,7 @@ async function comparisonWorkout(data: SessionSummaryData): Promise<{ detail: Se
   const demo = await demoSessionIds().catch(() => new Set<string>());
   const mine = !demo.has(data.session.id);
   if (id && mine && demo.has(id)) id = null;
+  if (!id && routineId) routine = 'other';
   if (id) {
     const d = await getSessionDetail(id);
     if (!d) return null;
@@ -186,11 +199,11 @@ async function comparisonWorkout(data: SessionSummaryData): Promise<{ detail: Se
       [id],
     );
     const name = named?.title?.trim() || named?.routine?.trim() || null;
-    return { detail: withKg, against: name ? `${name} on ${tinyDateWithYear(d.dateISO)}` : `your workout on ${tinyDateWithYear(d.dateISO)}` };
+    return { detail: withKg, against: name ? `${name} on ${tinyDateWithYear(d.dateISO)}` : `your workout on ${tinyDateWithYear(d.dateISO)}`, routine };
   }
   const prev = await lastSameTypeWithVolume(data);
   if (prev && mine && demo.has(prev.id)) return null;
-  return prev ? { detail: prev, against: null } : null;
+  return prev ? { detail: prev, against: null, routine } : null;
 }
 
 /** The previous workout of the same day type, its volume counted by the Phase 2 rule (like today's). */
@@ -203,7 +216,7 @@ async function lastSameTypeWithVolume(data: SessionSummaryData): Promise<Session
 export async function getSessionCoachNote(data: SessionSummaryData, targetsMet = false): Promise<CoachNote> {
   // R-75: this routine's last time first (else the folder's, else the last of its kind). If that
   // read ever fails, the note is worked out without it (no comparison).
-  let cmp: { detail: SessionDetail; against: string | null } | null = null;
+  let cmp: { detail: SessionDetail; against: string | null; routine: CompareRoutine } | null = null;
   try {
     cmp = await comparisonWorkout(data);
   } catch (e) {
@@ -247,8 +260,8 @@ export async function getSessionCoachNote(data: SessionSummaryData, targetsMet =
   const text = buildSessionNote(data, cmp?.detail ?? null, units, cmp?.against);
   // R-147: the same workout the line compares with, as the big card at the top.
   const hero = kgHero(
-    { kg: data.totalVolumeKg, reps: workingReps(data.session) },
-    cmp ? { kg: cmp.detail.totalVolumeKg, reps: workingReps(cmp.detail), against: cmp.against } : null,
+    { kg: data.totalVolumeKg, reps: workingReps(data.session), sets: workingSets(data.session) },
+    cmp ? { kg: cmp.detail.totalVolumeKg, reps: workingReps(cmp.detail), sets: workingSets(cmp.detail), against: cmp.against } : null,
     units,
     data.easyWeek,
     noiseKg,
@@ -256,12 +269,14 @@ export async function getSessionCoachNote(data: SessionSummaryData, targetsMet =
     targetsMet,
   );
   const againstId = cmp?.detail.id ?? null;
-  if (!text || !cmp || data.easyWeek) return { text, source: 'engine', hero, againstId };
+  // R-726 (F287): the weak-day card shows only after a fair comparison (Legs 1 against Leg 2 is not one).
+  const fair = cmp ? fairCompare({ routine: cmp.routine, todayISO: data.session.dateISO, prevISO: cmp.detail.dateISO }) : false;
+  if (!text || !cmp || data.easyWeek) return { text, source: 'engine', hero, againstId, fair };
   const exercises = exerciseDeltas(compareExercises(data.session), compareExercises(cmp.detail), (kg) => fmtW(kg, units));
   // "About the same" in the line: no "Mostly …" under it (review nit).
   const moved = data.totalVolumeKg - cmp.detail.totalVolumeKg;
   const cause = cmp.detail.totalVolumeKg > 0 && Math.abs(moved) / cmp.detail.totalVolumeKg >= 0.05 ? mainCause(exercises, moved) : null;
-  return { text, source: 'engine', exercises, cause, hero, againstId };
+  return { text, source: 'engine', exercises, cause, hero, againstId, fair };
 }
 
 /** Compact, grounded fact sheet handed to Groq — only real numbers, no prose. */

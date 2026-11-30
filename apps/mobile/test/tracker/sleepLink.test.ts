@@ -4,8 +4,7 @@
  *    workout at 00:30 IST finds the night that ended the morning before;
  *  - two trackers on one night count once; awake stages are left out; a nap never wins over the night;
  *  - no night, a nap only, or nonsense = 'unknown' (never a guess);
- *  - the line shows only on a lighter day (not an easy week); sleep under 6 h first, else a protein
- *    tip at most once every 3 days, in turn; the words are member words.
+ *  - the words are member words. The weak-day card itself (R-726) is tested in r726WeakDay.test.ts.
  */
 import { describe, expect, it, vi } from 'vitest';
 
@@ -29,14 +28,14 @@ import {
   readLastNight,
   setQaSleep,
   lastNight,
-  PROTEIN_TIPS,
-  proteinTipDue,
-  shortDayNote,
+  NO_SLEEP_LINE,
   SLEEP_ABOUT,
+  SLEEP_BLOCKED_LINE,
   SLEEP_NOT_ALLOWED,
   SLEEP_ON,
-  sleepLine,
+  sleepNightLine,
   sleepWords,
+  WEAK_DAY_LINE,
 } from '@/tracker/phone/sleepLink';
 
 const H = 3_600_000;
@@ -83,34 +82,7 @@ describe('lastNight', () => {
   });
 });
 
-describe('the line on a lighter day', () => {
-  const base = { easyWeek: false, todayISO: '2026-11-05', tipDay: null, tipNext: 0 } as const;
-  const night = (min: number) => ({ asleepMin: min, startMs: 0, endMs: min * M });
-
-  it('says nothing unless the workout was lighter than last time (and not an easy week)', () => {
-    for (const tone of ['up', 'same', 'first', null] as const) expect(shortDayNote({ ...base, tone, sleep: night(200) })).toBeNull();
-    expect(shortDayNote({ ...base, tone: 'down', easyWeek: true, sleep: night(200) })).toBeNull();
-  });
-  it('names a short night in calm words', () => {
-    expect(shortDayNote({ ...base, tone: 'down', sleep: night(310) })).toEqual({
-      kind: 'sleep',
-      text: 'You slept 5 h 10 min last night. A weaker day after short sleep is normal. Aim for 7 hours or more tonight.',
-    });
-  });
-  it('gives a protein tip when sleep was fine or unknown, at most once in 3 days, in turn', () => {
-    const a = shortDayNote({ ...base, tone: 'down', sleep: night(430) });
-    expect(a).toEqual({ kind: 'protein', text: PROTEIN_TIPS[0], next: 1 });
-    expect(shortDayNote({ ...base, tone: 'down', sleep: 'unknown', tipDay: '2026-11-04', tipNext: 1 })).toBeNull();
-    expect(shortDayNote({ ...base, tone: 'down', sleep: 'unknown', tipDay: '2026-11-02', tipNext: 1 })).toEqual({ kind: 'protein', text: PROTEIN_TIPS[1], next: 2 });
-    expect(shortDayNote({ ...base, tone: 'down', sleep: 'unknown', tipNext: PROTEIN_TIPS.length - 1 })).toMatchObject({ kind: 'protein', next: 0 });
-    // A short night is always said (it is about today, not a tip).
-    expect(shortDayNote({ ...base, tone: 'down', sleep: night(300), tipDay: '2026-11-05' })?.kind).toBe('sleep');
-  });
-  it('lets a tip show again after the phone clock went back', () => {
-    expect(proteinTipDue('2026-11-05', '2026-12-01')).toBe(true);
-    expect(proteinTipDue('2026-11-05', '2026-11-03')).toBe(false);
-    expect(proteinTipDue('2026-11-05', '2026-11-02')).toBe(true);
-  });
+describe('sleep in words', () => {
   it('writes hours and minutes plainly', () => {
     expect(sleepWords(310)).toBe('5 h 10 min');
     expect(sleepWords(360)).toBe('6 h');
@@ -119,7 +91,7 @@ describe('the line on a lighter day', () => {
 });
 
 describe('member words', () => {
-  const all = [sleepLine(310), ...PROTEIN_TIPS, SLEEP_ABOUT, SLEEP_ON, SLEEP_NOT_ALLOWED];
+  const all = [WEAK_DAY_LINE, sleepNightLine(310), sleepNightLine(480), NO_SLEEP_LINE, SLEEP_BLOCKED_LINE, SLEEP_ABOUT, SLEEP_ON, SLEEP_NOT_ALLOWED];
   it('use no banned word, no medical word, no blame and never a number about food', () => {
     for (const t of all) {
       expect(usesBannedWord(t), t).toBe(false);

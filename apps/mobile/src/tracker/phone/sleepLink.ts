@@ -1,38 +1,38 @@
 /**
  * R-344 (owner, 5 Nov 2026: "lets build the sleep integration. And sprinkle in suggestions around checking
- * enough protein intake"), step 1 of F193 "Why did today fall short?" (R-342).
+ * enough protein intake"), step 1 of F193 "Why did today fall short?" (R-342). Rebuilt by R-726 (F287, the
+ * owner's own find, 28 Nov 2026: the palm-sized protein tip read as a lecture and sleep never showed).
  *
- * When a finished workout is LIGHTER than last time (the finish screen's big card says so: kgHero tone
- * 'down', never an easy week), the finish screen may add ONE calm line under that card:
- *  - Sleep: with "Sleep and workouts" on (Settings → Health apps, off by default) and last night under
- *    6 hours in Health Connect: "You slept 5 h 10 min last night. A weaker day after short sleep is
- *    normal. Aim for 7 hours or more tonight."
- *  - Otherwise (sleep fine, unknown, or the switch off): sometimes a protein tip. No food log is live
- *    (F49 hidden), so a tip NEVER says anything about what the member ate. At most one tip every
- *    PROTEIN_TIP_GAP_DAYS days; the tips take turns.
- *  - Never medical wording, never blame. Member words: never "volume", "PR" or "session".
+ * After a CLEARLY weaker workout compared FAIRLY (weakDayShows: the big card says lighter, at least 10 % in
+ * total and per working set, never an easy week, "previous" this routine's own last run or, with no routine,
+ * the last of its kind, at most 14 days old), the finish screen shows one steady card under the big card:
+ *  - always: WEAK_DAY_LINE "Short sleep or too little protein over a few days can cause an off day. Look after both."
+ *  - with "Sleep and workouts" on (Settings, Health apps; off by default; Android only), a second row: last
+ *    night's sleep, or that none reached Health Connect yet, or that Health Connect is not sharing sleep (muted).
+ *  - Never medical wording, never blame, never a number about food. Member words: never "volume", "PR" or "session".
  *
- * Privacy (R-344): sleep is read from Health Connect on this phone, kept in memory for this one screen
- * and never stored, backed up, sent to MettleUp's server, the gym or any AI. When Health Connect is
- * missing, sleep may not be read, or the night cannot be told apart, the answer is 'unknown': never a guess.
+ * Privacy (R-344): sleep is read from Health Connect on this phone only when the card shows, kept in memory for
+ * this one screen and never stored, backed up, sent to MettleUp's server, the gym or any AI. An unclear night is
+ * never guessed.
  *
  * "Last night" is worked out in real time (epoch ms), not by calendar date, so a workout just after
  * midnight in India (00:30 IST) still finds the night that ended the morning before, and a night that
- * crossed midnight is one night. See test/tracker/sleepLink.test.ts.
+ * crossed midnight is one night. See test/tracker/sleepLink.test.ts and r726WeakDay.test.ts.
  */
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
+
+import { WEAK_DROP, type HeroTone } from '../services/kgHero';
 
 import { phoneNative, type HealthSleepSession } from './native';
 import { usePhonePrefs } from './phonePrefs';
 
 const MIN_MS = 60_000;
 const HOUR_MS = 60 * MIN_MS;
-const DAY_MS = 24 * HOUR_MS;
 
-/** Under this many minutes asleep, the night was short (6 h; adults need 7 or more, AASM/SRS 2015). */
-export const SHORT_SLEEP_MIN = 6 * 60;
-/** The aim the line gives. */
+/** R-726: under this many minutes asleep, the sleep row adds the aim (adults need 7 hours or more, AASM/SRS 2015). */
+export const GOOD_SLEEP_MIN = 7 * 60;
+/** The aim the row gives. */
 export const GOOD_SLEEP_HOURS = 7;
 /** "Last night" is a sleep that ended at most this long before the workout started. */
 export const NIGHT_LOOKBACK_MS = 20 * HOUR_MS;
@@ -42,8 +42,6 @@ export const SAME_NIGHT_GAP_MS = 2 * HOUR_MS;
 export const MIN_NIGHT_MIN = 3 * 60;
 /** Longer than this is a tracker mistake: 'unknown'. */
 export const MAX_NIGHT_MIN = 16 * 60;
-/** A protein tip shows at most once in this many days. */
-export const PROTEIN_TIP_GAP_DAYS = 3;
 
 /** Health Connect's SleepSessionRecord stages that are NOT sleep (awake, out of bed, awake in bed). */
 const AWAKE_STAGES = new Set([1, 3, 7]);
@@ -137,59 +135,58 @@ export function sleepWords(min: number): string {
   return r === 0 ? `${h} h` : `${h} h ${r} min`;
 }
 
-/** The sleep line (member-words, R-98). PURE. */
-export function sleepLine(asleepMin: number): string {
-  return `You slept ${sleepWords(asleepMin)} last night. A weaker day after short sleep is normal. Aim for ${GOOD_SLEEP_HOURS} hours or more tonight.`;
+/** R-726: the card's main line (member-words). One steady line: no rotation, no food numbers, no blame. */
+export const WEAK_DAY_LINE = 'Short sleep or too little protein over a few days can cause an off day. Look after both.';
+/** R-726: muted row, switch on but no sleep ended in the 20 hours before the workout ("yet": watches send it late). */
+export const NO_SLEEP_LINE = 'No sleep from last night has reached Health Connect yet.';
+/** R-726: muted row, switch on but Health Connect refuses the sleep read. */
+export const SLEEP_BLOCKED_LINE = "Health Connect isn't sharing your sleep with MettleUp. Turn on Sleep in Health Connect.";
+
+/** R-726: the sleep row for a known night: the aim under 7 hours, else a plain "good night". PURE. */
+export function sleepNightLine(asleepMin: number): string {
+  const said = `Last night you slept ${sleepWords(asleepMin)}.`;
+  return asleepMin < GOOD_SLEEP_MIN ? `${said} Aim for ${GOOD_SLEEP_HOURS} hours or more tonight.` : `${said} That's a good night.`;
 }
-
-/** The protein tips, in turn (member-words, R-98). Never a number about what the member ate. */
-export const PROTEIN_TIPS: readonly string[] = [
-  // R-335 fresh eyes (6 Nov): the card above already says "Lighter than last time", so no question about it.
-  'Eat enough protein. A palm-sized portion with each meal helps your muscles recover.',
-  'Muscles grow back stronger between workouts, with protein and rest. Eggs, paneer, dal, curd, chicken or fish with each meal all help.',
-  'Lighter days happen. Some protein at every meal, not just one big one, helps your muscles recover for next time.',
-];
-
-/** Whole days from `a` to `b` (YYYY-MM-DD). PURE. */
-function daysBetween(a: string, b: string): number {
-  const ta = Date.parse(`${a}T00:00:00Z`);
-  const tb = Date.parse(`${b}T00:00:00Z`);
-  return Number.isFinite(ta) && Number.isFinite(tb) ? Math.round((tb - ta) / DAY_MS) : Infinity;
-}
-
-/** Can a protein tip show today (none in the last PROTEIN_TIP_GAP_DAYS days)? PURE. */
-export function proteinTipDue(todayISO: string, lastTipDay: string | null): boolean {
-  if (!lastTipDay) return true;
-  const d = daysBetween(lastTipDay, todayISO);
-  // A tip "in the future" (the phone's clock was changed) does not block for ever.
-  return d >= PROTEIN_TIP_GAP_DAYS || d < 0;
-}
-
-export type ShortDayNote =
-  | { kind: 'sleep'; text: string }
-  /** `next`: the tip to show next time (store it with today's date when this one is shown). */
-  | { kind: 'protein'; text: string; next: number };
 
 /**
- * The one line under the finish screen's big card, or null. PURE.
- *  - only on a lighter day: `tone` 'down' and not an easy week (lighter on purpose);
- *  - sleep under 6 h (known): the sleep line;
- *  - else a protein tip when one is due (`tipDay`: when the last showed; `tipNext`: which is next).
+ * R-726: last night as the card uses it. 'off' = no row at all (switch off, iPhone, no Health Connect, access
+ * removed); 'none' = nothing recorded; 'unclear' = only a nap or a nonsense night (hidden, never a guess);
+ * 'not-allowed' = Health Connect refuses; 'error' = the read failed (hidden, logged).
  */
-export function shortDayNote(o: {
-  tone: 'up' | 'same' | 'down' | 'first' | null | undefined;
+export type SleepState = SleepNight | 'off' | 'none' | 'unclear' | 'not-allowed' | 'error';
+
+/** R-726: the card: the main line, and the sleep row or null. */
+export interface WeakDayNote {
+  text: string;
+  sleep: { text: string; muted: boolean } | null;
+}
+
+/** R-726: does the card show (clearly weaker, compared fairly)? Decides BEFORE sleep is read (collect less). PURE. */
+export function weakDayShows(o: { tone: HeroTone | null | undefined; easyWeek: boolean; drop: number | undefined; fair: boolean | undefined }): boolean {
+  if (o.tone !== 'down' || o.easyWeek || o.fair !== true) return false;
+  // 1e-9: "exactly 10 %" lighter must count, whatever the float rounding.
+  return typeof o.drop === 'number' && Number.isFinite(o.drop) && o.drop >= WEAK_DROP - 1e-9;
+}
+
+/** R-726: the card under the finish screen's big card, or null. PURE. */
+export function weakDayNote(o: {
+  tone: HeroTone | null | undefined;
   easyWeek: boolean;
-  sleep: LastNight;
-  todayISO: string;
-  tipDay: string | null;
-  tipNext: number;
-}): ShortDayNote | null {
-  if (o.tone !== 'down' || o.easyWeek) return null;
-  if (o.sleep !== 'unknown' && o.sleep.asleepMin < SHORT_SLEEP_MIN) return { kind: 'sleep', text: sleepLine(o.sleep.asleepMin) };
-  if (!proteinTipDue(o.todayISO, o.tipDay)) return null;
-  const n = PROTEIN_TIPS.length;
-  const i = Number.isInteger(o.tipNext) ? ((o.tipNext % n) + n) % n : 0;
-  return { kind: 'protein', text: PROTEIN_TIPS[i], next: (i + 1) % n };
+  drop: number | undefined;
+  fair: boolean | undefined;
+  sleep: SleepState;
+}): WeakDayNote | null {
+  if (!weakDayShows(o)) return null;
+  const s = o.sleep;
+  const sleep =
+    typeof s === 'object'
+      ? { text: sleepNightLine(s.asleepMin), muted: false }
+      : s === 'none'
+        ? { text: NO_SLEEP_LINE, muted: true }
+        : s === 'not-allowed'
+          ? { text: SLEEP_BLOCKED_LINE, muted: true }
+          : null;
+  return { text: WEAK_DAY_LINE, sleep };
 }
 
 // ---------------------------------------------------------------- reading (phone)
@@ -218,8 +215,8 @@ export async function sleepAccess(): Promise<boolean | 'error' | null> {
 
 /**
  * QA builds only (qa-device.yml writes extra.qaStandIns with 'sleepSample' into app.json; store and GitHub
- * release builds never carry it): mettleup://qa-sleep?min=N makes "last night" N minutes long (N < 0 =
- * unknown), so the device UAT can photograph the finish screen's line without a sleep tracker. PURE.
+ * release builds never carry it): mettleup://qa-sleep?min=N makes "last night" N minutes long (-1 = nothing
+ * recorded, -2 = Health Connect not sharing; R-726), so the device UAT can photograph the finish screen's line without a sleep tracker. PURE.
  */
 export function hasSleepStandIn(extra: unknown): boolean {
   const list = extra && typeof extra === 'object' ? (extra as { qaStandIns?: unknown }).qaStandIns : undefined;
@@ -239,29 +236,44 @@ export function qaSleepInUse(): boolean {
   return qaSleep != null && hasSleepStandIn(Constants.expoConfig?.extra);
 }
 
+/** True when any sleep in `sessions` ended in the 20 hours before the workout (something was recorded). PURE. */
+function anyNear(sessions: readonly HealthSleepSession[], workoutStartMs: number): boolean {
+  const from = workoutStartMs - NIGHT_LOOKBACK_MS;
+  return sessions.some((s) => s && Number.isFinite(s.endMs) && s.endMs <= workoutStartMs && s.endMs > from);
+}
+
 /**
- * Last night's sleep before a workout, from Health Connect. 'unknown' when the switch is off, Health
- * Connect is missing, sleep may not be read, the read failed, or no night can be told. Never throws.
- * Nothing read here is stored or sent.
+ * R-726: last night's sleep state before a workout, from Health Connect. Never throws. Nothing read here is
+ * stored or sent. The switch is checked first (also for the QA stand-in), and nothing is asked on an iPhone.
  */
-export async function readLastNight(workoutStartMs: number): Promise<LastNight> {
+export async function readSleepState(workoutStartMs: number): Promise<SleepState> {
   const p = usePhonePrefs.getState();
-  // The switch first, also for the QA stand-in, so UAT can see "switch off = no sleep line".
-  if (!p.sleepLinkOn) return 'unknown';
+  if (!p.sleepLinkOn) return 'off';
   if (qaSleepInUse()) {
     const min = qaSleep ?? -1;
-    return min < 0 ? 'unknown' : { asleepMin: min, startMs: workoutStartMs - 10 * HOUR_MS, endMs: workoutStartMs - 10 * HOUR_MS + min * MIN_MS };
+    if (min === -2) return 'not-allowed';
+    if (min < 0) return 'none';
+    return { asleepMin: min, startMs: workoutStartMs - 10 * HOUR_MS, endMs: workoutStartMs - 10 * HOUR_MS + min * MIN_MS };
   }
-  if (p.healthRevoked || !canReadSleep()) return 'unknown';
+  if (p.healthRevoked || !canReadSleep()) return 'off';
   const n = phoneNative();
-  if (!n?.healthReadSleep || n.healthStatus() !== 'available') return 'unknown';
+  if (!n?.healthReadSleep || n.healthStatus() !== 'available') return 'off';
   try {
     const got = await n.healthReadSleep(workoutStartMs - NIGHT_LOOKBACK_MS, workoutStartMs);
-    return lastNight(got, workoutStartMs);
+    if (got == null) return 'not-allowed';
+    const night = lastNight(got, workoutStartMs);
+    if (night !== 'unknown') return night;
+    return anyNear(got, workoutStartMs) ? 'unclear' : 'none';
   } catch (e) {
     console.warn('[ForgeErr] health: sleep could not be read from Health Connect', e);
-    return 'unknown';
+    return 'error';
   }
+}
+
+/** Last night's sleep, or 'unknown' for every state without a night (the R-344 answer, kept for its callers). */
+export async function readLastNight(workoutStartMs: number): Promise<LastNight> {
+  const s = await readSleepState(workoutStartMs);
+  return typeof s === 'object' ? s : 'unknown';
 }
 
 /** Ask Health Connect for sleep only. False = nothing opened. */
@@ -284,36 +296,3 @@ export const SLEEP_NOT_ALLOWED =
 /** Under the finish screen's line on a QA build with the made-up night. */
 export const QA_SLEEP_NOTE = 'Test build: made-up sleep.';
 
-// ---------------------------------------------------------------- R-726 (tests first; built in G4)
-
-/** R-726: last night as the finish screen's weak-day card uses it. */
-export type SleepState = SleepNight | 'off' | 'none' | 'unclear' | 'not-allowed' | 'error';
-/** R-726: the weak-day card's main line. */
-export const WEAK_DAY_LINE = '';
-/** R-726: the sleep row when no night reached Health Connect. */
-export const NO_SLEEP_LINE = '';
-/** R-726: the sleep row when Health Connect does not share sleep. */
-export const SLEEP_BLOCKED_LINE = '';
-/** R-726: the weak-day card. */
-export interface WeakDayNote {
-  text: string;
-  sleep: { text: string; muted: boolean } | null;
-}
-/** R-726: the sleep row for a known night. PURE. */
-export function sleepNightLine(_min: number): string {
-  throw new Error('R-726: sleepNightLine is built in G4');
-}
-/** R-726: the weak-day card, or null. PURE. */
-export function weakDayNote(_o: {
-  tone: 'up' | 'same' | 'down' | 'first' | 'met' | null | undefined;
-  easyWeek: boolean;
-  drop: number | undefined;
-  fair: boolean | undefined;
-  sleep: SleepState;
-}): WeakDayNote | null {
-  throw new Error('R-726: weakDayNote is built in G4');
-}
-/** R-726: last night's sleep state before a workout. Never throws once built. */
-export async function readSleepState(_workoutStartMs: number): Promise<SleepState> {
-  throw new Error('R-726: readSleepState is built in G4');
-}
