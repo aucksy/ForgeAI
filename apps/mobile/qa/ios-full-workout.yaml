@@ -45,6 +45,14 @@ appId: com.mettleup.app
 - tapOn:
     text: "(?i)^allow$"
     optional: true
+# R-720: Start now asks for iPhone notifications. Run 46402014826: the simulator passed the "Allow"
+# tap through to the box under it (set 3's reps), so the number pad opened and hid the set ticks.
+# A member's tap never does that; close the pad if it is up.
+- runFlow:
+    when:
+      visible: "^Done$"
+    commands:
+      - tapOn: "^Done$"
 # ---------------------------------------------------------------- 1. the workout is open
 - extendedWaitUntil:
     visible: "Log a set to finish|Finish workout"

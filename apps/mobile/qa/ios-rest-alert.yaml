@@ -44,6 +44,13 @@ appId: com.mettleup.app
 - tapOn:
     text: "(?i)^allow$"
     optional: true
+# The simulator can pass that tap to the box under it and open the number pad (run 46402014826,
+# ios-full-workout): close it if it is up.
+- runFlow:
+    when:
+      visible: "^Done$"
+    commands:
+      - tapOn: "^Done$"
 - extendedWaitUntil:
     visible: "Log a set to finish|Finish workout"
     timeout: 30000
