@@ -1,6 +1,11 @@
 # Part u673 (R-673 G6 proof), flow c. The finish screen of flow b after the life events the part ran on it
 # (phone turned and back, Home and back, screen off and on): still "Workout complete", still LINE, never
-# NOTLINE, still Previous: 3,200 kg. Then Done, back to the tabs.
+# NOTLINE, still Previous: 3,200 kg.
+# Then every control on that screen is used once, as a member would (regression_30d, 30 Nov 2026): See each
+# exercise and Hide, the Previous line that opens that workout (R-311) and back, Add photo's choice and back,
+# Share as a picture with its Share picture button to Android's menu and back, Share as text to Android's menu
+# and back, LINE still there after all of it, then View history to Profile. Done is tapped by flow a, and the
+# header's Go back by flow d, on their own finish screens.
 # The finish screen's clock ticks: its taps do not wait for a still screen (maestro-tap-on-a-ticking-screen).
 # No `env:` default (trap 22): the part passes -e LINE=... -e NOTLINE=....
 appId: com.mettleup.app
@@ -26,11 +31,169 @@ appId: com.mettleup.app
     env:
       FIND: '.*Previous: 3,200 kg.*'
 - takeScreenshot: rel-r673-c-after-life
+# ---------------------------------------------------------------- 1. See each exercise, then Hide
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Done$"
+      FIND: '^See each exercise against the previous time$'
 - tapOn:
-    text: "^Done$"
+    text: '^See each exercise against the previous time$'
     waitToSettleTimeoutMs: 300
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Hide each exercise against the previous time$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '.*Hip Thrust.*'
+- takeScreenshot: rel-r673-c1-exercises-open
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Hide each exercise against the previous time$'
+- tapOn:
+    text: '^Hide each exercise against the previous time$'
+    waitToSettleTimeoutMs: 300
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^See each exercise against the previous time$'
+# ---------------------------------------------------------------- 2. the Previous line opens that workout
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Previous: 3,200 kg\. Open that workout$'
+- tapOn:
+    text: '^Previous: 3,200 kg\. Open that workout$'
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "^Share$"
+    timeout: 15000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Share$'
+- assertNotVisible: 'Workout complete'
+- takeScreenshot: rel-r673-c2-previous-workout
+- back
+- extendedWaitUntil:
+    visible: "Workout complete"
+    timeout: 15000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "${LINE}"
+- takeScreenshot: rel-r673-c3-back-on-finish
+# ---------------------------------------------------------------- 3. Add photo: the camera or gallery choice
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Add photo, .* of 4 left$'
+- tapOn:
+    text: '^Add photo, .* of 4 left$'
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Add a photo to this workout"
+    timeout: 10000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Take a photo'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Choose from gallery'
+- takeScreenshot: rel-r673-c4-photo-choice
+- back
+- extendedWaitUntil:
+    notVisible: "Choose from gallery"
+    timeout: 10000
+# ---------------------------------------------------------------- 4. Share as a picture, then Share picture
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Share as a picture$'
+- tapOn:
+    text: '^Share as a picture$'
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Send it to WhatsApp, Instagram or any app."
+    timeout: 15000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Send it to WhatsApp, Instagram or any app.'
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Share picture$'
+- takeScreenshot: rel-r673-c5-share-picture-sheet
+- tapOn: "^Share picture$"
+# Android's own share menu (only the system chooser shows these words).
+# in-view: Android's share menu opens over the app.
+- extendedWaitUntil:
+    visible: '(Sharing image|Sharing 1 image|No recommended people to share with|Copy|Nearby.*|Quick Share)'
+    timeout: 30000
+- takeScreenshot: rel-r673-c6-android-share-picture
+- back
+- extendedWaitUntil:
+    visible: "^Share picture$"
+    timeout: 10000
+    optional: true
+- back
+- extendedWaitUntil:
+    notVisible: "Send it to WhatsApp, Instagram or any app."
+    timeout: 10000
+# ---------------------------------------------------------------- 5. Share as text
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Share as text$'
+- tapOn:
+    text: '^Share as text$'
+    waitToSettleTimeoutMs: 300
+# in-view: Android's share menu opens over the app.
+- extendedWaitUntil:
+    visible: '(Copy|Nearby.*|Quick Share|Sharing text|No recommended people to share with|Here is my workout from MettleUp.*)'
+    timeout: 20000
+- takeScreenshot: rel-r673-c7-android-share-text
+- back
+- extendedWaitUntil:
+    visible: "Workout complete"
+    timeout: 15000
+    optional: true
+# ---------------------------------------------------------------- the line after all of it
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Workout complete'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "${LINE}"
+- assertNotVisible: "${NOTLINE}"
+- takeScreenshot: rel-r673-c8-line-after-controls
+# ---------------------------------------------------------------- 6. View history goes to Profile
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^View history$'
+- tapOn:
+    text: '^View history$'
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Edit profile"
+    timeout: 15000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Edit profile'
+- assertNotVisible: 'Workout complete'
+- takeScreenshot: rel-r673-c9-view-history
 - runFlow: xc-sub-back-to-tabs.yaml

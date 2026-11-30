@@ -1,0 +1,178 @@
+# Part u673 (R-673 G6 proof), flow f: the untested neighbour "an easy week". On the demo plan (Push Pull Legs
+# — 6 Day): followed if it is not, easy weeks on if they are off, then "Take an easy week now", and its
+# first routine Push Day A started. One set typed and ticked (Bench Press 40 kg x 5 = 200 kg, far under the
+# demo's last Push Day A), the rest left out, then Finish.
+# An easy week never counts as every target met (src/tracker/services/targetsMet.ts), so the finish screen
+# must say "Easy week: lighter on purpose." and never "Every target met.". Then Done, to the Workout tab.
+# The finish screen's clock ticks: its taps do not wait for a still screen (maestro-tap-on-a-ticking-screen).
+appId: com.mettleup.app
+---
+- runFlow: sub-workout-fresh.yaml
+# ---------------------------------------------------------------- the demo plan: followed, easy weeks on
+- scrollUntilVisible:
+    element: "More for Push Pull Legs — 6 Day"
+    centerElement: true
+    timeout: 20000
+- tapOn: "More for Push Pull Legs — 6 Day"
+- extendedWaitUntil:
+    visible: "Easy weeks…, (On|Off)"
+    timeout: 10000
+- takeScreenshot: rel-r673-f1-plan-menu
+- runFlow:
+    when:
+      visible: "Follow this plan"
+    commands:
+      - tapOn: "Follow this plan"
+      # Following redraws the list, so the folder's row can land just above the screen: look up for it.
+      - scrollUntilVisible:
+          element: "Push Pull Legs — 6 Day folder, .* routines, open, Following"
+          direction: UP
+          centerElement: true
+          timeout: 20000
+      - scrollUntilVisible:
+          element: "More for Push Pull Legs — 6 Day"
+          centerElement: true
+          timeout: 20000
+      - tapOn: "More for Push Pull Legs — 6 Day"
+- runFlow:
+    when:
+      visible: "Easy weeks…, Off"
+    commands:
+      - tapOn: "Easy weeks…, Off"
+      - extendedWaitUntil:
+          visible: "Easy week every 6 weeks, Off"
+          timeout: 10000
+      - tapOn: "Easy week every 6 weeks, Off"
+      - extendedWaitUntil:
+          notVisible: "Easy week every 6 weeks, Off"
+          timeout: 10000
+      - tapOn: "More for Push Pull Legs — 6 Day"
+- extendedWaitUntil:
+    visible: "Easy weeks…, On"
+    timeout: 10000
+- tapOn: "Easy weeks…, On"
+# in-view: the easy weeks sheet opens over the Workout tab.
+- extendedWaitUntil:
+    visible: "Take an easy week now"
+    timeout: 10000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Take an easy week now'
+- tapOn: "Take an easy week now"
+- scrollUntilVisible:
+    element: "Easy week: half the sets, the same weights.*"
+    direction: UP
+    centerElement: true
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Easy week: half the sets, the same weights.*'
+- takeScreenshot: rel-r673-f2-easy-week-on
+# ---------------------------------------------------------------- Push Day A in the easy week
+- scrollUntilVisible:
+    element: "Start routine Push Day A"
+    centerElement: true
+    timeout: 20000
+- tapOn: "Start routine Push Day A"
+- runFlow:
+    when:
+      visible: "A workout is already open"
+    commands:
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Discard and start new'
+      - tapOn: "Discard and start new"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- extendedWaitUntil:
+    visible: "Easy week: half the sets, the same weights.*"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Easy week: half the sets, the same weights.*'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Target Easy week.*'
+- runFlow:
+    file: sub-uat-r439-set.yaml
+    env:
+      EX: ".*Bench Press"
+      N: "1"
+      KG: "40"
+      REPS: "5"
+- takeScreenshot: rel-r673-f3-easy-set-typed
+- runFlow: sub-uat-r439-clear.yaml
+- scrollUntilVisible:
+    element: "Finish workout"
+    direction: UP
+    timeout: 20000
+- tapOn:
+    text: "Finish workout"
+    index: 0
+    waitToSettleTimeoutMs: 300
+# in-view: the app's own finish sheet opens over the workout.
+- extendedWaitUntil:
+    visible: 'Finish workout\?'
+    timeout: 10000
+- tapOn:
+    text: "Leave them out"
+    optional: true
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    text: "Finish workout"
+    above:
+      text: "Keep going"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Update routine|Workout complete"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Update routine|Workout complete'
+- runFlow:
+    when:
+      visible: "Update routine"
+    commands:
+      - tapOn:
+          text: "Keep original"
+          below:
+            text: "Update routine"
+          waitToSettleTimeoutMs: 300
+# ---------------------------------------------------------------- the finish screen of an easy week
+- extendedWaitUntil:
+    visible: "Workout complete"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Workout complete'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '.*Easy week: lighter on purpose[.].*'
+- copyTextFrom:
+    text: '.*Easy week: lighter on purpose[.].*'
+- evalScript: "${console.log('R-673 u673 f easy week: the finish card reads ' + maestro.copiedText)}"
+- assertNotVisible: '.*Every target met.*'
+- takeScreenshot: rel-r673-f4-easy-finish
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Done$"
+- tapOn:
+    text: "^Done$"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible: "Workout complete"
+    timeout: 15000
+- runFlow: xc-sub-back-to-tabs.yaml

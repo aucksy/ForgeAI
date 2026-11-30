@@ -126,11 +126,21 @@ appId: com.mettleup.app
     env:
       FIND: '.*Previous: 2,810 kg.*'
 - takeScreenshot: rel-r673-d2-one-missed-finish
+# The header's Go back (regression_30d, 30 Nov 2026): it leaves the finish screen for the Workout tab, as
+# Done does on flow a's finish screen.
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Done$"
+      FIND: "^Go back$"
 - tapOn:
-    text: "^Done$"
+    text: "^Go back$"
     waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible: "Workout complete"
+    timeout: 15000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Profile$"
+- takeScreenshot: rel-r673-d3-go-back
 - runFlow: xc-sub-back-to-tabs.yaml

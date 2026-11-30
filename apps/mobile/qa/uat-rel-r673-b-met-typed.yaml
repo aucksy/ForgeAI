@@ -12,7 +12,11 @@
 # No `env:` default (trap 22): the part passes -e LINE=... -e NOTLINE=....
 appId: com.mettleup.app
 ---
-- runFlow: sub-uat-r576-routine.yaml
+# Flow a leaves its workout saved as a routine and open on "Start routine" (as R-576's flow b starts).
+- scrollUntilVisible:
+    element: "^Start routine$"
+    centerElement: true
+    timeout: 15000
 - tapOn: "^Start routine$"
 - tapOn:
     text: "(?i)^allow$"

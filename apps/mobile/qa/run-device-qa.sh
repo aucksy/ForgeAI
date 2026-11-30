@@ -2689,9 +2689,12 @@ part_u576() {
 # flow b types a lighter day that meets every target box and STAYS on the finish screen. Life events on that
 # screen: turned sideways and back, Home and back (a tree right after it returns, to catch a flash), the
 # screen off 20 s and on; r673_life.py holds every tree to the line (u673-life.txt). Flow c reads the line again
-# and taps Done; flow d is a lighter day with one target missed (never "Every target met."); flow e reads the
-# Profile feed's totals and opens flow b's workout. The paired before run is this part on a build with R-673's
-# app changes taken out: U673_LINE / U673_NOTLINE / U673_LINE_WORDS set there. Pictures rel-r673-*.png.
+# and uses every control on the finish screen once (See / Hide each exercise, the Previous line's workout, Add
+# photo, Share as a picture, Share as text, View history); flow d is a lighter day with one target missed (never
+# "Every target met.") and leaves by the header's Go back; flow e reads the Profile feed's totals and opens flow
+# b's workout; flow f is an easy week on the demo plan ("Easy week: lighter on purpose.", never "Every target
+# met."). The paired before run is this part on a kept qa-apk built before R-673's code: U673_LINE /
+# U673_NOTLINE / U673_LINE_WORDS / U673_NOT_WORDS set there. Pictures rel-r673-*.png.
 part_u673() {
   local rc=0 now t
   local line="${U673_LINE:-.*Every target met[.].*}" notline="${U673_NOTLINE:-.*Lighter than previous.*}"
@@ -2733,6 +2736,7 @@ part_u673() {
     uat_flow uatr673c uat-rel-r673-c-after-life.yaml -e LINE="$line" -e NOTLINE="$notline" || rc=1
     uat_flow uatr673d uat-rel-r673-d-one-missed.yaml || rc=1
     uat_flow uatr673e uat-rel-r673-e-history.yaml || rc=1
+    uat_flow uatr673f uat-rel-r673-f-easy-week.yaml || rc=1
   else
     rc=1
   fi
