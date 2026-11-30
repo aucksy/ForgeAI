@@ -265,20 +265,20 @@ describe('R-729: the words (member-words; no "session", "volume" or "PR")', () =
     expect(w.exerciseFileTitle(4)).toBe('This file has 4 new exercises');
     expect(w.exerciseFileTitle(1)).toBe('This file has 1 new exercise');
     expect(w.exerciseFileBody({ have: 5, room: 2, over: 2 })).toBe(
-      'On Basic you can have 7 exercises of your own. You have 5, so 2 fit. Add the routines and leave out the other 2? MettleUp Plus has no limit, and it is free through a gym that uses MettleUp.',
+      "On Basic you can have 7 exercises of your own (ones not in the app's list). You have 5, so 2 of these fit. Add the routines with the first 2 and leave out the rest? MettleUp Plus has no limit, and it is free through a gym that uses MettleUp.",
     );
     expect(w.exerciseFileBody({ have: 6, room: 1, over: 2 })).toBe(
-      'On Basic you can have 7 exercises of your own. You have 6, so 1 fits. Add the routines and leave out the other 2? MettleUp Plus has no limit, and it is free through a gym that uses MettleUp.',
+      "On Basic you can have 7 exercises of your own (ones not in the app's list). You have 6, so 1 of these fits. Add the routines with the first one and leave out the rest? MettleUp Plus has no limit, and it is free through a gym that uses MettleUp.",
     );
     expect(w.exerciseFileBody({ have: 7, room: 0, over: 2 })).toBe(
-      'On Basic you can have 7 exercises of your own. You have 7, so none fit. Add the routines without them? MettleUp Plus has no limit, and it is free through a gym that uses MettleUp.',
+      "On Basic you can have 7 exercises of your own (ones not in the app's list). You have 7, so none of these fit. Add the routines without them? MettleUp Plus has no limit, and it is free through a gym that uses MettleUp.",
     );
     expect(w.EXERCISE_FILE_YES ?? (w as unknown as Record<string, string>).EXERCISE_FILE_YES).toBe('Add routines');
   });
 
   it('the line in the "Routines added" notice', async () => {
     const w = await W();
-    expect(w.overLimitLine(['Cable Fly', 'Hack Squat'])).toBe("Left out (over Basic's 7 exercises of your own): Cable Fly, Hack Squat.");
+    expect(w.overLimitLine(['Cable Fly', 'Hack Squat'])).toBe("Left out of the routines (over Basic's 7 exercises of your own): Cable Fly, Hack Squat.");
     for (const s of [w.exerciseFileTitle(3), w.exerciseFileBody({ have: 5, room: 2, over: 1 }), w.overLimitLine(['X'])]) {
       expect(s).not.toMatch(/\bsession|\bvolume|\bPR\b|upgrade|premium/i);
     }

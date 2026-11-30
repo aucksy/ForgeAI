@@ -288,7 +288,7 @@ export const PREVIOUS_FROM_CHOICES: readonly { value: PreviousFrom; label: strin
     // sentence is too. Separate heavy and light days: "Same routine".
     line: 'Previous, Target and notes come from the previous time you did the exercise, in any folder. Applies from your next workout.',
   },
-  { value: 'routine', label: 'Same routine', line: 'Previous, Target and notes come from the previous time you did it in this routine. An exercise new to this routine takes its numbers and Target from your other workouts. Applies from your next workout.' },
+  { value: 'routine', label: 'Same routine', line: 'Previous, Target and notes come from the last time you did the exercise in this routine. The first time in a routine, Previous and Target come from your latest other workout. Applies from your next workout.' },
   // R-61 (owner, 22 Oct 2026: "It shouldn't be even folder"): "Same folder" is retired; a saved one
   // reads as Any workout (`shownPreviousFrom`). Its scope stays for the Target's folder check.
 ];

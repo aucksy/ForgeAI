@@ -170,9 +170,14 @@ export function exerciseFileTitle(adding: number): string {
 
 /** R-729: the question's body: the limit, the count now, what fits, and what "Add routines" does. PURE. */
 export function exerciseFileBody(q: { have: number; room: number; over: number }): string {
-  const fits = q.room <= 0 ? 'none fit' : q.room === 1 ? '1 fits' : `${q.room} fit`;
-  const ask = q.room <= 0 ? 'Add the routines without them?' : `Add the routines and leave out the other ${q.over}?`;
-  return `On Basic you can have ${FREE_OWN_EXERCISES} exercises of your own. You have ${q.have}, so ${fits}. ${ask} ${PLUS_NAME} has no limit, and it is free through a gym that uses MettleUp.`;
+  // G5 member-words (fresh reader): "of your own" puzzled a reader of a friend's file, and "the other 2"
+  // asked "which 2?". The ones that fit are the first new ones in the file (plansService), so say so.
+  const fits = q.room <= 0 ? 'none of these fit' : q.room === 1 ? '1 of these fits' : `${q.room} of these fit`;
+  const ask =
+    q.room <= 0
+      ? 'Add the routines without them?'
+      : `Add the routines with the first ${q.room === 1 ? 'one' : q.room} and leave out the rest?`;
+  return `On Basic you can have ${FREE_OWN_EXERCISES} exercises of your own (ones not in the app's list). You have ${q.have}, so ${fits}. ${ask} ${PLUS_NAME} has no limit, and it is free through a gym that uses MettleUp.`;
 }
 
 /** R-729: the question's yes ("Not now" adds nothing). */
@@ -180,7 +185,7 @@ export const EXERCISE_FILE_YES = 'Add routines';
 
 /** R-729: the line in the "Routines added" notice naming the exercises left out. PURE. */
 export function overLimitLine(names: readonly string[]): string {
-  return `Left out (over Basic's ${FREE_OWN_EXERCISES} exercises of your own): ${names.join(', ')}.`;
+  return `Left out of the routines (over Basic's ${FREE_OWN_EXERCISES} exercises of your own): ${names.join(', ')}.`;
 }
 
 /**

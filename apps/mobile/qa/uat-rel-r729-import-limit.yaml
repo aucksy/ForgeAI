@@ -101,7 +101,7 @@ appId: com.mettleup.app
     visible: "^This file has 3 new exercises$"
     timeout: 20000
 # in-view: the question sheet, it does not scroll
-- assertVisible: "^On Basic you can have 7 exercises of your own\\. You have \\d+, so none fit\\. Add the routines without them\\? MettleUp Plus has no limit, and it is free through a gym that uses MettleUp\\.$"
+- assertVisible: "^On Basic you can have 7 exercises of your own \\(ones not in the app.s list\\)\\. You have \\d+, so none of these fit\\. Add the routines without them\\? MettleUp Plus has no limit, and it is free through a gym that uses MettleUp\\.$"
 # in-view: the question sheet's button, it does not scroll
 - assertVisible: "^Add routines$"
 - takeScreenshot: rel-r729-01-question
@@ -146,7 +146,7 @@ appId: com.mettleup.app
     visible: "Routines added"
     timeout: 20000
 # in-view: the app's notice sheet, it does not scroll
-- assertVisible: "(?s).*Left out \\(over Basic's 7 exercises of your own\\): R729 Sled Drag, R729 Band Walk, R729 Rope Climb\\..*"
+- assertVisible: "(?s).*Left out of the routines \\(over Basic's 7 exercises of your own\\): R729 Sled Drag, R729 Band Walk, R729 Rope Climb\\..*"
 - assertNotVisible: "(?s).*New in your library.*"
 - takeScreenshot: rel-r729-03-added-left-out
 - runFlow:
@@ -180,7 +180,7 @@ appId: com.mettleup.app
 # in-view: the app's notice sheet, it does not scroll
 - assertNotVisible: "^This file has \\d+ new exercises?$"
 - assertVisible: "(?s).*New in your library: R729 Sled Drag, R729 Band Walk, R729 Rope Climb\\..*"
-- assertNotVisible: "(?s).*Left out \\(over Basic.*"
+- assertNotVisible: "(?s).*Left out of the routines \\(over Basic.*"
 - takeScreenshot: rel-r729-05-plus-whole
 - tapOn: "^Close$"
 # ---------------------------------------------------------------- reset: a new free month (no gym) for later parts

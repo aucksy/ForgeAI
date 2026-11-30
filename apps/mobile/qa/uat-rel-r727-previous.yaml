@@ -23,7 +23,7 @@ appId: com.mettleup.app
     timeout: 30000
 - tapOn: "^Same routine$"
 - scrollUntilVisible:
-    element: "Previous, Target and notes come from the previous time you did it in this routine\\. An exercise new to this routine takes its numbers and Target from your other workouts\\..*"
+    element: "Previous, Target and notes come from the last time you did the exercise in this routine\\. The first time in a routine, Previous and Target come from your latest other workout\\..*"
     timeout: 30000
 - takeScreenshot: rel-r727-01-same-routine-setting
 # ---------------------------------------------------------------- a routine the curl is new to
