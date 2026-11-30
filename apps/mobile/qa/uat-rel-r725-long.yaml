@@ -1,0 +1,89 @@
+# Part u725 (also alone: only=u725). R-725 (F283 + A-64, 30 Nov 2026): a LONG live workout for the drag checks.
+# From a fresh install with the demo: an empty workout with 12 exercises, added one by one (each lands at the
+# bottom, so the list ends scrolled to the last one). The drags themselves are shell steps in part_u725
+# (run-device-qa.sh) with a real finger (adb motionevent); qa/r725_drag.py reads the name rows.
+# Picture rel-725-00-long-list.
+appId: com.mettleup.app
+---
+- runFlow: gate-demo.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Start empty workout$"
+- tapOn: "^Start empty workout$"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- runFlow: sub-start-blank.yaml
+- extendedWaitUntil:
+    visible: "Log a set to finish|Finish workout|^Add exercise$"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-uat-r439-add.yaml
+    env:
+      SEARCH: "bench press"
+      EX: "Barbell Bench Press"
+- runFlow:
+    file: sub-uat-r439-add.yaml
+    env:
+      SEARCH: "Leg Extension"
+      EX: "Leg Extension"
+- runFlow:
+    file: sub-uat-r439-add.yaml
+    env:
+      SEARCH: "lateral raise"
+      EX: "Lateral Raise"
+- runFlow:
+    file: sub-uat-r439-add.yaml
+    env:
+      SEARCH: "Triceps Pushdown"
+      EX: "Triceps Pushdown"
+- runFlow:
+    file: sub-uat-r439-add.yaml
+    env:
+      SEARCH: "Seated Leg Curl"
+      EX: "Seated Leg Curl"
+- runFlow:
+    file: sub-uat-r439-add.yaml
+    env:
+      SEARCH: "incline dumbbell press"
+      EX: "Incline Dumbbell Press"
+- runFlow:
+    file: sub-uat-r439-add.yaml
+    env:
+      SEARCH: "hip thrust machine"
+      EX: "Hip Thrust Machine"
+- runFlow:
+    file: sub-uat-r439-add.yaml
+    env:
+      SEARCH: "Dumbbell Preacher Curl"
+      EX: "Dumbbell Preacher Curl"
+- runFlow:
+    file: sub-uat-r439-add.yaml
+    env:
+      SEARCH: "goblet squat"
+      EX: "Goblet Squat"
+- runFlow:
+    file: sub-uat-r439-add.yaml
+    env:
+      SEARCH: "air squat"
+      EX: "Air Squat"
+- runFlow:
+    file: sub-uat-r439-add.yaml
+    env:
+      SEARCH: "dips"
+      EX: "Dips"
+- runFlow:
+    file: sub-uat-r439-add.yaml
+    env:
+      SEARCH: "plank"
+      EX: "Plank"
+- scrollUntilVisible:
+    element:
+      text: "Add exercise"
+    timeout: 20000
+- takeScreenshot: rel-725-00-long-list

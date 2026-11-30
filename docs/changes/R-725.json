@@ -1,0 +1,112 @@
+{
+  "id": "R-725",
+  "framework": 3,
+  "title": "Active workout drag: the list scrolls by itself when the held exercise nears the top or bottom edge (F283), and the drop lands where the held card is shown, even after the list moved (A-64)",
+  "lane": "standard",
+  "family": "The drag-to-reorder list works out the drop place only when the finger moves, and from a remembered scroll position; anything else that moves the list (its own collapse, a scroll, an auto-scroll) is not counted, so the list cannot scroll during a drag (F283) and a drop can land far from the card (A-64)",
+  "touches": [
+    "screen",
+    "workout_flow"
+  ],
+  "iphone": {
+    "machine_tag": "check",
+    "tag": "check",
+    "why": "DragList.tsx and active.tsx are shared phone code with no platform branch, but dragging (gesture coordinates, scroll commands while a finger is down) may behave differently on iPhone",
+    "parity": "",
+    "real_iphone": [
+      "Drag on a real iPhone, 2 minutes: start an empty workout, add 10 exercises, scroll to the bottom, hold the last exercise's name, drag it to the top edge and hold: the list scrolls up by itself; let go at the top: it is first. Drag it back down to the bottom edge: the list scrolls down."
+    ]
+  },
+  "findings": [
+    "F283",
+    "A-64"
+  ],
+  "approved_by": "Standard lane: no owner yes needed (change-360, 29 Nov 2026). Owner, 30 Nov 2026: \"We have to keep going\" (relayed by the coordinator).",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/tracker/components/DragList.tsx (drop place worked out whenever the finger OR the list moves; fresh at the drop; reports the finger's place)",
+    "apps/mobile/src/tracker/lib/dragOrder.ts (new pure functions: edge scroll speed, scroll limits)",
+    "apps/mobile/src/app/session/active.tsx (the drag block only: auto-scroll loop, no remembered scroll at the lift)",
+    "apps/mobile/test/tracker/r725DragScroll.test.ts (new), apps/mobile/test/tracker/dragOrder.test.ts",
+    "apps/mobile/qa/uat-rel-r725-long.yaml (new), apps/mobile/qa/r725_drag.py (new), apps/mobile/qa/run-device-qa.sh (part u725), scripts/ci/qa_shards.py, scripts/ci/flows_to_check.py (if it lists parts), .github/workflows/qa-device.yml (the only list's words)",
+    "docs/changes/R-725.json, docs/system-map/FIX-QUEUE.json and docs/OWNER-INBOX.md rows F283 / A-64 (status only)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Searched: git grep 'DragList|dragShift|activateAfterLongPress|Gesture.Pan|reorder' in apps/mobile/src, and 'reorder|drag' in the wear and dashboard code. Cause: DragList computes the drop index only in the pan's onUpdate (finger moved) from translationY + shift, and active.tsx sets the shift at the lift from scrollY.current, a scroll remembered from before the cards collapsed. When the list moves without the finger (the collapse, a scroll, any auto-scroll) the drop index is stale, and a stale scroll can put the held card and its drop far below (A-64: J3 on the owner phone 'dropped Lateral Raise at the bottom', runs 43796622071, 43821923647). Nothing scrolls the list while a card is held (F283). Siblings: (1) Active workout exercises (active.tsx + DragList, handle mode): both faults, FIXED here. (2) Workout tab routine folders (WorkoutRoutines.tsx DragList inside <Screen>'s own ScrollView): same no-auto-scroll fault for a folder taller than the screen; its scroll belongs to the frozen Screen component (src/components/ui/Screen.tsx has no ref or onScroll), so it needs the Workout tab to own its scroll: written down as a later card (C), Move up / Move down in the routine's menu still work. It has no shift, so the stale-index fault does not apply. (3) Routine editor (routines/[id].tsx): up/down buttons, no drag: not in the family. (4) Watch (Wear OS): no drag-to-reorder anywhere: not in the family. (5) Admin dashboard: no drag lists of exercises. iPhone twin: siblings 1 and 2 are shared code; the iPhone gets the same fix and the same open item. Family guard: r725DragScroll.test.ts checks every DragList user either passes the auto-scroll hook or is named with its reason, and that the drop index is never read from a value set only on finger moves."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Standard lane: [F] answers below. Design: (a) DragList works the drop place out whenever the finger OR the list moves (useAnimatedReaction on finger move + shift), and again at the release (never a stale value); (b) DragList reports the finger's screen place; the workout screen scrolls its list while the finger is within 64 dp of the list's top or bottom edge, or past it: slow at the zone's edge, fastest at and past the list's edge (up to 800 dp a second), only as far as the list's ends; the held card stays under the finger because its shift follows each scroll; (c) at the lift the screen no longer trusts a scroll remembered from before the cards collapsed: it scrolls to the planned place after the spacers are drawn and counts that place. No new words, no new controls.",
+      "checks": {
+        "moment": "A member between sets, sweaty hands, one glance, 60-90 seconds: in a long workout (10+ exercises) he holds an exercise's name and wants to move it to the top or bottom of the list.",
+        "picture": "Today: holding an exercise folds every card to its name row; with 10+ exercises the folded list is taller than the screen and does not move, so the top cannot be reached in one drag. After: the same folded list scrolls by itself while the held card sits at the top or bottom edge, and the card lands where it is shown. Pictures: device part u725 (rel-725-*).",
+        "leader": "Hevy (help: 'reorder exercises in a workout': hold, drag in a folded list): the folded list scrolls when the dragged exercise reaches the edge, like every native reorder list (iOS table reorder, Android ItemTouchHelper). Us after: the same. No difference to take to the owner."
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Standard lane: G2 is not owed (Full only)"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Tests first, pushed as expected-to-fail (it.fails) with this card: apps/mobile/test/tracker/r725DragScroll.test.ts, 11 it.fails + 1 plain. F283: edgeSpeed (no scroll in the middle; up near the top, down near the bottom; faster nearer the edge, fastest at and past it, capped; only the way the finger went, nothing on the lift alone; a short box keeps a still middle) and autoScrollStep (speed x time, a long frame counts as 50 ms, never past the ends, never jumps back). A-64: the drop place is worked out again when the list moves (useAnimatedReaction on finger + shift), the release works it out fresh, the screen never sets the held card from a scroll remembered before the fold. Family guard: every <DragList user passes onDragMove or is named with its reason (WorkoutRoutines: Screen owns the scroll). Device: new part u725 (qa/run-device-qa.sh part_u725, flow qa/uat-rel-r725-long.yaml, qa/r725_drag.py; in the uat chain, shard 5-uat-b): 12 exercises, real finger: A bottom row dragged to the top edge and held must be FIRST; B top row to the bottom edge must be LAST; C (A-64) held row let go on the middle of the row shown above it must land exactly one place up; D Home mid-drag: cards whole again, 12 kept. Expected before the fix: A and B fail (no auto-scroll).",
+      "checks": {
+        "examples": "not owed: touches has no numbers",
+        "item_kinds": "not owed: touches has no watch",
+        "platform_sides": "not owed: no Platform.OS / Platform.select / .ios. / .android. branch is touched"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": "not owed: switch.json has no iphone_runs (iPhone runs are switched off)"
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "not owed: no new or changed words",
+        "iphone_pictures": "not owed: switch.json has no iphone_runs (iPhone runs are switched off)"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "not owed: touches has no links",
+        "paired": "not owed: touches has no watch",
+        "iphone_flows": "not owed: switch.json has no iphone_runs (iPhone runs are switched off)",
+        "iphone_life_events": "not owed: switch.json has no iphone_runs (iPhone runs are switched off)"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "at": "2026-11-30",
+      "gate": "G0+G1",
+      "A": 0,
+      "B": 0,
+      "C": 1,
+      "note": "5 siblings checked; C: the Workout tab's routine folders also cannot auto-scroll, but their scroll is owned by the frozen Screen component: a later card"
+    }
+  ],
+  "escapes": []
+}

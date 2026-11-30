@@ -207,7 +207,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p7 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u638 u461 u702 u721 u482 u484 u517 u203 u239 u630 u637 u690 u705 u634 u632 u704 u709 utour feel"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u638 u461 u702 u721 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u634 u632 u704 u709 utour feel"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -2103,6 +2103,7 @@ part_uat() {
   part_u637
   part_u690
   part_u705
+  part_u725
   part_u634
   part_u632
   part_u704
@@ -2765,6 +2766,184 @@ part_u705() {
   done
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-705-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-705-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   [ "$rc" = 0 ] || { status=1; log "PART U705 FAILED (u705-narrow.txt: cut, squashed or wrapped in a narrow window, or a step's flow failed)"; }
+  return $rc
+}
+# R-725 (F283 + A-64, 30 Nov 2026): drag in a LONG live workout. Also runs alone with only=u725 (profile owner:
+# 360 dp, text 1.3, where A-64 was seen). uat-rel-r725-long.yaml opens an empty workout with 12 exercises (the
+# list ends scrolled to the last). Then a real finger (adb motionevent), as a member's:
+#   A (F283, up): hold the lowest name row, drag to the top edge and keep holding: the list scrolls by itself;
+#     let go: that exercise is FIRST.
+#   B (F283, down): hold the top name row, drag to the bottom edge and keep holding; let go: it is LAST.
+#   C (A-64): hold the name row nearest the middle, read the folded list while it is held, move exactly onto the
+#     middle of the row above it and let go: it lands exactly one place up (where it was shown).
+#   D (life event): hold a row, move it, press Home mid-drag, let go, come back: the cards are whole again and no
+#     exercise is lost.
+# After each, the whole order is read top to bottom (qa/r725_drag.py order): all 12 still there.
+# Pictures rel-725-*.png (00 from the flow; 02-04 and 07 are taken while the finger is down).
+part_u725() {
+  local rc=0 w h ytop ybot row name x y k ord first last above aname ax ay
+  uat_flow uatr725 uat-rel-r725-long.yaml || { status=1; return 1; }
+  mkdir -p "$OUT/feel" "$OUT/uat-release" "$OUT/u725"
+  read -r w h <<< "$(adb shell wm size | tr -d '\r' | sed -n 's/^.*size: \([0-9]*\)x\([0-9]*\)$/\1 \2/p' | tail -1)"
+  [ -n "$h" ] || { w=1080; h=2400; }
+  # Past the list's top edge (over the clock) and past its bottom edge (over the Finish bar): fastest scroll.
+  ytop=$(( h * 8 / 100 )); ybot=$(( h * 92 / 100 ))
+  log "U725 screen ${w}x${h}; top edge drag to $ytop, bottom edge drag to $ybot"
+  u725_cap() { adb exec-out screencap -p > "$OUT/feel/r725-$1.png" 2>/dev/null || true; }
+  u725_tree() {  # $1 = name -> prints the tree file (uiautomator, or Maestro's tree when the ticking clock stops it)
+    local t f="$OUT/u725/$1"
+    for t in 1 2 3; do
+      adb shell rm -f /sdcard/u725.xml >/dev/null 2>&1
+      if adb shell uiautomator dump /sdcard/u725.xml >/dev/null 2>&1 \
+        && adb pull /sdcard/u725.xml "$f.xml" >/dev/null 2>&1 && [ -s "$f.xml" ]; then echo "$f.xml"; return 0; fi
+      sleep 1
+    done
+    timeout 60 maestro hierarchy > "$f.json" 2>/dev/null || true
+    echo "$f.json"
+  }
+  u725_top() { for k in 1 2 3 4 5 6 7 8 9 10; do adb shell input swipe 90 $(( h * 30 / 100 )) 90 $(( h * 80 / 100 )) 150 >/dev/null 2>&1; done; sleep 1.5; }
+  # The whole order: from the top, read, scroll down a third of a screen (slowly, from the left edge: the set
+  # boxes swallow a drag that starts on them), read again, until the bottom (a swipe moved nothing: the top and
+  # bottom name rows sit at the same places).
+  u725_order() {  # $1 = tag -> prints "name|name|..."
+    local trees="" t prev="" cur
+    u725_top
+    for k in $(seq 0 19); do
+      t=$(u725_tree "$1-read$k")
+      trees="$trees $t"
+      cur="$(python3 "$QA_DIR/r725_drag.py" first "$t") / $(python3 "$QA_DIR/r725_drag.py" last "$t")"
+      [ "$cur" = "$prev" ] && break
+      prev=$cur
+      adb shell input swipe 90 $(( h * 70 / 100 )) 90 $(( h * 40 / 100 )) 700 >/dev/null 2>&1
+      sleep 1
+    done
+    # shellcheck disable=SC2086
+    python3 "$QA_DIR/r725_drag.py" order $trees
+  }
+  u725_count() { echo "$1" | tr '|' '\n' | grep -c .; }
+  u725_drag() {  # $1 x, $2 y from, $3 y to: down, hold to lift, move in 10 steps (no let go)
+    adb shell input motionevent DOWN "$1" "$2"; sleep 1
+    for k in 1 2 3 4 5 6 7 8 9 10; do
+      adb shell input motionevent MOVE "$1" $(( $2 + ($3 - $2) * k / 10 )); sleep 0.05
+    done
+  }
+
+  # A (F283, up).
+  feel_shot r725-01-bottom
+  row=$(python3 "$QA_DIR/r725_drag.py" last "$(feel_tree r725-01-bottom)")
+  if [ "$row" = "missing" ]; then
+    log "U725 A FAIL: no name row to hold at the bottom of the long list (r725-01-bottom)"; rc=1
+  else
+    name=${row%%|*}; read -r x y <<< "${row##*|}"
+    log "U725 A: hold $name at $x $y, drag to the top edge and keep holding"
+    adb shell input motionevent DOWN "$x" "$y"; sleep 1
+    u725_cap 02-held
+    for k in 1 2 3 4 5 6 7 8 9 10; do
+      adb shell input motionevent MOVE "$x" $(( y + (ytop - y) * k / 10 )); sleep 0.05
+    done
+    sleep 1; u725_cap 03-scrolling-up
+    sleep 5; u725_cap 04-held-at-top
+    adb shell input motionevent UP "$x" "$ytop"; sleep 3
+    feel_shot r725-05-dropped-top
+    ord=$(u725_order a)
+    log "U725 A order: $ord"
+    first=${ord%%|*}
+    if [ "$first" = "$name" ]; then
+      log "U725 A OK: $name dragged from the bottom is now first (the list scrolled while it was held)"
+    else
+      log "U725 A FAIL (F283): $name was dragged from the bottom to the top edge and held, but the first is '$first'"; rc=1
+    fi
+    [ "$(u725_count "$ord")" = 12 ] || { log "U725 A FAIL: $(u725_count "$ord") exercises read, want 12"; rc=1; }
+  fi
+
+  # B (F283, down).
+  u725_top
+  feel_shot r725-06-top
+  row=$(python3 "$QA_DIR/r725_drag.py" first "$(feel_tree r725-06-top)")
+  if [ "$row" = "missing" ]; then
+    log "U725 B FAIL: no name row to hold at the top of the list (r725-06-top)"; rc=1
+  else
+    name=${row%%|*}; read -r x y <<< "${row##*|}"
+    log "U725 B: hold $name at $x $y, drag to the bottom edge and keep holding"
+    u725_drag "$x" "$y" "$ybot"
+    sleep 1; u725_cap 07-scrolling-down
+    sleep 5
+    adb shell input motionevent UP "$x" "$ybot"; sleep 3
+    feel_shot r725-08-dropped-bottom
+    ord=$(u725_order b)
+    log "U725 B order: $ord"
+    last=${ord##*|}
+    if [ "$last" = "$name" ]; then
+      log "U725 B OK: $name dragged from the top is now last"
+    else
+      log "U725 B FAIL (F283): $name was dragged from the top to the bottom edge and held, but the last is '$last'"; rc=1
+    fi
+    [ "$(u725_count "$ord")" = 12 ] || { log "U725 B FAIL: $(u725_count "$ord") exercises read, want 12"; rc=1; }
+  fi
+
+  # C (A-64): one place up, exactly where it is shown, in a list scrolled to its middle.
+  u725_top
+  for k in 1 2 3; do adb shell input swipe 90 $(( h * 70 / 100 )) 90 $(( h * 40 / 100 )) 700 >/dev/null 2>&1; sleep 0.5; done
+  sleep 1
+  feel_shot r725-09-middle
+  row=$(python3 "$QA_DIR/r725_drag.py" mid "$(feel_tree r725-09-middle)" "$h")
+  if [ "$row" = "missing" ]; then
+    log "U725 C FAIL: no name row near the middle (r725-09-middle)"; rc=1
+  else
+    name=${row%%|*}; read -r x y <<< "${row##*|}"
+    adb shell input motionevent DOWN "$x" "$y"; sleep 1.5
+    feel_shot r725-10-held-middle
+    above=$(python3 "$QA_DIR/r725_drag.py" above "$(feel_tree r725-10-held-middle)" "$name")
+    if [ "$above" = "missing" ]; then
+      adb shell input motionevent UP "$x" "$y"; sleep 2
+      log "U725 C FAIL (A-64): while $name was held no row showed above it (r725-10-held-middle)"; rc=1
+    else
+      aname=${above%%|*}; read -r ax ay <<< "${above##*|}"
+      log "U725 C: $name held at $x $y; the row above is $aname at $ay: move onto its middle and let go"
+      for k in 1 2 3 4 5 6 7 8 9 10; do
+        adb shell input motionevent MOVE "$x" $(( y + (ay - y) * k / 10 )); sleep 0.05
+      done
+      sleep 0.8
+      adb shell input motionevent UP "$x" "$ay"; sleep 3
+      feel_shot r725-11-dropped-one-up
+      ord=$(u725_order c)
+      log "U725 C order: $ord"
+      case "|$ord|" in
+        *"|$name|$aname|"*) log "U725 C OK: $name landed exactly one place up, above $aname" ;;
+        *) log "U725 C FAIL (A-64): $name was let go on $aname's middle (one place up) but the order is '$ord'"; rc=1 ;;
+      esac
+      [ "$(u725_count "$ord")" = 12 ] || { log "U725 C FAIL: $(u725_count "$ord") exercises read, want 12"; rc=1; }
+    fi
+  fi
+
+  # D (life event): Home in the middle of a drag.
+  feel_shot r725-12-before-home
+  row=$(python3 "$QA_DIR/r725_drag.py" mid "$(feel_tree r725-12-before-home)" "$h")
+  if [ "$row" != "missing" ]; then
+    name=${row%%|*}; read -r x y <<< "${row##*|}"
+    u725_drag "$x" "$y" $(( y - 150 ))
+    adb shell input keyevent KEYCODE_HOME; sleep 2
+    adb shell input motionevent UP "$x" $(( y - 150 )) >/dev/null 2>&1 || true
+    sleep 1
+    adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 5
+    feel_shot r725-13-back-after-home
+    if [ "$(python3 "$QA_DIR/r725_drag.py" full "$(feel_tree r725-13-back-after-home)")" = "full" ]; then
+      log "U725 D OK: back after Home mid-drag, the cards are whole again"
+    else
+      log "U725 D FAIL: back after Home mid-drag, the cards are still folded (or the workout is not on screen)"; rc=1
+    fi
+    ord=$(u725_order d)
+    log "U725 D order: $ord"
+    [ "$(u725_count "$ord")" = 12 ] || { log "U725 D FAIL: $(u725_count "$ord") exercises after Home mid-drag, want 12"; rc=1; }
+  else
+    log "U725 D FAIL: no name row near the middle (r725-12-before-home)"; rc=1
+  fi
+
+  for f in "$OUT"/feel/r725-*.png; do
+    [ -f "$f" ] && cp "$f" "$OUT/uat-release/rel-${f##*/r}" 2>/dev/null
+  done
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-725-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-725-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  [ "$rc" = 0 ] || { status=1; log "PART U725 FAILED (timeline: U725 lines; pictures rel-725-*; trees in u725/)"; }
   return $rc
 }
 # R-438 (owner, 10 Nov 2026, design 2 "Watch in hand"): the phone's "Your watch app has an update" pop-up, on
@@ -3528,6 +3707,7 @@ qa_runs u456 && ! qa_runs uat && { log "gate part U456 begins"; part_u456; }
 qa_runs u637 && ! qa_runs uat && { log "gate part U637 begins"; part_u637; }
 qa_runs u690 && ! qa_runs uat && { log "gate part U690 begins"; part_u690; }
 qa_runs u705 && ! qa_runs uat && { log "gate part U705 begins"; part_u705; }
+qa_runs u725 && ! qa_runs uat && { log "gate part U725 begins"; part_u725; }
 qa_runs u634 && ! qa_runs uat && { log "gate part U634 begins"; part_u634; }
 qa_runs u632 && ! qa_runs uat && { log "gate part U632 begins"; part_u632; }
 qa_runs u704 && ! qa_runs uat && { log "gate part U704 begins"; part_u704; }
