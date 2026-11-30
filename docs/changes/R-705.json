@@ -1,0 +1,103 @@
+{
+  "id": "R-705",
+  "framework": 3,
+  "title": "Workout screen: the running total wraps instead of ending in '...', the 'WORKOUT DURATION' caption steps aside once the total shows, and a narrow window (the phone forced sideways) keeps the set boxes, the chat button and 'Finish' whole",
+  "lane": "standard",
+  "family": "the live workout screen is laid out for a window at least ~320 dp wide and one line of text per label: under that (a phone forced sideways is a 252 x 360 dp window) or at the largest text, the header's side button is pushed off the edge, the set row's fixed cells leave the number boxes ~10 dp, Finish wraps, and the total line is cut with '...'",
+  "touches": [
+    "screen",
+    "words",
+    "workout_flow"
+  ],
+  "findings": [
+    "19a (approval item 19, 30 Nov 2026): at the largest text (font 2.0) the running total '2,100 kg lifted · 4 sets' ends in '...' (LiveTotal numberOfLines 1). Pick: it wraps to 2 lines.",
+    "19b: the row stays blank until the first working set is ticked (no change; the phone check reads it blank at workout open).",
+    "19c: header, total line and rest bar take a lot of height. Pick: the 'WORKOUT DURATION' caption is dropped once the total line shows (the clock keeps its spoken label 'Workout duration ...').",
+    "19g (new, found 30 Nov in phone run 46336152023, part w, L1F): the phone forced sideways (Android's big-screen mode overrides the app's upright request) gives the app a 252 x 360 dp window. Measured on its screen tree: the chat button is cut to 27 of 42 dp at the right edge (the header's middle cannot shrink: 42 + 163 + 42 dp in 212 dp), the KG and REPS boxes are 10 dp wide ('100' drawn as stacked digits; rowLayout gives PREVIOUS its 28 dp minimum and the boxes what is left), and 'Finish workout' wraps onto 2 lines (75 dp high instead of 54).",
+    "C (later card, not this cause): on a wide window (an Android 16 tablet, where the upright request is ignored) the rows stretch edge to edge; nothing is cut or squashed, so it is written down, not fixed here."
+  ],
+  "approved_by": "Owner 30 Nov 2026 ~08:15 IST, Fix Approvals page item 19 (a, b, c, g): \"I am good with all items 14 to 19 ... I'm just relying on your decisions.\" TRUST YES: he approved Claude's picks without seeing pictures. If a UI problem shows up later in these picks, it is Claude's decision, not a miss in his review.",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/tracker/components/LiveTotal.tsx",
+    "apps/mobile/src/tracker/components/ElapsedClock.tsx",
+    "apps/mobile/src/tracker/services/liveTotal.ts (one new pure function: does the line show)",
+    "apps/mobile/src/app/session/active.tsx (the header row, the caption switch, the Finish label)",
+    "apps/mobile/src/tracker/lib/narrowWindow.ts (new, pure)",
+    "apps/mobile/src/tracker/components/setRowLayout.ts (the narrow rule only)",
+    "apps/mobile/src/tracker/components/SetRow.tsx (PREVIOUS cell shown only when the layout keeps it)",
+    "apps/mobile/src/tracker/components/ExerciseLogCard.tsx (the column header's PREVIOUS only)",
+    "apps/mobile/test/tracker/r705NarrowWindow.test.ts (new)",
+    "apps/mobile/qa/uat-rel-r705-narrow.yaml (new)",
+    "apps/mobile/qa/r705_narrow.py (new)",
+    "apps/mobile/qa/run-device-qa.sh (part u705, and part w's L1F check)",
+    "scripts/ci/qa_shards.py (u705 in a shard)",
+    ".github/workflows/qa-device.yml (the 'only' list words)",
+    "docs/changes/R-705.json",
+    "docs/changes/R-688.json (only the u673 cause line, if found)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: the live workout screen assumes a window of at least ~320 dp and one line per label. Searched: the forced-sideways screen tree of phone run 46336152023 (qa-out feel/r688-l1f-forced-sideways.tree.json, every node checked for a cut edge and its size in dp, script kept in the card's scratch), and in the code every piece drawn while a workout is open (grep for fixed widths, minWidth, numberOfLines and flexShrink in app/session/active.tsx, ElapsedClock, FeedbackHeaderButton, LiveTotal, SetRow + setRowLayout, ExerciseLogCard header and column head, RestTimerBar, EntryBar, FinishSheet, UndoBar, RecordToast, NotYetButton). Siblings with this cause: (1) header row: the clock's caption has a fixed width and the clock cannot shrink, so the chat button is pushed past the edge; (2) the set rows and (3) their column header: SET 40, PREVIOUS at least 28, RPE 40, check 44 and the gaps leave the boxes 10 dp under ~300 dp; (4) the Finish / Save button label wraps (PrimaryButton is frozen, so the screen hands it a short label when the long one cannot fit); (5) the total line ends in '...' at large text (19a). Checked and not this cause: NotYetButton (already one line, shrinks to fit), RestTimerBar and EntryBar (no fixed widths; pictured sideways by the new part to be sure), FinishSheet and the add-exercise picker (sheets, full width; pictured sideways too). Rest picker sheet left to item 19d's own card. Guard for the family: a phone part (u705) that forces the window sideways at text 1.0 and 2.0 and fails on any app text or button cut at the window's edge, a KG / REPS box under 40 dp, or a Finish button taller than upright; plus unit tests that lay the row out from 240 to 412 dp at every text size."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Standard lane: [F] checks answered here (no design note). Rules: (a) the total line may take 2 lines; its blank stand-in stays 1 line. (b) The caption 'WORKOUT DURATION' shows until the total line shows, then the clock stands alone (its spoken label is unchanged). (c) The header's side buttons never shrink; the clock shrinks and its caption fits one line. (d) When the KG / REPS boxes would get under 40 dp, the row drops its PREVIOUS column (last time's numbers stay in each box's grey hint and on the card's 'Previous:' line) and uses tighter cells; RPE stays (the owner could not find it when it hid before). This never happens at 320 dp or wider. (e) 'Finish workout' becomes 'Finish' (and 'Save workout' / 'Save changes' become 'Save') only when the long words would not fit on one line in the button's measured width; the spoken label keeps the long words.",
+      "checks": {
+        "moment": "A gym member between sets, 60-90 seconds of rest, sweaty hands, one glance at the top for the clock and the total, then at the next set's boxes and the Finish button; sometimes the phone is on a bench or a tablet stand sideways.",
+        "picture": "Today's screens: phone run 46336152023 pictures r688-l1f-forced-sideways.png (sideways: chat button cut, boxes 10 dp with '1 0 0' stacked, 'Finish / workout' on 2 lines) and r688-l0-before.png (upright, font 1.3). Change marked: header = [v] 7:17 [chat] with no caption once '2,100 kg lifted · 4 sets' shows; sideways rows = SET · KG · REPS · RPE · check (PREVIOUS column gone, boxes about 40 dp or more); button 'Finish' on one line. Before / after pairs come from part u705 (G5).",
+        "leader": "Step: clock caption | Hevy: three small labelled stats (Duration, Volume, Sets) in one row under the top bar (help.hevyapp.com, track workouts) | Us after: clock alone once the total shows, total as one sentence under it. Kept difference (his earlier choice on R-688: one plain sentence). Step: finish | Hevy: a short 'Finish' button in the top bar | Us: a full-width bottom button; 'Finish workout', or 'Finish' when the long words cannot fit. Step: narrow window | Hevy: phone app is upright too; no public source on a forced sideways window | Us: rows drop PREVIOUS below ~300 dp; nothing cut. No new difference for him to choose."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": "Not owed on the Standard lane."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/mobile/test/tracker/r705NarrowWindow.test.ts written before any code, every test marked it.fails so main stays green until the fix flips them: the row at 252 dp drops PREVIOUS with boxes >= 40 dp and RPE kept; every log type at 240-412 dp and text 1.0-2.0 keeps boxes >= 40 dp (36 under 252) and the row inside its room; nothing changes at 320 dp and wider; the Finish / Save label shortens only when the long words cannot fit its measured bar (212 dp at text 1.3 and 2.0 = 'Finish', 1.0 keeps 'Finish workout', upright phones always keep it) with the long words spoken; the total line takes 2 lines; the caption steps aside once the line shows; the header's side buttons never shrink. The phone part u705 (written with the build) is the screen-level guard.",
+      "checks": {
+        "examples": "Not owed: touches has no numbers (the total's numbers are R-688's and do not change).",
+        "item_kinds": "Not owed: touches has no watch."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "Not owed: touches has no links.",
+        "paired": "Not owed: touches has no watch."
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    "30 Nov ~08:45 IST: G0 and G1 written (A 3 / B 0 / C 1: wide tablet rows written down)."
+  ],
+  "escapes": []
+}
