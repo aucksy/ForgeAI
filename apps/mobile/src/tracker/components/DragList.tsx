@@ -157,7 +157,7 @@ export function DragList<T extends { id: string }>({
         runOnJS(crossed)();
       }
     },
-    [gap, crossed],
+    [gap, crossed, extra],
   );
 
   const rowLayout = useCallback((id: string, y: number, h: number) => latest.current.onRowLayout?.(id, y, h), []);

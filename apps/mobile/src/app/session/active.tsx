@@ -263,7 +263,8 @@ export default function ActiveWorkoutScreen() {
   const scrollY = useRef(0);
   const listTop = useRef(0);
   const rowY = useRef<Record<string, number>>({});
-  const lift = useRef<{ key: string; screenY: number; desired: number | null } | null>(null);
+  // R-725: `placed` once the list is scrolled to `desired`; scroll events before that are the fold's, not ours.
+  const lift = useRef<{ key: string; screenY: number; desired: number | null; placed: boolean } | null>(null);
   // Review (15 Oct 2026): the scroll could not always reach `desired` (near the top it is below 0;
   // a short list cannot scroll far), and the held card was then drawn away from its slot — letting
   // go without moving dropped it elsewhere. A blank spacer above (`padTop`) and below (`padBottom`)
@@ -289,14 +290,15 @@ export default function ActiveWorkoutScreen() {
   // R-725 (F283 + A-64, 30 Nov 2026): the list's box on screen, the held card's finger, each row's
   // height, the top spacer and the auto-scroll's frame, for scrolling the list while a card is held.
   const box = useRef({ top: 0, h: 0 });
-  const finger = useRef({ y: 0, travelled: 0 });
+  // The finger's place and its highest (`lo`) and lowest (`hi`) place since the lift, on screen.
+  const finger = useRef({ on: false, y: 0, lo: 0, hi: 0 });
   const rowH = useRef<Record<string, number>>({});
   const liveKeys = useRef<string[]>([]);
   const padTop = useRef(0);
   const autoFrame = useRef<number | null>(null);
   const autoAt = useRef(0);
   const measureBox = useCallback(() => {
-    scrollRef.current?.measureInWindow?.((_x, y, _w, h) => {
+    scrollRef.current?.getNativeScrollRef?.()?.measureInWindow((_x: number, y: number, _w: number, h: number) => {
       if (h > 0) box.current = { top: y, h };
     });
   }, []);
@@ -327,6 +329,7 @@ export default function ActiveWorkoutScreen() {
       scrollRef.current?.scrollTo({ y: desired, animated: false });
       scrollY.current = desired;
       dragShift.value = 0;
+      l.placed = true;
     });
   }, [dragShift, measureBox]);
   // R-725 (F283): while the held card's finger is near the list's top or bottom edge (or past it), the
@@ -336,9 +339,14 @@ export default function ActiveWorkoutScreen() {
     (now: number) => {
       autoFrame.current = null;
       const l = lift.current;
-      if (!l || l.desired == null) return;
+      if (!l || l.desired == null || !l.placed) return;
       const b = box.current;
-      const speed = edgeSpeed(finger.current.y, finger.current.travelled, b.top, b.top + b.h);
+      // The height as laid out now (the keyboard closing at the lift can still be growing the box).
+      const h = viewH.current || b.h;
+      const f = finger.current;
+      // Up only once the finger went up from its lowest place since the lift, down only once it went down from its
+      // highest: lifting a card near an edge never scrolls by itself, and coming back to that edge does.
+      const speed = edgeSpeed(f.y, f.y - f.hi, b.top, b.top + h) || edgeSpeed(f.y, f.y - f.lo, b.top, b.top + h);
       if (speed === 0) {
         autoAt.current = 0;
         return;
@@ -352,7 +360,7 @@ export default function ActiveWorkoutScreen() {
       }
       const first = listTop.current + padTop.current;
       const lo = Math.min(l.desired, Math.max(0, first - space.md));
-      const hi = Math.max(l.desired, first + end + space.md - b.h);
+      const hi = Math.max(l.desired, first + end + space.md - h);
       const y = autoScrollStep(scrollY.current, speed, dt, lo, hi);
       if (y === scrollY.current) {
         autoAt.current = 0;
@@ -367,8 +375,14 @@ export default function ActiveWorkoutScreen() {
   );
   const onDragMove = useCallback(
     (y: number, travelled: number) => {
-      finger.current = { y, travelled };
-      if (autoFrame.current == null && lift.current?.desired != null) autoFrame.current = requestAnimationFrame(autoStep);
+      const f = finger.current;
+      if (!f.on) {
+        const start = y - travelled;
+        finger.current = { on: true, y, lo: Math.min(start, y), hi: Math.max(start, y) };
+      } else {
+        finger.current = { on: true, y, lo: Math.min(f.lo, y), hi: Math.max(f.hi, y) };
+      }
+      if (autoFrame.current == null && lift.current?.placed) autoFrame.current = requestAnimationFrame(autoStep);
     },
     [autoStep],
   );
@@ -376,8 +390,8 @@ export default function ActiveWorkoutScreen() {
     (key: string) => {
       // Review: the cards fold, so a box being typed in goes — close the keyboard first.
       Keyboard.dismiss();
-      lift.current = { key, screenY: listTop.current + (rowY.current[key] ?? 0) - scrollY.current, desired: null };
-      finger.current = { y: 0, travelled: 0 };
+      lift.current = { key, screenY: listTop.current + (rowY.current[key] ?? 0) - scrollY.current, desired: null, placed: false };
+      finger.current = { on: false, y: 0, lo: 0, hi: 0 };
       dragShift.value = 0;
       measureBox();
       setDragKey(key);
@@ -765,10 +779,12 @@ export default function ActiveWorkoutScreen() {
           scrollEventThrottle={16}
           onLayout={(e) => {
             viewH.current = e.nativeEvent.layout.height;
+            if (lift.current) measureBox();
           }}
           onScroll={(e) => {
-            // R-725: while the list scrolls itself the loop owns the place (a late event is an older one).
-            if (autoFrame.current != null) return;
+            // R-725: while the list scrolls itself the loop owns the place (a late event is an older one), and
+            // from the lift until the list is placed the events are the fold's (the place is set when placed).
+            if (autoFrame.current != null || (lift.current != null && !lift.current.placed)) return;
             const y = e.nativeEvent.contentOffset.y;
             scrollY.current = y;
             const l = lift.current;
