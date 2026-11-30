@@ -307,6 +307,29 @@ jobs:
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
           ls -la "$OUT/shots"
 
+      # R-716: "Save to phone gallery" on the iPhone (the share menu's "Save Image" asks to add to photos with
+      # app.json's NSPhotoLibraryAddUsageDescription line). An undated sample picture goes into the simulator's
+      # photos first, so the picker has a picture and the app's "When was this photo taken?" shows too.
+      - name: Save to phone gallery (Maestro)
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1'
+        continue-on-error: true
+        timeout-minutes: 20
+        working-directory: ${{ env.OUT }}/shots
+        run: |
+          export MAESTRO_CLI_NO_ANALYTICS=1
+          xcrun simctl addmedia "$UDID" "$GITHUB_WORKSPACE/apps/mobile/qa/fixtures/sample-progress-1.png"
+          maestro --device "$UDID" test "$GITHUB_WORKSPACE/apps/mobile/qa/ios-save-to-gallery.yaml" \
+            --test-output-dir "$OUT/maestro-gallery" --debug-output "$OUT/maestro-gallery" 2>&1 | tee "$OUT/maestro-gallery.log"
+          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-gallery" -name 'ios-2*.png' \
+            -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
+          ls -la "$OUT/shots"
+          if xcrun simctl spawn "$UDID" launchctl list | grep -q "com.mettleup.app"; then
+            echo "MettleUp is still running after Save to phone gallery."
+          else
+            echo "::error::MettleUp is not running after Save to phone gallery (crash?). See crash reports in the artifact."
+            echo "CRASHED=1" >> "$GITHUB_ENV"
+          fi
+
       - name: Crash reports and logs
         if: always()
         run: |
@@ -338,7 +361,9 @@ jobs:
           for p in launch-light launch-dark ios-01-first-screen ios-02-welcome ios-03-workout-tab ios-04-progress-tab \
                    ios-05-gym-tab ios-06-profile-tab ios-07-settings ios-08-settings-not-on-iphone \
                    ios-10-workout-started ios-11-set-1-rest ios-12-set-2-rest ios-13-after-edge-swipe \
-                   ios-14-finish-sheet ios-15-finish-summary ios-16-history; do
+                   ios-14-finish-sheet ios-15-finish-summary ios-16-history \
+                   ios-20-photo-picker ios-22-photo-viewer ios-23-share-menu ios-24-add-to-photos-ask \
+                   ios-25-after-save ios-26-photos-page; do
             if [ -f "$OUT/shots/$p.png" ]; then echo "ok      $p"; else echo "::error::missing picture $p"; missing=1; fi
           done
           exit $missing

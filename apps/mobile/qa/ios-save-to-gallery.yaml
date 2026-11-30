@@ -1,0 +1,157 @@
+# iPhone only (R-716, 30 Nov 2026): "Save to phone gallery" on the iPhone simulator, photographed at each step.
+# Run by .github/workflows/ios.yml after ios-full-workout.yaml (never by the Android QA scripts). ios.yml adds
+# fixtures/sample-progress-1.png to the simulator's photos first (simctl addmedia).
+# Fresh install -> demo data -> Profile -> Body -> "Add a progress photo" -> "Add a photo" -> "Choose from gallery"
+# -> the iPhone's photo picker -> (an undated picture: the app asks its day) -> open the photo -> "Save to phone
+# gallery" -> the iPhone's share menu -> "Save Image" -> the iPhone asks "add to your photos" with OUR line
+# (app.json NSPhotoLibraryAddUsageDescription) -> Allow -> back on the photo, no error line, the app still running.
+# The photos permission starts unset so the iPhone really asks (Maestro's launchApp grants everything otherwise).
+# Like ios-full-workout.yaml the steps are NOT optional where the member's path is fixed: a step that cannot happen
+# stops the flow, and ios.yml lists the later pictures as missing.
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+    permissions:
+      notifications: allow
+      photos: unset
+# in-view: the first screen just opened; its own words sit at the top.
+- extendedWaitUntil:
+    visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
+    timeout: 120000
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- extendedWaitUntil:
+    visible: "Get stronger every week|Start fresh|Welcome to MettleUp|Load demo data instead"
+    timeout: 60000
+    optional: true
+- runFlow: sub-other-ways.yaml
+- scrollUntilVisible:
+    element: "Load demo data instead"
+    timeout: 30000
+- tapOn: "Load demo data instead"
+- extendedWaitUntil:
+    visible: "(?i)load demo"
+    timeout: 15000
+- tapOn: "(?i)^load demo$"
+# in-view: the Workout tab just opened at its top, where this button sits.
+- extendedWaitUntil:
+    visible: "Start empty workout"
+    timeout: 90000
+# ---------------------------------------------------------------- 1. Profile -> Body -> the photos page
+- runFlow:
+    file: sub-progress-row.yaml
+    env:
+      ROW: "Body"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Add a progress photo'
+- tapOn:
+    text: "Add a progress photo"
+    index: 0
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Add a photo'
+- tapOn: "Add a photo"
+# in-view: the add sheet just opened; its two rows are all it holds.
+- extendedWaitUntil:
+    visible: "Choose from gallery"
+    timeout: 10000
+- tapOn: "Choose from gallery"
+# ---------------------------------------------------------------- 2. the iPhone's photo picker (not the app's)
+# in-view: the iPhone's own picker covers the whole screen.
+- extendedWaitUntil:
+    visible: '(?i)^photos$|^collections$|^albums$|^cancel$|photo, .*'
+    timeout: 20000
+- takeScreenshot: ios-20-photo-picker
+# The picker names each picture "Photo, <date>". The added sample is the newest, so it is the last cell; any
+# picture will do for the save check. When the names are not readable here, tap the first cell by position.
+- tapOn:
+    text: '(?i)^photo, .*'
+    index: 0
+    optional: true
+- runFlow:
+    when:
+      visible: '(?i)^collections$|^albums$'
+    commands:
+      - tapOn:
+          point: "17%,30%"
+# ---------------------------------------------------------------- 3. an undated picture: the app asks its day
+# in-view: either the day pop-up or the photos page just opened at its top, where the new photo sits.
+- extendedWaitUntil:
+    visible: 'When was this photo taken\?|Progress photo, .*'
+    timeout: 30000
+- runFlow:
+    when:
+      visible: 'When was this photo taken\?'
+    commands:
+      - takeScreenshot: ios-21-photo-undated-question
+      # in-view: the day sheet is a pop-up; its month arrows and days sit inside it.
+      - tapOn: "Previous month"
+      - tapOn: '\d{4}-\d{2}-01'
+      - extendedWaitUntil:
+          notVisible: 'When was this photo taken\?'
+          timeout: 10000
+# ---------------------------------------------------------------- 4. the photo viewer
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Progress photo, .*'
+- tapOn:
+    text: 'Progress photo, .*'
+    index: 0
+# in-view: the viewer is a full-screen pop-up; "Delete photo" sits in its fixed foot.
+- extendedWaitUntil:
+    visible: "Delete photo"
+    timeout: 10000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Save to phone gallery'
+- takeScreenshot: ios-22-photo-viewer
+# ---------------------------------------------------------------- 5. Save to phone gallery -> the share menu
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Save to phone gallery'
+- tapOn: "Save to phone gallery"
+# in-view: the iPhone's share menu is a pop-up; "Save Image" is in its first rows.
+- extendedWaitUntil:
+    visible: '(?i)^save image$'
+    timeout: 20000
+- takeScreenshot: ios-23-share-menu
+- tapOn: '(?i)^save image$'
+# ---------------------------------------------------------------- 6. the iPhone asks to add to photos (our line)
+# in-view: the iPhone's own question is a pop-up in the middle of the screen.
+- extendedWaitUntil:
+    visible: '(?i).*add to your photos.*|MettleUp adds a picture or video to your photos.*'
+    timeout: 15000
+- takeScreenshot: ios-24-add-to-photos-ask
+- tapOn: '(?i)^allow$'
+# ---------------------------------------------------------------- 7. back on the photo: no error, still running
+# in-view: the viewer's close button sits in its fixed head.
+- extendedWaitUntil:
+    visible: "Close photo"
+    timeout: 20000
+- assertNotVisible: "This phone has no share list.*"
+- assertNotVisible: "Couldn.t hand the photo over.*"
+- takeScreenshot: ios-25-after-save
+- tapOn: "Close photo"
+# in-view: the photos page is back where it was left, at its top.
+- extendedWaitUntil:
+    visible: "Compare two photos|Add a photo"
+    timeout: 10000
+- takeScreenshot: ios-26-photos-page
+# ---------------------------------------------------------------- 8. the picture is in the iPhone's Photos
+- launchApp:
+    appId: com.apple.mobileslideshow
+    stopApp: false
+# in-view: the iPhone's Photos app just opened.
+- extendedWaitUntil:
+    visible: '(?i)^library$|^photos$|^collections$|photo, .*'
+    timeout: 20000
+    optional: true
+- takeScreenshot: ios-27-iphone-photos-app
