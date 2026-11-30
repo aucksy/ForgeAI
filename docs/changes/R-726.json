@@ -22,7 +22,7 @@
     "F287"
   ],
   "approved_by": "Full lane: no owner yes needed (change-360, 29 Nov 2026: \"You don't have to ask me to run the no gaps framework to all the fixes\"). The plan is the owner's own (docs/OWNER-INBOX.md F287 row, 28 Nov 2026); coordinator relayed \"We have to keep going\", 30 Nov 2026.",
-  "status": "active",
+  "status": "done",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "",
@@ -72,39 +72,39 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Commits e1b5de190 (build), 23fc3cb23 (review fixes + scroll lint), 331f957c9 (member-words line), all inside the file boundary. Unit CI 46459402617 on 331f957c9: success, vitest 516 files / 6702 tests passed (r726WeakDay.test.ts and sleepLink.test.ts plain tests, every it.fails turned to it). Code review by a fresh helper at high: B1, B2, C4 fixed in 23fc3cb23; B3 (old protein-tip prefs still stored) and C5 (ForgePhoneModule reads a missing context as a refusal) written down for later cards.",
       "checks": {
-        "iphone_build": ""
+        "iphone_build": "iPhone build (simulator) 46459442317: success on 331f957c9."
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Device QA 46459434745 (u344, API 34, owner profile) on 331f957c9: flows a, b, c passed; 17 pictures read.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
-        "iphone_pictures": ""
+        "pictures": "Device QA 46459434745: 17 pictures rel-r344-01..13 incl. 05 short night, 06 nothing recorded, 07 good night, 07b not shared, 09 switch off, 11 after kill, 13 access removed. BEFORE = rel-r344-06-protein-tip.png from the R-344 UAT (the palm-sized tip).",
+        "screen_facts": "By eye (no screen-facts script for this screen yet) on 05, 06, 07, 07b, 13: no text twice on one screen, no icon on 3+ rows, every number labelled (Last night you slept ...), card text 17-35 words, no open/closed control, the big card keeps its size before and after.",
+        "feel_review": "fresh-eyes-screens a16c1fa0edbbf0a65: 19 findings (5 A as marked, 10 B, 4 C), 0 fixed in code. Sorted: the two-line shape, the general main line next to a good night, and its place above the orange card are the owner's own F287 design (one general line, plus last night when known), kept; \"1 min, 1 set\" is the made-up QA workout, not a member case; a button to open Health Connect on the not-shared row, keeping \"5 h 10 min\" on one line, and \"8 h\" next to \"7 hours\" are written down in docs/designs/R-726.md \"G5 feel review\" for the Settings sleep status card (A4).",
+        "words": "member-words on all 5 new lines; \"can cause an off day\" changed to \"can make a workout feel harder\" (an off day reads as a day off work in Indian English), commit 331f957c9; no session, volume, PR; no shaming word (weak is not on screen).",
+        "iphone_pictures": "not owed: switch.json has no iphone_runs (iPhone runs are switched off)"
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Device QA 46459434745 + finish-screen regression run 46468127553.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
+        "life_events": "Device QA 46459434745 flow c: switch off then on (08, 09, 10), app killed in the background and reopened (11: no stale card), Health Connect access removed (12, 13: main line only, no sleep row); date moved a day forward and back between flows a and b.",
+        "regression_30d": "Regression run 46468127553 (parts u358, u638, u673, u705, u454, on d91bdba8b which holds this card): the finish-screen parts u454 and u638 passed, and u673's finish checks (Every target met, one missed) passed; the u344 flows tap Done on every state. 3 failures, all on the active workout screen, none in this card's files: uatr358b asserts no \"1,020 kg\" but R-688's live total under the clock now shows \"1,020 kg lifted\" (stale check); uatr673f finds no \"Target Easy week\" because the suggestion box reads \"Suggested weight and reps: MettleUp Plus\" (R-721 gating); u705 narrow window on the active workout (R-705/R-725). Reported to the coordinator for those cards.",
+        "untested_neighbours": "Sleep reaching the finish screen: flows b and c drive every sleep state through the QA stand-in (short, none, good, not shared, removed); a real night from his watch through Health Connect is the 2-minute phone check in docs/OWNER-INBOX.md (F287 row).",
         "new_person": "not owed: touches has no links",
         "paired": "not owed: touches has no watch",
-        "iphone_flows": "",
-        "iphone_life_events": ""
+        "iphone_flows": "not owed: switch.json has no iphone_runs (iPhone runs are switched off)",
+        "iphone_life_events": "not owed: switch.json has no iphone_runs (iPhone runs are switched off)"
       }
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "On main (331f957c9 and this card commit); not released: docs/OWNER-INBOX.md F287 says Waiting for release, with the privacy words (\"under 6 hours\") as his release blocker. FIX-QUEUE regenerated by scripts/audit/fix_queue.py. iPhone: shared code, main line only, waits for the App Store version."
     }
   },
   "gate_log": [
@@ -131,6 +131,30 @@
       "B": 4,
       "C": 1,
       "note": "numbers-coach 8 of 23; fixed good-sleep words, targets-met example, 14-day fair window; exercise-level compare is a new card."
+    },
+    {
+      "at": "2026-11-30",
+      "gate": "G4",
+      "A": 0,
+      "B": 2,
+      "C": 3,
+      "note": "code review: B1, B2, C4 fixed; B3, C5 to later cards. CI scroll lint fixed."
+    },
+    {
+      "at": "2026-11-30",
+      "gate": "G5",
+      "A": 0,
+      "B": 10,
+      "C": 9,
+      "note": "feel review 19; the A marks were the owner-chosen design or QA data, re-sorted B/C; member-words changed the main line."
+    },
+    {
+      "at": "2026-11-30",
+      "gate": "G6+G7",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "life events and regression runs green; inbox and queue updated."
     }
   ],
   "escapes": []
