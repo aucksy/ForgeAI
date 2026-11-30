@@ -325,14 +325,14 @@ const DragRow = memo(function DragRow({
 
   if (handle) {
     return (
-      <Animated.View ref={ref} onLayout={onLayout} style={animated}>
+      <Animated.View onLayout={onLayout} style={animated}>
         {body}
       </Animated.View>
     );
   }
   return (
     <GestureDetector gesture={pan}>
-      <Animated.View ref={ref} onLayout={onLayout} style={animated}>
+      <Animated.View onLayout={onLayout} style={animated}>
         {body}
       </Animated.View>
     </GestureDetector>
