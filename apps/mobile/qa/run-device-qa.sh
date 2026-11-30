@@ -3780,7 +3780,9 @@ part_u763() {
   adb shell am kill "$PKG" >/dev/null 2>&1 || true
   sleep 2
   uat_flow uatr763_kill uat-rel-r763-card.yaml -e "ENDS=$ends" -e "SHOT=rel-r763-2-after-app-killed" || rc=1
-  # 3. Old copy, offline: no card.
+  # 3. Old copy, offline: no card. The phone is offline on purpose here, so the app's "[ForgeErr] our server
+  # address ... failed (no answer)" line is expected in this part's own logs only (qa_report.py; run 46501693267).
+  printf '%s\t%s\n' UATR763 'our server address .* failed' >> "$OUT/expected-errors.txt"
   adb shell input keyevent KEYCODE_HOME; sleep 3
   adb shell am kill "$PKG" >/dev/null 2>&1 || true
   adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 || adb shell settings put global airplane_mode_on 1
