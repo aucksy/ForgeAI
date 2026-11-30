@@ -66,9 +66,10 @@ appId: com.mettleup.app
     element: "Load demo data instead"
     timeout: 30000
 - tapOn: "Load demo data instead"
+# 60 s like R-720's flows (202a93091): a slow iPhone runner once took 20 s to draw this sheet.
 - extendedWaitUntil:
     visible: "(?i)load demo"
-    timeout: 15000
+    timeout: 60000
 - tapOn: "(?i)^load demo$"
 # in-view: the Workout tab just opened at its top, where this button sits.
 - extendedWaitUntil:
