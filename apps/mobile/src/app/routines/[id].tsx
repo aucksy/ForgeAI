@@ -818,8 +818,8 @@ export default function RoutineEditorScreen() {
         title="Rest in this routine"
         subtitle={restExercise?.exercise.name}
         value={restExercise?.restSec ?? null}
-        defaultSec={restDefault}
-        defaultWord={restUsual?.word ?? 'Default'}
+        defaultSec={memberDefault}
+        defaultWord="Default"
         onClose={() => setRestFor(null)}
         onChoose={(sec) => {
           const peId = restFor;
