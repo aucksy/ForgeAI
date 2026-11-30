@@ -59,10 +59,10 @@ export function headerScrolls(winH: number): boolean {
 }
 
 /**
- * A short window with large text (1.3 and up): screens around the workout leave out words the member does not need
- * there. The exercise picker drops its page title (it broke one piece per line, "A / dd / ex / erc / ise", and left
- * the list no room); the Finish sheet drops "Keep going" (the x and Back do the same; it ran under the system bar).
- * At text 1.0 both fit, so they stay. PURE.
+ * A short window with large text (1.3 and up). The exercise picker drops its page title (it broke one piece per
+ * line, "A / dd / ex / erc / ise", and left the list no room); the Finish sheet pins only Finish and moves "Keep
+ * going" to the end of the part that scrolls (the two pinned buttons did not fit and it ran under the system bar).
+ * At text 1.0 both fit as they are. PURE.
  */
 export function tightWindow(winH: number, fontScale: number): boolean {
   return headerScrolls(winH) && (fontScale || 1) >= 1.3;

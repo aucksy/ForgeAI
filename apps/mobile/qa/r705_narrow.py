@@ -3,6 +3,8 @@
   python3 r705_narrow.py <density> <tree> [<tree> ...]
   python3 r705_narrow.py --box-in-view <density> <tree>   exit 0 when a KG / REPS box is in the window
   python3 r705_narrow.py --list-swipe <density> <tree>    prints "x1 y1 x2 y2": a swipe up inside the list
+  python3 r705_narrow.py --keep-going-in-view <density> <tree>   exit 0 and print "x y" (its middle) when the
+                                                                 sheet's Keep going button is whole
 
 <density> is the phone's dpi (adb shell wm density). Each tree is a uiautomator XML dump or a `maestro hierarchy`
 JSON. The app's window is the tree's first FrameLayout (forced sideways it is a 252 dp letterbox in the middle of
@@ -19,7 +21,8 @@ the screen). Prints the window and every finding per tree. Exit 1 when:
     per line and the filters stayed pinned: the list got a sliver), or its "Pick exercises to add" button
     reaches the window's bottom 8 dp (it sat under the system bar);
   - a Finish sheet tree (its file name holds "finish") has its Finish or Keep going button in the window's
-    bottom 8 dp (forced sideways at text 2.0, Keep going ran under the system bar).
+    bottom 8 dp, or shows no whole Keep going button (44 dp tall or more, not the x) in the window: forced
+    sideways at text 2.0, Keep going ran under the system bar. Part u705 scrolls the sheet to it first.
 Views wholly outside the window (a scrolled-away carousel item) are not counted as cut.
 """
 import json
@@ -100,7 +103,7 @@ def check(path, dpi, need_rows=False, picker=False, sheet=False):
     head = "%s: window %d x %d dp at x=%d" % (path.rsplit("/", 1)[-1], dp(wx2 - wx1), dp(wy2 - wy1), dp(wx1))
     bad = []
     labels = []
-    seen_box = seen_finish = seen_row = False
+    seen_box = seen_finish = seen_row = seen_keep = False
     for cls, text, desc, (x1, y1, x2, y2), _rid, in_hscroll in views:
         label = (desc or text).strip().replace("\n", " ")
         if not label:
@@ -133,6 +136,12 @@ def check(path, dpi, need_rows=False, picker=False, sheet=False):
                        % (label, dp(wy2 - y2), BOTTOM_GAP_DP))
         if picker and (PICK.match(label) or ROW.match(label)):
             head += "\n  %s: %d x %d dp, %d dp above the bottom" % (label[:50], dp(x2 - x1), dp(y2 - y1), dp(wy2 - y2))
+        # The Keep going button itself: not the backdrop, not the 48 dp x (both speak "Keep going" too). Android
+        # reports a button cut by the scrolling part at its visible size, so a whole one is 44 dp tall or more.
+        if sheet and label == "Keep going" and cls.endswith("Button") and not backdrop and dp(x2 - x1) > 80:
+            whole = y1 >= wy1 and dp(y2 - y1) >= 44 and dp(wy2 - y2) >= BOTTOM_GAP_DP
+            seen_keep = seen_keep or whole
+            head += "\n  Keep going: %d x %d dp, %d dp above the bottom" % (dp(x2 - x1), dp(y2 - y1), dp(wy2 - y2))
         seen_box = seen_box or bool(BOX.search(label))
         seen_finish = seen_finish or bool(FINISH.match(label))
         if FINISH.match(label) or BOX.search(label):
@@ -143,6 +152,8 @@ def check(path, dpi, need_rows=False, picker=False, sheet=False):
         bad.append("FAIL nothing measured: no KG / REPS box in the window")
     if need_rows and not seen_finish:
         bad.append("FAIL nothing measured: no Finish / Save button in the window")
+    if sheet and not seen_keep:
+        bad.append("FAIL Keep going: no whole Keep going button in the window, clear of its bottom %d dp" % BOTTOM_GAP_DP)
     if picker:
         box = largest_list(path)
         tall = dp(box[3] - box[1]) if box else 0
@@ -194,7 +205,7 @@ def list_swipe(path):
 
 
 def main(argv):
-    if len(argv) == 4 and argv[1] in ("--box-in-view", "--list-swipe"):
+    if len(argv) == 4 and argv[1] in ("--box-in-view", "--list-swipe", "--keep-going-in-view"):
         if argv[1] == "--list-swipe":
             sw = list_swipe(argv[3])
             if sw:
@@ -204,6 +215,19 @@ def main(argv):
             dpi = float(argv[2])
         except ValueError:
             dpi = 0
+        if argv[1] == "--keep-going-in-view":
+            bad, _ = check(argv[3], dpi or 420, sheet=True)
+            if any("Keep going" in b for b in bad):
+                return 1
+            # Where to tap it: the middle of the whole Keep going button (the check above found one).
+            views = read(argv[3])
+            for cls, _t, desc, (x1, y1, x2, y2), _r, _h in views:
+                w_dp, h_dp = (x2 - x1) * 160 / (dpi or 420), (y2 - y1) * 160 / (dpi or 420)
+                # Not the x (48 dp wide), not the full-window backdrop.
+                if (desc or _t).strip() == "Keep going" and cls.endswith("Button") and w_dp > 80 and h_dp < 100:
+                    print("%d %d" % ((x1 + x2) // 2, (y1 + y2) // 2))
+                    break
+            return 0
         bad, _ = check(argv[3], dpi or 420, need_rows=True)
         return 1 if any("no KG / REPS box" in b for b in bad) else 0
     if len(argv) < 3:

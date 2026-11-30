@@ -2696,8 +2696,33 @@ part_u705() {
     t=r705-side-probe; feel_shot $t
   done
   feel_shot r705-side-workout
-  # Back closes the sheet only when it opened (else Back would minimise the workout and fail the later steps too).
-  uat_flow uatr705b uat-rel-r705-finish.yaml && { sleep 1; feel_shot r705-side-finish-sheet; adb shell input keyevent 4; sleep 2; } || rc=1
+  # The Finish sheet. At large text sideways only Finish is pinned and "Keep going" ends the part that scrolls
+  # (main chat, 30 Nov: never hide it). A member scrolls the sheet to it, so the check does (up to 3 swipes inside
+  # the sheet), measures it whole and clear of the system bar, then TAPS it and proves the sheet closed.
+  # Back closes the sheet only when it is still open (else Back would minimise the workout and fail the later steps).
+  if uat_flow uatr705b uat-rel-r705-finish.yaml; then
+    sleep 1; feel_shot r705-side-finish-open
+    t=r705-side-finish-open
+    for _ in 1 2 3; do
+      python3 "$QA_DIR/r705_narrow.py" --keep-going-in-view "${dpi:-0}" "$(feel_tree $t)" >/dev/null && break
+      sw=$(python3 "$QA_DIR/r705_narrow.py" --list-swipe "${dpi:-0}" "$(feel_tree $t)") || break
+      adb shell input swipe $sw 800; sleep 2
+      t=r705-side-finish-probe; feel_shot $t
+    done
+    feel_shot r705-side-finish-sheet
+    if kg=$(python3 "$QA_DIR/r705_narrow.py" --keep-going-in-view "${dpi:-0}" "$(feel_tree r705-side-finish-sheet)") && [ -n "$kg" ]; then
+      adb shell input tap $kg; sleep 2; feel_shot r705-side-finish-closed
+      if python3 "$QA_DIR/r705_narrow.py" --keep-going-in-view "${dpi:-0}" "$(feel_tree r705-side-finish-closed)" >/dev/null; then
+        log "U705 FAIL: tapping Keep going left the Finish sheet open"; rc=1; adb shell input keyevent 4; sleep 2
+      else
+        log "U705 Keep going: tapped at $kg, the sheet closed"
+      fi
+    else
+      log "U705 FAIL: no whole Keep going button in the Finish sheet"; rc=1; adb shell input keyevent 4; sleep 2
+    fi
+  else
+    rc=1
+  fi
   uat_flow uatr705c uat-rel-r705-picker.yaml && { sleep 1; feel_shot r705-side-picker; adb shell input keyevent 4; sleep 2; } || rc=1
   feel_shot r705-side-workout-again
   adb shell settings put system user_rotation 0
@@ -2705,14 +2730,14 @@ part_u705() {
   sleep 6
   feel_shot r705-upright-again
   adb shell settings put system accelerometer_rotation "${rot:-1}" >/dev/null 2>&1 || true
-  for t in r705-side-turned r705-side-workout r705-side-finish-sheet r705-side-picker; do
+  for t in r705-side-turned r705-side-workout r705-side-finish-open r705-side-finish-sheet r705-side-picker; do
     log "U705: $t picture $(python3 "$QA_DIR/feel_facts.py" size "$OUT/feel/$t.png" 2>/dev/null | tr '\n' ' ')"
   done
   python3 "$QA_DIR/r705_narrow.py" "${dpi:-unread}" "$(feel_tree r705-upright)" "$(feel_tree r705-side-turned)" "$(feel_tree r705-side-workout)" \
     "$(feel_tree r705-side-finish-sheet)" "$(feel_tree r705-side-picker)" "$(feel_tree r705-side-workout-again)" \
     "$(feel_tree r705-upright-again)" > "$OUT/u705-narrow.txt" 2>&1 || rc=1
   sed 's/^/[u705] /' "$OUT/u705-narrow.txt" | tee -a "$OUT/timeline.txt"
-  for t in upright side-turned side-workout side-finish-sheet side-picker side-workout-again upright-again; do
+  for t in upright side-turned side-workout side-finish-open side-finish-sheet side-finish-closed side-picker side-workout-again upright-again; do
     cp "$OUT/feel/r705-$t.png" "$OUT/uat-release/rel-705-$t.png" 2>/dev/null || true
   done
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-705-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-705-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done

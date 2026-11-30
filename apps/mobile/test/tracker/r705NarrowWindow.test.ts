@@ -229,10 +229,13 @@ describe('R-705 19g: the exercise picker and the Finish sheet in a short window'
     expect(src).toMatch(/short \|\| header \|\| showRecent \?/);
   });
 
-  it('the Finish sheet drops "Keep going" only when tight; the x (spoken "Keep going") still closes it', () => {
+  it('the Finish sheet never hides "Keep going": pinned under Finish, or when tight at the end of the part that scrolls', () => {
     const src = read('tracker/components/FinishSheet.tsx');
     expect(src).toMatch(/const tight = tightWindow\(winH, fontScale\)/);
-    expect(src).toMatch(/\{tight \? null : <GhostButton label="Keep going" onPress=\{onClose\} \/>\}/);
+    expect(src).toMatch(/const keepGoing = <GhostButton label="Keep going" onPress=\{onClose\} \/>/);
+    // Drawn exactly once either way: in the pinned footer, or as the body's last child.
+    expect(src).toMatch(/\{tight \? null : keepGoing\}/);
+    expect(src).toMatch(/\{tight \? keepGoing : null\}\s*<\/Sheet>/);
     expect(src).toMatch(/closeLabel="Keep going"/);
   });
 });

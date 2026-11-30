@@ -184,9 +184,11 @@ export function FinishSheet({
   const [footW, setFootW] = useState(0);
   const { fontScale, height: winH } = useWindowDimensions();
   const finishLong = nothing ? 'Tick a set to finish' : 'Finish workout';
-  // R-705 (19g): forced sideways at large text the two buttons left the sheet no room and "Keep going" ran under
-  // the system bar; the x (spoken "Keep going") and Back still close it.
+  // R-705 (19g): forced sideways at large text the two pinned buttons did not fit and "Keep going" ran under the
+  // system bar. There only Finish stays pinned; "Keep going" ends the part that scrolls, never hidden (a labelled
+  // button is clearer than the x).
   const tight = tightWindow(winH, fontScale);
+  const keepGoing = <GhostButton label="Keep going" onPress={onClose} />;
 
   return (
     <Sheet
@@ -205,7 +207,7 @@ export function FinishSheet({
             disabled={nothing || saving}
             onPress={() => onFinish({ keepUnticked, endedAt, name, note })}
           />
-          {tight ? null : <GhostButton label="Keep going" onPress={onClose} />}
+          {tight ? null : keepGoing}
         </View>
       }
     >
@@ -260,6 +262,7 @@ export function FinishSheet({
           style={[field(), { textAlignVertical: 'top' }]}
         />
       </View>
+      {tight ? keepGoing : null}
     </Sheet>
   );
 }

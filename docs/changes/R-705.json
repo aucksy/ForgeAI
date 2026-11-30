@@ -32,7 +32,7 @@
     "apps/mobile/src/tracker/components/setRowLayout.ts (the narrow rule only)",
     "apps/mobile/src/tracker/components/SetRow.tsx (PREVIOUS cell shown only when the layout keeps it; its shrink-to-fit texts keyed on their widths)",
     "apps/mobile/src/tracker/components/ExerciseLogCard.tsx (the column header: PREVIOUS only when kept, the row keyed on the column widths)",
-    "apps/mobile/src/tracker/components/FinishSheet.tsx (its Finish button label: same wrap, same family; Keep going left out in a tight window, the x still closes)",
+    "apps/mobile/src/tracker/components/FinishSheet.tsx (its Finish button label: same wrap, same family; in a tight window only Finish is pinned and Keep going moves to the end of the part that scrolls, never hidden)",
     "apps/mobile/src/app/session/add-exercise.tsx (title left out in a tight window; its button clear of the system bar)",
     "apps/mobile/src/app/routines/add-exercise.tsx (title left out in a tight window, same family)",
     "apps/mobile/src/tracker/components/ExercisePickerList.tsx (the filters scroll with the list in a short window)",
