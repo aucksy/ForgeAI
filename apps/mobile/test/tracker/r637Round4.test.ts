@@ -23,7 +23,7 @@ const read = (p: string): string => readFileSync(join(ROOT, p), 'utf8').replace(
 const PINNED = "{footer ? <View style={{ paddingHorizontal: space.xl, paddingTop: space.md }}>{footer}</View> : null}";
 
 describe('19d: a sheet with a text box pins its main button under the scrolling body', () => {
-  it.fails('DoneSheet (the copy of the shared Sheet) has the same footer, drawn after the scrolling body', () => {
+  it('DoneSheet (the copy of the shared Sheet) has the same footer, drawn after the scrolling body', () => {
     const done = read('src/tracker/components/DoneSheet.tsx');
     expect(done).toContain('footer?: ReactNode;');
     const at = done.indexOf('</ScrollView>');
@@ -33,14 +33,14 @@ describe('19d: a sheet with a text box pins its main button under the scrolling 
     expect(read('src/components/ui/Sheet.tsx')).toContain(PINNED);
   });
 
-  it.fails('TrackerSheet hands the footer to both sheets it can draw', () => {
+  it('TrackerSheet hands the footer to both sheets it can draw', () => {
     const sheet = read('src/tracker/components/TrackerSheet.tsx');
     const body = sheet.slice(sheet.indexOf('export function TrackerSheet'));
     expect(body).toContain('footer?: ReactNode;');
     expect(body.match(/footer=\{footer\}/g)?.length).toBe(2);
   });
 
-  it.fails('the rest picker: "Use 2:45" and its error line are the footer while typing; "Back to the list" stays above', () => {
+  it('the rest picker: "Use 2:45" and its error line are the footer while typing; "Back to the list" stays above', () => {
     const picker = read('src/tracker/components/RestPickerSheet.tsx');
     const at = picker.indexOf('footer={editing ? (');
     expect(at).toBeGreaterThan(0);
@@ -55,13 +55,14 @@ describe('19d: a sheet with a text box pins its main button under the scrolling 
     expect(rest).toContain('Back to the list');
   });
 
-  it.fails('family: every tracker sheet that holds a text box passes its main button as the footer', () => {
+  it('family: every tracker sheet that holds a text box passes its main button as the footer', () => {
     const dir = join(ROOT, 'src/tracker/components');
     const sheets = readdirSync(dir)
       .filter((f) => f.endsWith('.tsx'))
       .map((f) => ({ f, src: read(`src/tracker/components/${f}`) }))
-      // A sheet component: it returns a sheet as its whole screen, and it has a box to type in.
-      .filter(({ src }) => /return \(\s*<(Sheet|TrackerSheet|DoneSheet)\b/.test(src) && /<TextInput\b|<NumBox\b/.test(src));
+      // A sheet component: it returns a sheet as its whole screen (maybe in a fragment), and it has a box to type in.
+      // PlateCalcSheet draws its own Modal (no shared sheet, no main button): not in this family.
+      .filter(({ src }) => /return \(\s*(?:<>\s*)?<(Sheet|TrackerSheet|DoneSheet)\b/.test(src) && /<TextInput\b|<NumBox\b/.test(src));
     expect(sheets.map((s) => s.f).sort()).toEqual(
       ['BodyEntrySheet.tsx', 'FinishSheet.tsx', 'LogPastSheet.tsx', 'NameSheet.tsx', 'RestPickerSheet.tsx'].sort(),
     );
@@ -69,7 +70,7 @@ describe('19d: a sheet with a text box pins its main button under the scrolling 
     expect(bare).toEqual([]);
   });
 
-  it.fails('NameSheet: its one button is the footer, never in the body under the box', () => {
+  it('NameSheet: its one button is the footer, never in the body under the box', () => {
     const src = read('src/tracker/components/NameSheet.tsx');
     expect(src).toMatch(/footer=\{<PrimaryButton label=\{action\}/);
     expect(src.match(/<PrimaryButton\b/g)?.length).toBe(1);

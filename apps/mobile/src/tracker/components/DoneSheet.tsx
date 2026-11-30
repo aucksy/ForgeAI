@@ -11,6 +11,8 @@
  * (test/tracker/doneSheet.test.ts reads both). Used through `TrackerSheet` with `onDone`.
  * R-637 round 2 (finding 23, 30 Nov 2026): `subtitleBelow` puts the line under the title row, the full width, so
  * the × lines up with the title instead of the middle of a two-line block (the rest picker).
+ * R-637 round 4 (item 19d, 30 Nov 2026): `footer`, as in the shared Sheet: the sheet's main button, drawn under the
+ * scrolling body, so the keyboard or the largest text can never scroll it away (the rest picker's "Use 2:45").
  */
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
@@ -34,10 +36,12 @@ export interface DoneSheetProps {
   onDone: () => void;
   /** Show the ✓ (something in the sheet changed since it opened). */
   showDone: boolean;
+  /** The main button, pinned under the scrolling body (as in the shared Sheet). */
+  footer?: ReactNode;
   children: ReactNode;
 }
 
-export function DoneSheet({ visible, title, subtitle, subtitleBelow = false, onClose, onDone, showDone, children }: DoneSheetProps) {
+export function DoneSheet({ visible, title, subtitle, subtitleBelow = false, onClose, onDone, showDone, footer, children }: DoneSheetProps) {
   const insets = useSafeAreaInsets();
   const reduced = useReduceMotion();
   const [viewH, setViewH] = useState(0);
@@ -158,6 +162,7 @@ export function DoneSheet({ visible, title, subtitle, subtitleBelow = false, onC
             >
               {children}
             </ScrollView>
+            {footer ? <View style={{ paddingHorizontal: space.xl, paddingTop: space.md }}>{footer}</View> : null}
           </View>
         </View>
       </KeyboardAvoidingView>

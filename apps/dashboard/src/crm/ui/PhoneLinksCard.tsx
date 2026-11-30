@@ -1,7 +1,8 @@
 /**
  * "Numbers to confirm" on Today (0048, R-287): a member who checks in with the gym's poster typed
  * the mobile number the gym has for them; the desk says whether it is really theirs. Yes links the
- * app member to that number (their next Check in works); No leaves them unlinked. Owner and desk
+ * app member to that number and checks them in for today (R-687 round 5: the poster trip counts as a
+ * visit); No leaves them unlinked and records no visit. Owner and desk
  * alike. Pending ones only; hidden when there are none, until the gym server has 0048, and when
  * signed out of the cloud. Read again with Today (every minute, and when the page comes back).
  * Rules and words: logic/phoneLinks.ts.
@@ -11,6 +12,7 @@ import { useMemo, useState } from 'react';
 
 import { useAuth } from '../auth/AuthProvider';
 import {
+  answerPhoneLink,
   linkErrorWords,
   linkQuestion,
   linkWho,
@@ -19,11 +21,13 @@ import {
   type PhoneLinkRow,
 } from '../logic/phoneLinks';
 import { decidePhoneLink } from '../shop/phoneLinkApi';
+import { useCrm } from '../store';
 import { useNeedsYou } from './NeedsYou';
 import { Button, Card, ErrorBanner, Row, SectionTitle, color, font, space } from './kit';
 
 export function PhoneLinksCard() {
   const { session } = useAuth();
+  const { checkIn } = useCrm();
   const key = session?.online ? (session.ownerKey ?? null) : null;
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<{ id: string; text: string } | null>(null);
@@ -40,7 +44,10 @@ export function PhoneLinksCard() {
     setBusy(r.id);
     setProblem(null);
     try {
-      await decidePhoneLink(key, r.id, decision);
+      await answerPhoneLink(r, decision, {
+        decide: (id, d) => decidePhoneLink(key, id, d),
+        checkIn: (m) => checkIn(m, 'app'),
+      });
     } catch (e) {
       console.warn('[ForgeErr] numbers to confirm: answering', e);
       setProblem({ id: r.id, text: linkErrorWords(e) });

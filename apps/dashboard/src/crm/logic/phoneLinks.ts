@@ -5,7 +5,8 @@
  * Since 0048 the server no longer trusts that number by itself (anyone with the poster could type a
  * member's number and see their plan): it keeps a request, and the desk says whether the number is
  * really that person's (owner_phone_links / owner_decide_phone_link). Yes links the app member to the
- * number, and their next tap on Check in checks them in. Owner and front desk alike.
+ * number and checks them in for today (R-687 round 5: that first trip to the desk is a visit too); their
+ * next tap on Check in then finds today's visit. Owner and front desk alike.
  */
 
 import { formatPhone } from './members';
@@ -101,4 +102,25 @@ export function linkErrorWords(err: unknown): string {
   if (/\bSUSPENDED\b/.test(text)) return 'Your gym account is on hold, so this can’t be answered now.'; // member-words
   if (/\bBAD_KEY\b/.test(text)) return 'You have been signed out. Sign in again.'; // member-words
   return PHONE_LINK_WORDS.failed;
+}
+
+/**
+ * The desk answers one number (R-687 round 5, item 19f, 30 Nov 2026). The answer is stored first; a refusal
+ * (someone already answered, signed out) reaches the card and checks nobody in. After a Yes the member is checked
+ * in for today with the desk's own check-in (one visit per member per day, so a member already in keeps one). A
+ * check-in that fails then leaves the Yes standing: it is logged, and the desk can still tap Check in on the
+ * member's page.
+ */
+export async function answerPhoneLink(
+  r: Pick<PhoneLinkRow, 'id' | 'rosterId'>,
+  decision: 'approved' | 'declined',
+  deps: { decide: (id: string, d: 'approved' | 'declined') => Promise<unknown>; checkIn: (memberId: string) => Promise<void> },
+): Promise<void> {
+  await deps.decide(r.id, decision);
+  if (decision !== 'approved') return;
+  try {
+    await deps.checkIn(r.rosterId);
+  } catch (e) {
+    console.warn('[ForgeErr] numbers to confirm: check-in', e);
+  }
 }

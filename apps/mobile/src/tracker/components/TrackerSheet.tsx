@@ -8,6 +8,7 @@
  * (`DoneSheet`). Sheets that close on the choice itself (rest, counting, superset, swap) need none.
  * R-637 round 2: a sheet with a long line under its title (the rest picker) passes `subtitleBelow`, so the line
  * runs under the title row and the × sits beside the title alone.
+ * R-637 round 4 (19d): `footer` pins a sheet's main button under its scrolling body, in both sheets.
  */
 import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -85,6 +86,7 @@ export function TrackerSheet({
   onDone,
   changed = false,
   subtitleBelow = false,
+  footer,
   children,
 }: {
   visible: boolean;
@@ -96,6 +98,8 @@ export function TrackerSheet({
   /** ✓ "Done" beside the × (keep and close), shown once `changed`. */
   onDone?: () => void;
   changed?: boolean;
+  /** The main button, pinned under the scrolling body so the keyboard never hides it. */
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   if (onDone || subtitleBelow) {
@@ -108,13 +112,14 @@ export function TrackerSheet({
         onClose={onClose}
         onDone={onDone ?? onClose}
         showDone={onDone ? changed : false}
+        footer={footer}
       >
         {children}
       </DoneSheet>
     );
   }
   return (
-    <Sheet visible={visible} title={title} subtitle={subtitle} onClose={onClose}>
+    <Sheet visible={visible} title={title} subtitle={subtitle} onClose={onClose} footer={footer}>
       {children}
     </Sheet>
   );

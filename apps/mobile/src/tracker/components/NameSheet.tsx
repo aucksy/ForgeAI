@@ -1,4 +1,8 @@
-/** A one-field sheet for naming something (a new folder, a renamed one) — Phase 4. */
+/**
+ * A one-field sheet for naming something (a new folder, a renamed one) — Phase 4.
+ * R-637 round 4 (19d family, 30 Nov 2026): the save button is the sheet's footer, pinned under the scrolling body,
+ * so the keyboard never covers it at the largest text.
+ */
 import { useEffect, useRef, useState } from 'react';
 import { TextInput } from 'react-native';
 
@@ -41,7 +45,12 @@ export function NameSheet({
     onSave(name.trim());
   };
   return (
-    <TrackerSheet visible={visible} title={title} onClose={onClose}>
+    <TrackerSheet
+      visible={visible}
+      title={title}
+      onClose={onClose}
+      footer={<PrimaryButton label={action} icon="check" disabled={!ok} onPress={save} />}
+    >
       <TextInput
         value={name}
         onChangeText={setName}
@@ -64,7 +73,6 @@ export function NameSheet({
           color: color.ink,
         }}
       />
-      <PrimaryButton label={action} icon="check" disabled={!ok} onPress={save} />
     </TrackerSheet>
   );
 }

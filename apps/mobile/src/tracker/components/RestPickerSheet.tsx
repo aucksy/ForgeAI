@@ -21,6 +21,9 @@
  *  - F2: "Custom" swaps the grid for the entry: the range, two big boxes (the keyboard opens on the minutes), a
  *    filled "Use 2:45" button and "Back to the list". The sheet is short then, so it sits above the keyboard (the
  *    shared sheet pads by the keyboard and scrolls).
+ *    Round 4 (item 19d): at the largest text the entry was taller than the room above the keyboard, and "Use 2:00"
+ *    sat half under the sheet's lower edge. "Use 2:45" (with its error lines) is now the sheet's footer, pinned
+ *    under the scrolling body, so it always shows above the keyboard; the boxes and "Back to the list" scroll.
  *  - C7: until the grid is measured for this window size (and again after a turn), it draws no chip, takes no
  *    touch and hides from TalkBack; round 2 only made it see-through.
  * R-700 (C-83): in a routine, the cell that picks "nothing set here" is the exercise's own saved rest when it has
@@ -208,20 +211,17 @@ export function RestPickerSheet({
   const customIn = restChoiceSelected('custom', value, defaultSec) && value != null;
 
   return (
-    <TrackerSheet visible={visible} title={title} subtitle={subtitle} subtitleBelow onClose={onClose}>
-      {nowLine ? (
-        <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.ink, marginBottom: space.md }}>{nowLine}</Text>
-      ) : null}
-      {editing ? (
+    <TrackerSheet
+      visible={visible}
+      title={title}
+      subtitle={subtitle}
+      subtitleBelow
+      onClose={onClose}
+      // Round 4 (19d): while typing, the main button is pinned under the scrolling body, above the keyboard.
+      footer={editing ? (
         <View style={{ gap: space.md }}>
-          <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary }}>
-            Type minutes and seconds. From 0:05 to 10:00.
-          </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.lg }}>
-            <NumBox autoFocus value={min} onChange={setMin} label="min" a11y="Minutes" />
-            <NumBox value={sec} onChange={setSec} label="sec" a11y="Seconds" />
-          </View>
           {bad ? <InlineError message="Pick a rest from 0:05 to 10:00." /> : null}
+          {error ? <InlineError message={error} /> : null}
           <Pressable
             onPress={useCustom}
             accessibilityRole="button"
@@ -239,6 +239,21 @@ export function RestPickerSheet({
               {typed != null ? `Use ${fmtRest(typed)}` : 'Use'}
             </Text>
           </Pressable>
+        </View>
+      ) : undefined}
+    >
+      {nowLine ? (
+        <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.ink, marginBottom: space.md }}>{nowLine}</Text>
+      ) : null}
+      {editing ? (
+        <View style={{ gap: space.md }}>
+          <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary }}>
+            Type minutes and seconds. From 0:05 to 10:00.
+          </Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.lg }}>
+            <NumBox autoFocus value={min} onChange={setMin} label="min" a11y="Minutes" />
+            <NumBox value={sec} onChange={setSec} label="sec" a11y="Seconds" />
+          </View>
           <Pressable
             onPress={() => {
               setBad(false);
@@ -305,7 +320,7 @@ export function RestPickerSheet({
           ) : null}
         </View>
       )}
-      {error ? (
+      {error && !editing ? (
         <View style={{ marginTop: space.md }}>
           <InlineError message={error} />
         </View>

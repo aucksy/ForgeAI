@@ -186,7 +186,7 @@ const answer = (): Answer => {
 };
 
 describe('round 5: the desk’s Yes counts today’s visit', () => {
-  it.fails('Yes: the number is stored first, then the member is checked in once, for their own id', async () => {
+  it('Yes: the number is stored first, then the member is checked in once, for their own id', async () => {
     const order: string[] = [];
     const decide = vi.fn(async (id: string, d: string) => void order.push(`decide ${id} ${d}`));
     const checkIn = vi.fn(async (m: string) => void order.push(`checkIn ${m}`));
@@ -194,7 +194,7 @@ describe('round 5: the desk’s Yes counts today’s visit', () => {
     expect(order).toEqual(['decide l1 approved', 'checkIn mem_1']);
   });
 
-  it.fails('No: the answer is stored and nobody is checked in', async () => {
+  it('No: the answer is stored and nobody is checked in', async () => {
     const decide = vi.fn(async () => undefined);
     const checkIn = vi.fn(async () => undefined);
     await answer()(row(), 'declined', { decide, checkIn });
@@ -202,7 +202,7 @@ describe('round 5: the desk’s Yes counts today’s visit', () => {
     expect(checkIn).not.toHaveBeenCalled();
   });
 
-  it.fails('a Yes the server refuses (someone already answered) checks nobody in, and the error reaches the card', async () => {
+  it('a Yes the server refuses (someone already answered) checks nobody in, and the error reaches the card', async () => {
     const checkIn = vi.fn(async () => undefined);
     await expect(
       answer()(row(), 'approved', { decide: async () => { throw new Error('ALREADY_DECIDED'); }, checkIn }),
@@ -210,7 +210,7 @@ describe('round 5: the desk’s Yes counts today’s visit', () => {
     expect(checkIn).not.toHaveBeenCalled();
   });
 
-  it.fails('a check-in that fails after the Yes leaves the Yes standing (logged, no error line for the desk)', async () => {
+  it('a check-in that fails after the Yes leaves the Yes standing (logged, no error line for the desk)', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     try {
       await expect(
@@ -222,7 +222,7 @@ describe('round 5: the desk’s Yes counts today’s visit', () => {
     }
   });
 
-  it.fails('the card answers through it, checking in with the desk’s own check-in (source app, as the poster does)', () => {
+  it('the card answers through it, checking in with the desk’s own check-in (source app, as the poster does)', () => {
     const card = readFileSync(fileURLToPath(new URL('../../src/crm/ui/PhoneLinksCard.tsx', import.meta.url)), 'utf8');
     expect(card).toContain('answerPhoneLink(r, decision,');
     expect(card).toContain("checkIn(m, 'app')");

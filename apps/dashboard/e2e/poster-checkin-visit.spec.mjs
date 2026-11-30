@@ -72,7 +72,6 @@ const yesFor = (page, name) => card(page).getByRole('button', { name: new RegExp
 const noFor = (page, name) => card(page).getByRole('button', { name: new RegExp(`^No: ${name} · `) });
 
 test('R-687 r5 (1): the desk’s Yes on a poster number counts today’s visit, once', async ({ page }) => {
-  test.fail(); // tests first: the Yes stores the number only, no visit (fixed in the next commit)
   const { visitsOf, server } = await gymWithPosterNumbers(page);
   await expect(card(page)).toBeVisible();
   await card(page).scrollIntoViewIfNeeded();
