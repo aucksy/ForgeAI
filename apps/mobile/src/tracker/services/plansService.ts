@@ -222,6 +222,10 @@ export async function resolveSharedRoutines(file: Pick<RoutineFile, 'routines'>)
       return null;
     }
     const muscles: MuscleMap = { primary: [...e.primary], secondary: [] };
+    // R-702 F293 (the owner's trust yes, 30 Nov 2026): no free-plan limit here, on purpose. A gym's plan, a gym WOD
+    // or a shared routine opens whole even when the member has 7 own exercises; a half-opened plan is worse than one
+    // more exercise. What is made here still counts toward the 7, and the New exercise form's Save is the only place
+    // the limit asks. Locked by test/library/r702-plans-at-limit.test.ts.
     const id = await createCustomExercise(
       {
         name: e.name,
