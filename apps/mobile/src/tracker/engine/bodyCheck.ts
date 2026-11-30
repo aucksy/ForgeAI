@@ -43,6 +43,30 @@ function lastBefore(
   return before.length > 0 ? before[before.length - 1].weightKg : sorted[0].weightKg;
 }
 
+/**
+ * G5 review (R-701): the weigh-in this save replaces: the entry being edited, else the chosen day's own one.
+ */
+function replacedBy(
+  history: readonly { id?: string; dateISO: string; weightKg: number }[],
+  dateISO: string,
+  excludeId?: string,
+): number | null {
+  const edited = excludeId != null ? history.find((h) => h.id === excludeId && h.weightKg > 0) : undefined;
+  if (edited) return edited.weightKg;
+  const sameDay = history.find((h) => h.dateISO === dateISO && h.weightKg > 0);
+  return sameDay ? sameDay.weightKg : null;
+}
+
+const usualKg = (kg: number): boolean => kg >= ODD_BELOW_KG && kg <= ODD_ABOVE_KG;
+
+function verdict(kg: number, ref: number | null): BodyWeightTypo | null {
+  if (ref == null) return usualKg(kg) ? null : { kind: 'odd', times: null, lastKg: null };
+  const ratio = kg / ref;
+  if (ratio >= TYPO_TIMES) return { kind: 'high', times: Math.floor(ratio * 2) / 2, lastKg: ref };
+  if (ratio <= 1 / TYPO_TIMES) return { kind: 'low', times: null, lastKg: ref };
+  return null;
+}
+
 export function bodyWeightTypo(
   kg: number,
   history: readonly { id?: string; dateISO: string; weightKg: number }[],
@@ -50,11 +74,13 @@ export function bodyWeightTypo(
 ): BodyWeightTypo | null {
   if (!(kg > 0)) return null;
   const last = lastBefore(history, at.dateISO, at.excludeId);
-  if (last == null) return kg < ODD_BELOW_KG || kg > ODD_ABOVE_KG ? { kind: 'odd', times: null, lastKg: null } : null;
-  const ratio = kg / last;
-  if (ratio >= TYPO_TIMES) return { kind: 'high', times: Math.floor(ratio * 2) / 2, lastKg: last };
-  if (ratio <= 1 / TYPO_TIMES) return { kind: 'low', times: null, lastKg: last };
-  return null;
+  // G5 review (R-701): the weigh-in being replaced still counts when it is a usual body weight. A small fix of it
+  // (76.5 to 76.6) is never asked about, even when an earlier day holds a kept 765; and with no other day it is the
+  // one to compare against, so a new member's 82 re-typed as 182 is still asked. A replaced 765 never counts.
+  const replaced = replacedBy(history, at.dateISO, at.excludeId);
+  const kept = replaced != null && usualKg(replaced) ? replaced : null;
+  if (kept != null && verdict(kg, kept) == null) return null;
+  return verdict(kg, last ?? kept);
 }
 
 /** "765 kg — that's 10× your last. Keep it?" in the member's units. */

@@ -61,6 +61,32 @@ describe('R-701: the typo question never compares with the weigh-in being replac
   });
 });
 
+describe('R-701 G5 review: the weigh-in being replaced still counts when it is a usual body weight', () => {
+  const kept765 = [w('a', '2026-11-28', 76), w('y', '2026-11-29', 765), w('t', '2026-11-30', 76.5)];
+
+  it('29 Nov holds a kept 765 and today 76.5: re-saving today as 76.6 asks nothing (review: "far below 765")', () => {
+    expect(bodyWeightTypo(76.6, kept765, { dateISO: '2026-11-30' })).toBeNull();
+  });
+
+  it('the same fix on the edit sheet (editing today\'s 76.5 to 76.6) asks nothing either', () => {
+    expect(bodyWeightTypo(76.6, kept765, { dateISO: '2026-11-30', excludeId: 't' })).toBeNull();
+  });
+
+  it('a new member with only today\'s 82: re-typing 182 asks "2× your last", and 28 asks "far below 82"', () => {
+    const only = [w('t', '2026-11-30', 82)];
+    const high = bodyWeightTypo(182, only, { dateISO: '2026-11-30' });
+    expect(bodyWeightTypoText(high!, 182, 'metric')).toBe("182 kg — that's 2× your last. Keep it?");
+    const low = bodyWeightTypo(28, only, { dateISO: '2026-11-30' });
+    expect(bodyWeightTypoText(low!, 28, 'metric')).toBe("28 kg — that's far below your last (82 kg). Keep it?");
+    expect(bodyWeightTypo(82.4, only, { dateISO: '2026-11-30' })).toBeNull();
+  });
+
+  it('a replaced 765 still never counts, so fixing it is never "far below your last (765 kg)"', () => {
+    expect(bodyWeightTypo(76.5, [w('t', '2026-11-30', 765)], { dateISO: '2026-11-30' })).toBeNull();
+    expect(bodyWeightTypo(76.5, [w('t', '2026-11-30', 765)], { dateISO: '2026-11-30', excludeId: 't' })).toBeNull();
+  });
+});
+
 describe('R-701: the day edge (the member\'s own day; CI runs Asia/Kolkata)', () => {
   afterEach(() => {
     vi.useRealTimers();

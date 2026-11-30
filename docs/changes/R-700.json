@@ -55,7 +55,13 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": ""
+      "evidence": "Code review (code-review skill, high) of e78d623b6, 506410792, 9b81d33f2, c89542cf8. Fixed in the G5 commit (routines/[id].tsx, tests in r700RoutineRestUsual.test.ts): (A) a tap on the rest picker before the exercise's saved rest was read, or after the read failed, marked the member's default \"Default\"; picking it saved \"use the usual\", and the workout then rested the exercise's own 2:30. Now no cell is marked until the rest is read. (B) while closing, the sheet jumped back to the default for a moment; it now keeps its exercise. (B) a routine row with no rest said \"Usual\" and was spoken \"the exercise's own\" even when the picker said \"Default\"; the row now says the picker's word, and is spoken with its time (\"Rest for Leg Extension: usual, 2:30\"). Pictures read: BEFORE run 46335925801 (rel-637-02-rest-picker, rel-637-05-routine-row; neighbours), AFTER run 46340951449 (rel-700-01-routine-picker, rel-700-02-routine-row, rel-637-02, rel-637-05), largest text run 46348914030 (rel-637-02, rel-637-05). Fresh-eyes-screens (15 findings) and screen-critic (14 findings): none is a harm caused by this change; the fresh-eyes \"contradiction\" with the live picker was false (rel-637-02 was taken before the flow saved 2:30). NOT CLOSED: (1) there is no true BEFORE picture of the routine rest picker (run 46335925801 stopped before rel-700-01); (2) the changed routine picker and row have no picture at the largest text (run 46348914030 failed before rel-700); (3) the G5 fixes themselves (the \"Default\" row word) have no picture yet.",
+      "checks": {
+        "pictures": "Partial: after pictures of the changed screens (run 46340951449); no before picture of the routine picker; no largest-text picture of it.",
+        "screen_facts": "By eye (no screen-facts script): the 2:30 cell is the one marked \"Usual\" and the line says \"Now: 2:30, this exercise's usual\"; the live picker and live row match the older build.",
+        "feel_review": "fresh-eyes-screens (member, 15 findings) + screen-critic (14 findings); 0 caused by this change; written down.",
+        "words": "Fresh reader: \"Usual\" and \"Default\" side by side are not told apart (written down); the spoken row lacked the time (fixed: \"usual, 2:30\"); \"Now: 2:30, this exercise's usual\" understood."
+      }
     },
     "G6_proven": {
       "done": false,
@@ -66,6 +72,29 @@
       "evidence": ""
     }
   },
-  "gate_log": [],
-  "escapes": []
+  "gate_log": [
+    {
+      "gate": "G5_review",
+      "date": "2026-11-30",
+      "by": "G5 review helper of chat 939ae594",
+      "A": 1,
+      "B": 6,
+      "C": 6,
+      "note": "A fixed (rest read race); close flicker and row word fixed; pictures check open: no before picture of the routine picker, no largest-text picture."
+    }
+  ],
+  "escapes": [],
+  "iphone": "check: shared React Native code, but the rest picker is a bottom sheet whose close animation and timing differ on an iPhone; check that the marked cell holds while the sheet slides away.",
+  "written_down": [
+    "G5 (C, pre-existing): in a superset, members other than the last show \"this exercise's usual\", but the round rests the last member's rest.",
+    "G5 (C, later card): \"Usual\" and \"Default\" sit side by side in the routine with nothing saying how they differ (fresh reader's biggest risk).",
+    "G5 (C, later card): a routine row showing 2:00 does not say it differs from the exercise's usual 2:30.",
+    "G5 (C, later card): the REST box does not look tappable; its label sits higher than \"WARM-UP SETS\" and its box is taller.",
+    "G5 (C, later card): nothing tells the member that picking the \"Usual\" cell follows the usual later, and that it is the way back from another time.",
+    "G5 (C, pre-existing): the live \"Rest 1:30\" button is about 35 dp tall; routine chips sit half under the header; the chat bubble covers the card edge.",
+    "G5 (B, kept): the \"Now:\" line repeats the marked cell; it stays, as it names the rest for screen-reader users and the other pickers.",
+    "G5 (B, kept): RestPickerSheet checks defaultSec twice; the second check is what lets TypeScript know it is a number.",
+    "G5 (B): the R-700 phone flow starts without gate-demo.yaml, and its minimise tap has no wait before it.",
+    "G5 (B): the tests-first commit e78d623b6 broke the type check; 9b81d33f2 fixed it."
+  ]
 }

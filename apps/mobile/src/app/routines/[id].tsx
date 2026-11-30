@@ -120,7 +120,12 @@ export default function RoutineEditorScreen() {
   const [restFor, setRestFor] = useState<string | null>(null);
   // R-700 (C-83): each exercise's own saved rest (exercise id -> seconds; null or missing = none). A routine row on
   // "Usual" rests that first, so the rest picker marks it, not the member's default.
-  const [savedRests, setSavedRests] = useState<Map<string, number | null>>(new Map());
+  // G5 review: `read` holds the exercise ids whose saved rest was read; until then (or when the read fails) the
+  // picker marks no cell, so a tap never saves "Usual" for a rest the screen named wrongly.
+  const [savedRests, setSavedRests] = useState<{ read: ReadonlySet<string>; rests: Map<string, number | null> }>({
+    read: new Set(),
+    rests: new Map(),
+  });
   /** Notes being typed, by routine row (saved when the field is left). */
   const [notes, setNotes] = useState<Record<string, string>>({});
   // Seed the name field once per routine id — refocus (e.g. returning from
@@ -149,9 +154,10 @@ export default function RoutineEditorScreen() {
                 setCatalogKeys(new Map([...infos].map(([k, v]) => [k, v.catalogKey])));
               })
               .catch(() => undefined);
-            void getExerciseRestSecs(r.exercises.map((pe) => pe.exerciseId))
+            const restIds = r.exercises.map((pe) => pe.exerciseId);
+            void getExerciseRestSecs(restIds)
               .then((rests) => {
-                if (alive) setSavedRests(rests);
+                if (alive) setSavedRests({ read: new Set(restIds), rests });
               })
               .catch(() => undefined);
             void folderOfRoutine(r.id)
@@ -181,9 +187,23 @@ export default function RoutineEditorScreen() {
   // R-700 (C-83): and when the exercise has its own saved rest, that is what "Usual" rests, so the picker marks
   // that time "Usual" instead ("Now: 2:30, this exercise's usual").
   const memberDefault = useRestTimer((s) => s.defaultSec);
-  const restExercise = routine?.exercises.find((x) => x.id === restFor);
-  const restUsual = routineUsualRest(restExercise ? savedRests.get(restExercise.exerciseId) : null, memberDefault);
-  const restDefault = restUsual.sec;
+  /** G5 review: what "Usual" rests for one routine row, or null while that exercise's saved rest is not read. */
+  const usualOf = (exerciseId: string) =>
+    savedRests.read.has(exerciseId) ? routineUsualRest(savedRests.rests.get(exerciseId), memberDefault) : null;
+  // G5 review: the sheet keeps its exercise while it slides away, so its marked cell does not jump to the default.
+  const restShownRef = useRef<string | null>(null);
+  if (restFor != null) restShownRef.current = restFor;
+  const restShown = restFor ?? restShownRef.current;
+  const restExercise = routine?.exercises.find((x) => x.id === restShown);
+  const restUsual = restExercise ? usualOf(restExercise.exerciseId) : null;
+  const restDefault = restUsual?.sec;
+  /** G5 review: a row with no routine rest names it as its picker does ("Usual" or "Default"); "Usual" until read. */
+  const rowRestWord = (exerciseId: string) => usualOf(exerciseId)?.word ?? 'Usual';
+  /** Spoken with its time, so a screen-reader user hears the rest itself: "usual, 2:30". */
+  const rowRestSpoken = (exerciseId: string) => {
+    const u = usualOf(exerciseId);
+    return u ? `${u.word.toLowerCase()}, ${u.sec > 0 ? fmtRest(u.sec) : 'timer off'}` : 'usual';
+  };
   useEffect(() => {
     void useRestTimer.getState().loadDefault().catch(() => undefined);
   }, []);
@@ -666,7 +686,7 @@ export default function RoutineEditorScreen() {
                     <Pressable
                       onPress={() => setRestFor(pe.id)}
                       accessibilityRole="button"
-                      accessibilityLabel={`Rest for ${pe.exercise.name}: ${pe.restSec != null ? fmtRest(pe.restSec) : 'the exercise\'s own'}`}
+                      accessibilityLabel={`Rest for ${pe.exercise.name}: ${pe.restSec != null ? fmtRest(pe.restSec) : rowRestSpoken(pe.exerciseId)}`}
                       style={{ flex: 1, gap: 4 }}
                     >
                       <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.inkMuted, letterSpacing: 0.4 }}>REST</Text>
@@ -682,7 +702,7 @@ export default function RoutineEditorScreen() {
                         }}
                       >
                         <Text style={{ fontFamily: type.monoBold, fontSize: type.size.body, color: pe.restSec != null ? color.ink : color.inkMuted }}>
-                          {pe.restSec != null ? fmtRest(pe.restSec) : 'Usual'}
+                          {pe.restSec != null ? fmtRest(pe.restSec) : rowRestWord(pe.exerciseId)}
                         </Text>
                       </View>
                     </Pressable>
@@ -796,10 +816,10 @@ export default function RoutineEditorScreen() {
       <RestPickerSheet
         visible={restFor != null}
         title="Rest in this routine"
-        subtitle={routine?.exercises.find((x) => x.id === restFor)?.exercise.name}
-        value={routine?.exercises.find((x) => x.id === restFor)?.restSec ?? null}
+        subtitle={restExercise?.exercise.name}
+        value={restExercise?.restSec ?? null}
         defaultSec={restDefault}
-        defaultWord={restUsual.word}
+        defaultWord={restUsual?.word ?? 'Default'}
         onClose={() => setRestFor(null)}
         onChoose={(sec) => {
           const peId = restFor;

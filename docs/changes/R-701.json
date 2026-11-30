@@ -18,7 +18,7 @@
   "project_path": "",
   "dark": false,
   "file_boundary": [
-    "apps/mobile/src/tracker/engine/bodyCheck.ts (the comparison weigh-in rule in lastBefore only)",
+    "apps/mobile/src/tracker/engine/bodyCheck.ts (the comparison weigh-in rule: lastBefore, and since G5 the weigh-in being replaced)",
     "apps/mobile/test/tracker/r701WeighInTypo.test.ts (new)",
     "apps/mobile/qa/phase3-d.yaml (one new block after 47g-weight-fixed: fix today's 765 on Add measures, no question)",
     "docs/changes/R-701.json"
@@ -55,12 +55,12 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": "",
+      "evidence": "Code review (code-review skill, high) of 98eb49a50, c43a6caf8, e747a8937. Fixed in the G5 commit (bodyCheck.ts, new tests in r701WeighInTypo.test.ts): (A) with 29 Nov a kept 765 and today 76.5, re-saving today as 76.6 asked \"far below your last (765 kg)\"; (A) a new member with only today's 82 who re-typed 182 or 28 got no question at all. Rule now: the weigh-in being replaced (the entry being edited, else that day's own) still counts when it is a usual body weight (25 to 300 kg): a small fix of it asks nothing, and with no other day it is the one compared with. A replaced 765 never counts. Known limit, accepted: an only weigh-in of 160 fixed to 80 asks \"far below your last (160 kg)\"; the app cannot tell which number is the typo, and one tap on \"Keep it\" is cheaper than a wrong chart. Pictures read: run 46340183099 (only=c,d): 47d-47g (the typo question and a fix from history, neighbours) and 47h-47j (fix today's 765 on Add measures: no question, 76.5 saved). Fresh-eyes-screens (12) and screen-critic (12): the fix shows in 47j; nothing changed that should not; none of the findings is caused by this change. NOT CLOSED: there is no BEFORE picture of the old wrong question (only described: \"76.5 kg - that's far below your last (765 kg). Keep it?\"), and the after pictures predate the G5 rule fix (a new phone run is dispatched with it).",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": ""
+        "pictures": "Partial: after pictures 47d-47j (run 46340183099); no before picture of the old question.",
+        "screen_facts": "By eye (no screen-facts script): 47j has no question, History Mon 30 Nov reads 76.5 kg, 765 gone.",
+        "feel_review": "fresh-eyes-screens (member, 12 findings) + screen-critic (12 findings); 0 caused by this change; written down.",
+        "words": "No new words. Fresh reader understood both questions; \"2x your last\" does not say the last weight (written down)."
       }
     },
     "G6_proven": {
@@ -93,7 +93,25 @@
       "A": 0,
       "B": 0,
       "C": 0
+    },
+    {
+      "time": "2026-11-30 G5",
+      "gate": "G5",
+      "A": 2,
+      "B": 1,
+      "C": 6,
+      "note": "two A rule gaps fixed with tests; pictures check open: no before picture, after pictures predate the G5 fix."
     }
   ],
-  "escapes": []
+  "escapes": [],
+  "iphone": "shared: a pure engine rule in shared TypeScript; nothing Android-only.",
+  "written_down": [
+    "G5 (C, pre-existing): Add measures left open across midnight saves onto yesterday.",
+    "G5 (C, later card): on the typo question the orange main button is \"Keep it\" (the likely mistake); no \"Did you mean 76.5 kg?\" choice.",
+    "G5 (C, later card): \"9.5x your last\" does not say what the last weight was.",
+    "G5 (C, later card): Add measures does not say \"Replaces 765 kg logged today\" (the history edit sheet does).",
+    "G5 (C, pre-existing): after a kept 765 the page says \"+691 kg since 31 Aug\" and the chart scale stretches to 1200.",
+    "G5 (C, pre-existing): no confirmation after a save; Delete sits right above Save on the edit sheet; the chat bubble covers the history rows.",
+    "G5 (B): the family check's caller regex is weak; the phone flow covers only the today path; the test could live in test/tracker/engine/."
+  ]
 }

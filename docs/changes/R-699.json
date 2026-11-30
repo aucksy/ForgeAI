@@ -20,6 +20,7 @@
   "file_boundary": [
     "apps/mobile/src/tracker/components/KgHeroCard.tsx (the 'See each exercise' link words only)",
     "apps/mobile/src/tracker/components/CompareNote.tsx (the same link words only)",
+    "apps/mobile/test/tracker/r699SeeEachExercise.test.ts (G5 review: locks the link words on both cards)",
     "docs/changes/R-699.json"
   ],
   "gates": {
@@ -44,8 +45,14 @@
       "evidence": "Commit d29d55475 (KgHeroCard.tsx and CompareNote.tsx link words only). CI run 46333064543 attempt 2: every phone app check passed (unit tests, type check, ratchets). One admin-panel journey failed: bell-history-open.spec.mjs \"Phone: every History card opens a page that shows its person first\". That journey belongs to R-687, touches no file of this change, and was fixed by R-687 commit 2f932735f, which landed after d29d55475. The later main CI runs 46333996173 (2f932735f) and 46337148588 (e747a8937, holds this change) are green."
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Code review (code-review skill, high) of d29d55475: no behaviour, money or privacy finding. Fixed: the review nit \"no test locks the fix\" - new test r699SeeEachExercise.test.ts (both links say \"See each exercise\", no count). Pictures read (range reads, phone part w): BEFORE run 46325202638 (9b0613e46, lacks R-699) and AFTER run 46339651870 (892dae924): w-41-finish-sheet-no-name, w-43-finish-summary, w-43b-finish-records, w-44-chart-after-workout (4 pairs); largest text run 46348140279 (3 pictures). The link reads \"See each exercise\" in both after pictures; nothing else in the card moved. Fresh-eyes-screens (member, just finished a workout): 18 findings, none caused by R-699 (all written down below). Words: a fresh reader understood \"See each exercise\" and \"Hide exercises\" with no help. Not closed by pictures: the font 2.0 run did NOT enlarge the text in part w (the test harness, written down); the change only shortens the link, so the largest text cannot be worse.",
+      "checks": {
+        "pictures": "4 before/after pairs (runs 46325202638 -> 46339651870) + 3 at \"largest text\" (run 46348140279, text not enlarged: harness).",
+        "screen_facts": "By eye (no screen-facts script): only the link words changed in the kg card on w-43; no other box moved.",
+        "feel_review": "fresh-eyes-screens, member role: 18 findings, 0 caused by this change; written down.",
+        "words": "Fresh reader: \"See each exercise\" / \"Hide exercises\" clear."
+      }
     },
     "G6_proven": {
       "done": false,
@@ -56,5 +63,25 @@
       "evidence": ""
     }
   },
-  "escapes": []
+  "escapes": [],
+  "iphone": "shared: plain words in two shared React Native components (KgHeroCard, CompareNote); nothing Android-only.",
+  "written_down": [
+    "G5 (C, later card): the \"Exercises (N)\" fold counts every exercise of the workout, warm-up-only ones too.",
+    "G5 (C, later card): the screen says \"Hide exercises\" but a screen reader says \"Hide each exercise against the previous time\".",
+    "G5 (C, later card): the finish sheet says 14 min, the timer showed 14:22, the summary says 15 min (rounding and the clock between sheet and save).",
+    "G5 (C, harness): the env font=2.0 setting did not enlarge the text in phone part w (run 46348140279).",
+    "G5 (B, pre-existing): the \"· 1 lift beat its best\" line wraps oddly; some facts repeat across the summary; one banner looks like a button.",
+    "G5 (B, accepted): with one compared exercise the link still says \"See each exercise\"."
+  ],
+  "gate_log": [
+    {
+      "gate": "G5_review",
+      "date": "2026-11-30",
+      "by": "G5 review helper of chat 939ae594",
+      "A": 0,
+      "B": 1,
+      "C": 4,
+      "note": "code review clean; regression test added; feel review 18 findings, none from this change; words checked by a fresh reader."
+    }
+  ]
 }

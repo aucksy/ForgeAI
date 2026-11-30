@@ -62,6 +62,25 @@ describe('C-83 family guard: the routine editor hands the picker the exercise\'s
     expect(picker).toContain("'Rest timer off, usual'");
     expect(picker).toContain('restUsualNowLine(value, defaultSec)');
   });
+  it('G5 review: until an exercise\'s saved rest is read (or when the read fails), no cell is marked usual', () => {
+    // A tap on a wrongly marked "Default" saved "use the usual" for a rest the screen never named.
+    expect(routine).toContain('read: new Set(restIds)');
+    expect(routine).toMatch(/savedRests\.read\.has\(exerciseId\) \? routineUsualRest\(/);
+    expect(routine).toContain('const restDefault = restUsual?.sec;');
+    expect(routine).toMatch(/<RestPickerSheet(?:(?!\/>)[\s\S])*?\bdefaultSec=\{restDefault\}/);
+  });
+  it('G5 review: the closing sheet keeps its exercise, so its marked cell does not jump while it slides away', () => {
+    expect(routine).toContain('if (restFor != null) restShownRef.current = restFor;');
+    expect(routine).toMatch(/<RestPickerSheet(?:(?!\/>)[\s\S])*?\bvalue=\{restExercise\?\.restSec \?\? null\}/);
+  });
+  it('G5 review: a row with no routine rest says the same word as its picker, never "the exercise\'s own"', () => {
+    expect(routine).not.toContain("the exercise\\'s own");
+    expect(routine).toContain("usualOf(exerciseId)?.word ?? 'Usual'");
+    expect(routine).toContain(': rowRestWord(pe.exerciseId)}');
+    // Spoken with its time ("Rest for Leg Extension: usual, 2:30"), so a screen-reader user hears the rest itself.
+    expect(routine).toContain(': rowRestSpoken(pe.exerciseId)}');
+    expect(routine).toContain("`${u.word.toLowerCase()}, ${u.sec > 0 ? fmtRest(u.sec) : 'timer off'}`");
+  });
   it('the live card and Settings pickers keep the member\'s default (no exercise rest there)', () => {
     const card = read('src/tracker/components/ExerciseLogCard.tsx');
     expect(card).toContain('defaultSec={defaultRest}');
