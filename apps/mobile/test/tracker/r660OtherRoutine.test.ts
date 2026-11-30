@@ -3,7 +3,8 @@
  * routine but done in another one is not "First time". For free weights the Target is planned from the other
  * routine's workout (the same weight is the same everywhere); a machine or cable plans the reps only and asks
  * for the weight ("Machines differ, so pick the weight."), since the owner keeps one routine folder per gym.
- * PREVIOUS and the box stay empty: they obey the scope setting.
+ * PREVIOUS and the box stay empty: they obey the scope setting. (R-727, 30 Nov 2026: PREVIOUS now reads the other
+ * routine too; its weight is still never hinted under "Pick a weight".)
  * Owner may reverse: same-routine fallback (design section 6). If he says no, delete this file's rule.
  *
  * `fromOtherRoutine(t, { equipment, routine })` is new in this card (progression.ts); read through the module
@@ -101,8 +102,13 @@ describe('R-660 D review fix: a machine from another routine never hints or save
     expect(fillForSet(c, 'b', P.rowTargetFill(t))?.weightKg).toBe(90);
   });
 
-  it("the row's own PREVIOUS weight still hints (regression)", () => {
+  // R-727 (F285): PREVIOUS now comes from the other routine too, so under "Pick a weight" its weight must not
+  // hint either (the card would contradict its own Target line).
+  it.fails("R-727: under \"Pick a weight\" the row's PREVIOUS weight (another routine's machine) is not hinted", () => {
     const c = card([row('a')], [{ weightKg: 100, reps: 10 }]);
-    expect(fillForSet(c, 'a', P.rowTargetFill(t))?.weightKg).toBe(100);
+    // No weight to hint = no grey row hint at all (as with no PREVIOUS above); the rep aims stay on the Target line.
+    const fill = fillForSet(c, 'a', P.rowTargetFill(t));
+    expect(fill).toBeNull();
+    expect(tickValues('weight_reps', c.sets[0], fill).ok).toBe(false);
   });
 });

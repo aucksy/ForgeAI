@@ -3,9 +3,8 @@
  * demo's training plus two gyms of the owner's kind (as historyScopeReal.test.ts):
  *   folder Gym A: routines A1 "Gym A Push 1" and A2 "Gym A Push 2"; folder Gym B: routine B1.
  *   Bench logged ONLY from B1 (100 × 5 at RPE 9, the newest Bench of all).
- *  - "Same folder", start A1: nothing in Gym A — PREVIOUS stays empty (no cell, no hint), and the
- *    card names the Gym B workout in the same form as idea 1 (R-637, owner 28 Nov 2026):
- *    "Previous: <today> · Gym B Push".
+ *  - "Same folder", start A1: nothing in Gym A — R-727 (F285): PREVIOUS, the hints and the line come from
+ *    the latest time anywhere (Gym B): "Previous: <today> · Gym B Push" (before R-727: line only).
  *  - "Same routine": the same words.
  *  - "Any workout": PREVIOUS is B1's 100 × 5 (with its RPE), and the card says
  *    "Previous: <today> · Gym B Push" — the workout's title, else its routine's name.
@@ -90,23 +89,28 @@ async function today(): Promise<string> {
 }
 
 describe('first time in a scope (idea 2)', () => {
-  it('Same folder, nothing in Gym A: "Previous: <today> · Gym B Push", and no PREVIOUS or hint from it', async () => {
+  // R-727 (F285, owner's find R-643): nothing in this routine / folder now means "the latest time anywhere",
+  // not blank. This lock of idea 2 ("no PREVIOUS or hint from it") is reversed; R-727's build makes it plain.
+  it.fails('Same folder, nothing in Gym A: PREVIOUS, the hints and "Previous: <today> · Gym B Push" all come from Gym B (R-727)', async () => {
     await setting('folder');
     const { card, line, previous, hints } = await startA1();
-    expect(card.previousSets).toEqual([]);
-    expect(card.lastFrom).toBeUndefined();
-    expect(card.elsewhere).toMatchObject({ scope: 'folder', set: { weightKg: 100, reps: 5 }, name: NAMES.B1 });
+    expect(card.previousSets.map((p) => [p.weightKg, p.reps])).toEqual([
+      [100, 5],
+      [100, 5],
+      [100, 5],
+    ]);
+    expect(card.lastFrom?.name).toBe(NAMES.B1);
+    expect(card.elsewhere).toBeUndefined();
     expect(line).toBe(`Previous: ${await today()} · ${NAMES.B1}`);
-    // The numbers stay separate: no PREVIOUS cell and no hint quote Gym B.
-    expect(previous.every((p) => p == null)).toBe(true);
-    expect(hints.every((h) => h == null)).toBe(true);
+    expect(previous.every((p) => p?.weightKg === 100)).toBe(true);
+    expect(hints.every((h) => h?.weightKg === 100 && h.reps === 5)).toBe(true);
     // An exercise added on the spot reads the same way (its own read, not the batch).
     const { useActiveWorkout } = await import('@/tracker/store/activeWorkoutStore');
     const { getExerciseById } = await import('@/db/repos/exerciseRepo');
     await useActiveWorkout.getState().addExercise((await getExerciseById(bench))!);
     const added = useActiveWorkout.getState().exercises[1];
-    expect(added.previousSets).toEqual([]);
-    expect(added.elsewhere).toMatchObject({ scope: 'folder', set: { weightKg: 100, reps: 5 }, name: NAMES.B1 });
+    expect(added.previousSets[0]).toMatchObject({ weightKg: 100, reps: 5 });
+    expect(added.lastFrom?.name).toBe(NAMES.B1);
     await useActiveWorkout.getState().discard();
   });
 

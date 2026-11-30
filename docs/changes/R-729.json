@@ -1,0 +1,127 @@
+{
+  "id": "R-729",
+  "framework": 3,
+  "title": "F293: a routine file a member opens asks before it passes Basic's 7 exercises of their own (adds what fits and names the rest, or nothing); exercises a gym's routines use never count, like gym routines (R-721)",
+  "lane": "full",
+  "family": "Exercises of the member's own are made in two places: the New exercise form (asks at 7) and resolveSharedRoutines (the member's routine file, a gym's plan, the gym's workout of the day: never asked, and what the gym's routines use counted toward the member's 7). A file refused by the routine limit (R-721) also left its new exercises behind, counted.",
+  "touches": [
+    "screen",
+    "numbers",
+    "words"
+  ],
+  "findings": [
+    "F293"
+  ],
+  "approved_by": "Full lane: no owner yes needed (change-360, 29 Nov 2026). Coordinator 30 Nov 2026: decide what the member sees, never delete a member's exercises, no price or plan rule changes (the existing 7 applies everywhere).",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "check",
+    "why": "Machine tag shared (plansService.ts, planWords.ts, the count); kept at check because it touches a plan question. On iPhone memberAccessNow answers everything open (R-721 section 13), so the file question never shows there; the test's all-open case is the iPhone side.",
+    "parity": "",
+    "real_iphone": [
+      "none: a pop-up and a count; the simulator and unit tests on both platform sides prove it"
+    ]
+  },
+  "file_boundary": [
+    "apps/mobile/src/tracker/services/plansService.ts (importRoutineFile: the routine limit first, then the exercise question before anything is made; resolveSharedRoutines gets an optional limit; no signature removed)",
+    "apps/mobile/src/plan/exerciseLimit.ts (new: the one count, leaving out exercises the gym's routines use), apps/mobile/src/plan/planWords.ts (the question and the left-out line)",
+    "apps/mobile/src/cloud/limitsFlag.ts and apps/mobile/src/tracker/ownLimitNote.ts (read the one count)",
+    "apps/mobile/src/tracker/plans/routineShare.ts and apps/mobile/src/app/programs/index.tsx (ask the question, show the left-out line)",
+    "apps/mobile/test/library/r702-plans-at-limit.test.ts and r702-limit-note.test.ts (R-702 18c locks this reverses), apps/mobile/test/plan/r708-limit-words.test.ts, apps/mobile/test/plan/r729ExerciseLimit.test.ts (new)",
+    "apps/mobile/qa/uat-rel-r729-import-limit.yaml (new) and apps/mobile/qa/run-device-qa.sh (part u729), plus any QA-only hook the flow needs",
+    "docs/designs/R-729.md, docs/changes/R-729.json, docs/designs/R-702.md (18c superseded line), docs/system-map rows, FIX-QUEUE.json and OWNER-INBOX.md (F293 status)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/designs/R-729.md section 2: git grep on origin/main 02e23a297 for createCustomExercise, createExercise and INSERT INTO exercises over apps/mobile/src, every caller of resolveSharedRoutines and importRoutineFile, and every reader of the count (muscles IS NOT NULL: limitsFlag.ts, ownLimitNote.ts). 8 ways an exercise is made: the New exercise form (asks), the member's routine file (now asks), a gym's plan and the gym's workout of the day (never ask; their exercises stop counting), Hevy import and the AI coach (no muscles, never counted), restore (never refuses, nothing deleted), library download (library rows). Family guard: one count in src/plan/exerciseLimit.ts used by both readers, and a test that walks every caller of createCustomExercise and resolveSharedRoutines. iPhone twin: same shared code; everything is open on iPhone, so it never asks there."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-729.md (sections 1-13, Detailed Implementation Plan, Target Scope & File Boundary)",
+      "checks": {
+        "moment": "At home or at the desk, opening a routine file a friend sent on WhatsApp, 10-30 seconds, deciding whether to keep it; not mid-set (note section 3)",
+        "picture": "today docs/uat/shots/app-w-02-import-preview.png with a text mock of the question (\"This file has 4 new exercises\", how many fit, [Add routines] [Not now]) and the left-out line in the \"Routines added\" notice (note sections 3-4)",
+        "leader": "Hevy free plan: 7 custom exercises (help.hevyapp.com 35119778922263); what Hevy does on an import over the limit is unknown (no public source); Hevy Coach routines unknown. Ours: asks and adds what fits; the gym's never count, the R-721 rule for gym routines (note section 5)"
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic (A 2, B 7, C 1) and goldfish-promises (A 1, B 6, C 3), one round, 30 Nov 2026 (no new screen, so no newcomer); outcome in docs/designs/R-729.md 'G2 outcome': nothing made while the question is open and nothing left behind on a routine-limit refusal (tests 1-2 and 8), a routine the member put into a gym folder does not free its exercises (test 7), words say why and that Plus is free through a gym; B items fixed in the note or written down; C items (help article, What's new at release, R-721's 'trainer' wording) listed for the coordinator."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Pushed with this card before any code: apps/mobile/test/plan/r729ExerciseLimit.test.ts (real database, 13 tests: 8 it.fails: 5 own and 4 new asks with 2 that fit and makes 2, 'Not now' makes nothing, at 7 none fit, the routine limit refuses first with no question and no exercise left, the gym's routines' exercises do not count (count 4, New exercise saves), OWN_IN_GYM_KEY keeps them counted, the question's words and the left-out line; 5 plain locks that hold today: the family walk (only the New exercise form, the member's file and the two gym syncs make exercises of the member's own), a file of library or own moves never asks, Plus and the all-open iPhone side never ask, nothing already made is deleted, a gym's plan still opens whole at the limit) and apps/mobile/test/library/r702-plans-at-limit.test.ts (the 'file opens whole at 7' lock and the 'plans path never asks' source lock flipped to it.fails). The CI run on this commit is recorded in G4.",
+      "checks": {
+        "examples": "The decision table in docs/designs/R-729.md section 6 (own 0/5/6/7 x a file with 0/1/4 new, Basic vs Plus vs iPhone, gym folder vs own folder vs OWN_IN_GYM) is run row by row in r729ExerciseLimit.test.ts; counts, not training numbers, so no numbers-coach read.",
+        "item_kinds": "Not touched: no watch data or control changes (touches has no 'watch').",
+        "platform_sides": "No Platform branch touched; the only side difference is access (iPhone = all open): the plain test 'Plus (and the iPhone, where everything is open): never asked' runs that side, the Basic tests run the Android side."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "at": "2026-11-30T21:00+05:30",
+      "gate": "G0-G1",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    {
+      "at": "2026-11-30T21:40+05:30",
+      "gate": "G2",
+      "A": 3,
+      "B": 13,
+      "C": 4
+    },
+    {
+      "at": "2026-11-30T22:45+05:30",
+      "gate": "G3",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    }
+  ],
+  "escapes": [],
+  "notes": ""
+}

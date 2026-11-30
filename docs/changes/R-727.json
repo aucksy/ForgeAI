@@ -1,0 +1,129 @@
+{
+  "id": "R-727",
+  "framework": 3,
+  "title": "F285: an exercise new to a routine starts with last time's numbers from any workout (PREVIOUS, the row hints, last time's warm-ups and the 'Previous: date · workout' line), instead of blank, under 'Same routine' (and a saved 'Same folder')",
+  "lane": "full",
+  "family": "Every place that reads an exercise's last time under the 'Previous values' scope treated 'nothing in this routine' as 'nothing at all': the batch read when a routine starts, the card's own read (added mid-workout, swap, quick start, repeat), and a card added while editing a past workout. Only the Target (R-660 D) already looked at other workouts; the rest showed only an info line (idea 2).",
+  "touches": [
+    "screen",
+    "numbers",
+    "words",
+    "watch",
+    "workout_flow"
+  ],
+  "findings": [
+    "F285"
+  ],
+  "approved_by": "Full lane: no owner yes needed (change-360, 29 Nov 2026). The owner's own find (28 Nov 2026, R-643) and the planned fix in the Project Tracker (F285 'How it will work'); coordinator 30 Nov 2026: 'We have to keep going'.",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "shared",
+    "why": "activeWorkoutStore.ts and historyScope.ts are shared phone code with no platform branch; the iPhone's workout screen reads the same draft",
+    "parity": "",
+    "real_iphone": [
+      "none: the change is which past numbers a card reads; the simulator run proves it"
+    ]
+  },
+  "file_boundary": [
+    "apps/mobile/src/tracker/store/activeWorkoutStore.ts (prefetchCardFacts, buildDraftExercise, startEditingSession, the CardFacts type and fillForSet's PREVIOUS weight under 'Pick a weight' only; R-725 edits the drag and suggestion parts of the same file)",
+    "apps/mobile/src/tracker/db/historyScope.ts (the doc comment and the 'Same routine' Settings line)",
+    "apps/mobile/src/tracker/lib/previousSource.ts (comments only)",
+    "apps/mobile/src/tracker/services/coachTargets.ts and apps/mobile/src/tracker/engine/progression.ts (comments only)",
+    "apps/mobile/test/db/r727PreviousFallback.test.ts (new), apps/mobile/test/db/previousSourceReal.test.ts and apps/mobile/test/db/historyScopeReal.test.ts (idea 2 locks that this change reverses), tests that pin the Settings line, apps/mobile/test/tracker/r660OtherRoutine.test.ts (the R-660 lock 'the row's own PREVIOUS weight still hints' this reverses)",
+    "apps/mobile/qa/uat-rel-r727-previous.yaml (new) and apps/mobile/qa/run-device-qa.sh (part u727)",
+    "docs/designs/R-727.md, docs/designs/R-727-examples.md, docs/changes/R-727.json, docs/system-map rows, docs/system-map/FIX-QUEUE.json and docs/OWNER-INBOX.md (F285 status)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/designs/R-727.md section 2: git grep on origin/main 02e23a297 for every read that takes a HistoryScope (\"scope\" over apps/mobile/src/tracker) and for elsewhere, readElsewhere and getBoundedExerciseHistor over apps/mobile/src. Found 8 places: start a routine (prefetchCardFacts), one card on its own (buildDraftExercise: added mid-workout, swap, quick start, repeat), a card in a past workout being edited (startEditingSession), the Target (coachTargets, already reads other workouts), the row's weight hint (fillForSet), the carried note (stays scoped on purpose), warm-up rows from last time (sameRoutineAsLastTime: never from another routine), body-weight moves (already every workout), plus the watch (reads the phone's draft). Family guard: one real-database test runs all three entry points on the same history and asserts the same PREVIOUS (r727PreviousFallback.test.ts, rows 2 and 2a and 8a). iPhone twin: same shared code, no platform branch."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-727.md (sections 1-13, Detailed Implementation Plan, Target Scope & File Boundary)",
+      "checks": {
+        "moment": "Mid-workout between sets, one sweaty hand, 60-90 seconds, one glance at the card to see what to lift; or at the gym door starting a routine just changed (note section 3)",
+        "picture": "today docs/uat/shots/app-03-active-workout.png with text mocks of the card before and after: blank card with the grey line today; PREVIOUS, row hints and \"Previous: 24 Nov · Push A\" after; machine card with no grey weight hint (note sections 3-4)",
+        "leader": "Hevy \"Previous Workout Values\": any workout or same routine (help.hevyapp.com 34105442929943); what Hevy shows for an exercise new to the routine is unknown (no public source, the R-660 note found the same). Falling back is the owner's own planned fix (F285), so no new choice goes to him (note section 5)"
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic (A 2, B 6, C 3) and goldfish-promises (A 0, B 5, C 1), one round, 30 Nov 2026 (no new screen, so no newcomer); outcome in docs/designs/R-727.md 'G2 outcome': A1 a machine card under 'Pick a weight' must not hint another routine's weight (fillForSet, row 9 and 9c), A2 no warm-up rows added from another routine (row 11); B items fixed in the note or written down; C items (an easy-week-only line, same-folder machines as the Target rule) listed for the owner."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Pushed with this card before any code: apps/mobile/test/db/r727PreviousFallback.test.ts (real database, 19 rows; 12 it.fails: rows 2, 2/4/5 parity in kg and lb with a barbell and a dumbbell pair, 2a added mid-workout, 2c a saved 'Same folder', 6b, 7 an easy week is passed over, 13 other folder, 14 fewer sets last time, 9 machine, 8a and 8a easy week while editing a past workout; 7 plain locks that hold today: 1 never done, 2b Any workout, 3/15 own routine wins, 6 deleted workout never read, 7a only an easy week, 11 no warm-up rows, 8 a workout dated after the edited one is never read), apps/mobile/test/db/previousSourceReal.test.ts (the idea-2 lock flipped to it.fails: 'Same folder, nothing in Gym A' now reads Gym B) and apps/mobile/test/tracker/r660OtherRoutine.test.ts (the R-660 lock flipped to it.fails: under 'Pick a weight' the row's PREVIOUS weight is not hinted). Each it.fails asserts what is blank or hinted on 02e23a297. The CI run on this commit is recorded in G4.",
+      "checks": {
+        "examples": "docs/designs/R-727-examples.md: 23 rows (never done, done in another routine, other unit lb, dumbbell pair, deleted workout, easy week, editing a past workout before and after, machine, cable, back-off cards, warm-ups, body weight, fewer sets, own routine older, other folder) under 'Same routine', 'Any workout' and a saved 'Same folder'; the test prints the table to the CI log. numbers-coach (30 Nov 2026) read 18 rows: 2 marked wrong (9 and 9a, same-folder machines: kept for the Target rule R-660 D, written down for the owner), 3 missing histories added as rows 9b, 7a and 14 (+ row 15), each a test.",
+        "item_kinds": "The draft rows the watch reads keep their shape (no watch file touched); warm-up and normal kinds covered by rows 11 and 14 (no warm-up rows added from another routine; planned sets beyond last time stay normal rows). Drop and failure kinds are not read by this change.",
+        "platform_sides": "No Platform.OS, Platform.select or .ios/.android file in the boundary (tag shared): nothing platform-specific to run on each side."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "at": "2026-11-30T21:00+05:30",
+      "gate": "G0-G1",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    {
+      "at": "2026-11-30T21:40+05:30",
+      "gate": "G2",
+      "A": 2,
+      "B": 11,
+      "C": 4
+    },
+    {
+      "at": "2026-11-30T22:30+05:30",
+      "gate": "G3",
+      "A": 2,
+      "B": 0,
+      "C": 1
+    }
+  ],
+  "escapes": [],
+  "notes": ""
+}
