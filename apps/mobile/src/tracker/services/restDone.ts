@@ -16,8 +16,8 @@
  *    changed since is opened, never ticked. (Numbers typed into the row still win, as on screen.)
  *  - `decideRestDone`: what a Done tap does once the app reads it (at once, or when it next
  *    starts): tick exactly what the row shows (`setTick.tickValues` with the row's own hint),
- *    open the app on the set ("Add reps first", or its numbers changed since the card), ignore a
- *    tap older than 10 minutes, stay quiet when that row is already ticked (a second tap, or
+ *    open the app on the set ("Add reps first", or its numbers changed since the card), never tick
+ *    a tap older than 10 minutes (R-764: up to 3 hours it opens the set saying so, 'late'), stay quiet when that row is already ticked (a second tap, or
  *    ticked in the app), or — the workout ended or changed, the set is gone — save nothing.
  */
 import { hasReps, hasWeight, type LogType } from '../engine/logTypes';
@@ -96,8 +96,13 @@ function watchFill(log: WatchLog, lt: LogType, fill: SetFill | null): SetFill | 
   return { ...(fill ?? { weightKg: 0, reps: 0 }), weightKg: p.weightKg ?? fill?.weightKg ?? 0, reps: p.reps ?? fill?.reps ?? 0 };
 }
 
-/** A Done tap older than this is not acted on (the member has moved on). */
+/** A Done tap older than this is never ticked (the member has moved on; the numbers may be wrong by now). */
 export const DONE_MAX_AGE_MS = 10 * 60_000;
+/**
+ * R-764 (D-46): a phone Done tap older than DONE_MAX_AGE_MS but younger than this opens its set with a short
+ * "not saved" note ('late') instead of vanishing without a word; older than this it is dropped quietly.
+ */
+export const LATE_MAX_AGE_MS = 3 * 60 * 60_000;
 
 /** The row a rest card names and its Done ticks. */
 export interface RestTarget {
@@ -146,6 +151,8 @@ export type DoneStep =
   | { do: 'stale' }
   /** That row is already ticked (a second tap, or ticked in the app): nothing to do or say. */
   | { do: 'already' }
+  /** R-764: a phone tap read too late to tick: open the set saying it was not saved (never ticked). */
+  | { do: 'late'; exKey: string; setKey: string }
   | { do: 'tick'; exKey: string; setKey: string; fill: SetFill | null; log?: WatchLog | null }
   | { do: 'open'; exKey: string; setKey: string; missing: TickMissing | null; text: string | null };
 
@@ -307,7 +314,11 @@ export function decideRestDone(
   now: number,
 ): DoneStep {
   // A clock moved back a lot also reads as "old": never act on a tap from the future.
-  if (now - req.at > DONE_MAX_AGE_MS || req.at - now > 60_000) return { do: 'ignore' };
+  const age = now - req.at;
+  if (age > LATE_MAX_AGE_MS || req.at - now > 60_000) return { do: 'ignore' };
+  const late = age > DONE_MAX_AGE_MS;
+  // A late watch-logged set is its own later card: quiet, as before R-764.
+  if (late && req.log) return { do: 'ignore' };
   if (!w.active || w.editingSessionId != null || w.pastLog || w.startedAt !== req.workout) return { do: 'stale' };
   const ex = w.exercises.find((e) => e.key === req.exKey);
   const s = ex?.sets.find((x) => x.key === req.setKey);
@@ -315,6 +326,7 @@ export function decideRestDone(
   // Already ticked (in the app, or a second tap — a watch can lag behind the newer card): the
   // set IS saved, so nothing is said. Done never moves on to another row by itself.
   if (s.done) return { do: 'already' };
+  if (late) return { do: 'late', exKey: ex.key, setKey: s.key };
   if (req.log) {
     // Watch logging: the member saw and chose these numbers on the watch, so they are saved as
     // chosen (the row's own hint is not compared): exactly as typing them and ticking on the phone.

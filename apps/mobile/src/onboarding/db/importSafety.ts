@@ -20,7 +20,7 @@ import { getDb, getMeta } from '@/db';
 import { exportSnapshot, parseSnapshot, replaceAllInTransaction } from '@/cloud/snapshot';
 import { enqueueWrite } from '@/db/writeQueue';
 import { isAlreadyHere } from '@/tracker/services/hevyImport';
-import { reconcilePrsForExercises } from '@/tracker/services/prRebuild';
+import { rebuildRecordsSoon } from '@/tracker/services/prRebuild';
 
 import { demoSessionIds } from './dataActions';
 
@@ -198,8 +198,8 @@ export async function restoreSafetyCopy(
     }),
   );
   if (keptNewer > 0 && touched.length > 0) {
-    // Their records were not in the copy: worked out again (best effort — they catch up on the next edit).
-    await enqueueWrite(() => reconcilePrsForExercises(touched)).catch(() => undefined);
+    // Their records were not in the copy: worked out again. R-764: a failed rebuild waits in the outbox.
+    await rebuildRecordsSoon(touched);
   }
   return { keptNewer };
 }

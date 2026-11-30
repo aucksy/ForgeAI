@@ -96,7 +96,12 @@ export function syncGymPlans(link: GymLink | null, opts: { force?: boolean; now?
     try {
       const r = await apiGymPlans(link.memberKey);
       if (!r.ok) {
-        if (!('missing' in r) && r.error.kind !== 'offline' && r.error.kind !== 'timeout') console.warn('[ForgeErr] gym plans', r.error);
+        if (!('missing' in r)) {
+          // R-764 (D-46): no internet or no answer in time does not count as asked: the next look asks again.
+          if (r.error.kind === 'offline' || r.error.kind === 'timeout') {
+            if (id === runId) lastAsked = null;
+          } else console.warn('[ForgeErr] gym plans', r.error);
+        }
         return false;
       }
       // "See the desk" answers (no check-in yet, a name that doesn't match): nothing to save.

@@ -25,7 +25,8 @@ export interface WorkoutUiState {
   /** `lines`: one per record the set beat (15 Oct 2026); absent = the single `label`. */
   record: { id: number; exercise: string; label: string; lines?: { kind: string; title: string; value: string }[] } | null;
   scrollTo: { id: number; exKey: string } | null;
-  rowNote: { id: number; exKey: string; setKey: string; missing: TickMissing } | null;
+  /** R-764: 'late' = a rest card's Done read too late to tick (the row says it was not saved). */
+  rowNote: { id: number; exKey: string; setKey: string; missing: TickMissing | 'late' } | null;
   /** 17 Oct 2026 (owner): a set the RPE sheet just ticked — its ✓ pops so the member sees it. */
   tickPop: { id: number; exKey: string; setKey: string; at: number } | null;
   lastTime: { id: number; exercise: string; text: string } | null;
@@ -41,7 +42,7 @@ export interface WorkoutUiState {
   showRecord: (exercise: string, label: string, lines?: { kind: string; title: string; value: string }[]) => void;
   clearRecord: (id: number) => void;
   requestScroll: (exKey: string) => void;
-  showRowNote: (exKey: string, setKey: string, missing: TickMissing) => void;
+  showRowNote: (exKey: string, setKey: string, missing: TickMissing | 'late') => void;
   popTick: (exKey: string, setKey: string) => void;
   /** The pop has played (U-M7): it never plays again when the row is drawn anew. */
   clearTickPop: (id: number) => void;

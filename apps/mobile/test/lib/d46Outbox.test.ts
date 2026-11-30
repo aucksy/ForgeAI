@@ -131,13 +131,13 @@ beforeEach(async () => {
 });
 
 describe('the outbox keeps what failed and tries it again', () => {
-  it.fails('waits 30 s, 2 min, 8 min, 32 min, then 1 hour between tries', async () => {
+  it('waits 30 s, 2 min, 8 min, 32 min, then 1 hour between tries', async () => {
     const o = await outbox();
     expect([1, 2, 3, 4, 5, 9].map(o.outboxWaitMs)).toEqual([30 * S, 2 * MIN, 8 * MIN, 32 * MIN, HOUR, HOUR]);
     expect(o.OUTBOX_MAX_AGE_MS).toBe(30 * DAY);
   });
 
-  it.fails('a kept item is tried after its wait, and leaves once sent', async () => {
+  it('a kept item is tried after its wait, and leaves once sent', async () => {
     const o = await outbox();
     const got: unknown[] = [];
     o.registerOutboxSender('k', async (d) => {
@@ -152,7 +152,7 @@ describe('the outbox keeps what failed and tries it again', () => {
     expect(await o.readOutbox()).toEqual([]);
   });
 
-  it.fails('a failed try waits longer each time', async () => {
+  it('a failed try waits longer each time', async () => {
     const o = await outbox();
     o.registerOutboxSender('k', async () => 'retry');
     await o.keepOutbox('k', 'a', 1, { now: T0 });
@@ -161,7 +161,7 @@ describe('the outbox keeps what failed and tries it again', () => {
     expect(it1).toMatchObject({ tries: 2, lastTryAt: T0 + 31 * S, nextAt: T0 + 31 * S + 2 * MIN });
   });
 
-  it.fails('app start, app front and internet back skip the long waits, but never within 30 s of the last try', async () => {
+  it('app start, app front and internet back skip the long waits, but never within 30 s of the last try', async () => {
     const o = await outbox();
     let tries = 0;
     o.registerOutboxSender('k', async () => {
@@ -179,7 +179,7 @@ describe('the outbox keeps what failed and tries it again', () => {
     expect(tries).toBe(before + 1);
   });
 
-  it.fails('a clock moved back: an item whose next try is over an hour ahead is tried now', async () => {
+  it('a clock moved back: an item whose next try is over an hour ahead is tried now', async () => {
     const o = await outbox();
     let tries = 0;
     o.registerOutboxSender('k', async () => {
@@ -191,7 +191,7 @@ describe('the outbox keeps what failed and tries it again', () => {
     expect(tries).toBe(1);
   });
 
-  it.fails('older than 30 days: one more try, then dropped (sent if that try works)', async () => {
+  it('older than 30 days: one more try, then dropped (sent if that try works)', async () => {
     const o = await outbox();
     o.registerOutboxSender('fails', async () => 'retry');
     o.registerOutboxSender('works', async () => 'sent');
@@ -202,7 +202,7 @@ describe('the outbox keeps what failed and tries it again', () => {
     expect(await o.readOutbox()).toEqual([]);
   });
 
-  it.fails('the same kind and key is one item: the last one wins, or a merge joins them', async () => {
+  it('the same kind and key is one item: the last one wins, or a merge joins them', async () => {
     const o = await outbox();
     await o.keepOutbox('rating', '7', { helped: 'yes' }, { now: T0 });
     await o.keepOutbox('rating', '7', { helped: 'no' }, { now: T0 + S });
@@ -215,7 +215,7 @@ describe('the outbox keeps what failed and tries it again', () => {
     expect(items.find((x) => x.kind === 'ids')?.data).toEqual({ ids: ['a', 'b'] });
   });
 
-  it.fails('one lock: an item kept while another is being sent survives the send', async () => {
+  it('one lock: an item kept while another is being sent survives the send', async () => {
     const o = await outbox();
     let release: () => void = () => undefined;
     o.registerOutboxSender('slow', () => new Promise<SendResult>((r) => (release = () => r('sent'))));
@@ -230,7 +230,7 @@ describe('the outbox keeps what failed and tries it again', () => {
     expect(items.map((x) => x.kind)).toEqual(['other']);
   });
 
-  it.fails('Erase all data during a send: the send never writes the list back', async () => {
+  it('Erase all data during a send: the send never writes the list back', async () => {
     const o = await outbox();
     let release: () => void = () => undefined;
     o.registerOutboxSender('slow', () => new Promise<SendResult>((r) => (release = () => r('retry'))));
@@ -243,7 +243,7 @@ describe('the outbox keeps what failed and tries it again', () => {
     expect(mem.has(o.OUTBOX_KEY) ? JSON.parse(mem.get(o.OUTBOX_KEY) as string) : []).toEqual([]);
   });
 
-  it.fails('the app killed mid-send: the item is still kept and lands on the next start', async () => {
+  it('the app killed mid-send: the item is still kept and lands on the next start', async () => {
     let o = await outbox();
     o.registerOutboxSender('k', () => new Promise<SendResult>(() => undefined)); // never answers: the app dies
     await o.keepOutbox('k', 'a', { n: 1 }, { now: T0 });
@@ -261,7 +261,7 @@ describe('the outbox keeps what failed and tries it again', () => {
     expect(await o.readOutbox()).toEqual([]);
   });
 
-  it.fails('"drop" removes the item; a kind with a try limit is dropped and logged after it', async () => {
+  it('"drop" removes the item; a kind with a try limit is dropped and logged after it', async () => {
     const o = await outbox();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     o.registerOutboxSender('bad', async () => 'drop');
@@ -274,7 +274,7 @@ describe('the outbox keeps what failed and tries it again', () => {
     warn.mockRestore();
   });
 
-  it.fails('a kind with no sender yet stays kept; keeping an item tells the catch-up job', async () => {
+  it('a kind with no sender yet stays kept; keeping an item tells the catch-up job', async () => {
     const o = await outbox();
     let told = 0;
     const off = o.onOutboxKept(() => told++);
@@ -285,7 +285,7 @@ describe('the outbox keeps what failed and tries it again', () => {
     off();
   });
 
-  it.fails('platform sides: the outbox drains the same on an iPhone', async () => {
+  it('platform sides: the outbox drains the same on an iPhone', async () => {
     fakeRN.Platform.OS = 'ios';
     const o = await outbox();
     o.registerOutboxSender('k', async () => 'sent');
@@ -305,7 +305,7 @@ describe('row 3: a deleted workout leaves Health Connect even after a failure', 
     usePhonePrefs.setState({ healthConnect: true, healthUnsent: [], healthLast: null });
   };
 
-  it.fails('a refused or failed removal is kept as one item listing the workouts', async () => {
+  it('a refused or failed removal is kept as one item listing the workouts', async () => {
     await prefs();
     const o = await outbox();
     h.deleteOk = false;
@@ -318,21 +318,21 @@ describe('row 3: a deleted workout leaves Health Connect even after a failure', 
     expect([...(items[0].data as { ids: string[] }).ids].sort()).toEqual(['gone1', 'gone2']);
   });
 
-  it.fails('a removal that works keeps nothing', async () => {
+  it('a removal that works keeps nothing', async () => {
     await prefs();
     const o = await outbox();
     await (await health()).removeWorkoutFromHealth('gone1');
     expect(await o.readOutbox()).toEqual([]);
   });
 
-  it.fails('the retry skips a workout that is back on the phone (restored), and removes the rest', async () => {
+  it('the retry skips a workout that is back on the phone (restored), and removes the rest', async () => {
     await prefs();
     h.rows = ['s1'];
     expect(await (await health()).sendHealthRemovals({ ids: ['s1', 'gone1'] })).toBe('sent');
     expect(h.deletes).toEqual(['gone1']);
   });
 
-  it.fails('the retry keeps what still fails', async () => {
+  it('the retry keeps what still fails', async () => {
     await prefs();
     h.deleteOk = 'throw';
     const r = await (await health()).sendHealthRemovals({ ids: ['gone1'] });
@@ -345,12 +345,12 @@ describe('row 4: a "Did this solve it?" tap reaches MettleUp', () => {
     ratingOutcome: (status: number | 'error') => 'sent' | 'retry' | 'drop';
     rateHelp: (id: number, helped: 'yes' | 'no', post: (...a: unknown[]) => Promise<{ status: number }>) => Promise<boolean>;
   };
-  it.fails('sent on 200; tried again on no answer, 408, 429 and server errors; dropped on any other refusal', async () => {
+  it('sent on 200; tried again on no answer, 408, 429 and server errors; dropped on any other refusal', async () => {
     const f = await load<Feedback>('@/lib/feedback');
     expect([200, 500, 503, 408, 429, 400, 404, 'error' as const].map(f.ratingOutcome)).toEqual(['sent', 'retry', 'retry', 'retry', 'retry', 'drop', 'drop', 'retry']);
   });
 
-  it.fails('a rating that could not be sent is kept; the last tap wins', async () => {
+  it('a rating that could not be sent is kept; the last tap wins', async () => {
     const f = await load<Feedback>('@/lib/feedback');
     const o = await outbox();
     const offline = async () => {
@@ -366,7 +366,7 @@ describe('row 4: a "Did this solve it?" tap reaches MettleUp', () => {
 
 describe('row 5: records are rebuilt even when the first try fails', () => {
   type Pr = { rebuildRecordsSoon: (ids: readonly string[], run?: (job: () => Promise<void>) => Promise<void>) => Promise<void> };
-  it.fails('a failed rebuild is kept with the exercises merged; a working one keeps nothing', async () => {
+  it('a failed rebuild is kept with the exercises merged; a working one keeps nothing', async () => {
     const p = await load<Pr>('@/tracker/services/prRebuild');
     const o = await outbox();
     const busy = async () => {
@@ -388,7 +388,7 @@ describe('row 5: records are rebuilt even when the first try fails', () => {
 
 describe('row 6: the leave note comes back after a restart', () => {
   type Leave = { leaveNoteNow: (waiting: number, linked: boolean) => string | null; LEAVE_RESTORED_TEXT: string; leavePendingText: (g: string) => string };
-  it.fails('shown while a leave waits and no gym is linked; gone when none waits', async () => {
+  it('shown while a leave waits and no gym is linked; gone when none waits', async () => {
     const l = await load<Leave>('@/shop/pendingLeave');
     expect(l.LEAVE_RESTORED_TEXT).toBe("You left your gym on this phone. It couldn't be reached, so it will be told the next time the app is online.");
     expect(l.leaveNoteNow(1, false)).toBe(l.LEAVE_RESTORED_TEXT);
@@ -411,7 +411,7 @@ describe('row 7: a gym reply whose push was lost still pops up', () => {
   };
   const talk = () => load<Talk>('@/shop/talkReplyAlerts');
 
-  it.fails('the first look is silent; a new unread conversation pops once; never while the app is on screen', async () => {
+  it('the first look is silent; a new unread conversation pops once; never while the app is on screen', async () => {
     const t = await talk();
     expect(t.TALK_ALERTED_KEY).toBe('mettleup-talk-alerted');
     expect(t.planTalkAlert(null, 'm1', 2, false)).toEqual({ pop: false, keep: { memberId: 'm1', unread: 2 } });
@@ -423,14 +423,14 @@ describe('row 7: a gym reply whose push was lost still pops up', () => {
     expect(t.planTalkAlert({ memberId: 'm1', unread: 3 }, 'm1', 0, false)).toEqual({ pop: false, keep: { memberId: 'm1', unread: 0 } });
   });
 
-  it.fails('after a real reply push: the mark takes the fresh count, or one more when the count cannot be read', async () => {
+  it('after a real reply push: the mark takes the fresh count, or one more when the count cannot be read', async () => {
     const t = await talk();
     expect(t.planTalkAfterPush({ memberId: 'm1', unread: 1 }, 'm1', 2)).toEqual({ memberId: 'm1', unread: 2 });
     expect(t.planTalkAfterPush({ memberId: 'm1', unread: 1 }, 'm1', null)).toEqual({ memberId: 'm1', unread: 2 });
     expect(t.planTalkAfterPush(null, 'm1', null)).toEqual({ memberId: 'm1', unread: 1 });
   });
 
-  it.fails('the pop-up words: the gym name, one plain line, opens Message your gym', async () => {
+  it('the pop-up words: the gym name, one plain line, opens Message your gym', async () => {
     const t = await talk();
     expect(t.talkAlertText("RAM'S FITNESS")).toEqual({ title: "RAM'S FITNESS", body: 'Your gym replied to your message. Tap to read it.', route: '/shop/message' });
   });
@@ -438,7 +438,7 @@ describe('row 7: a gym reply whose push was lost still pops up', () => {
 
 describe('row 8: the catch-up job runs only while there is something to catch up', () => {
   type CatchUp = { catchUpWanted: (s: { os: string; waiting: number; askable: number }) => boolean; CATCH_UP_TASK: string };
-  it.fails('wanted on Android while the outbox has items or a question from the last 30 days is open', async () => {
+  it('wanted on Android while the outbox has items or a question from the last 30 days is open', async () => {
     const c = await load<CatchUp>('@/lib/catchUpSync');
     expect(c.CATCH_UP_TASK).toBe('mettleup-catch-up');
     expect(c.catchUpWanted({ os: 'android', waiting: 0, askable: 0 })).toBe(false);
@@ -451,7 +451,7 @@ describe('row 8: the catch-up job runs only while there is something to catch up
 
 describe('row 9: cloud copy goes at once when the internet comes back', () => {
   type Copy = { wakeOfflineCopies: (db: { runAsync: (sql: string, args?: unknown[]) => Promise<unknown> }) => Promise<void> };
-  it.fails('only items that failed for no internet are woken', async () => {
+  it('only items that failed for no internet are woken', async () => {
     const c = await load<Copy>('@/cloud/copyLocal');
     const ran: [string, unknown[]][] = [];
     await c.wakeOfflineCopies({ runAsync: async (sql, args = []) => void ran.push([sql, args]) });
@@ -464,7 +464,7 @@ describe('row 9: cloud copy goes at once when the internet comes back', () => {
 
 describe('row 10: a gym check that failed for no internet is not blocked for 10 minutes', () => {
   const link = { memberKey: 'k1', memberId: 'm1', gymId: 'g1', gymName: 'Gym', joinCode: 'ABC123', name: 'Asha', brand: null };
-  it.fails('measurements: asked again after an offline or timeout answer; not after a server error or an answer', async () => {
+  it('measurements: asked again after an offline or timeout answer; not after a server error or an answer', async () => {
     const g = await import('@/tracker/services/gymBodySync');
     g.resetGymBodySyncForTests();
     await g.syncGymMeasures(link as never, { now: T0 });
@@ -484,7 +484,7 @@ describe('row 10: a gym check that failed for no internet is not blocked for 10 
     expect(h.measures).toHaveLength(1);
   });
 
-  it.fails('gym plans: asked again after an offline answer', async () => {
+  it('gym plans: asked again after an offline answer', async () => {
     const g = await import('@/tracker/services/gymPlansSync');
     g.resetGymPlansSyncForTests();
     await g.syncGymPlans(link as never, { now: T0 });
@@ -514,7 +514,7 @@ function body(src: string, name: string): string {
 }
 
 describe('family guard: background work goes through the outbox and is never dropped silently', () => {
-  it.fails('the four records sites ask for a rebuild through the outbox, never the rebuild itself', () => {
+  it('the four records sites ask for a rebuild through the outbox, never the rebuild itself', () => {
     for (const f of ['onboarding/db/dataActions.ts', 'onboarding/db/importSafety.ts', 'backup/backupRestore.ts', 'cloud/copySync.ts']) {
       const src = read(f);
       expect(src, f).toMatch(/rebuildRecordsSoon\(/);
@@ -522,7 +522,7 @@ describe('family guard: background work goes through the outbox and is never dro
     }
   });
 
-  it.fails('a Health removal and a help rating keep their work when they fail', () => {
+  it('a Health removal and a help rating keep their work when they fail', () => {
     expect(body(read('tracker/phone/healthConnect.ts'), 'removeWorkoutFromHealth')).toMatch(/keepOutbox\(/);
     expect(body(read('lib/feedback.ts'), 'rateHelp')).toMatch(/keepOutbox\(/);
   });
@@ -533,36 +533,35 @@ describe('family guard: background work goes through the outbox and is never dro
       const src = readFileSync(f, 'utf8');
       if (/(reconcilePrsForExercises|healthDelete|HELP_RATE_URL)[^;]*\.catch\(\(\) => undefined\)/.test(src)) bad.push(relative(SRC, f).split(sep).join('/'));
     }
-    // Today importSafety.ts drops a failed rebuild; the build removes it (it.fails below).
-    expect(bad.filter((f) => f !== 'onboarding/db/importSafety.ts')).toEqual([]);
+    expect(bad).toEqual([]);
   });
 
-  it.fails('...including the import rebuild', () => {
+  it('...including the import rebuild', () => {
     expect(read('onboarding/db/importSafety.ts')).not.toMatch(/reconcilePrsForExercises\(touched\)\)\.catch\(\(\) => undefined\)/);
   });
 
-  it.fails('every kind has its sender, the app drains at start, and the catch-up job is defined at load', () => {
+  it('every kind has its sender, the app drains at start, and the catch-up job is defined at load', () => {
     const senders = read('lib/outboxSenders.ts');
     for (const kind of ['health-delete', 'help-rating', 'records-rebuild']) expect(senders).toContain(`'${kind}'`);
     expect(read('app/_layout.tsx')).toMatch(/startOutbox\(/);
     expect(readFileSync(resolve(SRC, '../index.js'), 'utf8')).toMatch(/catchUpTask/);
   });
 
-  it.fails('the catch-up job opens the database before reading questions, and leaves an app on screen alone', () => {
+  it('the catch-up job opens the database before reading questions, and leaves an app on screen alone', () => {
     const run = read('lib/catchUpRun.ts');
     expect(run.indexOf('initDb(')).toBeGreaterThan(-1);
     expect(run.indexOf('initDb(')).toBeLessThan(run.indexOf('checkHelpReplies('));
     expect(run).toMatch(/AppState\.currentState/);
   });
 
-  it.fails('the second ways are wired: leave note, gym reply backup, cloud wake on internet back', () => {
+  it('the second ways are wired: leave note, gym reply backup, cloud wake on internet back', () => {
     expect(body(read('shop/gymActions.ts'), 'refreshGymNow')).toMatch(/syncLeaveNote\(/);
     expect(read('shop/noticeAlertsRun.ts')).toMatch(/talkReplyAlerts/);
     const watch = body(read('cloud/copySync.ts'), 'watchCloudCopy');
     expect(watch).toMatch(/wakeOfflineCopies/);
   });
 
-  it.fails('both new kept lists are named in the backup coverage list', () => {
+  it('both new kept lists are named in the backup coverage list', () => {
     const cov = read('backup/backupCoverage.ts');
     expect(cov).toContain('mettleup-outbox-v1');
     expect(cov).toContain('mettleup-talk-alerted');

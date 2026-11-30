@@ -28,6 +28,7 @@
 import { FIRST_RUN_KEY, getDb, getMeta } from '@/db';
 import { clockTime, relativeDay, tinyDateWithYear, toISO, todayISO } from '@/lib/date';
 import { fmtInt } from '@/lib/format';
+import { keepOutbox, type OutboxSendResult } from '@/lib/outbox';
 import { isDemoData } from '@/onboarding/db/dataActions';
 
 import { dayTypeLabel } from '../services/finishSummary';
@@ -690,12 +691,62 @@ export async function removeWorkoutFromHealth(sessionId: string): Promise<void> 
     if (p.healthLast == null) return;
     if (n.healthStatus() !== 'available') return;
     const a = await readAccess(n);
-    if (a === 'error' || !a.exercise) return;
+    if (a === 'error') {
+      // R-764: could not tell now; the outbox asks again later.
+      console.warn('[ForgeErr] Health Connect: access unreadable for a deleted workout; kept to try again');
+      await keepOutbox(HEALTH_DELETE_KIND, 'all', { ids: [sessionId] }, { merge: mergeIds });
+      return;
+    }
+    if (!a.exercise) return;
   }
   try {
     const ok = await n.healthDelete(sessionId);
-    if (ok === false) console.warn('[ForgeErr] Health Connect: deleted workout not removed (refused)');
+    if (ok === false) {
+      console.warn('[ForgeErr] Health Connect: deleted workout not removed (refused); kept to try again');
+      await keepOutbox(HEALTH_DELETE_KIND, 'all', { ids: [sessionId] }, { merge: mergeIds });
+    }
   } catch (e) {
-    console.warn('[ForgeErr] Health Connect: deleted workout not removed', e);
+    console.warn('[ForgeErr] Health Connect: deleted workout not removed; kept to try again', e);
+    await keepOutbox(HEALTH_DELETE_KIND, 'all', { ids: [sessionId] }, { merge: mergeIds });
   }
+}
+
+/** R-764 (D-46 row 3): the outbox kind for Health removals that failed. One item: a list of workout ids. */
+export const HEALTH_DELETE_KIND = 'health-delete';
+/** At most this many ids wait (the oldest go first). */
+export const HEALTH_DELETE_MAX = 500;
+
+function idsOf(data: unknown): string[] {
+  const ids = (data as { ids?: unknown } | null)?.ids;
+  return Array.isArray(ids) ? ids.filter((x): x is string => typeof x === 'string') : [];
+}
+
+function mergeIds(old: unknown, add: unknown): { ids: string[] } {
+  return { ids: [...new Set([...idsOf(old), ...idsOf(add)])].slice(-HEALTH_DELETE_MAX) };
+}
+
+/**
+ * The outbox sender for Health removals (outboxSenders.ts). A workout that is back on the phone (a
+ * restore, a cloud bring-back) is left out: it must stay in Health Connect. What still fails is tried again.
+ */
+export async function sendHealthRemovals(data: unknown): Promise<OutboxSendResult> {
+  const ids = idsOf(data);
+  if (ids.length === 0) return 'drop';
+  const n = phoneNative();
+  if (!n) return 'drop';
+  const back = new Set(
+    (await getDb().getAllAsync<{ id: string }>(`SELECT id FROM workout_sessions WHERE id IN (${ids.map(() => '?').join(',')})`, ids)).map((r) => r.id),
+  );
+  const failed: string[] = [];
+  for (const id of ids) {
+    if (back.has(id)) continue;
+    try {
+      if ((await n.healthDelete(id)) === false) failed.push(id);
+    } catch (e) {
+      console.warn('[ForgeErr] Health Connect: retrying a removal', e);
+      failed.push(id);
+    }
+  }
+  if (failed.length === 0) return 'sent';
+  return failed.length === ids.length ? 'retry' : { retry: { ids: failed } };
 }

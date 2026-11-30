@@ -246,6 +246,14 @@ export async function markSent(db: Tx, ops: readonly QueueOp[]): Promise<void> {
   }
 }
 
+/**
+ * R-764 (D-46): the internet is back. Items that failed only for no internet are due now, instead of waiting
+ * out their longer wait (up to hours). Items the server refused keep theirs.
+ */
+export async function wakeOfflineCopies(db: Pick<Tx, 'runAsync'> = getDb()): Promise<void> {
+  await db.runAsync('UPDATE cloud_copy_queue SET next_try_at = 0 WHERE last_error = ?', ['offline']);
+}
+
 /** Not sent: one more try, and when (copyPlan.nextTryAt). */
 export async function markFailed(db: Tx, ops: readonly QueuedRow[], why: string, at: (attempts: number) => number): Promise<void> {
   for (const o of ops) {

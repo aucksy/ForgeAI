@@ -214,7 +214,7 @@ describe('Done ticks, or opens the app when the row has nothing to save', () => 
   // R-764 (D-46 row 1): a Done tapped with the app closed and read over 10 minutes later used to vanish
   // with no word. It is never ticked late (the numbers may be wrong by now), but the set is opened with a
   // short note so the member knows it was not saved.
-  it.fails('R-764: a tap 10 minutes to 3 hours old on the same set says "late" instead of nothing', () => {
+  it('R-764: a tap 10 minutes to 3 hours old on the same set says "late" instead of nothing', () => {
     const late = 20 * 60_000;
     const later = 4 * 3_600_000; // older than 3 hours: silent, as today
     const big = 1_000_000_000;
@@ -233,7 +233,7 @@ describe('Done ticks, or opens the app when the row has nothing to save', () => 
     expect(decideRestDone(r({ at: big + 5 * 60_000 }), w, noTarget, big).do).toBe('ignore');
     expect(['ignore', 'stale']).toContain(decideRestDone(r({ at: big - 20 * 60_000, workout: 42 }), w, noTarget, big).do);
     // A late watch-logged set is not "late" here (its own card, later): never ticked late either.
-    expect(decideRestDone(r({ at: big - 20 * 60_000, log: '{"w":80,"r":8,"unit":"kg"}' }), w, noTarget, big).do).not.toBe('tick');
+    expect(decideRestDone(r({ at: big - 20 * 60_000, log: { w: 80, r: 8, rpe: null, unit: 'kg' } }), w, noTarget, big).do).not.toBe('tick');
   });
 
   it('a stale card (workout ended or changed, set gone) saves nothing', () => {
@@ -357,7 +357,7 @@ describe('the request kept for the app', () => {
     expect(notes).toEqual([['Open MettleUp to log Bench Press, set 1', 'Nothing was saved yet.']]);
   });
 
-  it.fails('R-764: a late Done (20 min) with the app on screen opens that set with the "late" note; nothing is ticked', () => {
+  it('R-764: a late Done (20 min) with the app on screen opens that set with the "late" note; nothing is ticked', () => {
     appState = 'active';
     useActiveWorkout.setState({ hydrated: true });
     start();
@@ -368,7 +368,7 @@ describe('the request kept for the app', () => {
     expect(opens).toEqual([['a', 's2', null, 'late']]);
   });
 
-  it.fails('R-764: a late Done read with the app in the background is held and shown when the app comes to the front', async () => {
+  it('R-764: a late Done read with the app in the background is held and shown when the app comes to the front', async () => {
     const run = (await import(/* @vite-ignore */ '@/tracker/services/restDoneRun')) as { LATE_DONE_TEXT?: string };
     expect(run.LATE_DONE_TEXT).toBe('Not saved from the notification. Tick it here.');
     useActiveWorkout.setState({ hydrated: true });

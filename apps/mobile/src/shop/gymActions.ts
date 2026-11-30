@@ -13,7 +13,7 @@ import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 
 import { apiCancelOrder, apiCheckIn, apiGymPack, apiJoin, apiMe, apiPreview, apiMessages, apiOrders, apiPlaceOrder, apiProducts, apiSawMessages } from './gymApi';
 import { useGymInbox } from './inboxStore';
-import { leaveOnServer, leavePendingText, retryPendingLeaves } from './pendingLeave';
+import { leaveOnServer, leavePendingText, retryPendingLeaves, syncLeaveNote } from './pendingLeave';
 import {
   JOIN_CODE_LENGTH,
   UNLINKED_TEXT,
@@ -239,7 +239,10 @@ export async function refreshGymNow(): Promise<void> {
   } finally {
     // C6-2: a Leave or Erase the gym never heard (no signal then) is sent again on every start —
     // after the gym check and in the background, so start-up never waits on it.
-    void retryPendingLeaves().catch((e: unknown) => console.warn('[ForgeErr] pending leave retry', e));
+    // R-764 (D-46): the join card's leave line comes back after a restart while the gym is still not told.
+    void retryPendingLeaves()
+      .then((left) => syncLeaveNote(left))
+      .catch((e: unknown) => console.warn('[ForgeErr] pending leave retry', e));
   }
 }
 

@@ -68,6 +68,7 @@ import { rpeColor } from '../lib/rpe';
 import { shouldPlayTickPop, TICK_POP } from '../lib/rpeTick';
 import type { EntryField } from '../services/setEntry';
 import type { RecordKind } from '../services/liveRecords';
+import { LATE_DONE_TEXT } from '../services/restDoneRun';
 import { missingText, type TickMissing } from '../services/setTick';
 import { flushDraft, useActiveWorkout } from '../store/activeWorkoutStore';
 import type { DraftSet, PrevSet, SetFill } from '../store/activeWorkoutStore';
@@ -318,12 +319,13 @@ export const SetRow = memo(function SetRow({
   const rowNote = useWorkoutUi((s) => (s.rowNote && s.rowNote.exKey === exKey && s.rowNote.setKey === set.key ? s.rowNote : null));
   useEffect(() => {
     if (!rowNote || set.done) return;
-    const line = missingText(rowNote.missing);
+    // R-764: a Done read too late to tick says so; nothing is missing, so no box takes the cursor.
+    const line = rowNote.missing === 'late' ? LATE_DONE_TEXT : missingText(rowNote.missing);
     setNote(line);
     AccessibilityInfo.announceForAccessibility(line);
     if (noteTimer.current) clearTimeout(noteTimer.current);
     noteTimer.current = setTimeout(() => setNote(null), 6000);
-    focusMissing(rowNote.missing);
+    if (rowNote.missing !== 'late') focusMissing(rowNote.missing);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rowNote?.id]);
 

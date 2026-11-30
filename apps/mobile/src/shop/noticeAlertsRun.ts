@@ -321,6 +321,26 @@ async function popReplies(link: GymLink, inFront: boolean): Promise<void> {
   }
 }
 
+/** R-764 (D-46): the second way for a gym reply in "Message your gym" (talkReplyAlerts.ts decides). Never throws. */
+async function popTalkReply(link: GymLink, inFront: boolean): Promise<void> {
+  try {
+    const { checkTalkAlert } = await import('./talkReplyAlerts');
+    const pop = await checkTalkAlert(link, inFront);
+    const n = N();
+    if (!pop || !n) return;
+    if (!(await n.getPermissionsAsync()).granted) return;
+    await ensureNoticeChannel();
+    await n.scheduleNotificationAsync({
+      identifier: `gym-talk-reply-${link.memberId}`,
+      content: { title: pop.title, body: pop.body, data: { kind: 'gym-message', route: pop.route }, color: color.accent },
+      trigger: { channelId: GYM_NOTICE_CHANNEL },
+    });
+    await ringShownGymMessage();
+  } catch (e) {
+    console.warn('[ForgeErr] gym notices: popping up a gym reply', e);
+  }
+}
+
 /**
  * The background job's work: ask the gym, keep the inbox, pop up what is new. true = done (also
  * when there was nothing to do), false = the gym could not be reached (the system tries again).
@@ -342,6 +362,8 @@ export async function runNoticeCheck(): Promise<boolean> {
     await take(now, inboxFor(useGymInbox.getState(), now.memberId), appInFront());
     // R-533: a reply in "Ask about your workout" the push missed pops up here (it had no second way before).
     await popReplies(now, appInFront());
+    // R-764 (D-46): a gym reply in "Message your gym" the push missed pops up here (talkReplyAlerts.ts).
+    await popTalkReply(now, appInFront());
     return true;
   } catch (e) {
     console.warn('[ForgeErr] gym notices: the check', e);
@@ -368,6 +390,14 @@ export async function onPushArrived(raw: unknown): Promise<void> {
       // R-590: a member's own note (the gym's reply, a pause answered...) or the MettleUp team's reply: nothing to
       // remember, but the library showed it on "Messages from your gym", so it rings like a message.
       if (!appInFront() && pushOnGymChannel(raw)) await ringShownGymMessage();
+      // R-764 (D-46): the gym's reply in "Message your gym": move the talkReplyAlerts mark, so the background
+      // check never pops the same reply up a second time.
+      const talk = await import('./talkReplyAlerts');
+      if (talk.isTalkReplyPush(raw)) {
+        await storesReady();
+        const link = useGymShop.getState().link;
+        if (link && usePhonePrefs.getState().gymMessagesOn) await talk.afterTalkReplyPush(link);
+      }
       return;
     }
     await storesReady();

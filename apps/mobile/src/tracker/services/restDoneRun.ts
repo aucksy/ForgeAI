@@ -31,7 +31,7 @@ import { rowTargetFill } from '../engine/progression';
 import { fillForSet, useActiveWorkout, type ActiveWorkoutState, type DraftExercise, type SetFill } from '../store/activeWorkoutStore';
 import { useTargets } from '../store/targetStore';
 import { onRestCardChange, postDoneNote, settleDone, takePendingDone, takeQueuedTicks } from './restCard';
-import { cardDoneTarget, decideQueuedTick, decideRestDone, restTarget, watchPatch, type CardDone, type WatchLog } from './restDone';
+import { cardDoneTarget, decideQueuedTick, decideRestDone, LATE_MAX_AGE_MS, restTarget, watchPatch, type CardDone, type WatchLog } from './restDone';
 import { missingText, type TickMissing } from './setTick';
 
 /** The grey hint the row shows on screen: `fillForSet` with the card's Target (as the card does). */
@@ -75,12 +75,35 @@ export interface RestDoneDeps {
    * Done on the watch (the rest starts then); undefined for the phone's own card and an older watch app.
    */
   afterTick: (exKey: string, setKey: string, watchAt?: number) => void;
-  /** Bring the workout screen up, on this set, saying what is missing (all null: just open it). */
-  openSet: (exKey: string | null, setKey: string | null, missing: TickMissing | null) => void;
+  /**
+   * Bring the workout screen up, on this set, saying what is missing (all null: just open it). R-764: `note`
+   * 'late' = the tap was read too late to tick; the row shows LATE_DONE_TEXT.
+   */
+  openSet: (exKey: string | null, setKey: string | null, missing: TickMissing | null, note?: 'late') => void;
 }
+
+/** R-764 (D-46): the row note for a Done tap read too late to tick (member words, R-98). */
+export const LATE_DONE_TEXT = 'Not saved from the notification. Tick it here.';
 
 /** Start listening for Done taps. Returns the stop function. */
 export function startRestDone(deps: RestDoneDeps): () => void {
+  /**
+   * R-764: a late tap read with the app in the background (it cannot open itself, and a note in the shade
+   * would only repeat the card the member already acted on) waits here, in memory, and is shown the next
+   * time the app is in front, if that set is still unticked in the same workout and under 3 hours old.
+   * Lost if Android ends the app first (accepted in docs/designs/R-764.md).
+   */
+  let heldLate: { workout: number; exKey: string; setKey: string; at: number } | null = null;
+  const showHeldLate = (): void => {
+    if (!heldLate || AppState.currentState !== 'active') return;
+    const h = heldLate;
+    heldLate = null;
+    const w = useActiveWorkout.getState();
+    if (!w.active || w.editingSessionId || w.pastLog || w.startedAt !== h.workout) return;
+    const s = w.exercises.find((e) => e.key === h.exKey)?.sets.find((x) => x.key === h.setKey);
+    if (!s || s.done || Date.now() - h.at > LATE_MAX_AGE_MS) return;
+    deps.openSet(h.exKey, h.setKey, null, 'late');
+  };
   /**
    * v0.37.1 (C1): the ticks the phone made with the app closed (it started their rests itself),
    * saved now, in order, each once, with the numbers the card showed. No rest is started here
@@ -112,6 +135,7 @@ export function startRestDone(deps: RestDoneDeps): () => void {
     try {
       applyQueued();
       handle(useActiveWorkout.getState());
+      showHeldLate();
     } finally {
       // The tick's draft save is queued: tell the phone once it has been written (or failed).
       void writeQueueIdle().then(settleDone, settleDone);
@@ -132,6 +156,10 @@ export function startRestDone(deps: RestDoneDeps): () => void {
     switch (step.do) {
       case 'ignore':
       case 'already':
+        return;
+      case 'late':
+        if (front) deps.openSet(step.exKey, step.setKey, null, 'late');
+        else heldLate = { workout: req.workout, exKey: step.exKey, setKey: step.setKey, at: req.at };
         return;
       case 'stale':
         if (front) deps.openSet(null, null, null);

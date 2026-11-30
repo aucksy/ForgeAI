@@ -31,7 +31,7 @@ import { uuid } from '@/lib/uuid';
 import { completeOnboarding, countOwnWorkouts, hasMemberProfile } from '@/onboarding/db/dataActions';
 import { restoreSafetyCopy, takeSafetyCopy, type SafetyCopy } from '@/onboarding/db/importSafety';
 import { isAlreadyHere, type KnownWorkout } from '@/tracker/services/hevyImport';
-import { reconcilePrsForExercises } from '@/tracker/services/prRebuild';
+import { rebuildRecordsSoon } from '@/tracker/services/prRebuild';
 
 import { itemData, photoExt, safeId, type BackupFile, type BackupItem, type BackupPhoto, type SettingsBlob } from './backupFormat';
 import { BACKUP_META_KEYS, BACKUP_ROW_TABLES } from './backupCollect';
@@ -519,11 +519,8 @@ async function restoreWithProfile(
     const all = await getDb().getAllAsync<{ exercise_id: string }>('SELECT DISTINCT exercise_id FROM set_entries');
     ids = [...new Set([...ids, ...all.map((r) => r.exercise_id)])];
   }
-  if (ids.length > 0) {
-    await enqueueWrite(() => reconcilePrsForExercises(ids)).catch((e: unknown) =>
-      console.warn('[backup] records after the restore failed; they catch up on the next edit', e),
-    );
-  }
+  // R-764: a failed rebuild waits in the outbox and is tried again (logged); never throws.
+  if (ids.length > 0) await rebuildRecordsSoon(ids);
 
   // 4. Settings (Replace only: Add keeps the phone's own).
   let healthConnectWasOn = false;

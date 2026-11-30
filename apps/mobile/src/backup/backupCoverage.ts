@@ -117,6 +117,8 @@ export const STORAGE_LEFT_OUT: Readonly<Record<string, string>> = {
   'forgeai-gym-hours': 'gym opening hours (from the gym\'s server)',
   'mettleup-push-forget': "R-632: the date of an erase made offline, until this phone's pop-up address is dropped (this phone only)",
   'mettleup-erase-left': 'R-680: what an erase could not finish, done at the next start (this phone only; never anything about the person)',
+  'mettleup-outbox-v1': "R-764: this phone's work still to send (a Health Connect removal, a help rating, a records rebuild); tried again on this phone",
+  'mettleup-talk-alerted': 'R-764: how many gym conversations were unread at the last check, so a reply pops up once (bookkeeping)',
 };
 
 /** Files that read or write a key worked out at run time, and what those keys are. */

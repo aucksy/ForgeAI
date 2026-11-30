@@ -97,13 +97,15 @@ export function WorkoutPresenceHost() {
     // nothing to save (or the card is out of date) the app opens on it instead.
     const stopDone = startRestDone({
       afterTick,
-      openSet: (exKey, setKey, missing) => {
+      openSet: (exKey, setKey, missing, note) => {
         openWorkout(WORKOUT_ROUTE);
         if (!exKey) return;
         // After the screen is up (a cold start mounts the navigator first).
         setTimeout(() => {
           useWorkoutUi.getState().requestScroll(exKey);
-          if (setKey && missing) useWorkoutUi.getState().showRowNote(exKey, setKey, missing);
+          // R-764: a Done read too late to tick says so on its row.
+          const rowNote = note ?? missing;
+          if (setKey && rowNote) useWorkoutUi.getState().showRowNote(exKey, setKey, rowNote);
         }, 900);
       },
     });

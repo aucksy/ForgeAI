@@ -37,9 +37,14 @@ function due(what: string, link: GymLink, now: number, force?: boolean): boolean
   return true;
 }
 
-function quietFail(what: string, r: { ok: false } & ({ missing: true } | { error: { kind: string } })): void {
+/**
+ * R-764 (D-46): a failure for no internet (or no answer in time) does not count as asked, so the
+ * next look asks again instead of waiting 10 minutes. A server error still waits (no hammering).
+ */
+function quietFail(what: string, slot: string, r: { ok: false } & ({ missing: true } | { error: { kind: string } })): void {
   if ('missing' in r) return;
-  if (r.error.kind !== 'offline' && r.error.kind !== 'timeout') console.warn(`[ForgeErr] gym ${what}`, r.error);
+  if (r.error.kind === 'offline' || r.error.kind === 'timeout') lastAsked.delete(slot);
+  else console.warn(`[ForgeErr] gym ${what}`, r.error);
 }
 
 // ------------------------------------------------------------------ measurements
@@ -63,7 +68,7 @@ export async function syncGymMeasures(link: GymLink | null, opts: { force?: bool
   try {
     const r = await apiGymMeasures(link.memberKey);
     if (!r.ok) {
-      quietFail('measurements', r);
+      quietFail('measurements', 'measures', r);
       return false;
     }
     if (!r.data.ok) return false;
@@ -111,7 +116,7 @@ export async function syncGymDiets(link: GymLink | null, opts: { force?: boolean
   try {
     const r = await apiGymDiets(link.memberKey);
     if (!r.ok) {
-      quietFail('diet plans', r);
+      quietFail('diet plans', 'diets', r);
       return { kind: 'kept' };
     }
     if (!r.data.ok) return { kind: 'problem', problem: r.data.problem };

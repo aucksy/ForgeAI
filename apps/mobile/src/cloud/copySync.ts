@@ -55,6 +55,7 @@ import {
   queueSize,
   readLocalItems,
   readState,
+  wakeOfflineCopies,
   writeScan,
   type ApplyResult,
   type QueuedRow,
@@ -291,11 +292,10 @@ export async function bringBackCopy(now: () => number = Date.now, pulled?: Serve
     return applyExclusive(plan);
   });
   if (applied.exerciseIds.length > 0) {
-    // Records are worked out from the sets that came back (the frozen record log).
-    const { reconcilePrsForExercises } = await import('@/tracker/services/prRebuild');
-    await ownWrite(() => reconcilePrsForExercises(applied.exerciseIds)).catch((e: unknown) =>
-      console.warn('[cloud copy] records after bring-back failed; they catch up on the next edit', e),
-    );
+    // Records are worked out from the sets that came back (the frozen record log). R-764: a failed rebuild
+    // waits in the outbox and is tried again (logged); never throws.
+    const { rebuildRecordsSoon } = await import('@/tracker/services/prRebuild');
+    await rebuildRecordsSoon(applied.exerciseIds, (job) => ownWrite(job));
   }
   const keptLocal = (plan as MergePlan | null)?.keptLocal ?? 0;
   return { ok: true, result: { ...applied, keptLocal, onServer: items.filter((s) => s.data != null).length } };
@@ -486,9 +486,24 @@ export function watchCloudCopy(): void {
     offs.push(() => sub.remove());
     const NetInfo = (await import('@react-native-community/netinfo')).default;
     if (stopped) return;
+    // R-764 (D-46): when the internet comes BACK, items that failed only for no internet go now,
+    // not after their longer wait. At most once a minute (a flapping signal must not loop).
+    let reachable = false;
+    let lastWake = 0;
     offs.push(
       NetInfo.addEventListener((state) => {
-        if (state.isInternetReachable === true) copySoon('internet back', 1500);
+        const now = state.isInternetReachable === true;
+        const cameBack = now && !reachable;
+        reachable = now;
+        if (!now) return;
+        if (cameBack && Date.now() - lastWake >= 60_000) {
+          lastWake = Date.now();
+          void ownWrite(() => wakeOfflineCopies())
+            .catch((e: unknown) => console.warn('[ForgeErr] cloud copy: could not wake the offline items', e))
+            .then(() => copySoon('internet back', 1500));
+          return;
+        }
+        copySoon('internet back', 1500);
       }),
     );
   })().catch((e: unknown) => console.warn('[cloud copy] could not start watching', e));

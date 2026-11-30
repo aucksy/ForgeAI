@@ -190,7 +190,8 @@ features:
     blocking: false
     covers:
       files: [src/tracker/phone/reminders.ts, src/shop/gymReminders.ts, src/shop/noticeAlertsRun.ts,
-              src/shop/noticeTaskSync.ts, src/shop/pushToken.ts, src/lib/helpReplyAlert.ts, src/shop/gymAlertRing.ts]
+              src/shop/noticeTaskSync.ts, src/shop/pushToken.ts, src/lib/helpReplyAlert.ts, src/shop/gymAlertRing.ts,
+              src/lib/catchUpSync.ts]
       functions: [forge-rest.ringIfMuted]
       plugins: [expo-notifications]
       app_json_android: [googleServicesFile]

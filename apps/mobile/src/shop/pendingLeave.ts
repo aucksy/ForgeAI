@@ -78,3 +78,35 @@ export function retryPendingLeaves(): Promise<number> {
 export function leavePendingText(gymName: string): string {
   return `You left ${gymName} on this phone. The gym couldn't be reached, so it will be told the next time the app is online.`;
 }
+
+/**
+ * R-764 (D-46): the same line after the app was closed and opened again (the join card's line is not saved, and
+ * only the member key is kept, never the gym's name, so the words do not name it).
+ */
+export const LEAVE_RESTORED_TEXT = "You left your gym on this phone. It couldn't be reached, so it will be told the next time the app is online.";
+
+/** The line the join card should show now: while a leave waits and no gym is linked. PURE. */
+export function leaveNoteNow(waiting: number, linked: boolean): string | null {
+  return waiting > 0 && !linked ? LEAVE_RESTORED_TEXT : null;
+}
+
+/** Is this join-card line one of the two leave lines? PURE. */
+function isLeaveLine(text: string | null): boolean {
+  return text != null && (text === LEAVE_RESTORED_TEXT || / on this phone\. The gym couldn't be reached, so it will be told the next time the app is online\.$/.test(text));
+}
+
+/**
+ * After the start-up retry (gymActions.refreshGymNow): show the restored line while a leave still waits and no
+ * gym is linked; take a leave line away once none waits. Any other line on the card is left alone. Never throws.
+ */
+export async function syncLeaveNote(waiting: number): Promise<void> {
+  try {
+    const { useGymShop } = await import('./gymStore');
+    const s = useGymShop.getState();
+    const want = leaveNoteNow(waiting, s.link != null);
+    if (want && !s.notice) s.setNotice(want);
+    else if (!want && isLeaveLine(s.notice)) s.setNotice(null);
+  } catch (e) {
+    console.warn('[ForgeErr] pending leave: the join card line', e);
+  }
+}

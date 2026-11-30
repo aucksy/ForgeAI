@@ -21,8 +21,47 @@ import { E1RM_SQL, checkAndRecordPrs } from '@/db/repos/prRepo';
 import { deleteSession } from '@/db/queuedWrites';
 import { enqueueWrite } from '@/db/writeQueue';
 import { E1RM_MAX_REPS } from '@/lib/e1rm';
+import { keepOutbox } from '@/lib/outbox';
 import { rebuildRecordLog } from '@/tracker/db/exerciseManage';
 import { phoneAfterDelete } from '@/tracker/phone/phoneSync';
+
+/** R-764 (D-46): the outbox kind for a records rebuild that failed. */
+export const RECORDS_REBUILD_KIND = 'records-rebuild';
+/** At most this many exercises wait in one kept rebuild (the newest win). */
+const RECORDS_REBUILD_MAX = 2000;
+
+function exerciseIdsOf(data: unknown): string[] {
+  const ids = (data as { ids?: unknown } | null)?.ids;
+  return Array.isArray(ids) ? ids.filter((x): x is string => typeof x === 'string' && x.length > 0) : [];
+}
+function mergeExerciseIds(old: unknown, add: unknown): { ids: string[] } {
+  return { ids: [...new Set([...exerciseIdsOf(old), ...exerciseIdsOf(add)])].slice(-RECORDS_REBUILD_MAX) };
+}
+
+/**
+ * R-764 (D-46): rebuild the records of these exercises after a restore, an import, an erase of demo data or a
+ * cloud copy. Tried at once (inside the write queue, `run`); when that fails the exercises wait in the outbox
+ * (merged into one item) and are rebuilt later, silently (no "new record" alert). Never throws.
+ */
+export async function rebuildRecordsSoon(ids: readonly string[], run: (job: () => Promise<void>) => Promise<void> = enqueueWrite): Promise<void> {
+  const list = [...new Set(ids)];
+  if (list.length === 0) return;
+  try {
+    await run(() => reconcilePrsForExercises(list));
+  } catch (e) {
+    console.warn('[ForgeErr] records rebuild failed; kept to try again', e);
+    await keepOutbox(RECORDS_REBUILD_KIND, 'all', { ids: list }, { merge: mergeExerciseIds });
+  }
+}
+
+/** R-764: the outbox's sender for a kept records rebuild (lib/outboxSenders.ts). */
+export async function sendRecordsRebuild(data: unknown): Promise<'sent' | 'drop'> {
+  const ids = exerciseIdsOf(data);
+  if (ids.length === 0) return 'drop';
+  // A throw is a "try again" in the outbox.
+  await enqueueWrite(() => reconcilePrsForExercises(ids));
+  return 'sent';
+}
 
 /** Of these exercises, the ones whose records count from a day (tracker schema v14). */
 export async function exercisesWithRecordStart(exerciseIds: readonly string[]): Promise<Set<string>> {

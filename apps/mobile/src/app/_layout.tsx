@@ -147,6 +147,17 @@ export default function RootLayout() {
   useEffect(() => {
     if (ready && status === 'ready') startGymAddedYou();
   }, [ready, status]);
+  // R-764: work that could not be sent (a Health Connect removal, a help rating, a records rebuild) is tried again
+  // at start, back in the app and when the internet returns; a gym conversation read in the app lowers its pop-up mark.
+  useEffect(() => {
+    if (!(ready && status === 'ready')) return;
+    void import('@/lib/outboxSenders')
+      .then((m) => m.startOutbox())
+      .catch((e: unknown) => console.warn('[ForgeErr] outbox: could not start', e));
+    void import('@/shop/talkReplyAlerts')
+      .then((m) => m.followTalkCount())
+      .catch((e: unknown) => console.warn('[ForgeErr] gym reply pop-up: could not follow the count', e));
+  }, [ready, status]);
   // R-630: an unfinished under-18 delete runs again; an age under 18 from before the update gets the sheet once.
   useEffect(() => {
     // R-630 3d: then the terms check (the "terms changed" sheet and the sharing pause), never before it.

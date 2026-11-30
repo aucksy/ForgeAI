@@ -287,15 +287,18 @@ async function keptExerciseIds(): Promise<string[]> {
   return rows.map((r) => r.exercise_id);
 }
 
-/** Records beaten only by the demo's invented lifts never got a row; add them (best effort). */
+/**
+ * Records beaten only by the demo's invented lifts never got a row; add them. R-764: a failed rebuild waits in
+ * the outbox and is tried again (rebuildRecordsSoon); the removal itself has committed.
+ */
 async function reconcileKeptRecords(): Promise<void> {
   try {
     const ids = await keptExerciseIds();
     if (ids.length === 0) return;
-    const { reconcilePrsForExercises } = await import('@/tracker/services/prRebuild');
-    await reconcilePrsForExercises(ids);
-  } catch {
-    // Records catch up on the next edit; the removal itself has committed.
+    const { rebuildRecordsSoon } = await import('@/tracker/services/prRebuild');
+    await rebuildRecordsSoon(ids);
+  } catch (e) {
+    console.warn('[ForgeErr] records after removing the demo: the kept exercises could not be read', e);
   }
 }
 

@@ -12,6 +12,7 @@ import { getMeta, setMeta } from '@/db';
 import { enqueueWrite } from '@/db/writeQueue';
 import { fetchWithTimeout } from '@/lib/fetchTimeout';
 import { useHelpHistory } from '@/lib/helpHistoryStore';
+import { keepOutbox } from '@/lib/outbox';
 import { uuid } from '@/lib/uuid';
 import { savedPushFrom } from '@/shop/pushPlan';
 
@@ -149,10 +150,20 @@ export async function sendToHelp(json: string, post: typeof fetchWithTimeout = f
   return postToBox(json, post, FEEDBACK_URLS.slice(-1));
 }
 
-/** "Did this solve it?" One tap, kept beside the message. False when it could not be sent (logged). */
-export async function rateHelp(id: number, helped: 'yes' | 'no', post: typeof fetchWithTimeout = fetchWithTimeout): Promise<boolean> {
-  // R-319 item 10: the tap is kept with the question in "Your questions" too.
-  await useHelpHistory.getState().rate(id, helped);
+/** R-764 (D-46): the outbox kind for a "Did this solve it?" tap that could not be sent. */
+export const HELP_RATING_KIND = 'help-rating';
+
+/**
+ * What a rating's answer means (R-764). 200: sent. No answer, 408, 429 or a server error: try again later.
+ * Any other refusal (400, 404, ...): the box will never take it, so it is dropped (logged). PURE.
+ */
+export function ratingOutcome(status: number | 'error'): 'sent' | 'retry' | 'drop' {
+  if (status === 200) return 'sent';
+  if (status === 'error' || status === 408 || status === 429 || status >= 500) return 'retry';
+  return 'drop';
+}
+
+async function postRating(id: number, helped: 'yes' | 'no', post: typeof fetchWithTimeout): Promise<'sent' | 'retry' | 'drop'> {
   try {
     const res = await post(HELP_RATE_URL, {
       method: 'POST',
@@ -160,11 +171,30 @@ export async function rateHelp(id: number, helped: 'yes' | 'no', post: typeof fe
       body: JSON.stringify({ id, sender: await senderId(), helped }),
     });
     if (res.status !== 200) console.warn('[feedback] help rating answered', res.status);
-    return res.status === 200;
+    return ratingOutcome(res.status);
   } catch (e) {
     console.warn('[feedback] could not send the help rating', e);
-    return false;
+    return 'retry';
   }
+}
+
+/**
+ * "Did this solve it?" One tap, kept beside the message. False when it could not be sent (logged); R-764: then
+ * it waits in the outbox (one per question, the last tap wins) and is sent again later.
+ */
+export async function rateHelp(id: number, helped: 'yes' | 'no', post: typeof fetchWithTimeout = fetchWithTimeout): Promise<boolean> {
+  // R-319 item 10: the tap is kept with the question in "Your questions" too.
+  await useHelpHistory.getState().rate(id, helped);
+  const out = await postRating(id, helped, post);
+  if (out === 'retry') await keepOutbox(HELP_RATING_KIND, String(id), { id, helped });
+  return out === 'sent';
+}
+
+/** R-764: the outbox's sender for a kept rating (lib/outboxSenders.ts). */
+export async function sendHelpRating(data: unknown, post: typeof fetchWithTimeout = fetchWithTimeout): Promise<'sent' | 'retry' | 'drop'> {
+  const d = data as { id?: unknown; helped?: unknown } | null;
+  if (!d || typeof d.id !== 'number' || (d.helped !== 'yes' && d.helped !== 'no')) return 'drop';
+  return postRating(d.id, d.helped, post);
 }
 
 /** A fresh secret for one question (R-319 item 10): only this phone can read its answer and reply. '' when none. */
