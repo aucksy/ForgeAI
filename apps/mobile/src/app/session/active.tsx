@@ -269,7 +269,7 @@ export default function ActiveWorkoutScreen() {
   const [dragPad, setDragPad] = useState({ top: 0, bottom: 0 });
   // R-705 (19g): the bottom bar's measured width, so Finish keeps one line in a narrow window.
   const [barW, setBarW] = useState(0);
-  const { fontScale, height: winH } = useWindowDimensions();
+  const { fontScale, height: winH, width: winW } = useWindowDimensions();
   // R-705 (19g): in a short window (the phone forced sideways) the clock and total scroll with the list, so the
   // sets keep the room. On the switch the list moves by the header's height: the member still sees the same set.
   const headerInList = headerScrolls(winH);
@@ -652,8 +652,9 @@ export default function ActiveWorkoutScreen() {
             {pastLog ? 'PAST WORKOUT' : 'EDITING'}
           </Text>
         ) : (
-          // R-705 (19c): its caption steps aside once the running total shows under it.
-          <ElapsedClock startedAt={startedAt} pause={pause} onPress={() => setTimerMenu(true)} caption={!totalShown} />
+          // R-705 (19c): its caption steps aside once the running total shows under it. (19g): keyed on the window
+          // width, so its shrink-to-fit words fit again after a turn (Android fits them once).
+          <ElapsedClock key={winW} startedAt={startedAt} pause={pause} onPress={() => setTimerMenu(true)} caption={!totalShown} />
         )}
         {/* LW-02: no second ✓ up here — the one Finish button sits at the bottom. Keeps the clock centred.
             R-149: the feedback button lives in that 42 dp slot here (clear of ticks, rest timer, Finish). */}

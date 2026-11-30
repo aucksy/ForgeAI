@@ -179,7 +179,6 @@ describe('R-705 19g: the rest bar and the column heads in a narrow window', () =
     expect(row).toMatch(/key=\{L\.inputW\} numberOfLines=\{1\} adjustsFontSizeToFit/);
     expect(row).toMatch(/key=\{prevW\} numberOfLines=\{2\} adjustsFontSizeToFit/);
     expect(row).toMatch(/key=\{L\.rpeW\} numberOfLines=\{1\} adjustsFontSizeToFit/);
-    const clock = read('tracker/components/ElapsedClock.tsx');
-    expect(clock.match(/key=\{winW\}/g)?.length).toBe(2);
+    expect(read('app/session/active.tsx')).toMatch(/<ElapsedClock key=\{winW\}/);
   });
 });
