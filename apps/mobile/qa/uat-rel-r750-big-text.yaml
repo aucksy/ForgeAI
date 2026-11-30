@@ -1,5 +1,5 @@
 # Part UAT, R-750 (F249) at the largest text (font scale 2.0, set by part u750 before this flow and put back after):
-# the swap sheet's switch and caption, and the new card's "Your Lateral Raise · <date>: ..." line, must read whole
+# the swap sheet's switch and caption, and the new card's "Your Overhead Press · <date>: ..." line, must read whole
 # and leave the swap choices reachable. Pictures rel-r750-1*.png. Runs only inside part u750 (after
 # uat-rel-r750-swap.yaml, which discards its workout).
 appId: com.mettleup.app
@@ -26,19 +26,14 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "More for (Barbell )?Bench Press"
     timeout: 30000
-# Each card is tall at his display size: the 15 s scroll in sub-find stops a card or two short (run 46473300932).
-# At the largest text a 60 s scroll at the usual speed still stopped short of the fifth card (run 46479600850).
-- scrollUntilVisible:
-    element: "More for Lateral Raise"
-    centerElement: true
-    speed: 80
-    timeout: 150000
-    optional: true
+# The second card, Overhead Press: at the largest text no scroll reached the fifth card (Lateral Raise) in 150 s
+# (runs 46479600850, 46487108768). Barbell to dumbbells is other equipment, so the line here names the reps only;
+# the kg line and hints at normal text are in uat-rel-r750-swap.yaml.
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "More for Lateral Raise"
-- tapOn: "More for Lateral Raise"
+      FIND: "More for Overhead Press"
+- tapOn: "More for Overhead Press"
 # in-view: the card's menu opens over the page
 - extendedWaitUntil:
     visible: "Swap exercise, This workout"
@@ -50,22 +45,22 @@ appId: com.mettleup.app
     timeout: 10000
 # in-view: the switch is the sheet's first row
 - assertVisible:
-    text: "Use my Lateral Raise numbers"
+    text: "Use my Overhead Press numbers"
     checked: true
 - takeScreenshot: rel-r750-11-big-text-sheet
 # The choices must still be reachable under the bigger switch row.
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "Swap to Seated Lateral Raise.*"
+      FIND: "Swap to Dumbbell Shoulder Press.*"
 - takeScreenshot: rel-r750-12-big-text-sheet-choices
-- tapOn: "Swap to Seated Lateral Raise.*"
+- tapOn: "Swap to Dumbbell Shoulder Press.*"
 - extendedWaitUntil:
     notVisible: "For this workout only. Your routine stays."
     timeout: 10000
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Your Lateral Raise .*: .*"
+      FIND: "^Your Overhead Press .*: .*"
 - takeScreenshot: rel-r750-13-big-text-line-and-hints
 - runFlow: sub-uat-r576-discard.yaml
