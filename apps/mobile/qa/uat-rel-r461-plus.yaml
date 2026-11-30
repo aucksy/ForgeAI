@@ -220,6 +220,57 @@ appId: com.mettleup.app
     timeout: 3000
 - assertNotVisible:
     id: "plan-label"
+# ---------------------------------------------------------------- R-769 (C-81): the plan drops while Profile is open
+# On Plus the Profile chart shows 12 months. When the gym plan ends (Basic) the chart goes back to 3 months and
+# still draws the bars; before R-769 it said "No workouts yet" until the next saved workout.
+- scrollUntilVisible:
+    element: "^Last 3 months$"
+    direction: UP
+    timeout: 20000
+- tapOn: "^Last 3 months$"
+# in-view: the range sheet just opened over the page, it does not scroll
+- extendedWaitUntil:
+    visible: "^Show$"
+    timeout: 10000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Last 12 months$'
+- tapOn: "^Last 12 months$"
+# in-view: the range button tapped just above, the page did not move
+- extendedWaitUntil:
+    visible: "Range: Last 12 months. Change"
+    timeout: 20000
+- openLink: "mettleup://qa-plan?gym=QA%20UAT%20Gym&ends=2026-11-28&lock=1"
+# in-view: qa-plan goes straight back to Profile where it was; the range button and its caption sit together
+- extendedWaitUntil:
+    visible: "Range: Last 3 months. Change"
+    timeout: 20000
+# in-view: the caption sits right under the range button seen just above
+- extendedWaitUntil:
+    visible: "(Kg|Lb) lifted in the last 3 months · [1-9].*"
+    timeout: 20000
+- assertNotVisible: "^No workouts yet\\. Your history shows here\\.$"
+- takeScreenshot: rel-r461-13e-profile-plan-drops
+# Plus again (as before this check), then the saved range back to Last 3 months.
+- openLink: "mettleup://qa-plan?lock=0&gym=QA%20UAT%20Gym&ends=2026-11-28"
+# in-view: back on Profile where it was
+- extendedWaitUntil:
+    visible: "Range: Last 12 months. Change"
+    timeout: 20000
+- tapOn: "Range: Last 12 months. Change"
+# in-view: the range sheet just opened over the page, it does not scroll
+- extendedWaitUntil:
+    visible: "^Show$"
+    timeout: 10000
+- tapOn:
+    text: "^Last 3 months$"
+    below:
+      text: "^Show$"
+# in-view: the range button tapped just above
+- extendedWaitUntil:
+    visible: "Range: Last 3 months. Change"
+    timeout: 20000
 - tapOn:
     text: "^Workout$"
     index: 0

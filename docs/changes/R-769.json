@@ -31,7 +31,7 @@
     "apps/mobile/src/cloud/limits.ts, apps/mobile/src/plan/usePlanRange.ts (new)",
     "apps/mobile/src/tracker/components/ExerciseMetricChart.tsx, apps/mobile/src/app/(tabs)/profile.tsx, apps/mobile/src/app/stats.tsx",
     "apps/mobile/test/plan/c81PlanRange.test.ts (new), apps/mobile/test/plan/r633-limits.test.ts (one source check)",
-    "apps/mobile/qa/uat-rel-r461-plus.yaml (one picture after Not now)",
+    "apps/mobile/qa/uat-rel-r461-plus.yaml (one phone check: the plan drops while Profile is open, picture rel-r461-13e)",
     "docs/designs/R-769.md, docs/changes/R-769.json"
   ],
   "gates": {
