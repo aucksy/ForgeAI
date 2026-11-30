@@ -26,6 +26,11 @@ appId: com.mettleup.app
 - runFlow: sub-r709-pause.yaml
 - assertVisible: "^8[.]5$"
 - takeScreenshot: rel-709-b2-speed-8-5
+# Run 46368737590 (font 2.0): with the keyboard up the Incline box sat under the screen's edge; scroll to it.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Incline for .*"
 - tapOn:
     text: "Incline for .*"
     index: 0
@@ -51,6 +56,10 @@ appId: com.mettleup.app
 - inputText: "2"
 - runFlow: sub-r709-pause.yaml
 - assertVisible: "^3[.]2$"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Treadmill Run set 1 time, .*"
 - tapOn: "Treadmill Run set 1 time, .*"
 - inputText: " 2"
 - runFlow: sub-r709-pause.yaml
