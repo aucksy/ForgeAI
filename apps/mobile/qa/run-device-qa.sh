@@ -3487,9 +3487,13 @@ part_u461() {
 # "Your workout yesterday gave it 6 sets." / "Side shoulders: ... Your workout today gave it 4 sets." (D-79, D-77).
 # Also runs alone with only=u728. Pictures rel-r728-*.png and feel/r728-ready-*.png.
 part_u728() {
-  local rc=0 today dpi w h m t xy want line
+  local rc=0 today now tz dpi w h m t xy want line
+  # The phone's own day, clock and offset: today's workout ends two minutes before now (Ready today counts only
+  # workouts that have ended), whatever the hour or the profile's time zone (review fix, R-728 G5).
   today=$(adb shell date +%Y-%m-%d | tr -d '\r')
-  python3 "$QA_DIR/tools/make_r728_backup.py" "$OUT/r728" --today "$today" > /dev/null || { log "UAT R728 FAILED: the backup file could not be made"; status=1; return 1; }
+  now=$(adb shell date +%s | tr -d '\r')
+  tz=$(adb shell date +%z | tr -d '\r')
+  python3 "$QA_DIR/tools/make_r728_backup.py" "$OUT/r728" --today "$today" --now-ms "${now:-0}000" --tz "${tz:-+0000}" > /dev/null || { log "UAT R728 FAILED: the backup file could not be made"; status=1; return 1; }
   adb shell rm -f "/sdcard/Download/qa-r728-progress.zip" >/dev/null 2>&1 || true
   push_fixture "$OUT/r728/qa-r728-progress.zip" "/sdcard/Download/qa-r728-progress.zip"
   adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
@@ -3517,6 +3521,7 @@ part_u728() {
       if [ "$m" = biceps ]; then want='Biceps: .*Your workout yesterday gave it 6 sets\.'; else want='Side shoulders: .*Your workout today gave it 4 sets\.'; fi
       line=$(python3 "$QA_DIR/r728_map.py" says "$(feel_tree "r728-ready-$m")" "$want")
       log "UAT R728 Ready today, finger on $m at $xy (density $dpi): $line"
+      [ "$(adb shell date +%Y-%m-%d | tr -d '\r')" = "$today" ] || log "UAT R728: the phone's day turned during the part (today/yesterday words moved by one day)"
       [ "$line" = missing ] && { log "UAT R728 FAILED: Ready today did not say '$want' (feel/r728-ready-$m.png)"; rc=1; }
     done
   else
