@@ -3639,7 +3639,8 @@ part_u750() {
   gate_flow u750_seed gate-demo.yaml || { status=1; return 1; }
   uat_flow uatr750 uat-rel-r750-swap.yaml || rc=1
   # G6 life events on a carried card: flow a swaps with the switch on and goes Home 10 s and back; here the phone
-  # turns sideways and back and the screen goes off 20 s and on; flow b checks the line and discards the workout.
+  # turns sideways and back, the screen goes off 20 s and on, it stays offline 10 minutes and the app is killed in
+  # the background and opened again; flow b checks the line and discards the workout.
   mkdir -p "$OUT/uat-release"
   if uat_flow uatr750la uat-rel-r750-life-a.yaml; then
     mkdir -p "$OUT/feel"
@@ -3651,7 +3652,15 @@ part_u750() {
     adb shell input keyevent KEYCODE_SLEEP; sleep 20
     gate_wake; sleep 3; feel_shot r750-l-wake
     adb shell settings put system accelerometer_rotation 1 >/dev/null 2>&1 || true
-    for f in sideways upright wake; do cp "$OUT/feel/r750-l-$f.png" "$OUT/uat-release/rel-r750-l-$f.png" 2>/dev/null || true; done
+    # Offline and left open 10 minutes (the carried line and hints live in the phone's own workout draft, never
+    # online), then the app killed in the background the way Android does it and opened again from the launcher.
+    adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 || adb shell settings put global airplane_mode_on 1
+    sleep 600; gate_wake; sleep 3; feel_shot r750-l-offline-10min
+    adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 || adb shell settings put global airplane_mode_on 0
+    adb shell input keyevent KEYCODE_HOME; sleep 3; adb shell am kill "$PKG"; sleep 3
+    log "UAT R750: app process after the kill: '$(adb shell pidof "$PKG" | tr -d '\r')' (empty = stopped)"
+    adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 10; feel_shot r750-l-after-kill
+    for f in sideways upright wake offline-10min after-kill; do cp "$OUT/feel/r750-l-$f.png" "$OUT/uat-release/rel-r750-l-$f.png" 2>/dev/null || true; done
     uat_flow uatr750lb uat-rel-r750-life-b.yaml || rc=1
   else
     rc=1

@@ -1,8 +1,14 @@
-# Part U750 (R-750 G6), life events on a carried card, flow b: after part u750 turned the phone sideways and back and
-# put the screen off and on, the Seated Lateral Raise card still names "Your Lateral Raise ...". Then the workout is
-# discarded. Pictures rel-r750-l*.png.
+# Part U750 (R-750 G6), life events on a carried card, flow b: after part u750 turned the phone sideways and back, put
+# the screen off and on, left it offline 10 minutes, then killed the app and opened it again, the Seated
+# Lateral Raise card still names "Your Lateral Raise ...". Then the workout is discarded. Pictures rel-r750-l*.png.
 appId: com.mettleup.app
 ---
+# Part u750 killed the app in the background and opened it again: it may open on the tabs, the workout to resume.
+- runFlow:
+    when:
+      visible: "Resume workout"
+    commands:
+      - tapOn: "Resume workout"
 - runFlow:
     file: sub-find.yaml
     env:
