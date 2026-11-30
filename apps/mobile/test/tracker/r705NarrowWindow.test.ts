@@ -183,4 +183,3 @@ describe('R-705 19g: the rest bar and the column heads in a narrow window', () =
     expect(clock.match(/key=\{winW\}/g)?.length).toBe(2);
   });
 });
-});
