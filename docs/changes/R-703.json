@@ -1,0 +1,107 @@
+{
+  "id": "R-703",
+  "framework": 3,
+  "title": "What's new dates keep their year, so a feature's new dots never come back a year later",
+  "lane": "standard",
+  "family": "B-41: a stored What's new date has no year, and the dot rule guesses the year from today",
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "findings": [
+    "Fix list #129 (audit family B-41, S3): apps/mobile/src/lib/whatsNew.ts dates each entry like '6 Nov' with no year; apps/mobile/src/lib/newDots.ts liveAtOf() takes 'the latest such day not after today', so a feature line of 6 Nov 2026 a member never opened lights its dots again on 6 Nov 2027 for 30 more days."
+  ],
+  "approved_by": "Standard lane: no yes needed. Overnight 29 Nov ~22:17 IST: 'you keep implementing the fixes basis your best decisions'. Built on my pick - review.",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/lib/newDots.ts",
+    "apps/mobile/src/lib/whatsNew.ts",
+    "apps/mobile/src/components/WhatsNewList.tsx",
+    "apps/mobile/test/lib/r703-dates-carry-year.test.ts",
+    "apps/mobile/test/lib/newDots.test.ts",
+    "apps/mobile/test/lib/whatsNew.test.ts",
+    "apps/mobile/qa/uat-rel-f198-dots.yaml",
+    "docs/changes/R-703.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: WhatsNewEntry.date is 'D Mon' with no year (44 entries, 15 Oct to 26 Nov), and newDots.liveAtOf() guesses the year as the latest such day not after today, so every feature line comes back each year. Searched origin/main 892dae924 on 30 Nov 2026: (1) git grep over the whole repo (not only this worktree's sparse paths) for liveAtOf, WHATS_NEW_LOG, e.date, entry.date, whatsNewFeed, and the words what's new / whatsnew / release notes / changelog in apps, deploy, scripts, .github, public, apps/hq, apps/dashboard and apps/mobile/android/wear; (2) every yearless fixture date: date: 'D Mon' in apps/mobile/src, test and qa; (3) the releaser's notes on how the date is written. Readers of the date: (a) newDots.liveAtOf / featuresOf / litFeatures / seenOnFirstInstall (the bug; used by newDotsStore.useLitFeatures for the tab, Settings button, Settings rows and page dots); (b) WhatsNewList.tsx header 'Version 0.80.0 . 25 Nov', shown on Settings > What's new and in the Workout tab card's 'See earlier updates' (shows the stored text as is); (c) whatsNew.test.ts pins the 'D Mon' shape. Not readers, sure: watchUpdateCard.ts reads only the lines' text; scripts/ci/play_upload.py whats_new_lines and scripts/ci/whats_new_json.py read only version and text (release-apk.yml and play-upload.yml call them; whats-new.json carries version and lines, no date, so the phone's update full screen has no date); deploy/panel/whatsNewFeed.js passes whats-new.json on; the watch app (apps/mobile/android/wear) has no What's new; help pages and website (deploy/panel/helpArticles.js, assistCatalogue.js) do not copy the log's dates; test/shop/gymBody.test.ts '20 Sep' is a body-measure fixture. Same family elsewhere, already safe: the owner dashboard's What's new (apps/dashboard/src/crm/logic/whatsNew.ts, newDots.ts liveFrom) uses YYYY-MM-DD ids, so it carries the year. Guard for the family: whatsNew.test.ts asserts every stored date is 'D Mon YYYY', liveAtOf reads only a date with its year (no year = null = never a dot), and a test reads the real log a year after each entry and expects no dot."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Standard lane, [F] answers here. Sees: (1) a feature line keeps its dots for its own 30 days from its dated day, as today; (2) Settings > What's new and 'See earlier updates' keep the header exactly as today, 'Version 0.80.0 . 25 Nov' (the stored date gains its year, the screen shows its day and month only; my pick: the screen has no date formatter today, so its words do not change). Must NOT see: (3) a dot for a feature line a year or more after its date, on the Profile tab, the Settings button, a Settings row or the page; (4) a dot for an entry whose date has no readable year; (5) a year added to the What's new header. Written down, not changed: a later card may show '28 Dec 2026' for an older year once the list spans two years (progressTop already does this for lifts).",
+      "checks": {
+        "moment": "A member opening the app after a while, maybe between sets (60-90 s, sweaty hands, one glance), sees a small dot on the Profile tab and follows it to a 'new' feature. A year-old feature behind a dot reads as 'something new' and wastes the tap; it also teaches them the dots lie.",
+        "picture": "Today (6 Nov 2027 on a phone that never opened Health apps): dots on the Profile tab, the Settings button and the Health apps / Backup and restore rows for features of Nov 2026. After: the same day shows no dot anywhere; Settings > What's new shows 'Version 0.80.0 . 25 Nov' exactly as today. Taken by apps/mobile/qa/uat-rel-f198-dots.yaml (part u198) with the QA clock link mettleup://qa-dots?at=2027-11-26T06:30:00Z&reset=1, pictures rel-f198-14 and rel-f198-15.",
+        "leader": ""
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/mobile/test/lib/r703-dates-carry-year.test.ts (vitest, run by CI on this commit): 6 checks marked it.fails that fail on today's code (every real log date is D Mon YYYY; a 6 Nov 2026 feature read on 6 Nov 2027 lights nothing; its day stays in 2026; the real log read a year after each feature entry lights nothing; a date with no year (6 Nov) lights nothing even on its day; the new header helper entryHeading keeps Version 0.80.0 · 25 Nov with no year) and 2 plain checks that hold today (a 6 Nov 2026 feature is lit in its own 30 days; an unreadable date lights nothing). Each it.fails was traced on main 892dae924: liveAtOf reads only the first two words and moves the day to the latest year not after today, so all six fail today. The G4 build turns it.fails back to it and updates newDots.test.ts and whatsNew.test.ts.",
+      "checks": {
+        "examples": "Not owed: touches has no numbers (a release date, not a workout number).",
+        "item_kinds": "Not owed: touches has no watch (the watch has no What's new)."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "gate": "G0_family",
+      "date": "2026-11-30",
+      "by": "helper of chat 939ae594",
+      "note": "one reader with the bug (dots), one that shows the date (What's new header), release tooling and watch read no date; dashboard already uses ISO days"
+    },
+    {
+      "gate": "G1_design",
+      "date": "2026-11-30",
+      "by": "helper of chat 939ae594",
+      "note": "[F] sees and must NOT see lines; screen words unchanged"
+    },
+    {
+      "gate": "G3_tests_first",
+      "date": "2026-11-30",
+      "by": "helper of chat 939ae594",
+      "note": "6 expected-to-fail and 2 holding checks in one new vitest file"
+    }
+  ],
+  "escapes": []
+}
