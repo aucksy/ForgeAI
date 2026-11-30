@@ -1,0 +1,16 @@
+# Part UAT (also alone: only=u637). R-637 round 4 (item 19d): right after uat-rel-r637-keyboard.yaml, with the
+# keyboard still up, the pinned "Use 2:45" button is tapped where it stands, and the rest is kept: "Rest 2:45 saved".
+# Picture rel-637-12-kept-with-keyboard.png.
+appId: com.mettleup.app
+---
+# in-view: the button is pinned under the sheet's body, above the keyboard; the tap must work without moving it.
+- tapOn:
+    text: '^Use this rest$'
+    waitToSettleTimeoutMs: 300
+# in-view: the saved line shows under the card the moment the sheet closes, for 6 s.
+- extendedWaitUntil:
+    visible: '^Rest 2:45 saved$'
+    timeout: 6000
+- takeScreenshot: rel-637-12-kept-with-keyboard
+# in-view: the card's own rest button, the row the sheet was opened from.
+- assertVisible: '^Rest timer 2:45\. Change$'

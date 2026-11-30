@@ -2481,13 +2481,18 @@ part_u634() {
 # Round 3 (C5, 30 Nov 2026): the card flow ends on a superset; its screen tree (feel/r637-targets) is measured by
 # qa/r637_targets.py: the name link, the "Superset A" chip and the rest button must each be 48 dp or more both
 # ways on the real screen (r637-targets.txt). Then the routine flow (uat-rel-r637-routine-row) starts afresh.
+# Round 4 (30 Nov 2026): a view the list's lower edge slices (above "Finish workout") is skipped by r637_targets.py.
+# Item 19d: uat-rel-r637-keyboard opens the custom rest entry and types 2:45, keyboard still up; its screen and tree
+# (feel/r637-keyboard) and the keyboard's state (r637-keyboard-ime.txt) go to qa/r637_keyboard.py: the pinned
+# "Use 2:45" button must be whole, 48 dp tall and above the keyboard (r637-keyboard.txt). Then
+# uat-rel-r637-keyboard-use taps it as it stands and sees "Rest 2:45 saved".
 part_u637() {
   local rc=0 dpi
   mkdir -p "$OUT/feel" "$OUT/uat-release"
+  dpi=$(adb shell wm density | tr -d '\r' | sed -n 's/^Override density: //p')
+  [ -n "$dpi" ] || dpi=$(adb shell wm density | tr -d '\r' | sed -n 's/^Physical density: //p')
   if uat_flow uatr637 uat-rel-r637-card-row.yaml; then
     feel_shot r637-targets
-    dpi=$(adb shell wm density | tr -d '\r' | sed -n 's/^Override density: //p')
-    [ -n "$dpi" ] || dpi=$(adb shell wm density | tr -d '\r' | sed -n 's/^Physical density: //p')
     python3 "$QA_DIR/r637_targets.py" "$dpi" "$(feel_tree r637-targets)" > "$OUT/r637-targets.txt" 2>&1 \
       || { rc=1; log "PART UATR637 FAILED: a card tap target is under 48 dp (r637-targets.txt)"; }
   else
@@ -2496,6 +2501,16 @@ part_u637() {
   uat_flow uatr637b uat-rel-r637-routine-row.yaml || rc=1
   # R-700 (C-83): the routine editor's rest picker marks the exercise's own rest "Usual" (pictures rel-700-*.png).
   uat_flow uatr700 uat-rel-r700-routine-rest.yaml || rc=1
+  # Round 4 (19d): the custom entry with the keyboard up, measured, then its button tapped as it stands.
+  if uat_flow uatr637k uat-rel-r637-keyboard.yaml; then
+    feel_shot r637-keyboard
+    { adb shell dumpsys input_method; adb shell dumpsys window InputMethod; } 2>/dev/null | tr -d '\r' > "$OUT/r637-keyboard-ime.txt"
+    python3 "$QA_DIR/r637_keyboard.py" "$dpi" "$(feel_tree r637-keyboard)" "$OUT/r637-keyboard-ime.txt" > "$OUT/r637-keyboard.txt" 2>&1 \
+      || { rc=1; log "PART UATR637K FAILED: the Use button is not whole above the keyboard (r637-keyboard.txt)"; }
+    uat_flow uatr637k2 uat-rel-r637-keyboard-use.yaml || rc=1
+  else
+    rc=1
+  fi
   { find "$OUT" -path "$OUT/uat-release" -prune -o \( -name "rel-637-*.png" -o -name "rel-700-*.png" \) -print 2>/dev/null; find "$PWD" -maxdepth 1 \( -name "rel-637-*.png" -o -name "rel-700-*.png" \) 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   [ "$rc" = 0 ] || status=1
   return $rc

@@ -1,0 +1,78 @@
+# Part UAT (also alone: only=u637). R-637 round 4 (item 19d, 30 Nov 2026): at the largest text (env font=2.0) the
+# rest picker's custom entry hid its "Use 2:45" button half under the sheet's lower edge while the keyboard was up
+# (Device QA 46327676839, rel-637-06). Now the button is pinned under the sheet's body, so it shows with the
+# keyboard up and no moving the sheet.
+# From a fresh install with the demo: an empty workout + Leg Extension, its rest button, "Custom rest", 2 minutes
+# and 45 seconds typed. The flow ends with the keyboard still up: the part photographs the screen and reads its
+# tree (feel/r637-keyboard), and qa/r637_keyboard.py checks the button is whole and 48 dp tall with the keyboard
+# shown. Then uat-rel-r637-keyboard-use.yaml taps it as it stands. Picture rel-637-11-keyboard-up.png.
+appId: com.mettleup.app
+---
+- runFlow: gate-demo.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Start empty workout$"
+- tapOn: "^Start empty workout$"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- runFlow: sub-start-blank.yaml
+- extendedWaitUntil:
+    visible: "Log a set to finish|Finish workout|^Add exercise$"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Log a set to finish|Finish workout|^Add exercise$'
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Add exercise$"
+- tapOn:
+    text: "^Add exercise$"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
+- tapOn: "Search exercises"
+- inputText: " Leg Extension"
+- tapOn:
+    text: "Select Leg Extension"
+    index: 0
+- tapOn: "Add 1"
+- extendedWaitUntil:
+    visible: "Leg Extension set 1 weight, kilograms"
+    timeout: 20000
+# ---------------------------------------------------------------- the custom entry, keyboard up
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Rest timer \d+:\d\d\. Change$|^Rest timer off\. Change$'
+- tapOn:
+    text: '^Rest timer \d+:\d\d\. Change$|^Rest timer off\. Change$'
+    waitToSettleTimeoutMs: 300
+# in-view: the line under the picker's title is the sheet's first row, shown the moment it opens.
+- extendedWaitUntil:
+    visible: 'For Leg Extension\. Saved for next time\.'
+    timeout: 10000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Custom rest$'
+- tapOn: '^Custom rest$'
+# in-view: the entry opens with the keyboard up on the minutes box; the two boxes are its top rows.
+- tapOn: '^Minutes$'
+- eraseText: 4
+- inputText: '2'
+# in-view: the seconds box sits beside the minutes box.
+- tapOn: '^Seconds$'
+- eraseText: 4
+- inputText: '45'
+# in-view: the pinned button shows with the keyboard up (what this flow proves; the part measures it next).
+- assertVisible: '^Use this rest$'
+- takeScreenshot: rel-637-11-keyboard-up

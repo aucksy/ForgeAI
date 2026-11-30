@@ -16,6 +16,10 @@ Each must be at least 48 dp tall and 48 dp wide (MIN_DP, less 1 dp for the px ro
 did nothing past the row. Exit 1 when the density was not read, the tree is missing, any of the three kinds is
 not in the tree, or any one of them is too small. A view cut by the screen's edge is skipped (the flow centres the
 card first), but at least one whole view of each kind must be measured.
+R-637 round 4 (30 Nov 2026): a view cut by the LIST's edge is skipped too. The workout list ends above the pinned
+"Finish workout" bar, so the next card's chip and rest button were sliced to 3 dp there and read as too small
+(Device QA 46340951449). Cut = its bottom touches the list's lower edge (the lowest bottom of any view above the
+"Finish workout" bar), or it is under CUT_DP tall.
 """
 import os
 import re
@@ -26,6 +30,9 @@ import feel_facts  # noqa: E402
 
 MIN_DP = 48
 ROUND_DP = 1
+# A real control is never this short; a sliver this tall is the part of a view a scrolling edge left on screen.
+CUT_DP = 10
+FINISH = re.compile(r"^Finish workout$")
 KINDS = [
     ("name link", re.compile(r"\. Open its history and how-to$")),
     ("superset chip", re.compile(r"^Edit superset$")),
@@ -46,6 +53,17 @@ def screen(views):
     return max(v["box"][2] for v in views), max(v["box"][3] for v in views)
 
 
+def list_bottom(views, bottom):
+    """The workout list's lower edge: the lowest bottom of any view above the pinned "Finish workout" bar (its top).
+    No bar on screen: the screen's bottom."""
+    bars = [v["box"][1] for v in views if FINISH.search(v["label"])]
+    if not bars:
+        return bottom
+    top = min(bars)
+    above = [v["box"][3] for v in views if v["box"][3] <= top]
+    return max(above) if above else top
+
+
 def main(argv):
     if len(argv) != 3:
         print(__doc__)
@@ -63,10 +81,15 @@ def main(argv):
         print("U637 targets: FAIL (1)")
         return 1
     right, bottom = screen(views)
+    edge = list_bottom(views, bottom)
     fails = []
     for kind, rx in KINDS:
         found = [v for v in views if rx.search(v["label"])]
-        whole = [v for v in found if v["box"][1] > 0 and v["box"][3] < bottom and v["box"][0] >= 0 and v["box"][2] <= right]
+        whole = [v for v in found if v["box"][1] > 0 and v["box"][3] < bottom and v["box"][0] >= 0 and v["box"][2] <= right
+                 and v["box"][3] < edge and dp(v["box"][3] - v["box"][1]) >= CUT_DP]
+        for v in found:
+            if v not in whole:
+                print("cut  %-14s %5.1f dp tall at the edge, skipped  %s" % (kind, dp(v["box"][3] - v["box"][1]), v["label"][:60]))
         if not whole:
             fails.append("%s: not on the screen whole (%d seen)" % (kind, len(found)))
             continue

@@ -22,6 +22,7 @@ import {
   type PhoneLinkRow,
 } from '../../src/crm/logic/phoneLinks';
 import { decidePhoneLink, listPhoneLinks, phoneLinkServer, resetPhoneLinksForTest } from '../../src/crm/shop/phoneLinkApi';
+import * as links from '../../src/crm/logic/phoneLinks';
 
 const row = (over: Partial<PhoneLinkRow> = {}): PhoneLinkRow => ({
   id: 'l1', rosterId: 'mem_1', phone: '+919829048001', status: 'pending', memberName: 'Asha Verma', appName: 'Asha app',
@@ -167,5 +168,66 @@ describe('the card', () => {
       expect(sql).toContain(k);
     }
     expect(sql).toMatch(/owner_decide_phone_link\(p_key text, p_link uuid, p_decision text\)/);
+  });
+});
+
+// R-687 round 5 (item 19f, 30 Nov 2026): a member who checks in at the poster is sent to the desk, and the desk's Yes
+// only stored the number, so that first trip was never a visit ("Last visit: never"). Now the Yes also checks them
+// in for today (the desk's own check-in, one per member per day); a No records nothing.
+type Answer = (
+  r: Pick<PhoneLinkRow, 'id' | 'rosterId'>,
+  decision: 'approved' | 'declined',
+  deps: { decide: (id: string, d: 'approved' | 'declined') => Promise<unknown>; checkIn: (memberId: string) => Promise<void> },
+) => Promise<void>;
+const answer = (): Answer => {
+  const f = (links as unknown as Record<string, unknown>).answerPhoneLink;
+  if (typeof f !== 'function') throw new Error('answerPhoneLink is missing');
+  return f as Answer;
+};
+
+describe('round 5: the desk’s Yes counts today’s visit', () => {
+  it.fails('Yes: the number is stored first, then the member is checked in once, for their own id', async () => {
+    const order: string[] = [];
+    const decide = vi.fn(async (id: string, d: string) => void order.push(`decide ${id} ${d}`));
+    const checkIn = vi.fn(async (m: string) => void order.push(`checkIn ${m}`));
+    await answer()(row(), 'approved', { decide, checkIn });
+    expect(order).toEqual(['decide l1 approved', 'checkIn mem_1']);
+  });
+
+  it.fails('No: the answer is stored and nobody is checked in', async () => {
+    const decide = vi.fn(async () => undefined);
+    const checkIn = vi.fn(async () => undefined);
+    await answer()(row(), 'declined', { decide, checkIn });
+    expect(decide).toHaveBeenCalledWith('l1', 'declined');
+    expect(checkIn).not.toHaveBeenCalled();
+  });
+
+  it.fails('a Yes the server refuses (someone already answered) checks nobody in, and the error reaches the card', async () => {
+    const checkIn = vi.fn(async () => undefined);
+    await expect(
+      answer()(row(), 'approved', { decide: async () => { throw new Error('ALREADY_DECIDED'); }, checkIn }),
+    ).rejects.toThrow('ALREADY_DECIDED');
+    expect(checkIn).not.toHaveBeenCalled();
+  });
+
+  it.fails('a check-in that fails after the Yes leaves the Yes standing (logged, no error line for the desk)', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      await expect(
+        answer()(row(), 'approved', { decide: async () => undefined, checkIn: async () => { throw new Error('offline'); } }),
+      ).resolves.toBeUndefined();
+      expect(warn).toHaveBeenCalledWith('[ForgeErr] numbers to confirm: check-in', expect.any(Error));
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it.fails('the card answers through it, checking in with the desk’s own check-in (source app, as the poster does)', () => {
+    const card = readFileSync(fileURLToPath(new URL('../../src/crm/ui/PhoneLinksCard.tsx', import.meta.url)), 'utf8');
+    expect(card).toContain('answerPhoneLink(r, decision,');
+    expect(card).toContain("checkIn(m, 'app')");
+    expect(card).toContain('useCrm()');
+    // No new words on the card.
+    expect(card).not.toMatch(/Checked in|checked in today/);
   });
 });
