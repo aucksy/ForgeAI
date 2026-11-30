@@ -434,11 +434,16 @@ object WatchCopy {
 /**
  * R-636 round 5 (30 Nov 2026, code review): the last heart number the screen may show and when it came ([atMs],
  * 0 = none), for the short hold ([WatchCopy.HEART_HOLD_MS]). PURE: it has no clock of its own; [MainActivity] passes
- * the time, so the JVM tests drive the timing.
+ * the watch's clock since start-up (SystemClock.elapsedRealtime), never the wall clock, which a time-zone or
+ * summer-time change moves by up to hours (round 4 timed the hold on it). The JVM tests drive the timing.
  */
 data class HeartHold(val bpm: Double? = null, val atMs: Long = 0L) {
-  /** A reading [value] from the sensor at [nowMs]. */
-  fun reading(value: Double, nowMs: Long): HeartHold = HeartHold(value, if (value > 0.0) nowMs else atMs)
+  /**
+   * A reading [value] from the sensor at [nowMs]. Round 5 (code review, important): a slipped strap can make the
+   * sensor send 0 instead of going quiet. A 0, less or not a number is no reading: the last good number and its time
+   * stay, so the row does not flip "♥ 140" / "♥ —" and a search after it keeps the grey number for the hold.
+   */
+  fun reading(value: Double, nowMs: Long): HeartHold = if (value > 0.0) HeartHold(value, nowMs) else this
 
   /** How old the number is at [nowMs] (null = none), for [WatchCopy.heartLine]. */
   fun ageMs(nowMs: Long): Long? = if (atMs > 0L) (nowMs - atMs).coerceAtLeast(0L) else null

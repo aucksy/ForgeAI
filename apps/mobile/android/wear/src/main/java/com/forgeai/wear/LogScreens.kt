@@ -194,12 +194,19 @@ internal object LogLayout {
    * [topRowRoom]; never below 70 % of the normal size (topBarText at 1, so the largest text never ends
    * up bigger than the room allows; measured: "Check strap" fits from 15.5 px, "Finding…" from 18.5). Only the rest screen's row inside the ring needs it today.
    * Round 4: it sizes the heart words alone (the clock and the mark keep their size, so the row never jumps).
+   * Round 5: [floor] (default 70 % of the normal size) and [room] (default: the room at each size tried, for a row
+   * whose clock shrinks with it; [topRowFit] passes the room at the clock's size when only the words shrink).
    */
-  fun topRowSize(size: Float, ring: Boolean, widthAt: (Float) -> Float): Float {
-    val floor = minOf(size, topBarText(1f)) * 0.7f
+  fun topRowSize(
+    size: Float,
+    ring: Boolean,
+    floor: Float = minOf(size, topBarText(1f)) * 0.7f,
+    room: Float? = null,
+    widthAt: (Float) -> Float,
+  ): Float {
     var s = size
     while (s > floor) {
-      if (widthAt(s) <= topRowRoom(s, ring)) return s
+      if (widthAt(s) <= (room ?: topRowRoom(s, ring))) return s
       s -= 0.5f
     }
     return floor
@@ -209,15 +216,24 @@ internal object LogLayout {
   data class TopRowFit(val clock: Float, val words: Float, val maxWords: Float)
 
   /**
-   * R-636 round 5 (30 Nov 2026): the top row's sizes at text size [full]. [lead] gives the clock, its gap and the heart
-   * mark's width at a size; [wordsAt] the heart words' width at a size (px at 456).
+   * R-636 round 5 (30 Nov 2026, code review): the top row's sizes at text size [full]. [lead] gives the clock, its gap
+   * and the heart mark's width at a size; [wordsAt] the heart words' width at a size (px at 456).
+   * - The row is centred and narrowest at the clock's letter tops, so the words are measured against the room at the
+   *   clock's size (round 4 used the room at the words' own smaller size: 0.5 to 1 px too little).
+   * - Words first: smaller, never below 70 % of the normal size.
+   * - Only when they still do not fit (today one case: the largest text, inside the rest ring, "Check strap") the
+   *   clock and the mark give up some room too, never below the normal size (topBarText at 1; round 4's code let
+   *   them go to 70 %, while its comment and picture test L41 said never below the normal size). At the normal text
+   *   size the clock therefore never changes.
+   * - Past that the words would end in "…" ([TopRowFit.maxWords]); picture test L41 shows every word whole on the
+   *   smallest, the usual and the widest round watch, at the normal and the largest text.
    */
   fun topRowFit(full: Float, ring: Boolean, lead: (Float) -> Float, wordsAt: (Float) -> Float): TopRowFit {
-    val words = topRowSize(full, ring) { s -> lead(full) + wordsAt(s) }
+    val words = topRowSize(full, ring, room = topRowRoom(full, ring)) { s -> lead(full) + wordsAt(s) }
     val clock =
       if (lead(full) + wordsAt(words) <= topRowRoom(full, ring)) full
-      else topRowSize(full, ring) { s -> lead(s) + wordsAt(words) }
-    return TopRowFit(clock, words, (topRowRoom(full, ring) - lead(clock)).coerceAtLeast(24f) + 1f)
+      else topRowSize(full, ring, floor = minOf(full, topBarText(1f))) { s -> lead(s) + wordsAt(words) }
+    return TopRowFit(clock, words, (topRowRoom(clock, ring) - lead(clock)).coerceAtLeast(24f) + 1f)
   }
 
   /** Round 4: the widest time either clock format can show (tabular digits), so the heart words' size never moves with the time. */
@@ -290,8 +306,10 @@ private fun fillIcon(d: String, color: Color): ImageVector =
  * ([HeartInk], the bright one was the accent).
  * Round 4 (30 Nov 2026, code review and fresh eyes): the row no longer jumps. The clock and the heart mark keep one
  * size ([LogLayout.topBarText]) whatever the heart says; only words too wide for the room (inside the rest ring,
- * [ring]) are drawn smaller ([LogLayout.topRowSize], measured with the widest time, so the time ticking never moves
- * them), and every part is the same height, so the clock never moves up or down. The time is the watch's own
+ * [ring]) are drawn smaller ([LogLayout.topRowFit], measured with the widest time, so the time ticking never moves
+ * them), and every part is the same height, so the clock never moves up or down. Round 5: the one exception is the
+ * largest text inside the ring with "Check strap", where the clock and the mark give up some room, never below the
+ * normal size. The time is the watch's own
  * format with no AM / PM ([TimeTextDefaults.timeFormat], as on the other screens: was "11:13 AM" here and "11:13"
  * there), read on every redraw, so a 12 / 24 h change shows within a second.
  */
@@ -317,13 +335,10 @@ private fun TopBar(px: Px, now: Long, heart: WatchCopy.HeartLine?, ambient: Bool
         maxLines = 1,
       ).size.width / perDesignPx
     fun lead(s: Float): Float = width(LogLayout.WIDEST_TIME, s, FontWeight.SemiBold, 0.02f) + 12f + LogLayout.heartMark(s, ambient)
-    val words = LogLayout.topRowSize(full, ring) { s -> lead(full) + width(word, s, wordWeight, 0f) }
-    // Only when the words do not fit even at their least size (the largest text, inside the ring, "Check strap"),
-    // the clock and the mark give up a little room too, rather than the words being cut.
-    val clock =
-      if (lead(full) + width(word, words, wordWeight, 0f) <= LogLayout.topRowRoom(full, ring)) full
-      else LogLayout.topRowSize(full, ring) { s -> lead(s) + width(word, words, wordWeight, 0f) }
-    Triple(clock, words, (LogLayout.topRowRoom(full, ring) - lead(clock)).coerceAtLeast(24f) + 1f)
+    // Round 5: words first, against the row's real room; only when they still do not fit (the largest text, inside
+    // the ring, "Check strap") the clock and the mark give up some room too, never below the normal size.
+    val f = LogLayout.topRowFit(full, ring, lead = { s -> lead(s) }) { s -> width(word, s, wordWeight, 0f) }
+    Triple(f.clock, f.words, f.maxWords)
   }
   val clockSize = fit.first
   val wordSize = fit.second

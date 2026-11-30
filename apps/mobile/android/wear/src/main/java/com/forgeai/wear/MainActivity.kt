@@ -52,10 +52,13 @@ import kotlinx.coroutines.delay
  */
 class MainActivity : ComponentActivity() {
   private var onScreen by mutableStateOf(false)
-  private var bpm by mutableStateOf<Double?>(null)
   private var hrStatus by mutableStateOf(HeartRate.Status.WAITING)
-  /** Round 4 (30 Nov 2026): when the last number above 0 came (0 = none), for the short hold ([WatchCopy.HEART_HOLD_MS]). */
-  private var bpmAt by mutableLongStateOf(0L)
+  /**
+   * The last good heart number and when it came, for the short hold ([WatchCopy.HEART_HOLD_MS]). Round 5 (30 Nov 2026,
+   * code review): a 0 reading no longer replaces it, and its time is the watch's clock since start-up
+   * (SystemClock.elapsedRealtime), never the wall clock (a time-zone or summer-time change moves that one).
+   */
+  private var heartHold by mutableStateOf(HeartHold())
   private var hrAllowed by mutableStateOf(false)
   private var ambient by mutableStateOf(false)
   /** Bumped once a minute in ambient (the screen redraws then). */
@@ -193,8 +196,7 @@ class MainActivity : ComponentActivity() {
     // Watch update ready (10 Nov 2026): the phone reads this app's version from the Data Layer.
     WatchVersion.publish(this, "start")
     heart = HeartRate(this, {
-      bpm = it
-      if (it > 0.0) bpmAt = System.currentTimeMillis()
+      heartHold = heartHold.reading(it, SystemClock.elapsedRealtime())
       hrStatus = SelfDim.statusOnReading(hrStatus, it)
     }, ::onHeartStatus)
     setContent {
@@ -245,18 +247,19 @@ class MainActivity : ComponentActivity() {
         if (measure) heart.start()
         onDispose {
           heart.stop()
-          bpm = null
-          bpmAt = 0L
+          heartHold = HeartHold()
         }
       }
       // Round 4 (30 Nov 2026, code review): the screen learns the last number's age when it next redraws ([now]
       // ticks once a second bright, once a minute dim); this wakes it once the hold is over, so a number that
-      // stopped coming turns to "Finding…" after 10 s, never stays in the live colour.
-      var heartNow by remember { mutableLongStateOf(0L) }
-      LaunchedEffect(bpmAt) {
-        if (bpmAt <= 0L) return@LaunchedEffect
-        delay(WatchCopy.HEART_HOLD_MS + 50L)
-        heartNow = System.currentTimeMillis()
+      // stopped coming turns to "Finding…" after 10 s, never stays in the live colour. Round 5: timed on the
+      // watch's clock since start-up ([HeartHold.wakeInMs]), from the last good reading.
+      var heartWake by remember { mutableLongStateOf(0L) }
+      val heldAt = heartHold.atMs
+      LaunchedEffect(heldAt) {
+        val wait = heartHold.wakeInMs(SystemClock.elapsedRealtime()) ?: return@LaunchedEffect
+        delay(wait)
+        heartWake = SystemClock.elapsedRealtime()
       }
       // R-207: is the phone there? Checked while the screen is up and not dimmed.
       // UAT 1 Nov 2026: after one empty answer the second check comes in 3 s, not 15 s, so a watch
@@ -397,15 +400,16 @@ class MainActivity : ComponentActivity() {
       WatchScreen(
         snap,
         // R-636 review fix (29 Nov 2026): no number while the sensor is off. The frame that enters the watch's own
-        // dim state is drawn before the sensor's off clears bpm, and that screen redraws only once a minute.
-        if (measure) bpm else null,
+        // dim state is drawn before the sensor's off clears the number, and that screen redraws only once a minute.
+        if (measure) heartHold.bpm else null,
         // A sensor that is off has no live status; the dim screen then draws no heart line (Always-on ON dim, after
         // a let-go), and the bright one a grey "♥ —" (WatchCopy.heartLine).
         WatchCopy.shownStatus(measure, hrStatus),
         hrAllowed,
         dimmed,
         now,
-        bpmAgeMs = if (bpmAt > 0L) (maxOf(now, heartNow) - bpmAt).coerceAtLeast(0L) else null,
+        // Round 5: the age on the start-up clock; reading [heartWake] here redraws this line when the hold ends.
+        bpmAgeMs = heartHold.ageMs(maxOf(SystemClock.elapsedRealtime(), heartWake)),
         askHeartRate = askHeartRate,
         askAlerts = askAlerts,
         alertsAlarmOnly = alertsAlarmOnly,
@@ -711,7 +715,7 @@ class MainActivity : ComponentActivity() {
    */
   private fun onHeartStatus(status: HeartRate.Status) {
     hrStatus = status
-    if (status == HeartRate.Status.OFF_WRIST || status == HeartRate.Status.UNAVAILABLE) bpm = null
+    if (status == HeartRate.Status.OFF_WRIST || status == HeartRate.Status.UNAVAILABLE) heartHold = HeartHold()
     if (status != HeartRate.Status.OFF_WRIST) {
       offWristNoted = false
     } else if (selfDimOn && !offWristNoted) {

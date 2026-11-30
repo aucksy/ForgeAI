@@ -461,7 +461,7 @@ class WatchLayoutTest {
    * code let them go to 70 %; its comment and picture test L41 said never below the normal size). The words go no
    * smaller than 70 % of the normal size.
    */
-  @Test(expected = AssertionError::class)
+  @Test
   fun theTopRowClockNeverGoesBelowTheNormalSize() {
     val normal = LogLayout.topBarText(1f)
     val largest = LogLayout.topBarText(Px.LABEL_SCALE_MAX)
@@ -477,7 +477,7 @@ class WatchLayoutTest {
    * and narrowest at the clock's letter tops, so its room is the room at the clock's size (round 4 used the room at
    * the words' own smaller size: 0.5 to 1 px too little, so words that fitted were drawn smaller).
    */
-  @Test(expected = AssertionError::class)
+  @Test
   fun theTopRowWordsGetTheRowsRealRoom() {
     val full = LogLayout.topBarText(Px.LABEL_SCALE_MAX)
     val room = LogLayout.topRowRoom(full, ring = true)
@@ -501,7 +501,7 @@ class WatchLayoutTest {
    * MainActivity runs it). Round 4 saved the 0: the bright row flipped "♥ 140" / "♥ —", the dim line came and went,
    * and a search after the 0 showed "Finding…" at once instead of the grey 140.
    */
-  @Test(expected = AssertionError::class)
+  @Test
   fun aZeroReadingKeepsTheLastGoodNumber() {
     val hold = WatchCopy.HEART_HOLD_MS
     val good = HeartHold().reading(140.0, 5_000L)

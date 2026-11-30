@@ -94,10 +94,11 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     // 30 Nov 2026 G5 round 3: the time + heart row (words now) stays inside the ring / glass; checkRoundCapture
     // leaves the top fifth out, so this checks it on its own.
     if (s.ring || "heart" in s.present) checkTopRowInside(file, s.ring)
-    if (s.greyHeart) checkGreyHeart(file, s.ring, ambient, s.fontScale)
+    // The text size the screen was drawn at: the shot's own, else the watch's (the largest-text watches). Round 5
+    // (code review): the grey-heart check scans the row at this size too (it used the shot's, so a shorter strip).
+    val k = if (s.fontScale != 1f) s.fontScale else org.robolectric.RuntimeEnvironment.getApplication().resources.configuration.fontScale
+    if (s.greyHeart) checkGreyHeart(file, s.ring, ambient, k)
     if (s.steadyRow) {
-      // The text size the screen was drawn at: the shot's own, else the watch's (the largest-text watches).
-      val k = if (s.fontScale != 1f) s.fontScale else org.robolectric.RuntimeEnvironment.getApplication().resources.configuration.fontScale
       val full = LogLayout.topBarText(k.coerceIn(1f, Px.LABEL_SCALE_MAX))
       val clock = TextFit.size["clock"] ?: -1f
       if (s.clockMayGive) assertTrue("${file.name}: the clock at $clock px", clock >= LogLayout.topBarText(1f) - 0.01f && clock <= full + 0.01f)
@@ -307,6 +308,8 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
    * Round 4 (30 Nov 2026, code review and fresh eyes, important: the rest screen's top row jumped, the clock shrinking
    * when "Finding…" or "Check strap" came): in every heart state, bright and dim, inside the ring and not, normal and
    * largest text, the clock is drawn at its one size; a number at that size too; words never cut.
+   * Round 5: the one exception is "Check strap" inside the ring, where the clock may give some room at the largest
+   * text, never below the normal size (LogLayout.topRowFit), so the words stay whole.
    */
   @Test fun theTopRowKeepsItsSize() {
     // The smallest, the usual and the widest round watch (24 pictures each).
