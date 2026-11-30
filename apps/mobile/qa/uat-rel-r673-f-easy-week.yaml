@@ -277,6 +277,35 @@ appId: com.mettleup.app
     env:
       FIND: '.*Previous: 200 kg.*'
 - takeScreenshot: rel-r673-f6-easy-finish
+# The easy note's quiet link (R-311) opens the workout it compares with; Back returns to this finish screen.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^See the workout this is compared with$'
+- tapOn:
+    text: '^See the workout this is compared with$'
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "^Share$"
+    timeout: 15000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Share$'
+- assertNotVisible: 'Workout complete'
+- takeScreenshot: rel-r673-f7-compared-workout
+- back
+- extendedWaitUntil:
+    visible: "Workout complete"
+    timeout: 15000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '.*Easy week: lighter on purpose[.].*'
+- assertNotVisible: '.*Every target met.*'
+- takeScreenshot: rel-r673-f8-back-on-easy-finish
 - runFlow:
     file: sub-find.yaml
     env:
