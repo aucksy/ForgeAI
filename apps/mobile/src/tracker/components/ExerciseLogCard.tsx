@@ -50,8 +50,9 @@ import { earlierCards, liveRecordFlags } from '../services/liveRecords';
 import { DROP_NEXT_LINE, dropNextLine, effectiveRestSec, fmtRest } from '../services/restRules';
 import { computeWarmups, warmupBarFor } from '../services/warmupMath';
 import { moveKind, supersetChoices } from '../services/workoutOrder';
-import { beatRows, canAddDropSet, fillForSet, prevForSet, useActiveWorkout } from '../store/activeWorkoutStore';
+import { beatRows, canAddDropSet, fillForSet, prevForSet, startFromSourceOf, useActiveWorkout } from '../store/activeWorkoutStore';
 import type { DraftExercise } from '../store/activeWorkoutStore';
+import { toISO, todayISO } from '@/lib/date';
 import { useRestTimer } from '../store/restTimerStore';
 import { useTrackerPrefs } from '../store/trackerPrefsStore';
 import { useWorkoutUi } from '../store/workoutUiStore';
@@ -207,6 +208,8 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
   const [timerFor, setTimerFor] = useState<string | null>(null);
   const [showWhy, setShowWhy] = useState(false);
   const [swapOptions, setSwapOptions] = useState<Alternative[]>([]);
+  /** R-750: the move whose numbers the swap sheet's switch would carry (null = no switch). */
+  const [carryFrom, setCarryFrom] = useState<string | null>(null);
 
   // Phase 2: how this exercise is logged and counted (older drafts: weight × reps, as typed).
   const logType = exercise.logType ?? 'weight_reps';
@@ -449,7 +452,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
   const sourceLine = useMemo(
     () => cardSourceLine(exercise, units),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [exercise.previousSets, exercise.lastFrom, exercise.elsewhere, exercise.logType, exercise.loadMode, exercise.distUnit, units],
+    [exercise.previousSets, exercise.lastFrom, exercise.elsewhere, exercise.startFrom, exercise.logType, exercise.loadMode, exercise.distUnit, units],
   );
   const onOpenType = useCallback((setKey: string) => setTypeFor(setKey), []);
   const onOpenRpe = useCallback((setKey: string) => setRpeFor(setKey), []);
@@ -494,6 +497,10 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
     const st = useActiveWorkout.getState();
     const ctx = await swapContextFor(st.planDayId).catch(() => null);
     const exclude = st.exercises.flatMap((e) => (e.catalogKey ? [e.catalogKey] : []));
+    // R-750: the switch only when this card has numbers to carry and counts reps (a timed move carries nothing).
+    const src = startFromSourceOf(exercise, st.startedAt != null ? toISO(new Date(st.startedAt)) : todayISO());
+    const lt = src?.logType ?? 'weight_reps';
+    setCarryFrom(src && (lt === 'weight_reps' || lt === 'reps' || lt === 'weighted' || lt === 'assisted') ? src.name : null);
     setSwapOptions(
       alternativesFor(key, {
         level: ctx?.level ?? 'intermediate',
@@ -505,7 +512,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
     );
     setSheet('swap');
   };
-  const onPickSwap = async (a: Alternative): Promise<void> => {
+  const onPickSwap = async (a: Alternative, carry: boolean): Promise<void> => {
     setSheet(null);
     const id = (await exerciseIdsForKeys([a.key]).catch(() => new Map<string, string>())).get(a.key);
     const next = id ? await getExerciseById(id).catch(() => null) : null;
@@ -513,7 +520,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
       void tell('Could not swap', 'Please try again.');
       return;
     }
-    const ok = await swapExercise(exercise.key, next).catch(() => false);
+    const ok = await swapExercise(exercise.key, next, { startFrom: carry }).catch(() => false);
     if (!ok) void tell('Could not swap', 'Please try again.');
   };
 
@@ -1167,7 +1174,8 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
         options={swapOptions}
         note="For this workout only. Your routine stays."
         onClose={() => setSheet(null)}
-        onPick={(a) => void onPickSwap(a)}
+        onPick={(a, carry) => void onPickSwap(a, carry)}
+        carryFrom={carryFrom}
         onPickAny={() => {
           setSheet(null);
           setTimeout(openSwapPicker, 260);

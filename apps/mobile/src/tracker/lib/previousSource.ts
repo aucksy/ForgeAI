@@ -170,10 +170,49 @@ export function firstTimeLine(e: DraftExercise['elsewhere'] | null | undefined, 
  * names it; idea 2 is left only for drafts saved before the update.
  */
 export function cardSourceLine(
-  ex: Pick<DraftExercise, 'previousSets' | 'lastFrom' | 'elsewhere' | 'logType' | 'loadMode' | 'distUnit'>,
+  ex: Pick<DraftExercise, 'previousSets' | 'lastFrom' | 'elsewhere' | 'logType' | 'loadMode' | 'distUnit' | 'startFrom'>,
   units: UnitSystem,
   today: string = todayISO(),
 ): SourceLine | null {
   if (ex.previousSets.length > 0) return lastFromLine(ex.lastFrom, today);
-  return firstTimeLine(ex.elsewhere, today);
+  return startFromLine(ex.startFrom, units, today) ?? firstTimeLine(ex.elsewhere, today);
+}
+
+/**
+ * R-750 (F249): a card swapped in with "Use my <old move> numbers" names where its numbers came from:
+ * "Your Bench Press · 26 Nov: 60 kg × 8, 8, 7" (sets at one weight share it; another weight starts a new group after
+ * "; "). The weight only when `showKg` (a close variation); else the reps only: "Your Bench Press · 26 Nov: 8, 8, 7
+ * reps". null when there is nothing to say. PURE.
+ */
+export function startFromLine(sf: DraftExercise['startFrom'] | null | undefined, units: UnitSystem, today: string = todayISO()): SourceLine | null {
+  if (!sf?.dateISO || sf.raw.length === 0) return null;
+  const sets = sf.raw.filter((p) => p.reps > 0);
+  if (sets.length === 0) return null;
+  let what: string;
+  let said: string;
+  const repsOnly = !sf.showKg || sets.every((p) => !(p.weightKg > 0));
+  if (repsOnly) {
+    const list = sets.map((p) => p.reps).join(', ');
+    what = `${list} reps`;
+    said = what;
+  } else {
+    // Runs of one weight: "100 kg × 5, 5; 70 kg × 8" (an assist: "8, 7 reps with 25 kg assistance").
+    const runs: PrevSet[][] = [];
+    for (const p of sets) {
+      const last = runs[runs.length - 1];
+      if (last && Math.abs(last[0].weightKg - p.weightKg) < 1e-6) last.push(p);
+      else runs.push([p]);
+    }
+    const one = (run: PrevSet[]): string => {
+      const head = setInWords({ ...run[0], reps: 1 }, sf.logType, units, sf.loadMode) ?? '';
+      const reps = run.map((p) => p.reps).join(', ');
+      if (sf.logType === 'assisted') return run[0].weightKg > 0 ? `${reps} reps with ${head.replace(/^1 rep with /, '')}` : `${reps} reps`;
+      if (!(run[0].weightKg > 0)) return `${reps} reps`;
+      return `${head.replace(/ × 1$/, '')} × ${reps}`;
+    };
+    what = runs.map(one).join('; ');
+    said = what.replace(/ × /g, ' for ');
+  }
+  const day = tinyDateWithYear(sf.dateISO, today);
+  return { text: `Your ${sf.name} · ${day}: ${what}`, spoken: `Your ${sf.name} from ${spokenDay(sf.dateISO, today)}: ${said}` };
 }

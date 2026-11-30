@@ -40,6 +40,7 @@ import { HOLD_STEP_SEC, liftsUp, MAX_EXTRA_REPS, OFF_MAIN_SHARE, type LiftUp, ty
 import { shownTotalNoise } from '@/tracker/lib/kgTarget';
 import { buildLadder, floorRungKg, ladderKind } from '@/tracker/engine/weightLadder';
 import { sameSetHint } from '@/tracker/lib/sameSetHint';
+import { buildStartFrom, closeGroupOf, type StartFrom, type StartSide } from '@/tracker/lib/carryOver';
 import type { RestTaken } from '@/tracker/engine/restTaken';
 import { MUSCLE_LABEL } from '@/tracker/catalog/muscles';
 import {
@@ -288,6 +289,13 @@ export interface DraftExercise {
    * only. Your routine stays."). "Update routine?" compares the routine against this one.
    */
   swappedFrom?: { exerciseId: string; name: string; card?: number };
+  /**
+   * R-750 (F249, owner observation O-06): the old move's numbers this card was swapped in with (the swap sheet's
+   * "Use my <old move> numbers"). Its line names the old move and day; its hints fill the boxes (and the watch) while
+   * the card has no PREVIOUS of its own (`carriedForSet`). Never PREVIOUS, history, records, a Target or a saved set.
+   * Absent = none (and on every draft saved before).
+   */
+  startFrom?: StartFrom;
   /**
    * Review fix (#10): this card's number among the workout's cards of the SAME exercise (heavy
    * Bench 0, back-off 1), given when the card is made and never taken from screen order — so
@@ -553,7 +561,11 @@ export interface ActiveWorkoutState {
    * LW-31: also after a tick — the ticked sets stay with the exercise they were done on (its
    * card keeps them) and the new exercise gets the open rows on a card right below.
    */
-  swapExercise: (exKey: string, ex: Exercise) => Promise<boolean>;
+  /**
+   * R-750: `startFrom: true` (the swap sheet's switch, on by default there) carries the old card's numbers to a new
+   * card that has none of its own (`startFromSourceOf`). Every other caller leaves it out: no carry.
+   */
+  swapExercise: (exKey: string, ex: Exercise, opts?: { startFrom?: boolean }) => Promise<boolean>;
   /** Advanced set logging (opt-in). Set the set's type; 'warmup' toggles isWarmup. */
   setSetType: (exKey: string, setKey: string, type: 'normal' | 'warmup' | 'drop' | 'failure') => void;
   /** Advanced set logging (opt-in). Record/clear a set's RPE. */
@@ -1317,6 +1329,48 @@ async function targetsBeforeHints(planDayId: string, exercises: DraftExercise[],
   }
 }
 
+/** R-750: the numbers a swap can carry from a card, with the move they belong to. */
+export type StartSource = StartSide & { name: string; dateISO: string; sets: PrevSet[] };
+
+/**
+ * R-750: what a swap away from `ex` would carry, or null when it has nothing (the sheet then shows no switch). In
+ * order: the working sets ticked on it today (`todayISO` = the workout's day), else its PREVIOUS with that workout's
+ * day, else the numbers it was itself swapped in with (a chain keeps the first move's numbers). PURE.
+ */
+export function startFromSourceOf(ex: DraftExercise, todayISO: string): StartSource | null {
+  const side: StartSide = {
+    group: closeGroupOf(ex.catalogKey),
+    equipment: ex.equipment ?? null,
+    logType: ex.logType ?? 'weight_reps',
+    loadMode: ex.loadMode ?? 'one',
+  };
+  const ticked: PrevSet[] = ex.sets
+    .filter((s) => s.done && !s.isWarmup && (s.reps ?? 0) > 0)
+    .map((s) => ({ weightKg: s.weightKg ?? 0, reps: s.reps ?? 0, ...(s.setType === 'drop' ? { setType: 'drop' as const } : {}) }));
+  if (ticked.length > 0) return { ...side, name: ex.name, dateISO: todayISO, sets: ticked };
+  const prev = ex.previousSets.filter((p) => p.reps > 0);
+  if (prev.length > 0 && ex.lastFrom?.dateISO) return { ...side, name: ex.name, dateISO: ex.lastFrom.dateISO, sets: prev };
+  const sf = ex.startFrom;
+  if (sf && sf.raw.length > 0) {
+    return { group: sf.group, equipment: sf.equipment, logType: sf.logType, loadMode: sf.loadMode, name: sf.name, dateISO: sf.dateISO, sets: sf.raw };
+  }
+  return null;
+}
+
+/**
+ * R-750: a row's carried hint on a card swapped in with "Use my <old move> numbers", paired as PREVIOUS pairs rows
+ * (drops to drops). Only while the card has no PREVIOUS of its own and is still logged and counted as the hints were
+ * made for; a warm-up row never gets one. It feeds the fill (and so the watch), never PREVIOUS. PURE.
+ */
+export function carriedForSet(ex: DraftExercise, setKey: string): PrevSet | null {
+  const sf = ex.startFrom;
+  if (!sf || sf.hints.length === 0 || ex.previousSets.length > 0) return null;
+  if ((ex.logType ?? 'weight_reps') !== sf.logType || (ex.loadMode ?? 'one') !== sf.loadMode) return null;
+  const row = ex.sets.find((s) => s.key === setKey);
+  if (!row || row.isWarmup) return null;
+  return prevForSet({ ...ex, previousSets: sf.hints, previousWarmups: [], prevTyped: true }, setKey);
+}
+
 /**
  * PREVIOUS entry for a set, matched by WORKING-set ordinal. `previousSets` holds
  * last session's working sets only (the history read excludes warm-ups), so
@@ -1716,7 +1770,9 @@ function rawFillForSet(
   // never a working set's numbers, a row above, or the Target.
   const warmup = row.isWarmup;
   const drop = !warmup && row.setType === 'drop';
-  const own = prevForSet(ex, setKey);
+  // R-750: a card swapped in with the old move's numbers hints them where PREVIOUS would (PREVIOUS stays empty).
+  const prevOrCarried = (key: string): PrevSet | null => prevForSet(ex, key) ?? carriedForSet(ex, key);
+  const own = prevOrCarried(setKey);
   // Working rows above, nearest first. A normal row never copies a drop row's lighter numbers.
   const above = warmup
     ? []
@@ -1751,7 +1807,7 @@ function rawFillForSet(
     }
     let abovePrev: number | null = null;
     for (const s of above) {
-      abovePrev = prevOf(prevForSet(ex, s.key));
+      abovePrev = prevOf(prevOrCarried(s.key));
       if (abovePrev != null) break;
     }
     return drop ? prevOf(own) ?? typed ?? abovePrev : typed ?? prevOf(tgt) ?? prevOf(own) ?? abovePrev;
@@ -2884,7 +2940,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
       }
     },
 
-    swapExercise: async (exKey, next) => {
+    swapExercise: async (exKey, next, opts = {}) => {
       const cur = get().exercises.find((e) => e.key === exKey);
       if (!cur) return false;
       // LW-31: after a tick, the new exercise gets exactly the open rows (the ticked ones stay).
@@ -2910,6 +2966,21 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
       if (!still) return false;
       if (still.sets.some((s) => s.done) && draftEx.sets.length > openRows(still)) {
         draftEx.sets = draftEx.sets.slice(0, openRows(still));
+      }
+      // R-750 (F249): "Use my <old move> numbers" — only for a move with no numbers of its own, never while
+      // correcting a past workout. Read from the card as it is now (a tick may have landed during the await).
+      const now = get();
+      if (opts.startFrom === true && !isCorrecting(now) && draftEx.previousSets.length === 0 && !draftEx.elsewhere) {
+        const day = now.startedAt != null ? toISO(new Date(now.startedAt)) : todayISO();
+        const src = startFromSourceOf(still, day);
+        const carried = src
+          ? buildStartFrom(
+              src,
+              { group: closeGroupOf(draftEx.catalogKey), equipment: draftEx.equipment, logType: draftEx.logType, loadMode: draftEx.loadMode },
+              { units: displayUnits(), todayISO: day, easyWeek: now.easyWeek },
+            )
+          : null;
+        if (carried) draftEx.startFrom = carried;
       }
       if (get().lastDeleted?.exKey === exKey) set({ lastDeleted: null });
       // LW-09: the new card remembers the routine's own exercise (the first one, across repeat

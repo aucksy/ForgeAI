@@ -1,7 +1,7 @@
 /**
  * R-750 (F249, O-06): the swap's "Use my <old move> numbers" switch in the live workout store, and the watch
  * contract for a carried card (docs/designs/R-750.md sections 4 and 12). Written first (G3): the tests marked
- * `it.fails` turn into plain tests in the build (G4).
+ * were `it.fails` until the build (G4); now plain.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StartFrom } from '@/tracker/lib/carryOver';
@@ -120,7 +120,7 @@ const working = (ex: DraftExercise) => ex.sets.filter((s) => !s.isWarmup);
 beforeEach(() => start([bench()]));
 
 describe('R-750 swap with the switch', () => {
-  it.fails('switch on: the new card carries 70% of Bench Press, PREVIOUS stays empty', async () => {
+  it('switch on: the new card carries 70% of Bench Press, PREVIOUS stays empty', async () => {
     expect(await swap('bench-card', next('incline', 'Incline Barbell Press'), { startFrom: true })).toBe(true);
     const ex = newCard()!;
     const sf = startFromOf(ex)!;
@@ -167,7 +167,7 @@ describe('R-750 swap with the switch', () => {
     expect(startFromOf(newCard())).toBeUndefined();
   });
 
-  it.fails("today's ticked sets beat last time's (62.5 kg ticked today -> 42.5)", async () => {
+  it("today's ticked sets beat last time's (62.5 kg ticked today -> 42.5)", async () => {
     start([bench([row('k0', true, 62.5, 8), row('k1'), row('k2')])]);
     await swap('bench-card', next('incline', 'Incline Barbell Press'), { startFrom: true });
     const sf = startFromOf(newCard())!;
@@ -175,7 +175,7 @@ describe('R-750 swap with the switch', () => {
     expect(sf.hints.map((h) => [h.weightKg, h.reps])).toEqual([[42.5, 8]]);
   });
 
-  it.fails('a chain keeps the first source: Bench -> Incline -> Decline still reads Bench Press', async () => {
+  it('a chain keeps the first source: Bench -> Incline -> Decline still reads Bench Press', async () => {
     await swap('bench-card', next('incline', 'Incline Barbell Press'), { startFrom: true });
     const mid = newCard()!;
     await swap(mid.key, next('decline', 'Decline Barbell Bench Press'), { startFrom: true });
@@ -185,7 +185,7 @@ describe('R-750 swap with the switch', () => {
     expect(sf.hints.map((h) => h.weightKg)).toEqual([40, 40, 40]);
   });
 
-  it.fails('a number the member typed beats the carried hint', async () => {
+  it('a number the member typed beats the carried hint', async () => {
     await swap('bench-card', next('incline', 'Incline Barbell Press'), { startFrom: true });
     const ex = newCard()!;
     const [a, b] = working(ex);
@@ -194,7 +194,7 @@ describe('R-750 swap with the switch', () => {
     expect(startFromOf(typed)?.hints.length).toBe(3);
   });
 
-  it.fails('easy week: the line shows, no hints', async () => {
+  it('easy week: the line shows, no hints', async () => {
     start([bench()], { easyWeek: true });
     await swap('bench-card', next('incline', 'Incline Barbell Press'), { startFrom: true });
     const ex = newCard()!;
@@ -247,7 +247,7 @@ describe('R-750 item kinds: what the phone fills is what the watch shows', () =>
     for (const s of card.sets) expect(prevForSet(card, s.key)).toBeNull();
   });
 
-  it.fails('normal, failure and drop rows: the phone fill and the watch entry are the carried hint', () => {
+  it('normal, failure and drop rows: the phone fill and the watch entry are the carried hint', () => {
     const want: Record<string, [number, number]> = { n: [70, 5], f: [70, 5], d: [47.5, 8] };
     for (const [key, [kg, reps]] of Object.entries(want)) {
       const s = card.sets.find((x) => x.key === key)!;
@@ -286,12 +286,22 @@ describe('R-750 the line and the switch', () => {
   });
   const line = (ex: object) => cardSourceLine(ex as never, 'metric', '2026-11-30');
 
-  it.fails('a close variation: "Your Bench Press · 26 Nov: 60 kg × 8, 8, 7"', () => {
+  it('a close variation: "Your Bench Press · 26 Nov: 60 kg × 8, 8, 7"', () => {
     expect(line({ previousSets: [], startFrom: sf(true) })?.text).toBe('Your Bench Press · 26 Nov: 60 kg × 8, 8, 7');
   });
 
-  it.fails('any other pair: the reps only', () => {
+  it('any other pair: the reps only', () => {
     expect(line({ previousSets: [], startFrom: sf(false) })?.text).toBe('Your Bench Press · 26 Nov: 8, 8, 7 reps');
+  });
+
+  it('another weight starts a new group; an assist and a per-side weight read as words', () => {
+    const mixed = { ...sf(true), raw: [{ weightKg: 100, reps: 5 }, { weightKg: 100, reps: 5 }, { weightKg: 70, reps: 8, setType: 'drop' as const }] };
+    expect(line({ previousSets: [], startFrom: mixed })?.text).toBe('Your Bench Press · 26 Nov: 100 kg × 5, 5; 70 kg × 8');
+    const assisted = { ...sf(true), name: 'Pull Up', logType: 'assisted' as const, raw: [{ weightKg: 25, reps: 8 }, { weightKg: 25, reps: 7 }] };
+    expect(line({ previousSets: [], startFrom: assisted })?.text).toBe('Your Pull Up · 26 Nov: 8, 7 reps with 25 kg assistance');
+    const each = { ...sf(true), name: 'Dumbbell Bench Press', loadMode: 'both' as const, raw: [{ weightKg: 22.5, reps: 10 }] };
+    expect(line({ previousSets: [], startFrom: each })?.text).toBe('Your Dumbbell Bench Press · 26 Nov: 22.5 kg each × 10');
+    expect(line({ previousSets: [], startFrom: sf(true) })?.spoken).toBe('Your Bench Press from 26 November: 60 kg for 8, 8, 7');
   });
 
   it('never both lines: a card with its own PREVIOUS shows only "Previous: ..."', () => {
@@ -302,7 +312,7 @@ describe('R-750 the line and the switch', () => {
   /** The sheet shows the switch only when the old card has numbers to carry (G4 export). */
   const sourceOf = () => (store as unknown as Record<string, (ex: DraftExercise, today: string) => unknown>).startFromSourceOf;
 
-  it.fails('the switch shows for a card with numbers, and not for a blank one', () => {
+  it('the switch shows for a card with numbers, and not for a blank one', () => {
     const fn = sourceOf();
     expect(fn(bench(), '2026-11-30')).not.toBeNull();
     expect(fn({ ...bench(), previousSets: [], lastFrom: undefined } as DraftExercise, '2026-11-30')).toBeNull();
