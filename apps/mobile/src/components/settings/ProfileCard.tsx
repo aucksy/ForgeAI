@@ -17,13 +17,14 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { anyCountryMobileInput } from '@forgeai/theme';
-import { AccessibilityInfo, ActivityIndicator, AppState, Pressable, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, AppState, Platform, Pressable, Text, TextInput, View } from 'react-native';
 
 import { ChipGroup } from '@/components/settings/ChipGroup';
 import type { ChipOption } from '@/components/settings/ChipGroup';
 import { ageToText, EXPERIENCE_OPTIONS, heightForUnits, heightToText } from '@/components/settings/profileFields';
 import { Card, Icon, LoadError, UndoBar } from '@/components/ui';
 import { useAnnounce } from '@/components/ui/useAnnounce';
+import { phoneBackupWords } from '@/cloud/ageRule';
 import { getProfile } from '@/db/repos/userRepo';
 import { qaRead } from '@/lib/qaFault';
 import { quietRetryLog, readWithRetry } from '@/lib/retryRead';
@@ -672,9 +673,12 @@ export function ProfileCard({
             )}
           </View>
         ) : !errors.phone && !undoPhone ? (
-          // R-691 G5 13d: the approved words from before R-691 (the owner's approved text wins).
+          // R-691 S16 (G5 review fix): the owner's R-631 D5 (A) decision beats the older words. Wherever "on this
+          // phone" is said, the phone's own backup is named too (ageRule.phoneBackupWords; iCloud on an iPhone). The old
+          // Find my gym sentence is left out: that page is shut while MettleUp Plus is off (MEMBER_PLAN_GATE_ON false).
+          // NEEDS THE OWNER'S YES before release (privacy wording).
           <Text style={{ fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted, marginTop: space.xs, lineHeight: 17 }}>
-            Any country. Stays on this phone; only your gym will use it, once you link one.
+            {`Any country. It is kept on this phone, and ${phoneBackupWords(Platform.OS === 'ios' ? 'ios' : 'android')}.`}
           </Text>
         ) : null}
       </View>

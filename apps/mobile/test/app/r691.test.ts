@@ -152,12 +152,12 @@ const G5_CHECKS: Record<string, Check[]> = {
     { name: 'G5-13b: the title is back to "Couldn\'t load your goal, age and height"', has: /<LoadError compact what="your goal, age and height" onRetry=\{tryAgain\} \/>/, lacks: /your fitness details/, open: false },
     { name: 'G5-13c: the mobile label is back in capitals, like GOAL: "Mobile number · optional"', has: /<Text style=\{\[overline\(\), \{ flexShrink: 1, marginBottom: 0 \}\]\}>Mobile number · optional<\/Text>/, open: false },
     { name: 'G5-13c: Age and Height match it again', has: /<Text style=\{overline\(\)\}>Age · optional<\/Text>[\s\S]*<Text style=\{overline\(\)\}>\{units === 'imperial' \? 'Height \(in\) · optional' : 'Height \(cm\) · optional'\}<\/Text>/, lacks: /boxLabel|\(optional\)<\/Text>/, open: false },
-    { name: 'G5-13d: the help line is back to its approved words', has: /Any country\. Stays on this phone; only your gym will use it, once you link one\./, lacks: /Google backup if that is on/, open: false },
+    { name: 'G5-13d (review fix): the help line names the phone backup (R-631 D5 A), not "only your gym"', has: /\{`Any country\. It is kept on this phone, and \$\{phoneBackupWords\(Platform\.OS === 'ios' \? 'ios' : 'android'\)\}\.`\}/, lacks: /Stays on this phone|only your gym will use it|Find my gym fills it in/, open: false },
     { name: 'G5-13f: the card tells its page when it failed', has: /onLoadFailedChange\?\.\(loadFailed\)/, open: false },
   ],
   [WELCOME]: [
     { name: 'G5-13c: the sign-up labels are back in capitals', has: /<Text style=\{overline\(\)\}>Your name<\/Text>[\s\S]*<Text style=\{overline\(\)\}>Mobile number · optional<\/Text>/, lacks: /boxLabel/, open: false },
-    { name: 'G5-13d: the sign-up help line is back to its approved words', has: /<Hint>Any country\. Only for your gym, once you link one\. Add or remove it any time in Profile\.<\/Hint>/, lacks: /Google backup if that is on/, open: false },
+    { name: 'G5-13d (review fix): the sign-up help line is the same as Your profile, no "remove it any time"', has: /<Hint>\{`Any country\. It is kept on this phone, and \$\{phoneBackupWords\(Platform\.OS === 'ios' \? 'ios' : 'android'\)\}\.`\}<\/Hint>/, lacks: /Only for your gym|Add or remove it any time in Profile|Find my gym fills it in/, open: false },
   ],
   [BODY]: [
     { name: 'G5-1: the photos read has its own "newest read wins" number, Try again too', has: /const photosGen = useRef\(0\);[\s\S]*photosGen\.current === mine/, lacks: /readPhotos\(\(\) => true\)\.finally/, open: false },

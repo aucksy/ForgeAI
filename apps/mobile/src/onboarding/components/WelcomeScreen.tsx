@@ -102,6 +102,7 @@ import { welcomeGoogleShown, WelcomeGoogle } from './WelcomeGoogle';
 import { useWaitingGym, WelcomeGymCode } from './WelcomeGymCode';
 import { BackRow, OrangePill, OutlinePill, SubHeading, TextLink } from './WelcomeParts';
 import { WelcomePhone } from './WelcomePhone';
+import { phoneBackupWords } from '@/cloud/ageRule';
 
 const GOAL_OPTIONS: readonly RadioOption<Goal>[] = [
   { id: 'muscle', label: 'Build muscle' },
@@ -828,9 +829,12 @@ export function WelcomeScreen() {
                     style={[inputStyle(), errFor('phone') ? { borderColor: color.criticalText } : null]}
                   />
                   <FieldError message={errFor('phone')} />
-                  {/* R-691 S26 (G2 promises 2, R-631 D5): only true facts, the same words as Your profile. */}
-                  {/* R-691 G5 13c, 13d: the labels and help line from before R-691 (the owner's approved text wins). */}
-                  <Hint>Any country. Only for your gym, once you link one. Add or remove it any time in Profile.</Hint>
+                  {/* R-691 S26 (G2 promises 2, R-631 D5 A; G5 review fix): only true facts, the same words as Your
+                      profile. The labels stay as before R-691 (G5 13c). It no longer says the member can take the
+                      number back (a gym that has it keeps it), nor the Find my gym sentence (that page is shut while
+                      MettleUp Plus is off). NEEDS THE
+                      OWNER'S YES before release (privacy wording). */}
+                  <Hint>{`Any country. It is kept on this phone, and ${phoneBackupWords(Platform.OS === 'ios' ? 'ios' : 'android')}.`}</Hint>
                 </View>
 
                 {kept > 0 ? (

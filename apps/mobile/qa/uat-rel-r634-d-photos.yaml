@@ -34,7 +34,7 @@ appId: com.mettleup.app
 # in-view: the button sits on the same line, just brought into view
 - assertVisible: "^Try loading your mobile number again$"
 # in-view: the help line sits in the same place, just brought into view
-- assertNotVisible: "^Any country\\. Stays on this phone; only your gym will use it, once you link one\\.$"
+- assertNotVisible: "^Any country\\. It is kept on this phone, and in your phone.s own Google backup if that is on\\.$"
 - takeScreenshot: rel-r634-06p1-phone-unread
 - tapOn:
     text: "^Try loading your mobile number again$"
@@ -45,7 +45,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Any country\\. Stays on this phone; only your gym will use it, once you link one\\.$"
+      FIND: "^Any country\\. It is kept on this phone, and in your phone.s own Google backup if that is on\\.$"
 - takeScreenshot: rel-r634-06p2-phone-retried
 # ---------------------------------------------------------------- one failure: nothing shows
 - runFlow: sub-back-to-tabs.yaml
