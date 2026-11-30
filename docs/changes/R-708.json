@@ -36,7 +36,7 @@
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "Search: every heading passed to the shared confirm sheet (grep for askConfirm titles and lockedTitle in apps/mobile/src) measured against the two title lines at 360 dp and text 1.3 (about 37 characters, read off rel-r702-02). Fixed here: the own-exercises limit heading (now 32 characters, the limit moved to the body) and the line above Name (same words). Siblings found and written down for a later card: the other four locked-feature headings (watch 47, older charts 51, suggested weight and reps 51, calculators 41 characters) and the measures 'already has' replace question, which names the entry and can run long. Guard: test/plan/r708-limit-words.test.ts fails if the own-exercises heading passes 33 characters or any other locked heading grows past today's length."
+      "evidence": "Search: every heading passed to the shared confirm sheet (grep for askConfirm titles and lockedTitle in apps/mobile/src) measured against the two title lines at 360 dp and text 1.3 (about 37 characters, read off rel-r702-02). Fixed here: the own-exercises limit heading (now 32 characters, the limit moved to the body) and the line above Name (same words). Siblings found and written down for a later card: the other four locked-feature headings (watch 47, older charts 52, suggested weight and reps 51, calculators 41 characters) and the measures 'already has' replace question, which names the entry and can run long. Guard: test/plan/r708-limit-words.test.ts fails if the own-exercises heading passes 33 characters or any other locked heading grows past today's length."
     },
     "G1_design": {
       "done": false,

@@ -115,7 +115,7 @@ describe('R-702 18a: the form', () => {
   const form = SRC('app/library/new.tsx');
 
   it('reads the line only for a new exercise and shows it above Name, never when editing', () => {
-    expect(form).toContain("import { ownLimitNoteNow } from '@/tracker/ownLimitNote';");
+    expect(form).toContain("import { ownExercisesNow, ownLimitNoteNow } from '@/tracker/ownLimitNote';");
     expect(form).toMatch(/if \(editId\) return;\s*let alive = true;\s*void ownLimitNoteNow\(\)/);
     const at = form.indexOf('limitNote && !editId');
     expect(at).toBeGreaterThan(-1);
