@@ -1,10 +1,11 @@
 # Part UAT, R-775 (D-66, tracker T125), flow a: a plank countdown rings "Time's up" at zero while MettleUp is in the
-# background. This flow starts an empty workout, adds Plank, types 20 s into set 1's time box, starts the countdown
-# and goes Home with it running. Part u775 then waits past zero and reads Android's own notification list for
-# "Time's up" (the app was away, so only the system alert can ring), photographs the shade, opens the app again and
-# runs flow b (the set is saved). Types (R-364): happy path (rings with the app away), interruption (Home mid-hold),
-# negative in flow b (no "Start timer" left open). Pictures rel-r775-*.png. Starts from the demo (gate-demo).
-# Runs alone with only=u775.
+# background. This flow starts an empty workout, adds Plank, types 20 s into set 1's time box and starts the
+# countdown. Part u775 then sends the app away (round "home": Home; round "lock": the screen off with the app open),
+# waits past zero and reads Android's own notification list for "Time's up" (the app was away, so only the system
+# alert can ring), photographs the shade or the lock screen, opens the app again and runs flow b (the set is saved,
+# and the alert is gone). Types (R-364): happy path (rings with the app away), interruption (Home or screen off
+# mid-hold), negative (no "Start timer" left open; no alert left after the save). Pictures rel-r775-*-<round>.png.
+# Starts from the demo (gate-demo). Runs alone with only=u775.
 appId: com.mettleup.app
 ---
 - runFlow: xc-sub-back-to-tabs.yaml
@@ -52,5 +53,5 @@ appId: com.mettleup.app
     visible: "0:1[0-9] left"
     timeout: 10000
 - takeScreenshot: rel-r775-2-counting
-# Away mid-hold, as a member who locks the phone or opens music: the countdown's screen timer stops here.
-- pressKey: Home
+# Part u775 now sends the app away mid-hold (Home, or the screen off with the app open), as a member who opens music
+# or locks the phone.

@@ -1,7 +1,8 @@
 # Part UAT, R-775 (D-66, tracker T125), flow b: back in MettleUp after "Time's up" rang with the app away (flow a,
 # then part u775's wait and notification check). The plank set is saved with its full 20 s (dated from the real end,
 # not from this return), and the countdown sheet is not left open asking to start. Then the workout is discarded.
-# Pictures rel-r775-3-*.png. Runs only inside part u775.
+# Part u775 then checks the alert is gone from Android's list. Pictures rel-r775-3-*.png. Runs only inside part u775
+# (once per round: home, lock).
 appId: com.mettleup.app
 ---
 - extendedWaitUntil:

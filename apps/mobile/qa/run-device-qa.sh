@@ -3681,32 +3681,57 @@ part_u750() {
 # waits past zero, Android's own notification list must hold "Time's up" (only the system alert can ring with the app
 # away), the shade is photographed, and flow b opens the app again: Plank set 1 complete, no countdown left open.
 # Also runs alone with only=u775. Pictures rel-r775-*.png, feel/r775-*.png, r775-notifications.txt.
+# Showing notifications only: the dump's archive of taken-off ones (mArchive) is cut away first.
+r775_count() { sed '/mArchive=/,$d' "$OUT/$1" 2>/dev/null | grep "android.title" | grep -c "Time's up" || true; }
+# One round: $1 = round name (home | lock), $2 = the key that sends the app away mid-hold. Round "lock" turns the
+# screen off with the app open: its screen timer may still reach zero there, so the alert must ring then too (G5-A1).
+r775_round() {
+  local tag=$1 key=$2 rc=0 n f
+  uat_flow "uatr775a$tag" uat-rel-r775-hold-a.yaml || return 1
+  adb shell input keyevent "$key"
+  sleep 35
+  gate_dump "r775-notifications-$tag.txt"
+  n=$(r775_count "r775-notifications-$tag.txt")
+  if [ "${n:-0}" -ge 1 ]; then
+    log "UAT R775 ($tag): \"Time's up\" posted with the app away (${n} record(s) in r775-notifications-$tag.txt)"
+  else
+    rc=1
+    log "UAT R775 FAILED ($tag): no \"Time's up\" in Android's notification list 35 s after $key (r775-notifications-$tag.txt)"
+  fi
+  if [ "$tag" = lock ]; then
+    adb shell input keyevent KEYCODE_WAKEUP; sleep 2; feel_shot r775-lockscreen
+    cp "$OUT/feel/r775-lockscreen.png" "$OUT/uat-release/rel-r775-4-lockscreen-lock.png" 2>/dev/null || true
+    adb shell wm dismiss-keyguard >/dev/null 2>&1 || true; sleep 2
+  else
+    adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+    sleep 2; feel_shot r775-shade
+    adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+    cp "$OUT/feel/r775-shade.png" "$OUT/uat-release/rel-r775-4-shade-home.png" 2>/dev/null || true
+  fi
+  adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 8
+  uat_flow "uatr775b$tag" uat-rel-r775-hold-b.yaml || rc=1
+  # Saved = the alert is taken off (G2 B11): none may be left in the list for the member to tap later.
+  gate_dump "r775-after-$tag.txt"
+  n=$(r775_count "r775-after-$tag.txt")
+  if [ "${n:-0}" -eq 0 ]; then
+    log "UAT R775 ($tag): no \"Time's up\" left once the set is saved"
+  else
+    rc=1
+    log "UAT R775 FAILED ($tag): \"Time's up\" still in the list after the save (r775-after-$tag.txt)"
+  fi
+  find "$OUT/part-uatr775a$tag" "$OUT/part-uatr775b$tag" -name "rel-r775-*.png" 2>/dev/null | while read -r f; do
+    cp "$f" "$OUT/uat-release/$(basename "$f" .png)-$tag.png" 2>/dev/null
+  done
+  return $rc
+}
 part_u775() {
-  local rc=0 n
+  local rc=0
   mkdir -p "$OUT/feel" "$OUT/uat-release"
   gate_flow u775_seed gate-demo.yaml || { status=1; return 1; }
   # Android 13+: a fresh install has no notification permission until asked; a member who said Allow is the case here.
   adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
-  if uat_flow uatr775a uat-rel-r775-hold-a.yaml; then
-    sleep 35
-    gate_dump r775-notifications.txt
-    n=$(grep "android.title" "$OUT/r775-notifications.txt" 2>/dev/null | grep -c "Time's up" || true)
-    if [ "${n:-0}" -ge 1 ]; then
-      log "UAT R775: \"Time's up\" posted with the app away (${n} record(s) in r775-notifications.txt)"
-    else
-      rc=1
-      log "UAT R775 FAILED: no \"Time's up\" in Android's notification list 35 s after Home (r775-notifications.txt)"
-    fi
-    adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
-    sleep 2; feel_shot r775-shade
-    adb shell cmd statusbar collapse >/dev/null 2>&1 || true
-    cp "$OUT/feel/r775-shade.png" "$OUT/uat-release/rel-r775-4-shade.png" 2>/dev/null || true
-    adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 8
-    uat_flow uatr775b uat-rel-r775-hold-b.yaml || rc=1
-  else
-    rc=1
-  fi
-  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r775-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r775-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  r775_round home KEYCODE_HOME || rc=1
+  r775_round lock KEYCODE_SLEEP || rc=1
   [ "$rc" = 0 ] || status=1
   return $rc
 }
