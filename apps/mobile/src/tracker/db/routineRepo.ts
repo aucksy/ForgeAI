@@ -27,7 +27,7 @@ import { getProfile } from '@/db/repos/userRepo';
 import { defaultRepRange } from '@/tracker/engine/repRanges';
 import type { PlanDayFull } from '@/db/repos/planRepo';
 import { uuid } from '@/lib/uuid';
-import { refuseNewRoutineUnqueued } from '@/plan/routineLimit';
+import { noteOwnRoutineUnqueued, refuseNewRoutineUnqueued } from '@/plan/routineLimit';
 import { adoptWorkoutsByName } from '@/tracker/db/historyScope';
 import { nameKey } from '@/tracker/plans/todayPlan';
 import type { DayType, Goal, UserProfile } from '@/types/models';
@@ -105,8 +105,9 @@ async function createRoutineUnqueued(input: { name: string; dayType: DayType; fo
   const db = getDb();
   const planId = input.folderId ?? (await myRoutinesFolderIdUnqueued());
   // R-721: Basic keeps up to 4 routines of the member's own; past that the store refuses (RoutineLimitError),
-  // inside this queued job so two quick taps cannot both slip through. A gym folder never counts.
-  await refuseNewRoutineUnqueued(planId);
+  // inside this queued job so two quick taps cannot both slip through. One the member makes counts wherever it
+  // lands, also in a gym folder (noted after the insert; the gym's own routines never count).
+  await refuseNewRoutineUnqueued();
   const maxRow = await db.getFirstAsync<{ max_o: number | null }>(
     'SELECT MAX(day_order) AS max_o FROM plan_days WHERE plan_id = ?',
     [planId],
@@ -117,6 +118,7 @@ async function createRoutineUnqueued(input: { name: string; dayType: DayType; fo
     'INSERT INTO plan_days(id, plan_id, day_type, day_order, name) VALUES(?, ?, ?, ?, ?)',
     [id, planId, input.dayType, order, input.name.trim() || 'Routine'],
   );
+  await noteOwnRoutineUnqueued(id, planId);
   return id;
 }
 

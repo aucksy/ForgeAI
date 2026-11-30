@@ -5,6 +5,7 @@
  */
 import { getDb } from '@/db';
 import { todayISO } from '@/lib/date';
+import { isRoutineLimitError } from '@/plan/routineLimit';
 import { getTodaysWorkout } from '@/services/coach';
 
 import { appFolder, followedFolder, linkFolder, myRoutinesFolderId, parseFolderSettings, type Folder, type ImportApp, type NewRoutine } from '../db/folderRepo';
@@ -241,7 +242,8 @@ export async function saveLinkedRoutines(
       name = (await linkFolder(link.url).catch(() => null))?.name ?? link.folderName;
     }
   } catch (e) {
-    throw created > 0 ? new RoutineSaveError(created) : e;
+    // R-721 review fix: Basic's routine limit is its own pop-up ("See your plan"), never "please try again".
+    throw created > 0 && !isRoutineLimitError(e) ? new RoutineSaveError(created) : e;
   }
   return { folderId, routines: routines.length, name, created, keptEdits };
 }

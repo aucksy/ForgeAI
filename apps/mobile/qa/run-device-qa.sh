@@ -3301,7 +3301,8 @@ part_u461() {
 # works again, Save again -> the pop-up again, "See your plan" and back, "Already in your library", a merge to get
 # under the limit, MettleUp Plus from a gym (the QA link; R-721 sells nothing) then back to the form, reset=1.
 # Starts from the demo.
-# R-721 (owner, 30 Nov 2026): Basic keeps up to 4 routines of the member's own. The demo's 6 routines, then the
+# R-721 (owner, 30 Nov 2026): Basic keeps up to 4 routines of the member's own. The demo folder renamed (the
+# untouched demo is the app's sample and never counts), so its 6 routines are the member's own, then the
 # free month ends (all 6 stay), New routine -> the pop-up, "Not now" makes nothing, "See your plan" -> the Plan
 # page, MettleUp Plus through a gym (the QA link) -> New routine opens the editor and the PLUS pill shows, reset.
 # Starts from the demo. Runs alone with only=u721. Pictures rel-r721-*.png.

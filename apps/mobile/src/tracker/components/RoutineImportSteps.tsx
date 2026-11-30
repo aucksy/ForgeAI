@@ -304,6 +304,30 @@ function useStepsBody({ app, workouts, link, onClose, backRef }: StepsProps, out
    * preview already.
    */
   const afterChecks = async () => {
+    // R-721 review fix: once the routines are picked, a NEW folder must fit Basic's 4 routines of the member's own
+    // (the check on opening only knew "at least 1"). Too many: the pop-up says how many fit, and the member stays
+    // here to tick fewer. A folder brought in again may add nothing new, so only the store judges it, at Save.
+    if (!single && ticked.length > 1) {
+      const before = await (link ? linkFolder(link.url) : appFolder(app)).catch(() => null);
+      let openPlan = false;
+      const ok =
+        before != null ||
+        (await roomForRoutines(
+          ticked.length,
+          () => {
+            openPlan = true;
+          },
+          { file: ticked.length, what: 'file' },
+        ));
+      if (!ok) {
+        // "See your plan": the steps leave first, then the plan opens on top. "Not now": stay to tick fewer.
+        if (openPlan) {
+          onClose();
+          router.push('/plus');
+        }
+        return;
+      }
+    }
     const items = link ? await newExercisesIn(ticked).catch(() => []) : [];
     if (items.length > 0) {
       // A close match is suggested, not chosen: until the member says "Yes" it is kept as new.

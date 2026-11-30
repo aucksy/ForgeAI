@@ -11,6 +11,7 @@
 import { FREE_OWN_ROUTINES, ownRoutinesWouldGoOver, type MemberAccess } from '@forgeai/theme';
 
 import { getDb } from '@/db';
+import { PLAN_NAME } from '@/db/seed/plan';
 
 import { memberAccessNow } from './memberPlanStore';
 
@@ -22,28 +23,50 @@ export function isGymFolder(settings: string | null | undefined): boolean {
   return typeof settings === 'string' && settings.includes('"fromGym"');
 }
 
+/**
+ * Review fix (G5, 30 Nov 2026): a routine the MEMBER makes counts wherever it lands, also in a gym folder
+ * (otherwise "Add new routine" in a gym folder, a duplicate there, or moving their own routines into one would
+ * free their 4 places). The routine table has no "who made it" column (schema.ts is frozen), so the ids the
+ * member put into a gym folder are kept here, in `meta`. Lost (a new phone)? Then they stop counting: never
+ * refuse on a doubt.
+ */
+export const OWN_IN_GYM_KEY = 'own_routines_in_gym_folders';
+
+/** The ids in OWN_IN_GYM_KEY; anything unreadable = none. PURE. */
+export function readOwnInGym(raw: string | null | undefined): string[] {
+  try {
+    const v = raw ? (JSON.parse(raw) as unknown) : [];
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+/** The demo's own plan ("Load demo data"): the app made it, so it never counts (dataActions.ts removes it the same way). */
+const DEMO_PLAN = `(wp.name = ? AND wp.source IS NULL)`;
+
 /** Where a routine is written. */
 export type RoutineWrite =
-  | { kind: 'new'; into: 'own' | 'gym' }
+  | { kind: 'new' }
   | { kind: 'folder'; routines: number }
   | { kind: 'update'; before: number; after: number }
-  | { kind: 'move'; from: 'own' | 'gym'; to: 'own' | 'gym' };
+  | { kind: 'move'; counted: boolean; to: 'own' | 'gym' };
 
 /**
- * How many routines of the member's own a write adds, counted by the folder a routine LANDS in: a new or
- * duplicated routine in a gym folder adds 0; a new folder adds all of its routines; a folder brought in again
- * adds only what it grew by; a routine moved out of a gym folder into the member's own adds 1. PURE.
+ * How many routines of the member's own a write adds: a new or duplicated routine adds 1 wherever it lands; a new
+ * folder adds all of its routines; a folder brought in again adds only what it grew by; a routine that did not
+ * count (the gym's) moved into the member's own folders adds 1. PURE.
  */
 export function routinesAdded(w: RoutineWrite): number {
   switch (w.kind) {
     case 'new':
-      return w.into === 'own' ? 1 : 0;
+      return 1;
     case 'folder':
       return Math.max(0, Math.floor(w.routines));
     case 'update':
       return Math.max(0, Math.floor(w.after) - Math.floor(w.before));
     case 'move':
-      return w.from === 'gym' && w.to === 'own' ? 1 : 0;
+      return !w.counted && w.to === 'own' ? 1 : 0;
   }
 }
 
@@ -64,13 +87,70 @@ export function isRoutineLimitError(e: unknown): e is RoutineLimitError {
   return e instanceof RoutineLimitError || (e instanceof Error && e.name === 'RoutineLimitError');
 }
 
-/** Routines in folders that did not come from a gym. Call inside the caller's queued job, or for a pre-check. */
+/**
+ * The member's own routines: those in folders that did not come from a gym (the demo's plan aside), plus the ones
+ * the member put into a gym folder (OWN_IN_GYM_KEY). Call inside the caller's queued job, or for a pre-check.
+ */
 export async function countOwnRoutines(): Promise<number> {
-  const r = await getDb().getFirstAsync<{ n: number }>(
+  const db = getDb();
+  const r = await db.getFirstAsync<{ n: number }>(
     `SELECT COUNT(*) AS n FROM plan_days pd JOIN workout_plans wp ON wp.id = pd.plan_id
-      WHERE wp.settings IS NULL OR wp.settings NOT LIKE '%"fromGym"%'`,
+      WHERE (wp.settings IS NULL OR wp.settings NOT LIKE '%"fromGym"%') AND NOT ${DEMO_PLAN}`,
+    [PLAN_NAME],
   );
-  return r?.n ?? 0;
+  const mine = new Set(await ownInGymUnqueued());
+  let inGym = 0;
+  if (mine.size > 0) {
+    const rows = await db.getAllAsync<{ id: string }>(
+      `SELECT pd.id FROM plan_days pd JOIN workout_plans wp ON wp.id = pd.plan_id WHERE wp.settings LIKE '%"fromGym"%'`,
+    );
+    inGym = rows.filter((x) => mine.has(x.id)).length;
+  }
+  return (r?.n ?? 0) + inGym;
+}
+
+/** The ids the member put into a gym folder (none when unreadable). */
+async function ownInGymUnqueued(): Promise<string[]> {
+  try {
+    const row = await getDb().getFirstAsync<{ value: string }>('SELECT value FROM meta WHERE key = ?', [OWN_IN_GYM_KEY]);
+    return readOwnInGym(row?.value);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Remember that the member put routine `dayId` into folder `folderId` when that is a gym folder (inside the
+ * write's own queued job, so a rolled-back write forgets it too). Never fails the write.
+ */
+export async function noteOwnRoutineUnqueued(dayId: string, folderId: string): Promise<void> {
+  try {
+    if ((await folderKind(folderId)) !== 'gym') return;
+    const ids = await ownInGymUnqueued();
+    if (ids.includes(dayId)) return;
+    // Only ids still in a routine table row are kept (a deleted routine drops out here).
+    const live = new Set(
+      (await getDb().getAllAsync<{ id: string }>('SELECT id FROM plan_days')).map((x) => x.id),
+    );
+    const next = [...ids.filter((x) => live.has(x)), dayId];
+    await getDb().runAsync('INSERT INTO meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', [
+      OWN_IN_GYM_KEY,
+      JSON.stringify(next),
+    ]);
+  } catch (e) {
+    console.warn('[plan] could not note a routine in a gym folder', e);
+  }
+}
+
+/** Does routine `dayId` count as one of the member's own now? A doubt answers true (no new routine is added). */
+async function countsNow(dayId: string): Promise<boolean> {
+  const r = await getDb().getFirstAsync<{ settings: string | null; name: string; source: string | null }>(
+    'SELECT wp.settings, wp.name, wp.source FROM plan_days pd JOIN workout_plans wp ON wp.id = pd.plan_id WHERE pd.id = ?',
+    [dayId],
+  );
+  if (!r) return true;
+  if (isGymFolder(r.settings)) return (await ownInGymUnqueued()).includes(dayId);
+  return !(r.name === PLAN_NAME && r.source == null);
 }
 
 /** Is this folder one of the member's own (not the gym's)? A folder that cannot be read counts as own. */
@@ -106,37 +186,31 @@ export async function refuseIfOverUnqueued(adding: number): Promise<void> {
   if (ownRoutinesWouldGoOver(a, have, adding)) throw new RoutineLimitError(have, adding);
 }
 
-/** The store's check before ONE new routine (new, duplicate, saved from a workout) lands in `folderId`. */
-export async function refuseNewRoutineUnqueued(folderId: string): Promise<void> {
-  if (accessNow().all) return;
-  let into: 'own' | 'gym';
-  try {
-    into = await folderKind(folderId);
-  } catch (e) {
-    console.warn('[plan] folder check failed; nothing is limited', e);
-    return;
-  }
-  await refuseIfOverUnqueued(routinesAdded({ kind: 'new', into }));
+/**
+ * The store's check before ONE new routine (new, duplicate, saved from a workout) lands in a folder: it counts
+ * wherever it lands. After the insert, call noteOwnRoutineUnqueued so one in a gym folder keeps counting.
+ */
+export async function refuseNewRoutineUnqueued(): Promise<void> {
+  await refuseIfOverUnqueued(routinesAdded({ kind: 'new' }));
 }
 
-/** The store's check before routine `dayId` moves into folder `toFolderId` (only gym -> own adds one). */
-export async function refuseMoveUnqueued(dayId: string, toFolderId: string): Promise<void> {
-  if (accessNow().all) return;
-  let from: 'own' | 'gym';
+/**
+ * The store's check before routine `dayId` moves into folder `toFolderId`: only one that did not count (the gym's,
+ * or the demo's) moving into the member's own folders adds one. One of the member's own moved into a gym folder is
+ * noted there, so it keeps counting (call noteOwnRoutineUnqueued after the move).
+ */
+export async function refuseMoveUnqueued(dayId: string, toFolderId: string): Promise<{ counted: boolean }> {
+  let counted: boolean;
   let to: 'own' | 'gym';
   try {
-    const r = await getDb().getFirstAsync<{ settings: string | null }>(
-      'SELECT wp.settings FROM plan_days pd JOIN workout_plans wp ON wp.id = pd.plan_id WHERE pd.id = ?',
-      [dayId],
-    );
-    if (!r) return;
-    from = isGymFolder(r.settings) ? 'gym' : 'own';
+    counted = await countsNow(dayId);
     to = await folderKind(toFolderId);
   } catch (e) {
     console.warn('[plan] folder check failed; nothing is limited', e);
-    return;
+    return { counted: false };
   }
-  await refuseIfOverUnqueued(routinesAdded({ kind: 'move', from, to }));
+  await refuseIfOverUnqueued(routinesAdded({ kind: 'move', counted, to }));
+  return { counted };
 }
 
 /**

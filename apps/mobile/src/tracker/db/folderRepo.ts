@@ -12,7 +12,7 @@ import { getDb } from '@/db';
 import { enqueueWrite } from '@/db/writeQueue';
 import type { PlanDayFull } from '@/db/repos/planRepo';
 import { uuid } from '@/lib/uuid';
-import { countBeforeUnqueued, refuseIfGrewOverUnqueued, refuseMoveUnqueued } from '@/plan/routineLimit';
+import { countBeforeUnqueued, noteOwnRoutineUnqueued, refuseIfGrewOverUnqueued, refuseMoveUnqueued } from '@/plan/routineLimit';
 import type { DayType, Exercise, MuscleGroup, PlanExercise } from '@/types/models';
 
 import { catalogEntry } from '../catalog/exerciseCatalog';
@@ -489,10 +489,12 @@ export async function refillFolder(
 export async function moveRoutine(dayId: string, folderId: string): Promise<void> {
   const db = getDb();
   await serial(async () => {
-    // R-721: moving a gym routine into the member's own folders adds one of their own (RoutineLimitError past 4).
-    await refuseMoveUnqueued(dayId, folderId);
+    // R-721: moving a gym routine into the member's own folders adds one of their own (RoutineLimitError past 4);
+    // one of their own moved into a gym folder is noted there, so it keeps counting.
+    const { counted } = await refuseMoveUnqueued(dayId, folderId);
     const row = await db.getFirstAsync<{ m: number | null }>('SELECT MAX(day_order) AS m FROM plan_days WHERE plan_id = ?', [folderId]);
     await db.runAsync('UPDATE plan_days SET plan_id = ?, day_order = ? WHERE id = ?', [folderId, (row?.m ?? -1) + 1, dayId]);
+    if (counted) await noteOwnRoutineUnqueued(dayId, folderId);
   });
 }
 

@@ -88,18 +88,41 @@ describe('R-721 the routine count and what counts as adding', () => {
     expect(L.isGymFolder('{"source":"hevy"}')).toBe(false);
   });
 
-  it('adding is counted by the folder a routine lands in', async () => {
+  // G5 review fix (30 Nov 2026): a routine the MEMBER makes counts wherever it lands, a gym folder too (it was 0
+  // there, so "Add new routine" in a gym folder, or moving their own routines into one, freed their 4 places).
+  it('a routine the member makes counts wherever it lands; only a routine that did not count adds one by moving', async () => {
     const L: Any = await import('@/plan/routineLimit');
-    expect(L.routinesAdded({ kind: 'new', into: 'own' })).toBe(1);
-    expect(L.routinesAdded({ kind: 'new', into: 'gym' })).toBe(0);
+    expect(L.routinesAdded({ kind: 'new' })).toBe(1);
     expect(L.routinesAdded({ kind: 'folder', routines: 5 })).toBe(5);
     expect(L.routinesAdded({ kind: 'folder', routines: 0 })).toBe(0);
     expect(L.routinesAdded({ kind: 'update', before: 3, after: 5 })).toBe(2);
     expect(L.routinesAdded({ kind: 'update', before: 5, after: 3 })).toBe(0);
-    expect(L.routinesAdded({ kind: 'move', from: 'gym', to: 'own' })).toBe(1);
-    expect(L.routinesAdded({ kind: 'move', from: 'own', to: 'gym' })).toBe(0);
-    expect(L.routinesAdded({ kind: 'move', from: 'own', to: 'own' })).toBe(0);
-    expect(L.routinesAdded({ kind: 'move', from: 'gym', to: 'gym' })).toBe(0);
+    expect(L.routinesAdded({ kind: 'move', counted: false, to: 'own' })).toBe(1);
+    expect(L.routinesAdded({ kind: 'move', counted: true, to: 'gym' })).toBe(0);
+    expect(L.routinesAdded({ kind: 'move', counted: true, to: 'own' })).toBe(0);
+    expect(L.routinesAdded({ kind: 'move', counted: false, to: 'gym' })).toBe(0);
+  });
+
+  it('the ids the member put into a gym folder read safely (anything unreadable = none)', async () => {
+    const L: Any = await import('@/plan/routineLimit');
+    expect(L.readOwnInGym('["a","b"]')).toEqual(['a', 'b']);
+    expect(L.readOwnInGym('["a",3,null]')).toEqual(['a']);
+    expect(L.readOwnInGym('{"a":1}')).toEqual([]);
+    expect(L.readOwnInGym('not json')).toEqual([]);
+    expect(L.readOwnInGym(null)).toEqual([]);
+  });
+
+  it('every store write that puts a member routine in a folder notes it, and the count reads the note and skips the demo', () => {
+    expect(read('tracker/db/routineRepo.ts')).toMatch(/noteOwnRoutineUnqueued\(id, planId\)/);
+    expect(read('tracker/db/folderRepo.ts')).toMatch(/if \(counted\) await noteOwnRoutineUnqueued\(dayId, folderId\)/);
+    expect(read('tracker/services/routineMerge.ts')).toMatch(/for \(const id of insertedByMember\) await noteOwnRoutineUnqueued\(id, folderId\);\s*await refuseIfGrewOverUnqueued\(count\)/);
+    const limit = read('plan/routineLimit.ts');
+    expect(limit).toMatch(/OWN_IN_GYM_KEY/);
+    expect(limit).toMatch(/wp\.name = \? AND wp\.source IS NULL/);
+    // A Hevy link at the limit shows the limit pop-up, never "The routines weren't saved ... try again".
+    expect(read('tracker/services/routineImport.ts')).toMatch(/created > 0 && !isRoutineLimitError\(e\)/);
+    // Saving a workout as a routine has no gym-folder exemption any more.
+    expect(read('tracker/lib/useWorkoutActions.ts')).not.toMatch(/intoGym/);
   });
 
   it('the store refuses with a named error the screens can recognise', async () => {

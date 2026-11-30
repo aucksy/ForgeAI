@@ -119,9 +119,8 @@ export function useWorkoutActions(router: Nav, show?: () => void): WorkoutAction
       async () => {
         setActionError(null);
         const into = folderId ? choices.find((f) => f.id === folderId) ?? null : null;
-        // R-721: Basic keeps up to 4 routines of the member's own (one saved into a gym folder never counts).
-        const intoGym = into != null && into.settings.fromGym != null;
-        if (!intoGym && !(await roomForRoutines(1, () => router.push('/plus')))) return;
+        // R-721: Basic keeps up to 4 routines of the member's own; one saved from a workout counts in any folder.
+        if (!(await roomForRoutines(1, () => router.push('/plus')))) return;
         const s = data.session;
         const items = s.exercises.map((g) => ({
           exerciseId: g.exercise.id,

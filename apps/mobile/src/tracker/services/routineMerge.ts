@@ -19,7 +19,7 @@
 import { getDb, getMeta } from '@/db';
 import { enqueueWrite } from '@/db/writeQueue';
 import { uuid } from '@/lib/uuid';
-import { countBeforeUnqueued, refuseIfGrewOverUnqueued } from '@/plan/routineLimit';
+import { countBeforeUnqueued, noteOwnRoutineUnqueued, refuseIfGrewOverUnqueued } from '@/plan/routineLimit';
 
 import {
   freshWeeks,
@@ -331,6 +331,9 @@ export async function saveImportedFolder(
       let nextOrder = opts.addOnly || memberOrder ? old.reduce((m, o) => Math.max(m, o.day_order), -1) + 1 : 0;
       const names = new Map<string, string>();
       const written = new Map<string, string[]>();
+      // R-721 review fix: a routine the member copies into a folder (addOnly) counts wherever it lands, also in a
+      // gym folder (noted below, before the count check). A gym's own sync never uses addOnly.
+      const insertedByMember: string[] = [];
       for (let d = 0; d < routines.length; d++) {
         const r = routines[d];
         const dayId = keep[d] ?? uuid();
@@ -350,6 +353,7 @@ export async function saveImportedFolder(
           await db.runAsync('DELETE FROM plan_exercises WHERE plan_day_id = ?', [dayId]);
         } else {
           await db.runAsync('INSERT INTO plan_days(id, plan_id, day_type, day_order, name) VALUES(?, ?, ?, ?, ?)', [dayId, folderId, r.dayType, order, r.name.trim() || 'Routine']);
+          if (opts.addOnly) insertedByMember.push(dayId);
         }
         for (let i = 0; i < rows.length; i++) {
           const row = rows[i];
@@ -373,6 +377,7 @@ export async function saveImportedFolder(
           }
         }
       }
+      for (const id of insertedByMember) await noteOwnRoutineUnqueued(id, folderId);
       await refuseIfGrewOverUnqueued(count);
       const finalOrder = await db.getAllAsync<{ id: string }>('SELECT id FROM plan_days WHERE plan_id = ? ORDER BY day_order ASC, rowid ASC', [folderId]);
       await setMarksIn((m) => {

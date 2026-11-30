@@ -1,7 +1,8 @@
 # Part UAT, R-721 (owner, 30 Nov 2026: "lock another feature behind the plus that is how many routines they can
 # create ... the Hevy app also does it the same way"). Basic keeps up to 4 routines of the member's own; routines
 # from a gym or a trainer don't count; nothing is deleted. MettleUp Plus (free through a gym) has no limit.
-# Types (R-364): upgrade (the demo's 6 own routines, made before the limit, then the free month ends: all 6 stay),
+# Types (R-364): upgrade (the demo folder renamed "My PPL" = 6 routines of the member's own, made before the limit,
+# then the free month ends: all 6 stay),
 # happy path (New routine -> the pop-up "You have 6 routines of your own", no editor opened), negative ("Not now":
 # no routine made, the 6 still there, no PLUS pill on Basic), "See your plan" -> the Plan page (Basic Active, no
 # price), the gym unlock (mettleup://qa-plan?gym=... -> New routine opens the editor, the PLUS pill shows), reset.
@@ -11,6 +12,37 @@ appId: com.mettleup.app
 ---
 - runFlow: sub-back-to-tabs.yaml
 # ---------------------------------------------------------------- upgrade: 6 own routines, then the free month ends
+# The untouched demo folder is the app's sample, not the member's (it never counts, G5 review 30 Nov 2026). A member
+# who renamed it made it theirs (the app's own rule for clearing the demo keeps it too), so its 6 routines count.
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "More for Push Pull Legs.*"
+- tapOn: "More for Push Pull Legs.*"
+# in-view: the folder menu is a sheet over the page, it does not scroll
+- extendedWaitUntil:
+    visible: "^Rename folder$"
+    timeout: 10000
+# in-view: a sheet over the page
+- tapOn: "^Rename folder$"
+# in-view: the name box is a sheet over the page
+- extendedWaitUntil:
+    visible: "^Save name$"
+    timeout: 10000
+- eraseText: 40
+- inputText: "My PPL"
+# in-view: a sheet over the page
+- tapOn: "^Save name$"
+- extendedWaitUntil:
+    notVisible: "^Save name$"
+    timeout: 10000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "More for My PPL"
 - openLink: "mettleup://qa-plan?day=31"
 - extendedWaitUntil:
     visible: "^Your free month has ended$"
