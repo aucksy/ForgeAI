@@ -38,8 +38,9 @@ describe('R-708: the own-exercises pop-up heading', () => {
 
   it('the limit and where more are move to the body; the other pop-ups keep theirs', () => {
     expect(W.lockedBody('ownExercises')).toBe(
-      'Free members can have 7. More are part of MettleUp Plus. Your workouts, history and routines stay free. Members of a gym that uses MettleUp get every feature free.',
+      'Free members can have 7, so this one is not saved. More are part of MettleUp Plus. "Not now" keeps what you typed. Your workouts, history and routines stay free. Members of a gym that uses MettleUp get every feature free.',
     );
+    expect(W.lockedBody('ownExercises')).toContain(`"${W.NOT_NOW}"`);
     for (const f of ['watch', 'olderCharts', 'weightSuggestions', 'calculators'] as const) expect(W.lockedBody(f)).toBe(W.LOCKED_BODY);
     expect(W.lockedBody('ownExercises')).not.toMatch(/upgrade|premium/i);
   });
@@ -73,5 +74,14 @@ describe('R-708: the line above Name and the pop-up say the same', () => {
     const { resolve } = await import('node:path');
     const form = readFileSync(resolve(__dirname, '../../src/app/library/new.tsx'), 'utf8');
     expect(form).toMatch(/explainLimit\('customExercises', \(\) => router\.push\('\/plus'\), await ownExercisesNow\(\)\)/);
+  });
+
+  it('the line is read again when the plan changes, so it goes once Plus is bought (R-702 G5 review)', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { resolve } = await import('node:path');
+    const form = readFileSync(resolve(__dirname, '../../src/app/library/new.tsx'), 'utf8');
+    expect(form).toMatch(/const access = useMemberAccess\(\);/);
+    expect(form).toMatch(/if \(editId \|\| access\.all\) \{\s*setLimitNote\(null\);/);
+    expect(form).toMatch(/\}, \[editId, access\.all, access\.why\]\);/);
   });
 });

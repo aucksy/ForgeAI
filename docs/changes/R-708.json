@@ -11,7 +11,10 @@
   "findings": [
     "R-702 G5 feel review, 30 Nov 2026 (owner run 46349261782, rel-r702-02-limit-popup, 360 dp, text 1.3): the limit pop-up heading is cut to 'You have made 7 exercises of your own. ...'; 'More are part of MettleUp Plus' is lost.",
     "R-702 G5 feel review: the line above Name says '7 own exercises', the pop-up says '7 exercises of your own'.",
-    "Item 22 (his page, 30 Nov 2026): a) the line above Name uses the pop-up's words: 'You have 7 exercises of your own. Free members can have 7.'; b) the pop-up heading wraps and shows in full at his phone size with large text; c) no X on the limit pop-up, keep 'Not now'; d) 'See MettleUp Plus' opens the Plus screen, no price or word change there; e) the 160 to 80 weigh-in question stays (no code change)."
+    "Item 22 (his page, 30 Nov 2026): a) the line above Name uses the pop-up's words: 'You have 7 exercises of your own. Free members can have 7.'; b) the pop-up heading wraps and shows in full at his phone size with large text; c) no X on the limit pop-up, keep 'Not now'; d) 'See MettleUp Plus' opens the Plus screen, no price or word change there; e) the 160 to 80 weigh-in question stays (no code change).",
+    "R-702 18a code review (high, 30 Nov 2026): after buying Plus and coming back, the line above Name still said the free limit (read once when the form opened). Fixed: the line is read again when the plan changes.",
+    "R-702 18a code review: the line said the real count (9) while the pop-up said 7. Fixed by this card: both use the real count.",
+    "Words check (fresh reader, 30 Nov 2026): the pop-up never said the exercise was not saved, and 'Not now' sounded like it throws the typing away. Fixed: the body says both."
   ],
   "approved_by": "Light lane: no yes needed. Item 22 decisions a-e from his page, relayed by the main chat on 30 Nov 2026.",
   "status": "active",
@@ -93,6 +96,9 @@
     "Item 22c (no X on the limit pop-up, keep 'Not now'): not built. The X is drawn by the shared Sheet in src/components/ui, which is frozen, and the confirm store has no way to hide it. It needs an owner yes to unfreeze one option (hide close) on the shared sheet. Today the X and the backdrop both act as 'Not now', so nothing is lost by tapping it.",
     "Four other locked-feature pop-up headings are longer than two title lines at 360 dp and text 1.3 (watch, older charts, suggested weight and reps, calculators): a later card in this family should shorten them the same way (short heading, reason in the body). The guard test stops them growing meanwhile.",
     "The measures 'already has' replace question names the entry, so a long name can be cut the same way: check on that later card.",
-    "Item 22e (the 160 to 80 weigh-in question asks once): kept as it is, no code change, as decided."
+    "Item 22e (the 160 to 80 weigh-in question asks once): kept as it is, no code change, as decided.",
+    "R-702 18a code review: the line above Name appears a moment after the form opens and moves the fields down by one block. Not changed: the read finishes during the screen's opening slide, and holding the whole form or keeping an empty gap for every member costs more than it saves. Watch for it in the pictures.",
+    "R-702 18a code review (test only): the 'Already in your library' step now uses a fresh form, so a name clash on a form that went through the pop-up is no longer tried, and no phone step opens Edit at the limit to check the line stays away. A later flow change can add both.",
+    "Words check (fresh reader): it also wanted the price, a way to check if its gym uses MettleUp, and a way to make room. The Plus screen shows the prices and has 'Find my gym'; merging two own exercises makes room but is not offered from the pop-up. Left for a later card."
   ]
 }

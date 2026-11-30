@@ -55,6 +55,7 @@ import { exerciseHasSets, getTrackerExercise, type TrackerExercise } from '@/tra
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 import { exercisesChanged } from '@/tracker/store/exerciseListStore';
 import { dropPickedOnClose, saveEnd } from '@/tracker/exerciseSaveEnd';
+import { useMemberAccess } from '@/plan/memberPlanStore';
 import { ownExercisesNow, ownLimitNoteNow } from '@/tracker/ownLimitNote';
 import { guessFromName, missingForSave } from '@/tracker/services/exerciseGuess';
 import { LOG_TYPE_LABEL, LOG_TYPES, type LogType } from '@/tracker/engine/logTypes';
@@ -201,9 +202,15 @@ export default function NewExerciseScreen() {
   );
 
   // R-702 H1 (18a): a new exercise at the free limit says so at the top, before the member types (Save still asks).
+  // R-702 G5 review: read again when the plan changes (bought on /plus and back, or the kept plan loading late), so the
+  // line never says "Free members can have 7" while Save would save the 8th.
   const [limitNote, setLimitNote] = useState<string | null>(null);
+  const access = useMemberAccess();
   useEffect(() => {
-    if (editId) return;
+    if (editId || access.all) {
+      setLimitNote(null);
+      return;
+    }
     let alive = true;
     void ownLimitNoteNow().then((t) => {
       if (alive) setLimitNote(t);
@@ -211,7 +218,7 @@ export default function NewExerciseScreen() {
     return () => {
       alive = false;
     };
-  }, [editId]);
+  }, [editId, access.all, access.why]);
 
   // Phase 3 review: a photo or video taken while Android closed the app behind the camera
   // comes back into the form (before, it was lost; the rest of the form starts over).

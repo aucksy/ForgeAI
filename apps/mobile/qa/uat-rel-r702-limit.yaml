@@ -135,7 +135,7 @@ appId: com.mettleup.app
 # in-view: a pop-up sheet over the form, it does not scroll
 - assertVisible: "^You have 7 exercises of your own$"
 # in-view: a pop-up sheet over the form, it does not scroll
-- assertVisible: "^Free members can have 7\\. More are part of MettleUp Plus\\. Your workouts, history and routines stay free\\..*"
+- assertVisible: "^Free members can have 7, so this one is not saved\\. More are part of MettleUp Plus\\. \"Not now\" keeps what you typed\\..*"
 - takeScreenshot: rel-r702-02-limit-popup
 # ---------------------------------------------------------------- the fix: "Not now" -> Save works again
 # The backdrop and the x are also called "Not now": tap the button under "See MettleUp Plus".
@@ -311,6 +311,12 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: "Exercise name"
+# Give the line's read time to finish first, so a line that comes late is still caught (R-702 G5 review).
+- extendedWaitUntil:
+    visible:
+      id: "own-limit-note"
+    timeout: 3000
+    optional: true
 # in-view: the line would sit at the top of the form, above Name (6 own exercises after the merge)
 - assertNotVisible: "^You have \\d+ exercises of your own\\. Free members.*"
 - tapOn: "Exercise name"
@@ -394,6 +400,18 @@ appId: com.mettleup.app
       text: "^Save exercise$"
       enabled: true
     timeout: 20000
+# Back at the top of the form, where the line sat above Name (R-702 G5 review: it must go once Plus is bought).
+- scrollUntilVisible:
+    element:
+      text: "^Name$"
+    direction: UP
+    timeout: 10000
+- extendedWaitUntil:
+    notVisible:
+      id: "own-limit-note"
+    timeout: 5000
+# in-view: scrolled back to the top of the form; with Plus bought the line is gone
+- assertNotVisible: "^You have \\d+ exercises of your own\\. Free members.*"
 - takeScreenshot: rel-r702-10-bought-back-on-form
 # in-view: Save is pinned to the bottom of the form (R-572)
 - tapOn: "^Save exercise$"

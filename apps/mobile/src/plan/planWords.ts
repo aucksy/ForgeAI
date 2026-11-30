@@ -139,7 +139,9 @@ export const OWN_EXERCISES_LIMIT_LINE = `Free members can have ${FREE_OWN_EXERCI
 
 /** The pop-up's body for one feature: own exercises first say the limit and where more are. PURE. */
 export function lockedBody(feature: PaidFeature): string {
-  if (feature === 'ownExercises') return `${OWN_EXERCISES_LIMIT_LINE} More are part of ${PLUS_NAME}. ${LOCKED_BODY}`;
+  // R-708 words check (fresh reader): say this one is not saved, and that "Not now" keeps the form as typed.
+  if (feature === 'ownExercises')
+    return `Free members can have ${FREE_OWN_EXERCISES}, so this one is not saved. More are part of ${PLUS_NAME}. "Not now" keeps what you typed. ${LOCKED_BODY}`;
   return LOCKED_BODY;
 }
 export const SEE_PLUS = `See ${PLUS_NAME}`;

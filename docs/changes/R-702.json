@@ -72,12 +72,12 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": "Item 18a feel review done 30 Nov 2026 (pictures, screen_facts, feel_review in checks). Still open in G5: the words check of the 18a line and the code review of the R-702 commits were not part of this review.",
+      "evidence": "Item 18a feel review done 30 Nov 2026 (pictures, screen_facts, feel_review in checks). Code review (code-review skill, high) of 2b4a752a4 and 09276d2b7: 3 important, 3 test nits. Fixed in R-708: the line stays after buying Plus (now read again when the plan changes), the line and pop-up gave different counts (both use the real count now), and the late-line check after the merge waits for the read. Written down on R-708: the fields move down when the line appears, the fresh-form clash step, no Edit check at the limit. G5 stays open until the u702 pictures with the new words are read.",
       "checks": {
         "pictures": "Item 18a. BEFORE: phone runs on 9edf75dc3 (no note yet), default 46343056075 and owner 46343058883: rel-r702-02-limit-popup, -03-not-now-save-works, -05-plus-screen, -06-back-on-form. AFTER on 09276d2b7: default 46349264382 and owner (360 dp, 1.3 text) 46349261782: the same four plus rel-r702-13-limit-note-before-typing (new step, no before twin). Read by range reads; 15 pictures.",
         "screen_facts": "By eye (no screen-facts script): after 13 and 03/06 show \"You have 7 own exercises. Free members can have 7.\" above Name in the page subtitle style; the form below moves down one line block and nothing else changes. On the 360 dp phone the line wraps to two lines and is not cut. The limit pop-up is the same before and after.",
         "feel_review": "fresh-eyes-screens (member, 10 findings) and screen-critic (10 findings), pictures only. No behaviour harm caused by 18a. Both say the line reads as a plain fact and does not say what Save will do at 7, and \"7 own exercises\" is clumsier than the pop-up's \"7 exercises of your own\" (words, left to the words check). Pre-existing, written down: the pop-up heading is cut to \"You have made 7 exercises of your own. ...\" on the 360 dp phone with 1.3 text, before and after (the reason \"More are part of MettleUp Plus\" is lost); the chat bubble sits over the \"Also works\" arrow / photo box in some pictures (its idle tuck, timing, not 18a); the Plus screen does not open at the limit's reason; X and \"Not now\" both close the pop-up.",
-        "words": ""
+        "words": "member-words, 30 Nov 2026, fresh reader with only the words (no Gemini: short lines, he did not ask). Line and heading now say the same words (R-708, item 22a). The reader did not know the exercise was not saved and feared 'Not now' drops the typing: the pop-up body now says both (R-708)."
       }
     },
     "G6_proven": {
