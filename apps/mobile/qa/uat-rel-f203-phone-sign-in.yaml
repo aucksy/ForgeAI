@@ -1,6 +1,6 @@
 # Part UAT, F203 "Sign in with your phone number; the app finds your gym and role" (owner, 14 Nov 2026, R-493; proof
 # pick A: one free WhatsApp message). R-587 (15 Nov 2026): switched ON for every build (PHONE_SIGN_IN_ON), and the
-# first screen shows ONLY "Continue with your phone number"; the other ways sit under "Try another way". A member the
+# first screen shows ONLY "Continue with phone number"; the other ways sit under "Other ways to start". A member the
 # gym knows goes straight into the gym (no Join tap, no 3 questions, no gym join screen).
 # The QA build's 'phoneSignIn' stand-in: mettleup://qa-signin?on=1&... answers with a made-up result instead of
 # WhatsApp (the screen says so). The emulator has no WhatsApp: the real message and the wait for it are not
@@ -8,9 +8,9 @@
 # run-device-qa.sh part u203 makes a FRESH "QA UAT Gym" (qa/uat_gym.py slot P) and passes its code as CODE and its
 # name as GYM, so the found gym's own join screen after setup is the live one.
 # Types (R-364):
-#  1. R-587: a fresh install's first screen shows only "Continue with your phone number" and "Try another way"
+#  1. R-587: a fresh install's first screen shows only "Continue with phone number" and "Other ways to start"
 #     (negative: no Join my gym, no Use without an account, no demo link).
-#  2. R-587: "Try another way" opens Join my gym, Bring workouts, Use without an account and the demo (regression:
+#  2. R-587: "Other ways to start" opens Join my gym, Bring workouts, Use without an account and the demo (regression:
 #     every old way in is still there).
 #  3. Skip: back to the first screen, exactly as today (regression).
 #  4. negative: "Check with WhatsApp" with no number says "Type your 10-digit mobile number." and finds nothing.
@@ -55,23 +55,23 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Continue with your phone number$"
+      FIND: "^Continue with phone number$"
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Try another way$"
+      FIND: "^Other ways to start$"
 - assertNotVisible: "^Join my gym$"
 - assertNotVisible: "^Use without an account$"
 - assertNotVisible: "Load demo data instead"
 - assertNotVisible: "^Bring workouts$"
 - takeScreenshot: rel-f203-1-phone-first
-# ---------------------------------------------------------------- 2. "Try another way": every other way in
+# ---------------------------------------------------------------- 2. "Other ways to start": every other way in
 - openLink: "mettleup://qa-signin?on=1&none=1"
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Try another way$"
-- tapOn: "^Try another way$"
+      FIND: "^Other ways to start$"
+- tapOn: "^Other ways to start$"
 - runFlow:
     file: sub-see.yaml
     env:
@@ -88,14 +88,14 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "Load demo data instead"
-- assertNotVisible: "^Try another way$"
+- assertNotVisible: "^Other ways to start$"
 - takeScreenshot: rel-f203-2-other-ways
 # ---------------------------------------------------------------- 3. Skip: back to the first screen
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Continue with your phone number$"
-- tapOn: "^Continue with your phone number$"
+      FIND: "^Continue with phone number$"
+- tapOn: "^Continue with phone number$"
 - runFlow:
     file: sub-see.yaml
     env:
@@ -115,8 +115,8 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Continue with your phone number$"
-- tapOn: "^Continue with your phone number$"
+      FIND: "^Continue with phone number$"
+- tapOn: "^Continue with phone number$"
 - runFlow:
     file: sub-find.yaml
     env:
@@ -369,13 +369,13 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Continue with your phone number$"
+      FIND: "^Continue with phone number$"
 - openLink: "mettleup://qa-signin?on=1&role=member&gym=QA%20UAT%20Gym&code=${CODE}"
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Continue with your phone number$"
-- tapOn: "^Continue with your phone number$"
+      FIND: "^Continue with phone number$"
+- tapOn: "^Continue with phone number$"
 - tapOn:
     id: "welcome-phone-number"
 - inputText: "9000000293"

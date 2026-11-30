@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   BOTTOM_CLEAR,
+  CORNER_GAP,
   DEFAULT_SPOT,
-  PEEK,
   FEEDBACK_BUTTON_SIZE,
   FEEDBACK_BUTTON_WORDS,
   TOP_CLEAR,
@@ -32,9 +32,9 @@ describe('the floating feedback button (R-149)', () => {
   });
 
   it('docks to the edge it is dropped nearer to, and stays in the free band', () => {
-    // UAT A-01: tucked behind the edge, only PEEK dp shows.
-    expect(spotToXY({ side: 'left', y: 0 }, pixel).x).toBe(PEEK - FEEDBACK_BUTTON_SIZE);
-    expect(spotToXY({ side: 'right', y: 0 }, pixel).x).toBe(pixel.width - PEEK);
+    // R-704: the whole button shows, CORNER_GAP dp in from the edge.
+    expect(spotToXY({ side: 'left', y: 0 }, pixel).x).toBe(CORNER_GAP);
+    expect(spotToXY({ side: 'right', y: 0 }, pixel).x).toBe(pixel.width - CORNER_GAP - FEEDBACK_BUTTON_SIZE);
     expect(spotFromDrop(40, 300, pixel).side).toBe('left');
     expect(spotFromDrop(250, 300, pixel).side).toBe('right');
     expect(spotFromDrop(250, -500, pixel).y).toBe(0);

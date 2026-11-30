@@ -15,7 +15,11 @@ import { DEFAULT_SPOT, feedbackButtonOn, parseSpot, type ButtonSpot } from './fe
 import { distributionFrom, readInstaller } from './installSource';
 
 const ON_KEY = 'feedback_button';
-const SPOT_KEY = 'feedback_button_spot';
+/**
+ * R-704: a new key, so every phone starts once in the new bottom-right corner (a spot saved for the old edge
+ * tab could sit over row arrows now that the whole button shows). The old key is simply no longer read.
+ */
+const SPOT_KEY = 'feedback_button_spot_v2';
 
 interface FeedbackButtonState {
   loaded: boolean;

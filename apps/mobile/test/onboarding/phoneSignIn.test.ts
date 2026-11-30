@@ -197,7 +197,7 @@ describe('the words', () => {
     }
   });
   it('the problems name what to do; "not open yet" names the way in that works today', () => {
-    expect(signInProblemWords('NOT_AVAILABLE')).toBe('Signing in with your number is not open yet. Tap Back, then Try another way, then Join my gym, and type your gym’s 6-letter code.');
+    expect(signInProblemWords('NOT_AVAILABLE')).toBe('Signing in with your number is not open yet. Tap Back, then Other ways to start, then Join my gym, and type your gym’s 6-letter code.');
     expect(signInProblemWords('BAD_PHONE')).toBe(SIGN_IN_PHONE_ERROR);
     expect(signInProblemWords('OFFLINE')).toBe('No internet. Connect and try again.');
     expect(signInFindWords('BAD_PROOF')).toBe('The check ran out of time. Tap Start again.');
@@ -218,7 +218,7 @@ describe('the words', () => {
     for (const b of BANNED_MEMBER_WORDS) expect(b.re.test(all), b.word).toBe(false);
     expect(SIGN_IN.notFoundBody).toContain(`tap "${SIGN_IN.setUp}"`);
     expect(SIGN_IN.waitingBody).toMatch(/\.$/);
-    expect(SIGN_IN.button).toBe('Continue with your phone number');
+    expect(SIGN_IN.button).toBe('Continue with phone number');
   });
 });
 

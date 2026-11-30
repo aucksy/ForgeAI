@@ -36,6 +36,7 @@ import {
   type IntroSlide,
 } from '@/onboarding/introSlides';
 import { useQaIntroWatch } from '@/onboarding/qaIntro';
+import { ErasedNote } from '@/onboarding/components/ErasedNote';
 import { installNote, installOnWatch, readWatchStateQuick, WATCH_WORDS, type InstallResult, type WatchState } from '@/tracker/services/watchInstall';
 
 /** The pictures are pictures: their text grows at most this much with the phone's font size. */
@@ -180,6 +181,8 @@ export function IntroSlides({ onDone }: { onDone: () => void }) {
           <Buttons slide={slide} watch={watch} result={result} busy={busy} onNext={next} onInstall={install} onStart={onDone} onRecommend={recommend} />
         </View>
       </View>
+      {/* R-704: right after a full erase, "Everything erased." for a few seconds, under the Step row (over the picture). */}
+      <ErasedNote style={{ position: 'absolute', top: insets.top + space.sm + 48 + space.sm, left: space.xl, right: space.xl }} />
     </View>
   );
 }

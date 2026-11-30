@@ -2,7 +2,7 @@
  * F203 "Sign in with your phone number; the app finds your gym and role" (owner, 14 Nov 2026, R-493; proof pick A:
  * one free WhatsApp message). PURE: the switch, the gym server's answer (checked), the QA stand-in, and every word.
  *
- * The welcome's first screen gets one big button "Continue with your phone number" (Google stays, smaller, for
+ * The welcome's first screen gets one big button "Continue with phone number" (Google stays, smaller, for
  * backups). The member types their number and first name and taps "Check with WhatsApp": WhatsApp opens with a ready
  * message to MettleUp's number (the live "Verify with WhatsApp" check, purpose 'member', the same as "Find my gym";
  * they send it, we send nothing). The gym server then says which MettleUp gyms know that PROVEN number, and as whom
@@ -26,12 +26,12 @@ import { checkProblemWords } from '@/shop/findGym';
 /**
  * The whole flow. R-587 (owner, 15 Nov 2026: "we can keep the primary method as phone number login, but we can keep
  * the Google method hidden under something like try another way"): ON from the next phone release. 0093 and the
- * privacy line are live (R-582). The welcome's first screen then shows only "Continue with your phone number";
- * every other way in sits under "Try another way" (welcomeStart.ts startButtons).
+ * privacy line are live (R-582). The welcome's first screen then shows only "Continue with phone number";
+ * every other way in sits under "Other ways to start" (welcomeStart.ts startButtons; words R-704).
  */
 export const PHONE_SIGN_IN_ON = true;
 
-/** Is the "Continue with your phone number" button shown? A QA build's test switch counts there only. PURE. */
+/** Is the "Continue with phone number" button shown? A QA build's test switch counts there only. PURE. */
 export function phoneSignInShown(i: { qaBuild: boolean; qaOn: boolean }, on: boolean = PHONE_SIGN_IN_ON): boolean {
   return on || (i.qaBuild && i.qaOn);
 }
@@ -238,7 +238,8 @@ export function severalLine(n: number): string {
 }
 
 export const SIGN_IN = {
-  button: 'Continue with your phone number',
+  /** R-704 (approval item 16, point 4): short enough for one line. The phone screen's title keeps "your". */
+  button: 'Continue with phone number',
   title: 'Continue with your phone number',
   intro: 'If your gym uses MettleUp, it may already have your number. We use it to find your gym and link this app to it.',
   phoneLabel: 'Your mobile number',
@@ -263,8 +264,8 @@ export const SIGN_IN = {
   setUp: 'Set up the app',
   tryAgain: 'Try another number',
   testBuild: 'Test build: no WhatsApp message. This answer is made up.',
-  /** R-587: under the one button on the first screen; opens every other way in. */
-  otherWays: 'Try another way',
+  /** R-587: under the one button on the first screen; opens every other way in. R-704: not a failure word. */
+  otherWays: 'Other ways to start',
   /** R-587: while a found member is joined and the app is set up for them. */
   opening: (gym: string): string => `Opening ${gym}…`,
   /** R-587 review: a member on a new phone is offered the Google backup without making Google the main button. */
@@ -278,7 +279,7 @@ export const SIGN_IN_NAME_ERROR = 'Type your first name, as your gym has it.';
 
 /** The words for a refused start ("not open yet" names the way in that works today). PURE. */
 export function signInProblemWords(p: CheckProblem): string {
-  if (p === 'NOT_AVAILABLE') return 'Signing in with your number is not open yet. Tap Back, then Try another way, then Join my gym, and type your gym’s 6-letter code.';
+  if (p === 'NOT_AVAILABLE') return 'Signing in with your number is not open yet. Tap Back, then Other ways to start, then Join my gym, and type your gym’s 6-letter code.';
   return checkProblemWords(p);
 }
 

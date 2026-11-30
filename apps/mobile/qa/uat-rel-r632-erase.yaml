@@ -1,5 +1,5 @@
 # Part U632 (also alone: only=u632). R-632 slice 1 and R-680 (No Gaps cards, 29 Nov 2026): "Erase all data" clears
-# every place the app keeps something on this phone and puts the look back to "Same as phone". If a part cannot be
+# every place the app keeps something on this phone and puts the look back to "Automatic". If a part cannot be
 # cleared, the app tries again by itself; if that fails too, it says only "Something went wrong."
 # with a "Try again" button (owner, 29 Nov 2026: never explain what the app is doing). Runs with the phone set to
 # LIGHT (the part sets it). From a fresh install with the demo:
@@ -10,9 +10,9 @@
 #     (R-680 fix 2, G5 pictures 30 Nov 2026). The app is still dark.
 #  3. Home and back: the line is still there.
 #  4. "Try again" fails as well (the other 2): the app goes to the welcome screen anyway (what stayed is finished
-#     at the next start), now light ("Same as phone"; the phone is light).
-#  5. Into the app with the demo: Settings -> Light or dark shows "Same as phone".
-#  6. Fails twice only (*2): the line and "Try again" show; "Try again" works, "Everything is erased." shows for a
+#     at the next start), now light ("Automatic"; the phone is light).
+#  5. Into the app with the demo: Settings -> Light or dark shows "Automatic".
+#  6. Fails twice only (*2): the line and "Try again" show; "Try again" works, "Everything erased." shows for a
 #     moment ALONE (R-680 fix 1: no "Erasing…", no grey lines with it), then the welcome; stopped and opened again,
 #     still the welcome.
 # Pictures rel-r632-*.png (qa-out/uat-release/). Run on his phone (profile owner) and with the largest text
@@ -142,7 +142,7 @@ appId: com.mettleup.app
 - assertVisible: "Get stronger every week"
 - assertNotVisible: "^Profile$"
 - takeScreenshot: rel-r632-05-welcome-same-as-phone
-# ---------------------------------------------------------------- 5. the look reads "Same as phone"
+# ---------------------------------------------------------------- 5. the look reads "Automatic"
 - runFlow: sub-other-ways.yaml
 - scrollUntilVisible:
     element: "Load demo data instead"
@@ -162,7 +162,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'Same as phone: the app turns light or dark when your phone does.'
+      FIND: 'Automatic follows your phone\.'
 - takeScreenshot: rel-r632-06-look-same-as-phone
 - repeat:
     times: 4
@@ -206,14 +206,14 @@ appId: com.mettleup.app
 # The done line shows for 1.2 seconds only; the picture may already show the welcome screen.
 # in-view: it is the line under "Erase all data", where the failure line was
 - extendedWaitUntil:
-    visible: 'Everything is erased\.'
+    visible: 'Everything erased\.'
     timeout: 10000
     optional: true
 # R-680 fix 1: while the done line shows, it is the only thing the card says. G5 code review fix 5: checked at once,
 # before the picture, because the line lasts 1.2 seconds. The sure check is the unit test (eraseCardShows('done')).
 - runFlow:
     when:
-      visible: 'Everything is erased\.'
+      visible: 'Everything erased\.'
     commands:
       - assertNotVisible: '^Erasing…$'
       - assertNotVisible: 'Deletes everything on this phone and starts over from the welcome screen\.'

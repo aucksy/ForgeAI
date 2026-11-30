@@ -328,13 +328,13 @@ appId: com.mettleup.app
       FIND: '^Light or dark$'
 - tapOn: "^Light or dark$"
 - extendedWaitUntil:
-    visible: "^Same as phone.*"
+    visible: "^Automatic.*"
     timeout: 15000
     optional: true
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '^Same as phone.*'
+      FIND: '^Automatic.*'
 - back
 - extendedWaitUntil:
     visible: "^Light or dark$"

@@ -4,8 +4,9 @@
  * (R-206: our server turns the recording into text with Groq's Whisper), then Send.
  *
  * PURE rules only (the screen and the store read them; test/lib/feedbackButton.test.ts):
- *  - where it may sit: docked on the left or right edge, never over the top bar of a screen and never
- *    over the bottom (tab bar, the minimised workout bar, a screen's main button);
+ *  - where it may sit: the whole button, 16 dp in from the left or right edge (R-704), never over the top
+ *    bar of a screen and never over the bottom (on a tab screen: the tab bar, the minimised workout bar and
+ *    the demo strip; on any other screen: one pinned main button);
  *  - when it hides: switched off in Settings (unless a reply from the team waits unread, R-452), the
  *    keyboard is open, the feedback page itself, and the live workout screen (that screen has its own
  *    button in its top bar, clear of the set ticks, the rest timer and Finish);
@@ -15,19 +16,20 @@
 export const FEEDBACK_BUTTON_SIZE = 48;
 /** Room kept clear at the top: the status bar is added to it (a screen's back button and title). */
 export const TOP_CLEAR = 76;
-/** Room kept clear at the bottom: the tab bar, the minimised workout bar, a screen's main button. */
+/** Room kept clear at the bottom of a TAB screen: the tab bar, the minimised workout bar, the demo strip. */
 export const BOTTOM_CLEAR = 150;
-/** Gap between the button and the screen edge it docks to. */
-export const EDGE_GAP = 6;
+/** R-704: room kept clear at the bottom of any other screen: one pinned main button and its margin. */
+export const BOTTOM_CLEAR_NO_TABS = 96;
 /**
- * UAT A-01 (30 Oct 2026): a whole round button on the edge covered list arrows, the end of "Find a plan"
- * and card text on most screens. It now tucks behind the edge: only this much of it shows, as a tab.
+ * R-704 (approval item 16, point 6): the whole button shows, this far in from the edge it docks to (it used to
+ * tuck half behind the edge as a 24 dp tab, UAT A-01). It sits low in the corner by default, where list ends
+ * scroll out from under it; the member can drag it or switch it off.
  */
-export const PEEK = 24;
+export const CORNER_GAP = 16;
 /**
  * Owner, 4 Nov 2026 (R-318): ON by default on every copy, Google Play included, in the early days, so members
  * send feedback. (The launch audit had proposed off on Play because the button can sit over a button; it tucks
- * behind the edge as a tab, PEEK, and the member can drag it or switch it off.) To turn it off by default on
+ * in the bottom corner, and the member can drag it or switch it off.) To turn it off by default on
  * Play later, return `distribution === 'github'` here. A member's own choice in Settings always wins.
  * PURE: `saved` is the stored '1' / '0' (null = never chosen).
  */
@@ -66,12 +68,22 @@ export interface ScreenRoom {
   height: number;
   insetTop: number;
   insetBottom: number;
+  /** R-704: room kept clear at the bottom on this screen (bottomClearFor); default BOTTOM_CLEAR. */
+  bottomClear?: number;
+}
+
+/** The tab screens: they have the tab bar (and the minimised-workout bar and demo strip) at the bottom. */
+const TAB_PATHS = new Set(['/', '/workout', '/profile', '/progress', '/shop', '/coach']);
+
+/** R-704: how much room the bottom of this screen needs kept clear. PURE. */
+export function bottomClearFor(pathname: string): number {
+  return TAB_PATHS.has(normalPath(pathname)) ? BOTTOM_CLEAR : BOTTOM_CLEAR_NO_TABS;
 }
 
 /** The top and bottom limits for the button's top edge. A tiny screen still gets one spot. */
 export function freeBand(room: ScreenRoom): { minY: number; maxY: number } {
   const minY = Math.max(0, room.insetTop) + TOP_CLEAR;
-  const maxY = room.height - Math.max(0, room.insetBottom) - BOTTOM_CLEAR - FEEDBACK_BUTTON_SIZE;
+  const maxY = room.height - Math.max(0, room.insetBottom) - (room.bottomClear ?? BOTTOM_CLEAR) - FEEDBACK_BUTTON_SIZE;
   return maxY >= minY ? { minY, maxY } : { minY, maxY: minY };
 }
 
@@ -80,7 +92,7 @@ const clamp01 = (n: number): number => (Number.isFinite(n) ? Math.min(1, Math.ma
 /** The button's top-left corner for a saved spot. */
 export function spotToXY(spot: ButtonSpot, room: ScreenRoom): { x: number; y: number } {
   const { minY, maxY } = freeBand(room);
-  const x = spot.side === 'left' ? PEEK - FEEDBACK_BUTTON_SIZE : room.width - PEEK;
+  const x = spot.side === 'left' ? CORNER_GAP : room.width - CORNER_GAP - FEEDBACK_BUTTON_SIZE;
   return { x, y: Math.round(minY + clamp01(spot.y) * (maxY - minY)) };
 }
 
@@ -140,7 +152,7 @@ export const FEEDBACK_BUTTON_WORDS = {
   placeholder: 'Type here, or tap Speak',
   hideHow: 'To turn off this round button: Settings → "Help and feedback".',
   switchTitle: 'Show the feedback button on every screen',
-  switchCaption: 'Drag the round button up or down the screen edge to move it out of your way.',
+  switchCaption: 'Drag the round button up or down to move it out of your way.',
 } as const;
 
 /** How the message was written: the member tapped "Speak" first, or only typed. */

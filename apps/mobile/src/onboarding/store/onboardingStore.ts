@@ -28,6 +28,7 @@ import { useRestTimer } from '@/tracker/store/restTimerStore';
 import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
 
 import { bootFailureFrom, type BootFailure } from '../bootFailure';
+import { ERASED_NOTE_MS, type ErasedNote } from '../eraseWords';
 import { forgetPushRetryNote, keepEraseLeft, retryEraseLeft, retryForgetPushAddress } from '../eraseDevice';
 import { initMemberSchema } from '../db/memberSchema';
 import type { OnboardingInput } from '../form';
@@ -53,6 +54,11 @@ export interface OnboardingState {
   /** Why start-up failed, when `status` is 'error' (null otherwise). */
   bootError: BootFailure | null;
   /**
+   * R-704: the done line of the last full erase and when its short bar ends (memory only; null = no bar).
+   * The first screen (intro or welcome) shows it in ErasedNote until `until`.
+   */
+  erasedNote: ErasedNote | null;
+  /**
    * The whole start-up, called once from the root layout: open the database, run EVERY
    * upgrade step, sync the bundled exercise library, then `boot()`. Any open or upgrade
    * failure lands on 'error' — the app never opens on a half-upgraded database (DS-08).
@@ -75,9 +81,14 @@ export interface OnboardingState {
    * (keepEraseLeft) and the welcome screen follows anyway, so the member is never stuck.
    * `beforeWelcome` gets what was kept (on the last try) and may take its time: the screen shows its short
    * done line there, then leaves.
+   * R-704 `doneLine`: when nothing stayed, the first screen repeats it in a short bar (`erasedNote`).
    * Throws when the database could not be wiped: nothing was deleted.
    */
-  erase: (opts?: { beforeWelcome?: (kept: readonly string[]) => void | Promise<void>; lastTry?: boolean }) => Promise<string[]>;
+  erase: (opts?: {
+    beforeWelcome?: (kept: readonly string[]) => void | Promise<void>;
+    lastTry?: boolean;
+    doneLine?: string;
+  }) => Promise<string[]>;
   /** After a partial erase, the member chose to go on: the welcome screen. */
   welcomeAfterErase: (beforeWelcome?: () => void) => Promise<void>;
 }
@@ -138,7 +149,7 @@ async function clearPopUps(): Promise<void> {
 }
 
 /**
- * R-632: once the welcome screen is up, light or dark is shown as "Same as phone" (the erase saved it). Not
+ * R-632: once the welcome screen is up, light or dark is shown as "Automatic" (the erase saved it). Not
  * earlier: the app re-draws from its root, and the Erase screen may still be saying what was left behind.
  */
 async function showFreshLook(): Promise<void> {
@@ -219,6 +230,7 @@ export const useOnboarding = create<OnboardingState>()((set, get) => ({
   demo: false,
   busy: false,
   bootError: null,
+  erasedNote: null,
 
   start: () => {
     startRun ??= (async () => {
@@ -323,7 +335,10 @@ export const useOnboarding = create<OnboardingState>()((set, get) => ({
       // R-680: on the last try, what still stays is kept and finished at the next start.
       if (failed.length > 0) await keepEraseLeft(failed);
       await leaveFirst(opts?.beforeWelcome, failed);
-      set({ status: 'welcome', demo: false, busy: false });
+      // R-704: the bar repeats the done line only when nothing stayed (a kept step has its own words).
+      const line = failed.length === 0 ? opts?.doneLine : undefined;
+      const erasedNote = line ? { line, until: Date.now() + ERASED_NOTE_MS } : null;
+      set({ status: 'welcome', demo: false, busy: false, erasedNote });
       await showFreshLook();
       return failed;
     } catch (err) {

@@ -207,7 +207,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p7 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u638 u461 u702 u482 u484 u517 u203 u239 u630 u637 u690 u705 u634 u632 utour feel"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u638 u461 u702 u482 u484 u517 u203 u239 u630 u637 u690 u705 u634 u632 u704 utour feel"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -2105,6 +2105,7 @@ part_uat() {
   part_u705
   part_u634
   part_u632
+  part_u704
   part_u438
   part_u444
   part_u439
@@ -2240,7 +2241,7 @@ part_u199() {
   return $rc
 }
 # Light mode (owner, 9 Nov 2026: "it should be system default"): the main screens photographed in
-# both looks, and "Same as phone" shown following the phone LIVE. The phone is set to light (cmd uimode
+# both looks, and "Automatic" shown following the phone LIVE. The phone is set to light (cmd uimode
 # night no): the welcome screens of a fresh install, then the demo, the main screens (uat-rel-look.yaml,
 # LOOK=light) and the member's own choice beating the phone (uat-rel-look-chips.yaml). Then the phone
 # turns dark with the app open (cmd uimode night yes) and the same screens are photographed again
@@ -2393,7 +2394,7 @@ part_u456() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
-# R-632 slice 1 and R-680 (No Gaps cards, 29 Nov 2026): "Erase all data" puts the look back to "Same as phone"; a part
+# R-632 slice 1 and R-680 (No Gaps cards, 29 Nov 2026): "Erase all data" puts the look back to "Automatic"; a part
 # it cannot clear (after its own quiet retry) shows only "Something went wrong." and "Try again".
 # The QA build's 'readFail' stand-in fails the progress-photo step on purpose (mettleup://qa-fail?at=
 # erase/progress-photos*4, then *2), so the line, Home and back, "Try again" failing too (the welcome anyway),
@@ -2416,6 +2417,57 @@ part_u632() {
   mkdir -p "$OUT/uat-release"
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r632-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r632-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   [ "$rc" = 0 ] || status=1
+  return $rc
+}
+# R-704 (approval item 16, "Erase and start over: later fixes", 30 Nov 2026). Three flows from a fresh install with
+# the demo: uat-rel-r704-later-fixes (P6 the whole round button on Workout, Profile, Routines and Add measures, a tap
+# opens the sheet; P5 Light or dark words), uat-rel-r704-b-erase (P3 the plain "Remove demo data" link and its
+# question; P1 the "Everything erased." bar on the intro, Home and back, gone by itself) and uat-rel-r704-c-welcome
+# (P4 the welcome words). Between them the shell reads screen trees (qa/r704_checks.py): the three look choices on
+# one row before and after the phone turns sideways, the whole round button 16 dp from the right edge, and the bar
+# gone and staying gone after a turn. Also runs alone with only=u704 (profile owner; largest text: env font=2.0).
+# Pictures rel-704-*.png (qa-out/uat-release/), trees in qa-out/feel/r704-*.
+part_u704() {
+  local rc=0 dpi rot t
+  mkdir -p "$OUT/feel" "$OUT/uat-release"
+  dpi=$(adb shell wm density | tr -d '\r' | sed -n 's/^Override density: //p')
+  [ -n "$dpi" ] || dpi=$(adb shell wm density | tr -d '\r' | sed -n 's/^Physical density: //p')
+  rot=$(adb shell settings get system accelerometer_rotation 2>/dev/null | tr -d '\r')
+  adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
+  if uat_flow uatr704a uat-rel-r704-later-fixes.yaml; then
+    feel_shot r704-look
+    # Life event: Light or dark turned sideways (forced: the app asks for upright) and back.
+    adb shell wm set-ignore-orientation-request true >/dev/null 2>&1 || true
+    adb shell settings put system user_rotation 1; sleep 5; feel_shot r704-look-sideways
+    adb shell settings put system user_rotation 0; adb shell wm set-ignore-orientation-request false >/dev/null 2>&1 || true
+    sleep 5; feel_shot r704-look-after
+    python3 "$QA_DIR/r704_checks.py" row "$(feel_tree r704-look)" "$(feel_tree r704-look-after)" > "$OUT/u704-checks.txt" 2>&1 || rc=1
+    python3 "$QA_DIR/r704_checks.py" bubble "${dpi:-unread}" "$(feel_tree r704-look)" "$(feel_tree r704-look-after)" >> "$OUT/u704-checks.txt" 2>&1 || rc=1
+  else
+    rc=1
+  fi
+  if [ "$rc" = 0 ] && uat_flow uatr704b uat-rel-r704-b-erase.yaml; then
+    feel_shot r704-intro
+    # Life event: the first screen turned sideways after the bar has gone; it must not come back.
+    adb shell wm set-ignore-orientation-request true >/dev/null 2>&1 || true
+    adb shell settings put system user_rotation 1; sleep 5; feel_shot r704-intro-sideways
+    adb shell settings put system user_rotation 0; adb shell wm set-ignore-orientation-request false >/dev/null 2>&1 || true
+    sleep 5; feel_shot r704-intro-after
+    python3 "$QA_DIR/r704_checks.py" nobar "$(feel_tree r704-intro)" "$(feel_tree r704-intro-sideways)" \
+      "$(feel_tree r704-intro-after)" >> "$OUT/u704-checks.txt" 2>&1 || rc=1
+    uat_flow uatr704c uat-rel-r704-c-welcome.yaml || rc=1
+  else
+    rc=1
+  fi
+  adb shell settings put system user_rotation 0 >/dev/null 2>&1 || true
+  adb shell wm set-ignore-orientation-request false >/dev/null 2>&1 || true
+  adb shell settings put system accelerometer_rotation "${rot:-1}" >/dev/null 2>&1 || true
+  sed 's/^/[u704] /' "$OUT/u704-checks.txt" 2>/dev/null | tee -a "$OUT/timeline.txt"
+  for t in look look-sideways look-after intro intro-sideways intro-after; do
+    cp "$OUT/feel/r704-$t.png" "$OUT/uat-release/rel-704-shell-$t.png" 2>/dev/null || true
+  done
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-704-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-704-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  [ "$rc" = 0 ] || { status=1; log "PART U704 FAILED (part-uatr704*.log, u704-checks.txt)"; }
   return $rc
 }
 # R-634 slice 1 (No Gaps card, 29 Nov 2026): a read that fails shows "Couldn't load ..." with Try again, never an
@@ -3009,7 +3061,7 @@ part_u517() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
-# F203 (owner, 14 Nov 2026, R-493): "Continue with your phone number" on the welcome screen. Store builds ship it OFF;
+# F203 (owner, 14 Nov 2026, R-493): "Continue with phone number" on the welcome screen. Store builds ship it OFF;
 # the QA build's 'phoneSignIn' stand-in switches it on for this run (mettleup://qa-signin) and answers with a made-up
 # result instead of WhatsApp (said on screen). A FRESH "QA UAT Gym" (qa/uat_gym.py slot P; never FORGE1 / RAMS01) is
 # the found trainer's gym, so the join screen after setup is the live one. Flow: switched off first, on, Skip, no
@@ -3355,6 +3407,7 @@ qa_runs u690 && ! qa_runs uat && { log "gate part U690 begins"; part_u690; }
 qa_runs u705 && ! qa_runs uat && { log "gate part U705 begins"; part_u705; }
 qa_runs u634 && ! qa_runs uat && { log "gate part U634 begins"; part_u634; }
 qa_runs u632 && ! qa_runs uat && { log "gate part U632 begins"; part_u632; }
+qa_runs u704 && ! qa_runs uat && { log "gate part U704 begins"; part_u704; }
 qa_runs u438 && ! qa_runs uat && { log "gate part U438 begins"; part_u438; }
 qa_runs u444 && ! qa_runs uat && { log "gate part U444 begins"; part_u444; }
 qa_runs u439 && ! qa_runs uat && { log "gate part U439 begins"; part_u439; }

@@ -53,14 +53,14 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Continue with your phone number$"
+      FIND: "^Continue with phone number$"
 # ---------------------------------------------------------------- the made-up waiting check (QA builds only)
 - openLink: "mettleup://qa-signin?on=1&wait=1"
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Continue with your phone number$"
-- tapOn: "^Continue with your phone number$"
+      FIND: "^Continue with phone number$"
+- tapOn: "^Continue with phone number$"
 - runFlow:
     file: sub-find.yaml
     env:

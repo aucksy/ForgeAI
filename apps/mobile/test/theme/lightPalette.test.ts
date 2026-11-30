@@ -7,7 +7,7 @@
  *  - switching looks rewrites the live tokens and keeps the gym's colours on top; share pictures
  *    and widgets (darkColor) stay dark;
  *  - a gym's colour on the light look is darkened until it reads (4.5:1) on every light plane;
- *  - the member's choice: "Same as phone" by default, and what it resolves to.
+ *  - the member's choice: "Automatic" by default, and what it resolves to.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -160,7 +160,7 @@ describe("a gym's colour on the light look", () => {
 });
 
 describe('the member’s choice', () => {
-  it('"Same as phone" by default; anything damaged is too', () => {
+  it('"Automatic" by default; anything damaged is too', () => {
     expect(cleanLookChoice(null)).toBe('system');
     expect(cleanLookChoice('purple')).toBe('system');
     expect(cleanLookChoice('light')).toBe('light');
@@ -177,7 +177,7 @@ describe('the member’s choice', () => {
   });
 
   it('plain words', () => {
-    expect(LOOK_WORDS).toEqual({ system: 'Same as phone', light: 'Light', dark: 'Dark' });
+    expect(LOOK_WORDS).toEqual({ system: 'Automatic', light: 'Light', dark: 'Dark' });
   });
 });
 

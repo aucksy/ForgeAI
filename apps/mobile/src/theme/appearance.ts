@@ -1,7 +1,7 @@
 /**
  * Light or dark (owner, 9 Nov 2026: "it should be system default. If someone has their phone set to
  * light mode, the app should be in the light mode as well"). Keeps the app's look in step with the
- * member's choice (Settings → Light or dark: Same as phone / Light / Dark; theme/lookChoice.ts) and,
+ * member's choice (Settings → Light or dark: Automatic / Light / Dark; theme/lookChoice.ts) and,
  * while they follow the phone, with the phone's own setting — also when it changes with the app open.
  *
  * Applying a look: the token VALUES are rewritten in place (theme/brandTokens.ts setTokenScheme, the

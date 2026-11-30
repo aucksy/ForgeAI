@@ -3,7 +3,7 @@
  *  - How many screens (3 with a connected watch, else 2), the step labels, the dots, which button the watch screen
  *    shows ("On your watch" with a tick when the app is already there), Skip on every screen.
  *  - The approved canvas's words, word for word.
- *  - Which ways in the first sign-in screen shows (only the phone, then "Try another way" opens the rest).
+ *  - Which ways in the first sign-in screen shows (only the phone, then "Other ways to start" opens the rest).
  *  - A member the gym knows goes straight into the gym; the gym's own people keep the old path.
  */
 import { readFileSync } from 'node:fs';
@@ -162,11 +162,11 @@ describe('[source-text check] the welcome screens behave as the design', () => {
 });
 
 describe('the first sign-in screen (phone number first)', () => {
-  it('only the phone number and "Try another way" until that is opened', () => {
+  it('only the phone number and "Other ways to start" until that is opened', () => {
     expect(startButtons({ phoneOn: true, others: false, googleShown: true })).toEqual(['phone', 'otherWays']);
     expect(startButtons({ phoneOn: true, others: false, googleShown: false })).toEqual(['phone', 'otherWays']);
   });
-  it('"Try another way" opens every way in there was: Google, Join my gym, Bring workouts, Use without an account, the demo', () => {
+  it('"Other ways to start" opens every way in there was: Google, Join my gym, Bring workouts, Use without an account, the demo', () => {
     expect(startButtons({ phoneOn: true, others: true, googleShown: true })).toEqual(['phone', 'google', 'joinGym', 'bringWorkouts', 'useWithoutLink', 'demo']);
     // A build that cannot sign in with Google: the rest stays.
     expect(startButtons({ phoneOn: true, others: true, googleShown: false })).toEqual(['phone', 'joinGym', 'bringWorkouts', 'useWithoutLink', 'demo']);
@@ -179,7 +179,7 @@ describe('the first sign-in screen (phone number first)', () => {
     const screen = read('onboarding/components/WelcomeScreen.tsx');
     expect(screen).toContain('others: othersOpen || kept > 0');
     expect(screen).toContain("{has('otherWays') ? <TextLink label={SIGN_IN.otherWays} onPress={() => setOthersOpen(true)} /> : null}");
-    expect(SIGN_IN.otherWays).toBe('Try another way');
+    expect(SIGN_IN.otherWays).toBe('Other ways to start');
   });
 });
 

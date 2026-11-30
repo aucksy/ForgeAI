@@ -27,7 +27,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { DangerLink } from '@/components/DangerLink';
+import { DangerLink, PlainLink } from '@/components/DangerLink';
+import { ACCOUNT_WORDS } from '@/cloud/accountWords';
 import { Card, GhostButton, askConfirm } from '@/components/ui';
 import { PressScale } from '@/components/ui/PressScale';
 import { Badge } from '@/components/LookBadge';
@@ -202,6 +203,7 @@ export function DataCard() {
     // G5 code review fix 2: a new try never starts in the done state.
     setDone(null);
     let phoneTouched = false;
+    let doneScope = scope;
     try {
       // The under-18 question was answered before the first try; "Try again" does not ask it twice.
       if (!lastTry) {
@@ -214,27 +216,31 @@ export function DataCard() {
       if (scope === 'phone-and-account' && useAccount.getState().account != null) {
         // The same delete as Settings → Backup → "Delete my account". It needs the internet: if it
         // fails, nothing is erased, so the member never ends up with an empty phone and a full account.
-        await useAccount.getState().deleteAccount();
+        const said = await useAccount.getState().deleteAccount();
         if (useAccount.getState().account != null) {
           thud();
           setProblem(ERASE_WORDS.accountNotDeleted);
           setRetry({ scope, phoneTouched: false });
           return;
         }
+        // R-704 (G2): the server kept the sign-in because the gym also uses it, so "Your account is deleted."
+        // would not be true; "This phone is cleared." is.
+        if (said === ACCOUNT_WORDS.deletedKeptSignIn) doneScope = 'phone';
       }
       // Audit H1: leave Settings only once the erase is over (just before the navigator unmounts,
       // so a re-onboarded member lands on Workout, not here). All gone: the short done line first.
       const beforeWelcome = async (kept: readonly string[]): Promise<void> => {
         if (kept.length === 0) {
           success();
-          setDone(eraseDoneLine(scope));
+          setDone(eraseDoneLine(doneScope));
           await new Promise((r) => setTimeout(r, DONE_LINE_MS));
         }
         router.dismissTo('/workout');
       };
       phoneTouched = true;
       setErasingPhone(true);
-      const failed = await erase({ beforeWelcome, lastTry });
+      // R-704: the first screen repeats the done line in a short bar (only when nothing stayed).
+      const failed = await erase({ beforeWelcome, lastTry, doneLine: eraseDoneLine(doneScope) });
       if (failed.length > 0 && !lastTry) {
         // Already tried twice inside; the screen never says what or why.
         thud();
@@ -357,7 +363,7 @@ export function DataCard() {
           <View style={{ flexDirection: 'row', marginBottom: space.md }}>
             <Badge label="Demo data loaded" tone="warn" />
           </View>
-          <DangerLink label={working === 'remove' ? 'Removing…' : 'Remove demo data'} onPress={() => void onRemoveDemo()} />
+          <PlainLink label={working === 'remove' ? 'Removing…' : 'Remove demo data'} onPress={() => void onRemoveDemo()} />
           <Text style={caption()}>
             This app is showing a sample member, not your training. Workouts you logged yourself stay.
           </Text>

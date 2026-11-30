@@ -6,7 +6,7 @@
  *  - the sign-in session key goes too (it has no app prefix), while another app's key stays;
  *  - the four workout settings stores go back to their first-install state;
  *  - the gym store is never reset by the settings step, so the gym is still told the member left;
- *  - the look is saved as "Same as phone" (shown once the welcome screen is up: onboardingStore.test.ts).
+ *  - the look is saved as "Automatic" (called "Same as phone" before R-704) (shown once the welcome screen is up: onboardingStore.test.ts).
  *
  */
 import path from 'node:path';
@@ -105,7 +105,7 @@ describe('the saved stores', () => {
     for (const s of stores) expect(s.getState()).not.toHaveProperty('probe');
   });
 
-  it('the look is saved as "Same as phone"', async () => {
+  it('the look is saved as "Automatic"', async () => {
     await eraseDeviceData();
     expect(look.choices).toEqual(['system']);
   });

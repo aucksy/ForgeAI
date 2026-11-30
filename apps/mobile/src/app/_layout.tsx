@@ -210,7 +210,7 @@ export default function RootLayout() {
   useEffect(() => {
     if (status !== 'welcome') return;
     const keep = (url: string | null) => {
-      // F203, QA builds only: mettleup://qa-signin switches "Continue with your phone number" on for this run.
+      // F203, QA builds only: mettleup://qa-signin switches "Continue with phone number" on for this run.
       // R-587, QA builds only: mettleup://qa-intro?watch=... stands in for Wear OS on the welcome's watch screen.
       if (applyQaIntroLink(url)) return;
       if (applyQaSignInLink(url)) return;

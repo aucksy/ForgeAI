@@ -29,7 +29,7 @@ const any = (m: unknown) => m as any;
 /** The owner's phone in QA terms (~360 x 760 dp, gesture bar). */
 const pixel = { width: 360, height: 760, insetTop: 32, insetBottom: 24 };
 
-const open = true;
+const open = false;
 const check = (name: string, fn: () => void, isOpen = open) => (isOpen ? it.fails(name, fn) : it(name, fn));
 
 describe('R-704 P1: a short bar after a full erase', () => {
@@ -60,7 +60,10 @@ describe('R-704 P1: a short bar after a full erase', () => {
     expect(code('onboarding/components/ErasedNote.tsx')).toMatch(/pointerEvents="none"/);
   });
   check('S: the Erase card hands its done line to the erase', () => {
-    expect(code('components/settings/DataCard.tsx')).toMatch(/erase\(\{[^}]*doneLine: eraseDoneLine\(scope\)/);
+    expect(code('components/settings/DataCard.tsx')).toMatch(/erase\(\{[^}]*doneLine: eraseDoneLine\(doneScope\)/);
+    // The card line and the bar say the same; a kept sign-in on Delete says "This phone is cleared." (G2).
+    expect(code('components/settings/DataCard.tsx')).toMatch(/setDone\(eraseDoneLine\(doneScope\)\)/);
+    expect(code('components/settings/DataCard.tsx')).toMatch(/ACCOUNT_WORDS\.deletedKeptSignIn\) doneScope = 'phone'/);
   });
 });
 
@@ -74,7 +77,7 @@ describe('R-704 P3: one red button on the Erase card', () => {
   check('S: the plain link is ink coloured, the same size as the red one', () => {
     const src = code('components/DangerLink.tsx');
     expect(src).toMatch(/export function PlainLink/);
-    expect(src).toMatch(/color: color\.ink\b/);
+    expect(src).toMatch(/PlainLink[\s\S]*\bcolor\.ink\b/);
   });
 });
 

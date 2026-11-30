@@ -36,7 +36,7 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Get stronger every week"
     timeout: 90000
-# R-587: the first screen shows only the phone number; the other ways in sit under "Try another way".
+# R-587: the first screen shows only the phone number; the other ways in sit under "Other ways to start".
 - runFlow: sub-other-ways.yaml
 # ---------------------------------------------------------------- 1. the box, not ticked, no message
 - scrollUntilVisible:
@@ -125,7 +125,7 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Get stronger every week"
     timeout: 90000
-# R-587: the first screen shows only the phone number; the other ways in sit under "Try another way".
+# R-587: the first screen shows only the phone number; the other ways in sit under "Other ways to start".
 - runFlow: sub-other-ways.yaml
 - scrollUntilVisible:
     element: "^Continue with Google$"

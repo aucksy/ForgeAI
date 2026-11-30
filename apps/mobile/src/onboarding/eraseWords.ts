@@ -46,7 +46,8 @@ export const ERASE_WORDS = {
   healthConnect: 'Workouts already sent to Health Connect stay there. You can remove them in Health Connect.',
   doneStartOver: 'This phone is cleared.',
   doneDelete: 'Your account is deleted.',
-  doneErase: 'Everything is erased.',
+  // R-704 (approval item 16): the owner's own words, 29 Nov 2026.
+  doneErase: 'Everything erased.',
   failed: 'Something went wrong.',
   accountNotDeleted: 'Your account was not deleted. Check your internet and try again.',
   tryAgain: 'Try again',
@@ -99,6 +100,22 @@ export function eraseDoneLine(scope: EraseScope | null): string {
   if (scope === 'phone') return ERASE_WORDS.doneStartOver;
   if (scope === 'phone-and-account') return ERASE_WORDS.doneDelete;
   return ERASE_WORDS.doneErase;
+}
+
+/**
+ * R-704 (approval item 16, point 1): after a full erase the first screen (the intro, then the welcome) shows the
+ * done line in a short bar. Its clock starts at the erase, so a redrawn first screen (the look goes back to
+ * Automatic right after the erase, which redraws the app) shows only the time left. Held in memory only.
+ */
+export const ERASED_NOTE_MS = 5000;
+export interface ErasedNote {
+  line: string;
+  until: number;
+}
+/** How long the bar still shows, in ms (0 = not at all). PURE. */
+export function erasedNoteLeft(note: ErasedNote | null | undefined, now: number): number {
+  if (!note || !note.line) return 0;
+  return Math.max(0, note.until - now);
 }
 
 /**

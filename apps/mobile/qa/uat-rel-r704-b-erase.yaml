@@ -1,0 +1,74 @@
+# Part U704, flow 2 of 3 (after uat-rel-r704-later-fixes.yaml, the demo still loaded). R-704:
+#  P3. Settings -> Erase or start over: "Remove demo data" is a plain link (ink), only "Erase all data" is red.
+#      Its question still opens, and Cancel keeps the demo.
+#  P1. "Erase all data" -> "Erase everything": the first screen (the intro) shows the bar "Everything erased.";
+#      Home and back while it shows (life event); it goes by itself within a few seconds and does not come back.
+# The shell then turns the phone sideways and back and checks the bar stays gone (qa/r704_checks.py nobar).
+appId: com.mettleup.app
+---
+- runFlow: sub-back-to-tabs.yaml
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "Erase or start over"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Remove demo data$"
+# in-view: both links sit together on the card sub-find just centred
+- assertVisible: "^Erase all data$"
+- takeScreenshot: rel-704-01-erase-card
+# ---------------------------------------------------------------- P3. the plain link still asks first
+- tapOn: "^Remove demo data$"
+# in-view: the question is a pop-up and its title is at its top
+- extendedWaitUntil:
+    visible: 'Remove the demo\?'
+    timeout: 10000
+- takeScreenshot: rel-704-02-remove-question
+- tapOn: "^Cancel$"
+- extendedWaitUntil:
+    notVisible: 'Remove the demo\?'
+    timeout: 10000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Remove demo data$"
+# ---------------------------------------------------------------- P1. Erase everything: the bar on the intro
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Erase all data$"
+- tapOn: "^Erase all data$"
+# in-view: the Erase question is a pop-up and its title is at its top
+- extendedWaitUntil:
+    visible: 'Erase all data\?'
+    timeout: 10000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Erase everything$'
+- tapOn: "^Erase everything$"
+# in-view: the bar sits at the top of the intro, under the Step row
+- extendedWaitUntil:
+    visible:
+      id: "erased-note"
+    timeout: 60000
+- assertVisible: 'Everything erased\.'
+- assertVisible:
+    id: "intro-screens"
+- takeScreenshot: rel-704-03-bar-intro
+# Life event: Home and back while the bar shows. The bar's clock started at the erase, so it is gone within
+# 5 seconds of it whatever happens in between.
+- pressKey: Home
+- launchApp:
+    stopApp: false
+- takeScreenshot: rel-704-03b-bar-after-home
+- extendedWaitUntil:
+    notVisible:
+      id: "erased-note"
+    timeout: 8000
+- assertNotVisible: 'Everything erased\.'
+# in-view: the intro is still the screen (nothing was tapped)
+- assertVisible:
+    id: "intro-screens"
+- takeScreenshot: rel-704-04-bar-gone

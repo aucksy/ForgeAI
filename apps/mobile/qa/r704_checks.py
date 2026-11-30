@@ -1,0 +1,111 @@
+"""Part U704 helper (R-704, approval item 16): checks read from the phone's screen trees.
+
+  python3 r704_checks.py row <tree> [<tree> ...]        Light or dark: Automatic, Light and Dark on one row
+  python3 r704_checks.py bubble <dpi> <tree> [...]      the whole round button shows, 16 dp in from the right edge
+  python3 r704_checks.py nobar <tree> [<tree> ...]      no "Everything erased." bar (after its time, after a turn)
+  python3 r704_checks.py bar <tree>                     the bar shows (right after the erase)
+
+Each tree is a uiautomator XML dump or a `maestro hierarchy` JSON (read by feel_facts.read). Prints one line per
+tree and exits 1 when any check fails or a tree cannot be read (a tree that holds nothing is a failure, never a pass).
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import feel_facts  # noqa: E402
+
+CHOICES = ("Automatic", "Light", "Dark")
+BUBBLE = "Send feedback about this screen"
+BAR = "Everything erased."
+GAP_DP = 16
+SLACK_DP = 2
+
+
+def views(path):
+    v = feel_facts.read(path) if path and os.path.isfile(path) else []
+    return v
+
+
+def screen_right(vs):
+    return max(v["box"][2] for v in vs)
+
+
+def check_row(path):
+    vs = views(path)
+    if not vs:
+        return "FAIL %s: the screen was not read" % path
+    tops = {}
+    for word in CHOICES:
+        hits = [v for v in vs if v["text"].strip() == word or v["label"].split(",")[0].strip() == word]
+        if not hits:
+            return "FAIL %s: no %r choice" % (path, word)
+        tops[word] = (hits[0]["box"][1], hits[0]["box"][3])
+    mids = [(a + b) / 2 for a, b in tops.values()]
+    height = max(b - a for a, b in tops.values())
+    if max(mids) - min(mids) > height / 2:
+        return "FAIL %s: the three choices are not on one row %r" % (path, tops)
+    return "ok %s: one row %r" % (path, tops)
+
+
+def check_bubble(dpi, path):
+    vs = views(path)
+    if not vs:
+        return "FAIL %s: the screen was not read" % path
+    hits = [v for v in vs if v["label"].startswith(BUBBLE)]
+    if not hits:
+        return "FAIL %s: no round button" % path
+    x1, y1, x2, y2 = hits[0]["box"]
+    right = screen_right(vs)
+    gap = (right - x2) * 160.0 / dpi
+    if x1 < 0 or x2 > right:
+        return "FAIL %s: the round button is cut at the edge (%d..%d of %d px)" % (path, x1, x2, right)
+    if abs(gap - GAP_DP) > SLACK_DP and abs((x1 * 160.0 / dpi) - GAP_DP) > SLACK_DP:
+        return "FAIL %s: the round button sits %.1f dp from the right edge, not %d" % (path, gap, GAP_DP)
+    return "ok %s: whole round button, %.1f dp from the right edge" % (path, gap)
+
+
+def has_bar(vs):
+    return any(v["label"] == BAR or v["text"].strip() == BAR for v in vs)
+
+
+def check_nobar(path):
+    vs = views(path)
+    if not vs:
+        return "FAIL %s: the screen was not read" % path
+    return ("FAIL %s: the bar is still there" % path) if has_bar(vs) else ("ok %s: no bar" % path)
+
+
+def check_bar(path):
+    vs = views(path)
+    if not vs:
+        return "FAIL %s: the screen was not read" % path
+    return ("ok %s: the bar shows" % path) if has_bar(vs) else ("FAIL %s: no bar" % path)
+
+
+def main(argv):
+    if len(argv) < 3:
+        print(__doc__)
+        return 2
+    kind, args = argv[1], argv[2:]
+    if kind == "bubble":
+        try:
+            dpi = float(args[0])
+        except ValueError:
+            print("FAIL: the phone's screen density was not read (%r)" % args[0])
+            return 1
+        lines = [check_bubble(dpi, p) for p in args[1:]]
+    elif kind in ("row", "nobar", "bar"):
+        fn = {"row": check_row, "nobar": check_nobar, "bar": check_bar}[kind]
+        lines = [fn(p) for p in args]
+    else:
+        print(__doc__)
+        return 2
+    for line in lines:
+        print(line)
+    bad = sum(1 for line in lines if line.startswith("FAIL"))
+    print("U704 %s: %s" % (kind, "FAIL (%d)" % bad if bad else "ok"))
+    return 1 if bad or not lines else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

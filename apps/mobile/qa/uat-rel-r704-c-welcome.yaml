@@ -1,0 +1,30 @@
+# Part U704, flow 3 of 3 (after uat-rel-r704-b-erase.yaml, on the intro). R-704:
+#  P4. The welcome's words with the phone sign-in on (the QA link, as F203 does): "Continue with phone number"
+#      and "Other ways to start"; the link still opens every other way in. The old words are gone.
+appId: com.mettleup.app
+---
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- extendedWaitUntil:
+    visible: "Get stronger every week"
+    timeout: 60000
+- openLink: "mettleup://qa-signin?on=1&none=1"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Continue with phone number$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Other ways to start$"
+- assertNotVisible: ".*Try another way.*"
+- assertNotVisible: "^Continue with your phone number$"
+- assertNotVisible: 'Everything erased\.'
+- takeScreenshot: rel-704-07-welcome
+- tapOn: "^Other ways to start$"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Load demo data instead"
+- takeScreenshot: rel-704-08-other-ways

@@ -2,7 +2,7 @@
 # ensure it's looking professional and good"). Photographs the main screens in one look; part ulook in
 # run-device-qa.sh runs it twice: LOOK=light with the phone set to light (cmd uimode night no), then
 # LOOK=dark after the phone is switched to dark WITH THE APP OPEN (cmd uimode night yes), which proves
-# "Same as phone" follows the phone live. Starts on the tab bar (gate-demo, or the light run's end).
+# "Automatic" follows the phone live. Starts on the tab bar (gate-demo, or the light run's end).
 # Pictures rel-look-<LOOK>-*.png. LOOK is passed by the caller (-e LOOK=...), no default here (trap 22).
 appId: com.mettleup.app
 ---
@@ -167,13 +167,13 @@ appId: com.mettleup.app
       FIND: '^Light or dark$'
 - tapOn: "^Light or dark$"
 - extendedWaitUntil:
-    visible: "Same as phone: the app turns light or dark when your phone does."
+    visible: 'Automatic follows your phone.'
     timeout: 15000
     optional: true
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'Same as phone: the app turns light or dark when your phone does.'
+      FIND: 'Automatic follows your phone\.'
 - takeScreenshot: rel-look-${LOOK}-07-light-or-dark
 - back
 - back

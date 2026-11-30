@@ -1,6 +1,6 @@
 /**
- * Light or dark (owner, 9 Nov 2026: "it should be system default"): the member's choice — "Same as
- * phone" (the default), "Light" or "Dark" — kept where it can be read SYNCHRONOUSLY while the app is
+ * Light or dark (owner, 9 Nov 2026: "it should be system default"): the member's choice — "Automatic"
+ * (the default, follows the phone; called "Same as phone" before R-704), "Light" or "Dark" — kept where it can be read SYNCHRONOUSLY while the app is
  * still loading (expo-sqlite's key-value store, like the gym's look in theme/themeMirror.ts), so the
  * very first frame is already in the right look. PURE apart from the store and the phone's setting.
  */
@@ -13,7 +13,7 @@ export type LookChoice = 'system' | 'light' | 'dark';
 
 export const LOOK_CHOICE_KEY = 'mettleup-look';
 
-/** A saved choice, cleaned: anything else is "Same as phone". PURE. */
+/** A saved choice, cleaned: anything else is "Automatic". PURE. */
 export function cleanLookChoice(raw: unknown): LookChoice {
   return raw === 'light' || raw === 'dark' ? raw : 'system';
 }
@@ -25,7 +25,7 @@ export function resolveScheme(choice: LookChoice, phone: Scheme | null): Scheme 
   return phone ?? 'dark';
 }
 
-/** Never throws: no saved choice is "Same as phone". */
+/** Never throws: no saved choice is "Automatic". */
 export function readLookChoiceSync(): LookChoice {
   try {
     return cleanLookChoice(Storage.getItemSync(LOOK_CHOICE_KEY));
@@ -54,9 +54,15 @@ export function phoneScheme(): Scheme | null {
   }
 }
 
-/** The words for each choice (Settings → Light or dark). member-words */
+/**
+ * The words for each choice (Settings → Light or dark). member-words. R-704 (approval item 16, point 5): "Automatic",
+ * short, so the three choices sit on one row.
+ */
 export const LOOK_WORDS: Record<LookChoice, string> = {
-  system: 'Same as phone',
+  system: 'Automatic',
   light: 'Light',
   dark: 'Dark',
 };
+
+/** The line under the choices (Settings → Light or dark). member-words. R-704: the owner's words. */
+export const LOOK_HINT = 'Automatic follows your phone.';

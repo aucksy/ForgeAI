@@ -35,14 +35,14 @@ appId: com.mettleup.app
 # Google, "Join my gym", "Bring workouts", "Use without an account", then the demo. "Bring workouts" is checked
 # first, then "Use without an account" opens step 1 (checked), and Back returns here.
 # R-587 (owner, 15 Nov 2026, "drop the sign-in card"): no example bench press card here any more; the one orange
-# button is "Continue with your phone number".
+# button is "Continue with phone number".
 - assertVisible: "Get stronger every week"
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Continue with your phone number$"
+      FIND: "^Continue with phone number$"
 - assertNotVisible: "Example of a logged bench press"
-# R-587: the first screen shows only the phone number; the other ways in sit under "Try another way".
+# R-587: the first screen shows only the phone number; the other ways in sit under "Other ways to start".
 - runFlow: sub-other-ways.yaml
 # Audit Phase 4 (point 6): switchers are met where they arrive. R-277: "Bring workouts" opens its own
 # screen with "From Hevy" / "From Strong" / "A MettleUp backup". Not tapped here: a pick goes on to

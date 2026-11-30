@@ -122,7 +122,7 @@ describe('the family guard: no result line names what was left', () => {
   it('the result lines are the plain ones from the design', () => {
     expect(ERASE_WORDS.doneStartOver).toBe('This phone is cleared.');
     expect(ERASE_WORDS.doneDelete).toBe('Your account is deleted.');
-    expect(ERASE_WORDS.doneErase).toBe('Everything is erased.');
+    expect(ERASE_WORDS.doneErase).toBe('Everything erased.');
     // G5 feel review round 2: the button says "Try again", so the line does not say it a second time.
     expect(ERASE_WORDS.failed).toBe('Something went wrong.');
     expect(ERASE_WORDS.failed).not.toMatch(/try again/i);
@@ -349,7 +349,7 @@ describe('R-680: the older "Delete my account" (Settings, Backup and restore) sa
 
 describe('R-680 fix 1 and 2 (G5 pictures, 30 Nov 2026): the erase card says one thing at a time', () => {
   // Before: while the done line showed, the card still said "Erasing…", "Deletes everything on this phone…",
-  // "Everything is erased." and "Your training is stored on this phone." at once (rel-r632-07); after a failure
+  // "Everything erased." and "Your training is stored on this phone." at once (rel-r632-07); after a failure
   // it still said "Deletes everything…" and "Your training is stored on this phone." (rel-r632-03 / -04).
   it('picks one state: done beats erasing beats failed beats normal', () => {
     expect(eraseCardState({ erasing: false, done: false, failed: false })).toBe('normal');

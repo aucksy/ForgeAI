@@ -239,7 +239,7 @@ function deviceSteps(): EraseStep[] {
             const { useRestAlertPrefs } = await import('@/tracker/store/restAlertPrefsStore');
             useRestAlertPrefs.setState(useRestAlertPrefs.getInitialState(), true);
           },
-          // Light or dark back to "Same as phone": saved here; shown once the welcome screen is up
+          // Light or dark back to "Automatic": saved here; shown once the welcome screen is up
           // (onboardingStore). Shown now, the app re-draws from its root while the Erase screen still waits
           // to say what was left behind.
           async () => {

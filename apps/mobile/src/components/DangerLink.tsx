@@ -2,6 +2,9 @@
  * Audit Phase 7 (packet B, docs/DESIGN-LANGUAGE.md "Buttons"): the ONE destructive control — a
  * red text link. It never deletes on its own: the caller asks first (`askConfirm`, the app's own
  * sheet) or offers Undo. 48 dp tall to the finger; says what it does ("Discard workout").
+ *
+ * R-704 (approval item 16, point 3): `PlainLink` is the same link in ink, for a step that loses none of the
+ * member's own data (Remove demo data), so red keeps meaning "you lose your own data".
  */
 import { Pressable, Text } from 'react-native';
 
@@ -16,7 +19,7 @@ export interface DangerLinkProps {
   disabled?: boolean;
 }
 
-export function DangerLink({ label, onPress, accessibilityLabel, disabled }: DangerLinkProps) {
+function TextLinkButton({ label, onPress, accessibilityLabel, disabled, ink }: DangerLinkProps & { ink: string }) {
   return (
     <Pressable
       onPress={() => {
@@ -36,7 +39,16 @@ export function DangerLink({ label, onPress, accessibilityLabel, disabled }: Dan
         opacity: disabled ? 0.5 : pressed ? 0.7 : 1,
       })}
     >
-      <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.criticalText, textAlign: 'center' }}>{label}</Text>
+      <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: ink, textAlign: 'center' }}>{label}</Text>
     </Pressable>
   );
+}
+
+export function DangerLink(props: DangerLinkProps) {
+  return <TextLinkButton {...props} ink={color.criticalText} />;
+}
+
+/** The same link in the normal text colour (R-704). */
+export function PlainLink(props: DangerLinkProps) {
+  return <TextLinkButton {...props} ink={color.ink} />;
 }

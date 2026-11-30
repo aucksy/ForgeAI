@@ -32,6 +32,7 @@ import { HelpReply } from '@/components/feedback/HelpReply';
 import { dotNumber, HELP_HISTORY_WORDS, unreadQuestions, unreadReplies, unreadWords } from '@/lib/helpHistory';
 import { checkHelpReplies, useHelpHistory } from '@/lib/helpHistoryStore';
 import {
+  bottomClearFor,
   DRAG_SLOP,
   FEEDBACK_BUTTON_SIZE,
   FEEDBACK_BUTTON_WORDS,
@@ -81,8 +82,9 @@ export function FeedbackButtonHost() {
   }, []);
 
   const room: ScreenRoom = useMemo(
-    () => ({ width, height, insetTop: insets.top, insetBottom: insets.bottom }),
-    [width, height, insets.top, insets.bottom],
+    // R-704: a tab screen keeps its tab bar clear; any other screen only one pinned main button.
+    () => ({ width, height, insetTop: insets.top, insetBottom: insets.bottom, bottomClear: bottomClearFor(pathname) }),
+    [width, height, insets.top, insets.bottom, pathname],
   );
   const shows = loaded && sheetFor == null && showsFloatingButton({ pathname, enabled, keyboardOpen: kb != null, unread });
 
@@ -191,9 +193,8 @@ function FloatingButton({
           width: 48,
           height: 48,
           borderRadius: radius.pill,
-          // UAT A-01: half of it sits behind the screen edge, so the icon sits in the half that shows.
-          alignItems: spot.side === 'left' ? 'flex-end' : 'flex-start',
-          paddingHorizontal: 3,
+          // R-704: the whole button shows, so the icon sits in its middle.
+          alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: color.surfaceRaised,
           borderWidth: 1,
@@ -205,8 +206,8 @@ function FloatingButton({
         }}
       >
         <Icon name="chat" size={18} color={color.accent} />
-        {/* Half the button sits behind the screen edge (PEEK): the dot goes on the half that shows. */}
-        <UnreadDot count={unread} at={spot.side === 'left' ? { right: -2, top: -6 } : { left: -2, top: -6 }} />
+        {/* R-704: the dot sits on the top corner away from the edge, where the whole button shows. */}
+        <UnreadDot count={unread} at={spot.side === 'left' ? { right: -4, top: -4 } : { left: -4, top: -4 }} />
       </Pressable>
     </Animated.View>
   );

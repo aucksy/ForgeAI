@@ -91,7 +91,7 @@ export type StartButton = 'phone' | 'otherWays' | 'google' | 'useWithout' | 'joi
 /**
  * Which ways in the first screen shows, top to bottom. PURE.
  * R-587 (owner, 15 Nov 2026: "the only option that they should see is the phone number login, and other options may
- * be hidden"): with the phone sign-in on, only "Continue with your phone number" and the "Try another way" link; the
+ * be hidden"): with the phone sign-in on, only "Continue with phone number" and the "Other ways to start" link; the
  * link opens every other way (Google when this build can sign in, Join my gym, Bring workouts, Use without an
  * account, the demo). `others` is open too when this phone keeps its own workouts (after "Remove demo data"): that
  * member is not new and is told to tap "Use without an account". Off: the R-277 screen exactly as before.

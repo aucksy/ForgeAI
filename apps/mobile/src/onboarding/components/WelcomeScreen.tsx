@@ -35,7 +35,7 @@
  *   - "Bring workouts": From Hevy / From Strong (the import opens after Start training, as before) and
  *     "A MettleUp backup" (the "Restore from a backup" view, RestoreBackupPanel).
  * R-587 (owner, 15 Nov 2026): with the phone sign-in on (phoneSignIn.PHONE_SIGN_IN_ON), the first screen shows only
- * "Continue with your phone number" and a "Try another way" link; the link opens every other way in underneath
+ * "Continue with phone number" and an "Other ways to start" link; the link opens every other way in underneath
  * (welcomeStart.startButtons), each working exactly as before. A found member who goes straight into the gym
  * The bench press example card (R-277 WelcomeSetCard) is gone from this screen (owner, 15 Nov 2026: "drop the
  * sign-in card"): the first welcome screen already shows one. A found member who goes straight into the gym
@@ -93,6 +93,7 @@ import {
   type WelcomeProblem,
   type WelcomeStep,
 } from '../welcomeSteps';
+import { ErasedNote } from './ErasedNote';
 import { RadioList, type RadioOption } from './RadioList';
 import { SIGN_IN } from '../phoneSignIn';
 import { usePhoneSignInShown, useStraightIn } from '../phoneSignInApi';
@@ -265,9 +266,9 @@ export function WelcomeScreen() {
   const pillsSideBySide = width / Math.max(1, fontScale) >= 340;
   const configured = useAccount((s) => s.configured);
   const inGym = useGymShop((s) => s.link != null);
-  // F203: "Continue with your phone number" (off in store builds: nothing on this screen changes then).
+  // F203: "Continue with phone number" (off in store builds: nothing on this screen changes then).
   const phoneOn = usePhoneSignInShown();
-  // R-587: "Try another way" opened (every other way in shows under the phone button).
+  // R-587: "Other ways to start" opened (every other way in shows under the phone button).
   const [othersOpen, setOthersOpen] = useState(false);
   // R-587: a found member is being taken straight into the gym.
   const entering = useStraightIn((s) => s.gymName);
@@ -447,7 +448,7 @@ export function WelcomeScreen() {
           goView('main');
           return true;
         }
-        // R-587: an opened "Try another way" closes first.
+        // R-587: an opened "Other ways to start" closes first.
         if (othersOpen && kept === 0) {
           setOthersOpen(false);
           return true;
@@ -525,7 +526,7 @@ export function WelcomeScreen() {
       : 'Fills the app with a sample member and 13 weeks of made-up training, for showing MettleUp off. You can remove it any time.';
 
   const text = STEP_TEXT[step];
-  // R-587: the ways in this first screen shows (only the phone and "Try another way" until that is opened).
+  // R-587: the ways in this first screen shows (only the phone and "Other ways to start" until that is opened).
   const shown = startButtons({ phoneOn, others: othersOpen || kept > 0, googleShown });
   const has = (b: StartButton): boolean => shown.includes(b);
 
@@ -675,6 +676,9 @@ export function WelcomeScreen() {
               </View>
 
               <View style={{ gap: space.md }}>
+                {/* R-704: right after a full erase, "Everything erased." for a few seconds, just above the buttons
+                    (over the empty gap; it takes no taps). */}
+                <ErasedNote style={{ position: 'absolute', bottom: '100%', left: 0, right: 0, marginBottom: space.md }} />
                 {kept > 0 ? (
                   <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 19 }}>{keptWorkoutsLine(kept)}</Text>
                 ) : null}
@@ -686,7 +690,7 @@ export function WelcomeScreen() {
                 ) : null}
 
                 {/* F203 / R-587: with its switch on, the phone number is the one orange button, and every other way
-                    in waits under "Try another way". Off: exactly as before (welcomeStart.startButtons). */}
+                    in waits under "Other ways to start". Off: exactly as before (welcomeStart.startButtons). */}
                 {has('phone') ? (
                   <View pointerEvents={googleRestoring ? 'none' : 'auto'} style={{ opacity: googleRestoring ? 0.5 : 1 }}>
                     <OrangePill label={SIGN_IN.button} onPress={() => goView('phone')} />
