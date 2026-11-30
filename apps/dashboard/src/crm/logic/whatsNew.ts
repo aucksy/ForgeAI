@@ -825,7 +825,7 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     id: 'pending-online-receipts-any-page',
     lines: [
       {
-        text: 'When a member pays a payment link later, for example from home, the receipt is now made by itself while any page of the admin panel is open. Before, it waited until someone opened Today.',
+        text: 'When a member pays later through a payment link, for example from home, the admin panel now makes the receipt by itself on any page. Before, it waited until someone opened Today.',
       },
     ],
   },

@@ -99,7 +99,7 @@ export function holdChannel(o: { hasCard: boolean; quiet: boolean; restSound: Re
 
 /** R-775: the words of the countdown's end, the same on both phones. PURE. */
 export function holdAlertWords(name: string, goalSec: number): { title: string; body: string } {
-  return { title: "Time's up", body: `${name}: ${goalSec} s hold time is up.` };
+  return { title: "Time's up", body: `${name}: your ${goalSec} s hold is over.` };
 }
 
 /** R-775 (G2 A4): the sheet whose countdown the scheduled alert belongs to. */

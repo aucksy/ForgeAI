@@ -102,7 +102,7 @@ describe('R-775 hold alert: pure parts', () => {
     const m = await load('android');
     const w = m.holdAlertWords('Plank', 60);
     expect(w.title).toBe("Time's up");
-    expect(w.body).toBe('Plank: 60 s hold time is up.');
+    expect(w.body).toBe('Plank: your 60 s hold is over.');
     expect(`${w.title} ${w.body}`).not.toMatch(/done|Tap to rest/i);
   });
 
@@ -156,7 +156,7 @@ describe.each(['android', 'ios'] as const)('R-775 hold alert on %s', (os) => {
     expect(all).toHaveLength(1);
     const r = all[0]!;
     expect(r.content.title).toBe("Time's up");
-    expect(r.content.body).toBe('Plank: 60 s hold time is up.');
+    expect(r.content.body).toBe('Plank: your 60 s hold is over.');
     expect((r.content.data as { kind: string }).kind).toBe('hold');
     expect(r.trigger.type).toBe('date');
     expect(r.trigger.date).toBe(endsAt);
@@ -210,7 +210,7 @@ describe.each(['android', 'ios'] as const)('R-775 hold alert on %s', (os) => {
     const all = holdSchedules();
     expect(all).toHaveLength(1);
     expect(all[0]!.content.title).toBe("Time's up");
-    expect(all[0]!.content.body).toBe('Plank: 60 s hold time is up.');
+    expect(all[0]!.content.body).toBe('Plank: your 60 s hold is over.');
     if (os === 'ios') expect(all[0]!.trigger).toBeNull();
     else expect(all[0]!.trigger).toEqual({ channelId: 'rest-over-sound' });
   });

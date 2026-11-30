@@ -102,7 +102,7 @@ export function CollectOnline(p: CollectOnlineProps) {
         // R-775 (D-66): this desk still holds the payment for CLAIM_MS (5 minutes), so no sweep can make the
         // receipt before then: one more sweep just after, on whatever page is open; the 5-minute check covers the rest.
         sweepSoon(CLAIM_MS + 15_000);
-        setError(t('Paid online, but the receipt was not saved here. It is made by itself within 10 minutes while the admin panel is open.'));
+        setError(t('The member paid online, but the receipt was not saved. The admin panel makes it by itself within 10 minutes if it stays open.'));
       } finally {
         saving.current = false;
       }

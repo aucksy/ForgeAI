@@ -14,7 +14,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const SRC = path.resolve(__dirname, '..', '..', 'src', 'crm');
 const read = (p: string): string => fs.readFileSync(path.join(SRC, p), 'utf8');
 
-const NEW_WORDS = 'Paid online, but the receipt was not saved here. It is made by itself within 10 minutes while the admin panel is open.';
+// G5 member-words pass: a full sentence with who paid, and the panel (not "it is made") does the work.
+const NEW_WORDS = 'The member paid online, but the receipt was not saved. The admin panel makes it by itself within 10 minutes if it stays open.';
 const OLD_WORDS = 'Paid online, but the receipt was not saved here. It will be made by itself in a minute.';
 
 type Job = {
