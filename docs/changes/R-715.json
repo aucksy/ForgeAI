@@ -62,27 +62,27 @@
    }
   },
   "G4_build": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "Commits 3c2505d1d (tests first), 9ecbf7e3d (build), ca5519c81 (key check job), a220697fe (review fixes). CI 46371001540 on a220697fe: success; CI 46369327628 on ca5519c81: success. iPhone build 46371494715 on a220697fe: success."
   },
   "G5_review": {
-   "done": false,
-   "evidence": "",
+   "done": true,
+   "evidence": "Code review by a fresh helper at high: 5 findings, 1 fixed (Plus page waits for the saved plan on iPhone, a220697fe), 1 removed (fragile assertNotVisible), 3 written down (gym end-of-plan locks have no effect on iPhone; AccountCard words if phone sign-in were ever off; new swipe-back screens fine). Feel review: 1 fresh-eyes-screens reviewer, 15 findings on 9 pictures; none in R-715 scope (finding 1, rest bar gone after the swipe, is the flow pressing Skip rest first); the shared-screen ones go to a follow-up card. Words: 5 new lines read with member-words, 1 rewritten (welcome backup note, a220697fe).",
    "checks": {
-    "pictures": "",
-    "screen_facts": "",
-    "feel_review": "",
-    "words": ""
+    "pictures": "iPhone run 46371494715 (iPhone 17 Pro Max, iOS 26.5): 17 pictures, ios-01..08, ios-10..16, launch-light, launch-dark; each read by eye.",
+    "screen_facts": "By eye on the 9 changed-path pictures: amount lifted shown twice during rest (shared, older); clock unlabelled once a set is logged (shared, older); no new repeats from R-715.",
+    "feel_review": "fresh-eyes-screens, moment line: member between sets, 60-90 s, one glance. 15 findings, 0 in R-715 scope, 0 fixed here, all written down.",
+    "words": "member-words on 5 lines: welcome backup note rewritten to name Settings > Backup and restore > Download my data; under-18 line, not-on-iPhone note, App Store name, account card line kept."
    }
   },
   "G6_proven": {
    "done": false,
-   "evidence": "",
+   "evidence": "iPhone run 46371494715: one full workout driven by Maestro on the simulator, every step green: start (ios-10), set 1 and rest (ios-11), set 2 and rest (ios-12), edge swipe stays on the workout (ios-13), finish sheet (ios-14), summary (ios-15), today on Profile with 2 sets and 1,050 kg (ios-16). Welcome shows phone sign-in only (ios-02). Dark and light launch pictures caught on the first try. Unit tests r715Iphone.test.ts green in CI 46371001540. Open: life events on iPhone and a real-device sound and buzz check.",
    "checks": {
     "life_events": "",
-    "regression_30d": "",
-    "untested_neighbours": "",
-    "new_person": "",
+    "regression_30d": "Maestro first screens (all 4 tabs and Settings) plus the full workout on a220697fe, run 46371494715, all green.",
+    "untested_neighbours": "Rest-over sound and buzz on iPhone proven by unit test only; the simulator has no speaker or buzz to photograph.",
+    "new_person": "Fresh install with clearState in run 46371494715: welcome, demo data, workout, history.",
     "paired": ""
    }
   },
@@ -105,6 +105,13 @@
    "A": 9,
    "B": 8,
    "C": 7
+  },
+  {
+   "at": "2026-11-30T14:20+05:30",
+   "gate": "G4-G6",
+   "A": 1,
+   "B": 2,
+   "C": 15
   }
  ],
  "escapes": []
