@@ -7,6 +7,8 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+STATE 01 Dec 02:33: R-764 D-46 built (1688d2381, CI 46510449052 green; iPhone build + pictures + phone test open). Tracker item 33. Typecheck on main green again (R-725 fixed). Waiting: a20d9b D-24, ae5bf9 R-716 proof run, a7ffe3 R-720, a9f671 drag, a2ab46 F249, a249411 R-764 G5 review. Next: D-66, A-62, C-81, C-88.
+
 STATE 1 Dec 01:00 (real time; the 02:05 line below was mis-timed): R-731 forgotten-workout pause DONE (f56c91697; iPhone rerun 46484165807 passed, no serious find; feel follow-ups: paused notification has no reason/label/Resume). Tracker v495 item 32 R-731. D-46 outbox helper started (Full lane). Waiting: ae5bf9 R-716, a7ffe3 R-720, a9f671 drag, a2ab46 F249, a20d9b D-24. Next: D-66, A-62, C-81, C-88.
 
 STATE 1 Dec 02:05: R-756 done (server test dates relative, CI 46494018186 green; founding offer test breaks 1 Apr 2027). Tracker v494: Release approval items 29 R-727, 30 R-729, 31 R-756. Waiting helpers: a195c2 (iPhone run 46484165807, SERIOUS if it fails), ae5bf9 (R-716 Photos), a7ffe3 (R-720), a9f671 (drag), a2ab46 (F249), a20d9b (D-24), a8d0ca (feel). Next: D-46, D-66, A-62, C-81, C-88.

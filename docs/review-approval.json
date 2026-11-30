@@ -1,6 +1,15 @@
 {
   "items": [
     {
+      "num": 33,
+      "title": "Background sends are kept and tried again (rest-notification Done, leave note, gym and team replies, Health removals, cloud copy)",
+      "status": "Not reviewed yet · built 1 Dec, not released",
+      "reviewed": false,
+      "ui": true,
+      "imgs": [],
+      "html": "<p><b>What changed (R-764, D-46).</b> Work the phone sends on its own is no longer lost after one failure. It is kept and tried again.</p><ul><li>Tap Done on the rest notification too late: the set row now says \"This set wasn't saved from the notification. Tick it here.\" Before, it failed silently.</li><li>A gym leave note that could not be sent still shows after the app restarts (iPhone too).</li><li>Members still get a pop-up when their gym replies, even if the push message was lost.</li><li>Replies from the MettleUp team are checked about every 15 minutes, even with the app closed.</li><li>Health Connect removals, help ratings and records rebuilds are kept and tried again after a failure (records rebuilds on iPhone too).</li><li>Cloud copy and gym data are tried again as soon as the internet comes back (iPhone too).</li></ul><p class=\"note\">Proven: cloud type check and all unit tests green (run 46510449052). Not proven yet: the iPhone build, screen pictures, the fresh-eyes review and a real-phone test (app closed, lost push, offline then online). Left for later cards: a late tap logged on the watch, the reply marker after leaving a gym, and the privacy-notice words about ratings (those need your words).</p>"
+    },
+    {
       "num": 32,
       "title": "A forgotten workout pauses itself after an hour (R-731)",
       "status": "Not reviewed yet · built 1 Dec, not released",
