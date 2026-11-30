@@ -11,7 +11,7 @@
   "findings": [
     "R-688 G5 picture read, 30 Nov 2026 ~06:30 IST (phone run 46325202638, owner profile): the 'Finish workout?' sheet says '3 exercises · 6 sets · 9 min'; the next screen's kg card says 'See each exercise (4)'. A member who just read 3 sees 4."
   ],
-  "approved_by": "Light lane: no yes needed. Overnight 29 Nov ~22:17 IST: 'you keep implementing the fixes basis your best decisions'. Built on my pick - review.",
+  "approved_by": "Light lane: no yes needed. Overnight 29 Nov ~22:17 IST: 'you keep implementing the fixes basis your best decisions'. Built on my pick - review. | Owner 30 Nov 2026 ~08:15 IST, Fix Approvals page v16, items 14-19: \"I am good with all items 14 to 19 ... Now I don't need to see them, I'm just relying on your decisions. And in the decision tracker, keep this decision as same, that I said yes because I'm trusting your decisions.\" TRUST YES: he approved Claude's picks without seeing pictures (item 19 had none). If a UI problem shows up later in these picks, it is Claude's decision, not a miss in his review. Covers item 17a.",
   "status": "active",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],

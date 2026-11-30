@@ -12,7 +12,7 @@
     "Approval page item 14 A1-A6 (feel review of R-634 slice 1 pictures, 29 Nov 2026)",
     "Approval page item 15 B1-B6 (same review); B7 and the Calendar line of A3 wait for R-688 (calendar.tsx)"
   ],
-  "approved_by": "Overnight pick, not his yes. His words 29 Nov 2026 ~22:18 IST: \"Yo, I'm going to sleep, so you keep implementing the fixes basis your best decisions. I'll review them in the morning\". Hard rule of 29 Nov: members never see the app's own rare trouble. Built on main, not released; on the approval page as Built on my pick - review.",
+  "approved_by": "Overnight pick, not his yes. His words 29 Nov 2026 ~22:18 IST: \"Yo, I'm going to sleep, so you keep implementing the fixes basis your best decisions. I'll review them in the morning\". Hard rule of 29 Nov: members never see the app's own rare trouble. Built on main, not released; on the approval page as Built on my pick - review. | Owner 30 Nov 2026 ~08:15 IST, Fix Approvals page v16, items 14-19: \"I am good with all items 14 to 19 ... Now I don't need to see them, I'm just relying on your decisions. And in the decision tracker, keep this decision as same, that I said yes because I'm trusting your decisions.\" TRUST YES: he approved Claude's picks without seeing pictures (item 19 had none). If a UI problem shows up later in these picks, it is Claude's decision, not a miss in his review. Covers items 14+15.",
   "status": "active",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],

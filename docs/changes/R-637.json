@@ -7,7 +7,7 @@
     "O-36",
     "F250"
   ],
-  "approved_by": "Owner 28 Nov 2026: \"I'm okay with the design\" (page version 5) after \"keep the rest timer button on the right\", \"the date may be on the foreground ... the body part may go in the menu\" and \"the menu also has the rest timer changer. I don't understand the need of it.\"",
+  "approved_by": "Owner 28 Nov 2026: \"I'm okay with the design\" (page version 5) after \"keep the rest timer button on the right\", \"the date may be on the foreground ... the body part may go in the menu\" and \"the menu also has the rest timer changer. I don't understand the need of it.\" | Owner 30 Nov 2026 ~08:15 IST, Fix Approvals page v16, items 14-19: \"I am good with all items 14 to 19 ... Now I don't need to see them, I'm just relying on your decisions. And in the decision tracker, keep this decision as same, that I said yes because I'm trusting your decisions.\" TRUST YES: he approved Claude's picks without seeing pictures (item 19 had none). If a UI problem shows up later in these picks, it is Claude's decision, not a miss in his review. Covers item 19d.",
   "status": "active",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "dark": false,
