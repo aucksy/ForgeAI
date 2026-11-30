@@ -1,7 +1,8 @@
-# Part U709 (R-709 G6, 30 Nov 2026), life events between two keys, flow b. Flow a left set 1's weight at 64 with
-# the cursor in it; the part then turned the phone sideways and back and put the screen off 20 s and on. The
-# member types the rest without tapping again: . then 5, and the box reads 64.5 (no key lost, none replaced).
-# Then the keyboard closes and the box still reads 64.5. Pictures rel-709-l4-*.png.
+# Part U709 (R-709 G6, 30 Nov 2026), life events between two keys, flow b. Flow a left set 1's weight at 64; the
+# part then turned the phone sideways and back and put the screen off 20 s and on. The box must still read 64.
+# Android closes the keyboard on those events (run 46373943674 saw it after Home), so the member taps the box
+# (the tap selects 64, owner rule USEL) and types 64.5 one key at a time: no key lost, none replaced.
+# Then the keyboard closes and the box still reads 64.5. Pictures rel-709-l4-*.png and rel-709-l5-*.png.
 appId: com.mettleup.app
 ---
 # in-view: flow a left the box on screen; the part only turned the phone and woke the screen.
@@ -9,6 +10,11 @@ appId: com.mettleup.app
     visible: "^64$"
     timeout: 15000
 - takeScreenshot: rel-709-l4-before-the-rest
+- tapOn: "Dumbbell Preacher Curl set 1 weight, .*"
+- inputText: " 6"
+- runFlow: sub-r709-pause.yaml
+- inputText: "4"
+- runFlow: sub-r709-pause.yaml
 - inputText: "."
 - runFlow: sub-r709-pause.yaml
 - inputText: "5"

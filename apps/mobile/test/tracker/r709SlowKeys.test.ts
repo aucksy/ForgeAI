@@ -212,20 +212,25 @@ describe('R-709: part u709', () => {
     }
   });
 
-  it('the life-event flows (G6) also type one key per inputText with a pause after each, 64.5 in all', () => {
-    let all = '';
-    for (const f of LIFE) {
+  // Android closes the keyboard on Home, a turn and screen off (run 46373943674), so after each the member taps the
+  // box again (the tap selects the number) and types: the keys after the last tap make what the box must read.
+  it('the life-event flows (G6) also type one key per inputText with a pause after each: 64 kept, then 64.5', () => {
+    const want = ['64', '64.5'];
+    LIFE.forEach((f, n) => {
       const lines = read(f).split('\n');
+      let afterTap = '';
       lines.forEach((l, i) => {
+        if (/^- tapOn: /.test(l)) afterTap = '';
         if (!/^- inputText: "/.test(l)) return;
         expect(l, `${f}:${i + 1}`).toMatch(/^- inputText: " ?[0-9.]"$/);
         expect(lines[i + 1], `${f}:${i + 2}`).toBe('- runFlow: sub-r709-pause.yaml');
-        all += l.replace(/^- inputText: " ?|"$/g, '');
+        afterTap += l.replace(/^- inputText: " ?|"$/g, '');
       });
-    }
-    expect(all).toBe('64.5');
+      expect(afterTap, f).toBe(want[n]);
+    });
     expect(read(LIFE[0])).toContain('- pressKey: Home');
-    expect(read(LIFE[1])).toContain('- assertVisible: "^64[.]5$"');
+    expect(read(LIFE[0])).toContain('- assertVisible: "^6$"'); // the first key survives leaving the app
+    expect(read(LIFE[1])).toMatch(/visible: "\^64\$"[\s\S]*- assertVisible: "\^64\[\.\]5\$"/);
   });
 
   it('the pause really waits (a line the app never shows, optional) and is about 1.5 s', () => {

@@ -39,8 +39,12 @@ appId: com.mettleup.app
 - inputText: "7"
 - runFlow: sub-r709-pause.yaml
 - assertVisible: "^17$"
-- assertVisible: "^8[.]5$"
+# Run 46373943674 (font 2.0): the speed box had scrolled above the screen's edge; scroll back to it.
 - hideKeyboard
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^8[.]5$"
 - takeScreenshot: rel-709-b3-incline-17
 # ---- The same set's distance and time boxes (the set row's shared box; G6 untested neighbours, 30 Nov 2026).
 # The time box shows the digits typed while it has the cursor (0:24 once it closes).

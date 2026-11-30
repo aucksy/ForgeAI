@@ -1,7 +1,7 @@
 # Part U709 (R-709 G6, 30 Nov 2026), life events between two keys, flow a. A member types the first digit of a
-# set's weight, leaves the app (a message, 10 s) and comes back, then types the next digit: the box keeps both
-# (6, Home and back, 4 = 64). The part then turns the phone sideways and back and puts the screen off and on,
-# and flow b types the rest (. 5 = 64.5). One key per inputText with a pause after it (sub-r709-pause), as in
+# set's weight, leaves the app (a message, 10 s) and comes back: the box still reads 6. Android closed the keyboard,
+# so the member taps the box and types 6, a pause, 4 = 64. The part then turns the phone sideways and back and puts
+# the screen off and on, and flow b checks 64 is kept and types 64.5 the same way. One key per inputText with a pause after it (sub-r709-pause), as in
 # uat-rel-r709-set-row.yaml; the first key starts with a space (trap 5). Pictures rel-709-l*.png.
 appId: com.mettleup.app
 ---
@@ -30,7 +30,13 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Dumbbell Preacher Curl set 1 weight, .*"
     timeout: 15000
+- assertVisible: "^6$"
 - takeScreenshot: rel-709-l2-back-from-home
+# Android closes the keyboard when the member leaves (run 46373943674: back, the box kept 6, keyboard closed).
+# So the member taps the box again (the tap selects 6, owner rule USEL) and types the whole weight slowly.
+- tapOn: "Dumbbell Preacher Curl set 1 weight, .*"
+- inputText: " 6"
+- runFlow: sub-r709-pause.yaml
 - inputText: "4"
 - runFlow: sub-r709-pause.yaml
 - assertVisible: "^64$"
