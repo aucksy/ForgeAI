@@ -1,0 +1,83 @@
+{
+  "id": "R-701",
+  "framework": 3,
+  "title": "Fixing a wrong weigh-in no longer asks 'Keep it?' against the very number being replaced",
+  "lane": "standard",
+  "family": "the body-weight typo question compares the new weigh-in with the weigh-in the save is about to replace",
+  "touches": [
+    "screen",
+    "numbers"
+  ],
+  "findings": [
+    "FIX-QUEUE #146, audit family C-86 (cause_key typo-check-counts-replaced-weigh-in), member FN-A5-phone-tracker-engine-1-01 (S3, journey J-F-phone-904-05): today's weigh-in saved as 765 kg by mistake; typing 76.5 on Add measures asks '76.5 kg - that's far below your last (765 kg). Keep it?', comparing with the entry the save replaces."
+  ],
+  "approved_by": "Standard lane: no yes needed. Overnight 29 Nov ~22:17 IST: 'you keep implementing the fixes basis your best decisions'. Built on my pick - review.",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/tracker/engine/bodyCheck.ts (the comparison weigh-in rule in lastBefore only)",
+    "apps/mobile/test/tracker/r701WeighInTypo.test.ts (new)",
+    "docs/changes/R-701.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: bodyWeightTypo() in apps/mobile/src/tracker/engine/bodyCheck.ts picks 'your last' with lastBefore(): the latest weigh-in ON OR BEFORE the chosen day (dateISO <= day). The body_weight table holds one weigh-in per day (ON CONFLICT(date_iso) in userRepo.logBodyWeight), so a save on a day that already has one REPLACES it, yet lastBefore still counts that day's entry. How searched (origin/main d1ba91eff): git grep bodyWeightTypo / lastBefore / 'your last' / 'far below' / 'Keep it?' over apps/ and deploy/ (all surfaces); git grep of body-weight writers (logBodyWeight, saveDayEntries, body_weight) over apps/mobile/src; git grep weigh/weight over apps/dashboard/src, deploy/panel, apps/hq, the watch modules. Siblings with the same cause (both go through the one engine function): (1) phone Add measures (app/measures/add.tsx line 224), today's own re-weigh: the reported case; (2) phone Add measures for an EARLIER day that already has a weigh-in (same line; the 'Replace 765 kg on ...?' question is asked, but the typo question before it still compares with 765); (3) phone Body history edit sheet (app/measures/index.tsx line 222) moving an entry to a day that already has another weigh-in: excludeId leaves out the entry being edited but not the other day's entry that the edit replaces (otherOn() then asks 'Replace it with this one?'). Not siblings: the workout set typo question (tracker/services/setTick.ts typoCheck) compares with PRIOR workouts' bests, never with the set being changed; the dashboard and admin panel body measures (apps/dashboard/src/crm/logic/bodyMeasures.ts) have no typo question; the watch has no weigh-in; Health Connect import asks nothing; measurements (waist, chest) have no typo question. Fix removes the cause in the one shared engine rule: the weigh-in on the chosen day itself is never 'your last' (the save replaces it), so all three siblings are fixed at once and no screen file changes. Guard: r701WeighInTypo.test.ts checks the rule on worked weigh-ins for all three sibling cases, plus a family check that every file under apps/mobile/src that calls bodyWeightTypo is one of the two known screens and none picks its own comparison weigh-in."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "[F] answers (Standard: no design note). Sees: fixing a wrong weigh-in on the same day saves with no typo question, or asks only against a weigh-in from ANOTHER day; a real typo still asks, compared with the latest other day. Must NOT see: a typo question that names the number being replaced as 'your last'; any change to the question's words; any change to the 'Replace ... ?' question for an earlier day; a real typo (80 -> 800) saved with no question. Example numbers (kg, metric): empty history, 80 -> no question; empty history, 800 -> '800 kg - that's not a usual body weight. Keep it?'; only entry is today's 765, type 76.5 today -> no question (before: 'far below your last (765 kg)'); 28 Nov 80 + today 30 Nov 82, type 800 today -> '800 kg - that's 10x your last' compared with 80 (before: 9.5x, with 82); 28 Nov 76 + today 765, type 76.5 today -> no question; 26 Nov 76 + 27 Nov 765, pick 27 Nov and type 76.5 -> no typo question, the Replace question still comes; edit sheet: entry 29 Nov 76.4 moved to 30 Nov which holds 765, with 28 Nov 76 -> no question; 29 Nov 765 kept and today 30 Nov typed 76.5 -> still asks 'far below your last (765 kg)', because yesterday's entry stays. Day edge (member's own day, Asia/Kolkata in CI): at 23:55 on 29 Nov, fixing 29 Nov's 765 to 76.5 -> no question; at 00:05 on 30 Nov the same 76.5 is a new day, 29 Nov's 765 stays -> asks against 765.",
+      "checks": {
+        "moment": "A member on Add measures, often in the morning or at the gym, sees a wrong weigh-in from earlier today (765 instead of 76.5) and types the right number to fix it. One glance: they expect it to save, not to be asked whether 76.5 is a typo of the mistake they are fixing.",
+        "picture": "Today: Add measures (app/measures/add.tsx) Save with today's weigh-in already 765 kg shows the pop-up '76.5 kg - that's far below your last (765 kg). Keep it?' [Keep it] [Fix it]. After: Save goes straight back to Body, no pop-up. Nothing else on the screen changes (no new text, box or button); the pop-up words stay the same where it still shows.",
+        "leader": ""
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": "Standard lane: no goldfish round."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Written from the card lines before the build: apps/mobile/test/tracker/r701WeighInTypo.test.ts (12 checks). Six are marked it.fails because the old rule gives the wrong answer (so main stays green while they wait): only entry is today's 765, fix to 76.5 -> no question; 28 Nov 76 + today 765, fix to 76.5 -> no question; 28 Nov 80 + today 82, type 800 -> 10x against 80 (old: 9.5x against 82); earlier day 27 Nov 765 fixed to 76.5 -> no question; edit sheet 29 Nov 76.4 moved onto 30 Nov 765 -> no question; 23:55 on 29 Nov fixing that day's 765 -> no question. Six are plain checks that already hold and must keep holding: empty history 80 and 800; yesterday's 765 stays so 76.5 today still asks against 765; a later-only weigh-in is still compared; 00:05 on 30 Nov is a new day; the family check that only Add measures and the edit sheet call bodyWeightTypo, each with the full history it read. Why the six fail on the old code (bodyCheck.ts lastBefore keeps h.dateISO <= day, so the chosen day's own entry is the last one): worked by hand above. Days use the member's own clock (fake time from local date parts), so the edge checks hold under both CI zones, Asia/Kolkata and America/New_York.",
+      "checks": {
+        "examples": "Worked weigh-ins (kg), input -> answer -> compared with: [] + 80 -> none -> nothing; [] + 800 -> odd -> nothing; [30 Nov 765] + 76.5 on 30 Nov -> none -> nothing (old: low vs 765); [28 Nov 76, 30 Nov 765] + 76.5 on 30 Nov -> none -> 28 Nov 76 (old: low vs 765); [28 Nov 80, 30 Nov 82] + 800 on 30 Nov -> 10x -> 28 Nov 80 (old: 9.5x vs 82); [26 Nov 76, 27 Nov 765] + 76.5 on 27 Nov -> none -> 26 Nov 76 (old: low vs 765); edit c [28 Nov 76, 29 Nov 76.4 (c), 30 Nov 765] + 76.4 onto 30 Nov -> none -> 28 Nov 76 (old: low vs 765); [28 Nov 76, 29 Nov 765] + 76.5 on 30 Nov -> low -> 29 Nov 765 (unchanged, the entry stays); [30 Nov 80] + 800 on 20 Nov -> 10x -> 30 Nov 80 (unchanged). Setting touched: units only change the words (kg or lb), not which weigh-in is compared; the existing pound check in auditPhase5Body.test.ts covers the words.",
+        "item_kinds": "No watch item: the watch has no weigh-in (touches has no watch)."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [],
+  "escapes": []
+}
