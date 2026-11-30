@@ -16,6 +16,7 @@ import { BadgeMedal } from '@/tracker/components/profile/BadgeShelf';
 import { BADGES, badgeHowTo, badgeName, badgeProgressText, earnedNewestFirst, earnedText, type BadgeState } from '@/tracker/engine/badges';
 import { getBadges } from '@/tracker/services/badgesService';
 import type { UnitSystem } from '@/types/models';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 function BadgeRow({ badge, units }: { badge: BadgeState; units: UnitSystem }) {
   const name = badgeName(badge.id, units);
@@ -112,6 +113,7 @@ export default function BadgesScreen() {
           ) : null}
         </View>
       )}
+      <BubbleRoom />
     </Screen>
   );
 }

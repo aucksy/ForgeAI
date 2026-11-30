@@ -15,6 +15,7 @@ import { inboxFor, useGymInbox } from './inboxStore';
 import { markInboxSeen, refreshInbox } from './gymActions';
 import { useGymShop } from './gymStore';
 import { QuietLine, leave } from './ShopParts';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 export function InboxScreen() {
   const router = useRouter();
@@ -61,6 +62,7 @@ export function InboxScreen() {
         ) : (
           messages.map((m) => <MessageCard key={m.id} m={m} />)
         )}
+        <BubbleRoom />
       </ScrollView>
     </Screen>
   );

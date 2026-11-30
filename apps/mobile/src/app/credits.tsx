@@ -11,6 +11,7 @@ import { Card, Screen } from '@/components/ui';
 import { CREDITS, type Credit } from '@/lib/credits';
 import { goBack } from '@/lib/goBack';
 import { color, space, type } from '@/theme/tokens';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 function open(url: string): void {
   void Linking.openURL(url).catch(() => undefined);
@@ -72,6 +73,7 @@ export default function CreditsScreen() {
           <CreditCard key={c.id} c={c} />
         ))}
       </View>
+      <BubbleRoom />
     </Screen>
   );
 }

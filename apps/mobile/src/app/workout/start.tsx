@@ -26,6 +26,7 @@ import { refreshWidgets } from '@/tracker/phone/widgets';
 import { ACTIVE_WORKOUT_PATH, openActiveWorkout, showActiveWorkout } from '@/tracker/services/workoutStart';
 import { isCorrecting, useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 import { useWorkoutUi } from '@/tracker/store/workoutUiStore';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 /** Every decision and start here runs one after another, across copies of the screen. */
 let chain: Promise<unknown> = Promise.resolve();
@@ -164,6 +165,7 @@ export default function WidgetStart() {
           <PrimaryButton label={failed ? 'Try again' : `Start ${ask.name}`} onPress={onStart} loading={starting} />
           <GhostButton label="Not now" onPress={() => router.replace('/workout')} />
         </View>
+        <BubbleRoom />
       </Screen>
     );
   }
@@ -175,6 +177,7 @@ export default function WidgetStart() {
           <InlineError message={failed} />
           <GhostButton label="Go to Workout" onPress={() => router.replace('/workout')} />
         </View>
+        <BubbleRoom />
       </Screen>
     );
   }
@@ -185,6 +188,7 @@ export default function WidgetStart() {
         <Skeleton width="60%" height={28} />
         <Skeleton width="100%" height={160} />
       </View>
+      <BubbleRoom />
     </Screen>
   );
 }

@@ -25,6 +25,7 @@ import type { ExistingChoice } from '@/tracker/services/plansService';
 import { pickAndImportRoutineFile } from '@/tracker/services/routineShare';
 import { forgetWorkoutFolders } from '@/tracker/services/workoutFolders';
 import { useFolderOpen } from '@/tracker/store/folderOpenStore';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 function Row({ title, sub, icon, first, onPress }: { title: string; sub?: string; icon?: IconName; first: boolean; onPress: () => void }) {
   return (
@@ -141,6 +142,7 @@ export default function ProgramsScreen() {
         <SheetRow label="Update the existing folder" leading={<Icon name="check" size={18} color={color.accent} />} onPress={() => answerExisting('update')} />
         <SheetRow label="Add a copy" leading={<Icon name="plus" size={18} color={color.accent} />} onPress={() => answerExisting('copy')} />
       </TrackerSheet>
+      <BubbleRoom />
     </Screen>
   );
 }

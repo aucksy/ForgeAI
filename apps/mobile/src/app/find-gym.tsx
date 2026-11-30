@@ -40,6 +40,7 @@ import {
 } from '@/shop/findGym';
 import { checkStatus, findGyms, qaFindAnswer, rememberFound, sendGymLead, startCheck } from '@/shop/findGymApi';
 import { color, radius, space, type } from '@/theme/tokens';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 type Step = { kind: 'form' } | { kind: 'waiting'; start: CheckStart } | { kind: 'checking' } | { kind: 'found'; gyms: FoundGym[]; proof: string } | { kind: 'none' };
 
@@ -328,6 +329,7 @@ function FindGymScreen() {
           </Card>
         ) : null}
       </View>
+      <BubbleRoom />
     </Screen>
   );
 }

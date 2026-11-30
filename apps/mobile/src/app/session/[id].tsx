@@ -38,6 +38,7 @@ import { detailWhen } from '@/tracker/services/workoutDetail';
 import { workoutShareScene } from '@/tracker/share/workoutCard';
 import { workoutShareInput } from '@/tracker/share/workoutInput';
 import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 /** Let one sheet slide away before the next slides up. */
 const SLIDE_MS = 260;
@@ -210,6 +211,7 @@ export default function SessionDetailScreen() {
       ) : (
         <EmptyState icon="dumbbell" title="Workout not found" body="This workout may have been deleted." />
       )}
+      <BubbleRoom />
     </Screen>
   );
 }

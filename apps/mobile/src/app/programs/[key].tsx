@@ -22,6 +22,7 @@ import { tell } from '@/lib/tell';
 import { roomForRoutines, showIfRoutineLimit } from '@/plan/routineLimitPrompt';
 import { forgetWorkoutFolders } from '@/tracker/services/workoutFolders';
 import { useFolderOpen } from '@/tracker/store/folderOpenStore';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 export default function ProgramScreen() {
   const router = useRouter();
@@ -54,6 +55,7 @@ export default function ProgramScreen() {
     return (
       <Screen title="Program" onBack={() => goBack(router, '/workout')}>
         <EmptyState icon="dumbbell" title="Program not found" body="Go back and pick another." />
+        <BubbleRoom />
       </Screen>
     );
   }
@@ -156,6 +158,7 @@ export default function ProgramScreen() {
           </View>
         </View>
       </View>
+      <BubbleRoom />
     </Screen>
   );
 }

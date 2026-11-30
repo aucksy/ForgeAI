@@ -68,6 +68,7 @@ import { recordValueText } from '@/tracker/services/recordText';
 import { currentWorkoutSets } from '@/tracker/services/currentInHistory';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 import { exercisesChanged } from '@/tracker/store/exerciseListStore';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 /** The Set records table stops at 12 reps (a tidy strength table, as before). */
 const SET_RECORD_MAX_REPS = 12;
@@ -612,6 +613,7 @@ export default function ExerciseScreen() {
             ) : null}
           </>
         )}
+        <BubbleRoom />
       </ScrollView>
       {ex ? (
         <ExerciseDemoSheet visible={demo} catalogKey={ex.catalogKey} name={ex.name} media={media} showSteps={false} onClose={() => setDemo(false)} />

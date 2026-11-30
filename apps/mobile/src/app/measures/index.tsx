@@ -51,6 +51,7 @@ import { useGymShop } from '@/shop/gymStore';
 import { isHealthWeight, WEIGHT_FROM_HC } from '@/tracker/phone/healthRead';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 import type { BodyWeightEntry } from '@/types/models';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 const STRIP_MAX = 12;
 
@@ -527,6 +528,7 @@ export default function MeasuresScreen() {
             </View>
           </>
         )}
+        <BubbleRoom />
       </Screen>
 
       <BodyEntrySheet

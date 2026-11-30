@@ -16,6 +16,7 @@ import { HeaderCreateButton } from '@/tracker/components/HeaderCreateButton';
 import { addExerciseToRoutine } from '@/tracker/db/routineRepo';
 import { tightWindow } from '@/tracker/lib/narrowWindow';
 import { tell } from '@/lib/tell';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 export default function RoutineAddExerciseScreen() {
   const router = useRouter();
@@ -36,6 +37,7 @@ export default function RoutineAddExerciseScreen() {
         right={<IconButton icon="close" onPress={() => router.back()} accessibilityLabel="Close" />}
       >
         <EmptyState icon="dumbbell" title="No routine" body="Open a routine, then add exercises." />
+        <BubbleRoom />
       </Screen>
     );
   }

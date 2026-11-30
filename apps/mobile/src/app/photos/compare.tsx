@@ -24,6 +24,7 @@ import { BeforeAfterShare } from '@/tracker/components/BeforeAfterShare';
 import { ZoomImage } from '@/tracker/components/ZoomImage';
 import { apartText } from '@/tracker/lib/months';
 import { getProgressPhotos, type ProgressPhoto } from '@/tracker/services/progressPhotos';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 export default function ComparePhotosScreen() {
   const router = useRouter();
@@ -106,6 +107,7 @@ export default function ComparePhotosScreen() {
           </View>
         </GestureHandlerRootView>
       </Modal>
+      <BubbleRoom />
     </Screen>
   );
 }

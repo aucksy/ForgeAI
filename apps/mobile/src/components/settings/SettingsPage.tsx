@@ -16,6 +16,7 @@ import { Screen } from '@/components/ui';
 import { goBack } from '@/lib/goBack';
 import { markNewDotsSeen, useFeaturesAt } from '@/lib/newDotsStore';
 import { space } from '@/theme/tokens';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 /** This visit's page, when it opened with a new feature on it (null = nothing new here). */
 const NewHere = createContext<`page:${string}` | null>(null);
@@ -73,6 +74,7 @@ export function SettingsPage({ title, children }: { title: string; children: Rea
           }}
         >
           <View style={{ gap: space.md }}>{children}</View>
+          <BubbleRoom />
         </Screen>
       </HoldLeave.Provider>
     </NewHere.Provider>

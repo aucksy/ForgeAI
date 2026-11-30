@@ -39,6 +39,7 @@ import { BUILDER_STEPS, usePlanBuilder } from '@/tracker/store/planBuilderStore'
 import { useFolderOpen } from '@/tracker/store/folderOpenStore';
 import { tell } from '@/lib/tell';
 import { roomForRoutines, showIfRoutineLimit } from '@/plan/routineLimitPrompt';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 const GOALS = [
   { id: 'muscle', label: 'Build muscle' },
@@ -245,6 +246,7 @@ export default function BuildPlanScreen() {
             if (w) usePlanBuilder.getState().swap(w.r, w.x, a.key);
           }}
         />
+        <BubbleRoom />
       </Screen>
     );
   }
@@ -325,6 +327,7 @@ export default function BuildPlanScreen() {
           {step > 0 ? <GhostButton label="Back" icon="chevron-left" onPress={() => s.goBack()} /> : null}
         </View>
       </View>
+      <BubbleRoom />
     </Screen>
   );
 }

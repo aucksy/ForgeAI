@@ -10,6 +10,7 @@ import { color, radius, space, type } from '@/theme/tokens';
 import { WorkoutCard } from '@/tracker/components/WorkoutCard';
 import { historyRangeLine, parseHistoryRange, type HistoryRange } from '@/tracker/lib/historyRange';
 import { getHistoryBetween } from '@/tracker/services/historyFeed';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 /**
  * Redesign R5: History is the Profile now — its Workouts feed, and Calendar behind the Calendar
@@ -52,6 +53,7 @@ function HistoryInRange({ range }: { range: HistoryRange }) {
           </>
         )}
       </View>
+      <BubbleRoom />
     </Screen>
   );
 }

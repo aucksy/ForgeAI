@@ -30,6 +30,7 @@ import { BAND_TITLE, exercisesRows, lastDoneText, type ExercisesRow, type LastDo
 import { useExerciseList } from '../store/exerciseListStore';
 import { ExerciseDemoSheet } from './ExerciseDemoSheet';
 import { ExerciseListRow } from './ExerciseListRow';
+import { useBubbleRoom } from '@/components/BubbleRoom';
 
 type Equipment = Exercise['equipment'];
 
@@ -93,6 +94,7 @@ export function ExercisePickerList({
   /** 13 Oct 2026: the search text as typed, for the screen's "Create" button (it prefills the name). */
   onQueryChange?: (query: string) => void;
 }) {
+  const bubbleRoom = useBubbleRoom(); // R-704 escape: the last row scrolls clear of the round Help button
   const version = useExerciseList((s) => s.version);
   const [all, setAll] = useState<TrackerExercise[]>([]);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
@@ -359,7 +361,7 @@ export function ExercisePickerList({
         showsVerticalScrollIndicator={false}
         initialNumToRender={12}
         windowSize={9}
-        contentContainerStyle={{ gap: space.sm, paddingBottom: space.xxl }}
+        contentContainerStyle={{ gap: space.sm, paddingBottom: space.xxl + bubbleRoom }}
         ListEmptyComponent={
           view === 'loading' ? (
             <View style={{ gap: space.sm }}>

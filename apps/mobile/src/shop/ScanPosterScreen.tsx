@@ -13,6 +13,7 @@ import { Screen } from '@/components/ui';
 import { PosterScanner } from './PosterScanner';
 import { posterRoute, SCAN_WORDS } from './scanPoster';
 import { leave } from './ShopParts';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 export function ScanPosterScreen() {
   const router = useRouter();
@@ -31,6 +32,7 @@ export function ScanPosterScreen() {
   return (
     <Screen title={SCAN_WORDS.title} onBack={close}>
       <PosterScanner onRead={onRead} />
+      <BubbleRoom />
     </Screen>
   );
 }

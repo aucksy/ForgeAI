@@ -23,6 +23,7 @@ import { namesLine, readyInText, type MuscleReadiness, type ReadyState } from '@
 import { readyPalette } from '@/tracker/lib/bodyMapColors';
 import { getReadinessNow, type ReadinessNow } from '@/tracker/services/readinessService';
 import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 const LEVEL: Record<ReadyState, MapLevel> = { ready: 1, almost: 2, resting: 3 };
 const STATE_WORDS: Record<ReadyState, string> = { ready: 'Ready', almost: 'Almost ready', resting: 'Still resting' };
@@ -125,6 +126,7 @@ export default function ReadyScreen() {
         {/* F60: from here straight to a workout of the ready muscles. */}
         <GhostButton label="Quick workout for the time you have" icon="clock" onPress={() => navigateOnce(busy, () => router.push('/quick'))} />
       </View>
+      <BubbleRoom />
     </Screen>
   );
 }

@@ -20,6 +20,7 @@ import { BagButton, QtyStepper, leave } from './ShopParts';
 import { GymOnly } from './GymOnly';
 import { useShopSource } from './shopSource';
 import type { Product } from './types';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 /** R-77: only with a gym joined (GymOnly). */
 export function ProductScreen() {
@@ -44,6 +45,7 @@ function ProductPage() {
     return (
       <Screen title="Shop" onBack={back} right={bagButton}>
         <EmptyState icon="search" title="This product is not in the shop" body="It may have been taken off the shelf." />
+        <BubbleRoom />
       </Screen>
     );
   }
@@ -200,6 +202,7 @@ function ProductBody({ product, onBack, bagButton }: { product: Product; onBack:
           </View>
         ) : null}
       </View>
+      <BubbleRoom />
     </Screen>
   );
 }

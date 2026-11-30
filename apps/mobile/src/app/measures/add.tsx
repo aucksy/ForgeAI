@@ -31,6 +31,7 @@ import { MEASURE_CHIPS, entryPlan, openingChip } from '@/tracker/lib/measuresVie
 import { refreshPhotoBackup } from '@/tracker/services/photoBackup';
 import { addPhotoFromCamera, addPhotoFromGallery } from '@/tracker/services/progressPhotos';
 import type { BodyWeightEntry } from '@/types/models';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 export default function AddMeasuresScreen() {
   const router = useRouter();
@@ -357,6 +358,7 @@ export default function AddMeasuresScreen() {
         }}
         onClose={() => setPickingDay(false)}
       />
+      <BubbleRoom />
     </Screen>
   );
 }

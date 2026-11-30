@@ -79,6 +79,7 @@ import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
 import { isRepRangeChoice, rangeForRow, type RepRangeChoice } from '@/tracker/engine/repRanges';
 import { REP_RANGE_CHOICES } from '@/tracker/services/targetChoices';
 import { tell } from '@/lib/tell';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 const cap = (s: string): string => (s.length === 0 ? s : s.charAt(0).toUpperCase() + s.slice(1));
 const clamp = (n: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, n));
@@ -238,6 +239,7 @@ export default function RoutineEditorScreen() {
     return (
       <Screen title="Routine">
         <EmptyState icon="dumbbell" title="Routine not found" body="This routine may have been deleted." />
+        <BubbleRoom />
       </Screen>
     );
   }
@@ -774,6 +776,7 @@ export default function RoutineEditorScreen() {
             />
             <InlineError message={startError} />
           </View>
+          <BubbleRoom />
         </ScrollView>
       )}
 

@@ -15,8 +15,10 @@ import { color, radius, space, type } from '@/theme/tokens';
 import { getTrackerExercisesByIds, type TrackerExercise } from '@/tracker/db/exerciseInfo';
 import { getHiddenExerciseIds, setExerciseHidden } from '@/tracker/db/exerciseManage';
 import { exercisesChanged, useExerciseList } from '@/tracker/store/exerciseListStore';
+import { useBubbleRoom } from '@/components/BubbleRoom';
 
 export default function HiddenExercisesScreen() {
+  const bubbleRoom = useBubbleRoom(); // R-704 escape: the last row scrolls clear of the round Help button
   const router = useRouter();
   const version = useExerciseList((s) => s.version);
   const [rows, setRows] = useState<TrackerExercise[] | null>(null);
@@ -74,7 +76,7 @@ export default function HiddenExercisesScreen() {
         <FlatList
           data={rows}
           keyExtractor={(e) => e.id}
-          contentContainerStyle={{ gap: space.sm, paddingBottom: space.xxl }}
+          contentContainerStyle={{ gap: space.sm, paddingBottom: space.xxl + bubbleRoom }}
           ListEmptyComponent={<EmptyState icon="dumbbell" title="Nothing hidden" body="Every exercise shows in your lists." />}
           renderItem={({ item }) => (
             <View

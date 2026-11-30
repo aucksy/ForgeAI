@@ -19,6 +19,7 @@ import { DEMO_ORDER_LINE, DemoNote, PAY_AT_DESK_LINE, QtyStepper, QuietLine, lea
 import { GymOnly } from './GymOnly';
 import { useShopSource } from './shopSource';
 import { useShop } from './shopStore';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 /** R-77: only with a gym joined (GymOnly). */
 export function BagScreen() {
@@ -118,6 +119,7 @@ function BagPage() {
           <GhostButton label="My orders" onPress={() => router.push('/shop/orders')} />
         </View>
       )}
+      <BubbleRoom />
     </Screen>
   );
 }

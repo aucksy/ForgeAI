@@ -34,6 +34,7 @@ import {
   type PageRead,
   type RoutineLink,
 } from '@/tracker/services/routineLink';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 // Read when drawn: gym branding repaints the tokens.
 const CAPTION = () => ({ fontFamily: type.body, fontSize: type.size.sub, color: color.inkMuted, lineHeight: 19 }) as const;
@@ -180,6 +181,7 @@ export default function ImportRoutinesScreen() {
           </Card>
         </View>
       )}
+      <BubbleRoom />
     </Screen>
   );
 }

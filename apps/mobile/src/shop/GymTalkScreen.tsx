@@ -56,6 +56,7 @@ import { useGymShop } from './gymStore';
 import { useGymHydrated } from './shopSource';
 import { askServerKnownMissing, readAskChoices, readAskQuestions, sendAskQuestion, withdrawAskQuestion } from './trainerSync';
 import type { GymLink } from './types';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 /** What the page holds: either half may be null (that server is not there, or did not answer). */
 type Ready = { state: 'ready'; talk: TalkThread[] | null; ask: { choices: AskChoices; list: AskQuestion[] } | null };
@@ -417,6 +418,7 @@ function GymMessages({ link, start }: { link: GymLink; start: MessageSide }) {
         }
       >
         {body}
+        <BubbleRoom />
       </ScrollView>
     </Screen>
   );

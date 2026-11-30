@@ -30,7 +30,8 @@ export const WORKOUT_TAB_CLEAR = BOTTOM_CLEAR - 44;
  * R-704 (approval item 16, point 6): the whole button shows, this far in from the edge it docks to (it used to
  * tuck half behind the edge as a 24 dp tab, UAT A-01). It sits low in the corner by default. Whole, it can cover a
  * control at the right end of a row once a list scrolls under it; the member scrolls on, drags it, or switches it
- * off. Room at the end of every list is a follow-up (R-704 note).
+ * off. R-704 escape: every scrolling screen keeps room at the end of its list (listEndRoom), so the last row
+ * scrolls clear of it.
  */
 export const CORNER_GAP = 16;
 /**
@@ -87,6 +88,29 @@ export function bottomClearFor(pathname: string): number {
   const path = normalPath(pathname);
   if (path === '/workout') return WORKOUT_TAB_CLEAR;
   return TAB_PATHS.has(path) ? BOTTOM_CLEAR : BOTTOM_CLEAR_NO_TABS;
+}
+
+/** R-704 escape: the gap kept between the last row of a list, scrolled to its end, and the round button. */
+export const LIST_END_GAP = 8;
+/** The tab bar's height above the phone's bottom inset (10 dp top padding + a 48 dp tab); never more. */
+export const TAB_BAR_HEIGHT = 58;
+/**
+ * R-704 escape (30 Nov 2026, phone run of part G for R-716): the round button sat over a routine folder's "..."
+ * at the end of a row on the Workout tab, and a tap meant for the menu opened Help. The family: the button covers
+ * tappable things at the bottom right of any scrolling screen. The fix: every scrolling screen where the button
+ * shows keeps this much empty room at the end of its list, so the last row scrolls up clear of the button at its
+ * resting spot (the bottom of its free band). The one value every screen reads (components/BubbleRoom.tsx);
+ * test/lib/bubbleListRoom.test.ts fails for a scrolling screen without it.
+ * Measured from the bottom of the scrolling area: a tab screen's list ends at the tab bar (so the bar's height is
+ * taken off), any other screen's list runs to the bottom of the phone (so the bottom inset is added). The room is
+ * kept even when the member switched the button off: a reply from the team brings it back (R-452), and the end of
+ * a list does not jump when the setting changes. Screens where the button never shows keep none. PURE.
+ */
+export function listEndRoom(pathname: string, insetBottom: number): number {
+  const path = normalPath(pathname);
+  if (HIDDEN_ON.has(path)) return 0;
+  const aboveBottom = bottomClearFor(path) + FEEDBACK_BUTTON_SIZE + LIST_END_GAP;
+  return TAB_PATHS.has(path) ? Math.max(0, aboveBottom - TAB_BAR_HEIGHT) : aboveBottom + Math.max(0, insetBottom);
 }
 
 /** The top and bottom limits for the button's top edge. A tiny screen still gets one spot. */

@@ -26,6 +26,7 @@ import { accessLine, buyLabel, connectCardWords, PLAN_PAGE, plusGymCard, plusPai
 import { buy, checkOwned, OWNED_LIMIT_MS, playPrices, restore, storeKind, withTimeout, type OwnedCheck } from '@/plan/playBilling';
 import { useGymShop } from '@/shop/gymStore';
 import { color, radius, space, type } from '@/theme/tokens';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 /** Buying shows only once payments are live (R-721: today Plus comes only from a gym). */
 const BUYING = plusBuyShown(MEMBER_PAYMENTS_LIVE);
@@ -213,6 +214,7 @@ function PlusScreen() {
           </View>
         ) : null}
       </View>
+      <BubbleRoom />
     </Screen>
   );
 }

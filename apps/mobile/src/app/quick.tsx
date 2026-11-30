@@ -24,6 +24,7 @@ import { getQuickHistory, getQuickSetup, startQuickWorkout, type QuickSetup } fr
 import { getReadinessNow, type ReadinessNow } from '@/tracker/services/readinessService';
 import { openActiveWorkout } from '@/tracker/services/workoutStart';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 /**
  * Fresh-eyes review (5 Nov 2026): "Chest · resting" read as "rested". The chips now use the Ready
@@ -184,6 +185,7 @@ export default function QuickWorkoutScreen() {
           onPress={() => void onStart()}
         />
       </View>
+      <BubbleRoom />
     </Screen>
   );
 }

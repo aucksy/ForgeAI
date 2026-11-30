@@ -56,6 +56,7 @@ import { useMuscleTips } from '@/tracker/store/muscleTipsStore';
 import { usePlateSetupFor } from '@/tracker/store/plateSetupStore';
 import { useRestTimer } from '@/tracker/store/restTimerStore';
 import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 // D4 = A: the AI coach and voice stay hidden until their phase (their page shows with them).
 const PARTS = new Set(profileParts(FEATURES));
@@ -260,6 +261,7 @@ export default function SettingsScreen() {
           </View>
         ))}
       </View>
+      <BubbleRoom />
     </Screen>
   );
 }

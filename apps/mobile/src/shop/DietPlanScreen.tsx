@@ -18,6 +18,7 @@ import { DIET_DOCTOR_LINE, dietProblemWords, dietTargetsWords, type GymDietPlan,
 import { GymOnly } from './GymOnly';
 import { useGymShop } from './gymStore';
 import { QuietLine, leave } from './ShopParts';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 export function DietPlanScreen() {
   return (
@@ -92,6 +93,7 @@ function GymDiet() {
             ))}
           </>
         )}
+        <BubbleRoom />
       </ScrollView>
     </Screen>
   );

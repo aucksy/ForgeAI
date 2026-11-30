@@ -36,6 +36,7 @@ import { recordValueText } from '@/tracker/services/recordText';
 import { getMonthReport, getTrainedMonths, getYearReview, type MonthReportData } from '@/tracker/services/reportsService';
 import { getPeriodTextInput, periodText } from '@/tracker/services/shareText';
 import { monthShareScene, yearShareScene } from '@/tracker/share/reportCard';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 type Loaded = { kind: 'month'; data: MonthReportData } | { kind: 'year'; data: YearReview };
 
@@ -477,6 +478,7 @@ export default function ReportScreen() {
       ) : null}
 
       {scene ? <ShareSheet visible={sharing} scene={scene} fileName={`mettleup-${period}`} onClose={() => setSharing(false)} /> : null}
+      <BubbleRoom />
     </Screen>
   );
 }

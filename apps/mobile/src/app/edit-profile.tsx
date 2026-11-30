@@ -42,6 +42,7 @@ import {
   removeProfilePhoto,
   takeProfilePhoto,
 } from '@/tracker/services/profilePhoto';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 type Field = 'name' | 'bio' | 'link';
 
@@ -456,6 +457,7 @@ export default function EditProfileScreen() {
           ) : null}
         </View>
       </TrackerSheet>
+      <BubbleRoom />
     </Screen>
   );
 }

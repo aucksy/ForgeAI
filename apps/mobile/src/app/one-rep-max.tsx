@@ -26,6 +26,7 @@ import { getTrackerExercise } from '@/tracker/db/exerciseInfo';
 import { bestRecentSet, checkOneRep, MAX_REPS, percentRows, RECENT_WORKOUTS, ROUGH_REPS_ABOVE } from '@/tracker/services/oneRepMax';
 import { gymBarKg, gymPlatesKg } from '@/tracker/services/plateMath';
 import { usePlateSetupFor } from '@/tracker/store/plateSetupStore';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 const one = (v: string | string[] | undefined): string | undefined => (typeof v === 'string' ? v : v?.[0]);
 
@@ -192,6 +193,7 @@ export default function OneRepMaxScreen() {
           </Pressable>
         </Card>
       ) : null}
+      <BubbleRoom />
     </Screen>
   );
 }

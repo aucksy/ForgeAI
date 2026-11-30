@@ -24,6 +24,7 @@ import { useGymShop } from './gymStore';
 import { MATE_WORDS, exerciseLine, initialsOf, type MateProfile, type MateWorkout } from './mateProfile';
 import { readMateProfile } from './mateSync';
 import { leave } from './ShopParts';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 const THUMB = 40;
 
@@ -122,6 +123,7 @@ function MateProfilePage() {
             ))}
           </>
         )}
+        <BubbleRoom />
       </ScrollView>
     </Screen>
   );

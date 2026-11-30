@@ -19,6 +19,7 @@ import { useGymShop } from './gymStore';
 import type { GymHoursCopy } from './gymTimings';
 import { readGymHours, syncGymHours } from './gymTimingsSync';
 import { leave } from './ShopParts';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 /** Special days listed on the page: the next 60 days. */
 const SPECIAL_LIST_DAYS = 60;
@@ -141,6 +142,7 @@ function GymHours() {
             ) : null}
           </>
         )}
+        <BubbleRoom />
       </ScrollView>
     </Screen>
   );

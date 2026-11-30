@@ -27,6 +27,7 @@ import { fmtRest } from '@/tracker/services/restRules';
 import { askAboutOpenWorkout, showActiveWorkout } from '@/tracker/services/workoutStart';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 /**
  * "3 sets · 6–8 reps", with warm-ups / drops / failure sets and any per-set targets. Review fix
@@ -141,6 +142,7 @@ export default function RoutinePreviewScreen() {
           <Skeleton width="100%" height={64} radius={radius.lg} />
           <Skeleton width="100%" height={160} radius={radius.lg} />
         </View>
+        <BubbleRoom />
       </Screen>
     );
   }
@@ -152,6 +154,7 @@ export default function RoutinePreviewScreen() {
         ) : (
           <EmptyState icon="dumbbell" title="Routine not found" body="This routine may have been deleted." />
         )}
+        <BubbleRoom />
       </Screen>
     );
   }
@@ -203,6 +206,7 @@ export default function RoutinePreviewScreen() {
           </View>
         )}
         <GhostButton label="Edit routine" icon="settings" onPress={() => router.push(`/routines/${routine.id}`)} />
+        <BubbleRoom />
       </ScrollView>
       {/* the main button, pinned above the gesture bar */}
       <View style={{ gap: space.sm, paddingTop: space.sm, paddingBottom: space.md }}>

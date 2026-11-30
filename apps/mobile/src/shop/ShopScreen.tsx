@@ -63,6 +63,7 @@ import { unreadCount } from './inbox';
 import { inboxFor, useGymInbox } from './inboxStore';
 import { useGymHydrated } from './shopSource';
 import type { GymLink, Product, ShopCategory } from './types';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 type Filter = 'all' | ShopCategory;
 
@@ -130,6 +131,7 @@ function JoinGymDoor() {
           No gym? Everything else works without one.
         </Text>
       </View>
+      <BubbleRoom />
     </Screen>
   );
 }

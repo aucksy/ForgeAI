@@ -69,6 +69,7 @@ import {
   takeWithCamera,
   type PickedMedia,
 } from '@/tracker/services/exerciseMedia';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 type Equipment = Exercise['equipment'];
 
@@ -446,6 +447,7 @@ export default function NewExerciseScreen() {
             <Skeleton width="100%" height={140} />
           </View>
         )}
+        <BubbleRoom />
       </Screen>
     );
   }
@@ -568,6 +570,7 @@ export default function NewExerciseScreen() {
           {isLibrary ? null : <FieldLabel>Your photo or video</FieldLabel>}
           <MediaCard media={media} busy={mediaBusy} words={words} onOpen={() => setOpen('media')} onRemove={() => setMedia(null)} />
         </View>
+        <BubbleRoom />
       </ScrollView>
 
       {/* R-572: Save stays pinned to the bottom, always in view. */}

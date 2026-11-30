@@ -70,6 +70,7 @@ import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 import { useFolderOpen } from '@/tracker/store/folderOpenStore';
 import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
 import { useMuscleTips } from '@/tracker/store/muscleTipsStore';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 /** How long the "That link didn't work." line stays before it fades on its own. */
 const NOTICE_MS = 4000;
@@ -518,6 +519,7 @@ export default function WorkoutScreen() {
             onChanged={() => setTick((t) => t + 1)}
           />
         </View>
+        <BubbleRoom />
       </Screen>
       {/* R-482 / R-492: after Add or Swap on a muscle tip, the line with Undo floats at the bottom of the screen,
           just above the tab bar, for about 6 s (UndoBar's clock; a finger on it holds it). It used to sit where the

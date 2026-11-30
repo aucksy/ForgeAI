@@ -74,6 +74,7 @@ import { getTodayGoal } from '@/tracker/services/todayGoalService';
 import type { Scene } from '@/tracker/share/scene';
 import { monthShareScene } from '@/tracker/share/reportCard';
 import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
+import { useBubbleRoom } from '@/components/BubbleRoom';
 
 type Row = FeedRow<{ id: string; dateISO: string; feed: FeedItem }>;
 
@@ -151,6 +152,7 @@ function Stat({ label, value, unit, spoken }: { label: string; value: string; un
 }
 
 export default function ProfileScreen() {
+  const bubbleRoom = useBubbleRoom(); // R-704 escape: the last row scrolls clear of the round Help button
   const router = useRouter();
   const units = useUnits();
   // R-132: 'sets' was an old Progress tab mode; Profile has no chip for it (a restored pref could hold it).
@@ -619,7 +621,7 @@ export default function ProfileScreen() {
         showsVerticalScrollIndicator={false}
         initialNumToRender={6}
         windowSize={7}
-        contentContainerStyle={{ paddingBottom: space.xxl }}
+        contentContainerStyle={{ paddingBottom: space.xxl + bubbleRoom }}
       />
       <FeedMenu
         request={menu}

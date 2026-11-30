@@ -404,6 +404,23 @@ appId: com.mettleup.app
     visible: '.*· Dumbbell Full Body'
     timeout: 10000
 - tapOn: "Go back"
+# R-704 escape (30 Nov 2026, run of part G for R-716): the round Help button sat over a folder's "..." at the end
+# of a row, and the tap meant for the menu opened Help. The Workout tab's list now ends with room for the button:
+# scroll to the very end and photograph it (read by eye: the last row's "..." sits clear above the button).
+- repeat:
+    times: 8
+    commands:
+      - scroll
+# in-view: the round Help button floats over the page and never scrolls with it
+- extendedWaitUntil:
+    visible: '^Send feedback about this screen.*'
+    timeout: 10000
+- takeScreenshot: 96b-workout-list-end
+- scrollUntilVisible:
+    element: "^Routines$"
+    direction: UP
+    centerElement: true
+    timeout: 30000
 # ---------------------------------------------------------------- share a folder as a file
 - scrollUntilVisible:
     element: "More for Upper / Lower · 4 days"

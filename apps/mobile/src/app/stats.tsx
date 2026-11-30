@@ -60,6 +60,7 @@ import { getRecordEvents } from '@/tracker/services/recordsService';
 import { earlierReports, getMonthCounts, reportIndex } from '@/tracker/services/reportsService';
 import { countWorkoutsBetween, getMainExercises, getStatSessions } from '@/tracker/services/statisticsService';
 import { getMuscleSetsBetween } from '@/tracker/services/volumeService';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 type DistRange = Exclude<StatRange, 'all'>;
 const DIST_RANGES = STAT_RANGES.filter((r) => r.id !== 'all') as { id: DistRange; label: string }[];
@@ -336,6 +337,7 @@ export default function StatisticsScreen() {
   return (
     <Screen title="Charts" onBack={() => leavePage(router, '/profile')}>
       <View style={{ paddingBottom: space.xxl }}>{body}</View>
+      <BubbleRoom />
     </Screen>
   );
 }

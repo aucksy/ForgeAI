@@ -57,6 +57,7 @@ import { GymNotFoundCard } from './GymNotFoundCard';
 import { takePendingCheckIn } from './pendingInvite';
 import { leave, shopInputStyle } from './ShopParts';
 import { useGymHydrated } from './shopSource';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 type Done = Extract<CheckInAnswer, { ok: true }>;
 type Problem = Extract<CheckInAnswer, { ok: false }>;
@@ -319,6 +320,7 @@ export function CheckInScreen() {
   return (
     <Screen title="Gym check-in" onBack={done}>
       {body}
+      <BubbleRoom />
     </Screen>
   );
 }

@@ -21,6 +21,7 @@ import { REASK_WORDS, sharingFromPrefs } from '@/shop/termsReask';
 import { agreeFromReask } from '@/shop/termsTickRun';
 import { color, space, type } from '@/theme/tokens';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 export default function TermsChangedScreen() {
   const router = useRouter();
@@ -72,6 +73,7 @@ export default function TermsChangedScreen() {
         <GhostButton label={REASK_WORDS.later} onPress={() => leave(router, '/')} />
         <Text style={quiet()}>{REASK_WORDS.laterNote}</Text>
       </Card>
+      <BubbleRoom />
     </Screen>
   );
 }

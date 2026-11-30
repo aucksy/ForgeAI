@@ -29,6 +29,7 @@ import { startMode, startShownWorkout } from '@/tracker/services/todayStart';
 import { showActiveWorkout } from '@/tracker/services/workoutStart';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 import type { TodaySummary } from '@/types/models';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 interface Today {
   dayName: string;
@@ -172,6 +173,7 @@ export default function TodayScreen() {
           </View>
         </View>
       )}
+      <BubbleRoom />
     </Screen>
   );
 }

@@ -19,8 +19,10 @@ import { filterRecords } from '@/tracker/engine/progressTop';
 import { RECORD_LABEL } from '@/tracker/engine/records';
 import { recordDetailText, recordValueText, withMonthHeadings } from '@/tracker/services/recordText';
 import { getRecordEvents } from '@/tracker/services/recordsService';
+import { useBubbleRoom } from '@/components/BubbleRoom';
 
 export default function RecordsScreen() {
+  const bubbleRoom = useBubbleRoom(); // R-704 escape: the last row scrolls clear of the round Help button
   useUnits(); // v0.27.0: the record and set texts follow Profile → Units
   const router = useRouter();
   // HI-11: a failed read says "Couldn't load your records", never "No records yet".
@@ -64,7 +66,7 @@ export default function RecordsScreen() {
           data={withMonthHeadings(rows)}
           keyExtractor={(it) => it.key}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: space.xxl }}
+          contentContainerStyle={{ paddingBottom: space.xxl + bubbleRoom }}
           ListFooterComponent={
             scoped && all && all.length > rows.length ? (
               <View style={{ marginTop: space.lg }}>

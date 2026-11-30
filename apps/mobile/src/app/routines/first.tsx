@@ -38,6 +38,7 @@ import {
 import { markGuideDone, saveFirstRoutine } from '@/tracker/services/firstRoutineGuide';
 import { forgetWorkoutFolders } from '@/tracker/services/workoutFolders';
 import { useFolderOpen } from '@/tracker/store/folderOpenStore';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 const SAVE_FAILED = "Couldn't save your routine. Try again.";
 
@@ -257,6 +258,8 @@ export default function FirstRoutineScreen() {
           {nextButton}
         </View>
       ) : null}
+      {/* R-704 escape: step 3's picker list keeps its own room; the scrolling steps keep it here. */}
+      {step !== 3 ? <BubbleRoom /> : null}
     </Screen>
   );
 }

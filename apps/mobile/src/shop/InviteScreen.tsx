@@ -42,6 +42,7 @@ import { takePendingInvite } from './pendingInvite';
 import { sendPendingTick } from './termsTickRun';
 import { leave, shopInputStyle } from './ShopParts';
 import { useGymHydrated } from './shopSource';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 type Look = { state: 'loading' } | { state: 'found'; gym: GymPreview } | { state: 'none' } | { state: 'failed'; words: string };
 
@@ -213,6 +214,7 @@ export function InviteScreen() {
           )}
         </Card>
       )}
+      <BubbleRoom />
     </Screen>
   );
 }

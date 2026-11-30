@@ -51,6 +51,7 @@ import {
   keepPendingPhoto,
   type ProgressPhoto,
 } from '@/tracker/services/progressPhotos';
+import { useBubbleRoom } from '@/components/BubbleRoom';
 
 const COLS = 3;
 const GAP = 8;
@@ -84,6 +85,7 @@ function ViewerAction({ label, icon, onPress, danger }: { label: string; icon: R
 }
 
 export default function ProgressPhotosScreen() {
+  const bubbleRoom = useBubbleRoom(); // R-704 escape: the last row scrolls clear of the round Help button
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -413,7 +415,7 @@ export default function ProgressPhotosScreen() {
         initialNumToRender={5}
         maxToRenderPerBatch={4}
         windowSize={7}
-        contentContainerStyle={{ paddingBottom: space.xxl }}
+        contentContainerStyle={{ paddingBottom: space.xxl + bubbleRoom }}
       />
 
       <TrackerSheet visible={adding} title="Add a progress photo" subtitle="Same spot, same light, every few weeks." onClose={() => setAdding(false)}>

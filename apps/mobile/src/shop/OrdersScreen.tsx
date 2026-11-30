@@ -25,6 +25,7 @@ import { apiPayCheck, apiPayMine } from './memberPayApi';
 import { PAY_UNKNOWN, mergePayAnswer, shopRequestsFor, withPayRequest, type MemberPayRequest, type PayKnown } from './memberPay';
 import { OrderPay } from './PayPanel';
 import type { GymOrder, Order, OrderLine } from './types';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 const STATUS_TONE: Record<Order['status'], 'accent' | 'good' | 'neutral'> = {
   ordered: 'accent',
@@ -226,6 +227,7 @@ function GymOrders() {
             );
           })
         )}
+        <BubbleRoom />
       </ScrollView>
     </Screen>
   );

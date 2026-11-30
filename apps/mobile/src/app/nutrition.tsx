@@ -27,6 +27,7 @@ import { useDashboard } from '@/store/dashboardStore';
 import { color, radius, space, type } from '@/theme/tokens';
 import type { Meal, UserProfile } from '@/types/models';
 import { tell } from '@/lib/tell';
+import { BubbleRoom } from '@/components/BubbleRoom';
 
 interface MacroField {
   key: 'calories' | 'proteinG' | 'carbsG' | 'fatG';
@@ -312,6 +313,7 @@ function NutritionScreen() {
           </View>
         )}
       </View>
+      <BubbleRoom />
     </Screen>
   );
 }
