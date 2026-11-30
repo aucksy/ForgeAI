@@ -8,11 +8,17 @@
  * words as its spoken label.
  */
 
-/** The button's room around its words: 28 dp padding each side, the 19 dp check icon and its 8 dp gap. */
-const AROUND_WORDS = 2 * 28 + 19 + 8;
-/** The label font (16 sp, bold) is about 0.504 em a letter on "Finish workout" (113 dp at text 1.0); kept a little wide. */
+/**
+ * The button's room around its words and its label size. primary (Finish, Save): 28 dp padding each side, the 19 dp
+ * check icon and its 8 dp gap, 16 sp. ghost (the shared GhostButton, "+ Add exercise"): 20 dp padding each side,
+ * the 18 dp icon, its 8 dp gap and the 1 dp border, 15 sp.
+ */
+const LOOK = {
+  primary: { around: 2 * 28 + 19 + 8, sp: 16 },
+  ghost: { around: 2 * 20 + 18 + 8 + 2, sp: 15 },
+} as const;
+/** The label font (bold) is about 0.504 em a letter on "Finish workout" (113 dp at text 1.0); kept a little wide. */
 const EM_PER_LETTER = 0.52;
-const LABEL_SP = 16;
 /** Body text grows at most this much with the phone's text size (the app's cap). */
 const TEXT_CAP = 1.6;
 
@@ -21,6 +27,8 @@ const SHORT: Readonly<Record<string, string>> = {
   'Save workout': 'Save',
   'Save changes': 'Save',
   'Tick a set to finish': 'Tick a set',
+  // R-705 (19g): the "+" stays beside it, so "+ Exercise" still reads as adding one.
+  'Add exercise': 'Exercise',
 };
 
 /**
@@ -52,12 +60,12 @@ export function headerScrolls(winH: number): boolean {
 
 /**
  * The words for the button: the long ones when they fit on one line in a bar `barWidth` dp wide at text size
- * `fontScale`, else the short word. An unmeasured bar (0) keeps the long words. PURE.
+ * `fontScale` (on a `look` button), else the short word. An unmeasured bar (0) keeps the long words. PURE.
  */
-export function buttonLabel(long: string, barWidth: number, fontScale: number): string {
+export function buttonLabel(long: string, barWidth: number, fontScale: number, look: keyof typeof LOOK = 'primary'): string {
   const short = SHORT[long];
   if (!short || !(barWidth > 0)) return long;
   const fs = Math.min(TEXT_CAP, Math.max(1, fontScale || 1));
-  const need = Math.ceil(EM_PER_LETTER * LABEL_SP * fs * long.length) + 4;
-  return need <= barWidth - AROUND_WORDS ? long : short;
+  const need = Math.ceil(EM_PER_LETTER * LOOK[look].sp * fs * long.length) + 4;
+  return need <= barWidth - LOOK[look].around ? long : short;
 }

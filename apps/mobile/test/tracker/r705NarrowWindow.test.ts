@@ -82,7 +82,7 @@ describe('R-705 19g: the set row in a narrow window', () => {
   });
 });
 
-type LabelFn = (long: string, barWidth: number, fontScale: number) => string;
+type LabelFn = (long: string, barWidth: number, fontScale: number, look?: 'primary' | 'ghost') => string;
 async function finishLabel(): Promise<LabelFn> {
   expect(typeof buttonLabel).toBe('function');
   return buttonLabel;
@@ -112,6 +112,21 @@ describe('R-705 19g: the Finish / Save button keeps one line', () => {
     const src = read('app/session/active.tsx');
     expect(src).toMatch(/buttonLabel\(/);
     expect(src).toMatch(/accessibilityLabel=\{primaryLong\}/);
+  });
+
+  it('the Add exercise button (outline look) reads "Exercise" sideways at text 1.6 and 2.0; long words otherwise', async () => {
+    const f = await finishLabel();
+    expect(f('Add exercise', 212, 2, 'ghost')).toBe('Exercise');
+    expect(f('Add exercise', 212, 1.6, 'ghost')).toBe('Exercise');
+    expect(f('Add exercise', 212, 1.3, 'ghost')).toBe('Add exercise');
+    expect(f('Add exercise', 251, 1, 'ghost')).toBe('Add exercise');
+    for (const w of [280, 320, 353, 371]) for (const fs of FONTS) expect(f('Add exercise', w, fs, 'ghost'), `${w} ${fs}`).toBe('Add exercise');
+  });
+
+  it('the screen gives the Add exercise button the short label and keeps "Add exercise" as its spoken label', () => {
+    const src = read('app/session/active.tsx');
+    expect(src).toMatch(/buttonLabel\('Add exercise', barW, fontScale, 'ghost'\)/);
+    expect(src).toMatch(/accessibilityLabel="Add exercise"/);
   });
 });
 

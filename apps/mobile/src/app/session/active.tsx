@@ -810,8 +810,10 @@ export default function ActiveWorkoutScreen() {
               {dragPad.bottom > 0 ? <View style={{ height: dragPad.bottom }} /> : null}
             </View>
           )}
+          {/* R-705 (19g): "+ Exercise" when "Add exercise" would wrap in a narrow window; it still says the long words. */}
           <GhostButton
-            label="Add exercise"
+            label={buttonLabel('Add exercise', barW, fontScale, 'ghost')}
+            accessibilityLabel="Add exercise"
             icon="plus"
             onPress={() => {
               // A double tap opens one picker, not two stacked.
