@@ -9,7 +9,7 @@
   ],
   "findings": [],
   "approved_by": "Standard lane, no question owed (owner 29 Nov 2026: the framework runs by default). Brief from the main chat, 30 Nov 2026: owner's priority 1) Android phone app, 2) watch app, 3) problems members rarely meet, last; iPhone app ready by mid-December 2026.",
-  "status": "active",
+  "status": "done",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "",
@@ -75,8 +75,8 @@
       }
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Pushed to main as 999eda977 (commit e663ec8db rebased). GitHub Actions CI run 46355037357 on that commit: all jobs passed (check, database, razorpay-test-mode). Scroll lint exited 0 before the push. FIX-QUEUE.md, FIX-QUEUE.json, IPHONE-CHECKLIST.md and the inbox block are on main; re-running fix_queue.py after the rebase gave the same pages. Nothing released, tagged or uploaded; no database change."
     }
   },
   "gate_log": [
