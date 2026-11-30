@@ -86,6 +86,7 @@ import {
 } from '../kit';
 import { navigate, useReopenCount } from '../router';
 import { useLandOnFound } from '../landOn';
+import { foundExactly, isExactly } from '../../logic/alertInbox';
 import { newRequestId } from '../../data/local';
 import { DayField } from '../DayField';
 
@@ -158,10 +159,14 @@ export function EnquiriesScreen({
     setFilter(enquiryFilterFrom(startWith) ?? 'due');
     setQuery('');
   }, [find, startWith, reopens]);
-  // R-687 G5: while the box still holds the card's name, its first match is the person the card opened at.
+  // R-687 G5: while the box still holds the card's name, the page opens at that person.
+  // Code review 4 (30 Nov 2026): only a row that IS the person (their first name or whole name) is ringed, never the
+  // first partial match: with Kiran's enquiry deleted, "Kiran" must not ring Ravi Kiran. When no row is the person,
+  // the page says Kiran is no longer in Enquiries above the rows that only share the name.
   const wanted = find?.trim().toLowerCase() ?? '';
   const fromCard = wanted !== '' && query.trim().toLowerCase() === wanted;
-  const foundId = fromCard ? ((rows.find((e) => e.name.toLowerCase().startsWith(wanted)) ?? rows[0])?.id ?? null) : null;
+  const foundId = fromCard ? (foundExactly(rows, (e) => e.name, wanted)?.id ?? null) : null;
+  const goneFromCard = fromCard && filter === 'all' && rows.length > 0 && !rows.some((e) => isExactly(e.name, wanted));
   useLandOnFound(foundId ? `${wanted}|${reopens}|${foundId}` : null);
 
   // The undo bar goes away on its own; the "Nahi aayenge" chip keeps a permanent way back.
@@ -258,6 +263,22 @@ export function EnquiriesScreen({
           <SearchField value={query} onChange={setQuery} placeholder={t('Search name or mobile number')} />
         </div>
       )}
+
+      {goneFromCard ? (
+        <div data-gone-notice style={{ marginBottom: space.md }}>
+          <Card>
+            <EmptyState
+              title="Not in Enquiries"
+              body={enquirySearchEmpty(query, true)}
+              action={
+                <Button wrap onClick={() => navigate(`/members/find/${encodeURIComponent(query.trim())}`)}>
+                  {enquiryGoneButton(query)}
+                </Button>
+              }
+            />
+          </Card>
+        </div>
+      ) : null}
 
       {rows.length === 0 ? (
         <Card>

@@ -13,7 +13,7 @@
 import { useId, useState } from 'react';
 
 import { t } from '../lang/lang';
-import { cardRoute, historyLine, historyTag, INBOX_WORDS as W, type InboxAlert } from '../logic/alertInbox';
+import { cardRoute, historyLine, historyTag, historyWhen, INBOX_WORDS as W, type HistoryFacts, type InboxAlert } from '../logic/alertInbox';
 import { paymentTone } from '../logic/bellGroups';
 import { alertAge, alertShown, type AlertOrder } from '../logic/gymAlerts';
 import { GroupCount, GroupLabel, groupLabelText } from './GroupLabel';
@@ -195,7 +195,18 @@ export function BellInbox({
  * History, folded to one row at the top of the panel; open, each line opens its page. Always there (also with 0), so
  * the first card removed with the X never pushes the list down under the finger.
  */
-export function BellHistory({ items, orders, onGo }: { items: readonly InboxAlert[]; orders: readonly AlertOrder[]; onGo: (a: InboxAlert, route: string) => void }) {
+export function BellHistory({
+  items,
+  orders,
+  facts,
+  onGo,
+}: {
+  items: readonly InboxAlert[];
+  orders: readonly AlertOrder[];
+  /** What the panel knows beyond the alert (records, check-in numbers), so the outcome matches the page it opens. */
+  facts?: HistoryFacts;
+  onGo: (a: InboxAlert, route: string) => void;
+}) {
   const [unfolded, setUnfolded] = useState(false);
   const listId = useId();
   const now = Date.now();
@@ -237,10 +248,13 @@ export function BellHistory({ items, orders, onGo }: { items: readonly InboxAler
           <ul data-testid="bell-history-list" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: space.xs }}>
             {items.map((a) => {
               const shown = alertShown(a, orders);
-              // R-687 G5 round 4: the tag says what happened (and who did it); the time is when it happened, not when
-              // it left the list; a finished line reads as news, not an order.
+              // R-687 G5 round 4: the tag says what happened (and who did it); a finished line reads as news, not an
+              // order. Code review 4: the time says which time it is (done, opened, removed, or came in for news
+              // nobody opened), and it is the time History is sorted by.
               const tag = a.left === 'done' && a.doneBy ? t(W.doneBy, { name: a.doneBy }) : t(historyTag(a));
-              const past = historyLine(a, shown.line);
+              const past = historyLine(a, shown.line, facts);
+              // Code review 4: the time it was dealt with ("Done 2 h ago"), the order History is sorted in.
+              const when = historyWhen(a, now);
               return (
                 <li key={a.id} className="bell-card" data-history-card={a.id} data-left={a.left} style={{ borderRadius: radius.md, border: `1px solid ${color.border}`, overflow: 'hidden' }}>
                   <button
@@ -269,9 +283,16 @@ export function BellHistory({ items, orders, onGo }: { items: readonly InboxAler
                         <span data-history-tag><QuietTag text={tag} /></span>
                       </span>
                       <span data-history-line style={{ ...lineStyle, color: color.inkSecondary }}>
-                        {past.outcome ? `${past.line} ${t(past.outcome)}` : past.line}
+                        {past.line}
                       </span>
-                      <span data-history-time style={{ fontSize: 12, color: color.inkMuted }}>{alertAge(a.at, now)}</span>
+                      {/* Code review 4: what happened is its own line, in the panel's language (it was glued to the
+                          server's English line, so Hinglish read half English). */}
+                      {past.outcome ? (
+                        <span data-history-outcome style={{ ...lineStyle, color: color.ink }}>
+                          {t(past.outcome)}
+                        </span>
+                      ) : null}
+                      <span data-history-time style={{ fontSize: 12, color: color.inkMuted }}>{t(when.words, { when: when.when })}</span>
                     </span>
                     <Chevron />
                   </button>

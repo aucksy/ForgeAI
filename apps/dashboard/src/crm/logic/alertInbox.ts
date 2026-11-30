@@ -22,7 +22,9 @@
 
 import { dateISOFromEpoch } from './dates';
 import { enquiriesFindPath, enquiriesPath } from './enquiries';
-import { gymAlertsFrom, type GymAlert } from './gymAlerts';
+import { alertAge, gymAlertsFrom, type GymAlert } from './gymAlerts';
+import type { PhoneLinkRow } from './phoneLinks';
+import type { Enquiry, Member, Membership } from '../types';
 
 export type AlertNeeds = 'action' | 'info';
 /** Why an item is in History: done (action), opened (info), removed with the X, or 7 days old (info). */
@@ -84,7 +86,7 @@ export function alertInboxFrom(raw: unknown): AlertInbox | null {
   const open = gymAlertsFrom({ ok: true, alerts: raw.open });
   const hist = gymAlertsFrom({ ok: true, alerts: raw.history });
   if (!open || !hist) return null;
-  const history = extras(hist, raw.history, true).sort((x, y) => (y.leftAt ?? 0) - (x.leftAt ?? 0) || x.id.localeCompare(y.id));
+  const history = extras(hist, raw.history, true).sort((x, y) => historyAt(y) - historyAt(x) || x.id.localeCompare(y.id));
   const inbox: AlertInbox = { open: extras(open, raw.open, false), history, count: 0, newCount: 0, now: Number(raw.now) || Date.now() };
   return recount(inbox);
 }
@@ -192,6 +194,11 @@ export const INBOX_WORDS = {
   // R-687 G5 round 4: the tag says what happened to the line, never its age (the time under it says that).
   old: 'Not opened',
   doneBy: 'Done by {name}',
+  // Code review 4: the History line says which time it shows (see historyWhen).
+  doneAt: 'Done {when}',
+  openedAt: 'Opened {when}',
+  removedAt: 'Removed {when}',
+  cameIn: 'Came in {when}',
   removeLabel: 'Remove from your list: {line}',
   removeTitle: 'Remove',
   undoLabel: 'Undo: put back {line}',
@@ -249,16 +256,25 @@ export function cardRoute(a: { kind: string; line: string; at: number; done?: bo
 /**
  * R-687 G5 round 4 (30 Nov 2026): what happened, in the past tense, for a finished line in History. Keyed by how the
  * server says it was handled (0098 handled_how); null when the line already says it (a shop order's own status) or
- * the server did not say. Drawn through t(). PURE.
+ * the server did not say. Drawn through t(), on its own line under the server's words. PURE.
+ * Code review 4 (30 Nov 2026): it must tell the same story as the page it opens. "Joined" on an enquiry only says a
+ * member record was made or linked (Enquiries does that BEFORE Sell membership, which can be closed without a sale),
+ * so "They became a member." is said only when a membership was really sold; a check-in number the desk turned down
+ * never reads as accepted; a request that is gone may have been deleted by staff, not taken back by the member.
  */
 export const HISTORY_OUTCOMES = {
   joined: 'They became a member.',
+  joinedNoSale: 'They were added to Members. No membership has been sold yet.',
+  joinedExisting: 'They were already in Members. No new membership has been sold yet.',
+  joinedUnknown: 'They are in Members now.',
   notInterested: 'They were marked not interested.',
   called: 'Their next call was moved to a later day.',
   chatDone: 'The chat was marked done.',
-  numberChecked: 'Their number was checked at the desk.',
+  numberApproved: 'The desk confirmed it is their number.',
+  numberDeclined: 'The desk said it is not their number.',
+  numberDecided: 'The desk answered this number.',
   requestAnswered: 'Their request was answered.',
-  requestTakenBack: 'They took their request back.',
+  requestTakenBack: 'The request was taken back or deleted.',
   questionAnswered: 'Their question was answered.',
   questionTakenBack: 'They took their question back.',
   replied: 'The gym replied.',
@@ -271,14 +287,79 @@ export const HISTORY_OUTCOMES = {
 
 const MESSAGE_KINDS = ['member_question', 'member_feedback', 'member_complaint'];
 
-function historyOutcome(kind: string, how: string | null | undefined): string | null {
+/**
+ * What the panel already knows that the alert does not say (the alert carries no enquiry, member or receipt id, only
+ * a first name): the gym's records and the check-in numbers of the last 14 days (owner_phone_links). Each list may be
+ * missing (not loaded yet): the outcome then says only what is always true.
+ */
+export interface HistoryFacts {
+  enquiries?: readonly Pick<Enquiry, 'name' | 'status' | 'memberId' | 'createdAt'>[];
+  members?: readonly Pick<Member, 'id' | 'fullName' | 'createdAt'>[];
+  memberships?: readonly Pick<Membership, 'memberId' | 'cancelled' | 'createdAt'>[];
+  phoneLinks?: readonly Pick<PhoneLinkRow, 'status' | 'memberName' | 'appName' | 'decidedAt'>[] | null;
+}
+
+/** The first word of a name, for matching the alert's first name ("Kiran Patel" -> "kiran"). PURE. */
+function firstWord(name: string): string {
+  return name.trim().split(/\s+/)[0]?.toLowerCase() ?? '';
+}
+
+/**
+ * Code review 4 (30 Nov 2026): the ONE row whose name is exactly the card's person (their first name, as the alert
+ * names them, or their whole name); null when there is none or more than one. Never the first partial match: "Kiran"
+ * must not ring "Ravi Kiran" when Kiran is gone. PURE.
+ */
+export function foundExactly<T>(rows: readonly T[], nameOf: (row: T) => string, wanted: string): T | null {
+  const hits = rows.filter((r) => isExactly(nameOf(r), wanted));
+  return hits.length === 1 ? hits[0] : null;
+}
+
+/** Whether `name` is the card's person: their whole name, or a first name equal to `wanted`. PURE. */
+export function isExactly(name: string, wanted: string): boolean {
+  const w = wanted.trim().toLowerCase();
+  if (!w) return false;
+  const n = name.trim().toLowerCase();
+  return n === w || firstWord(n) === w;
+}
+
+function nearest<T>(rows: readonly T[], at: number, when: (r: T) => number | null): T | null {
+  return [...rows].sort((x, y) => Math.abs((when(x) ?? 0) - at) - Math.abs((when(y) ?? 0) - at))[0] ?? null;
+}
+
+function joinedOutcome(person: string | null, at: number, f: HistoryFacts): string {
   const O = HISTORY_OUTCOMES;
-  switch (how) {
-    case 'joined': return O.joined;
+  if (!person || !f.enquiries || !f.members || !f.memberships) return O.joinedUnknown;
+  const p = person.toLowerCase();
+  const joined = f.enquiries.filter((e) => e.status === 'joined' && e.memberId && firstWord(e.name) === p);
+  const enquiry = nearest(joined, at, (e) => e.createdAt);
+  const member = enquiry ? f.members.find((m) => m.id === enquiry.memberId) : undefined;
+  if (!enquiry || !member) return O.joinedUnknown;
+  const sold = f.memberships.some((ms) => ms.memberId === member.id && !ms.cancelled && ms.createdAt >= enquiry.createdAt);
+  if (sold) return O.joined;
+  return member.createdAt < enquiry.createdAt ? O.joinedExisting : O.joinedNoSale;
+}
+
+function numberOutcome(person: string | null, at: number, f: HistoryFacts): string {
+  const O = HISTORY_OUTCOMES;
+  if (!person || !f.phoneLinks) return O.numberDecided;
+  const p = person.toLowerCase();
+  const mine = f.phoneLinks.filter((r) => r.status !== 'pending' && (firstWord(r.memberName) === p || firstWord(r.appName) === p));
+  const row = nearest(mine, at, (r) => r.decidedAt);
+  if (!row) return O.numberDecided;
+  return row.status === 'approved' ? O.numberApproved : O.numberDeclined;
+}
+
+function historyOutcome(a: Pick<InboxAlert, 'kind' | 'line' | 'at' | 'doneHow'> & { leftAt?: number }, f: HistoryFacts): string | null {
+  const O = HISTORY_OUTCOMES;
+  const { kind } = a;
+  switch (a.doneHow) {
+    case 'joined': return joinedOutcome(alertPerson(a), a.at, f);
     case 'not_interested': return O.notInterested;
     case 'called': return O.called;
     case 'chat_done': return O.chatDone;
-    case 'decided': return kind === 'phone_link' ? O.numberChecked : kind === 'plan_request' ? O.requestAnswered : null;
+    case 'decided':
+      if (kind === 'phone_link') return numberOutcome(alertPerson(a), a.leftAt ?? a.at, f);
+      return kind === 'plan_request' ? O.requestAnswered : null;
     case 'taken_back': return O.requestTakenBack;
     case 'answered': return O.questionAnswered;
     case 'withdrawn': return O.questionTakenBack;
@@ -294,27 +375,47 @@ function historyOutcome(kind: string, how: string | null | undefined): string | 
   }
 }
 
-/** The last sentence of a server line when it tells the reader what to do ("Make them a member on Today."). */
-const ORDER_SENTENCE = /(?<=[.)!?])\s+(?:Please|If they join|Make|Confirm|Approve|Get|See|Open|Reply|Call|Answer|Check|Tap)\b[^.]*\.$/;
+/**
+ * The orders the server's lines end with (supabase/migrations: 0075, 0077, 0080, 0081, 0085, 0086, 0088, 0089, 0094),
+ * word for word. Code review 4: a list of verbs also cut a real last sentence ("Check" matched "Check-in ...") and
+ * missed the free-trial order ("Let them in until ..."); only these exact endings are taken off.
+ */
+const ORDER_ENDINGS: readonly RegExp[] = [
+  /\s+Let them in until [^.]+, and make them a member on Today when they join\.$/,
+  /\s+If they join, make them a member from Today\.$/,
+  /\s+Please let them in until [^.]+\.$/,
+  /\s+Make them a member on Today\.$/,
+  /\s+Approve or say no on Today\.$/,
+  /\s+Confirm it on Today\.$/,
+  /\s+Get it ready on Shop\.$/,
+  /\s+Reply from Enquiries\.$/,
+  /\s+Open Enquiries to (?:call them|read the chat)\.$/,
+  /\s+Call them from Enquiries\.$/,
+  /\s+Open (?:Questions|Member questions|Member messages) to (?:reply|read it)\.$/,
+  /\s+Open it to read the reply\.$/,
+];
+/** The friend line's order is inside its last sentence: "Ravi already asked about joining: call them from Enquiries today." */
+const FRIEND_ORDER = /: call them from Enquiries today\.$/;
 
 /**
  * R-687 G5 round 4 (feel review, 30 Nov 2026): a finished line in History reads as news, not an order. "Kiran asked
  * to join your gym online (Monthly, from 30 Nov). Make them a member on Today." becomes "Kiran asked to join your gym
- * online (Monthly, from 30 Nov)." with the outcome "They became a member." Lines still waiting, and news, keep their
- * words. PURE.
+ * online (Monthly, from 30 Nov)." with what happened under it ("They became a member." when a membership was sold).
+ * Lines still waiting, and news, keep their words. PURE.
  */
 export function historyLine(
-  a: Pick<InboxAlert, 'kind' | 'needs' | 'done' | 'doneHow'>,
+  a: Pick<InboxAlert, 'kind' | 'line' | 'at' | 'needs' | 'done' | 'doneHow'> & { leftAt?: number },
   line: string,
+  facts: HistoryFacts = {},
 ): { line: string; outcome: string | null } {
   if (a.needs !== 'action' || a.done !== true) return { line, outcome: null };
-  let out = line.trim();
+  let out = line.trim().replace(FRIEND_ORDER, '.');
   for (let i = 0; i < 3; i += 1) {
-    const next = out.replace(ORDER_SENTENCE, '');
+    const next = ORDER_ENDINGS.reduce((s, re) => s.replace(re, ''), out);
     if (next === out) break;
     out = next;
   }
-  return { line: out, outcome: historyOutcome(a.kind, a.doneHow) };
+  return { line: out, outcome: historyOutcome(a, facts) };
 }
 
 /** The small tag a History line carries. PURE. */
@@ -323,4 +424,22 @@ export function historyTag(a: Pick<InboxAlert, 'left' | 'done' | 'needs'>): stri
   if (a.left === 'old') return INBOX_WORDS.old;
   if (a.left === 'removed') return a.needs === 'action' && a.done === false ? INBOX_WORDS.removedNotDone : INBOX_WORDS.removedTag;
   return INBOX_WORDS.done;
+}
+
+/**
+ * Code review 4 (30 Nov 2026, the pick: sort by when it was dealt with, and say so): the moment a History line is
+ * about. Done, opened or removed: when that happened. News nobody opened: when it came in. History is sorted by it,
+ * newest first, so the times read in order. PURE.
+ */
+export function historyAt(a: Pick<InboxAlert, 'at' | 'left' | 'leftAt'>): number {
+  return a.left === 'old' ? a.at : (a.leftAt ?? a.at);
+}
+
+/** Which time the History line shows, and its words: "Done 2 h ago", "Opened yesterday", "Came in 8 days ago". PURE. */
+export function historyWhen(a: Pick<InboxAlert, 'at' | 'left' | 'leftAt'>, now: number): { words: string; when: string } {
+  const age = alertAge(historyAt(a), now);
+  const when = age === 'Just now' || age === 'Yesterday' ? age.toLowerCase() : age;
+  const W = INBOX_WORDS;
+  const words = a.left === 'old' ? W.cameIn : a.left === 'opened' ? W.openedAt : a.left === 'removed' ? W.removedAt : W.doneAt;
+  return { words, when };
 }

@@ -12,9 +12,13 @@ import {
   alertInboxFrom,
   alertPerson,
   cardRoute,
+  foundExactly,
+  historyAt,
   historyLine,
   historyTag,
+  historyWhen,
   historyWhileOpen,
+  isExactly,
   markOpened,
   markRead,
   markRemoved,
@@ -23,6 +27,7 @@ import {
   undoRemoved,
   unreadIds,
   type AlertInbox,
+  type HistoryFacts,
   type InboxAlert,
 } from '../../src/crm/logic/alertInbox';
 import { enquirySearchEmpty, filterEnquiries, matchesEnquiry } from '../../src/crm/logic/enquiries';
@@ -215,14 +220,15 @@ describe('the words', () => {
   });
 
   it('a finished line reads as what happened, not an order (feel review round 4)', () => {
-    const done = (kind: InboxAlert['kind'], doneHow: InboxAlert['doneHow']) => ({ kind, needs: 'action' as const, done: true, doneHow });
+    const done = (kind: InboxAlert['kind'], doneHow: InboxAlert['doneHow']) => ({ kind, needs: 'action' as const, done: true, doneHow, at: NOW });
+    // No records loaded: only what is always true (code review 4: "became a member" only when a membership was sold).
     expect(historyLine(done('online_join', 'joined'), 'Kiran asked to join your gym online (Monthly, from 30 Nov). Make them a member on Today.')).toEqual({
       line: 'Kiran asked to join your gym online (Monthly, from 30 Nov).',
-      outcome: 'They became a member.',
+      outcome: 'They are in Members now.',
     });
     expect(historyLine(done('phone_link', 'decided'), 'Meena typed their number at the check-in poster. Confirm it on Today.')).toEqual({
       line: 'Meena typed their number at the check-in poster.',
-      outcome: 'Their number was checked at the desk.',
+      outcome: 'The desk answered this number.',
     });
     // The trial line as the app words it: both orders go.
     expect(
@@ -232,6 +238,10 @@ describe('the words', () => {
       ),
     ).toEqual({ line: 'Asha started a free 3-day trial online, from 1 Dec to 3 Dec.', outcome: 'They were marked not interested.' });
     expect(historyLine(done('plan_request', 'decided'), 'Ravi asked for the Quarterly plan. Approve or say no on Today.').outcome).toBe('Their request was answered.');
+    // Code review 4: the request is gone; staff may have deleted it, so it never says the member took it back.
+    expect(historyLine(done('plan_request', 'taken_back'), 'Ravi asked for the Quarterly plan. Approve or say no on Today.').outcome).toBe(
+      'The request was taken back or deleted.',
+    );
     expect(historyLine(done('member_complaint', 'reply'), 'A member sent a complaint. Open Member messages to reply.')).toEqual({
       line: 'A member sent a complaint.',
       outcome: 'The gym replied.',
@@ -246,13 +256,95 @@ describe('the words', () => {
     expect(historyLine(done('shop_order', 'moved_on'), 'Shop order #4 from Asha is ready for pickup.')).toEqual({ line: 'Shop order #4 from Asha is ready for pickup.', outcome: null });
     // News, and a line still waiting, keep their words.
     const news = 'Neha paid online for Monthly. See it on Money.';
-    expect(historyLine({ kind: 'paid_online', needs: 'info', done: true, doneHow: null }, news)).toEqual({ line: news, outcome: null });
+    expect(historyLine({ kind: 'paid_online', needs: 'info', done: true, doneHow: null, at: NOW }, news)).toEqual({ line: news, outcome: null });
     const waiting = 'Kiran asked to join your gym online. Make them a member on Today.';
-    expect(historyLine({ kind: 'online_join', needs: 'action', done: false, doneHow: null }, waiting)).toEqual({ line: waiting, outcome: null });
+    expect(historyLine({ kind: 'online_join', needs: 'action', done: false, doneHow: null, at: NOW }, waiting)).toEqual({ line: waiting, outcome: null });
+  });
+
+  it('code review 4: every order the server writes goes, and a real last sentence stays', () => {
+    const done = { kind: 'online_join' as const, needs: 'action' as const, done: true, doneHow: null, at: NOW };
+    const cut = (line: string) => historyLine(done, line).line;
+    // The free-trial order (0089) was left on the line.
+    expect(cut('Asha started a free 3-day trial online (1 Dec to 3 Dec). Let them in until 3 Dec, and make them a member on Today when they join.')).toBe(
+      'Asha started a free 3-day trial online (1 Dec to 3 Dec).',
+    );
+    // The friend line's order is inside its last sentence.
+    expect(cut('Priya invited Ravi to your gym. Ravi already asked about joining: call them from Enquiries today.')).toBe(
+      'Priya invited Ravi to your gym. Ravi already asked about joining.',
+    );
+    expect(cut('Kiran sent a message from your gym page. Open Enquiries to read the chat.')).toBe('Kiran sent a message from your gym page.');
+    // A last sentence that only starts like an order is the news itself: it stays.
+    expect(cut('Meena checked in at the poster. Check-in numbers are kept for 14 days.')).toBe('Meena checked in at the poster. Check-in numbers are kept for 14 days.');
+    expect(cut('Kiran asked to join. Call back after 6 pm, they said.')).toBe('Kiran asked to join. Call back after 6 pm, they said.');
+  });
+
+  it('code review 4: "they became a member" only when a membership was really sold', () => {
+    const DAY = 24 * 60 * MIN;
+    const card = { kind: 'online_join' as const, needs: 'action' as const, done: true, doneHow: 'joined' as const, at: NOW - 2 * DAY };
+    const line = 'Kiran asked to join your gym online (Monthly, from 30 Nov). Make them a member on Today.';
+    const enquiry = { name: 'Kiran Patel', status: 'joined' as const, memberId: 'mk', createdAt: NOW - 2 * DAY };
+    const fresh = { id: 'mk', fullName: 'Kiran Patel', createdAt: NOW - DAY };
+    const facts = (over: Partial<HistoryFacts>): HistoryFacts => ({ enquiries: [enquiry], members: [fresh], memberships: [], ...over });
+    // Sell membership closed without a sale: a member record, no membership.
+    expect(historyLine(card, line, facts({})).outcome).toBe('They were added to Members. No membership has been sold yet.');
+    // Sold.
+    expect(historyLine(card, line, facts({ memberships: [{ memberId: 'mk', cancelled: false, createdAt: NOW - DAY }] })).outcome).toBe('They became a member.');
+    // A cancelled sale, or one from before this enquiry, is not this join.
+    expect(historyLine(card, line, facts({ memberships: [{ memberId: 'mk', cancelled: true, createdAt: NOW - DAY }] })).outcome).toBe(
+      'They were added to Members. No membership has been sold yet.',
+    );
+    // Linked to someone already in Members (a lapsed member came back), no new sale.
+    const old = { id: 'mk', fullName: 'Kiran Patel', createdAt: NOW - 200 * DAY };
+    expect(historyLine(card, line, facts({ members: [old], memberships: [{ memberId: 'mk', cancelled: false, createdAt: NOW - 190 * DAY }] })).outcome).toBe(
+      'They were already in Members. No new membership has been sold yet.',
+    );
+    // The enquiry is not linked to a member: say only what is true.
+    expect(historyLine(card, line, facts({ enquiries: [{ ...enquiry, memberId: null }] })).outcome).toBe('They are in Members now.');
+  });
+
+  it('code review 4: a check-in number the desk turned down never reads as accepted', () => {
+    const card = { kind: 'phone_link' as const, needs: 'action' as const, done: true, doneHow: 'decided' as const, at: NOW - 60 * MIN, leftAt: NOW - 30 * MIN };
+    const line = 'Meena typed their number at the check-in poster. Confirm it on Today.';
+    const row = (status: 'approved' | 'declined' | 'pending') => ({ status, memberName: 'Meena Joshi', appName: 'Meena', decidedAt: status === 'pending' ? null : NOW - 30 * MIN });
+    expect(historyLine(card, line, { phoneLinks: [row('approved')] }).outcome).toBe('The desk confirmed it is their number.');
+    expect(historyLine(card, line, { phoneLinks: [row('declined')] }).outcome).toBe('The desk said it is not their number.');
+    // Not found (older than 14 days, or still pending): never "confirmed".
+    expect(historyLine(card, line, { phoneLinks: [row('pending')] }).outcome).toBe('The desk answered this number.');
+    expect(historyLine(card, line, { phoneLinks: [] }).outcome).toBe('The desk answered this number.');
+  });
+
+  it('code review 4: History is sorted by when each line was dealt with, and says which time it shows', () => {
+    const H = 60 * MIN;
+    const box = inbox(
+      [],
+      [
+        q('d1', NOW - 9 * H, { left: 'done', leftAt: NOW - H, done: true }),
+        q('d2', NOW - 2 * H, { left: 'done', leftAt: NOW - 3 * H, done: true }),
+        joined('n1', NOW - 8 * 24 * H, { left: 'old' }),
+      ],
+    );
+    expect(box.history.map((a) => a.id)).toEqual(['d1', 'd2', 'n1']);
+    expect(historyAt(box.history[0]!)).toBe(NOW - H);
+    expect(historyWhen(box.history[0]!, NOW)).toEqual({ words: 'Done {when}', when: '1 h ago' });
+    expect(historyWhen(box.history[2]!, NOW)).toEqual({ words: 'Came in {when}', when: '8 days ago' });
+    expect(historyWhen({ at: NOW - 2 * H, left: 'opened', leftAt: NOW - 30 * 1000 }, NOW)).toEqual({ words: 'Opened {when}', when: 'just now' });
+    expect(historyWhen({ at: NOW - 30 * H, left: 'removed', leftAt: NOW - 26 * H }, NOW).words).toBe('Removed {when}');
+  });
+
+  it('code review 4: a card rings only the exact person, never the first partial match', () => {
+    const rows = [{ n: 'Ravi Kiran' }, { n: 'Kiranpal Singh' }];
+    expect(foundExactly(rows, (r) => r.n, 'Kiran')).toBeNull();
+    expect(foundExactly([...rows, { n: 'Kiran Patel' }], (r) => r.n, 'kiran')).toEqual({ n: 'Kiran Patel' });
+    expect(foundExactly([{ n: 'Kiran Patel' }], (r) => r.n, 'Kiran Patel')).toEqual({ n: 'Kiran Patel' });
+    // Two people with that first name: no guess.
+    expect(foundExactly([{ n: 'Kiran Patel' }, { n: 'Kiran Rao' }], (r) => r.n, 'Kiran')).toBeNull();
+    expect(isExactly('Ravi Kiran', 'Kiran')).toBe(false);
+    expect(isExactly('  kiran  ', 'Kiran')).toBe(true);
   });
 
   it('every History word has its Hinglish, and is a full sentence', () => {
-    for (const w of [...Object.values(HISTORY_OUTCOMES), INBOX_WORDS.old, INBOX_WORDS.historyHint, INBOX_WORDS.doneBy]) expect(HINGLISH[w], w).toBeTruthy();
+    const W = INBOX_WORDS;
+    for (const w of [...Object.values(HISTORY_OUTCOMES), W.old, W.historyHint, W.doneBy, W.doneAt, W.openedAt, W.removedAt, W.cameIn]) expect(HINGLISH[w], w).toBeTruthy();
     for (const w of Object.values(HISTORY_OUTCOMES)) expect(w).toMatch(/^[A-Z].*\.$/);
   });
 
@@ -330,7 +422,7 @@ describe('where a card opens', () => {
     // Deleted: nothing matches, and the page says so plainly, in the person's name.
     expect(filterEnquiries([other], 'all', today).filter((x) => matchesEnquiry(x, 'Kiran'))).toEqual([]);
     expect(enquirySearchEmpty('Kiran', true)).toMatch(/Kiran/);
-    expect(enquirySearchEmpty('Kiran', true)).toMatch(/no longer in Enquiries/);
+    expect(enquirySearchEmpty('Kiran', true)).toMatch(/no longer in Enquiries: it was deleted/);
   });
 
   it('a finished check-in number opens Members with the name searched', () => {

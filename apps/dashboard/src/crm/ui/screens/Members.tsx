@@ -40,6 +40,7 @@ import {
 } from '../kit';
 import { Link, navigate, useReopenCount } from '../router';
 import { useLandOnFound } from '../landOn';
+import { foundExactly } from '../../logic/alertInbox';
 import { t } from '../../lang/lang';
 import { passCompanyOf } from '../../logic/passMembers';
 
@@ -241,11 +242,13 @@ function RosterSection({
     ];
   }, [statusRows, batches, batch]);
   // R-540: a chip or a home tile's list counts too, so an empty "Expiring" never says "No members yet".
-  // R-687 G5: while the box still holds the card's name, its first match is the person the card opened at.
+  // R-687 G5: while the box still holds the card's name, the page opens at that person.
+  // Code review 4 (30 Nov 2026): only the member who IS the person (first name or whole name) is ringed, never the
+  // first partial match or the first row ("Kiran" must not ring Ravi Kiran).
   const wanted = find?.trim().toLowerCase() ?? '';
   const foundId =
     wanted !== '' && query.trim().toLowerCase() === wanted
-      ? ((rows.find((v) => v.member.fullName.toLowerCase().startsWith(wanted)) ?? rows[0])?.member.id ?? null)
+      ? (foundExactly(rows, (v) => v.member.fullName, wanted)?.member.id ?? null)
       : null;
   useLandOnFound(foundId ? `${wanted}|${reopens}|${foundId}` : null);
   const emptyCase = emptyMembersCase({ query, batchPicked: batch !== ALL_BATCHES, filterPicked: filter !== 'all' });

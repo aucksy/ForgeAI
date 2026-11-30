@@ -7,6 +7,7 @@
 
 import { useCallback, useState } from 'react';
 
+import { foundExactly } from '../logic/alertInbox';
 import { formatINR } from '../logic/money';
 import { initials } from '../logic/members';
 import { useCrm } from '../store';
@@ -45,14 +46,11 @@ export function AppMembersSection({ find }: { find?: string } = {}) {
   usePoll(load, 60_000, key !== null); // R-522: was 15 s; in view only
 
   // R-687 G5 (feel review 30 Nov 2026): a "joined in the app" bell card opens this list at that person. There is no
-  // search box here, so the card is scrolled fully into view and outlined for a moment.
+  // search box here, so the card is scrolled fully into view and ringed until the owner scrolls, taps or types.
+  // Code review 4: only the one person whose name is exactly the card's (never the first partial match).
   const reopens = useReopenCount();
   const wanted = find?.trim().toLowerCase() ?? '';
-  const found = wanted
-    ? ((members ?? []).find((m) => m.name.toLowerCase().startsWith(wanted)) ??
-        (members ?? []).find((m) => m.name.toLowerCase().includes(wanted)) ??
-        null)
-    : null;
+  const found = wanted ? foundExactly(members ?? [], (m) => m.name, wanted) : null;
   useLandOnFound(found ? `${wanted}|${reopens}|${found.memberId}` : null);
 
   if (!cloud) return <JoinCodeCard />;
@@ -89,6 +87,8 @@ export function AppMembersSection({ find }: { find?: string } = {}) {
             <button
               key={m.memberId}
               data-found-row={found?.memberId === m.memberId ? '' : undefined}
+              // The card inside draws the look, so the ring's tint goes on it (ui/landOn.ts).
+              data-ring-child=""
               type="button"
               onClick={() => {
                 if (unchecked) return navigate('/members');

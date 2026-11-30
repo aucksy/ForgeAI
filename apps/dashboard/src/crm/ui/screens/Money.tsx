@@ -73,6 +73,7 @@ import {
 } from '../kit';
 import { Link, navigate, useReopenCount } from '../router';
 import { useLandOnFound } from '../landOn';
+import { foundExactly } from '../../logic/alertInbox';
 import { WaitingPill } from '../offline';
 import { DayField } from '../DayField';
 
@@ -220,11 +221,16 @@ function Collections({
   );
 
   // R-687 G5: while the box still holds the card's name, the receipt from that day is the one the card opened at.
+  // Code review 4 (30 Nov 2026): only that person's ONLINE receipt from that day (the panel makes it with a "pay-"
+  // request id and the note Paid online, PaidOnline.tsx) is ringed, never the first row or a cash receipt of someone whose name only contains it.
   const wantName = paid?.name?.trim().toLowerCase() ?? '';
   const foundId =
     wantName && query.trim().toLowerCase() === wantName
-      ? ((visible.find((r) => r.payment.paidOn === paidDay && (r.member?.fullName.toLowerCase().includes(wantName) ?? false)) ??
-          visible[0])?.payment.id ?? null)
+      ? (foundExactly(
+          visible.filter((r) => r.payment.paidOn === paidDay && ((r.payment.requestId ?? '').startsWith('pay-') || (r.payment.note ?? '').startsWith('Paid online'))),
+          (r) => r.member?.fullName ?? '',
+          wantName,
+        )?.payment.id ?? null)
       : null;
   useLandOnFound(foundId ? `${wantName}|${reopens}|${foundId}` : null);
 

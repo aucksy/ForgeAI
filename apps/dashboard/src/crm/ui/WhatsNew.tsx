@@ -25,9 +25,10 @@
  * panel reads what it shows (on the server, for this person). Nothing moves while it is open, except a card removed
  * with the X. The bell's number: action items not done + news not read. Without 0098: as before.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
-import { cardRoute, historyWhileOpen, shownWhileOpen, unreadIds, INBOX_WORDS, type InboxAlert } from '../logic/alertInbox';
+import { cardRoute, historyWhileOpen, shownWhileOpen, unreadIds, INBOX_WORDS, type HistoryFacts, type InboxAlert } from '../logic/alertInbox';
 import { BellHistory, BellInbox } from './BellInbox';
 
 import { useRole } from '../auth/AuthProvider';
@@ -389,7 +390,7 @@ export function NewsBell() {
   const unread = useUnreadNews(demo);
   const hq = useHqNews(demo);
   // R-561: the gym's alerts (0075; none before it, and none in the demo gym), newest first, for this person.
-  const { alerts, inbox, inboxDo } = useNeedsYou();
+  const { alerts, inbox, inboxDo, linkRows } = useNeedsYou();
   // R-604: the server's truth (0098) when it is there; the browser's own rules before it.
   const serverTruth = !demo && inbox !== null;
   const { orders } = useShop();
@@ -404,7 +405,13 @@ export function NewsBell() {
     return () => window.clearTimeout(t);
   }, [undo]);
   // Fresh-eyes review (15 Nov 2026): each branch keeps its own seen time; switching branch reads that branch's.
-  const gymId = String(useCrm().snapshot.gym.gymId);
+  const { snapshot } = useCrm();
+  const gymId = String(snapshot.gym.gymId);
+  // Code review 4 (30 Nov 2026): what History's outcome lines need to tell the same story as the page they open.
+  const historyFacts = useMemo<HistoryFacts>(
+    () => ({ enquiries: snapshot.enquiries, members: snapshot.members, memberships: snapshot.memberships, phoneLinks: linkRows }),
+    [snapshot.enquiries, snapshot.members, snapshot.memberships, linkRows],
+  );
   const [seen, setSeen] = useState<{ gymId: string; at: number | null }>(() => ({ gymId, at: readBellSeen(browserStore(), gymId) }));
   if (seen.gymId !== gymId) setSeen({ gymId, at: readBellSeen(browserStore(), gymId) });
   const alertsSeen = seen.gymId === gymId ? seen.at : null;
@@ -415,10 +422,16 @@ export function NewsBell() {
   // Which updates were new when the list opened: they keep their "New" tag while it stays open.
   const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
   const box = useRef<HTMLDivElement>(null);
+  // A phone: the dim cover, the panel and the Undo bar live in a layer on the page itself (layer), above the bottom
+  // tab bar (see below). A tap in that layer is a tap in the bell, not "away" from it.
+  const layer = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState<{ top: number; bottom: number } | null>(null);
   useEffect(() => {
     if (!open) return;
     const away = (e: PointerEvent) => {
-      if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
+      const n = e.target as Node | null;
+      if (!n || box.current?.contains(n) || layer.current?.contains(n)) return;
+      setOpen(false);
     };
     const esc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false);
@@ -430,6 +443,30 @@ export function NewsBell() {
       document.removeEventListener('keydown', esc);
     };
   }, [open]);
+  // Code review 4 (30 Nov 2026): where the top bar ends and the bottom tab bar starts, measured again when the phone
+  // turns, the window changes size or the top bar grows (the demo bar): the dim cover starts right under the top bar
+  // (it was read once, so a turned phone left a lit strip that took taps), and the panel ends above the tab bar (its
+  // last History line sat behind the bar and could not be tapped).
+  useEffect(() => {
+    if (!open || !compact) return undefined;
+    const header = box.current?.closest('header') ?? null;
+    const measure = () => {
+      const top = Math.max(0, Math.round(header?.getBoundingClientRect().bottom ?? 0));
+      const nav = document.querySelector<HTMLElement>('nav[aria-label="Main"]')?.getBoundingClientRect();
+      const bottom = nav && nav.height > 0 && nav.top > top ? Math.round(nav.top) : window.innerHeight;
+      setEdges((e) => (e && e.top === top && e.bottom === bottom ? e : { top, bottom }));
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    window.addEventListener('orientationchange', measure);
+    const seen = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    if (header) seen?.observe(header);
+    return () => {
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('orientationchange', measure);
+      seen?.disconnect();
+    };
+  }, [open, compact]);
   if (demo) return null;
   const gymCount = serverTruth && inbox ? inbox.count : newAlerts.length;
   const count = unread.length + hq.unread.length + gymCount;
@@ -487,20 +524,84 @@ export function NewsBell() {
     }
     setOpen(!open);
   };
+  const panel = (
+    <section
+      ref={panelRef}
+      tabIndex={-1}
+      role="dialog"
+      aria-label="Notifications"
+      // R-687 (F232): the AI Assistant's button hides while the bell is open (on a phone it lay over the panel's
+      // lower right and took the tap meant for a card), the way it hides for dialogs and toasts.
+      data-floating="bell"
+      style={{
+        outline: 'none',
+        // A phone: the full width under the header. A computer: hangs from the bell.
+        position: compact ? 'fixed' : 'absolute',
+        top: compact ? (edges ? edges.top + space.xs : 'calc(var(--demo-bar, 0px) + 64px)') : TOUCH + space.sm,
+        left: compact ? space.lg : undefined,
+        right: compact ? space.lg : 0,
+        width: compact ? undefined : 380,
+        // A phone: it ends above the bottom tab bar, so its last line can always be scrolled to and tapped.
+        maxHeight: compact ? (edges ? Math.max(160, edges.bottom - edges.top - space.xs - space.sm) : 'calc(100vh - var(--demo-bar, 0px) - 160px)') : 'min(70vh, 560px)',
+        overscrollBehavior: 'contain',
+        overflowY: 'auto',
+        zIndex: 50,
+        background: color.surface,
+        border: `1px solid ${color.border}`,
+        borderRadius: radius.lg,
+        boxShadow: '0 12px 32px rgba(0, 0, 0, 0.28)',
+        padding: space.lg,
+        textAlign: 'left',
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: space.md, marginBottom: space.md }}>
+        <h2 style={{ margin: 0, fontFamily: font.display, fontSize: 18, color: color.ink }}>{t('Notifications')}</h2>
+        <span style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted }}>{ADMIN_VERSION}</span>
+      </div>
+      {/* R-561: while alerts are off for this device, until they are on or the card is closed. */}
+      <BellAlertsCard />
+      {/* R-604: History at the top, folded to one row. */}
+      {serverTruth ? <BellHistory items={historyShown} orders={orders} facts={historyFacts} onGo={goAlert} /> : null}
+      {groups.map((g, i) =>
+        g.id === 'gym' && serverTruth ? (
+          <BellInbox key={g.id} first={i === 0} items={inboxShown} fresh={fresh} orders={orders} onGo={goAlert} onRemove={removeAlert} />
+        ) : g.id === 'gym' ? (
+          <GymAlerts
+            key={g.id}
+            first={i === 0}
+            alerts={gymShown}
+            fresh={fresh}
+            stateOf={stateOf}
+            onGo={(route) => {
+              setOpen(false);
+              openCardPage(route);
+            }}
+          />
+        ) : g.id === 'mettleup' ? (
+          <HqMessages key={g.id} first={i === 0} messages={hqShown} fresh={fresh} role={role} onGo={() => setOpen(false)} />
+        ) : newest ? (
+          <NewsSummary
+            key={g.id}
+            first={i === 0}
+            entry={newest}
+            isNew={fresh.has(newest.id)}
+            newCount={newUpdates}
+            onSee={() => {
+              setOpen(false);
+              navigate('/news');
+            }}
+          />
+        ) : null,
+      )}
+    </section>
+  );
+  const undoBar = undo ? (
+    <div className="bell-undo">
+      <UndoBar message={t(INBOX_WORDS.removed)} onUndo={undoRemove} undoLabel={t(INBOX_WORDS.undoLabel, { line: undo.line })} />
+    </div>
+  ) : null;
   return (
     <div ref={box} style={{ position: 'relative' }}>
-      {open && compact ? (
-        // R-687 G5 round 4 (feel review, 30 Nov 2026): on a phone the page behind the open bell is dimmed and takes no
-        // tap. Today's orange "Send link on WhatsApp" showed under the panel as if it sat on it, and a tap beside the
-        // panel closed it AND pressed whatever was under the finger. A tap on the dim part only closes the bell. It starts
-        // under the top bar, so Refresh and "Screen and language" still answer the first tap (that tap closes the bell).
-        <div
-          data-bell-scrim
-          aria-hidden
-          onClick={() => setOpen(false)}
-          style={{ position: 'fixed', top: Math.max(0, Math.round(box.current?.closest('header')?.getBoundingClientRect().bottom ?? 0)), left: 0, right: 0, bottom: 0, zIndex: 49, background: 'rgba(0, 0, 0, 0.45)' }}
-        />
-      ) : null}
       <button
         type="button"
         aria-label={count > 0 ? (serverTruth ? `Notifications, ${count} waiting for you` : `Notifications, ${count} new`) : 'Notifications'}
@@ -508,8 +609,6 @@ export function NewsBell() {
         onClick={toggle}
         style={{
           position: 'relative',
-          // Above the dim cover, so the bell itself still closes the panel.
-          zIndex: open && compact ? 51 : undefined,
           width: TOUCH,
           height: TOUCH,
           display: 'grid',
@@ -548,81 +647,43 @@ export function NewsBell() {
           </span>
         ) : null}
       </button>
-      {open && (
-        <section
-          ref={panelRef}
-          tabIndex={-1}
-          role="dialog"
-          aria-label="Notifications"
-          // R-687 (F232): the AI Assistant's button hides while the bell is open (on a phone it lay over the panel's
-          // lower right and took the tap meant for a card), the way it hides for dialogs and toasts.
-          data-floating="bell"
-          style={{
-            outline: 'none',
-            // A phone: the full width under the header. A computer: hangs from the bell.
-            position: compact ? 'fixed' : 'absolute',
-            top: compact ? 'calc(var(--demo-bar, 0px) + 64px)' : TOUCH + space.sm,
-            left: compact ? space.lg : undefined,
-            right: compact ? space.lg : 0,
-            width: compact ? undefined : 380,
-            maxHeight: compact ? 'calc(100vh - var(--demo-bar, 0px) - 160px)' : 'min(70vh, 560px)',
-            overflowY: 'auto',
-            zIndex: 50,
-            background: color.surface,
-            border: `1px solid ${color.border}`,
-            borderRadius: radius.lg,
-            boxShadow: '0 12px 32px rgba(0, 0, 0, 0.28)',
-            padding: space.lg,
-            textAlign: 'left',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: space.md, marginBottom: space.md }}>
-            <h2 style={{ margin: 0, fontFamily: font.display, fontSize: 18, color: color.ink }}>{t('Notifications')}</h2>
-            <span style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted }}>{ADMIN_VERSION}</span>
-          </div>
-          {/* R-561: while alerts are off for this device, until they are on or the card is closed. */}
-          <BellAlertsCard />
-          {/* R-604: History at the top, folded to one row. */}
-          {serverTruth ? <BellHistory items={historyShown} orders={orders} onGo={goAlert} /> : null}
-          {groups.map((g, i) =>
-            g.id === 'gym' && serverTruth ? (
-              <BellInbox key={g.id} first={i === 0} items={inboxShown} fresh={fresh} orders={orders} onGo={goAlert} onRemove={removeAlert} />
-            ) : g.id === 'gym' ? (
-              <GymAlerts
-                key={g.id}
-                first={i === 0}
-                alerts={gymShown}
-                fresh={fresh}
-                stateOf={stateOf}
-                onGo={(route) => {
-                  setOpen(false);
-                  openCardPage(route);
-                }}
-              />
-            ) : g.id === 'mettleup' ? (
-              <HqMessages key={g.id} first={i === 0} messages={hqShown} fresh={fresh} role={role} onGo={() => setOpen(false)} />
-            ) : newest ? (
-              <NewsSummary
-                key={g.id}
-                first={i === 0}
-                entry={newest}
-                isNew={fresh.has(newest.id)}
-                newCount={newUpdates}
-                onSee={() => {
-                  setOpen(false);
-                  navigate('/news');
-                }}
-              />
-            ) : null,
-          )}
-        </section>
-      )}
+      {open && !compact ? panel : null}
       {/* R-604: a mis-tap on the X is one tap from undone (inside the bell's box: tapping it never closes the panel). */}
-      {undo ? (
-        <div className="bell-undo">
-          <UndoBar message={t(INBOX_WORDS.removed)} onUndo={undoRemove} undoLabel={t(INBOX_WORDS.undoLabel, { line: undo.line })} />
-        </div>
-      ) : null}
+      {undo && !compact ? undoBar : null}
+      {/* Code review 4 (30 Nov 2026): on a phone the dim cover, the panel and the Undo bar are drawn on the page itself,
+          not inside the top bar. Inside it they could not rise above the bottom tab bar (the top bar's own layer is
+          under it), so the tab bar stayed lit and took taps while the bell was open, and the panel's last line sat
+          behind it. */}
+      {compact && (open || undo)
+        ? createPortal(
+            <div ref={layer} data-bell-layer>
+              {open ? (
+                // R-687 G5 round 4 (feel review, 30 Nov 2026): on a phone the page behind the open bell is dimmed and
+                // takes no tap, the bottom tab bar too. A tap on the dim part only closes the bell. It starts under the
+                // top bar, so Refresh and "Screen and language" still answer the first tap (that tap closes the bell).
+                <div
+                  data-bell-scrim
+                  aria-hidden
+                  onClick={() => setOpen(false)}
+                  style={{
+                    position: 'fixed',
+                    top: edges?.top ?? Math.max(0, Math.round(box.current?.closest('header')?.getBoundingClientRect().bottom ?? 0)),
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    zIndex: 49,
+                    background: 'rgba(0, 0, 0, 0.45)',
+                    // A finger dragged on the dim part does not scroll the page behind it.
+                    touchAction: 'none',
+                  }}
+                />
+              ) : null}
+              {open ? panel : null}
+              {undo ? undoBar : null}
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

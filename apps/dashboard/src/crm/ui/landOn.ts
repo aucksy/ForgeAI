@@ -85,23 +85,34 @@ export function landOn(row: HTMLElement, anchor: HTMLElement | null): () => void
   return stop;
 }
 
+/** The ring's look, as one style sheet (code review 4, 30 Nov 2026): it was written into the row's own inline style,
+ * and the clean-up put back what was there when the ring began, so a theme switch or a voided receipt in between
+ * came back wrong. Now the ring is only an attribute, and the colours are the theme's own (they follow a switch).
+ * A row whose look is drawn by a child (Joined in the app: a button holding a card) says so with data-ring-child,
+ * and the child gets the same tint (feel review 4: Vikram got a thin outline where everyone else got a filled box). */
+const RING_CSS = `[data-found-ring]{outline:2px solid ${color.accent}!important;outline-offset:-2px!important;background-color:${color.accentSoft}!important}
+[data-found-ring][data-ring-child]{background-color:transparent!important}
+[data-found-ring][data-ring-child]>*{box-shadow:inset 0 0 0 100vmax ${color.accentSoft}!important}`;
+
+function ringSheet(): void {
+  if (document.querySelector('style[data-found-ring-css]')) return;
+  const s = document.createElement('style');
+  s.setAttribute('data-found-ring-css', '');
+  s.textContent = RING_CSS;
+  document.head.append(s);
+}
+
 /**
  * Marks the found row: an outline ring and a soft tint (a table row on a computer draws no outline in every
- * browser, but it does draw its background). Returns the clean-up, which puts the row's own look back.
+ * browser, but it does draw its background). Returns the clean-up, which only takes the mark away again.
  */
 export function ringRow(row: HTMLElement): () => void {
-  const was = { outline: row.style.outline, outlineOffset: row.style.outlineOffset, background: row.style.background };
-  row.style.outline = `2px solid ${color.accent}`;
-  row.style.outlineOffset = '-2px';
-  row.style.background = color.accentSoft;
+  ringSheet();
   row.setAttribute('data-found-ring', '');
   let on = true;
   const off = () => {
     if (!on) return;
     on = false;
-    row.style.outline = was.outline;
-    row.style.outlineOffset = was.outlineOffset;
-    row.style.background = was.background;
     row.removeAttribute('data-found-ring');
     for (const e of HANDS) window.removeEventListener(e, off, true);
   };
