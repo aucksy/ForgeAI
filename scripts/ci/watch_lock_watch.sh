@@ -120,11 +120,26 @@ load() {
   log "loaded $s$([ -n "$saved" ] && echo ' (just saved)')"
 }
 
-# look <picture> <must have> <must not have> [soft]: picture, tree, word check.
+# ready <picture>: wait (up to 20 s) until the watch app's own window has focus, not the system "Starting..."
+# splash (run 46451549359: the picture showed the splash 9 s after the start while the screen tree already
+# held the app). The focus line goes in the log.
+ready() {
+  local i f=""
+  for i in $(seq 1 20); do
+    f=$(adb shell dumpsys window 2>/dev/null | tr -d '\r' | grep -m1 'mCurrentFocus' || true)
+    case "$f" in *Splash*|*splash*) ;; *MainActivity*) break ;; esac
+    sleep 1
+  done
+  sleep 1
+  log "$1 focus: ${f# }"
+}
+
+# look <picture> <must have> <must not have> [soft]: wait for the app, screen tree, picture, word check.
 look() {
   local pic="$1" has="$2" nots="$3" soft="${4:-}" res
-  shot "$pic"
+  ready "$pic"
   tree "$pic"
+  shot "$pic"
   res=$(python3 "$ITEMS" watch-check "$W/$pic.xml" "$has" "$nots")
   local r=$?
   {
