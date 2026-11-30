@@ -1,0 +1,140 @@
+{
+  "id": "R-763",
+  "framework": 3,
+  "title": "D-24: gym reminders and gym cards act only on a fresh copy (one freshness rule): reminders are set only for mornings the last read can vouch for and the background check reads the gym again; the plan-ends and offer cards and the busy card stop showing an old copy",
+  "lane": "full",
+  "family": "Things the phone keeps from the gym (the plan, last visit, the workout offer, how busy the gym is) are acted on with no age check: the gym reminders are set up to 60 days ahead from the kept plan and visit and the 15-minute background check never reads the gym again, so a member who renewed or checked in at the desk without opening the app still gets 'Your plan ends tomorrow' or 'We haven't seen you for 14 days'; the Workout tab's plan-ends card and the Gym tab's offer card show the kept copy when offline whatever its age; the busy card's 30-minute rule runs only on first draw.",
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "findings": [
+    "D-24",
+    "FN-B-truth-phone-shop-1-b-01",
+    "FN-B-truth-phone-shop-1-b-02"
+  ],
+  "approved_by": "Owner, 30 Nov 2026: pre-sleep plan, fix queue in order, phone problems first",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "iphone": {
+    "machine_tag": "check",
+    "tag": "check",
+    "why": "Shared JS (lib/freshness.ts, autoReminders.ts, PlanEndsCard.tsx, OfferCard.tsx, GymBusyCard.tsx, GymHoursRow.tsx) reaches the iPhone; the gym reminders, the notice background job and their notifications are Android only (gymReminders.ts N() and noticeTaskSync.ts return early off Android; docs/ios/PARITY.yaml 'reminders-and-gym-notices'). The iPhone side is the three cards: same rule, same tests with Platform.OS set to ios.",
+    "parity": "docs/ios/PARITY.yaml reminders-and-gym-notices (unchanged: still not on iPhone)",
+    "real_iphone": []
+  },
+  "file_boundary": [
+    "apps/mobile/src/lib/freshness.ts (new: the one freshness rule)",
+    "apps/mobile/src/shop/autoReminders.ts (PlanInput.readAt; the trust window; gymFactsNeedRefresh)",
+    "apps/mobile/src/shop/gymReminders.ts (pass each kept copy's age; refreshGymRemindersIfOld)",
+    "apps/mobile/src/shop/noticeAlerts.ts (noticeTaskWanted counts the reminders switch)",
+    "apps/mobile/src/shop/noticeAlertsRun.ts (the background check reads the gym again for the reminders)",
+    "apps/mobile/src/shop/noticeTaskSync.ts (the job runs while either switch is on; forgets notices when messages are off)",
+    "apps/mobile/src/shop/gymBusySync.ts and apps/mobile/src/shop/GymBusyCard.tsx (age checked on every tick)",
+    "apps/mobile/src/shop/GymHoursRow.tsx (useNowTick also ticks when the app comes back)",
+    "apps/mobile/src/shop/PlanEndsCard.tsx and apps/mobile/src/shop/OfferCard.tsx (an old copy is not shown)",
+    "apps/mobile/test/shop/d24Freshness.test.ts (new family guard) and existing tests these change: noticeAlerts.test.ts, noticeAlertsRun.test.ts, gymReminders.test.ts, gymBusy.test.ts, planEnds.test.ts",
+    "apps/mobile/src/backup/backupCoverage.ts (the new 'last tried' key)",
+    "apps/mobile/src/plan/memberPlanStore.ts (read only: its load state gates the background refresh)",
+    "apps/mobile/qa/run-device-qa.sh (part u763)",
+    "docs/designs/R-763.md, docs/changes/R-763.json, docs/OWNER-INBOX.md (T128 row)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/designs/R-763.md section 2. Searched (git grep on origin/main 4a4370bd2) for every reader of a kept gym copy: readKeptMembership(, readKeptOffer(, OFFER_KEPT_KEY, GYM_REMINDERS_KEY, MEMBERSHIP_STORAGE_KEY, peekGymBusy(, lastGymBusy(, planGymReminders(, plus scheduled notifications (scheduleNotificationAsync) and AsyncStorage keeps with an 'at' over apps/mobile/src, apps/wear and apps/dashboard/src. Siblings (no age check, act on it): 1 gym reminders set from the kept plan/visit/offer (gymReminders.ts scheduleNow, up to 60 days ahead), 2 the background check never reads the gym for them (noticeAlertsRun.ts; job off when messages are off), 3 PlanEndsCard offline shows any-age kept plan, 4 OfferCard offline shows any-age kept offer, 5 GymBusyCard checks age only on first draw, 6 useNowTick does not tick on return from background. Checked, not siblings: MembershipCard (labels 'as of', hides panels), BringFriendCard (reward line, MembershipCard refreshes the same copy on the same tab), planSync followGym (kept plan only with no gym blob; stale is never in the member's favour), leaderboardSync peekBoard (memory, refreshed on focus, monthly), workout reminders (tracker/phone/reminders.ts: local database is the truth), workoutAlerts/helpReplyAlert (immediate), the watch (no gym data), admin app savedCopy (labelled 'Last updated'), gym list (listAgeText labels age). iPhone twins: reminders and the background job are Android only (PARITY.yaml); cards 3-6 are shared and get the same rule. Family guard: one rule (lib/freshness.ts FRESH + isFresh), and d24Freshness.test.ts fails when any source file reads a kept gym copy without importing it (allow-list with reasons). The home-screen 'Gym right now' widget (tracker/phone/widgets.ts lastGymBusy) also reads the busy copy; it labels its age, so it is on the guard's allow-list with that reason."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-763.md sections 1-13, Detailed Implementation Plan, G2 outcome; QUESTIONS group O answered in section 13 (tag check: reminders and the job stay Android only per PARITY.yaml; the three cards are shared and tested with Platform.OS ios).",
+      "checks": {
+        "moment": "Member at home or on the way, phone locked, reads the 9:30 reminder on the lock screen in 2-3 s; the cards in one glance between sets (R-763.md section 3).",
+        "picture": "R-763.md section 3: lock screen the day after a desk renewal, Workout tab offline with a 5-day-old plan, Gym tab left open 2 hours; today and after for each.",
+        "leader": "N/A: touches has no workout_flow (Hevy has no gym plan, reminders from a gym or busy card)."
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic and goldfish-promises, one round, 1 Dec 2026: A 9, B 5, C 4. Fixed in the plan with tests: retry wait after any try (3 h, kept key), wait for the three stores to load, offer card keeps the read time of what it shows, plan-ends card still asks the gym, future read time counts as old, busy card asks again at most every 5 min, widget allow-listed with its reason. Accepted and reported to the owner: fewer reminders for phones that miss the gym for 2 days (server push is the full fix), messages-off upgraders until the next app open, hide not 'as of', no What's new line here. C to later cards: erase race, iPhone reminders switch, widget Kotlin 30 min, job scheduler not drivable on the device run. R-763.md 'G2 outcome'."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Pushed as expected-to-fail (it.fails) before any source change: apps/mobile/test/shop/d24Freshness.test.ts (16 tests, 15 expected to fail: the rule isFresh/FRESH; the 48-hour window per reminder kind with the real planner, incl. 'plan read 3 days ago: only the birthday' and 'a dropped one-off is not written as sent'; FACTS_OF; gymFactsNeedRefresh incl. before-9:30, future read time and 3 h retry; refreshGymRemindersIfOld with mocked gym calls (7 h old reads, 1 h old does not, failed read waits 3 h, switch off / no gym / no notifications ask nothing); noticeTaskWanted with either switch; gymBusyAskAgain; the family guard over every src file plus the gymReminders call shape and the cards' FRESH use); gymReminders.test.ts (fixture plan ends tomorrow, so later plan reminders wait for a fresh read: 5 tests it.fails); noticeAlertsRun.test.ts (messages off: reminders refreshed, inbox never read). Cloud CI run id recorded under G4.",
+      "checks": {
+        "examples": "N/A: touches has no 'numbers' (dates and ages only; covered by the planner tests above).",
+        "item_kinds": "N/A: touches has no 'watch' (no gym data on the watch, G0).",
+        "platform_sides": "d24Freshness.test.ts mocks react-native Platform: OS 'ios' = no gym call and nothing set (Android only per PARITY.yaml); OS 'android' = the old copy is read again. The three cards use the same rule with no platform branch."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "at": "2026-12-01T01:00+05:30",
+      "gate": "G0",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    {
+      "at": "2026-12-01T02:10+05:30",
+      "gate": "G1",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    {
+      "at": "2026-12-01T02:40+05:30",
+      "gate": "G2",
+      "A": 9,
+      "B": 5,
+      "C": 4
+    },
+    {
+      "at": "2026-12-01T03:20+05:30",
+      "gate": "G3",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    }
+  ],
+  "escapes": [],
+  "notes": ""
+}

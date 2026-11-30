@@ -31,6 +31,9 @@ vi.mock('@/db', () => ({ initDb: async () => undefined }));
 vi.mock('@/onboarding/db/dataActions', () => ({ isDemoData: async () => gym.demo }));
 // R-533: the replies' part of the check has its own test (askReplyAlerts.test.ts); here it finds none.
 vi.mock('@/shop/askReplySync', () => ({ checkReplyAlerts: async () => [], rememberReplyAlerted: async () => undefined, refreshAskUnread: async () => undefined }));
+// R-763: the same check reads the gym again for the reminders when the kept copy is old (gymReminders.test.ts and d24Freshness.test.ts).
+const rem = vi.hoisted(() => ({ refreshes: 0 }));
+vi.mock('@/shop/gymReminders', async (orig) => ({ ...((await orig()) as object), refreshGymRemindersIfOld: async () => void (rem.refreshes += 1) }));
 
 import { useGymShop } from '@/shop/gymStore';
 import { useGymInbox } from '@/shop/inboxStore';
@@ -69,8 +72,9 @@ beforeEach(() => {
   gym.fail = false;
   gym.calls = 0;
   gym.demo = false;
+  rem.refreshes = 0;
   setNoticeNotificationsForTest(fake);
-  usePhonePrefs.setState({ gymMessagesOn: true });
+  usePhonePrefs.setState({ gymMessagesOn: true, gymRemindersOn: true });
   useGymShop.setState({ link: LINK });
   useGymInbox.getState().clear();
 });
@@ -170,5 +174,21 @@ describe('the background check', () => {
     gym.server = [row('a', 'Old', 600), row('b', 'Newer', 1)];
     await runNoticeCheck();
     expect(shown).toEqual([]);
+  });
+
+  it.fails('R-763: with messages off, the check still keeps the reminders fresh and never reads the inbox', async () => {
+    gym.server = [row('x', 'X', 1)];
+    usePhonePrefs.setState({ gymMessagesOn: false, gymRemindersOn: true });
+    expect(await runNoticeCheck()).toBe(true);
+    expect(rem.refreshes).toBe(1);
+    expect(gym.calls).toBe(0);
+    expect(shown).toEqual([]);
+    // Both switches off, or no gym: nothing at all.
+    usePhonePrefs.setState({ gymMessagesOn: false, gymRemindersOn: false });
+    await runNoticeCheck();
+    useGymShop.setState({ link: null });
+    usePhonePrefs.setState({ gymRemindersOn: true });
+    await runNoticeCheck();
+    expect(rem.refreshes).toBe(1);
   });
 });
