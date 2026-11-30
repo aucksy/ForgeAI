@@ -33,6 +33,7 @@ import { readWithRetry } from '@/lib/retryRead';
 import { tell } from '@/lib/tell';
 import { useRereadWhenFailed } from '@/lib/useRereadWhenFailed';
 import { countWord } from '@/lib/words';
+import { showIfRoutineLimit } from '@/plan/routineLimitPrompt';
 import { fromGymLine } from '@/shop/gymPlans';
 import { useGymShop } from '@/shop/gymStore';
 import { accentTint } from '@/theme/tint';
@@ -306,8 +307,10 @@ export function WorkoutRoutines({
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [gymLink]),
   );
-  const failed = (title: string) => (): void => {
-    void tell(title, 'Please try again.');
+  const openPlan = (): void => router.push('/plus');
+  const failed = (title: string) => (e: unknown): void => {
+    // R-721: Basic keeps up to 4 routines of the member's own: the store refused, the pop-up says why.
+    if (!showIfRoutineLimit(e, openPlan)) void tell(title, 'Please try again.');
     changed();
   };
 
@@ -324,14 +327,16 @@ export function WorkoutRoutines({
   // ------------------------------------------------------------ actions
 
   const onNewRoutine = async (folderId: string | null): Promise<void> => {
-    // F56 (R-461): routines are free for everyone (tracker #43's routine limit is gone).
+    // R-721 (owner, 30 Nov 2026): Basic keeps up to 4 routines of the member's own (gym routines never count);
+    // the store refuses past that and the pop-up says why. MettleUp Plus has no limit.
     try {
       // RP-08: no folder given → "My routines" (not followed), never the plan by itself.
       const id = await createRoutine({ name: 'New routine', dayType: 'full', folderId });
       forgetWorkoutFolders();
       if (folderId) setOpen(folderId, true);
       router.push(`/routines/${id}`);
-    } catch {
+    } catch (e) {
+      if (showIfRoutineLimit(e, openPlan)) return;
       void tell('Could not create routine', 'Please try again.');
     }
   };

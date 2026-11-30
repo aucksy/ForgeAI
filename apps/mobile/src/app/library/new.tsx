@@ -203,7 +203,7 @@ export default function NewExerciseScreen() {
 
   // R-702 H1 (18a): a new exercise at the free limit says so at the top, before the member types (Save still asks).
   // R-702 G5 review: read again when the plan changes (bought on /plus and back, or the kept plan loading late), so the
-  // line never says "Free members can have 7" while Save would save the 8th.
+  // line never says "On Basic you can have 7" while Save would save the 8th.
   const [limitNote, setLimitNote] = useState<string | null>(null);
   const access = useMemberAccess();
   useEffect(() => {

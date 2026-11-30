@@ -18,7 +18,8 @@
 #  5. not found: "We did not find your number at a gym on MettleUp", "Set up the app" and "Try another number";
 #     Try another number = the boxes again.
 #  6. found at 2 gyms: "We found you at 2 gyms...", "We found you: trainer at QA UAT Gym.", "We found you: member of
-#     QA Second Gym." with its plan end; no "every MettleUp feature free" while MettleUp Plus is off (negative).
+#     QA Second Gym." with its plan end and (R-721: MettleUp Plus is on in every Android build) "QA Second Gym gives
+#     you every MettleUp feature free while your gym plan is active."
 #  7. "Join QA UAT Gym" (a trainer: the gym's own people keep the old path): the 3 setup questions with the first
 #     name filled in; after "Start training" the gym's own join screen opens (live gym_preview), Join, and the Gym tab
 #     shows the gym.
@@ -256,8 +257,12 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "^Join QA Second Gym$"
-# MettleUp Plus is off in this build until a qa-plan link: nothing may promise free features (negative).
-- assertNotVisible: ".*every MettleUp feature free.*"
+# R-721 (30 Nov 2026): MettleUp Plus is on in every Android build and comes free with a gym, so a found membership
+# says what it unlocks (phoneSignIn plusLine). It was a negative while the plan was switched off.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^QA Second Gym gives you every MettleUp feature free while your gym plan is active\\.$"
 - takeScreenshot: rel-f203-7-found-second
 # ---------------------------------------------------------------- 7. Join: setup, then the gym's own join screen
 - runFlow:

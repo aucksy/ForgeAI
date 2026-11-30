@@ -1,31 +1,34 @@
 /**
- * F56 (R-242, R-461): MettleUp Plus, the member app's paid plan for people who train WITHOUT a MettleUp gym.
- * ONE file shared by the member app (apps/mobile) and the admin app (apps/dashboard), so both read the same
- * switches, prices and rules. PURE: no storage, no network, no clock (every function takes "today").
+ * F56 (R-242, R-461, R-721): MettleUp Plus, the member app's full plan. ONE file shared by the member app
+ * (apps/mobile) and the admin app (apps/dashboard), so both read the same switches, prices and rules. PURE: no
+ * storage, no network, no clock (every function takes "today").
  *
- * WHAT IS FREE, FOREVER: logging workouts, history, routines, the rest timer on the phone, backup and export,
- * and charts of the last 3 months.
- * WHAT IS PAID (MettleUp Plus): the watch app, charts older than 3 months, weight suggestions (the Target),
- * the calculators (1-rep max, plates), and more than 7 exercises of your own.
+ * R-721 (owner, 30 Nov 2026): Plus comes ONLY from a MettleUp gym (members and staff). Nothing is sold and no
+ * price is shown while MEMBER_PAYMENTS_LIVE is false (plusBuyShown). Everyone else gets the free month, then Basic.
  *
- * WHO GETS EVERY FEATURE FREE (checked in this order):
- *   1. everyone, while MEMBER_PLAN_GATE_ON is false (today: nothing is locked for anyone);
+ * WHAT BASIC HAS, FOREVER: logging workouts, history, up to 4 routines of your own (routines from your gym and
+ * your trainer never count), the rest timer on the phone, backup and export, and charts of the last 3 months.
+ * WHAT PLUS ADDS: as many routines as you like, the watch app, charts older than 3 months, weight suggestions
+ * (the Target), the calculators (1-rep max, plates), and more than 7 exercises of your own.
+ *
+ * WHO GETS EVERY FEATURE (checked in this order):
+ *   1. everyone, while MEMBER_PLAN_GATE_ON is false;
  *   2. owners and desk staff of a MettleUp gym (proved with their admin-app PIN, R-458's door);
  *   3. members of a MettleUp gym whose plan (or pass) the gym's list shows, until 7 days after it ends; after
- *      that the GYM OWNER's switch decides (lock the extras, or keep them free; default below);
- *   4. people who bought MettleUp Plus (Google Play);
+ *      that the GYM OWNER's switch decides (lock the extras, or keep them open; default below);
+ *   4. people who bought MettleUp Plus (only once payments are live; nobody can today);
  *   5. new people, for 30 days from the first day this phone runs the plan, with no card.
- * Everyone else has the free part. NOTHING is ever deleted or hidden from the member's own data (history,
- * routines, records): only the paid extras close.
+ * Everyone else has Basic. NOTHING is ever deleted or hidden from the member's own data (history, routines,
+ * records): only the extras close, and a Basic member over 4 routines keeps them all but cannot add more.
+ * iPhone: the member app answers "everything open" in every case until App Store buying exists (Apple 3.1.1).
  */
 
 /**
- * THE SWITCH. While false, every feature is open for everyone, the free month's clock never starts and the
- * MettleUp Plus screen cannot be reached in a store build. QA builds can turn it on for the cloud phone test
- * (the 'memberPlan' stand-in and mettleup://qa-plan). Turned on together with MEMBER_PAYMENTS_LIVE, only after
- * the owner says "payments live" (R-461): locking a feature nobody can buy would be wrong.
+ * THE SWITCH. On since R-721 (owner's decision, 30 Nov 2026: "connect your gym membership to unlock all
+ * features"): Plus comes from a gym, so a lock always has a way out that costs the member nothing in the app.
+ * Buying stays off (MEMBER_PAYMENTS_LIVE). While false, every feature is open for everyone.
  */
-export const MEMBER_PLAN_GATE_ON = false;
+export const MEMBER_PLAN_GATE_ON = true;
 
 /**
  * TEST MODE. While false the app never starts a real Google Play purchase: QA builds use a stand-in store that
@@ -41,6 +44,11 @@ export const MEMBER_TRIAL_WARN_DAYS = 5;
 export const FREE_CHART_MONTHS = 3;
 /** Exercises of your own on the free part (Hevy's free plan has the same 7). */
 export const FREE_OWN_EXERCISES = 7;
+/**
+ * Routines of your own on Basic (R-721; Hevy's free plan has the same 4). Routines in a folder that came from the
+ * gym (its plans, the trainer's, the workout of the day) never count.
+ */
+export const FREE_OWN_ROUTINES = 4;
 /** After a gym plan ends, the extras stay open this many more days whatever the gym's switch says. */
 export const GYM_UNLOCK_GRACE_DAYS = 7;
 
@@ -52,9 +60,14 @@ export const GYM_UNLOCK_GRACE_DAYS = 7;
  */
 export const GYM_LOCK_AFTER_END_DEFAULT = true;
 
-/** The paid features. Everything else in the member app is free and never asks. */
-export type PaidFeature = 'watch' | 'olderCharts' | 'weightSuggestions' | 'calculators' | 'ownExercises';
-export const PAID_FEATURES: readonly PaidFeature[] = ['watch', 'olderCharts', 'weightSuggestions', 'calculators', 'ownExercises'];
+/** The Plus extras. Everything else in the member app is on Basic and never asks. */
+export type PaidFeature = 'watch' | 'olderCharts' | 'weightSuggestions' | 'calculators' | 'ownExercises' | 'ownRoutines';
+export const PAID_FEATURES: readonly PaidFeature[] = ['watch', 'olderCharts', 'weightSuggestions', 'calculators', 'ownExercises', 'ownRoutines'];
+
+/** May the app show buying (prices, buy buttons, "I already paid")? Only once payments are live, in every build. PURE. */
+export function plusBuyShown(paymentsLive: boolean): boolean {
+  return paymentsLive;
+}
 
 /** The three ways to buy. */
 export type PlusOption = 'monthly' | 'yearly' | 'lifetime';
@@ -247,6 +260,14 @@ export function chartMonthsAllowed(a: MemberAccess, months: number | null): bool
 /** Would one more exercise of the member's own go over the free part? `have` = how many they made. PURE. */
 export function ownExerciseLimitReached(a: MemberAccess, have: number): boolean {
   return !a.all && have >= FREE_OWN_EXERCISES;
+}
+
+/**
+ * Would adding `adding` routines of the member's own go over Basic? `have` = routines of their own now (gym
+ * folders never count). A member already over keeps every routine; only adding is refused. PURE.
+ */
+export function ownRoutinesWouldGoOver(a: MemberAccess, have: number, adding: number): boolean {
+  return !a.all && adding > 0 && have + adding > FREE_OWN_ROUTINES;
 }
 
 /** Should the app say once that the free month ends soon? Only in its last MEMBER_TRIAL_WARN_DAYS days. PURE. */

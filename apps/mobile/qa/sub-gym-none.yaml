@@ -9,8 +9,10 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Gym$"
     index: 0
+# R-721: with MettleUp Plus on, the "Connect your gym membership" card sits above the join card (free month and Basic),
+# so at 360 dp / large text "Join your gym" can start below the edge: wait for either heading, then scroll.
 - extendedWaitUntil:
-    visible: "^Join your gym$"
+    visible: "^(Join your gym|Keep every feature after your free month|Get every feature free through your gym)$"
     timeout: 30000
 # The line sits under "With your gym in the app": below the screen's edge at 360 dp / font 1.3
 # (owner profile, run 40097556274 part R), so it is scrolled to (trap 27), then the page goes back

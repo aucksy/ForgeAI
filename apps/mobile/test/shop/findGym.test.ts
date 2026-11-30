@@ -131,9 +131,9 @@ describe('found, not found, Tell my gym', () => {
 
 describe('0.78.0 review: the Gym tab card shows only with MettleUp Plus switched on', () => {
   const facts = { today: '2026-11-15', trialStartedOn: null, bought: null, staff: null, gym: null };
-  it('switched off (the shipped build): no card, since nothing is locked for anyone', () => {
-    expect(MEMBER_PLAN_GATE_ON).toBe(false);
-    expect(findGymCardShown(memberAccess({ ...facts, gateOn: MEMBER_PLAN_GATE_ON }))).toBe(false);
+  it('switched off: no card, since nothing is locked for anyone (R-721 turned the switch on)', () => {
+    expect(MEMBER_PLAN_GATE_ON).toBe(true);
+    expect(findGymCardShown(memberAccess({ ...facts, gateOn: false }))).toBe(false);
   });
   it("switched on (or the QA builds' test switch): the card shows, in the free month and after it", () => {
     expect(findGymCardShown(memberAccess({ ...facts, gateOn: true, trialStartedOn: '2026-11-10' }))).toBe(true);

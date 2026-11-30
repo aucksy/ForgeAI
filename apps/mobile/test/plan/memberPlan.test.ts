@@ -71,7 +71,7 @@ describe('QA builds only', () => {
     expect(hasQaPlanStandIn({ qaStandIns: ['gymTalk'] })).toBe(false);
     expect(hasQaPlanStandIn(undefined)).toBe(false);
     const on: PlanBlob = { ...EMPTY_PLAN, qaGateOn: true, trialStartedOn: '2026-01-01' };
-    expect(accessOf(on, '2026-11-12', false).why).toBe('off'); // a store build ignores it
+    expect(accessOf(on, '2026-11-12', false, false).why).toBe('off'); // a store build ignores it (switch off; R-721 turned it on)
     expect(accessOf(on, '2026-11-12', true).why).toBe('free');
   });
   it('the qa-plan link: day 26, bought, staff, a gym, reset', () => {
@@ -104,7 +104,7 @@ describe('the free-month pop-ups show once each', () => {
     expect(duePopUp(gymEnded, b)).toBeNull();
   });
   it('never while switched off', () => {
-    expect(duePopUp(accessOf(b, '2026-12-20', false), b)).toBeNull();
+    expect(duePopUp(accessOf(b, '2026-12-20', false, false), b)).toBeNull();
   });
 });
 
@@ -131,7 +131,8 @@ describe('the words', () => {
     expect(W.accessLine({ all: true, why: 'staff', gymName: 'Iron Temple' }, today)).toBe('You work at Iron Temple, so every feature is free for you.');
     expect(W.accessLine({ all: true, why: 'bought', option: 'lifetime' }, today)).toBe('You have MettleUp Plus for life. Thank you!');
     expect(W.accessLine({ all: false, why: 'free', trialEndedOn: today, gymEnded: { gymName: 'Iron Temple', endedOn: today } }, today)).toBe(
-      'Your plan at Iron Temple has ended. Renew there to get every feature free again, or get MettleUp Plus.',
+      // R-721: no buy hint any more (Plus comes only from a gym).
+      'Your plan at Iron Temple has ended, so you are on Basic. Renew there to get every feature free again.',
     );
   });
   it('the gym card: "Renew at <gym>" once the gym plan ended, with no button; otherwise "Find my gym"', () => {

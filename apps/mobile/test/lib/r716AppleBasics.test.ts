@@ -143,12 +143,9 @@ describe('R-716 the gym-ended lock on iPhone, exactly as Android', () => {
     gym: { memberId: 'm1', gymName: 'Iron Temple', endsOn: '2026-10-01', lockAfterEnd },
   });
 
-  it('iPhone: a gym that locks after its plan ended locks the extras', async () => {
+  it('iPhone: a gym that locks after its plan ended no longer locks anything (R-721: iPhone is open in every case)', async () => {
     const accessOf = (await import('@/plan/memberPlan')).accessOf as unknown as A;
-    const a = accessOf(gym(true), TODAY, false, true, true);
-    expect(a.all).toBe(false);
-    expect(a.why).toBe('free');
-    expect(a.gymEnded?.gymName).toBe('Iron Temple');
+    expect(accessOf(gym(true), TODAY, false, true, true)).toEqual({ all: true, why: 'off' });
   });
 
   it('Android: the same member is locked today (unchanged)', async () => {

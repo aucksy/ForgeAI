@@ -21,6 +21,7 @@ import { AppState, Pressable, Text, View } from 'react-native';
 import { DangerLink } from '@/components/DangerLink';
 import { GymBrandMark } from '@/components/GymBrandMark';
 import { BrandCorner } from '@/components/brand/BrandCorner';
+import { PlanLabel, usePlanLabelShown } from '@/components/brand/PlanLabel';
 import { UpdateLine } from '@/components/UpdateLine';
 import { WhatsNewCard } from '@/components/WhatsNewCard';
 import { BackupMovedCard } from '@/components/BackupMovedCard';
@@ -100,6 +101,7 @@ async function settleMovedHints(hasWorkouts: boolean): Promise<void> {
 
 export default function WorkoutScreen() {
   const router = useRouter();
+  const planLabel = usePlanLabelShown();
 
   const active = useActiveWorkout((s) => s.active);
   // LW-23: ticked working sets only — never "6 exercises logged" before anything is logged.
@@ -393,7 +395,9 @@ export default function WorkoutScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen title="Workout" right={<BrandCorner />}>
+      {/* R-721: the PLUS pill under the logo, on this tab only. Passed only when shown: an empty child would
+          move the logo up for everyone (BrandCorner top-aligns when it has children). */}
+      <Screen title="Workout" right={<BrandCorner>{planLabel ? <PlanLabel /> : null}</BrandCorner>}>
         <View style={{ gap: space.lg }}>
           {/* R-336: while a newer version exists, the slim orange line sits above everything (no close
               button; it goes when the app is up to date). It replaced the old update card. */}

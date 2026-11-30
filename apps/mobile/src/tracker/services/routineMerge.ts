@@ -19,6 +19,7 @@
 import { getDb, getMeta } from '@/db';
 import { enqueueWrite } from '@/db/writeQueue';
 import { uuid } from '@/lib/uuid';
+import { countBeforeUnqueued, refuseIfGrewOverUnqueued } from '@/plan/routineLimit';
 
 import {
   freshWeeks,
@@ -281,6 +282,10 @@ export async function saveImportedFolder(
   await enqueueWrite(() =>
     db.withTransactionAsync(async () => {
       keptEdits.length = 0;
+      // R-721: the member's own routines may not grow past Basic's 4 (RoutineLimitError rolls the whole copy back;
+      // the same routines again, or fewer, are always fine). A gym folder ("fromGym") never counts, so the gym's
+      // plans and workout of the day are never refused.
+      const count = await countBeforeUnqueued();
       if (!before) {
         const settings: FolderSettings = { ...mark };
         if (opts.follow) settings.startISO = opts.startISO ?? opts.todayISO;
@@ -368,6 +373,7 @@ export async function saveImportedFolder(
           }
         }
       }
+      await refuseIfGrewOverUnqueued(count);
       const finalOrder = await db.getAllAsync<{ id: string }>('SELECT id FROM plan_days WHERE plan_id = ? ORDER BY day_order ASC, rowid ASC', [folderId]);
       await setMarksIn((m) => {
         for (const [dayId, prints] of written) m[dayId] = prints;

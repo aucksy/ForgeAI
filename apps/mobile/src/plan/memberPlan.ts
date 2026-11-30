@@ -6,7 +6,7 @@
  */
 import { MEMBER_PLAN_GATE_ON, PLUS_OPTIONS, memberAccess, planClockToday, planDay, type GymUnlockFacts, type MemberAccess, type PlusOption } from '@forgeai/theme';
 
-import type { MembershipAnswer } from '@/shop/membership';
+import type { MembershipAnswer, MembershipProblem } from '@/shop/membership';
 
 /** What the phone keeps (AsyncStorage 'mettleup-member-plan'). */
 export interface PlanBlob {
@@ -155,6 +155,29 @@ export function gymFactsFrom(memberId: string, a: MembershipAnswer, lockAfterEnd
   return { memberId, gymName: a.gymName, endsOn, lockAfterEnd };
 }
 
+/**
+ * R-721 (G2 item 18): the gym facts after a "My membership" answer. An answer that says nothing about the
+ * membership (the gym's server offline, a retyped name, a shared number) keeps the last facts for the same gym
+ * link, so gym Plus never vanishes for an hour of downtime; the kept end date still runs out on its own. "Not on
+ * the gym's list" and "no number linked" clear them, as before. A good answer is read as before. PURE.
+ */
+const KEEP_ON: readonly MembershipProblem[] = ['GYM_NOT_ONLINE', 'NAME_MISMATCH', 'SHARED_NUMBER'];
+export function gymAfterAnswer(prev: PlanBlob['gym'], memberId: string, a: MembershipAnswer, lockAfterEnd: boolean | null): PlanBlob['gym'] {
+  if (a.ok) return gymFactsFrom(memberId, a, lockAfterEnd);
+  if (prev && prev.memberId === memberId && KEEP_ON.includes(a.problem)) return prev;
+  return null;
+}
+
+/**
+ * R-721 (G2 item 20): what to send the watch about the lock. A lock never arrives in the middle of an open
+ * workout (it waits until the workout is finished or thrown away); an unlock goes at once; nothing is sent twice.
+ * `last` = what was sent last (null = nothing yet). PURE.
+ */
+export function watchLockMove(locked: boolean, last: 'locked' | 'open' | null, workoutOpen: boolean): 'lock' | 'unlock' | null {
+  if (locked) return last === 'locked' || workoutOpen ? null : 'lock';
+  return last === 'open' ? null : 'unlock';
+}
+
 /** Is the test switch allowed in this build (QA builds with the 'memberPlan' stand-in)? PURE. */
 export function hasQaPlanStandIn(extra: unknown): boolean {
   const list = extra && typeof extra === 'object' ? (extra as { qaStandIns?: unknown }).qaStandIns : undefined;
@@ -162,9 +185,9 @@ export function hasQaPlanStandIn(extra: unknown): boolean {
 }
 
 /**
- * F217 (0.78.0 review, R-560): may the MettleUp Plus page (prices, Buy) and the "Find my gym" page ("every feature
- * free") open? Only while the plan switch is on. Off (store builds today), a link such as mettleup://plus or
- * mettleup://find-gym leaves at once: nothing there is true for a member while every feature is free for everyone.
+ * F217 (0.78.0 review, R-560): may the Plan page and the "Find my gym" page ("every feature free") open? Only
+ * while the plan switch is on (on since R-721). Off, a link such as mettleup://plus or mettleup://find-gym leaves
+ * at once: nothing there is true for a member while every feature is free for everyone.
  * QA builds with the 'memberPlan' stand-in keep both open, as their test switch already does (the cloud phone test
  * opens them with the switch off, then on). PURE.
  */
@@ -173,9 +196,9 @@ export function plusPagesOpen(qaBuild: boolean, gateOn: boolean = MEMBER_PLAN_GA
 }
 
 /**
- * R-715 (30 Nov 2026): which Plus page may open. Android: as plusPagesOpen. iPhone has no App Store purchase
- * yet, so the buy page and "Find my gym" (which leads to it) never open there; the Plus page opens only to show
- * Plus that a gym or a staff role already gives (no price, no Buy). PURE.
+ * R-715, R-721: which Plus page may open (the Plan page, Find my gym). Android: as plusPagesOpen. iPhone has no
+ * App Store purchase, and Apple 3.1.1 makes a feature that only a gym membership opens a review risk, so on
+ * iPhone neither page ever opens (everything is open there anyway). PURE.
  */
 export function plusPageOpen(i: {
   page: 'plus' | 'find-gym';
@@ -184,22 +207,42 @@ export function plusPageOpen(i: {
   iphone: boolean;
   why: MemberAccess['why'];
 }): boolean {
-  if (i.iphone) return i.page === 'plus' && (i.why === 'gym' || i.why === 'staff');
+  if (i.iphone) return false;
   return plusPagesOpen(i.qaBuild, i.gateOn ?? MEMBER_PLAN_GATE_ON);
 }
 
-/** R-715: is Settings' "MettleUp Plus" row shown? Android: whenever Plus is on. iPhone: only gym or staff Plus. PURE. */
+/** R-715, R-721: is Settings' "Plan" row shown? Android: whenever the plan switch is on. iPhone: never. PURE. */
 export function plusRowShown(why: MemberAccess['why'], iphone: boolean): boolean {
-  if (iphone) return why === 'gym' || why === 'staff';
+  if (iphone) return false;
   return why !== 'off';
 }
 
 /**
+ * R-721: the PLUS pill in the Workout tab corner. Shown for Plus that is the member's own standing (a gym, its
+ * grace week, a staff role, a purchase); never in the free month, so connecting a gym visibly changes the
+ * corner. Never on iPhone. PURE.
+ */
+export function planLabelShown(a: MemberAccess, iphone: boolean): boolean {
+  if (iphone) return false;
+  return a.why === 'gym' || a.why === 'staff' || a.why === 'bought';
+}
+
+/** R-721: the "Connect your gym membership" card on the Gym tab: every plan except gym or staff Plus. Never on iPhone. PURE. */
+export function connectCardShown(a: MemberAccess, iphone: boolean): boolean {
+  if (iphone) return false;
+  return a.why === 'trial' || a.why === 'free' || a.why === 'bought';
+}
+
+/** R-721: the Plan page's two cards and which one is marked Active (Plus in the free month, never Basic then). PURE. */
+export function planCards(a: MemberAccess): { active: 'basic' | 'plus' } {
+  return { active: a.why === 'free' ? 'basic' : 'plus' };
+}
+
+/**
  * Who gets what, for this blob on `realToday` (a QA build's made-up today wins there). PURE.
- * R-715: on iPhone the free month and the free part answer 'off' (everything open, no count-down, no pop-up),
- * because nothing can be bought there yet. Gym, staff and an earlier purchase answer as on Android.
- * R-716: a gym plan that ended at a gym that locks the extras ('free' with gymEnded) stays locked on iPhone too,
- * exactly as on Android; the gym asked for it, and it does not depend on a purchase.
+ * R-715, R-721: on iPhone every case answers 'off' (everything open, no count-down, no pop-up, no Plus words),
+ * until App Store buying exists. R-721 reverses R-716's iPhone gym-ended lock: with the switch on it would be a
+ * live lock that only a gym membership opens, which Apple 3.1.1 makes a review risk.
  */
 export function accessOf(
   b: PlanBlob,
@@ -208,9 +251,8 @@ export function accessOf(
   gateOn: boolean = MEMBER_PLAN_GATE_ON,
   iphone: boolean = false,
 ): MemberAccess {
-  const a = accessOnAndroid(b, realToday, qaBuild, gateOn);
-  if (iphone && (a.why === 'trial' || (a.why === 'free' && !a.gymEnded))) return { all: true, why: 'off' };
-  return a;
+  if (iphone) return { all: true, why: 'off' };
+  return accessOnAndroid(b, realToday, qaBuild, gateOn);
 }
 
 function accessOnAndroid(b: PlanBlob, realToday: string, qaBuild: boolean, gateOn: boolean): MemberAccess {

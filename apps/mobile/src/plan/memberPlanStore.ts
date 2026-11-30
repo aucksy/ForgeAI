@@ -22,7 +22,7 @@ import {
   accessOf,
   cleanPlan,
   EMPTY_PLAN,
-  gymFactsFrom,
+  gymAfterAnswer,
   MEMBER_PLAN_STORAGE_KEY,
   planToday,
   qaPlanFrom,
@@ -121,7 +121,8 @@ export function noteMembership(memberId: string, answer: MembershipAnswer): void
   try {
     const prev = blob().gym;
     const lock = prev && prev.memberId === memberId ? prev.lockAfterEnd : null;
-    const gym = gymFactsFrom(memberId, answer, lock);
+    // R-721 (G2 item 18): an answer that says nothing about the membership keeps the last facts.
+    const gym = gymAfterAnswer(prev, memberId, answer, lock);
     if (JSON.stringify(gym) !== JSON.stringify(prev)) useMemberPlan.getState().setBlob({ gym });
   } catch (e) {
     console.warn('[plan] the gym plan could not be kept', e);

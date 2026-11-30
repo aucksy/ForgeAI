@@ -29,12 +29,13 @@ import { BrandCorner } from '@/components/brand/BrandCorner';
 import { dismissHint, hintDue, HINT_TEXT } from '@/lib/layoutHints';
 import { useGymTheme } from '@/theme/gymTheme';
 import { color, radius, space, type } from '@/theme/tokens';
-import { hasFeature, isBranded } from '@forgeai/theme';
+import { hasFeature, isBranded, type MemberAccess } from '@forgeai/theme';
 import { SegmentedTabs } from '@/tracker/components/SegmentedTabs';
 
 import { SHOP_CATEGORIES } from './catalog';
-import { FIND_GYM, findGymCardShown } from './findGym';
 import { useMemberAccess } from '@/plan/memberPlanStore';
+import { connectCardShown } from '@/plan/memberPlan';
+import { connectCardWords } from '@/plan/planWords';
 import { listAgeText } from './gym';
 import { refreshGymNow, refreshOrders, refreshProducts } from './gymActions';
 import { useGymShop } from './gymStore';
@@ -103,12 +104,11 @@ function JoinGymDoor() {
         {notice ? <DemoNote text={notice} /> : null}
         {/* F239 (R-629): "Iron Gym added you as a member." Join and Not now, above the code box. */}
         <GymAddedYouCard />
+        {/* R-721 (owner, 30 Nov 2026): "Connect your gym membership" first. The member proves their number with one
+            WhatsApp message and the app finds their gym, which gives them MettleUp Plus. Android only, and never for a
+            member who already has Plus from a gym or as staff (connectCardShown). The join-code card stays below it. */}
+        {connectCardShown(access, onIphone()) ? <ConnectGymCard access={access} /> : null}
         <JoinGymCard scan />
-        {/* R-458 + F56 (R-461): the member proves their number with WhatsApp and the app finds their gym. Part of
-            MettleUp Plus, so it shows only while the plan switch is on (0.78.0 review: with nothing locked, "unlock
-            every feature free" promised what no member lacks). */}
-        {/* R-715: Find my gym leads to Plus, which iPhone does not sell yet, so the card is Android only. */}
-        {findGymCardShown(access) && !onIphone() ? <FindGymCard /> : null}
         <View style={{ gap: space.md }}>
           <Text accessibilityRole="header" style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>
             With your gym in the app
@@ -134,16 +134,17 @@ function JoinGymDoor() {
   );
 }
 
-/** R-458 + F56 (R-461): "Find my gym with my number" (app/find-gym.tsx). */
-function FindGymCard() {
+/** R-721: "Connect your gym membership" (app/find-gym.tsx checks the number on WhatsApp and finds the gym). */
+function ConnectGymCard({ access }: { access: MemberAccess }) {
   const router = useRouter();
+  const w = connectCardWords(access);
   return (
     <Card style={{ gap: space.sm }}>
       <Text accessibilityRole="header" style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>
-        {FIND_GYM.cardTitle}
+        {w.title}
       </Text>
-      <Text style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary }}>{FIND_GYM.cardBody}</Text>
-      <GhostButton label={FIND_GYM.cardButton} icon="search" onPress={() => router.push('/find-gym')} />
+      <Text style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary }}>{w.body}</Text>
+      <GhostButton label={w.button} icon="search" onPress={() => router.push('/find-gym')} />
     </Card>
   );
 }

@@ -1,0 +1,166 @@
+# Part UAT, R-721 (owner, 30 Nov 2026: "lock another feature behind the plus that is how many routines they can
+# create ... the Hevy app also does it the same way"). Basic keeps up to 4 routines of the member's own; routines
+# from a gym or a trainer don't count; nothing is deleted. MettleUp Plus (free through a gym) has no limit.
+# Types (R-364): upgrade (the demo's 6 own routines, made before the limit, then the free month ends: all 6 stay),
+# happy path (New routine -> the pop-up "You have 6 routines of your own", no editor opened), negative ("Not now":
+# no routine made, the 6 still there, no PLUS pill on Basic), "See your plan" -> the Plan page (Basic Active, no
+# price), the gym unlock (mettleup://qa-plan?gym=... -> New routine opens the editor, the PLUS pill shows), reset.
+# Pictures rel-r721-*.png. Starts from the demo (gate-demo: the "Push Pull Legs — 6 Day" folder, 6 routines).
+# Runs alone with only=u721.
+appId: com.mettleup.app
+---
+- runFlow: sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- upgrade: 6 own routines, then the free month ends
+- openLink: "mettleup://qa-plan?day=31"
+- extendedWaitUntil:
+    visible: "^Your free month has ended$"
+    timeout: 30000
+    optional: true
+# The sheet's backdrop and its x are also called "Close": tap the button under "See your plan" (u461's trap).
+- runFlow:
+    when:
+      visible: "^Your free month has ended$"
+    commands:
+      # in-view: a pop-up sheet over the page, its buttons do not scroll
+      - tapOn:
+          text: "^Close$"
+          below:
+            text: "^See your plan$"
+      - extendedWaitUntil:
+          notVisible: "^Your free month has ended$"
+          timeout: 10000
+- runFlow: sub-back-to-tabs.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+# Basic: no PLUS pill in the Workout tab's corner.
+- assertNotVisible:
+    id: "plan-label"
+# Nothing was deleted: the first and the last of the demo's 6 routines are still there.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Push Day A$"
+- takeScreenshot: rel-r721-01-basic-six-kept
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Legs Day B$"
+# ---------------------------------------------------------------- happy path: New routine -> the pop-up
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^New routine$"
+- tapOn: "^New routine$"
+# in-view: either the folder picker sheet or the pop-up just opened.
+- extendedWaitUntil:
+    visible: 'Where should the routine go\?|^You have 6 routines of your own$'
+    timeout: 15000
+- runFlow:
+    when:
+      visible: 'Where should the routine go\?'
+    commands:
+      - tapOn:
+          text: "^My routines.*"
+          index: 0
+# in-view: a pop-up sheet over the page, it does not scroll
+- extendedWaitUntil:
+    visible: "^You have 6 routines of your own$"
+    timeout: 15000
+# in-view: a pop-up sheet over the page, it does not scroll
+- assertVisible: "^On Basic you can make up to 4 routines of your own\\. Routines from your gym or your trainer don't count\\. Nothing you made is deleted\\..*"
+- assertNotVisible: ".*₹.*"
+- takeScreenshot: rel-r721-02-limit-popup
+# ---------------------------------------------------------------- negative: "Not now" makes nothing
+# The backdrop and the x are also called "Not now": tap the button under "See your plan".
+- tapOn:
+    text: "^Not now$"
+    below:
+      text: "^See your plan$"
+- extendedWaitUntil:
+    notVisible: "^You have 6 routines of your own$"
+    timeout: 10000
+- assertNotVisible: "^Edit routine$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Push Day A$"
+- takeScreenshot: rel-r721-03-not-now
+# ---------------------------------------------------------------- "See your plan" -> the Plan page
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^New routine$"
+- tapOn: "^New routine$"
+# in-view: the folder sheet, the pop-up or the top of the page just opened
+- extendedWaitUntil:
+    visible: 'Where should the routine go\?|^You have 6 routines of your own$'
+    timeout: 15000
+- runFlow:
+    when:
+      visible: 'Where should the routine go\?'
+    commands:
+      - tapOn:
+          text: "^My routines.*"
+          index: 0
+- extendedWaitUntil:
+    visible: "^You have 6 routines of your own$"
+    timeout: 15000
+# in-view: a pop-up sheet over the page, it does not scroll
+- tapOn: "^See your plan$"
+# in-view: the top of the page just opened
+- extendedWaitUntil:
+    visible:
+      id: "plus-screen"
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Basic, Active$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Up to 4 routines of your own \\(routines from your gym don't count\\)$"
+- assertNotVisible: ".*₹.*"
+- takeScreenshot: rel-r721-04-plan-page
+- back
+# ---------------------------------------------------------------- MettleUp Plus through a gym: no limit
+# The QA link stands in for "Connect your gym membership" (a real check needs WhatsApp on a real phone).
+- openLink: "mettleup://qa-plan?gym=QA%20UAT%20Gym&ends=2027-12-31"
+- runFlow: sub-back-to-tabs.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+# in-view: the pill sits in the Workout tab's top corner, which does not scroll
+- extendedWaitUntil:
+    visible:
+      id: "plan-label"
+    timeout: 15000
+- takeScreenshot: rel-r721-05-gym-plus-pill
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^New routine$"
+- tapOn: "^New routine$"
+# in-view: the folder sheet, the pop-up or the top of the page just opened
+- extendedWaitUntil:
+    visible: 'Where should the routine go\?|^Edit routine$'
+    timeout: 15000
+- runFlow:
+    when:
+      visible: 'Where should the routine go\?'
+    commands:
+      - tapOn:
+          text: "^My routines.*"
+          index: 0
+# in-view: the routine editor's title is the top of the page just opened.
+- extendedWaitUntil:
+    visible: "^Edit routine$"
+    timeout: 15000
+- assertNotVisible: "^You have \\d+ routines of your own$"
+- takeScreenshot: rel-r721-06-gym-new-routine
+- back
+# ---------------------------------------------------------------- reset: a new free month (no gym) for later parts
+- openLink: "mettleup://qa-plan?reset=1"
+- runFlow: sub-back-to-tabs.yaml
+- takeScreenshot: rel-r721-07-reset

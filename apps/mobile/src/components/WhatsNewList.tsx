@@ -7,7 +7,8 @@
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
-import { entryHeading, goFor, type WhatsNewEntry, type WhatsNewLine, type WhatsNewTab } from '@/lib/whatsNew';
+import { onIphone } from '@/lib/onIphone';
+import { entryHeading, goFor, linesForPhone, type WhatsNewEntry, type WhatsNewLine, type WhatsNewTab } from '@/lib/whatsNew';
 import { useGymShop } from '@/shop/gymStore';
 import { requestGymSection } from '@/shop/gymSectionRequest';
 import { color, space, type } from '@/theme/tokens';
@@ -24,7 +25,7 @@ export function WhatsNewLines({ lines, onGo, here }: LinesProps) {
   const inGym = useGymShop((s) => s.link != null);
   return (
     <View style={{ gap: space.sm }}>
-      {lines.map((l, i) => {
+      {linesForPhone(lines, onIphone()).map((l, i) => {
         const go = goFor(l, inGym, here);
         return (
           <View key={i} style={{ flexDirection: 'row', gap: space.sm }}>
@@ -59,7 +60,8 @@ export function WhatsNewLines({ lines, onGo, here }: LinesProps) {
 export function WhatsNewList({ entries, onGo, here }: { entries: readonly WhatsNewEntry[]; onGo?: () => void; here?: string }) {
   return (
     <View style={{ gap: space.md }}>
-      {entries.map((e) => (
+      {/* R-721: an update whose every line is Android-only shows nothing on an iPhone, not a bare heading. */}
+      {entries.filter((e) => linesForPhone(e.lines, onIphone()).length > 0).map((e) => (
         <View key={e.version} style={{ gap: space.xs }}>
           <Text accessibilityRole="header" style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.ink }}>
             {entryHeading(e)}

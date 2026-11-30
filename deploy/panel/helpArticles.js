@@ -270,7 +270,7 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Free MettleUp Plus for your members, and when it ends',
     text:
-      'Your members get every paid feature of the MettleUp app free while their plan is active: the watch app, older charts, suggested weights and the calculators. ' +
+      'Your members get every paid feature of the MettleUp app free while their plan is active: the watch app, older charts, suggested weights, the calculators, and more than 4 routines and 7 exercises of their own. ' +
       'To choose what happens when a plan ends: open Settings, then "Member app". Under "Free MettleUp Plus for your members", tick or untick "Lock the paid features when a member’s plan ends" and tap "Save". ' +
       'Ticked (the start setting): members keep the features for 7 more days, then they lock until the member renews. Unticked: members keep them. ' +
       'Members never lose their workouts or history. Only the owner can change this; the front desk sees it.',
@@ -985,24 +985,24 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'Find your gym with your mobile number',
     text:
-      'On the Gym tab, tap "Find my gym". Type your mobile number and your first name as your gym has it, then tap "Check with WhatsApp". ' +
+      'On Android phones: on the Gym tab, tap "Connect your gym membership". Type your mobile number and your first name as your gym has it, then tap "Check with WhatsApp". ' +
       'Send the WhatsApp message that opens from that number, then come back to the app. It costs nothing. ' +
-      'If a gym that uses MettleUp has you as a member, the app says "You are a member of" your gym. Tap "Join" to join it and get every feature free. ' +
+      'If a gym that uses MettleUp has you as a member, the app says "You are a member of" your gym. Tap "Join" to join it and get MettleUp Plus free. ' +
       'If no gym is found, tap "Tell my gym" to send your gym a ready message about MettleUp, or tap "Skip". ' +
       'If the check is not open yet, type your gym’s 6-letter code on the Gym tab instead.',
     screens: ['apps/mobile/src/app/find-gym.tsx'],
   },
   {
     id: 'mettleup-plus',
-    unreleased: 'F56 MettleUp Plus: ships switched off until he says payments live (R-461).',
+    unreleased: 'R-721 gym-only MettleUp Plus: shows once the app with the Plan page is released (no buying, no prices).',
     who: 'member',
-    title: 'MettleUp Plus: what is free and what is paid',
+    title: 'Your plan: Basic and MettleUp Plus',
     text:
-      'Free for everyone, always: logging workouts, your history, routines, the rest timer, backup and export, and charts of the last 3 months. ' +
-      'MettleUp Plus adds the watch app, older charts, suggested weight and reps, the 1-rep max and plate calculators, and more than 7 exercises of your own. ' +
-      'New members get every feature free for their first month. Members of a gym that uses MettleUp, gym owners and desk staff get every feature free. ' +
-      'The prices are on the MettleUp Plus screen, paid through Google Play. On a new phone, open Settings, "MettleUp Plus" and tap "I already paid". ' +
-      'Your workouts and history are never locked.',
+      'On Android phones, open Settings, then "Plan" to see which plan you are on. ' +
+      'Basic, for everyone: logging workouts, your history, up to 4 routines and 7 exercises of your own, the rest timer, backup and export, and charts of the last 3 months. ' +
+      'MettleUp Plus adds the watch app, older charts, suggested weight and reps, the 1-rep max and plate calculators, and no limit on routines or exercises of your own. Routines from your gym or your trainer never count. ' +
+      'New members get MettleUp Plus free for their first month. Members of a gym that uses MettleUp, gym owners and desk staff get it free: on the Gym tab, tap "Connect your gym membership". ' +
+      'Nothing you made is ever deleted, and your workouts and history are never locked.',
     screens: ['apps/mobile/src/app/plus.tsx'],
   },
   // ------------------------------------------------------------------ both apps

@@ -1,82 +1,53 @@
-# Part UAT, F56 MettleUp Plus (owner R-461, 12 Nov 2026): free forever = logging, history, routines, the phone
-# rest timer, backup and the last 3 months of charts; MettleUp Plus = the watch, older charts, suggested weight
-# and reps, the calculators, more than 7 own exercises; a free month (30 days) for everyone; members of a gym on
-# MettleUp, and gym owners and desk staff, get every feature free. Store builds ship with it switched off.
-# The QA build's 'memberPlan' stand-in: mettleup://qa-plan switches it on for this phone, sets the day and the
-# facts (plan/memberPlan.ts qaPlanFrom), and buying uses a stand-in store that takes no money.
-# Types (R-364): negative first (switched off: no Settings row, 12 months of charts open, no pop-up), happy path
-# (day 26 -> "5 days left" pop-up -> the MettleUp Plus screen with the three prices), interruption (app killed and
-# opened: the pop-up does not come back), time (day 31 = ended, once; the 1st of a month; a gym plan's 7 extra
-# days, then the owner's switch ON and OFF), locked feature (12 months of charts -> the pop-up, "Not now" leaves
-# it closed), buying (test store, year plan -> thanks, buttons gone, charts open again), staff, reset.
+# Part UAT, MettleUp Plus and Basic. F56 (owner R-461, 12 Nov 2026), remade for R-721 (owner, 30 Nov 2026): Plus
+# comes only from a gym ("connect your gym membership to unlock all features"), nothing is sold and no price shows;
+# a free month (30 days) for everyone, then Basic (logging, history, up to 4 routines of your own, the phone rest
+# timer, backup, the last 3 months of charts). Gym members and gym staff get Plus. The switch is ON in every build
+# now; mettleup://qa-plan (QA builds only) sets the day and the facts (plan/memberPlan.ts qaPlanFrom).
+# Types (R-364): happy path (day 26 -> "5 days left" pop-up -> "See your plan" -> the Plan page, Plus marked Active,
+# no price), interruption (app killed and opened: the pop-up does not come back), time (day 31 = ended, once; the
+# 1st of a month; a gym plan's 7 extra days, then the gym's switch ON and OFF), locked feature (12 months of charts
+# -> the pop-up, "Not now" leaves it closed), Settings "Plan" (Basic marked Active), the PLUS pill on the Workout
+# tab (gym and staff only, never Basic or the free month; a tap opens the Plan page), staff, reset, then the Gym
+# tab's "Connect your gym membership" card -> Find my gym (made-up answers). Negatives: no price, no Buy, no
+# "I already paid" anywhere; no connect card for a gym member.
 # Pictures rel-r461-*.png. Starts from the demo (gate-demo). Runs alone with only=u461.
 appId: com.mettleup.app
 ---
 - runFlow: sub-back-to-tabs.yaml
-# ---------------------------------------------------------------- negative: switched off (the store build today)
-- runFlow: sub-settings-open.yaml
-- assertNotVisible: "^MettleUp Plus$"
-- takeScreenshot: rel-r461-00-off-settings
-- runFlow: sub-back-to-tabs.yaml
-- tapOn:
-    text: "^Profile$"
-    index: 0
-- runFlow:
-    file: sub-progress-row.yaml
-    env:
-      ROW: "Charts"
-- runFlow:
-    file: sub-find.yaml
-    env:
-      FIND: "^12 months$"
-- tapOn:
-    text: "^12 months$"
-    index: 0
-- waitForAnimationToEnd:
-    timeout: 3000
-- assertNotVisible: "Charts older than 3 months are part of MettleUp Plus"
-- takeScreenshot: rel-r461-01-off-charts-open
-- runFlow: sub-back-to-tabs.yaml
 # ---------------------------------------------------------------- happy path: day 26 of the free month, on the 1st
-- openLink: "mettleup://qa-plan?gate=1&day=26&today=2026-12-01"
+- openLink: "mettleup://qa-plan?day=26&today=2026-12-01"
 - extendedWaitUntil:
     visible: "^Your free month has 5 days left$"
     timeout: 30000
 # in-view: a pop-up sheet over the page, it does not scroll
-- assertVisible: "^After that, logging, history and routines stay free\\..*"
+- assertVisible: "^After that you are on Basic: logging, history and up to 4 routines of your own stay free\\..*"
 # in-view: a pop-up sheet over the page, it does not scroll
 - assertVisible: "^Close$"
 - takeScreenshot: rel-r461-02-five-days-left
-- tapOn: "^See what stays free$"
+- tapOn: "^See your plan$"
 - extendedWaitUntil:
     visible: "^Your free month: every feature is open for 5 more days\\.$"
     timeout: 20000
+# In the free month MettleUp Plus is the active plan (Basic comes after it).
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Free for everyone, always$"
-- takeScreenshot: rel-r461-03-plus-top
+      FIND: "^MettleUp Plus, Active$"
+- takeScreenshot: rel-r461-03-plan-top
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Test build: buying here takes no money\\.$"
+      FIND: "^Keep every feature after your free month$"
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^₹149 a month$"
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "^₹999 a year$"
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "^₹2,499 once, for life$"
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "^I already paid$"
-- takeScreenshot: rel-r461-04-plus-prices
+      FIND: "^Connect your gym membership$"
+- takeScreenshot: rel-r461-04-plan-connect
+# Negative: nothing is sold (R-721): no price, no Buy button, no "I already paid".
+- assertNotVisible: ".*₹.*"
+- assertNotVisible: "^I already paid$"
+- assertNotVisible: "^Get MettleUp Plus$"
+- assertNotVisible: "^Basic, Active$"
 # ---------------------------------------------------------------- interruption: killed and opened, shown once
 - stopApp
 - launchApp
@@ -86,6 +57,9 @@ appId: com.mettleup.app
 - waitForAnimationToEnd:
     timeout: 5000
 - assertNotVisible: "^Your free month has 5 days left$"
+# The free month shows no PLUS pill (the Plan page says it; the pill is for Plus from a gym).
+- assertNotVisible:
+    id: "plan-label"
 - takeScreenshot: rel-r461-05-reopened-no-popup
 # ---------------------------------------------------------------- time: the free month has ended (day 31), once
 - openLink: "mettleup://qa-plan?day=31"
@@ -94,15 +68,15 @@ appId: com.mettleup.app
     visible: "^Your free month has ended$"
     timeout: 30000
 # in-view: a pop-up sheet over the page, it does not scroll
-- assertVisible: "^Your workouts, history and routines stay free, and nothing was deleted\\..*"
+- assertVisible: "^You are on Basic now\\..*"
 - takeScreenshot: rel-r461-06-month-ended
 # The sheet's dimmed backdrop and its × are also called "Close". At 360 dp / large text the middle of the backdrop
 # lies on the sheet itself, so a plain tap did nothing (runs 43216721563, 43216725540): tap the button under
-# "See MettleUp Plus" instead (the same trap as phase1-b.yaml's "Keep original").
+# "See your plan" instead (the same trap as phase1-b.yaml's "Keep original").
 - tapOn:
     text: "^Close$"
     below:
-      text: "^See MettleUp Plus$"
+      text: "^See your plan$"
 - extendedWaitUntil:
     notVisible: "^Your free month has ended$"
     timeout: 10000
@@ -126,60 +100,67 @@ appId: com.mettleup.app
     visible: "^Charts older than 3 months are part of MettleUp Plus$"
     timeout: 15000
 # in-view: a pop-up sheet over the page, it does not scroll
-- assertVisible: "^See MettleUp Plus$"
+- assertVisible: "^See your plan$"
 - takeScreenshot: rel-r461-07-charts-locked
-# The backdrop and the × are also called "Not now": tap the button under "See MettleUp Plus".
+# The backdrop and the × are also called "Not now": tap the button under "See your plan".
 - tapOn:
     text: "^Not now$"
     below:
-      text: "^See MettleUp Plus$"
+      text: "^See your plan$"
 - extendedWaitUntil:
     notVisible: "^Charts older than 3 months are part of MettleUp Plus$"
     timeout: 10000
 - runFlow: sub-back-to-tabs.yaml
-# ---------------------------------------------------------------- Settings -> MettleUp Plus -> buy (test store)
+# Basic shows no PLUS pill on the Workout tab.
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- assertNotVisible:
+    id: "plan-label"
+# ---------------------------------------------------------------- Settings -> Plan: Basic is the active plan
 - runFlow: sub-settings-open.yaml
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^MettleUp Plus$"
+      FIND: "^Plan$"
+# The line under the row says which plan is on.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Basic$"
 - takeScreenshot: rel-r461-08-settings-row
-- tapOn: "^MettleUp Plus$"
+- tapOn: "^Plan$"
+# in-view: the top of the page just opened
 - extendedWaitUntil:
-    visible: "^Free for everyone, always$"
+    visible: "^Your plan$"
     timeout: 20000
-    optional: true
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Your free month has ended\\. Everything under .Free for everyone. stays free\\.$"
-- runFlow:
-    file: sub-find.yaml
-    env:
-      FIND: "^₹999 a year$"
-- tapOn: "^₹999 a year$"
-# in-view: a pop-up sheet over the page, it does not scroll
-- extendedWaitUntil:
-    visible: "^Buy \\(test, no money\\)$"
-    timeout: 15000
-- takeScreenshot: rel-r461-09-test-buy
-- tapOn: "^Buy \\(test, no money\\)$"
-- extendedWaitUntil:
-    visible: "^Thank you! MettleUp Plus is open\\.$"
-    timeout: 15000
-# The backdrop and the × are also called "Close": tap the button under the message.
-- tapOn:
-    text: "^Close$"
-    below:
-      text: "^Thank you! MettleUp Plus is open\\.$"
+      FIND: "^Your free month has ended, so you are on Basic\\. Nothing you logged was deleted\\.$"
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^You have MettleUp Plus, paid every year\\. Thank you!$"
-- assertNotVisible: "^₹149 a month$"
-- takeScreenshot: rel-r461-10-bought
+      FIND: "^Basic, Active$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Up to 4 routines of your own \\(routines from your gym don't count\\)$"
+- takeScreenshot: rel-r461-09-plan-basic
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Get every feature free through your gym$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^If your gym uses MettleUp, your membership gives you MettleUp Plus free\\. To check your number, you send us one WhatsApp message\\.$"
+- takeScreenshot: rel-r461-10-plan-basic-connect
+- assertNotVisible: ".*₹.*"
+- assertNotVisible: "^I already paid$"
+- assertNotVisible: "^MettleUp Plus, Active$"
 # ---------------------------------------------------------------- the gym unlock: 7 extra days, then the switch
-- openLink: "mettleup://qa-plan?bought=none&gym=QA%20UAT%20Gym&ends=2026-11-28&lock=1&today=2026-12-01"
+- openLink: "mettleup://qa-plan?gym=QA%20UAT%20Gym&ends=2026-11-28&lock=1&today=2026-12-01"
 - runFlow:
     file: sub-see.yaml
     env:
@@ -189,13 +170,9 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Your plan at QA UAT Gym has ended\\. Renew there to get every feature free again, or get MettleUp Plus\\.$"
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "^₹149 a month$"
+      FIND: "^Your plan at QA UAT Gym has ended, so you are on Basic\\. Renew there to get every feature free again\\.$"
 - takeScreenshot: rel-r461-12-gym-locked
-# The gym card says "Renew at <gym>" (renewing happens at the desk: no button), not "Does your gym use MettleUp?".
+# The gym card says "Renew at <gym>" (renewing happens at the desk: no button), not "Connect your gym membership".
 - runFlow:
     file: sub-see.yaml
     env:
@@ -204,17 +181,85 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "^Your gym plan gave you every MettleUp feature free\\. Renew it at the desk to get them back\\.$"
-- assertNotVisible: "^Does your gym use MettleUp\\?$"
+- assertNotVisible: "^Connect your gym membership$"
+- assertNotVisible: ".*₹.*"
 - takeScreenshot: rel-r461-12b-renew-card
 - openLink: "mettleup://qa-plan?lock=0&gym=QA%20UAT%20Gym&ends=2026-11-28"
 - runFlow:
     file: sub-see.yaml
     env:
       FIND: "^QA UAT Gym gives you every feature free, because you are a member there\\.$"
-- assertNotVisible: "^₹149 a month$"
-- takeScreenshot: rel-r461-13-gym-switch-off
-# ---------------------------------------------------------------- staff, then reset (switched off again)
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^MettleUp Plus, Active$"
+# A gym member needs no way to Plus: no connect card, no renew card.
+- assertNotVisible: "^Connect your gym membership$"
+- assertNotVisible: "^Renew at QA UAT Gym$"
+- takeScreenshot: rel-r461-13-gym-plus
+# ---------------------------------------------------------------- the PLUS pill (gym member): Workout tab only
+- runFlow: sub-back-to-tabs.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+# in-view: the pill sits in the Workout tab's top corner, which does not scroll
+- extendedWaitUntil:
+    visible:
+      id: "plan-label"
+    timeout: 15000
+- takeScreenshot: rel-r461-13b-workout-plus-pill
+# Not on the other tabs' corners.
+- tapOn:
+    text: "^Profile$"
+    index: 0
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertNotVisible:
+    id: "plan-label"
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- tapOn:
+    id: "plan-label"
+# in-view: the top of the page just opened
+- extendedWaitUntil:
+    visible: "^Your plan$"
+    timeout: 20000
+- takeScreenshot: rel-r461-13c-pill-opens-plan
+- runFlow: sub-back-to-tabs.yaml
+# The Gym tab offers no connect card to a member who has Plus from a gym (no real gym joined here, so the Gym tab
+# is its "Join your gym" screen).
+- runFlow: sub-gym-none.yaml
+# sub-gym-none leaves "Join your gym" at the top; the connect card would sit above it, so go to the very top first.
+- swipe:
+    direction: DOWN
+- swipe:
+    direction: DOWN
+- waitForAnimationToEnd:
+    timeout: 3000
+# in-view: swiped to the very top of the Gym tab just above
+- assertVisible: "^Join your gym$"
+- assertNotVisible: "^Connect your gym membership$"
+- assertNotVisible: "^Get every feature free through your gym$"
+- takeScreenshot: rel-r461-13d-gym-tab-no-connect
+# ---------------------------------------------------------------- staff, then reset (a new free month)
+# qa-plan goes back to where the member was (the Gym tab), so the PLUS pill (staff have Plus) opens the Plan page.
 - openLink: "mettleup://qa-plan?gym=&staff=QA%20UAT%20Gym"
+- runFlow: sub-back-to-tabs.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+# in-view: the pill sits in the Workout tab's top corner, which does not scroll
+- extendedWaitUntil:
+    visible:
+      id: "plan-label"
+    timeout: 15000
+- tapOn:
+    id: "plan-label"
+# in-view: the top of the page just opened
+- extendedWaitUntil:
+    visible: "^Your plan$"
+    timeout: 20000
 - runFlow:
     file: sub-see.yaml
     env:
@@ -224,43 +269,25 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Every feature is free\\.$"
+      FIND: "^Your free month: every feature is open for .+\\.$"
 - takeScreenshot: rel-r461-15-reset
-# ---------------------------------------------------------------- Find my gym (made-up answers: no WhatsApp here)
+# ---------------------------------------------------------------- Connect your gym membership -> Find my gym
 # The QA build answers "Check with WhatsApp" at once with find=none / find=found (said on screen). The real
 # check needs WhatsApp on a real phone: that is the owner's short check after release.
-# 0.78.0 review: the card is part of MettleUp Plus and shows only while the plan switch is on, so the test switch
-# goes on here (day 5 of the free month: no pop-up) and back off at the end of this flow.
-# NEGATIVE first, with the switch off (as shipped): no "Find my gym" card on the Gym tab.
+- openLink: "mettleup://qa-plan?day=5&find=none"
+- runFlow: sub-back-to-tabs.yaml
 - runFlow: sub-gym-none.yaml
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^With your gym in the app$"
-# in-view: the card sat right above this heading, under the join card
-- assertNotVisible: "^Find my gym with my number$"
-# in-view: the same place (the card's button)
-- assertNotVisible: "^Find my gym$"
-- takeScreenshot: rel-r461-15b-gym-tab-no-card-when-off
-# Back to the page's top before leaving: the Gym tab keeps its scroll place, and sub-gym-none below waits for
-# "Join your gym" at the top without scrolling (default run 43656819898 timed out on the page left scrolled down).
-- scrollUntilVisible:
-    element: "^Join your gym$"
-    direction: UP
-    timeout: 20000
-- openLink: "mettleup://qa-plan?gate=1&day=5&find=none"
-- runFlow: sub-gym-none.yaml
-- runFlow:
-    file: sub-find.yaml
-    env:
-      FIND: "^Find my gym with my number$"
+      FIND: "^Keep every feature after your free month$"
 - takeScreenshot: rel-r461-16-gym-tab-card
 # The button sits under the card's text: below the screen's edge at 360 dp / font 1.3 (run 43236135630).
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Find my gym$"
-- tapOn: "^Find my gym$"
+      FIND: "^Connect your gym membership$"
+- tapOn: "^Connect your gym membership$"
 # in-view: the number box is the first thing on the page as it opens
 - extendedWaitUntil:
     visible:
@@ -324,11 +351,13 @@ appId: com.mettleup.app
 - tapOn: "^Skip$"
 # Found: "You are a member of QA UAT Gym ... gives you every MettleUp feature free" and "Join QA UAT Gym".
 - openLink: "mettleup://qa-plan?find=found&findGym=QA%20UAT%20Gym&findCode=QAGYM1&findEnds=2026-12-31"
+- runFlow: sub-back-to-tabs.yaml
+- runFlow: sub-gym-none.yaml
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Find my gym$"
-- tapOn: "^Find my gym$"
+      FIND: "^Connect your gym membership$"
+- tapOn: "^Connect your gym membership$"
 # in-view: the number box is the first thing on the page as it opens
 - extendedWaitUntil:
     visible:

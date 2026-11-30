@@ -24,6 +24,8 @@ import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
 import { isRepRangeChoice, rangeForRow, type RepRangeChoice } from '@/tracker/engine/repRanges';
 import { cvol, cwTight } from '@/ai/unitText';
 import * as routineRepo from '@/tracker/db/routineRepo';
+import { isRoutineLimitError } from '@/plan/routineLimit';
+import { FREE_OWN_ROUTINES } from '@forgeai/theme';
 import { getRecentSessionDetailsBatched } from '@/tracker/db/sessionDetails';
 import { deleteSessionAndReconcile } from '@/tracker/services/prRebuild';
 import { getSessionSetMeta } from '@/tracker/db/trackerSets';
@@ -1031,7 +1033,22 @@ export const COACH_TOOLS: CoachTool[] = [
       }
       // Use the returned id (names aren't unique — resolveRoutine could return an
       // older same-named routine).
-      const id = await routineRepo.createRoutine({ name, dayType });
+      let id: string;
+      try {
+        id = await routineRepo.createRoutine({ name, dayType });
+      } catch (e) {
+        // R-721: Basic keeps up to 4 routines of the member's own. Say plainly it was NOT made (never "done").
+        if (!isRoutineLimitError(e)) throw e;
+        return {
+          resultForModel: {
+            created: false,
+            error:
+              `Not created: on Basic the member can have up to ${FREE_OWN_ROUTINES} routines of their own and already has ${e.have}. ` +
+              'Nothing was deleted. Routines from their gym do not count, and MettleUp Plus (free through a gym that uses MettleUp) has no limit. ' +
+              'They can see their plan in Settings, Plan. Offer to add the exercises to one of their existing routines instead.',
+          },
+        };
+      }
       const routine = await routineRepo.getRoutine(id);
       return {
         resultForModel: {

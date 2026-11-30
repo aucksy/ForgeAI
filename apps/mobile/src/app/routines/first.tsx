@@ -15,6 +15,7 @@ import { Chip, PrimaryButton, Screen, askConfirm } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { goBack } from '@/lib/goBack';
 import { tap } from '@/lib/haptics';
+import { roomForRoutines, showIfRoutineLimit } from '@/plan/routineLimitPrompt';
 import { color, radius, space, type } from '@/theme/tokens';
 import type { DayType } from '@/types/models';
 
@@ -108,16 +109,25 @@ export default function FirstRoutineScreen() {
     busy.current = true;
     setSaving(true);
     setError(null);
+    const openPlan = (): void => router.push('/plus');
     try {
+      // R-721: Basic keeps up to 4 routines of the member's own (asked before anything is written).
+      if (!(await roomForRoutines(1, openPlan))) {
+        busy.current = false;
+        setSaving(false);
+        return;
+      }
       const { folderId } = await saveFirstRoutine({ folderName, routineName, dayType, exerciseIds: state.exerciseIds });
       forgetWorkoutFolders();
       useFolderOpen.getState().setOpen(folderId, true);
       leave();
     } catch (e) {
-      console.warn('[first routine] the routine could not be saved', e);
-      setError(SAVE_FAILED);
       busy.current = false;
       setSaving(false);
+      // The store refused for the limit (its empty folder is already removed): the pop-up, not an error line.
+      if (showIfRoutineLimit(e, openPlan)) return;
+      console.warn('[first routine] the routine could not be saved', e);
+      setError(SAVE_FAILED);
     }
   };
 

@@ -83,7 +83,7 @@ export interface SettingsContext {
   watch?: boolean;
   /** R-339: the iPhone build (reminders, watch, Health and widgets are not built there yet). */
   iphone?: boolean;
-  /** F56 (R-461): MettleUp Plus is switched on (MEMBER_PLAN_GATE_ON or a QA build's test switch). */
+  /** R-721: the Plan row shows (Android with the plan switch on; never on iPhone, plusRowShown). */
   plus?: boolean;
 }
 
@@ -92,8 +92,8 @@ export function settingsGroups(ctx: SettingsContext): SettingsGroup[] {
   // R-284: Reminders sit with You (they are about your week), not in a phone group of their own.
   const you: SettingsRow[] = [
     { key: 'profile', title: 'Your profile', href: '/edit-profile' },
-    // F56 (R-461): where the member stands (free month, gym, bought) and what is free or paid.
-    ...(ctx.plus ? [{ key: 'plus' as const, title: 'MettleUp Plus', href: '/plus' }] : []),
+    // R-721 (owner, 30 Nov 2026): "Plan": Basic or MettleUp Plus, which one is active, and how to get Plus.
+    ...(ctx.plus ? [{ key: 'plus' as const, title: 'Plan', href: '/plus' }] : []),
     { key: 'units', title: 'Units', href: '/settings/units' },
     // Light mode (owner, 9 Nov 2026): follows the phone unless the member picks Light or Dark.
     { key: 'look', title: 'Light or dark', href: '/settings/look' }, // member-words

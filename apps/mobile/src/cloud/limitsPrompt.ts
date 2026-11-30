@@ -11,7 +11,7 @@ export type LimitKind = 'customExercises' | 'charts';
 
 const FEATURE: Readonly<Record<LimitKind, PaidFeature>> = { customExercises: 'ownExercises', charts: 'olderCharts' };
 
-/** Ask; on "See MettleUp Plus" call `openPlus` (the screen's router push to /plus). `have`: own exercises, R-708. */
+/** Ask; on "See your plan" call `openPlus` (the screen's router push to /plus). `have`: own exercises, R-708. */
 export async function explainLimit(kind: LimitKind, openPlus: () => void, have?: number | null): Promise<void> {
   await explainLocked(FEATURE[kind], openPlus, have);
 }

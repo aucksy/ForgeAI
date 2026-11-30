@@ -13,6 +13,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { goBack } from '@/lib/goBack';
 import { tell } from '@/lib/tell';
+import { showIfRoutineLimit } from '@/plan/routineLimitPrompt';
 import { Card, Icon, Screen, SectionHeader, type IconName } from '@/components/ui';
 import { color, space, type } from '@/theme/tokens';
 
@@ -78,6 +79,8 @@ export default function ProgramsScreen() {
       );
       router.dismissTo('/workout');
     } catch (e) {
+      // R-721: the file would take the member past Basic's 4 routines of their own: nothing was saved.
+      if (showIfRoutineLimit(e, () => router.push('/plus'))) return;
       void tell('Could not open that file', routineFileProblemText(e, routineSaveFailureText));
     }
   };

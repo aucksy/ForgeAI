@@ -1,6 +1,6 @@
 /**
  * F56 MettleUp Plus (R-461): what happens when a paid feature is tapped on the free part: one calm pop-up
- * (the feature's line, "your workouts, history and routines stay free", and "See MettleUp Plus"). Shared by
+ * (the feature's line, "your workouts and history stay free", and "See your plan", R-721). Shared by
  * every locked place (charts, own exercises, calculators, suggested weights, the watch).
  * R-716: on iPhone the only lock is a gym plan that ended (no App Store purchase yet), so the pop-up is a notice
  * naming the gym plan with one Close button; it never leads to the Plus page.
@@ -20,7 +20,7 @@ function endedGymName(): string | null {
 }
 
 /**
- * Explain why the feature is closed; on "See MettleUp Plus" call `openPlus` (Android only). `have` (own exercises
+ * Explain why the feature is closed; on "See your plan" call `openPlus` (Android only). `have` (own exercises
  * only, R-708): the member's real count for the heading.
  */
 export async function explainLocked(feature: PaidFeature, openPlus: () => void, have?: number | null): Promise<void> {

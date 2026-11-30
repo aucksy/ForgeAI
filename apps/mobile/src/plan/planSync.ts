@@ -4,7 +4,9 @@
  *  - the gym unlock follows the gym link: Leave gym (or another gym) drops it; a kept "My membership" answer
  *    for the joined gym fills it at once (later answers come through membershipKept.keepMembership);
  *  - the watch follows the plan: on the free part the phone tells the watch "needs MettleUp Plus" in place of
- *    the workout and sends no rest (restCard.setWatchLock; Android only, the watch app is Wear OS);
+ *    the workout and sends no rest (restCard.setWatchLock; Android only, the watch app is Wear OS). R-721 item 20:
+ *    a lock never lands in the middle of an open workout: it waits until the workout is finished or thrown away
+ *    (watchLockMove); an unlock goes at once;
  *  - with payments live, asks Google Play and our server what this account owns (playBilling.checkOwned): once a
  *    launch, again when the app comes back to the front (at most once an hour), and at once when Google Play sends
  *    a late purchase answer (a slow payment approved later). R-633.
@@ -16,8 +18,9 @@ import Constants from 'expo-constants';
 import { AppState } from 'react-native';
 
 import { useGymShop } from '@/shop/gymStore';
+import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 
-import { hasQaPlanStandIn } from './memberPlan';
+import { hasQaPlanStandIn, watchLockMove } from './memberPlan';
 import {
   forgetGym,
   isQaPlanBuild,
@@ -77,14 +80,15 @@ async function followGymLock(): Promise<void> {
   if (lock !== null) noteGymLock(link.memberId, lock);
 }
 
-let lastWatch: string | null = null;
+let lastWatch: 'locked' | 'open' | null = null;
 async function followWatch(): Promise<void> {
-  const locked = !memberAccessNow().all;
-  const key = locked ? 'locked' : 'open';
-  if (key === lastWatch) return;
-  lastWatch = key;
+  // A workout not read back yet counts as open: a lock waits for it rather than cut into a set.
+  const w = useActiveWorkout.getState();
+  const move = watchLockMove(!memberAccessNow().all, lastWatch, w.active || !w.hydrated);
+  if (!move) return;
+  lastWatch = move === 'lock' ? 'locked' : 'open';
   const { setWatchLock } = await import('@/tracker/services/restCard');
-  setWatchLock(locked ? WATCH_LOCKED : null);
+  setWatchLock(move === 'lock' ? WATCH_LOCKED : null);
 }
 
 /**
@@ -158,6 +162,11 @@ export function startPlanSync(): void {
         void followWatch().catch((e: unknown) => console.warn('[plan] watch follow failed', e));
       };
       useMemberPlan.subscribe(follow);
+      // R-721 item 20: a lock that waited for the workout goes when it ends (finished or thrown away).
+      useActiveWorkout.subscribe((s, prev) => {
+        if (s.active === prev.active && s.hydrated === prev.hydrated) return;
+        void followWatch().catch((e: unknown) => console.warn('[plan] watch follow failed', e));
+      });
       // The free month can end overnight: look again whenever the app comes back.
       AppState.addEventListener('change', (st) => {
         if (st !== 'active') return;

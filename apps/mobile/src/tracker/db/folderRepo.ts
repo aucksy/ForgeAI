@@ -12,6 +12,7 @@ import { getDb } from '@/db';
 import { enqueueWrite } from '@/db/writeQueue';
 import type { PlanDayFull } from '@/db/repos/planRepo';
 import { uuid } from '@/lib/uuid';
+import { countBeforeUnqueued, refuseIfGrewOverUnqueued, refuseMoveUnqueued } from '@/plan/routineLimit';
 import type { DayType, Exercise, MuscleGroup, PlanExercise } from '@/types/models';
 
 import { catalogEntry } from '../catalog/exerciseCatalog';
@@ -488,6 +489,8 @@ export async function refillFolder(
 export async function moveRoutine(dayId: string, folderId: string): Promise<void> {
   const db = getDb();
   await serial(async () => {
+    // R-721: moving a gym routine into the member's own folders adds one of their own (RoutineLimitError past 4).
+    await refuseMoveUnqueued(dayId, folderId);
     const row = await db.getFirstAsync<{ m: number | null }>('SELECT MAX(day_order) AS m FROM plan_days WHERE plan_id = ?', [folderId]);
     await db.runAsync('UPDATE plan_days SET plan_id = ?, day_order = ? WHERE id = ?', [folderId, (row?.m ?? -1) + 1, dayId]);
   });
@@ -574,6 +577,9 @@ async function refillOrCreate(
   if (opts.follow && !before.following) Object.assign(settings, freshWeeks(settings, opts.todayISO));
   await serial(() =>
     db.withTransactionAsync(async () => {
+      // R-721: a folder brought in again may not grow the member's own routines past Basic's 4 (the whole write
+      // rolls back with RoutineLimitError; the same routines again, or fewer, are always fine).
+      const count = await countBeforeUnqueued();
       if (opts.follow) await db.runAsync('UPDATE workout_plans SET is_active = CASE WHEN id = ? THEN 1 ELSE 0 END', [before.id]);
       await db.runAsync('UPDATE workout_plans SET settings = ? WHERE id = ?', [JSON.stringify(settings), before.id]);
       // Each routine brought in again keeps the id it had (matched by name, then by place):
@@ -591,6 +597,7 @@ async function refillOrCreate(
         [before.id, ...kept],
       );
       await insertRoutines(before.id, routines, keep);
+      await refuseIfGrewOverUnqueued(count);
     }),
   );
   return before.id;
@@ -636,12 +643,16 @@ export async function createFolderWithRoutines(
   if (opts.follow && opts.todayISO) settings.startISO = opts.todayISO;
   await serial(() =>
     db.withTransactionAsync(async () => {
+      // R-721: a new folder of the member's own may not take them past Basic's 4 routines (RoutineLimitError rolls
+      // the whole folder back). A gym folder adds none.
+      const count = await countBeforeUnqueued();
       if (opts.follow) await db.runAsync('UPDATE workout_plans SET is_active = 0');
       await db.runAsync(
         'INSERT INTO workout_plans(id, name, is_active, folder_order, source, settings) VALUES(?, ?, ?, ?, ?, ?)',
         [id, name.trim() || 'Folder', opts.follow ? 1 : 0, order, opts.source ?? null, JSON.stringify(settings)],
       );
       await insertRoutines(id, routines);
+      await refuseIfGrewOverUnqueued(count);
     }),
   );
   return id;

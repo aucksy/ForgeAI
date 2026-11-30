@@ -11,6 +11,7 @@ import { EDIT_FAILED, SAVE_ROUTINE_FAILED, START_FAILED, runGuarded } from '@/li
 import { dateWithYear } from '@/lib/date';
 import { tell } from '@/lib/tell';
 import { useDashboard } from '@/store/dashboardStore';
+import { roomForRoutines, showIfRoutineLimit } from '@/plan/routineLimitPrompt';
 
 import { listFolders, type Folder } from '../db/folderRepo';
 import { createRoutineFromWorkout } from '../db/routineRepo';
@@ -22,7 +23,7 @@ import { deleteWorkout } from '../services/workoutDelete';
 import { askAboutOpenWorkout, showActiveWorkout } from '../services/workoutStart';
 import { useActiveWorkout } from '../store/activeWorkoutStore';
 
-type Nav = Parameters<typeof showActiveWorkout>[0] & { push: (href: { pathname: '/routines/[id]'; params: { id: string } }) => void };
+type Nav = Parameters<typeof showActiveWorkout>[0] & { push: (href: { pathname: '/routines/[id]'; params: { id: string } } | '/plus') => void };
 
 export interface WorkoutActions {
   /** A failed action, said under the buttons (HI-13 / LW-20); null = none. */
@@ -118,6 +119,9 @@ export function useWorkoutActions(router: Nav, show?: () => void): WorkoutAction
       async () => {
         setActionError(null);
         const into = folderId ? choices.find((f) => f.id === folderId) ?? null : null;
+        // R-721: Basic keeps up to 4 routines of the member's own (one saved into a gym folder never counts).
+        const intoGym = into != null && into.settings.fromGym != null;
+        if (!intoGym && !(await roomForRoutines(1, () => router.push('/plus')))) return;
         const s = data.session;
         const items = s.exercises.map((g) => ({
           exerciseId: g.exercise.id,
@@ -140,7 +144,10 @@ export function useWorkoutActions(router: Nav, show?: () => void): WorkoutAction
           if (open) router.push({ pathname: '/routines/[id]', params: { id: routineId } });
         });
       },
-      () => setActionError(SAVE_ROUTINE_FAILED),
+      (e) => {
+        if (showIfRoutineLimit(e, () => router.push('/plus'))) return;
+        setActionError(SAVE_ROUTINE_FAILED);
+      },
     );
 
   // HI-12: "failed" only when the workout is really still there. The records, Health Connect

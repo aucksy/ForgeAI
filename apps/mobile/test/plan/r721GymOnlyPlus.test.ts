@@ -59,7 +59,7 @@ const BLOBS: readonly [string, PlanBlob, MemberAccess['why']][] = [
 ];
 
 describe('R-721 the shared plan rules', () => {
-  it.fails('the plan switch is on and payments stay off', async () => {
+  it('the plan switch is on and payments stay off', async () => {
     const T: Any = await import('@forgeai/theme');
     expect(T.MEMBER_PLAN_GATE_ON).toBe(true);
     expect(T.MEMBER_PAYMENTS_LIVE).toBe(false);
@@ -69,13 +69,13 @@ describe('R-721 the shared plan rules', () => {
     expect(MEMBER_PAYMENTS_LIVE).toBe(false);
   });
 
-  it.fails('Basic has 4 routines of your own; ownRoutines is one of the extras', async () => {
+  it('Basic has 4 routines of your own; ownRoutines is one of the extras', async () => {
     const T: Any = await import('@forgeai/theme');
     expect(T.FREE_OWN_ROUTINES).toBe(4);
     expect(T.PAID_FEATURES).toContain('ownRoutines');
   });
 
-  it.fails('ownRoutinesWouldGoOver: the table (gym routines never reach the count)', async () => {
+  it('ownRoutinesWouldGoOver: the table (gym routines never reach the count)', async () => {
     const T: Any = await import('@forgeai/theme');
     // [access, own routines now, adding, refused?]
     const rows: [MemberAccess, number, number, boolean][] = [
@@ -100,7 +100,7 @@ describe('R-721 the shared plan rules', () => {
     for (const [a, have, adding, want] of rows) expect([a.why, have, adding, T.ownRoutinesWouldGoOver(a, have, adding)]).toEqual([a.why, have, adding, want]);
   });
 
-  it.fails('plusBuyShown follows payments only, in every build (a QA build too)', async () => {
+  it('plusBuyShown follows payments only, in every build (a QA build too)', async () => {
     const T: Any = await import('@forgeai/theme');
     expect(T.plusBuyShown(false)).toBe(false);
     expect(T.plusBuyShown(true)).toBe(true);
@@ -109,7 +109,7 @@ describe('R-721 the shared plan rules', () => {
 });
 
 describe('R-721 words a member reads', () => {
-  it.fails('the Plan page cards: "Basic" lists up to 4 routines of your own; "MettleUp Plus" lists routines too', async () => {
+  it('the Plan page cards: "Basic" lists up to 4 routines of your own; "MettleUp Plus" lists routines too', async () => {
     const W: Any = await import('@/plan/planWords');
     expect(W.PLUS_WORDS.freeTitle).toBe('Basic');
     expect(W.PLUS_WORDS.paidTitle).toBe('MettleUp Plus');
@@ -118,7 +118,7 @@ describe('R-721 words a member reads', () => {
     expect((W.PLUS_WORDS.paid as string[]).some((t) => /routines/i.test(t))).toBe(true);
   });
 
-  it.fails('the Settings line under "Plan", per state', async () => {
+  it('the Settings line under "Plan", per state', async () => {
     const W: Any = await import('@/plan/planWords');
     expect(W.planSubLine(basic, TODAY)).toBe('Basic');
     expect(W.planSubLine(ended, TODAY)).toMatch(/^Basic/);
@@ -131,7 +131,7 @@ describe('R-721 words a member reads', () => {
     expect(W.planSubLine(bought, TODAY)).toMatch(/^MettleUp Plus/);
   });
 
-  it.fails('the routine pop-up: the real count, the singular, why, what stays, and how to get more', async () => {
+  it('the routine pop-up: the real count, the singular, why, what stays, and how to get more', async () => {
     const W: Any = await import('@/plan/planWords');
     expect(W.lockedTitle('ownRoutines', 4)).toBe('You have 4 routines of your own');
     expect(W.lockedTitle('ownRoutines', 6)).toBe('You have 6 routines of your own');
@@ -145,13 +145,14 @@ describe('R-721 words a member reads', () => {
     expect(body).not.toMatch(BUY_HINT);
   });
 
-  it.fails('an import over the limit names both numbers', async () => {
+  it('an import over the limit names both numbers', async () => {
     const W: Any = await import('@/plan/planWords');
-    expect(W.routinesImportOverLine(10, 2)).toBe('This file has 10 routines. On Basic you can add 2 more.');
-    expect(W.routinesImportOverLine(3, 1)).toBe('This file has 3 routines. On Basic you can add 1 more.');
+    expect(W.routinesImportOverLine(10, 2)).toBe('This file has 10 routines. On Basic you have room for 2 more, so none were added.');
+    expect(W.routinesImportOverLine(3, 1)).toBe('This file has 3 routines. On Basic you have room for 1 more, so none were added.');
+    expect(W.routinesImportOverLine(6, 0, 'program')).toBe('This program has 6 routines. On Basic you have no room for more, so none were added.');
   });
 
-  it.fails('no lock pop-up says "routines stay free"; both free-month pop-ups name the routine limit', async () => {
+  it('no lock pop-up says "routines stay free"; both free-month pop-ups name the routine limit', async () => {
     const W: Any = await import('@/plan/planWords');
     expect(W.LOCKED_BODY).not.toMatch(/routines stay free/i);
     for (const b of [W.TRIAL_SOON_BODY, W.TRIAL_ENDED_BODY] as string[]) {
@@ -160,7 +161,7 @@ describe('R-721 words a member reads', () => {
     }
   });
 
-  it.fails('no price and no buy hint in any plan line, lock pop-up, gym card or the watch line', async () => {
+  it('no price and no buy hint in any plan line, lock pop-up, gym card or the watch line', async () => {
     const W: Any = await import('@/plan/planWords');
     const T: Any = await import('@forgeai/theme');
     const lines: string[] = [W.LOCKED_BODY, W.TRIAL_SOON_BODY, W.TRIAL_ENDED_BODY, W.WATCH_LOCKED.text, ...W.PLUS_WORDS.free, ...W.PLUS_WORDS.paid];
@@ -174,24 +175,26 @@ describe('R-721 words a member reads', () => {
     for (const l of lines) expect(l).not.toMatch(BUY_HINT);
   });
 
-  it.fails('the connect card on the Gym tab', async () => {
+  it('the connect card on the Gym tab', async () => {
     const W: Any = await import('@/plan/planWords');
     const t = W.connectCardWords(trial);
     const b = W.connectCardWords(basic);
     expect(t.title).toBe('Keep every feature after your free month');
-    expect(b.title).toBe('Unlock every feature with your gym');
+    expect(b.title).toBe('Get every feature free through your gym');
     for (const c of [t, b]) {
       expect(c.button).toBe('Connect your gym membership');
       expect(c.body).toMatch(/WhatsApp/);
-      expect(c.body).toMatch(/No join code needed\.$/);
+      expect(c.body).toMatch(/you send us one WhatsApp message\.$/);
+      expect(c.body).not.toMatch(/join code/i);
       expect(c.body).not.toMatch(BUY_HINT);
     }
-    expect(W.JOIN_CODE_HEADING).toBe('Got a join code from the desk?');
+    // The join-code card below it keeps its own "Join your gym" title, so no extra heading is added.
+    expect(W.JOIN_CODE_HEADING).toBeUndefined();
   });
 });
 
 describe('R-721 what shows where (Android)', () => {
-  it.fails('the PLUS corner label: gym (grace week too), staff and bought; never the free month or Basic', async () => {
+  it('the PLUS corner label: gym (grace week too), staff and bought; never the free month or Basic', async () => {
     const P: Any = await import('@/plan/memberPlan');
     const want: Record<string, boolean> = {
       'free month': false,
@@ -207,7 +210,7 @@ describe('R-721 what shows where (Android)', () => {
     expect(P.planLabelShown(off, false)).toBe(false);
   });
 
-  it.fails('the connect card: every plan except gym or staff Plus', async () => {
+  it('the connect card: every plan except gym or staff Plus', async () => {
     const P: Any = await import('@/plan/memberPlan');
     const want: Record<string, boolean> = {
       'free month': true,
@@ -223,7 +226,7 @@ describe('R-721 what shows where (Android)', () => {
     expect(P.connectCardShown(off, false)).toBe(false);
   });
 
-  it.fails('the Plan page marks the active card: MettleUp Plus in the free month, never Basic', async () => {
+  it('the Plan page marks the active card: MettleUp Plus in the free month, never Basic', async () => {
     const P: Any = await import('@/plan/memberPlan');
     const want: Record<string, 'basic' | 'plus'> = {
       'free month': 'plus',
@@ -238,14 +241,14 @@ describe('R-721 what shows where (Android)', () => {
     for (const [name, a] of STATES) expect([name, P.planCards(a).active]).toEqual([name, want[name]]);
   });
 
-  it.fails('the Plan page and Find my gym open on Android with the switch on (store build and QA build)', async () => {
+  it('the Plan page and Find my gym open on Android with the switch on (store build and QA build)', async () => {
     const P: Any = await import('@/plan/memberPlan');
     for (const page of ['plus', 'find-gym'] as const) {
       for (const qaBuild of [false, true]) expect(P.plusPageOpen({ page, qaBuild, iphone: false, why: 'free' })).toBe(true);
     }
   });
 
-  it.fails('the Settings row is called "Plan" and sits where "MettleUp Plus" was', async () => {
+  it('the Settings row is called "Plan" and sits where "MettleUp Plus" was', async () => {
     const S: Any = await import('@/components/settings/settingsLines');
     const groups = S.settingsGroups({ gymName: null, canAddGymLogo: false, hasHealth: false, coach: false, plus: true });
     const you = groups[0].rows as { key: string; title: string; href: string }[];
@@ -254,7 +257,7 @@ describe('R-721 what shows where (Android)', () => {
     expect(you[i]).toMatchObject({ title: 'Plan', href: '/plus' });
   });
 
-  it.fails('screens use the rules: Plan page hides buying, Settings shows the sub-line, the Gym tab the connect card', () => {
+  it('screens use the rules: Plan page hides buying, Settings shows the sub-line, the Gym tab the connect card', () => {
     expect(read('app/plus.tsx')).toMatch(/plusBuyShown\(/);
     expect(read('app/settings/index.tsx')).toMatch(/planSubLine\(/);
     const shop = read('shop/ShopScreen.tsx');
@@ -262,7 +265,7 @@ describe('R-721 what shows where (Android)', () => {
     expect(shop).toMatch(/\/find-gym/);
   });
 
-  it.fails('the PLUS pill lives on the Workout tab only (BrandCorner itself does not show it)', () => {
+  it('the PLUS pill lives on the Workout tab only (BrandCorner itself does not show it)', () => {
     expect(read('app/(tabs)/workout.tsx')).toMatch(/PlanLabel/);
     expect(read('components/brand/BrandCorner.tsx')).not.toMatch(/PlanLabel|planLabelShown/);
     for (const tab of ['app/(tabs)/shop.tsx', 'app/(tabs)/profile.tsx']) {
@@ -288,11 +291,11 @@ describe('R-721 platform sides (iPhone: everything open, no Plus words; Android 
     for (const [name, b] of BLOBS.slice(0, 2)) expect([name, accessOf(b, TODAY, false, true, true)]).toEqual([name, { all: true, why: 'off' }]);
   });
 
-  it.fails('iPhone: gym Plus, staff Plus and a gym plan that ended at a locking gym answer everything open too', () => {
+  it('iPhone: gym Plus, staff Plus and a gym plan that ended at a locking gym answer everything open too', () => {
     for (const [name, b] of BLOBS.slice(2)) expect([name, accessOf(b, TODAY, false, true, true)]).toEqual([name, { all: true, why: 'off' }]);
   });
 
-  it.fails('iPhone: no Plan row, no Plan page, no Find my gym page, in every state and build', async () => {
+  it('iPhone: no Plan row, no Plan page, no Find my gym page, in every state and build', async () => {
     const P: Any = await import('@/plan/memberPlan');
     for (const why of ['off', 'trial', 'free', 'gym', 'staff', 'bought'] as const) {
       expect([why, P.plusRowShown(why, true)]).toEqual([why, false]);
@@ -304,14 +307,14 @@ describe('R-721 platform sides (iPhone: everything open, no Plus words; Android 
     expect(P.plusRowShown('free', false)).toBe(true);
   });
 
-  it.fails('iPhone: no corner label and no connect card in any state', async () => {
+  it('iPhone: no corner label and no connect card in any state', async () => {
     const P: Any = await import('@/plan/memberPlan');
     for (const [name, a] of [...STATES, ['off', off] as [string, MemberAccess]]) {
       expect([name, P.planLabelShown(a, true), P.connectCardShown(a, true)]).toEqual([name, false, false]);
     }
   });
 
-  it.fails('iPhone: no routine limit, even after the free month or a gym plan that ended (Android: refused at 4)', async () => {
+  it('iPhone: no routine limit, even after the free month or a gym plan that ended (Android: refused at 4)', async () => {
     const T: Any = await import('@forgeai/theme');
     for (const [name, b] of BLOBS) {
       expect([name, T.ownRoutinesWouldGoOver(accessOf(b, TODAY, false, true, true), 6, 1)]).toEqual([name, false]);

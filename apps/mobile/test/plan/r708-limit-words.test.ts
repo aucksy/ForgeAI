@@ -38,7 +38,8 @@ describe('R-708: the own-exercises pop-up heading', () => {
 
   it('the limit and where more are move to the body; the other pop-ups keep theirs', () => {
     expect(W.lockedBody('ownExercises')).toBe(
-      'Free members can have 7, so this one is not saved. More are part of MettleUp Plus. "Not now" keeps what you typed. Your workouts, history and routines stay free. Members of a gym that uses MettleUp get every feature free.',
+      // R-721: "On Basic", and routines are no longer promised free (Basic keeps 4 of your own).
+      'On Basic you can have 7, so this one is not saved. More are part of MettleUp Plus. "Not now" keeps what you typed. Your workouts and history stay free, and nothing is deleted. Members of a gym that uses MettleUp get every feature free.',
     );
     expect(W.lockedBody('ownExercises')).toContain(`"${W.NOT_NOW}"`);
     for (const f of ['watch', 'olderCharts', 'weightSuggestions', 'calculators'] as const) expect(W.lockedBody(f)).toBe(W.LOCKED_BODY);
@@ -54,7 +55,7 @@ describe('R-708: the own-exercises pop-up heading', () => {
 describe('R-708: the line above Name and the pop-up say the same', () => {
   it('the line is the heading plus the limit, word for word', async () => {
     const { ownLimitWords } = await import('@/tracker/ownLimitNote');
-    for (const n of [7, 9, 12]) expect(ownLimitWords(n)).toBe(`${W.lockedTitle('ownExercises', n)}. Free members can have 7.`);
+    for (const n of [7, 9, 12]) expect(ownLimitWords(n)).toBe(`${W.lockedTitle('ownExercises', n)}. On Basic you can have 7.`);
   });
 
   it('the pop-up on Save gets the count, its heading and its body', async () => {
@@ -64,7 +65,7 @@ describe('R-708: the line above Name and the pop-up say the same', () => {
     expect(asked.last).toEqual({
       title: 'You have 9 exercises of your own',
       body: W.lockedBody('ownExercises'),
-      confirmLabel: 'See MettleUp Plus',
+      confirmLabel: 'See your plan', // R-721: the lock pop-ups open the Plan page
       cancelLabel: 'Not now',
     });
   });

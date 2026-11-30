@@ -7,7 +7,7 @@
  *   it grew by).
  * - The family walk: every file in src that calls a routine-making function also uses the pop-up helper (or is on
  *   the short named list: the repos and services that pass the error up, the gym sync and the restore).
- * Tests first (G3): it.fails until the build; new names are read through dynamic imports.
+ * Tests first (G3, 20f7e5b3b); the build (G4) made them plain. New names are read through dynamic imports.
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
@@ -78,7 +78,7 @@ const NAMED = new Set(
 );
 
 describe('R-721 the routine count and what counts as adding', () => {
-  it.fails('a folder from the gym never counts (a gym folder the gym removed neither)', async () => {
+  it('a folder from the gym never counts (a gym folder the gym removed neither)', async () => {
     const L: Any = await import('@/plan/routineLimit');
     expect(L.isGymFolder('{"fromGym":{"gymId":"g1","planId":"p1"}}')).toBe(true);
     expect(L.isGymFolder('{"fromGym":{"gymId":"g1","gone":true}}')).toBe(true);
@@ -88,7 +88,7 @@ describe('R-721 the routine count and what counts as adding', () => {
     expect(L.isGymFolder('{"source":"hevy"}')).toBe(false);
   });
 
-  it.fails('adding is counted by the folder a routine lands in', async () => {
+  it('adding is counted by the folder a routine lands in', async () => {
     const L: Any = await import('@/plan/routineLimit');
     expect(L.routinesAdded({ kind: 'new', into: 'own' })).toBe(1);
     expect(L.routinesAdded({ kind: 'new', into: 'gym' })).toBe(0);
@@ -102,7 +102,7 @@ describe('R-721 the routine count and what counts as adding', () => {
     expect(L.routinesAdded({ kind: 'move', from: 'gym', to: 'gym' })).toBe(0);
   });
 
-  it.fails('the store refuses with a named error the screens can recognise', async () => {
+  it('the store refuses with a named error the screens can recognise', async () => {
     const L: Any = await import('@/plan/routineLimit');
     const e = new L.RoutineLimitError(4, 1);
     expect(e).toBeInstanceOf(Error);
@@ -115,7 +115,7 @@ describe('R-721 the routine count and what counts as adding', () => {
 });
 
 describe('R-721 the family: every way to make a routine respects the limit', () => {
-  it.fails('every file that calls a routine-making function uses the pop-up helper, or is on the named list', () => {
+  it('every file that calls a routine-making function uses the pop-up helper, or is on the named list', () => {
     const missing: string[] = [];
     for (const file of walk(SRC)) {
       const rel = relative(SRC, file);
@@ -128,12 +128,12 @@ describe('R-721 the family: every way to make a routine respects the limit', () 
     expect(read('tracker/components/WorkoutRoutines.tsx')).toMatch(CALLS);
   });
 
-  it.fails('the store itself refuses (a path nobody remembered cannot slip past)', () => {
+  it('the store itself refuses (a path nobody remembered cannot slip past)', () => {
     expect(read('tracker/db/routineRepo.ts')).toMatch(/RoutineLimitError/);
     expect(read('tracker/db/folderRepo.ts')).toMatch(/RoutineLimitError/);
   });
 
-  it.fails('the coach tool says it could not make the routine (never that it did)', () => {
+  it('the coach tool says it could not make the routine (never that it did)', () => {
     expect(read('ai/tools.ts')).toMatch(/isRoutineLimitError/);
   });
 

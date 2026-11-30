@@ -38,6 +38,7 @@ import { forgetWorkoutFolders } from '@/tracker/services/workoutFolders';
 import { BUILDER_STEPS, usePlanBuilder } from '@/tracker/store/planBuilderStore';
 import { useFolderOpen } from '@/tracker/store/folderOpenStore';
 import { tell } from '@/lib/tell';
+import { roomForRoutines, showIfRoutineLimit } from '@/plan/routineLimitPrompt';
 
 const GOALS = [
   { id: 'muscle', label: 'Build muscle' },
@@ -105,14 +106,18 @@ export default function BuildPlanScreen() {
   const onSave = async (follow: boolean): Promise<void> => {
     if (!plan || saving.current) return;
     saving.current = true;
+    const openPlan = (): void => router.push('/plus');
     try {
+      // R-721: Basic keeps up to 4 routines of the member's own; ask before saving, nothing is written on "Not now".
+      if (!(await roomForRoutines(plan.routines.length, openPlan, { file: plan.routines.length, what: 'plan' }))) return;
       const folderId = await saveBuiltPlan(plan, input, { follow, easyWeeks: s.easyWeeks });
       usePlanBuilder.getState().clearPlan();
       // R4: back to the Workout tab, where folders live now, with this folder open.
       forgetWorkoutFolders();
       useFolderOpen.getState().setOpen(folderId, true);
       router.dismissTo('/workout');
-    } catch {
+    } catch (e) {
+      if (showIfRoutineLimit(e, openPlan)) return;
       void tell('Could not save the plan', 'Please try again.');
     } finally {
       saving.current = false;

@@ -49,7 +49,7 @@ const okAnswer: MembershipAnswer = {
 };
 
 describe('R-721 item 18: gym Plus survives an answer that says nothing about the membership', () => {
-  it.fails('server offline, a retyped name or a shared number keep the last gym facts; the rest clear them', async () => {
+  it('server offline, a retyped name or a shared number keep the last gym facts; the rest clear them', async () => {
     const P: Any = await import('@/plan/memberPlan');
     for (const problem of ['GYM_NOT_ONLINE', 'NAME_MISMATCH', 'SHARED_NUMBER']) {
       expect([problem, P.gymAfterAnswer(PREV, 'm1', err(problem), true)]).toEqual([problem, PREV]);
@@ -64,19 +64,19 @@ describe('R-721 item 18: gym Plus survives an answer that says nothing about the
     expect(P.gymAfterAnswer(PREV, 'm1', okAnswer, true)).toEqual({ memberId: 'm1', gymName: 'Iron Temple', endsOn: '2027-02-28', lockAfterEnd: true });
   });
 
-  it.fails('the store uses it', () => {
+  it('the store uses it', () => {
     expect(read('plan/memberPlanStore.ts')).toMatch(/gymAfterAnswer\(/);
   });
 });
 
 describe('R-721 item 19: Find my gym for a gym the member is already in', () => {
-  it.fails('the "already in" screen hands the number proof in', () => {
+  it('the "already in" screen hands the number proof in', () => {
     expect(read('shop/InviteScreen.tsx')).toMatch(/claimIfJoined\(/);
   });
 });
 
 describe('R-721 item 20: no watch lock in the middle of a workout', () => {
-  it.fails('a lock waits while a workout is open; an unlock goes at once; nothing repeats', async () => {
+  it('a lock waits while a workout is open; an unlock goes at once; nothing repeats', async () => {
     const P: Any = await import('@/plan/memberPlan');
     // [locked now, last sent, workout open] -> what to send
     const rows: [boolean, 'locked' | 'open' | null, boolean, 'lock' | 'unlock' | null][] = [
@@ -94,7 +94,7 @@ describe('R-721 item 20: no watch lock in the middle of a workout', () => {
     for (const [locked, last, open, want] of rows) expect([locked, last, open, P.watchLockMove(locked, last, open)]).toEqual([locked, last, open, want]);
   });
 
-  it.fails('the plan sync asks whether a workout is open and checks again when it ends', () => {
+  it('the plan sync asks whether a workout is open and checks again when it ends', () => {
     const s = read('plan/planSync.ts');
     expect(s).toMatch(/watchLockMove\(/);
     expect(s).toMatch(/useActiveWorkout/);
@@ -102,7 +102,7 @@ describe('R-721 item 20: no watch lock in the middle of a workout', () => {
 });
 
 describe('R-721 item 21: the admin app names the routine limit among the extras', () => {
-  it.fails('the lock card, its What\'s new line and its help article', () => {
+  it('the lock card, its What\'s new line and its help article', () => {
     expect(readRepo('apps/dashboard/src/crm/logic/plusLock.ts')).toMatch(/routines/i);
     expect(block(readRepo('apps/dashboard/src/crm/logic/whatsNew.ts'), 'pending-plus-lock')).toMatch(/routines/i);
     expect(block(readRepo('deploy/panel/helpArticles.js'), 'plus-lock-admin')).toMatch(/routines/i);
@@ -110,14 +110,14 @@ describe('R-721 item 21: the admin app names the routine limit among the extras'
 });
 
 describe('R-721 item 22: Plus words never reach an iPhone member', () => {
-  it.fails('a What\'s new line can be Android-only', async () => {
+  it('a What\'s new line can be Android-only', async () => {
     const W: Any = await import('@/lib/whatsNew');
     const lines = [{ text: 'a', androidOnly: true }, { text: 'b' }];
     expect(W.linesForPhone(lines, true).map((l: { text: string }) => l.text)).toEqual(['b']);
     expect(W.linesForPhone(lines, false).map((l: { text: string }) => l.text)).toEqual(['a', 'b']);
   });
 
-  it.fails('the Plus and Find my gym help articles start "On Android phones" and name no price', () => {
+  it('the Plus and Find my gym help articles start "On Android phones" and name no price', () => {
     const help = readRepo('deploy/panel/helpArticles.js');
     for (const id of ['mettleup-plus', 'find-my-gym-by-number']) {
       const b = block(help, id);
@@ -128,7 +128,7 @@ describe('R-721 item 22: Plus words never reach an iPhone member', () => {
 });
 
 describe('R-721 Find my gym words match the privacy notice', () => {
-  it.fails('no "we never message you", no "not kept"; the 2-day keep is named', async () => {
+  it('no "we never message you", no "not kept"; the 2-day keep is named', async () => {
     const F: Any = await import('@/shop/findGym');
     expect(F.FIND_GYM.how).not.toMatch(/never message you/i);
     expect(F.FIND_GYM.privacy).not.toMatch(/not kept/i);

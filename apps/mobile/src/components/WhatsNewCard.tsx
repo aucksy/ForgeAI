@@ -10,7 +10,8 @@ import { Pressable, Text, View } from 'react-native';
 
 import { Card } from '@/components/ui';
 import { useAppUpdate } from '@/lib/updateStore';
-import { earlierUpdates, markWhatsNewSeen, readWhatsNew, type WhatsNewLine } from '@/lib/whatsNew';
+import { onIphone } from '@/lib/onIphone';
+import { earlierUpdates, linesForPhone, markWhatsNewSeen, readWhatsNew, type WhatsNewLine } from '@/lib/whatsNew';
 import { color, space, type } from '@/theme/tokens';
 
 import { useReportWant, type NoticeSlotProps } from './noticeSlot';
@@ -26,7 +27,12 @@ export function WhatsNewCard({ hidden = false, onWant, onDone }: NoticeSlotProps
   useEffect(() => {
     let live = true;
     readWhatsNew(version)
-      .then((l) => live && setLines(l))
+      // R-721: an iPhone leaves out Android-only lines; nothing left = no card (and the version counts as seen).
+      .then(async (l) => {
+        const shown = l ? linesForPhone(l, onIphone()) : null;
+        if (l && shown && shown.length === 0 && version) await markWhatsNewSeen(version);
+        if (live) setLines(shown && shown.length > 0 ? shown : null);
+      })
       .catch((e: unknown) => console.warn('[whats new] failed', e));
     return () => {
       live = false;

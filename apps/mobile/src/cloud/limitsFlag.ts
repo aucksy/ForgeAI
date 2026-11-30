@@ -1,8 +1,8 @@
 /**
  * The free part of MettleUp Plus where it counts (F56, R-461): more than 7 exercises of your own, and charts
  * older than 3 months. Asks src/plan/memberPlanStore.ts (who gets what; the rules are packages/theme
- * memberPlan.ts). While MEMBER_PLAN_GATE_ON is false nothing is ever refused. Routines are free for everyone
- * (tracker #43's routine limit is gone). Never throws: on any doubt nothing is refused.
+ * memberPlan.ts). While MEMBER_PLAN_GATE_ON is false nothing is ever refused. The routine limit on Basic (R-721)
+ * lives in src/plan/routineLimit.ts, not here. Never throws: on any doubt nothing is refused.
  */
 import { chartMonthsAllowed, ownExerciseLimitReached } from '@forgeai/theme';
 

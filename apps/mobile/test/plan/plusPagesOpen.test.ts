@@ -16,9 +16,9 @@ import { MEMBER_PLAN_GATE_ON } from '@forgeai/theme';
 import { plusPagesOpen } from '@/plan/memberPlan';
 
 describe('F217: the Plus and Find my gym pages follow the Plus switch', () => {
-  it('store build, switched off (as shipped): both pages stay closed', () => {
-    expect(MEMBER_PLAN_GATE_ON).toBe(false);
-    expect(plusPagesOpen(false)).toBe(false);
+  it('store build, switched off: both pages stay closed (R-721 turned the switch on, so the default opens them)', () => {
+    expect(MEMBER_PLAN_GATE_ON).toBe(true);
+    expect(plusPagesOpen(false)).toBe(true);
     expect(plusPagesOpen(false, false)).toBe(false);
   });
 

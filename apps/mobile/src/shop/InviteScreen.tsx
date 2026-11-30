@@ -36,6 +36,7 @@ import { saveTermsAgreed } from './useTermsAgreement';
 import { BOARD_WORDS } from './boardWords';
 import { askAndSwitchGym } from './leaveFlow';
 import { apiPreview } from './gymApi';
+import { claimIfJoined } from './findGymApi';
 import { useGymShop } from './gymStore';
 import { takePendingInvite } from './pendingInvite';
 import { sendPendingTick } from './termsTickRun';
@@ -141,6 +142,13 @@ export function InviteScreen() {
   };
 
   const standing = code && hydrated ? inviteStanding(link, code) : null;
+
+  // R-721 item 19: "Check my number" (Find my gym) found the gym this phone is already in, joined with a code: the
+  // number proof it kept is handed in here, as after a join, so the membership links and MettleUp Plus opens.
+  // Does nothing without a fresh proof for this gym; never throws.
+  useEffect(() => {
+    if (standing === 'same') void claimIfJoined(link);
+  }, [standing, link]);
 
   return (
     <Screen title="Join your gym" onBack={() => leave(router, '/shop')}>

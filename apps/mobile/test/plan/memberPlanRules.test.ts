@@ -34,8 +34,8 @@ import {
 const base: MemberPlanFacts = { today: '2026-11-12', gateOn: true, trialStartedOn: '2026-11-12', bought: null, staff: null, gym: null };
 
 describe('the switches and numbers', () => {
-  it('ship switched off and in test mode until the owner says "payments live"', () => {
-    expect(MEMBER_PLAN_GATE_ON).toBe(false);
+  it('R-721: the plan switch is on (gym-only Plus); payments stay in test mode until the owner says "payments live"', () => {
+    expect(MEMBER_PLAN_GATE_ON).toBe(true);
     expect(MEMBER_PAYMENTS_LIVE).toBe(false);
   });
   it('the approved prices, the 30-day free month and the free part', () => {
@@ -44,7 +44,7 @@ describe('the switches and numbers', () => {
     expect(FREE_CHART_MONTHS).toBe(3);
     expect(FREE_OWN_EXERCISES).toBe(7);
     expect(GYM_UNLOCK_GRACE_DAYS).toBe(7);
-    expect(PAID_FEATURES).toEqual(['watch', 'olderCharts', 'weightSuggestions', 'calculators', 'ownExercises']);
+    expect(PAID_FEATURES).toEqual(['watch', 'olderCharts', 'weightSuggestions', 'calculators', 'ownExercises', 'ownRoutines']);
     expect(PLAY_PLUS_SUBSCRIPTION).toBe('mettleup_plus');
     expect(PLAY_PLUS_LIFETIME).toBe('mettleup_plus_lifetime');
   });

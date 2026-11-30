@@ -33,6 +33,16 @@ export interface WhatsNewLine {
    * from the entry's date, until the member opens the page.
    */
   feature?: true;
+  /**
+   * R-721 (30 Nov 2026): a line about MettleUp Plus, Basic or Find my gym. iPhone has every feature open and shows
+   * no Plus words, so an iPhone never shows it (linesForPhone). The Play notes are Android only, so they keep it.
+   */
+  androidOnly?: true;
+}
+
+/** The lines this phone shows: an iPhone leaves out the Android-only ones (R-721). PURE. */
+export function linesForPhone<L extends Pick<WhatsNewLine, 'androidOnly'>>(lines: readonly L[], iphone: boolean): readonly L[] {
+  return iphone ? lines.filter((l) => !l.androidOnly) : lines;
 }
 
 /**
@@ -99,9 +109,11 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
     version: '0.81.0',
     date: '26 Nov 2026',
     lines: [
+      // R-721 (owner, 30 Nov 2026): Basic and gym-only Plus. Android only (iPhone has every feature and no Plus words).
+      // member-words fresh reader: say the routines a member already has stay. It took R-658's line ("Checking your
+      // number..." after WhatsApp), the smallest change, to keep 6 lines.
+      { text: 'On Basic you can make up to 4 routines of your own. All the ones you have stay. Gym members get MettleUp Plus free.', androidOnly: true },
       { text: 'If your gym adds your number after you sign up, the Workout tab now tells you and helps you join.' },
-      // R-658 (F292): the WhatsApp number check after coming back from WhatsApp.
-      { text: 'When you come back from WhatsApp, the app now says “Checking your number…”, so you know it is working.' },
       // R-660 (batch A, target numbers). R-576's 0.79.0 line ("always beats your previous workout") stays as history.
       { text: 'At a heavier weight, the target now asks for fewer reps, so its total can be lower. Tap the target box to see why.' },
       {

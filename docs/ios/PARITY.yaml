@@ -167,7 +167,7 @@ features:
     name: MettleUp Plus purchases (Google Play Billing; R-461, F56) [new]
     android: done
     ios: todo
-    reason: StoreKit 2 in a forge-billing Swift twin (same prices/buy/owned names, App Store product ids). Until then (R-715, 30 Nov 2026) iPhone sells nothing and shows no price - the free month and the free part answer "everything open", Find my gym and its Gym tab card are hidden, and the MettleUp Plus page and Settings row show only Plus a gym or a staff role gives.
+    reason: StoreKit 2 in a forge-billing Swift twin (same prices/buy/owned names, App Store product ids). Until then (R-715, 30 Nov 2026) iPhone sells nothing and shows no price - the free month and the free part answer "everything open", Find my gym and its Gym tab card are hidden, and the MettleUp Plus page and Settings row show only Plus a gym or a staff role gives. R-721 (owner, 30 Nov 2026) - Android sells nothing either (Plus comes only from a gym; Basic keeps 4 routines of the member's own), and on iPhone every feature is open with no Plus words at all (no Plan row or page, no PLUS pill, no connect card, no routine limit, no Android-only What's new line, see whatsNew linesForPhone).
     blocking: false
     covers:
       functions: [forge-billing.prices, forge-billing.buy, forge-billing.owned, forge-billing.ownedTokens, forge-billing.onPurchase]

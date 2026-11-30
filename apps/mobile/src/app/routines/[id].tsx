@@ -30,6 +30,7 @@ import { InlineError } from '@/components/ui/InlineError';
 import { START_FAILED, runGuarded } from '@/lib/guardedAction';
 import { goBack } from '@/lib/goBack';
 import { tap } from '@/lib/haptics';
+import { showIfRoutineLimit } from '@/plan/routineLimitPrompt';
 import { countWord } from '@/lib/words';
 import { color, radius, space, type } from '@/theme/tokens';
 import type { DayType } from '@/types/models';
@@ -367,7 +368,11 @@ export default function RoutineEditorScreen() {
       // routine's own folder.
       void duplicateRoutineTo(id, folderId)
         .then((newId) => router.replace(`/routines/${newId}`))
-        .catch(() => void tell('Duplicate failed', 'Could not duplicate this routine. Please try again.'));
+        .catch((e: unknown) => {
+          // R-721: Basic keeps up to 4 routines of the member's own (a copy into a gym folder never counts).
+          if (showIfRoutineLimit(e, () => router.push('/plus'))) return;
+          void tell('Duplicate failed', 'Could not duplicate this routine. Please try again.');
+        });
     }, 260);
   };
 
@@ -430,7 +435,11 @@ export default function RoutineEditorScreen() {
     setMoveTo(null);
     void moveRoutine(id, f.id)
       .then(() => setFolderName(f.name))
-      .catch(() => void tell('Could not move', 'Please try again.'));
+      .catch((e: unknown) => {
+        // R-721: moving a gym routine into the member's own folders counts as one of their own.
+        if (showIfRoutineLimit(e, () => router.push('/plus'))) return;
+        void tell('Could not move', 'Please try again.');
+      });
   };
 
   const onStart = async (): Promise<void> => {

@@ -26,9 +26,10 @@ import { Card, GhostButton, Icon, PrimaryButton } from '@/components/ui';
 import { tinyDateWithYear } from '@/lib/date';
 import { success, warn } from '@/lib/haptics';
 import { countWord } from '@/lib/words';
+import { roomForRoutines, showIfRoutineLimit } from '@/plan/routineLimitPrompt';
 import { color, radius, space, type } from '@/theme/tokens';
 
-import { listFolders, type ImportApp } from '../db/folderRepo';
+import { appFolder, linkFolder, listFolders, type ImportApp } from '../db/folderRepo';
 import { setsSummary } from '../plans/routineSets';
 import { folderChoices } from '../services/folderChoice';
 import { matchesFrom, suggestMatches, type NameSuggestion } from '../services/importMatch';
@@ -195,6 +196,30 @@ function useStepsBody({ app, workouts, link, onClose, backRef }: StepsProps, out
       live = false;
     };
   }, [found]);
+  // R-721: a member already at Basic's 4 routines of their own is told before the steps, not after them (no
+  // effort wasted). Only when this makes a NEW folder: bringing the same app or link in again may add nothing, and
+  // a single routine may go into a gym folder; both are still checked by the store at Save.
+  useEffect(() => {
+    if (single || found.length === 0) return undefined;
+    let live = true;
+    void (async () => {
+      const before = await (link ? linkFolder(link.url) : appFolder(app)).catch(() => null);
+      if (!live || before) return;
+      let openPlan = false;
+      const ok = await roomForRoutines(1, () => {
+        openPlan = true;
+      });
+      if (ok || !live) return;
+      // The steps leave first, then the plan opens on top (leaving after it would close the plan page).
+      onClose();
+      if (openPlan) router.push('/plus');
+    })();
+    return () => {
+      live = false;
+    };
+    // Once, when the steps open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const renamedTo = useMemo(() => new Map(renamed.map((r) => [r.from, r.to])), [renamed]);
   /** "Chest Fly (Machine) → Pec Deck Fly", or the name as it is. */
   const shownName = (title: string): string => {
@@ -308,6 +333,8 @@ function useStepsBody({ app, workouts, link, onClose, backRef }: StepsProps, out
       setStep({ kind: 'done', routines: r.routines, folder: r.name, today, created: r.created, keptEdits: r.keptEdits });
     } catch (e) {
       warn();
+      // R-721: the copy would take the member past Basic's 4 routines of their own: nothing was saved.
+      if (showIfRoutineLimit(e, () => router.push('/plus'))) return;
       // IM-20: say what was already written (new exercises), never "Nothing was changed" then.
       setSaveProblem(routineSaveFailureText(e));
     } finally {

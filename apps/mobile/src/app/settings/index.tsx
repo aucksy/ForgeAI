@@ -39,7 +39,7 @@ import { useGymShop } from '@/shop/gymStore';
 import { useSettings } from '@/store/settingsStore';
 import { plusRowShown } from '@/plan/memberPlan';
 import { planTodayNow, useMemberAccess } from '@/plan/memberPlanStore';
-import { accessLine } from '@/plan/planWords';
+import { planSubLine } from '@/plan/planWords';
 import { useAppearance } from '@/theme/appearance';
 import { LOOK_WORDS } from '@/theme/lookChoice';
 import { color, space, type } from '@/theme/tokens';
@@ -194,7 +194,8 @@ export default function SettingsScreen() {
   const previous = PREVIOUS_FROM_CHOICES.find((c) => c.value === previousFrom) ?? PREVIOUS_FROM_CHOICES[0];
   const lines: Partial<Record<SettingsRowKey, string | null>> = {
     profile: name,
-    plus: accessLine(plusAccess, planTodayNow()),
+    // R-721: one short line under "Plan": "Basic", "MettleUp Plus from <gym>", "MettleUp Plus, free month: 12 days left".
+    plus: planSubLine(plusAccess, planTodayNow()),
     units: unitsLine(units),
     look: LOOK_WORDS[lookChoice],
     weeklyGoal: weeklyGoalLine(weeklyGoal),
@@ -221,7 +222,7 @@ export default function SettingsScreen() {
     watch: watchRowLine(watch) != null,
     // R-339: on iPhone the not-built-yet rows are left out and one plain line says so.
     iphone: onIphone(),
-    // R-715: on iPhone only Plus a gym or staff role gives (nothing can be bought there yet).
+    // R-721: never on iPhone (every feature is open there and no Plus words show).
     plus: plusRowShown(plusAccess.why, onIphone()),
   });
 

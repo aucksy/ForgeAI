@@ -19,6 +19,7 @@ import { EQUIPMENT_LABEL, programByKey, programMeta, programRoutines, setsAndRep
 import { dayTypeLabel } from '@/tracker/services/finishSummary';
 import { addProgram, existingProgramFolder, type ExistingChoice } from '@/tracker/services/plansService';
 import { tell } from '@/lib/tell';
+import { roomForRoutines, showIfRoutineLimit } from '@/plan/routineLimitPrompt';
 import { forgetWorkoutFolders } from '@/tracker/services/workoutFolders';
 import { useFolderOpen } from '@/tracker/store/folderOpenStore';
 
@@ -61,7 +62,12 @@ export default function ProgramScreen() {
   const add = async (follow: boolean, existing?: ExistingChoice): Promise<void> => {
     if (busy.current) return;
     busy.current = true;
+    const openPlan = (): void => router.push('/plus');
     try {
+      // R-721: a new folder (first time, or "Add a copy") adds the program's routines to the member's own; Basic
+      // keeps up to 4. Following one already added adds none, so it is never asked.
+      const adds = !already || existing === 'copy' ? routines.length : 0;
+      if (!(await roomForRoutines(adds, openPlan, { file: routines.length, what: 'program' }))) return;
       // RP-18: already added → that folder is updated (and followed when asked), never a second
       // one unless the member asked for a copy.
       const folderId = await addProgram(p.key, { follow, easyWeeks: easy, existing });
@@ -69,7 +75,8 @@ export default function ProgramScreen() {
       forgetWorkoutFolders();
       useFolderOpen.getState().setOpen(folderId, true);
       router.dismissTo('/workout');
-    } catch {
+    } catch (e) {
+      if (showIfRoutineLimit(e, openPlan)) return;
       void tell('Could not add the program', 'Please try again.');
     } finally {
       busy.current = false;

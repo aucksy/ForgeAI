@@ -3,12 +3,15 @@
  * member-words skill, 12 Nov 2026: brief + Gemini 3.1 Pro pass on the longer lines (merged: "the watch app",
  * "suggested weight and reps", "if your gym uses MettleUp", "cancel ... there any time"; numbers kept as digits).
  * The rules behind them: packages/theme/src/memberPlan.ts.
+ * R-721 (owner, 30 Nov 2026): Plus comes only from a gym (nothing to buy, no price shown while payments are off);
+ * the free part is called "Basic" and has up to 4 routines of your own; the Plus page is the Plan page.
  */
-import { FREE_CHART_MONTHS, FREE_OWN_EXERCISES, PLUS_PRICES, type MemberAccess, type PaidFeature, type PlusOption } from '@forgeai/theme';
+import { FREE_CHART_MONTHS, FREE_OWN_EXERCISES, FREE_OWN_ROUTINES, PLUS_PRICES, type MemberAccess, type PaidFeature, type PlusOption } from '@forgeai/theme';
 
 import { tinyDateWithYear } from '@/lib/date';
 
 export const PLUS_NAME = 'MettleUp Plus';
+export const BASIC_NAME = 'Basic';
 
 /** "₹2,499" (Indian grouping). PURE. */
 export function rupees(n: number): string {
@@ -17,17 +20,20 @@ export function rupees(n: number): string {
 
 export const PLUS_WORDS = {
   title: PLUS_NAME,
-  freeTitle: 'Free for everyone, always',
+  freeTitle: BASIC_NAME,
   free: [
     'Log every workout, with no limit',
     'Your full workout history',
-    'Routines, as many as you like',
+    `Up to ${FREE_OWN_ROUTINES} routines of your own (routines from your gym don't count)`,
+    `Up to ${FREE_OWN_EXERCISES} exercises of your own`,
     'The rest timer on your phone',
     'Backup and export of your workouts',
     `Charts of the last ${FREE_CHART_MONTHS} months`,
   ],
-  paidTitle: `With ${PLUS_NAME}`,
+  paidTitle: PLUS_NAME,
   paid: [
+    'Everything in Basic',
+    'As many routines of your own as you like',
     'MettleUp on your watch',
     `Charts older than ${FREE_CHART_MONTHS} months`,
     'Suggested weight and reps for every exercise',
@@ -40,7 +46,7 @@ export const PLUS_WORDS = {
   restoreFound: `We found your ${PLUS_NAME}. Every feature is open.`,
   restoreNone: `This Google account has no ${PLUS_NAME}.`,
   gymTitle: 'Does your gym use MettleUp?',
-  gymBody: 'Members of a gym that uses MettleUp get every feature free. So do gym owners and desk staff.',
+  gymBody: `Members of a gym that uses MettleUp get ${PLUS_NAME} free. So do gym owners and desk staff.`,
   gymButton: 'Find my gym',
   testBuild: 'Test build: buying here takes no money.',
   testBuyButton: 'Buy (test, no money)',
@@ -91,12 +97,71 @@ export function accessLine(a: MemberAccess, today: string): string {
       if (a.known === false) return `You have ${PLUS_NAME}. Thank you!`;
       return `You have ${PLUS_NAME}, paid every ${a.option === 'monthly' ? 'month' : 'year'}. Thank you!`;
     case 'free':
-      if (a.gymEnded) return `Your plan at ${a.gymEnded.gymName} has ended. Renew there to get every feature free again, or get ${PLUS_NAME}.`;
-      return 'Your free month has ended. Everything under "Free for everyone" stays free.';
+      // R-721: no buy hint ("or get MettleUp Plus" is gone): Plus comes only from a gym.
+      if (a.gymEnded) return `Your plan at ${a.gymEnded.gymName} has ended, so you are on Basic. Renew there to get every feature free again.`;
+      return 'Your free month has ended, so you are on Basic. Nothing you logged was deleted.';
   }
 }
 
-/** The pop-up when a paid feature is tapped on the free part. PURE. */
+/**
+ * R-721: the short second line under "Plan" in Settings, per plan. Starts with the plan's name, so a glance says
+ * which one is on. PURE.
+ */
+export function planSubLine(a: MemberAccess, today: string): string {
+  switch (a.why) {
+    case 'off':
+      return 'Every feature is free';
+    case 'trial':
+      return a.daysLeft <= 1 ? `${PLUS_NAME}, free month ends today` : `${PLUS_NAME}, free month: ${a.daysLeft} days left`;
+    case 'staff':
+      return `${PLUS_NAME}, you work at ${a.gymName}`;
+    case 'gym':
+      if (a.endedOn && a.graceEndsOn && today <= a.graceEndsOn) return `${PLUS_NAME} from ${a.gymName} until ${shortDate(a.graceEndsOn, today)}`;
+      return `${PLUS_NAME} from ${a.gymName}`;
+    case 'bought':
+      return PLUS_NAME;
+    case 'free':
+      return a.gymEnded ? `${BASIC_NAME}, your plan at ${a.gymEnded.gymName} has ended` : BASIC_NAME;
+  }
+}
+
+/**
+ * R-721: the card at the top of the Gym tab (no gym connected) and on the Plan page. It finds the gym by the
+ * member's mobile number (Find my gym), so no join code is needed. PURE.
+ */
+export function connectCardWords(a: MemberAccess): { title: string; body: string; button: string } {
+  return {
+    // member-words fresh reader (30 Nov 2026): "Unlock" read as paying; "We check ... with one WhatsApp message" left
+    // who sends it unclear; "No join code needed" confused a member who never saw a code.
+    title: a.why === 'trial' ? 'Keep every feature after your free month' : 'Get every feature free through your gym',
+    body: `If your gym uses MettleUp, your membership gives you ${PLUS_NAME} free. To check your number, you send us one WhatsApp message.`,
+    button: 'Connect your gym membership',
+  };
+}
+
+/** R-721: the pill under the logo in the Workout tab's corner, and what a screen reader says for it. */
+export const PLAN_LABEL = { text: 'PLUS', spoken: `${PLUS_NAME} is on. Opens your plan.` } as const;
+
+/** R-721: the Plan page (Settings, Plan). */
+export const PLAN_PAGE = {
+  title: 'Your plan',
+  active: 'Active',
+  /** A member in a gym whose membership is not linked to their number yet (joined with a code). */
+  linkTitle: (gymName: string): string => `Link your membership at ${gymName}`,
+  linkBody: `To check your number on your gym's list, you send us one WhatsApp message. If your membership is there, ${PLUS_NAME} opens at once.`,
+  linkButton: 'Check my number',
+} as const;
+
+/**
+ * R-721: the line under the routine pop-up when a file, a ready program or a built plan would go over the limit:
+ * its size and the room left. `room` 0 = nothing can be added. PURE.
+ */
+export function routinesImportOverLine(inFile: number, room: number, what: 'file' | 'program' | 'plan' = 'file'): string {
+  // member-words fresh reader: "you can add 2 more" asked "which 2?". The whole file waits, so say none were added.
+  const file = `This ${what} has ${inFile} ${inFile === 1 ? 'routine' : 'routines'}.`;
+  return room > 0 ? `${file} On Basic you have room for ${room} more, so none were added.` : `${file} On Basic you have no room for more, so none were added.`;
+}
+
 /**
  * The gym card on the MettleUp Plus screen. A member whose gym plan ended (and whose gym locks the extras) sees
  * "Renew at <gym>": renewing happens at the gym's desk, so it only tells them, with no button (coordinator, 12 Nov
@@ -121,9 +186,18 @@ export function lockedTitle(feature: PaidFeature, have?: number | null): string 
       return `The calculators are part of ${PLUS_NAME}`;
     case 'ownExercises':
       return ownExercisesHeading(have);
+    case 'ownRoutines':
+      return ownRoutinesHeading(have);
   }
 }
-export const LOCKED_BODY = 'Your workouts, history and routines stay free. Members of a gym that uses MettleUp get every feature free.';
+/** R-721: no longer "routines stay free" (Basic has up to 4 of your own). */
+export const LOCKED_BODY = 'Your workouts and history stay free, and nothing is deleted. Members of a gym that uses MettleUp get every feature free.';
+
+/** R-721: the routine pop-up heading: the real count (1 = "1 routine"); missing = the limit. PURE. */
+export function ownRoutinesHeading(have?: number | null): string {
+  const n = typeof have === 'number' && Number.isFinite(have) && have >= 0 ? Math.floor(have) : FREE_OWN_ROUTINES;
+  return `You have ${n} ${n === 1 ? 'routine' : 'routines'} of your own`;
+}
 
 /**
  * R-708 (item 22, 30 Nov 2026): the own-exercises pop-up heading is only the count, short enough for the sheet's
@@ -135,16 +209,21 @@ export function ownExercisesHeading(have?: number | null): string {
   const n = typeof have === 'number' && Number.isFinite(have) ? Math.max(Math.floor(have), FREE_OWN_EXERCISES) : FREE_OWN_EXERCISES;
   return `You have ${n} exercises of your own`;
 }
-export const OWN_EXERCISES_LIMIT_LINE = `Free members can have ${FREE_OWN_EXERCISES}.`;
+/** R-721: "Free members" became "On Basic" (the free part has a name now). */
+export const OWN_EXERCISES_LIMIT_LINE = `On Basic you can have ${FREE_OWN_EXERCISES}.`;
 
-/** The pop-up's body for one feature: own exercises first say the limit and where more are. PURE. */
+/** The pop-up's body for one feature: own exercises and own routines first say the limit and where more are. PURE. */
 export function lockedBody(feature: PaidFeature): string {
   // R-708 words check (fresh reader): say this one is not saved, and that "Not now" keeps the form as typed.
   if (feature === 'ownExercises')
-    return `Free members can have ${FREE_OWN_EXERCISES}, so this one is not saved. More are part of ${PLUS_NAME}. "Not now" keeps what you typed. ${LOCKED_BODY}`;
+    return `On Basic you can have ${FREE_OWN_EXERCISES}, so this one is not saved. More are part of ${PLUS_NAME}. "Not now" keeps what you typed. ${LOCKED_BODY}`;
+  // R-721: why, what does not count, what stays, and where more come from (a gym; nothing to buy).
+  if (feature === 'ownRoutines')
+    return `On Basic you can make up to ${FREE_OWN_ROUTINES} routines of your own. Routines from your gym or your trainer don't count. Nothing you made is deleted. ${PLUS_NAME} has no limit, and it is free through a gym that uses MettleUp.`;
   return LOCKED_BODY;
 }
-export const SEE_PLUS = `See ${PLUS_NAME}`;
+/** R-721: the lock pop-ups open the Plan page (Basic and Plus side by side). */
+export const SEE_PLUS = 'See your plan';
 export const NOT_NOW = 'Not now';
 
 /**
@@ -177,6 +256,9 @@ export function lockedSheet(
       return { title: 'Suggested weight and reps came with your gym plan', body: ended, seePlus: false };
     case 'calculators':
       return { title: 'The calculators came with your gym plan', body: ended, seePlus: false };
+    case 'ownRoutines':
+      // R-721: never reached (iPhone answers everything open), kept so every feature has words.
+      return { title: ownRoutinesHeading(have), body: `More than ${FREE_OWN_ROUTINES} came with your gym plan. ${ended}`, seePlus: false };
   }
 }
 
@@ -185,12 +267,13 @@ export function trialSoonTitle(daysLeft: number): string {
   if (daysLeft <= 1) return 'Your free month ends today';
   return `Your free month has ${daysLeft} days left`;
 }
-export const TRIAL_SOON_BODY = `After that, logging, history and routines stay free. The watch app, charts older than ${FREE_CHART_MONTHS} months, suggested weight and reps, the calculators and more than ${FREE_OWN_EXERCISES} exercises of your own need ${PLUS_NAME}. You get them free if your gym uses MettleUp.`;
-export const TRIAL_SOON_BUTTON = 'See what stays free';
+/** R-721: names the routine limit; Plus comes from a gym (nothing to buy). */
+export const TRIAL_SOON_BODY = `After that you are on Basic: logging, history and up to ${FREE_OWN_ROUTINES} routines of your own stay free. The watch app, charts older than ${FREE_CHART_MONTHS} months, suggested weight and reps, the calculators, and more than ${FREE_OWN_ROUTINES} routines or ${FREE_OWN_EXERCISES} exercises of your own need ${PLUS_NAME}. It is free if your gym uses MettleUp.`;
+export const TRIAL_SOON_BUTTON = 'See your plan';
 
 /** Once, the first time the app opens after the free month. */
 export const TRIAL_ENDED_TITLE = 'Your free month has ended';
-export const TRIAL_ENDED_BODY = `Your workouts, history and routines stay free, and nothing was deleted. The watch app, charts older than ${FREE_CHART_MONTHS} months, suggested weight and reps, the calculators and more than ${FREE_OWN_EXERCISES} exercises of your own now need ${PLUS_NAME}.`;
+export const TRIAL_ENDED_BODY = `You are on Basic now. Your workouts and history stay free, and nothing was deleted, not even routines over the limit. The watch app, charts older than ${FREE_CHART_MONTHS} months, suggested weight and reps, the calculators, and more than ${FREE_OWN_ROUTINES} routines or ${FREE_OWN_EXERCISES} exercises of your own now need ${PLUS_NAME}. Members of a gym that uses MettleUp get it free.`;
 /** The second button on both free-month pop-ups (a button names what it does, never "OK"). */
 export const CLOSE = 'Close';
 
@@ -205,7 +288,8 @@ export function suggestionLockedLine(iphone: boolean): string {
 }
 
 /** What the watch shows during a workout on the free part (tiny screen: short). */
-export const WATCH_LOCKED = { title: PLUS_NAME, text: 'Your watch needs MettleUp Plus. Open MettleUp on your phone to get it.' } as const;
+// R-721: no buy hint ("to get it"): Plus comes from a gym.
+export const WATCH_LOCKED = { title: PLUS_NAME, text: 'Your watch needs MettleUp Plus. It is free if your gym uses MettleUp.' } as const;
 
 /**
  * R-715 (30 Nov 2026): the "With MettleUp Plus" lines for this phone. The iPhone build has no watch app yet, so

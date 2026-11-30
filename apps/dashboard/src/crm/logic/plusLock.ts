@@ -46,7 +46,7 @@ export const PLUS_LOCK_WORDS = {
   title: 'Free MettleUp Plus for your members',
   body:
     'Your members get every paid feature of the MettleUp app free while their plan is active: the watch app, ' +
-    'charts older than 3 months, suggested weights, the calculators and more of their own exercises.',
+    'charts older than 3 months, suggested weights, the calculators, and more than 4 routines and 7 exercises of their own.',
   switchLabel: 'Lock the paid features when a member’s plan ends',
   // The line under the switch: SETTING_LINES.plusLock (logic/settingLines, R-561).
   save: 'Save',

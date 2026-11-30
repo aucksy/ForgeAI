@@ -50,27 +50,28 @@ describe('R-715 MettleUp Plus is hidden on iPhone, gym-paid Plus stays', () => {
     expect(a(ended, '2026-11-30', false, true, false).why).toBe('free');
   });
 
-  it('gym-paid and staff Plus show on iPhone as today', async () => {
+  it('R-721: gym-paid and staff Plus are everything open on iPhone too, with no Plus words (Android keeps them)', async () => {
     const { accessOf } = await import('@/plan/memberPlan');
     const a = accessOf as unknown as (b: PlanBlob, t: string, qa: boolean, on: boolean, iphone: boolean) => { why: string };
-    expect(a(staff, '2026-11-30', false, true, true).why).toBe('staff');
-    expect(a(gym, '2026-11-30', false, true, true).why).toBe('gym');
+    expect(a(staff, '2026-11-30', false, true, true).why).toBe('off');
+    expect(a(gym, '2026-11-30', false, true, true).why).toBe('off');
+    expect(a(staff, '2026-11-30', false, true, false).why).toBe('staff');
+    expect(a(gym, '2026-11-30', false, true, false).why).toBe('gym');
   });
 
-  it('the Plus page opens on iPhone only for gym and staff; Find my gym never', async () => {
+  it('R-721: the Plan page never opens on iPhone (gym and staff too); Find my gym never', async () => {
     const { plusPageOpen } = await import('@/plan/memberPlan');
-    for (const why of ['gym', 'staff'] as const) expect(plusPageOpen({ page: 'plus', qaBuild: false, gateOn: true, iphone: true, why })).toBe(true);
-    for (const why of ['bought', 'trial', 'free', 'off'] as const) expect(plusPageOpen({ page: 'plus', qaBuild: true, gateOn: true, iphone: true, why })).toBe(false);
+    for (const why of ['gym', 'staff', 'bought', 'trial', 'free', 'off'] as const) expect(plusPageOpen({ page: 'plus', qaBuild: true, gateOn: true, iphone: true, why })).toBe(false);
     expect(plusPageOpen({ page: 'find-gym', qaBuild: true, gateOn: true, iphone: true, why: 'gym' })).toBe(false);
     // Android: switched on or a QA build, as today.
     expect(plusPageOpen({ page: 'plus', qaBuild: false, gateOn: false, iphone: false, why: 'gym' })).toBe(false);
     expect(plusPageOpen({ page: 'find-gym', qaBuild: true, gateOn: false, iphone: false, why: 'off' })).toBe(true);
   });
 
-  it('the Settings row: iPhone only for gym and staff; Android whenever Plus is on', async () => {
+  it('the Settings row: never on iPhone (R-721); Android whenever Plus is on', async () => {
     const { plusRowShown } = await import('@/plan/memberPlan');
-    expect(plusRowShown('gym', true)).toBe(true);
-    expect(plusRowShown('staff', true)).toBe(true);
+    expect(plusRowShown('gym', true)).toBe(false); // R-721: no Plan row on iPhone
+    expect(plusRowShown('staff', true)).toBe(false);
     expect(plusRowShown('bought', true)).toBe(false);
     expect(plusRowShown('bought', false)).toBe(true);
     expect(plusRowShown('off', false)).toBe(false);

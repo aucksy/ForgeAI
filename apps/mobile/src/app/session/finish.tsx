@@ -43,6 +43,7 @@ import { newBadgeLine } from '@/tracker/engine/badges';
 import { getBadgesEarnedIn } from '@/tracker/services/badgesService';
 import { applyRoutineOffer, takeRoutineOffer } from '@/tracker/services/routineOffer';
 import { copySoon } from '@/cloud/copySync';
+import { showIfRoutineLimit } from '@/plan/routineLimitPrompt';
 import { SAVE_FIRST_ROUTINE, offersFirstRoutine, routineCount, saveFirstRoutine } from '@/tracker/services/saveFirstRoutine';
 import { workoutText } from '@/tracker/services/shareText';
 import type { SessionSummaryData } from '@/tracker/services/finishSummary';
@@ -184,6 +185,8 @@ export default function FinishScreen() {
       },
       (e: unknown) => {
         savingFirst.current = false;
+        // R-721: Basic keeps up to 4 routines of the member's own: the pop-up says so (nothing failed).
+        if (showIfRoutineLimit(e, () => router.push('/plus'))) return;
         console.warn('[finish] could not save the routine', e);
         setRoutineLine(SAVE_FIRST_ROUTINE.failed);
       },
