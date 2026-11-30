@@ -1,6 +1,33 @@
 {
   "items": [
     {
+      "num": 28,
+      "title": "Finish screen: the sleep and protein card after a lighter workout (R-726)",
+      "status": "Not reviewed yet · built 1 Dec, not released",
+      "reviewed": false,
+      "ui": true,
+      "imgs": [],
+      "html": "<p><b>What you see:</b> after a workout that is clearly lighter than the last time (10% or more less weight, same routine, past 14 days, never in an easy week), a small card shows under \"Lighter than previous\". It says: \"Short sleep or too little protein over a few days can make a workout feel harder. Look after both.\"</p><p>On Android, with \"Sleep and workouts\" on, a second line shows last night's sleep, for example \"Last night you slept 5 h 10 min. Aim for 7 hours or more tonight.\" If no sleep has reached Health Connect, or sharing is off, a grey line says so. On iPhone only the first line shows. The old \"palm-sized\" protein tips are gone.</p><p><b>Proven:</b> 6,702 unit tests; 3 phone flows (switch off and on, app killed, access removed) with 17 pictures; iPhone build green.</p><p><b>Needs your yes before release:</b> the privacy notice, privacy web page, help article and Play health form still say \"tells you if you slept under 6 hours\".</p>"
+    },
+    {
+      "num": 27,
+      "title": "Profile screen: four small fixes, and body-map taps work again (R-728)",
+      "status": "Not reviewed yet · built 30 Nov, not released",
+      "reviewed": false,
+      "ui": true,
+      "imgs": [],
+      "html": "<p><b>What changed:</b> four small Profile problems are fixed (D-79, D-80, D-77, C-54). Also, on Android, tapping a muscle on the body map works again.</p><p><b>My decision:</b> the shoulder keeps its current colour, like Hevy. \"Ready today\" stays switched off for members (R-372).</p><p><b>Proven:</b> main checks green; 3 phone runs passed.</p>"
+    },
+    {
+      "num": 26,
+      "title": "The Help button no longer covers the Undo bar (R-704)",
+      "status": "Not reviewed yet · built 30 Nov, not released",
+      "reviewed": false,
+      "ui": true,
+      "imgs": [],
+      "html": "<p><b>What you see:</b> when an Undo bar shows at the bottom, the round Help button hides, so it never covers \"Undo\". 49 screens now leave room at the bottom so the button covers nothing.</p><p><b>Proven:</b> a family test guards all screens; passed on Android and on iPhone.</p><p><b>Small gap left:</b> on iPhone, the button still sits over the arrow of the \"Charts\" row.</p>"
+    },
+    {
       "num": 25,
       "title": "Watch: the locked screen for Basic members (R-730)",
       "status": "Not reviewed yet",
