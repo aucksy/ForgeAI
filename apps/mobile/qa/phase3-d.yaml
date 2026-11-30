@@ -414,6 +414,7 @@ appId: com.mettleup.app
     centerElement: true
     timeout: 20000
 - tapOn: "Add measures"
+# in-view: the form opens at its top, the body-weight box first
 - extendedWaitUntil:
     visible: "Body weight in kg"
     timeout: 15000
@@ -426,6 +427,7 @@ appId: com.mettleup.app
     centerElement: true
     timeout: 15000
 - tapOn: "^Save$"
+# in-view: the typo question is a pop-up over the form
 - extendedWaitUntil:
     visible: '765 kg — that.s .*× your last\. Keep it\?'
     timeout: 10000
@@ -444,6 +446,7 @@ appId: com.mettleup.app
     centerElement: true
     timeout: 20000
 - tapOn: "Add measures"
+# in-view: the form opens at its top, the body-weight box first
 - extendedWaitUntil:
     visible: "Body weight in kg"
     timeout: 15000
