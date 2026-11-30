@@ -1,0 +1,134 @@
+{
+  "id": "R-731",
+  "framework": 3,
+  "title": "C-64: the forgotten-workout pause works with the app closed (the shade card stops its clock after an idle hour), an unstarted hold timer no longer blocks it, and an idle hour before a shade or watch tick is paused with 'Count it'",
+  "lane": "full",
+  "family": "The forgotten-workout pause (Forgotten Finish, idlePauseAt) only runs while the app is open and in front. Everywhere else the workout keeps counting: the Android shade card's clock (WorkoutCard.kt, app closed or in the background), a tick from the shade or watch with the app closed (OfflineTick.kt, queued, applied later with no idle check) or alive in the background (restDoneRun.ts), and a hold timer sheet left open but never started (HoldTimerSheet.tsx blocks the check on 'visible').",
+  "touches": [
+    "screen",
+    "numbers",
+    "watch",
+    "workout_flow"
+  ],
+  "findings": [
+    "C-64",
+    "FN-A5-phone-tracker-services-1-3-01",
+    "FN-B-alerts-phone-tracker-services-1-a-02"
+  ],
+  "approved_by": "Full lane: no owner yes needed (change-360, 29 Nov 2026). Coordinator 30 Nov 2026 brief: fix C-64; any automatic pause must be shown and undoable ('Count it'); never silently throw away real training time.",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "iphone": {
+    "machine_tag": "check",
+    "tag": "check",
+    "why": "Shared JS (idlePause.ts, holdTimerState.ts, restDoneRun.ts, liveClock.ts) reaches the iPhone; the native shade-card clock (WorkoutCard.kt, OfflineTick.kt) is Android only. On iPhone forge-rest has no native part: the workout card there is the quiet text card (no running clock), so nothing counts outside the app; the shared fixes (hold timer, tick after an idle hour, cold start) are the iPhone side.",
+    "parity": "",
+    "real_iphone": [
+      "the app asleep for an hour between sets, then opened: the simulator moves no wall clock, so the 'Paused at' note after a real idle hour is unit-tested on the ios side only"
+    ]
+  },
+  "file_boundary": [
+    "apps/mobile/src/tracker/store/activeWorkoutStore.ts (setBeforeActivity export; toggleDone (a new tick) and updateSet call it at the action's time; no signature changed; not the drag code)",
+    "apps/mobile/src/tracker/services/idlePause.ts (check after the store loads; one idle-clock helper the shade card reads)",
+    "apps/mobile/src/tracker/services/holdTimerState.ts and apps/mobile/src/tracker/components/HoldTimerSheet.tsx (only a started hold timer blocks the pause; listeners)",
+    "apps/mobile/src/tracker/services/finishCheck.ts (pure idleClock helper next to idlePauseAt; idlePauseAt unchanged)",
+    "apps/mobile/src/tracker/services/liveClock.ts and apps/mobile/src/tracker/services/workoutPresence.ts (the card carries when it should pause itself)",
+    "apps/mobile/src/tracker/services/restDoneRun.ts (an idle check before a shade or watch tick is applied)",
+    "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WorkoutCard.kt, OfflineTick.kt, RestActionReceiver.kt (the card pauses itself at the idle time; a closed-app tick resumes it and sets the next idle time)",
+    "apps/mobile/modules/forge-rest/android/src/test/java/com/forgeai/rest/WorkoutClockTest.kt (JVM tests)",
+    "apps/mobile/test/tracker/r731IdleEverywhere.test.ts (new) and any existing idle-pause test whose lock this reverses",
+    "apps/mobile/qa/run-device-qa.sh (part u731) and apps/mobile/qa/uat-rel-r731-idle-closed.yaml (new)",
+    "docs/designs/R-731.md, docs/changes/R-731.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/designs/R-731.md section 2: git grep on origin/main 183e6439e for idlePauseAt, checkIdlePause, autoPause, holdTimerOpen, noteHoldTimer, liveClock, Clock.Running/Paused, the card's clock pref, toggleDone(, updateSet(, completeTimedSet(, resumeWorkout( over apps/mobile/src, modules/forge-rest and apps/wear. 11 places: the open app (checked), the Android shade card's clock (counts for ever), closed-app shade/watch ticks (OfflineTick, queued), live background shade/watch ticks (restDoneRun), a tick or typing in the first 3 s back, timed sets (started hold timer, unchanged), an opened-not-started hold timer (blocked), cold start (next check 60 s); not siblings: the iPhone quiet card (no clock), the watch (no workout clock, own 4 h cap), the old text card. Family guard: one rule (idlePauseAt/idleClock in finishCheck.ts), one door for actions (the store's toggleDone/updateSet call the registered check), Kotlin holds only IDLE_MS pinned by a parity test."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-731.md (sections 1-13, Detailed Implementation Plan, Target Scope & File Boundary)",
+      "checks": {
+        "moment": "Between sets or after the last one, phone in the pocket, app closed; later a 1-3 s glance at the lock screen or shade, or 5-10 s on the workout screen deciding to finish, carry on or count the time (note section 3)",
+        "picture": "Today: the R-55 live card still ticking (2:14:30) and, in the app, the existing 'Paused at ...: no sets for an hour' after a 3 s wait; after: a text mock of the card stopped at the back-dated time with 'Paused · ' (note section 3)",
+        "leader": "Hevy: no public source on auto-pause or its live notification when idle (help.hevyapp.com, checked 30 Nov 2026); Strong and Apple Fitness: none for strength workouts as far as public help shows. Unknown, not assumed (note section 5)"
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic and goldfish-promises ran on docs/designs/R-731.md as fresh read-only readers, 30 Nov 2026 (the Full-lane gate the coordinator named; no new screen, so no newcomer). Self-review first (A1 one door, A2 the action's own time), then the fresh readers: A 6, B 6, C 4 in the note's 'G2 outcome'. Fixed in the plan and tests: a watch set saved later is checked, resumed and stamped at the watch's moment (updateSet gains an optional moment; critic proved the naive plan would pause almost a whole watch-logged workout); copy set down and timed sets go through the door; the self-paused card drops Complete set and never refreshes the stale guard; the alarm is armed only for a future time; a running hold timer blocks for an hour at most; 'Paused · ' is sent from the app; the device test kills the process and reads the time twice. Promises: no written promise broken; the note's privacy line corrected (Google backup, already in the notice); no timing promised. Kept: 'Count it' holds only the latest idle stretch (older than this card), reported."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Pushed with this card before any code: apps/mobile/test/tracker/r731IdleEverywhere.test.ts (it.fails for every new behaviour: idleClock running/manual pause/paused, the card clock's idle fields and note, Kotlin IDLE_MS parity, a tick, typing, a queued typed number at its own moment, watch sets saved later (one at its moment, two 80 min apart), copy set down and a timed set after an idle hour on the android and ios sides, the hold timer sheet marks use from its started clock, the hold timer's hour cap, starting it after an idle hour, the card's idle time while it runs, the hold-timer listener, the cold-start check after hydration; plain locks that hold today: a queued shade tap inside the hour, a watch set logged 30 min after the last one and saved 2 h later, a 20-minute gap, past logs and edits, each on both sides). Kotlin JVM tests (WorkoutClockTest.kt) land with the Kotlin code: JUnit has no expected-failure mode and a missing function would not compile. They run in CI only (the laptop has no esbuild binary for vitest). The CI run on this commit is recorded in G4.",
+      "checks": {
+        "examples": "The worked times in docs/designs/R-731.md section 12 (last set 0:10 + 90 s rest, idle at 1:10 of trained time, a pause inside vs after the rest, a 10:30 tap saved at 11:15) are run in r731IdleEverywhere.test.ts; times, not training numbers, so no numbers-coach read.",
+        "item_kinds": "Watch: a watch tick goes through the same toggleDone door (tickFromWatch); the watch shows no workout clock, so no watch data or control changes.",
+        "platform_sides": "describe.each(['android','ios']) runs the store tests with Platform.OS set to each; the shade card's clock is Android-only (Kotlin tests) and the iPhone has no counting card."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "at": "2026-11-30T23:20+05:30",
+      "gate": "G0-G1",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    {
+      "at": "2026-12-01T00:20+05:30",
+      "gate": "G2",
+      "A": 6,
+      "B": 6,
+      "C": 4
+    },
+    {
+      "at": "2026-11-30T23:40+05:30",
+      "gate": "G3",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    }
+  ],
+  "escapes": [],
+  "notes": ""
+}
