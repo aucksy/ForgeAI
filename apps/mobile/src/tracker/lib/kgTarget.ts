@@ -398,6 +398,56 @@ export function boxWhy(
 }
 
 /**
+ * R-732 (F286, owner's gym note 28 Nov 2026): "The box above the sets no longer gives next-weight or next-rep
+ * advice: the set rows already show those numbers. It shows only when there is something new to say (for example
+ * "try a harder version"), each line once."
+ * With no live total box, the box's top line is only news the rows cannot show: a first time with no starting
+ * weight keeps its words ('First time · find a weight for 8–12 reps'); an easy week, another version and help
+ * taken away are said short. A plain plan (weight, reps, a hold, added weight, a routine's starting weight) is no
+ * news: null. `line` is the Target line as the card writes it; `planStart`: it came from the routine's starting
+ * weight (planStartLine). PURE.
+ */
+export function boxNews(
+  t: {
+    action: string;
+    free?: boolean;
+    easy?: boolean;
+    countingChanged?: boolean;
+    logType?: string | null;
+    version?: { kind: 'harder' | 'easier' } | null;
+  },
+  line: string,
+  planStart: boolean,
+): string | null {
+  if (t.free || t.countingChanged) return null;
+  if (t.action === 'start') return planStart ? null : line;
+  if (t.easy) return 'Easy week';
+  if (t.version?.kind === 'harder') return t.logType === 'assisted' ? 'Try it without help' : 'Try a harder version';
+  if (t.version?.kind === 'easier') return 'Try an easier version';
+  return null;
+}
+
+/** R-732: the words that, found in a reason note, mean the note already says the news. */
+const NEWS_SAID: Record<string, readonly string[]> = {
+  'Easy week': ['easy week'],
+  'Try a harder version': ['harder version'],
+  'Try an easier version': ['easier version'],
+  'Try it without help': ['without help', 'no help'],
+};
+
+/**
+ * R-732 (F286, each line once): the box's top line and the notes under it. News a reason note already says is
+ * dropped (the note says it better); with no news the first note is the top line. `head` null = nothing to say,
+ * so no box. PURE.
+ */
+export function boxHead(news: string | null, notes: readonly string[]): { head: string | null; notes: string[] } {
+  const said = news == null ? [] : (NEWS_SAID[news] ?? [news.toLowerCase()]);
+  const keep = news != null && !notes.some((n) => said.some((w) => n.toLowerCase().includes(w))) ? news : null;
+  if (keep != null) return { head: keep, notes: [...notes] };
+  return notes.length > 0 ? { head: notes[0], notes: notes.slice(1) } : { head: null, notes: [] };
+}
+
+/**
  * R-707 (F253, owner O-10: the "i" must show whether it is open): how every "i" that opens text looks.
  * Open: a solid accent disc with a light "i", in every state. Closed: plain is the bare grey "i"; a reason not
  * opened yet (standout) or opened before (seen) is the accent "i" on a soft accent disc. PURE.

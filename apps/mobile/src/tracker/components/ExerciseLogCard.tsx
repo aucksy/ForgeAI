@@ -70,6 +70,8 @@ import {
   GREEN_LINE_BREAK,
   kgLiveLine,
   kgProgress,
+  boxHead,
+  boxNews,
   boxWhy,
   kgTickKey,
   lineGreen,
@@ -275,10 +277,8 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
   // The Target line says "each" / "per side" when the columns do.
   // OWNER-INBOX #19: a first time whose routine gives a starting weight says that weight.
   const firstPlan = exercise.sets.find((s) => !s.isWarmup && s.setType !== 'drop')?.plan;
-  const line = target
-    ? (planStartLine(target, firstPlan, (kg) => `${fmtWeight(kg, units)}${weightIsEach(loadMode) ? ' each' : ''}`) ??
-      targetLine({ ...target, each: weightIsEach(loadMode), perSide: repsPerSide(loadMode) }))
-    : null;
+  const startLine = target ? planStartLine(target, firstPlan, (kg) => `${fmtWeight(kg, units)}${weightIsEach(loadMode) ? ' each' : ''}`) : null;
+  const line = target ? (startLine ?? targetLine({ ...target, each: weightIsEach(loadMode), perSide: repsPerSide(loadMode) })) : null;
 
   // R-306 / R-308 (owner, 3 Nov 2026): a stuck lift asks before going lighter (gone once a set of it is
   // ticked); a lighter Target says why in one line.
@@ -423,6 +423,12 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
     (w) => whyText(w, (kg) => fmtWeight(kg, units)),
   );
   const markedSets = new Set(boxed.marks);
+  // R-732 (F286, owner's gym note 28 Nov 2026): with no live total box, the box's top line is only news the set rows
+  // cannot show (a first time, an easy week, another version), each thing once; a reason note leads when there is
+  // no news. Nothing to say: no box. A box that only holds the "i" (reasons about some sets) keeps the plan line.
+  const plainHead = !kgLine && target && line ? boxHead(boxNews(target, line, startLine != null), boxed.notes) : null;
+  const plainTop = plainHead ? (plainHead.head ?? (boxed.showI ? line : null)) : null;
+  const boxNotes = plainHead?.head != null ? plainHead.notes : boxed.notes;
   // The "i" stands out until its reasons are opened; a new reason (a set came up short) stands out again.
   const iconState = boxed.state;
   const openWhy = useCallback(() => {
@@ -743,7 +749,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
           live line instead — done so far and what the open sets need — and turns green once every set is
           done at last time's total or more (owner, 12 Nov 2026, `lineGreen`). The
           suggestion and its why stay one tap away (ⓘ). */}
-      {target && line ? (
+      {target && line && (kgLine || plainTop) ? (
         <Pressable
           // R-707: the box opens only when something waits behind its "i" (reasons about some sets, a switch).
           // R-707 review: no "i", no tap; a plain box is not a switched-off button (a screen reader said "disabled").
@@ -797,7 +803,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
               ) : kgLine ? (
                 kgLine.text
               ) : (
-                line
+                plainTop
               )}
             </Text>
             {!kgLine && targetBadge(target) ? (
@@ -830,9 +836,9 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
           {/* R-576 / R-707: why the target is unusual, in the box itself. A reason about the whole exercise is always
               shown (no "i"); reasons about some sets show once the box is opened (their rows carry the mark). The
               plan itself is never told again here: the rows show it (owner O-09, O-12). */}
-          {boxed.notes.length > 0 || (showWhy && boxed.more.length > 0) ? (
+          {boxNotes.length > 0 || (showWhy && boxed.more.length > 0) ? (
             <View style={{ gap: 2 }} testID={`target-reason-${exercise.name}`}>
-              {[...boxed.notes, ...(showWhy ? boxed.more : [])].map((w) => (
+              {[...boxNotes, ...(showWhy ? boxed.more : [])].map((w) => (
                 <Text key={w} style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.ink, lineHeight: 18 }}>
                   {w}
                 </Text>
