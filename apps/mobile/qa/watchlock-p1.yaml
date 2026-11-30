@@ -1,0 +1,36 @@
+# R-724 watch lock test, phone step P1 (.github/workflows/watch-lock.yml; scripts/ci/watch_lock_phone.sh runs
+# it after gate-demo.yaml): the plan switch on and day 5 of the free month (QA link), then an empty workout
+# with Dumbbell Preacher Curl and 3 sets; set 1 ticked (10 kg x 8), the rest skipped. The next set (2 of 3)
+# is what the phone hands the watch.
+appId: com.mettleup.app
+---
+- openLink: "mettleup://qa-plan?gate=1&day=5"
+- runFlow: sub-back-to-tabs.yaml
+- runFlow:
+    file: sub-uat-r358-start.yaml
+    env:
+      COUNTING: keep
+# Sets 2 and 3 first, so after set 1 the watch is told the next set of the same exercise (with one set it
+# would be told "All sets done" with no exercise name, R-355).
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Add set$"
+- tapOn:
+    text: "^Add set$"
+    index: 0
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Add set$"
+- tapOn:
+    text: "^Add set$"
+    index: 0
+- runFlow:
+    file: sub-uat-r358-set.yaml
+    env:
+      N: "1"
+      KG: "10"
+      REPS: "8"
+- runFlow: sub-uat-rest-clear.yaml
+- takeScreenshot: watchlock-phone-p1-free-month-set1

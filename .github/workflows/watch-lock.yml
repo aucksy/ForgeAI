@@ -1,0 +1,148 @@
+name: Watch lock test (R-724, test only)
+
+# R-724: the watch under the R-721 plan rules, phone and watch together. A real pairing cannot be made in CI
+# (it needs the Wear OS companion app from the Play Store and a Google sign-in), so the test is split at the
+# one place the two apps meet, the /forge/workout data item:
+#   job phone: the real QA phone app (qa-device artifact qa-apk) on an Android 14 emulator, driven by Maestro:
+#     free month, workout started; Basic (day 31) mid-workout, a set ticked; Finish; the next workout on
+#     Basic; MettleUp Plus from a gym. After each step it keeps the item the phone hands the watch (the
+#     phone's outbox, read with adb root), the phone's saved lock words and its "watch next" log lines,
+#     and checks them (scripts/ci/watch_lock_phone.sh).
+#   job watch: the real watch app (wear-build artifact mettleup-wear) on a Wear OS 5 emulator; each item is
+#     put on the watch the way the watch saves a received item, then a picture and a word check per step
+#     (scripts/ci/watch_lock_watch.sh).
+# Manual only. Builds nothing, releases nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      qa_run:
+        description: "Device QA run id whose qa-apk (the QA phone app) is driven"
+        required: false
+        default: "46428228247"
+      wear_run:
+        description: "Wear OS build run id whose mettleup-wear APK is driven"
+        required: false
+        default: "46425677451"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Get the QA phone app (qa-device run ${{ inputs.qa_run || '46428228247' }})
+        uses: actions/download-artifact@v4
+        with:
+          name: qa-apk
+          run-id: ${{ inputs.qa_run || '46428228247' }}
+          github-token: ${{ github.token }}
+          path: qa-apk
+
+      - name: Pick the APK
+        run: |
+          find qa-apk -type f | sort
+          APK=$(find qa-apk -name 'qa.apk' | head -1)
+          [ -n "$APK" ] || APK=$(find qa-apk -name '*.apk' | sort | head -1)
+          [ -n "$APK" ] || { echo "::error::no APK in the artifact"; exit 1; }
+          echo "APK=$GITHUB_WORKSPACE/$APK" >> "$GITHUB_ENV"
+          sha256sum "$APK"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install Maestro
+        run: |
+          curl -Ls "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Install the Android emulator (3 tries)
+        run: |
+          for i in 1 2 3; do
+            sdkmanager --install emulator --channel=0 > /dev/null && exit 0
+            echo "emulator download failed (try $i); waiting 20 s"; sleep 20
+          done
+          echo "::warning::emulator download failed 3 times; the runner will try once more"
+
+      - name: Drive the phone (Basic, finish, next workout, gym Plus)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash scripts/ci/watch_lock_phone.sh "$APK" "$GITHUB_WORKSPACE/watchlock"
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: watchlock-phone
+          path: watchlock
+          retention-days: 7
+
+  watch:
+    needs: phone
+    if: always() && needs.phone.result != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Get the phone's items
+        uses: actions/download-artifact@v4
+        with:
+          name: watchlock-phone
+          path: watchlock
+
+      - name: Get the watch app (wear-build run ${{ inputs.wear_run || '46425677451' }})
+        uses: actions/download-artifact@v4
+        with:
+          name: mettleup-wear
+          run-id: ${{ inputs.wear_run || '46425677451' }}
+          github-token: ${{ github.token }}
+          path: wear
+
+      - name: Pick the APK
+        run: |
+          ls watchlock/items
+          APK=$(find wear -name '*.apk' | sort | head -1)
+          [ -n "$APK" ] || { echo "::error::no APK in the artifact"; exit 1; }
+          echo "APK=$GITHUB_WORKSPACE/$APK" >> "$GITHUB_ENV"
+          sha256sum "$APK"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Put each item on the watch and photograph it
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: android-wear
+          arch: x86_64
+          profile: wearos_large_round
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash scripts/ci/watch_lock_watch.sh "$APK" "$GITHUB_WORKSPACE/watchlock/items" "$GITHUB_WORKSPACE/watchlock-watch"
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: watchlock-watch
+          path: watchlock-watch
+          retention-days: 7

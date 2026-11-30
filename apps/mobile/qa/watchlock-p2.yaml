@@ -1,0 +1,16 @@
+# R-724 watch lock test, phone step P2: the free month ended a day ago (QA link day=31: Basic) while the P1
+# workout is still open. Set 2 ticked on Basic, the rest skipped. The phone must keep handing the watch the
+# workout (the lock waits for the workout to end, R-721).
+appId: com.mettleup.app
+---
+- openLink: "mettleup://qa-plan?day=31"
+- runFlow: watchlock-popup.yaml
+- takeScreenshot: watchlock-phone-p2-basic-mid-workout
+- runFlow:
+    file: sub-uat-r358-set.yaml
+    env:
+      N: "2"
+      KG: "10"
+      REPS: "8"
+- runFlow: sub-uat-rest-clear.yaml
+- takeScreenshot: watchlock-phone-p2-basic-set2

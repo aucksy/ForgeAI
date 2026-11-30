@@ -1,0 +1,10 @@
+# R-724 watch lock test, phone step P4: still on Basic, start the next workout (empty workout, Dumbbell
+# Preacher Curl). The phone must now hand the watch the "needs MettleUp Plus" screen.
+appId: com.mettleup.app
+---
+- runFlow: watchlock-popup.yaml
+- runFlow:
+    file: sub-uat-r358-start.yaml
+    env:
+      COUNTING: keep
+- takeScreenshot: watchlock-phone-p4-next-workout-basic

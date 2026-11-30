@@ -1,0 +1,12 @@
+# R-724 watch lock test, phone step P5: MettleUp Plus from a gym (QA link) while the P4 workout is open. The
+# qa-plan screen logs "[QA] member plan: ..." when it applies the plan and goes back to the workout; the shell
+# then reads how long the phone took to send the workout to the watch again.
+appId: com.mettleup.app
+---
+- openLink: "mettleup://qa-plan?gym=QA%20Gym&ends=2027-12-31"
+# in-view: the workout's first row, back on screen after the link (the page was left at its top by P4)
+- extendedWaitUntil:
+    visible: "Dumbbell Preacher Curl set 1 weight, .*"
+    timeout: 20000
+    optional: true
+- takeScreenshot: watchlock-phone-p5-gym-plus

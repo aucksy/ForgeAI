@@ -1,0 +1,25 @@
+# Sub-flow of the R-724 watch lock test (.github/workflows/watch-lock.yml; scripts/ci/watch_lock_phone.sh):
+# close the one-time "Your free month has ended" sheet if it is up (it comes after mettleup://qa-plan?day=31,
+# on whichever screen the member is on). The sheet's backdrop and its x are also called "Close": tap the
+# button under "See your plan" (u461's trap).
+appId: com.mettleup.app
+---
+# in-view: a pop-up sheet over the page, it does not scroll
+- extendedWaitUntil:
+    visible: "^Your free month has ended$"
+    timeout: 6000
+    optional: true
+- runFlow:
+    when:
+      visible: "^Your free month has ended$"
+    commands:
+      - takeScreenshot: watchlock-phone-free-month-ended
+      # in-view: a pop-up sheet over the page, its buttons do not scroll
+      - tapOn:
+          text: "^Close$"
+          below:
+            text: "^See your plan$"
+      # in-view: a pop-up sheet over the page, it does not scroll
+      - extendedWaitUntil:
+          notVisible: "^Your free month has ended$"
+          timeout: 10000

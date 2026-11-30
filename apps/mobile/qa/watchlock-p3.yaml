@@ -1,0 +1,7 @@
+# R-724 watch lock test, phone step P3: finish the open workout on Basic (set 3 left out). Ends on
+# "Workout complete".
+appId: com.mettleup.app
+---
+- runFlow: watchlock-popup.yaml
+- runFlow: sub-uat-r358-finish.yaml
+- takeScreenshot: watchlock-phone-p3-finished
