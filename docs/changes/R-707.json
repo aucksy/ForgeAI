@@ -1,0 +1,110 @@
+{
+  "id": "R-707",
+  "framework": 3,
+  "title": "Workout screen, top 5 of the fix queue: the rest time button looks like a button (F223); the 'i' only where it explains something (F251); the 'i' text says only why, never the plan again (F252); the 'i' shows when it is open (F253); a finished exercise's box and its done sets say each thing once (F255)",
+  "lane": "standard",
+  "family": "Two causes, one screen. (A) A control's look does not say what it does: the rest button is drawn like a grey label, and every 'i' looks the same open and closed. (B) The exercise's target box shows every reason, mark and plan line it has, whether or not it adds anything: the plan is listed again behind the 'i' (rows already show it), whole-exercise reasons put an 'i' on every set, and a finished exercise keeps its plan reasons and marks.",
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "findings": [
+    "F223 (owner, 18 Nov 2026): the control that changes an exercise's rest time does not look tappable.",
+    "F251 / O-08 (owner, 27 Nov 2026): a reason for the WHOLE exercise is one note at the top, never an 'i' on every set; an 'i' on a set only when that set alone is the exception. He does not like the look of the green finished box.",
+    "F252 / O-09: the text behind the 'i' lists the suggested sets and weights (the set list shows them); keep only WHY the suggestion differs.",
+    "F253 / O-10: the 'i' must show whether it is open or closed.",
+    "F255 / O-12: remove repeated information lines in completed set cards.",
+    "F286 (same family, rank 12): the box showed the plan twice (plain 'Suggested:' line + italic narration). Covered by the F252 change; its other half (no next-weight advice in the box at all) stays its own item."
+  ],
+  "approved_by": "Standard lane: no owner yes needed (change-360, 29 Nov 2026). Items are his own finds; Claude decides the UX (helper brief, 30 Nov 2026).",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "iphone": "shared: every change is in shared React Native code (ExerciseLogCard, WhyIcon, kgTarget, InfoHeading, EasyWeekNote, MuscleTipNote); no Android-only file. The iPhone gets the same screens.",
+  "file_boundary": [
+    "apps/mobile/src/tracker/components/ExerciseLogCard.tsx (the rest button's look; the target box's lines, 'i' and set marks)",
+    "apps/mobile/src/tracker/components/WhyIcon.tsx (open and closed look)",
+    "apps/mobile/src/tracker/lib/kgTarget.ts (new pure functions only: which reasons are notes, which mark sets)",
+    "apps/mobile/src/tracker/lib/restButton.ts (new pure function only: the rest button's colours)",
+    "apps/mobile/src/tracker/components/InfoHeading.tsx (same open look)",
+    "apps/mobile/src/tracker/components/EasyWeekNote.tsx (same open look)",
+    "apps/mobile/src/tracker/components/MuscleTipNote.tsx (same open look)",
+    "apps/mobile/test/tracker/r707TopFive.test.ts (new)",
+    "apps/mobile/test/tracker/r576TargetBox.test.ts (only if a rule it locks changes)",
+    "apps/mobile/qa/uat-rel-r576-b-normal-and-step.yaml",
+    "apps/mobile/qa/uat-rel-r576-c-break.yaml",
+    "apps/mobile/qa/uat-rel-r454-b-incline-lateral.yaml",
+    "apps/mobile/qa/uat-rel-r637-card-row.yaml (a picture of the rest button only)",
+    "docs/changes/R-707.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Family A (a control's look does not say what it does) and family B (the target box shows every line it has). Searched the phone app for every 'info' glyph and every pill-shaped tap target on the Active workout card (grep Glyph name=\"info\", radius.pill, WhyIcon, whyText, Suggested:). Siblings fixed together: the box 'i' (WhyIcon), the 'i' on section headings (InfoHeading: plan builder, Strength section, PR rows), the easy-week note 'i' (EasyWeekNote), the muscle tip 'i' (MuscleTipNote): all four become the one icon with one open look. Rest button: the only pill-outline control on the card; the routine editor's rest field is already a filled 48 dp box labelled REST, the settings row is a list row, so neither changes. Siblings checked and left: measures and photos use the info glyph as a warning mark, not a toggle; the superset chip is a Badge that already reads as a chip; the watch app has no rest control and no 'i' marks (wear Kotlin grep); the admin dashboard has no whyText or WhyIcon. F286 is the same family as F252 (plan said twice in the box) and is covered for that half."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Design decided on the card (Standard lane, no note owed): rest button filled like the card's round More button with a firm edge and dark words; whole-exercise reasons become one plain note in the box with no 'i'; set marks only on sets that alone are the exception and are not yet done; the open box says only why (no Suggested line, no italic retelling); every 'i' is a solid accent disc with a light 'i' when open; a finished exercise shows only its result (neutral box, green tick and head, no reasons, no marks).",
+      "checks": {
+        "moment": "A member between sets, 60 to 90 seconds of rest, sweaty hands, phone on the bench, one glance: needs to see what to lift next and find the rest control without reading. Every extra line or dot in the box costs that glance.",
+        "picture": "Before pictures from main 276f97def: rel-r454-c-incline-why (open box says the plan twice: Suggested line plus italic narration; the 'i' looks the same open and closed), rel-r454-d-incline-set-4-next (set marks), r637-targets (rest pill 'Round rest 1:30' as a faint grey outline). Fresh before run on the owner profile: qa-device run 46358903601 (parts u576, u454, u637). After pictures come from the same parts on the build commit.",
+        "leader": "Not owed (touches has no workout_flow). For reference: Hevy shows the rest timer as a tappable timer chip under each exercise and puts no per-set info marks on the set rows."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": "Not owed on the Standard lane."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/mobile/test/tracker/r707TopFive.test.ts written before any code: 14 tests marked it.fails (box notes versus set marks, the 'i' only when something is behind it, no plan retold, open and closed look of every 'i', the one icon used in all four places, finished exercise says each thing once, rest button colours). Pushed in this commit; flipped to it in the build commit.",
+      "checks": {
+        "examples": "Not owed (touches has no numbers).",
+        "item_kinds": "Not owed (touches has no watch)."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "at": "2026-11-30",
+      "gates": [
+        "G0_family",
+        "G1_design",
+        "G3_tests_first"
+      ],
+      "note": "tests first pushed"
+    }
+  ],
+  "escapes": []
+}
