@@ -1,0 +1,167 @@
+# Part UAT, R-750 (F249, owner observation O-06, 27 Nov 2026): when a member swaps an exercise during a workout, the
+# swap sheet offers "Use my <old exercise> numbers" (ON each time it opens). With it on, the new exercise's card shows
+# where its numbers came from ("Your Lateral Raise · <date>: 10 kg each × 12, 12, 12") and, for a close variation of
+# the same equipment, grey starting weights at about 70% (never a typed number, never PREVIOUS). Past workouts never
+# change. With it off, the new card is today's blank card.
+# Types (R-364): happy path (Lateral Raise -> Seated Lateral Raise: the line with kg, and the grey hints), setting
+# change (the switch turned off on Overhead Press -> Machine Shoulder Press: no line), negative (no "Your Overhead
+# Press" line after the switch is off), edge (Bench Press -> Dumbbell Bench Press: other equipment, so the line says
+# reps only and no kg is copied), clean up (the workout discarded).
+# Pictures rel-r750-*.png. Starts from the demo (gate-demo). Runs alone with only=u750. The largest-text pass is
+# uat-rel-r750-big-text.yaml, run by part u750 after this one at font scale 2.0.
+appId: com.mettleup.app
+---
+- runFlow: xc-sub-back-to-tabs.yaml
+- runFlow: sub-workout-fresh.yaml
+- scrollUntilVisible:
+    element: "Start routine Push Day A"
+    centerElement: true
+    timeout: 20000
+- tapOn: "Start routine Push Day A"
+- runFlow:
+    when:
+      visible: "A workout is already open"
+    commands:
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Discard and start new'
+      - tapOn: "Discard and start new"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- extendedWaitUntil:
+    visible: "More for (Barbell )?Bench Press"
+    timeout: 30000
+# ---------------------------------------------------------------- happy path: Lateral Raise -> Seated Lateral Raise
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "More for Lateral Raise"
+- tapOn: "More for Lateral Raise"
+# in-view: the card's menu opens over the page
+- extendedWaitUntil:
+    visible: "Swap exercise, This workout"
+    timeout: 10000
+- tapOn: "Swap exercise, This workout"
+# in-view: the swap sheet opens over the page, the switch on top
+- extendedWaitUntil:
+    visible: "For this workout only. Your routine stays."
+    timeout: 10000
+# in-view: the switch is the sheet's first row; it is ON each time the sheet opens
+- assertVisible:
+    text: "Use my Lateral Raise numbers"
+    checked: true
+# in-view: the switch's caption sits under it
+- assertVisible: "They show as a guide on an exercise you have not logged yet\\."
+- takeScreenshot: rel-r750-01-sheet-switch-on
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "Swap to Seated Lateral Raise.*"
+- tapOn: "Swap to Seated Lateral Raise.*"
+- extendedWaitUntil:
+    notVisible: "For this workout only. Your routine stays."
+    timeout: 10000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "More for Seated Lateral Raise"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Your Lateral Raise .*: .*"
+- takeScreenshot: rel-r750-02-seated-lateral-line-and-hints
+# Negative: the old card's own "Previous:" line is gone with it; the new card has no PREVIOUS of its own.
+- assertNotVisible: "^Previous: .* · .*Seated Lateral Raise.*"
+# ---------------------------------------------------------------- switch off: Overhead Press -> Machine Shoulder Press
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "More for Overhead Press"
+- tapOn: "More for Overhead Press"
+# in-view: the card's menu opens over the page
+- extendedWaitUntil:
+    visible: "Swap exercise, This workout"
+    timeout: 10000
+- tapOn: "Swap exercise, This workout"
+# in-view: the swap sheet opens over the page
+- extendedWaitUntil:
+    visible: "For this workout only. Your routine stays."
+    timeout: 10000
+# in-view: the switch is the sheet's first row, ON again for a new sheet
+- assertVisible:
+    text: "Use my Overhead Press numbers"
+    checked: true
+- tapOn:
+    text: "Use my Overhead Press numbers"
+    checked: true
+# The row's title is plain text; the switch carries the same name. If the first tap hit the text, press the switch.
+- runFlow:
+    when:
+      visible:
+        text: "Use my Overhead Press numbers"
+        checked: true
+    commands:
+      - tapOn:
+          text: "Use my Overhead Press numbers"
+          index: 1
+# in-view: the switch is the sheet's first row
+- assertVisible:
+    text: "Use my Overhead Press numbers"
+    checked: false
+- takeScreenshot: rel-r750-03-sheet-switch-off
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "Swap to Machine Shoulder Press.*"
+- tapOn: "Swap to Machine Shoulder Press.*"
+- extendedWaitUntil:
+    notVisible: "For this workout only. Your routine stays."
+    timeout: 10000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "More for Machine Shoulder Press"
+- assertNotVisible: "^Your Overhead Press.*"
+- takeScreenshot: rel-r750-04-machine-press-blank
+# ---------------------------------------------------------------- edge: other equipment says reps only
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "More for (Barbell )?Bench Press"
+- tapOn: "More for (Barbell )?Bench Press"
+# in-view: the card's menu opens over the page
+- extendedWaitUntil:
+    visible: "Swap exercise, This workout"
+    timeout: 10000
+- tapOn: "Swap exercise, This workout"
+# in-view: the swap sheet opens over the page
+- extendedWaitUntil:
+    visible: "For this workout only. Your routine stays."
+    timeout: 10000
+# in-view: the switch is the sheet's first row
+- assertVisible:
+    text: "Use my (Barbell )?Bench Press numbers"
+    checked: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "Swap to Dumbbell Bench Press.*"
+- tapOn: "Swap to Dumbbell Bench Press.*"
+- extendedWaitUntil:
+    notVisible: "For this workout only. Your routine stays."
+    timeout: 10000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "More for Dumbbell Bench Press"
+# A barbell's kg never reaches dumbbells: the line names the reps only ("Your Bench Press · 26 Nov: 8, 8, 7 reps").
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Your (Barbell )?Bench Press .*: [0-9, ]+ reps$"
+- assertNotVisible: "^Your (Barbell )?Bench Press .*kg.*"
+- takeScreenshot: rel-r750-05-dumbbell-bench-reps-only
+# ---------------------------------------------------------------- clean up
+- runFlow: sub-uat-r576-discard.yaml

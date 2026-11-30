@@ -1,0 +1,63 @@
+# Part UAT, R-750 (F249) at the largest text (font scale 2.0, set by part u750 before this flow and put back after):
+# the swap sheet's switch and caption, and the new card's "Your Lateral Raise · <date>: ..." line, must read whole
+# and leave the swap choices reachable. Pictures rel-r750-1*.png. Runs only inside part u750 (after
+# uat-rel-r750-swap.yaml, which discards its workout).
+appId: com.mettleup.app
+---
+- runFlow: xc-sub-back-to-tabs.yaml
+- runFlow: sub-workout-fresh.yaml
+- scrollUntilVisible:
+    element: "Start routine Push Day A"
+    centerElement: true
+    timeout: 20000
+- tapOn: "Start routine Push Day A"
+- runFlow:
+    when:
+      visible: "A workout is already open"
+    commands:
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Discard and start new'
+      - tapOn: "Discard and start new"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- extendedWaitUntil:
+    visible: "More for (Barbell )?Bench Press"
+    timeout: 30000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "More for Lateral Raise"
+- tapOn: "More for Lateral Raise"
+# in-view: the card's menu opens over the page
+- extendedWaitUntil:
+    visible: "Swap exercise, This workout"
+    timeout: 10000
+- tapOn: "Swap exercise, This workout"
+# in-view: the swap sheet opens over the page, the switch on top
+- extendedWaitUntil:
+    visible: "For this workout only. Your routine stays."
+    timeout: 10000
+# in-view: the switch is the sheet's first row
+- assertVisible:
+    text: "Use my Lateral Raise numbers"
+    checked: true
+- takeScreenshot: rel-r750-11-big-text-sheet
+# The choices must still be reachable under the bigger switch row.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "Swap to Seated Lateral Raise.*"
+- takeScreenshot: rel-r750-12-big-text-sheet-choices
+- tapOn: "Swap to Seated Lateral Raise.*"
+- extendedWaitUntil:
+    notVisible: "For this workout only. Your routine stays."
+    timeout: 10000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Your Lateral Raise .*: .*"
+- takeScreenshot: rel-r750-13-big-text-line-and-hints
+- runFlow: sub-uat-r576-discard.yaml
