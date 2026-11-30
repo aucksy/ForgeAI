@@ -34,7 +34,8 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'Side shoulders · 4 sets'
+      # The chip reads "Side shoulders · 4" (the line above it says "Tap a muscle for its sets"; run 46464272269).
+      FIND: 'Side shoulders · 4'
 - takeScreenshot: rel-r728-01-charts-side-shoulder-note
 - runFlow:
     file: sub-find.yaml
