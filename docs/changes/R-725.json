@@ -22,7 +22,7 @@
     "A-64"
   ],
   "approved_by": "Standard lane: no owner yes needed (change-360, 29 Nov 2026). Owner, 30 Nov 2026: \"We have to keep going\" (relayed by the coordinator).",
-  "status": "active",
+  "status": "done",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "",
@@ -63,30 +63,30 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Cloud CI only. b2c8dc62e: CI 46454998879 failed typecheck (measureInWindow on the ScrollView), fixed. b3e2c531c (code review fixes): CI 46456798386 green. 18957414d (feel review fixes): CI 46489812720, check job (typecheck + unit tests, r725DragScroll.test.ts included) green; that run's only red is the database job (supabase/tests/0055_pass_members.sql, another card's), not this card. d4f6c1426 (held card clamp redone in the list's frame) left a stray row ref: CI 46506727257 typecheck red, fixed in 33aa87608: CI 46508268780 typecheck green, r725DragScroll.test.ts 19/19. Device builds green in every device run below.",
       "checks": {
         "iphone_build": "not owed: switch.json has no iphone_runs (iPhone runs are switched off)"
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Code review (high, fresh helper ac6de49a3abaab4f2): fixed in b3e2c531c: the list's box measured on the native scroll view (measureInWindow), the height as laid out now (viewH || box), the auto-scroll armed only from the finger's furthest place since the lift, a 'placed' flag so the fold's own scroll is not taken for ours, DragList callback deps. Feel review (fresh-eyes-screens ae553f3212e252f21, before/after pairs r725-01..13, 16 findings). Fixed in 18957414d: (1) the held card slid under the clock and the Finish bar when the finger went past an edge (r725-03, -04, -07): it now stops at the list's edge, the finger past it still scrolls at full speed, and it is dropped where it is drawn. The first try (heldFingerY: finger screen place + measured grab + window box) failed device run 46489844636 part B (the card stopped ~290 px above the list's bottom, Plank could not reach the end); d4f6c1426 redid it on dy alone in the list's own frame (dragOrder.heldDy, room set from lift.screenY and the list height); (2) after a drop the list showed another card (r725-08, -11): the scroll to the moved card ran 150 ms after the drop from its place among the FOLDED cards; it now waits until the full cards are laid out. False: 'Dips below Plank' in r725-02 is a mid-drag picture (Plank had already passed Dips). Written down, not fixed (minor, later card): no 'Moved - Undo' note after a drop; no 'hold to move' hint; Rest pill and the ... button still on folded cards; the held card's lift cue is weak (scale 1.02; elevation on a see-through wrapper draws no shadow); the gap is unlabelled.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
+        "pictures": "Device part u725 (feel/r725-01-bottom ... r725-13-back-after-home, 13 pictures): before run 46454019183, after runs 46456865853 (default phone), 46472574153 (owner phone) 46489844636 (owner, first feel fix, B FAIL) and 46508304439 (owner phone, 33aa87608).",
+        "screen_facts": "qa/feel_facts.py facts on the u725 trees (46472574153): no F1/F3-F6 finds; F2 'set 1 reps on 4 rows' is a false flag (key() folds digits; the labels differ by set number), F2 clock values are the ticking workout clock, F7 is the status-bar clock; 'KG EACH' and long names wrap as before.",
+        "feel_review": "fresh-eyes-screens ae553f3212e252f21: 16 findings; 2 real ones fixed (18957414d, clamp redone d4f6c1426), 1 false, the rest minor and written down (see evidence).",
         "words": "not owed: no new or changed words",
         "iphone_pictures": "not owed: switch.json has no iphone_runs (iPhone runs are switched off)"
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Real finger on the owner's phone size (profile owner), part u725: before 46454019183 A and B FAIL (F283). After: 46456865853 (default) and 46472574153 (owner): A (Plank dragged from the bottom to the top edge and held is FIRST), B (dragged to the bottom edge is LAST), C (A-64: let go on the row shown above lands exactly one place up), D (Home mid-drag: cards whole, 12 kept) all OK; 46489844636 (owner, first feel fix): B FAIL (card stopped short), redone in d4f6c1426; 46508304439 (owner, 33aa87608 = d4f6c1426 + typecheck fix): A-D OK. A-64's own test J3 on the owner phone: 46472584440 'J3 DRAG OK: Lateral Raise is now above Barbell Bench Press', and 46508311315 on 33aa87608.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
+        "life_events": "Long list (12 exercises, A and B), Home pressed mid-drag and back (D): OK in u725 runs 46472574153 and 46508304439.",
+        "regression_30d": "J3 (the A-64 drag that failed on the owner phone in runs 43796622071, 43821923647): OK in 46472584440 and 46508311315. Part a (phase1, the live workout) OK in 46477317678.",
+        "untested_neighbours": "Workout tab routine folders (same DragList, no edges or auto-scroll passed: unchanged; family guard test names them with the reason). Superset drops and the ... menu Move up/down: unchanged code paths.",
         "new_person": "not owed: touches has no links",
         "paired": "not owed: touches has no watch",
         "iphone_flows": "not owed: switch.json has no iphone_runs (iPhone runs are switched off)",
@@ -94,8 +94,8 @@
       }
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "F283 and A-64 set to 'Waiting for release' in docs/system-map/FIX-QUEUE.json and docs/OWNER-INBOX.md; scripts/audit/fix_queue.py run. Not released (owner releases)."
     }
   },
   "gate_log": [
@@ -106,6 +106,14 @@
       "B": 0,
       "C": 1,
       "note": "5 siblings checked; C: the Workout tab's routine folders also cannot auto-scroll, but their scroll is owned by the frozen Screen component: a later card"
+    },
+    {
+      "at": "2026-12-01",
+      "gate": "G4-G6",
+      "A": 0,
+      "B": 0,
+      "C": 5,
+      "note": "C: auto-scroll frames are rAF on the JS thread (a busy JS frame slows the scroll); the held-card room comes from lift.screenY (if a fold moved the held card off that place the room is off by that much); the 'loop stops' check is a source check; Workout tab routine folders cannot auto-scroll (Screen owns the scroll); feel minors (undo note, hold hint, folded-card Rest pill and ..., weak lift cue, unlabelled gap) for a later card."
     }
   ],
   "escapes": []
