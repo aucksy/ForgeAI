@@ -180,13 +180,14 @@ export function freshDigits(prev: string, next: string): string {
 }
 
 /**
- * R-637 round 4 (Device QA 46350642717, 46354041076): where a custom rest box puts its cursor. Right after a tap the
- * whole number is selected, so the first key replaces it; after a key the cursor sits at the end, so the next key
- * adds to it. The box sets this itself: Android's select-on-focus selected the first key again once the app wrote
- * it back, so seconds typed 4, then 5 a moment later, came out as 5.
+ * R-637 round 4 (Device QA 46350642717, 46354041076): the selection a custom rest box sets. Right after a tap the
+ * whole number is selected, so the first key replaces it. After a key the app sets none: the phone keeps its cursor
+ * after that key, so the next key adds to it, a member can still move it, and a fast delete never gets a place past
+ * the end. Android's select-on-focus, used before, selected the first key again once the app wrote it back, so
+ * seconds typed 4, then 5 a moment later, came out as 5.
  */
-export function boxSelection(whole: boolean, len: number): { start: number; end: number } {
-  return { start: whole ? 0 : len, end: len };
+export function boxSelection(whole: boolean, len: number): { start: number; end: number } | undefined {
+  return whole ? { start: 0, end: len } : undefined;
 }
 
 /**

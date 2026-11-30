@@ -106,8 +106,8 @@ function NumBox({
 }) {
   // Round 3 (H): true from a focus or a tap until the next key, which then replaces the number (freshDigits).
   const fresh = useRef(true);
-  // Round 4 (Device QA 46354041076): the box draws its own selection, the whole number while fresh, else the
-  // cursor at the end. A ref decides each key (two quick keys arrive before a redraw); this state draws it.
+  // Round 4 (Device QA 46354041076): the box selects the whole number itself while fresh; after a key it sets no
+  // cursor (boxSelection). A ref decides each key (two quick keys arrive before a redraw); this state draws it.
   const [whole, setWhole] = useState(true);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>

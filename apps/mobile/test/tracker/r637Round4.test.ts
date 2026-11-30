@@ -240,15 +240,18 @@ describe('r637_keyboard.py: the Use button is whole on screen while the keyboard
 // ------------------------------------------------------------------ 3. a slow second key adds to the first
 // Device QA 46350642717 and 46354041076 (u637, font 2.0): seconds typed 4, then 5 a moment later, gave "Use 2:05".
 // The picture after the 4 showed it selected: Android's select-on-focus selected it again once the app wrote it
-// back, so the 5 replaced it. The box now sets its own cursor: the whole number right after a tap, else the end.
+// back, so the 5 replaced it. The box now selects the whole number itself right after a tap, and after a key leaves
+// the cursor to the phone (it sits after the key; never forced, so a fast delete can never ask for a place past the
+// end, and a member can still move the cursor).
 const box = rb4 as unknown as {
-  boxSelection: (whole: boolean, len: number) => { start: number; end: number };
+  boxSelection: (whole: boolean, len: number) => { start: number; end: number } | undefined;
   freshDigits: (prev: string, next: string) => string;
 };
 
-/** What the phone's box does with one key: the key takes the place of what is selected. */
-function key(text: string, sel: { start: number; end: number }, d: string): string {
-  return text.slice(0, sel.start) + d + text.slice(sel.end);
+/** What the phone's box does with one key: the key takes the place of what is selected (none set: after the text). */
+function key(text: string, sel: { start: number; end: number } | undefined, d: string): string {
+  const s = sel ?? { start: text.length, end: text.length };
+  return text.slice(0, s.start) + d + text.slice(s.end);
 }
 
 /** The box's own rule, as RestPickerSheet's NumBox runs it: a tap marks it fresh; any key ends that. */
@@ -265,10 +268,11 @@ function typeSlowly(start: string, keys: string[]): string {
 }
 
 describe('round 4: the seconds box keeps both keys, typed slowly', () => {
-  it('right after a tap the whole number is selected; after a key the cursor sits at the end', () => {
+  it('right after a tap the whole number is selected; after a key the app sets no cursor at all', () => {
     expect(box.boxSelection(true, 2)).toEqual({ start: 0, end: 2 });
-    expect(box.boxSelection(false, 1)).toEqual({ start: 1, end: 1 });
     expect(box.boxSelection(true, 0)).toEqual({ start: 0, end: 0 });
+    expect(box.boxSelection(false, 1)).toBeUndefined();
+    expect(box.boxSelection(false, 2)).toBeUndefined();
   });
 
   it('4, a pause, then 5 gives 45; over an old number the first key still replaces it', () => {
@@ -291,8 +295,8 @@ describe('round 4: the seconds box keeps both keys, typed slowly', () => {
 
   it('the phone test types the seconds one key at a time and reads the button after each', () => {
     const use = read('qa/uat-rel-r637-keyboard-use.yaml');
-    expect(use.indexOf("inputText: '4'")).toBeLessThan(use.indexOf("visible: '^Use 2:04$'"));
-    expect(use.indexOf("visible: '^Use 2:04$'")).toBeLessThan(use.indexOf("inputText: '5'"));
-    expect(use.indexOf("inputText: '5'")).toBeLessThan(use.indexOf("visible: '^Use 2:45$'"));
+    const at = ["inputText: '4'", "visible: '^Use 2:04$'", "inputText: '5'", "visible: '^Use 2:45$'"].map((s) => use.indexOf(s));
+    for (const i of at) expect(i).toBeGreaterThanOrEqual(0);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
   });
 });
