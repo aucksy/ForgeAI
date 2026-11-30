@@ -56,11 +56,11 @@
     },
     "G6_proven": {
       "done": false,
-      "evidence": ""
+      "evidence": "Light lane owes life_events only. Proof so far: test r699SeeEachExercise.test.ts (fails on the old '(4)' words, passes now; CI green on main) and part w after-run 46339651870 (the link reads 'See each exercise', read in G5). Life events: the finish-screen part u673 (run 46345621600 on ca178e5f1, after R-699) turned the phone and back, went Home and back and turned the screen off and on, and its line moved 0 px. But its day has no comparison rows, so the link never shows there (picture rel-r673-l0-before). Still open: one life step in part w at the finish summary (w-43): turn and back, Home and back, then read 'See each exercise' again. That is a test-runner change outside this card's files."
     },
     "G7_delivered": {
       "done": false,
-      "evidence": ""
+      "evidence": "On main since d29d55475 (30 Nov 2026), in no release yet: he has not said release. The tracker stays at Next release. Closes when a release carries it."
     }
   },
   "escapes": [],
