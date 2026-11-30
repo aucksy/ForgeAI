@@ -59,6 +59,7 @@ appId: com.mettleup.app
       FIND: "Leg Extension set 1 weight, kilograms"
 - assertVisible: "Leg Extension set 1 reps"
 # 19b: nothing ticked yet: no total line, the caption stays.
+# in-view: the caption is in the screen's fixed header, above the list that scrolls
 - assertVisible: "WORKOUT DURATION"
 - assertNotVisible: ".* lifted · .*"
 - takeScreenshot: rel-705-01-before-tick
