@@ -57,6 +57,21 @@ export function inOrder<T extends { dateISO: string; createdAt?: number }>(a: T,
   return older === a ? [a, b] : [b, a];
 }
 
+/**
+ * R-728 (C-54): the pair after the member picks photo `p` for the `slot` (Before or After). PURE.
+ * Stub until the R-728 build (tests first): the old rule, where picking the other slot's photo
+ * swapped the two without the older-first check.
+ */
+export function pickPhoto<T extends { id: string; dateISO: string; createdAt?: number }>(
+  pair: readonly [T, T],
+  slot: 'before' | 'after',
+  p: T,
+): [T, T] {
+  const other = slot === 'before' ? pair[1] : pair[0];
+  if (p.id === other.id) return [pair[1], pair[0]];
+  return inOrder(p, other);
+}
+
 /** The default pair: the first photo ever and the latest. Null with fewer than two. PURE. */
 export function defaultPair<T extends { id: string; dateISO: string; createdAt: number }>(photos: readonly T[]): [T, T] | null {
   if (photos.length < 2) return null;

@@ -16,6 +16,7 @@
  *   resting   under half of it is done
  */
 import { MUSCLES, setShares, type Muscle, type MuscleMap } from '../catalog/muscles';
+import { setsText } from './volume';
 
 export type ReadyState = 'ready' | 'almost' | 'resting';
 
@@ -41,6 +42,8 @@ export interface LoggedExercise {
   muscles: MuscleMap;
   /** Working sets (warm-ups never count). */
   working: number;
+  /** R-728 (D-79): the workout's day as History lists it (its start day), YYYY-MM-DD. */
+  day?: string;
 }
 
 export interface MuscleReadiness {
@@ -52,6 +55,8 @@ export interface MuscleReadiness {
   sets: number;
   /** When that workout ended (null when nothing recent). */
   workedAt: number | null;
+  /** R-728 (D-79): that workout's day as History lists it (null when nothing recent). */
+  workedOn?: string | null;
 }
 
 /** Each muscle's readiness at `now`, top of the body to the bottom. */
@@ -88,6 +93,15 @@ export function muscleReadiness(logged: readonly LoggedExercise[], now: number):
       workedAt: best.at,
     };
   });
+}
+
+/**
+ * R-728 (D-79): the sentence under a tapped muscle that names the workout its sets come from.
+ * Stub until the R-728 build (tests first): still the old words.
+ */
+export function restSetsLine(r: MuscleReadiness, today: string): string {
+  void today;
+  return `Your last workout gave it ${setsText(r.sets)}.`;
 }
 
 /** "in about 20 hours", "in about 2 days", "within the hour". */

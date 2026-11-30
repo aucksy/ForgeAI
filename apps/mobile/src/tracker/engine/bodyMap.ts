@@ -48,6 +48,21 @@ export function regionLevel(region: BodyRegion, levels: ReadonlyMap<Muscle, MapL
   return own;
 }
 
+/**
+ * R-728 (D-77): the muscle a tap on a drawn region opens: the one whose sets gave it its colour.
+ * Stub until the R-728 build (tests first): still the region's own muscle.
+ */
+export function regionMuscle(region: BodyRegion, levels: ReadonlyMap<Muscle, MapLevel>): Muscle | null {
+  void levels;
+  return region === 'body' ? null : (region as Muscle);
+}
+
+/** R-728 (D-77): side shoulder sets colour a shoulder cap above its own head. Stub until the build. */
+export function capsLitBySide(levels: ReadonlyMap<Muscle, MapLevel>): boolean {
+  void levels;
+  return false;
+}
+
 /** Muscles the drawing can show (cardio is not a muscle on the body). */
 export const MAPPED_MUSCLES: readonly Muscle[] = MUSCLES.filter((m) => m !== 'cardio');
 
