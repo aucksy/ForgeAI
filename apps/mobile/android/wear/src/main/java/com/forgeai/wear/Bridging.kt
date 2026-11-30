@@ -9,8 +9,8 @@ import androidx.wear.phone.interactions.notifications.BridgingManager
 /**
  * Which of the phone's ForgeAI notifications Wear OS copies to this watch ([excludedTags]):
  *  - "rest-over": the phone's "Rest is over" (RestCard.BRIDGE_TAG_OVER, the only alert with it).
- *    ALWAYS kept off: this app buzzes at the rest's end itself ([RestAlerts.restOver]), so a copy
- *    would be a second buzz.
+ *    Kept off while this app buzzes on time at the rest's end itself ([RestAlerts.restOver]), so a
+ *    copy would be a second buzz. R-775: let through only when it cannot ([RestOnTime.Plan.BRIDGE]).
  *  - "rest-card": the phone's rest countdown (RestCard.BRIDGE_TAG_CARD). Kept off only while this
  *    app may post notifications: then it shows its own countdown with Done / +15 s / Skip, and the
  *    copy (a DEFAULT notification on the phone since C5-3) would buzz at every rest start. With
@@ -39,13 +39,23 @@ object Bridging {
     true
   }
 
-  /** The phone tags Wear OS must not copy here: "rest-over" always, "rest-card" only while [canPost]. */
-  fun excludedTags(canPost: Boolean): List<String> = if (canPost) listOf(TAG_OVER, TAG_CARD) else listOf(TAG_OVER)
+  /**
+   * The phone tags Wear OS must not copy here: "rest-card" only while [canPost]; "rest-over" while this
+   * app buzzes on time itself ([ownOnTime]). R-775: with no exact alarms and no workout service
+   * ([RestOnTime.Plan.BRIDGE]) this app's own end can come minutes late, so the phone's "Rest is over"
+   * comes through as the on-time buzz, and the late own alarm stays quiet ([RestOnTime.buzzOwn]).
+   */
+  fun excludedTags(canPost: Boolean, ownOnTime: Boolean = true): List<String> {
+    val tags = mutableListOf<String>()
+    if (ownOnTime) tags.add(TAG_OVER)
+    if (canPost) tags.add(TAG_CARD)
+    return tags
+  }
 
   /** Apply the config if it changed since the last time (setConfig binds to a system service). */
   fun sync(ctx: Context) {
     val app = ctx.applicationContext
-    val tags = excludedTags(canPost(app))
+    val tags = excludedTags(canPost(app), RestOnTime.ownOnTime(RestAlerts.plan(app)))
     // U-W1: "exclude:" names differ from the old "exclude-over-card" / "all", so a watch updated
     // from an older version applies the new config once.
     val want = "exclude:" + tags.joinToString(",")

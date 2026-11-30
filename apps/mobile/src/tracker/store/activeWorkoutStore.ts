@@ -561,7 +561,8 @@ export interface ActiveWorkoutState {
   /** `at` (v0.37.1 review): when the set was really ticked — a tap the phone kept with the app closed. */
   toggleDone: (exKey: string, setKey: string, fill?: SetFill | null, at?: number) => TickMissing | null;
   /** Phase 2 (hold timer): write a measured time into a set and tick it. */
-  completeTimedSet: (exKey: string, setKey: string, durationSec: number) => void;
+  /** R-775: `endedAt` = when a countdown really ended (the phone may have been locked); else now. */
+  completeTimedSet: (exKey: string, setKey: string, durationSec: number, endedAt?: number) => void;
   /** Phase 2: how this exercise's weight counts (dumbbells). Remembered for the exercise. */
   setLoadMode: (exKey: string, mode: LoadMode) => void;
   /**
@@ -2906,12 +2907,16 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
       return missing;
     },
 
-    completeTimedSet: (exKey, setKey, durationSec) => {
+    completeTimedSet: (exKey, setKey, durationSec, endedAt) => {
       const sec = Math.round(durationSec);
       if (!Number.isFinite(sec) || sec <= 0) return;
-      // R-731: the timed set began `sec` ago: the check runs at its start, and a pause it finds ends
-      // there, so the set's own seconds are counted.
-      const began = Date.now() - sec * 1000;
+      // R-775: a countdown that ended while the phone was locked is dated from its real end. A time
+      // in the future (a wrong clock) or none at all means now, as before.
+      const now = Date.now();
+      const end = endedAt != null && Number.isFinite(endedAt) && endedAt > 0 && endedAt <= now ? endedAt : now;
+      // R-731: the timed set began `sec` before its end: the check runs at its start, and a pause it
+      // finds ends there, so the set's own seconds are counted.
+      const began = end - sec * 1000;
       beforeActivity?.(began);
       mutate((list) =>
         list.map((e) =>
@@ -2919,7 +2924,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
             ? {
                 ...e,
                 sets: e.sets.map((s) =>
-                  s.key === setKey ? { ...s, durationSec: sec, done: true, doneAt: Date.now(), autoFilled: undefined } : s,
+                  s.key === setKey ? { ...s, durationSec: sec, done: true, doneAt: end, autoFilled: undefined } : s,
                 ),
               }
             : e,

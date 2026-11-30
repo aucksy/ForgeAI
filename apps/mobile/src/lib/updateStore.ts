@@ -25,6 +25,7 @@ import {
   markShown,
   newsFor,
   popupDue,
+  quietInstallPlan,
   readMark,
   standInVersion,
   type UpdateKind,
@@ -292,13 +293,44 @@ export const useAppUpdate = create<UpdateState>()((set, get) => ({
 }));
 
 /**
- * The app has been in the background for a while (components/UpdatePrompt.tsx waits 60 s: Android also
- * says "background" while a share sheet or photo picker covers the app): a finished Play download
- * installs now, unless a workout is open.
+ * The app has been in the background for a while: a finished Play download installs now, unless a
+ * workout is open. R-775: only the fallback for a build without the native alarm (armQuietInstall).
  */
 export function installDownloadedQuietly(): void {
   const s = useAppUpdate.getState();
   if (s.kind === 'play' && s.playStatus === 'downloaded' && !workoutOpen()) {
     phoneNative()?.playUpdateFinish?.();
   }
+}
+
+/** R-775: away this long before a finished download installs by itself (Android: QuietInstall.DELAY_MS). */
+export const QUIET_INSTALL_AFTER_MS = 15 * 60 * 1000;
+
+let quietTimer: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * R-775 (D-66): the app changed state (AppState). Away: Android's own alarm installs a Play download
+ * 15 minutes later, even with MettleUp paused (a JS timer stops then). 15 minutes, not 60 s: Android
+ * also says "background" while a UPI app, the camera or a share sheet is over MettleUp, and the app
+ * must never restart under a member paying or taking a photo. Back in front: called off. A workout
+ * open, or not a Play copy: nothing. A build without the native piece keeps the JS timer.
+ */
+export function armQuietInstall(st: string): void {
+  if (quietTimer) clearTimeout(quietTimer);
+  quietTimer = null;
+  const s = useAppUpdate.getState();
+  const native = phoneNative();
+  const plan = quietInstallPlan(st, {
+    play: s.kind === 'play' && (s.playStatus === 'downloaded' || s.playStatus === 'downloading' || s.playStatus === 'pending'),
+    workoutOpen: workoutOpen(),
+    native: typeof native?.playUpdateQuietInstall === 'function',
+  });
+  if (plan.native != null) {
+    try {
+      native?.playUpdateQuietInstall?.(plan.native);
+    } catch (e) {
+      console.warn('[update] quiet install could not be booked', e);
+    }
+  }
+  if (plan.timer) quietTimer = setTimeout(installDownloadedQuietly, QUIET_INSTALL_AFTER_MS);
 }

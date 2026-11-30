@@ -55,5 +55,8 @@
       </intent-filter>
       <meta-data android:name="android.appwidget.provider" android:resource="@xml/forge_widget_gym"/>
     </receiver>
+    <!-- R-775: installs a finished Play download 15 minutes after the app left the screen (QuietInstall.kt).
+         Only MettleUp's own alarm reaches it. -->
+    <receiver android:name="com.forgeai.phone.QuietInstallReceiver" android:exported="false"/>
   </application>
 </manifest>

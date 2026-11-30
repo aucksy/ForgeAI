@@ -11,3 +11,20 @@ export function holdCloseIntent(source: HoldCloseSource, started: boolean): 'clo
   if (!started) return 'close';
   return source === 'backdrop' ? 'ignore' : 'ask';
 }
+
+/**
+ * R-775 (D-66): the real end of a countdown = first start + goal + the time it sat paused. The
+ * system alert is set for this moment, and the set and its rest are dated from it, so coming back
+ * to the app 40 s later never moves them. PURE.
+ */
+export function holdEndedAt(startedAt: number, pausedMs: number, goalSec: number): number {
+  return startedAt + goalSec * 1000 + pausedMs;
+}
+
+/**
+ * R-775: the sheet's own bell rings only when the app is fully in front AND within 2 s of the real
+ * end. Otherwise the system alert already rang, and the set saves silently on return. PURE.
+ */
+export function holdEndSound(appState: string, now: number, endedAt: number): boolean {
+  return appState === 'active' && now - endedAt < 2000;
+}

@@ -11,7 +11,7 @@
  *     a QR of the company's payment page (UPI, cards, net banking), a link to copy or send on WhatsApp,
  *     and "Waiting for the payment…". While the sheet is open it asks every 4 seconds; when the company
  *     says paid, the receipt is saved by itself (onPaid) with the company's payment id. If the sheet is
- *     closed first, the receipt is made the next time the admin app checks (PaidOnline.tsx).
+ *     closed first, the receipt is made the next time the admin app checks, on any page (paidOnlineJob.tsx, R-775).
  *  3. "Send to their app" (server on, no company connected): a UPI-only request the member sees on My
  *     membership in the MettleUp app. The desk still taps Save payment when the money shows.
  * Test mode: every company link says "Test mode: no real money moves." until MettleUp switches live on, and a test
@@ -29,6 +29,7 @@ import { useCrm } from '../store';
 import { Button, ErrorBanner, Pill, Row, color, font, space } from '../ui/kit';
 import { navigate } from '../ui/router';
 import { PayQr } from './PayQr';
+import { CLAIM_MS, sweepSoon } from './paidOnlineJob';
 import { PayRefused, checkRequest, claimReceipt, makeRequest, markRecorded, tenDigits, type PayRequest } from './payApi';
 import { payCaption, requestLine } from './payWords';
 import { activeProvider, useDeskPay } from './useDeskPay';
@@ -98,7 +99,10 @@ export function CollectOnline(p: CollectOnlineProps) {
         await markRecorded(key, r.id, { token, receiptNo: receiptNo ?? '' });
       } catch (e) {
         console.warn('[pay] the receipt for an online payment was not saved here', e instanceof Error ? e.message : e);
-        setError(t('Paid online, but the receipt was not saved here. It will be made by itself in a minute.'));
+        // R-775 (D-66): this desk still holds the payment for CLAIM_MS (5 minutes), so no sweep can make the
+        // receipt before then: one more sweep just after, on whatever page is open; the 5-minute check covers the rest.
+        sweepSoon(CLAIM_MS + 15_000);
+        setError(t('Paid online, but the receipt was not saved here. It is made by itself within 10 minutes while the admin panel is open.'));
       } finally {
         saving.current = false;
       }

@@ -68,12 +68,14 @@ describe('the watch keeps exactly those tags off, and buzzes itself (U-W1 / U-W5
     expect(bridging).toContain('const val TAG_CARD = "rest-card"');
   });
 
-  it('"rest-over" always, "rest-card" only while its notifications are allowed', () => {
-    expect(bridging).toContain(
-      'fun excludedTags(canPost: Boolean): List<String> = if (canPost) listOf(TAG_OVER, TAG_CARD) else listOf(TAG_OVER)',
-    );
+  // R-775 (D-66): "rest-over" is let through only when the watch cannot buzz on time itself (no exact
+  // alarms and no workout service: RestOnTime.Plan.BRIDGE). The plan itself is pinned by RestOnTimeTest.kt.
+  it('"rest-over" while the watch buzzes on time itself, "rest-card" only while its notifications are allowed', () => {
+    expect(bridging).toContain('fun excludedTags(canPost: Boolean, ownOnTime: Boolean = true): List<String>');
+    expect(bridging).toContain('if (ownOnTime) tags.add(TAG_OVER)');
+    expect(bridging).toContain('if (canPost) tags.add(TAG_CARD)');
     const sync = fnBody(bridging, 'fun sync(ctx: Context)');
-    expect(sync).toContain('val tags = excludedTags(canPost(app))');
+    expect(sync).toContain('val tags = excludedTags(canPost(app), RestOnTime.ownOnTime(RestAlerts.plan(app)))');
     expect(sync).toContain('for (t in tags) b.addExcludedTag(t)');
     // No other exclusion anywhere: exactly these tags, nothing else.
     expect(bridging.match(/addExcludedTag\(/g)).toHaveLength(1);
@@ -81,7 +83,10 @@ describe('the watch keeps exactly those tags off, and buzzes itself (U-W1 / U-W5
 
   it('the rest-end buzz never waits on the notification permission (one buzz, the watch\'s own)', () => {
     const over = fnBody(alerts, 'fun restOver(');
-    expect(over).toMatch(/\n {4}buzz\(ctx, r\.ringThroughDnd\)\n/); // a statement of its own, not under an if
+    // R-775: the only condition is RestOnTime.buzzOwn (late in the BRIDGE plan, where the phone's copy
+    // buzzed); never the notification permission.
+    expect(over).toMatch(/if \(RestOnTime\.buzzOwn\(plan, late\)\) \{\n {6}buzz\(ctx, r\.ringThroughDnd\)\n/);
+    expect(over).not.toMatch(/canPost[^\n]*\n?[^\n]*buzz\(/);
     expect(over).not.toMatch(/if \([^)]*\) buzz\(/);
     const wear = ['Bridging.kt', 'RestAlerts.kt', 'WatchState.kt', 'MainActivity.kt'].map((f) => read(`${WATCH}${f}`)).join('\n');
     expect(wear).not.toContain('shouldBuzz');

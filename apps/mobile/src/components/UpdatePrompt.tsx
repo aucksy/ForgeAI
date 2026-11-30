@@ -2,8 +2,8 @@
  * R-336 (option B, approved on the design canvas 5 Nov 2026): the full-screen "A new MettleUp is here"
  * (when: lib/updatePrompt.ts; what: lib/updateStore.ts). Mounted once under the tabs, so it never shows
  * on the welcome screens, and only over the 4 main tabs. It also checks again when the app comes back
- * after 6 hours away (that counts as a launch), and lets a finished Play download install when the app
- * leaves. "Later" (or Android's back) closes it; the Workout tab's orange line (UpdateLine.tsx) stays.
+ * after 6 hours away (that counts as a launch), and lets a finished Play download install 15 minutes
+ * after the app leaves (R-775: Android's own alarm, lib/updateStore.ts armQuietInstall). "Later" (or Android's back) closes it; the Workout tab's orange line (UpdateLine.tsx) stays.
  * Once Play's download is done, the small restart sheet asks instead (a full screen is too much for that).
  *
  * It scrolls: on a short phone (an iPhone SE, a 360 dp phone at large text) the buttons are below the
@@ -19,7 +19,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { GhostButton, PrimaryButton, Sheet } from '@/components/ui';
 import { earlierLine, hasUpdateStandIn, kickerFor, qaOldNews, qaStandInBehind } from '@/lib/updatePrompt';
-import { installDownloadedQuietly, useAppUpdate } from '@/lib/updateStore';
+import { armQuietInstall, useAppUpdate } from '@/lib/updateStore';
 import { qaForgetWhatsNew } from '@/lib/whatsNew';
 import { popupBarsFollowLook } from '@/theme/appearance';
 import { accentTint } from '@/theme/tint';
@@ -28,8 +28,6 @@ import { phoneNative } from '@/tracker/phone/native';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 
 const RECHECK_MS = 6 * 60 * 60 * 1000;
-/** Review fix: Android says "background" while a share sheet or picker covers the app; wait before installing. */
-const QUIET_INSTALL_AFTER_MS = 60 * 1000;
 
 export const UPDATE_WORDS = {
   title: 'A new MettleUp is here',
@@ -76,18 +74,16 @@ export function UpdatePrompt() {
         .then(() => useAppUpdate.getState().check({ launch }));
     };
     run(true);
-    let quiet: ReturnType<typeof setTimeout> | null = null;
     const sub = AppState.addEventListener('change', (st) => {
-      if (quiet) clearTimeout(quiet);
-      quiet = null;
-      if (st === 'background') quiet = setTimeout(installDownloadedQuietly, QUIET_INSTALL_AFTER_MS);
+      // R-775 (D-66): away 15 minutes, Android's own alarm installs a finished Play download (a JS timer
+      // stops while the app is paused); back in front, it is called off.
+      armQuietInstall(st);
       // R-336: a return after 6+ hours away counts as a launch.
       if (st === 'active' && Date.now() - lastCheck.current > RECHECK_MS) run(true);
     });
     const native = phoneNative();
     const play = native?.playUpdateCheck ? native.addListener('onPlayUpdate', (e) => useAppUpdate.getState().setPlayStatus(e.status)) : null;
     return () => {
-      if (quiet) clearTimeout(quiet);
       sub.remove();
       play?.remove();
     };

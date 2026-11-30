@@ -184,3 +184,19 @@ export function qaStandInBehind(url: string | null | undefined): number | null {
   const m = /^(?:mettleup|forgeai):\/\/\/?qa-update\/?\?(?:.*&)?behind=(\d+)/.exec(url ?? '');
   return m ? Number(m[1]) : null;
 }
+
+/**
+ * R-775 (D-66): what the app does with a finished Play download when it changes state.
+ * `native`: true books Android's own 15-minute alarm, false calls it off, null leaves it alone.
+ * `timer`: start the old JS timer (only on a build without the native piece; it may not fire while
+ * the app is paused, as before). 'inactive' (a pop-up over the app) changes nothing. PURE.
+ */
+export function quietInstallPlan(
+  st: string,
+  o: { play: boolean; workoutOpen: boolean; native: boolean },
+): { native: boolean | null; timer: boolean } {
+  const allowed = o.play && !o.workoutOpen;
+  if (st === 'background') return o.native ? { native: allowed, timer: false } : { native: null, timer: allowed };
+  if (st === 'active') return { native: o.native ? false : null, timer: false };
+  return { native: null, timer: false };
+}

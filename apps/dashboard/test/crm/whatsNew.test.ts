@@ -138,6 +138,8 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
       'pending-number-is-not-identity',
       'pending-gym-web-pages',
       'pending-plus-lock',
+      // R-775 (D-66): online-payment receipts on every admin page.
+      'pending-online-receipts-any-page',
     ]);
     // The waiting recipient lines use the words the member app (shop/gymMessages.ts TO_WORDS) and the panel
     // (memberMessages.ts) show.

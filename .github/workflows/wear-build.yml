@@ -23,6 +23,8 @@ on:
       # T74 (R-356): the gym shortcut icon's tests and pictures (:forge-phone, ShortcutArt / GymShortcut).
       - 'apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/ShortcutArt.kt'
       - 'apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/GymShortcut.kt'
+      # R-775: the quiet Play install's rules (QuietInstallTest).
+      - 'apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/QuietInstall.kt'
       - 'apps/mobile/modules/forge-phone/android/src/test/**'
       - 'apps/mobile/modules/forge-phone/android/build.gradle'
       - '.github/workflows/wear-build.yml'

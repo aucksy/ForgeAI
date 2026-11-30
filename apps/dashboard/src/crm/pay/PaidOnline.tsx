@@ -1,7 +1,8 @@
 /**
  * F79 online payments (R-328): payments that came in online while no sheet was open (the member paid
- * the link later, from home). On Today, every 5 minutes while the admin app is in view (R-522: never with the tab
- * hidden; at once when it comes back), the desk asks the
+ * the link later, from home). Every 5 minutes while the admin app is in view (R-522: never with the tab
+ * hidden; at once when it comes back), on any admin page (R-775: was Today only; the job is
+ * paidOnlineJob.tsx, mounted by the panel shell), the desk asks the
  * server for paid links with no receipt yet and makes each receipt by itself: same receipt numbers and
  * rules as the desk's own (recordPayment), the company's payment id as the reference, "Paid online" as
  * the note. One desk at a time makes a receipt (claimReceipt is a 5-minute lease), and the same
@@ -12,31 +13,21 @@
  * desk can save it by hand and tap "I saved it".
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-
-import { usePanelRefresh } from '../ui/usePanelRefresh';
-
-import { useAuth } from '../auth/AuthProvider';
 import type { CrmSnapshot, RecordPaymentInput } from '../data/adapter';
-import { takerOf } from '../auth/permissions';
 import { t } from '../lang/lang';
 import { dateISOFromEpoch, type DateISO } from '../logic/dates';
 import { isRealMoney, joinLeftover } from '../logic/joinPay';
 import { waitingOnlineJoins } from '../logic/selfJoin';
-import { startVisiblePoll } from '../logic/visiblePoll';
-import { unpaidForMembership } from '../logic/membership';
 import { formatINR } from '../logic/money';
 import { useCrm } from '../store';
 import { Button, Card, Row, SectionTitle, color, font, space } from '../ui/kit';
 import { navigate } from '../ui/router';
-import { checkBeforeApprove, claimReceipt, markRecorded, paidOnline, type PayRequest } from './payApi';
+import { setStuckPaid, useStuckPaid, type StuckWhy } from './paidStuck';
+import { checkBeforeApprove, claimReceipt, markRecorded, type PayRequest } from './payApi';
 import { onlineReference, receiptMethod } from './payWords';
 import { useDeskPay } from './useDeskPay';
 
-// R-522: was every 2 minutes, also with the tab hidden (720 calls a day per open panel).
-const EVERY_MS = 5 * 60_000;
-
-export type StuckWhy = 'NO_MEMBERSHIP' | 'MORE_THAN_DUE' | 'TEST_MODE' | 'JOIN_NOT_APPROVED' | 'REFUNDED';
+export type { StuckWhy } from './paidStuck';
 
 /** Can this paid request become a receipt by itself? PURE. */
 export function stuckWhy(
@@ -133,47 +124,19 @@ export async function sweepPaid(
   return left;
 }
 
+/** R-775: shows what the panel-wide sweep (paidOnlineJob.tsx) could not make into a receipt. */
 export function PaidOnlineCard() {
-  const { snapshot, today, recordPayment } = useCrm();
-  const session = useAuth().session;
+  const { snapshot } = useCrm();
   const { state, key } = useDeskPay();
   const on = state?.on === true && state.connectOn;
-  const [stuck, setStuck] = useState<{ r: PayRequest; why: StuckWhy }[]>([]);
-  const running = useRef(false);
-  const latest = useRef({ snapshot, today, recordPayment, session });
-  latest.current = { snapshot, today, recordPayment, session };
-
-  const sweep = useCallback(async () => {
-    if (!key || running.current) return;
-    running.current = true;
-    try {
-      const { paid } = await paidOnline(key);
-      const { snapshot: snap, today: day, recordPayment: save, session: who } = latest.current;
-      const unpaid = (id: string) => {
-        const m = snap.memberships.find((x) => x.id === id);
-        return m ? unpaidForMembership(m, snap.payments) : 0;
-      };
-      setStuck(await sweepPaid(key, paid, { snap, unpaid, day, taker: takerOf(who), save }));
-    } catch (e) {
-      console.warn('[pay] paid-online check failed; trying again later', e instanceof Error ? e.message : e);
-    } finally {
-      running.current = false;
-    }
-  }, [key]);
-
-  useEffect(() => {
-    if (!on || !key) return;
-    return startVisiblePoll(sweep, EVERY_MS);
-  }, [on, key, sweep]);
-  // R-561: the top bar's Refresh looks for online payments again too.
-  usePanelRefresh(sweep, on && Boolean(key));
+  const stuck = useStuckPaid();
 
   const savedByHand = async (r: PayRequest) => {
     if (!key) return;
     try {
       const { token } = await claimReceipt(key, r.id);
       if (token) await markRecorded(key, r.id, { token, receiptNo: '' });
-      setStuck((old) => old.filter((x) => x.r.id !== r.id));
+      setStuckPaid((old) => old.filter((x) => x.r.id !== r.id));
     } catch (e) {
       console.warn('[pay] could not mark an online payment as saved', e instanceof Error ? e.message : e);
     }

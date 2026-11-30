@@ -1005,8 +1005,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Pay {amount} to {payee}': '{payee} ko {amount} pay karo',
   'the gym': 'gym',
   'Pay online': 'Online pay',
-  'Paid online, but the receipt was not saved here. It will be made by itself in a minute.':
-    'Online pay ho gaya, par receipt yahan save nahi hui. Ek minute mein apne aap ban jaayegi.',
+  'Paid online, but the receipt was not saved here. It is made by itself within 10 minutes while the admin panel is open.':
+    'Online pay ho gaya, par receipt yahan save nahi hui. Admin panel khula rahe to 10 minute ke andar apne aap ban jaayegi.',
   '{name} needs the member’s mobile number for a payment link. Add it to the member, or show the UPI QR.':
     'Payment link ke liye {name} ko member ka mobile number chahiye. Member mein number daalo, ya UPI QR dikhao.',
   'The payment link could not be made just now. Show the UPI QR instead, or try again.': 'Abhi payment link nahi ban paaya. UPI QR dikhao, ya phir se try karo.',

@@ -8,8 +8,12 @@
  *  - Without one it counts UP; "Stop and save" writes the time and ticks the set.
  *
  * The clock runs on wall time (start stamp + paused total), never on ticks, so a busy
- * frame or a short trip to the background can't make it drift. The workout screen keeps
- * the phone awake, so the countdown's end is never missed while it is open.
+ * frame or a short trip to the background can't make it drift.
+ *
+ * R-775 (D-66): a plank is often done with the phone locked or MettleUp in the background, where
+ * this screen's clock stops. So a running countdown also books a system alert, "Time's up", for its
+ * real end (both phones). Pause, save, close or a new countdown call it off. Coming back after the
+ * end saves the set silently and dates it, and the rest after it, from the real end.
  *
  * LW-18: a plank is done with the phone on the floor. Once the clock has started, a touch on
  * the dimmed area does nothing, and Back or × asks "Stop the timer?" — Keep 0:42 / Discard /
@@ -17,7 +21,7 @@
  * shared one closes on any of the three.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { AppState, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/ui';
@@ -26,8 +30,9 @@ import { success, tap } from '@/lib/haptics';
 import { color, radius, space, type } from '@/theme/tokens';
 
 import { fmtDuration } from '../engine/logTypes';
-import { holdCloseIntent, type HoldCloseSource } from '../services/holdTimerRules';
+import { holdCloseIntent, holdEndedAt, holdEndSound, type HoldCloseSource } from '../services/holdTimerRules';
 import { noteHoldTimer } from '../services/holdTimerState';
+import { cancelHoldEnd, scheduleHoldEnd } from '../services/workoutAlerts';
 import { playWorkoutSound } from '../services/workoutSounds';
 import { Glyph } from './TrackerGlyph';
 
@@ -36,7 +41,8 @@ export interface HoldTimerProps {
   title: string;
   /** Goal time in seconds (countdown), or null for a stopwatch. */
   goalSec: number | null;
-  onSave: (durationSec: number) => void;
+  /** `endedAt`: when a countdown really reached zero (R-775), so a late return does not move the set. */
+  onSave: (durationSec: number, endedAt?: number) => void;
   onClose: () => void;
 }
 
@@ -91,12 +97,32 @@ export function HoldTimerSheet({ visible, title, goalSec, onSave, onClose }: Hol
   const countdown = goal != null;
   const remainingSec = countdown ? Math.max(0, goal - elapsedSec) : 0;
 
-  const save = (sec: number): void => {
+  // R-775: the real end of a running countdown. `pausedMs` holds the time already counted before the
+  // last Resume, so the countdown began, with its pauses taken out, at startedAt - pausedMs.
+  const endsAt = countdown && startedAt != null && goal != null ? holdEndedAt(startedAt - pausedMs, 0, goal) : null;
+  // This sheet's token: its alert is never called off by another sheet, nor this one's by another.
+  const owner = useRef<object>({}).current;
+  // A shown alert is cleared only while the member is in the app; on a locked phone it stays put.
+  useEffect(() => {
+    if (!visible || endsAt == null || goal == null) {
+      void cancelHoldEnd(owner, AppState.currentState === 'active');
+      return;
+    }
+    void scheduleHoldEnd(owner, endsAt, title, goal);
+  }, [visible, endsAt, title, goal, owner]);
+  useEffect(
+    () => () => {
+      void cancelHoldEnd(owner, AppState.currentState === 'active');
+    },
+    [owner],
+  );
+
+  const save = (sec: number, endedAt?: number): void => {
     if (saved.current || sec <= 0) return;
     saved.current = true;
     setStartedAt(null);
     setAsking(false);
-    onSave(sec);
+    onSave(sec, endedAt);
   };
 
   // LW-18: a brushed screen never throws the time away; Back / × ask first.
@@ -107,13 +133,16 @@ export function HoldTimerSheet({ visible, title, goalSec, onSave, onClose }: Hol
   };
   const keepSec = Math.max(1, elapsedSec);
 
-  // Countdown reached zero: bell, buzz, save the goal time.
+  // Countdown reached zero: save the goal time, dated from the real end. The bell and buzz only when
+  // the member is looking at it right then (R-775): after a locked phone the system alert already rang.
   useEffect(() => {
-    if (!countdown || !running || goal == null) return;
+    if (!countdown || !running || goal == null || endsAt == null) return;
     if (elapsedMs >= goal * 1000) {
-      success();
-      playWorkoutSound('rest');
-      save(goal);
+      if (holdEndSound(AppState.currentState, Date.now(), endsAt)) {
+        success();
+        playWorkoutSound('rest');
+      }
+      save(goal, endsAt);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [elapsedMs, countdown, running, goal]);

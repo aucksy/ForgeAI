@@ -33,7 +33,7 @@ afterEach(() => {
 });
 
 describe('R-775 the shared receipt sweep', () => {
-  it.fails('the claim window matches the server (5 minutes)', async () => {
+  it('the claim window matches the server (5 minutes)', async () => {
     const { CLAIM_MS } = await load();
     expect(CLAIM_MS).toBe(5 * 60_000);
     expect(fs.readFileSync(path.resolve(__dirname, '..', '..', '..', '..', 'deploy', 'panel', 'pay.js'), 'utf8')).toMatch(
@@ -41,7 +41,7 @@ describe('R-775 the shared receipt sweep', () => {
     );
   });
 
-  it.fails('sweepSoon runs the registered sweep once, at the earliest asked time', async () => {
+  it('sweepSoon runs the registered sweep once, at the earliest asked time', async () => {
     const { registerPaidSweep, sweepSoon } = await load();
     const sweep = vi.fn();
     const off = registerPaidSweep(sweep);
@@ -56,7 +56,7 @@ describe('R-775 the shared receipt sweep', () => {
     off();
   });
 
-  it.fails('an earlier ask replaces a later one; no sweep registered = nothing runs and nothing throws', async () => {
+  it('an earlier ask replaces a later one; no sweep registered = nothing runs and nothing throws', async () => {
     const { registerPaidSweep, sweepSoon } = await load();
     sweepSoon(10_000);
     expect(() => vi.advanceTimersByTime(20_000)).not.toThrow();
@@ -76,14 +76,14 @@ describe('R-775 the shared receipt sweep', () => {
 });
 
 describe('R-775 where the sweep lives, and the words', () => {
-  it.fails('the panel shell mounts the job; the Today card only reads the shared list', () => {
+  it('the panel shell mounts the job; the Today card only reads the shared list', () => {
     expect(read('CrmApp.tsx')).toMatch(/<PaidOnlineJob\s*\/>/);
     const card = read('pay/PaidOnline.tsx');
     expect(card).not.toMatch(/startVisiblePoll\(/);
     expect(card).toMatch(/useStuckPaid\(/);
   });
 
-  it.fails('a failed save asks for a sweep after the claim ends, and says so truthfully (English and Hinglish)', () => {
+  it('a failed save asks for a sweep after the claim ends, and says so truthfully (English and Hinglish)', () => {
     const sheet = read('pay/CollectOnline.tsx');
     expect(sheet).toMatch(/sweepSoon\(CLAIM_MS \+ 15_000\)/);
     expect(sheet).toContain(NEW_WORDS);
@@ -93,7 +93,7 @@ describe('R-775 where the sweep lives, and the words', () => {
     expect(hi).not.toContain(OLD_WORDS);
   });
 
-  it.fails('the owner is told in What\'s new once the panel is deployed (a pending entry)', () => {
+  it('the owner is told in What\'s new once the panel is deployed (a pending entry)', () => {
     expect(read('logic/whatsNew.ts')).toMatch(/id: 'pending-online-receipts-any-page'/);
   });
 });

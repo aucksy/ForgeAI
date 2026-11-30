@@ -1312,12 +1312,14 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
         visible={timerRow != null}
         title={`${exercise.name} · ${timerRow?.label === 'W' ? 'Warm-up' : `Set ${timerRow?.label ?? ''}`}`}
         goalSec={timerGoal}
-        onSave={(sec) => {
+        onSave={(sec, endedAt) => {
           const key = timerFor;
           setTimerFor(null);
           if (!key) return;
-          completeTimedSet(exercise.key, key, sec);
-          afterTick(exercise.key, key);
+          // R-775: a countdown that ended with the phone locked is dated from its real end, and its
+          // rest starts there too (or is already over), never from the moment the member came back.
+          completeTimedSet(exercise.key, key, sec, endedAt);
+          afterTick(exercise.key, key, endedAt);
         }}
         onClose={() => setTimerFor(null)}
       />

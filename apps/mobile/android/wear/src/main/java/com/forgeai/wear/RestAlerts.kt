@@ -106,11 +106,19 @@ object RestAlerts {
   fun restOver(ctx: Context, r: WatchState.Rest, done: String = "") {
     disarm(ctx)
     cancel(ctx, LIVE_ID)
-    // U-W1 (17 Oct 2026): ALWAYS this app's own buzz, also with its notifications refused (the
-    // Vibrator needs no notification permission). The phone's "Rest is over" is never copied here
-    // (Bridging, tag "rest-over"), so this is the one buzz; the copy was muted while the phone was
-    // in use, which left a member who refused notifications with no buzz at all.
-    buzz(ctx, r.ringThroughDnd)
+    // U-W1 (17 Oct 2026): this app's own buzz, also with its notifications refused (the Vibrator needs
+    // no notification permission). The phone's "Rest is over" is not copied here while this app buzzes
+    // on time (Bridging, tag "rest-over"), so this is the one buzz; the copy was muted while the phone
+    // was in use, which left a member who refused notifications with no buzz at all.
+    // R-775: with no exact alarms and no workout service (RestOnTime.Plan.BRIDGE) the phone's copy is
+    // the on-time buzz; this alarm, come over 10 s late, then posts its card without a second buzz.
+    val plan = plan(ctx)
+    val late = System.currentTimeMillis() - r.endsAt
+    if (RestOnTime.buzzOwn(plan, late)) {
+      buzz(ctx, r.ringThroughDnd)
+    } else {
+      Log.i(TAG, "rest over ${late} ms late with no exact alarm or workout service: card only, the phone's copy buzzed")
+    }
     if (!Bridging.canPost(ctx)) Log.i(TAG, "rest over: buzzed; notifications refused, so no card")
     postOver(ctx, r, done)
   }
@@ -128,11 +136,28 @@ object RestAlerts {
   }
 
   // ------------------------------------------------------------------ alarm
+  /** May this app set exact alarms ("Alarms & reminders")? */
+  private fun exactAllowed(ctx: Context): Boolean = try {
+    val am = ctx.applicationContext.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()
+  } catch (e: Exception) {
+    Log.w(TAG, "exact alarm state unknown", e)
+    false
+  }
+
+  /** R-775: who makes the rest's end come on time now ([RestOnTime]). */
+  fun plan(ctx: Context): RestOnTime.Plan = RestOnTime.plan(exactAllowed(ctx), WorkoutService.running)
+
   fun arm(ctx: Context, endsAt: Long) {
     val app = ctx.applicationContext
     val am = app.getSystemService(Context.ALARM_SERVICE) as AlarmManager
     val pi = endIntent(app, endsAt)
-    val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()
+    val exact = exactAllowed(app)
+    // R-775: the phone's copy of "Rest is over" comes through only in the BRIDGE plan.
+    Bridging.sync(app)
+    // R-775 (D-66): no exact alarms, but the workout's foreground service runs: it times the rest on the
+    // second; the inexact alarm below stays as a backup (WatchState.onAlarm acts once per rest).
+    if (!exact && WorkoutService.timeRest(app, endsAt)) Log.i(TAG, "rest timed by the workout service")
     if (exact) {
       try {
         am.setAlarmClock(AlarmManager.AlarmClockInfo(endsAt, openIntent(app)), pi)
@@ -155,6 +180,7 @@ object RestAlerts {
   }
 
   private fun disarm(ctx: Context) {
+    WorkoutService.clearRest()
     try {
       val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
       am.cancel(endIntent(ctx.applicationContext, 0L))

@@ -18,6 +18,11 @@
  * rest sound, marked Time Sensitive. It has its own loader (NI) used ONLY by the rest functions,
  * so nothing else here (the "Workout in progress" card, reminders, gym asks) wakes up on iPhone.
  * Android never reaches the iPhone path. Design: docs/designs/R-720.md.
+ *
+ * R-775 (D-66): "Time's up" at the end of a plank or other timed-set countdown. The countdown's JS
+ * timer stops when the phone locks or another app is in front, so the end is ONE scheduled system
+ * alert on both phones (Android: N(); iPhone: NI(), the same way as its rest alert), shown only
+ * when MettleUp is not fully open. Design: docs/designs/R-775.md.
  */
 import { AppState, Platform } from 'react-native';
 
@@ -29,11 +34,13 @@ import { liveWorkout } from '../phone/liveWorkout';
 import { useTrackerPrefs } from '../store/trackerPrefsStore';
 import { ALL_DONE_TEXT, clearRestCard, hasRestCard, restEndsWorkout, showRestCard } from './restCard';
 import type { CardDone } from './restDone';
-import { iphoneRestSoundFile, overSoundChannel } from './restSounds';
+import { iphoneRestSoundFile, overSoundChannel, type RestSoundId } from './restSounds';
 
 type NotificationsModule = typeof import('expo-notifications');
 
 const REST_ID = 'forgeai-rest-end';
+/** R-775: the end of a timed-set countdown. */
+export const HOLD_ID = 'forgeai-hold-end';
 const ONGOING_ID = 'forgeai-workout-ongoing';
 const REST_CHANNEL = 'rest-timer';
 const ONGOING_CHANNEL = 'workout-ongoing';
@@ -75,6 +82,125 @@ export function setIphoneNotificationsForTests(m: unknown): void {
   iphoneMod = m as NotificationsModule | null;
 }
 
+/** Tests only: the Android notifications module to use. */
+export function setNotificationsForTests(m: unknown): void {
+  mod = m as NotificationsModule | null;
+}
+
+/**
+ * R-775: the Android channel for "Time's up": the member's own rest-over sound (its channel is made
+ * by the native rest card), buzz only when Workout sounds are off, and the old rest channel on a
+ * build without the rest card. PURE.
+ */
+export function holdChannel(o: { hasCard: boolean; quiet: boolean; restSound: RestSoundId }): string {
+  if (!o.hasCard) return REST_CHANNEL;
+  return o.quiet ? 'rest-over-open' : overSoundChannel(o.restSound);
+}
+
+/** R-775: the words of the countdown's end, the same on both phones. PURE. */
+export function holdAlertWords(name: string, goalSec: number): { title: string; body: string } {
+  return { title: "Time's up", body: `${name}: ${goalSec} s hold time is up.` };
+}
+
+/** R-775 (G2 A4): the sheet whose countdown the scheduled alert belongs to. */
+let holdOwner: object | null = null;
+/** Each schedule or cancel takes a number; an older call that wakes up late does nothing. */
+let holdSeq = 0;
+
+/** The module that posts on this phone: the iPhone's loader or Android's. */
+function holdModule(): NotificationsModule | null {
+  return onIphone() ? NI() : N();
+}
+
+/**
+ * R-775: schedule "Time's up" at the countdown's end, for this sheet (`owner`). A new countdown
+ * replaces the last one. Nothing while a past workout is being edited or logged (no countdown
+ * runs live there), and nothing for an end under a second away (the sheet rings itself).
+ */
+export async function scheduleHoldEnd(owner: object, endsAt: number, name: string, goalSec: number): Promise<void> {
+  const n = holdModule();
+  if (!n) return;
+  const seq = ++holdSeq;
+  holdOwner = owner;
+  try {
+    const store = await import('../store/activeWorkoutStore');
+    if (store.isCorrecting(store.useActiveWorkout.getState())) return;
+  } catch (e) {
+    console.warn('[ForgeErr] hold alert: reading the workout', e);
+  }
+  try {
+    await setupWorkoutAlerts();
+    if (seq !== holdSeq) return;
+    await n.cancelScheduledNotificationAsync(HOLD_ID);
+    if (seq !== holdSeq) return;
+    if (endsAt - Date.now() < 1000) return;
+    const prefs = useTrackerPrefs.getState();
+    const quiet = !prefs.sounds;
+    const words = holdAlertWords(name, goalSec);
+    const data = { kind: 'hold', route: WORKOUT_ROUTE, endsAt };
+    if (onIphone()) {
+      await n.scheduleNotificationAsync({
+        identifier: HOLD_ID,
+        content: {
+          ...words,
+          data,
+          sound: iphoneRestSoundFile(prefs.restSound, quiet),
+          // A timer the member started, as the rest alert (R-720).
+          interruptionLevel: 'timeSensitive',
+        },
+        trigger: { type: n.SchedulableTriggerInputTypes.DATE, date: endsAt },
+      });
+      return;
+    }
+    await n.scheduleNotificationAsync({
+      identifier: HOLD_ID,
+      content: { ...words, data, sound: quiet ? false : 'default', priority: 'max', color: color.accent },
+      trigger: {
+        type: n.SchedulableTriggerInputTypes.DATE,
+        date: endsAt,
+        channelId: holdChannel({ hasCard: hasRestCard(), quiet, restSound: prefs.restSound }),
+      },
+    });
+  } catch (e) {
+    console.warn('[ForgeErr] hold alert: scheduling', e);
+  }
+}
+
+/**
+ * R-775: cancel this sheet's "Time's up" and clear a shown one (paused, saved, closed, or the
+ * countdown ended in the app). Another sheet's alert is left alone. `dismiss` false keeps a shown
+ * one: Android can still run the sheet's clock with the phone locked, and saving the set there must
+ * not pull the alert away a moment after it rang.
+ */
+export async function cancelHoldEnd(owner: object, dismiss = true): Promise<void> {
+  if (holdOwner !== owner) return;
+  const n = holdModule();
+  if (!n) return;
+  ++holdSeq;
+  holdOwner = null;
+  try {
+    await n.cancelScheduledNotificationAsync(HOLD_ID);
+    if (dismiss) await n.dismissNotificationAsync(HOLD_ID);
+  } catch (e) {
+    console.warn('[ForgeErr] hold alert: cancelling', e);
+  }
+}
+
+/** R-775 (G2 A2): a "Time's up" left from an app the system closed would ring later for nothing. */
+async function cancelLeftoverHold(n: NotificationsModule): Promise<void> {
+  try {
+    await n.cancelScheduledNotificationAsync(HOLD_ID);
+  } catch (e) {
+    console.warn('[ForgeErr] hold alert: clearing a leftover one', e);
+  }
+}
+
+/** R-775: "Time's up" shows (and sounds) whenever MettleUp is not fully open. */
+function holdBehaviour(): { shouldShowBanner: boolean; shouldShowList: boolean; shouldPlaySound: boolean; shouldSetBadge: boolean } {
+  const on = AppState.currentState !== 'active';
+  return { shouldShowBanner: on, shouldShowList: on, shouldPlaySound: on, shouldSetBadge: false };
+}
+
 /**
  * The words under "Rest is over", the same on both phones: the next set, or after the last set
  * "All sets done · Finish when ready" (v0.37.1, C9), or "Time for your next set". PURE.
@@ -113,11 +239,13 @@ let iphoneSeq = 0;
 async function setupIphoneAlerts(): Promise<void> {
   const n = NI();
   if (!n) return;
+  await cancelLeftoverHold(n);
   try {
     n.setNotificationHandler({
       handleNotification: async (notification) => {
         const data = notification.request.content.data as { kind?: string; endsAt?: unknown } | null;
         const none = { shouldShowBanner: false, shouldShowList: false, shouldPlaySound: false, shouldSetBadge: false };
+        if (data?.kind === 'hold') return holdBehaviour();
         if (data?.kind !== 'rest') return none;
         let show = true;
         try {
@@ -267,10 +395,13 @@ export function setupWorkoutAlerts(): Promise<void> {
   setupDone = (async () => {
     const n = N();
     if (!n) return;
+    await cancelLeftoverHold(n);
     try {
       n.setNotificationHandler({
         handleNotification: async (notification) => {
           const kind = (notification.request.content.data as { kind?: string } | null)?.kind;
+          // R-775: the countdown's own bell rings when the app is open; otherwise this is the alert.
+          if (kind === 'hold') return holdBehaviour();
           const open = AppState.currentState === 'active';
           if (kind === 'rest' && !open) {
             // Screen off / app in the background: this IS the alert.

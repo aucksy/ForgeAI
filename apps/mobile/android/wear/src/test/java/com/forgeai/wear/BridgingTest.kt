@@ -25,6 +25,14 @@ class BridgingTest {
   }
 
   @Test
+  fun restIsOverComesThroughOnlyWhenTheWatchCannotBeOnTime() {
+    // R-775: no exact alarms and no workout service: the phone's "Rest is over" is the on-time buzz.
+    assertEquals(listOf("rest-card"), Bridging.excludedTags(canPost = true, ownOnTime = false))
+    assertEquals(emptyList<String>(), Bridging.excludedTags(canPost = false, ownOnTime = false))
+    assertEquals(listOf("rest-over", "rest-card"), Bridging.excludedTags(canPost = true, ownOnTime = true))
+  }
+
+  @Test
   fun tagsMatchThePhone() {
     assertEquals("rest-over", Bridging.TAG_OVER)
     assertEquals("rest-card", Bridging.TAG_CARD)

@@ -29,7 +29,10 @@ vi.mock('@/tracker/services/restCard', async (orig) => {
   const real = (await orig()) as typeof import('@/tracker/services/restCard');
   return { ...real, showRestCard: () => false, hasRestCard: () => h.card.has, clearRestCard: () => undefined };
 });
-vi.mock('@/tracker/store/activeWorkoutStore', () => ({ isCorrecting: () => h.correcting.on }));
+vi.mock('@/tracker/store/activeWorkoutStore', () => ({
+  isCorrecting: () => h.correcting.on,
+  useActiveWorkout: { getState: () => ({ editingSessionId: null, pastLog: false }) },
+}));
 
 function fakeNotifications() {
   return {
@@ -93,7 +96,7 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('R-775 hold alert: pure parts', () => {
-  it.fails('words: "Time\'s up", the exercise and the seconds; never "done" or "Tap to rest"', async () => {
+  it('words: "Time\'s up", the exercise and the seconds; never "done" or "Tap to rest"', async () => {
     const m = await load('android');
     const w = m.holdAlertWords('Plank', 60);
     expect(w.title).toBe("Time's up");
@@ -101,7 +104,7 @@ describe('R-775 hold alert: pure parts', () => {
     expect(`${w.title} ${w.body}`).not.toMatch(/done|Tap to rest/i);
   });
 
-  it.fails('channel: the member\'s rest sound; Workout sounds off = buzz only; no rest card = the old rest channel', async () => {
+  it('channel: the member\'s rest sound; Workout sounds off = buzz only; no rest card = the old rest channel', async () => {
     const m = await load('android');
     expect(m.holdChannel({ hasCard: true, quiet: false, restSound: 'forge' })).toBe('rest-over-sound');
     expect(m.holdChannel({ hasCard: true, quiet: false, restSound: 'bell' })).toBe('rest-over-sound-bell');
@@ -109,7 +112,7 @@ describe('R-775 hold alert: pure parts', () => {
     expect(m.holdChannel({ hasCard: false, quiet: false, restSound: 'bell' })).toBe('rest-timer');
   });
 
-  it.fails('holdEndedAt: the real end is start + goal - paused time (examples table)', async () => {
+  it('holdEndedAt: the real end is start + goal - paused time (examples table)', async () => {
     const r = (await import('@/tracker/services/holdTimerRules')) as unknown as {
       holdEndedAt: (startedAt: number, pausedMs: number, goalSec: number) => number;
       holdEndSound: (appState: string, now: number, endedAt: number) => boolean;
@@ -125,7 +128,7 @@ describe('R-775 hold alert: pure parts', () => {
     for (const [goal, paused, end] of table) expect(r.holdEndedAt(t, paused, goal)).toBe(end);
   });
 
-  it.fails('holdEndSound: the in-app bell only in front AND within 2 s of the real end (no bell on return)', async () => {
+  it('holdEndSound: the in-app bell only in front AND within 2 s of the real end (no bell on return)', async () => {
     const r = (await import('@/tracker/services/holdTimerRules')) as unknown as {
       holdEndSound: (appState: string, now: number, endedAt: number) => boolean;
     };
@@ -141,7 +144,7 @@ describe('R-775 hold alert: pure parts', () => {
 });
 
 describe.each(['android', 'ios'] as const)('R-775 hold alert on %s', (os) => {
-  it.fails('a countdown schedules ONE "Time\'s up" at its end, with the rest sound', async () => {
+  it('a countdown schedules ONE "Time\'s up" at its end, with the rest sound', async () => {
     const m = await load(os);
     h.prefs.restSound = 'bell';
     const owner = {};
@@ -164,7 +167,7 @@ describe.each(['android', 'ios'] as const)('R-775 hold alert on %s', (os) => {
     }
   });
 
-  it.fails('Workout sounds off: buzz only (Android: the buzz channel, no sound; iPhone: the silent file)', async () => {
+  it('Workout sounds off: buzz only (Android: the buzz channel, no sound; iPhone: the silent file)', async () => {
     const m = await load(os);
     h.prefs.sounds = false;
     await m.scheduleHoldEnd({}, Date.now() + 30_000, 'Wall sit', 30);
@@ -176,7 +179,7 @@ describe.each(['android', 'ios'] as const)('R-775 hold alert on %s', (os) => {
     }
   });
 
-  it.fails('pause / save / close cancel only the sheet\'s own alert; another sheet\'s cancel does nothing', async () => {
+  it('pause / save / close cancel only the sheet\'s own alert; another sheet\'s cancel does nothing', async () => {
     const m = await load(os);
     const mine = {};
     const other = {};
@@ -189,26 +192,26 @@ describe.each(['android', 'ios'] as const)('R-775 hold alert on %s', (os) => {
     expect(fake.dismissNotificationAsync).toHaveBeenCalledWith('forgeai-hold-end');
   });
 
-  it.fails('a leftover alert from a killed app is cancelled when the alerts are set up', async () => {
+  it('a leftover alert from a killed app is cancelled when the alerts are set up', async () => {
     const m = await load(os);
     await m.setupWorkoutAlerts();
     expect(fake.cancelScheduledNotificationAsync).toHaveBeenCalledWith('forgeai-hold-end');
   });
 
-  it.fails('editing a past workout (isCorrecting): no alert', async () => {
+  it('editing a past workout (isCorrecting): no alert', async () => {
     const m = await load(os);
     h.correcting.on = true;
     await m.scheduleHoldEnd({}, Date.now() + 60_000, 'Plank', 60);
     expect(holdSchedules()).toHaveLength(0);
   });
 
-  it.fails('an end less than a second away: no alert (the sheet\'s bell rings)', async () => {
+  it('an end less than a second away: no alert (the sheet\'s bell rings)', async () => {
     const m = await load(os);
     await m.scheduleHoldEnd({}, Date.now() + 500, 'Plank', 60);
     expect(holdSchedules()).toHaveLength(0);
   });
 
-  it.fails('shown when MettleUp is not fully open; hidden when open (the sheet rings itself)', async () => {
+  it('shown when MettleUp is not fully open; hidden when open (the sheet rings itself)', async () => {
     const m = await load(os);
     await m.setupWorkoutAlerts();
     h.app.currentState = 'background';

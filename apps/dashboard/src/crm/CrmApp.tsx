@@ -59,6 +59,7 @@ import { EntryMachinesScreen } from './ui/screens/EntryMachines';
 import { PayMettleUpScreen } from './ui/screens/PayMettleUp';
 import { MettleUpReceiptScreen } from './ui/screens/MettleUpReceipt';
 import { EntryMachineJob } from './ui/EntryMachineJob';
+import { PaidOnlineJob } from './pay/paidOnlineJob';
 import { MyMembersScreen } from './ui/screens/MyMembers';
 import { TrainersScreen } from './ui/screens/Trainers';
 import { useTrainerAccess } from './ui/TrainerParts';
@@ -329,6 +330,8 @@ export function Routes({ online }: { online: boolean }) {
       <NewGymReady />
       {/* F103 step 2: keeps entry machines in step with sales, renewals and the nightly sweep; nothing without a machine. */}
       {online && !demo && <EntryMachineJob />}
+      {/* R-775 (D-66): online payments become receipts on every page, not only while Today is open. */}
+      {online && !demo && <PaidOnlineJob />}
       {/* F201: asks the gym's server for the AI credits; the floating button and the side panel (owner only). */}
       <AssistantWatch />
       <AssistantFab />

@@ -30,7 +30,7 @@ const PHONE = 'mobile/modules/forge-phone/android/src/main';
 const WEAR = 'mobile/android/wear/src/main/java/com/forgeai/wear';
 
 describe('D-66 family: no promised job waits in a JS timer for the app to go to the background', () => {
-  it.fails('no AppState handler starts a setTimeout when the app goes to the background', () => {
+  it('no AppState handler starts a setTimeout when the app goes to the background', () => {
     const hits: string[] = [];
     for (const f of walk(path.join(MOBILE, 'src'))) {
       const s = fs.readFileSync(f, 'utf8');
@@ -42,7 +42,7 @@ describe('D-66 family: no promised job waits in a JS timer for the app to go to 
     expect(hits).toEqual([]);
   });
 
-  it.fails('the plank countdown schedules a system alert for its end and cancels its own', () => {
+  it('the plank countdown schedules a system alert for its end and cancels its own', () => {
     const s = read('mobile/src/tracker/components/HoldTimerSheet.tsx');
     expect(s).toMatch(/scheduleHoldEnd\(/);
     expect(s).toMatch(/cancelHoldEnd\(/);
@@ -54,7 +54,7 @@ describe('D-66 family: no promised job waits in a JS timer for the app to go to 
     expect(card).toMatch(/afterTick\([^)]*endedAt/);
   });
 
-  it.fails('the quiet install goes to a native alarm; the JS timer is only for builds without it', () => {
+  it('the quiet install goes to a native alarm; the JS timer is only for builds without it', () => {
     const prompt = read('mobile/src/components/UpdatePrompt.tsx');
     expect(prompt).toMatch(/armQuietInstall\(/);
     expect(prompt).not.toMatch(/setTimeout\(installDownloadedQuietly/);
@@ -67,7 +67,7 @@ describe('D-66 family: no promised job waits in a JS timer for the app to go to 
     expect(read(`${PHONE}/java/com/forgeai/phone/QuietInstall.kt`)).toMatch(/DELAY_MS\s*=\s*15\s*\*\s*60\s*\*\s*1000L/);
   });
 
-  it.fails('the watch times a rest inside its workout service when exact alarms are off', () => {
+  it('the watch times a rest inside its workout service when exact alarms are off', () => {
     expect(exists(`${WEAR}/RestOnTime.kt`)).toBe(true);
     expect(read(`${WEAR}/RestOnTime.kt`)).toMatch(/LATE_MS\s*=\s*10_000L/);
     expect(read(`${WEAR}/WorkoutService.kt`)).toMatch(/fun timeRest\(/);
@@ -75,7 +75,7 @@ describe('D-66 family: no promised job waits in a JS timer for the app to go to 
     expect(read(`${WEAR}/Bridging.kt`)).toMatch(/fun excludedTags\(canPost: Boolean, ownOnTime: Boolean/);
   });
 
-  it.fails('the panel receipt sweep is mounted by the panel shell, never only by one page', () => {
+  it('the panel receipt sweep is mounted by the panel shell, never only by one page', () => {
     expect(read('dashboard/src/crm/CrmApp.tsx')).toMatch(/<PaidOnlineJob\s*\/>/);
     expect(read('dashboard/src/crm/pay/PaidOnline.tsx')).not.toMatch(/startVisiblePoll\(/);
     expect(read('dashboard/src/crm/pay/paidOnlineJob.tsx')).toMatch(/startVisiblePoll\(/);
@@ -89,20 +89,20 @@ describe('R-775 quiet install plan (PURE)', () => {
       quietInstallPlan: (st: string, o: { play: boolean; workoutOpen: boolean; native: boolean }) => Plan;
     };
 
-  it.fails('away: the native alarm is armed only for a Play copy with no workout open', async () => {
+  it('away: the native alarm is armed only for a Play copy with no workout open', async () => {
     const { quietInstallPlan } = await load();
     expect(quietInstallPlan('background', { play: true, workoutOpen: false, native: true })).toEqual({ native: true, timer: false });
     expect(quietInstallPlan('background', { play: true, workoutOpen: true, native: true })).toEqual({ native: false, timer: false });
     expect(quietInstallPlan('background', { play: false, workoutOpen: false, native: true })).toEqual({ native: false, timer: false });
   });
 
-  it.fails('back in front: the native alarm is called off; inactive (a pop-up over the app) changes nothing', async () => {
+  it('back in front: the native alarm is called off; inactive (a pop-up over the app) changes nothing', async () => {
     const { quietInstallPlan } = await load();
     expect(quietInstallPlan('active', { play: true, workoutOpen: false, native: true })).toEqual({ native: false, timer: false });
     expect(quietInstallPlan('inactive', { play: true, workoutOpen: false, native: true })).toEqual({ native: null, timer: false });
   });
 
-  it.fails('an older build without the native piece keeps the JS timer as before', async () => {
+  it('an older build without the native piece keeps the JS timer as before', async () => {
     const { quietInstallPlan } = await load();
     expect(quietInstallPlan('background', { play: true, workoutOpen: false, native: false })).toEqual({ native: null, timer: true });
     expect(quietInstallPlan('background', { play: true, workoutOpen: true, native: false })).toEqual({ native: null, timer: false });

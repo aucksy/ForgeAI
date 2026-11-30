@@ -820,4 +820,13 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
       },
     ],
   },
+  {
+    // R-775 (D-66, T125), 1 Dec 2026: moves to ADMIN_NEWS at the next admin panel deploy.
+    id: 'pending-online-receipts-any-page',
+    lines: [
+      {
+        text: 'When a member pays a payment link later, for example from home, the receipt is now made by itself while any page of the admin panel is open. Before, it waited until someone opened Today.',
+      },
+    ],
+  },
 ];

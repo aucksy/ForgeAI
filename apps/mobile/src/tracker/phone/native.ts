@@ -75,6 +75,11 @@ export interface ForgePhone {
   playUpdateStart?(): Promise<'accepted' | 'declined' | 'unavailable' | 'failed'>;
   /** R-260: install the downloaded update (the app restarts into it). */
   playUpdateFinish?(): boolean;
+  /**
+   * R-775 (D-66): true books Android's own alarm to install a finished Play download 15 minutes after
+   * the app left the screen (it fires even with MettleUp paused); false calls it off. Absent before it.
+   */
+  playUpdateQuietInstall?(allowed: boolean): boolean;
   addListener(event: 'onPlayUpdate', cb: (e: { status: PlayUpdateStatus }) => void): { remove: () => void };
 }
 

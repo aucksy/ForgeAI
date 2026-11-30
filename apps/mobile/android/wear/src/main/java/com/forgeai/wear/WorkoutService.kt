@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.ServiceCompat
 
@@ -21,8 +22,10 @@ import androidx.core.app.ServiceCompat
  * shape Google documents for a workout app on Wear OS: the Ongoing Activity keeps the app visible
  * instead of the watch face ("Prevent returning to the watch face", always-on guide), and Health
  * Services' "App structure" puts it in a foreground service for the whole workout because the screen
- * may turn off and the activity stop. It does nothing else: no wake lock, no sensor, no timer, so the
- * watch sleeps as normal; only the process is kept.
+ * may turn off and the activity stop. Otherwise the watch sleeps as normal; only the process is kept.
+ * R-775 (D-66): the one exception: with "Alarms & reminders" off it times each rest's end itself
+ * ([timeRest]), holding a partial wake lock for that rest's length + 5 s only, so the end buzz comes on
+ * time with the screen off or another watch app up (the inexact alarm could be minutes late).
  *
  * Started only while MettleUp's screen is up ([WorkoutLive.KeepAlive]: Android refuses a foreground
  * service started from the background) with startService, so a refused start never crashes the app
@@ -45,6 +48,58 @@ class WorkoutService : Service() {
     }
   }
 
+  /** R-775: the rest this service times ([timeRest]); 0 = none. Main thread only. */
+  private var restEnds = 0L
+  private var restLock: PowerManager.WakeLock? = null
+
+  private val restEnd = Runnable {
+    val ends = restEnds
+    restEnds = 0L
+    if (ends > 0L) {
+      Log.i(TAG, "rest end timed by the workout service (${System.currentTimeMillis() - ends} ms after)")
+      WatchState.onAlarm(applicationContext, ends)
+    }
+    releaseRestLock()
+  }
+
+  private fun timeRestHere(endsAt: Long) {
+    if (self !== this) return // posted just before the service stopped: the backup alarm has it
+    main.removeCallbacks(restEnd)
+    releaseRestLock()
+    val wait = endsAt - System.currentTimeMillis()
+    restEnds = endsAt
+    if (wait > 0L) {
+      // The CPU sleeps with the screen off and a Handler's clock stops with it: a partial wake lock for
+      // the rest's length + 5 s keeps it going (only with exact alarms off, only during a workout).
+      try {
+        restLock = (getSystemService(Context.POWER_SERVICE) as PowerManager)
+          .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "mettleup:rest-on-time")
+          .apply {
+            setReferenceCounted(false)
+            acquire(wait + 5_000L)
+          }
+      } catch (e: Exception) {
+        Log.w(TAG, "no wake lock for the rest", e)
+      }
+    }
+    main.postDelayed(restEnd, maxOf(0L, wait))
+  }
+
+  private fun clearRestHere() {
+    main.removeCallbacks(restEnd)
+    restEnds = 0L
+    releaseRestLock()
+  }
+
+  private fun releaseRestLock() {
+    try {
+      restLock?.let { if (it.isHeld) it.release() }
+    } catch (e: Exception) {
+      Log.w(TAG, "rest wake lock not released", e)
+    }
+    restLock = null
+  }
+
   override fun onBind(intent: Intent?): IBinder? = null
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -60,7 +115,15 @@ class WorkoutService : Service() {
     try {
       val type = if (Build.VERSION.SDK_INT >= WorkoutLive.KeepAlive.HEALTH_TYPE_SDK) ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH else 0
       ServiceCompat.startForeground(this, WorkoutLive.ID, n, type)
+      val was = running
       running = true
+      self = this
+      if (!was) {
+        // R-775: the watch can now time a rest itself; the phone's "Rest is over" copy stays off, and a
+        // rest already running is timed here from now on.
+        Bridging.sync(this)
+        WatchState.rest(this)?.let { r -> if (r.endsAt > System.currentTimeMillis()) RestAlerts.arm(this, r.endsAt) }
+      }
     } catch (e: Exception) {
       // Heart rate refused (the health type needs it on Android 14+) or a background start refused:
       // the plain notice WorkoutLive posted stays, as before R-297.
@@ -77,8 +140,13 @@ class WorkoutService : Service() {
 
   override fun onDestroy() {
     main.removeCallbacks(capCheck)
+    // R-775: a rest timed here falls back to its inexact alarm (always set as the backup), and the
+    // phone's "Rest is over" copy is let through again if the watch cannot be on time now.
+    clearRestHere()
+    if (self === this) self = null
     if (running) {
       running = false
+      Bridging.sync(this)
       // DETACH, not REMOVE: a workout still open keeps its notice (and watch-face icon) without the
       // service; WorkoutLive.sync(false) cancels it when the workout really ends.
       try {
@@ -97,6 +165,28 @@ class WorkoutService : Service() {
     @Volatile
     var running = false
       private set
+
+    /** The running service, for [timeRest]. */
+    @Volatile
+    private var self: WorkoutService? = null
+
+    /**
+     * R-775 (D-66): time a rest's end on the second while the workout's foreground service runs (with
+     * "Alarms & reminders" off the end alarm is inexact and can come minutes late). A new rest replaces
+     * the last. False = no service running: the caller keeps the alarm alone.
+     */
+    fun timeRest(ctx: Context, endsAt: Long): Boolean {
+      val s = self ?: return false
+      if (!running) return false
+      s.main.post { s.timeRestHere(endsAt) }
+      return true
+    }
+
+    /** R-775: the rest ended, was skipped or cleared: no timed end, no wake lock. */
+    fun clearRest() {
+      val s = self ?: return
+      s.main.post { s.clearRestHere() }
+    }
 
     fun start(ctx: Context) {
       try {

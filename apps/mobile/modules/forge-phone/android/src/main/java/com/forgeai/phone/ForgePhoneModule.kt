@@ -60,6 +60,13 @@ class ForgePhoneModule : Module() {
       PlayUpdate.finish(c)
     }
 
+    // R-775: true books the quiet install 15 minutes from now (Android's alarm, runs with the app paused);
+    // false calls it off. See QuietInstall.kt.
+    Function("playUpdateQuietInstall") { allowed: Boolean ->
+      val c = ctx ?: return@Function false
+      QuietInstall.arm(c, allowed)
+    }
+
     // ---------------------------------------------------------------- a shared export (v0.28.0)
     // The app already running: Android hands the share to onNewIntent; JS takes it on the event.
     OnNewIntent { intent ->
