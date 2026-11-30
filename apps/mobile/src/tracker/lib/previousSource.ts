@@ -25,6 +25,12 @@ import { MONTH_NAMES } from './months';
 export interface SourceLine {
   text: string;
   spoken: string;
+  /**
+   * R-750 G5 (picture check, 1 Dec 2026): how many lines the card may draw before "…". The carried line ("Your Barbell
+   * Bench Press · 24 Nov: 8, 8, 8, 8 reps") lost its "reps" on two lines, leaving numbers with no label; it may take 3.
+   * Unset = 2 (the "Previous: ..." lines, R-637).
+   */
+  maxLines?: number;
 }
 
 /** "3 October", or "3 October 2025" when it isn't this year — the spoken day. PURE. */
@@ -214,5 +220,5 @@ export function startFromLine(sf: DraftExercise['startFrom'] | null | undefined,
     said = what.replace(/ × /g, ' for ');
   }
   const day = tinyDateWithYear(sf.dateISO, today);
-  return { text: `Your ${sf.name} · ${day}: ${what}`, spoken: `Your ${sf.name} from ${spokenDay(sf.dateISO, today)}: ${said}` };
+  return { text: `Your ${sf.name} · ${day}: ${what}`, spoken: `Your ${sf.name} from ${spokenDay(sf.dateISO, today)}: ${said}`, maxLines: 3 };
 }

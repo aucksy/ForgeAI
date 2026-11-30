@@ -304,6 +304,11 @@ describe('R-750 the line and the switch', () => {
     expect(line({ previousSets: [], startFrom: sf(true) })?.spoken).toBe('Your Bench Press from 26 November: 60 kg for 8, 8, 7');
   });
 
+  it('the carried line may take three lines before "…"; "Previous: ..." keeps two (picture 05 lost "reps")', () => {
+    expect(line({ previousSets: [], startFrom: sf(false) })?.maxLines).toBe(3);
+    expect(line({ previousSets: [{ weightKg: 40, reps: 8 }], lastFrom: { dateISO: DAY, name: null }, startFrom: sf(true) })?.maxLines).toBeUndefined();
+  });
+
   it('never both lines: a card with its own PREVIOUS shows only "Previous: ..."', () => {
     const got = line({ previousSets: [{ weightKg: 40, reps: 8 }], lastFrom: { dateISO: DAY, name: null }, startFrom: sf(true) });
     expect(got?.text).toBe('Previous: 26 Nov');

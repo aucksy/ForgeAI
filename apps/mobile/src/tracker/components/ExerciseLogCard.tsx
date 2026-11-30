@@ -662,7 +662,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
         {sourceLine && !compact ? (
           <Text
             accessibilityLabel={sourceLine.spoken}
-            numberOfLines={2}
+            numberOfLines={sourceLine.maxLines ?? 2}
             style={{ flexShrink: 1, fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted }}
           >
             {shownSourceText(sourceLine.text)}
