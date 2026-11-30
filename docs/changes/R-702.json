@@ -18,14 +18,15 @@
   "project_path": "",
   "dark": false,
   "file_boundary": [
-    "apps/mobile/src/app/library/new.tsx (onSave only: the busy state is cleared on every path that keeps the screen open)",
-    "apps/mobile/src/cloud/limitsFlag.ts (a QA-build-only stand-in that arms the own-exercise limit; members never meet it)",
-    "apps/mobile/test/library/r702SaveAfterLimit.test.tsx (new)",
-    "apps/mobile/test/lib/r702BusyReset.test.ts (new: runs the ratchet on worked examples)",
+    "apps/mobile/src/app/library/new.tsx (onSave and the clean-up effect only)",
+    "apps/mobile/src/tracker/exerciseSaveEnd.ts (new, a pure function pulled out of the save handler)",
+    "apps/mobile/test/library/r702-save-after-limit.test.ts (new, vitest)",
     "scripts/ci/busy_reset_ratchet.py (new)",
-    "scripts/ci/busy-reset-baseline.json (new)",
-    ".github/workflows/ci.yml (one step beside the silent catch ratchet)",
+    "scripts/ci/busy-reset-baseline.json (new, a named list of file and function pairs)",
+    "scripts/ci/test_busy_reset_ratchet.py (new, Python unittest on worked examples)",
+    ".github/workflows/ci.yml (two steps beside the silent catch ratchet)",
     "apps/mobile/qa/uat-rel-r702-limit.yaml (new phone flow and pictures)",
+    "apps/mobile/qa/run-device-qa.sh (one new part with its uat_flow line)",
     "docs/changes/R-702.json",
     "docs/designs/R-702.md"
   ],
@@ -39,13 +40,13 @@
       "evidence": "docs/designs/R-702.md",
       "checks": {
         "moment": "A member adding an exercise the library does not have, often mid-workout from the exercise picker, phone in one hand between sets (60-90 s, sweaty hands, one glance). They typed a name and picked muscles and want one tap on Save and to be back on the workout. A Save that keeps spinning reads as 'the app froze' and costs them the typing.",
-        "picture": "Today: New exercise with the form filled, the free-limit pop-up closed, and Save grey with its spinner for good. After: the same screen with Save back to its normal colour and label and the form unchanged; tapping it again shows the pop-up again. Nothing else on the screen changes. Taken by the new phone flow apps/mobile/qa/uat-rel-r702-limit.yaml on his phone size and the largest text, with the limit armed by a QA-build-only stand-in in reachedLimit (apps/mobile/src/cloud/limitsFlag.ts, the same style as qaFindAnswer and qaRead); before pictures from the same flow on 506410792.",
+        "picture": "Today: New exercise filled in, the limit pop-up closed with Not now, Save grey with its spinner for good. After: the same screen with Save in its normal colour and label and the form unchanged; while the pop-up is open Save stays grey behind it. Nothing else changes. Taken by the new flow apps/mobile/qa/uat-rel-r702-limit.yaml (a new part in run-device-qa.sh) on his phone size and the largest text, with the limit armed by the existing QA link mettleup://qa-plan?gate=1&day=31 after 7 own exercises are made, ending with qa-plan?reset=1; before pictures from the same flow on 506410792.",
         "leader": ""
       }
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Three fresh readers on docs/designs/R-702.md, 41 findings, all folded into the note (one round, review stopping rule). Newcomer, 15: the clean-up reads savingRef so a finally would delete a saved photo; the pop-up is not awaited; an existing QA plan link arms the limit; mark only checks that fail today; how the check counts and who lowers it; narrow the promise to New exercise; a glossary; an outcome per life event; how a member gets under the limit; exact button names See MettleUp Plus and Not now; must-NOT-see lines; the photo-only form; one phase order; corrected counts (168, 23, line 343); Could not save logs nothing; files outside this copy named. Critic, 14: a separate saved mark; router.push is not leaving; drop the new limit switch; the runner needs a uat_flow line; tests are vitest with it.fails and no render tests; the check keeps a named list lowered by hand; no delete on the phone, only merge; imported routines and gym plans count toward 7 and bypass the limit; the .then navigation case; a tap while the pop-up is open replaces the question; navigation that throws after create; a bought-then-back step; the real CI workflow path; the check's own Python test. Promises, 12: saved photo deleted when a step after create fails; drop the switch and keep the limitsFlag promise; Pay twice may make two payment links; Place order twice before 0020; Place order can spin for good; Save re-enabled behind the open pop-up; search every promise file for the limit (done, section 8: none mention it beyond the plan and help words, kept exactly); merge is the only way under the limit; reuse planWords wording; leaked picks are deleted by the fix; the flow never taps Buy and ends with reset; limit words kept. What changed: picks A to L of the main chat (wait for the pop-up, saved mark, leaving rule, the QA link instead of a switch with limitsFlag.ts out of the boundary and run-device-qa.sh in, vitest with a pure function, a named-list check with its Python test in ci.yml, Could not save logs, merge path and H1, three new fix-queue items R702-Q1 to Q3, narrowed promise and H2, the promise search, the wording fixes). Each pick is marked in the note for review."
     },
     "G3_tests_first": {
       "done": false,
@@ -97,6 +98,12 @@
       "date": "2026-11-30",
       "by": "helper of chat 939ae594",
       "note": "docs/designs/R-702.md written"
+    },
+    {
+      "gate": "G2_goldfish",
+      "date": "2026-11-30",
+      "by": "helper of chat 939ae594",
+      "note": "41 findings from three readers folded into the note; picks A to L"
     }
   ],
   "escapes": [],
