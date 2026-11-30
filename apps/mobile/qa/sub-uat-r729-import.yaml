@@ -9,6 +9,14 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Workout$"
     index: 0
+# A second call finds the tab still scrolled down to its last routine (run 46467040769 failed there), so look
+# up first, then down.
+- scrollUntilVisible:
+    element: "Find a plan"
+    direction: UP
+    centerElement: true
+    timeout: 15000
+    optional: true
 - scrollUntilVisible:
     element: "Find a plan"
     centerElement: true
