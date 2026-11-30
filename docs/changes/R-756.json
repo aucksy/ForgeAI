@@ -55,8 +55,8 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "On main in 4a4370bd2. CI run 46494018186, job database (142113918597): every step green; the log reads 'ok supabase/tests/0055_pass_members.sql: RESULT PASS (20 checks)'. Red before: run 46485375235 (check 4plan only).",
       "checks": {
         "iphone_build": "not owed: iPhone tag none"
       }
