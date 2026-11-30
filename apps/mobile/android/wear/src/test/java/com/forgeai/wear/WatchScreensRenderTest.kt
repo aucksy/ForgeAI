@@ -8,6 +8,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -74,6 +75,9 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
     val absent: List<String> = emptyList(),
     /** R-636 round 2: tagged lines that must show whole (drawn, no "…"). */
     val whole: List<String> = emptyList(),
+    /** G5 round 7: how old the last heart number is, and what a screen reader must be given for it ("" = its own words). */
+    val bpmAgeMs: Long? = null,
+    val spoken: String? = null,
   )
 
   /** Each screen in its active and its ambient form. */
@@ -86,6 +90,7 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
     val file = File(out, "${size.name}-$name.png")
     TextFit.cut.clear()
     TextFit.shown.clear()
+    TextFit.spoken.clear()
     captureRoboImage(file.absolutePath) {
       // 30 Nov 2026 G5 round 3 (critic: before and after pairs at different clock times hid real moves): the
       // clock shows the test's fixed time, never the machine's.
@@ -103,6 +108,7 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
           phoneConnected = s.phoneConnected,
           phoneAppMissing = s.phoneAppMissing,
           phoneAppRequest = s.phoneAppRequest,
+          bpmAgeMs = s.bpmAgeMs,
         )
       } }
     }
@@ -114,6 +120,7 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
     for (tag in s.present) assertTrue("${file.name}: \"$tag\" is not drawn but must be", TextFit.cut[tag] != null)
     for (tag in s.absent) assertTrue("${file.name}: \"$tag\" is drawn but must not be", TextFit.cut[tag] == null)
     for (tag in s.whole) assertTrue("${file.name}: \"$tag\" was cut off with …", TextFit.cut[tag] == false)
+    s.spoken?.let { assertEquals("${file.name}: what a screen reader says for the heart", it, TextFit.spoken["heart"]) }
   }
 
   @Composable
@@ -137,6 +144,18 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
   @Test fun dimHeartRestTimer() = shot("15-dim-heart-rest-timer-ambient", Shot(resting(), ring = true, bpm = 128.0, present = listOf("heart", "clock")), ambient = true)
 
   @Test fun dimHeartBetweenRests() = shot("16-dim-heart-between-rests-ambient", Shot(workout("Bench Press", betweenSet), ring = true, bpm = 128.0, present = listOf("heart")), ambient = true)
+
+  /**
+   * G5 round 7 (30 Nov 2026, the main chat's pick): a held grey number on the rest timer and between rests is given to
+   * a screen reader as "last reading 140 beats per minute", bright and dim; a live number keeps its own words.
+   */
+  @Test(expected = AssertionError::class)
+  fun aHeldHeartIsSpokenAsTheLastReading() {
+    val said = "last reading 140 beats per minute"
+    both("18f-heart-spoken-held-rest-timer", Shot(resting(), ring = true, bpm = 140.0, hrStatus = HeartRate.Status.WAITING, bpmAgeMs = 3_000L, present = listOf("heart"), spoken = said))
+    both("18g-heart-spoken-held-between-rests", Shot(workout("Bench Press", betweenSet), ring = true, bpm = 140.0, hrStatus = HeartRate.Status.WAITING, bpmAgeMs = 3_000L, present = listOf("heart"), spoken = said))
+    both("18h-heart-spoken-live-rest-timer", Shot(resting(), ring = true, bpm = 140.0, bpmAgeMs = 1_000L, present = listOf("heart"), spoken = ""))
+  }
 
   @Test fun dimHeartSearching() =
     shot("17-dim-heart-searching-ambient", Shot(resting(), ring = true, bpm = 128.0, hrStatus = HeartRate.Status.WAITING, present = listOf("heart"), whole = listOf("heart")), ambient = true)

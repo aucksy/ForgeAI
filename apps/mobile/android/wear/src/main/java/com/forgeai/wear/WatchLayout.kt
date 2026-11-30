@@ -432,6 +432,9 @@ object WatchCopy {
    * as searching (WAITING): the number grey for the hold, then "Finding…", never the live colour for a pulse that is
    * not coming. With no number before the 0s nothing changes.
    */
+  /** R-636 G5 round 7 (tests first, not used yet): what a screen reader says for [line]; null = its own words. */
+  fun heartSpoken(line: HeartLine): String? = null
+
   fun shownStatus(measuring: Boolean, status: HeartRate.Status, hold: HeartHold = HeartHold()): HeartRate.Status = when {
     !measuring && status != HeartRate.Status.NO_SENSOR -> HeartRate.Status.UNAVAILABLE
     status == HeartRate.Status.READING && hold.zero && hold.bpm != null -> HeartRate.Status.WAITING

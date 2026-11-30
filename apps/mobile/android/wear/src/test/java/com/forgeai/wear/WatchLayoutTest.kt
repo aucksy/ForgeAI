@@ -589,6 +589,50 @@ class WatchLayoutTest {
     assertEquals(HeartRate.Status.WAITING, WatchCopy.shownStatus(true, HeartRate.Status.WAITING, h))
   }
 
+  /**
+   * R-636 G5 round 7 (30 Nov 2026, the main chat's word pick; the owner lets Claude decide UX): the words while the
+   * sensor looks for a pulse are "Reading…" (was "Finding…": the fresh reviewers could not tell what was being found),
+   * bright and dim, and after a held number runs out. Off the body keeps "Check strap"; the number, the dash and the
+   * no-line cases are unchanged.
+   */
+  @Test(expected = AssertionError::class)
+  fun theSearchingWordsAreReading() {
+    val hold = WatchCopy.HEART_HOLD_MS
+    for (dim in listOf(false, true)) {
+      assertEquals("dim=$dim", WatchCopy.HeartLine("♥ Reading…", true), WatchCopy.heartLine(true, HeartRate.Status.WAITING, null, dim))
+      assertEquals("dim=$dim", WatchCopy.HeartLine("♥ Reading…", true), WatchCopy.heartLine(true, HeartRate.Status.WAITING, 140.0, dim, hold + 1))
+      assertEquals("dim=$dim", WatchCopy.HeartLine("♥ Reading…", true), WatchCopy.heartLine(true, HeartRate.Status.READING, 140.0, dim, hold + 1))
+      assertEquals("dim=$dim", WatchCopy.HeartLine("♥ Check strap", true), WatchCopy.heartLine(true, HeartRate.Status.OFF_WRIST, 140.0, dim))
+      assertEquals("dim=$dim", WatchCopy.HeartLine("♥ 140", false), WatchCopy.heartLine(true, HeartRate.Status.READING, 140.0, dim, 1_000L))
+    }
+    assertEquals(WatchCopy.HeartLine("♥ —", true), WatchCopy.heartLine(true, HeartRate.Status.UNAVAILABLE, null, false))
+    assertEquals(null, WatchCopy.heartLine(true, HeartRate.Status.UNAVAILABLE, null, true))
+  }
+
+  /**
+   * R-636 G5 round 7 (30 Nov 2026, the main chat's pick; G5 round 6 wrote down that TalkBack read a held grey number
+   * like a live one): a screen reader says "last reading 140 beats per minute" for a held number, so a member who
+   * cannot see the grey hears that it is not live. A live number, the searching words, "Check strap" and the dash keep
+   * what they say today (no words of their own: null).
+   */
+  @Test(expected = AssertionError::class)
+  fun aHeldNumberIsSpokenAsTheLastReading() {
+    val hold = WatchCopy.HEART_HOLD_MS
+    for (dim in listOf(false, true)) {
+      val held = WatchCopy.heartLine(true, HeartRate.Status.WAITING, 140.0, dim, 3_000L)!!
+      assertEquals("dim=$dim", "last reading 140 beats per minute", WatchCopy.heartSpoken(held))
+      val live = WatchCopy.heartLine(true, HeartRate.Status.READING, 140.0, dim, 1_000L)!!
+      assertEquals("dim=$dim", null, WatchCopy.heartSpoken(live))
+      assertEquals("dim=$dim", null, WatchCopy.heartSpoken(WatchCopy.heartLine(true, HeartRate.Status.WAITING, 140.0, dim, hold + 1)!!))
+      assertEquals("dim=$dim", null, WatchCopy.heartSpoken(WatchCopy.heartLine(true, HeartRate.Status.OFF_WRIST, null, dim)!!))
+    }
+    assertEquals(null, WatchCopy.heartSpoken(WatchCopy.heartLine(true, HeartRate.Status.UNAVAILABLE, null, false)!!))
+    // A number after a 0 with the sensor still saying it reads is held too (G5 round 6): the same words.
+    val zero = HeartHold().reading(128.0, 5_000L).reading(0.0, 6_000L)
+    val shown = WatchCopy.heartLine(true, WatchCopy.shownStatus(true, HeartRate.Status.READING, zero), zero.bpm, false, zero.ageMs(6_500L))!!
+    assertEquals("last reading 128 beats per minute", WatchCopy.heartSpoken(shown))
+  }
+
   // ---------------------------------------------------------------- UAT 1 Nov 2026
 
   @Test

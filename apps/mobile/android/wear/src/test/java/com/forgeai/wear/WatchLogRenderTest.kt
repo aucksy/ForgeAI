@@ -63,6 +63,8 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     val fullHeart: Boolean = false,
     /** The one case with no room (largest text, inside the ring, "Check strap"): the clock may give a little, never below the normal size. */
     val clockMayGive: Boolean = false,
+    /** G5 round 7: what a screen reader must be given for the heart line ("" = its own words, a live number). */
+    val spoken: String? = null,
   )
 
   private fun both(name: String, s: Shot) {
@@ -74,6 +76,7 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     val file = File(out, "${size.name}-$name.png")
     TextFit.cut.clear()
     TextFit.size.clear()
+    TextFit.spoken.clear()
     captureRoboImage(file.absolutePath) {
       Scaled(s.fontScale) {
         WatchScreen(
@@ -113,6 +116,7 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     for (tag in whole) assertTrue("${file.name}: \"$tag\" was cut off with …", TextFit.cut[tag] == false)
     for (tag in absent) assertTrue("${file.name}: \"$tag\" is drawn but must not be", TextFit.cut[tag] == null)
     for (tag in s.present) assertTrue("${file.name}: \"$tag\" is not drawn but must be", TextFit.cut[tag] != null)
+    s.spoken?.let { assertEquals("${file.name}: what a screen reader says for the heart", it, TextFit.spoken["heart"]) }
   }
 
   /**
@@ -324,6 +328,18 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
       val tag = "L41-top-row-${if (rest) "rest" else "set"}-$name${if (scale > 1f) "-largest-text" else ""}"
       both(tag, Shot(snap, bpm = bpm, ring = rest, status = status, fontScale = scale, present = listOf("heart", "clock"), whole = listOf("heart"), steadyRow = true, fullHeart = status == HeartRate.Status.READING, clockMayGive = rest && status == HeartRate.Status.OFF_WRIST))
     }
+  }
+
+  /**
+   * G5 round 7 (30 Nov 2026, the main chat's pick): a held grey number is given to a screen reader as "last reading 140
+   * beats per minute", on the next-set screen and the rest screen, bright and dim; a live number keeps its own words.
+   */
+  @Test(expected = AssertionError::class)
+  fun aHeldHeartIsSpokenAsTheLastReading() {
+    val said = "last reading 140 beats per minute"
+    both("L42-heart-spoken-held", Shot(nextSet(), bpm = 140.0, status = HeartRate.Status.WAITING, bpmAgeMs = 3_000L, present = listOf("heart"), spoken = said))
+    both("L42-heart-spoken-rest-held", Shot(resting(), bpm = 140.0, ring = true, status = HeartRate.Status.WAITING, bpmAgeMs = 3_000L, present = listOf("heart"), spoken = said))
+    both("L42-heart-spoken-live", Shot(nextSet(), bpm = 140.0, status = HeartRate.Status.READING, bpmAgeMs = 1_000L, present = listOf("heart"), spoken = ""))
   }
 
   @Test fun dimHeartRateNone() = shot("L32-dim-heart-rate-none-ambient", Shot(nextSet(), bpm = null, absent = listOf("heart")), ambient = true)
