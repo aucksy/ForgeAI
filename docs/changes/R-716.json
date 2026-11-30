@@ -90,7 +90,7 @@
       "checks": {
         "life_events": "Not run: R-716's own screen change (the iPhone lock sheet) cannot be reached while Plus is off; the rest are app settings and system questions.",
         "regression_30d": "iPhone runs 46393226788 and 46459442317: first screens (all tabs and Settings) and one full workout by Maestro green. Later runs 46475102279 and 46500608711 failed in ios-first-screens / ios-full-workout steps owned by R-720/R-721 flow changes (welcome not seen after Skip; 'Skip rest' not visible after the in-use close), not R-716 files.",
-        "untested_neighbours": "Save to phone gallery on the iPhone simulator. Run 46459442317 went green but saved nothing (simulator log success=NO; the text tap missed Save Image): fixed in 75ad5dac9 (tap by place). Run 46475102279: saved (simulator log 'did complete activity ... SaveToCameraRoll (success=YES)'), the iPhone asked with our add-to-photos line (ios-24), app still running, no error line. The test now also requires the iPhone Photos count to rise by one (e8f6cc60e, af2f6801b, fca9c3db4), and ios.yml now fails the run when this flow fails (c49d15b8e; before that, run 46484165807 was green with the flow failed). Run 46500608711 was correctly red: Photos' welcome page hid the count (test fault, not app). Count proof run pending. (Earlier note naming 46404098418 was wrong: that run was never the gallery proof.)",
+        "untested_neighbours": "Save to phone gallery on the iPhone simulator. Run 46459442317 went green but saved nothing (simulator log success=NO; the text tap missed Save Image): fixed in 75ad5dac9 (tap by place). Run 46475102279: saved (simulator log 'did complete activity ... SaveToCameraRoll (success=YES)'), the iPhone asked with our add-to-photos line (ios-24), app still running, no error line. The test now also requires the iPhone Photos count to rise by one (e8f6cc60e, af2f6801b, fca9c3db4), and ios.yml now fails the run when this flow fails (c49d15b8e; before that, run 46484165807 was green with the flow failed). Run 46500608711 was correctly red: Photos' welcome page hid the count (test fault, not app). Run 46519405234 (e37162c56): app fault, not R-716 and not the test. MettleUp crashed (SIGABRT, 3 crash reports, RCTExceptionsManager reportFatal) right after demo data loaded, in first screens, full workout and gallery alike: 'Invariant Violation: new NativeEventEmitter() requires a non-null argument'. Cause: R-764's fbcc78eea starts the outbox and catch-up job with await import('react-native'); the whole-module import reads every react-native getter, including PushNotificationIOS, which builds an event emitter with no iPhone native module and throws (iPhone only; Android skips that check). Routed to R-764 (fix: a plain import of AppState and Platform). Demo-sheet wait raised to 60 s (e4768c48d). Count proof waits for that fix. (Earlier note naming 46404098418 was wrong: that run was never the gallery proof.)",
         "new_person": "Fresh install with clearState in run 46393226788: welcome, demo data, workout, history.",
         "paired": ""
       }
@@ -136,6 +136,14 @@
       "B": 1,
       "C": 0,
       "note": "green run hid a failed save; ios.yml now gates on the gallery flow (c49d15b8e)"
+    },
+    {
+      "at": "2026-12-01T04:30+05:30",
+      "gate": "G6",
+      "A": 0,
+      "B": 0,
+      "C": 1,
+      "note": "run 46519405234: app crash after demo load from R-764's await import('react-native') (fbcc78eea); routed to R-764"
     }
   ],
   "escapes": [],
