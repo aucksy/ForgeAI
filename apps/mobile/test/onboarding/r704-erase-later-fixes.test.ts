@@ -69,6 +69,11 @@ describe('R-704 P1: a short bar after a full erase', () => {
     // The bar reads the clock again when the app comes back, so a held timer cannot keep it up.
     expect(src).toMatch(/AppState\.addEventListener\('change'[\s\S]*?'active'[\s\S]*?setTick/);
   });
+  check('S: the bar reads as a done message, not part of the picture under it (G5: a green tick and edge)', () => {
+    const src = code('onboarding/components/ErasedNote.tsx');
+    expect(src).toMatch(/<Icon name="check"[^>]*color=\{color\.goodText\}/);
+    expect(src).toMatch(/borderColor: color\.good,/);
+  });
   check('S: the Erase card hands its done line to the erase', () => {
     expect(code('components/settings/DataCard.tsx')).toMatch(/erase\(\{[^}]*doneLine: eraseDoneLine\(doneScope\)/);
     // The card line and the bar say the same; a kept sign-in on Delete says "This phone is cleared." (G2).
@@ -83,6 +88,13 @@ describe('R-704 P3: one red button on the Erase card', () => {
     expect(card).toMatch(/<PlainLink[^>]*Remove demo data/);
     expect(card).not.toMatch(/<DangerLink[^>]*Remove demo data/);
     expect(card.match(/<DangerLink\b/g)?.length).toBe(1);
+  });
+  check('N: "Removing…" behind the "Remove the demo?" question (G5): only once the member said yes', () => {
+    const card = code('components/settings/DataCard.tsx');
+    expect(card).not.toMatch(/working === 'remove' \? 'Removing/);
+    expect(card).toMatch(/label=\{removing \? 'Removing…' : 'Remove demo data'\}/);
+    expect(card).toMatch(/confirmAndRemoveDemo\(\(\) => router\.dismissTo\('\/workout'\), \(\) => setRemoving\(true\)\)/);
+    expect(code('onboarding/demoRemoval.ts')).toMatch(/if \(!ok\) return false;\s*onConfirmed\?\.\(\);\s*const r = await removeDemoData\(\);/);
   });
   check('S: the plain link is ink coloured, the same size as the red one', () => {
     const src = code('components/DangerLink.tsx');

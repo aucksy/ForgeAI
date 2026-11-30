@@ -4,6 +4,10 @@
  * gone. It looks like the app's Undo bar, with no button. It takes no taps, so it never blocks a button under it,
  * and it is not a live region: the Erase card already announced the same line.
  *
+ * R-704 G5 (both picture reviewers): on the intro it sits over the example picture, not over the words or buttons,
+ * but in the card's own pale look it read as part of that picture. So it leads with a green tick and a green edge,
+ * as the app marks a done set, and reads as a message.
+ *
  * The clock started at the erase (`erasedNote.until`), so a redrawn first screen shows only the time left.
  *
  * Phone runs 46356187453 and 46360058621: after Home and back the bar stayed on screen long after its time, first
@@ -14,6 +18,7 @@
 import { useEffect, useState } from 'react';
 import { AppState, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { Icon } from '@/components/ui';
 import { color, radius, shadow, space, type } from '@/theme/tokens';
 
 import { erasedNoteLeft } from '../eraseWords';
@@ -54,19 +59,22 @@ export function ErasedNote({ style }: { style?: StyleProp<ViewStyle> }) {
       style={[
         {
           minHeight: 56,
-          justifyContent: 'center',
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: space.sm,
           paddingHorizontal: space.lg,
           paddingVertical: space.sm,
           borderRadius: radius.md,
           borderWidth: 1,
-          borderColor: color.borderStrong,
+          borderColor: color.good,
           backgroundColor: color.surfaceRaised,
           ...shadow.card,
         },
         style,
       ]}
     >
-      <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>{note.line}</Text>
+      <Icon name="check" size={18} color={color.goodText} />
+      <Text style={{ flexShrink: 1, fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>{note.line}</Text>
     </View>
   );
 }

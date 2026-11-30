@@ -19,8 +19,10 @@ import { LEAVE_SETTLE_MS, useOnboarding } from './store/onboardingStore';
  * then the member is still on the screen that asked, which says so (audit H1).
  * `beforeWelcome` runs only after the removal committed, just before the welcome screen
  * replaces the app (the caller leaves its screen there).
+ * `onConfirmed` runs once the member said yes, before the removal starts (R-704: the card says "Removing…" only
+ * from then, never behind the question).
  */
-export async function confirmAndRemoveDemo(beforeWelcome?: () => void): Promise<boolean> {
+export async function confirmAndRemoveDemo(beforeWelcome?: () => void, onConfirmed?: () => void): Promise<boolean> {
   const own = await countOwnWorkouts().catch(() => 0);
   const ok = await askConfirm({
     title: 'Remove the demo?',
@@ -29,6 +31,7 @@ export async function confirmAndRemoveDemo(beforeWelcome?: () => void): Promise<
     destructive: true,
   });
   if (!ok) return false;
+  onConfirmed?.();
   const r = await removeDemoData();
   if (!r.removed) {
     // The data stopped being the demo since this screen read it: nothing was deleted.

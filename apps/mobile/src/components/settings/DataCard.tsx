@@ -144,6 +144,8 @@ export function DataCard() {
   const erase = useOnboarding((s) => s.erase);
   const refreshDemoFlag = useOnboarding((s) => s.refreshDemoFlag);
   const [working, setWorking] = useState<null | 'demo' | 'erase' | 'remove' | 'saving'>(null);
+  // R-704 G5: "Removing…" shows only once the member said yes; behind the question the link keeps its name.
+  const [removing, setRemoving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   // R-680: after a failure, "Try again" runs the same erase once more (the choice is not asked again).
   // G5 code review fix 3: `phoneTouched` false = only the account delete failed and nothing on the phone was touched,
@@ -181,13 +183,14 @@ export function DataCard() {
     try {
       // Leave Settings only once the demo is gone (before the navigator unmounts), so the member
       // lands on Workout afterwards — and a failure is said here, on the screen they are on.
-      if (await confirmAndRemoveDemo(() => router.dismissTo('/workout'))) success();
+      if (await confirmAndRemoveDemo(() => router.dismissTo('/workout'), () => setRemoving(true))) success();
     } catch (e) {
       console.warn('[ForgeErr] remove demo failed', e);
       thud();
       setProblem('Could not remove the demo. Nothing was changed. Please try again.');
     } finally {
       setWorking(null);
+      setRemoving(false);
     }
   };
 
@@ -363,7 +366,7 @@ export function DataCard() {
           <View style={{ flexDirection: 'row', marginBottom: space.md }}>
             <Badge label="Demo data loaded" tone="warn" />
           </View>
-          <PlainLink label={working === 'remove' ? 'Removing…' : 'Remove demo data'} onPress={() => void onRemoveDemo()} />
+          <PlainLink label={removing ? 'Removing…' : 'Remove demo data'} onPress={() => void onRemoveDemo()} />
           <Text style={caption()}>
             This app is showing a sample member, not your training. Workouts you logged yourself stay.
           </Text>

@@ -22,8 +22,9 @@ export const BOTTOM_CLEAR = 150;
 export const BOTTOM_CLEAR_NO_TABS = 96;
 /**
  * R-704 (approval item 16, point 6): the whole button shows, this far in from the edge it docks to (it used to
- * tuck half behind the edge as a 24 dp tab, UAT A-01). It sits low in the corner by default, where list ends
- * scroll out from under it; the member can drag it or switch it off.
+ * tuck half behind the edge as a 24 dp tab, UAT A-01). It sits low in the corner by default. Whole, it can cover a
+ * control at the right end of a row (G5: a routine's "..." on Workout until the list is scrolled); the member scrolls
+ * the row out from under it, drags it, or switches it off. Room at the end of every list is a follow-up (R-704 note).
  */
 export const CORNER_GAP = 16;
 /**
