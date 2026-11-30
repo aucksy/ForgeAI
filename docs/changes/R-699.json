@@ -1,0 +1,60 @@
+{
+  "id": "R-699",
+  "framework": 3,
+  "title": "Workout complete screen: the link reads 'See each exercise', not 'See each exercise (4)' after a sheet that said '3 exercises'",
+  "lane": "light",
+  "family": "a count on the finish screen counts a different set of exercises than the finish sheet just before it",
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "findings": [
+    "R-688 G5 picture read, 30 Nov 2026 ~06:30 IST (phone run 46325202638, owner profile): the 'Finish workout?' sheet says '3 exercises · 6 sets · 9 min'; the next screen's kg card says 'See each exercise (4)'. A member who just read 3 sees 4."
+  ],
+  "approved_by": "Light lane: no yes needed. Overnight 29 Nov ~22:17 IST: 'you keep implementing the fixes basis your best decisions'. Built on my pick - review.",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/tracker/components/KgHeroCard.tsx (the 'See each exercise' link words only)",
+    "apps/mobile/src/tracker/components/CompareNote.tsx (the same link words only)",
+    "docs/changes/R-699.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: the link prints rows.length, and rows are the comparison rows from exerciseDeltas() in tracker/lib/workoutCompare.ts: today's exercises PLUS each exercise done last time but not today (kind 'skipped', tag 'not done'). The finish sheet counts only today's exercises. So with one exercise left out, the sheet says 3 and the link says 4. Both numbers are right for what they count; side by side they read as a mistake. Siblings searched: git grep 'See each exercise' and 'Hide exercises' over apps/mobile on origin/main 841d821ab: only KgHeroCard.tsx line 77 and CompareNote.tsx line 87, both drawn on the same screen (app/session/finish.tsx lines 282 and 331; only one of the two shows at a time). No test, phone flow or watch file uses the words (one comment in qa/uat-rel-r673-c-after-life.yaml). Watch, admin panel and websites have no such link. Fix: both links drop the number and read 'See each exercise'. The opened list still shows every row, the left-out one tagged 'not done', so nothing is lost. Check: the phone run part w picture w-43-finish-summary shows the link without a number."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Light lane: no design note (words on one screen). Sees: 'See each exercise' with no number; tapped, the same rows as before, a left-out exercise tagged 'not done'. Must NOT see: a number in the link that differs from the finish sheet's exercise count; any other change on the finish screen. Screen reader words are unchanged (they had no number)."
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": "Light lane: not needed."
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "Light lane: tests-first not required."
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

@@ -84,7 +84,7 @@ export function CompareNote({
         <View style={{ flex: 1 }}>
           {line}
           <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent, marginTop: space.xs }}>
-            {open ? 'Hide exercises' : `See each exercise (${rows.length})`}
+            {open ? 'Hide exercises' : 'See each exercise' /* R-699: no count; it also counts exercises left out today */}
           </Text>
         </View>
         <View style={{ transform: [{ rotate: open ? '90deg' : '0deg' }] }}>

@@ -74,7 +74,7 @@ export function KgHeroCard({
             style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 40 }}
           >
             <Text style={{ flex: 1, fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>
-              {open ? 'Hide exercises' : `See each exercise (${rows.length})`}
+              {open ? 'Hide exercises' : 'See each exercise' /* R-699: no count; it also counts exercises left out today */}
             </Text>
             <View style={{ transform: [{ rotate: open ? '90deg' : '0deg' }] }}>
               <Icon name="chevron-right" size={20} color={color.inkMuted} />
