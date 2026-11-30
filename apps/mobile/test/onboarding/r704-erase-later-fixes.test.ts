@@ -144,7 +144,7 @@ describe('R-704 P6: the whole chat bubble, in the bottom right corner', () => {
     const clear = any(bubble).bottomClearFor;
     for (const p of ['/profile', '/progress', '/shop', '/coach', '/']) expect(clear(p)).toBe(bubble.BOTTOM_CLEAR);
   });
-  check('S: the Workout tab keeps no room for the minimised-workout bar it never shows (G5: lower, clear of a card's "...")', () => {
+  check('S: the Workout tab keeps no room for the minimised-workout bar it never shows (G5: lower, clear of a card\'s "...")', () => {
     const clear = any(bubble).bottomClearFor;
     expect(clear('/workout')).toBe(any(bubble).WORKOUT_TAB_CLEAR);
     expect(any(bubble).WORKOUT_TAB_CLEAR).toBe(bubble.BOTTOM_CLEAR - 44);
