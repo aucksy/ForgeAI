@@ -8,7 +8,10 @@
 #  2. A new routine (My routines) + Leg Extension; its rest row ("Usual") opens "Rest in this routine": the 2:30
 #     cell is the marked one ("Usual", spoken "Rest 2:30, usual") and the line says "Now: 2:30, this exercise's
 #     usual". Negative: no "Rest 1:30, default", no "the default" in the line.
-#  3. 2:00 is picked for the routine: the row reads 2:00. The routine is deleted again.
+#  3. 2:00 is picked for the routine: the row reads 2:00.
+#  4. Dumbbell Pullover (no rest of its own) is added: its row says "Default" (spoken "default, 1:30") and its
+#     picker says "Now: 1:30, the default", never "this exercise's usual". The default cell is tapped (rest stays
+#     Default). The routine is deleted again.
 # Pictures rel-700-*.png (qa-out/uat-release/). Picture 01 is taken before the checks, so a run on the old code
 # still shows what the member saw.
 appId: com.mettleup.app
@@ -141,6 +144,55 @@ appId: com.mettleup.app
     env:
       FIND: '^Rest for Leg Extension: 2:00$'
 - takeScreenshot: rel-700-02-routine-row
+# ---------------------------------------------------------------- 4. an exercise with no rest of its own
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Add exercise$"
+- tapOn: "^Add exercise$"
+# in-view: the search box is the top of the picker page just opened.
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
+- tapOn: "Search exercises"
+- inputText: " dumbbell pullover"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Add Dumbbell Pullover$"
+- tapOn:
+    text: "^Add Dumbbell Pullover$"
+    index: 0
+# in-view: the editor is back on top with the exercise just added.
+- extendedWaitUntil:
+    visible: "^Edit routine$"
+    timeout: 15000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Rest for Dumbbell Pullover: default, .*'
+- takeScreenshot: rel-700-03-default-row
+- tapOn:
+    text: '^Rest for Dumbbell Pullover: .*'
+    waitToSettleTimeoutMs: 300
+# in-view: the rest picker is a sheet over the editor, opened by the tap above.
+- extendedWaitUntil:
+    visible: "^Rest in this routine$"
+    timeout: 10000
+- takeScreenshot: rel-700-04-default-picker
+# in-view: the picker sheet shows its line and every time without scrolling.
+- assertVisible: '^Now: .*, the default$'
+- assertNotVisible: ".*this exercise's usual$"
+- assertNotVisible: '^Rest .*, usual$'
+# The default cell keeps the row on Default.
+- tapOn: '^Rest .*, default$'
+- extendedWaitUntil:
+    notVisible: "^Rest in this routine$"
+    timeout: 10000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Rest for Dumbbell Pullover: default, .*'
 # Tidy up (best effort; the checks are done): the routine goes again, so later flows see the demo's routines only.
 - tapOn:
     text: "^More for this routine$"

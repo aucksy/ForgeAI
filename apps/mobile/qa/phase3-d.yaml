@@ -460,6 +460,13 @@ appId: com.mettleup.app
     centerElement: true
     timeout: 15000
 - tapOn: "^Save$"
+# R-701 G5: the moment after Save, pictured. On the fixed rule the form has closed; on the old rule the
+# "Keep it?" question is up (the wait below gives it time to show, and passes either way).
+- extendedWaitUntil:
+    visible: '.*Keep it\?'
+    timeout: 4000
+    optional: true
+- takeScreenshot: 47i2-r701-after-save
 # No typo question: the form closes straight back to Body.
 - extendedWaitUntil:
     notVisible: "Body weight in kg"
