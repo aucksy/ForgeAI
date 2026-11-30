@@ -22,7 +22,7 @@
     "F286"
   ],
   "approved_by": "Standard lane: no owner yes needed (change-360, 29 Nov 2026). The owner's own words for F286 (Project Tracker, 28 Nov 2026 gym note): the box 'no longer gives next-weight or next-rep advice: the set rows already show those numbers. It shows only when there is something new to say (for example \"try a harder version\"), each line once.' Owner, 30 Nov 2026: \"We have to keep going\" (relayed by the coordinator).",
-  "status": "active",
+  "status": "done",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "",
@@ -43,7 +43,7 @@
     },
     "G1_design": {
       "done": true,
-      "evidence": "Standard lane: [F] answers below. Design: with no live total box, the box's top line is only news the rows cannot show (boxNews): a first time with no starting weight keeps its words ('First time · find a weight for 8–12 reps', 'First time · find a time you can hold'); an easy week says 'Easy week'; another version says 'Try a harder version' / 'Try an easier version' / 'Try it without help'. A plain plan (weight, reps, hold, a routine's starting weight) is no news. Each line once (boxHead): news that a reason note already says is dropped, and with no news the first reason note becomes the top line. With no top line the box is not drawn at all. The live total box, the reason notes, the 'i', the switch button, the badge and the screen reader's 'Target ...' label are unchanged. Words: only shortened forms of words already on screen (capital first letter); no new sentence.",
+      "evidence": "Standard lane: [F] answers below. Design: with no live total box, the box's top line is only news the rows cannot show (boxNews): a first time with no starting weight keeps its words ('First time · find a weight for 8–12 reps', 'First time · find a time you can hold'); an easy week says 'Easy week'; another version says 'Try a harder version' / 'Try an easier version' / 'Try it without help'. A plain plan (weight, reps, hold, a routine's starting weight) is no news. Each line once (boxHead): news that a reason note already says is dropped, and with no news the first reason note becomes the top line. With no top line the box is not drawn at all. The live total box, the reason notes, the 'i', the switch button, the badge and the screen reader's 'Target ...' label are unchanged. Words: only shortened forms of words already on screen (capital first letter); no new sentence. Changed after review 30 Nov: a reason note always leads (ink, never cut); short news only with no note; 'This is an easy week.'; the plan line stays when the rows cannot show it (pyramid, pick-a-weight) or the weight changes.",
       "checks": {
         "moment": "A member between sets, sweaty hands, one glance, 60-90 seconds: he looks at the next exercise's card to see what to lift; the set rows' grey hints already show the weight and reps.",
         "picture": "Today: above the sets a grey box says '+20 kg · aim for 8' while the rows below hint 20 kg and 8 reps; Air Squat's box says 'Bodyweight · try a harder version'. After: no box on Goblet Squat (the rows say it); Air Squat's box says 'Try a harder version' once. Pictures: device part u439 (rel-r439-b0-air-squat-before, rel-r439-g-goblet-target), before and after.",
@@ -64,30 +64,30 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Cloud CI only. ec2131332 (code review fixes): CI 46477296847, typecheck green and r732BoxNews.test.ts 13/13; that run's only unit red is historyScope.test.ts (another card's copy test), not this card. f95d13fad (harness only). Device builds green in every device run below.",
       "checks": {
         "iphone_build": "not owed: switch.json has no iphone_runs (iPhone runs are switched off)"
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Code review (high, fresh helper a26b838f159eae4c4): the bug and the badge finding fixed in ec2131332; the RPE gap and the last-tick behaviour written down (minor). Feel review: 20 findings. Gone as meant: the Suggested line, the long paragraph and the orange 'i' on every row no longer repeat. None needed a fix in this card: 1 (dumbbell total 2,880 kg on top vs 1,440 kg in the box: both hands vs one hand) is older and outside this card, written down as a later card; 2-4 (a lower target, the target moving mid-exercise, new suggested reps) come from progression changes on other cards since 16 Nov, this card changes no numbers; 5 (no 'i' after a tick) is R-707's quiet 'i', unchanged here; 7 (a reason note in ink on top) is the design; 6 and 8-20 minor, written down.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
+        "pictures": "Before: run 43809754655 (rel-r439-*, r576-*, r673-*, r454-*). After: device run 46500262178 (u439 u576 u673 u454, owner phone) on f95d13fad.",
+        "screen_facts": "Read by eye: the uat-release parts save pictures only (no view trees), so feel_facts had nothing to read. F1 (same text twice): the plan line no longer repeats the rows; F4 (long text): the paragraph is gone; F2 (same line on 3+ rows): the per-row orange 'i' is gone. No new F3, F5, F7 seen in the after pictures.",
+        "feel_review": "fresh-eyes-screens a490a9435cf4b3ee6: 20 findings. Gone as meant: the Suggested line, the long paragraph and the orange 'i' on every row no longer repeat. None needed a fix in this card: 1 (dumbbell total 2,880 kg on top vs 1,440 kg in the box: both hands vs one hand) is older and outside this card, written down as a later card; 2-4 (a lower target, the target moving mid-exercise, new suggested reps) come from progression changes on other cards since 16 Nov, this card changes no numbers; 5 (no 'i' after a tick) is R-707's quiet 'i', unchanged here; 7 (a reason note in ink on top) is the design; 6 and 8-20 minor, written down.",
+        "words": "member-words self-check: only shortened forms of words already on screen, plus 'This is an easy week.'; no banned words; Gemini not used (short lines, owner rule).",
         "iphone_pictures": "not owed: switch.json has no iphone_runs (iPhone runs are switched off)"
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Owner phone size (profile owner): part a (phase1, the live workout) OK in 46477317678; parts u439, u576, u673, u454 OK in 46500262178 on f95d13fad (has the ec2131332 review fixes). Earlier run 46476121017 failed u576/u673 only from the free-month sheet after the clock move (see gate_log).",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
+        "life_events": "u576 moves the phone clock 29+ days (a long gap) and back; u673 reopens after it: OK in 46500262178.",
+        "regression_30d": "u439 (the Target box words) and u454 OK in 46500262178; part a OK in 46477317678.",
+        "untested_neighbours": "The live total box, reason notes, 'i', switch button, badge and the screen reader's 'Target ...' label: unchanged code; tests in r732BoxNews.test.ts pin them.",
         "new_person": "not owed: touches has no links",
         "paired": "not owed: touches has no watch",
         "iphone_flows": "not owed: switch.json has no iphone_runs (iPhone runs are switched off)",
@@ -95,8 +95,8 @@
       }
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "F286 set to 'Waiting for release' in docs/system-map/FIX-QUEUE.json and docs/OWNER-INBOX.md; scripts/audit/fix_queue.py run. Not released (owner releases)."
     }
   },
   "gate_log": [
@@ -115,6 +115,14 @@
       "B": 0,
       "C": 1,
       "note": "Device run 46476121017 (fa4aa5a3e): u576 flow b passed every Target box check and failed only its last check (the free-month sheet over the Workout tab after the 29-day clock move); flows c and r673 failed at their first step under the same sheet. Not this card's change; the part now pins the free month (boundary widened, harness only). C: the plan sheet at day 29/30 is a real member moment the u576 part no longer sees."
+    },
+    {
+      "at": "2026-12-01",
+      "gate": "G4-G7",
+      "A": 0,
+      "B": 0,
+      "C": 2,
+      "note": "C: the RPE gap and last-tick behaviour (code review, minor); the plan sheet at day 29/30 is not seen by u576."
     }
   ],
   "escapes": []
