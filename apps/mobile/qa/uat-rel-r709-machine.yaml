@@ -1,6 +1,6 @@
 # Part U709 (R-709): a treadmill set's Speed and Incline boxes (F64) keep every key typed slowly, one inputText
 # per key with a pause after it (sub-r709-pause), the box read after the last key. Speed first (keyboard
-# closed), then Incline with the keyboard already up. Pictures rel-709-b*.png.
+# closed), then Incline with the keyboard already up, then the set's distance and time boxes. Pictures rel-709-b*.png.
 appId: com.mettleup.app
 ---
 - runFlow: gate-demo.yaml
@@ -37,3 +37,27 @@ appId: com.mettleup.app
 - assertVisible: "^8[.]5$"
 - hideKeyboard
 - takeScreenshot: rel-709-b3-incline-17
+# ---- The same set's distance and time boxes (the set row's shared box; G6 untested neighbours, 30 Nov 2026).
+# The time box shows the digits typed while it has the cursor (0:24 once it closes).
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Treadmill Run set 1 distance, .*"
+- tapOn: "Treadmill Run set 1 distance, .*"
+- inputText: " 3"
+- runFlow: sub-r709-pause.yaml
+- inputText: "."
+- runFlow: sub-r709-pause.yaml
+- inputText: "2"
+- runFlow: sub-r709-pause.yaml
+- assertVisible: "^3[.]2$"
+- tapOn: "Treadmill Run set 1 time, .*"
+- inputText: " 2"
+- runFlow: sub-r709-pause.yaml
+- inputText: "4"
+- runFlow: sub-r709-pause.yaml
+- assertVisible: "^24$"
+- assertVisible: "^3[.]2$"
+- takeScreenshot: rel-709-b4-distance-3-2-time-24
+- hideKeyboard
+- takeScreenshot: rel-709-b5-keyboard-closed
