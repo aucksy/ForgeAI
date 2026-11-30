@@ -146,6 +146,17 @@ appId: com.mettleup.app
     file: sub-progress-row.yaml
     env:
       ROW: "Charts"
+- extendedWaitUntil:
+    visible: "Last 7 days"
+    timeout: 20000
+    optional: true
+# Charts opens at the top and the Strength score sits far down on his phone at text size 1.3: one
+# 15-second search from the top ran out of time (run 46476062651). Walk down past the shoulder note first,
+# as the first pass does.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Shoulder colour includes your side shoulders\.'
 - runFlow:
     file: sub-find.yaml
     env:
