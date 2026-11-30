@@ -14,7 +14,7 @@
     "FN-B-truth-phone-shop-1-b-02"
   ],
   "approved_by": "Owner, 30 Nov 2026: pre-sleep plan, fix queue in order, phone problems first",
-  "status": "active",
+  "status": "done",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "",
@@ -24,7 +24,9 @@
     "tag": "check",
     "why": "Shared JS (lib/freshness.ts, autoReminders.ts, PlanEndsCard.tsx, OfferCard.tsx, GymBusyCard.tsx, GymHoursRow.tsx) reaches the iPhone; the gym reminders, the notice background job and their notifications are Android only (gymReminders.ts N() and noticeTaskSync.ts return early off Android; docs/ios/PARITY.yaml 'reminders-and-gym-notices'). The iPhone side is the three cards: same rule, same tests with Platform.OS set to ios.",
     "parity": "docs/ios/PARITY.yaml reminders-and-gym-notices (unchanged: still not on iPhone)",
-    "real_iphone": []
+    "real_iphone": [
+      "none: on iPhone this change is only the three cards hiding an old copy, plain shared screen code with no notification, background job, permission or device feature; the gym reminders and the background check do not exist on iPhone (PARITY.yaml reminders-and-gym-notices)"
+    ]
   },
   "file_boundary": [
     "apps/mobile/src/lib/freshness.ts (new: the one freshness rule)",
@@ -70,39 +72,39 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "CI on main: run 46508268780 (33aa87608) and run 46508787385 (acf9fba70): typecheck passed in both; unit tests in 46508787385: 6899 passed, 14 red, all R-764's (d46Outbox.test.ts 13, restDone.test.ts 1), none of this card's. This card's tests green in both: d24Freshness 18, noticeAlertsRun 10, gymBusy 15, gymReminders 9. Main's unit tests were red from 51eb977f3 until 52c3bb5eb (8 tests in noticeAlertsRun and d24Freshness: two test stand-ins replaced each other, fixed in 52c3bb5eb). Typecheck on main was blocked by two other cards' lines, fixed with their owners' code untouched in behaviour: R-764 restDone.test (fbcc78eea) and R-725 DragList ref (33aa87608). Code: tests fb89d8edc, build 92174c520, 51eb977f3, phone run 72915dba8, review fixes 77f35fd8c, tests 52c3bb5eb, phone run fc9a8baaa.",
       "checks": {
-        "iphone_build": ""
+        "iphone_build": "Not owed: the change-360 switch has no iphone_runs (iPhone runs are switched off). Tries on the iPhone simulator: 46501732772 and 46507109006 were replaced by newer queued runs; 46509113734 (acf9fba70) and 46516565443 (defaeff15), both holding R-763, never got a Mac runner (GitHub: not acquired after multiple attempts, macOS capacity). On iPhone the reminders and the background job do not exist (PARITY.yaml); the three cards' rule is unit-tested with Platform.OS ios."
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Code review by a helper that did not write the code (code-review at high), one round: 8 findings. Fixed in 77f35fd8c: the background check reads the offer again with the plan (offer reminders no longer lapse for a member who stopped opening the app), the busy card keeps the answer of the ask in flight after sleep, and a busy read time in the future counts as old. Kept and written down (B/C): the widget's own Kotlin 30 minutes, the erase race on sign-out, iPhone has no gym reminders (PARITY), the server push as the full fix for phones that never run the background job, a messages-off upgrader keeps old reminders until the next app open.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
-        "iphone_pictures": ""
+        "pictures": "Device QA in the cloud, owner profile, part u763: run 46501693267 (72915dba8) and run 46514019560 (af2f6801b; the try on fc9a8baaa, 46508083282, stopped at the first step on R-725's leftover ref crash, fixed in 33aa87608). rel-82-plan-ends-card: on a fresh copy the card shows 'Your plan ends on Saturday, 5 Dec. Renew at the front desk.'; the same card after rel-r763-1-back-from-home, rel-r763-2-after-app-killed, rel-r763-l-sideways and rel-r763-l-upright; rel-r763-3-old-copy-offline (offline, clock 49 hours on): no card, the old copy is hidden; rel-r763-4-after-desk-renewal: no card, and the reminders set from the gym's new dates.",
+        "screen_facts": "Checked by eye: no new element; a card that shows or is hidden. Nothing else on the Workout page moves (rel-r763-1 vs -3).",
+        "feel_review": "fresh-eyes-screens (one reviewer, pictures only, with the moment line) read 7 pictures: 16 findings, 0 caused by this change. For the owner (accepted in G2, 'hide, not as of'): offline with a copy older than 48 h the plan-ends card is hidden with no 'last checked' note, so offline and renewed look the same and there is no renewal confirmation (findings 1-3). Written down, not this change: the backup card offline (4), Workout screen words and layout (5-16), the sideways picture stays portrait in the emulator (8).",
+        "words": "touches lists words because the change decides which existing lines a member gets (reminders and cards). No line of text was added or edited: the source diff of 92174c520, 51eb977f3 and 77f35fd8c has no member text, so member-words had nothing new to read; the card and reminder lines are the ones already on main.",
+        "iphone_pictures": "Not owed: the change-360 switch has no iphone_runs (iPhone runs are switched off). Tries on the iPhone simulator: 46501732772 and 46507109006 were replaced by newer queued runs; 46509113734 (acf9fba70) and 46516565443 (defaeff15), both holding R-763, never got a Mac runner (GitHub: not acquired after multiple attempts, macOS capacity). On iPhone the reminders and the background job do not exist (PARITY.yaml); the three cards' rule is unit-tested with Platform.OS ios."
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Proven by driven runs: d24Freshness.test.ts (18 tests, 15 written to fail first in fb89d8edc), noticeAlertsRun 10, gymBusy 15, gymReminders 9 green in CI 46508268780 and 46508787385; Device QA part u763 on the owner profile, run 46514019560 green (run 46501693267 passed the same steps; its red came only from the offline step's expected server error, excused in fc9a8baaa): 'plan ends Saturday, 5 Dec; the phone set: welcome@2026-12-01, plan_ends_soon@2026-12-02' (nothing past 48 hours of the read), offline with the clock 49 hours on 'the phone set: nothing new', and 'after the desk renewal the phone set: gym reminders set: 1 (welcome@2026-12-01)' (no plan-ends reminder for the renewed plan).",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
-        "paired": "",
-        "iphone_flows": "",
-        "iphone_life_events": ""
+        "life_events": "u763 drives: home and back, app killed and opened, turned sideways and back (card unchanged); offline with the clock moved 49 h (card hidden); desk renewal on the server then the background check (the old plan-ends reminder is gone, the new dates set). Runs 46501693267, 46514019560.",
+        "regression_30d": "R-764, R-590, R-551, R-533/R-534 and R-501 changed these files in the last 30 days: noticeAlertsRun 10 and gymReminders 9 green, the full unit suite 6899 passed with only R-764's own 14 red (CI 46508787385); the welcome reminder is still set after the renewal (u763 step 4).",
+        "untested_neighbours": "The family guard test in d24Freshness walks every src file that reads a kept gym copy (readKeptMembership, readKeptOffer, the reminder and busy keeps) and fails on a reader with no freshness check; the widget is allow-listed with its reason.",
+        "new_person": "Not owed: touches has no links.",
+        "paired": "Not owed: touches has no watch.",
+        "iphone_flows": "Not owed: the change-360 switch has no iphone_runs (iPhone runs are switched off). Tries on the iPhone simulator: 46501732772 and 46507109006 were replaced by newer queued runs; 46509113734 (acf9fba70) and 46516565443 (defaeff15), both holding R-763, never got a Mac runner (GitHub: not acquired after multiple attempts, macOS capacity). On iPhone the reminders and the background job do not exist (PARITY.yaml); the three cards' rule is unit-tested with Platform.OS ios.",
+        "iphone_life_events": "Not owed: gym reminders and the background job are Android only (PARITY.yaml reminders-and-gym-notices); the three cards run the same rule, unit-tested with Platform.OS ios."
       }
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "On main: tests fb89d8edc, build 92174c520 and 51eb977f3, phone run 72915dba8, review fixes 77f35fd8c, tests 52c3bb5eb, phone run fc9a8baaa; this card and the fix queue in the commit that sets status done. Which version people have: none yet holds it; it reaches Android phones with the next version the owner releases. scripts/audit/fix_queue.py run again (D-24 closes, T128 leaves the task list). Nothing released, tagged or uploaded; no server, price or plan change."
     }
   },
   "gate_log": [
@@ -133,6 +135,22 @@
       "A": 0,
       "B": 0,
       "C": 0
+    },
+    {
+      "at": "2026-12-01T03:50+05:30",
+      "gate": "G4",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    {
+      "at": "2026-12-01",
+      "gates": [
+        "G5_review",
+        "G6_proven",
+        "G7_delivered"
+      ],
+      "note": "G5 code review 8 (3 fixed), feel review 16 (0 from this change); G6 u763 x2; G7 fix queue"
     }
   ],
   "escapes": [],

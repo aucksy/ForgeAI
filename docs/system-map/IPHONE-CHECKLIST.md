@@ -4,7 +4,7 @@ Made 2026-12-01 by scripts/audit/fix_queue.py (R-706); never edit by hand. Targe
 
 Every open item in the fix queue gets one iPhone tag. Shared: the fix is in code both phones run, so the iPhone gets it free. Redo: the fix is in Android-only code (Health Connect, Android notifications, the keyboard, the back button, the Wear OS watch, Kotlin), so the iPhone needs its own version. Check: shared code that may behave differently on an iPhone (big text, sideways, scrolling, sounds, the app in the background, permissions, sharing, backup, purchases, dates, links, the launch screen), so test it on an iPhone. The tag comes from the files the fix touches (and the iPhone parity list of shared files that switch on Android), else from its words.
 
-Open items: 263 shared, 31 redo, 71 check. This page lists the redo and check items, in queue order.
+Open items: 263 shared, 31 redo, 70 check. This page lists the redo and check items, in queue order.
 
 ## Redo on iPhone (31)
 
@@ -14,32 +14,32 @@ Open items: 263 shared, 31 redo, 71 check. This page lists the redo and check it
 
 | # | What | Why | State | Sources |
 |---|---|---|---|---|
-| 17 | Timed work (receipts, rest alarms, hold countdowns, quiet installs) runs only while a screen is open or the app is in front. | touches Android-only apps/mobile/android/wear/src/main/AndroidManifest.xml | to fix | D-66 |
-| 250 | Failures the apps catch themselves (saves, imports, sign-in, native alerts, watch crashes) are shown calmly but never reach MettleUp. | touches Android-only apps/mobile/android/wear/src/main/AndroidManifest.xml | in progress | C-25 |
-| 296 | Some tests pass while the feature is broken. | touches Android-only apps/mobile/android/wear/src/main/java/com/forgeai/wear/LogScreens.kt | to fix | B-04 |
-| 297 | Google Play rules (target version, unused permissions, Android 15 bars, outside update path, trader status) are not checked before release. | touches Android-only apps/mobile/android/app/src/debug/AndroidManifest.xml | to fix | A-44 |
+| 17 | Timed work (receipts, rest alarms, hold countdowns, quiet installs) runs only while a screen is open or the app is in front. | touches Android-only apps/mobile/android/wear/src/main/AndroidManifest.xml | in progress | D-66 |
+| 249 | Failures the apps catch themselves (saves, imports, sign-in, native alerts, watch crashes) are shown calmly but never reach MettleUp. | touches Android-only apps/mobile/android/wear/src/main/AndroidManifest.xml | in progress | C-25 |
+| 295 | Some tests pass while the feature is broken. | touches Android-only apps/mobile/android/wear/src/main/java/com/forgeai/wear/LogScreens.kt | to fix | B-04 |
+| 296 | Google Play rules (target version, unused permissions, Android 15 bars, outside update path, trader status) are not checked before release. | touches Android-only apps/mobile/android/app/src/debug/AndroidManifest.xml | to fix | A-44 |
 
 **Notifications and pop-ups** (4)
 
 | # | What | Why | State | Sources |
 |---|---|---|---|---|
-| 28 | Fixes are announced in What's new before they are proven on the phone that had the problem. | touches Android-only apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/AlertRing.kt | to fix | A-62 |
-| 300 | Phone and watch notifications and reminders are posted from several services and no test posts one and reads back its words, lock-screen content... | touches Android-only apps/mobile/android/wear/src/main/java/com/forgeai/wear/WorkoutLive.kt | to fix | B-23 |
-| 303 | Crash reporting covers only the JavaScript side and sends only when online, and its alert ignores repeats, so native and offline crashes are missed. | touches Android-only apps/mobile/android/app/src/main/java/com/forgeai/app/MainApplication.kt | to fix | D-67 |
-| 349 | Automatic payment reminders | Android-only: reminders | to fix | F271, O-26 |
+| 27 | Fixes are announced in What's new before they are proven on the phone that had the problem. | touches Android-only apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/AlertRing.kt | in progress | A-62 |
+| 299 | Phone and watch notifications and reminders are posted from several services and no test posts one and reads back its words, lock-screen content... | touches Android-only apps/mobile/android/wear/src/main/java/com/forgeai/wear/WorkoutLive.kt | to fix | B-23 |
+| 302 | Crash reporting covers only the JavaScript side and sends only when online, and its alert ignores repeats, so native and offline crashes are missed. | touches Android-only apps/mobile/android/app/src/main/java/com/forgeai/app/MainApplication.kt | to fix | D-67 |
+| 348 | Automatic payment reminders | Android-only: reminders | to fix | F271, O-26 |
 
 **Start screen** (2)
 
 | # | What | Why | State | Sources |
 |---|---|---|---|---|
-| 59 | Splash screen blends with the gym logo | touches Android-only apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/ForgePhoneModule.kt | waits for answers | F261, O-31 |
-| 60 | MettleUp logo and gym logo together at launch | touches Android-only apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/ForgePhoneModule.kt | waits for answers | F262, O-32 |
+| 58 | Splash screen blends with the gym logo | touches Android-only apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/ForgePhoneModule.kt | waits for answers | F261, O-31 |
+| 59 | MettleUp logo and gym logo together at launch | touches Android-only apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/ForgePhoneModule.kt | waits for answers | F262, O-32 |
 
 **Sign-in and joining** (1)
 
 | # | What | Why | State | Sources |
 |---|---|---|---|---|
-| 352 | One QR code on the door for check-in and install | Android-only: Android | to fix | F273, O-39 |
+| 351 | One QR code on the door for check-in and install | Android-only: Android | to fix | F273, O-39 |
 
 ### Watch app
 
@@ -47,33 +47,33 @@ Open items: 263 shared, 31 redo, 71 check. This page lists the redo and check it
 
 | # | What | Why | State | Sources |
 |---|---|---|---|---|
-| 81 | Watch: no effort (RPE) question on warm-up sets, and the effort you pick must reach the phone | Wear OS watch app: the Apple Watch needs its own version | in progress | F226 |
-| 82 | Watch: warm-up sets sync reliably with the phone | Wear OS watch app: the Apple Watch needs its own version | in progress | F245, O-01 |
-| 91 | The watch keeps its own copy of set-entry rules (required weight, effort choices) instead of getting them from the phone. | Wear OS watch app: the Apple Watch needs its own version | to fix | C-73 |
-| 93 | The watch says what is new after it updates: a one-time 'New on your watch' card (up to 2 lines, one tap closes it)... | Wear OS watch app: the Apple Watch needs its own version | in progress | R-723 |
-| 94 | The watch keeps its own copies of phone settings and workout state with no sync rule, so switches and dedupe windows drift from the phone. | Wear OS watch app: the Apple Watch needs its own version | to fix | D-54 |
-| 95 | The phone-watch link rests on assumptions (one install signal, the newest row, a counter that only rises) that break in real use. | Wear OS watch app: the Apple Watch needs its own version | to fix | A-58 |
-| 320 | The watch app has almost no screen or service tests, so its buttons, taps, phone hand-off and sensors are never driven. | Wear OS watch app: the Apple Watch needs its own version | to fix | B-22 |
+| 80 | Watch: no effort (RPE) question on warm-up sets, and the effort you pick must reach the phone | Wear OS watch app: the Apple Watch needs its own version | in progress | F226 |
+| 81 | Watch: warm-up sets sync reliably with the phone | Wear OS watch app: the Apple Watch needs its own version | in progress | F245, O-01 |
+| 90 | The watch keeps its own copy of set-entry rules (required weight, effort choices) instead of getting them from the phone. | Wear OS watch app: the Apple Watch needs its own version | to fix | C-73 |
+| 92 | The watch says what is new after it updates: a one-time 'New on your watch' card (up to 2 lines, one tap closes it)... | Wear OS watch app: the Apple Watch needs its own version | in progress | R-723 |
+| 93 | The watch keeps its own copies of phone settings and workout state with no sync rule, so switches and dedupe windows drift from the phone. | Wear OS watch app: the Apple Watch needs its own version | to fix | D-54 |
+| 94 | The phone-watch link rests on assumptions (one install signal, the newest row, a counter that only rises) that break in real use. | Wear OS watch app: the Apple Watch needs its own version | to fix | A-58 |
+| 319 | The watch app has almost no screen or service tests, so its buttons, taps, phone hand-off and sensors are never driven. | Wear OS watch app: the Apple Watch needs its own version | to fix | B-22 |
 
 **Watch workout** (13)
 
 | # | What | Why | State | Sources |
 |---|---|---|---|---|
-| 83 | Heart rate keeps recording when the watch screen dims | Wear OS watch app: the Apple Watch needs its own version | to fix | F224 |
-| 84 | Watch: heart rate keeps being read while the screen is dim | Wear OS watch app: the Apple Watch needs its own version | in progress | F243, O-40 |
-| 85 | Watch: the workout screen never leaves by itself | Wear OS watch app: the Apple Watch needs its own version | in progress | F244, O-05, O-40 |
-| 86 | Watch: the tick works for warm-up sets typed by hand | Wear OS watch app: the Apple Watch needs its own version | in progress | F246, O-02 |
-| 87 | Watch: steps on the left, heart rate on the right | Wear OS watch app: the Apple Watch needs its own version | to fix | F247, O-03 |
-| 88 | Watch: ask for the drop set right after the main set's effort | Wear OS watch app: the Apple Watch needs its own version | to fix | F248, O-04 |
-| 89 | The 'Add my watch's screen log' switch is gone from Help and feedback and the Feedback button; the watch stops... | Wear OS watch app: the Apple Watch needs its own version | in progress | R-695 |
-| 90 | The watch's "needs MettleUp Plus" screen shows its whole message on every watch size and text size, and the locked... | Wear OS watch app: the Apple Watch needs its own version | in progress | R-730 |
-| 92 | Screens hold the processor or screen awake and redraw too often, and battery use is never measured. | Wear OS watch app: the Apple Watch needs its own version | to fix | D-88 |
-| 265 | Text is sized in fixed pixels or with a fake scaling test, so it ignores the person's bigger text setting. | Wear OS watch app: the Apple Watch needs its own version | to fix | C-47 |
-| 266 | The watch keeps the last heart rate when the sensor says off-wrist. | Wear OS watch app: the Apple Watch needs its own version | to fix | C-80 |
-| 267 | Start-up recovery ignores a rest that ended seconds before. | Wear OS watch app: the Apple Watch needs its own version | to fix | C-100 |
-| 319 | Watch lock cloud test (test only, no app change): a phone on Basic starts a workout and the watch keeps it; the... | Wear OS watch app: the Apple Watch needs its own version | in progress | R-724 |
+| 82 | Heart rate keeps recording when the watch screen dims | Wear OS watch app: the Apple Watch needs its own version | to fix | F224 |
+| 83 | Watch: heart rate keeps being read while the screen is dim | Wear OS watch app: the Apple Watch needs its own version | in progress | F243, O-40 |
+| 84 | Watch: the workout screen never leaves by itself | Wear OS watch app: the Apple Watch needs its own version | in progress | F244, O-05, O-40 |
+| 85 | Watch: the tick works for warm-up sets typed by hand | Wear OS watch app: the Apple Watch needs its own version | in progress | F246, O-02 |
+| 86 | Watch: steps on the left, heart rate on the right | Wear OS watch app: the Apple Watch needs its own version | to fix | F247, O-03 |
+| 87 | Watch: ask for the drop set right after the main set's effort | Wear OS watch app: the Apple Watch needs its own version | to fix | F248, O-04 |
+| 88 | The 'Add my watch's screen log' switch is gone from Help and feedback and the Feedback button; the watch stops... | Wear OS watch app: the Apple Watch needs its own version | in progress | R-695 |
+| 89 | The watch's "needs MettleUp Plus" screen shows its whole message on every watch size and text size, and the locked... | Wear OS watch app: the Apple Watch needs its own version | in progress | R-730 |
+| 91 | Screens hold the processor or screen awake and redraw too often, and battery use is never measured. | Wear OS watch app: the Apple Watch needs its own version | to fix | D-88 |
+| 264 | Text is sized in fixed pixels or with a fake scaling test, so it ignores the person's bigger text setting. | Wear OS watch app: the Apple Watch needs its own version | to fix | C-47 |
+| 265 | The watch keeps the last heart rate when the sensor says off-wrist. | Wear OS watch app: the Apple Watch needs its own version | to fix | C-80 |
+| 266 | Start-up recovery ignores a rest that ended seconds before. | Wear OS watch app: the Apple Watch needs its own version | to fix | C-100 |
+| 318 | Watch lock cloud test (test only, no app change): a phone on Basic starts a workout and the watch keeps it; the... | Wear OS watch app: the Apple Watch needs its own version | in progress | R-724 |
 
-## Check on an iPhone (71)
+## Check on an iPhone (70)
 
 ### Phone app
 
@@ -82,11 +82,11 @@ Open items: 263 shared, 31 redo, 71 check. This page lists the redo and check it
 | # | What | Why | State | Sources |
 |---|---|---|---|---|
 | 1 | New data flows, outside companies and stored items ship without anyone updating the privacy notice or terms. | mostly shared, but also touches Android-only apps/mobile/android/app/src/main/res/xml/forgeai_backup_rules.xml | in progress | A-01 |
-| 50 | After WhatsApp, the screen says "checking", not "send the message" | may differ on iPhone: backup | in progress | F292 |
-| 63 | iPhone Apple basics for the first store build: privacy manifest, encryption answer, minimum iOS 18.0, true... | may differ on iPhone: iPhone | in progress | R-716 |
-| 64 | Restore, erase and sign-in do not cover every piece of member state, so some choices survive or are lost. | touches apps/mobile/src/shop/gymReminders.ts (switches on Android: reminders-and-gym-notices) | in progress | D-70 |
-| 67 | Whether someone is new is guessed from install or join dates, so long-time members get new-member treatment and new ones get upgrade notes. | touches apps/mobile/src/shop/gymReminders.ts (switches on Android: reminders-and-gym-notices) | to fix | D-50 |
-| 240 | Consent, opt-outs and age are not recorded. | may differ on iPhone: sharing | in progress | A-20 |
+| 49 | After WhatsApp, the screen says "checking", not "send the message" | may differ on iPhone: backup | in progress | F292 |
+| 62 | iPhone Apple basics for the first store build: privacy manifest, encryption answer, minimum iOS 18.0, true... | may differ on iPhone: iPhone | in progress | R-716 |
+| 63 | Restore, erase and sign-in do not cover every piece of member state, so some choices survive or are lost. | touches apps/mobile/src/shop/gymReminders.ts (switches on Android: reminders-and-gym-notices) | in progress | D-70 |
+| 66 | Whether someone is new is guessed from install or join dates, so long-time members get new-member treatment and new ones get upgrade notes. | touches apps/mobile/src/shop/gymReminders.ts (switches on Android: reminders-and-gym-notices) | to fix | D-50 |
+| 239 | Consent, opt-outs and age are not recorded. | may differ on iPhone: sharing | in progress | A-20 |
 
 **Active workout** (8)
 
@@ -98,40 +98,40 @@ Open items: 263 shared, 31 redo, 71 check. This page lists the redo and check it
 | 13 | iPhone first store build: no Google sign-in or Plus buying on iPhone, a rest-over sound and buzz, no edge swipe out... | may differ on iPhone: iPhone | in progress | R-715 |
 | 14 | The forgotten-workout pause depends on the app being open and on timers that are only opened, so the workout keeps counting. | mostly shared, but also touches Android-only apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/OfflineTick.kt | in progress | C-64 |
 | 15 | Dragging an exercise in a live workout can drop it in the wrong place. | may differ on iPhone: Dragging | in progress | A-64 |
-| 233 | Active workout: KG and REPS boxes go thin after the phone turns | may differ on iPhone: phone turns | in progress | F284 |
-| 242 | Workout screen: the running total wraps instead of ending in '...', the 'WORKOUT DURATION' caption steps aside once... | touches apps/mobile/src/tracker/components/RestTimerBar.tsx (switches on Android: rest-alert-settings) | in progress | R-705 |
+| 232 | Active workout: KG and REPS boxes go thin after the phone turns | may differ on iPhone: phone turns | in progress | F284 |
+| 241 | Workout screen: the running total wraps instead of ending in '...', the 'WORKOUT DURATION' caption steps aside once... | touches apps/mobile/src/tracker/components/RestTimerBar.tsx (switches on Android: rest-alert-settings) | in progress | R-705 |
 
 **Across the app** (27)
 
 | # | What | Why | State | Sources |
 |---|---|---|---|---|
 | 7 | The same number (counts, records, kg, weeks, money) is worked out by separate rules in different places, so screens disagree. | mostly shared, but also touches Android-only apps/mobile/android/wear/src/main/java/com/forgeai/wear/LogScreens.kt | to fix | D-05 |
-| 16 | Work the phone does in the background has no durable outbox. | mostly shared, but also touches Android-only apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/RestActionReceiver.kt | to fix | D-46 |
-| 25 | iPhone: the rest-over sound and buzz also come when the app is in the background, closed by the system or the phone... | may differ on iPhone: iPhone | in progress | R-720 |
-| 32 | Text typed by members, desk staff or outside files is pasted into AI prompts as trusted facts with no fence. | touches apps/mobile/src/tracker/components/WorkoutPrefsCard.tsx (switches on Android: rest-alert-settings) | to fix | A-37 |
-| 35 | Money and weights are rounded in many places with different rules instead of one formatter. | mostly shared, but also touches Android-only apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLog.kt | to fix | A-32 |
-| 40 | 'Not now', 'Skip' and close on cards and offers hide them for good without saying where to find them again. | mostly shared, but also touches Android-only apps/mobile/android/wear/src/main/java/com/forgeai/wear/MainActivity.kt | to fix | C-32 |
-| 46 | Member choices (units, hidden exercises, machine steps, goals, snoozes, sharing) are read separately by each feature, so newer features miss them. | mostly shared, but also touches Android-only apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLog.kt | to fix | D-32 |
-| 47 | Members can share the gym's own workout plans outside the gym with no gym check. | may differ on iPhone: share | to fix | A-71 |
-| 66 | Old paths (the ForgeAI app, the Drive restore) are retired by date without a plan for the people still on them. | mostly shared, but also touches Android-only apps/mobile/android/app/build.gradle | to fix | C-68 |
-| 69 | A watch update prompt hides after Back and leaves no lasting sign. | may differ on iPhone: update prompt | to fix | A-65 |
-| 78 | Small controls and tappable rows are drawn as plain text with no shared tap-row or text-button style, so they do not look tappable. | mostly shared, but also touches Android-only apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchScreens.kt | to fix | C-17 |
-| 79 | Screen text is typed in each screen instead of one shared word list, so the same thing has two, three or four names across screens and apps. | mostly shared, but also touches Android-only apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/RestCard.kt | to fix | C-90 |
-| 235 | When a read fails, the code falls back to a default (empty, zero, none, all clear, paid, not demo) that looks like a true answer. | mostly shared, but also touches Android-only apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/OfflineTick.kt | in progress | D-04 |
-| 236 | Failures are caught and either shown as 'try again' or kept only on the device, with no shared reporter that writes a log line and sends it to... | mostly shared, but also touches Android-only apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/ForgePhoneModule.kt | in progress | D-03 |
-| 246 | Save, start and share buttons each handle busy state on their own and no test ever presses them twice. | may differ on iPhone: share | to fix | B-27 |
-| 252 | Dates and ages of readings are shown as day-and-month, time-only or raw day counts with no year or day, and a page's open line never refreshes. | mostly shared, but also touches Android-only apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/Widgets.kt | to fix | A-36 |
-| 253 | Results, errors and new answers appear without being read out (or are read out again every minute), because there is no shared announce line. | may differ on iPhone: read out | to fix | C-31 |
-| 258 | Phone, watch, older phones and the server talk without telling each other their versions. | mostly shared, but also touches Android-only apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/RestCard.kt | to fix | C-46 |
-| 260 | Buttons and titles are fixed to one line, and no test renders them at big font on a narrow phone. | mostly shared, but also touches Android-only apps/mobile/android/wear/src/main/java/com/forgeai/wear/LogScreens.kt | to fix | D-48 |
-| 301 | Outside icons, pictures, sounds, code packages and Hevy pages are used without a register of where they came from and what their licence asks. | mostly shared, but also touches Android-only apps/mobile/modules/forge-billing/android/build.gradle | to fix | A-31 |
-| 306 | The iPhone app is built on Android-only assumptions with no iPhone launch checklist. | touches apps/mobile/src/shop/gymReminders.ts (switches on Android: reminders-and-gym-notices) | to fix | A-39 |
-| 307 | Phone tests never make a save, read or server call fail, so failed saves, load errors, empty pages and no-internet states are never seen. | touches apps/mobile/src/tracker/components/WorkoutPrefsCard.tsx (switches on Android: rest-alert-settings) | to fix | B-11 |
-| 311 | Many screens and services have no test that runs them, only tests that look for words in the code, so breakage goes unseen. | mostly shared, but also touches Android-only apps/mobile/android/wear/build.gradle | to fix | D-28 |
-| 314 | Small rules and helpers are copied by hand into several files and have drifted apart. | mostly shared, but also touches Android-only apps/mobile/android/wear/src/main/java/com/forgeai/wear/Bridging.kt | to fix | D-36 |
-| 316 | The phone app's rules are tested as data but there is no rule that every screen, sheet, card and button is opened and pressed in a device test. | touches apps/mobile/src/tracker/components/RestTimerBar.tsx (switches on Android: rest-alert-settings) | to fix | B-09 |
-| 317 | Taps and links are pointed at screens by hand, and nothing checks they open the place their words name. | mostly shared, but also touches Android-only apps/mobile/android/app/src/main/AndroidManifest.xml | to fix | D-47 |
-| 318 | Tests wait on real time or read today's date, so they fail on slow machines or around midnight, or skip silently. | may differ on iPhone: midnight | to fix | D-84 |
+| 16 | Work the phone does in the background has no durable outbox. | mostly shared, but also touches Android-only apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/RestActionReceiver.kt | in progress | D-46 |
+| 24 | iPhone: the rest-over sound and buzz also come when the app is in the background, closed by the system or the phone... | may differ on iPhone: iPhone | in progress | R-720 |
+| 31 | Text typed by members, desk staff or outside files is pasted into AI prompts as trusted facts with no fence. | touches apps/mobile/src/tracker/components/WorkoutPrefsCard.tsx (switches on Android: rest-alert-settings) | to fix | A-37 |
+| 34 | Money and weights are rounded in many places with different rules instead of one formatter. | mostly shared, but also touches Android-only apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLog.kt | to fix | A-32 |
+| 39 | 'Not now', 'Skip' and close on cards and offers hide them for good without saying where to find them again. | mostly shared, but also touches Android-only apps/mobile/android/wear/src/main/java/com/forgeai/wear/MainActivity.kt | to fix | C-32 |
+| 45 | Member choices (units, hidden exercises, machine steps, goals, snoozes, sharing) are read separately by each feature, so newer features miss them. | mostly shared, but also touches Android-only apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLog.kt | to fix | D-32 |
+| 46 | Members can share the gym's own workout plans outside the gym with no gym check. | may differ on iPhone: share | to fix | A-71 |
+| 65 | Old paths (the ForgeAI app, the Drive restore) are retired by date without a plan for the people still on them. | mostly shared, but also touches Android-only apps/mobile/android/app/build.gradle | to fix | C-68 |
+| 68 | A watch update prompt hides after Back and leaves no lasting sign. | may differ on iPhone: update prompt | to fix | A-65 |
+| 77 | Small controls and tappable rows are drawn as plain text with no shared tap-row or text-button style, so they do not look tappable. | mostly shared, but also touches Android-only apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchScreens.kt | to fix | C-17 |
+| 78 | Screen text is typed in each screen instead of one shared word list, so the same thing has two, three or four names across screens and apps. | mostly shared, but also touches Android-only apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/RestCard.kt | to fix | C-90 |
+| 234 | When a read fails, the code falls back to a default (empty, zero, none, all clear, paid, not demo) that looks like a true answer. | mostly shared, but also touches Android-only apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/OfflineTick.kt | in progress | D-04 |
+| 235 | Failures are caught and either shown as 'try again' or kept only on the device, with no shared reporter that writes a log line and sends it to... | mostly shared, but also touches Android-only apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/ForgePhoneModule.kt | in progress | D-03 |
+| 245 | Save, start and share buttons each handle busy state on their own and no test ever presses them twice. | may differ on iPhone: share | to fix | B-27 |
+| 251 | Dates and ages of readings are shown as day-and-month, time-only or raw day counts with no year or day, and a page's open line never refreshes. | mostly shared, but also touches Android-only apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/Widgets.kt | to fix | A-36 |
+| 252 | Results, errors and new answers appear without being read out (or are read out again every minute), because there is no shared announce line. | may differ on iPhone: read out | to fix | C-31 |
+| 257 | Phone, watch, older phones and the server talk without telling each other their versions. | mostly shared, but also touches Android-only apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/RestCard.kt | to fix | C-46 |
+| 259 | Buttons and titles are fixed to one line, and no test renders them at big font on a narrow phone. | mostly shared, but also touches Android-only apps/mobile/android/wear/src/main/java/com/forgeai/wear/LogScreens.kt | to fix | D-48 |
+| 300 | Outside icons, pictures, sounds, code packages and Hevy pages are used without a register of where they came from and what their licence asks. | mostly shared, but also touches Android-only apps/mobile/modules/forge-billing/android/build.gradle | to fix | A-31 |
+| 305 | The iPhone app is built on Android-only assumptions with no iPhone launch checklist. | touches apps/mobile/src/shop/gymReminders.ts (switches on Android: reminders-and-gym-notices) | to fix | A-39 |
+| 306 | Phone tests never make a save, read or server call fail, so failed saves, load errors, empty pages and no-internet states are never seen. | touches apps/mobile/src/tracker/components/WorkoutPrefsCard.tsx (switches on Android: rest-alert-settings) | to fix | B-11 |
+| 310 | Many screens and services have no test that runs them, only tests that look for words in the code, so breakage goes unseen. | mostly shared, but also touches Android-only apps/mobile/android/wear/build.gradle | to fix | D-28 |
+| 313 | Small rules and helpers are copied by hand into several files and have drifted apart. | mostly shared, but also touches Android-only apps/mobile/android/wear/src/main/java/com/forgeai/wear/Bridging.kt | to fix | D-36 |
+| 315 | The phone app's rules are tested as data but there is no rule that every screen, sheet, card and button is opened and pressed in a device test. | touches apps/mobile/src/tracker/components/RestTimerBar.tsx (switches on Android: rest-alert-settings) | to fix | B-09 |
+| 316 | Taps and links are pointed at screens by hand, and nothing checks they open the place their words name. | mostly shared, but also touches Android-only apps/mobile/android/app/src/main/AndroidManifest.xml | to fix | D-47 |
+| 317 | Tests wait on real time or read today's date, so they fail on slow machines or around midnight, or skip silently. | may differ on iPhone: midnight | to fix | D-84 |
 
 **Settings, backup and erase** (8)
 
@@ -140,11 +140,11 @@ Open items: 263 shared, 31 redo, 71 check. This page lists the redo and check it
 | 19 | Privacy sentences on screens and websites are typed once by hand and not worked out from the real sharing switches and stored copies. | mostly shared, but also touches Android-only apps/mobile/android/app/src/main/res/xml/forgeai_backup_rules.xml | in progress | A-07 |
 | 20 | Privacy and legal words were written without checking where data really goes (backups, uploads, payment store), so they promise more than is true. | may differ on iPhone: backups | in progress | D-21 |
 | 21 | Backups, exports and cloud copies each list by hand which kinds of data they include, so new tables, files, columns and photos are left out. | may differ on iPhone: Backups | in progress | C-09 |
-| 61 | Erase never shows the app's own trouble; two plain choices (Start over on this phone / Delete my account); a sign-in... | may differ on iPhone: Restore | in progress | R-680 |
-| 257 | The app reads only its own switches, not the phone's notification, channel, Do Not Disturb or battery settings. | mostly shared, but also touches Android-only apps/mobile/android/wear/src/main/java/com/forgeai/wear/Bridging.kt | to fix | D-51 |
-| 295 | Backup and bring-back are tested as separate words and steps, never as one round trip. | may differ on iPhone: Backup | in progress | B-07 |
-| 308 | Nothing checks the apps' libraries for known security holes, so flagged spreadsheet, navigation, sharing and watch libraries ship. | mostly shared, but also touches Android-only apps/mobile/android/wear/build.gradle | to fix | A-38 |
-| 313 | Backlog, feature list and planning notes are kept by hand and never re-derived from code and switches. | mostly shared, but also touches Android-only apps/mobile/android/wear/src/main/java/com/forgeai/wear/LogScreens.kt | to fix | A-27 |
+| 60 | Erase never shows the app's own trouble; two plain choices (Start over on this phone / Delete my account); a sign-in... | may differ on iPhone: Restore | in progress | R-680 |
+| 256 | The app reads only its own switches, not the phone's notification, channel, Do Not Disturb or battery settings. | mostly shared, but also touches Android-only apps/mobile/android/wear/src/main/java/com/forgeai/wear/Bridging.kt | to fix | D-51 |
+| 294 | Backup and bring-back are tested as separate words and steps, never as one round trip. | may differ on iPhone: Backup | in progress | B-07 |
+| 307 | Nothing checks the apps' libraries for known security holes, so flagged spreadsheet, navigation, sharing and watch libraries ship. | mostly shared, but also touches Android-only apps/mobile/android/wear/build.gradle | to fix | A-38 |
+| 312 | Backlog, feature list and planning notes are kept by hand and never re-derived from code and switches. | mostly shared, but also touches Android-only apps/mobile/android/wear/src/main/java/com/forgeai/wear/LogScreens.kt | to fix | A-27 |
 
 **Profile, history and progress** (8)
 
@@ -152,44 +152,43 @@ Open items: 263 shared, 31 redo, 71 check. This page lists the redo and check it
 |---|---|---|---|---|
 | 22 | Restore, replace and undo on the phone act only on the phone's workouts, unaware of the background cloud copy and of other record types. | may differ on iPhone: Restore | in progress | A-17 |
 | 23 | The photo backup switch was moved out of reach, so members cannot turn it off. | may differ on iPhone: photo | in progress | A-26 |
-| 33 | Erase, demo load and photo delete on the phone wipe a hand-picked list of stores. | mostly shared, but also touches Android-only apps/mobile/android/wear/src/main/java/com/forgeai/wear/AmbientDiag.kt | in progress | A-35 |
-| 34 | Progress maths use fixed calendar windows and ignore the member's real training span (join date, partial weeks, long breaks, easy weeks). | mostly shared, but also touches Android-only apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/Widgets.kt | to fix | D-38 |
-| 55 | Whether a member owns MettleUp Plus, its plan type, free month and staff unlock live only on the phone, with no server record checked with Google Play. | mostly shared, but also touches Android-only apps/mobile/modules/forge-billing/android/src/main/java/com/forgeai/billing/ForgeBillingModule.kt | in progress | A-06 |
-| 262 | Calendar day cells read their raw date ('2026-11-03') to screen readers, because each calendar builds its own label instead of one spoken-date helper. | may differ on iPhone: screen readers | to fix | C-95 |
-| 350 | Member photo required, face check only warns | may differ on iPhone: photo | to fix | F272, O-38 |
-| 356 | Member profile shows if the member uses the app | may differ on iPhone: installed | to fix | F268, O-23 |
-
-**Notifications and pop-ups** (5)
-
-| # | What | Why | State | Sources |
-|---|---|---|---|---|
-| 24 | Reminders and cards act on an old copy on the phone with no freshness check. | touches apps/mobile/src/shop/gymReminders.ts (switches on Android: reminders-and-gym-notices) | to fix | D-24 |
-| 41 | Read marks, badges and tray pop-ups are set by side signals (background counts, pushes) rather than by the member actually opening the item. | touches apps/mobile/src/lib/helpReplyAlert.ts (switches on Android: reminders-and-gym-notices) | to fix | D-57 |
-| 49 | Notification channels and their words were set once and not updated as new kinds of pop-up were added to them. | touches apps/mobile/src/shop/noticeAlertsRun.ts (switches on Android: reminders-and-gym-notices) | to fix | A-69 |
-| 255 | Each alert sets its own sound, vibration, channel importance and watch buzz. | mostly shared, but also touches Android-only apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/AlertRing.kt | to fix | C-27 |
-| 256 | Undo bars and saved notes vanish on a fixed short timer, and one is hand-made, so screen reader users and slow readers miss them. | may differ on iPhone: screen reader | to fix | C-58 |
+| 32 | Erase, demo load and photo delete on the phone wipe a hand-picked list of stores. | mostly shared, but also touches Android-only apps/mobile/android/wear/src/main/java/com/forgeai/wear/AmbientDiag.kt | in progress | A-35 |
+| 33 | Progress maths use fixed calendar windows and ignore the member's real training span (join date, partial weeks, long breaks, easy weeks). | mostly shared, but also touches Android-only apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/Widgets.kt | to fix | D-38 |
+| 54 | Whether a member owns MettleUp Plus, its plan type, free month and staff unlock live only on the phone, with no server record checked with Google Play. | mostly shared, but also touches Android-only apps/mobile/modules/forge-billing/android/src/main/java/com/forgeai/billing/ForgeBillingModule.kt | in progress | A-06 |
+| 261 | Calendar day cells read their raw date ('2026-11-03') to screen readers, because each calendar builds its own label instead of one spoken-date helper. | may differ on iPhone: screen readers | to fix | C-95 |
+| 349 | Member photo required, face check only warns | may differ on iPhone: photo | to fix | F272, O-38 |
+| 355 | Member profile shows if the member uses the app | may differ on iPhone: installed | to fix | F268, O-23 |
 
 **Routines and plans** (1)
 
 | # | What | Why | State | Sources |
 |---|---|---|---|---|
-| 26 | MettleUp Plus for gym members only (no buying, no prices), a 4-routine limit on Basic, a "Connect your gym... | may differ on iPhone: Plus | in progress | R-721 |
+| 25 | MettleUp Plus for gym members only (no buying, no prices), a 4-routine limit on Basic, a "Connect your gym... | may differ on iPhone: Plus | in progress | R-721 |
 
 **Plus and the coach** (5)
 
 | # | What | Why | State | Sources |
 |---|---|---|---|---|
-| 27 | Release notes: up to 5 picked lines plus an optional 6th line "Stability improvements." from a flag; every place... | may differ on iPhone: plus | in progress | R-722 |
-| 31 | Plus limits are checked separately in each screen and entry point. | mostly shared, but also touches Android-only apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WearSync.kt | in progress | A-47 |
-| 263 | The coach mic works only while held, which a screen reader cannot do. | may differ on iPhone: screen reader | to fix | C-99 |
-| 304 | Which features are free, Plus, gym member or Pro is decided in several places and no shared test checks who gets each lock. | may differ on iPhone: Plus | to fix | B-25 |
-| 305 | MettleUp Plus is built but its launch rules were never decided and written down. | may differ on iPhone: Plus | to fix | A-40 |
+| 26 | Release notes: up to 5 picked lines plus an optional 6th line "Stability improvements." from a flag; every place... | may differ on iPhone: plus | in progress | R-722 |
+| 30 | Plus limits are checked separately in each screen and entry point. | mostly shared, but also touches Android-only apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WearSync.kt | in progress | A-47 |
+| 262 | The coach mic works only while held, which a screen reader cannot do. | may differ on iPhone: screen reader | to fix | C-99 |
+| 303 | Which features are free, Plus, gym member or Pro is decided in several places and no shared test checks who gets each lock. | may differ on iPhone: Plus | to fix | B-25 |
+| 304 | MettleUp Plus is built but its launch rules were never decided and written down. | may differ on iPhone: Plus | to fix | A-40 |
+
+**Notifications and pop-ups** (4)
+
+| # | What | Why | State | Sources |
+|---|---|---|---|---|
+| 40 | Read marks, badges and tray pop-ups are set by side signals (background counts, pushes) rather than by the member actually opening the item. | touches apps/mobile/src/lib/helpReplyAlert.ts (switches on Android: reminders-and-gym-notices) | to fix | D-57 |
+| 48 | Notification channels and their words were set once and not updated as new kinds of pop-up were added to them. | touches apps/mobile/src/shop/noticeAlertsRun.ts (switches on Android: reminders-and-gym-notices) | to fix | A-69 |
+| 254 | Each alert sets its own sound, vibration, channel importance and watch buzz. | mostly shared, but also touches Android-only apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/AlertRing.kt | to fix | C-27 |
+| 255 | Undo bars and saved notes vanish on a fixed short timer, and one is hand-made, so screen reader users and slow readers miss them. | may differ on iPhone: screen reader | to fix | C-58 |
 
 **Gym tab and shop** (1)
 
 | # | What | Why | State | Sources |
 |---|---|---|---|---|
-| 351 | Start with Google only and hide the Gym tab for people without a gym | may differ on iPhone: Google sign | to fix | F263, O-37 |
+| 350 | Start with Google only and hide the Gym tab for people without a gym | may differ on iPhone: Google sign | to fix | F263, O-37 |
 
 ### Server
 
@@ -197,7 +196,7 @@ Open items: 263 shared, 31 redo, 71 check. This page lists the redo and check it
 
 | # | What | Why | State | Sources |
 |---|---|---|---|---|
-| 214 | Invite links have no iPhone path that keeps the gym. | names iPhone | to fix | D-91 |
+| 213 | Invite links have no iPhone path that keeps the gym. | names iPhone | to fix | D-91 |
 
 ### Website and store listing
 
@@ -205,4 +204,4 @@ Open items: 263 shared, 31 redo, 71 check. This page lists the redo and check it
 
 | # | What | Why | State | Sources |
 |---|---|---|---|---|
-| 230 | Words about which watch and phone apps exist are written by hand and not tied to what is really released. | names Apple | to fix | A-16 |
+| 229 | Words about which watch and phone apps exist are written by hand and not tied to what is really released. | names Apple | to fix | A-16 |
