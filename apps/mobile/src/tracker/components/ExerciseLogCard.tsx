@@ -423,12 +423,15 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
     (w) => whyText(w, (kg) => fmtWeight(kg, units)),
   );
   const markedSets = new Set(boxed.marks);
-  // R-732 (F286, owner's gym note 28 Nov 2026): with no live total box, the box's top line is only news the set rows
-  // cannot show (a first time, an easy week, another version), each thing once; a reason note leads when there is
-  // no news. Nothing to say: no box. A box that only holds the "i" (reasons about some sets) keeps the plan line.
+  // R-732 (F286, owner's gym note 28 Nov 2026): with no live total box, the box's top line is only what the set rows
+  // cannot show, each thing once: the reason note when there is one ("You did 65, 40. That's plenty: try Pistol
+  // Squat next ..."), else the short news (a first time, another version). Nothing to say: no box. A box that only
+  // holds the "i" (reasons about some sets) keeps the plan line.
   const plainHead = !kgLine && target && line ? boxHead(boxNews(target, line, startLine != null), boxed.notes) : null;
   const plainTop = plainHead ? (plainHead.head ?? (boxed.showI ? line : null)) : null;
   const boxNotes = plainHead?.head != null ? plainHead.notes : boxed.notes;
+  // A note on top reads as a note (ink, never cut), as it did under the plan line.
+  const headIsNote = plainHead?.head != null && plainHead.note;
   // The "i" stands out until its reasons are opened; a new reason (a set came up short) stands out again.
   const iconState = boxed.state;
   const openWhy = useCallback(() => {
@@ -779,12 +782,12 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
               style={{
                 flex: 1,
                 flexShrink: 1,
-                fontFamily: type.bodySemi,
+                fontFamily: headIsNote ? type.bodyMedium : type.bodySemi,
                 fontSize: type.size.sub,
-                color: kgLine?.beaten ? color.goodText : color.accentBright,
+                color: kgLine?.beaten ? color.goodText : headIsNote ? color.ink : color.accentBright,
               }}
-              // R-516: line 1 may wrap at 360 dp and a large text size; never cut.
-              numberOfLines={kgLine?.box ? undefined : greenHead != null ? 5 : 3}
+              // R-516: line 1 may wrap at 360 dp and a large text size; never cut. R-732: nor a note on top.
+              numberOfLines={kgLine?.box || headIsNote ? undefined : greenHead != null ? 5 : 3}
               // UAT u454: the phone test reads the line's words by this id (a text search missed the
               // green line on the owner-sized phone although it was on screen). R-498: the green line's two
               // lines are spans of this one text, so the id still reads both, joined by a line break.

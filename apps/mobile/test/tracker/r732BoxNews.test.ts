@@ -26,7 +26,7 @@ type NewsIn = {
   version?: { kind: 'harder' | 'easier' } | null;
 };
 type News = (t: NewsIn, line: string, planStart: boolean) => string | null;
-type Head = (news: string | null, notes: readonly string[]) => { head: string | null; notes: string[] };
+type Head = (news: string | null, notes: readonly string[]) => { head: string | null; notes: string[]; note: boolean };
 const pick = <T>(name: string): T => (kg as unknown as Record<string, T>)[name];
 const boxNews: News = (...a) => pick<News>('boxNews')(...a);
 const boxHead: Head = (...a) => pick<Head>('boxHead')(...a);
@@ -64,21 +64,27 @@ describe('R-732 the box top line is only what the rows cannot show (F286)', () =
 });
 
 describe('R-732 each line once', () => {
-  it('news a reason note already says is dropped; the note leads', () => {
+  it('a reason note says the news in full, so the note leads and the short news goes', () => {
     expect(boxHead('This is an easy week.', ['Easy week: half the sets, the same weights.'])).toEqual({
       head: 'Easy week: half the sets, the same weights.',
       notes: [],
+      note: true,
     });
-    expect(boxHead('Try a harder version', ['20 reps three times in a row: try a harder version.'])).toEqual({
-      head: '20 reps three times in a row: try a harder version.',
+    // Device part u439 (run 43809754655, rel-r439-b0-air-squat-before): the box said "Bodyweight · try a harder
+    // version" over this very note; the note never says "harder version", it names the exercise.
+    expect(boxHead('Try a harder version', ["You did 65, 40. That's plenty: try Pistol Squat next, or add a little weight."])).toEqual({
+      head: "You did 65, 40. That's plenty: try Pistol Squat next, or add a little weight.",
       notes: [],
+      note: true,
     });
   });
 
-  it('news that no note says leads, notes follow', () => {
-    expect(boxHead('Try a harder version', ['Back after 7 weeks, so an easier start.'])).toEqual({
-      head: 'Try a harder version',
-      notes: ['Back after 7 weeks, so an easier start.'],
+  it('news with no note leads on its own', () => {
+    expect(boxHead('Try a harder version', [])).toEqual({ head: 'Try a harder version', notes: [], note: false });
+    expect(boxHead('First time · find a weight for 8–12 reps', [])).toEqual({
+      head: 'First time · find a weight for 8–12 reps',
+      notes: [],
+      note: false,
     });
   });
 
@@ -86,8 +92,9 @@ describe('R-732 each line once', () => {
     expect(boxHead(null, ['Back after 7 weeks, so a lighter start.', 'Last time was logged another way.'])).toEqual({
       head: 'Back after 7 weeks, so a lighter start.',
       notes: ['Last time was logged another way.'],
+      note: true,
     });
-    expect(boxHead(null, [])).toEqual({ head: null, notes: [] });
+    expect(boxHead(null, [])).toEqual({ head: null, notes: [], note: false });
   });
 });
 
@@ -102,6 +109,11 @@ describe('R-732 the card draws the box only with something to say', () => {
   it('with no live total box the plan line is never drawn as the top line', () => {
     // The old fallback drew `line` (the plan written out) when there was no kgLine.
     expect(card).not.toMatch(/\) : kgLine \? \(\s*kgLine\.text\s*\) : \(\s*line\s*\)\}/);
+  });
+
+  it('a note on top is drawn as a note: ink, never cut', () => {
+    expect(card).toMatch(/headIsNote \? color\.ink : color\.accentBright/);
+    expect(card).toMatch(/numberOfLines=\{kgLine\?\.box \|\| headIsNote \? undefined/);
   });
 
   it('the live total box stays (owner, R-516): its head and bar are still drawn', () => {

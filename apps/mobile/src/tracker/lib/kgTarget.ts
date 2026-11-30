@@ -427,24 +427,16 @@ export function boxNews(
   return null;
 }
 
-/** R-732: the words that, found in a reason note, mean the note already says the news. */
-const NEWS_SAID: Record<string, readonly string[]> = {
-  'This is an easy week.': ['easy week'],
-  'Try a harder version': ['harder version'],
-  'Try an easier version': ['easier version'],
-  'Try it without help': ['without help', 'no help'],
-};
-
 /**
- * R-732 (F286, each line once): the box's top line and the notes under it. News a reason note already says is
- * dropped (the note says it better); with no news the first note is the top line. `head` null = nothing to say,
- * so no box. PURE.
+ * R-732 (F286, each line once): the box's top line and the notes under it. With no live total box the reason
+ * notes come from the same cause as the news (targetWhy: an easy week's or a version's own reason), and they say
+ * it in full ("You did 65, 40. That's plenty: try Pistol Squat next, or add a little weight."), so a note leads
+ * and the short news shows only when no note says why. `note`: the top line is a note (drawn as one). `head`
+ * null = nothing to say, so no box. PURE.
  */
-export function boxHead(news: string | null, notes: readonly string[]): { head: string | null; notes: string[] } {
-  const said = news == null ? [] : (NEWS_SAID[news] ?? [news.toLowerCase()]);
-  const keep = news != null && !notes.some((n) => said.some((w) => n.toLowerCase().includes(w))) ? news : null;
-  if (keep != null) return { head: keep, notes: [...notes] };
-  return notes.length > 0 ? { head: notes[0], notes: notes.slice(1) } : { head: null, notes: [] };
+export function boxHead(news: string | null, notes: readonly string[]): { head: string | null; notes: string[]; note: boolean } {
+  if (notes.length > 0) return { head: notes[0], notes: notes.slice(1), note: true };
+  return { head: news, notes: [], note: false };
 }
 
 /**
