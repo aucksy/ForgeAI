@@ -1,6 +1,24 @@
 {
   "items": [
     {
+      "num": 36,
+      "title": "iPhone: when notifications are off, the rest timer tells you and offers \"Turn on\"",
+      "status": "Not reviewed yet · built 1 Dec, not released",
+      "reviewed": false,
+      "ui": true,
+      "imgs": [],
+      "html": "<p><b>What you see.</b> Under the running rest bar, one line: \"Notifications are off. You won't hear when rest is over once you leave MettleUp or lock your phone. Turn on\". \"Turn on\" is orange and opens the setting.</p><p><b>Why.</b> Before, an iPhone member with notifications off got no rest sound after locking the phone, and nothing said why.</p><p class=\"note\">Proof: iPhone run 46500608711, \"Rest alert passed (R-720)\", all 4 parts green. The feel review is still owed. Card R-720.</p><p class=\"rvnopic\">Pictures not added yet.</p>"
+    },
+    {
+      "num": 35,
+      "title": "A fix for one kind of phone stays out of \"What's new\" until it is tested on that phone",
+      "status": "Not reviewed yet · built 1 Dec, not released",
+      "reviewed": false,
+      "ui": true,
+      "imgs": [],
+      "html": "<p><b>What changed.</b> The 0.79.0 line about OPPO phones that \"made no sound\" is now hidden from \"What's new\". It comes back after you test the sound on your OPPO phone (about 2 minutes). 2 admin-panel lines that only talk about iPhone are hidden too.</p><p><b>Safety.</b> A release now stops if a fix for one kind of phone has no test on that phone.</p><p class=\"note\">Proof: cloud checks 46518456465 passed. Phone runs 46515538059 and 46522859326 passed. Card R-765 (A-62).</p><p class=\"rvnopic\">Pictures not added yet.</p>"
+    },
+    {
       "num": 34,
       "title": "Gym reminders and cards use only fresh gym data (no wrong \"plan ends\" reminder after a desk renewal)",
       "status": "Not reviewed yet · built 1 Dec, not released",
