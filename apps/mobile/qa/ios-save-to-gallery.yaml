@@ -143,10 +143,30 @@ appId: com.mettleup.app
     env:
       FIND: 'Save to phone gallery'
 - tapOn: "Save to phone gallery"
+# Run 46426617861: the iPhone's share list opened (ShareSheet.RemoteContainerView in the screen tree) but its
+# rows stayed blank for 20 s on a slow simulator. Wait longer; if the rows still have not come, close the
+# list and open it once more. A real failure (no list at all) still fails at the second wait.
 # in-view: the iPhone's share menu is a pop-up; "Save Image" is in its first rows.
 - extendedWaitUntil:
     visible: '(?i)^save image$'
-    timeout: 20000
+    timeout: 45000
+    optional: true
+- runFlow:
+    when:
+      notVisible: '(?i)^save image$'
+    commands:
+      - tapOn:
+          text: "dismiss popup"
+          optional: true
+      # in-view: the viewer's buttons sit in its fixed foot.
+      - extendedWaitUntil:
+          visible: "Save to phone gallery"
+          timeout: 15000
+      - tapOn: "Save to phone gallery"
+# in-view: the iPhone's share menu is a pop-up; "Save Image" is in its first rows.
+- extendedWaitUntil:
+    visible: '(?i)^save image$'
+    timeout: 45000
 - takeScreenshot: ios-23-share-menu
 - tapOn: '(?i)^save image$'
 # ---------------------------------------------------------------- 6. the iPhone asks to add to photos (our line)
