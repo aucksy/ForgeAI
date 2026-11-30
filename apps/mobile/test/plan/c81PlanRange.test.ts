@@ -13,7 +13,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const plan = vi.hoisted(() => {
   const FREE = { all: false, why: 'free', trialEndedOn: '2026-01-30', gymEnded: null };
   const OPEN = { all: true, why: 'off' };
-  return { FREE, OPEN, drawn: FREE as unknown, now: FREE as unknown, push: vi.fn(), explain: vi.fn(async () => undefined) };
+  return { FREE, OPEN, drawn: FREE as unknown, now: FREE as unknown, push: vi.fn(), explain: vi.fn(async (_kind: string, _openPlus: () => void): Promise<void> => undefined) };
 });
 
 vi.mock('expo-constants', () => ({ default: { expoConfig: { extra: {} } } }));
