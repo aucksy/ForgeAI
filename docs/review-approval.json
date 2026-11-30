@@ -1,6 +1,33 @@
 {
   "items": [
     {
+      "num": 31,
+      "title": "Server test: a gym plan no longer expires inside the test (R-756)",
+      "status": "Not reviewed yet · built 1 Dec, not released",
+      "reviewed": false,
+      "ui": false,
+      "imgs": [],
+      "html": "<p>Since 1 Dec, one server test failed. It used a gym plan that ended on 30 Nov. The test now picks dates around today, so it can never expire again. Members see no change.</p><p class=\"note\">Later: the founding lifetime offer test will fail from 1 Apr 2027, because the offer deadline is real. Fix it before then.</p>"
+    },
+    {
+      "num": 30,
+      "title": "Basic plan: limit of 7 own exercises counts every way to add one (R-729)",
+      "status": "Not reviewed yet · built 1 Dec, not released",
+      "reviewed": false,
+      "ui": true,
+      "imgs": [],
+      "html": "<p>Every way to add your own exercise now counts toward the Basic limit of 7. The limit is still switched off, so members do not see it yet.</p>"
+    },
+    {
+      "num": 29,
+      "title": "Routines: a new exercise starts with your last numbers (R-727)",
+      "status": "Not reviewed yet · built 1 Dec, not released",
+      "reviewed": false,
+      "ui": true,
+      "imgs": [],
+      "html": "<p>When you add an exercise to a routine, it no longer starts blank. It uses your last numbers from any workout, and shows where they came from, for example \"Previous: 25 Nov\".</p><p class=\"note\">Needs a 2-minute phone and watch check: the watch must show the same \"Previous\" numbers.</p>"
+    },
+    {
       "num": 28,
       "title": "Finish screen: the sleep and protein card after a lighter workout (R-726)",
       "status": "Not reviewed yet · built 1 Dec, not released",
