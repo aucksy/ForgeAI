@@ -428,6 +428,17 @@ appId: com.mettleup.app
     optional: true
 - assertNotVisible: ".*made no sound.*"
 - takeScreenshot: rel-f198-16-0-79-0-no-unproven-phone-fix
+# R-765 G6 life event: Home, then back by the app's icon (stopApp: false keeps it running): the page comes back on
+# the same lines and the unproven line stays away (the app is portrait-only, so turning the phone changes nothing).
+- pressKey: Home
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "Tapping a notification now opens its page.*"
+    timeout: 15000
+    optional: true
+- assertNotVisible: ".*made no sound.*"
+- takeScreenshot: rel-f198-16b-0-79-0-after-home-and-back
 # The older updates' headers below the fold: none shows a year either (code review, G5).
 - scroll
 - assertNotVisible: '^Version .* [0-9]{4}$'
