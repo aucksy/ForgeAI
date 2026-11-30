@@ -163,5 +163,38 @@ appId: com.mettleup.app
       FIND: "^Your (Barbell )?Bench Press .*: [0-9, ]+ reps$"
 - assertNotVisible: "^Your (Barbell )?Bench Press .*kg.*"
 - takeScreenshot: rel-r750-05-dumbbell-bench-reps-only
+# ---------------------------------------------------------------- neighbour (G6): "Choose any exercise" still opens the
+# full picker from the same sheet, and closing it leaves the card as it was.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "More for Cable Fly"
+- tapOn: "More for Cable Fly"
+# in-view: the card's menu opens over the page
+- extendedWaitUntil:
+    visible: "Swap exercise, This workout"
+    timeout: 10000
+- tapOn: "Swap exercise, This workout"
+# in-view: the swap sheet opens over the page
+- extendedWaitUntil:
+    visible: "For this workout only. Your routine stays."
+    timeout: 10000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "Choose any exercise"
+- tapOn: "Choose any exercise"
+- extendedWaitUntil:
+    visible: "Instead of Cable Fly, for this workout only"
+    timeout: 10000
+- takeScreenshot: rel-r750-06-choose-any-picker
+- tapOn: "Close"
+- extendedWaitUntil:
+    notVisible: "Instead of Cable Fly, for this workout only"
+    timeout: 10000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "More for Cable Fly"
 # ---------------------------------------------------------------- clean up
 - runFlow: sub-uat-r576-discard.yaml
