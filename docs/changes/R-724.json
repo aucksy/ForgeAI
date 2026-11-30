@@ -53,8 +53,8 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Built and run in GitHub Actions (nothing on the laptop). watch-lock.yml run 46457322219 on 8209d0fa3 green: phone job 141983760640 (API 34 phone, real QA app, Maestro) 13 of 13 phone checks pass (free month workout sent; on Basic mid-workout no lock sent and set 3 sent after set 2 ticked; Finish saves lock words 'MettleUp Plus' / 'Your watch needs MettleUp Plus. It is free if your gym uses MettleUp.' with the closed item saved=true; next start sends 'watch next: locked' with no set lines; gym Plus logs 'watch lock changed: workout sent again' and 'watch next: Dumbbell Preacher Curl | Set 1 of 2' 42 ms after the plan change, lock words empty). Watch job 141992644144 (Wear OS API 34 round, watch app 0.80.0-wear.133) pictures and word checks: watchlock-1-basic-workout-goes-on PASS (Dumbbell Preacher Curl, Set 3 of 3); watchlock-2b-finished-idle PASS ('Start a workout on your phone', no lock); watchlock-2c-next-workout-locked PASS ('MettleUp Plus', 'Your watch needs MettleUp Plus...'); watchlock-3-gym-plus-open PASS (Dumbbell Preacher Curl, Set 1 of 2). watchlock-2a-finished-saved is a soft note: the 4 s 'Workout saved' flash had passed by the time the cold-started app was in front, so it was not seen. Push CI check for 528d0a300 (run 46450576410) success. Earlier red runs 46450598699 (emulator download), 46451549359 and 46454588460 (test script faults, fixed) changed no app file. Seen in the pictures, reported not fixed (test-only card): the locked screen shows a heart rate and cuts its message at 'It is free if your ...'."
     },
     "G5_review": {
       "done": false,
@@ -63,10 +63,10 @@
     },
     "G6_proven": {
       "done": false,
-      "evidence": "",
+      "evidence": "Not done. Stand-in proven, true pairing not: a CI emulator cannot pair (needs the Wear OS companion app from Play and a Google sign-in, developer.android.com/training/wearables/get-started/connect-phone). Run 46457322219 proves what the real phone app hands the watch at each step and what the real watch app draws from it. Not proven: the Data Layer delivery and its timing, the watch's own receive code, the watch opening itself, a Bluetooth link. Left for a named 2-minute check on the owner's paired watch: Basic past the free month, start a workout (watch keeps it), finish (next start shows the MettleUp Plus screen), gym Plus link (watch opens).",
       "checks": {
         "life_events": "",
-        "paired": ""
+        "paired": "stand-in only (run 46457322219); real paired check on his watch still open"
       }
     },
     "G7_delivered": {
@@ -75,7 +75,8 @@
     }
   },
   "gate_log": [
-    "2026-11-30 G0 G1 G3: card opened, 0 A / 0 B / 0 C"
+    "2026-11-30 G0 G1 G3: card opened, 0 A / 0 B / 0 C",
+    "2026-11-30 G4: watch-lock run 46457322219 green, 13/13 phone checks, 4 watch pictures pass, 1 soft note"
   ],
   "escapes": []
 }
