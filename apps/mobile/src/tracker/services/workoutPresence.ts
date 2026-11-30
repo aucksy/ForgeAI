@@ -59,7 +59,9 @@ import { useTargets } from '../store/targetStore';
 import { clearLiveWorkoutCard, hideLiveWorkoutCard, liveWorkoutCardAvailable, showLiveWorkoutCard } from './restCard';
 import { liveCardContent, liveCardKey, type LiveCard } from './liveCard';
 import { liveCardImage } from './liveCardImage';
-import { liveClock } from './liveClock';
+import { onHoldTimer } from './holdTimerState';
+import { idleClockNow } from './idlePause';
+import { liveClock, PAUSED_PREFIX } from './liveClock';
 import { livePlan, watchWithPlanRest } from './livePlan';
 import { rowFill } from './restDoneRun';
 
@@ -94,7 +96,7 @@ export function ongoingText(
   paused = false,
 ): string {
   const text = ongoingBody(exercises, restEndsAt, use24Hour);
-  return paused ? `Paused · ${text}` : text;
+  return paused ? `${PAUSED_PREFIX}${text}` : text;
 }
 
 function ongoingBody(
@@ -187,7 +189,9 @@ export function startWorkoutPresence(): () => void {
     const watch = watchWithPlanRest(card.watch ?? null, card.done?.setKey ?? null, plan);
     const planJson = plan ? JSON.stringify(plan) : null;
     // R-55: the workout time in the card's header; the same every second while it runs (no re-post to tick).
-    const clock = liveClock(w.startedAt, w, Date.now());
+    // R-731 (C-64): plus when the card pauses itself if the app is closed by then (WorkoutCard.kt).
+    const clockAt = Date.now();
+    const clock = liveClock(w.startedAt, w, clockAt, idleClockNow(clockAt));
     const key = `live:${shown ? 'up' : 'down'}:${liveCardKey(card, image)}:${planJson ?? ''}:${JSON.stringify(clock)}`;
     if (key === last) return true;
     const ok = shown
@@ -310,6 +314,8 @@ export function startWorkoutPresence(): () => void {
   const u2 = useRestTimer.subscribe(update);
   // The card's numbers follow the Targets (they are the rows' grey hints).
   const u5 = useTargets.subscribe(update);
+  // R-731: the hold timer moves the card's own pause time on (a timed set is training).
+  const u6 = onHoldTimer(() => update());
   // RT-07 / RT-12: push alert choices to the native card as they change (and once now).
   setRestQuiet(!useTrackerPrefs.getState().sounds);
   setRestRingThroughDnd(useRestAlertPrefs.getState().ringThroughDnd);
@@ -344,6 +350,7 @@ export function startWorkoutPresence(): () => void {
     unhydrated?.();
     u4();
     u5();
+    u6();
     stopLiveTimer();
     offCard();
     appState.remove();

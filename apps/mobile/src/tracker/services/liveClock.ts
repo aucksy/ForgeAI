@@ -11,10 +11,24 @@
  */
 import { activeMs, type PauseState } from './workoutPause';
 
-export type LiveClock = { base: number } | { paused: number };
+/** The words a paused workout's card and lock-screen line start with (one copy: the phone's card adds it itself). */
+export const PAUSED_PREFIX = 'Paused · ';
 
-export function liveClock(startedAt: number | null | undefined, pause: PauseState, now: number): LiveClock | null {
+/**
+ * R-731 (C-64): a running clock can also carry when the card should pause itself with the app
+ * closed (`idleAt`), the moment that pause is back-dated to (`pauseAt`) and the words it then adds
+ * (`note`): WorkoutCard.kt. Without them the card never pauses on its own (the old behaviour).
+ */
+export type LiveClock = { base: number; idleAt?: number; pauseAt?: number; note?: string } | { paused: number };
+
+export function liveClock(
+  startedAt: number | null | undefined,
+  pause: PauseState,
+  now: number,
+  idle?: { idleAt: number; pauseAt: number } | null,
+): LiveClock | null {
   if (startedAt == null || !Number.isFinite(startedAt) || !Number.isFinite(now)) return null;
   const ms = activeMs(startedAt, pause, now);
-  return pause.pausedAt != null ? { paused: ms } : { base: now - ms };
+  if (pause.pausedAt != null) return { paused: ms };
+  return idle ? { base: now - ms, idleAt: idle.idleAt, pauseAt: idle.pauseAt, note: PAUSED_PREFIX } : { base: now - ms };
 }

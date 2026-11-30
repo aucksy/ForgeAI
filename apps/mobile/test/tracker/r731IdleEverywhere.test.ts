@@ -111,7 +111,7 @@ afterEach(() => {
 describe('idleClock: when the shade card should pause itself (pure, the same rule as idlePauseAt)', () => {
   const T0 = new Date(2026, 10, 30, 18, 0, 0, 0).getTime();
 
-  it.fails('running: an hour of trained time after the last set (+1 ms), paused back to the set plus its rest', () => {
+  it('running: an hour of trained time after the last set (+1 ms), paused back to the set plus its rest', () => {
     const p = { startedAt: T0, lastActionAt: T0 + 10 * MIN, restSec: 90, now: T0 + 20 * MIN, pause: NO_PAUSE };
     expect(idleClock(p)).toEqual({ idleAt: T0 + 70 * MIN + 1, pauseAt: T0 + 11.5 * MIN });
     // The same answer whatever moment it is asked (the card is not re-posted every second).
@@ -121,7 +121,7 @@ describe('idleClock: when the shade card should pause itself (pure, the same rul
     expect(finishCheck.idlePauseAt({ ...p, now: T0 + 70 * MIN })).toBeNull();
   });
 
-  it.fails('a manual pause after the set moves the idle time by its length (trained time, not wall time)', () => {
+  it('a manual pause after the set moves the idle time by its length (trained time, not wall time)', () => {
     // Set at 0:10, paused 0:12-0:40 (28 min), now 0:50: idle at 0:10 + 60 + 28 min.
     const pause = resumeAt(pauseAt(NO_PAUSE, T0 + 12 * MIN), T0 + 40 * MIN);
     const got = idleClock({ startedAt: T0, lastActionAt: T0 + 10 * MIN, restSec: 90, now: T0 + 50 * MIN, pause });
@@ -135,11 +135,11 @@ describe('idleClock: when the shade card should pause itself (pure, the same rul
     });
   });
 
-  it.fails('already paused: nothing to arm', () => {
+  it('already paused: nothing to arm', () => {
     expect(idleClock({ startedAt: T0, lastActionAt: T0, restSec: 0, now: T0 + 5 * MIN, pause: pauseAt(NO_PAUSE, T0 + 2 * MIN) })).toBeNull();
   });
 
-  it.fails('the card clock carries the idle times while running, never while paused', () => {
+  it('the card clock carries the idle times while running, never while paused', () => {
     const idle = { idleAt: T0 + 70 * MIN + 1, pauseAt: T0 + 11.5 * MIN };
     // G2 review: the "Paused · " words ride with it, so the phone side never keeps its own copy.
     expect(liveClock4(T0, NO_PAUSE, T0 + 20 * MIN, idle)).toEqual({ base: T0, idleAt: idle.idleAt, pauseAt: idle.pauseAt, note: 'Paused · ' });
@@ -148,7 +148,7 @@ describe('idleClock: when the shade card should pause itself (pure, the same rul
     expect(liveClock4(T0, paused, T0 + 20 * MIN, idle)).toEqual({ paused: 12 * MIN });
   });
 
-  it.fails('the phone card pauses after the same hour as the app (WorkoutCard.kt IDLE_MS)', () => {
+  it('the phone card pauses after the same hour as the app (WorkoutCard.kt IDLE_MS)', () => {
     const kt = read('modules/forge-rest/android/src/main/java/com/forgeai/rest/WorkoutCard.kt');
     const m = /const val IDLE_MS = (\d+)L \* (\d+)_?(\d*)L/.exec(kt);
     expect(m).not.toBeNull();
@@ -161,7 +161,7 @@ describe.each(['android', 'ios'])('a tick or typing after an idle hour is paused
     platform.OS = os;
   });
 
-  it.fails('a set ticked two hours after the last one (shade, watch or screen): the idle stretch is left out and offered back', () => {
+  it('a set ticked two hours after the last one (shade, watch or screen): the idle stretch is left out and offered back', () => {
     const now = Date.now();
     const start = now - 3 * 60 * MIN;
     const last = start + 10 * MIN;
@@ -174,7 +174,7 @@ describe.each(['android', 'ios'])('a tick or typing after an idle hour is paused
     expect(activeMs(start, s, now - MIN)).toBe(11.5 * MIN);
   });
 
-  it.fails('typing a number two hours after the last set: the same', () => {
+  it('typing a number two hours after the last set: the same', () => {
     const now = Date.now();
     const start = now - 3 * 60 * MIN;
     const last = start + 10 * MIN;
@@ -186,7 +186,7 @@ describe.each(['android', 'ios'])('a tick or typing after an idle hour is paused
     expect(s.pauses).toHaveLength(1);
   });
 
-  it.fails('a watch set saved later, logged 80 min after the last set: paused at ITS moment, not when the app opened', () => {
+  it('a watch set saved later, logged 80 min after the last set: paused at ITS moment, not when the app opened', () => {
     const now = Date.now();
     const start = now - 3 * 60 * MIN;
     const last = start + 10 * MIN;
@@ -209,7 +209,7 @@ describe.each(['android', 'ios'])('a tick or typing after an idle hour is paused
     expect({ pausedAt: s.pausedAt, pauses: s.pauses, autoSpan: s.autoSpan }).toEqual({ pausedAt: null, pauses: [], autoSpan: null });
   });
 
-  it.fails('two watch sets saved together, 80 min apart: the gap between THEM is paused (the numbers keep their own moment)', () => {
+  it('two watch sets saved together, 80 min apart: the gap between THEM is paused (the numbers keep their own moment)', () => {
     const now = Date.now();
     const start = now - 3 * 60 * MIN;
     const at1 = start + 10 * MIN;
@@ -220,7 +220,7 @@ describe.each(['android', 'ios'])('a tick or typing after an idle hour is paused
     expect(useActiveWorkout.getState().pauses).toEqual([{ from: at1 + 90_000, to: at2 }]);
   });
 
-  it.fails('typing a queued set at its own moment: the pause ends then, not now', () => {
+  it('typing a queued set at its own moment: the pause ends then, not now', () => {
     const now = Date.now();
     const start = now - 3 * 60 * MIN;
     const last = start + 10 * MIN;
@@ -231,7 +231,7 @@ describe.each(['android', 'ios'])('a tick or typing after an idle hour is paused
     expect(s.exercises[0].sets.find((x) => x.key === 'a2')?.editedAt).toBe(start + 80 * MIN);
   });
 
-  it.fails('copying a set down after an idle hour: the same pause and "Count it"', () => {
+  it('copying a set down after an idle hour: the same pause and "Count it"', () => {
     const now = Date.now();
     const start = now - 3 * 60 * MIN;
     const last = start + 10 * MIN;
@@ -245,7 +245,7 @@ describe.each(['android', 'ios'])('a tick or typing after an idle hour is paused
     expect(s.autoSpan?.from).toBe(last + 90_000);
   });
 
-  it.fails('a timed set finished after an idle hour: paused, and its own seconds counted (resumed at its start)', () => {
+  it('a timed set finished after an idle hour: paused, and its own seconds counted (resumed at its start)', () => {
     vi.useFakeTimers();
     const now = Date.now();
     vi.setSystemTime(now);
@@ -288,13 +288,13 @@ describe.each(['android', 'ios'])('a tick or typing after an idle hour is paused
 });
 
 describe('the hold timer blocks the pause only once its clock has started', () => {
-  it.fails('the sheet marks the timer in use from its started clock, not from being open', () => {
+  it('the sheet marks the timer in use from its started clock, not from being open', () => {
     const src = read('src/tracker/components/HoldTimerSheet.tsx');
     expect(src).not.toMatch(/noteHoldTimer\(visible\)/);
     expect(src).toMatch(/noteHoldTimer\(visible && \(?started/);
   });
 
-  it.fails('a started hold timer moves the card idle time to an hour after it started (never off for good)', () => {
+  it('a started hold timer moves the card idle time to an hour after it started (never off for good)', () => {
     vi.useFakeTimers();
     const now = Date.now();
     vi.setSystemTime(now);
@@ -304,7 +304,7 @@ describe('the hold timer blocks the pause only once its clock has started', () =
     expect(idleClockNow(now)).toEqual({ idleAt: now + 60 * MIN + 1, pauseAt: now - 20 * MIN + 90_000 });
   });
 
-  it.fails('G2 review: a hold timer left running blocks the pause for an hour at most', () => {
+  it('G2 review: a hold timer left running blocks the pause for an hour at most', () => {
     vi.useFakeTimers();
     const now = Date.now();
     vi.setSystemTime(now);
@@ -313,7 +313,7 @@ describe('the hold timer blocks the pause only once its clock has started', () =
     expect(holdOpenAt(now + 60 * MIN + 1)).toBe(false);
   });
 
-  it.fails('G2 review: starting the hold timer after an idle hour pauses first; finishing the set counts its seconds', () => {
+  it('G2 review: starting the hold timer after an idle hour pauses first; finishing the set counts its seconds', () => {
     vi.useFakeTimers();
     const now = Date.now();
     vi.setSystemTime(now);
@@ -328,7 +328,7 @@ describe('the hold timer blocks the pause only once its clock has started', () =
     expect(useActiveWorkout.getState().autoSpan).toEqual({ from: last + 90_000, to: now });
   });
 
-  it.fails('the card hears when the hold timer starts or stops (it re-posts without the idle time)', () => {
+  it('the card hears when the hold timer starts or stops (it re-posts without the idle time)', () => {
     const heard: boolean[] = [];
     const off = (holdTimer as unknown as { onHoldTimer: (fn: (open: boolean) => void) => () => void }).onHoldTimer((o) => heard.push(o));
     holdTimer.noteHoldTimer(true);
@@ -341,7 +341,7 @@ describe('the hold timer blocks the pause only once its clock has started', () =
 });
 
 describe('cold start: checked once the saved workout is read back', () => {
-  it.fails('hydrated false -> true with a workout idle for two hours: paused 3 s later, back-dated', () => {
+  it('hydrated false -> true with a workout idle for two hours: paused 3 s later, back-dated', () => {
     vi.useFakeTimers();
     const now = Date.now();
     const start = now - 3 * 60 * MIN;

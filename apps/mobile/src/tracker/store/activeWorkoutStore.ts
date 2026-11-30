@@ -527,6 +527,8 @@ export interface ActiveWorkoutState {
     exKey: string,
     setKey: string,
     patch: Partial<Pick<DraftSet, 'weightKg' | 'reps' | 'durationSec' | 'distanceM' | 'machine'>>,
+    /** R-731: the moment the numbers were really entered (a watch set saved later); else now. */
+    at?: number,
   ) => void;
   /**
    * Entry bar: one step of a box (weight ± the exercise's step, reps ± 1, time ± 15 s), from the
@@ -749,6 +751,16 @@ let draftGen = 0;
 let copySeq = 0;
 /** R-637: each rest line gets its own number (its Undo bar's clock follows it). */
 let restSeq = 0;
+/**
+ * R-731 (C-64): the one door every member action passes (a tick, a typed number, copy-down, a
+ * timed set): the forgotten-workout check at that action's own moment, BEFORE it changes anything,
+ * so an idle hour before it is paused (back-dated, "Count it") instead of counted. Set by
+ * idlePause.ts (the store never imports it: no cycle).
+ */
+let beforeActivity: ((at: number) => void) | null = null;
+export function setBeforeActivity(fn: ((at: number) => void) | null): void {
+  beforeActivity = fn;
+}
 let draftDirty = false;
 let draftTimer: ReturnType<typeof setTimeout> | null = null;
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -2609,9 +2621,12 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
 
     dismissUndo: () => set({ lastDeleted: null }),
 
-    updateSet: (exKey, setKey, patch) => {
+    updateSet: (exKey, setKey, patch, at) => {
+      // R-731: a watch set saved later keeps its own moment (check, resume and editedAt), never "now".
+      const when = at != null && Number.isFinite(at) && at > 0 && at <= Date.now() ? at : Date.now();
+      beforeActivity?.(when);
       // Review: typing a number is training again, like a tick (only the member's typing calls this).
-      if (get().pausedAuto) get().resumeWorkout(Date.now());
+      if (get().pausedAuto) get().resumeWorkout(when);
       mutate((list) =>
         list.map((e) =>
           e.key === exKey
@@ -2622,7 +2637,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
                     ? {
                         ...s,
                         ...patch,
-                        editedAt: Date.now(),
+                        editedAt: when,
                         autoFilled: s.autoFilled
                           ? {
                               weight: 'weightKg' in patch ? false : s.autoFilled.weight,
@@ -2662,7 +2677,11 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
       const targets = copyTargets(ex.sets, setKey);
       const values = copyValues(row, fill, ex.logType ?? 'weight_reps');
       if (targets.length === 0 || !values) return 0;
-      const done = applyCopy(ex.sets, targets, values, Date.now());
+      // R-731: a copy is the member typing those rows: the same door and resume as updateSet.
+      const now = Date.now();
+      beforeActivity?.(now);
+      if (get().pausedAuto) get().resumeWorkout(now);
+      const done = applyCopy(ex.sets, targets, values, now);
       if (done.before.length === 0) return 0;
       copySeq += 1;
       set({ lastCopy: { id: copySeq, exKey, count: done.before.length, before: done.before, values } });
@@ -2817,6 +2836,9 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
       const doneNow = (): boolean =>
         get().exercises.find((e) => e.key === exKey)?.sets.find((s) => s.key === setKey)?.done === true;
       const wasDone = doneNow();
+      // R-731 (C-64): a new tick first runs the forgotten-workout check at its own moment (a tap kept
+      // by the phone with the app closed keeps its time), so an idle hour before it is left out.
+      if (!wasDone) beforeActivity?.(at != null && Number.isFinite(at) && at > 0 && at <= Date.now() ? at : Date.now());
       // Packet B: a row with nothing to save stays unticked and says what is missing (LW-13).
       let missing: TickMissing | null = null;
       // A tick saves at once (not after the typing pause).
@@ -2887,6 +2909,10 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
     completeTimedSet: (exKey, setKey, durationSec) => {
       const sec = Math.round(durationSec);
       if (!Number.isFinite(sec) || sec <= 0) return;
+      // R-731: the timed set began `sec` ago: the check runs at its start, and a pause it finds ends
+      // there, so the set's own seconds are counted.
+      const began = Date.now() - sec * 1000;
+      beforeActivity?.(began);
       mutate((list) =>
         list.map((e) =>
           e.key === exKey
@@ -2902,7 +2928,8 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
       );
       if (!isCorrecting(get())) {
         useRestTimer.getState().noteTick(exKey, setKey); // RT-03: a rest started now belongs to this set
-        if (get().pausedAt != null) get().resumeWorkout(); // a timed set done while paused: training again
+        // A timed set done while paused: training again (from its start after an idle-hour pause).
+        if (get().pausedAt != null) get().resumeWorkout(get().pausedAuto ? began : undefined);
       }
     },
 

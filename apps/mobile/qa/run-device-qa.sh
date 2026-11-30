@@ -207,7 +207,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p7 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u638 u461 u702 u721 u727 u729 u750 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 utour feel"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u638 u461 u702 u721 u727 u729 u731 u750 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 utour feel"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -3619,6 +3619,58 @@ part_u750() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# R-731 (C-64, 30 Nov 2026): a workout left open with the APP CLOSED pauses itself. uat-a1.yaml ticks a set; then
+# Home, the app's process killed (as Android does), the phone's clock 75 minutes on: the live card must say
+# "Paused · ..." with no "Complete set" and its time must stand still (read twice, 10 s apart). Opened again,
+# the app shows the same pause and "Count it" (uat-rel-r731-idle-closed.yaml runs uat-a2.yaml).
+# Also runs alone with only=u731. Pictures rel-r731-*.png, feel/r731-*.png.
+r731_clock() { grep -oE 'text="[0-9]{1,2}:[0-9]{2}(:[0-9]{2})?"' "$1" 2>/dev/null | head -1 | cut -d'"' -f2; }
+part_u731() {
+  local rc=0 auto t0 h0 off i c1 c2 f
+  mkdir -p "$OUT/feel" "$OUT/uat-release"
+  gate_flow u731_a1 uat-a1.yaml || { status=1; return 1; }
+  adb shell input keyevent KEYCODE_HOME
+  sleep 3
+  adb shell am kill "$PKG" >/dev/null 2>&1 || true
+  sleep 2
+  adb logcat -c 2>/dev/null || true
+  auto=$(adb shell settings get global auto_time 2>/dev/null | tr -d '\r')
+  adb shell settings put global auto_time 0 >/dev/null 2>&1 || true
+  t0=$(uat_clock_now); h0=$(date +%s); off=$(( t0 - h0 ))
+  if uat_clock_set $(( t0 + 75 * 60 )); then
+    log "UAT R731: app closed, the phone's clock moved 75 min on: $(adb shell date | tr -d '\r')"
+    # The card's alarm is inexact (setAndAllowWhileIdle): give it up to 3 minutes.
+    for i in $(seq 1 18); do
+      adb shell dumpsys notification --noredact > "$OUT/u731-notif.txt" 2>/dev/null
+      python3 "$QA_DIR/notif.py" live-paused "$OUT/u731-notif.txt" "Paused · " "Complete set" > "$OUT/u731-check.txt" 2>&1 && break
+      sleep 10
+    done
+    log "UAT R731: $(cat "$OUT/u731-check.txt") (after ~$(( i * 10 )) s)"
+    grep -q ': ok$' "$OUT/u731-check.txt" || { uat_fail U731 "the live card did not pause itself with the app closed (u731-notif.txt)"; rc=1; }
+    adb shell cmd statusbar expand-notifications
+    sleep 3
+    feel_shot r731-shade-paused-1
+    sleep 10
+    feel_shot r731-shade-paused-2
+    c1=$(r731_clock "$(feel_tree r731-shade-paused-1)"); c2=$(r731_clock "$(feel_tree r731-shade-paused-2)")
+    if [ -n "$c1" ] && [ "$c1" = "$c2" ] && ! echo "$c1" | grep -qE '^[0-9]+:[0-9]{2}:[0-9]{2}$'; then
+      log "UAT R731: the card's time stands still under an hour: $c1, 10 s later $c2"
+    else
+      uat_fail U731 "the card's time did not stand still under an hour: '$c1' then '$c2' (feel/r731-shade-paused-*)"; rc=1
+    fi
+    adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+    adb logcat -d -s ForgeRest:I > "$OUT/u731-logcat.txt" 2>/dev/null || true
+    log "UAT R731: card log: $(grep -c 'paused itself' "$OUT/u731-logcat.txt") 'paused itself' line(s)"
+    uat_flow uatr731 uat-rel-r731-idle-closed.yaml || rc=1
+  else
+    uat_fail U731 "the phone's clock could not be moved (uat-clock-set.txt)"; rc=1
+  fi
+  uat_clock_set $(( $(date +%s) + off )) || uat_fail U731 "the phone's clock could not be put back (uat-clock-set.txt)"
+  [ -n "$auto" ] && [ "$auto" != "null" ] && adb shell settings put global auto_time "$auto" >/dev/null 2>&1
+  { find "$OUT" -path "$OUT/uat-release" -prune -o \( -name "rel-r731-*.png" -o -name "ua-0*.png" \) -print 2>/dev/null; find "$PWD" -maxdepth 1 \( -name "rel-r731-*.png" -o -name "ua-0*.png" \) 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # Also runs alone with only=u702. Pictures rel-r702-*.png.
 part_u702() {
   local rc=0
@@ -3854,6 +3906,7 @@ qa_runs u702 && ! qa_runs uat && { log "gate part U702 begins"; part_u702; }
 qa_runs u721 && ! qa_runs uat && { log "gate part U721 begins"; part_u721; }
 qa_runs u727 && ! qa_runs uat && { log "gate part U727 begins"; part_u727; }
 qa_runs u729 && ! qa_runs uat && { log "gate part U729 begins"; part_u729; }
+qa_runs u731 && ! qa_runs uat && { log "gate part U731 begins"; part_u731; }
 qa_runs u750 && ! qa_runs uat && { log "gate part U750 begins"; part_u750; }
 qa_runs u482 && ! qa_runs uat && { log "gate part U482 begins"; part_u482; }
 qa_runs u484 && ! qa_runs uat && { log "gate part U484 begins"; part_u484; }

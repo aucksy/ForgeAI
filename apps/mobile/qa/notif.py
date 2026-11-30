@@ -31,6 +31,10 @@ Usage: notif.py <check> <dump-file> [args]
   live-back [action]      v0.37.1 (C4): the live workout card is BACK - showing, with no rest card,
                           no "Rest is over" and no "Open ForgeAI to ..." note; with [action], the
                           card also carries that button (e.g. "Complete set")
+  live-paused <prefix> [gone-action]
+                          R-731 (C-64): the live workout card paused ITSELF with the app closed - showing
+                          (no rest card), its text starting with <prefix> ("Paused · "), and without
+                          [gone-action] (e.g. "Complete set": nothing to tick while paused)
   rest-up <title-prefix> [text-part]
                           v0.37.1 (C1): a rest card titled <title-prefix> (its text containing
                           text-part) is showing ALONE (no live card) - any buttons (after the last
@@ -324,6 +328,17 @@ def main():
         live = f"'{title(lives[0])}' / '{text_of(lives[0])}' buttons={acts}" if lives else "NONE"
         want_s = f" (want button '{want}': {'yes' if has else 'NO'})" if want else ""
         print(f"[qa] LIVE CARD BACK: live card {live}{want_s}; rest card / Rest is over {len(rests)}; notes {notes}: {'ok' if ok else 'NOT BACK'}")
+        return 0 if ok else 1
+    if check == "live-paused":
+        lives = [b for b in recs if is_ongoing(b)]
+        rests = [b for b in recs if (is_card(b) and title(b).startswith("Rest ")) or title(b) == "Rest is over"]
+        pre = sys.argv[3]
+        gone = sys.argv[4] if len(sys.argv) > 4 else ""
+        text = text_of(lives[0]) if lives else ""
+        acts = actions(lives[0]) if lives else []
+        ok = bool(lives) and not rests and text.startswith(pre) and (not gone or gone not in acts)
+        live = f"'{title(lives[0])}' / '{text}' buttons={acts}" if lives else "NONE"
+        print(f"[qa] LIVE CARD PAUSED ITSELF: live card {live} (want text starting {pre!r}{', no ' + repr(gone) if gone else ''}); rest card / Rest is over {len(rests)}: {'ok' if ok else 'NOT PAUSED'}")
         return 0 if ok else 1
     if check == "rest-up":
         want = sys.argv[3]

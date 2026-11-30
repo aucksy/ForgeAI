@@ -22,6 +22,7 @@ import { kgToShown, weightUnitOf, type UnitSystem } from '@/lib/units';
 import { hasReps, hasWeight } from '../engine/logTypes';
 import { setInWords } from '../lib/previousSource';
 import { prevForSet, type DraftExercise, type DraftSet, type SetFill } from '../store/activeWorkoutStore';
+import { PAUSED_PREFIX } from './liveClock';
 import { cardDoneTarget, restTarget, rowLabel, type CardDone, type RowFill } from './restDone';
 import { afterSetCompleted } from './restRules';
 import { shownValues, weightStepShown } from './setEntry';
@@ -167,7 +168,7 @@ export function liveCardContent(
   opts: WatchOpts = {},
 ): LiveCard {
   const card = cardNow(w, fillFor, units, opts);
-  return w.pausedAt != null ? { ...card, text: `Paused · ${card.text}` } : card;
+  return w.pausedAt != null ? { ...card, text: `${PAUSED_PREFIX}${card.text}` } : card;
 }
 
 function cardNow(

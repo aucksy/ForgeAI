@@ -1,0 +1,39 @@
+# R-731 (C-64): a workout left open with the APP CLOSED. uat-a1.yaml ticked a set and left the workout
+# screen; run-device-qa.sh (part u731) then pressed Home, killed the app's process, moved the phone's
+# clock 75 minutes on and checked the live card paused ITSELF ("Paused · ...", no "Complete set", its
+# time standing still). This opens the app again and goes back into the workout: the app must show the
+# same pause (back-dated to the last set plus its rest), offer the time back ("Count it"), and Finish
+# must ask when the workout ended - uat-a2.yaml checks all of that, exactly as for an open app.
+appId: com.mettleup.app
+---
+- launchApp:
+    stopApp: false
+- tapOn:
+    text: "Wait"
+    optional: true
+- extendedWaitUntil:
+    visible: "^Workout$|Log a set to finish|Finish workout"
+    timeout: 60000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Workout$|Log a set to finish|Finish workout'
+- runFlow:
+    when:
+      notVisible: "Log a set to finish|Finish workout"
+    commands:
+      - tapOn:
+          text: "^Workout$"
+          index: 0
+      - scrollUntilVisible:
+          element: "Resume workout"
+          direction: UP
+          centerElement: true
+          timeout: 20000
+      - tapOn: "Resume workout"
+- extendedWaitUntil:
+    visible: "Log a set to finish|Finish workout"
+    timeout: 30000
+- takeScreenshot: rel-r731-reopened
+- runFlow: uat-a2.yaml

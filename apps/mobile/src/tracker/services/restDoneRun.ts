@@ -61,7 +61,9 @@ export function tickFromWatch(exKey: string, setKey: string, log: WatchLog, fill
   const s = ex?.sets.find((x) => x.key === setKey);
   if (!ex || !s) return null;
   const patch = watchPatch(log, ex.logType ?? 'weight_reps');
-  if (patch.weightKg != null || patch.reps != null) w.updateSet(exKey, setKey, patch);
+  // R-731 (G2 review): the numbers keep the set's own moment (a set saved later), so the
+  // forgotten-workout check never mistakes the wait for the app as idle time.
+  if (patch.weightKg != null || patch.reps != null) w.updateSet(exKey, setKey, patch, at);
   // Before the tick, so the tick's own save carries it (warm-ups keep none, as on the phone).
   if (log.rpe != null && !s.isWarmup) w.setRpe(exKey, setKey, log.rpe);
   return useActiveWorkout.getState().toggleDone(exKey, setKey, fill, at);

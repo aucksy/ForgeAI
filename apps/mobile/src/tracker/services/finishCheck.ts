@@ -226,6 +226,21 @@ export function idlePauseAt(p: {
 }
 
 /**
+ * R-731 (C-64): when the Android shade card should pause itself with the app closed — the first
+ * moment `idlePauseAt` would pause (an hour of trained time after the last action, +1 ms) — and
+ * the back-dated moment it would pause at. The same rule, worked out ahead; null when it never
+ * would (already paused, or a pause taken after the last rest). It does not move as time passes
+ * (the card is re-posted only on real activity). PURE.
+ */
+export function idleClock(p: Parameters<typeof idlePauseAt>[0]): { idleAt: number; pauseAt: number } | null {
+  if (p.pause.pausedAt != null || !Number.isFinite(p.now) || !Number.isFinite(p.startedAt)) return null;
+  const from = p.lastActionAt ?? p.startedAt;
+  const idleAt = p.now + Math.max(0, IDLE_MS - trainedBetween(p.startedAt, p.pause, from, p.now)) + 1;
+  const pauseAt = idlePauseAt({ ...p, now: idleAt });
+  return pauseAt == null ? null : { idleAt, pauseAt };
+}
+
+/**
  * Review: after the member is back, the time the app left out, with a "Count it" button. A
  * member who logs every set at the end (or did a long set away from the app) gets it back.
  */

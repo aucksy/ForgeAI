@@ -73,11 +73,13 @@ export function HoldTimerSheet({ visible, title, goalSec, onSave, onClose }: Hol
   }, [visible, goalSec]);
 
   const running = startedAt != null;
-  // Forgotten Finish: a set being timed is training, never an idle hour.
+  const started = running || pausedMs > 0;
+  // Forgotten Finish: a set being timed is training, never an idle hour. R-731 (C-64): only once its
+  // clock has started — a sheet opened and left open no longer keeps a forgotten workout counting.
   useEffect(() => {
-    noteHoldTimer(visible);
+    noteHoldTimer(visible && started);
     return () => noteHoldTimer(false);
-  }, [visible]);
+  }, [visible, started]);
   useEffect(() => {
     if (!running) return;
     const id = setInterval(() => setNow(Date.now()), 200);
@@ -88,7 +90,6 @@ export function HoldTimerSheet({ visible, title, goalSec, onSave, onClose }: Hol
   const elapsedSec = Math.floor(elapsedMs / 1000);
   const countdown = goal != null;
   const remainingSec = countdown ? Math.max(0, goal - elapsedSec) : 0;
-  const started = running || pausedMs > 0;
 
   const save = (sec: number): void => {
     if (saved.current || sec <= 0) return;

@@ -1,5 +1,6 @@
 package com.forgeai.rest
 
+import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -54,6 +55,14 @@ object WorkoutCard {
   const val CH = "workout-live"
   /** C5-10: the card was swiped away (Android 14+): it comes back ([restore]). */
   const val ACTION_GONE = "com.forgeai.rest.LIVE_GONE"
+  /**
+   * R-731 (C-64, 30 Nov 2026): a workout left open pauses itself after this much trained time with
+   * no action (the app's finishCheck.IDLE_MS; a test reads both). The app works the moments out.
+   */
+  const val IDLE_MS = 60L * 60_000L
+  /** R-731: the card's own alarm at the clock's idle moment ([settleIdle], then [restore]). */
+  const val ACTION_IDLE = "com.forgeai.rest.LIVE_IDLE"
+  private const val IDLE_CODE = 10
   /** Keeps "Complete set"'s PendingIntent apart from the rest card's Done for the same row. */
   private const val CODE_SHIFT = 1_100_000
   /** The large icon's side, in pixels (Android scales it down to its slot). */
@@ -114,6 +123,8 @@ object WorkoutCard {
     // R-55: the workout clock, when the app gives one ([OfflineTick]'s keep has none: the old stays).
     if (clockJson != null) e.putString("clock", clockJson)
     e.apply()
+    // R-731: the card's own pause follows the clock just kept (a resumed or new clock moves it on).
+    if (clockJson != null) armIdle(ctx)
     val done = doneOf(doneJson)
     // R-166: the next set's lines for the watch ride in the row JSON; the watch gets them apart.
     val lines = WearWire.watchLines(doneJson)
@@ -241,9 +252,17 @@ object WorkoutCard {
       if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
         b.setPriority(Notification.PRIORITY_DEFAULT).setSound(null).setVibrate(null)
       }
+      // R-731: a workout left open an hour pauses itself here too, back-dated (the app has the say
+      // when it next runs, with "Count it"). Its card then says "Paused · " and offers no
+      // "Complete set": a set ticked on a paused, forgotten workout would only be refused later.
+      val c = settleIdleNow(ctx)
+      val selfPaused = c is Clock.Paused && c.auto
+      val shown = if (selfPaused) noted(text, (c as Clock.Paused).note) else text
+      b.setContentText(shown)
+      armIdle(ctx)
       // R-55: the workout time, drawn in the card's own view (liveView); else the plain card.
       val pic = bitmap(ctx, image)
-      val view = liveView(ctx, title, text, pic, clock(ctx))
+      val view = liveView(ctx, title, shown, pic, c)
       if (view != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
         b.setStyle(Notification.DecoratedCustomViewStyle())
         b.setCustomContentView(view)
@@ -252,7 +271,7 @@ object WorkoutCard {
       }
       // "Complete set" only when the row has numbers to save; else a tap on the card opens the app.
       val done = doneOf(doneJson)
-      if (done != null && !done.first.open) {
+      if (done != null && !done.first.open && !selfPaused) {
         RestCard.doneIntent(ctx, done.first, 0L, done.second, CODE_SHIFT)?.let { pi ->
           b.addAction(Notification.Action.Builder(Icon.createWithResource(ctx, icon), "Complete set", pi).build())
         }
@@ -278,23 +297,113 @@ object WorkoutCard {
    * Android ranks a card by `when`, so it sank below every newer notification on the lock screen.
    */
   internal sealed class Clock {
-    data class Running(val base: Long) : Clock()
-    data class Paused(val ms: Long) : Clock()
+    /**
+     * R-731: [idleAt] = when the card pauses itself if nothing happens first (0 = never: an older
+     * app, or no live workout), [pauseAt] = the moment that pause is back-dated to, [note] = the
+     * words the text then starts with (the app's, "Paused · ").
+     */
+    data class Running(val base: Long, val idleAt: Long = 0L, val pauseAt: Long = 0L, val note: String = "") : Clock()
+    /** [auto] = the card paused itself ([settled]); [note] its words. */
+    data class Paused(val ms: Long, val auto: Boolean = false, val note: String = "") : Clock()
   }
 
-  /** The clock as last given ([keep]); null when none or unreadable (the card then shows no time). */
-  internal fun clock(ctx: Context): Clock? {
-    val raw = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("clock", null) ?: return null
+  /** [json] as a [Clock]; null when none or unreadable. PURE (but for org.json). */
+  internal fun parseClock(json: String?): Clock? {
+    if (json.isNullOrEmpty()) return null
     return try {
-      val o = JSONObject(raw)
+      val o = JSONObject(json)
       when {
-        o.has("base") -> o.optDouble("base", 0.0).toLong().takeIf { it > 0L }?.let { Clock.Running(it) }
-        o.has("paused") -> Clock.Paused(maxOf(0L, o.optDouble("paused", 0.0).toLong()))
+        o.has("base") -> o.optDouble("base", 0.0).toLong().takeIf { it > 0L }?.let {
+          Clock.Running(it, o.optDouble("idleAt", 0.0).toLong(), o.optDouble("pauseAt", 0.0).toLong(), o.optString("note", ""))
+        }
+        o.has("paused") -> Clock.Paused(maxOf(0L, o.optDouble("paused", 0.0).toLong()), o.optBoolean("auto", false), o.optString("note", ""))
         else -> null
       }
     } catch (e: Exception) {
       android.util.Log.w("ForgeRest", "workout clock unreadable", e)
       null
+    }
+  }
+
+  /** [c] as the JSON kept in the preferences (the app's own shape). */
+  internal fun clockJson(c: Clock): String = when (c) {
+    is Clock.Running -> JSONObject().put("base", c.base).apply {
+      if (c.idleAt > 0L) put("idleAt", c.idleAt).put("pauseAt", c.pauseAt).put("note", c.note)
+    }.toString()
+    is Clock.Paused -> JSONObject().put("paused", c.ms).apply {
+      if (c.auto) put("auto", true).put("note", c.note)
+    }.toString()
+  }
+
+  /** The clock as last given ([keep]); null when none or unreadable (the card then shows no time). */
+  internal fun clock(ctx: Context): Clock? =
+    parseClock(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("clock", null))
+
+  /**
+   * R-731: [c] at wall time [now]: a running clock whose idle moment has come is paused, standing at
+   * the time trained up to its back-dated moment ([Clock.Running.pauseAt], never later than [now]).
+   * Anything else is unchanged. PURE.
+   */
+  internal fun settled(c: Clock?, now: Long): Clock? {
+    if (c !is Clock.Running || c.idleAt <= 0L || c.pauseAt <= 0L || now < c.idleAt) return c
+    return Clock.Paused(maxOf(0L, minOf(c.pauseAt, now) - c.base), auto = true, note = c.note)
+  }
+
+  /** "Paused · Set 3 of 5 …": [text] with [note] in front, once. PURE. */
+  internal fun noted(text: String, note: String): String =
+    if (note.isEmpty() || text.startsWith(note)) text else note + text
+
+  /**
+   * R-731: the kept clock settled now ([settled]); a self-pause is written back to the clock alone.
+   * Never the kept "at" (C5-11's forgotten-card guard must keep seeing the last real action).
+   */
+  private fun settleIdleNow(ctx: Context): Clock? {
+    val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    val c = clock(ctx)
+    val s = settled(c, System.currentTimeMillis())
+    if (s != null && s != c) {
+      p.edit().putString("clock", clockJson(s)).apply()
+      android.util.Log.i("ForgeRest", "live card: workout left open, paused itself")
+    }
+    return s
+  }
+
+  /** R-731: the idle alarm went off ([ACTION_IDLE]): settle the clock (the receiver then [restore]s). */
+  @Synchronized
+  fun settleIdle(ctx: Context) {
+    try {
+      settleIdleNow(ctx)
+      armIdle(ctx)
+    } catch (e: Exception) {
+      android.util.Log.w("ForgeRest", "live card idle pause not settled", e)
+    }
+  }
+
+  /**
+   * R-731: the alarm for the kept clock's idle moment, set only when that moment is still ahead (a
+   * moment already past is settled at the next post, never re-fired). Inexact: Android may run it a
+   * little late with the phone asleep, and the pause is back-dated anyway. Else the alarm goes.
+   */
+  private fun armIdle(ctx: Context) {
+    try {
+      val am = ctx.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+      val pi = RestCard.actionIntent(ctx, ACTION_IDLE, IDLE_CODE)
+      val c = clock(ctx)
+      if (c is Clock.Running && c.idleAt > System.currentTimeMillis()) {
+        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, c.idleAt, pi)
+      } else {
+        am.cancel(pi)
+      }
+    } catch (e: Exception) {
+      android.util.Log.w("ForgeRest", "live card idle alarm not set", e)
+    }
+  }
+
+  private fun cancelIdle(ctx: Context) {
+    try {
+      (ctx.getSystemService(Context.ALARM_SERVICE) as? AlarmManager)?.cancel(RestCard.actionIntent(ctx, ACTION_IDLE, IDLE_CODE))
+    } catch (_: Exception) {
+      // ignore
     }
   }
 
@@ -356,6 +465,7 @@ object WorkoutCard {
   @Synchronized
   fun clear(ctx: Context, saved: Boolean = false) {
     ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+    cancelIdle(ctx) // R-731: no workout, no pause to make
     cancel(ctx)
     WearSync.workout(ctx, false, "", saved = saved)
   }

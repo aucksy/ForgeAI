@@ -136,14 +136,18 @@ object OfflineTick {
     }
     // R-55 (review): a tick while the workout was paused resumes it at the tick (the app's own rule,
     // activeWorkoutStore), so a paused clock starts running again from the time it showed.
-    val paused = WorkoutCard.clock(ctx) as? WorkoutCard.Clock.Paused
-    val clockJson = paused?.let {
-      try {
-        JSONObject().put("base", now - it.ms).toString()
-      } catch (e: Exception) {
-        android.util.Log.w(LOG_TAG, "workout clock not resumed after an offline tick", e)
-        null
+    // R-731 (C-64): an idle hour that came before this tick is paused first (back-dated, as the app
+    // will when it saves the tick: its store runs the same check at the tick's moment), and the
+    // card's next idle moment is an hour of training from this tick, back-dated to its rest's end.
+    val clockJson = try {
+      when (val c = WorkoutCard.settled(WorkoutCard.clock(ctx), now)) {
+        is WorkoutCard.Clock.Paused -> WorkoutCard.clockJson(nextIdle(now - c.ms, now, s.restSec, c.note))
+        is WorkoutCard.Clock.Running -> if (c.idleAt > 0L) WorkoutCard.clockJson(nextIdle(c.base, now, s.restSec, c.note)) else null
+        null -> null
       }
+    } catch (e: Exception) {
+      android.util.Log.w(LOG_TAG, "workout clock not resumed after an offline tick", e)
+      null
     }
     WorkoutCard.keep(ctx, str(s.next, "title") ?: "Workout in progress", str(s.next, "text") ?: "", str(s.next, "image"), doneJson, clockJson)
     // R-674: a watch Done carries when he pressed it ("at"); the rest starts then, as the open app does
@@ -161,6 +165,15 @@ object OfflineTick {
     android.util.Log.i(LOG_TAG, "tap with the app closed: ${s.exKey}/${s.setKey} ticked for the app, rest ${s.restSec} s")
     return true
   }
+
+  /**
+   * R-731: a running clock from [base] after a tick at [now] whose rest is [restSec]: it pauses
+   * itself an hour of training on ([WorkoutCard.IDLE_MS]), back-dated to the rest's end. A clock
+   * with no words for the pause ([note] empty: an older app's) never pauses itself. PURE.
+   */
+  internal fun nextIdle(base: Long, now: Long, restSec: Int, note: String): WorkoutCard.Clock.Running =
+    if (note.isEmpty()) WorkoutCard.Clock.Running(base)
+    else WorkoutCard.Clock.Running(base, now + WorkoutCard.IDLE_MS + 1L, now + maxOf(0, restSec) * 1000L, note)
 
   /** R-674: the watch Done time in a set logged on the watch ([WearWire.watchLog]); 0 when there is none. */
   private fun watchAt(log: String?): Long {

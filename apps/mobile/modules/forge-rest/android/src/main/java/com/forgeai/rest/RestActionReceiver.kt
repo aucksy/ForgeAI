@@ -44,6 +44,11 @@ class RestActionReceiver : BroadcastReceiver() {
       RestCard.ACTION_CARD_GONE -> RestCard.cardGone(ctx)
       // C5-10: the live card itself was swiped away (Android 14+) — it is put back.
       WorkoutCard.ACTION_GONE -> WorkoutCard.restore(ctx)
+      // R-731 (C-64): the workout's idle hour came with the app closed: the card pauses itself, back-dated.
+      WorkoutCard.ACTION_IDLE -> {
+        WorkoutCard.settleIdle(ctx)
+        WorkoutCard.restore(ctx)
+      }
       RestCard.ACTION_DONE -> {
         val l = RestCard.listener
         if (l == null) {
