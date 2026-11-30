@@ -24,6 +24,7 @@
     "apps/mobile/src/onboarding/components/WelcomeScreen.tsx",
     "apps/mobile/src/onboarding/components/IntroSlides.tsx",
     "apps/mobile/src/components/settings/DataCard.tsx",
+    "apps/mobile/src/onboarding/demoRemoval.ts (G5: optional onConfirmed, so the card says \"Removing…\" only after the yes)",
     "apps/mobile/src/components/DangerLink.tsx",
     "apps/mobile/src/lib/feedbackButtonStore.ts (the saved-spot key, reset once)",
     "apps/mobile/src/onboarding/phoneSignIn.ts",
@@ -32,6 +33,7 @@
     "apps/mobile/src/backup/backupCoverage.ts",
     "apps/mobile/src/lib/feedbackButton.ts",
     "apps/mobile/src/components/feedback/FeedbackButton.tsx",
+    "apps/mobile/src/tracker/lib/miniBar.ts (read only, by a test: the Workout tab never shows the minimised-workout bar)",
     "apps/mobile/test/onboarding/r704-erase-later-fixes.test.ts (new)",
     "apps/mobile/test/onboarding/eraseQuietRetry.test.ts",
     "apps/mobile/test/onboarding/phoneSignIn.test.ts",
@@ -79,28 +81,34 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "CI green on each build commit: 46356174477 (e3ab9b3b8), 46360055149 (19d0b31b5), 46364251314 (f98e2d529). G5 fixes 6d6287e0a: its own CI 46368768610 stopped at the mobile typecheck on another card's tests-first file (test/lib/r715Iphone.test.ts, R-715), not on R-704; the next main commit holding it, 6d472f9d7, CI 46369522264 passed whole (typecheck, unit tests in UTC, Asia/Kolkata and America/New_York, the card check, the iPhone parity gate). Workout-tab fix 87c26e0be: CI 46373238616 stopped at the typecheck on my own test name (a bare apostrophe); fixed in e59bc75ce. CI 46373965509 on e59bc75ce passed whole (typecheck, unit tests in 3 time zones, card check). Phone runs on 87c26e0be: 46373254075 (default) and 46373258009 (owner, font 2.0) passed every u704 check; the Workout-tab button is clear of 'More for Push Day A' and rests on the right end of 'Start routine', 9 to 10 dp above the demo strip; at font 2.0 it covers the lower part of the 'New folder' icon by Routines as much as before the move (written down with the list-end follow-up); the bar went on time (4828 ms and 4976 ms left when shown). The R-704 test file holds 21 checks, all plain it (no it.fails left).",
+      "checks": {
+        "iphone_build": "Not owed yet: ~/.claude/change-360/switch.json has no \"iphone_runs\": true. Tag check; see the iphone block."
+      }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Code review: the code-review skill at high by a non-author helper (design note, 'G5 code review'). Feel review: fresh-eyes-screens and screen-critic at high on today, mock and after pictures at normal text and font 2.0, then a second screen-critic look after the fixes (design note, 'G5 feel review'). Fixed: the bar reads as a message (green tick and edge); no 'Removing…' behind the Remove question; the round button sits 44 dp lower on the Workout tab, clear of the first routine card's '...' (the coordinator's named case; that tab never shows the minimised-workout bar). Decided and written down: the bar lies over the example picture's heading for 5 s (a picture, no words or buttons under it); a scrolled list can still pass under the whole button (room at list ends is a release-time follow-up).",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": ""
+        "pictures": "Phone runs 46368786444 (default) and 46368789748 (owner, font 2.0) on 6d6287e0a: 21 pictures each (rel-704-01 erase card, 02 remove question, 03 bar on the intro, 03b after Home and back, 04 bar gone, 05 Light or dark, 06a-e the round button on Workout, Profile, a list, a pinned button and its sheet, 07 welcome, 08 other ways, shell intro/look sideways and after, shell pinned and tab). Today and mock: approval item 16 pictures 16-today-* and 16-mock-*. Workout tab after the lower button: CI 46373965509 on e59bc75ce passed whole (typecheck, unit tests in 3 time zones, card check). Phone runs on 87c26e0be: 46373254075 (default) and 46373258009 (owner, font 2.0) passed every u704 check; the Workout-tab button is clear of 'More for Push Day A' and rests on the right end of 'Start routine', 9 to 10 dp above the demo strip; at font 2.0 it covers the lower part of the 'New folder' icon by Routines as much as before the move (written down with the list-end follow-up); the bar went on time (4828 ms and 4976 ms left when shown).",
+        "screen_facts": "Machine screen facts on the u704 screen trees of runs 46364255093 (default) and its font 2.0 twin; the screen-critic checked each line against its picture: false alarms (art inside the intro picture, the sheet behind a pop-up) or fine. qa/r704_checks.py on every run: one row below font 1.5 (wraps whole above), whole button 16 dp from the right edge, clear of the pinned button and of the tab bar and demo strip, no bar on the intro after its time, sideways and back.",
+        "feel_review": "Round 1: fresh-eyes-screens and screen-critic (both high). A: the button over a routine card's '...' on Workout; the bar in the card's pale look over the example heading; 'Removing…' behind the question. All fixed or decided (see evidence). C noted: Remove demo has no button shape (as the mock), the Remove button in the question stays red (G2), the welcome tick box, cut privacy text and Records notes at font 2.0 (outside this card). Round 2 (screen-critic, high): question fixed, the bar reads as a message; the bar over the heading kept; written down for later: the question does not say own workouts stay, intro text cut at font 2.0, X plus Cancel, three names for one action.",
+        "words": "member-words skill: a fresh reader given only the lines ('Everything erased.', 'Remove demo data', 'Continue with phone number', 'Other ways to start', 'Automatic', 'Automatic follows your phone.') said what each means and what they would do; all clear on first read. Gemini not used (the owner did not ask for it).",
+        "iphone_pictures": "Not owed yet: no \"iphone_runs\" switch."
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Phone part u704 (three flows plus qa/r704_checks.py) passed on both profiles: 46364255093 and 46364257751 (f98e2d529), 46368786444 and 46368789748 (6d6287e0a), and on the last fix: CI 46373965509 on e59bc75ce passed whole (typecheck, unit tests in 3 time zones, card check). Phone runs on 87c26e0be: 46373254075 (default) and 46373258009 (owner, font 2.0) passed every u704 check; the Workout-tab button is clear of 'More for Push Day A' and rests on the right end of 'Start routine', 9 to 10 dp above the demo strip; at font 2.0 it covers the lower part of the 'New folder' icon by Routines as much as before the move (written down with the list-end follow-up); the bar went on time (4828 ms and 4976 ms left when shown). Causes found and fixed on the way: the Records link (the list picture), the round button placed from the window size (72 dp too high, run 46349278259), the bar left on screen after Home and back (runs 46356187453, 46360058621: now a plain view, proven by its log), the pop-up backdrop also named Cancel at font 2.0 (run 46360061696), one row at font 2.0 (decided: wraps whole).",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
+        "life_events": "Home and back while the bar shows: the bar still went on time (log: shown with 4811 ms left, gone 4.8 s later, run 46368786444; 4951 ms and 4.95 s, run 46368789748). Phone turned sideways and back on the intro (no bar comes back) and on Light or dark (one row, the whole button 16 dp from the edge, both kept). Biggest text (font 2.0) on every flow. Background and return covered by Home and back.",
+        "regression_30d": "The neighbour parts that read the changed lines ran at font 2.0 in 46347760966: U198, U632 (erase), ULOOK (Light or dark), U203, UTOUR all passed (only U704 failed then, since fixed). CI unit tests on every commit.",
+        "untested_neighbours": "Load demo stays red (unchanged path, seen on the Erase card picture). A tap on the round button opens its sheet (06e, both profiles). Other tab screens keep their 150 dp room (unit test). The demo strip's own Remove calls the same removal without the new onConfirmed (optional, unchanged path). Delete my account with a kept sign-in shows 'This phone is cleared.' (store test; no phone run: that path needs a live server).",
         "new_person": "Not owed: touches has no links.",
-        "paired": "Not owed: touches has no watch."
+        "paired": "Not owed: touches has no watch.",
+        "iphone_flows": "Not owed yet: no \"iphone_runs\" switch.",
+        "iphone_life_events": "Not owed yet: no \"iphone_runs\" switch."
       }
     },
     "G7_delivered": {
@@ -132,8 +140,34 @@
       "date": "2026-11-30",
       "by": "helper of chat 939ae594",
       "note": "16 + 2 it.fails checks"
+    },
+    {
+      "gate": "G4_build",
+      "date": "2026-11-30",
+      "by": "helper of chat 939ae594",
+      "note": "CI green on build commits; typecheck slip in my test name fixed in e59bc75ce"
+    },
+    {
+      "gate": "G5_review",
+      "date": "2026-11-30",
+      "by": "helper of chat 939ae594",
+      "note": "code review + 2 feel lenses + second look; 3 fixed, 2 decided"
+    },
+    {
+      "gate": "G6_proven",
+      "date": "2026-11-30",
+      "by": "helper of chat 939ae594",
+      "note": "u704 green on both profiles on 3 commits; life events by log; neighbours green"
     }
   ],
   "escapes": [],
-  "iphone": "shared: every change is in shared React Native code (words, the store, the bar, the link style, the bubble's rules); no Android-only code. The bubble uses the safe-area insets, so it also needs no iPhone-only fix."
+  "iphone": {
+    "machine_tag": "check",
+    "tag": "check",
+    "why": "All shared React Native code (words, the store, a plain-view bar, the link style, the round button's rules), but it touches text size (the Light or dark row wraps at the biggest text) and safe areas (the button's room uses the insets), which differ on iPhone. O1: check. O2: not redo. O3: text size up to the largest iPhone size (the row wraps whole; the bar text wraps), notch and home bar (insets), rotation (sideways checked on Android). O4: no Apple review rule touched; no Android or Play words shown. O5: no new library. O6: no permission, background mode or entitlement. O7: the words ship with each platform's next version; the help article and gym invite wording are release-time siblings.",
+    "parity": "n-a: tag check, not redo; no PARITY.yaml item",
+    "real_iphone": [
+      "none: the iPhone simulator can show every point (words, the bar, the row at the largest text, the button above the home bar); no hardware feature is touched."
+    ]
+  }
 }
