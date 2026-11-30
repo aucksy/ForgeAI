@@ -61,6 +61,7 @@ export function MuscleTipNote({
         }}
         accessibilityRole="button"
         accessibilityLabel={`${TIP_LABEL}. Why we suggest this`}
+        accessibilityState={{ expanded: why }}
         style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.sm }}
       >
         <Icon name="sparkle" size={14} color={color.accentBright} />

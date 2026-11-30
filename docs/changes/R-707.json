@@ -22,7 +22,15 @@
   "also_sessions": [],
   "project_path": "",
   "dark": false,
-  "iphone": "shared: every change is in shared React Native code (ExerciseLogCard, WhyIcon, kgTarget, InfoHeading, EasyWeekNote, MuscleTipNote); no Android-only file. The iPhone gets the same screens.",
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "shared",
+    "why": "every change is in shared React Native code (ExerciseLogCard, SetRow, WhyIcon, kgTarget, InfoHeading, EasyWeekNote, MuscleTipNote); no Android-only file, so the iPhone gets the same screens.",
+    "parity": "",
+    "real_iphone": [
+      "none: no sound, buzz, keyboard, safe-area or platform branch is touched; VoiceOver reads the same labels and expanded states as TalkBack."
+    ]
+  },
   "file_boundary": [
     "apps/mobile/src/tracker/components/ExerciseLogCard.tsx (the rest button's look; the target box's lines, 'i' and set marks)",
     "apps/mobile/src/tracker/components/WhyIcon.tsx (open and closed look)",
@@ -31,6 +39,7 @@
     "apps/mobile/src/tracker/components/InfoHeading.tsx (same open look)",
     "apps/mobile/src/tracker/components/EasyWeekNote.tsx (same open look)",
     "apps/mobile/src/tracker/components/MuscleTipNote.tsx (same open look)",
+    "apps/mobile/src/tracker/components/SetRow.tsx (G5 code review: the set row's small 'i' drawn closed)",
     "apps/mobile/test/tracker/r707TopFive.test.ts (new)",
     "apps/mobile/test/tracker/r576TargetBox.test.ts (only if a rule it locks changes)",
     "apps/mobile/qa/uat-rel-r576-b-normal-and-step.yaml",
@@ -112,6 +121,11 @@
         "G4_build"
       ],
       "note": "build green, CI 46360931370"
+    },
+    {
+      "at": "2026-11-30",
+      "gates": [],
+      "note": "G5 code review (helper, high): 4 important + 6 nits; fixed 1-4 and 5 nits (box closes when its i goes, ticked notes drop, r498 test title, together-notes have no i, muscle tip says open or closed); kept: no version switch on a finished box (nothing left to lift), the unused r673 trim helper"
     }
   ],
   "escapes": []

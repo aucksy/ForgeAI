@@ -322,8 +322,38 @@ export interface BoxWhy {
   /** Whether the box has an "i" at all (something behind it: a reason about some sets, or a switch). */
   showI: boolean;
   state: 'plain' | 'standout' | 'seen';
-  /** What makes the reasons behind the "i" "the same" (`seenKey` next time). */
+  /** What makes the reasons behind the "i" "the same" (`seenKey` next time, through `seenAfterOpen`). */
   key: string;
+}
+
+/** The reasons in a `whyKey`, each as its own key (an unreadable key holds none). PURE. */
+function keysIn(seenKey: string | null): Set<string> {
+  if (!seenKey) return new Set();
+  try {
+    const list: unknown = JSON.parse(seenKey);
+    return new Set(Array.isArray(list) ? list.map((w) => JSON.stringify(w)) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+/**
+ * R-707 review: what the card remembers once the member opens the "i": every reason opened so far, so a tick
+ * that drops one reason (or an untick that brings an opened one back) never makes the "i" stand out again.
+ * PURE.
+ */
+export function seenAfterOpen(seenKey: string | null, key: string): string {
+  const out = new Map<string, unknown>();
+  for (const k of [seenKey, key]) {
+    if (!k) continue;
+    try {
+      const list: unknown = JSON.parse(k);
+      if (Array.isArray(list)) for (const w of list) out.set(JSON.stringify(w), w);
+    } catch {
+      // an unreadable key adds nothing
+    }
+  }
+  return JSON.stringify([...out.values()]);
 }
 
 /**
@@ -331,7 +361,7 @@ export interface BoxWhy {
  *  - A reason about the whole exercise (no sets), about every working set, or reasons that together cover every
  *    working set: one note each, in the box, no "i" and no set marks.
  *  - A reason about some sets only: a mark on those sets that are still open, its words behind the "i".
- *  - A reason whose sets are all done is history: dropped.
+ *  - A reason whose sets are all done is history: dropped (a note too, once every set it names is ticked).
  *  - Every working set done: the box shows only the result (no reasons, no marks, no "i").
  * `workingSets`: how many working sets the card has; `doneSets`: their numbers that are ticked. PURE.
  */
@@ -348,18 +378,21 @@ export function boxWhy(
   const whole: Why[] = [];
   const some: Why[] = [];
   for (const w of why) {
+    if ('sets' in w && w.sets.length > 0 && w.sets.every((n) => done.has(n))) continue;
     if (!('sets' in w) || togetherAll || all.every((n) => w.sets.includes(n))) whole.push(w);
     else if (w.sets.some((n) => !done.has(n))) some.push(w);
   }
   const marks = whySets(some).filter((n) => !done.has(n));
   const key = some.length > 0 ? whyKey(some) : '';
   const showI = some.length > 0 || o.canSwitch;
+  // "seen" while every reason behind the "i" was opened before (in any earlier open), not only this exact list.
+  const opened = keysIn(o.seenKey);
   return {
     notes: whole.map(text),
     more: some.map(text),
     marks,
     showI,
-    state: some.length === 0 ? 'plain' : key === o.seenKey ? 'seen' : 'standout',
+    state: some.length === 0 ? 'plain' : key === o.seenKey || some.every((w) => opened.has(JSON.stringify(w))) ? 'seen' : 'standout',
     key,
   };
 }

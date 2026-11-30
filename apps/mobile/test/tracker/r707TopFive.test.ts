@@ -47,6 +47,18 @@ describe('F251: an "i" on a set only when that set alone is the exception', () =
     ]);
     expect(b.marks).toEqual([]);
     expect(b.notes).toHaveLength(2);
+    expect(b.showI).toBe(false);
+  });
+  it('a note whose sets are all ticked is dropped; the other note stays', () => {
+    const b = box(
+      [
+        { kind: 'liftUp', sets: [1, 2], weightKg: 12 },
+        { kind: 'extra', sets: [3], most: 1 },
+      ],
+      { doneSets: [1, 2] },
+    );
+    expect(b.notes).toEqual(['Set 3 gets an extra rep so the total beats previous.']);
+    expect(b.marks).toEqual([]);
   });
   it('a reason about some sets marks only those sets and sits behind the "i"', () => {
     const b = box([
@@ -67,6 +79,23 @@ describe('F251: an "i" on a set only when that set alone is the exception', () =
     expect(seen.state).toBe('seen');
     const next = kg.boxWhy([{ kind: 'catchUp', sets: [4], most: 2 }], { workingSets: 4, doneSets: [1, 2, 3], finished: false, canSwitch: false, seenKey: first.key }, text);
     expect(next.state).toBe('standout');
+  });
+  it('a tick that drops one opened reason, or an untick that brings it back, never makes the "i" stand out again', () => {
+    const why: Why[] = [
+      { kind: 'extra', sets: [1], most: 1 },
+      { kind: 'liftUp', sets: [3], weightKg: 12 },
+    ];
+    const o = { workingSets: 4, finished: false, canSwitch: false };
+    const opened = kg.boxWhy(why, { ...o, doneSets: [], seenKey: null }, text);
+    expect(opened.state).toBe('standout');
+    let seen = kg.seenAfterOpen(null, opened.key);
+    const afterTick = kg.boxWhy(why, { ...o, doneSets: [1], seenKey: seen }, text);
+    expect(afterTick.more).toHaveLength(1);
+    expect(afterTick.state).toBe('seen');
+    seen = kg.seenAfterOpen(seen, afterTick.key);
+    expect(kg.boxWhy(why, { ...o, doneSets: [], seenKey: seen }, text).state).toBe('seen');
+    const added = kg.boxWhy([...why, { kind: 'catchUp', sets: [4], most: 2 }], { ...o, doneSets: [1], seenKey: seen }, text);
+    expect(added.state).toBe('standout');
   });
   it('a switch to another version keeps the "i" (it opens the switch), plain', () => {
     const b = box([], { canSwitch: true });
@@ -99,6 +128,19 @@ describe('F253: every "i" shows whether it is open', () => {
       expect(closed.disc).not.toBe('solid');
       expect(closed.glyph).not.toBe('onAccent');
     }
+  });
+  it('the small "i" on a set row is drawn closed (soft disc, accent "i"), never the solid "open" disc', () => {
+    const row = src('tracker/components/SetRow.tsx');
+    const mark = row.slice(row.indexOf('testID={`set-why-'), row.indexOf('>i</Text>'));
+    expect(mark).toContain('backgroundColor: color.accentSoft');
+    expect(mark).toContain('color: color.accent }}');
+    expect(mark).not.toContain('color.onAccent');
+  });
+  it('a plain box is not a switched-off button; the open box speaks its reasons', () => {
+    const card = src('tracker/components/ExerciseLogCard.tsx');
+    expect(card).not.toContain('disabled={!boxed.showI}');
+    expect(card).toContain("${showWhy ? boxed.more.map((n) => ` ${n}`).join('') : ''}");
+    expect(src('tracker/components/MuscleTipNote.tsx')).toContain('accessibilityState={{ expanded: why }}');
   });
   it('every "i" that opens text uses the one icon (the box, section headings, the easy-week note, the muscle tip)', () => {
     for (const f of ['tracker/components/ExerciseLogCard.tsx', 'tracker/components/InfoHeading.tsx', 'tracker/components/EasyWeekNote.tsx', 'tracker/components/MuscleTipNote.tsx']) {

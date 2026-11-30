@@ -74,6 +74,7 @@ import {
   liveBoxShows,
   liveWhy,
   repLiveLine,
+  seenAfterOpen,
   targetWhy,
   whyText,
   stayedPlan,
@@ -421,8 +422,13 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
   const iconState = boxed.state;
   const openWhy = useCallback(() => {
     setShowWhy(true);
-    setSeenWhy(boxed.key);
+    setSeenWhy((prev) => seenAfterOpen(prev, boxed.key));
   }, [boxed.key]);
+  // R-707 review: once nothing is left behind the "i" (its sets were ticked), the box closes, so a later reason
+  // never arrives already open.
+  useEffect(() => {
+    if (!boxed.showI) setShowWhy(false);
+  }, [boxed.showI]);
   // R-498: a green line with a previous workout comes as two lines (kgTarget `greenLines`); the rest is one.
   const greenSplit = kgLine?.beaten ? kgLine.text.split(GREEN_LINE_BREAK) : [];
   const greenHead = greenSplit.length === 2 ? greenSplit[0] : null;
@@ -730,11 +736,11 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
       {target && line ? (
         <Pressable
           // R-707: the box opens only when something waits behind its "i" (reasons about some sets, a switch).
-          disabled={!boxed.showI}
-          onPress={() => (showWhy ? setShowWhy(false) : openWhy())}
+          // R-707 review: no "i", no tap; a plain box is not a switched-off button (a screen reader said "disabled").
+          onPress={boxed.showI ? () => (showWhy ? setShowWhy(false) : openWhy()) : undefined}
           accessibilityRole={boxed.showI ? 'button' : 'text'}
           accessibilityState={boxed.showI ? { expanded: showWhy } : undefined}
-          accessibilityLabel={`Target ${line}.${kgLine ? ` ${kgLine.text.split(GREEN_LINE_BREAK).join('. ')}.` : ''}${boxed.notes.map((n) => ` ${n}`).join('')}${boxed.showI ? ' Tap for why.' : ''}`}
+          accessibilityLabel={`Target ${line}.${kgLine ? ` ${kgLine.text.split(GREEN_LINE_BREAK).join('. ')}.` : ''}${boxed.notes.map((n) => ` ${n}`).join('')}${showWhy ? boxed.more.map((n) => ` ${n}`).join('') : ''}${boxed.showI ? ' Tap for why.' : ''}`}
           style={{
             gap: 4,
             borderRadius: radius.sm,

@@ -125,8 +125,10 @@ describe('R-498: the card draws two lines, the info button stays', () => {
     expect(card).toMatch(/fontFamily: type\.bodyMedium, fontSize: type\.size\.sub, color: color\.inkSecondary \}\}>\{greenSub\}/);
     expect(card).toContain('testID={`target-line-${exercise.name}`}');
   });
-  it('the (i) and its tap stay (R-576: the "i" stands out when there is a reason); two lines, two sentences', () => {
-    expect(card).toContain('onPress={() => (showWhy ? setShowWhy(false) : openWhy())}');
+  // R-707 (F255): the finished (green) box has no "i" and no tap; while sets are open the "i" and its tap stay
+  // whenever something waits behind it.
+  it('the (i) and its tap stay while something waits behind it (R-576); two lines, two sentences', () => {
+    expect(card).toContain('onPress={boxed.showI ? () => (showWhy ? setShowWhy(false) : openWhy()) : undefined}');
     expect(card).toContain('<WhyIcon state={iconState} open={showWhy}');
     expect(card).toContain("kgLine.text.split(GREEN_LINE_BREAK).join('. ')");
   });
