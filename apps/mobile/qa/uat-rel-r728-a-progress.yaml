@@ -16,7 +16,8 @@ appId: com.mettleup.app
     file: sub-uat-r482-restore.yaml
     env:
       FILE: 'qa-r728-progress\.zip'
-      NEXT: '.+'
+      # Today's workout is done, so the card reads "Done: Legs / Next: Push", not "Up next: ..." (run 46458641041).
+      NEXT: '.+|Next: .+'
 # ---------------------------------------------------------------- D-77 and D-80: Charts
 - runFlow:
     file: sub-progress-row.yaml

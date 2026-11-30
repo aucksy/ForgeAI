@@ -221,6 +221,16 @@ describe('D-77: a shoulder cap opens the muscle whose sets gave it its colour', 
     expect(map).toMatch(/capsLitBySide\(/);
     expect(map).not.toMatch(/onPressMuscle\(p\.region as Muscle\)/);
   });
+
+  // Device run 46458641041: a finger on the red biceps and shoulder cap changed nothing. On Android,
+  // react-native-svg hit-tests a fill="none" path by its whole outline, and the outline is drawn last
+  // (on top), so it took every tap inside the body. Every drawn part above a tappable one must let
+  // taps through.
+  it('the outline drawn over the muscles lets a finger through to them', () => {
+    const map = src('src/tracker/components/BodyMap.tsx');
+    const outline = map.match(/<Path\s+d=\{view\.outline\}[^>]*\/>/);
+    expect(outline?.[0]).toMatch(/pointerEvents="none"/);
+  });
 });
 
 // ---------------------------------------------------------------- C-54 before and after

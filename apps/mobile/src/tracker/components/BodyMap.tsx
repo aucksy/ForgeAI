@@ -46,7 +46,9 @@ function Figure({
           onPress={opens(p.region)}
         />
       ))}
-      <Path d={view.outline} fill="none" stroke={mapOutline()} strokeWidth={1} vectorEffect="non-scaling-stroke" />
+      {/* R-728: drawn last, so on Android (react-native-svg hit-tests a fill="none" path by its
+          whole outline) it took every tap inside the body; it must let taps through. */}
+      <Path d={view.outline} fill="none" stroke={mapOutline()} strokeWidth={1} vectorEffect="non-scaling-stroke" pointerEvents="none" />
     </Svg>
   );
 }
