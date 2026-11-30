@@ -35,8 +35,8 @@ class WatchLayoutTest {
     assertEquals(WatchScreenKind.NOTHING_OPEN, ScreenSelector.select(closed, false, false, true))
   }
 
-  // R-723 tests first (G3): expected to fail until the build picks WHATS_NEW.
-  @Test(expected = AssertionError::class)
+  // R-723: the news card with no workout open, even with the phone away or MettleUp missing on it.
+  @Test
   fun newsShowsOnlyWithNoWorkoutOpenEvenWithThePhoneAway() {
     val closed = WatchState.Snapshot(null, false, "")
     assertEquals(WatchScreenKind.WHATS_NEW, ScreenSelector.select(closed, false, false, true, news = true))
@@ -67,21 +67,22 @@ class WatchLayoutTest {
   @Test
   fun everyFlagCombinationPicksExactlyTheSpecOrder() {
     val b = listOf(false, true)
-    for (hr in b) for (al in b) for (ph in b) for (wo in b) for (re in b) for (ov in b) for (miss in b) for (sv in b) {
+    for (hr in b) for (al in b) for (ph in b) for (wo in b) for (re in b) for (ov in b) for (miss in b) for (sv in b) for (nw in b) {
       val want = when {
         hr -> WatchScreenKind.PERMISSION_HEART_RATE
         al -> WatchScreenKind.PERMISSION_ALERTS
         wo && re -> WatchScreenKind.REST_TIMER
         wo && ov -> WatchScreenKind.REST_IS_OVER
         !wo && sv -> WatchScreenKind.WORKOUT_SAVED
+        !wo && nw -> WatchScreenKind.WHATS_NEW
         !ph -> WatchScreenKind.PHONE_NOT_CONNECTED
         !wo && miss -> WatchScreenKind.PHONE_APP_MISSING
         !wo -> WatchScreenKind.NOTHING_OPEN
         else -> WatchScreenKind.BETWEEN_RESTS
       }
-      assertEquals(want, ScreenSelector.select(hr, al, ph, wo, re, ov, phoneAppMissing = miss, saved = sv))
+      assertEquals(want, ScreenSelector.select(hr, al, ph, wo, re, ov, phoneAppMissing = miss, saved = sv, news = nw))
     }
-    // Without the two R-269 flags: exactly the hand-off's order, as before.
+    // Without the R-269 and R-723 flags: exactly the hand-off's order, as before.
     for (hr in b) for (al in b) for (ph in b) for (wo in b) for (re in b) for (ov in b) {
       assertEquals(ScreenSelector.select(hr, al, ph, wo, re, ov, false, false), ScreenSelector.select(hr, al, ph, wo, re, ov))
     }

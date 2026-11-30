@@ -83,6 +83,9 @@ class MainActivity : ComponentActivity() {
   /** Watch logging (3 Nov 2026): the logging screens' state ([LogFlow]); kept while the app runs. */
   private var logUi by mutableStateOf(LogUi())
 
+  /** R-723: this version's "New on your watch" lines while the card is still to close; empty = no card ([WatchNews]). */
+  private var news by mutableStateOf<List<String>>(emptyList())
+
   /** R-674: when he pressed Done; the set carries it ("at") and the rest starts from it, not from the effort's end. */
   private var doneAt = 0L
 
@@ -199,6 +202,7 @@ class MainActivity : ComponentActivity() {
     keptLogUi = null
     dialUses = prefs().getInt(KEY_DIAL_USES, 0)
     tipShown = prefs().getInt(KEY_TIP_SHOWN, 0)
+    news = loadNews()
     AmbientDiag.note(this, "create", if (savedInstanceState != null) "restored" else "")
     // Watch update ready (10 Nov 2026): the phone reads this app's version from the Data Layer.
     WatchVersion.publish(this, "start")
@@ -432,8 +436,50 @@ class MainActivity : ComponentActivity() {
         log = ui,
         actions = logActions,
         dialTip = tipOn,
+        news = news,
+        onNewsSeen = ::markNewsSeen,
+        onNewsDone = {
+          markNewsSeen()
+          news = emptyList()
+        },
       )
     }
+  }
+
+  /**
+   * R-723: the lines of the one-time "New on your watch" card, or none. Reads this app's version and whether it
+   * was updated (not freshly installed), the version already seen, and the lines file the release build wrote
+   * (res/values/watch_news.xml, scripts/ci/watch_news.py). A version with no card is remembered at once.
+   */
+  private fun loadNews(): List<String> = try {
+    val info = packageManager.getPackageInfo(packageName, 0)
+    val current = info.versionName.orEmpty()
+    val lines = WatchNews.lines(resources.getStringArray(R.array.watch_news).toList())
+    val decision = WatchNews.decide(
+      current = current,
+      seen = prefs().getString(WatchNews.PREF_SEEN, null),
+      updated = info.lastUpdateTime > info.firstInstallTime,
+      newsVersion = getString(R.string.watch_news_version),
+      lines = lines,
+    )
+    when (decision) {
+      WatchNews.Decision.SHOW -> lines
+      WatchNews.Decision.MARK_SEEN -> {
+        prefs().edit().putString(WatchNews.PREF_SEEN, current).apply()
+        emptyList()
+      }
+      WatchNews.Decision.NONE -> emptyList()
+    }
+  } catch (e: Exception) {
+    // Never block the watch app over its news card.
+    android.util.Log.w("MettleUpWatch", "watch news: " + e)
+    emptyList()
+  }
+
+  /** R-723: the card was on screen for [WatchNews.SEEN_AFTER_MS] or tapped: never again for this version. */
+  private fun markNewsSeen() {
+    val current = try { packageManager.getPackageInfo(packageName, 0).versionName.orEmpty() } catch (e: Exception) { "" }
+    if (current.isNotBlank()) prefs().edit().putString(WatchNews.PREF_SEEN, current).apply()
   }
 
   /** Watch logging: what each tap and crown turn on the logging screens does. */

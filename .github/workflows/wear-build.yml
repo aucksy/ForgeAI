@@ -30,6 +30,8 @@ on:
       - 'scripts/ci/watch_dim_uat.sh'
       - 'scripts/ci/watch_dim_aod_off_uat.sh'
       - 'scripts/ci/watch_font_scale_uat.sh'
+      # R-723: the "New on your watch" lines.
+      - 'scripts/ci/watch_news.py'
 
 # A newer push replaces a run still going for the same branch (a hand-started run is never cut).
 concurrency:
@@ -77,6 +79,15 @@ jobs:
           echo "name=${VERSION}-wear.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
           echo "wear_code=$WEAR_CODE" >> "$GITHUB_OUTPUT"
+
+      # R-723 (owner, 30 Nov 2026): the watch's one-time "New on your watch" card. Its lines (at most 2) are this
+      # version's watch lines in apps/mobile/src/lib/whatsNew.ts, the same source as the phone's What's new; none
+      # = no card. Written into the watch app's resources before it is tested and built (scripts/ci/watch_news.py).
+      - name: The watch's "New on your watch" lines
+        run: |
+          python3 scripts/ci/watch_news.py "${{ steps.version.outputs.name }}" apps/mobile/src/lib/whatsNew.ts \
+            apps/mobile/android/wear/src/main/res/values/watch_news.xml
+          cat apps/mobile/android/wear/src/main/res/values/watch_news.xml
 
       # R-166: :wear:testDebugUnitTest also RENDERS every watch screen on a small and a large round
       # watch (WatchScreensRenderTest) and fails on anything a round screen would clip. The PNGs are

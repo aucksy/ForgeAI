@@ -14,6 +14,7 @@ import {
   REREAD_FOR_MS,
   REREAD_MS,
   WATCH_UPDATE_WORDS,
+  qaWatchLink,
   rereadWait,
   rereads,
   stepOnReRead,
@@ -22,8 +23,7 @@ import {
 } from '@/tracker/services/watchUpdateCard';
 
 describe('R-723 "Your watch is updated"', () => {
-  // Tests first (G3): it.fails until the R-723 build.
-  it.fails('moves to updated only after "Update on watch" and only on up to date', () => {
+  it('moves to updated only after "Update on watch" and only on up to date', () => {
     for (const s of ['opened', 'fallback', 'noWatch'] as const) {
       expect(stepOnReRead(s, 'up-to-date')).toBe('updated');
       expect(stepOnReRead(s, 'update-ready')).toBe(s);
@@ -35,8 +35,7 @@ describe('R-723 "Your watch is updated"', () => {
     expect(stepOnReRead('updated', 'update-ready')).toBe('updated');
   });
 
-  // Tests first (G3): it.fails until the R-723 build.
-  it.fails('re-reads only while waiting for the watch', () => {
+  it('re-reads only while waiting for the watch', () => {
     expect(rereads('opened')).toBe(true);
     expect(rereads('fallback')).toBe(true);
     expect(rereads('noWatch')).toBe(true);
@@ -44,8 +43,7 @@ describe('R-723 "Your watch is updated"', () => {
     expect(rereads('updated')).toBe(false);
   });
 
-  // Tests first (G3): it.fails until the R-723 build.
-  it.fails('every 15 seconds for up to 10 minutes from the tap or the return to the front', () => {
+  it('every 15 seconds for up to 10 minutes from the tap or the return to the front', () => {
     expect(REREAD_MS).toBe(15_000);
     expect(REREAD_FOR_MS).toBe(10 * 60_000);
     expect(rereadWait(0, 0)).toBe(REREAD_MS);
@@ -53,8 +51,7 @@ describe('R-723 "Your watch is updated"', () => {
     expect(rereadWait(0, REREAD_FOR_MS - REREAD_MS + 1)).toBeNull();
   });
 
-  // Tests first (G3): it.fails until the R-723 build.
-  it.fails('says it plainly, with one "Got it" and no "Try again"', () => {
+  it('says it plainly, with one "Got it" and no "Try again"', () => {
     const w = stepWords('updated');
     expect(w.title).toBe('Your watch is updated');
     expect(w.body).toBe(WATCH_UPDATE_WORDS.updated);
@@ -62,8 +59,7 @@ describe('R-723 "Your watch is updated"', () => {
     expect(usesBannedWord(`${w.title} ${w.body}`)).toBe(false);
   });
 
-  // Tests first (G3): it.fails until the R-723 build.
-  it.fails('the pop-up re-reads on its own timer and never resets the step it shows', () => {
+  it('the pop-up re-reads on its own timer and never resets the step it shows', () => {
     const src = readFileSync(resolve(__dirname, '../../src/components/WatchUpdatePrompt.tsx'), 'utf8');
     const reread = src.slice(src.indexOf('const rereadOnce'), src.indexOf('const rereadOnce') + 2500);
     expect(reread).toContain('stepOnReRead');
@@ -73,6 +69,13 @@ describe('R-723 "Your watch is updated"', () => {
     expect(reread).toContain("AppState.addEventListener('change'");
     // "Try again" only when the step has one.
     expect(src).toMatch(/after\.again \?/);
+  });
+
+  it('QA builds: "watch=updated" makes the watch current without a new check (UAT of this pop-up)', () => {
+    expect(qaWatchLink('mettleup://qa-update?watch=updated')).toEqual({ watch: 'updated', tap: null });
+    const src = readFileSync(resolve(__dirname, '../../src/components/WatchUpdatePrompt.tsx'), 'utf8');
+    expect(src).toContain("l.watch === 'updated') await qaWriteWatchStandIn('same')");
+    expect(src).toContain("l.watch && l.watch !== 'updated') await check()");
   });
 });
 

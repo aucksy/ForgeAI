@@ -68,6 +68,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # R-723: the release-notes check compares the watch app with the last release tag.
+          fetch-depth: 0
 
       - name: Require a passing phone test on this commit
         env:
@@ -81,6 +84,21 @@ jobs:
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_card_check.py'
           python3 scripts/ci/card_check.py --release --summary "$GITHUB_STEP_SUMMARY"
+
+      # R-722 / R-723 (owner, 30 Nov 2026): this version's What's new fits every place that shows it (at most 5
+      # picked lines plus "Stability improvements.", whole lines in Play's 500 characters, watch lines short enough
+      # for the watch), and names the watch when the watch app changed since the last release. A tag stops here;
+      # a manual run only warns (scripts/ci/release_notes_check.py).
+      - name: Release notes check (What's new, Play, the watch)
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s scripts/ci -p 'test_release_notes_check.py'
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            python3 scripts/ci/release_notes_check.py "${GITHUB_REF_NAME#v}" apps/mobile/src/lib/whatsNew.ts --strict
+          else
+            VERSION="$(python3 -c 'import json; print(json.load(open("apps/mobile/app.json"))["expo"]["version"])')"
+            python3 scripts/ci/release_notes_check.py "$VERSION" apps/mobile/src/lib/whatsNew.ts
+          fi
 
   build:
     needs: phone-gate
@@ -155,6 +173,15 @@ jobs:
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
           echo "wear_code=$WEAR_CODE" >> "$GITHUB_OUTPUT"
+
+      # R-723 (owner, 30 Nov 2026): the watch's one-time "New on your watch" card. Its lines (at most 2) are this
+      # version's watch lines in apps/mobile/src/lib/whatsNew.ts, the same source as the phone's What's new; none
+      # = no card. Written into the watch app's resources before it is tested and built (scripts/ci/watch_news.py).
+      - name: The watch's "New on your watch" lines
+        run: |
+          python3 scripts/ci/watch_news.py "${{ steps.version.outputs.name }}" apps/mobile/src/lib/whatsNew.ts \
+            apps/mobile/android/wear/src/main/res/values/watch_news.xml
+          cat apps/mobile/android/wear/src/main/res/values/watch_news.xml
 
       # U-W4 (UAT, 17 Oct 2026): the watch app's JVM tests (and the phone's watch-link tests,
       # :forge-rest) must pass BEFORE the watch APK is built and signed: a failing one stops the

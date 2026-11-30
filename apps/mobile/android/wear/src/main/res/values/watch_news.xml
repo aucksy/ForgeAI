@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- R-723: the watch's one-time "New on your watch" lines. The release build writes this file
+     (scripts/ci/watch_news.py); the repo keeps it empty, so other builds show no card. -->
+<resources>
+  <string name="watch_news_version" translatable="false"></string>
+  <string-array name="watch_news" translatable="false">
+  </string-array>
+</resources>

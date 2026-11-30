@@ -4,7 +4,7 @@
 The member app's full-screen "A new MettleUp is here" lists the newest version's What's new lines, read
 from https://github.com/aucksy/ForgeAI/releases/latest/download/whats-new.json (a plain file: no API
 rate limit). The lines come from apps/mobile/src/lib/whatsNew.ts, read exactly as the Play upload reads
-them (play_upload.whats_new_lines). The app shows the first 3.
+them (play_upload.whats_new_lines). The app keeps the first 6 (R-722).
 
 Usage: python3 scripts/ci/whats_new_json.py <tag like v0.73.0> <whatsNew.ts> <out.json>
 """
@@ -16,11 +16,11 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from play_upload import whats_new_lines  # noqa: E402
 
-MAX_LINES = 3
+MAX_LINES = 6  # R-722: 5 picked lines + "Stability improvements." (the app keeps the same 6, NEWS_MAX)
 
 
 def whats_new_payload(ts_source, version):
-    """{"version": ..., "lines": [...]} for `version` (first 3 lines, whitespace tidied). PURE."""
+    """{"version": ..., "lines": [...]} for `version` (first MAX_LINES lines, whitespace tidied). PURE."""
     lines = [" ".join(t.split()) for t in whats_new_lines(ts_source, version)]
     return {"version": version, "lines": [t for t in lines if t][:MAX_LINES]}
 

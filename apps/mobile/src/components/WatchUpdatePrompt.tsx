@@ -20,6 +20,8 @@
  * only say "Your watch is not connected"). The screen reads again after 20 s, then every 2 minutes for
  * about half an hour (only while the app is in front), and whenever the app comes back to the front;
  * the pop-up shows once the watch is connected (watchUpdateCard.ts retryAfter).
+ * R-723 (30 Nov 2026): after "Update on watch" it reads the watch again every 15 s for up to 10 minutes and says
+ * "Your watch is updated" (one "Got it", no "Try again") once every watch is on this phone's version.
  */
 import Constants from 'expo-constants';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -58,11 +60,14 @@ import {
   qaWriteWatchStandIn,
   qaWriteWatchTap,
   readWatchSnooze,
+  rereadWait,
+  rereads,
   retryAfter,
   shortVersion,
   snoozeMark,
   snoozeWatchCard,
   stepAfter,
+  stepOnReRead,
   stepWords,
   targetNode,
   watchNews,
@@ -166,8 +171,10 @@ export function WatchUpdatePrompt() {
       void (async () => {
         if (l.tap) await qaWriteWatchTap(l.tap);
         if (l.watch === 'forget') await qaForgetWatchSnooze();
+        // R-723: the watch got the update; no new check (it would reset the open pop-up): its re-read finds it.
+        else if (l.watch === 'updated') await qaWriteWatchStandIn('same');
         else if (l.watch) await qaWriteWatchStandIn(l.watch === 'off' ? '' : l.watch);
-        if (l.watch) await check();
+        if (l.watch && l.watch !== 'updated') await check();
       })().catch((e: unknown) => console.warn('[watch update] QA stand-in failed', e));
     };
     Linking.getInitialURL()
@@ -181,6 +188,51 @@ export function WatchUpdatePrompt() {
   useEffect(() => {
     if (workout && found) setClosed(true);
   }, [workout, found]);
+
+  // R-723: after "Update on watch", read the watch again every 15 s for up to 10 minutes (from the start again on
+  // coming back to the front), and say "Your watch is updated" once it is. Its own timer, never check()'s: a full
+  // check puts the pop-up back on the offer while the member is reading it. Stops once closed or updated.
+  const waiting = rereads(step) && !closed;
+  useEffect(() => {
+    if (!waiting || !phoneVersion) return;
+    let since = Date.now();
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let gone = false;
+    const rereadOnce = async () => {
+      const fake = qa ? qaWatchRead(await qaReadWatchStandIn(), phoneVersion) : null;
+      const state = fake ? watchUpdateState(phoneVersion, fake) : (await readWatchUpdate(phoneVersion)).state;
+      if (!gone) setStep((s) => stepOnReRead(s, state));
+    };
+    const next = () => {
+      if (timer) clearTimeout(timer);
+      timer = null;
+      const wait = gone ? null : rereadWait(since, Date.now());
+      if (wait == null) return;
+      timer = setTimeout(() => {
+        timer = null;
+        // In the background: no read; coming back to the front reads at once and starts the 10 minutes again.
+        if (AppState.currentState !== 'active') return;
+        void rereadOnce()
+          .catch((e: unknown) => console.warn('[watch update] the re-read failed', e))
+          .finally(next);
+      }, wait);
+    };
+    next();
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st !== 'active' || gone) return;
+      since = Date.now();
+      if (timer) clearTimeout(timer);
+      timer = null;
+      void rereadOnce()
+        .catch((e: unknown) => console.warn('[watch update] the re-read failed', e))
+        .finally(next);
+    });
+    return () => {
+      gone = true;
+      if (timer) clearTimeout(timer);
+      sub.remove();
+    };
+  }, [waiting, qa, phoneVersion]);
 
   const decision =
     found != null
@@ -277,7 +329,7 @@ export function WatchUpdateScreen({ version, news, step, busy, onUpdate, onLater
         contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end', paddingTop: insets.top + space.lg }}
       >
         <View style={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: space.lg }}>
-          <DrawnWatch version={v} store={step === 'opened'} />
+          <DrawnWatch version={v} store={step === 'opened'} done={step === 'updated'} />
           {step === 'opened' ? <Callout /> : null}
         </View>
         <View
@@ -306,7 +358,7 @@ export function WatchUpdateScreen({ version, news, step, busy, onUpdate, onLater
               </Text>
               <View style={{ marginTop: space.lg + 2, gap: space.xs }}>
                 <PrimaryButton label={W.gotIt} onPress={onLater} />
-                <TextButton label={after.again} onPress={onUpdate} busy={busy} />
+                {after.again ? <TextButton label={after.again} onPress={onUpdate} busy={busy} /> : null}
               </View>
             </>
           ) : (
@@ -401,8 +453,11 @@ function Callout() {
 const WATCH_W = 210;
 const WATCH_H = 330;
 
-/** The drawn watch, tilted like a wrist: the new version, or (after the tap) the Play Store's Update button. */
-export function DrawnWatch({ version, store }: { version: string; store: boolean }) {
+/**
+ * The drawn watch, tilted like a wrist: the new version, or (after the tap) the Play Store's Update button, or
+ * (R-723, done) the new version with a full ring and "Updated".
+ */
+export function DrawnWatch({ version, store, done = false }: { version: string; store: boolean; done?: boolean }) {
   const cx = WATCH_W / 2;
   const cy = WATCH_H / 2;
   const arcR = 80;
@@ -413,7 +468,7 @@ export function DrawnWatch({ version, store }: { version: string; store: boolean
   return (
     <View
       accessible
-      accessibilityLabel={store ? `${W.faceApp}, ${W.faceUpdate}` : `${W.faceApp} ${version}, ${W.faceReady}`}
+      accessibilityLabel={store ? `${W.faceApp}, ${W.faceUpdate}` : `${W.faceApp} ${version}, ${done ? W.faceUpdated : W.faceReady}`}
       style={{ width: WATCH_W, height: WATCH_H, transform: [{ rotate: '-9deg' }] }}
     >
       <Svg width={WATCH_W} height={WATCH_H} viewBox={`0 0 ${WATCH_W} ${WATCH_H}`}>
@@ -463,7 +518,7 @@ export function DrawnWatch({ version, store }: { version: string; store: boolean
               stroke="url(#arc)"
               strokeWidth={6}
               strokeLinecap="round"
-              strokeDasharray={`${arcLen * 0.727} ${arcLen}`}
+              strokeDasharray={done ? undefined : `${arcLen * 0.727} ${arcLen}`}
               rotation={-90}
               origin={`${cx}, ${cy}`}
             />
@@ -502,7 +557,7 @@ export function DrawnWatch({ version, store }: { version: string; store: boolean
               maxFontSizeMultiplier={1.2}
               style={{ fontFamily: type.bodyBold, fontSize: 10, letterSpacing: 1.2, textTransform: 'uppercase', color: accent }}
             >
-              {W.faceReady}
+              {done ? W.faceUpdated : W.faceReady}
             </Text>
           </>
         )}

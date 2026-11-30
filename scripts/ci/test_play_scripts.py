@@ -75,7 +75,6 @@ class WhatsNewExtraction(unittest.TestCase):
         self.assertIn("Alarms & reminders", pu.release_notes(pu.whats_new_lines(src, "0.56.1")))
 
 
-@unittest.expectedFailure  # Tests first (R-722): the stability flag is read in the build.
 class R722StabilityFlag(unittest.TestCase):
     SRC = """
 export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = withStability([

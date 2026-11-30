@@ -8,12 +8,8 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from play_upload import whats_new_lines  # noqa: E402
 
-try:  # Tests first (change-360 G3): the check is built next; until then every test below fails on purpose.
-    import release_notes_check as rc  # noqa: E402
-    from play_upload import STABILITY_LINE  # noqa: E402
-except ImportError:
-    rc = None
-    STABILITY_LINE = None
+import release_notes_check as rc  # noqa: E402
+from play_upload import STABILITY_LINE  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 WHATS_NEW = os.path.normpath(os.path.join(HERE, "..", "..", "apps", "mobile", "src", "lib", "whatsNew.ts"))
@@ -32,7 +28,6 @@ FIVE = ["One thing.", "Two things.", "Three things.", "Four things.", "Five thin
 WATCH = "On your watch, the rest timer has bigger text."
 
 
-@unittest.expectedFailure
 class Count(unittest.TestCase):
     def test_five_lines_pass(self):
         self.assertEqual(rc.problems(log("1.0.0", FIVE), "1.0.0", watch_changed=False), [])
@@ -55,7 +50,6 @@ class Count(unittest.TestCase):
         self.assertTrue(rc.problems(log("1.0.0", FIVE), "2.0.0", watch_changed=False))
 
 
-@unittest.expectedFailure
 class Play(unittest.TestCase):
     def test_lines_that_do_not_fit_500_letters_fail(self):
         long = ["x" * 120 + "." for _ in range(5)]
@@ -63,7 +57,6 @@ class Play(unittest.TestCase):
         self.assertTrue(any("500" in x for x in p), p)
 
 
-@unittest.expectedFailure
 class Watch(unittest.TestCase):
     def test_a_watch_change_with_no_watch_line_fails(self):
         p = rc.problems(log("1.0.0", FIVE), "1.0.0", watch_changed=True)
@@ -85,7 +78,6 @@ class Watch(unittest.TestCase):
         self.assertFalse(rc.watch_changed(["apps/mobile/src/lib/whatsNew.ts", ""]))
 
 
-@unittest.expectedFailure
 class RealFile(unittest.TestCase):
     def test_versions_newer_than_0_81_0_keep_the_rules(self):
         # 0.81.0 and older are history (R-722: their texts are not rewritten); every later entry keeps the rules.

@@ -16,7 +16,7 @@ export function cleanNews(v) {
   if (!v || typeof v !== 'object') return null;
   const version = typeof v.version === 'string' ? v.version.trim() : '';
   if (!/^v?\d+\.\d+\.\d+$/.test(version) || !Array.isArray(v.lines)) return null;
-  const lines = v.lines.filter((t) => typeof t === 'string' && t.trim().length > 0).slice(0, 5);
+  const lines = v.lines.filter((t) => typeof t === 'string' && t.trim().length > 0).slice(0, 6); // R-722: 5 picked lines + "Stability improvements."
   return { version: version.replace(/^v/, ''), lines };
 }
 

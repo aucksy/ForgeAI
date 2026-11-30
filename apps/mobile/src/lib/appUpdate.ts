@@ -127,12 +127,15 @@ const NEWS_KEY = 'update_whats_new'; // JSON: { at, version, lines }
 /** Ask again when the saved answer is for another version and at least this old. */
 const NEWS_RECHECK_MS = 30 * 60 * 1000;
 const NEWS_TIMEOUT_MS = 8_000;
-/** At most this many lines are kept (the full screen shows 3). */
-export const NEWS_MAX = 3;
+/**
+ * At most this many lines are kept. R-722 (owner, 30 Nov 2026): up to 5 picked lines plus "Stability improvements.",
+ * the same 6 as whats-new.json, our feed and Play. The update pop-up's list scrolls; its buttons stay put.
+ */
+export const NEWS_MAX = 6;
 
 export type ReleaseNews = { version: string; lines: string[] };
 
-/** whats-new.json read safely: a plain version and up to 3 short non-empty lines, else null. PURE. */
+/** whats-new.json read safely: a plain version and up to [NEWS_MAX] short non-empty lines, else null. PURE. */
 export function readReleaseNews(v: unknown): ReleaseNews | null {
   if (!v || typeof v !== 'object') return null;
   const o = v as { version?: unknown; lines?: unknown };

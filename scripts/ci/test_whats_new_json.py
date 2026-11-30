@@ -32,8 +32,8 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
 
 
 class WhatsNewJsonTest(unittest.TestCase):
-    def test_first_three_lines_of_that_version(self):
-        self.assertEqual(wn.whats_new_payload(SAMPLE, "0.9.1"), {"version": "0.9.1", "lines": ["One.", "Two, with spaces.", "Three."]})
+    def test_every_line_of_that_version_up_to_six(self):
+        self.assertEqual(wn.whats_new_payload(SAMPLE, "0.9.1"), {"version": "0.9.1", "lines": ["One.", "Two, with spaces.", "Three.", "Four."]})
         self.assertEqual(wn.whats_new_payload(SAMPLE, "0.9.0"), {"version": "0.9.0", "lines": ["Older."]})
         self.assertEqual(wn.whats_new_payload(SAMPLE, "1.0.0"), {"version": "1.0.0", "lines": []})
 
@@ -52,7 +52,7 @@ class WhatsNewJsonTest(unittest.TestCase):
         with open(WHATS_NEW, encoding="utf-8") as f:
             src = f.read()
         p = wn.whats_new_payload(src, "0.72.0")
-        self.assertTrue(1 <= len(p["lines"]) <= 3)
+        self.assertTrue(1 <= len(p["lines"]) <= 6)
 
 
 SIX = """
@@ -67,7 +67,6 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = withStability([
 """
 
 
-@unittest.expectedFailure  # Tests first (R-722): the cap moves from 3 to 6 in the build.
 class R722SixLines(unittest.TestCase):
     def test_five_lines_and_the_stability_line_all_reach_the_feed(self):
         self.assertEqual(

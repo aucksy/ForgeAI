@@ -170,8 +170,13 @@ def _unquote(lit):
     return re.sub(r"\\(u[0-9a-fA-F]{4}|.)", rep, body)
 
 
+# R-722 (owner, 30 Nov 2026): an entry with `stability: true` ends with this line (whatsNew.ts withStability).
+STABILITY_LINE = "Stability improvements."
+
+
 def whats_new_lines(ts_source, version):
-    """The `text` of every line in WHATS_NEW_LOG's entry for `version`, in order ([] when none). PURE."""
+    """The `text` of every line in WHATS_NEW_LOG's entry for `version`, in order ([] when none), plus
+    STABILITY_LINE last when the entry has `stability: true` (as the app shows it). PURE."""
     start = ts_source.find("WHATS_NEW_LOG")
     if start < 0:
         raise ValueError("WHATS_NEW_LOG not found in the What's new file")
@@ -183,7 +188,10 @@ def whats_new_lines(ts_source, version):
             continue
         end = marks[i + 1].start() if i + 1 < len(marks) else len(src)
         block = src[m.end():end]
-        return [_unquote(t.group(1)).strip() for t in re.finditer(r"\btext:\s*(" + _STR + r")", block)]
+        lines = [_unquote(t.group(1)).strip() for t in re.finditer(r"\btext:\s*(" + _STR + r")", block)]
+        if re.search(r"\bstability:\s*true\b", block):
+            lines.append(STABILITY_LINE)
+        return lines
     return []
 
 

@@ -21,7 +21,7 @@ enum class WatchScreenKind {
   REST_TIMER,
   REST_IS_OVER,
   BETWEEN_RESTS,
-  /** R-723: the one-time "New on your watch" card after the watch app updates ([WatchNews]). Tests first: not chosen yet. */
+  /** R-723: the one-time "New on your watch" card after the watch app updates ([WatchNews]); only with no workout open. */
   WHATS_NEW,
 }
 
@@ -48,6 +48,9 @@ object ScreenSelector {
     workoutOpen && restOver -> WatchScreenKind.REST_IS_OVER
     // R-269: the workout was just saved on the phone: "Workout saved" for a few seconds.
     !workoutOpen && saved -> WatchScreenKind.WORKOUT_SAVED
+    // R-723 (owner, 30 Nov 2026): "New on your watch" once after an update, never during a workout. Before
+    // "phone not connected": the news is the watch's own and needs no phone; it waits behind "Workout saved".
+    !workoutOpen && news -> WatchScreenKind.WHATS_NEW
     // 3. Phone disconnected.
     !phoneConnected -> WatchScreenKind.PHONE_NOT_CONNECTED
     // R-269: connected, but MettleUp is not on the phone: say how to get it.
@@ -249,6 +252,10 @@ object WatchCopy {
   /** R-269: right after Finish on the phone. */
   const val WORKOUT_SAVED = "Workout saved"
   const val WORKOUT_SAVED_REASON = "Well done. See the details on your phone."
+
+  /** R-723: the one-time card after the watch app updates; its lines come from the phone's What's new ([WatchNews]). */
+  const val NEWS_TITLE = "New on your watch"
+  const val GOT_IT = "Got it"
   const val ALLOW = "Allow"
   const val NOT_NOW = "Not now"
   const val STEP_HEART_RATE = "1 of 2"

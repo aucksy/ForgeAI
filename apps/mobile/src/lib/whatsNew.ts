@@ -79,17 +79,38 @@ export interface WhatsNewEntry {
    */
   date: string;
   lines: readonly WhatsNewLine[];
-  /** R-722: adds the 6th line "Stability improvements." (never typed by hand). Tests first: built next. */
+  /**
+   * R-722 (F300, owner 30 Nov 2026): true adds the last line "Stability improvements." ([withStability]), for a
+   * release that also fixed things too small or too hidden to name. Never type that line by hand.
+   */
   stability?: true;
 }
 
-/** R-722 tests first (change-360 G3): stubs so the tests compile; the build fills them in. */
+/** R-722: the optional 6th line, exactly as the owner worded it. Only [withStability] adds it. */
 export const STABILITY_LINE = 'Stability improvements.';
+/** R-722: at most this many picked lines per version (the stability line comes on top). */
+export const PICKED_LINES_MAX = 5;
+
+/** R-722: each entry with `stability: true` gets [STABILITY_LINE] as its last line. PURE. */
 export function withStability(entries: readonly WhatsNewEntry[]): readonly WhatsNewEntry[] {
-  return entries;
+  return entries.map((e) => (e.stability ? { ...e, lines: [...e.lines, { text: STABILITY_LINE }] } : e));
 }
-export function releaseNoteProblems(_entry: WhatsNewEntry): string[] {
-  return [];
+
+/**
+ * R-722: what breaks the release-note rule for one entry, in words for the releaser; [] when it keeps it. The
+ * release check (scripts/ci/release_notes_check.py) applies the same rule to the released version. PURE.
+ */
+export function releaseNoteProblems(entry: WhatsNewEntry): string[] {
+  const all = entry.lines.map((l) => l.text);
+  const hand = entry.stability && all[all.length - 1] === STABILITY_LINE ? all.slice(0, -1) : all;
+  const out: string[] = [];
+  if (hand.length > PICKED_LINES_MAX) {
+    out.push(`${entry.version}: ${hand.length} lines; keep the ${PICKED_LINES_MAX} most valuable (plus stability: true if you want "${STABILITY_LINE}")`);
+  }
+  if (hand.includes(STABILITY_LINE)) {
+    out.push(`${entry.version}: "${STABILITY_LINE}" is typed by hand; delete it and set stability: true instead`);
+  }
+  return out;
 }
 
 /**
@@ -100,8 +121,20 @@ export function entryHeading(e: Pick<WhatsNewEntry, 'version' | 'date'>): string
   return `Version ${e.version} · ${e.date.replace(/\s+\d{4}\s*$/, '')}`;
 }
 
-/** Newest first. */
-export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
+/**
+ * Newest first.
+ *
+ * HOW TO PICK THE LINES (R-722, owner 30 Nov 2026). Up to 5 lines per version, then `stability: true` when the
+ * release also fixed small things (it adds "Stability improvements." as line 6; never type it). Every line:
+ * - is one any member understands at once, with the app closed: what they see or can now do, in their words;
+ * - is never about something they cannot see: a back-end, server or database change never gets a line;
+ * - then, most valuable first: new things that add a lot, then problems members reported, then the rest.
+ * A version with more to say keeps its 5 best. The same lines go to the Workout card, Settings → What's new,
+ * the update pop-up, whats-new.json, our feed and Play (500 letters, whole lines). The release check
+ * (scripts/ci/release_notes_check.py) stops a release that breaks this, or that changed the watch with no
+ * watch line ("On your watch, ..."). 0.81.0 and older are history: their lines are not rewritten.
+ */
+export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = withStability([
   {
     // DRAFT for the next release (not released; app.json is still 0.80.0, so no build shows it yet). The releaser sets
     // the version and date (with its year, like '2 Dec 2026': a date with no year lights no dot, R-703) when the owner
@@ -728,7 +761,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
       },
     ],
   },
-];
+]);
 
 /** A version's lines, for the card's top (kept by name for the tests and older callers). */
 export const WHATS_NEW: Readonly<Record<string, readonly WhatsNewLine[]>> = Object.fromEntries(

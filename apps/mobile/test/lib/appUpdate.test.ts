@@ -69,10 +69,10 @@ describe('R-336: whats-new.json of the newest release', () => {
     expect(src).toMatch(/saved\?\.version === ''/);
     expect(src).toMatch(/for \(const url of WHATS_NEW_URLS\)/);
   });
-  it('reads a version and up to 3 short, non-empty lines', () => {
-    expect(readReleaseNews({ version: '0.73.0', lines: ['  One.  ', '', 'Two.', 7, 'Three.', 'Four.'] })).toEqual({
+  it('reads a version and up to 6 short, non-empty lines (R-722: 5 + "Stability improvements.")', () => {
+    expect(readReleaseNews({ version: '0.73.0', lines: ['  One.  ', '', 'Two.', 7, 'Three.', 'Four.', 'Five.', 'Six.', 'Seven.'] })).toEqual({
       version: '0.73.0',
-      lines: ['One.', 'Two.', 'Three.'],
+      lines: ['One.', 'Two.', 'Three.', 'Four.', 'Five.', 'Six.'],
     });
     expect(readReleaseNews({ version: 'v0.73.0', lines: [] })).toEqual({ version: '0.73.0', lines: [] });
     expect(readReleaseNews({ version: '0.73.0', lines: ['x'.repeat(241)] })?.lines).toEqual([]);

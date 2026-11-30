@@ -7,10 +7,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-try:  # Tests first (change-360 G3): watch_news.py is built next; until then every test below fails on purpose.
-    import watch_news as wn  # noqa: E402
-except ImportError:
-    wn = None
+import watch_news as wn  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, "..", ".."))
@@ -38,7 +35,6 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
 """
 
 
-@unittest.expectedFailure
 class WatchLineRule(unittest.TestCase):
     """The Python twin of watchUpdateCard.ts watchLine, on the same samples as r723WatchNews.test.ts."""
 
@@ -56,7 +52,6 @@ class WatchLineRule(unittest.TestCase):
         self.assertIsNone(wn.watch_shown("A phone-only line."))
 
 
-@unittest.expectedFailure
 class Lines(unittest.TestCase):
     def test_two_watch_lines_at_most_in_order_as_the_watch_shows_them(self):
         self.assertEqual(
@@ -72,7 +67,6 @@ class Lines(unittest.TestCase):
         self.assertEqual(wn.watch_news_lines(SAMPLE, "2.0.0"), [])
 
 
-@unittest.expectedFailure
 class Xml(unittest.TestCase):
     def test_android_specials_are_escaped(self):
         self.assertEqual(wn.escape_res('Say "hi" & it\'s <ok>'), 'Say \\"hi\\" &amp; it\\\'s &lt;ok&gt;')

@@ -78,6 +78,8 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
     /** G5 round 7: how old the last heart number is, and what a screen reader must be given for it ("" = its own words). */
     val bpmAgeMs: Long? = null,
     val spoken: String? = null,
+    /** R-723: the "New on your watch" lines (empty = no card). */
+    val news: List<String> = emptyList(),
   )
 
   /** Each screen in its active and its ambient form. */
@@ -109,6 +111,7 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
           phoneAppMissing = s.phoneAppMissing,
           phoneAppRequest = s.phoneAppRequest,
           bpmAgeMs = s.bpmAgeMs,
+          news = s.news,
         )
       } }
     }
@@ -283,6 +286,31 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
   @Test fun brandNavyRestIsOver() = both("b3-gym-navy-rest-is-over", Shot(over().copy(accent = navy), ring = false))
 
   @Test fun brandNavyBetweenRests() = both("b4-gym-navy-between-rests", Shot(workout("Bench Press", betweenSet).copy(accent = navy), ring = true))
+
+  // R-723 (owner, 30 Nov 2026): the one-time "New on your watch" card. Two lines of the longest a release may
+  // carry (WatchNews.MAX_CHARS, release_notes_check.py), whole at the normal and the largest text, on every size.
+  private val news90 = listOf(
+    "Turn the crown to change the weight or reps, then tap Done to save each set on your watch.",
+    "The rest timer now shows the weight and reps of your next set, so you know what is coming.",
+  )
+  private val newsTags = listOf("newsTitle", "news1", "news2")
+
+  @Test fun newOnYourWatch() =
+    both("17-new-on-your-watch", Shot(idle, ring = false, bpm = null, news = news90, present = newsTags, whole = newsTags))
+
+  @Test fun newOnYourWatchLargestText() = both(
+    "17b-new-on-your-watch-largest-text",
+    Shot(idle, ring = false, bpm = null, news = news90, fontScale = WatchSizes.LARGEST_FONT, present = newsTags, whole = newsTags),
+  )
+
+  @Test fun newOnYourWatchOneLine() = both(
+    "17c-new-on-your-watch-one-line",
+    Shot(idle, ring = false, bpm = null, news = listOf("Bigger -15s and +15s buttons."), present = listOf("newsTitle", "news1"), absent = listOf("news2")),
+  )
+
+  // Never during a workout: the rest timer stays, the card waits.
+  @Test fun newOnYourWatchWaitsForTheWorkout() =
+    shot("17d-new-on-your-watch-not-during-rest", Shot(resting(), ring = true, news = news90, absent = newsTags), ambient = false)
 
   @Test fun longOvertime() = both("x9-long-overtime", Shot(workout("Bench Press", restSet).copy(overAt = now - 3_725_000L), ring = false))
 }

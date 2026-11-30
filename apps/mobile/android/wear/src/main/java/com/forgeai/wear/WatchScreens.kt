@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -74,6 +75,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material.TimeTextDefaults
+import kotlinx.coroutines.delay
 
 /*
  * R-207 (29 Oct 2026): the watch rebuilt to the designer's "Ring" hand-off (direction 2a). Glance
@@ -217,6 +219,15 @@ internal fun WatchScreen(
   dialTip: Boolean = false,
   /** Round 4: how old the last heart number is (null = none or unknown), for the short hold ([WatchCopy.HEART_HOLD_MS]). */
   bpmAgeMs: Long? = null,
+  /**
+   * R-723: this version's "New on your watch" lines while the card is still to show ([WatchNews.decide] SHOW and
+   * not seen yet); empty = no card. The selector shows it only with no workout open.
+   */
+  news: List<String> = emptyList(),
+  /** R-723: the card has been on screen, not dimmed, for [WatchNews.SEEN_AFTER_MS]: it will not come back after this. */
+  onNewsSeen: () -> Unit = {},
+  /** R-723: the card is closed (a tap anywhere on it): never again for this version. */
+  onNewsDone: () -> Unit = {},
 ) {
   val px = rememberPx()
   val pal = remember(ambient, snap.accent) { paletteFor(ambient, snap.accent) }
@@ -224,7 +235,7 @@ internal fun WatchScreen(
   val fill = remember(snap.accent) { paletteFor(false, snap.accent).accent }
   // Watch logging (3 Nov 2026): heart rate is never asked for mid-workout (it shows only if allowed).
   val askHr = askHeartRate && !(snap.workoutActive && snap.logFlow)
-  val kind = ScreenSelector.select(snap, askHr, askAlerts, phoneConnected, phoneAppMissing, now)
+  val kind = ScreenSelector.select(snap, askHr, askAlerts, phoneConnected, phoneAppMissing, now, news = news.isNotEmpty())
   // Watch logging: the logging screens replace the workout screens when the phone app takes sets.
   val logScreen = LogFlow.screen(kind, snap, log, now)
   val orange = !ambient && (if (logScreen != null) logScreen == LogScreen.REST_OVER else kind == WatchScreenKind.REST_IS_OVER)
@@ -274,8 +285,16 @@ internal fun WatchScreen(
           RestIsOverScreen(card, WatchCopy.overtime(now, snap.overAt), ambient, px, status)
         }
       WatchScreenKind.BETWEEN_RESTS -> BetweenRestsScreen(card, heart, ambient, px, status)
-      // R-723 tests first: the selector never picks it yet; the build draws the card.
-      WatchScreenKind.WHATS_NEW -> NothingOpenScreen(ambient, px)
+      WatchScreenKind.WHATS_NEW -> {
+        // Seen once it has been in view a few seconds (bright), so it never comes back after the watch app closes.
+        if (!ambient) {
+          LaunchedEffect(Unit) {
+            delay(WatchNews.SEEN_AFTER_MS)
+            onNewsSeen()
+          }
+        }
+        WhatsNewScreen(news, ambient, px, onNewsDone)
+      }
     }
     Clock(px, if (orange) Color.Black else pal.grey)
   }
@@ -897,6 +916,64 @@ internal fun WorkoutSavedScreen(ambient: Boolean, px: Px) {
     Line(WatchCopy.WORKOUT_SAVED_REASON, px, 20f, FontWeight.Medium, pal.grey, lineHeight = 1.3f, maxLines = 3, balanced = true, tag = "reason")
   }
 }
+
+// ------------------------------------------------------------------ R-723: new on your watch
+
+/**
+ * R-723 (owner, 30 Nov 2026): once after the watch app updates, with no workout open: "New on your watch", this
+ * version's watch lines from the phone's What's new (at most [WatchNews.MAX_LINES]), and "Got it". One tap anywhere
+ * closes it for good ([onDone]). Lines grow with the member's text size like the other labels and shrink to fit
+ * their 3 lines before any "…" (a line is at most [WatchNews.MAX_CHARS] letters: release_notes_check.py).
+ * Ambient: no taps, the button an outline (as on the other screens).
+ */
+@Composable
+internal fun WhatsNewScreen(lines: List<String>, ambient: Boolean, px: Px, onDone: () -> Unit) {
+  val pal = palette(ambient)
+  Column(
+    Modifier
+      .fillMaxSize()
+      .then(if (ambient) Modifier else Modifier.clickable(onClick = onDone))
+      .padding(top = px.dp(10f), start = px.dp(64f), end = px.dp(64f)),
+    verticalArrangement = Arrangement.spacedBy(px.dp(10f), Alignment.CenterVertically),
+    horizontalAlignment = Alignment.CenterHorizontally,
+  ) {
+    Line(WatchCopy.NEWS_TITLE, px, 24f, FontWeight.ExtraBold, pal.text, lineHeight = 1.15f, maxLines = 2, balanced = true, tag = "newsTitle")
+    lines.take(WatchNews.MAX_LINES).forEachIndexed { i, t ->
+      Line(
+        t,
+        px,
+        18f,
+        FontWeight.Medium,
+        pal.grey,
+        lineHeight = 1.3f,
+        maxWidth = NEWS_MAX_WIDTH,
+        maxLines = 3,
+        balanced = true,
+        label = true,
+        minSize = 14f,
+        tag = "news${i + 1}",
+      )
+    }
+    Box(
+      Modifier
+        .padding(top = px.dp(4f))
+        .height(px.dp(48f))
+        .widthIn(min = px.dp(150f))
+        .clip(Pill)
+        .background(if (ambient) Color.Transparent else pal.accent)
+        .border(px.dp(2f), pal.accent, Pill)
+        .then(if (ambient) Modifier else Modifier.clickable(onClick = onDone))
+        .padding(horizontal = px.dp(28f))
+        .testTag("gotIt"),
+      contentAlignment = Alignment.Center,
+    ) {
+      Line(WatchCopy.GOT_IT, px, 20f, FontWeight.Bold, if (ambient) pal.accent else Color.Black)
+    }
+  }
+}
+
+/** R-723: the news lines' width (456 - 2 x 64 side padding). */
+private const val NEWS_MAX_WIDTH = 328f
 
 // ------------------------------------------------------------------ R-269: no MettleUp on the phone
 

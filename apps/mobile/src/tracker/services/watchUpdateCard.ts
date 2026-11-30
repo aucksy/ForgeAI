@@ -61,22 +61,30 @@ export const WATCH_UPDATE_WORDS = {
   // R-723: once the phone sees every watch on its version after "Update on watch".
   updatedTitle: 'Your watch is updated',
   updated: 'Your watch now has the newest version of MettleUp.',
+  faceUpdated: 'Updated', // R-723: on the drawn watch, under the version
 } as const;
 
 /** What the pop-up shows: the offer, or the line after "Update on watch". */
 export type CardStep = 'offer' | 'opened' | 'fallback' | 'noWatch' | 'updated';
 
-/** R-723 tests first (change-360 G3): stubs so the tests compile; the build fills them in. */
+/**
+ * R-723 (owner, 30 Nov 2026): after "Update on watch" the pop-up reads the watch again every 15 seconds, for up to
+ * 10 minutes from the tap (or from coming back to the front), and says "Your watch is updated" once every watch is on
+ * this phone's version. Only while the pop-up waits for the watch (rereads); never on the offer or once updated.
+ */
 export const REREAD_MS = 15_000;
 export const REREAD_FOR_MS = 10 * 60_000;
-export function rereadWait(_since: number, _now: number): number | null {
-  return null;
+/** The wait before the next re-read, started at `since`; null once the next read would pass 10 minutes. PURE. */
+export function rereadWait(since: number, now: number): number | null {
+  return now - since + REREAD_MS <= REREAD_FOR_MS ? REREAD_MS : null;
 }
-export function rereads(_step: CardStep): boolean {
-  return false;
+/** Whether the pop-up reads the watch again on this step (after "Update on watch", not yet updated). PURE. */
+export function rereads(step: CardStep): boolean {
+  return step === 'opened' || step === 'fallback' || step === 'noWatch';
 }
-export function stepOnReRead(step: CardStep, _state: WatchUpdateState): CardStep {
-  return step;
+/** The step after a re-read: "updated" once the watch is up to date; anything else keeps the step shown. PURE. */
+export function stepOnReRead(step: CardStep, state: WatchUpdateState): CardStep {
+  return rereads(step) && state === 'up-to-date' ? 'updated' : step;
 }
 
 /** The step after a tap on "Update on watch". Anything but 'opened' gets the search-for-it fallback. PURE. */
@@ -90,6 +98,8 @@ export function stepAfter(r: UpdateResult): CardStep {
 export function stepWords(step: Exclude<CardStep, 'offer'>): { title: string; body: string; again: string } {
   if (step === 'opened') return { title: WATCH_UPDATE_WORDS.openedTitle, body: WATCH_UPDATE_WORDS.opened, again: WATCH_UPDATE_WORDS.tryAgainOpened };
   if (step === 'noWatch') return { title: WATCH_UPDATE_WORDS.noWatchTitle, body: WATCH_UPDATE_WORDS.noWatch, again: WATCH_UPDATE_WORDS.tryAgain };
+  // R-723: done; one "Got it" and no "Try again" ('' = no button).
+  if (step === 'updated') return { title: WATCH_UPDATE_WORDS.updatedTitle, body: WATCH_UPDATE_WORDS.updated, again: '' };
   return { title: WATCH_UPDATE_WORDS.fallbackTitle, body: WATCH_UPDATE_WORDS.fallback, again: WATCH_UPDATE_WORDS.tryAgain };
 }
 
@@ -249,14 +259,16 @@ export function targetNode(stale: readonly WatchNode[]): string | null {
  *   mettleup://qa-update?watch=away    R-596: the older watch, out of reach (no pop-up; it waits)
  *   mettleup://qa-update?watch=off     back to the real watch read
  *   mettleup://qa-update?watch=forget  forget "Later"
+ *   mettleup://qa-update?watch=updated R-723: the watch now has the update ('same'), with no new read: the open
+ *                                      pop-up's own re-read finds it and says "Your watch is updated"
  *   mettleup://qa-update?watchtap=opened|failed|none|missing   what the next "Update on watch" gets
  * The stand-in is saved (meta), so a restart keeps it. PURE.
  */
-export type QaWatch = 'old' | 'same' | 'away' | 'off' | 'forget';
+export type QaWatch = 'old' | 'same' | 'away' | 'off' | 'forget' | 'updated';
 export function qaWatchLink(url: string | null | undefined): { watch: QaWatch | null; tap: UpdateResult | null } {
   const u = url ?? '';
   if (!/^(?:mettleup|forgeai):\/\/\/?qa-update\/?\?/.test(u)) return { watch: null, tap: null };
-  const w = /[?&]watch=(old|same|away|off|forget)(?:&|$)/.exec(u);
+  const w = /[?&]watch=(old|same|away|off|forget|updated)(?:&|$)/.exec(u);
   const t = /[?&]watchtap=(opened|failed|none|missing|unknown)(?:&|$)/.exec(u);
   return { watch: (w?.[1] as QaWatch | undefined) ?? null, tap: (t?.[1] as UpdateResult | undefined) ?? null };
 }
