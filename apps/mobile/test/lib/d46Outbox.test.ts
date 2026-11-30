@@ -568,4 +568,11 @@ describe('family guard: background work goes through the outbox and is never dro
     expect(cov).toContain('mettleup-outbox-v1');
     expect(cov).toContain('mettleup-talk-alerted');
   });
+
+  it('no app file loads all of react-native at once (that crashed the iPhone app after demo data, run 46519405234)', () => {
+    // await import('react-native') reads every react-native getter; PushNotificationIOS then throws
+    // "new NativeEventEmitter() requires a non-null argument" on an iPhone. Import the one name you need.
+    const bad = walk(SRC).filter((f) => /import\(\s*['"]react-native['"]\s*\)/.test(readFileSync(f, 'utf8')));
+    expect(bad.map((f) => relative(SRC, f).split(sep).join('/'))).toEqual([]);
+  });
 });

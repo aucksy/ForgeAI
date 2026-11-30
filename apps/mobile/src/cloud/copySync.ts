@@ -26,6 +26,8 @@
  * NEVER for demo data (isDemoData): the sample member's made-up weeks never reach the server.
  * Google Drive backup is separate and stays as an optional extra copy.
  */
+import { AppState } from 'react-native';
+
 import { getDb, getMeta, setMeta } from '@/db';
 import { enqueueWrite, onWriteDone } from '@/db/writeQueue';
 import { isDemoData } from '@/onboarding/db/dataActions';
@@ -477,7 +479,6 @@ export function watchCloudCopy(): void {
   let stopped = false;
   const offs: (() => void)[] = [onWriteDone(onSaved)];
   void (async () => {
-    const { AppState } = await import('react-native');
     if (stopped) return;
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'background') void copyNow('leaving the app', { force: true });

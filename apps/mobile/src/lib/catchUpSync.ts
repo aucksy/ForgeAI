@@ -5,6 +5,8 @@
  * No background job on an iPhone (docs/ios/PARITY.yaml "reminders-and-gym-notices"). Never throws.
  */
 
+import { Platform } from 'react-native';
+
 export const CATCH_UP_TASK = 'mettleup-catch-up';
 /**
  * About this often (minutes); Android decides the real time. Android runs every background task of the app in one
@@ -25,7 +27,6 @@ let chain: Promise<unknown> = Promise.resolve();
 /** Register or unregister the job to match the phone now. Never rejects. */
 export function syncCatchUp(): Promise<void> {
   const run = chain.then(async () => {
-    const { Platform } = await import('react-native');
     if (Platform.OS !== 'android') return;
     const { readOutbox } = await import('./outbox');
     const waiting = (await readOutbox()).filter((x) => CATCH_UP_KINDS.includes(x.kind)).length;

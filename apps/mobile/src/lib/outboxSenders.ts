@@ -12,6 +12,8 @@
  * try), and between those at the item's own next try while the app is open. Keeping an item asks for the Android
  * catch-up job (catchUpSync.ts). Never throws.
  */
+import { AppState } from 'react-native';
+
 import { drainOutbox, onOutboxKept, readOutbox, registerOutboxSender } from './outbox';
 
 let registered = false;
@@ -71,7 +73,6 @@ export function startOutbox(): void {
       .catch((e: unknown) => console.warn('[ForgeErr] outbox: asking for the catch-up job', e));
   });
   void (async () => {
-    const { AppState } = await import('react-native');
     AppState.addEventListener('change', (s) => {
       if (s === 'active') void drain(true, 'back in the app');
     });
