@@ -8,11 +8,14 @@ import type { PaidFeature } from '@forgeai/theme';
 import { askConfirm } from '@/components/ui/confirmStore';
 
 import { canUseNow } from './memberPlanStore';
-import { LOCKED_BODY, lockedTitle, NOT_NOW, SEE_PLUS } from './planWords';
+import { lockedBody, lockedTitle, NOT_NOW, SEE_PLUS } from './planWords';
 
-/** Explain why the feature is closed; on "See MettleUp Plus" call `openPlus`. */
-export async function explainLocked(feature: PaidFeature, openPlus: () => void): Promise<void> {
-  const yes = await askConfirm({ title: lockedTitle(feature), body: LOCKED_BODY, confirmLabel: SEE_PLUS, cancelLabel: NOT_NOW });
+/**
+ * Explain why the feature is closed; on "See MettleUp Plus" call `openPlus`. `have` (own exercises only, R-708):
+ * the member's real count for the heading.
+ */
+export async function explainLocked(feature: PaidFeature, openPlus: () => void, have?: number | null): Promise<void> {
+  const yes = await askConfirm({ title: lockedTitle(feature, have), body: lockedBody(feature), confirmLabel: SEE_PLUS, cancelLabel: NOT_NOW });
   if (yes) openPlus();
 }
 

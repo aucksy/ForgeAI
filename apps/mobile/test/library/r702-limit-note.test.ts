@@ -1,6 +1,6 @@
 /**
  * R-702 H1 (the owner's trust yes, 30 Nov 2026, item 18a), on a REAL database: New exercise says the free limit at
- * the top, before the member types: "You have 7 own exercises. Free members can have 7." Only on the free part with
+ * the top, before the member types: "You have 7 exercises of your own. Free members can have 7." Only on the free part with
  * 7 or more own exercises; never when everything is open, never below 7, never when editing.
  */
 import { readFileSync } from 'node:fs';
@@ -74,10 +74,10 @@ beforeEach(() => {
 describe('R-702 18a: the words', () => {
   it('says the real count and the free number, in the agreed words', async () => {
     const { ownLimitWords } = await import('@/tracker/ownLimitNote');
-    expect(ownLimitWords(7)).toBe('You have 7 own exercises. Free members can have 7.');
-    expect(ownLimitWords(9)).toBe('You have 9 own exercises. Free members can have 7.');
+    expect(ownLimitWords(7)).toBe('You have 7 exercises of your own. Free members can have 7.');
+    expect(ownLimitWords(9)).toBe('You have 9 exercises of your own. Free members can have 7.');
     // Never says fewer than the limit (it only shows once the limit is reached).
-    expect(ownLimitWords(3)).toBe('You have 7 own exercises. Free members can have 7.');
+    expect(ownLimitWords(3)).toBe('You have 7 exercises of your own. Free members can have 7.');
   });
 
   it('counts own exercises exactly as the limit does (src/cloud/limitsFlag.ts)', async () => {
@@ -90,7 +90,7 @@ describe('R-702 18a: when the line shows (real database)', () => {
   it('free part with 7 own exercises: the line shows', async () => {
     const m = await withOwn(7);
     h.access = FREE;
-    expect(await m.ownLimitNoteNow()).toBe('You have 7 own exercises. Free members can have 7.');
+    expect(await m.ownLimitNoteNow()).toBe('You have 7 exercises of your own. Free members can have 7.');
   });
 
   it('free part with 6 own exercises: no line (one more is still free)', async () => {
@@ -107,7 +107,7 @@ describe('R-702 18a: when the line shows (real database)', () => {
   it('free part with 9 (from plans or before the limit): the line says 9', async () => {
     const m = await withOwn(9);
     h.access = FREE;
-    expect(await m.ownLimitNoteNow()).toBe('You have 9 own exercises. Free members can have 7.');
+    expect(await m.ownLimitNoteNow()).toBe('You have 9 exercises of your own. Free members can have 7.');
   });
 });
 

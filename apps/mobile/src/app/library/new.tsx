@@ -55,7 +55,7 @@ import { exerciseHasSets, getTrackerExercise, type TrackerExercise } from '@/tra
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 import { exercisesChanged } from '@/tracker/store/exerciseListStore';
 import { dropPickedOnClose, saveEnd } from '@/tracker/exerciseSaveEnd';
-import { ownLimitNoteNow } from '@/tracker/ownLimitNote';
+import { ownExercisesNow, ownLimitNoteNow } from '@/tracker/ownLimitNote';
 import { guessFromName, missingForSave } from '@/tracker/services/exerciseGuess';
 import { LOG_TYPE_LABEL, LOG_TYPES, type LogType } from '@/tracker/engine/logTypes';
 import { tell } from '@/lib/tell';
@@ -361,7 +361,8 @@ export default function NewExerciseScreen() {
           // #43: the free plan's limit (switched off at launch; gym members never meet it).
           if (await reachedLimit('customExercises')) {
             // R-702: Save stays busy while the pop-up is open, then works again (router.push keeps this form open).
-            await explainLimit('customExercises', () => router.push('/plus'));
+            // R-708: the pop-up heading names the member's real count, as the line above Name does.
+            await explainLimit('customExercises', () => router.push('/plus'), await ownExercisesNow());
             savingRef.current = false;
             setSaving(false);
             return;

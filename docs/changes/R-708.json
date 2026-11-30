@@ -1,0 +1,98 @@
+{
+  "id": "R-708",
+  "framework": 3,
+  "title": "New exercise at the free limit: the line above Name and the limit pop-up use the same words, and the pop-up heading is never cut",
+  "lane": "light",
+  "family": "C-63 family (R-702, item 22): a sheet heading longer than the sheet's two title lines is cut with '...' at his phone size and large text, so the reason it gives is lost",
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "findings": [
+    "R-702 G5 feel review, 30 Nov 2026 (owner run 46349261782, rel-r702-02-limit-popup, 360 dp, text 1.3): the limit pop-up heading is cut to 'You have made 7 exercises of your own. ...'; 'More are part of MettleUp Plus' is lost.",
+    "R-702 G5 feel review: the line above Name says '7 own exercises', the pop-up says '7 exercises of your own'.",
+    "Item 22 (his page, 30 Nov 2026): a) the line above Name uses the pop-up's words: 'You have 7 exercises of your own. Free members can have 7.'; b) the pop-up heading wraps and shows in full at his phone size with large text; c) no X on the limit pop-up, keep 'Not now'; d) 'See MettleUp Plus' opens the Plus screen, no price or word change there; e) the 160 to 80 weigh-in question stays (no code change)."
+  ],
+  "approved_by": "Light lane: no yes needed. Item 22 decisions a-e from his page, relayed by the main chat on 30 Nov 2026.",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/plan/planWords.ts (the own-exercises heading and its pop-up body only)",
+    "apps/mobile/src/plan/locked.ts (explainLocked takes the feature's own body, and an optional count for own exercises)",
+    "apps/mobile/src/cloud/limitsPrompt.ts (explainLimit passes the count on)",
+    "apps/mobile/src/tracker/ownLimitNote.ts (the line's words come from the pop-up's heading; the count read once)",
+    "apps/mobile/src/app/library/new.tsx (the Save limit branch passes the count to the pop-up)",
+    "apps/mobile/test/library/r702-limit-note.test.ts (the line's new words)",
+    "apps/mobile/test/plan/r708-limit-words.test.ts (new: the pop-up heading fits two lines; the line and the heading say the same)",
+    "apps/mobile/qa/uat-rel-r702-limit.yaml (the pop-up's new heading in the checks)",
+    "docs/changes/R-708.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Search: every heading passed to the shared confirm sheet (grep for askConfirm titles and lockedTitle in apps/mobile/src) measured against the two title lines at 360 dp and text 1.3 (about 37 characters, read off rel-r702-02). Fixed here: the own-exercises limit heading (now 32 characters, the limit moved to the body) and the line above Name (same words). Siblings found and written down for a later card: the other four locked-feature headings (watch 47, older charts 51, suggested weight and reps 51, calculators 41 characters) and the measures 'already has' replace question, which names the entry and can run long. Guard: test/plan/r708-limit-words.test.ts fails if the own-exercises heading passes 33 characters or any other locked heading grows past today's length."
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": "Light lane: no design note.",
+      "checks": {
+        "moment": "",
+        "picture": "",
+        "leader": ""
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": "Light lane: not needed."
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "Light lane: tests-first not required.",
+      "checks": {
+        "examples": "",
+        "item_kinds": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [],
+  "escapes": [],
+  "iphone": "shared: plain words in shared TypeScript and one shared React Native screen; the pop-up is the app's own sheet, not an Android one.",
+  "written_down": [
+    "Item 22c (no X on the limit pop-up, keep 'Not now'): not built. The X is drawn by the shared Sheet in src/components/ui, which is frozen, and the confirm store has no way to hide it. It needs an owner yes to unfreeze one option (hide close) on the shared sheet. Today the X and the backdrop both act as 'Not now', so nothing is lost by tapping it.",
+    "Four other locked-feature pop-up headings are longer than two title lines at 360 dp and text 1.3 (watch, older charts, suggested weight and reps, calculators): a later card in this family should shorten them the same way (short heading, reason in the body). The guard test stops them growing meanwhile.",
+    "The measures 'already has' replace question names the entry, so a long name can be cut the same way: check on that later card.",
+    "Item 22e (the 160 to 80 weigh-in question asks once): kept as it is, no code change, as decided."
+  ]
+}

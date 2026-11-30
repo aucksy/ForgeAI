@@ -9,7 +9,8 @@
 # (mettleup://qa-plan?bought=yearly while the form is open -> Save saves), reset (qa-plan?reset=1).
 # "Buy (test, no money)" is never tapped here: buying is the qa-plan link's stand-in.
 # R-702 18a (the owner's trust yes, 30 Nov 2026): at the limit a NEW form says it at the top, before typing:
-# "You have 7 own exercises. Free members can have 7." Not shown with the plan off, nor under 7 (after the merge).
+# "You have 7 exercises of your own. Free members can have 7." (R-708: the pop-up heading is now
+# "You have 7 exercises of your own", the limit moved to its body, so both say the same words.) Not shown with the plan off, nor under 7 (after the merge).
 # Pictures rel-r702-*.png. Starts from the demo (gate-demo). Runs alone with only=u702.
 appId: com.mettleup.app
 ---
@@ -45,7 +46,7 @@ appId: com.mettleup.app
       ROW: "equipment"
       PICK: "bodyweight"
 # in-view: the line would sit at the top of the form, above Name
-- assertNotVisible: "^You have \\d+ own exercises\\..*"
+- assertNotVisible: "^You have \\d+ exercises of your own\\. Free members.*"
 - takeScreenshot: rel-r702-00-off-form
 # in-view: Save is pinned to the bottom of the form (R-572)
 - tapOn: "^Save exercise$"
@@ -57,7 +58,7 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "No sets logged yet"
-- assertNotVisible: "^You have made 7 exercises of your own.*"
+- assertNotVisible: "^You have 7 exercises of your own$"
 - takeScreenshot: rel-r702-01-off-saved
 - runFlow: sub-back-to-tabs.yaml
 # ---------------------------------------------------------------- the plan on, the free month ended (day 31)
@@ -85,7 +86,7 @@ appId: com.mettleup.app
 # exercises and the one above count too, so the pop-up comes on the 8th own exercise at the latest.
 - repeat:
     while:
-      notVisible: "^You have made 7 exercises of your own.*"
+      notVisible: "^You have 7 exercises of your own$"
     times: 9
     commands:
       - runFlow:
@@ -123,18 +124,18 @@ appId: com.mettleup.app
       - tapOn: "^Save exercise$"
       # in-view: either the new exercise's page opens at its top, or the pop-up sheet shows over the form
       - extendedWaitUntil:
-          visible: "(No sets logged yet|You have made 7 exercises of your own.*)"
+          visible: "(No sets logged yet|^You have 7 exercises of your own$)"
           timeout: 20000
           optional: true
       - runFlow:
           when:
-            notVisible: "^You have made 7 exercises of your own.*"
+            notVisible: "^You have 7 exercises of your own$"
           commands:
             - runFlow: sub-back-to-tabs.yaml
 # in-view: a pop-up sheet over the form, it does not scroll
-- assertVisible: "^You have made 7 exercises of your own\\. More are part of MettleUp Plus$"
+- assertVisible: "^You have 7 exercises of your own$"
 # in-view: a pop-up sheet over the form, it does not scroll
-- assertVisible: "^Your workouts, history and routines stay free\\..*"
+- assertVisible: "^Free members can have 7\\. More are part of MettleUp Plus\\. Your workouts, history and routines stay free\\..*"
 - takeScreenshot: rel-r702-02-limit-popup
 # ---------------------------------------------------------------- the fix: "Not now" -> Save works again
 # The backdrop and the x are also called "Not now": tap the button under "See MettleUp Plus".
@@ -144,7 +145,7 @@ appId: com.mettleup.app
     below:
       text: "^See MettleUp Plus$"
 - extendedWaitUntil:
-    notVisible: "^You have made 7 exercises of your own.*"
+    notVisible: "^You have 7 exercises of your own$"
     timeout: 10000
 # in-view: Save is pinned to the bottom of the form; before R-702 it stayed a spinner here, with no words
 - extendedWaitUntil:
@@ -157,7 +158,7 @@ appId: com.mettleup.app
 - tapOn: "^Save exercise$"
 # in-view: a pop-up sheet over the form, it does not scroll
 - extendedWaitUntil:
-    visible: "^You have made 7 exercises of your own\\. More are part of MettleUp Plus$"
+    visible: "^You have 7 exercises of your own$"
     timeout: 15000
 - takeScreenshot: rel-r702-04-save-again-popup-again
 # ---------------------------------------------------------------- "See MettleUp Plus", then back to the form
@@ -311,7 +312,7 @@ appId: com.mettleup.app
     env:
       FIND: "Exercise name"
 # in-view: the line would sit at the top of the form, above Name (6 own exercises after the merge)
-- assertNotVisible: "^You have \\d+ own exercises\\..*"
+- assertNotVisible: "^You have \\d+ exercises of your own\\. Free members.*"
 - tapOn: "Exercise name"
 - inputText: "R702 after merge"
 - hideKeyboard
@@ -335,7 +336,7 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "No sets logged yet"
-- assertNotVisible: "^You have made 7 exercises of your own.*"
+- assertNotVisible: "^You have 7 exercises of your own$"
 - takeScreenshot: rel-r702-09-after-merge-saved
 - runFlow: sub-back-to-tabs.yaml
 # ---------------------------------------------------------------- bought, then come back to the form
@@ -356,7 +357,7 @@ appId: com.mettleup.app
     env:
       FIND: "Exercise name"
 # in-view: the line sits at the top of the form, above Name (7 own exercises again)
-- assertVisible: "^You have 7 own exercises\\. Free members can have 7\\.$"
+- assertVisible: "^You have 7 exercises of your own\\. Free members can have 7\\.$"
 - takeScreenshot: rel-r702-13-limit-note-before-typing
 - tapOn: "Exercise name"
 - inputText: "R702 after buying"
@@ -375,7 +376,7 @@ appId: com.mettleup.app
 - tapOn: "^Save exercise$"
 # in-view: a pop-up sheet over the form, it does not scroll
 - extendedWaitUntil:
-    visible: "^You have made 7 exercises of your own\\. More are part of MettleUp Plus$"
+    visible: "^You have 7 exercises of your own$"
     timeout: 15000
 # in-view: a pop-up sheet over the form, its buttons do not scroll
 - tapOn:
@@ -383,7 +384,7 @@ appId: com.mettleup.app
     below:
       text: "^See MettleUp Plus$"
 - extendedWaitUntil:
-    notVisible: "^You have made 7 exercises of your own.*"
+    notVisible: "^You have 7 exercises of your own$"
     timeout: 10000
 # The test store's year plan, set by the QA link (no Buy button, no money); the link goes back to the form.
 - openLink: "mettleup://qa-plan?bought=yearly"
@@ -404,7 +405,7 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "No sets logged yet"
-- assertNotVisible: "^You have made 7 exercises of your own.*"
+- assertNotVisible: "^You have 7 exercises of your own$"
 - takeScreenshot: rel-r702-11-bought-saved
 # ---------------------------------------------------------------- reset: the plan off again for later parts
 - openLink: "mettleup://qa-plan?reset=1"

@@ -9,14 +9,25 @@ import { FREE_OWN_EXERCISES } from '@forgeai/theme';
 
 import { reachedLimit } from '@/cloud/limitsFlag';
 import { getDb } from '@/db';
+import { OWN_EXERCISES_LIMIT_LINE, ownExercisesHeading } from '@/plan/planWords';
 
 /** Must match ownExercisesMade() in src/cloud/limitsFlag.ts word for word (test/library/r702-limit-note.test.ts). */
 export const OWN_EXERCISES_SQL = 'SELECT COUNT(*) AS n FROM exercises WHERE catalog_key IS NULL AND muscles IS NOT NULL';
 
-/** The line itself, from the real count. */
+/** The line itself, from the real count: the limit pop-up's heading and its limit, word for word (R-708). */
 export function ownLimitWords(have: number): string {
-  const n = Math.max(Math.floor(have), FREE_OWN_EXERCISES);
-  return `You have ${n} own exercises. Free members can have ${FREE_OWN_EXERCISES}.`;
+  return `${ownExercisesHeading(have)}. ${OWN_EXERCISES_LIMIT_LINE}`;
+}
+
+/** The member's own exercises now (the limit's own count), or null on any error. */
+export async function ownExercisesNow(): Promise<number | null> {
+  try {
+    const r = await getDb().getFirstAsync<{ n: number }>(OWN_EXERCISES_SQL);
+    return typeof r?.n === 'number' ? r.n : null;
+  } catch (e) {
+    console.warn('[plan] own exercises not counted; the pop-up says the limit', e);
+    return null;
+  }
 }
 
 /** The line to show now, or null (limit not reached, switch off, all features, or any error). */

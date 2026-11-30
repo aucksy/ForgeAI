@@ -109,7 +109,7 @@ export function plusGymCard(a: MemberAccess): { title: string; body: string; fin
   return { title: PLUS_WORDS.gymTitle, body: PLUS_WORDS.gymBody, findGym: true };
 }
 
-export function lockedTitle(feature: PaidFeature): string {
+export function lockedTitle(feature: PaidFeature, have?: number | null): string {
   switch (feature) {
     case 'watch':
       return `MettleUp on your watch is part of ${PLUS_NAME}`;
@@ -120,10 +120,28 @@ export function lockedTitle(feature: PaidFeature): string {
     case 'calculators':
       return `The calculators are part of ${PLUS_NAME}`;
     case 'ownExercises':
-      return `You have made ${FREE_OWN_EXERCISES} exercises of your own. More are part of ${PLUS_NAME}`;
+      return ownExercisesHeading(have);
   }
 }
 export const LOCKED_BODY = 'Your workouts, history and routines stay free. Members of a gym that uses MettleUp get every feature free.';
+
+/**
+ * R-708 (item 22, 30 Nov 2026): the own-exercises pop-up heading is only the count, short enough for the sheet's
+ * two title lines on a 360 dp phone with large text (it used to be cut to "You have made 7 exercises of your
+ * own. ..."). The limit and "part of MettleUp Plus" move to the body. The line above Name on New exercise is this
+ * heading plus the limit, word for word. `have` is the real count (never under the limit); missing = the limit.
+ */
+export function ownExercisesHeading(have?: number | null): string {
+  const n = typeof have === 'number' && Number.isFinite(have) ? Math.max(Math.floor(have), FREE_OWN_EXERCISES) : FREE_OWN_EXERCISES;
+  return `You have ${n} exercises of your own`;
+}
+export const OWN_EXERCISES_LIMIT_LINE = `Free members can have ${FREE_OWN_EXERCISES}.`;
+
+/** The pop-up's body for one feature: own exercises first say the limit and where more are. PURE. */
+export function lockedBody(feature: PaidFeature): string {
+  if (feature === 'ownExercises') return `${OWN_EXERCISES_LIMIT_LINE} More are part of ${PLUS_NAME}. ${LOCKED_BODY}`;
+  return LOCKED_BODY;
+}
 export const SEE_PLUS = `See ${PLUS_NAME}`;
 export const NOT_NOW = 'Not now';
 
