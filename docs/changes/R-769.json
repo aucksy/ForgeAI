@@ -1,0 +1,131 @@
+{
+  "id": "R-769",
+  "framework": 3,
+  "title": "C-81: every chart range (opening, remembered, tapped) goes through one plan check, so a Basic member's chart never opens past 3 months",
+  "lane": "full",
+  "family": "C-81: the chart's opening range skips the free-plan check that later range changes run (each screen wired two separate checks by hand).",
+  "touches": [
+    "screen"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "shared",
+    "why": "Plain shared JS (src/plan/usePlanRange.ts, cloud/limits.ts, three chart screens); no Platform branch, no native module. On iPhone the plan answers everything open until App Store buying exists, so nothing is refused there.",
+    "parity": "",
+    "real_iphone": [
+      "none: no buzz, sound, background, notification or store path is touched"
+    ]
+  },
+  "findings": [
+    "C-81",
+    "FN-A5-phone-tracker-components-1-2-01"
+  ],
+  "approved_by": "Full lane needs no owner yes (29 Nov 2026); fix queue C-81 (tracker row T130), handed to this helper 1 Dec 2026",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "See docs/designs/R-769.md 'Target Scope & File Boundary'",
+    "apps/mobile/src/cloud/limits.ts, apps/mobile/src/plan/usePlanRange.ts (new)",
+    "apps/mobile/src/tracker/components/ExerciseMetricChart.tsx, apps/mobile/src/app/(tabs)/profile.tsx, apps/mobile/src/app/stats.tsx",
+    "apps/mobile/test/plan/c81PlanRange.test.ts (new), apps/mobile/test/plan/r633-limits.test.ts (one source check)",
+    "apps/mobile/qa/uat-rel-r461-plus.yaml (one picture after Not now)",
+    "docs/designs/R-769.md, docs/changes/R-769.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/designs/R-769.md section 2: ten rows. Searched apps/mobile/src, apps/dashboard/src, apps/hq/src and apps/mobile/android/wear for CHART_RANGES, STAT_RANGES, MAP_RANGES, ChartRange, StatRange, MapRange, '1y', 'all', 'All time', '12 months', SegmentedControl, chartAllowed, rangeForPlan, chartMonthsAllowed. In family: exercise chart, Profile history chart, Statistics range, Statistics period (each wires rangeForPlan for the drawn range and chartAllowed for the tap by hand; R-633 added the first half on 29 Nov, so members no longer see the finding, but the cause stays). Not in family: exercise page (only holds the pick), body map (7/30/90 days, all inside 3 months), watch (no charts), gym owner panel and HQ (no member plan, no picker). iPhone: same JS, plan open on iPhone. Different cause noted for the owner: Statistics Period compares with the 3 months before (HIM-1)."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-769.md sections 1-13, Detailed Implementation Plan, Target Scope & File Boundary.",
+      "checks": {
+        "moment": "A member on Profile or Statistics, at home or between sets, one glance at progress, taps a range once; 60-90 s at most (R-769.md section 3).",
+        "picture": "R-769.md section 3: the u461 QA picture rel-r461-07-charts-locked (Statistics, 12 months tapped on Basic, the pop-up); no visible change intended.",
+        "leader": "N/A: touches has no workout_flow (Hevy's free plan has the same 3-month chart limit; nothing about it changes)."
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic (a3cb036a20e054d95) and goldfish-promises (a64690352242274e4), one round, note path only. A 2: Profile showed 'No workouts yet' after the plan answer changed while open (fixed in the plan: one read-on-range-change effect, tested by rangeNeedsRead + source check + device run); the tap must read the plan at the tap (test changes the stored plan). B 6: guard made exact, 'never rewritten' corrected, words live in planWords.ts, midnight accepted in writing, chartAllowed/allowOrExplain answered, week/month start note. C 5: charts with no range control show past 3 months on Basic (HIM-2, owner decision), Statistics period comparison (HIM-1), empty exercise chart words, store listing silent on the limit. All in docs/designs/R-769.md 'G2 outcome'. No money, privacy, data loss or lock-out finding, so no second round."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/mobile/test/plan/c81PlanRange.test.ts, pushed as it.fails before the build (14 expected-to-fail: Basic opening/remembered range on all 4 charts, Basic long tap asks once and changes nothing, free tap goes through, Get Plus opens the Plus page, Plus keeps every range, the tap reads the plan at the tap both ways (G2 A2), rangeNeedsRead (G2 A1), one rule rangeAllowed, and the family guard: plan rules only in the plan files, every range holder and range control uses usePlanRange, Statistics checks range and period, Profile reads on a range change) plus 2 plain guards that already hold (every range id but All time has months; every fallback is free). CI run id in G4.",
+      "checks": {
+        "examples": "N/A: touches has no numbers (the plan rule and month counts are unchanged; only where the check runs moves).",
+        "item_kinds": "N/A: touches has no watch (the watch has no charts).",
+        "platform_sides": "N/A: iPhone tag shared; no Platform branch in the touched files."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "at": "2026-12-01T18:00+05:30",
+      "gate": "G0",
+      "A": 0,
+      "B": 0,
+      "C": 1
+    },
+    {
+      "at": "2026-12-01T18:20+05:30",
+      "gate": "G1",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    {
+      "at": "2026-12-01T19:10+05:30",
+      "gate": "G2",
+      "A": 2,
+      "B": 6,
+      "C": 5
+    },
+    {
+      "at": "2026-12-01T19:30+05:30",
+      "gate": "G3",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    }
+  ],
+  "escapes": []
+}
