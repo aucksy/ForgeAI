@@ -9,6 +9,13 @@ appId: com.mettleup.app
       visible: "Resume workout"
     commands:
       - tapOn: "Resume workout"
+# Resumed, the workout opens on its first card: the fifth card sits past sub-find's 15 s scroll at his display size
+# (run 46517337770), so a long scroll down first.
+- scrollUntilVisible:
+    element: "More for Seated Lateral Raise"
+    centerElement: true
+    timeout: 60000
+    optional: true
 - runFlow:
     file: sub-find.yaml
     env:
