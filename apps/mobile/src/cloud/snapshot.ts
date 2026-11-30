@@ -3,6 +3,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { getDb } from '@/db';
 import { SCHEMA_VERSION } from '@/db/schema';
 import { enqueueWrite } from '@/db/writeQueue';
+import { onIphone } from '@/lib/onIphone';
 import { MEMBER_SCHEMA_VERSION } from '@/onboarding/db/memberSchema';
 import { TRACKER_SCHEMA_VERSION } from '@/tracker/db/trackerSchema';
 
@@ -229,7 +230,8 @@ export function parseSnapshot(json: string): BackupEnvelope {
   }
   // C9-14: an OLDER backup restores (every column added since comes back empty, as the table
   // notes above say). Only a backup from a NEWER app is refused, with what to do about it.
-  const versionProblem = backupVersionWords(env.schema_version, SCHEMA_VERSION);
+  const phoneOs = onIphone() ? 'ios' : 'android';
+  const versionProblem = backupVersionWords(env.schema_version, SCHEMA_VERSION, phoneOs);
   if (versionProblem) throw new PlainError(versionProblem);
   // 16 Oct 2026 review: `schema_version` never moved (always 1), so the tracker and member versions
   // decide too. A backup made before they were written has neither and restores as always.
@@ -238,7 +240,7 @@ export function parseSnapshot(json: string): BackupEnvelope {
     [env.member_schema_version, MEMBER_SCHEMA_VERSION],
   ] as const) {
     if (backup === undefined) continue;
-    const problem = backupVersionWords(backup, app);
+    const problem = backupVersionWords(backup, app, phoneOs);
     if (problem) throw new PlainError(problem);
   }
   return env as BackupEnvelope;

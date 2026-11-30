@@ -63,7 +63,7 @@ const inputStyle = () =>
 /** F217: opens only while MettleUp Plus is switched on (QA builds: always), see plan/PlusPageGate.tsx. */
 export default function FindGymScreenRoute() {
   return (
-    <PlusPageGate page="The Find my gym page">
+    <PlusPageGate page="The Find my gym page" kind="find-gym">
       <FindGymScreen />
     </PlusPageGate>
   );

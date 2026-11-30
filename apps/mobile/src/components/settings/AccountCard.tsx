@@ -15,6 +15,7 @@ import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { accountOffered } from '@/cloud/accountGate';
+import { googleSignInHere } from '@/cloud/googleHere';
 import { ACCOUNT_WORDS, copyStatusLine } from '@/cloud/accountWords';
 import { PHONE_ACCOUNT_WORDS } from '@/cloud/phoneAccount';
 import { PhoneBackup } from '@/components/settings/PhoneBackup';
@@ -115,12 +116,15 @@ export function AccountCard() {
                 <PhoneBackup before={agreedForPhone} />
                 <InlineError message={notAgreed} />
               </>
-            ) : (
+            ) : googleSignInHere() ? (
               <>
                 {tickBox}
                 <PrimaryButton label={ACCOUNT_WORDS.signIn} icon="person" loading={busy} onPress={() => void signIn()} />
                 <InlineError message={notAgreed} />
               </>
+            ) : (
+              // R-715: no Google sign-in on iPhone; say so instead of a button that cannot work.
+              <Text style={{ ...body(), fontSize: type.size.caption, color: color.inkMuted }}>{ACCOUNT_WORDS.notOnIphone}</Text>
             )
           ) : null}
           <GhostButton label={ACCOUNT_WORDS.bringBack} icon="import" onPress={() => void useAccount.getState().bringBack()} />
@@ -137,13 +141,16 @@ export function AccountCard() {
             <>
               <PhoneBackup before={agreedForPhone} />
               <InlineError message={notAgreed} />
-              <GhostButton label={PHONE_ACCOUNT_WORDS.googleButton} onPress={() => void signIn()} />
+              {/* R-715: the Google way in is Android only. */}
+              {googleSignInHere() ? <GhostButton label={PHONE_ACCOUNT_WORDS.googleButton} onPress={() => void signIn()} /> : null}
             </>
-          ) : (
+          ) : googleSignInHere() ? (
             <>
               <PrimaryButton label={ACCOUNT_WORDS.signIn} icon="person" loading={busy} onPress={() => void signIn()} />
               <InlineError message={notAgreed} />
             </>
+          ) : (
+            <Text style={{ ...body(), fontSize: type.size.caption, color: color.inkMuted }}>{ACCOUNT_WORDS.notOnIphone}</Text>
           )}
         </View>
       )}

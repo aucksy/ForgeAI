@@ -15,6 +15,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Share, Text, View, useWindowDimensions } from 'react-native';
 
 import { JoinGymCard } from '@/components/settings/JoinGymCard';
+import { onIphone } from '@/lib/onIphone';
 import { StaffDoorCard } from '@/shop/StaffDoorCard';
 import { STAFF_DOOR_ON } from '@/shop/staffDoor';
 import { GymAddedYouCard } from '@/shop/GymAddedYouCard';
@@ -106,7 +107,8 @@ function JoinGymDoor() {
         {/* R-458 + F56 (R-461): the member proves their number with WhatsApp and the app finds their gym. Part of
             MettleUp Plus, so it shows only while the plan switch is on (0.78.0 review: with nothing locked, "unlock
             every feature free" promised what no member lacks). */}
-        {findGymCardShown(access) ? <FindGymCard /> : null}
+        {/* R-715: Find my gym leads to Plus, which iPhone does not sell yet, so the card is Android only. */}
+        {findGymCardShown(access) && !onIphone() ? <FindGymCard /> : null}
         <View style={{ gap: space.md }}>
           <Text accessibilityRole="header" style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>
             With your gym in the app

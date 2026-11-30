@@ -13,6 +13,7 @@ import { useRef } from 'react';
 import { Pressable, Text } from 'react-native';
 
 import { isDriveConfigured } from '@/cloud/drive';
+import { googleSignInHere } from '@/cloud/googleHere';
 import { AccountCard } from '@/components/settings/AccountCard';
 import { SettingsPage } from '@/components/settings/SettingsPage';
 import { BACKUP_FILE_ROWS } from '@/components/settings/settingsLines';
@@ -39,7 +40,8 @@ export default function BackupPage() {
       {BACKUP_FILE_ROWS.map((r) => (
         <LinkRow key={r.key} title={r.title} sub={BACKUP_PAGE_WORDS[r.key as 'saveBackup' | 'restoreBackup']} onPress={() => go(r.href)} />
       ))}
-      {isDriveConfigured() ? (
+      {/* R-715: the Drive restore needs Google sign-in, which is Android only. */}
+      {isDriveConfigured() && googleSignInHere() ? (
         <Pressable accessibilityRole="link" onPress={() => go('/settings/drive-restore')} style={{ minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start' }}>
           <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary, textDecorationLine: 'underline' }}>
             {BACKUP_PAGE_WORDS.driveLink}

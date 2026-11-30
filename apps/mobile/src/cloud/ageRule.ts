@@ -70,7 +70,10 @@ export function under18DeleteWords(s: Under18DeleteState, os: PhoneOs = 'android
     case 'offline':
       return 'Waiting for internet to delete your saved copy.';
     case 'signInNeeded':
-      return 'Sign in once to delete your saved copy.';
+      // R-715: the sign-in here is Google, which iPhone does not have; name a way that works there.
+      return os === 'ios'
+        ? 'To delete your saved copy, sign in on the phone you used before, or write to us in Settings > Help and feedback.'
+        : 'Sign in once to delete your saved copy.';
     case 'failed':
       return "We couldn't delete your saved copy yet. We will try again the next time you open the app.";
     case 'pending':

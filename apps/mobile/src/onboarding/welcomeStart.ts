@@ -4,6 +4,10 @@
  * the member-words skill; Gemini's second opinion gave the two questions ("Do you train at a gym?") and
  * the plainer replace warning. PURE.
  */
+import { accountOffered } from '@/cloud/accountGate';
+import { googleSignInHere } from '@/cloud/googleHere';
+import { onIphone } from '@/lib/onIphone';
+
 export const START_WORDS = {
   // R-273 / R-277 (owner, 1-2 Nov 2026): one hero screen. Approved words from the design canvas
   // (HgYB2U7cdYHvAJRRExDDSV): the headline, the line under it and the four ways in.
@@ -39,6 +43,8 @@ export const START_WORDS = {
   fromBackupHint: 'A backup file saved on this phone',
   /** Only in a build whose Google button looks in the member's Google Drive (WelcomeGoogle goDrive). */
   driveNote: 'Saved a backup to Google Drive? Go back and tap Continue with Google to find it.',
+  /** R-715: iPhone has no Google sign-in, so a Google Drive backup cannot be reached there. */
+  driveNoteIphone: 'Backup on Google Drive? Open MettleUp on your old phone, save a backup file, and pick it here.',
   /** The title of the backup-file view (also the Settings row's name). */
   restoreFile: 'Restore from a backup',
   replaceTitle: 'Replace the workouts on this phone?',
@@ -101,4 +107,17 @@ export function startButtons(i: { phoneOn: boolean; others: boolean; googleShown
   if (!i.phoneOn) return [i.googleShown ? 'google' : 'useWithout', ...rest, ...(i.googleShown ? (['useWithoutLink'] as const) : []), 'demo'];
   if (!i.others) return ['phone', 'otherWays'];
   return ['phone', ...(i.googleShown ? (['google'] as const) : []), ...rest, 'useWithoutLink', 'demo'];
+}
+
+/**
+ * Is the welcome's Google section shown at all? PURE. R-715 (30 Nov 2026): never on iPhone. App Review
+ * rule 4.8 asks for Sign in with Apple beside any third-party sign-in, so the iPhone build starts with
+ * phone sign-in only; Android is unchanged.
+ */
+export function welcomeGoogleShown(
+  i: { driveReady: boolean; configured: boolean; inGym: boolean; gymCodeWaiting: boolean },
+  iphone: boolean = onIphone(),
+): boolean {
+  if (!googleSignInHere(iphone)) return false;
+  return i.driveReady || accountOffered({ configured: i.configured, inGym: i.inGym, gymCodeWaiting: i.gymCodeWaiting });
 }

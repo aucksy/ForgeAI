@@ -1,0 +1,170 @@
+# iPhone only (R-715, 30 Nov 2026): ONE full workout on the iPhone simulator, photographed at each step.
+# Run by .github/workflows/ios.yml after ios-first-screens.yaml (never by the Android QA scripts).
+# Fresh install -> demo data -> today's routine "Start" -> tick set 1 (rest starts) -> Skip rest -> tick
+# set 2 -> an edge swipe from the left (must NOT leave the workout, R-715 e) -> Finish -> the finish
+# screen -> View history -> today's workout is the newest card on Profile.
+#
+# iPhone differences from the Android flows (phase1-a/b): Maestro has no `back` on iOS, so the "In use"
+# screen is closed with its own "I'm back" button. The rest is the same app and the same words.
+# Unlike ios-first-screens.yaml the workout steps are NOT optional: a step that cannot happen stops the
+# flow (the step stays red in ios.yml's log and the later pictures are listed as missing).
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+# in-view: the first screen just opened; its own words sit at the top.
+- extendedWaitUntil:
+    visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
+    timeout: 120000
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- extendedWaitUntil:
+    visible: "Get stronger every week|Start fresh|Welcome to MettleUp|Load demo data instead"
+    timeout: 60000
+    optional: true
+- runFlow: sub-other-ways.yaml
+- scrollUntilVisible:
+    element: "Load demo data instead"
+    timeout: 30000
+- tapOn: "Load demo data instead"
+- extendedWaitUntil:
+    visible: "(?i)load demo"
+    timeout: 15000
+- tapOn: "(?i)^load demo$"
+# Workout tab: the demo history ends yesterday, so today's routine waits under "Up next" with its "Start".
+# in-view: the Workout tab just opened at its top, where this button sits.
+- extendedWaitUntil:
+    visible: "Start empty workout"
+    timeout: 90000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Start$"
+- tapOn: "^Start$"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+# ---------------------------------------------------------------- 1. the workout is open
+- extendedWaitUntil:
+    visible: "Log a set to finish|Finish workout"
+    timeout: 30000
+- assertVisible: "Log a set to finish|Finish workout"
+- takeScreenshot: ios-10-workout-started
+# ---------------------------------------------------------------- 2. set 1 ticked, the rest runs
+# Set 1 is empty: the tick saves the grey suggestion in its boxes. The rest countdown re-renders 4x a
+# second, so every tap from here waits at most 0.3 s for a still screen (trap: maestro-tap-on-a-ticking-screen).
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Mark .* set 1 complete'
+- tapOn:
+    text: 'Mark .* set 1 complete'
+    index: 0
+    waitToSettleTimeoutMs: 300
+- runFlow: sub-popup-gone.yaml
+- runFlow:
+    file: sub-ios-inuse-close.yaml
+- extendedWaitUntil:
+    visible: "Skip rest"
+    timeout: 10000
+- assertVisible: "Skip rest"
+- takeScreenshot: ios-11-set-1-rest
+- tapOn:
+    text: "Skip rest"
+    waitToSettleTimeoutMs: 300
+# ---------------------------------------------------------------- 3. set 2 ticked
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Mark .* set 2 complete'
+- tapOn:
+    text: 'Mark .* set 2 complete'
+    index: 0
+    waitToSettleTimeoutMs: 300
+- runFlow: sub-popup-gone.yaml
+- runFlow:
+    file: sub-ios-inuse-close.yaml
+- extendedWaitUntil:
+    visible: "Skip rest"
+    timeout: 10000
+- assertVisible: "Skip rest"
+- takeScreenshot: ios-12-set-2-rest
+- tapOn:
+    text: "Skip rest"
+    waitToSettleTimeoutMs: 300
+# ---------------------------------------------------------------- 4. the edge swipe does not leave
+# R-715 e: the iPhone's swipe from the left edge used to close the live workout screen. It is off now
+# (gestureEnabled: false), so after the swipe the workout is still on screen.
+- swipe:
+    start: 1%, 50%
+    end: 85%, 50%
+    duration: 400
+- extendedWaitUntil:
+    visible: "Log a set to finish|Finish workout"
+    timeout: 5000
+- assertVisible: "Log a set to finish|Finish workout"
+- assertNotVisible: "Start empty workout"
+- takeScreenshot: ios-13-after-edge-swipe
+# ---------------------------------------------------------------- 5. finish
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Finish workout$"
+- tapOn:
+    text: "^Finish workout$"
+    index: 0
+# in-view: the finish sheet's title, at the top of a pop-up just opened.
+- extendedWaitUntil:
+    visible: 'Finish workout\?'
+    timeout: 10000
+# in-view: the same pop-up title, still open.
+- assertVisible: 'Finish workout\?'
+- takeScreenshot: ios-14-finish-sheet
+- tapOn:
+    text: "Leave them out"
+    optional: true
+- tapOn:
+    text: "^Finish workout$"
+    above:
+      text: "Keep going"
+# in-view: the top of a pop-up or page just opened.
+- extendedWaitUntil:
+    visible: "Update routine|Workout complete"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "Update routine"
+    commands:
+      - tapOn:
+          text: "Keep original"
+          below:
+            text: "Update routine"
+# in-view: the finish screen's title, at the top of the page just opened.
+- extendedWaitUntil:
+    visible: "Workout complete"
+    timeout: 30000
+# in-view: the same title, nothing scrolled since.
+- assertVisible: "Workout complete"
+- takeScreenshot: ios-15-finish-summary
+# ---------------------------------------------------------------- 6. it is in the history
+# The newest card on Profile names today's date ("Monday, 30 Nov 2026"); the demo history ends yesterday,
+# so only the workout just finished can carry it. The simulator and Maestro share the runner's clock.
+- evalScript: "${output.today = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date().getDay()] + ', ' + new Date().getDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][new Date().getMonth()] + ' ' + new Date().getFullYear()}"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^View history$'
+- tapOn:
+    text: '^View history$'
+    waitToSettleTimeoutMs: 300
+# in-view: Profile's header button, at the top of the page just opened.
+- extendedWaitUntil:
+    visible: "Edit profile"
+    timeout: 15000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '.*${output.today}.*'
+- assertVisible: '.*${output.today}.*'
+- takeScreenshot: ios-16-history

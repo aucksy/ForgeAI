@@ -172,8 +172,46 @@ export function plusPagesOpen(qaBuild: boolean, gateOn: boolean = MEMBER_PLAN_GA
   return gateOn || qaBuild;
 }
 
-/** Who gets what, for this blob on `realToday` (a QA build's made-up today wins there). PURE. */
-export function accessOf(b: PlanBlob, realToday: string, qaBuild: boolean, gateOn: boolean = MEMBER_PLAN_GATE_ON): MemberAccess {
+/**
+ * R-715 (30 Nov 2026): which Plus page may open. Android: as plusPagesOpen. iPhone has no App Store purchase
+ * yet, so the buy page and "Find my gym" (which leads to it) never open there; the Plus page opens only to show
+ * Plus that a gym or a staff role already gives (no price, no Buy). PURE.
+ */
+export function plusPageOpen(i: {
+  page: 'plus' | 'find-gym';
+  qaBuild: boolean;
+  gateOn?: boolean;
+  iphone: boolean;
+  why: MemberAccess['why'];
+}): boolean {
+  if (i.iphone) return i.page === 'plus' && (i.why === 'gym' || i.why === 'staff');
+  return plusPagesOpen(i.qaBuild, i.gateOn ?? MEMBER_PLAN_GATE_ON);
+}
+
+/** R-715: is Settings' "MettleUp Plus" row shown? Android: whenever Plus is on. iPhone: only gym or staff Plus. PURE. */
+export function plusRowShown(why: MemberAccess['why'], iphone: boolean): boolean {
+  if (iphone) return why === 'gym' || why === 'staff';
+  return why !== 'off';
+}
+
+/**
+ * Who gets what, for this blob on `realToday` (a QA build's made-up today wins there). PURE.
+ * R-715: on iPhone the free month and the free part answer 'off' (everything open, no count-down, no pop-up),
+ * because nothing can be bought there yet. Gym, staff and an earlier purchase answer as on Android.
+ */
+export function accessOf(
+  b: PlanBlob,
+  realToday: string,
+  qaBuild: boolean,
+  gateOn: boolean = MEMBER_PLAN_GATE_ON,
+  iphone: boolean = false,
+): MemberAccess {
+  const a = accessOnAndroid(b, realToday, qaBuild, gateOn);
+  if (iphone && (a.why === 'trial' || a.why === 'free')) return { all: true, why: 'off' };
+  return a;
+}
+
+function accessOnAndroid(b: PlanBlob, realToday: string, qaBuild: boolean, gateOn: boolean): MemberAccess {
   const today = planToday(b, realToday, qaBuild);
   return memberAccess({
     today,

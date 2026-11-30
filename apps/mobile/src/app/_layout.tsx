@@ -40,6 +40,7 @@ import { inviteCodeFromUrl, restorePendingLinks, setPendingCheckIn, setPendingIn
 /** The link the app was started with is read once per run: an erase later must not bring it back. */
 let launchLinkRead = false;
 import { followLook, startAppearance, useAppearance } from '@/theme/appearance';
+import { NO_SWIPE_BACK } from '@/lib/swipeBack';
 import { tokenScheme } from '@/theme/brandTokens';
 import { dismissOpening, setWorkoutCheck, showWaitingLook, startGymTheme, useGymTheme } from '@/theme/gymTheme';
 import { color } from '@/theme/tokens';
@@ -298,7 +299,12 @@ function RootFrame({ ready, status }: { ready: boolean; status: BootStatus }) {
             contentStyle: { backgroundColor: color.bg },
             animation: 'fade_from_bottom',
           }}
-        />
+        >
+          {/* R-715: no edge swipe-back where it would skip the screen's own "are you sure" (iPhone; Android has none). */}
+          {NO_SWIPE_BACK.map((name) => (
+            <Stack.Screen key={name} name={name} options={{ gestureEnabled: false }} />
+          ))}
+        </Stack>
         <WorkoutPresenceHost />
         {/* R-149: the floating feedback button (testers, from 2 Nov) and its sheet, on every screen. */}
         <FeedbackButtonHost />

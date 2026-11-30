@@ -5,20 +5,25 @@
  * the Workout tab when the link opened the app on this page. Nothing is drawn meanwhile, so no price, Buy button
  * or "every feature free" line ever shows. QA builds with the 'memberPlan' stand-in keep both pages open
  * (plusPagesOpen). Shared code: Android and iPhone alike.
+ * R-715 (30 Nov 2026): on iPhone, Find my gym never opens and the Plus page opens only for Plus a gym or a staff
+ * role gives (plusPageOpen): there is no App Store purchase yet.
  */
 import { Redirect, useRouter } from 'expo-router';
 import { useEffect, type ReactNode } from 'react';
 
-import { plusPagesOpen } from './memberPlan';
-import { isQaPlanBuild } from './memberPlanStore';
+import { onIphone } from '@/lib/onIphone';
 
-export function PlusPageGate({ page, children }: { page: string; children: ReactNode }) {
+import { plusPageOpen } from './memberPlan';
+import { isQaPlanBuild, useMemberAccess } from './memberPlanStore';
+
+export function PlusPageGate({ page, kind, children }: { page: string; kind: 'plus' | 'find-gym'; children: ReactNode }) {
   const router = useRouter();
-  const open = plusPagesOpen(isQaPlanBuild());
+  const { why } = useMemberAccess();
+  const open = plusPageOpen({ page: kind, qaBuild: isQaPlanBuild(), iphone: onIphone(), why });
   const behind = !open && router.canGoBack();
   useEffect(() => {
     if (open) return;
-    console.warn(`[plan] ${page} was opened while MettleUp Plus is switched off; leaving it`);
+    console.warn(`[plan] ${page} was opened while MettleUp Plus is off here; leaving it`);
     if (behind) router.back();
   }, [open, behind, page, router]);
   if (open) return <>{children}</>;

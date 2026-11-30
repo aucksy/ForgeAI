@@ -21,16 +21,18 @@
  "file_boundary": [
   ".github/workflows/ios.yml (daily start, Pro Max simulator, launch-picture retry, full-workout flow)",
   ".github/workflows/ios-key-check.yml (new, read-only App Store key check)",
-  "apps/mobile/qa/ios-first-screens.yaml and apps/mobile/qa/ios-full-workout.yaml (new)",
+  "apps/mobile/qa/ios-first-screens.yaml, apps/mobile/qa/ios-full-workout.yaml (new) and apps/mobile/qa/sub-ios-inuse-close.yaml (new)",
   "apps/mobile/src/cloud/googleHere.ts (new pure helper)",
   "apps/mobile/src/onboarding/components/WelcomeGoogle.tsx, WelcomeScreen.tsx",
+  "apps/mobile/src/onboarding/welcomeStart.ts (welcomeGoogleShown moved here, iPhone backup line)",
   "apps/mobile/src/app/settings/index.tsx (the Plus row rule only); apps/mobile/src/plan/planWords.ts (iPhone paid list)",
   "apps/mobile/src/components/settings/AccountCard.tsx, BackupCard.tsx; apps/mobile/src/app/settings/backup.tsx",
   "apps/mobile/src/plan/memberPlan.ts, memberPlanStore.ts, PlusPageGate.tsx; apps/mobile/src/app/plus.tsx, find-gym.tsx",
   "apps/mobile/src/tracker/services/workoutSounds.ts; apps/mobile/src/components/settings/settingsLines.ts",
-  "apps/mobile/src/app/_layout.tsx (screen options only) and apps/mobile/src/app/swipeBack.ts (new)",
+  "apps/mobile/src/cloud/snapshot.ts (which store the backup words name); apps/mobile/src/shop/ShopScreen.tsx (no find-a-gym card on iPhone)",
+  "apps/mobile/src/app/_layout.tsx (screen options only) and apps/mobile/src/lib/swipeBack.ts (new; outside src/app so it is never a route)",
   "apps/mobile/src/components/settings/Under18Status.tsx, apps/mobile/src/cloud/ageRule.ts, apps/mobile/src/cloud/backupWords.ts (iPhone words only)",
-  "apps/mobile/test/lib/r715Iphone.test.ts (new) and tests whose source checks follow these files",
+  "apps/mobile/test/lib/r715Iphone.test.ts (new), apps/mobile/test/plan/plusPagesOpen.test.ts and tests whose source checks follow these files",
   "docs/ios/PARITY.yaml, docs/designs/R-715.md, docs/changes/R-715.json"
  ],
  "gates": {

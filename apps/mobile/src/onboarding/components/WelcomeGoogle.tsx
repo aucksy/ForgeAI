@@ -44,7 +44,7 @@ import { useBackup } from '@/store/backupStore';
 import { color, space, type } from '@/theme/tokens';
 
 import { useOnboarding } from '../store/onboardingStore';
-import { foundBackupLine, replaceBody, RESTORED_NO_PROFILE, START_WORDS, welcomeRestoreOutcome } from '../welcomeStart';
+import { foundBackupLine, replaceBody, RESTORED_NO_PROFILE, START_WORDS, welcomeGoogleShown, welcomeRestoreOutcome } from '../welcomeStart';
 import { GoogleG, OrangePill, OutlinePill } from './WelcomeParts';
 
 type Phase =
@@ -60,10 +60,8 @@ type Phase =
 /** The section's last settled state, kept while the welcome shows another of its screens (R-281). */
 const googleKept: { phase: Phase; line: string | null } = { phase: { kind: 'idle' }, line: null };
 
-/** Is the Google section shown at all? PURE (exported for the welcome screen's layout). */
-export function welcomeGoogleShown(i: { driveReady: boolean; configured: boolean; inGym: boolean; gymCodeWaiting: boolean }): boolean {
-  return i.driveReady || accountOffered({ configured: i.configured, inGym: i.inGym, gymCodeWaiting: i.gymCodeWaiting });
-}
+/** Is the Google section shown at all? R-715: the rule lives in welcomeStart.ts (pure; never on iPhone). */
+export { welcomeGoogleShown };
 
 export function WelcomeGoogle({
   onName,

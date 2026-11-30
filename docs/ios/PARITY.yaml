@@ -18,7 +18,7 @@ features:
     name: Rest countdown on the lock screen, "Rest is over" alert, its sounds and Done button [1b]
     android: done
     ios: todo
-    reason: One Live Activity (ActivityKit) plus a scheduled local notification; buttons as App Intents. Until then the in-app rest bar still counts down.
+    reason: One Live Activity (ActivityKit) plus a scheduled local notification; buttons as App Intents. Until then the in-app rest bar still counts down, and (R-715, 30 Nov 2026) the member's rest-over sound and buzz play on iPhone while MettleUp is open (workoutSounds.ts, the same Workout sounds and Rest-over sound settings).
     blocking: false
     covers:
       functions: [forge-rest.show, forge-rest.clear, forge-rest.getState, forge-rest.setQuiet, forge-rest.setRestAllDone,
@@ -27,7 +27,7 @@ features:
                   forge-rest.restBell, forge-rest.setRingThroughDnd, forge-rest.onRestChange, forge-rest.onOpenWorkout,
                   forge-rest.takeOpenRequest]
       permissions: [android.permission.POST_NOTIFICATIONS, android.permission.VIBRATE, android.permission.RECEIVE_BOOT_COMPLETED]
-      files: [src/tracker/services/restCard.ts, src/tracker/services/workoutAlerts.ts, src/tracker/services/workoutSounds.ts]
+      files: [src/tracker/services/restCard.ts, src/tracker/services/workoutAlerts.ts]
 
   - id: light-dark-system-bars
     name: Light or dark look - the navigation bar's buttons and a full-page pop-up's status bar follow the app's look [light mode, R-440]
@@ -167,7 +167,7 @@ features:
     name: MettleUp Plus purchases (Google Play Billing; R-461, F56) [new]
     android: done
     ios: todo
-    reason: StoreKit 2 in a forge-billing Swift twin (same prices/buy/owned names, App Store product ids). Until then the iPhone MettleUp Plus screen says the store is not available; the gym unlock, staff unlock and free month work the same on iPhone (shared code).
+    reason: StoreKit 2 in a forge-billing Swift twin (same prices/buy/owned names, App Store product ids). Until then (R-715, 30 Nov 2026) iPhone sells nothing and shows no price - the free month and the free part answer "everything open", Find my gym and its Gym tab card are hidden, and the MettleUp Plus page and Settings row show only Plus a gym or a staff role gives.
     blocking: false
     covers:
       functions: [forge-billing.prices, forge-billing.buy, forge-billing.owned, forge-billing.ownedTokens, forge-billing.onPurchase]
@@ -217,8 +217,8 @@ features:
   - id: back-button
     name: Android back-button intercepts (live workout, plan builder, first routine, intro, welcome, erase card while erasing) [2a]
     android: done
-    ios: todo
-    reason: iPhone has no back button; the swipe-back gesture skips these guards. Each screen needs its stack gesture switched off or handled.
+    ios: done
+    reason: iPhone has no back button. R-715 (30 Nov 2026) turns the edge swipe off on the live workout, plan builder, first routine and routine import (src/lib/swipeBack.ts, read by app/_layout.tsx); SettingsPage already turns it off while held; the intro and welcome draw before the stack, so there is nothing to swipe back to.
     blocking: false
     covers:
       files: [src/app/session/active.tsx, src/app/plan/build.tsx, src/app/routines/first.tsx,
@@ -249,7 +249,7 @@ features:
     name: Google sign-in and Drive backup [2b]
     android: done
     ios: todo
-    reason: Needs an iOS OAuth client id (iosUrlScheme) and, by App Review rule 4.8, Sign in with Apple next to it. Until then iPhone says sign-in is not in this version.
+    reason: Needs an iOS OAuth client id (iosUrlScheme) and, by App Review rule 4.8, Sign in with Apple next to it. Until then (R-715, 30 Nov 2026) iPhone shows no Google button anywhere (googleHere.ts) - phone-number sign-in only - and says Google is not on iPhone yet where a Google account or Drive backup would be.
     blocking: false
     covers:
       plugins: ["@react-native-google-signin/google-signin"]

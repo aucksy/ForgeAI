@@ -35,7 +35,7 @@ describe('F217: the Plus and Find my gym pages follow the Plus switch', () => {
   it('both routes are wrapped in the gate (a link lands on the route file itself)', () => {
     for (const file of ['plus.tsx', 'find-gym.tsx']) {
       const src = readFileSync(resolve(__dirname, '../../src/app', file), 'utf8');
-      const def = src.match(/export default function (\w+)\(\) \{\s*return \(\s*<PlusPageGate page="[^"]+">/);
+      const def = src.match(/export default function (\w+)\(\) \{\s*return \(\s*<PlusPageGate page="[^"]+"[^>]*>/);
       expect(def, file).not.toBeNull();
     }
   });

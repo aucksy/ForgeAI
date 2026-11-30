@@ -60,13 +60,14 @@ export function driveStatusWords(status: number, body: string): string {
 }
 
 /** A backup file this version can't read → words with a next step. PURE. */
-export function backupVersionWords(backupVersion: unknown, appVersion: number): string | null {
+export function backupVersionWords(backupVersion: unknown, appVersion: number, os: 'android' | 'ios' = 'android'): string | null {
   if (typeof backupVersion !== 'number' || !Number.isFinite(backupVersion)) {
     return 'That backup file is damaged, so it can’t be restored. Make a new backup with Back up now.';
   }
   // Older backups restore: every column added since comes back empty (see snapshot.ts).
   if (backupVersion <= appVersion) return null;
-  return 'This backup was made by a newer MettleUp. Update MettleUp from the Play Store, then restore again.';
+  // R-715: name the store this phone really has.
+  return `This backup was made by a newer MettleUp. Update MettleUp from the ${os === 'ios' ? 'App Store' : 'Play Store'}, then restore again.`;
 }
 
 /**

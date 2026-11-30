@@ -61,7 +61,8 @@ export interface SettingsGroup {
  * R-339 (owner rule: never ship a lookalike stub): on iPhone these are not built yet, so their rows
  * are left out and this line says so in their place.
  */
-export const NOT_ON_IPHONE_YET = 'Not on iPhone yet: reminders, rest alerts, your watch, Health apps and widgets. They come in a later update.'; // member-words
+// R-715: the rest-over sound and buzz now work on iPhone while MettleUp is open; only the alert outside the app is missing.
+export const NOT_ON_IPHONE_YET = 'Not on iPhone yet: reminders, rest alerts outside the app, your watch, Health apps and widgets. They come in a later update.'; // member-words
 
 /** No more than this many rows in one group (the review's chunking rule). */
 export const MAX_ROWS_PER_GROUP = 7;

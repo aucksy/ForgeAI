@@ -53,7 +53,8 @@ export function Under18Status({ state, onChanged }: { state: Shown; onChanged: (
       <Text accessibilityLiveRegion="polite" style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 19 }}>
         {line}
       </Text>
-      {state === 'signInNeeded' ? (
+      {/* R-715: the button signs in with Google, which is Android only; the iPhone line names another way. */}
+      {state === 'signInNeeded' && Platform.OS !== 'ios' ? (
         <View style={{ marginTop: space.md }}>
           <GhostButton
             label={busy ? 'Signing in…' : 'Sign in once to delete'}

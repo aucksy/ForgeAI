@@ -37,6 +37,7 @@ import { useUnits } from '@/lib/useUnits';
 import { canAddGymShortcut } from '@/shop/gymShortcut';
 import { useGymShop } from '@/shop/gymStore';
 import { useSettings } from '@/store/settingsStore';
+import { plusRowShown } from '@/plan/memberPlan';
 import { planTodayNow, useMemberAccess } from '@/plan/memberPlanStore';
 import { accessLine } from '@/plan/planWords';
 import { useAppearance } from '@/theme/appearance';
@@ -220,7 +221,8 @@ export default function SettingsScreen() {
     watch: watchRowLine(watch) != null,
     // R-339: on iPhone the not-built-yet rows are left out and one plain line says so.
     iphone: onIphone(),
-    plus: plusAccess.why !== 'off',
+    // R-715: on iPhone only Plus a gym or staff role gives (nothing can be bought there yet).
+    plus: plusRowShown(plusAccess.why, onIphone()),
   });
 
   const open = (href: string): void => {

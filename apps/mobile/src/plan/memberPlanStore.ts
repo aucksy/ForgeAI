@@ -15,6 +15,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { canUse, planDay, type MemberAccess, type PaidFeature, type PlusOption } from '@forgeai/theme';
 
 import { todayISO } from '@/lib/date';
+import { onIphone } from '@/lib/onIphone';
 import type { MembershipAnswer } from '@/shop/membership';
 
 import {
@@ -77,10 +78,10 @@ function blob(): PlanBlob {
   return useMemberPlan.getState();
 }
 
-/** Who gets what right now. Never throws (anything odd = everything open). */
+/** Who gets what right now. Never throws (anything odd = everything open). R-715: iPhone never counts a free month. */
 export function memberAccessNow(): MemberAccess {
   try {
-    return accessOf(blob(), todayISO(), isQaPlanBuild());
+    return accessOf(blob(), todayISO(), isQaPlanBuild(), undefined, onIphone());
   } catch (e) {
     console.warn('[plan] access check failed; everything open', e);
     return { all: true, why: 'off' };
@@ -101,7 +102,7 @@ export function canUseNow(feature: PaidFeature): boolean {
 export function useMemberAccess(): MemberAccess {
   // Each field the answer reads, picked one by one so an unrelated change redraws nothing.
   const s = useMemberPlan();
-  return accessOf(s, todayISO(), isQaPlanBuild());
+  return accessOf(s, todayISO(), isQaPlanBuild(), undefined, onIphone());
 }
 
 /** Start the free month on its first day with the plan switched on. Never throws. */

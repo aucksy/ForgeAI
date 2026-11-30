@@ -8,8 +8,11 @@ name: iPhone build (simulator)
 # run from app.json and the config plugins, so nothing hand-edited can drift (inventory section 8.6).
 # Artifact "iphone-screens": the PNGs, the xcodebuild log, the simulator log and any crash report.
 # R-348 (owner, 5 Nov 2026: "Lets stop building iPhone app. We gotta perfect android first"): paused.
-# Runs only when started by hand; put the push trigger back when iPhone work starts again.
+# R-715 (30 Nov 2026, iPhone App Store work restarted): once a day by itself (03:17 UTC, an off-minute so
+# it never queues behind the on-the-hour crowd), and still by hand. Mac minutes are free on a public repo.
 on:
+  schedule:
+    - cron: '17 3 * * *'
   workflow_dispatch:
 
 # Other work pushes to main often: a running build always finishes (40 min of Mac time is not
@@ -88,13 +91,18 @@ jobs:
           UDID=$(xcrun simctl list devices available -j | python3 -c "
           import json, sys, re
           d = json.load(sys.stdin)['devices']
-          best = None
-          for rt, devs in d.items():
-              if 'iOS' not in rt: continue
-              for x in devs:
-                  if re.match(r'iPhone \d+( Pro)?$', x['name']):
-                      key = (rt, x['name'])
-                      if best is None or key > best[0]: best = (key, x['udid'])
+          # R-715: the App Store's main screenshot size is the 6.9-inch iPhone (the Pro Max), so a
+          # Pro Max is picked when the runner has one; else the newest plain iPhone or Pro, as before.
+          def pick(pat):
+              best = None
+              for rt, devs in d.items():
+                  if 'iOS' not in rt: continue
+                  for x in devs:
+                      if re.match(pat, x['name']):
+                          key = (rt, x['name'])
+                          if best is None or key > best[0]: best = (key, x['udid'])
+              return best
+          best = pick(r'iPhone \d+ Pro Max$') or pick(r'iPhone \d+( Pro)?$')
           print(best[1] if best else '')")
           [ -n "$UDID" ] || { xcrun simctl list devices available; echo "::error::no iPhone simulator"; exit 1; }
           xcrun simctl list devices | grep "$UDID"
@@ -210,15 +218,26 @@ jobs:
             xcrun simctl terminate "$UDID" com.mettleup.app || true
             sleep 2
           }
+          # R-715: launch-dark.png went missing on some runs (no plain frame caught). The every-later-start
+          # pictures (launch-light, launch-dark) are filmed again, up to 3 times, until the picture is there.
+          # The "-first" ones are not: a second try would no longer be the first launch in that look.
+          film_until() {
+            local look=$1 pic=$2 n
+            for n in 1 2 3; do
+              film "$look-$n" "$pic"
+              [ -f "$OUT/shots/$pic" ] && return 0
+              echo "::warning::$pic missing after try $n"
+            done
+          }
           # Light first; then back to the home screen and the dark look for the rest of the job.
           xcrun simctl ui "$UDID" appearance light || true
           sleep 2
           film light-1 launch-light-first.png
-          film light-2 launch-light.png
+          film_until light-2 launch-light.png
           xcrun simctl ui "$UDID" appearance dark || true
           sleep 2
           film dark-1 launch-dark-first.png
-          film dark-2 launch-dark.png
+          film_until dark-2 launch-dark.png
           # The app runs on from here for the crash check below.
           xcrun simctl launch "$UDID" com.mettleup.app
           last=0
@@ -256,6 +275,20 @@ jobs:
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
           ls -la "$OUT/shots"
 
+      # R-715 g: one whole workout (start, 2 sets, rest, an edge swipe that must not leave, finish, history).
+      - name: One full workout (Maestro)
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1'
+        continue-on-error: true
+        timeout-minutes: 25
+        working-directory: ${{ env.OUT }}/shots
+        run: |
+          export MAESTRO_CLI_NO_ANALYTICS=1
+          maestro --device "$UDID" test "$GITHUB_WORKSPACE/apps/mobile/qa/ios-full-workout.yaml" \
+            --test-output-dir "$OUT/maestro-workout" --debug-output "$OUT/maestro-workout" 2>&1 | tee "$OUT/maestro-workout.log"
+          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-workout" -name 'ios-1*.png' \
+            -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
+          ls -la "$OUT/shots"
+
       - name: Crash reports and logs
         if: always()
         run: |
@@ -285,7 +318,9 @@ jobs:
         run: |
           missing=0
           for p in launch-light launch-dark ios-01-first-screen ios-02-welcome ios-03-workout-tab ios-04-progress-tab \
-                   ios-05-gym-tab ios-06-profile-tab ios-07-settings ios-08-settings-not-on-iphone; do
+                   ios-05-gym-tab ios-06-profile-tab ios-07-settings ios-08-settings-not-on-iphone \
+                   ios-10-workout-started ios-11-set-1-rest ios-12-set-2-rest ios-13-after-edge-swipe \
+                   ios-14-finish-sheet ios-15-finish-summary ios-16-history; do
             if [ -f "$OUT/shots/$p.png" ]; then echo "ok      $p"; else echo "::error::missing picture $p"; missing=1; fi
           done
           exit $missing

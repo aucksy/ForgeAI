@@ -15,10 +15,11 @@ import { Text, View } from 'react-native';
 
 import { Card, GhostButton, PrimaryButton, Screen, askConfirm } from '@/components/ui';
 import { goBack } from '@/lib/goBack';
+import { onIphone } from '@/lib/onIphone';
 import { tell } from '@/lib/tell';
 import { PlusPageGate } from '@/plan/PlusPageGate';
 import { planTodayNow, useMemberAccess } from '@/plan/memberPlanStore';
-import { accessLine, buyLabel, plusGymCard, PLUS_WORDS } from '@/plan/planWords';
+import { accessLine, buyLabel, plusGymCard, plusPaidLines, PLUS_WORDS } from '@/plan/planWords';
 import { buy, checkOwned, OWNED_LIMIT_MS, playPrices, restore, storeKind, withTimeout, type OwnedCheck } from '@/plan/playBilling';
 import { useGymShop } from '@/shop/gymStore';
 import { color, space, type } from '@/theme/tokens';
@@ -35,7 +36,7 @@ function Line({ text, on }: { text: string; on: boolean }) {
 /** F217: opens only while MettleUp Plus is switched on (QA builds: always), see plan/PlusPageGate.tsx. */
 export default function PlusScreenRoute() {
   return (
-    <PlusPageGate page="The MettleUp Plus page">
+    <PlusPageGate page="The MettleUp Plus page" kind="plus">
       <PlusScreen />
     </PlusPageGate>
   );
@@ -128,7 +129,7 @@ function PlusScreen() {
 
         <Card style={{ gap: space.sm }}>
           <Text style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>{PLUS_WORDS.paidTitle}</Text>
-          {PLUS_WORDS.paid.map((t) => (
+          {plusPaidLines(onIphone()).map((t) => (
             <Line key={t} text={t} on={access.all} />
           ))}
         </Card>

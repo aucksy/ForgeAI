@@ -61,6 +61,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { accountOffered } from '@/cloud/accountGate';
+import { googleSignInHere } from '@/cloud/googleHere';
 import { isDriveConfigured } from '@/cloud/drive';
 import { RestoreBackupPanel } from '@/components/settings/BackupFilePanels';
 import { useGymShop } from '@/shop/gymStore';
@@ -334,7 +335,9 @@ export function WelcomeScreen() {
   const gymCodeWaiting = gym.code;
   const googleShown = welcomeGoogleShown({ driveReady: isDriveConfigured(), configured, inGym, gymCodeWaiting: gymCodeWaiting != null });
   // "Bring workouts" names Google Drive only when the Google button looks there (not a gym's server copy).
-  const driveNoteShown = isDriveConfigured() && !accountOffered({ configured, inGym, gymCodeWaiting: gymCodeWaiting != null });
+  const driveNoteShown = isDriveConfigured() && !accountOffered({ configured, inGym, gymCodeWaiting: gymCodeWaiting != null }) && googleSignInHere();
+  // R-715: no Google on iPhone, so say how a Drive backup still gets here (a backup file).
+  const driveNoteIphone = !googleSignInHere();
   // Audit Phase 4: a switcher's app — its import opens right after "Start training".
   const [switchApp, setSwitchApp] = useState<SwitchApp | null>(null);
   // R-131: picking Hevy or Strong goes straight on to the 3 steps (the import opens after Start training);
@@ -655,6 +658,9 @@ export function WelcomeScreen() {
               </View>
               {driveNoteShown ? (
                 <Text style={{ fontFamily: type.body, fontSize: 14, color: color.inkMuted, lineHeight: 21 }}>{START_WORDS.driveNote}</Text>
+              ) : null}
+              {driveNoteIphone ? (
+                <Text style={{ fontFamily: type.body, fontSize: 14, color: color.inkMuted, lineHeight: 21 }}>{START_WORDS.driveNoteIphone}</Text>
               ) : null}
             </Animated.View>
           ) : !started ? (

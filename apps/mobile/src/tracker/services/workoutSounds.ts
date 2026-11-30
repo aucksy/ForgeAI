@@ -3,7 +3,7 @@
  * record. One switch in Profile → Workout ("Workout sounds", on by default).
  *
  * Sounds DUCK the member's music rather than stopping it — a gym phone is usually
- * playing something. Players are created lazily on first use and reused. Never
+ * playing something. On iPhone they play over it (R-715: iOS will not duck with the silent switch kept). Players are created lazily on first use and reused. Never
  * throws: no audio simply means no sound.
  *
  * R-55 (22 Oct 2026): the rest bell is the member's own "Rest-over sound" (restSounds.ts), the same
@@ -45,9 +45,26 @@ let modeSet = false;
 /** One player per file ("rest:bell", "record"). */
 const players = new Map<string, Player>();
 
+/**
+ * R-715 (30 Nov 2026): the phones that play these sounds. iPhone joined: the rest-over sound and the record
+ * chime play there too while the app is open. PURE.
+ */
+export function soundsHere(os: string): boolean {
+  return os === 'android' || os === 'ios';
+}
+
+/**
+ * The audio mode for a short sound over the member's music. Android ducks it, as before. iPhone mixes: with the
+ * silent switch respected ("ambient"), iOS refuses ducking and would fall back to a mode that STOPS the music, so
+ * the sound plays over it instead. The silent switch is kept on both (playsInSilentMode false). PURE.
+ */
+export function audioModeFor(os: string): { playsInSilentMode: false; interruptionMode: 'mixWithOthers' | 'duckOthers'; shouldPlayInBackground: false } {
+  return { playsInSilentMode: false, interruptionMode: os === 'ios' ? 'mixWithOthers' : 'duckOthers', shouldPlayInBackground: false };
+}
+
 function A(): AudioModule | null {
   if (audio !== undefined) return audio;
-  if (Platform.OS !== 'android') {
+  if (!soundsHere(Platform.OS)) {
     audio = null;
     return audio;
   }
@@ -66,9 +83,10 @@ function play(key: string, source: () => number): void {
   try {
     if (!modeSet) {
       modeSet = true;
-      void a
-        .setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'duckOthers', shouldPlayInBackground: false })
-        .catch(() => undefined);
+      void a.setAudioModeAsync(audioModeFor(Platform.OS)).catch((e: unknown) => {
+        // Still plays in the phone's default mode; logged so a refused mode can be found.
+        console.warn('[workout sound] the audio mode was refused', Platform.OS, e);
+      });
     }
     let p = players.get(key);
     if (!p) {

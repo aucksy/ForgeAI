@@ -169,3 +169,11 @@ export const SUGGESTION_LOCKED_LINE = `Suggested weight and reps: ${PLUS_NAME}`;
 
 /** What the watch shows during a workout on the free part (tiny screen: short). */
 export const WATCH_LOCKED = { title: PLUS_NAME, text: 'Your watch needs MettleUp Plus. Open MettleUp on your phone to get it.' } as const;
+
+/**
+ * R-715 (30 Nov 2026): the "With MettleUp Plus" lines for this phone. The iPhone build has no watch app yet, so
+ * its list leaves the watch out; Android keeps every line. PURE.
+ */
+export function plusPaidLines(iphone: boolean): readonly string[] {
+  return iphone ? PLUS_WORDS.paid.filter((t) => !/watch/i.test(t)) : PLUS_WORDS.paid;
+}
