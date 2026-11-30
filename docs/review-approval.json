@@ -1,6 +1,15 @@
 {
   "items": [
     {
+      "num": 39,
+      "title": "Charts on the free plan: one 3-month limit everywhere (R-769)",
+      "status": "Not reviewed yet · built 1 Dec, not released",
+      "reviewed": false,
+      "ui": true,
+      "imgs": [],
+      "html": "<ul><li>On the free plan, every chart opens on the last 3 months at most, even if you last left it on 12 months.</li><li>Tapping 12 months or All time shows the \"part of MettleUp Plus\" note once. Your chart stays as it was.</li><li>If your gym plan ends while your Profile chart is open, the chart goes back to 3 months and still shows your workouts. Before, it said \"No workouts yet\".</li><li>On an exercise's chart, the number shown always matches a point on the chart.</li></ul><p>Prices and what Plus or Basic includes are unchanged.</p><p class=\"rvnopic\">Pictures not added yet.</p><p class=\"note\">Open points (later cards): on Basic, Strength score, body Measures and Year in review still show more than 3 months; the Statistics comparison still shows months 3 to 6; no line says the plan has ended; the pop-up title is cut off at large text; 12 months and All time show no lock mark. Proof: CI 46518456465 and 46525100414; phone tests 46525119248. Commits 68c6e39c4, fc58f7c0b.</p>"
+    },
+    {
       "num": 38,
       "title": "Live workout: the suggestion box says each thing once (R-732)",
       "status": "Not reviewed yet · built 1 Dec, not released",

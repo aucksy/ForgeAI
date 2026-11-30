@@ -7,6 +7,8 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+STATE 01 Dec ~06:00: C-81/R-769 done through G6 (CI 46525100414, phone 46525119248); Release approval item 39 (tracker v500). Gaps for later cards: Basic still shows >3 months on Strength score, body Measures, Year in review and the Statistics period comparison (months 3-6); no 'plan ended' line; pop-up title cut at large text; no lock mark on 12 months/All time; empty exercise-chart wording; store listing draft lacks the 3-month limit. Tests-first failure never seen in cloud (R-765 scroll check stopped those runs).
+
 STATE 01 Dec ~05:30: R-725 (drag in live workout) and R-732 (suggestion box says things once) done; Release approval items 37-38 added (tracker v499). New finds, need cards: (1) dumbbell 'KG EACH' exercises show 2,880 kg lifted in the top bar but 1,440 kg done in the box (older code); (2) the R-721 'free month ends today' sheet blocks test parts that move the phone clock forward (only u576 fixed). Still running: F249/R-750; R-716 iPhone run 46519405234; D-66/R-775 and C-81/R-769 wait on runs.
 
 STATE 01 Dec ~05:00: tracker v498 adds items 35 (R-765/A-62 OPPO line hidden until his test) and 36 (R-720 iPhone notifications-off line). R-720 helper done (run 46500608711 green; G4-G7 + feel review still open). R-716 helper waits on iPhone run 46519405234 (gallery wait now 60 s, e4768c48d). Running: drag R-725/R-732, F249/R-750, D-66/R-775, C-81/R-769. Weekly ~93%: small work only until 2 Dec reset.
