@@ -178,3 +178,13 @@ export function freshDigits(prev: string, next: string): string {
   while (p < prev.length && digits[p] === prev[p]) p++;
   return digits.slice(p, p + (digits.length - prev.length)).slice(0, 2);
 }
+
+/**
+ * R-637 round 4 (Device QA 46350642717, 46354041076): where a custom rest box puts its cursor. Right after a tap the
+ * whole number is selected, so the first key replaces it; after a key the cursor sits at the end, so the next key
+ * adds to it. The box sets this itself: Android's select-on-focus selected the first key again once the app wrote
+ * it back, so seconds typed 4, then 5 a moment later, came out as 5.
+ */
+export function boxSelection(whole: boolean, len: number): { start: number; end: number } {
+  return { start: whole ? 0 : len, end: len };
+}

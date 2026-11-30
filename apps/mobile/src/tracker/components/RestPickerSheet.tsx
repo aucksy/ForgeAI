@@ -37,7 +37,7 @@ import { Pressable, Text, TextInput, View, useWindowDimensions } from 'react-nat
 import { InlineError } from '@/components/ui/InlineError';
 import { color, radius, space, type } from '@/theme/tokens';
 
-import { freshDigits, measuredWidth, restCellWidth, restChoiceSelected, restGridColumns, restGridRows, restGridTimes, restNowLine, restUsualNowLine } from '../lib/restButton';
+import { boxSelection, freshDigits, measuredWidth, restCellWidth, restChoiceSelected, restGridColumns, restGridRows, restGridTimes, restNowLine, restUsualNowLine } from '../lib/restButton';
 import { fmtRest, parseCustomRest } from '../services/restRules';
 import { TrackerSheet } from './TrackerSheet';
 
@@ -106,6 +106,9 @@ function NumBox({
 }) {
   // Round 3 (H): true from a focus or a tap until the next key, which then replaces the number (freshDigits).
   const fresh = useRef(true);
+  // Round 4 (Device QA 46354041076): the box draws its own selection, the whole number while fresh, else the
+  // cursor at the end. A ref decides each key (two quick keys arrive before a redraw); this state draws it.
+  const [whole, setWhole] = useState(true);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
       <TextInput
@@ -113,18 +116,22 @@ function NumBox({
         onChangeText={(t) => {
           const next = fresh.current ? freshDigits(value, t) : t.replace(/[^0-9]/g, '').slice(0, 2);
           fresh.current = false;
+          setWhole(false);
           onChange(next);
         }}
         onFocus={() => {
           fresh.current = true;
+          setWhole(true);
         }}
         onPressIn={() => {
           fresh.current = true;
+          setWhole(true);
         }}
         keyboardType="number-pad"
         autoFocus={autoFocus}
         // R-637 round 2: a tap selects the number already there, so typing replaces it ("2" never becomes "22").
-        selectTextOnFocus
+        // Round 4: set here, not by Android's select-on-focus, which selected the first key again after a redraw.
+        selection={boxSelection(whole, value.length)}
         accessibilityLabel={a11y}
         placeholder="0"
         placeholderTextColor={color.inkFaint}
