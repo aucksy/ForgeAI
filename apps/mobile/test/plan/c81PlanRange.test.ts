@@ -184,7 +184,7 @@ describe('C-81 family guard: no chart wires its own plan check (R-769)', () => {
 
   it('only the plan files call the chart plan rules', () => {
     const allowed = new Set(['cloud/limits.ts', 'cloud/limitsFlag.ts', 'plan/usePlanRange.ts']);
-    const bad = ALL.filter(([f, t]) => !allowed.has(f) && /\b(chartAllowed|rangeForPlan|chartMonthsAllowed)\(/.test(t)).map(([f]) => f);
+    const bad = ALL.filter(([f, t]) => !allowed.has(f) && /\b(chartAllowed|rangeForPlan|rangeAllowed|chartMonthsAllowed)\(/.test(t)).map(([f]) => f);
     expect(bad).toEqual([]);
   });
 
@@ -222,5 +222,14 @@ describe('C-81 family guard: no chart wires its own plan check (R-769)', () => {
   it('Profile reads bars when the drawn range changes (G2 A1)', () => {
     const profile = ALL.find(([f]) => f === 'app/(tabs)/profile.tsx')?.[1] ?? '';
     expect(profile).toMatch(/rangeNeedsRead\([^)]*,\s*range\)/);
+    // G5: the range is marked as asked before the wait, so a quick tap back is read too, and a read the member
+    // moved on from is dropped instead of leaving a spinner.
+    expect(profile).toMatch(/lastRead\.current = range;\s*\n[^]*?rangeRef\.current === range \? loadChart\(range, stamp\)/);
+    expect(profile).toMatch(/if \(rangeRef\.current === r\) setChartLoading\(true\)/);
+  });
+
+  it('the exercise chart shows no picked point outside the drawn range (G5)', () => {
+    const t = ALL.find(([f]) => f === 'tracker/components/ExerciseMetricChart.tsx')?.[1] ?? '';
+    expect(t).toMatch(/inspect && data\.some\(\(p\) => p\.x === inspect\.x\)/);
   });
 });

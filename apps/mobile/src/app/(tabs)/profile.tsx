@@ -203,7 +203,7 @@ export default function ProfileScreen() {
       setChartLoading(false);
       return;
     }
-    setChartLoading(true);
+    if (rangeRef.current === r) setChartLoading(true); // R-769 (G5): a dropped read never leaves a spinner
     try {
       // Phone test run 38144864717: a read that fails for a moment is tried again first.
       const b = await readWithRetry(() => getHistoryChart(r), { wanted: () => rangeRef.current === r });
@@ -292,12 +292,14 @@ export default function ProfileScreen() {
   // so the card said "No workouts yet" until the next save. The first load (above) reads the opening range.
   useEffect(() => {
     if (!rangeNeedsRead(lastRead.current, range)) return;
+    // Marked at once, so a quick second tap back is read too (G5); a read the member has moved on from is dropped.
+    lastRead.current = range;
     void historyStamp()
       .catch((e) => {
         reportCaught('profile-tab/history-stamp', e);
         return null;
       })
-      .then((stamp) => loadChart(range, stamp));
+      .then((stamp) => (rangeRef.current === range ? loadChart(range, stamp) : undefined));
   }, [range, loadChart]);
 
   const loadMore = useCallback(async (): Promise<void> => {

@@ -113,7 +113,9 @@ export function ExerciseMetricChart({
   const data = useMemo(() => pointsInRange(all, range, today), [all, range, today]);
   // R-398: what the range adds up to (kg lifted, reps, time, distance), easy weeks included.
   const total = useMemo(() => rangeTotal(metric, history, range, today, units, distUnit), [metric, history, range, today, units, distUnit]);
-  const shown = inspect ?? data[data.length - 1] ?? null;
+  // R-769 (G5): a picked point outside the drawn range (the plan closed while open) is not shown.
+  const inspected = inspect && data.some((p) => p.x === inspect.x) ? inspect : null;
+  const shown = inspected ?? data[data.length - 1] ?? null;
   const unit = metricUnit(metric);
   // 13 Oct 2026: axis labels and the readout grouped the phone's way ("1,330"), as elsewhere.
   const yFormat = (n: number): string => (unit === 'seconds' ? fmtDuration(n) : chartAxisNumber(n));
