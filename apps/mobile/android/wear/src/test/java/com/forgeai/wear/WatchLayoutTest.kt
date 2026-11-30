@@ -559,6 +559,35 @@ class WatchLayoutTest {
     assertEquals(hold + 50L - 4_000L, h.wakeInMs(9_000L))
   }
 
+  /**
+   * R-636 G5 round 6 (30 Nov 2026, fresh code review, important): after a good number the sensor can keep saying it
+   * reads while it sends only 0 (a slipped strap). Round 5 kept the number, but in the live colour for 10 s: the
+   * member read "♥ 140" as live while no pulse came. Now the number after a 0 is drawn grey (held), as in a search,
+   * and turns to "Finding…" 10 s after the last good reading; a good reading makes it live again. With no number
+   * before the 0s, nothing changes. A sensor that is off is unchanged.
+   */
+  @Test(expected = AssertionError::class)
+  fun aNumberFollowedByZerosIsGreyNotLive() {
+    val hold = WatchCopy.HEART_HOLD_MS
+    val r = HeartRate.Status.READING
+    val h = HeartHold().reading(140.0, 5_000L).reading(0.0, 6_000L)
+    assertEquals(140.0, h.bpm)
+    assertEquals(5_000L, h.atMs)
+    for (dim in listOf(false, true)) {
+      assertEquals("dim=$dim", WatchCopy.HeartLine("♥ 140", true), line(h, WatchCopy.shownStatus(true, r, h), 6_500L, dim))
+      assertEquals("dim=$dim", WatchCopy.HeartLine("♥ Finding…", true), line(h, WatchCopy.shownStatus(true, r, h), 5_000L + hold + 1, dim))
+      val back = h.reading(138.0, 7_000L)
+      assertEquals("dim=$dim", WatchCopy.HeartLine("♥ 138", false), line(back, WatchCopy.shownStatus(true, r, back), 7_500L, dim))
+    }
+    // No number before the 0s: as before.
+    assertEquals(r, WatchCopy.shownStatus(true, r, HeartHold().reading(0.0, 1_000L)))
+    // A live number: as before.
+    assertEquals(r, WatchCopy.shownStatus(true, r, HeartHold().reading(140.0, 1_000L)))
+    // The sensor off: as before.
+    assertEquals(HeartRate.Status.UNAVAILABLE, WatchCopy.shownStatus(false, r, h))
+    assertEquals(HeartRate.Status.WAITING, WatchCopy.shownStatus(true, HeartRate.Status.WAITING, h))
+  }
+
   // ---------------------------------------------------------------- UAT 1 Nov 2026
 
   @Test

@@ -220,6 +220,37 @@ class SelfDimTest {
     assertEquals(HeartRate.Status.NO_SENSOR, SelfDim.statusOnReading(HeartRate.Status.NO_SENSOR, 128.0))
   }
 
+  /**
+   * R-636 G5 round 6 (30 Nov 2026, fresh code review, important): Health Services can say the heart rate is not
+   * available (or unknown, mapped to UNAVAILABLE) while numbers still arrive. A reading above 0 means the sensor reads,
+   * so the dim screen shows it; before, it showed no heart line while numbers flowed. A 0 changes nothing.
+   */
+  @Test(expected = AssertionError::class)
+  fun aReadingWhileUnavailableMeansTheSensorReads() {
+    assertEquals(HeartRate.Status.READING, SelfDim.statusOnReading(HeartRate.Status.UNAVAILABLE, 128.0))
+    assertEquals(HeartRate.Status.UNAVAILABLE, SelfDim.statusOnReading(HeartRate.Status.UNAVAILABLE, 0.0))
+  }
+
+  /**
+   * R-636 G5 round 6 (fresh code review, important): the sensor also says "off the body" for a moment when a strap is
+   * loose or shifts. A phone change in that moment was dropped, so a member logging on the phone with a loose strap
+   * could still lose the screen after the idle wait. Now only a watch off the wrist for a whole minute
+   * ([SelfDim.OFF_WRIST_GRACE_MS]) stops phone changes counting: a watch left on a bench still goes dark, a minute later.
+   */
+  @Test(expected = AssertionError::class)
+  fun aShortTimeOffTheWristStillCounts() {
+    val grace = SelfDim.OFF_WRIST_GRACE_MS
+    assertEquals(60_000L, grace)
+    assertTrue(SelfDim.countsChange(HeartRate.Status.OFF_WRIST, heartAllowed = true, offWristMs = 0L))
+    assertTrue(SelfDim.countsChange(HeartRate.Status.OFF_WRIST, heartAllowed = true, offWristMs = grace - 1))
+    assertFalse(SelfDim.countsChange(HeartRate.Status.OFF_WRIST, heartAllowed = true, offWristMs = grace))
+    assertFalse(SelfDim.countsChange(HeartRate.Status.OFF_WRIST, heartAllowed = true, offWristMs = 30 * 60_000L))
+    assertTrue(SelfDim.countsChange(HeartRate.Status.READING, heartAllowed = true, offWristMs = 0L))
+    // Unchanged: no heart permission or no sensor never counts.
+    assertFalse(SelfDim.countsChange(HeartRate.Status.OFF_WRIST, heartAllowed = false, offWristMs = 0L))
+    assertFalse(SelfDim.countsChange(HeartRate.Status.NO_SENSOR, heartAllowed = true, offWristMs = 0L))
+  }
+
   /** R-636: the test-only live workout push and the QA idle key count only on a test build of the watch's system. */
   @Test
   fun testOnlyHooksNeedATestSystemBuild() {

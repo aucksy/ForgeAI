@@ -163,8 +163,11 @@ object SelfDim {
    * rate not allowed ([heartAllowed] false) or no sensor, nothing can say the watch is on a bench, so a change does
    * not count either (only the watch's own input holds the screen, as before R-636). PURE.
    */
-  fun countsChange(status: HeartRate.Status, heartAllowed: Boolean): Boolean =
+  fun countsChange(status: HeartRate.Status, heartAllowed: Boolean, offWristMs: Long = Long.MAX_VALUE): Boolean =
     heartAllowed && status != HeartRate.Status.OFF_WRIST && status != HeartRate.Status.NO_SENSOR
+
+  /** R-636 G5 round 6 (tests first, not used yet): how long off the wrist before a phone change stops counting. */
+  const val OFF_WRIST_GRACE_MS = 60_000L
 
   /**
    * R-636 review fix (29 Nov 2026): a reading above 0 while the sensor still says it is searching means it reads

@@ -427,7 +427,7 @@ object WatchCopy {
    * ON dim stays as before: no heart line). No sensor stays no sensor. Bright screens with a heart line always
    * measure, so they never see this.
    */
-  fun shownStatus(measuring: Boolean, status: HeartRate.Status): HeartRate.Status =
+  fun shownStatus(measuring: Boolean, status: HeartRate.Status, hold: HeartHold = HeartHold()): HeartRate.Status =
     if (measuring || status == HeartRate.Status.NO_SENSOR) status else HeartRate.Status.UNAVAILABLE
 }
 
