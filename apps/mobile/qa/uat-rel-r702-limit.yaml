@@ -181,14 +181,38 @@ appId: com.mettleup.app
     timeout: 15000
 - takeScreenshot: rel-r702-06-back-on-form
 # ---------------------------------------------------------------- regression: "Already in your library" still works
+# A fresh form, not eraseText: on his phone size (1.3 text) a tap in the filled name box lands mid-word and
+# eraseText leaves the end of the old name ("R702 first ownl"; owner-profile run 46344997178).
+- runFlow: sub-back-to-tabs.yaml
+- runFlow:
+    file: sub-progress-row.yaml
+    env:
+      ROW: "Exercises"
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Create an exercise"
+- tapOn: "Create an exercise"
 - runFlow:
     file: sub-find.yaml
     env:
       FIND: "Exercise name"
 - tapOn: "Exercise name"
-- eraseText: 40
 - inputText: "R702 first own"
 - hideKeyboard
+- runFlow:
+    file: sub-exercise-pick.yaml
+    env:
+      ROW: "muscle"
+      PICK: "abs"
+- runFlow:
+    file: sub-exercise-pick.yaml
+    env:
+      ROW: "equipment"
+      PICK: "bodyweight"
 # in-view: Save is pinned to the bottom of the form (R-572)
 - tapOn: "^Save exercise$"
 # in-view: a pop-up sheet over the form, it does not scroll
