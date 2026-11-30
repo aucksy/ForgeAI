@@ -1,6 +1,15 @@
 {
   "items": [
     {
+      "num": 34,
+      "title": "Gym reminders and cards use only fresh gym data (no wrong \"plan ends\" reminder after a desk renewal)",
+      "status": "Not reviewed yet · built 1 Dec, not released",
+      "reviewed": false,
+      "ui": false,
+      "imgs": [],
+      "html": "<p><b>What was wrong:</b> a member renewed at the front desk, but the phone kept the old plan dates. It still sent \"your plan ends soon\" reminders, up to 60 days ahead. The plan-ends, offer and \"how busy is the gym\" cards could show a copy that was days old.</p><p><b>What a member sees now:</b></p><ul><li>Reminders are set only for mornings within 48 hours of the phone's last read of the gym. The phone reads the gym again every 6 hours.</li><li>The plan-ends and offer cards hide a copy older than 48 hours.</li><li>The busy card hides a reading older than 30 minutes and asks the gym again.</li></ul><p><b>Proof:</b> a cloud phone run (46514019560) passed. It showed the plan-ends card on a fresh copy, hid it offline after 49 hours, and set no old reminder after a desk renewal.</p><p class=\"view\"><b>My view:</b> offline for 2 days, the plan-ends card just disappears with no \"last checked\" note. I accept this for now. The full fix is server push messages later.</p><p class=\"note\">Card R-763 (D-24). iPhone: shared code, iPhone run still to come. No screen layout changed, so no pictures.</p>"
+    },
+    {
       "num": 33,
       "title": "Background sends are kept and tried again (rest-notification Done, leave note, gym and team replies, Health removals, cloud copy)",
       "status": "Not reviewed yet · built 1 Dec, not released",
