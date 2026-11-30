@@ -49,7 +49,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'Short sleep or too little protein over a few days can cause an off day\. Look after both\.'
+      FIND: 'Short sleep or too little protein over a few days can make a workout feel harder\. Look after both\.'
 - assertNotVisible: "Last night you slept .*"
 - assertNotVisible: ".*Health Connect.*"
 - assertNotVisible: 'Test build: made-up sleep\.'
@@ -94,13 +94,13 @@ appId: com.mettleup.app
     env:
       KG: "20"
 - extendedWaitUntil:
-    visible: 'Short sleep or too little protein over a few days can cause an off day\. Look after both\.'
+    visible: 'Short sleep or too little protein over a few days can make a workout feel harder\. Look after both\.'
     timeout: 15000
     optional: true
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'Short sleep or too little protein over a few days can cause an off day\. Look after both\.'
+      FIND: 'Short sleep or too little protein over a few days can make a workout feel harder\. Look after both\.'
 - runFlow:
     file: sub-see.yaml
     env:
@@ -169,7 +169,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'Short sleep or too little protein over a few days can cause an off day\. Look after both\.'
+      FIND: 'Short sleep or too little protein over a few days can make a workout feel harder\. Look after both\.'
 - assertNotVisible: "Last night you slept .*"
 - assertNotVisible: ".*isn't sharing your sleep.*"
 - takeScreenshot: rel-r344-13-removed-no-line

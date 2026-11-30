@@ -6,7 +6,7 @@
  * After a CLEARLY weaker workout compared FAIRLY (weakDayShows: the big card says lighter, at least 10 % in
  * total and per working set, never an easy week, "previous" this routine's own last run or, with no routine,
  * the last of its kind, at most 14 days old), the finish screen shows one steady card under the big card:
- *  - always: WEAK_DAY_LINE "Short sleep or too little protein over a few days can cause an off day. Look after both."
+ *  - always: WEAK_DAY_LINE "Short sleep or too little protein over a few days can make a workout feel harder. Look after both."
  *  - with "Sleep and workouts" on (Settings, Health apps; off by default; Android only), a second row: last
  *    night's sleep, or that none reached Health Connect yet, or that Health Connect is not sharing sleep (muted).
  *  - Never medical wording, never blame, never a number about food. Member words: never "volume", "PR" or "session".
@@ -136,7 +136,7 @@ export function sleepWords(min: number): string {
 }
 
 /** R-726: the card's main line (member-words). One steady line: no rotation, no food numbers, no blame. */
-export const WEAK_DAY_LINE = 'Short sleep or too little protein over a few days can cause an off day. Look after both.';
+export const WEAK_DAY_LINE = 'Short sleep or too little protein over a few days can make a workout feel harder. Look after both.';
 /** R-726: muted row, switch on but no sleep ended in the 20 hours before the workout ("yet": watches send it late). */
 export const NO_SLEEP_LINE = 'No sleep from last night has reached Health Connect yet.';
 /** R-726: muted row, switch on but Health Connect refuses the sleep read. */

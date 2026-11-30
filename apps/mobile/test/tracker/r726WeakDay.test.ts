@@ -1,6 +1,6 @@
 /**
  * R-726 (F287, the owner's own find, 28 Nov 2026): after a CLEARLY weaker workout, compared FAIRLY, the finish screen
- * shows one steady card under the big card: "Short sleep or too little protein over a few days can cause an off day.
+ * shows one steady card under the big card: "Short sleep or too little protein over a few days can make a workout feel harder.
  * Look after both." With "Sleep and workouts" on (Android), a second row says last night's sleep, or that none has
  * reached Health Connect yet, or that Health Connect is not sharing it. Design: docs/designs/R-726.md.
  *  - clearly weaker: the big card says lighter AND the drop is >= 10% in total and per working set (fewer sets alone
@@ -40,7 +40,7 @@ import {
 } from '@/tracker/phone/sleepLink';
 import { FAIR_DAYS, fairCompare, kgHero, WEAK_DROP, workingSets, type HeroTone } from '@/tracker/services/kgHero';
 
-const MAIN = 'Short sleep or too little protein over a few days can cause an off day. Look after both.';
+const MAIN = 'Short sleep or too little protein over a few days can make a workout feel harder. Look after both.';
 const night = (min: number): SleepState => ({ asleepMin: min, startMs: 0, endMs: min * 60_000 });
 
 /** One history through the real code, the way the finish screen joins it. */
