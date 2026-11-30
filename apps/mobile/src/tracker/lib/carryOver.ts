@@ -16,7 +16,7 @@
  */
 import { KG_PER_LB } from '@/lib/units';
 import { catalogEntry } from '@/tracker/catalog/exerciseCatalog';
-import { buildLadder, floorRungKg, kgToUnit, ladderKind, rungOf } from '@/tracker/engine/weightLadder';
+import { dumbbellSeries, kgToUnit, unitToKg } from '@/tracker/engine/weightLadder';
 import { convertCounting, type LoadMode, type LogType } from '@/tracker/engine/logTypes';
 import type { UnitSystem } from '@/types/models';
 import type { PrevSet } from '@/tracker/store/activeWorkoutStore';
@@ -146,11 +146,17 @@ export function startWeightKg(oldKg: number, equipment: string | null | undefine
   // doubled, so each hand gets a real dumbbell (40 kg total -> 2 x 12.5 kg = 25, never 27.5 = 13.75 a hand).
   if (equipment === 'dumbbell' && mode === 'one') return 2 * startWeightKg(oldKg / 2, equipment, units, 'both');
   const target = oldKg * START_SHARE;
-  const ladder = buildLadder([], ladderKind(equipment as never, 'weight_reps'), { units });
-  let kg = floorRungKg(target, ladder);
-  // floorRungKg hands back the weight itself when nothing lighter is on the ladder (a 1.75 kg dumbbell): no hint.
-  const offLadder = kg === target && Math.abs(rungOf(target, ladder) - kgToUnit(target, units)) > 1e-6;
-  if (offLadder || !(kg > 0) || kg > target + 1e-6) kg = 0;
+  // The heaviest weight at or below the target that the gym has: the 2.5 kg / 5 lb grid (two of the smallest plates),
+  // and for dumbbells also a common rack. G4 CI (30 Nov 2026): the engine's floorRungKg keeps any round number as it
+  // is (42 kg stayed 42 kg), so the floor is taken here, as the examples table's twin takes it.
+  const w = kgToUnit(target, units);
+  const step = units === 'imperial' ? 5 : 2.5;
+  const pool = equipment === 'dumbbell' ? [...dumbbellSeries(units)] : [];
+  pool.push(Math.floor((w + 1e-6) / step) * step);
+  let best = 0;
+  for (const r of pool) if (r > 1e-6 && r <= w + 1e-6 && r > best) best = r;
+  let kg = best > 0 ? unitToKg(best, units) : 0;
+  if (!(kg > 0) || kg > target + 1e-6) kg = 0;
   // Numbers coach (G3, 30 Nov 2026): nothing lighter to load means the same weight (a 2.5 kg dumbbell stays 2.5 kg,
   // never blank); a barbell never goes below the empty bar, or below a lighter technique bar the member used.
   if (equipment === 'barbell') kg = Math.max(kg, Math.min(emptyBarKg(units), oldKg));

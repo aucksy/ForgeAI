@@ -42,7 +42,7 @@ vi.mock('@/tracker/db/exercisePrefs', () => ({
 }));
 const KEYS: Record<string, string> = { incline: 'incline_barbell_press', decline: 'decline_barbell_bench_press', own: 'pause_squat' };
 const info = (id: string) =>
-  KEYS[id] ? { id, name: id, equipment: 'barbell', catalogKey: KEYS[id], logType: 'weight_reps', loadMode: 'one', incrementKg: 2.5 } : null;
+  KEYS[id] ? { id, name: id, equipment: 'barbell', catalogKey: KEYS[id], logType: 'weight_reps', loadMode: 'one', incrementKg: 2.5, muscles: { primary: [], secondary: [] } } : null;
 vi.mock('@/tracker/db/exerciseInfo', () => ({
   getTrackerExercise: async (id: string) => info(id),
   getTrackerExercisesByIds: async (ids: string[]) => new Map(ids.flatMap((id) => (info(id) ? [[id, info(id)]] : []))),
