@@ -147,6 +147,39 @@ export function lockedBody(feature: PaidFeature): string {
 export const SEE_PLUS = `See ${PLUS_NAME}`;
 export const NOT_NOW = 'Not now';
 
+/**
+ * R-716 (30 Nov 2026): the locked pop-up for one feature. Android: as before (title, body, "See MettleUp Plus").
+ * iPhone has no App Store purchase, so the only lock there is a gym plan that ended at a gym that locks the
+ * extras: the pop-up names the gym plan, says nothing was lost, and has one Close button (no Plus, no price, no
+ * call to pay, no "free" promise). `gymName` null = "Your gym plan has ended." PURE.
+ */
+export function lockedSheet(
+  feature: PaidFeature,
+  iphone: boolean,
+  gymName: string | null,
+  have?: number | null,
+): { title: string; body: string; seePlus: boolean } {
+  if (!iphone) return { title: lockedTitle(feature, have), body: lockedBody(feature), seePlus: true };
+  const name = gymName?.trim();
+  const ended = `${name ? `Your plan at ${name} has ended.` : 'Your gym plan has ended.'} Everything you have logged stays in the app.`;
+  switch (feature) {
+    case 'ownExercises':
+      return {
+        title: ownExercisesHeading(have),
+        body: `More than ${FREE_OWN_EXERCISES} came with your gym plan, so this one is not saved. "Close" keeps what you typed. ${ended}`,
+        seePlus: false,
+      };
+    case 'watch':
+      return { title: 'MettleUp on your watch came with your gym plan', body: ended, seePlus: false };
+    case 'olderCharts':
+      return { title: `Charts older than ${FREE_CHART_MONTHS} months came with your gym plan`, body: ended, seePlus: false };
+    case 'weightSuggestions':
+      return { title: 'Suggested weight and reps came with your gym plan', body: ended, seePlus: false };
+    case 'calculators':
+      return { title: 'The calculators came with your gym plan', body: ended, seePlus: false };
+  }
+}
+
 /** Once, in the free month's last 5 days. PURE. */
 export function trialSoonTitle(daysLeft: number): string {
   if (daysLeft <= 1) return 'Your free month ends today';
@@ -166,6 +199,10 @@ export const STAFF_DOOR_PLUS = `Gym owners and desk staff also get every feature
 
 /** The small line on an exercise in a workout where the suggestion would be. */
 export const SUGGESTION_LOCKED_LINE = `Suggested weight and reps: ${PLUS_NAME}`;
+/** R-716: the same line on iPhone, where the only lock is a gym plan that ended (no Plus to buy there). PURE. */
+export function suggestionLockedLine(iphone: boolean): string {
+  return iphone ? 'Suggested weight and reps ended with your gym plan' : SUGGESTION_LOCKED_LINE;
+}
 
 /** What the watch shows during a workout on the free part (tiny screen: short). */
 export const WATCH_LOCKED = { title: PLUS_NAME, text: 'Your watch needs MettleUp Plus. Open MettleUp on your phone to get it.' } as const;

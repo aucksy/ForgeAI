@@ -20,7 +20,7 @@
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import { useKeepAwake } from 'expo-keep-awake';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
@@ -33,6 +33,7 @@ import { useOnboarding } from '@/onboarding/store/onboardingStore';
 import { success, warn } from '@/lib/haptics';
 import { goBack } from '@/lib/goBack';
 import { reportCaught } from '@/lib/reportCaught';
+import { importSwipeAllowed } from '@/lib/swipeBack';
 import { useBackGuard } from '@/lib/useBackGuard';
 import { useDashboard } from '@/store/dashboardStore';
 import { color, radius, space, type } from '@/theme/tokens';
@@ -242,6 +243,14 @@ export default function ImportScreen() {
     if (phase === 'routines') return stepsBack.current?.() ?? false;
     return false;
   });
+
+  // R-716: iPhone's edge swipe-back follows the step (lib/swipeBack.ts): off while the import writes and in the
+  // routine steps, where Back above asks or steps back instead. Android has no edge swipe-back.
+  const navigation = useNavigation();
+  const swipeOk = importSwipeAllowed(phase);
+  useEffect(() => {
+    navigation.setOptions({ gestureEnabled: swipeOk });
+  }, [navigation, swipeOk]);
 
   /** Read a picked or shared file into the preview. `asStrong` null = tell by its content. */
   const readFile = async (uri: string, name: string, asStrong: boolean | null, kind: 'sheet' | 'text' = 'text'): Promise<void> => {

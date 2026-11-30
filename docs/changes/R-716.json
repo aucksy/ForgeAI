@@ -29,7 +29,7 @@
   "file_boundary": [
     "apps/mobile/app.json (iPhone keys and the permission texts only)",
     "apps/mobile/src/plan/memberPlan.ts, locked.ts, planWords.ts (iPhone lock only)",
-    "apps/mobile/src/app/calculators/one-rep-max.tsx and apps/mobile/src/tracker/components/ExerciseLogCard.tsx (the locked line and pop-up only)",
+    "apps/mobile/src/app/one-rep-max.tsx and apps/mobile/src/tracker/components/ExerciseLogCard.tsx (the locked line and pop-up only)",
     "apps/mobile/src/lib/swipeBack.ts and apps/mobile/src/app/import/index.tsx (screen option only)",
     "apps/mobile/src/components/chat/InputBar.tsx (one comment)",
     ".github/workflows/ios.yml (two check steps), .github/workflows/ios-release.yml (key file step), .github/workflows/ci.yml (one test line)",
@@ -121,6 +121,9 @@
   "escapes": [],
   "notes": [
     "Voice typing is not in the iPhone microphone text because its only user, the AI coach, is off. If the AI coach comes back, update the iPhone microphone text in app.json to include voice typing (comment beside the coach's voice button in components/chat/InputBar.tsx).",
-    "Coordinator, 30 Nov 2026: yes to the add-to-photos line (\"MettleUp adds a picture or video to your photos only when you choose \\\"Save Image\\\" or \\\"Save Video\\\" in the share menu.\") with a Save to phone gallery check on the iPhone simulator, and yes to removing the iPhone background audio mode once the R-720 rest alert is confirmed to use a scheduled notification sound."
+    "Coordinator, 30 Nov 2026: yes to the add-to-photos line (\"MettleUp adds a picture or video to your photos only when you choose \\\"Save Image\\\" or \\\"Save Video\\\" in the share menu.\") with a Save to phone gallery check on the iPhone simulator, and yes to removing the iPhone background audio mode once the R-720 rest alert is confirmed to use a scheduled notification sound.",
+    "Coordinator, 30 Nov 2026: keep the iPhone background audio mode until the R-720 helper confirms its rest alert uses a scheduled notification sound (not background audio). Until then the remover plugin is not listed, its vitest check stays it.fails, and scripts/ci/apple_basics.py allows 'audio' (it prints a notice).",
+    "Owed before the first App Store upload (coordinator's own check): the privacy notice names Apple, has the Groq voice row for iPhone, and \"Progress photos stay on this phone\" is still true with iCloud backup.",
+    "The \"leave the gym to unlock\" question on iPhone stays with R-715 (Plus is off today, so nobody is locked)."
   ]
 }

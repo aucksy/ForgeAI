@@ -72,10 +72,12 @@ jobs:
         env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+        # R-716: the stored secret has no BEGIN/END lines (run 46369328989). asc_key.py rebuilds a proper PEM from
+        # any pasted shape, checks it loads with openssl and never prints it. "Remove the key file" below deletes
+        # it at the end, also when a step fails.
         run: |
           KEY="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
-          printf '%s\n' "$ASC_KEY_P8" > "$KEY"
-          chmod 600 "$KEY"
+          python3 scripts/ci/asc_key.py "$KEY"
           echo "KEY_PATH=$KEY" >> "$GITHUB_ENV"
 
       # Build number = this workflow's run number, so every upload is higher than the one before.

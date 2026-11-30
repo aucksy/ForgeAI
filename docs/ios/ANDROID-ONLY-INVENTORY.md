@@ -194,7 +194,7 @@ in `src/app/(tabs)/coach.tsx`, `src/onboarding/components/WelcomeScreen.tsx`,
 | `expo-audio` | none (blocked by Group A only) | Set the audio session to mix/duck with music. |
 | `expo-speech-recognition` (`src/lib/voice.ts`) | Google recognizer package query in the manifest | iOS `SFSpeechRecognizer`; usage strings already in `app.json` plugin options. |
 | `expo-camera`, `expo-image-picker` | none | Usage strings (camera text exists for meals; add the QR check-in reason). |
-| `expo-build-properties` | only `android` options set | add `ios.deploymentTarget` (17.0 suggested for interactive Live Activities). |
+| `expo-build-properties` | `android` options, plus `ios.deploymentTarget` 18.0 (R-716) | done: minimum iOS 18.0, set only here (Live Activities need 17.0, so 18.0 covers them). |
 | `expo-secure-store` | `configureAndroidBackup: false` | Keychain; nothing to add. |
 | `xlsx`, `react-native-webview`, `expo-video`, etc. | none | work as is. |
 | `modules/forge-phone/android/build.gradle` | `androidx.health.connect:connect-client:1.1.0`, `com.google.android.play:app-update:2.1.0` | HealthKit; no update library. |

@@ -266,8 +266,8 @@ features:
   - id: build-settings
     name: Build settings (Proguard, shrink) [2b]
     android: done
-    ios: todo
-    reason: Add ios.deploymentTarget (17.0 for interactive Live Activities) when the Live Activity lands.
+    ios: done
+    reason: R-716 sets ios.deploymentTarget 18.0, once, in expo-build-properties (the built app's MinimumOSVersion is checked by scripts/ci/apple_basics.py); Proguard and shrink are Android-only.
     blocking: false
     covers:
       plugins: [expo-build-properties]

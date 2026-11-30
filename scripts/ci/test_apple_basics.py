@@ -40,7 +40,6 @@ def lines_of(pem):
 
 
 class PemFrom(unittest.TestCase):
-    @unittest.expectedFailure
     def test_shapes_all_give_the_same_pem(self):
         from asc_key import pem_from
         wrapped = "-----BEGIN PRIVATE KEY-----\n" + "\n".join(BODY[i:i + 64] for i in range(0, len(BODY), 64)) + \
@@ -57,7 +56,6 @@ class PemFrom(unittest.TestCase):
         for s in shapes:
             self.assertEqual(pem_from(s), wrapped, repr(s[:40]))
 
-    @unittest.expectedFailure
     def test_lines_are_64_wide_inside_the_markers(self):
         from asc_key import pem_from
         ls = lines_of(pem_from(BODY))
@@ -66,7 +64,6 @@ class PemFrom(unittest.TestCase):
         self.assertTrue(all(len(x) == 64 for x in ls[1:-2]))
         self.assertTrue(0 < len(ls[-2]) <= 64)
 
-    @unittest.expectedFailure
     def test_empty_key_is_refused_without_printing_it(self):
         from asc_key import pem_from
         with self.assertRaises(ValueError) as e:
@@ -75,12 +72,10 @@ class PemFrom(unittest.TestCase):
 
 
 class BuiltApp(unittest.TestCase):
-    @unittest.expectedFailure
     def test_good_app_has_no_problems(self):
         from apple_basics import built_problems
         self.assertEqual(built_problems(good_info(), GOOD_ENT, True, WANT, HOSTS), [])
 
-    @unittest.expectedFailure
     def test_each_fault_is_named(self):
         from apple_basics import built_problems
         cases = {
@@ -99,7 +94,6 @@ class BuiltApp(unittest.TestCase):
             probs = built_problems(info, GOOD_ENT, True, WANT, HOSTS)
             self.assertTrue(any(word in p for p in probs), (word, probs))
 
-    @unittest.expectedFailure
     def test_missing_manifest_and_links_are_named(self):
         from apple_basics import built_problems
         probs = built_problems(good_info(), {"com.apple.developer.associated-domains": ["applinks:app.mettleup.fit"]},
@@ -114,7 +108,6 @@ class Reasons(unittest.TestCase):
         return {"NSPrivacyAccessedAPITypes": [{"NSPrivacyAccessedAPIType": t, "NSPrivacyAccessedAPITypeReasons": list(r)}
                                               for t, r in pairs]}
 
-    @unittest.expectedFailure
     def test_union_covered(self):
         from apple_basics import missing_reasons
         app = self.manifest(("NSPrivacyAccessedAPICategoryUserDefaults", ["CA92.1"]),
@@ -123,7 +116,6 @@ class Reasons(unittest.TestCase):
                 self.manifest(("NSPrivacyAccessedAPICategoryFileTimestamp", ["0A2A.1"]))]
         self.assertEqual(missing_reasons(app, libs), [])
 
-    @unittest.expectedFailure
     def test_new_library_reason_is_caught(self):
         from apple_basics import missing_reasons
         app = self.manifest(("NSPrivacyAccessedAPICategoryUserDefaults", ["CA92.1"]))

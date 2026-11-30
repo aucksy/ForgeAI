@@ -14,6 +14,8 @@ import { Pressable, Text, View } from 'react-native';
 import { TapSelectInput } from '@/components/TapSelectInput';
 import { Card, Screen } from '@/components/ui';
 import { goBack } from '@/lib/goBack';
+import { onIphone } from '@/lib/onIphone';
+import { explainLocked } from '@/plan/locked';
 import { canUseNow } from '@/plan/memberPlanStore';
 import { weightUnitOf } from '@/lib/units';
 import { useUnits } from '@/lib/useUnits';
@@ -31,7 +33,16 @@ export default function OneRepMaxScreen() {
   const router = useRouter();
   // F56 (R-461): the calculators are part of MettleUp Plus; a link straight here on the free part opens that screen.
   useEffect(() => {
-    if (!canUseNow('calculators')) router.replace('/plus');
+    if (canUseNow('calculators')) return;
+    if (!onIphone()) {
+      router.replace('/plus');
+      return;
+    }
+    // R-716: iPhone has no Plus page to land on (it closes at once for a locked member), so leave the
+    // calculator (to Workout when a link opened it with nothing behind) and say why in the gym-plan notice.
+    if (router.canGoBack()) router.back();
+    else router.replace('/workout');
+    void explainLocked('calculators', () => undefined);
   }, [router]);
   const params = useLocalSearchParams<{ exerciseId?: string | string[]; kg?: string | string[] }>();
   const exerciseId = one(params.exerciseId);

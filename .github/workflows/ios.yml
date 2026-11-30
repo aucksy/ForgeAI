@@ -63,6 +63,15 @@ jobs:
           set -o pipefail
           pod install 2>&1 | tee "$OUT/pod-install.log"
 
+      # R-716: every required-reason API the native libraries declare must be in app.json ios.privacyManifests.
+      # The run goes on to the pictures either way; "Apple basics passed" at the end fails the job.
+      - name: Privacy reasons of the libraries (R-716 scan)
+        id: privacy_scan
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          python3 scripts/ci/apple_basics.py scan apps/mobile/ios apps/mobile/app.json 2>&1 | tee "$OUT/privacy-scan.txt"
+
       # Release configuration: the JavaScript is bundled into the app, so it opens with no Metro
       # server. CODE_SIGNING_ALLOWED=NO: a simulator app needs no Apple signing.
       - name: Build for the iPhone simulator
@@ -85,6 +94,15 @@ jobs:
           APP=$(ls -d "$RUNNER_TEMP"/dd/Build/Products/Release-iphonesimulator/*.app | head -1)
           echo "APP=$APP" >> "$GITHUB_ENV"
           du -sh "$APP"
+
+      # R-716: minimum iOS 18.0, the encryption answer, the final purpose lines (no default, no Face ID line), no
+      # background audio once its remover is listed, the privacy manifest inside the app, and the applinks hosts.
+      - name: Apple basics in the built app (R-716)
+        id: apple_built
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          python3 scripts/ci/apple_basics.py built "$APP" apps/mobile/app.json apps/mobile/ios 2>&1 | tee "$OUT/apple-basics.txt"
 
       - name: Boot an iPhone simulator
         run: |
@@ -324,3 +342,9 @@ jobs:
             if [ -f "$OUT/shots/$p.png" ]; then echo "ok      $p"; else echo "::error::missing picture $p"; missing=1; fi
           done
           exit $missing
+
+      - name: Apple basics passed (R-716)
+        if: always()
+        run: |
+          echo "privacy scan: ${{ steps.privacy_scan.outcome }}, built app: ${{ steps.apple_built.outcome }}"
+          [ "${{ steps.privacy_scan.outcome }}" = "success" ] && [ "${{ steps.apple_built.outcome }}" = "success" ]

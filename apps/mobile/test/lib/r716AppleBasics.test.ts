@@ -37,7 +37,7 @@ const SPEECH = 'MettleUp uses speech recognition to turn your voice into text on
 const PHOTOS_ADD = 'MettleUp adds a picture or video to your photos only when you choose "Save Image" or "Save Video" in the share menu.';
 
 describe('R-716 Apple keys in the app config', () => {
-  it.fails('privacy manifest: every accessed API has a type and at least one reason; no tracking', () => {
+  it('privacy manifest: every accessed API has a type and at least one reason; no tracking', () => {
     const pm = ios.privacyManifests as { NSPrivacyAccessedAPITypes?: { NSPrivacyAccessedAPIType: string; NSPrivacyAccessedAPITypeReasons: string[] }[]; NSPrivacyTracking?: boolean };
     expect(Array.isArray(pm?.NSPrivacyAccessedAPITypes)).toBe(true);
     expect(pm.NSPrivacyAccessedAPITypes!.length).toBeGreaterThan(0);
@@ -50,17 +50,17 @@ describe('R-716 Apple keys in the app config', () => {
     expect(pm.NSPrivacyTracking ?? false).toBe(false);
   });
 
-  it.fails('export compliance: the app uses no encryption of its own', () => {
+  it('export compliance: the app uses no encryption of its own', () => {
     expect(infoPlist.ITSAppUsesNonExemptEncryption).toBe(false);
   });
 
-  it.fails('minimum iOS 18.0, set once', () => {
+  it('minimum iOS 18.0, set once', () => {
     expect((props('expo-build-properties').ios as Record<string, unknown>)?.deploymentTarget).toBe('18.0');
     const raw = readFileSync(join(MOBILE, 'app.json'), 'utf8');
     expect(raw.match(/deploymentTarget/g)?.length).toBe(1);
   });
 
-  it.fails('verified links: the iPhone hosts are exactly the Android app-link hosts', () => {
+  it('verified links: the iPhone hosts are exactly the Android app-link hosts', () => {
     const filters = ((expo.android as Record<string, unknown>).intentFilters as { autoVerify?: boolean; data: { host: string }[] }[]).filter((f) => f.autoVerify);
     const hosts = [...new Set(filters.flatMap((f) => f.data.map((d) => d.host)))].sort();
     expect(hosts.length).toBeGreaterThan(0);
@@ -81,26 +81,26 @@ describe('R-716 Apple keys in the app config', () => {
 });
 
 describe('R-716 permission lines say what the app really does', () => {
-  it.fails('camera, photos and speech: the final texts, word for word', () => {
+  it('camera, photos and speech: the final texts, word for word', () => {
     expect(props('expo-image-picker').cameraPermission).toBe(CAMERA);
     expect(props('expo-image-picker').photosPermission).toBe(PHOTOS);
     expect(props('expo-speech-recognition').speechRecognitionPermission).toBe(SPEECH);
   });
 
-  it.fails('microphone: every plugin that writes the line gives the same final text', () => {
+  it('microphone: every plugin that writes the line gives the same final text', () => {
     for (const p of ['expo-image-picker', 'expo-speech-recognition', 'expo-audio']) expect(props(p).microphonePermission, p).toBe(MIC);
   });
 
-  it.fails('add to photos: the line exists, so "Save Image" in the share menu cannot close the app', () => {
+  it('add to photos: the line exists, so "Save Image" in the share menu cannot close the app', () => {
     expect(infoPlist.NSPhotoLibraryAddUsageDescription).toBe(PHOTOS_ADD);
   });
 
-  it.fails('no Face ID line: the app never asks for Face ID', () => {
+  it('no Face ID line: the app never asks for Face ID', () => {
     expect(props('expo-secure-store').faceIDPermission).toBe(false);
     expect(read('lib/keys.ts').includes('requireAuthentication')).toBe(false);
   });
 
-  it.fails('must NOT see: meals, nutrition or the AI coach in any purpose line', () => {
+  it('must NOT see: meals, nutrition or the AI coach in any purpose line', () => {
     const lines = [
       ...['expo-image-picker', 'expo-speech-recognition', 'expo-audio'].flatMap((p) => Object.values(props(p)).filter((v) => typeof v === 'string')),
       ...Object.entries(infoPlist).filter(([k, v]) => k.endsWith('UsageDescription') && typeof v === 'string').map(([, v]) => v),
@@ -108,12 +108,13 @@ describe('R-716 permission lines say what the app really does', () => {
     for (const l of lines) expect(l).not.toMatch(/meal|nutrition|coach/i);
   });
 
-  it.fails('a note beside the coach voice button says to widen the microphone line if the coach comes back', () => {
+  it('a note beside the coach voice button says to widen the microphone line if the coach comes back', () => {
     expect(read('components/chat/InputBar.tsx')).toContain('If the AI coach comes back, update the iPhone microphone text in app.json to include voice typing.');
   });
 });
 
 describe('R-716 no background audio mode on iPhone, Android unchanged', () => {
+  // Held until the R-720 rest alert is confirmed to use a scheduled notification sound (coordinator, 30 Nov 2026).
   it.fails('the iPhone-only remover is the first plugin (config mods run last-listed first)', () => {
     expect(plugins[0]).toBe('./plugins/ios-no-background-audio/withNoBackgroundAudio.js');
     const src = readFileSync(join(MOBILE, 'plugins', 'ios-no-background-audio', 'withNoBackgroundAudio.js'), 'utf8');
@@ -142,7 +143,7 @@ describe('R-716 the gym-ended lock on iPhone, exactly as Android', () => {
     gym: { memberId: 'm1', gymName: 'Iron Temple', endsOn: '2026-10-01', lockAfterEnd },
   });
 
-  it.fails('iPhone: a gym that locks after its plan ended locks the extras', async () => {
+  it('iPhone: a gym that locks after its plan ended locks the extras', async () => {
     const accessOf = (await import('@/plan/memberPlan')).accessOf as unknown as A;
     const a = accessOf(gym(true), TODAY, false, true, true);
     expect(a.all).toBe(false);
@@ -177,7 +178,7 @@ describe('R-716 the iPhone lock pop-up: the gym, one Close, never Plus or a call
   type F = (feature: string, iphone: boolean, gymName: string | null, have?: number | null) => Sheet;
   const FEATURES = ['olderCharts', 'weightSuggestions', 'calculators', 'ownExercises'] as const;
 
-  it.fails('iPhone: names the gym plan, keeps what was logged, no Plus, no price, no pay words', async () => {
+  it('iPhone: names the gym plan, keeps what was logged, no Plus, no price, no pay words', async () => {
     const lockedSheet = (await import('@/plan/planWords') as unknown as { lockedSheet: F }).lockedSheet;
     for (const f of FEATURES) {
       const s = lockedSheet(f, true, 'Iron Temple', 9);
@@ -192,14 +193,14 @@ describe('R-716 the iPhone lock pop-up: the gym, one Close, never Plus or a call
     expect(lockedSheet('ownExercises', true, 'Iron Temple', 9).body).toContain('"Close" keeps what you typed.');
   });
 
-  it.fails('iPhone: no gym name shows no blank', async () => {
+  it('iPhone: no gym name shows no blank', async () => {
     const lockedSheet = (await import('@/plan/planWords') as unknown as { lockedSheet: F }).lockedSheet;
     const s = lockedSheet('calculators', true, null);
     expect(s.body).toContain('Your gym plan has ended.');
     expect(s.body).not.toMatch(/at\s+has|undefined|null/);
   });
 
-  it.fails('Android: the pop-up is exactly as today', async () => {
+  it('Android: the pop-up is exactly as today', async () => {
     const w = await import('@/plan/planWords');
     const lockedSheet = (w as unknown as { lockedSheet: F }).lockedSheet;
     for (const f of FEATURES) {
@@ -208,13 +209,13 @@ describe('R-716 the iPhone lock pop-up: the gym, one Close, never Plus or a call
     }
   });
 
-  it.fails('the locked suggested-weight line: iPhone names the gym plan, Android as today', async () => {
+  it('the locked suggested-weight line: iPhone names the gym plan, Android as today', async () => {
     const w = await import('@/plan/planWords') as unknown as { suggestionLockedLine: (iphone: boolean) => string; SUGGESTION_LOCKED_LINE: string };
     expect(w.suggestionLockedLine(true)).toBe('Suggested weight and reps ended with your gym plan');
     expect(w.suggestionLockedLine(false)).toBe(w.SUGGESTION_LOCKED_LINE);
   });
 
-  it.fails('every locked place goes through the one sheet; on iPhone it is a notice with Close only', () => {
+  it('every locked place goes through the one sheet; on iPhone it is a notice with Close only', () => {
     const locked = read('plan/locked.ts');
     expect(locked).toContain('lockedSheet(');
     expect(locked).toContain('onIphone()');
@@ -224,7 +225,7 @@ describe('R-716 the iPhone lock pop-up: the gym, one Close, never Plus or a call
     expect(card).not.toContain('SUGGESTION_LOCKED_LINE');
   });
 
-  it.fails('one-rep-max opened while locked on iPhone never lands on the closed Plus page', () => {
+  it('one-rep-max opened while locked on iPhone never lands on the closed Plus page', () => {
     const src = read('app/one-rep-max.tsx');
     expect(src).toContain('onIphone()');
     expect(src).toContain('explainLocked(');
@@ -233,14 +234,14 @@ describe('R-716 the iPhone lock pop-up: the gym, one Close, never Plus or a call
 });
 
 describe('R-716 edge swipe on the import screen', () => {
-  it.fails('off while the import writes and in the routine steps; on everywhere else', async () => {
+  it('off while the import writes and in the routine steps; on everywhere else', async () => {
     const { importSwipeAllowed } = (await import('@/lib/swipeBack')) as unknown as { importSwipeAllowed: (p: string) => boolean };
     expect(importSwipeAllowed('importing')).toBe(false);
     expect(importSwipeAllowed('routines')).toBe(false);
     for (const p of ['idle', 'preview', 'done', 'undone']) expect(importSwipeAllowed(p), p).toBe(true);
   });
 
-  it.fails('the import screen sets the swipe from its phase', () => {
+  it('the import screen sets the swipe from its phase', () => {
     const src = read('app/import/index.tsx');
     expect(src).toContain('importSwipeAllowed(phase)');
     expect(src).toContain('gestureEnabled');

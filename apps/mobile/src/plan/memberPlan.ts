@@ -198,6 +198,8 @@ export function plusRowShown(why: MemberAccess['why'], iphone: boolean): boolean
  * Who gets what, for this blob on `realToday` (a QA build's made-up today wins there). PURE.
  * R-715: on iPhone the free month and the free part answer 'off' (everything open, no count-down, no pop-up),
  * because nothing can be bought there yet. Gym, staff and an earlier purchase answer as on Android.
+ * R-716: a gym plan that ended at a gym that locks the extras ('free' with gymEnded) stays locked on iPhone too,
+ * exactly as on Android; the gym asked for it, and it does not depend on a purchase.
  */
 export function accessOf(
   b: PlanBlob,
@@ -207,7 +209,7 @@ export function accessOf(
   iphone: boolean = false,
 ): MemberAccess {
   const a = accessOnAndroid(b, realToday, qaBuild, gateOn);
-  if (iphone && (a.why === 'trial' || a.why === 'free')) return { all: true, why: 'off' };
+  if (iphone && (a.why === 'trial' || (a.why === 'free' && !a.gymEnded))) return { all: true, why: 'off' };
   return a;
 }
 

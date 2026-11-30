@@ -86,6 +86,7 @@ export function InputBar({
   const pulse = useSharedValue(1);
   const micStyle = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }] }));
 
+  // R-716: If the AI coach comes back, update the iPhone microphone text in app.json to include voice typing.
   const showMic = micEnabled && voice.available;
   const micActive = micHeld || voice.listening;
 

@@ -10,7 +10,21 @@
     "backgroundColor": "#07080C",
     "ios": {
       "bundleIdentifier": "com.mettleup.app",
-      "supportsTablet": false
+      "supportsTablet": false,
+      "associatedDomains": ["applinks:app.mettleup.fit", "applinks:forgeai.aakashpahuja.in"],
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSPhotoLibraryAddUsageDescription": "MettleUp adds a picture or video to your photos only when you choose \"Save Image\" or \"Save Video\" in the share menu."
+      },
+      "privacyManifests": {
+        "NSPrivacyTracking": false,
+        "NSPrivacyAccessedAPITypes": [
+          { "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults", "NSPrivacyAccessedAPITypeReasons": ["CA92.1"] },
+          { "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp", "NSPrivacyAccessedAPITypeReasons": ["0A2A.1", "3B52.1", "C617.1"] },
+          { "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryDiskSpace", "NSPrivacyAccessedAPITypeReasons": ["E174.1", "85F4.1"] },
+          { "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime", "NSPrivacyAccessedAPITypeReasons": ["35F9.1"] }
+        ]
+      }
     },
     "android": {
       "package": "com.mettleup.app",
@@ -84,6 +98,7 @@
             "extraProguardRules": "-keep class expo.modules.adapters.react.apploader.** { *; } -keepnames class * implements expo.modules.apploader.HeadlessAppLoader"
           },
           "ios": {
+            "deploymentTarget": "18.0",
             "extraPods": [
               { "name": "GoogleUtilities", "modular_headers": true },
               { "name": "RecaptchaInterop", "modular_headers": true }
@@ -94,22 +109,24 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "MettleUp uses your photos so the AI coach can estimate nutrition from meal pictures.",
-          "cameraPermission": "MettleUp uses the camera so you can snap a meal for instant nutrition estimates."
+          "photosPermission": "MettleUp opens your photos only when you choose a photo or video to add to the app, such as a progress photo, your profile photo, or a video of your own exercise.",
+          "cameraPermission": "MettleUp uses your camera when you scan your gym's QR poster to join or check in. You can also use the camera to take a photo or video in the app, such as a progress photo, a profile photo, or a video of your own exercise.",
+          "microphonePermission": "MettleUp uses your microphone only while you record a voice message after you tap \"Speak\" in \"Help and feedback\", or the sound of a video of your own exercise."
         }
       ],
       [
         "expo-speech-recognition",
         {
-          "microphonePermission": "MettleUp uses the microphone so you can talk to your AI coach.",
-          "speechRecognitionPermission": "MettleUp uses speech recognition so you can log workouts and meals by voice."
+          "microphonePermission": "MettleUp uses your microphone only while you record a voice message after you tap \"Speak\" in \"Help and feedback\", or the sound of a video of your own exercise.",
+          "speechRecognitionPermission": "MettleUp uses speech recognition to turn your voice into text only when you tap a microphone button in a text box."
         }
       ],
       "expo-sqlite",
       [
         "expo-secure-store",
         {
-          "configureAndroidBackup": false
+          "configureAndroidBackup": false,
+          "faceIDPermission": false
         }
       ],
       "./plugins/backup-rules/withBackupRules.js",
@@ -118,7 +135,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "MettleUp uses the microphone only when you tap Speak to send us feedback."
+          "microphonePermission": "MettleUp uses your microphone only while you record a voice message after you tap \"Speak\" in \"Help and feedback\", or the sound of a video of your own exercise."
         }
       ],
       [

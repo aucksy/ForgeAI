@@ -20,7 +20,8 @@ import { useRouter } from 'expo-router';
 
 import { explainLocked } from '@/plan/locked';
 import { canUseNow, useMemberAccess } from '@/plan/memberPlanStore';
-import { SUGGESTION_LOCKED_LINE } from '@/plan/planWords';
+import { suggestionLockedLine } from '@/plan/planWords';
+import { onIphone } from '@/lib/onIphone';
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PixelRatio, Pressable, Text, TextInput, View } from 'react-native';
 import type { LayoutChangeEvent, TextInput as TextInputType } from 'react-native';
@@ -901,12 +902,12 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
         <Pressable
           onPress={() => void explainLocked('weightSuggestions', () => router.push('/plus'))}
           accessibilityRole="button"
-          accessibilityLabel={SUGGESTION_LOCKED_LINE}
+          accessibilityLabel={suggestionLockedLine(onIphone())}
           hitSlop={8}
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 32, paddingHorizontal: space.xs, opacity: pressed ? 0.6 : 1 })}
         >
           <Icon name="target" size={14} color={color.inkMuted} />
-          <Text style={{ flex: 1, fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkMuted }}>{SUGGESTION_LOCKED_LINE}</Text>
+          <Text style={{ flex: 1, fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkMuted }}>{suggestionLockedLine(onIphone())}</Text>
         </Pressable>
       ) : null}
       {/* R-65 / R-73: the live kg line now sits in the Target box above (green by `lineGreen`). A plan with
