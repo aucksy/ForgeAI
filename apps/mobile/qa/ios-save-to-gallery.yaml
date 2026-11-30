@@ -168,11 +168,17 @@ appId: com.mettleup.app
     visible: '(?i)^save image$'
     timeout: 45000
 - takeScreenshot: ios-23-share-menu
-- tapOn: '(?i)^save image$'
+# Tap "Save Image" by its place, not its text. Run 46459442317: the text tap landed off the button and
+# the iPhone closed the list with nothing saved (simulator log: "did complete activity:(null)
+# (success=NO)"); the share list is drawn by another process that reports its rows at the wrong size
+# ("Screen size {440, 956} not recognized, falling back to 4.7 inch iPhone specs"). The point is the
+# Save Image button's centre on this run's iPhone (ios-23-share-menu: 513, 2567 of 1320 x 2868).
+- tapOn:
+    point: "39%, 89%"
 # ---------------------------------------------------------------- 6. the iPhone asks to add to photos (our line)
-# Optional: in run 46405001285 the iPhone saved through the share list's "Save Image" without asking
-# (the share list saves for the app) and MettleUp went straight back to the photo. If the question does
-# show, it carries our line; photograph whatever is on screen, then answer it.
+# Optional wait: runs 46405001285 and 46459442317 showed no question, but there the text tap had closed
+# the list without saving (see above), so they prove nothing about the question. If it shows, it carries
+# our line; photograph whatever is on screen, then answer it. ios-27 shows whether the copy landed.
 # in-view: the iPhone's own question is a pop-up in the middle of the screen.
 - extendedWaitUntil:
     visible: '(?i).*add to your photos.*|MettleUp adds a picture or video to your photos.*'
