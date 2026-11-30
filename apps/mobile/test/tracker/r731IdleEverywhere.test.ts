@@ -90,9 +90,6 @@ function live(patch: Record<string, unknown>): void {
     pastLog: false,
     easyWeek: false,
     exercises: [],
-    pausedAuto: false,
-    autoSpan: null,
-    countedUntil: null,
     ...NO_PAUSE,
     ...patch,
   } as never);
