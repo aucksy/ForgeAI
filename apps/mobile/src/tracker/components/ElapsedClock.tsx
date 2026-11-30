@@ -13,7 +13,7 @@
  * Source: https://help.hevyapp.com/hc/en-us/articles/34513981310615-How-to-I-adjust-duration-and-pause-a-workout
  */
 import { memo, useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 
 import { color, radius, space, type } from '@/theme/tokens';
 
@@ -53,6 +53,8 @@ export const ElapsedClock = memo(function ElapsedClock({
   caption?: boolean;
 }) {
   const elapsed = useElapsed(startedAt, pause);
+  // R-705 (19g): Android fits a shrink-to-fit text once; keyed on the window width, the words fit again after a turn.
+  const { width: winW } = useWindowDimensions();
   const paused = pause.pausedAt != null;
   return (
     <Pressable
@@ -74,13 +76,14 @@ export const ElapsedClock = memo(function ElapsedClock({
       })}
     >
       {caption ? (
-        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ fontFamily: type.mono, fontSize: type.size.caption, color: color.inkMuted }}>
+        <Text key={winW} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ fontFamily: type.mono, fontSize: type.size.caption, color: color.inkMuted }}>
           WORKOUT DURATION
         </Text>
       ) : null}
       {/* R-705 (19g): past an hour at large text in a narrow window, the digits shrink to fit instead of ending in "..."; the paused badge keeps its size. */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexShrink: 1, minWidth: 0 }}>
         <Text
+          key={winW}
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.6}

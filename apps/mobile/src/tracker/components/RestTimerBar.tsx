@@ -22,6 +22,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 
 import { MachineInUse, machineName, type InUseExercise } from './MachineInUse';
+import { restBarStacked } from '../lib/narrowWindow';
 import { POPUP_EXIT_MS, inUseAutoOn, inUseAutoStep, inUseClockHint, inUseHasOpenWorkingSet, inUseKit, inUseSetLines, setPopupUp } from '../lib/inUse';
 
 import { ConfirmSheet, Icon } from '@/components/ui';
@@ -180,6 +181,9 @@ export function RestTimerBar() {
   const askingRef = useRef(false);
   askingRef.current = checks.asking;
   const [inUse, setInUse] = useState(false);
+  /** R-705 (19g): the bar's measured width; too narrow for the countdown between the pills = the stacked bar. */
+  const [barW, setBarW] = useState(0);
+  const stacked = restBarStacked(barW);
   /** R-357: In use is due to open by itself, once no set pop-up is on screen. */
   const [autoPending, setAutoPending] = useState(false);
   // R-346 (owner, 5 Nov 2026): the In use screen shows the watch's rest lines, from the very row the
@@ -268,9 +272,32 @@ export function RestTimerBar() {
     setTimeout(() => setInUse(true), 0);
   };
 
+  // Backlog (21 Oct): tapping the clock shows "Machine in use" full screen (MachineInUse).
+  const clock = (
+    <Pressable
+      onPress={openInUse}
+      accessibilityRole="button"
+      accessibilityLabel={`Rest, ${remaining} seconds left. Show machine in use`}
+      accessibilityHint={inUseClockHint(autoInUse, kit)}
+      style={stacked ? { minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.sm } : { flex: 1, minWidth: 0, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}
+    >
+      <Text
+        accessible={false}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.5}
+        style={{ fontFamily: type.monoBold, fontSize: type.size.h3, color: color.ink, textAlign: 'center' }}
+      >
+        <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary }}>Resting </Text>
+        {fmtClock(remaining)}
+      </Text>
+    </Pressable>
+  );
+
   return (
     <View style={{ marginBottom: space.sm }}>
       <View
+        onLayout={(e) => setBarW(Math.round(e.nativeEvent.layout.width))}
         style={{
           borderRadius: radius.lg,
           backgroundColor: color.surfaceRaised,
@@ -290,27 +317,13 @@ export function RestTimerBar() {
             picker's own option, which phone tests tap by that text).
             R-637 G5 (f, feel review 30 Nov 2026): the card's setting "Rest 0:30" and this countdown "Rest 0:11"
             read alike. The countdown now says "Resting 0:11" (as In use says "Resting · back in"). */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm }}>
+        {/* R-705 (19g, run 46353334825): forced sideways the bar is ~211 dp wide, and the countdown between the
+            pills got 0 dp and vanished. A bar that narrow stacks: the countdown on its own line, the three pills
+            under it. The "In use opens after each set" line gives way to it there (no room for both; still spoken). */}
+        {stacked ? clock : null}
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, padding: space.sm, paddingTop: stacked ? 0 : space.sm }}>
           <TimerBtn label="−15" a11y="15 seconds less" onPress={() => addSec(-15)} />
-          {/* Backlog (21 Oct): tapping the clock shows "Machine in use" full screen (MachineInUse). */}
-          <Pressable
-            onPress={openInUse}
-            accessibilityRole="button"
-            accessibilityLabel={`Rest, ${remaining} seconds left. Show machine in use`}
-            accessibilityHint={inUseClockHint(autoInUse, kit)}
-            style={{ flex: 1, minWidth: 0, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}
-          >
-            <Text
-              accessible={false}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.5}
-              style={{ fontFamily: type.monoBold, fontSize: type.size.h3, color: color.ink, textAlign: 'center' }}
-            >
-              <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary }}>Resting </Text>
-              {fmtClock(remaining)}
-            </Text>
-          </Pressable>
+          {stacked ? null : clock}
           <TimerBtn label="+15" a11y="15 seconds more" onPress={() => addSec(15)} />
           <TimerBtn label="Skip" a11y="Skip rest" onPress={() => skip()} />
         </View>
@@ -320,19 +333,22 @@ export function RestTimerBar() {
             "Tap to show In use" or "In use opens after each set".
             R-637 G5 (f, feel review 30 Nov 2026): squeezed between the buttons it shrank until it could not be
             read. It now has the bar's full width under the buttons, at the normal small-text size, never shrunk;
-            it wraps to a second line rather than shrink. A tap on it does what a tap on the clock does. */}
-        <Pressable
-          onPress={openInUse}
-          accessible={false}
-          style={{ paddingHorizontal: space.md, paddingBottom: space.sm, marginTop: -space.xs }}
-        >
-          <Text
-            numberOfLines={2}
-            style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: autoInUse ? color.inkSecondary : color.accent, textAlign: 'center' }}
+            it wraps to a second line rather than shrink. A tap on it does what a tap on the clock does.
+            R-705 (19g): the one exception is the stacked bar above, where the countdown takes this line. */}
+        {stacked ? null : (
+          <Pressable
+            onPress={openInUse}
+            accessible={false}
+            style={{ paddingHorizontal: space.md, paddingBottom: space.sm, marginTop: -space.xs }}
           >
-            {inUseClockHint(autoInUse, kit)}
-          </Text>
-        </Pressable>
+            <Text
+              numberOfLines={2}
+              style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: autoInUse ? color.inkSecondary : color.accent, textAlign: 'center' }}
+            >
+              {inUseClockHint(autoInUse, kit)}
+            </Text>
+          </Pressable>
+        )}
       </View>
       {checks.alertsOff ? (
         <Pressable

@@ -17,7 +17,7 @@ import { describe, expect, it } from 'vitest';
 
 import * as layout from '@/tracker/components/setRowLayout';
 import * as live from '@/tracker/services/liveTotal';
-import { buttonLabel } from '@/tracker/lib/narrowWindow';
+import { buttonLabel, headerScrolls, restBarStacked } from '@/tracker/lib/narrowWindow';
 import { LOG_TYPES, hasDistance, hasReps, hasTime, hasWeight, type LogType } from '@/tracker/engine/logTypes';
 
 const SRC = join(__dirname, '..', '..', 'src');
@@ -135,4 +135,52 @@ describe('R-705 19a + 19c: the total line and the clock caption', () => {
     expect(src.match(/flexShrink: 0/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
     expect(read('tracker/components/ElapsedClock.tsx')).toMatch(/adjustsFontSizeToFit/);
   });
+});
+
+describe('R-705 19g: the rest bar and the column heads in a narrow window', () => {
+  // Phone runs 46353334825 (text 2.0) and 46353337796 (text 1.0): forced sideways the rest countdown got 0 dp and
+  // vanished (211 dp bar) or shrank past reading (251 dp bar), and the column heads kept their upright fit ("PREVIO"
+  // cut, KG and REPS tiny): Android fits a shrink-to-fit text once and keeps that size after the window changes.
+  it('forced sideways the rest bar stacks: the countdown gets its own line', () => {
+    expect(restBarStacked(211)).toBe(true);
+    expect(restBarStacked(251)).toBe(true);
+  });
+
+  it('upright phones keep the one-row bar; an unmeasured bar too', () => {
+    for (const phone of [320, 340, 360, 393, 411]) expect(restBarStacked(phone - 40), `${phone}`).toBe(false);
+    expect(restBarStacked(0)).toBe(false);
+  });
+
+  it('the bar measures itself and stacks only when narrow; the countdown is drawn once', () => {
+    const src = read('tracker/components/RestTimerBar.tsx');
+    expect(src).toMatch(/restBarStacked\(barW\)/);
+    expect(src).toMatch(/\{stacked \? clock : null\}/);
+    expect(src).toMatch(/\{stacked \? null : clock\}/);
+  });
+
+  it('a short window (forced sideways: 360 and 411 dp tall) lets the clock and total scroll with the list', () => {
+    expect(headerScrolls(360)).toBe(true);
+    expect(headerScrolls(411)).toBe(true);
+    for (const h of [568, 640, 732, 800, 915]) expect(headerScrolls(h), `${h}`).toBe(false);
+    expect(headerScrolls(0)).toBe(false);
+  });
+
+  it('the screen draws the header once: above the list, or as its first item in a short window', () => {
+    const src = read('app/session/active.tsx');
+    expect(src).toMatch(/const headerInList = headerScrolls\(winH\)/);
+    expect(src).toMatch(/\{headerInList \? null : header\}/);
+    expect(src).toMatch(/\{headerInList \? header : null\}/);
+  });
+
+  it('every shrink-to-fit text on the workout screen is keyed on its width, so it fits again after a turn', () => {
+    const card = read('tracker/components/ExerciseLogCard.tsx');
+    expect(card).toMatch(/key=\{`\$\{rowLayout\.setW\}:\$\{rowLayout\.prevW\}:\$\{rowLayout\.inputW\}`\}/);
+    const row = read('tracker/components/SetRow.tsx');
+    expect(row).toMatch(/key=\{L\.inputW\} numberOfLines=\{1\} adjustsFontSizeToFit/);
+    expect(row).toMatch(/key=\{prevW\} numberOfLines=\{2\} adjustsFontSizeToFit/);
+    expect(row).toMatch(/key=\{L\.rpeW\} numberOfLines=\{1\} adjustsFontSizeToFit/);
+    const clock = read('tracker/components/ElapsedClock.tsx');
+    expect(clock.match(/key=\{winW\}/g)?.length).toBe(2);
+  });
+});
 });

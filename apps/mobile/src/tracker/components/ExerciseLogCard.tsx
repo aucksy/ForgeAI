@@ -919,8 +919,14 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
       {/* the set table; on a phone under 400 dp it reaches into the card's padding (rowLayout.bleed) */}
       <View style={{ gap: space.sm, marginHorizontal: -rowLayout.bleed }}>
         {/* column header — the words say what to type ("KG EACH" = one dumbbell); the same widths
-            and gaps as the set rows (useRowLayout). Two lines rather than cut off at a large text size. */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: rowLayout.gap, paddingHorizontal: rowLayout.padX }}>
+            and gaps as the set rows (useRowLayout). Two lines rather than cut off at a large text size.
+            R-705 (19g, run 46353337796): Android fits a shrink-to-fit text once, so after the phone turned the
+            heads kept their upright sizes ("PREVIO" cut at full size, KG and REPS tiny). The key redraws them
+            whenever the columns change width, so they fit again. */}
+        <View
+          key={`${rowLayout.setW}:${rowLayout.prevW}:${rowLayout.inputW}`}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: rowLayout.gap, paddingHorizontal: rowLayout.padX }}
+        >
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[colHead(), { width: rowLayout.setW, textAlign: 'center' }]}>
             SET
           </Text>

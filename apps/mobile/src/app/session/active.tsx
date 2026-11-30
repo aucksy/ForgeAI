@@ -28,7 +28,7 @@ import { WatchStartCard } from '@/tracker/components/WatchStartCard';
 import { ElapsedClock } from '@/tracker/components/ElapsedClock';
 import { LiveTotal } from '@/tracker/components/LiveTotal';
 import { liveTotalDateISO, liveTotalShowsFor } from '@/tracker/services/liveTotal';
-import { buttonLabel } from '@/tracker/lib/narrowWindow';
+import { buttonLabel, headerScrolls } from '@/tracker/lib/narrowWindow';
 import { EntryBar, useEntryBar } from '@/tracker/components/EntryBar';
 import { DragList, type DragWrap } from '@/tracker/components/DragList';
 import { ExerciseLogCard } from '@/tracker/components/ExerciseLogCard';
@@ -269,7 +269,20 @@ export default function ActiveWorkoutScreen() {
   const [dragPad, setDragPad] = useState({ top: 0, bottom: 0 });
   // R-705 (19g): the bottom bar's measured width, so Finish keeps one line in a narrow window.
   const [barW, setBarW] = useState(0);
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, height: winH } = useWindowDimensions();
+  // R-705 (19g): in a short window (the phone forced sideways) the clock and total scroll with the list, so the
+  // sets keep the room. On the switch the list moves by the header's height: the member still sees the same set.
+  const headerInList = headerScrolls(winH);
+  const headerH = useRef(0);
+  const wasInList = useRef(headerInList);
+  useEffect(() => {
+    if (wasInList.current === headerInList) return;
+    wasInList.current = headerInList;
+    const dy = headerH.current > 0 ? headerH.current + space.md : 0;
+    if (!dy) return;
+    const y = Math.max(0, scrollY.current + (headerInList ? dy : -dy));
+    requestAnimationFrame(() => scrollRef.current?.scrollTo({ y, animated: false }));
+  }, [headerInList]);
   const viewH = useRef(0);
   const fixLift = useCallback(() => {
     const l = lift.current;
@@ -590,8 +603,13 @@ export default function ActiveWorkoutScreen() {
   // workout ("0m 00s", Add exercise, Discard) on the way out.
   if (!active && leaving.current) return <Screen scroll={false}>{null}</Screen>;
 
-  return (
-    <Screen scroll={false}>
+  // R-705 (19g): the clock row and the running total, one block: above the list, or its first item in a short window.
+  const header = (
+    <View
+      onLayout={(e) => {
+        headerH.current = e.nativeEvent.layout.height;
+      }}
+    >
       {/* header */}
       <View
         style={{
@@ -645,6 +663,12 @@ export default function ActiveWorkoutScreen() {
       </View>
       {/* R-688 (F225): the running total, as Hevy (kg lifted and sets of the working sets Save keeps). */}
       <LiveTotal exercises={exercises} dateISO={liveTotalDateISO(startedAt ?? Date.now(), editDateISO)} correcting={isEditing} />
+    </View>
+  );
+
+  return (
+    <Screen scroll={false}>
+      {headerInList ? null : header}
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -668,6 +692,7 @@ export default function ActiveWorkoutScreen() {
             if (l && l.desired != null) dragShift.value = y - l.desired;
           }}
         >
+          {headerInList ? header : null}
           {isEditing ? (
             <EditSessionHeader
               title={pastLog ? 'Logging a past workout' : 'Editing a saved workout'}

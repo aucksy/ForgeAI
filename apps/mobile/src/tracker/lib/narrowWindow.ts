@@ -1,5 +1,6 @@
 /**
- * R-705 (approval item 19g, 30 Nov 2026): the workout screen's big button in a narrow window. PURE.
+ * R-705 (approval item 19g, 30 Nov 2026): the workout screen's big button, rest bar and header in a narrow or short
+ * window. PURE.
  *
  * With the phone forced sideways (Android's big-screen mode overrides the app's upright request) the app gets a
  * 252 dp window and "Finish workout" wrapped onto two lines (75 dp high instead of 54). The shared button is not
@@ -21,6 +22,33 @@ const SHORT: Readonly<Record<string, string>> = {
   'Save changes': 'Save',
   'Tick a set to finish': 'Tick a set',
 };
+
+/**
+ * The rest bar in a narrow window. Its row is [−15] [Resting 0:20] [+15] [Skip]: three 58 dp pills, three 8 dp
+ * gaps and 8 dp padding each side take 214 dp, and the countdown gets what is left. Forced sideways the bar is
+ * about 211 dp wide, so the countdown got nothing and vanished (R-705 run 46353334825). Below this much room the
+ * bar stacks instead: the countdown on its own line above the three pills.
+ */
+const REST_ROW_FIXED = 3 * 58 + 3 * 8 + 2 * 8;
+/** "Resting 1:48" at half size, the least its shrink-to-fit allows, is about 48 dp at text 1.0; kept a little wide. */
+const REST_CLOCK_MIN = 64;
+
+/** True when the rest bar, `barWidth` dp wide, has no room for its countdown between the pills. Unmeasured (0) = false. PURE. */
+export function restBarStacked(barWidth: number): boolean {
+  return barWidth > 0 && barWidth - REST_ROW_FIXED < REST_CLOCK_MIN;
+}
+
+/**
+ * A short window: below this height the workout screen's clock and total scroll with the list. Forced sideways
+ * at the largest text (a 360 dp tall window) the fixed header, rest bar and Finish took all of it and the list got
+ * no height at all (R-705 run 46353334825). Upright phones are 560 dp tall or more, so they never get here.
+ */
+const SHORT_WINDOW_DP = 480;
+
+/** True when a window `winH` dp tall is too short to pin the header above the list. Unmeasured (0) = false. PURE. */
+export function headerScrolls(winH: number): boolean {
+  return winH > 0 && winH < SHORT_WINDOW_DP;
+}
 
 /**
  * The words for the button: the long ones when they fit on one line in a bar `barWidth` dp wide at text size

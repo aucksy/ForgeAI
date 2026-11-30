@@ -27,11 +27,11 @@
     "apps/mobile/src/tracker/components/LiveTotal.tsx",
     "apps/mobile/src/tracker/components/ElapsedClock.tsx",
     "apps/mobile/src/tracker/services/liveTotal.ts (one new pure function: does the line show)",
-    "apps/mobile/src/app/session/active.tsx (the header row, the caption switch, the Finish label)",
+    "apps/mobile/src/app/session/active.tsx (the header row, the caption switch, the Finish label, the header scrolling with the list in a short window)",
     "apps/mobile/src/tracker/lib/narrowWindow.ts (new, pure)",
     "apps/mobile/src/tracker/components/setRowLayout.ts (the narrow rule only)",
-    "apps/mobile/src/tracker/components/SetRow.tsx (PREVIOUS cell shown only when the layout keeps it)",
-    "apps/mobile/src/tracker/components/ExerciseLogCard.tsx (the column header's PREVIOUS only)",
+    "apps/mobile/src/tracker/components/SetRow.tsx (PREVIOUS cell shown only when the layout keeps it; its shrink-to-fit texts keyed on their widths)",
+    "apps/mobile/src/tracker/components/ExerciseLogCard.tsx (the column header: PREVIOUS only when kept, the row keyed on the column widths)",
     "apps/mobile/src/tracker/components/FinishSheet.tsx (its Finish button label only: same wrap, same family)",
     "apps/mobile/test/tracker/r705NarrowWindow.test.ts (new)",
     "apps/mobile/qa/uat-rel-r705-narrow.yaml (new)",
@@ -40,6 +40,7 @@
     "scripts/ci/qa_shards.py (u705 in a shard)",
     "apps/mobile/qa/uat-rel-r705-finish.yaml (new)",
     "apps/mobile/qa/uat-rel-r705-picker.yaml (new)",
+    "apps/mobile/src/tracker/components/RestTimerBar.tsx (the bar stacks its countdown above the buttons when too narrow)",
     "docs/changes/R-705.json",
     "docs/changes/R-688.json (only the u673 cause line, if found)"
   ],
@@ -102,7 +103,8 @@
   "gate_log": [
     "30 Nov ~08:45 IST: G0 and G1 written (A 3 / B 0 / C 1: wide tablet rows written down).",
     "30 Nov: G3 tests first committed (4e946ae49). G4 built; Finish sheet button added as sibling 6; phone part u705 added.",
-    "30 Nov: scroll lint fixed (698761e35). Code review (code-review skill, high, a helper that did not write the code): no blocking bug; fixed 3 (the clock's digits shrink instead of '...' past an hour at large text in a narrow window, with the paused badge kept whole; the checker fails when a sideways workout tree holds no box or no Finish; Back pressed only when the sheet opened); wrote down 3 (the header shrinks ~13 dp at the first tick at text 1.6+, the total line's 2nd line moves the list at text 1.5+ on 320-340 dp phones, a planned workout sideways shows the target, not last time, in the grey hints); 1 kept as designed ('Tick a set to finish' shortens at large text only when it would wrap); 1 nit left (SET cell touch area 40 dp sideways)."
+    "30 Nov: scroll lint fixed (698761e35). Code review (code-review skill, high, a helper that did not write the code): no blocking bug; fixed 3 (the clock's digits shrink instead of '...' past an hour at large text in a narrow window, with the paused badge kept whole; the checker fails when a sideways workout tree holds no box or no Finish; Back pressed only when the sheet opened); wrote down 3 (the header shrinks ~13 dp at the first tick at text 1.6+, the total line's 2nd line moves the list at text 1.5+ on 320-340 dp phones, a planned workout sideways shows the target, not last time, in the grey hints); 1 kept as designed ('Tick a set to finish' shortens at large text only when it would wrap); 1 nit left (SET cell touch area 40 dp sideways).",
+    "30 Nov: phone runs on a980b055b. Text 1.0 (46353337796) passed but its pictures showed, sideways: the rest countdown shrunk past reading (37 dp of room) and the column heads kept their upright fit ('PREVIO' cut, KG and REPS tiny). Text 2.0 (46353334825) failed: the rest countdown got 0 dp and vanished, and the fixed header + rest bar + Finish filled the 360 dp window so the list had no height (no KG/REPS box). Cause, by family: (1) Android fits a shrink-to-fit text once and keeps that size after the window changes, so every such text on the workout screen (column heads, grey hints, PREVIOUS numbers, RPE, the clock) is now keyed on its width and fits again after a turn; (2) the rest bar stacks its countdown on its own line above the 3 buttons when the room beside them is under 64 dp; (3) in a window under 480 dp tall the clock and total scroll with the list instead of staying pinned, and on the switch the list moves by the header's height so the same set stays in view. Upright phones (560 dp tall or more, bars 280 dp or wider) are unchanged."
   ],
   "escapes": []
 }

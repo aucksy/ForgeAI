@@ -461,7 +461,8 @@ export const SetRow = memo(function SetRow({
       />
       {p.value === '' ? (
         <View pointerEvents="none" style={hintWrap} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={hintStyle()}>
+          {/* R-705 (19g): keyed on the box width so Android fits the hint again after the window changes. */}
+          <Text key={L.inputW} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={hintStyle()}>
             {p.hint}
           </Text>
         </View>
@@ -547,7 +548,7 @@ export const SetRow = memo(function SetRow({
               narrow window (the phone forced sideways); the boxes' grey hints still show last time's numbers, or the plan's target. */}
           {L.prevCell ? (
             <View style={{ width: prevW, marginHorizontal: L.prevGap - L.gap, justifyContent: 'center' }}>
-              <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} style={prevStyle()}>
+              <Text key={prevW} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} style={prevStyle()}>
                 {prevMain}
               </Text>
               {prevRpe ? (
@@ -673,7 +674,7 @@ export const SetRow = memo(function SetRow({
               accessibilityLabel={set.rpe != null ? `${who} RPE ${trimNum(set.rpe)}. Change` : `Add RPE for ${who}`}
               style={{ width: L.rpeW, height: SET_ROW.height, alignItems: 'center', justifyContent: 'center' }}
             >
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontFamily: type.monoBold, fontSize: type.size.sub, color: rpeColor(set.rpe) }}>
+              <Text key={L.rpeW} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontFamily: type.monoBold, fontSize: type.size.sub, color: rpeColor(set.rpe) }}>
                 {set.isWarmup ? '' : set.rpe != null ? trimNum(set.rpe) : '—'}
               </Text>
             </Pressable>
