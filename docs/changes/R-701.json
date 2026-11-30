@@ -50,8 +50,8 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Fix c43a6caf8: tracker/engine/bodyCheck.ts lastBefore now leaves out the chosen day's own weigh-in (one weigh-in is kept per day, so a save on that day replaces it), on Add measures and the Body history edit sheet alike. The six it.fails checks in r701WeighInTypo.test.ts became plain checks in the same commit. Phone flow phase3-d.yaml gained the R-701 block (765 kept today, then 76.5 saved with no question); e747a8937 marks its three waits as in view for the scroll lint. CI 46336785384 (c43a6caf8) failed only at the phone-test scroll lint; CI 46337148588 (e747a8937) green: mobile unit tests in default, Asia/Kolkata and America/New_York zones, scroll lint, dashboard tests."
     },
     "G5_review": {
       "done": false,
@@ -65,13 +65,13 @@
     },
     "G6_proven": {
       "done": false,
-      "evidence": "",
+      "evidence": "Red before: CI 46335697674 on 98eb49a50 (tests first), green with the six it.fails checks failing on the old rule as intended. Green after: CI 46337148588 on e747a8937, all 12 checks pass in three time zones. Phone: qa-device run 46340183099 (only=c,d, api 34, owner profile, head e376901f0 with the fix) succeeded; pictures read: 47h-r701-765-kept-today (History: Mon 30 Nov 765 kg after Keep it), 47i-r701-plus-76-5 (Add measures, Today, 76.5 typed), 47j-r701-fixed-on-plus (no question, History Mon 30 Nov 76.5 kg, chart back at 76.5, 765 gone). The flow also asserts no 'Keep it?' and no 'far below your last' after the 76.5 save. Earlier phone run 46336803521 (only=d) failed at the Treadmill Run check that needs part C's state, before the new block; rerun as c,d passed.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
-        "paired": ""
+        "life_events": "Owed to the main chat: the save is one tap on a form with no timer; turn, background and screen-off runs were not driven in this change.",
+        "regression_30d": "The existing 47d-47g weigh-in typo flow (765 question, Keep it, edit sheet fix to 76.5) still passes in run 46340183099; the workout set typo check uses its own rule and is untouched.",
+        "untested_neighbours": "Workout set typo check, dashboard and admin panel, watch, Health Connect and other measurements: none call bodyWeightTypo (family check in the test pins the two callers).",
+        "new_person": "Empty history: 80 gives no question, 800 asks 'not a usual body weight' (plain check).",
+        "paired": "Earlier day 27 Nov 765 fixed to 76.5 and the edit sheet moving an entry onto a day with 765 both give no question; yesterday's 765 kept still makes 76.5 today ask against 765."
       }
     },
     "G7_delivered": {
@@ -83,6 +83,13 @@
     {
       "time": "2026-11-30 ~07:10 IST",
       "gate": "G3",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    {
+      "time": "2026-11-30 ~08:40 IST",
+      "gate": "G4",
       "A": 0,
       "B": 0,
       "C": 0
