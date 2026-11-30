@@ -113,5 +113,80 @@ class RealFile(unittest.TestCase):
         self.assertLessEqual(len(lines), 6)
 
 
+ADMIN_NEWS = os.path.normpath(os.path.join(HERE, "..", "..", "apps", "dashboard", "src", "crm", "logic", "whatsNew.ts"))
+PROOF = "proof: { device: 'OPPO A78 (owner)', date: '2 Dec 2026', what: 'Rest is over rang with the screen off' }"
+FIX = "On some phones, gym messages made no sound. Now they do."
+
+
+def log_objs(version, objs):
+    """A WHATS_NEW_LOG with the given line objects, as source text."""
+    body = "\n".join(f"      {o}," for o in objs)
+    return (
+        "export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = provenLinesOnly(withStability([\n"
+        f"  {{\n    version: '{version}',\n    date: '1 Dec 2026',\n    lines: [\n{body}\n    ],\n  }},\n]));\n"
+    )
+
+
+class PhoneProof(unittest.TestCase):
+    """R-765 (A-62): a line about a fix for one kind of phone needs a real test on that kind of phone, recorded beside
+    it, before the release that carries it (Play's notes do not pass through the app's filter)."""
+
+    @unittest.expectedFailure
+    def test_which_lines_name_a_kind_of_phone(self):
+        for t in [FIX, "On OPPO and OnePlus phones the timer now rings.", "On iPhone, rest keeps time.",
+                  "Fixed on Android 14: the alarm rings.", "On phones that block alarms, rest now rings."]:
+            self.assertTrue(rc.names_phone_kind(t), t)
+        for t in ["Signing in with your phone number now also keeps your workouts safe.",
+                  "Have a Wear OS watch? Start a workout.", "On your watch, the workout stays open on your phone.",
+                  "Bar charts now show month names along the bottom."]:
+            self.assertFalse(rc.names_phone_kind(t), t)
+
+    @unittest.expectedFailure
+    def test_an_unproven_phone_fix_stops_the_release(self):
+        src = log_objs("1.0.0", [f"{{ text: '{FIX}', deviceFix: {{ on: 'OPPO and OnePlus phones' }} }}", "{ text: 'B.' }"])
+        p = rc.problems(src, "1.0.0", watch_changed=False)
+        self.assertTrue(any("real" in x and "OPPO" in x for x in p), p)
+
+    @unittest.expectedFailure
+    def test_a_phone_kind_line_with_no_tag_stops_the_release(self):
+        p = rc.problems(log_objs("1.0.0", ["{ text: 'On iPhone, rest keeps time.' }"]), "1.0.0", watch_changed=False)
+        self.assertTrue(any("deviceFix" in x for x in p), p)
+
+    def test_a_proven_phone_fix_passes(self):
+        src = log_objs("1.0.0", [f"{{ text: '{FIX}', deviceFix: {{ on: 'OPPO and OnePlus phones', {PROOF} }} }}"])
+        self.assertEqual(rc.problems(src, "1.0.0", watch_changed=False), [])
+
+    @unittest.expectedFailure
+    def test_a_proof_on_another_phone_or_without_year_or_test_fails(self):
+        for proof in ["proof: { device: 'Pixel 8 cloud emulator', date: '2 Dec 2026', what: 'rang' }",
+                      "proof: { device: 'OPPO A78', date: '2 Dec', what: 'rang' }",
+                      "proof: { device: 'OPPO A78', date: '2 Dec 2026', what: '' }"]:
+            src = log_objs("1.0.0", [f"{{ text: '{FIX}', deviceFix: {{ on: 'OPPO phones', {proof} }} }}"])
+            self.assertTrue(rc.problems(src, "1.0.0", watch_changed=False), proof)
+
+    def test_a_line_with_a_go_button_and_no_phone_words_is_untouched(self):
+        src = log_objs("1.0.0", ["{ text: 'Open it.', go: { label: 'Open Profile', href: '/profile' }, feature: true }"])
+        self.assertEqual(rc.problems(src, "1.0.0", watch_changed=False), [])
+
+
+class PhoneProofRealFiles(unittest.TestCase):
+    """The family guard on every push: in the member app AND the admin panel, every line naming a kind of phone
+    carries deviceFix (so the app's filter hides it until proven) and any proof is complete."""
+
+    @unittest.expectedFailure
+    def test_every_phone_kind_line_is_tagged_in_both_apps(self):
+        for path in (WHATS_NEW, ADMIN_NEWS):
+            with open(path, encoding="utf-8") as f:
+                src = f.read()
+            found = rc.untagged_phone_lines(src)
+            self.assertEqual(found, [], path)
+
+    @unittest.expectedFailure
+    def test_the_three_copies_of_the_phone_words_agree(self):
+        for path in (WHATS_NEW, ADMIN_NEWS):
+            with open(path, encoding="utf-8") as f:
+                self.assertEqual(rc.ts_phone_words(f.read()), rc.PHONE_KIND_WORDS, path)
+
+
 if __name__ == "__main__":
     unittest.main()
