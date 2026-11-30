@@ -1,0 +1,77 @@
+# iPhone only (R-720, 30 Nov 2026). Part 4 of 4, run by .github/workflows/ios.yml after
+# ios-rest-alert-closed.yaml (never by the Android QA scripts): the member said "Don't Allow" to
+# notifications. Fresh install with notifications denied -> demo data -> today's routine "Start" (if the
+# iPhone still asks, "Don't Allow" is tapped) -> tick set 1 -> the rest bar must say, once, that
+# notifications are off and the member won't hear the rest's end outside MettleUp, with "Turn on".
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+    permissions:
+      notifications: deny
+# in-view: the first screen just opened; its own words sit at the top.
+- extendedWaitUntil:
+    visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
+    timeout: 120000
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- extendedWaitUntil:
+    visible: "Get stronger every week|Start fresh|Welcome to MettleUp|Load demo data instead"
+    timeout: 60000
+    optional: true
+- runFlow: sub-other-ways.yaml
+- scrollUntilVisible:
+    element: "Load demo data instead"
+    timeout: 30000
+- tapOn: "Load demo data instead"
+- extendedWaitUntil:
+    visible: "(?i)load demo"
+    timeout: 15000
+- tapOn: "(?i)^load demo$"
+# in-view: the Workout tab just opened at its top, where this button sits.
+- extendedWaitUntil:
+    visible: "Start empty workout"
+    timeout: 90000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Start$"
+- tapOn: "^Start$"
+# launchApp already denied notifications, so the iPhone should not ask; if it does, the member says no.
+- tapOn:
+    text: "(?i)^don.t allow$"
+    optional: true
+# The simulator can pass that tap to the box under it and open the number pad (run 46402014826).
+- runFlow:
+    when:
+      visible: "^Done$"
+    commands:
+      - tapOn: "^Done$"
+- extendedWaitUntil:
+    visible: "Log a set to finish|Finish workout"
+    timeout: 30000
+# ---------------------------------------------------------------- set 1 ticked: the rest bar's line
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Mark .* complete'
+- tapOn:
+    text: 'Mark .* complete'
+    index: 0
+    waitToSettleTimeoutMs: 300
+- runFlow: sub-popup-gone.yaml
+- runFlow:
+    file: sub-ios-inuse-close.yaml
+- extendedWaitUntil:
+    visible: "Skip rest"
+    timeout: 10000
+# in-view: the rest bar sits pinned above "Finish workout"; the line is part of it (no scroll).
+- extendedWaitUntil:
+    visible: ".*Notifications are off.*"
+    timeout: 10000
+# in-view: the same pinned rest bar, nothing scrolled since.
+- assertVisible: ".*Notifications are off.*"
+- takeScreenshot: ios-34-rest-alerts-off
+# Not the Android words on iPhone.
+- assertNotVisible: ".*Alerts off.*"

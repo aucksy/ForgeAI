@@ -39,7 +39,7 @@
     "apps/mobile/app.json (iOS entitlement and the notification sound list only; R-716 edits other lines)",
     "apps/mobile/assets/sounds/forge_rest_quiet.wav (new silent file)",
     "apps/mobile/test/tracker/r720IphoneRestAlert.test.ts (new), apps/mobile/test/lib/r715Iphone.test.ts and tests whose source checks follow these files",
-    ".github/workflows/ios.yml and apps/mobile/qa/ios-rest-alert.yaml, ios-rest-alert-open.yaml, ios-rest-alert-closed.yaml, sub-ios-rest-short.yaml (new)",
+    ".github/workflows/ios.yml and apps/mobile/qa/ios-rest-alert.yaml, ios-rest-alert-open.yaml, ios-rest-alert-closed.yaml, ios-rest-alert-denied.yaml, sub-ios-rest-short.yaml (new); ios-full-workout.yaml (the Allow tap's number pad)",
     "docs/ios/PARITY.yaml, docs/designs/R-720.md, docs/changes/R-720.json",
     "docs/ios/APP-STORE-SETUP.md (the Time Sensitive capability line)"
   ],

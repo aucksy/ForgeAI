@@ -347,7 +347,8 @@ jobs:
 
       # R-720 (owner, 30 Nov 2026: "The app need to make the sound even when it's not in foreground"):
       # "Rest is over" with MettleUp in the background (Home), open (no banner: the app's own sound is the
-      # alert) and closed. Three flows on one install, in that order. The screen is also photographed every
+      # alert) and closed. Three flows on one install, in that order; then a fourth on a fresh install with
+      # notifications denied (the rest bar's "Notifications are off" line). The screen is also photographed every
       # 2 s; the last 45 pictures of each part (90 s, the rest's end) are kept, made small, in shots/rest-series/.
       - name: Rest alert outside the app (Maestro, R-720)
         id: rest_alert_flows
@@ -359,7 +360,7 @@ jobs:
           export MAESTRO_CLI_NO_ANALYTICS=1
           mkdir -p "$OUT/shots/rest-series" "$RUNNER_TEMP/series"
           bad=0
-          for part in ios-rest-alert ios-rest-alert-open ios-rest-alert-closed; do
+          for part in ios-rest-alert ios-rest-alert-open ios-rest-alert-closed ios-rest-alert-denied; do
             rm -rf "$RUNNER_TEMP/series/$part"; mkdir -p "$RUNNER_TEMP/series/$part"
             ( i=0; while :; do xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/series/$part/$(printf %04d $i).png" >/dev/null 2>&1 || true; i=$((i+1)); sleep 2; done ) &
             shooter=$!
@@ -432,7 +433,8 @@ jobs:
                    ios-14-finish-sheet ios-15-finish-summary ios-16-history \
                    ios-20-photo-picker ios-22-photo-viewer ios-23-share-menu ios-24-add-to-photos-ask \
                    ios-25-after-save ios-26-photos-page \
-                   ios-30-rest-short ios-31-home-rest-over ios-32-open-rest-end ios-33-closed-rest-over; do
+                   ios-30-rest-short ios-31-home-rest-over ios-32-open-rest-end ios-33-closed-rest-over \
+                   ios-34-rest-alerts-off; do
             if [ -f "$OUT/shots/$p.png" ]; then echo "ok      $p"; else echo "::error::missing picture $p"; missing=1; fi
           done
           exit $missing
