@@ -1,11 +1,11 @@
 {
- "made": "2026-11-29",
+ "made": "2026-11-30",
  "made_by": "scripts/audit/fix_queue.py (R-668)",
  "counts": {
-  "open": 360,
+  "open": 366,
   "closed": 6,
-  "unplaced": 1,
-  "waits_for_yes": 238,
+  "unplaced": 0,
+  "waits_for_yes": 249,
   "tiers": {
    "1": {
     "name": "Most dangerous audit problems (S1)",
@@ -15,15 +15,15 @@
    },
    "2": {
     "name": "Your finds, broken today",
-    "items": 22,
-    "waits_for_yes": 20,
-    "doing": 5
+    "items": 24,
+    "waits_for_yes": 24,
+    "doing": 11
    },
    "3": {
     "name": "Your other finds, screen by screen",
-    "items": 13,
-    "waits_for_yes": 13,
-    "doing": 2
+    "items": 15,
+    "waits_for_yes": 15,
+    "doing": 5
    },
    "4": {
     "name": "Serious audit problems (S2)",
@@ -33,9 +33,9 @@
    },
    "5": {
     "name": "Other work, features, ideas, then smaller audit problems",
-    "items": 253,
-    "waits_for_yes": 161,
-    "doing": 8
+    "items": 255,
+    "waits_for_yes": 166,
+    "doing": 14
    }
   }
  },
@@ -102,8 +102,14 @@
    "severity": "",
    "screen": "active",
    "screen_name": "Active workout",
-   "cards": [],
-   "status": "To do",
+   "cards": [
+    {
+     "id": "R-698",
+     "status": "waiting",
+     "part": false
+    }
+   ],
+   "status": "Waiting",
    "waits_for_yes": true
   },
   {
@@ -120,8 +126,14 @@
    "severity": "",
    "screen": "admin",
    "screen_name": "Admin app",
-   "cards": [],
-   "status": "To do",
+   "cards": [
+    {
+     "id": "R-687",
+     "status": "active",
+     "part": false
+    }
+   ],
+   "status": "Doing",
    "waits_for_yes": true
   },
   {
@@ -162,9 +174,15 @@
    "severity": "",
    "screen": "active",
    "screen_name": "Active workout",
-   "cards": [],
-   "status": "To do",
-   "waits_for_yes": false
+   "cards": [
+    {
+     "id": "R-688",
+     "status": "active",
+     "part": false
+    }
+   ],
+   "status": "Doing",
+   "waits_for_yes": true
   },
   {
    "rank": 7,
@@ -180,8 +198,14 @@
    "severity": "",
    "screen": "watch",
    "screen_name": "Watch workout",
-   "cards": [],
-   "status": "To do",
+   "cards": [
+    {
+     "id": "R-689",
+     "status": "active",
+     "part": false
+    }
+   ],
+   "status": "Doing",
    "waits_for_yes": true
   },
   {
@@ -199,9 +223,20 @@
    "severity": "",
    "screen": "watch",
    "screen_name": "Watch workout",
-   "cards": [],
-   "status": "To do",
-   "waits_for_yes": false
+   "cards": [
+    {
+     "id": "R-666",
+     "status": "waiting",
+     "part": false
+    },
+    {
+     "id": "R-689",
+     "status": "active",
+     "part": false
+    }
+   ],
+   "status": "Doing",
+   "waits_for_yes": true
   },
   {
    "rank": 9,
@@ -329,8 +364,14 @@
    "severity": "",
    "screen": "active",
    "screen_name": "Active workout",
-   "cards": [],
-   "status": "To do",
+   "cards": [
+    {
+     "id": "R-690",
+     "status": "active",
+     "part": false
+    }
+   ],
+   "status": "Doing",
    "waits_for_yes": true
   },
   {
@@ -374,6 +415,24 @@
    "tier": 2,
    "tier_name": "Your finds, broken today",
    "group": "",
+   "key": "F293",
+   "kind": "fix",
+   "title": "Exercises from a gym plan or an imported routine get past the 7-exercise limit",
+   "sources": [
+    "F293"
+   ],
+   "severity": "",
+   "screen": "active",
+   "screen_name": "Active workout",
+   "cards": [],
+   "status": "To do",
+   "waits_for_yes": true
+  },
+  {
+   "rank": 19,
+   "tier": 2,
+   "tier_name": "Your finds, broken today",
+   "group": "",
    "key": "F224",
    "kind": "fix",
    "title": "Heart rate keeps recording when the watch screen dims",
@@ -388,7 +447,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 19,
+   "rank": 20,
    "tier": 2,
    "tier_name": "Your finds, broken today",
    "group": "",
@@ -413,7 +472,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 20,
+   "rank": 21,
    "tier": 2,
    "tier_name": "Your finds, broken today",
    "group": "",
@@ -433,13 +492,18 @@
      "id": "R-636",
      "status": "active",
      "part": false
+    },
+    {
+     "id": "R-666",
+     "status": "waiting",
+     "part": false
     }
    ],
    "status": "Doing",
    "waits_for_yes": true
   },
   {
-   "rank": 21,
+   "rank": 22,
    "tier": 2,
    "tier_name": "Your finds, broken today",
    "group": "",
@@ -453,12 +517,23 @@
    "severity": "",
    "screen": "watch",
    "screen_name": "Watch workout",
-   "cards": [],
-   "status": "To do",
+   "cards": [
+    {
+     "id": "R-674",
+     "status": "active",
+     "part": false
+    },
+    {
+     "id": "R-689",
+     "status": "active",
+     "part": false
+    }
+   ],
+   "status": "Doing",
    "waits_for_yes": true
   },
   {
-   "rank": 22,
+   "rank": 23,
    "tier": 2,
    "tier_name": "Your finds, broken today",
    "group": "",
@@ -476,7 +551,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 23,
+   "rank": 24,
    "tier": 2,
    "tier_name": "Your finds, broken today",
    "group": "",
@@ -500,7 +575,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 24,
+   "rank": 25,
    "tier": 2,
    "tier_name": "Your finds, broken today",
    "group": "",
@@ -524,7 +599,25 @@
    "waits_for_yes": true
   },
   {
-   "rank": 25,
+   "rank": 26,
+   "tier": 2,
+   "tier_name": "Your finds, broken today",
+   "group": "",
+   "key": "F294",
+   "kind": "fix",
+   "title": "Shop: \"Place order\" can spin for good, or order twice",
+   "sources": [
+    "F294"
+   ],
+   "severity": "",
+   "screen": "other",
+   "screen_name": "Other",
+   "cards": [],
+   "status": "To do",
+   "waits_for_yes": true
+  },
+  {
+   "rank": 27,
    "tier": 3,
    "tier_name": "Your other finds, screen by screen",
    "group": "",
@@ -549,22 +642,22 @@
    "waits_for_yes": true
   },
   {
-   "rank": 26,
+   "rank": 28,
    "tier": 3,
    "tier_name": "Your other finds, screen by screen",
    "group": "",
-   "key": "R-660",
+   "key": "R-673",
    "kind": "card",
-   "title": "Active workout target numbers a coach would give: realistic reps after a weight step, the routine's rep range, the...",
+   "title": "Workout screen target box follow-ups from the R-660 picture review (approval item 7: b, f, g, a, h, c) plus item 6...",
    "sources": [
-    "R-660"
+    "R-673"
    ],
    "severity": "",
    "screen": "active",
    "screen_name": "Active workout",
    "cards": [
     {
-     "id": "R-660",
+     "id": "R-673",
      "status": "active",
      "part": false
     }
@@ -573,31 +666,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 27,
-   "tier": 3,
-   "tier_name": "Your other finds, screen by screen",
-   "group": "",
-   "key": "R-638",
-   "kind": "card",
-   "title": "Add drop set from the exercise card menu; no rest before a drop set (owner 28 Nov)",
-   "sources": [
-    "R-638"
-   ],
-   "severity": "",
-   "screen": "active",
-   "screen_name": "Active workout",
-   "cards": [
-    {
-     "id": "R-638",
-     "status": "waiting",
-     "part": false
-    }
-   ],
-   "status": "Waiting",
-   "waits_for_yes": true
-  },
-  {
-   "rank": 28,
+   "rank": 29,
    "tier": 3,
    "tier_name": "Your other finds, screen by screen",
    "group": "",
@@ -616,7 +685,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 29,
+   "rank": 30,
    "tier": 3,
    "tier_name": "Your other finds, screen by screen",
    "group": "",
@@ -635,7 +704,31 @@
    "waits_for_yes": true
   },
   {
-   "rank": 30,
+   "rank": 31,
+   "tier": 3,
+   "tier_name": "Your other finds, screen by screen",
+   "group": "",
+   "key": "R-695",
+   "kind": "card",
+   "title": "The 'Add my watch's screen log' switch is gone from Help and feedback and the Feedback button; the watch stops...",
+   "sources": [
+    "R-695"
+   ],
+   "severity": "",
+   "screen": "watch",
+   "screen_name": "Watch workout",
+   "cards": [
+    {
+     "id": "R-695",
+     "status": "active",
+     "part": false
+    }
+   ],
+   "status": "Doing",
+   "waits_for_yes": true
+  },
+  {
+   "rank": 32,
    "tier": 3,
    "tier_name": "Your other finds, screen by screen",
    "group": "",
@@ -654,7 +747,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 31,
+   "rank": 33,
    "tier": 3,
    "tier_name": "Your other finds, screen by screen",
    "group": "",
@@ -673,7 +766,55 @@
    "waits_for_yes": true
   },
   {
-   "rank": 32,
+   "rank": 34,
+   "tier": 3,
+   "tier_name": "Your other finds, screen by screen",
+   "group": "",
+   "key": "R-699",
+   "kind": "card",
+   "title": "Workout complete screen: the link reads 'See each exercise', not 'See each exercise (4)' after a sheet that said '3...",
+   "sources": [
+    "R-699"
+   ],
+   "severity": "",
+   "screen": "finish",
+   "screen_name": "Finish screen",
+   "cards": [
+    {
+     "id": "R-699",
+     "status": "active",
+     "part": false
+    }
+   ],
+   "status": "Doing",
+   "waits_for_yes": true
+  },
+  {
+   "rank": 35,
+   "tier": 3,
+   "tier_name": "Your other finds, screen by screen",
+   "group": "",
+   "key": "R-680",
+   "kind": "card",
+   "title": "Erase never shows the app's own trouble; two plain choices (Start over on this phone / Delete my account); a sign-in...",
+   "sources": [
+    "R-680"
+   ],
+   "severity": "",
+   "screen": "signin",
+   "screen_name": "Sign-in",
+   "cards": [
+    {
+     "id": "R-680",
+     "status": "active",
+     "part": false
+    }
+   ],
+   "status": "Doing",
+   "waits_for_yes": true
+  },
+  {
+   "rank": 36,
    "tier": 3,
    "tier_name": "Your other finds, screen by screen",
    "group": "",
@@ -687,12 +828,18 @@
    "severity": "",
    "screen": "signin",
    "screen_name": "Sign-in",
-   "cards": [],
-   "status": "To do",
+   "cards": [
+    {
+     "id": "R-696",
+     "status": "waiting",
+     "part": false
+    }
+   ],
+   "status": "Waiting",
    "waits_for_yes": true
   },
   {
-   "rank": 33,
+   "rank": 37,
    "tier": 3,
    "tier_name": "Your other finds, screen by screen",
    "group": "",
@@ -706,12 +853,18 @@
    "severity": "",
    "screen": "signin",
    "screen_name": "Sign-in",
-   "cards": [],
-   "status": "To do",
+   "cards": [
+    {
+     "id": "R-696",
+     "status": "waiting",
+     "part": false
+    }
+   ],
+   "status": "Waiting",
    "waits_for_yes": true
   },
   {
-   "rank": 34,
+   "rank": 38,
    "tier": 3,
    "tier_name": "Your other finds, screen by screen",
    "group": "",
@@ -725,12 +878,18 @@
    "severity": "",
    "screen": "signin",
    "screen_name": "Sign-in",
-   "cards": [],
-   "status": "To do",
+   "cards": [
+    {
+     "id": "R-696",
+     "status": "waiting",
+     "part": false
+    }
+   ],
+   "status": "Waiting",
    "waits_for_yes": true
   },
   {
-   "rank": 35,
+   "rank": 39,
    "tier": 3,
    "tier_name": "Your other finds, screen by screen",
    "group": "",
@@ -749,7 +908,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 36,
+   "rank": 40,
    "tier": 3,
    "tier_name": "Your other finds, screen by screen",
    "group": "",
@@ -763,12 +922,18 @@
    "severity": "",
    "screen": "start",
    "screen_name": "Start screen",
-   "cards": [],
-   "status": "To do",
+   "cards": [
+    {
+     "id": "R-697",
+     "status": "waiting",
+     "part": false
+    }
+   ],
+   "status": "Waiting",
    "waits_for_yes": true
   },
   {
-   "rank": 37,
+   "rank": 41,
    "tier": 3,
    "tier_name": "Your other finds, screen by screen",
    "group": "",
@@ -782,12 +947,18 @@
    "severity": "",
    "screen": "start",
    "screen_name": "Start screen",
-   "cards": [],
-   "status": "To do",
+   "cards": [
+    {
+     "id": "R-697",
+     "status": "waiting",
+     "part": false
+    }
+   ],
+   "status": "Waiting",
    "waits_for_yes": true
   },
   {
-   "rank": 38,
+   "rank": 42,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -811,7 +982,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 39,
+   "rank": 43,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -835,7 +1006,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 40,
+   "rank": 44,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -859,7 +1030,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 41,
+   "rank": 45,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -883,7 +1054,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 42,
+   "rank": 46,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -907,7 +1078,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 43,
+   "rank": 47,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -931,7 +1102,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 44,
+   "rank": 48,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -955,7 +1126,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 45,
+   "rank": 49,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -979,7 +1150,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 46,
+   "rank": 50,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1003,7 +1174,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 47,
+   "rank": 51,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1021,7 +1192,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 48,
+   "rank": 52,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1045,7 +1216,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 49,
+   "rank": 53,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1063,7 +1234,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 50,
+   "rank": 54,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1087,7 +1258,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 51,
+   "rank": 55,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1105,7 +1276,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 52,
+   "rank": 56,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1129,7 +1300,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 53,
+   "rank": 57,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1153,7 +1324,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 54,
+   "rank": 58,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1177,7 +1348,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 55,
+   "rank": 59,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1195,7 +1366,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 56,
+   "rank": 60,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1213,7 +1384,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 57,
+   "rank": 61,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1231,7 +1402,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 58,
+   "rank": 62,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1255,7 +1426,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 59,
+   "rank": 63,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1273,7 +1444,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 60,
+   "rank": 64,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1291,7 +1462,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 61,
+   "rank": 65,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1309,7 +1480,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 62,
+   "rank": 66,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1327,7 +1498,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 63,
+   "rank": 67,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1345,7 +1516,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 64,
+   "rank": 68,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1369,7 +1540,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 65,
+   "rank": 69,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1387,7 +1558,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 66,
+   "rank": 70,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1405,7 +1576,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 67,
+   "rank": 71,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1423,7 +1594,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 68,
+   "rank": 72,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1441,7 +1612,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 69,
+   "rank": 73,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1459,7 +1630,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 70,
+   "rank": 74,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1477,7 +1648,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 71,
+   "rank": 75,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1501,7 +1672,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 72,
+   "rank": 76,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1519,7 +1690,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 73,
+   "rank": 77,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1537,7 +1708,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 74,
+   "rank": 78,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1555,7 +1726,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 75,
+   "rank": 79,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1573,7 +1744,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 76,
+   "rank": 80,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1591,7 +1762,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 77,
+   "rank": 81,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1609,7 +1780,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 78,
+   "rank": 82,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1627,7 +1798,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 79,
+   "rank": 83,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1645,7 +1816,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 80,
+   "rank": 84,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1663,7 +1834,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 81,
+   "rank": 85,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1681,7 +1852,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 82,
+   "rank": 86,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1699,7 +1870,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 83,
+   "rank": 87,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1717,7 +1888,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 84,
+   "rank": 88,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1735,7 +1906,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 85,
+   "rank": 89,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1759,7 +1930,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 86,
+   "rank": 90,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1777,7 +1948,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 87,
+   "rank": 91,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1801,7 +1972,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 88,
+   "rank": 92,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1819,7 +1990,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 89,
+   "rank": 93,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1837,7 +2008,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 90,
+   "rank": 94,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1855,7 +2026,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 91,
+   "rank": 95,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1873,7 +2044,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 92,
+   "rank": 96,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1891,7 +2062,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 93,
+   "rank": 97,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1909,7 +2080,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 94,
+   "rank": 98,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1927,7 +2098,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 95,
+   "rank": 99,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1945,7 +2116,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 96,
+   "rank": 100,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1963,7 +2134,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 97,
+   "rank": 101,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1981,7 +2152,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 98,
+   "rank": 102,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1999,7 +2170,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 99,
+   "rank": 103,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -2017,7 +2188,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 100,
+   "rank": 104,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -2035,7 +2206,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 101,
+   "rank": 105,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -2053,7 +2224,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 102,
+   "rank": 106,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -2071,7 +2242,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 103,
+   "rank": 107,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -2089,7 +2260,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 104,
+   "rank": 108,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -2107,7 +2278,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 105,
+   "rank": 109,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -2125,7 +2296,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 106,
+   "rank": 110,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -2143,7 +2314,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 107,
+   "rank": 111,
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -2161,7 +2332,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 108,
+   "rank": 112,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "work",
@@ -2185,7 +2356,80 @@
    "waits_for_yes": false
   },
   {
-   "rank": 109,
+   "rank": 113,
+   "tier": 5,
+   "tier_name": "Other work, features, ideas, then smaller audit problems",
+   "group": "work",
+   "key": "R-693",
+   "kind": "card",
+   "title": "Admin app Dues list on a phone: the age reads 'due for 70 days', not a bare '70 days'",
+   "sources": [
+    "R-693"
+   ],
+   "severity": "",
+   "screen": "admin",
+   "screen_name": "Admin app",
+   "cards": [
+    {
+     "id": "R-693",
+     "status": "active",
+     "part": false
+    }
+   ],
+   "status": "Doing",
+   "waits_for_yes": true
+  },
+  {
+   "rank": 114,
+   "tier": 5,
+   "tier_name": "Other work, features, ideas, then smaller audit problems",
+   "group": "work",
+   "key": "R-691",
+   "kind": "card",
+   "title": "When the app cannot read or save, it first tries again quietly; a member sees a calm message only if that fails too...",
+   "sources": [
+    "R-691"
+   ],
+   "severity": "",
+   "screen": "other",
+   "screen_name": "Other",
+   "cards": [
+    {
+     "id": "R-691",
+     "status": "active",
+     "part": false
+    }
+   ],
+   "status": "Doing",
+   "waits_for_yes": true
+  },
+  {
+   "rank": 115,
+   "tier": 5,
+   "tier_name": "Other work, features, ideas, then smaller audit problems",
+   "group": "feature",
+   "key": "F267",
+   "kind": "owner",
+   "title": "A count badge on the Dues tab",
+   "sources": [
+    "F267",
+    "O-22"
+   ],
+   "severity": "",
+   "screen": "admin",
+   "screen_name": "Admin app",
+   "cards": [
+    {
+     "id": "R-692",
+     "status": "active",
+     "part": false
+    }
+   ],
+   "status": "Doing",
+   "waits_for_yes": true
+  },
+  {
+   "rank": 116,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "feature",
@@ -2204,7 +2448,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 110,
+   "rank": 117,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "feature",
@@ -2223,7 +2467,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 111,
+   "rank": 118,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "feature",
@@ -2242,7 +2486,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 112,
+   "rank": 119,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "feature",
@@ -2261,7 +2505,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 113,
+   "rank": 120,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "feature",
@@ -2280,7 +2524,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 114,
+   "rank": 121,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "feature",
@@ -2299,7 +2543,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 115,
+   "rank": 122,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "feature",
@@ -2318,7 +2562,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 116,
+   "rank": 123,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "feature",
@@ -2337,26 +2581,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 117,
-   "tier": 5,
-   "tier_name": "Other work, features, ideas, then smaller audit problems",
-   "group": "feature",
-   "key": "F267",
-   "kind": "owner",
-   "title": "A count badge on the Dues tab",
-   "sources": [
-    "F267",
-    "O-22"
-   ],
-   "severity": "",
-   "screen": "admin",
-   "screen_name": "Admin app",
-   "cards": [],
-   "status": "To do",
-   "waits_for_yes": true
-  },
-  {
-   "rank": 118,
+   "rank": 124,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "feature",
@@ -2375,7 +2600,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 119,
+   "rank": 125,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "feature",
@@ -2394,7 +2619,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 120,
+   "rank": 126,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "feature",
@@ -2413,7 +2638,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 121,
+   "rank": 127,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "feature",
@@ -2432,7 +2657,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 122,
+   "rank": 128,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "feature",
@@ -2451,7 +2676,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 123,
+   "rank": 129,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "feature",
@@ -2470,7 +2695,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 124,
+   "rank": 130,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "idea",
@@ -2489,7 +2714,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 125,
+   "rank": 131,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "idea",
@@ -2508,7 +2733,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 126,
+   "rank": 132,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "idea",
@@ -2527,7 +2752,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 127,
+   "rank": 133,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -2545,7 +2770,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 128,
+   "rank": 134,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -2563,7 +2788,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 129,
+   "rank": 135,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -2581,7 +2806,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 130,
+   "rank": 136,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -2599,7 +2824,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 131,
+   "rank": 137,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -2617,7 +2842,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 132,
+   "rank": 138,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -2635,7 +2860,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 133,
+   "rank": 139,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -2653,7 +2878,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 134,
+   "rank": 140,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -2677,7 +2902,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 135,
+   "rank": 141,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -2695,7 +2920,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 136,
+   "rank": 142,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -2713,7 +2938,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 137,
+   "rank": 143,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -2731,7 +2956,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 138,
+   "rank": 144,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -2755,7 +2980,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 139,
+   "rank": 145,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -2773,7 +2998,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 140,
+   "rank": 146,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -2797,7 +3022,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 141,
+   "rank": 147,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -2821,7 +3046,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 142,
+   "rank": 148,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -2839,7 +3064,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 143,
+   "rank": 149,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -2857,7 +3082,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 144,
+   "rank": 150,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -2875,7 +3100,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 145,
+   "rank": 151,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -2893,7 +3118,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 146,
+   "rank": 152,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -2906,12 +3131,18 @@
    "severity": "S3",
    "screen": "phone",
    "screen_name": "phone",
-   "cards": [],
-   "status": "To do",
-   "waits_for_yes": false
+   "cards": [
+    {
+     "id": "R-701",
+     "status": "active",
+     "part": false
+    }
+   ],
+   "status": "Doing",
+   "waits_for_yes": true
   },
   {
-   "rank": 147,
+   "rank": 153,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -2929,7 +3160,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 148,
+   "rank": 154,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -2947,7 +3178,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 149,
+   "rank": 155,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -2965,7 +3196,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 150,
+   "rank": 156,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -2983,7 +3214,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 151,
+   "rank": 157,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -2996,12 +3227,18 @@
    "severity": "S3",
    "screen": "phone",
    "screen_name": "phone",
-   "cards": [],
-   "status": "To do",
-   "waits_for_yes": false
+   "cards": [
+    {
+     "id": "R-702",
+     "status": "active",
+     "part": false
+    }
+   ],
+   "status": "Doing",
+   "waits_for_yes": true
   },
   {
-   "rank": 152,
+   "rank": 158,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3019,7 +3256,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 153,
+   "rank": 159,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3037,7 +3274,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 154,
+   "rank": 160,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3055,7 +3292,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 155,
+   "rank": 161,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3073,7 +3310,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 156,
+   "rank": 162,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3091,7 +3328,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 157,
+   "rank": 163,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3109,7 +3346,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 158,
+   "rank": 164,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3127,7 +3364,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 159,
+   "rank": 165,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3140,12 +3377,18 @@
    "severity": "S3",
    "screen": "phone",
    "screen_name": "phone",
-   "cards": [],
-   "status": "To do",
-   "waits_for_yes": false
+   "cards": [
+    {
+     "id": "R-700",
+     "status": "active",
+     "part": false
+    }
+   ],
+   "status": "Doing",
+   "waits_for_yes": true
   },
   {
-   "rank": 160,
+   "rank": 166,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3163,7 +3406,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 161,
+   "rank": 167,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3181,7 +3424,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 162,
+   "rank": 168,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3199,7 +3442,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 163,
+   "rank": 169,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3217,7 +3460,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 164,
+   "rank": 170,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3235,7 +3478,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 165,
+   "rank": 171,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3259,7 +3502,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 166,
+   "rank": 172,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3277,7 +3520,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 167,
+   "rank": 173,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3295,7 +3538,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 168,
+   "rank": 174,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3313,7 +3556,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 169,
+   "rank": 175,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3331,7 +3574,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 170,
+   "rank": 176,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3349,7 +3592,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 171,
+   "rank": 177,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3367,7 +3610,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 172,
+   "rank": 178,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3385,7 +3628,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 173,
+   "rank": 179,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3403,7 +3646,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 174,
+   "rank": 180,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3421,7 +3664,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 175,
+   "rank": 181,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3439,7 +3682,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 176,
+   "rank": 182,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3457,7 +3700,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 177,
+   "rank": 183,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3475,7 +3718,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 178,
+   "rank": 184,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3493,7 +3736,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 179,
+   "rank": 185,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3511,7 +3754,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 180,
+   "rank": 186,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3529,7 +3772,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 181,
+   "rank": 187,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3547,7 +3790,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 182,
+   "rank": 188,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3565,7 +3808,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 183,
+   "rank": 189,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3583,7 +3826,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 184,
+   "rank": 190,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3601,7 +3844,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 185,
+   "rank": 191,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3619,7 +3862,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 186,
+   "rank": 192,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3637,7 +3880,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 187,
+   "rank": 193,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3655,7 +3898,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 188,
+   "rank": 194,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3673,7 +3916,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 189,
+   "rank": 195,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3691,7 +3934,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 190,
+   "rank": 196,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3709,7 +3952,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 191,
+   "rank": 197,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3727,7 +3970,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 192,
+   "rank": 198,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3745,7 +3988,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 193,
+   "rank": 199,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3763,7 +4006,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 194,
+   "rank": 200,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3781,7 +4024,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 195,
+   "rank": 201,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3799,7 +4042,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 196,
+   "rank": 202,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3817,7 +4060,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 197,
+   "rank": 203,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3835,7 +4078,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 198,
+   "rank": 204,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3853,7 +4096,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 199,
+   "rank": 205,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3871,7 +4114,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 200,
+   "rank": 206,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3889,7 +4132,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 201,
+   "rank": 207,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3907,7 +4150,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 202,
+   "rank": 208,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3925,7 +4168,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 203,
+   "rank": 209,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3943,7 +4186,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 204,
+   "rank": 210,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3961,7 +4204,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 205,
+   "rank": 211,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3979,7 +4222,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 206,
+   "rank": 212,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3997,7 +4240,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 207,
+   "rank": 213,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4015,7 +4258,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 208,
+   "rank": 214,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4033,7 +4276,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 209,
+   "rank": 215,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4051,7 +4294,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 210,
+   "rank": 216,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4069,7 +4312,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 211,
+   "rank": 217,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4087,7 +4330,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 212,
+   "rank": 218,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4105,7 +4348,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 213,
+   "rank": 219,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4123,7 +4366,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 214,
+   "rank": 220,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4141,7 +4384,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 215,
+   "rank": 221,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4159,7 +4402,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 216,
+   "rank": 222,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4177,7 +4420,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 217,
+   "rank": 223,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4195,7 +4438,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 218,
+   "rank": 224,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4213,7 +4456,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 219,
+   "rank": 225,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4231,7 +4474,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 220,
+   "rank": 226,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4249,7 +4492,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 221,
+   "rank": 227,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4267,7 +4510,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 222,
+   "rank": 228,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4285,7 +4528,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 223,
+   "rank": 229,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4303,7 +4546,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 224,
+   "rank": 230,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4321,7 +4564,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 225,
+   "rank": 231,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4339,7 +4582,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 226,
+   "rank": 232,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4357,7 +4600,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 227,
+   "rank": 233,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4375,7 +4618,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 228,
+   "rank": 234,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4393,7 +4636,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 229,
+   "rank": 235,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4411,7 +4654,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 230,
+   "rank": 236,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4429,7 +4672,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 231,
+   "rank": 237,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4447,7 +4690,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 232,
+   "rank": 238,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4471,7 +4714,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 233,
+   "rank": 239,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4489,7 +4732,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 234,
+   "rank": 240,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4507,7 +4750,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 235,
+   "rank": 241,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4525,7 +4768,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 236,
+   "rank": 242,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4543,7 +4786,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 237,
+   "rank": 243,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4561,7 +4804,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 238,
+   "rank": 244,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4579,7 +4822,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 239,
+   "rank": 245,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4597,7 +4840,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 240,
+   "rank": 246,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4615,7 +4858,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 241,
+   "rank": 247,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4633,7 +4876,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 242,
+   "rank": 248,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4651,7 +4894,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 243,
+   "rank": 249,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4669,7 +4912,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 244,
+   "rank": 250,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4687,7 +4930,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 245,
+   "rank": 251,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4705,7 +4948,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 246,
+   "rank": 252,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4723,7 +4966,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 247,
+   "rank": 253,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4741,7 +4984,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 248,
+   "rank": 254,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4765,7 +5008,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 249,
+   "rank": 255,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4783,7 +5026,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 250,
+   "rank": 256,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4801,7 +5044,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 251,
+   "rank": 257,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4819,7 +5062,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 252,
+   "rank": 258,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4837,7 +5080,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 253,
+   "rank": 259,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4855,7 +5098,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 254,
+   "rank": 260,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4873,7 +5116,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 255,
+   "rank": 261,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4891,7 +5134,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 256,
+   "rank": 262,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4909,7 +5152,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 257,
+   "rank": 263,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4927,7 +5170,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 258,
+   "rank": 264,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4945,7 +5188,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 259,
+   "rank": 265,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4963,7 +5206,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 260,
+   "rank": 266,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4981,7 +5224,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 261,
+   "rank": 267,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -4999,7 +5242,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 262,
+   "rank": 268,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5017,7 +5260,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 263,
+   "rank": 269,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5035,7 +5278,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 264,
+   "rank": 270,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5053,7 +5296,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 265,
+   "rank": 271,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5071,7 +5314,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 266,
+   "rank": 272,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5089,7 +5332,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 267,
+   "rank": 273,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5107,7 +5350,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 268,
+   "rank": 274,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5125,7 +5368,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 269,
+   "rank": 275,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5143,7 +5386,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 270,
+   "rank": 276,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5161,7 +5404,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 271,
+   "rank": 277,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5179,7 +5422,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 272,
+   "rank": 278,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5197,7 +5440,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 273,
+   "rank": 279,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5215,7 +5458,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 274,
+   "rank": 280,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5233,7 +5476,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 275,
+   "rank": 281,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5251,7 +5494,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 276,
+   "rank": 282,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5269,7 +5512,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 277,
+   "rank": 283,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5287,7 +5530,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 278,
+   "rank": 284,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5305,7 +5548,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 279,
+   "rank": 285,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5323,7 +5566,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 280,
+   "rank": 286,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5341,7 +5584,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 281,
+   "rank": 287,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5359,7 +5602,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 282,
+   "rank": 288,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5377,7 +5620,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 283,
+   "rank": 289,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5395,7 +5638,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 284,
+   "rank": 290,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5413,7 +5656,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 285,
+   "rank": 291,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5431,7 +5674,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 286,
+   "rank": 292,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5449,7 +5692,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 287,
+   "rank": 293,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5467,7 +5710,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 288,
+   "rank": 294,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5485,7 +5728,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 289,
+   "rank": 295,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5503,7 +5746,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 290,
+   "rank": 296,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5521,7 +5764,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 291,
+   "rank": 297,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5539,7 +5782,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 292,
+   "rank": 298,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5557,7 +5800,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 293,
+   "rank": 299,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5575,7 +5818,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 294,
+   "rank": 300,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5593,7 +5836,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 295,
+   "rank": 301,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5611,7 +5854,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 296,
+   "rank": 302,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5629,7 +5872,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 297,
+   "rank": 303,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5647,7 +5890,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 298,
+   "rank": 304,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5665,7 +5908,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 299,
+   "rank": 305,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5683,7 +5926,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 300,
+   "rank": 306,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5701,7 +5944,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 301,
+   "rank": 307,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5719,7 +5962,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 302,
+   "rank": 308,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5737,7 +5980,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 303,
+   "rank": 309,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5755,7 +5998,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 304,
+   "rank": 310,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5773,7 +6016,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 305,
+   "rank": 311,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5791,7 +6034,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 306,
+   "rank": 312,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5809,7 +6052,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 307,
+   "rank": 313,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5827,7 +6070,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 308,
+   "rank": 314,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5845,7 +6088,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 309,
+   "rank": 315,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5863,7 +6106,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 310,
+   "rank": 316,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5881,7 +6124,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 311,
+   "rank": 317,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5899,7 +6142,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 312,
+   "rank": 318,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5917,7 +6160,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 313,
+   "rank": 319,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5935,7 +6178,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 314,
+   "rank": 320,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5953,7 +6196,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 315,
+   "rank": 321,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5971,7 +6214,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 316,
+   "rank": 322,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5989,7 +6232,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 317,
+   "rank": 323,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6007,7 +6250,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 318,
+   "rank": 324,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6025,7 +6268,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 319,
+   "rank": 325,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6043,7 +6286,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 320,
+   "rank": 326,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6061,7 +6304,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 321,
+   "rank": 327,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6079,7 +6322,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 322,
+   "rank": 328,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6097,7 +6340,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 323,
+   "rank": 329,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6115,7 +6358,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 324,
+   "rank": 330,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6133,7 +6376,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 325,
+   "rank": 331,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6151,7 +6394,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 326,
+   "rank": 332,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6169,7 +6412,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 327,
+   "rank": 333,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6187,7 +6430,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 328,
+   "rank": 334,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6205,7 +6448,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 329,
+   "rank": 335,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6223,7 +6466,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 330,
+   "rank": 336,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6241,7 +6484,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 331,
+   "rank": 337,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6259,7 +6502,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 332,
+   "rank": 338,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6277,7 +6520,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 333,
+   "rank": 339,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6295,7 +6538,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 334,
+   "rank": 340,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6313,7 +6556,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 335,
+   "rank": 341,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6331,7 +6574,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 336,
+   "rank": 342,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6349,7 +6592,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 337,
+   "rank": 343,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6367,7 +6610,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 338,
+   "rank": 344,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6385,7 +6628,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 339,
+   "rank": 345,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6403,7 +6646,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 340,
+   "rank": 346,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6421,7 +6664,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 341,
+   "rank": 347,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6439,7 +6682,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 342,
+   "rank": 348,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6457,7 +6700,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 343,
+   "rank": 349,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6475,7 +6718,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 344,
+   "rank": 350,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6493,7 +6736,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 345,
+   "rank": 351,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6511,7 +6754,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 346,
+   "rank": 352,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6529,7 +6772,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 347,
+   "rank": 353,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6547,7 +6790,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 348,
+   "rank": 354,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6565,7 +6808,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 349,
+   "rank": 355,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6583,7 +6826,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 350,
+   "rank": 356,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6601,7 +6844,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 351,
+   "rank": 357,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6619,7 +6862,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 352,
+   "rank": 358,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6637,7 +6880,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 353,
+   "rank": 359,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6655,7 +6898,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 354,
+   "rank": 360,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6673,7 +6916,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 355,
+   "rank": 361,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6691,7 +6934,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 356,
+   "rank": 362,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6709,7 +6952,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 357,
+   "rank": 363,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6727,7 +6970,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 358,
+   "rank": 364,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6745,7 +6988,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 359,
+   "rank": 365,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6763,7 +7006,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 360,
+   "rank": 366,
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6807,13 +7050,7 @@
    "why": "his list says: Not MettleUp"
   }
  ],
- "unplaced": [
-  {
-   "key": "R-665",
-   "title": "Audit pilot, watch round 2: method fixes T17, T19, T20 and T23 in the test-only watch feel run, then one fresh blind re-score of the watch workout screen...",
-   "why": "a card that matches no source item and changes nothing a person sees (touches none): audit or tool work, not a fix"
-  }
- ],
+ "unplaced": [],
  "tids": {
   "A-01": 102,
   "D-02": 103,
