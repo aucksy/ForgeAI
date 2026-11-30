@@ -72,10 +72,10 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "Build commits f63871dd5 (pure rule carryOver.ts + tests) and df00d504a (store startFrom, carriedForSet, startFromSourceOf, swapExercise opts, startFromLine, SwapSheet switch, card wiring; the 9 it.fails flipped to it). CI 46465472400 on df00d504a stopped at 'Phone-test scroll lint' on R-720's ios-rest-alert-denied.yaml (not this card), so typecheck and vitest did not run; a495ba177 (R-727/R-729) unblocks that lint. Green typecheck + vitest run id is still owed here.",
+      "done": true,
+      "evidence": "Build commits f63871dd5 (pure rule carryOver.ts + tests), df00d504a (store startFrom, carriedForSet, startFromSourceOf, swapExercise opts, startFromLine, SwapSheet switch, card wiring; the 9 it.fails flipped to it), d91bdba8b (G5 review fixes) and b18e2c6a9 (hints floor to a real plate or dumbbell). CI 46478153614 on 2506feff6 (holds all four) is green: typecheck (mobile), unit tests (mobile) incl. r750CarryStore 17/17 and r750CarryOver 43/43, database and razorpay jobs. Earlier reds were other cards' (46465472400: R-720 scroll lint; 46470002670: R-731 TS2783; 46476773696: R-727 historyScope words, fixed in 2506feff6).",
       "checks": {
-        "iphone_build": "iPhone run 46465549587 on df00d504a queued; result owed"
+        "iphone_build": "iPhone run 46475102279 on 6443723aa (holds all R-750 code): 'Build for the iPhone simulator' and 'Install, open and photograph' (launch check) passed. Its full-workout flow then failed at '\"Skip rest\" is visible' after ticking set 1 of Bench Press on an unswapped card. Not R-750: its only code in the tick path (carriedForSet) returns null for any card not swapped in; the tick and rest path changed in R-731's a24fb119f (beforeActivity on every action, idlePause). Open for R-731's owner; iPhone run checks are not yet owed (switch.json has no iphone_runs)."
       }
     },
     "G5_review": {
@@ -147,6 +147,14 @@
       "B": 4,
       "C": 3,
       "note": "code review high: B1+B3 fixed with tests, B2+B4 written down; words: 1 caption fixed"
+    },
+    {
+      "time": "2026-12-01",
+      "gate": "G4",
+      "A": 0,
+      "B": 0,
+      "C": 1,
+      "note": "CI 46478153614 green; iPhone build+launch green (46475102279); its workout flow red at Skip rest, R-731 area (C)"
     }
   ],
   "escapes": []
