@@ -213,6 +213,8 @@ internal fun WatchScreen(
   actions: LogActions = LogActions(),
   /** R-455: the one-time "Tap a number, then turn the dial" tip is still on ([LogMath.tipOn]). */
   dialTip: Boolean = false,
+  /** Round 4: how old the last heart number is (null = none or unknown), for the short hold ([WatchCopy.HEART_HOLD_MS]). */
+  bpmAgeMs: Long? = null,
 ) {
   val px = rememberPx()
   val pal = remember(ambient, snap.accent) { paletteFor(ambient, snap.accent) }
@@ -236,7 +238,7 @@ internal fun WatchScreen(
     contentAlignment = Alignment.Center,
   ) {
     val card = WatchCopy.card(snap)
-    val heart = WatchCopy.heartLine(hrAllowed, hrStatus, bpm, ambient)
+    val heart = WatchCopy.heartLine(hrAllowed, hrStatus, bpm, ambient, bpmAgeMs)
     // UAT 1 Nov 2026: the phone named no set ("All sets done", no exercise yet, an older phone app).
     val status = WatchCopy.status(snap)
     if (logScreen != null && logScreen != LogScreen.BETWEEN) {
@@ -396,6 +398,7 @@ internal fun Line(
       if (tag.isNotEmpty()) {
         TextFit.cut[tag] = r.hasVisualOverflow
         TextFit.shown[tag] = r.layoutInput.text.text
+        TextFit.size[tag] = shown
       }
     },
   )
@@ -413,6 +416,9 @@ private class LaidOut {
 internal object TextFit {
   val cut = mutableMapOf<String, Boolean>()
   val shown = mutableMapOf<String, String>()
+
+  /** Round 4: each tagged line's text size (design px), for the "the top row never jumps" check. */
+  val size = mutableMapOf<String, Float>()
 }
 
 /**
@@ -743,6 +749,9 @@ internal object DimHeart {
    */
   const val MARK_SHARE = 1.0f
 
+  /** The space between the mark and the number, as a share of the text size. */
+  const val GAP_SHARE = 0.2f
+
   /** Round 3 (critic: a live-looking heart beside "Off wrist"): the grey with no reading ([HeartInk]). */
   fun markInk(pal: Palette, waiting: Boolean): Color = HeartInk.mark(pal.text, pal.grey, waiting)
 
@@ -755,7 +764,18 @@ internal object DimHeart {
  * watch_dim_aod_off_uat.sh D-dim-heart and watch_feel.sh read it there).
  */
 @Composable
-internal fun DimHeartLine(heart: WatchCopy.HeartLine, px: Px, size: Float, modifier: Modifier = Modifier) {
+internal fun DimHeartLine(
+  heart: WatchCopy.HeartLine,
+  px: Px,
+  size: Float,
+  modifier: Modifier = Modifier,
+  /** Round 4 (the top row must not jump): the words' own size, smaller only where they do not fit; the mark keeps [size]. */
+  wordSize: Float = size,
+  /** The words' line height (em, 0 = the font's own), so the row keeps its height when the words are smaller. */
+  wordLine: Float = 0f,
+  /** Past this many px the words end in "…" (0 = no limit). */
+  maxWidth: Float = 0f,
+) {
   val pal = palette(true)
   val mark = DimHeart.markInk(pal, heart.waiting)
   Row(
@@ -767,14 +787,16 @@ internal fun DimHeartLine(heart: WatchCopy.HeartLine, px: Px, size: Float, modif
         .addPath(pathData = addPathNodes(DimHeart.PATH), fill = SolidColor(mark))
         .build()
     }
-    Spacer(Modifier.width(px.dp(size * 0.2f)))
+    Spacer(Modifier.width(px.dp(size * DimHeart.GAP_SHARE)))
     Line(
       heart.text.removePrefix(WatchCopy.HEART).trim(),
       px,
-      size,
+      wordSize,
       DimHeart.WEIGHT,
       DimHeart.numberInk(pal),
+      lineHeight = wordLine,
       tabular = true,
+      maxWidth = maxWidth,
       tag = "heart",
     )
   }

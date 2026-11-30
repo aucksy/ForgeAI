@@ -384,31 +384,40 @@ object WatchCopy {
   const val FINDING = "Finding…"
 
   /**
-   * Null (no line, the column re-centres) when the member said no or the watch has no sensor. Bright: the
-   * reading, or "♥ —" until one comes. R-636 (owner, 28 Nov 2026: "not capturing the heart rate when it's
-   * dim"): dimmed ([ambient], the watch's or the app's own dim screen), the live number only while the sensor
-   * is READING a number above 0 (the sensor runs dimmed only while the app holds the screen, SelfDim.measureHeart).
-   * 30 Nov 2026 G5 feel review: while it searches or is off the wrist, "♥ —" in the same place, as the bright
-   * screen shows (an empty space looked like a watch with no sensor, and the screen jumped when a reading came or
-   * went); never the old number. Unavailable, or READING with 0 or no number: no line.
-   * Round 2 (30 Nov 2026, both fresh reviewers, MUST FIX): off the wrist is not "searching": bright and dim say
-   * their own words, so the member can tell "wait" from "the watch is loose".
-   * Round 3 (30 Nov 2026, both reviewers, MUST FIX): words, not a dash. Searching (WAITING) says "♥ Finding…"
-   * ([FINDING]) bright and dim, never a number left over; off the body "♥ Check strap" ([OFF_WRIST]). The bright
-   * "♥ —" stays only where nothing is searching (the sensor is off, or no number yet with no live status).
+   * Round 4 (30 Nov 2026, code review, important): how long the last number stays (grey) after the sensor stops
+   * reading for a moment. Health Services sends a reading about once a second; a strap that shifts on a sweaty wrist
+   * drops it for one to a few seconds ("searching"), and the row flickered "♥ 140" / "♥ Finding…" several times a
+   * minute. 10 s covers those drops; a number older than that is no longer the heart rate now (it moves 20 or more
+   * beats in 10 s after a set), so it is never shown.
    */
-  fun heartLine(allowed: Boolean, status: HeartRate.Status, bpm: Double?, ambient: Boolean): HeartLine? {
+  const val HEART_HOLD_MS = 10_000L
+
+  /**
+   * The heart line, or null (no line, the column re-centres) when the member said no or the watch has no sensor.
+   * R-636 (owner, 28 Nov 2026: "not capturing the heart rate when it's dim"): bright and dim ([ambient], the watch's
+   * or the app's own dim screen; the sensor runs dimmed only while the app holds the screen, SelfDim.measureHeart).
+   * Feel reviews round 2 and 3 (30 Nov 2026, MUST FIX): words, never a bare dash and never a number left over.
+   * - Reading: the live number ("♥ 132"); a number older than [HEART_HOLD_MS] is not live: as searching.
+   * - Searching (WAITING): "♥ Finding…" ([FINDING]); round 4: for [HEART_HOLD_MS] after the last number
+   *   ([bpmAgeMs], null = unknown, so no hold) the last number stays, grey (waiting), so a short drop does not flicker.
+   * - Off the body (or too loose to read): "♥ Check strap" ([OFF_WRIST]) at once.
+   * - Unavailable, READING with 0 or no number: bright "♥ —" grey (round 4, code review: an old number stayed in the
+   *   live colour), dim no line.
+   */
+  fun heartLine(allowed: Boolean, status: HeartRate.Status, bpm: Double?, ambient: Boolean, bpmAgeMs: Long? = null): HeartLine? {
     if (!allowed || status == HeartRate.Status.NO_SENSOR) return null
     if (status == HeartRate.Status.OFF_WRIST) return HeartLine("$HEART $OFF_WRIST", waiting = true)
-    if (status == HeartRate.Status.WAITING) return HeartLine("$HEART $FINDING", waiting = true)
     val value = RestText.bpm(bpm)
-    if (ambient) {
-      return when (status) {
-        HeartRate.Status.READING -> if (value != "—") HeartLine("$HEART $value", waiting = false) else null
-        else -> null
-      }
+    val number = value != "—"
+    val held = number && bpmAgeMs != null && bpmAgeMs in 0L..HEART_HOLD_MS
+    val stale = number && bpmAgeMs != null && bpmAgeMs > HEART_HOLD_MS
+    return when {
+      status == HeartRate.Status.READING && number && !stale -> HeartLine("$HEART $value", waiting = false)
+      status == HeartRate.Status.WAITING && held -> HeartLine("$HEART $value", waiting = true)
+      status == HeartRate.Status.WAITING || (status == HeartRate.Status.READING && stale) -> HeartLine("$HEART $FINDING", waiting = true)
+      ambient -> null
+      else -> HeartLine("$HEART —", waiting = true)
     }
-    return HeartLine("$HEART $value", waiting = value == "—")
   }
 
   /**

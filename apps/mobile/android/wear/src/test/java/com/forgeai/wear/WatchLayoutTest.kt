@@ -347,6 +347,42 @@ class WatchLayoutTest {
   }
 
   /**
+   * Round 4 (30 Nov 2026, code review, important): a one-second sensor drop on the bright logging screen swapped
+   * "♥ 140" for "♥ Finding…" and back, several times a minute. The last number now stays, grey, for
+   * [WatchCopy.HEART_HOLD_MS] (10 s), then "Finding…". Pre-existing (same review): a number older than that never
+   * shows in the live colour, and "unavailable" never keeps the old number.
+   */
+  @Test
+  fun aShortSensorDropKeepsTheLastNumberGrey() {
+    val hold = WatchCopy.HEART_HOLD_MS
+    assertEquals(10_000L, hold)
+    for (dim in listOf(true, false)) {
+      // Searching within the hold: the last number, grey.
+      for (age in listOf(0L, 3_000L, hold)) {
+        assertEquals("dim=$dim age=$age", WatchCopy.HeartLine("♥ 140", true), WatchCopy.heartLine(true, HeartRate.Status.WAITING, 140.0, dim, age))
+      }
+      // After the hold: words.
+      assertEquals(WatchCopy.HeartLine("♥ Finding…", true), WatchCopy.heartLine(true, HeartRate.Status.WAITING, 140.0, dim, hold + 1))
+      // Reading, fresh: live. Reading, but the number is older than the hold: not live.
+      assertEquals(WatchCopy.HeartLine("♥ 140", false), WatchCopy.heartLine(true, HeartRate.Status.READING, 140.0, dim, 900L))
+      assertEquals(WatchCopy.HeartLine("♥ Finding…", true), WatchCopy.heartLine(true, HeartRate.Status.READING, 140.0, dim, hold + 1))
+      // Off the body: says so at once, even within the hold.
+      assertEquals(WatchCopy.HeartLine("♥ Check strap", true), WatchCopy.heartLine(true, HeartRate.Status.OFF_WRIST, 140.0, dim, 1_000L))
+      // Nothing to hold: words at once.
+      assertEquals(WatchCopy.HeartLine("♥ Finding…", true), WatchCopy.heartLine(true, HeartRate.Status.WAITING, null, dim, 1_000L))
+    }
+    // Unavailable with a number left over: never the old number in the live colour.
+    assertEquals(WatchCopy.HeartLine("♥ —", true), WatchCopy.heartLine(true, HeartRate.Status.UNAVAILABLE, 140.0, false, 1_000L))
+    assertEquals(WatchCopy.HeartLine("♥ —", true), WatchCopy.heartLine(true, HeartRate.Status.UNAVAILABLE, 140.0, false))
+    assertNull(WatchCopy.heartLine(true, HeartRate.Status.UNAVAILABLE, 140.0, true, 1_000L))
+    // A live line is never grey; a grey line is never live, in every state and age.
+    for (s in HeartRate.Status.values()) for (dim in listOf(true, false)) for (age in listOf(null, 0L, 5_000L, 60_000L)) {
+      val l = WatchCopy.heartLine(true, s, 140.0, dim, age) ?: continue
+      if (!l.waiting) assertTrue("$s dim=$dim age=$age", s == HeartRate.Status.READING && (age == null || age <= hold))
+    }
+  }
+
+  /**
    * 30 Nov 2026 (with the dim heart words): a sensor that is off (Always-on ON dim, after a let-go) has no live
    * status, so the dim screen draws no heart line, not words left from "searching" or "off the body".
    */

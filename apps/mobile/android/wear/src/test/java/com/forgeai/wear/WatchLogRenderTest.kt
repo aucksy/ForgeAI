@@ -7,6 +7,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -55,6 +56,13 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     val present: List<String> = emptyList(),
     /** 30 Nov 2026 G5 round 3: there is no reading, so the heart in the top row must be grey (never the live colour). */
     val greyHeart: Boolean = false,
+    /** Round 4: how old the last heart number is (the short hold keeps it, grey, through a sensor drop). */
+    val bpmAgeMs: Long? = null,
+    /** Round 4 (the top row must not jump): the clock is at its one size; [fullHeart]: the heart words too. */
+    val steadyRow: Boolean = false,
+    val fullHeart: Boolean = false,
+    /** The one case with no room (largest text, inside the ring, "Check strap"): the clock may give a little, never below the normal size. */
+    val clockMayGive: Boolean = false,
   )
 
   private fun both(name: String, s: Shot) {
@@ -65,6 +73,7 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
   private fun shot(name: String, s: Shot, ambient: Boolean) {
     val file = File(out, "${size.name}-$name.png")
     TextFit.cut.clear()
+    TextFit.size.clear()
     captureRoboImage(file.absolutePath) {
       Scaled(s.fontScale) {
         WatchScreen(
@@ -76,6 +85,7 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
           now = now,
           log = s.ui,
           dialTip = s.tip,
+          bpmAgeMs = s.bpmAgeMs,
         )
       }
     }
@@ -85,6 +95,17 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     // leaves the top fifth out, so this checks it on its own.
     if (s.ring || "heart" in s.present) checkTopRowInside(file, s.ring)
     if (s.greyHeart) checkGreyHeart(file, s.ring, ambient, s.fontScale)
+    if (s.steadyRow) {
+      // The text size the screen was drawn at: the shot's own, else the watch's (the largest-text watches).
+      val k = if (s.fontScale != 1f) s.fontScale else org.robolectric.RuntimeEnvironment.getApplication().resources.configuration.fontScale
+      val full = LogLayout.topBarText(k.coerceIn(1f, Px.LABEL_SCALE_MAX))
+      val clock = TextFit.size["clock"] ?: -1f
+      if (s.clockMayGive) assertTrue("${file.name}: the clock at $clock px", clock >= LogLayout.topBarText(1f) - 0.01f && clock <= full + 0.01f)
+      else assertEquals("${file.name}: the clock's size", full, clock, 0.01f)
+      if (s.fullHeart) assertEquals("${file.name}: the heart's size", full, TextFit.size["heart"] ?: -1f, 0.01f)
+      // Words drawn smaller never go below 70 % of the normal size.
+      TextFit.size["heart"]?.let { assertTrue("${file.name}: heart words at $it px", it >= LogLayout.topBarText(1f) * 0.7f - 0.01f) }
+    }
     // R-455: the dim screen never shows the tip (nothing can be tapped there): Previous stays, the tip is absent.
     val whole = if (ambient) s.whole - "dialTip" else s.whole
     val absent = if (ambient) s.absent - "previous" + (if (s.tip) listOf("dialTip") else emptyList()) else s.absent
@@ -144,8 +165,8 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     val k = RingMath.scale(w.toFloat())
     val c = (w - 1) / 2f
     val ringIn = (RingMath.RADIUS - RingMath.STROKE / 2f - 1f) * k
-    // The row's bottom: LogLayout.TOP_BAR + the row's text size x 1.2 (the size grows with the text, to 24.8).
-    val bottom = ((50f + minOf(22f * fontScale.coerceIn(1f, 1.24f), 24.8f) * 1.2f) * k).toInt()
+    // The row's bottom. Round 4 (code review): from the layout itself, not typed again here.
+    val bottom = (LogLayout.topBarBottom(fontScale.coerceIn(1f, Px.LABEL_SCALE_MAX)) * k).toInt()
     var orange = 0
     var white = 0
     for (y in 0 until bottom) for (x in 0 until w) {
@@ -154,7 +175,8 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
       val red = (p shr 16) and 0xFF
       val g = (p shr 8) and 0xFF
       val b = p and 0xFF
-      if (red > 150 && red - b > 80) orange++
+      // Round 4 (code review: only orange was looked for): any live colour, any gym's accent (blue, green, ...).
+      if (maxOf(red, g, b) > 120 && maxOf(red, g, b) - minOf(red, g, b) > 40) orange++
       if (ambient && minOf(red, g, b) > 150) white++
     }
     assertTrue("${file.name}: $orange live-coloured pixels in the top row with no heart reading", orange <= 2)
@@ -272,6 +294,34 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
 
   @Test fun heartRateRestOffWristLargestText() =
     both("L38-heart-rate-rest-off-wrist-largest-text", Shot(resting(), bpm = null, ring = true, status = HeartRate.Status.OFF_WRIST, fontScale = 1.3f, present = listOf("heart"), greyHeart = true, whole = listOf("heart")))
+
+  // Round 4 (30 Nov 2026, code review): a one-second sensor drop keeps the last number, grey, for 10 s (never
+  // "Finding…" flicking in and out, never the live colour).
+  @Test fun heartRateHeldThroughADrop() =
+    both("L39-heart-rate-held", Shot(nextSet(), bpm = 140.0, status = HeartRate.Status.WAITING, bpmAgeMs = 3_000L, present = listOf("heart"), greyHeart = true, whole = listOf("heart"), steadyRow = true, fullHeart = true))
+
+  @Test fun heartRateRestHeldThroughADrop() =
+    both("L40-heart-rate-rest-held", Shot(resting(), bpm = 140.0, ring = true, status = HeartRate.Status.WAITING, bpmAgeMs = 3_000L, present = listOf("heart"), greyHeart = true, whole = listOf("heart"), steadyRow = true, fullHeart = true))
+
+  /**
+   * Round 4 (30 Nov 2026, code review and fresh eyes, important: the rest screen's top row jumped, the clock shrinking
+   * when "Finding…" or "Check strap" came): in every heart state, bright and dim, inside the ring and not, normal and
+   * largest text, the clock is drawn at its one size; a number at that size too; words never cut.
+   */
+  @Test fun theTopRowKeepsItsSize() {
+    // The smallest, the usual and the widest round watch (24 pictures each).
+    if (size !in listOf(WatchSizes.SMALL, WatchSizes.LARGE, WatchSizes.WIDE)) return
+    val states = listOf(
+      Triple("reading", HeartRate.Status.READING, 128.0),
+      Triple("finding", HeartRate.Status.WAITING, null),
+      Triple("check-strap", HeartRate.Status.OFF_WRIST, null),
+    )
+    for (rest in listOf(false, true)) for (scale in listOf(1f, 1.3f)) for ((name, status, bpm) in states) {
+      val snap = if (rest) resting() else nextSet()
+      val tag = "L41-top-row-${if (rest) "rest" else "set"}-$name${if (scale > 1f) "-largest-text" else ""}"
+      both(tag, Shot(snap, bpm = bpm, ring = rest, status = status, fontScale = scale, present = listOf("heart", "clock"), whole = listOf("heart"), steadyRow = true, fullHeart = status == HeartRate.Status.READING, clockMayGive = rest && status == HeartRate.Status.OFF_WRIST))
+    }
+  }
 
   @Test fun dimHeartRateNone() = shot("L32-dim-heart-rate-none-ambient", Shot(nextSet(), bpm = null, absent = listOf("heart")), ambient = true)
 

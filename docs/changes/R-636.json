@@ -25,6 +25,7 @@
     "apps/mobile/test/lib/watchDiag.test.ts",
     "scripts/ci/watch_dim_aod_off_uat.sh",
     "scripts/ci/watch_keep_screen_uat.sh",
+    "scripts/ci/watch_feel.sh",
     "docs/"
   ],
   "gates": {

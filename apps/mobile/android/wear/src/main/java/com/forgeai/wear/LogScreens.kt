@@ -45,7 +45,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -56,7 +55,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.dp
-import java.util.Date
+import androidx.wear.compose.material.TimeTextDefaults
 import kotlin.math.ceil
 
 /*
@@ -194,6 +193,7 @@ internal object LogLayout {
    * ([widthAt] gives its width in px at 456 for a size); else the largest size, in 0.5 px steps down, that fits
    * [topRowRoom]; never below 70 % of the normal size (topBarText at 1, so the largest text never ends
    * up bigger than the room allows; measured: "Check strap" fits from 15.5 px, "Finding…" from 18.5). Only the rest screen's row inside the ring needs it today.
+   * Round 4: it sizes the heart words alone (the clock and the mark keep their size, so the row never jumps).
    */
   fun topRowSize(size: Float, ring: Boolean, widthAt: (Float) -> Float): Float {
     val floor = minOf(size, topBarText(1f)) * 0.7f
@@ -204,6 +204,16 @@ internal object LogLayout {
     }
     return floor
   }
+
+  /** Round 4: the widest time either clock format can show (tabular digits), so the heart words' size never moves with the time. */
+  const val WIDEST_TIME = "00:00"
+
+  /** Round 4 (fresh eyes: the grey heart "almost touches the C of Check strap"): the bright heart mark to its words. */
+  const val HEART_GAP = 6f
+
+  /** Round 4: the heart mark's width with its gap before the words, at the row's size (bright 16 + [HEART_GAP]; dim [DimHeart]). */
+  fun heartMark(size: Float, ambient: Boolean): Float =
+    if (ambient) size * (DimHeart.MARK_SHARE + DimHeart.GAP_SHARE) else 16f + HEART_GAP
 
   /** Next set: the top of the name / set / Previous stack, its reserved height (a two-line name), the pills' bottom. */
   fun nextSetTop(k: Float): Float = topBarBottom(k) + 2f
@@ -262,19 +272,27 @@ private fun fillIcon(d: String, color: Color): ImageVector =
  * same grey-white filled heart and SemiBold grey number as the dim rest screens (was a thin orange outline with
  * a bold white number brighter than the clock).
  * Round 3 (both reviewers, MUST FIX): "♥ Finding…" / "♥ Check strap", and the heart grey with no reading
- * ([HeartInk], the bright one was the accent). Words are wider than a number: inside the rest ring ([ring]) the
- * whole row is drawn a little smaller when it would touch the ring ([LogLayout.topRowSize]); elsewhere it fits.
+ * ([HeartInk], the bright one was the accent).
+ * Round 4 (30 Nov 2026, code review and fresh eyes): the row no longer jumps. The clock and the heart mark keep one
+ * size ([LogLayout.topBarText]) whatever the heart says; only words too wide for the room (inside the rest ring,
+ * [ring]) are drawn smaller ([LogLayout.topRowSize], measured with the widest time, so the time ticking never moves
+ * them), and every part is the same height, so the clock never moves up or down. The time is the watch's own
+ * format with no AM / PM ([TimeTextDefaults.timeFormat], as on the other screens: was "11:13 AM" here and "11:13"
+ * there), read on every redraw, so a 12 / 24 h change shows within a second.
  */
 @Composable
 private fun TopBar(px: Px, now: Long, heart: WatchCopy.HeartLine?, ambient: Boolean, timeInk: Color, ink: LogInk, ring: Boolean = false) {
-  val ctx = LocalContext.current
   val minute = now / 60_000L
-  val time = remember(minute) { android.text.format.DateFormat.getTimeFormat(ctx).format(Date(now)) }
+  val format = TimeTextDefaults.timeFormat()
+  val time = remember(minute, format) { android.text.format.DateFormat.format(format, now).toString() }
   val full = LogLayout.topBarText(px.labelScale)
   val measurer = rememberTextMeasurer()
   val density = LocalDensity.current
   val word = heart?.text?.removePrefix(WatchCopy.HEART)?.trim()
-  val size = remember(time, word, ambient, full, ring, density, px) {
+  val wordWeight = if (ambient) DimHeart.WEIGHT else FontWeight.Bold
+  // The clock's size, the words' size, and the most room the words may take (past that: "…", never over the ring).
+  val fit = remember(word, ambient, full, ring, density, px) {
+    if (word == null) return@remember Triple(full, full, 0f)
     val perDesignPx = with(density) { px.dp(1f).toPx() }
     fun width(text: String, s: Float, weight: FontWeight, spacing: Float): Float =
       measurer.measure(
@@ -283,25 +301,31 @@ private fun TopBar(px: Px, now: Long, heart: WatchCopy.HeartLine?, ambient: Bool
         softWrap = false,
         maxLines = 1,
       ).size.width / perDesignPx
-    LogLayout.topRowSize(full, ring) { s ->
-      val clock = width(time, s, FontWeight.SemiBold, 0.02f)
-      if (word == null) clock
-      else if (ambient) clock + 12f + s * DimHeart.MARK_SHARE + s * 0.2f + width(word, s, DimHeart.WEIGHT, 0f)
-      else clock + 12f + 16f + 4f + width(word, s, FontWeight.Bold, 0f)
-    }
+    fun lead(s: Float): Float = width(LogLayout.WIDEST_TIME, s, FontWeight.SemiBold, 0.02f) + 12f + LogLayout.heartMark(s, ambient)
+    val words = LogLayout.topRowSize(full, ring) { s -> lead(full) + width(word, s, wordWeight, 0f) }
+    // Only when the words do not fit even at their least size (the largest text, inside the ring, "Check strap"),
+    // the clock and the mark give up a little room too, rather than the words being cut.
+    val clock =
+      if (lead(full) + width(word, words, wordWeight, 0f) <= LogLayout.topRowRoom(full, ring)) full
+      else LogLayout.topRowSize(full, ring) { s -> lead(s) + width(word, words, wordWeight, 0f) }
+    Triple(clock, words, (LogLayout.topRowRoom(full, ring) - lead(clock)).coerceAtLeast(24f) + 1f)
   }
+  val clockSize = fit.first
+  val wordSize = fit.second
+  // Every part of the row is the clock's height (its size x 1.2), so the row and the clock never move.
+  val wordLine = 1.2f * clockSize / wordSize
   Centered(px, LogLayout.TOP_BAR) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-      Line(time, px, size, FontWeight.SemiBold, timeInk, spacing = 0.02f, lineHeight = 1.2f, tabular = true, tag = "clock")
+      Line(time, px, clockSize, FontWeight.SemiBold, timeInk, spacing = 0.02f, lineHeight = 1.2f, tabular = true, tag = "clock")
       if (heart != null) {
         Spacer(Modifier.width(px.dp(12f)))
         if (ambient) {
-          DimHeartLine(heart, px, size)
+          DimHeartLine(heart, px, clockSize, wordSize = wordSize, wordLine = wordLine, maxWidth = fit.third)
         } else {
           val mark = HeartInk.mark(ink.acc, ink.grey, heart.waiting)
           StrokeIcon(px.dp(16f), "heartIcon", "heartFill", mark) { fillIcon(HEART_FILL, mark) }
-          Spacer(Modifier.width(px.dp(4f)))
-          Line(heart.text.removePrefix(WatchCopy.HEART).trim(), px, size, FontWeight.Bold, if (heart.waiting) ink.grey else ink.ink, tabular = true, tag = "heart")
+          Spacer(Modifier.width(px.dp(LogLayout.HEART_GAP)))
+          Line(word!!, px, wordSize, FontWeight.Bold, if (heart.waiting) ink.grey else ink.ink, lineHeight = wordLine, tabular = true, maxWidth = fit.third, tag = "heart")
         }
       }
     }

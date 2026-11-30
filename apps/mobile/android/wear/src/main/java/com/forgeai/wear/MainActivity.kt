@@ -54,6 +54,8 @@ class MainActivity : ComponentActivity() {
   private var onScreen by mutableStateOf(false)
   private var bpm by mutableStateOf<Double?>(null)
   private var hrStatus by mutableStateOf(HeartRate.Status.WAITING)
+  /** Round 4 (30 Nov 2026): when the last number above 0 came (0 = none), for the short hold ([WatchCopy.HEART_HOLD_MS]). */
+  private var bpmAt by mutableLongStateOf(0L)
   private var hrAllowed by mutableStateOf(false)
   private var ambient by mutableStateOf(false)
   /** Bumped once a minute in ambient (the screen redraws then). */
@@ -192,6 +194,7 @@ class MainActivity : ComponentActivity() {
     WatchVersion.publish(this, "start")
     heart = HeartRate(this, {
       bpm = it
+      if (it > 0.0) bpmAt = System.currentTimeMillis()
       hrStatus = SelfDim.statusOnReading(hrStatus, it)
     }, ::onHeartStatus)
     setContent {
@@ -243,7 +246,17 @@ class MainActivity : ComponentActivity() {
         onDispose {
           heart.stop()
           bpm = null
+          bpmAt = 0L
         }
+      }
+      // Round 4 (30 Nov 2026, code review): the screen learns the last number's age when it next redraws ([now]
+      // ticks once a second bright, once a minute dim); this wakes it once the hold is over, so a number that
+      // stopped coming turns to "Finding…" after 10 s, never stays in the live colour.
+      var heartNow by remember { mutableLongStateOf(0L) }
+      LaunchedEffect(bpmAt) {
+        if (bpmAt <= 0L) return@LaunchedEffect
+        delay(WatchCopy.HEART_HOLD_MS + 50L)
+        heartNow = System.currentTimeMillis()
       }
       // R-207: is the phone there? Checked while the screen is up and not dimmed.
       // UAT 1 Nov 2026: after one empty answer the second check comes in 3 s, not 15 s, so a watch
@@ -386,12 +399,13 @@ class MainActivity : ComponentActivity() {
         // R-636 review fix (29 Nov 2026): no number while the sensor is off. The frame that enters the watch's own
         // dim state is drawn before the sensor's off clears bpm, and that screen redraws only once a minute.
         if (measure) bpm else null,
-        // 30 Nov 2026 (dim "♥ —" while searching): a sensor that is off has no live status; the dim screen
-        // then draws no heart line (Always-on ON dim, after a let-go), as before.
+        // A sensor that is off has no live status; the dim screen then draws no heart line (Always-on ON dim, after
+        // a let-go), and the bright one a grey "♥ —" (WatchCopy.heartLine).
         WatchCopy.shownStatus(measure, hrStatus),
         hrAllowed,
         dimmed,
         now,
+        bpmAgeMs = if (bpmAt > 0L) (maxOf(now, heartNow) - bpmAt).coerceAtLeast(0L) else null,
         askHeartRate = askHeartRate,
         askAlerts = askAlerts,
         alertsAlarmOnly = alertsAlarmOnly,
