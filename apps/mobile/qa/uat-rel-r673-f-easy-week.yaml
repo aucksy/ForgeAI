@@ -1,9 +1,10 @@
 # Part u673 (R-673 G6 proof), flow f: the untested neighbour "an easy week". On the demo plan (Push Pull Legs
 # — 6 Day): followed if it is not, easy weeks on if they are off, then "Take an easy week now", and its
-# first routine Push Day A started. One set typed and ticked (Bench Press 40 kg x 5 = 200 kg, far under the
-# demo's last Push Day A), the rest left out, then Finish.
-# An easy week never counts as every target met (src/tracker/services/targetsMet.ts), so the finish screen
-# must say "Easy week: lighter on purpose." and never "Every target met.". Then Done, to the Workout tab.
+# first routine Push Day A started. One set typed and ticked (Bench Press 40 kg x 5 = 200 kg), the rest left out,
+# then Finish: the easy-week note, never "Every target met.". Then Push Day A again in the same easy week, one set
+# at 30 kg x 5 = 150 kg, lighter than the first: an easy week never counts as every target met
+# (src/tracker/services/targetsMet.ts), so the kg card must say "Easy week: lighter on purpose." against
+# "Previous: 200 kg", and never "Every target met.". Then Done, to the tabs.
 # The finish screen's clock ticks: its taps do not wait for a still screen (maestro-tap-on-a-ticking-screen).
 appId: com.mettleup.app
 ---
@@ -149,7 +150,112 @@ appId: com.mettleup.app
           below:
             text: "Update routine"
           waitToSettleTimeoutMs: 300
-# ---------------------------------------------------------------- the finish screen of an easy week
+# ---------------------------------------------------------------- the first easy finish: nothing to compare yet
+# Run 46331711947: no earlier Push Day A counts as its previous, so the kg card says "Your number to beat next
+# time."; the easy-week note says it was lighter on purpose, and never "Every target met.".
+- extendedWaitUntil:
+    visible: "Workout complete"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Workout complete'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Easy week: [\d,]+ working sets? at your usual weights, lighter on purpose\.'
+- assertNotVisible: '.*Every target met.*'
+- takeScreenshot: rel-r673-f4-easy-finish-first
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Done$"
+- tapOn:
+    text: "^Done$"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible: "Workout complete"
+    timeout: 15000
+- runFlow: sub-workout-fresh.yaml
+# ---------------------------------------------------------------- Push Day A again, lighter (30 kg x 5 = 150 kg)
+- scrollUntilVisible:
+    element: "Start routine Push Day A"
+    centerElement: true
+    timeout: 20000
+- tapOn: "Start routine Push Day A"
+- runFlow:
+    when:
+      visible: "A workout is already open"
+    commands:
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Discard and start new'
+      - tapOn: "Discard and start new"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- extendedWaitUntil:
+    visible: "Easy week: half the sets, the same weights.*"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Easy week: half the sets, the same weights.*'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Target Easy week.*'
+- runFlow:
+    file: sub-uat-r439-set.yaml
+    env:
+      EX: ".*Bench Press"
+      N: "1"
+      KG: "30"
+      REPS: "5"
+- takeScreenshot: rel-r673-f5-easy-again-typed
+- runFlow: sub-uat-r439-clear.yaml
+- scrollUntilVisible:
+    element: "Finish workout"
+    direction: UP
+    timeout: 20000
+- tapOn:
+    text: "Finish workout"
+    index: 0
+    waitToSettleTimeoutMs: 300
+# in-view: the app's own finish sheet opens over the workout.
+- extendedWaitUntil:
+    visible: 'Finish workout\?'
+    timeout: 10000
+- tapOn:
+    text: "Leave them out"
+    optional: true
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    text: "Finish workout"
+    above:
+      text: "Keep going"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Update routine|Workout complete"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Update routine|Workout complete'
+- runFlow:
+    when:
+      visible: "Update routine"
+    commands:
+      - tapOn:
+          text: "Keep original"
+          below:
+            text: "Update routine"
+          waitToSettleTimeoutMs: 300
+# ---------------------------------------------------------------- the second easy finish: lighter than the first
 - extendedWaitUntil:
     visible: "Workout complete"
     timeout: 30000
@@ -166,7 +272,11 @@ appId: com.mettleup.app
     text: '.*Easy week: lighter on purpose[.].*'
 - evalScript: "${console.log('R-673 u673 f easy week: the finish card reads ' + maestro.copiedText)}"
 - assertNotVisible: '.*Every target met.*'
-- takeScreenshot: rel-r673-f4-easy-finish
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '.*Previous: 200 kg.*'
+- takeScreenshot: rel-r673-f6-easy-finish
 - runFlow:
     file: sub-find.yaml
     env:
