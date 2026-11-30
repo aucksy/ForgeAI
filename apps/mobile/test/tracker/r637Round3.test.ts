@@ -27,6 +27,7 @@ const lib = rb as unknown as {
   restNowLine: (value: number | null, defaultSec?: number) => string;
   restSavedLine: (p: { sec: number | null; defaultSec: number; round?: boolean }) => string;
   measuredWidth: (m: { w: number; win: number } | null, win: number) => number;
+  freshDigits: (prev: string, next: string) => string;
 };
 
 /** The opening tag (up to its accessibilityLabel) of the Pressable whose label contains `label`. */
@@ -213,5 +214,32 @@ describe('F10: the ••• menu keeps no rest row and no body part line (desig
     expect(note).toContain('WITHOUT "Rest timer" and WITHOUT a "Body part" line');
     expect(flow).toContain("assertNotVisible: '^Body part.*'");
     expect(flow).toContain("assertNotVisible: '^Rest timer$'");
+  });
+});
+
+describe('H: the first digit typed after a tap replaces the number (Device QA 46324459560: 2 became "22 min")', () => {
+  it.fails('a fresh box keeps only what was typed, wherever the cursor was', () => {
+    expect(lib.freshDigits('2', '22')).toBe('2');
+    expect(lib.freshDigits('2', '52')).toBe('5');
+    expect(lib.freshDigits('00', '400')).toBe('4');
+    expect(lib.freshDigits('00', '004')).toBe('4');
+    expect(lib.freshDigits('', '2')).toBe('2');
+    expect(lib.freshDigits('2', '245')).toBe('45');
+    // A selected number typed over, or a deletion, is kept as it is.
+    expect(lib.freshDigits('2', '3')).toBe('3');
+    expect(lib.freshDigits('45', '4')).toBe('4');
+  });
+  it.fails('the boxes mark a tap (focus or press) as fresh and no longer stop a third key natively', () => {
+    expect(picker).toContain('onPressIn={() => {');
+    expect(picker).toContain('freshDigits(value, t)');
+    expect(picker).not.toContain('maxLength={2}');
+  });
+  it.fails('the phone test checks "Rest 3:00 saved" straight after the pick, while the rest runs', () => {
+    const at = flow.indexOf("text: '^Rest 3:00$'");
+    expect(at).toBeGreaterThan(0);
+    const after = flow.slice(at, flow.indexOf('rel-637-09-rest-changed'));
+    const saved = after.indexOf("visible: '^Rest 3:00 saved$'");
+    expect(saved).toBeGreaterThan(0);
+    expect(saved).toBeLessThan(after.indexOf("notVisible: 'For .*Saved for next time"));
   });
 });
