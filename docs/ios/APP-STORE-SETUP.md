@@ -8,7 +8,7 @@ Done 19 Nov 2026 in the simpleapps108@gmail.com Chrome window. The iPhone app it
 |---|---|
 | Apple account | simpleapps108@gmail.com, Individual, team "MettleUp Workout Tracker" (Akash Pahuja) |
 | Team ID | 6LR22K4WZ9 |
-| Bundle ID | com.mettleup.app (explicit; no capabilities yet: add HealthKit, push, Sign in with Apple when the app uses them) |
+| Bundle ID | com.mettleup.app (explicit). Capabilities: **Associated Domains** (R-716) and **Time Sensitive Notifications** (R-720, 30 Nov 2026: "Rest is over" breaks through a Focus when the member allows it; the app writes the `com.apple.developer.usernotifications.time-sensitive` entitlement, so the App ID and its profile must have it ticked or the signed build fails). Add HealthKit, push, Sign in with Apple when the app uses them. |
 | App Store Connect record | Apple ID 6836681097, SKU mettleup-ios, primary language English (U.K.) |
 | Name (shown in search) | MettleUp - Workout Tracker (owner's choice, 19 Nov) |
 | Subtitle (draft) | Gym Log & Weight Lifting Plan |

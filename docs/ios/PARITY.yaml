@@ -18,7 +18,7 @@ features:
     name: Rest countdown on the lock screen, "Rest is over" alert, its sounds and Done button [1b]
     android: done
     ios: todo
-    reason: One Live Activity (ActivityKit) plus a scheduled local notification; buttons as App Intents. Until then the in-app rest bar still counts down, and (R-715, 30 Nov 2026) the member's rest-over sound and buzz play on iPhone while MettleUp is open (workoutSounds.ts, the same Workout sounds and Rest-over sound settings).
+    reason: Still to do on iPhone - the countdown on the lock screen and its Done button (one Live Activity, buttons as App Intents). Built - R-715 (30 Nov 2026) plays the member's rest-over sound and buzz while MettleUp is open; R-720 (30 Nov 2026) schedules one "Rest is over" local notification per rest (expo-notifications, Time Sensitive, the member's own rest sound or a silent file that only buzzes when Workout sounds are off), so it rings with the app in the background, closed by the system or the phone locked. Real-phone checks - owner tracker item 103.
     blocking: false
     covers:
       functions: [forge-rest.show, forge-rest.clear, forge-rest.getState, forge-rest.setQuiet, forge-rest.setRestAllDone,
@@ -52,7 +52,7 @@ features:
     name: Alert health checks (exact alarms, notification channel, battery restriction, settings pages) [1b]
     android: done
     ios: todo
-    reason: Exact alarms and channels do not exist on iPhone; map notificationsEnabled / openAppSettings to UNUserNotificationCenter and hide the rest.
+    reason: R-720 (30 Nov 2026) - on iPhone the row reads MettleUp's notification permission and its Sounds switch (expo-notifications getPermissionsAsync) and a tap opens MettleUp's page in iPhone Settings. Exact alarms, channels and battery limits do not exist on iPhone, so those lines never show there. Stays todo only because the forge-rest functions listed below have no Swift side (the iPhone does not need them).
     blocking: false
     covers:
       functions: [forge-rest.canScheduleExact, forge-rest.openExactAlarmSettings, forge-rest.notificationsEnabled,

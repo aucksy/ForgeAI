@@ -97,9 +97,10 @@ describe('R-715 the rest-over sound on iPhone', () => {
     expect(audioModeFor('android')).toEqual({ playsInSilentMode: false, interruptionMode: 'duckOthers', shouldPlayInBackground: false });
   });
 
-  it('the Settings line no longer says rest alerts are missing, only those outside the app', async () => {
+  it('the Settings line no longer says rest alerts are missing (R-720: outside the app too)', async () => {
     const { NOT_ON_IPHONE_YET } = await import('@/components/settings/settingsLines');
-    expect(NOT_ON_IPHONE_YET).toContain('rest alerts outside the app');
+    expect(NOT_ON_IPHONE_YET).not.toContain('rest alerts');
+    expect(NOT_ON_IPHONE_YET).toContain('reminders');
   });
 });
 

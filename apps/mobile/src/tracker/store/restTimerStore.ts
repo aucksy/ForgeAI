@@ -24,11 +24,12 @@ import { create } from 'zustand';
 
 import { getMeta, setMeta } from '@/db';
 import { success } from '@/lib/haptics';
+import { onIphone } from '@/lib/onIphone';
 
 import { dismissRestOver, restBell, ringerMode } from '../services/restCard';
 import type { CardDone } from '../services/restDone';
 import { DEFAULT_REST_SEC, REST_MAX_SEC, REST_MIN_SEC } from '../services/restRules';
-import { cancelRestEnd, scheduleRestEnd } from '../services/workoutAlerts';
+import { cancelIphoneRestAlert, cancelRestEnd, scheduleRestEnd } from '../services/workoutAlerts';
 import { playWorkoutSound } from '../services/workoutSounds';
 
 const DEFAULT_KEY = 'restTimerDefaultSec';
@@ -193,7 +194,12 @@ export const useRestTimer = create<RestTimerState>()((set, get) => {
       }
       // Skip clears the card and "Rest is over" too (clearRestCard(true)).
       if (get().endsAt != null) get().skip();
-      else dismissRestOver();
+      else {
+        dismissRestOver();
+        // R-720 (G2 A2): on iPhone a rest the app lost (closed by the system) may still have its
+        // "Rest is over" scheduled; the next set is done, so it goes. Android never calls it.
+        if (onIphone()) void cancelIphoneRestAlert();
+      }
       if (get().overFrom != null) set({ overFrom: null });
     },
 

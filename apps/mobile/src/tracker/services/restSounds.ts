@@ -37,6 +37,16 @@ export function overSoundChannel(id: RestSoundId): string {
   return id === 'forge' ? 'rest-over-sound' : `rest-over-sound-${id}`;
 }
 
+/**
+ * R-720: the sound file the iPhone's "Rest is over" plays (bundled by the expo-notifications plugin in
+ * app.json, the same bytes as Android's res/raw files). Workout sounds off = a silent file, so the
+ * iPhone still buzzes but makes no sound (as Android). PURE.
+ */
+export function iphoneRestSoundFile(id: RestSoundId, quiet: boolean): string {
+  if (quiet) return 'forge_rest_quiet.wav';
+  return id === 'forge' ? 'forge_rest_done.wav' : `forge_rest_${id}.wav`;
+}
+
 /** The sheet's line under the choices, as "Workout sounds" stands. PURE. */
 export function restSoundFootnote(soundsOn: boolean): string {
   return soundsOn

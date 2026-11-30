@@ -46,7 +46,7 @@ import { copiedText } from '@/tracker/services/setEntry';
 import { bounceEmptyWorkout } from '@/tracker/services/workoutStart';
 import { holdRoutineOffer, routineUpdateOffer } from '@/tracker/services/routineOffer';
 import { holdTargetsMet, workoutTargetsMet } from '@/tracker/services/targetsMet';
-import { ensureAlertPermission } from '@/tracker/services/workoutAlerts';
+import { ensureRestAlertPermission } from '@/tracker/services/workoutAlerts';
 import { phoneUses24Hour } from '@/tracker/services/restCard';
 import { loadTargets, querySignature, targetQuery, useTargets } from '@/tracker/store/targetStore';
 import { useUnits } from '@/lib/useUnits';
@@ -204,7 +204,7 @@ export default function ActiveWorkoutScreen() {
 
   // First workout: ask for notification permission (rest alerts on a locked phone).
   useEffect(() => {
-    if (!editingSessionId && !pastLog) void ensureAlertPermission();
+    if (!editingSessionId && !pastLog) void ensureRestAlertPermission();
   }, [editingSessionId, pastLog]);
 
   // Tell the notification handler this screen is already open (no duplicate push).

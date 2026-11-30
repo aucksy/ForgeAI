@@ -1,0 +1,70 @@
+# iPhone only (R-720, 30 Nov 2026; owner: "The app need to make the sound even when it's not in foreground").
+# Part 1 of 3, run by .github/workflows/ios.yml after ios-full-workout.yaml (never by the Android QA scripts):
+# fresh install -> notifications allowed -> demo data -> today's routine "Start" -> tick set 1 -> rest cut
+# to under 40 s -> the Home button (MettleUp in the background) -> "Rest is over" must arrive on the home
+# screen. ios.yml photographs the screen every 2 s meanwhile (shots/rest-series/).
+# Part 2: ios-rest-alert-open.yaml (app open: no banner). Part 3: ios-rest-alert-closed.yaml (app closed).
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+    permissions:
+      notifications: allow
+# in-view: the first screen just opened; its own words sit at the top.
+- extendedWaitUntil:
+    visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
+    timeout: 120000
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- extendedWaitUntil:
+    visible: "Get stronger every week|Start fresh|Welcome to MettleUp|Load demo data instead"
+    timeout: 60000
+    optional: true
+- runFlow: sub-other-ways.yaml
+- scrollUntilVisible:
+    element: "Load demo data instead"
+    timeout: 30000
+- tapOn: "Load demo data instead"
+- extendedWaitUntil:
+    visible: "(?i)load demo"
+    timeout: 15000
+- tapOn: "(?i)^load demo$"
+# in-view: the Workout tab just opened at its top, where this button sits.
+- extendedWaitUntil:
+    visible: "Start empty workout"
+    timeout: 90000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Start$"
+- tapOn: "^Start$"
+# The workout asks for iPhone notifications once (R-720). launchApp already allowed them; if the
+# pop-up still shows, it is answered here.
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- extendedWaitUntil:
+    visible: "Log a set to finish|Finish workout"
+    timeout: 30000
+# ---------------------------------------------------------------- set 1 ticked, rest cut short
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Mark .* complete'
+- tapOn:
+    text: 'Mark .* complete'
+    index: 0
+    waitToSettleTimeoutMs: 300
+- runFlow: sub-ios-rest-short.yaml
+- takeScreenshot: ios-30-rest-short
+# ---------------------------------------------------------------- Home: MettleUp in the background
+- pressKey: Home
+# The banner comes from the iPhone itself, over the home screen. Wait past the rest's end.
+- extendedWaitUntil:
+    visible: "Rest is over"
+    timeout: 75000
+    optional: true
+- takeScreenshot: ios-31-home-rest-over
+# in-view: the iPhone's own banner over the home screen (it never scrolls).
+- assertVisible: "Rest is over"

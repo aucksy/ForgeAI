@@ -11,9 +11,17 @@
  * permission, the web build and the test runner all simply get no notification.
  * The native module is loaded lazily so the web bundle and the unit tests never
  * touch it.
+ *
+ * R-720 (30 Nov 2026, owner: "The app need to make the sound even when it's not in foreground"):
+ * on iPhone, "Rest is over" is ONE scheduled local notification per rest (the system delivers it
+ * with the app in the background, closed by the system, or the phone locked), with the member's
+ * rest sound, marked Time Sensitive. It has its own loader (NI) used ONLY by the rest functions,
+ * so nothing else here (the "Workout in progress" card, reminders, gym asks) wakes up on iPhone.
+ * Android never reaches the iPhone path. Design: docs/designs/R-720.md.
  */
 import { AppState, Platform } from 'react-native';
 
+import { onIphone } from '@/lib/onIphone';
 import { frontPushPost, gymPopupPlan } from '@/shop/gymPopup';
 import { color } from '@/theme/tokens';
 
@@ -21,7 +29,7 @@ import { liveWorkout } from '../phone/liveWorkout';
 import { useTrackerPrefs } from '../store/trackerPrefsStore';
 import { ALL_DONE_TEXT, clearRestCard, hasRestCard, restEndsWorkout, showRestCard } from './restCard';
 import type { CardDone } from './restDone';
-import { overSoundChannel } from './restSounds';
+import { iphoneRestSoundFile, overSoundChannel } from './restSounds';
 
 type NotificationsModule = typeof import('expo-notifications');
 
@@ -47,11 +55,209 @@ function N(): NotificationsModule | null {
   return mod;
 }
 
+let iphoneMod: NotificationsModule | null | undefined;
+/** R-720: the iPhone's loader. Null on Android, the web and the tests (unless a test hands one in). */
+function NI(): NotificationsModule | null {
+  if (!onIphone()) return null;
+  if (iphoneMod !== undefined) return iphoneMod;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    iphoneMod = require('expo-notifications') as NotificationsModule;
+  } catch (e) {
+    console.warn('[ForgeErr] rest alert: loading iPhone notifications', e);
+    iphoneMod = null;
+  }
+  return iphoneMod;
+}
+
+/** Tests only: the iPhone notifications module to use. */
+export function setIphoneNotificationsForTests(m: unknown): void {
+  iphoneMod = m as NotificationsModule | null;
+}
+
+/**
+ * The words under "Rest is over", the same on both phones: the next set, or after the last set
+ * "All sets done · Finish when ready" (v0.37.1, C9), or "Time for your next set". PURE.
+ */
+export function restOverText(nextLabel: string | null, done?: CardDone | null): string {
+  return nextLabel ? `Next: ${nextLabel}` : restEndsWorkout(nextLabel, done) ? ALL_DONE_TEXT : 'Time for your next set';
+}
+
+/**
+ * R-720: should the iPhone show (and sound) a "Rest is over" that arrives while the app is in
+ * front? Hidden only when the app is fully open ("active") AND its own timer rings for this same
+ * rest (the timer's end, or the rest that just ended): then the in-app sound and buzz are the
+ * alert (R-715), never two. Control Centre pulled down ("inactive", the in-app bell stays
+ * silent) or a timer lost when the system closed the app: the banner is the only alert. PURE.
+ */
+export function iphoneRestBanner(
+  alertEndsAt: unknown,
+  appState: string,
+  rest: { endsAt: number | null; overFrom: number | null },
+): boolean {
+  if (appState !== 'active') return true;
+  const at = typeof alertEndsAt === 'number' ? alertEndsAt : Number(alertEndsAt);
+  if (!Number.isFinite(at)) return true;
+  const same = (v: number | null): boolean => v != null && Math.abs(v - at) < 1000;
+  return !(same(rest.endsAt) || same(rest.overFrom));
+}
+
+/** The rest the iPhone alert was last scheduled for (to move it on -15/+15 or a sound change). */
+let iphoneLast: { endsAt: number; nextLabel: string | null; startedAt: number; done: CardDone | null | undefined } | null = null;
+/** G2 A3: each schedule or cancel takes a number; an older call that wakes up late does nothing. */
+let iphoneSeq = 0;
+
+async function setupIphoneAlerts(): Promise<void> {
+  const n = NI();
+  if (!n) return;
+  try {
+    n.setNotificationHandler({
+      handleNotification: async (notification) => {
+        const data = notification.request.content.data as { kind?: string; endsAt?: unknown } | null;
+        const none = { shouldShowBanner: false, shouldShowList: false, shouldPlaySound: false, shouldSetBadge: false };
+        if (data?.kind !== 'rest') return none;
+        let show = true;
+        try {
+          const { useRestTimer } = await import('../store/restTimerStore');
+          const s = useRestTimer.getState();
+          show = iphoneRestBanner(data.endsAt, AppState.currentState, { endsAt: s.endsAt, overFrom: s.overFrom });
+        } catch (e) {
+          console.warn('[ForgeErr] rest alert: reading the timer on iPhone', e);
+        }
+        return { shouldShowBanner: show, shouldShowList: show, shouldPlaySound: show, shouldSetBadge: false };
+      },
+    });
+  } catch (e) {
+    console.warn('[ForgeErr] rest alert: iPhone handler', e);
+  }
+  try {
+    // Back in the app: an old "Rest is over" left in Notification Centre is cleared (the scheduled
+    // one of a rest still running is not touched: only a delivered one is dismissed).
+    AppState.addEventListener('change', (s) => {
+      if (s !== 'active') return;
+      void Promise.resolve(n.dismissNotificationAsync(REST_ID)).catch((e: unknown) =>
+        console.warn('[ForgeErr] rest alert: clearing an old one on iPhone', e),
+      );
+    });
+  } catch (e) {
+    console.warn('[ForgeErr] rest alert: iPhone app-state listener', e);
+  }
+  try {
+    // G2 A6: Workout sounds or the rest sound changed mid-rest: the alert gets the new sound.
+    useTrackerPrefs.subscribe((p, prev) => {
+      if (p.sounds === prev.sounds && p.restSound === prev.restSound) return;
+      const last = iphoneLast;
+      if (last && last.endsAt - Date.now() >= 1000) void scheduleIphoneRest(last.endsAt, last.nextLabel, last.startedAt, last.done);
+    });
+  } catch (e) {
+    console.warn('[ForgeErr] rest alert: iPhone sound changes', e);
+  }
+}
+
+async function scheduleIphoneRest(
+  endsAt: number,
+  nextLabel: string | null,
+  startedAt: number,
+  done: CardDone | null | undefined,
+): Promise<void> {
+  const n = NI();
+  if (!n) return;
+  const seq = ++iphoneSeq;
+  // -15/+15 send no "done": the same rest keeps the one it had ("All sets done" stays).
+  const keep = done !== undefined ? done : iphoneLast && iphoneLast.startedAt === startedAt ? iphoneLast.done : undefined;
+  iphoneLast = { endsAt, nextLabel, startedAt, done: keep };
+  try {
+    await setupWorkoutAlerts();
+    if (seq !== iphoneSeq) return;
+    await n.cancelScheduledNotificationAsync(REST_ID);
+    if (seq !== iphoneSeq) return;
+    if (endsAt - Date.now() < 1000) return;
+    const prefs = useTrackerPrefs.getState();
+    await n.scheduleNotificationAsync({
+      identifier: REST_ID,
+      content: {
+        title: 'Rest is over',
+        body: restOverText(nextLabel, keep),
+        data: { kind: 'rest', route: WORKOUT_ROUTE, endsAt },
+        sound: iphoneRestSoundFile(prefs.restSound, !prefs.sounds),
+        // A timer the member set: Apple allows Time Sensitive here; it shows through a Focus only
+        // if the member lets it. Critical Alerts are never asked for.
+        interruptionLevel: 'timeSensitive',
+      },
+      trigger: { type: n.SchedulableTriggerInputTypes.DATE, date: endsAt },
+    });
+  } catch (e) {
+    console.warn('[ForgeErr] rest alert: scheduling on iPhone', e);
+  }
+}
+
+/**
+ * R-720: cancel the iPhone "Rest is over" and clear a shown one. Does nothing on Android (the
+ * native rest card has its own). G2 A2: also called after a tick with no rest after it.
+ */
+export async function cancelIphoneRestAlert(): Promise<void> {
+  const n = NI();
+  if (!n) return;
+  ++iphoneSeq;
+  iphoneLast = null;
+  try {
+    await n.cancelScheduledNotificationAsync(REST_ID);
+    await n.dismissNotificationAsync(REST_ID);
+  } catch (e) {
+    console.warn('[ForgeErr] rest alert: cancelling on iPhone', e);
+  }
+}
+
+let iphoneAsked = false;
+
+/**
+ * The workout's ask for rest alerts. iPhone (R-720): Apple's "Allow notifications" pop-up, once per
+ * app run and only while the iPhone can still show it; alerts and sound, no badge. Android: the
+ * same ask as before (ensureAlertPermission).
+ */
+export async function ensureRestAlertPermission(): Promise<void> {
+  if (!onIphone()) return ensureAlertPermission();
+  const n = NI();
+  if (!n || iphoneAsked) return;
+  iphoneAsked = true;
+  try {
+    await setupWorkoutAlerts();
+    const cur = await n.getPermissionsAsync();
+    if (!cur.granted && cur.canAskAgain) {
+      await n.requestPermissionsAsync({ ios: { allowAlert: true, allowSound: true, allowBadge: false } });
+    }
+  } catch (e) {
+    console.warn('[ForgeErr] rest alert: asking on iPhone', e);
+  }
+}
+
+/**
+ * R-720: rest alerts as the iPhone allows them now. Null = not an iPhone or unknown. `silenced` =
+ * MettleUp's sounds are switched off in iPhone Settings. `granted` null = never asked yet (not
+ * "blocked": the workout asks first). Never asks — only reads.
+ */
+export async function iphoneAlertPermission(): Promise<{ granted: boolean | null; silenced: boolean } | null> {
+  const n = NI();
+  if (!n) return null;
+  try {
+    const cur = await n.getPermissionsAsync();
+    const granted = cur.granted === true ? true : String(cur.status) === 'undetermined' ? null : false;
+    return { granted, silenced: granted === true && cur.ios?.allowsSound === false };
+  } catch (e) {
+    console.warn('[ForgeErr] rest alert: reading iPhone permission', e);
+    return null;
+  }
+}
+
 let setupDone: Promise<void> | null = null;
 
 /** Channels + foreground behaviour. Idempotent; safe to call often. */
 export function setupWorkoutAlerts(): Promise<void> {
   if (setupDone) return setupDone;
+  if (onIphone()) {
+    setupDone = setupIphoneAlerts();
+    return setupDone;
+  }
   setupDone = (async () => {
     const n = N();
     if (!n) return;
@@ -178,6 +384,7 @@ export async function scheduleRestEnd(
   /** Phase 6: the row the card's "Done" ticks (left out: the card keeps the one it has). */
   done?: CardDone | null,
 ): Promise<void> {
+  if (onIphone()) return scheduleIphoneRest(endsAt, nextLabel, startedAt, done);
   const quiet = !useTrackerPrefs.getState().sounds;
   const onCard = showRestCard(startedAt, endsAt, nextLabel, quiet, done);
   const n = N();
@@ -196,7 +403,7 @@ export async function scheduleRestEnd(
       content: {
         title: 'Rest is over',
         // v0.37.1 (C9): after the last set nothing is next.
-        body: nextLabel ? `Next: ${nextLabel}` : restEndsWorkout(nextLabel, done) ? ALL_DONE_TEXT : 'Time for your next set',
+        body: restOverText(nextLabel, done),
         data: { kind: 'rest', route: WORKOUT_ROUTE },
         sound: quiet ? false : 'default',
         priority: 'max',
@@ -212,6 +419,7 @@ export async function scheduleRestEnd(
 }
 
 export async function cancelRestEnd(): Promise<void> {
+  if (onIphone()) return cancelIphoneRestAlert();
   clearRestCard(true);
   const n = N();
   if (!n) return;
@@ -263,7 +471,8 @@ export async function clearWorkoutOngoing(): Promise<void> {
  * cold-started the app. Returns an unsubscribe function.
  */
 export function listenForAlertTaps(onRoute: (route: string) => void): () => void {
-  const n = N();
+  // R-720: on iPhone a tap on "Rest is over" (the only alert it posts) opens the workout too.
+  const n = onIphone() ? NI() : N();
   if (!n) return () => undefined;
   const routeOf = (data: unknown): string | null => {
     const r = (data as { route?: unknown } | null)?.route;

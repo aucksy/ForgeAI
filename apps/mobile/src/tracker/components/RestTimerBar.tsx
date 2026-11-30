@@ -27,11 +27,12 @@ import { POPUP_EXIT_MS, inUseAutoOn, inUseAutoStep, inUseClockHint, inUseHasOpen
 
 import { ConfirmSheet, Icon } from '@/components/ui';
 import { tap } from '@/lib/haptics';
+import { onIphone } from '@/lib/onIphone';
 import { displayUnits } from '@/lib/units';
 import { color, radius, space, type } from '@/theme/tokens';
 
 import { liveCardContent } from '../services/liveCard';
-import { EXACT_ASK, openFixFor, readAlertAccess, shouldAskExact } from '../services/restAlertAccess';
+import { EXACT_ASK, IPHONE_ALERTS_OFF, openFixFor, readAlertAccess, shouldAskExact } from '../services/restAlertAccess';
 import { rowFill } from '../services/restDoneRun';
 import { useActiveWorkout } from '../store/activeWorkoutStore';
 import { restAlertPrefsReady, useRestAlertPrefs } from '../store/restAlertPrefsStore';
@@ -116,7 +117,8 @@ function useAlertChecks(endsAt: number | null): {
   const resting = endsAt != null;
 
   useEffect(() => {
-    if (!resting || Platform.OS !== 'android') return;
+    // R-720: iPhone too (no "Alarms & reminders" ask there: its `exact` is never false).
+    if (!resting || (Platform.OS !== 'android' && !onIphone())) return;
     let live = true;
     void readAlertAccess().then((a) => {
       if (!live) return;
@@ -357,12 +359,12 @@ export function RestTimerBar() {
             checks.dismissAlertsOff();
           }}
           accessibilityRole="button"
-          accessibilityLabel="Rest alerts are off. Turn on notifications"
+          accessibilityLabel={onIphone() ? `${IPHONE_ALERTS_OFF} Turn on notifications` : 'Rest alerts are off. Turn on notifications'}
           style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md }}
         >
           <Icon name="volume" size={16} color={color.inkSecondary} />
           <Text style={{ flex: 1, fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary }}>
-            Alerts off — your phone won't buzz when rest is over.{' '}
+            {onIphone() ? IPHONE_ALERTS_OFF : "Alerts off — your phone won't buzz when rest is over."}{' '}
             <Text style={{ fontFamily: type.bodySemi, color: color.accent }}>Turn on</Text>
           </Text>
         </Pressable>

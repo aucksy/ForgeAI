@@ -1,0 +1,134 @@
+{
+  "id": "R-720",
+  "framework": 3,
+  "title": "iPhone: the rest-over sound and buzz also come when the app is in the background, closed by the system or the phone is locked (one scheduled Time Sensitive notification per rest)",
+  "lane": "full",
+  "family": "Timers that end while the app is not on screen: on iPhone every notification path is switched off (the notification module loads on Android only), so nothing can alert once the app leaves the screen",
+  "touches": [
+    "screen",
+    "words",
+    "workout_flow"
+  ],
+  "iphone": {
+    "machine_tag": "iphone-only",
+    "tag": "iphone-only",
+    "why": "every new behaviour runs only when onIphone() is true (workoutAlerts.ts iPhone branch, app.json iOS entitlement); Android keeps its native rest card and channels unchanged",
+    "parity": "docs/ios/PARITY.yaml rest-timer-card: the lock-screen alert part is done by this card; the live countdown card (Live Activity) stays todo",
+    "real_iphone": [
+      "Buzz with the app closed: tick a set, swipe home, wait for rest end - phone buzzes (owner item 103 check 1)",
+      "Chosen rest sound at lock, then silent switch on = buzz only (item 103 checks 2 and 3)",
+      "Focus on (Do Not Disturb) + allow Time Sensitive: alert shows on the lock screen (item 103 check 4)",
+      "Workout sounds off: the silent alert still buzzes (2 minutes, one rest)"
+    ]
+  },
+  "findings": [],
+  "approved_by": "Full lane: no owner yes needed (change-360, 29 Nov 2026). Owner goal 30 Nov 2026: \"The app need to make the sound even when it's not in foreground.\"",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/tracker/services/workoutAlerts.ts, restSounds.ts, restAlertAccess.ts",
+    "apps/mobile/src/tracker/store/restTimerStore.ts (one iPhone-only cancel in afterTickRest, G2 A2)",
+    "apps/mobile/src/tracker/components/RestAlertsStatusRow.tsx, RestTimerBar.tsx (iPhone guard only)",
+    "apps/mobile/src/app/session/active.tsx (one line: the rest-alert ask)",
+    "apps/mobile/src/components/settings/settingsLines.ts (the Not on iPhone line)",
+    "apps/mobile/app.json (iOS entitlement and the notification sound list only; R-716 edits other lines)",
+    "apps/mobile/assets/sounds/forge_rest_quiet.wav (new silent file)",
+    "apps/mobile/test/tracker/r720IphoneRestAlert.test.ts (new), apps/mobile/test/lib/r715Iphone.test.ts and tests whose source checks follow these files",
+    ".github/workflows/ios.yml and apps/mobile/qa/ios-rest-alert.yaml, ios-rest-alert-open.yaml, ios-rest-alert-closed.yaml, sub-ios-rest-short.yaml (new)",
+    "docs/ios/PARITY.yaml, docs/designs/R-720.md, docs/changes/R-720.json",
+    "docs/ios/APP-STORE-SETUP.md (the Time Sensitive capability line)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/designs/R-720.md section 2: siblings rest end (fixed), hold countdown (same on both phones), reminders/gym reminders/notices/help replies/push (Android only, PARITY, C), workout-in-progress card + lock-screen countdown (Live Activity, later card, C), idle pause (no alert on either phone). Searched scheduleNotificationAsync|SchedulableTriggerInputTypes|setAlarm|AlarmManager and Platform.OS !== 'android'/onIphone in apps/mobile/src. Family guard: r720IphoneRestAlert.test.ts + ios.yml rest-alert proof step."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-720.md",
+      "checks": {
+        "moment": "R-720.md section 3: member between sets, 60-120 s, phone locked or in another app, one glance",
+        "picture": "R-720.md section 3: no in-app screen change; the banner uses Android's 'Rest is over' words; the CI run photographs the real banner",
+        "leader": "R-720.md section 5: Hevy Live Activity (help.hevyapp.com Live Activity article, hevyapp.com/features/workout-settings); the difference (no Live Activity: no lock-screen countdown) goes to a later card; the PARITY row rest-timer-card stays open for it"
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic (agent afb23ed2dc1471492): A6 B4 C2; goldfish-promises (agent ac68b2e33e29b5769): A3 B3 C1; all A folded into docs/designs/R-720.md G2 sections and the G3 tests; the newcomer reader is left out on purpose: this card builds no new screen, and the owner cut that reader on 29 Nov 2026"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/mobile/test/tracker/r720IphoneRestAlert.test.ts: 15 cases, written before the build from every Sees / Must NOT see line of docs/designs/R-720.md section 4 and the G2 A items (they were turned into plain tests by the build in the same commit; never pushed red, so main never turned red), 2 plain guards (Workout in progress stays Android only; Android never reaches the iPhone module). Local run impossible (no Windows esbuild in node_modules); CI runs it.",
+      "checks": {
+        "examples": "not owed: touches has no numbers",
+        "item_kinds": "not owed: touches has no watch",
+        "platform_sides": "r720IphoneRestAlert.test.ts load(os) sets Platform.OS to ios and to android: iPhone cases schedule/cancel/ask/handler; Android case proves no iPhone call"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "at": "2026-11-30",
+      "gate": "G0+G1",
+      "A": 0,
+      "B": 0,
+      "C": 5,
+      "note": "5 Android-only siblings written down as later cards / parity"
+    },
+    {
+      "at": "2026-11-30",
+      "gate": "G2 critic",
+      "A": 6,
+      "B": 4,
+      "C": 2,
+      "note": "A1-A6 folded into plan and tests; B7/B9 reported to coordinator"
+    },
+    {
+      "at": "2026-11-30",
+      "gate": "G2 promises",
+      "A": 3,
+      "B": 3,
+      "C": 1,
+      "note": "iPhone hint + silenced words, store capability note, PARITY rows; help page later card"
+    }
+  ],
+  "escapes": []
+}

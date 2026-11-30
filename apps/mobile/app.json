@@ -12,6 +12,7 @@
       "bundleIdentifier": "com.mettleup.app",
       "supportsTablet": false,
       "associatedDomains": ["applinks:app.mettleup.fit", "applinks:forgeai.aakashpahuja.in"],
+      "entitlements": { "com.apple.developer.usernotifications.time-sensitive": true },
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSPhotoLibraryAddUsageDescription": "MettleUp adds a picture or video to your photos only when you choose \"Save Image\" or \"Save Video\" in the share menu."
@@ -142,7 +143,14 @@
         "expo-notifications",
         {
           "icon": "./assets/images/notification-icon.png",
-          "color": "#F0662A"
+          "color": "#F0662A",
+          "sounds": [
+            "./modules/forge-rest/android/src/main/res/raw/forge_rest_done.wav",
+            "./modules/forge-rest/android/src/main/res/raw/forge_rest_bell.wav",
+            "./modules/forge-rest/android/src/main/res/raw/forge_rest_beep.wav",
+            "./modules/forge-rest/android/src/main/res/raw/forge_rest_whistle.wav",
+            "./assets/sounds/forge_rest_quiet.wav"
+          ]
         }
       ],
       "expo-video"

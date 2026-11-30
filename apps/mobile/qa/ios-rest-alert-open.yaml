@@ -1,0 +1,31 @@
+# iPhone only (R-720). Part 2 of 3, after ios-rest-alert.yaml (same install, same workout):
+# MettleUp back in front -> tick the next set -> rest cut to under 40 s -> stay in the app past the rest's
+# end. The app's own sound and buzz are the alert there (R-715), so the iPhone banner must NOT show:
+# never two alerts for one rest.
+appId: com.mettleup.app
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "Log a set to finish|Finish workout"
+    timeout: 30000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Mark .* complete'
+- tapOn:
+    text: 'Mark .* complete'
+    index: 0
+    waitToSettleTimeoutMs: 300
+- runFlow: sub-ios-rest-short.yaml
+# The rest ends while the app is open: the bar's countdown goes away.
+- extendedWaitUntil:
+    notVisible: 'Rest, [0-9]+ seconds left.*'
+    timeout: 60000
+- takeScreenshot: ios-32-open-rest-end
+# A banner shows for about 5 s: look for it for 6 s after the rest's end.
+- extendedWaitUntil:
+    visible: "Rest is over"
+    timeout: 6000
+    optional: true
+- assertNotVisible: "Rest is over"

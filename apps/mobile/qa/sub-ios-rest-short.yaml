@@ -1,0 +1,21 @@
+# Sub-flow (iPhone, R-720; called with runFlow from the ios-rest-alert flows): right after a set's tick,
+# close "In use" if it opened, then tap "-15" until the rest has at most 39 seconds left, so a flow
+# waits seconds, not minutes, for "Rest is over". Each -15 also moves the one scheduled iPhone alert
+# (the reschedule path is driven too). The bar's countdown label is "Rest, N seconds left. ...".
+appId: com.mettleup.app
+---
+- runFlow: sub-popup-gone.yaml
+- runFlow:
+    file: sub-ios-inuse-close.yaml
+- extendedWaitUntil:
+    visible: "Skip rest"
+    timeout: 10000
+- repeat:
+    while:
+      notVisible: 'Rest, [0-3]?[0-9] seconds left.*'
+    times: 12
+    commands:
+      - tapOn:
+          text: "15 seconds less"
+          waitToSettleTimeoutMs: 300
+- assertVisible: 'Rest, [0-3]?[0-9] seconds left.*'

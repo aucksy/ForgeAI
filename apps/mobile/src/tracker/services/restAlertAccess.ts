@@ -21,6 +21,8 @@
  */
 import { Linking } from 'react-native';
 
+import { onIphone } from '@/lib/onIphone';
+
 import {
   alertChannelState,
   backgroundRestricted,
@@ -31,7 +33,7 @@ import {
   openExactAlarmSettings,
   openNotificationSettings,
 } from './restCard';
-import { notificationsGranted } from './workoutAlerts';
+import { iphoneAlertPermission, notificationsGranted } from './workoutAlerts';
 
 export interface AlertAccess {
   /** Notifications on for ForgeAI; null = unknown. */
@@ -93,8 +95,11 @@ export const EXACT_ASK = {
   notNow: 'Not now',
 } as const;
 
-/** The status line's words. */
-export function statusText(s: RestAlertStatus): { title: string; caption: string } {
+/** The status line's words. R-720: `iphone` swaps the one line that names Android. */
+export function statusText(s: RestAlertStatus, iphone = false): { title: string; caption: string } {
+  if (iphone && s === 'silenced') {
+    return { title: 'Rest alerts: Silent — tap to fix', caption: IPHONE_SILENCED_CAPTION };
+  }
   switch (s) {
     case 'on-time':
       return { title: 'Rest alerts: On time', caption: 'Your phone and watch buzz when rest is over' };
@@ -114,8 +119,19 @@ export function statusText(s: RestAlertStatus): { title: string; caption: string
   }
 }
 
+/** R-720: the iPhone's "Silent" caption (no Android words on an iPhone). member-words */
+export const IPHONE_SILENCED_CAPTION = "Sounds are off for MettleUp in your iPhone's settings. Tap to turn them on, so you hear when rest is over";
+
+/** R-720: the workout's "Alerts off" line on iPhone (the open app still buzzes there). member-words */
+export const IPHONE_ALERTS_OFF = "Notifications are off. You won't hear when rest is over once you leave MettleUp or lock your phone.";
+
 /** Read both switches now (cheap; call on screen focus / app resume). */
 export async function readAlertAccess(): Promise<AlertAccess> {
+  if (onIphone()) {
+    // R-720: iPhone has one switch, its notifications for MettleUp (and their sound).
+    const a = await iphoneAlertPermission();
+    return { notifications: a ? a.granted : null, exact: null, channel: a?.silenced ? 'silenced' : null, restricted: null };
+  }
   let notifications = nativeNotificationsEnabled();
   if (notifications == null) notifications = await notificationsGranted();
   return { notifications, exact: canScheduleExact(), channel: alertChannelState(), restricted: backgroundRestricted() };

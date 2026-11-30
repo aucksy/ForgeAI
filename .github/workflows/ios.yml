@@ -104,6 +104,21 @@ jobs:
           set -o pipefail
           python3 scripts/ci/apple_basics.py built "$APP" apps/mobile/app.json apps/mobile/ios 2>&1 | tee "$OUT/apple-basics.txt"
 
+      # R-720: "Rest is over" outside the app needs the Time Sensitive entitlement in the project and the
+      # 5 rest sounds inside the app (a missing file makes the iPhone play its default chime instead).
+      # The simulator build is unsigned, so this proves the entitlement is written, not that Apple grants it.
+      - name: Rest alert parts in the built app (R-720)
+        id: rest_alert_build
+        continue-on-error: true
+        run: |
+          bad=0
+          ent=$(grep -rl "com.apple.developer.usernotifications.time-sensitive" apps/mobile/ios --include='*.entitlements' || true)
+          if [ -n "$ent" ]; then echo "ok      Time Sensitive entitlement in $ent"; else echo "::error::no Time Sensitive entitlement in apps/mobile/ios"; bad=1; fi
+          for f in forge_rest_done.wav forge_rest_bell.wav forge_rest_beep.wav forge_rest_whistle.wav forge_rest_quiet.wav; do
+            if [ -f "$APP/$f" ]; then echo "ok      $f in the app ($(wc -c < "$APP/$f") bytes)"; else echo "::error::rest sound $f is not in the app"; bad=1; fi
+          done
+          exit $bad
+
       - name: Boot an iPhone simulator
         run: |
           UDID=$(xcrun simctl list devices available -j | python3 -c "
@@ -330,6 +345,47 @@ jobs:
             echo "CRASHED=1" >> "$GITHUB_ENV"
           fi
 
+      # R-720 (owner, 30 Nov 2026: "The app need to make the sound even when it's not in foreground"):
+      # "Rest is over" with MettleUp in the background (Home), open (no banner: the app's own sound is the
+      # alert) and closed. Three flows on one install, in that order. The screen is also photographed every
+      # 2 s; the last 45 pictures of each part (90 s, the rest's end) are kept, made small, in shots/rest-series/.
+      - name: Rest alert outside the app (Maestro, R-720)
+        id: rest_alert_flows
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1'
+        continue-on-error: true
+        timeout-minutes: 30
+        working-directory: ${{ env.OUT }}/shots
+        run: |
+          export MAESTRO_CLI_NO_ANALYTICS=1
+          mkdir -p "$OUT/shots/rest-series" "$RUNNER_TEMP/series"
+          bad=0
+          for part in ios-rest-alert ios-rest-alert-open ios-rest-alert-closed; do
+            rm -rf "$RUNNER_TEMP/series/$part"; mkdir -p "$RUNNER_TEMP/series/$part"
+            ( i=0; while :; do xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/series/$part/$(printf %04d $i).png" >/dev/null 2>&1; i=$((i+1)); sleep 2; done ) &
+            shooter=$!
+            set +e
+            maestro --device "$UDID" test "$GITHUB_WORKSPACE/apps/mobile/qa/$part.yaml" \
+              --test-output-dir "$OUT/maestro-$part" --debug-output "$OUT/maestro-$part" > "$OUT/maestro-$part.log" 2>&1
+            code=$?
+            set -e
+            sleep 10
+            kill $shooter 2>/dev/null || true; wait $shooter 2>/dev/null || true
+            tail -40 "$OUT/maestro-$part.log"
+            if [ $code -eq 0 ]; then echo "ok      $part"; else echo "::error::$part failed (exit $code), see maestro-$part.log"; bad=1; fi
+            for f in $(ls "$RUNNER_TEMP/series/$part"/*.png 2>/dev/null | tail -45); do
+              sips -Z 900 "$f" --out "$OUT/shots/rest-series/$part-$(basename "$f")" >/dev/null 2>&1 || true
+            done
+          done
+          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT"/maestro-ios-rest-alert* -name 'ios-3*.png' \
+            -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
+          # What the iPhone's notification service logged for MettleUp (kept for reading, not judged).
+          xcrun simctl spawn "$UDID" log show --last 20m --style compact \
+            --predicate 'process == "usernotificationsd" AND eventMessage CONTAINS "com.mettleup.app"' \
+            > "$OUT/rest-alert-notification-log.txt" 2>&1 || true
+          grep -ciE "deliver|present" "$OUT/rest-alert-notification-log.txt" || true
+          ls -la "$OUT/shots" "$OUT/shots/rest-series" | tail -20
+          exit $bad
+
       - name: Crash reports and logs
         if: always()
         run: |
@@ -363,7 +419,8 @@ jobs:
                    ios-10-workout-started ios-11-set-1-rest ios-12-set-2-rest ios-13-after-edge-swipe \
                    ios-14-finish-sheet ios-15-finish-summary ios-16-history \
                    ios-20-photo-picker ios-22-photo-viewer ios-23-share-menu ios-24-add-to-photos-ask \
-                   ios-25-after-save ios-26-photos-page; do
+                   ios-25-after-save ios-26-photos-page \
+                   ios-30-rest-short ios-31-home-rest-over ios-32-open-rest-end ios-33-closed-rest-over; do
             if [ -f "$OUT/shots/$p.png" ]; then echo "ok      $p"; else echo "::error::missing picture $p"; missing=1; fi
           done
           exit $missing
@@ -373,3 +430,9 @@ jobs:
         run: |
           echo "privacy scan: ${{ steps.privacy_scan.outcome }}, built app: ${{ steps.apple_built.outcome }}"
           [ "${{ steps.privacy_scan.outcome }}" = "success" ] && [ "${{ steps.apple_built.outcome }}" = "success" ]
+
+      - name: Rest alert passed (R-720)
+        if: always()
+        run: |
+          echo "build parts: ${{ steps.rest_alert_build.outcome }}, flows: ${{ steps.rest_alert_flows.outcome }}"
+          [ "${{ steps.rest_alert_build.outcome }}" = "success" ] && [ "${{ steps.rest_alert_flows.outcome }}" = "success" ]

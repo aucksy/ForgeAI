@@ -1,0 +1,27 @@
+# iPhone only (R-720). Part 3 of 3, after ios-rest-alert-open.yaml (same install, same workout):
+# tick the next set -> rest cut to under 40 s -> MettleUp is closed (stopApp ends the app the way the
+# iPhone does when it needs the memory) -> "Rest is over" must still arrive.
+appId: com.mettleup.app
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "Log a set to finish|Finish workout"
+    timeout: 30000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Mark .* complete'
+- tapOn:
+    text: 'Mark .* complete'
+    index: 0
+    waitToSettleTimeoutMs: 300
+- runFlow: sub-ios-rest-short.yaml
+- stopApp
+- extendedWaitUntil:
+    visible: "Rest is over"
+    timeout: 75000
+    optional: true
+- takeScreenshot: ios-33-closed-rest-over
+# in-view: the iPhone's own banner over the home screen (it never scrolls).
+- assertVisible: "Rest is over"

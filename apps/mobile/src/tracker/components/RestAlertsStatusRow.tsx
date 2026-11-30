@@ -10,6 +10,7 @@ import { AppState, Platform, Pressable } from 'react-native';
 
 import { SettingRow } from '@/components/settings/SettingRow';
 import { Icon } from '@/components/ui';
+import { onIphone } from '@/lib/onIphone';
 import { color } from '@/theme/tokens';
 
 import { openFixFor, readAlertAccess, restAlertStatus, showAlertStatus, statusText, type RestAlertStatus } from '../services/restAlertAccess';
@@ -18,7 +19,8 @@ export function RestAlertsStatusRow({ divider }: { divider?: boolean }) {
   const [status, setStatus] = useState<RestAlertStatus>('unknown');
 
   useEffect(() => {
-    if (Platform.OS !== 'android') return;
+    // R-720: iPhone too (its notifications for MettleUp, and their sound).
+    if (Platform.OS !== 'android' && !onIphone()) return;
     let live = true;
     const check = (): void => {
       void readAlertAccess()
@@ -39,7 +41,7 @@ export function RestAlertsStatusRow({ divider }: { divider?: boolean }) {
 
   // Rest-alert audit (owner: "defaults that just work"): nothing to show while alerts work.
   if (!showAlertStatus(status)) return null;
-  const words = statusText(status);
+  const words = statusText(status, onIphone());
   const row = (
     <SettingRow
       icon="volume"
