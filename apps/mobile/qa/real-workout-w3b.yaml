@@ -51,6 +51,7 @@ appId: com.mettleup.app
     visible: "Superset with .*Triceps.*"
     timeout: 10000
 - tapOn: "Superset with .*Triceps.*"
+# in-view: the Superset chip sits on the Lateral Raise card whose ••• button was just tapped (same place as in w3 before the split)
 - extendedWaitUntil:
     visible: "Edit superset"
     timeout: 10000
