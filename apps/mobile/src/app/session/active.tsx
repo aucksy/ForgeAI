@@ -290,6 +290,10 @@ export default function ActiveWorkoutScreen() {
   // R-725 (F283 + A-64, 30 Nov 2026): the list's box on screen, the held card's finger, each row's
   // height, the top spacer and the auto-scroll's frame, for scrolling the list while a card is held.
   const box = useRef({ top: 0, h: 0 });
+  // Feel review (1 Dec 2026): the same box for the held card, which stops at its edges (DragList `edges`).
+  const dragEdges = useSharedValue({ top: 0, bottom: 0 });
+  // The card just let go: brought into view once the full cards are laid out (`settleScroll`).
+  const settleTo = useRef<{ key: string; since: number; t: ReturnType<typeof setTimeout> | null } | null>(null);
   // The finger's place and its highest (`lo`) and lowest (`hi`) place since the lift, on screen.
   const finger = useRef({ on: false, y: 0, lo: 0, hi: 0 });
   const rowH = useRef<Record<string, number>>({});
@@ -299,9 +303,12 @@ export default function ActiveWorkoutScreen() {
   const autoAt = useRef(0);
   const measureBox = useCallback(() => {
     scrollRef.current?.getNativeScrollRef?.()?.measureInWindow((_x: number, y: number, _w: number, h: number) => {
-      if (h > 0) box.current = { top: y, h };
+      if (h > 0) {
+        box.current = { top: y, h };
+        dragEdges.value = { top: y, bottom: y + h };
+      }
     });
-  }, []);
+  }, [dragEdges]);
   const stopAutoScroll = useCallback(() => {
     if (autoFrame.current != null) cancelAnimationFrame(autoFrame.current);
     autoFrame.current = null;
@@ -343,6 +350,7 @@ export default function ActiveWorkoutScreen() {
       const b = box.current;
       // The height as laid out now (the keyboard closing at the lift can still be growing the box).
       const h = viewH.current || b.h;
+      if (b.h > 0 && dragEdges.value.bottom !== b.top + h) dragEdges.value = { top: b.top, bottom: b.top + h };
       const f = finger.current;
       // Up only once the finger went up from its lowest place since the lift, down only once it went down from its
       // highest: lifting a card near an edge never scrolls by itself, and coming back to that edge does.
@@ -371,7 +379,7 @@ export default function ActiveWorkoutScreen() {
       dragShift.value = y - l.desired;
       autoFrame.current = requestAnimationFrame(autoStep);
     },
-    [dragShift],
+    [dragShift, dragEdges],
   );
   const onDragMove = useCallback(
     (y: number, travelled: number) => {
@@ -390,6 +398,9 @@ export default function ActiveWorkoutScreen() {
     (key: string) => {
       // Review: the cards fold, so a box being typed in goes — close the keyboard first.
       Keyboard.dismiss();
+      // A new hold before the last drop's scroll: that scroll is dropped (it would move the list under the finger).
+      if (settleTo.current?.t != null) clearTimeout(settleTo.current.t);
+      settleTo.current = null;
       lift.current = { key, screenY: listTop.current + (rowY.current[key] ?? 0) - scrollY.current, desired: null, placed: false };
       finger.current = { on: false, y: 0, lo: 0, hi: 0 };
       dragShift.value = 0;
@@ -405,6 +416,26 @@ export default function ActiveWorkoutScreen() {
     const t = setTimeout(fixLift, 90);
     return () => clearTimeout(t);
   }, [dragKey, fixLift]);
+  // Feel review (1 Dec 2026, pictures r725-08 and r725-11): the moved card was scrolled to 150 ms after the drop,
+  // from its place among the FOLDED cards (the full cards were not drawn yet), so the member saw another card. Now
+  // the scroll waits until the cards stop moving (each row's new place pushes it on), at most about a second.
+  const settleScroll = useCallback(() => {
+    const s = settleTo.current;
+    if (!s) return;
+    if (s.t != null) clearTimeout(s.t);
+    const wait = Math.max(0, Math.min(200, 1200 - (Date.now() - s.since)));
+    s.t = setTimeout(() => {
+      if (settleTo.current !== s) return;
+      settleTo.current = null;
+      useWorkoutUi.getState().requestScroll(s.key);
+    }, wait);
+  }, []);
+  useEffect(
+    () => () => {
+      if (settleTo.current?.t != null) clearTimeout(settleTo.current.t);
+    },
+    [],
+  );
   const onSettle = useCallback(() => {
     const key = lift.current?.key ?? null;
     lift.current = null;
@@ -414,8 +445,12 @@ export default function ActiveWorkoutScreen() {
     setDragPad({ top: 0, bottom: 0 });
     setDragKey(null);
     // Back to full cards: bring the moved one into view once it has its new place.
-    if (key) setTimeout(() => useWorkoutUi.getState().requestScroll(key), 150);
-  }, [dragShift, stopAutoScroll]);
+    if (key) {
+      if (settleTo.current?.t != null) clearTimeout(settleTo.current.t);
+      settleTo.current = { key, since: Date.now(), t: null };
+      settleScroll();
+    }
+  }, [dragShift, stopAutoScroll, settleScroll]);
   const onRowLayout = useCallback(
     (key: string, y: number, h: number) => {
       rowY.current[key] = y;
@@ -432,8 +467,9 @@ export default function ActiveWorkoutScreen() {
         setTimeout(() => useWorkoutUi.getState().requestScroll(key), 120);
       }
       if (lift.current?.key === key && dragKeyRef.current === key) fixLift();
+      if (settleTo.current && !lift.current) settleScroll();
     },
-    [fixLift],
+    [fixLift, settleScroll],
   );
   const dragKeyRef = useRef<string | null>(null);
   dragKeyRef.current = dragKey;
@@ -905,6 +941,7 @@ export default function ActiveWorkoutScreen() {
                 onRowLayout={onRowLayout}
                 shift={dragShift}
                 onDragMove={onDragMove}
+                edges={dragEdges}
               />
               {dragPad.bottom > 0 ? <View style={{ height: dragPad.bottom }} /> : null}
             </View>

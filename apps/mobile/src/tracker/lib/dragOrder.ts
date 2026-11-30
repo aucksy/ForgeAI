@@ -84,6 +84,18 @@ export function autoScrollStep(y: number, speed: number, dtMs: number, lo: numbe
   return y;
 }
 
+/**
+ * R-725 (feel review, 1 Dec 2026): the finger place the held card is drawn at, so the card stays inside the
+ * list's box on screen. The finger may go past an edge (over the clock or the Finish bar, where the list scrolls
+ * fastest), but the card stops at the edge: its name stays in sight, and it lands where it is shown. `grab` is how
+ * far below the card's top the finger holds it, `h` the card's height. A box too short for the card leaves it be.
+ */
+export function heldFingerY(fingerY: number, grab: number, h: number, top: number, bottom: number): number {
+  'worklet';
+  if (!(h > 0) || bottom - top <= h) return fingerY;
+  return Math.min(Math.max(fingerY, top + grab), bottom - h + grab);
+}
+
 /** The ids with the one at `from` moved to `to`. Null when nothing moved. */
 export function movedIds(ids: readonly string[], from: number, to: number): string[] | null {
   if (from === to || from < 0 || to < 0 || from >= ids.length || to >= ids.length) return null;

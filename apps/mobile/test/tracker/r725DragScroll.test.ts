@@ -20,9 +20,11 @@ const read = (f: string): string => readFileSync(join(SRC, f), 'utf8');
 
 type Edge = (fingerY: number, travelled: number, top: number, bottom: number, zone?: number, max?: number) => number;
 type Step = (y: number, speed: number, dtMs: number, lo: number, hi: number) => number;
+type Held = (fingerY: number, grab: number, h: number, top: number, bottom: number) => number;
 const pick = <T>(name: string): T => (order as unknown as Record<string, T>)[name];
 const edgeSpeed: Edge = (...a) => pick<Edge>('edgeSpeed')(...a);
 const autoScrollStep: Step = (...a) => pick<Step>('autoScrollStep')(...a);
+const heldFingerY: Held = (...a) => pick<Held>('heldFingerY')(...a);
 
 // The list's box on screen (dp): top edge 150, bottom edge 750.
 const TOP = 150;
@@ -97,6 +99,56 @@ describe('R-725 the drop lands where the held card is shown (A-64)', () => {
     expect(a).not.toContain('dragShift.value = scrollY.current - desired');
     // The planned place is scrolled to once the spacers are drawn, and that place is what counts.
     expect(a).toMatch(/scrollTo\(\{ y: desired, animated: false \}\);\s*scrollY\.current = desired;/);
+  });
+});
+
+// Feel review (1 Dec 2026), pictures r725-03, r725-04, r725-07 (the held card slid under the clock and the Finish
+// bar) and r725-08, r725-11 (after the drop the list showed another card).
+describe('R-725 the held card stays in sight, and so does the card just let go', () => {
+  // A folded card 120 dp tall, held 30 dp below its top.
+  const H = 120;
+  const GRAB = 30;
+
+  it('in the middle of the list the card follows the finger', () => {
+    expect(heldFingerY(400, GRAB, H, TOP, BOTTOM)).toBe(400);
+  });
+
+  it('past the top edge (over the clock) the card stops with its top on the edge', () => {
+    expect(heldFingerY(40, GRAB, H, TOP, BOTTOM)).toBe(TOP + GRAB);
+    expect(heldFingerY(TOP + GRAB, GRAB, H, TOP, BOTTOM)).toBe(TOP + GRAB);
+  });
+
+  it('past the bottom edge (over the Finish bar) the card stops with its bottom on the edge', () => {
+    expect(heldFingerY(900, GRAB, H, TOP, BOTTOM)).toBe(BOTTOM - H + GRAB);
+  });
+
+  it('a box shorter than the card, or no box yet, leaves the card under the finger', () => {
+    expect(heldFingerY(40, GRAB, H, TOP, TOP + 100)).toBe(40);
+    expect(heldFingerY(40, GRAB, H, 0, 0)).toBe(40);
+    expect(heldFingerY(40, GRAB, 0, TOP, BOTTOM)).toBe(40);
+  });
+
+  it('the finger past the edge still scrolls the list at full speed (the card stopping does not slow it)', () => {
+    expect(Math.abs(edgeSpeed(40, -300, TOP, BOTTOM))).toBe(Math.abs(edgeSpeed(TOP, -300, TOP, BOTTOM)));
+  });
+
+  it('the drag list draws (and drops) the held card at the stopped place, and the workout screen gives the box', () => {
+    const d = read('tracker/components/DragList.tsx');
+    expect(d).toMatch(/dy\.value = e\.translationY \+ heldFingerY\(e\.absoluteY, grab\.value, h, box\.value\.top, box\.value\.bottom\) - e\.absoluteY;/);
+    // The screen still hears the real finger, so past the edge it scrolls fastest.
+    expect(d).toContain('runOnJS(onMove)(e.absoluteY, e.translationY)');
+    expect(d).toContain('grab.value = m ? Math.max(0, e.absoluteY - m.pageY) : e.y;');
+    const a = read('app/session/active.tsx');
+    expect(a).toContain('edges={dragEdges}');
+    expect(a).toContain('dragEdges.value = { top: y, bottom: y + h };');
+  });
+
+  it('after the drop the moved card is scrolled to once the full cards are laid out, not on a fixed short timer', () => {
+    const a = read('app/session/active.tsx');
+    expect(a).not.toContain('setTimeout(() => useWorkoutUi.getState().requestScroll(key), 150)');
+    expect(a).toContain('settleTo.current = { key, since: Date.now(), t: null };');
+    // Each row's new place pushes the scroll on.
+    expect(a).toContain('if (settleTo.current && !lift.current) settleScroll();');
   });
 });
 
