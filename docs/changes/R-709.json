@@ -75,19 +75,19 @@
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Proven by tests that failed before and pass now (r709SlowKeys.test.ts: 9 it.fails turned plain, 19 of 19 green in CI 46377900507) and by driven phone runs: before 46368737590 the gym code lost Q (Z7); after 46371756988 and 46379674449 every box keeps every key typed one at a time with a 1.5 s pause, at his font and at font 2.0.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
+        "life_events": "Run 46379674449 (owner, at 38f023b59), set 1 weight of a live workout: typed 6 (rel-709-l1-weight-after-6), Home for 10 s and back by the app icon: the box still reads 6 and Android closed the keyboard (rel-709-l2-back-from-home); tapped the box again and typed 6, pause, 4 = 64 (l3); turned the phone sideways and back with the keyboard up (rel-709-l-sideways, l-upright: 64 kept); screen off 20 s and on (rel-709-l-wake: 64 kept); tapped again and typed 6, 4, ., 5 one at a time = 64.5 (l4-weight-64-5); keyboard closed, 64.5 kept (l5). Earlier run 46373943674 found the closed keyboard after Home; the flows now tap again as a member would.",
+        "regression_30d": "Device QA 46372773161 (owner, api 34, at 691de8814, the fix included) drove every part that touches the live workout's set rows and the boxes the last 30 days of commits changed: usel (tap selects the number), u76, u358 a/b, u637 rest picker (four parts), u690, u705 a/b/c, u454 a/b/c, u194, uh, ue. Every part passed except two, neither from this card: (1) uatr358b failed on its assert that '1,020 kg' is not on screen; the failure picture uatr358b-failed.png shows the sets typed right (10 x 18 after the 13 -> 18 edit, 10 x 18, 10 x 15, no record pop-up) and the text it found is R-688's running-total header '1,020 kg lifted · 3 sets' (500f5ac58, older than this card's fix), so that flow's check is stale against R-688, not a typing fault. (2) U705 narrow: the picker's list is 0 dp tall in a narrow window, card R-705's own screen, the same r705 test that is red on R-705's commit fac512745. Both handed to the main chat.",
+        "untested_neighbours": "The set row's shared box also serves a treadmill set's distance and time, which had no slow-key test: run 46379674449 typed 3, ., 2 and 2, 4 one key at a time at font 2.0 and read 3.2 km and 24 (rel-709-b4-distance-3-2-time-24), then closed the keyboard (b5). The speed and incline boxes on the same row read 8.5 and 17 (b3).",
         "new_person": "Not owed: this card's touches list has no links.",
         "paired": "Not owed: this card's touches list has no watch."
       }
     },
     "G7_delivered": {
       "done": false,
-      "evidence": ""
+      "evidence": "Waiting for the owner's release word: this card made no version bump, tag, release or upload. iPhone tag check (the card's iphone line)."
     }
   },
   "gate_log": [
@@ -118,6 +118,13 @@
       "A": 5,
       "B": 13,
       "C": 12
+    },
+    {
+      "time": "2026-11-30 15:18 IST",
+      "gate": "G6",
+      "A": 0,
+      "B": 2,
+      "C": 2
     }
   ],
   "escapes": []
