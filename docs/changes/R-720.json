@@ -146,6 +146,14 @@
       "B": 1,
       "C": 0,
       "note": "Flow timing, not an app bug: sheet opened 20 s late on a slow runner (one time, no permission prompt or alert in the hierarchy). Waits raised to 60 s in 3 iPhone flows; Turn on assert added."
+    },
+    {
+      "at": "2026-12-01",
+      "gate": "G6 iPhone run 46500608711 (commit c49d15b8e, holds 202a93091)",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "'Rest alert passed (R-720)' green; all 4 parts passed. Part 4 (denied): demo sheet 0.3 s after the tap (the 20 s in 46426617861 was a one-off slow runner); asserts 'Notifications are off' and '...Turn on' passed; picture ios-34-rest-alerts-off shows the rest bar with the one iPhone line 'Notifications are off. You won't hear when rest is over once you leave MettleUp or lock your phone. Turn on' and no Android 'Alerts off' words. The run's red is R-716's gallery step, not R-720."
     }
   ],
   "escapes": []
