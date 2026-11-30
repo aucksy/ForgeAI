@@ -6,8 +6,12 @@
  */
 
 export const CATCH_UP_TASK = 'mettleup-catch-up';
-/** About this often (minutes); Android decides the real time. */
-export const CATCH_UP_MINUTES = 30;
+/**
+ * About this often (minutes); Android decides the real time. Android runs every background task of the app in one
+ * worker at the interval registered last, so this matches the gym notice job (NOTICE_TASK_MINUTES, 15) and never
+ * slows the gym notices down.
+ */
+export const CATCH_UP_MINUTES = 15;
 /** The outbox kinds the job sends (needs only the internet; Health Connect and the database wait for the app). */
 export const CATCH_UP_KINDS: readonly string[] = ['help-rating'];
 

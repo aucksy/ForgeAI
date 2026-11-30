@@ -319,10 +319,11 @@ export function decideRestDone(
   const late = age > DONE_MAX_AGE_MS;
   // A late watch-logged set is its own later card: quiet, as before R-764.
   if (late && req.log) return { do: 'ignore' };
-  if (!w.active || w.editingSessionId != null || w.pastLog || w.startedAt !== req.workout) return { do: 'stale' };
+  // A late tap whose workout ended, changed or lost the set stays quiet, as before R-764 (no "out of date" word).
+  if (!w.active || w.editingSessionId != null || w.pastLog || w.startedAt !== req.workout) return late ? { do: 'ignore' } : { do: 'stale' };
   const ex = w.exercises.find((e) => e.key === req.exKey);
   const s = ex?.sets.find((x) => x.key === req.setKey);
-  if (!ex || !s) return { do: 'stale' };
+  if (!ex || !s) return late ? { do: 'ignore' } : { do: 'stale' };
   // Already ticked (in the app, or a second tap — a watch can lag behind the newer card): the
   // set IS saved, so nothing is said. Done never moves on to another row by itself.
   if (s.done) return { do: 'already' };

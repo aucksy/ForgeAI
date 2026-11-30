@@ -96,12 +96,19 @@ async function writeMark(m: TalkMark): Promise<void> {
   await AsyncStorage.setItem(TALK_ALERTED_KEY, JSON.stringify(m));
 }
 
-/** The live count for this member, read now; null when it could not be read (offline, hidden, another member). */
+/**
+ * The count for this member from the server's answer now; null without a real answer (offline, timeout, no 0069).
+ * Never the count kept from before (an offline read keeps the old badge, which could set the mark too low and pop
+ * the same reply twice). A real answer also updates the badge.
+ */
 async function freshCount(link: GymLink): Promise<number | null> {
-  const { refreshTalkUnread, useGymTalk } = await import('./gymTalkSync');
-  const mode = await refreshTalkUnread(link, { force: true });
+  const { apiTalkUnread } = await import('./gymApi');
+  const r = await apiTalkUnread(link.memberKey);
+  if (!r.ok) return null;
+  const { useGymTalk } = await import('./gymTalkStore');
   const s = useGymTalk.getState();
-  return mode === 'live' && s.memberId === link.memberId ? s.unread : null;
+  if (s.memberId !== link.memberId || s.unread !== r.data || s.mode !== 'live') useGymTalk.setState({ memberId: link.memberId, unread: r.data, mode: 'live' });
+  return r.data;
 }
 
 /**

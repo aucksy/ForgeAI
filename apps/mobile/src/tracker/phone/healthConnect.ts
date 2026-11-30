@@ -734,6 +734,13 @@ export async function sendHealthRemovals(data: unknown): Promise<OutboxSendResul
   if (ids.length === 0) return 'drop';
   const n = phoneNative();
   if (!n) return 'drop';
+  // Health Connect gone for now (updating, uninstalled): later. MettleUp's access taken away: nothing it may remove.
+  if (n.healthStatus() !== 'available') return 'retry';
+  const a = await readAccess(n);
+  if (a !== 'error' && !a.exercise) {
+    console.log('[health] waiting removals dropped: Health Connect no longer lets MettleUp manage its workouts');
+    return 'drop';
+  }
   const back = new Set(
     (await getDb().getAllAsync<{ id: string }>(`SELECT id FROM workout_sessions WHERE id IN (${ids.map(() => '?').join(',')})`, ids)).map((r) => r.id),
   );

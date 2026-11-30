@@ -1,5 +1,5 @@
 /**
- * R-764 (D-46) row 8: the Android catch-up job's work (catchUpTask.ts runs it, about every 30 minutes, only while
+ * R-764 (D-46) row 8: the Android catch-up job's work (catchUpTask.ts runs it, about every 15 minutes, only while
  * catchUpSync.ts wants it):
  *  1. open the database (Android may start the app for the job alone, with nothing open yet);
  *  2. send the help ratings waiting in the outbox;

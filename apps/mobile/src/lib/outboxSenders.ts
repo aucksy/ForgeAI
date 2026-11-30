@@ -15,6 +15,8 @@
 import { drainOutbox, onOutboxKept, readOutbox, registerOutboxSender } from './outbox';
 
 let registered = false;
+/** The kinds registered below. */
+const SENT_KINDS: readonly string[] = ['health-delete', 'help-rating', 'records-rebuild'];
 
 /** Every kind and its sender. Safe to call more than once (the background job calls it too). */
 export function registerOutboxSenders(): void {
@@ -31,7 +33,8 @@ let timer: ReturnType<typeof setTimeout> | null = null;
 async function planNextTry(): Promise<void> {
   if (timer) clearTimeout(timer);
   timer = null;
-  const items = await readOutbox();
+  // Only kinds this build can send: an unknown kind (a newer build's, kept) waits for its own build, never a timer.
+  const items = (await readOutbox()).filter((x) => SENT_KINDS.includes(x.kind));
   if (items.length === 0) return;
   const next = Math.min(...items.map((x) => x.nextAt));
   const wait = Math.min(Math.max(next - Date.now(), 30_000), 60 * 60_000);
