@@ -1,0 +1,95 @@
+{
+  "id": "R-756",
+  "framework": 3,
+  "title": "Database tests: the pass-members test's monthly plan is dated from today, so it never expires and the CI database step goes green again",
+  "lane": "light",
+  "family": "A database test whose plan dates are typed in (a fixed end date) and compared with today: once that day passes, the test fails though nothing changed",
+  "touches": ["none"],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "Only a database test file changes (supabase/tests); no app, watch, dashboard or migration file",
+    "parity": "",
+    "real_iphone": [
+      "none: no app file changes"
+    ]
+  },
+  "findings": [
+    "Every main CI run is red at the database step since 1 Dec 2026 (India time): supabase/tests/0055_pass_members.sql gives Bina a Monthly plan ending 30 Nov 2026, so member_membership (which uses today's India date) no longer finds a current plan and check 4plan fails. Run 46485375235 failed only on that line."
+  ],
+  "approved_by": "Owner, 30 Nov 2026: keep fixing planned issues while away",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "supabase/tests/0055_pass_members.sql (Bina's plan dates and the day check 2plan asks about only)",
+    "docs/changes/R-756.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Searched every file in supabase/tests for typed-in dates of 2026, 2027 and 2028 (99 hits in 27 files) and read each one against what it is compared with. Fixed here: 0055 (Bina's plan 1 to 30 Nov 2026, read by member_membership against today). Already dated from today, not in the family: 0023 (member_membership plans use today plus or minus days), 0075 (plan ends are day + 2 and day + 20; the pause dates 1 to 8 Dec are only printed in the alert line), 0049 (today). Typed dates that are never compared with today, not in the family: 0054 and 0075 pause dates (printed only), 0045 and 0092 old plans (meant to be in the past; they ask for the first day), 0110 terms version strings (only the shape is checked), 0033 and 0067 terms versions (a fixed list), 0018, 0028, 0060 and 0063 explicit dates passed into date functions, 0032, 0040, 0049, 0050, 0051, 0053, 0084, 0036, 0037, 0021, 0097 data or bad-date inputs, 0073 a weigh-in day, 0029 a join day. 0028 check '7 8 days' already follows the period of the day it runs (7 days or 1 year). One later time bomb of another kind, written down: 0063 section 13 (founding lifetime places) calls hq_billing_checkout_start with today's time; the founding offer closes after 31 Mar 2027 in the migration itself, so from 1 Apr 2027 checks 13c to 13f will fail. That date is the product's own deadline (in the migration, not the test), so it is not changed here.",
+      "checks": {}
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": "Light lane: no design note.",
+      "checks": {
+        "moment": "",
+        "picture": "",
+        "leader": ""
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": "Light lane: not needed."
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "Light lane: the change is itself a test; the failing run 46485375235 is the red proof.",
+      "checks": {
+        "examples": "",
+        "item_kinds": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": "not owed: iPhone tag none"
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "not owed: touches nothing a person sees",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [],
+  "escapes": [],
+  "written_down": [
+    "supabase/tests/0063_gym_checkout.sql section 13: from 1 Apr 2027 (India) the founding lifetime offer is closed by the migration, so checks 13c to 13f, which use today's time, will fail. Fix before then: pass a time before the deadline to every founding call, or retire section 13 when the offer ends."
+  ]
+}

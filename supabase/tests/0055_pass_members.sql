@@ -13,6 +13,7 @@ declare
   gid uuid;
   ka text := 't55-member-asha'; kb text := 't55-member-bina'; kc text := 't55-member-chet';
   fails text := ''; checks int := 0; r jsonb;
+  today date := (now() at time zone 'Asia/Kolkata')::date;  -- the same day member_membership reads
 begin
   insert into public.gyms(name, join_code, crm_version) values ('T55 Gym', 'T55GYA', 1) returning gym_id into gid;
   insert into public.gym_members(gym_id, name, key_hash, checkin_phone) values (gid, 'Asha', public._hash_key(ka), '9876505501');
@@ -39,10 +40,13 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t55_is('2pass', public._checkin_plan_ok(gid, 't55-asha', '2026-11-04')::text, 'true');
   checks := checks + 1; fails := fails || pg_temp.t55_is('2paid', public._checkin_plan_ok(gid, 't55-bina', '2026-11-04')::text, 'false');
   checks := checks + 1; fails := fails || pg_temp.t55_is('2blank', public._checkin_plan_ok(gid, 't55-chet', '2026-11-04')::text, 'false');
-  -- A plan still counts as before.
+  -- A plan still counts as before. R-756: dated from today (India), so it covers today on every run
+  -- (a typed-in end date of 30 Nov 2026 made check 4plan fail from 1 Dec 2026).
   insert into public.crm_records(gym_id, kind, id, data, version) values
-    (gid, 'membership', 't55-ms-bina', '{"memberId":"t55-bina","startsOn":"2026-11-01","endsOn":"2026-11-30","cancelled":false,"planName":"Monthly"}', 1);
-  checks := checks + 1; fails := fails || pg_temp.t55_is('2plan', public._checkin_plan_ok(gid, 't55-bina', '2026-11-04')::text, 'true');
+    (gid, 'membership', 't55-ms-bina', jsonb_build_object('memberId', 't55-bina',
+       'startsOn', to_char(today - 3, 'YYYY-MM-DD'), 'endsOn', to_char(today + 26, 'YYYY-MM-DD'),
+       'cancelled', false, 'planName', 'Monthly'), 1);
+  checks := checks + 1; fails := fails || pg_temp.t55_is('2plan', public._checkin_plan_ok(gid, 't55-bina', to_char(today, 'YYYY-MM-DD'))::text, 'true');
   -- A deleted pass member is not covered.
   update public.crm_records set deleted = true where gym_id = gid and id = 't55-chet';
   update public.crm_records set data = data || '{"passCompany":"cultpass"}' where gym_id = gid and id = 't55-chet';
