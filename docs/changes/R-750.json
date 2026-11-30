@@ -38,7 +38,7 @@
     "apps/mobile/src/tracker/store/activeWorkoutStore.ts (optional startFrom field; swapExercise optional third argument; the fill path reads startFrom only when the card has no PREVIOUS of its own)",
     "apps/mobile/src/tracker/lib/previousSource.ts (the 'Your <old move> · <day>' line)",
     "apps/mobile/src/tracker/components/SwapSheet.tsx (optional switch row)",
-    "apps/mobile/src/tracker/components/ExerciseLogCard.tsx (swap handlers only; never the drag code)",
+    "apps/mobile/src/tracker/components/ExerciseLogCard.tsx (swap handlers, and the source line's line count so the carried line may take 3 (G5 picture 05); never the drag code)",
     "apps/mobile/src/lib/whatsNew.ts (one What's new line)",
     "apps/mobile/test/tracker/r750*.test.ts (new) and tests that pin the old lines",
     "apps/mobile/qa/uat-rel-r750-*.yaml (new device flows and pictures; named uat-rel-r750-* to match the runner's uat-rel-* release pictures, not uat-r750-* as first written here) and the qa wiring that lists a new part (run-device-qa.sh part_u750)",

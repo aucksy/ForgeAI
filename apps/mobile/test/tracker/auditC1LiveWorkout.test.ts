@@ -270,7 +270,9 @@ describe('R-637: the card row under the name (source on the left, rest button on
   // R-673 (7g): one line cut "Previous: 29 Nov · Eveni…"; it takes up to two lines, then ends in "…".
   it('the source text is up to two lines that end in "…"; no short form, no wrap', () => {
     expect(rowAt).toBeGreaterThan(0);
-    expect(inner).toMatch(/numberOfLines=\{2\}/);
+    // R-750 G5: the "Previous: ..." line keeps 2; only a carried "Your <old move> · ..." line sets maxLines 3
+    // (r750CarryStore.test.ts checks both values).
+    expect(inner).toMatch(/numberOfLines=\{sourceLine\.maxLines \?\? 2\}/);
     expect(src).not.toMatch(/sourceShort|sourceWrapped/);
     expect(inner).not.toMatch(/flexWrap: 'wrap'/);
   });
