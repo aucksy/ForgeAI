@@ -205,6 +205,21 @@ internal object LogLayout {
     return floor
   }
 
+  /** R-636 round 5: the top row's sizes: [clock] (the clock and the heart mark), [words] (the heart words), [maxWords] (px the words may take). */
+  data class TopRowFit(val clock: Float, val words: Float, val maxWords: Float)
+
+  /**
+   * R-636 round 5 (30 Nov 2026): the top row's sizes at text size [full]. [lead] gives the clock, its gap and the heart
+   * mark's width at a size; [wordsAt] the heart words' width at a size (px at 456).
+   */
+  fun topRowFit(full: Float, ring: Boolean, lead: (Float) -> Float, wordsAt: (Float) -> Float): TopRowFit {
+    val words = topRowSize(full, ring) { s -> lead(full) + wordsAt(s) }
+    val clock =
+      if (lead(full) + wordsAt(words) <= topRowRoom(full, ring)) full
+      else topRowSize(full, ring) { s -> lead(s) + wordsAt(words) }
+    return TopRowFit(clock, words, (topRowRoom(full, ring) - lead(clock)).coerceAtLeast(24f) + 1f)
+  }
+
   /** Round 4: the widest time either clock format can show (tabular digits), so the heart words' size never moves with the time. */
   const val WIDEST_TIME = "00:00"
 

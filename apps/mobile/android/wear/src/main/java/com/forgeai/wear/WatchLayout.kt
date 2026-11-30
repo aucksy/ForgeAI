@@ -430,3 +430,19 @@ object WatchCopy {
   fun shownStatus(measuring: Boolean, status: HeartRate.Status): HeartRate.Status =
     if (measuring || status == HeartRate.Status.NO_SENSOR) status else HeartRate.Status.UNAVAILABLE
 }
+
+/**
+ * R-636 round 5 (30 Nov 2026, code review): the last heart number the screen may show and when it came ([atMs],
+ * 0 = none), for the short hold ([WatchCopy.HEART_HOLD_MS]). PURE: it has no clock of its own; [MainActivity] passes
+ * the time, so the JVM tests drive the timing.
+ */
+data class HeartHold(val bpm: Double? = null, val atMs: Long = 0L) {
+  /** A reading [value] from the sensor at [nowMs]. */
+  fun reading(value: Double, nowMs: Long): HeartHold = HeartHold(value, if (value > 0.0) nowMs else atMs)
+
+  /** How old the number is at [nowMs] (null = none), for [WatchCopy.heartLine]. */
+  fun ageMs(nowMs: Long): Long? = if (atMs > 0L) (nowMs - atMs).coerceAtLeast(0L) else null
+
+  /** How long from [nowMs] until the hold is over and the screen must redraw ("Finding…"); null = nothing to wake for. */
+  fun wakeInMs(nowMs: Long): Long? = ageMs(nowMs)?.let { WatchCopy.HEART_HOLD_MS + 50L - it }?.takeIf { it > 0L }
+}

@@ -455,6 +455,110 @@ class WatchLayoutTest {
     assertTrue(LogLayout.topRowRoom(22f, ring = true) < LogLayout.topRowRoom(22f, ring = false))
   }
 
+  /**
+   * R-636 round 5 (30 Nov 2026, code review, nit 3): in the one case with no room (the largest text, inside the rest
+   * ring, "Check strap") the clock and the heart mark may give up some room, never below the normal size (round 4's
+   * code let them go to 70 %; its comment and picture test L41 said never below the normal size). The words go no
+   * smaller than 70 % of the normal size.
+   */
+  @Test(expected = AssertionError::class)
+  fun theTopRowClockNeverGoesBelowTheNormalSize() {
+    val normal = LogLayout.topBarText(1f)
+    val largest = LogLayout.topBarText(Px.LABEL_SCALE_MAX)
+    for (ring in listOf(true, false)) for (full in listOf(normal, largest)) {
+      val fit = LogLayout.topRowFit(full, ring, lead = { s -> 4f * s }) { 1_000f }
+      assertEquals("ring=$ring full=$full words", normal * 0.7f, fit.words, 0.01f)
+      assertEquals("ring=$ring full=$full clock", normal, fit.clock, 0.01f)
+    }
+  }
+
+  /**
+   * R-636 round 5 (code review, nit 4): the heart words are measured against the row's real room. The row is centred
+   * and narrowest at the clock's letter tops, so its room is the room at the clock's size (round 4 used the room at
+   * the words' own smaller size: 0.5 to 1 px too little, so words that fitted were drawn smaller).
+   */
+  @Test(expected = AssertionError::class)
+  fun theTopRowWordsGetTheRowsRealRoom() {
+    val full = LogLayout.topBarText(Px.LABEL_SCALE_MAX)
+    val room = LogLayout.topRowRoom(full, ring = true)
+    val lead = { s: Float -> 3f * s }
+    val want = full - 2f
+    // Words that fit the row's room at [want], and are a hair too wide half a px bigger.
+    val fit = LogLayout.topRowFit(full, ring = true, lead = lead) { s -> room - lead(full) - 0.001f + (s - want) * 0.01f }
+    assertEquals("words", want, fit.words, 0.01f)
+    assertEquals("clock", full, fit.clock, 0.01f)
+    assertEquals("most room for the words", room - lead(full) + 1f, fit.maxWords, 0.01f)
+  }
+
+  // ---------------------------------------------------------------- R-636 round 5: the app's own heart timing
+
+  private fun line(h: HeartHold, s: HeartRate.Status, nowMs: Long, dim: Boolean) =
+    WatchCopy.heartLine(true, s, h.bpm, dim, h.ageMs(nowMs))
+
+  /**
+   * R-636 round 5 (30 Nov 2026, code review, important): a slipped strap can make the sensor send 0 instead of going
+   * quiet. A 0 (or less, or not a number) is no reading: the last good number and its time stay ([HeartHold], as
+   * MainActivity runs it). Round 4 saved the 0: the bright row flipped "♥ 140" / "♥ —", the dim line came and went,
+   * and a search after the 0 showed "Finding…" at once instead of the grey 140.
+   */
+  @Test(expected = AssertionError::class)
+  fun aZeroReadingKeepsTheLastGoodNumber() {
+    val hold = WatchCopy.HEART_HOLD_MS
+    val good = HeartHold().reading(140.0, 5_000L)
+    for (bad in listOf(0.0, -1.0, Double.NaN)) for (dim in listOf(false, true)) {
+      val h = good.reading(bad, 6_000L)
+      assertEquals("after $bad", good, h)
+      // Live while the sensor says it reads, grey through a search, words 10 s after the good one.
+      assertEquals("$bad dim=$dim", WatchCopy.HeartLine("♥ 140", false), line(h, HeartRate.Status.READING, 6_000L, dim))
+      assertEquals("$bad dim=$dim", WatchCopy.HeartLine("♥ 140", true), line(h, HeartRate.Status.WAITING, 6_500L, dim))
+      assertEquals("$bad dim=$dim", WatchCopy.HeartLine("♥ Finding…", true), line(h, HeartRate.Status.READING, 5_000L + hold + 1, dim))
+      assertEquals("$bad dim=$dim", hold + 50L - 1_000L, h.wakeInMs(6_000L))
+    }
+  }
+
+  /**
+   * R-636 round 5 (code review: nothing tested the app's own timing): the number stays, grey, for 10 s after the last
+   * good reading, then "Finding…"; the screen is woken just after the hold ([HeartHold.wakeInMs]), so the dim screen
+   * (redrawn once a minute) swaps the words in on time; a new good reading starts the hold again.
+   */
+  @Test
+  fun findingShowsTenSecondsAfterTheLastGoodReading() {
+    val hold = WatchCopy.HEART_HOLD_MS
+    val none = HeartHold()
+    assertNull(none.ageMs(1_000L))
+    assertNull(none.wakeInMs(1_000L))
+    val h = none.reading(140.0, 5_000L)
+    assertEquals(hold + 50L, h.wakeInMs(5_000L))
+    assertEquals(hold + 50L - 4_000L, h.wakeInMs(9_000L))
+    assertNull(h.wakeInMs(5_000L + hold + 50L))
+    for (dim in listOf(false, true)) {
+      assertEquals(WatchCopy.HeartLine("♥ 140", false), line(h, HeartRate.Status.READING, 5_900L, dim))
+      assertEquals(WatchCopy.HeartLine("♥ 140", true), line(h, HeartRate.Status.WAITING, 5_000L + hold, dim))
+      assertEquals(WatchCopy.HeartLine("♥ Finding…", true), line(h, HeartRate.Status.WAITING, 5_000L + hold + 1, dim))
+      assertEquals(WatchCopy.HeartLine("♥ Finding…", true), line(h, HeartRate.Status.READING, 5_000L + hold + 1, dim))
+      val again = h.reading(138.0, 20_000L)
+      assertEquals(WatchCopy.HeartLine("♥ 138", false), line(again, HeartRate.Status.READING, 20_500L, dim))
+      assertEquals(hold + 50L, again.wakeInMs(20_000L))
+    }
+  }
+
+  /**
+   * R-636 round 5 (code review, nit 2): the hold is timed on the watch's clock since start-up
+   * (SystemClock.elapsedRealtime in MainActivity), never the wall clock. A time-zone or summer-time change moves the
+   * wall clock by up to hours; round 4 timed the hold on it, so a jump back kept an old number grey for up to the
+   * jump. The times here are start-up clock times; the wall clock going back an hour between them changes nothing.
+   */
+  @Test
+  fun aWallClockJumpDoesNotChangeTheHold() {
+    val hold = WatchCopy.HEART_HOLD_MS
+    val h = HeartHold().reading(140.0, 5_000L)
+    // 4 s later on the start-up clock (the wall clock went back an hour meanwhile): still the grey 140.
+    assertEquals(WatchCopy.HeartLine("♥ 140", true), line(h, HeartRate.Status.WAITING, 9_000L, false))
+    // 10 s after the reading: words, as with no jump.
+    assertEquals(WatchCopy.HeartLine("♥ Finding…", true), line(h, HeartRate.Status.WAITING, 5_000L + hold + 1, false))
+    assertEquals(hold + 50L - 4_000L, h.wakeInMs(9_000L))
+  }
+
   // ---------------------------------------------------------------- UAT 1 Nov 2026
 
   @Test
