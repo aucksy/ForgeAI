@@ -50,17 +50,25 @@ export function ShortDayLine({
 }) {
   const [note, setNote] = useState<WeakDayNote | null>(null);
   const [qa, setQa] = useState(false);
-  // Worked out once per workout.
+  // Worked out once per workout (marked only when the read lands, so a re-run effect reads again).
   const doneFor = useRef<string | null>(null);
+
+  // A different workout never keeps the last one's card.
+  useEffect(() => {
+    if (doneFor.current !== null && doneFor.current !== workoutId) {
+      doneFor.current = null;
+      setNote(null);
+    }
+  }, [workoutId]);
 
   useEffect(() => {
     if (tone !== 'down' || easyWeek || doneFor.current === workoutId) return;
     // Decide first, read sleep only when the card shows.
     if (!weakDayShows({ tone, easyWeek, drop, fair })) return;
-    doneFor.current = workoutId;
     let alive = true;
     void readSleepState(startedAt).then((sleep) => {
       if (!alive) return;
+      doneFor.current = workoutId;
       setQa(qaSleepInUse());
       setNote(weakDayNote({ tone, easyWeek, drop, fair, sleep }));
     });

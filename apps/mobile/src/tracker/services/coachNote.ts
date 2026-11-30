@@ -143,15 +143,15 @@ export function compareExercises(d: SessionDetail): CompareExercise[] {
   }));
 }
 
+/** R-726: which way "previous" was found: this routine's own last run, another routine's, or today has no routine. */
+type CompareRoutine = 'same' | 'other' | 'none';
+
 /**
  * R-75 (owner, 22 Oct 2026: "this has to be, I think, folder specific"): the workout to compare with.
  * The last time of THIS routine (the same exercises: a fair total), else the last workout of the same
  * kind in the same folder, else the last workout of the same kind anywhere (as before). With its name
- * in words ("Pull 1 on 15 Oct"); null when there is none.
+ * in words ("Pull 1 on 15 Oct"); null when there is none. R-726: also how it was found (`routine`).
  */
-/** R-726: which way "previous" was found: this routine's own last run, another routine's, or today has no routine. */
-type CompareRoutine = 'same' | 'other' | 'none';
-
 async function comparisonWorkout(
   data: SessionSummaryData,
 ): Promise<{ detail: SessionDetail; against: string | null; routine: CompareRoutine } | null> {

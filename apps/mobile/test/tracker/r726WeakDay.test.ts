@@ -239,6 +239,9 @@ describe('R-726: reading the sleep state, Android and iPhone (platform sides)', 
     expect(await readSleepState(START)).toBe('not-allowed');
     setQaSleep(310);
     expect(await readSleepState(START)).toMatchObject({ asleepMin: 310 });
+    fake.os = 'ios'; // review G5: an iPhone QA build never shows a Health Connect row either
+    setQaSleep(-2);
+    expect(await readSleepState(START)).toBe('off');
     setQaSleep(null);
   });
   it('readLastNight keeps its old answer: a night or unknown', async () => {

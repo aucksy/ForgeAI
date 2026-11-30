@@ -96,6 +96,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: 'Short sleep or too little protein over a few days can cause an off day\. Look after both\.'
     timeout: 15000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Short sleep or too little protein over a few days can cause an off day\. Look after both\.'
 - runFlow:
     file: sub-see.yaml
     env:

@@ -249,6 +249,8 @@ function anyNear(sessions: readonly HealthSleepSession[], workoutStartMs: number
 export async function readSleepState(workoutStartMs: number): Promise<SleepState> {
   const p = usePhonePrefs.getState();
   if (!p.sleepLinkOn) return 'off';
+  // iPhone: no Health Connect, so no row at all, not even from the QA stand-in (Apple Health later).
+  if (Platform.OS !== 'android') return 'off';
   if (qaSleepInUse()) {
     const min = qaSleep ?? -1;
     if (min === -2) return 'not-allowed';
