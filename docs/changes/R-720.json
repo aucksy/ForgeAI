@@ -46,7 +46,7 @@
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "docs/designs/R-720.md section 2: siblings rest end (fixed), hold countdown (same on both phones), reminders/gym reminders/notices/help replies/push (Android only, PARITY, C), workout-in-progress card + lock-screen countdown (Live Activity, later card, C), idle pause (no alert on either phone). Searched scheduleNotificationAsync|SchedulableTriggerInputTypes|setAlarm|AlarmManager and Platform.OS !== 'android'/onIphone in apps/mobile/src. Family guard: r720IphoneRestAlert.test.ts + ios.yml rest-alert proof step."
+      "evidence": "docs/designs/R-720.md section 2: siblings rest end (fixed), hold countdown (same on both phones), reminders/gym reminders/notices/help replies/push (Android only, PARITY, C), workout-in-progress card + lock-screen countdown (Live Activity, later card, C), idle pause (no alert on either phone). Searched scheduleNotificationAsync|SchedulableTriggerInputTypes|setAlarm|AlarmManager and Platform.OS !== 'android'/onIphone in apps/mobile/src. Family guard: r720IphoneRestAlert.test.ts + ios.yml rest-alert proof step. Test-flow family (30 Nov 2026): iPhone run 46426617861 part 4 failed because the app drew the 'Load demo data?' sheet 20 s after the tap (simulator log: touch 15:56:48.3, sheet 15:57:08.4; part 1 same run 0.15 s) and the flow waited 15 s. Searched apps/mobile/qa/ios-*.yaml for the same 15 s wait after 'Load demo data instead': ios-rest-alert.yaml, ios-rest-alert-denied.yaml, ios-full-workout.yaml (now 60 s) and ios-save-to-gallery.yaml (R-716's file, left to R-716). Part 4 now also asserts the line ends with 'Turn on'."
     },
     "G1_design": {
       "done": true,
@@ -138,6 +138,14 @@
       "B": 2,
       "C": 2,
       "note": "A1 banner text needs .* (Maestro whole-text match): fixed in ios-rest-alert.yaml and -closed.yaml. A2 'no banner with the app open' assert could not fail: removed; ios.yml now judges part 2 from the app's [ForgeRest] log line. A3 Android-side test could not fail: now proves Android's rest card ran, plus an iPhone twin. C5 +15 just before the end: banner hidden while the timer runs to a later end (fixed, tested). B6 screenshot loop || true (fixed). B7 wording kept (plain 'hear' reads better). C4 tapping the banner within 1.5 s of the end can ring the in-app bell too: later card."
+    },
+    {
+      "at": "2026-11-30",
+      "gate": "G6 iPhone run 46426617861 part 4 red",
+      "A": 0,
+      "B": 1,
+      "C": 0,
+      "note": "Flow timing, not an app bug: sheet opened 20 s late on a slow runner (one time, no permission prompt or alert in the hierarchy). Waits raised to 60 s in 3 iPhone flows; Turn on assert added."
     }
   ],
   "escapes": []

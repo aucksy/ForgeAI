@@ -28,9 +28,11 @@ appId: com.mettleup.app
     element: "Load demo data instead"
     timeout: 30000
 - tapOn: "Load demo data instead"
+# The sheet can open late on a busy simulator: run 46426617861 took the tap and drew the
+# "Load demo data?" sheet 20 s later (other runs: under 1 s), so 15 s was too short.
 - extendedWaitUntil:
     visible: "(?i)load demo"
-    timeout: 15000
+    timeout: 60000
 - tapOn: "(?i)^load demo$"
 # Workout tab: the demo history ends yesterday, so today's routine waits under "Up next" with its "Start".
 # in-view: the Workout tab just opened at its top, where this button sits.
