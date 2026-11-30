@@ -58,6 +58,13 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     notVisible: "For this workout only. Your routine stays."
     timeout: 10000
+# The Bench Press card above now holds a tall target box, so the new card starts at the bottom edge and sub-find's
+# down-then-up scroll ended short of the line (run 46502139880): scroll down to it first.
+- scrollUntilVisible:
+    element: "^Your Overhead Press .*: .*"
+    centerElement: true
+    timeout: 60000
+    optional: true
 - runFlow:
     file: sub-find.yaml
     env:
