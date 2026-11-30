@@ -32,7 +32,10 @@
     "apps/mobile/src/tracker/services/volumeService.ts",
     "apps/mobile/src/tracker/engine/logTypes.ts",
     "apps/mobile/qa/real-workout-w3.yaml",
-    "apps/mobile/test/tracker/auditC1LiveWorkout.test.ts"
+    "apps/mobile/test/tracker/auditC1LiveWorkout.test.ts",
+    "apps/mobile/qa/run-device-qa.sh",
+    "apps/mobile/qa/real-workout-w3b.yaml",
+    "apps/mobile/qa/real-workout-w3-line.yaml"
   ],
   "gates": {
     "G0_family": {
