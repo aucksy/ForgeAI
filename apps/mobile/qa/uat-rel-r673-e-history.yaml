@@ -5,6 +5,8 @@
 # paired run takes the same pictures on the before build, so an old screen that changed shows side by side.
 appId: com.mettleup.app
 ---
+# Back to the tabs first, so a flow before this one that stopped part-way does not stop this one too.
+- runFlow: xc-sub-back-to-tabs.yaml
 - tapOn: "^Profile$"
 - extendedWaitUntil:
     visible: "Edit profile"

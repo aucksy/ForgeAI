@@ -1,8 +1,8 @@
 # Part u673 (R-673 G6 proof), flow c. The finish screen of flow b after the life events the part ran on it
 # (phone turned and back, Home and back, screen off and on): still "Workout complete", still LINE, never
 # NOTLINE, still Previous: 3,200 kg.
-# Then every control on that screen is used once, as a member would (regression_30d, 30 Nov 2026): See each
-# exercise and Hide, the Previous line that opens that workout (R-311) and back, Add photo's choice and back,
+# Then every control on that screen is used once, as a member would (regression_30d, 30 Nov 2026): New records,
+# Sets per muscle and Exercises opened and shut, the Previous line that opens that workout (R-311) and back, Add photo's choice and back,
 # Share as a picture with its Share picture button to Android's menu and back, Share as text to Android's menu
 # and back, LINE still there after all of it, then View history to Profile. Done is tapped by flow a, and the
 # header's Go back by flow d, on their own finish screens.
@@ -31,34 +31,66 @@ appId: com.mettleup.app
     env:
       FIND: '.*Previous: 3,200 kg.*'
 - takeScreenshot: rel-r673-c-after-life
-# ---------------------------------------------------------------- 1. See each exercise, then Hide
+# ---------------------------------------------------------------- 1. the three folds open and shut
+# Run 46327044847: this history's kg card has no "See each exercise" row (it shows only when the card can
+# compare exercise by exercise); the folds below the photos are the screen's open-and-shut controls.
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: '^See each exercise against the previous time$'
+      FIND: '^New records, .*, see (them|it)$'
 - tapOn:
-    text: '^See each exercise against the previous time$'
+    text: '^New records, .*, see (them|it)$'
     waitToSettleTimeoutMs: 300
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '^Hide each exercise against the previous time$'
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: '.*Hip Thrust.*'
-- takeScreenshot: rel-r673-c1-exercises-open
-- runFlow:
-    file: sub-find.yaml
-    env:
-      FIND: '^Hide each exercise against the previous time$'
+      FIND: '^New records, .*, hide (them|it)$'
+- takeScreenshot: rel-r673-c1-records-open
 - tapOn:
-    text: '^Hide each exercise against the previous time$'
+    text: '^New records, .*, hide (them|it)$'
     waitToSettleTimeoutMs: 300
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '^See each exercise against the previous time$'
+      FIND: '^New records, .*, see (them|it)$'
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Sets per muscle, .*, see (them|it)$'
+- tapOn:
+    text: '^Sets per muscle, .*, see (them|it)$'
+    waitToSettleTimeoutMs: 300
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Sets per muscle, .*, hide (them|it)$'
+- takeScreenshot: rel-r673-c1b-muscles-open
+- tapOn:
+    text: '^Sets per muscle, .*, hide (them|it)$'
+    waitToSettleTimeoutMs: 300
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Sets per muscle, .*, see (them|it)$'
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Exercises, .*, see (them|it)$'
+- tapOn:
+    text: '^Exercises, .*, see (them|it)$'
+    waitToSettleTimeoutMs: 300
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Exercises, .*, hide (them|it)$'
+- takeScreenshot: rel-r673-c1c-exercises-open
+- tapOn:
+    text: '^Exercises, .*, hide (them|it)$'
+    waitToSettleTimeoutMs: 300
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Exercises, .*, see (them|it)$'
 # ---------------------------------------------------------------- 2. the Previous line opens that workout
 - runFlow:
     file: sub-find.yaml

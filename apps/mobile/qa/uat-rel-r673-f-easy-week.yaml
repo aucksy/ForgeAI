@@ -7,6 +7,8 @@
 # The finish screen's clock ticks: its taps do not wait for a still screen (maestro-tap-on-a-ticking-screen).
 appId: com.mettleup.app
 ---
+# Back to the tabs first, so a flow before this one that stopped part-way does not stop this one too.
+- runFlow: xc-sub-back-to-tabs.yaml
 - runFlow: sub-workout-fresh.yaml
 # ---------------------------------------------------------------- the demo plan: followed, easy weeks on
 - scrollUntilVisible:
