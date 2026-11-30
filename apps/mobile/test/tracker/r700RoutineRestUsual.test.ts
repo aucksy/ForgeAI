@@ -35,7 +35,7 @@ describe('C-83: what a routine exercise with no rest of its own really rests', (
 });
 
 describe('C-83: the line above the choices names it', () => {
-  it('"Now: 2:30, this exercise's usual" when the routine sets none and the exercise has its own', () => {
+  it("'Now: 2:30, this exercise's usual' when the routine sets none and the exercise has its own", () => {
     expect(usualLine(null, 150)).toBe("Now: 2:30, this exercise's usual");
     expect(usualLine(null, 0)).toBe("Now: rest timer off, this exercise's usual");
   });
@@ -43,7 +43,7 @@ describe('C-83: the line above the choices names it', () => {
     expect(usualLine(120, 150)).toBe('Now: 2:00');
     expect(usualLine(0, 150)).toBe('Now: rest timer off');
   });
-  it('the default's line is unchanged', () => {
+  it("the default's line is unchanged", () => {
     expect(restNowLine(null, 90)).toBe('Now: 1:30, the default');
     expect(restNowLine(120, 90)).toBe('Now: 2:00');
   });
