@@ -207,7 +207,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p7 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u638 u461 u702 u721 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u634 u632 u704 u709 utour feel"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u638 u461 u702 u721 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 utour feel"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -2104,6 +2104,7 @@ part_uat() {
   part_u690
   part_u705
   part_u725
+  part_u728
   part_u634
   part_u632
   part_u704
@@ -3477,6 +3478,56 @@ part_u461() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# R-728 (30 Nov 2026): the progress screens say where their numbers come from (D-77, D-79, D-80, C-54). One backup
+# made from the phone's day (qa/tools/make_r728_backup.py) is restored on a fresh install; flow a checks Charts (the
+# side shoulder note, the Strength score's "Down from ..." line) and Share before and after (older photo always
+# Before, the other slot's photo greyed out); flow b opens Ready today by its link (switched off for members since
+# R-372). Then a finger taps the biceps and a front shoulder cap on Ready today's drawing (qa/r728_map.py works out
+# the place from the drawing's box and the screen density): the line must name the workout the sets came from,
+# "Your workout yesterday gave it 6 sets." / "Side shoulders: ... Your workout today gave it 4 sets." (D-79, D-77).
+# Also runs alone with only=u728. Pictures rel-r728-*.png and feel/r728-ready-*.png.
+part_u728() {
+  local rc=0 today dpi w h m t xy want line
+  today=$(adb shell date +%Y-%m-%d | tr -d '\r')
+  python3 "$QA_DIR/tools/make_r728_backup.py" "$OUT/r728" --today "$today" > /dev/null || { log "UAT R728 FAILED: the backup file could not be made"; status=1; return 1; }
+  adb shell rm -f "/sdcard/Download/qa-r728-progress.zip" >/dev/null 2>&1 || true
+  push_fixture "$OUT/r728/qa-r728-progress.zip" "/sdcard/Download/qa-r728-progress.zip"
+  adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
+  log "UAT R728: phone date $today; downloads: $(wait_media qa-r728 1 20 downloads) of 1 backup file"
+  uat_flow uatr728a uat-rel-r728-a-progress.yaml || rc=1
+  if uat_flow uatr728b uat-rel-r728-b-ready.yaml; then
+    mkdir -p "$OUT/feel"
+    dpi=$(adb shell wm density | tr -d '\r' | sed -n 's/^.*density: \([0-9]*\)$/\1/p' | tail -1)
+    [ -n "$dpi" ] || dpi=420
+    read -r w h <<< "$(adb shell wm size | tr -d '\r' | sed -n 's/^.*size: \([0-9]*\)x\([0-9]*\)$/\1 \2/p' | tail -1)"
+    [ -n "$h" ] || { w=1080; h=2400; }
+    # The drawing at the top of the page (a check that scrolled may have moved it).
+    adb shell input swipe $(( w / 2 )) $(( h * 35 / 100 )) $(( w / 2 )) $(( h * 85 / 100 )) 300 >/dev/null 2>&1 || true
+    sleep 1
+    for m in biceps front_shoulder; do
+      feel_shot "r728-ready-$m-before"
+      t=$(feel_tree "r728-ready-$m-before")
+      xy=$(python3 "$QA_DIR/r728_map.py" tap "$t" "Body map of which muscles are ready" "$dpi" "$m")
+      if [ -z "$xy" ] || [ "$xy" = missing ]; then
+        log "UAT R728 FAILED: Ready today's drawing was not in the screen tree (feel/r728-ready-$m-before)"; rc=1; continue
+      fi
+      adb shell input tap $xy
+      sleep 2
+      feel_shot "r728-ready-$m"
+      if [ "$m" = biceps ]; then want='Biceps: .*Your workout yesterday gave it 6 sets\.'; else want='Side shoulders: .*Your workout today gave it 4 sets\.'; fi
+      line=$(python3 "$QA_DIR/r728_map.py" says "$(feel_tree "r728-ready-$m")" "$want")
+      log "UAT R728 Ready today, finger on $m at $xy (density $dpi): $line"
+      [ "$line" = missing ] && { log "UAT R728 FAILED: Ready today did not say '$want' (feel/r728-ready-$m.png)"; rc=1; }
+    done
+  else
+    rc=1
+  fi
+  mkdir -p "$OUT/uat-release"
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r728-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r728-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  cp "$OUT"/feel/r728-ready-*.png "$OUT/uat-release/" 2>/dev/null || true
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # R-702 (C-63, 30 Nov 2026): Save on New exercise after the own-exercise limit pop-up. The free month first (day 5:
 # an own exercise saves), then Basic (mettleup://qa-plan?day=31), own exercises until the pop-up, "Not now" -> Save
 # works again, Save again -> the pop-up again, "See your plan" and back, "Already in your library", a merge to get
@@ -3708,6 +3759,7 @@ qa_runs u637 && ! qa_runs uat && { log "gate part U637 begins"; part_u637; }
 qa_runs u690 && ! qa_runs uat && { log "gate part U690 begins"; part_u690; }
 qa_runs u705 && ! qa_runs uat && { log "gate part U705 begins"; part_u705; }
 qa_runs u725 && ! qa_runs uat && { log "gate part U725 begins"; part_u725; }
+qa_runs u728 && ! qa_runs uat && { log "gate part U728 begins"; part_u728; }
 qa_runs u634 && ! qa_runs uat && { log "gate part U634 begins"; part_u634; }
 qa_runs u632 && ! qa_runs uat && { log "gate part U632 begins"; part_u632; }
 qa_runs u704 && ! qa_runs uat && { log "gate part U704 begins"; part_u704; }

@@ -1,0 +1,119 @@
+# Part UAT, R-728 (30 Nov 2026): the progress screens say where their numbers come from.
+# A fresh install restores qa-r728-progress.zip (qa/tools/make_r728_backup.py, dated from the phone's day): bench,
+# row and squat 70-68 days ago at 80 kg body weight; dumbbell curls yesterday; today the first deadlift ever plus
+# 4 sets of side raises at 84 kg; three SAMPLE progress photos dated 1 Jun, 1 Aug and 1 Oct 2026.
+#  D-77 Charts, Last 7 days: the line "Shoulder colour includes your side shoulders." under the drawing (the
+#       finger tap on a front shoulder cap is done by run-device-qa.sh part_u728, which works the place out).
+#  D-80 Charts, Strength score: "Down from <n> at the end of <month>: Deadlift is now part of the score, and body
+#       weight went up from 80 kg to 84 kg."
+#  C-54 Body -> Progress photos -> Share before and after: Before 1 Jun, After 1 Oct; while After is picked, the
+#       1 Jun photo says "already Before" and is greyed out; After 1 Aug, then Before 1 Oct -> Before 1 Aug, After
+#       1 Oct (the older photo is always Before; never "Before, 1 Oct 2026" next to "After, 1 Aug 2026").
+# Pictures rel-r728-*.png.
+appId: com.mettleup.app
+---
+- runFlow:
+    file: sub-uat-r482-restore.yaml
+    env:
+      FILE: 'qa-r728-progress\.zip'
+      NEXT: '.+'
+# ---------------------------------------------------------------- D-77 and D-80: Charts
+- runFlow:
+    file: sub-progress-row.yaml
+    env:
+      ROW: "Charts"
+- extendedWaitUntil:
+    visible: "Last 7 days"
+    timeout: 20000
+    optional: true
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Shoulder colour includes your side shoulders\.'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Side shoulders · 4 sets'
+- takeScreenshot: rel-r728-01-charts-side-shoulder-note
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Down from \d+ at the end of \w+: Deadlift is now part of the score, and body weight went up from 80 kg to 84 kg\.'
+- takeScreenshot: rel-r728-02-charts-strength-why
+- back
+# ---------------------------------------------------------------- C-54: before and after
+- runFlow:
+    file: sub-progress-row.yaml
+    env:
+      ROW: "Body"
+- extendedWaitUntil:
+    visible: "Add measures"
+    timeout: 20000
+    optional: true
+- scrollUntilVisible:
+    element: "Progress photos"
+    direction: UP
+    timeout: 20000
+    optional: true
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'See all progress photos|Add a progress photo'
+- tapOn:
+    text: "See all progress photos|Add a progress photo"
+    index: 0
+- extendedWaitUntil:
+    visible: "Share before and after"
+    timeout: 20000
+    optional: true
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Share before and after'
+- tapOn: "Share before and after"
+- extendedWaitUntil:
+    visible: "Put two of your progress photos side by side in one picture\\."
+    timeout: 15000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Before, 1 Jun 2026\. Tap to pick another photo'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'After, 1 Oct 2026\. Tap to pick another photo'
+- takeScreenshot: rel-r728-03-before-after-default
+# After: the photo already Before is greyed out and says so.
+- tapOn: 'After, 1 Oct 2026\. Tap to pick another photo'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Photo from 1 Jun 2026, already Before'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Tap a photo for After'
+- takeScreenshot: rel-r728-04-after-picker-before-greyed
+- tapOn: 'Photo from 1 Aug 2026'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'After, 1 Aug 2026\. Tap to pick another photo'
+# Before: the newer 1 Oct photo goes to After, never "Before, 1 Oct 2026".
+- tapOn: 'Before, 1 Jun 2026\. Tap to pick another photo'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Photo from 1 Aug 2026, already After'
+- tapOn: 'Photo from 1 Oct 2026'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Before, 1 Aug 2026\. Tap to pick another photo'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'After, 1 Oct 2026\. Tap to pick another photo'
+- assertNotVisible: 'Before, 1 Oct 2026.*'
+- takeScreenshot: rel-r728-05-repick-older-stays-before

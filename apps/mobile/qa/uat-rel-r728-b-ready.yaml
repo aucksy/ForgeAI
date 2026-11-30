@@ -1,0 +1,21 @@
+# Part UAT, R-728 (30 Nov 2026), after uat-rel-r728-a-progress.yaml on the same restored history: Ready today
+# (switched off for members since R-372; opened by its link so D-77 and D-79 are proven for the day it returns).
+# The drawing carries the side shoulder note; run-device-qa.sh part_u728 then taps the biceps and a front shoulder
+# cap like a finger and checks the line names the workout the sets came from (D-79).
+# Picture rel-r728-06-ready-side-note.
+appId: com.mettleup.app
+---
+- openLink: "forgeai://ready"
+# in-view: the page's own title in the header, which never scrolls away.
+- extendedWaitUntil:
+    visible: "Ready today"
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Tap a muscle to see when it is ready\.'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Shoulder colour includes your side shoulders\.'
+- takeScreenshot: rel-r728-06-ready-side-note
