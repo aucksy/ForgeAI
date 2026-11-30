@@ -79,9 +79,12 @@ appId: com.mettleup.app
     visible: "^Help and feedback$"
     timeout: 10000
 - takeScreenshot: rel-r634-03c-profile-tell-us
+# The backdrop is also called "Close" and fills the screen (its centre is the sheet itself, run 46324233265):
+# tap the sheet's own x, beside its title.
 - tapOn:
     text: "^Close$"
-    index: 0
+    rightOf:
+      text: "^Help and feedback$"
 - extendedWaitUntil:
     notVisible: "^Help and feedback$"
     timeout: 10000
