@@ -746,7 +746,7 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     id: 'pending-plus-lock',
     lines: [
       {
-        text: 'Your members now get every paid feature of the MettleUp app free while their plan is active, including more than 4 routines of their own. In Settings, Member app, choose whether those features lock 7 days after a plan ends. Members never lose their workouts.',
+        text: 'While their plan is active, your members get every paid MettleUp feature free, including more than 4 routines of their own. In Settings, Member app, choose if these lock 7 days after a plan ends. Workouts are never lost.',
         go: { label: 'Open Settings', path: '/settings/app' },
         feature: true,
       },
