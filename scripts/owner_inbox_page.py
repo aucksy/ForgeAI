@@ -687,6 +687,15 @@ article.is-open { border-color: var(--line-strong); }
 .rv { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; min-width: 0; box-shadow: var(--shadow); scroll-margin-top: calc(var(--hdr, 130px) + 12px); }
 .rvlist { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
 .rvsec { font-family: var(--f-display); font-size: 1.05rem; margin: 18px 0 0; }
+.rvnav { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.rvjump { display: flex; flex-wrap: wrap; gap: 8px; }
+.rvjump button { min-width: 44px; height: 44px; border-radius: 10px; font: inherit; font-weight: 800; cursor: pointer; border: 2px solid var(--line); color: var(--ink); background: var(--surface); }
+.rvjump button.wait { border-color: var(--wait); color: var(--wait); background: var(--wait-bg); }
+.rvjump button.ok { color: var(--done); }
+.rvjumpdone > summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 10px; border: 2px solid var(--line); color: var(--done); font-weight: 800; cursor: pointer; }
+.rvjumpdone[open] > summary { margin-bottom: 10px; }
+.rvdone { margin-top: 18px; }
+.rvdone > summary { cursor: pointer; font-weight: 800; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .rv > summary { display: flex; gap: 10px; align-items: flex-start; }
 .rv > summary .num { font-family: var(--f-mono); font-weight: 700; color: var(--accent); flex: none; min-width: 2ch; }
 .rv > summary .t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -1625,8 +1634,8 @@ function renderTabs() {
   set("all", fresh || qa, fresh > 0, "Questions and answers: " + (fresh ? fresh + " new" : qa + " in all"));
   set("backlog", toBuild, false, "Feature backlog: " + toBuild + " not built yet");
   set("mine", open, false, "Claude's tasks: " + open + " open");
-  const rvWait = DATA.review.filter((it) => !(DATA.approvals[it.num] || {}).ok).length;
-  set("review", rvWait, rvWait > 0, "Release approval: " + rvWait + " not approved yet");
+  const rvWait = DATA.review.filter(rvPending).length;
+  set("review", rvWait, rvWait > 0, "Release approval: " + rvWait + " not reviewed yet");
   document.querySelectorAll(".tab").forEach((b) => b.setAttribute("aria-pressed", String(!query && b.dataset.f === filter)));
 }
 // R-182 (owner, 29 Oct 2026): "it cancels my response and refreshes the whole page". When Claude publishes a new
@@ -1692,21 +1701,40 @@ function reviewCard(it) {
     '<button class="btn ghost" data-act="rvsave" data-n="' + it.num + '">Save comment</button>' +
     '<span class="msg" id="rvmsg' + it.num + '" role="status"></span></div>' +
     '<p class="hint">Approve marks this change ready for the next release. It does not release anything.</p></div>';
-  return '<details class="rv" id="rv' + it.num + '"><summary>' +
+  const open = rvPending(it);
+  return '<details class="rv" id="rv' + it.num + '"' + (open ? " open" : "") + "><summary>" +
     '<span class="num">' + it.num + '</span><span class="t"><h3>' + it.title + "</h3>" +
     '<span class="rvtag' + (ok ? " ok" : "") + '">' + (ok ? "Ready for release" + (a.at ? " · " + esc(a.at) : "") : "Waiting for your review") + "</span>" +
     '<span class="rvwas">' + esc(it.status) + "</span></span>" + CHEV + "</summary>" +
     '<div class="rvbody">' + nopic + it.html + "</div>" + form + "</details>";
 }
+// Owner, 30 Nov 2026: "Whatever was already reviewed and approved is collapsed and whatever is pending is not and
+// I have buttons at the top to go through it." Same as the old Fix Approvals page.
+function rvPending(it) { return !it.reviewed && !(DATA.approvals[it.num] || {}).ok; }
+function rvJump(n) {
+  const card = $("rv" + n);
+  if (!card) return;
+  const box = card.closest("details.rvdone");
+  if (box) box.open = true;
+  card.open = true;
+  arrive(card);
+}
 function reviewHtml() {
-  const wait = DATA.review.filter((it) => !(DATA.approvals[it.num] || {}).ok);
-  const done = DATA.review.filter((it) => (DATA.approvals[it.num] || {}).ok);
+  const wait = DATA.review.filter(rvPending);
+  const done = DATA.review.filter((it) => !rvPending(it));
   let out = '<div class="tabhead"><h2>Release approval</h2></div>' +
-    '<p class="hint">Changes Claude decided. Tap one to see it. Leave a comment, or tap Approve when it is good to go out in the next release.</p>';
+    '<p class="hint">Changes Claude decided. Tap a number to jump to it. Orange = not reviewed yet. Green = reviewed. Leave a comment, or tap Approve when it is good to go out in the next release.</p>';
   if (!DATA.review.length) return out + '<p class="hint">Nothing to review.</p>';
+  const btn = (it, cls) => '<button class="' + cls + '" data-act="rvjump" data-n="' + it.num + '" aria-label="Item ' + it.num + '">' + it.num + "</button>";
+  out += '<nav class="rvnav" aria-label="Jump to an item">' +
+    (wait.length ? '<p class="hint">Not reviewed yet:</p><div class="rvjump">' + wait.map((it) => btn(it, "wait")).join("") + "</div>"
+                 : '<p class="hint">Not reviewed yet: none.</p>') +
+    (done.length ? '<details class="rvjumpdone"><summary>' + done.length + ' reviewed · tap to see the numbers</summary><div class="rvjump">' +
+      done.map((it) => btn(it, "ok")).join("") + "</div></details>" : "") + "</nav>";
   out += '<h3 class="rvsec">Waiting for your review (' + wait.length + ")</h3>" +
-    (wait.length ? '<div class="rvlist">' + wait.map(reviewCard).join("") + "</div>" : '<p class="hint">All approved.</p>');
-  if (done.length) out += '<h3 class="rvsec">Ready for release (' + done.length + ')</h3><div class="rvlist">' + done.map(reviewCard).join("") + "</div>";
+    (wait.length ? '<div class="rvlist">' + wait.map(reviewCard).join("") + "</div>" : '<p class="hint">All reviewed.</p>');
+  if (done.length) out += '<details class="rvdone" id="rvdone"><summary>Reviewed: ' + done.length + " items (tap to open)</summary>" +
+    '<div class="rvlist">' + done.map(reviewCard).join("") + "</div></details>";
   if (DATA.reviewOrder) out += '<details class="rv" id="rvorder"><summary><span class="t"><h3>Fix order: what comes next</h3></span>' + CHEV +
     '</summary><div class="rvbody">' + DATA.reviewOrder + "</div></details>";
   return out;
@@ -1963,6 +1991,7 @@ document.addEventListener("click", (ev) => {
   const act = b.dataset.act;
   if (act === "rate") { rateTap(b); return; }
   if (act === "ratesave") { rateSave(); return; }
+  if (act === "rvjump") { rvJump(n); return; }
   if (act === "rvok") { rvTap(n, true); return; }
   if (act === "rvundo") { rvTap(n, false); return; }
   if (act === "rvsave") { rvTap(n, null); return; }

@@ -67,6 +67,21 @@ class ReviewTab(unittest.TestCase):
         self.assertTrue(again["approvals"]["14"]["ok"])
         self.assertEqual(oip.absorb_review(oip.page_data(saved), self.rv), {})  # second absorb: nothing new
 
+    def test_pending_open_reviewed_folded_and_jump_buttons(self):
+        # Owner, 30 Nov 2026: "Whatever was already reviewed and approved is collapsed and whatever is pending is
+        # not and I have buttons at the top to go through it."
+        html = self.page()
+        self.assertIn("function rvPending(it)", html)
+        self.assertIn("!it.reviewed && !(DATA.approvals[it.num] || {}).ok", html)
+        self.assertIn('(open ? " open" : "")', html)  # pending cards render open
+        self.assertIn('<details class="rvdone" id="rvdone">', html)  # reviewed + approved fold under one header
+        self.assertIn('class="rvjump"', html)  # number buttons at the top
+        self.assertIn('data-act="rvjump"', html)
+        self.assertIn("Not reviewed yet:", html)
+        self.assertIn("reviewed · tap to see the numbers", html)
+        self.assertIn('if (act === "rvjump") { rvJump(n); return; }', html)
+        self.assertIn("DATA.review.filter(rvPending).length", html)  # tab count = pending only
+
     def test_no_review_file_is_fine(self):
         html = oip.build(self.md, os.path.join(self.dir, "missing.json"))
         self.assertEqual(oip.page_data(html)["review"], [])
