@@ -298,48 +298,53 @@ export function ExercisePickerList({
     </>
   );
 
+  // R-705 (19g): in a short window the search box scrolls with the list too (run 46377631252: pinned, it and the
+  // filters left the list 105 dp at text 2.0 sideways). Upright it stays pinned above the list.
+  const search = (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space.sm,
+        minHeight: 48,
+        paddingLeft: space.md,
+        borderRadius: radius.md,
+        backgroundColor: color.surfaceSunken,
+        borderWidth: 1,
+        borderColor: color.border,
+      }}
+    >
+      <TextInput
+        value={query}
+        onChangeText={setQuery}
+        placeholder={tightHint ? 'Search' : placeholderCount && shown.length > 0 ? `Search ${shown.length} exercises` : 'Search exercises'}
+        placeholderTextColor={color.inkMuted}
+        autoCorrect={false}
+        accessibilityLabel="Search exercises"
+        style={{
+          flex: 1,
+          fontFamily: type.bodyMedium,
+          fontSize: type.size.body,
+          color: color.ink,
+          paddingVertical: 0,
+        }}
+      />
+      {query !== '' ? (
+        <Pressable
+          onPress={() => setQuery('')}
+          accessibilityRole="button"
+          accessibilityLabel="Clear the search"
+          style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Icon name="close" size={18} color={color.inkMuted} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+
   return (
     <View style={{ flex: 1, gap: space.md }}>
-      {/* search */}
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: space.sm,
-          minHeight: 48,
-          paddingLeft: space.md,
-          borderRadius: radius.md,
-          backgroundColor: color.surfaceSunken,
-          borderWidth: 1,
-          borderColor: color.border,
-        }}
-      >
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder={tightHint ? 'Search' : placeholderCount && shown.length > 0 ? `Search ${shown.length} exercises` : 'Search exercises'}
-          placeholderTextColor={color.inkMuted}
-          autoCorrect={false}
-          accessibilityLabel="Search exercises"
-          style={{
-            flex: 1,
-            fontFamily: type.bodyMedium,
-            fontSize: type.size.body,
-            color: color.ink,
-            paddingVertical: 0,
-          }}
-        />
-        {query !== '' ? (
-          <Pressable
-            onPress={() => setQuery('')}
-            accessibilityRole="button"
-            accessibilityLabel="Clear the search"
-            style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
-          >
-            <Icon name="close" size={18} color={color.inkMuted} />
-          </Pressable>
-        ) : null}
-      </View>
+      {short ? null : search}
 
       {short ? null : filters}
 
@@ -371,6 +376,7 @@ export function ExercisePickerList({
         ListHeaderComponent={
           short || header || showRecent ? (
             <View style={{ gap: space.sm, marginBottom: space.xs }}>
+              {short ? search : null}
               {short ? filters : null}
               {header}
               {showRecent ? (

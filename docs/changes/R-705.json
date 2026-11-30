@@ -35,7 +35,7 @@
     "apps/mobile/src/tracker/components/FinishSheet.tsx (its Finish button label: same wrap, same family; in a tight window only Finish is pinned and Keep going moves to the end of the part that scrolls, never hidden; there the title is one line, 'Finish?', and the facts line opens the scrolling part so it has room to scroll)",
     "apps/mobile/src/app/session/add-exercise.tsx (title left out in a tight window; its button clear of the system bar and on one line: '+ Add' before anything is picked when 'Pick exercises to add' cannot fit, the long words spoken)",
     "apps/mobile/src/app/routines/add-exercise.tsx (title left out in a tight window, same family)",
-    "apps/mobile/src/tracker/components/ExercisePickerList.tsx (the filters scroll with the list in a short window; the search hint reads 'Search' in a tight window)",
+    "apps/mobile/src/tracker/components/ExercisePickerList.tsx (the search box and filters scroll with the list in a short window; the search hint reads 'Search' in a tight window)",
     "apps/mobile/test/tracker/r705NarrowWindow.test.ts (new)",
     "apps/mobile/qa/uat-rel-r705-narrow.yaml (new)",
     "apps/mobile/qa/r705_narrow.py (new)",

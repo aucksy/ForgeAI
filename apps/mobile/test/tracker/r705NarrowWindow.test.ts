@@ -237,11 +237,12 @@ describe('R-705 19g: the exercise picker and the Finish sheet in a short window'
     expect(routine.indexOf('useWindowDimensions()')).toBeLessThan(routine.indexOf('if (!dayId)'));
   });
 
-  it('the picker filters scroll with the list in a short window, drawn once either way', () => {
+  it('the picker search box and filters scroll with the list in a short window, drawn once either way', () => {
     const src = read('tracker/components/ExercisePickerList.tsx');
-    expect(src).toMatch(/const short = headerScrolls\(useWindowDimensions\(\)\.height\)/);
-    expect(src).toMatch(/\{short \? null : filters\}/);
-    expect(src).toMatch(/\{short \? filters : null\}/);
+    expect(src).toMatch(/const \{ height: winH, fontScale \} = useWindowDimensions\(\);\s*const short = headerScrolls\(winH\)/);
+    expect(src).toMatch(/\{short \? null : search\}\s*\{short \? null : filters\}/);
+    // Run 46377631252: pinned, the search box and filters left the list 105 dp at text 2.0 sideways.
+    expect(src).toMatch(/\{short \? search : null\}\s*\{short \? filters : null\}/);
     expect(src).toMatch(/short \|\| header \|\| showRecent \?/);
   });
 
