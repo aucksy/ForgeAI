@@ -1,0 +1,112 @@
+{
+  "id": "R-732",
+  "framework": 3,
+  "title": "Active workout: the Target box above the sets says only what the set rows cannot (a first time, an easy week, try a harder or easier version), each thing once; with nothing new to say it is not shown (F286)",
+  "lane": "standard",
+  "family": "The Target box's top line is the plan written out (weight, reps, hold) on every exercise with no live total box, while the set rows already hint the same numbers, so the box repeats the rows and, with a reason note, can say the same thing twice",
+  "touches": [
+    "screen",
+    "words",
+    "workout_flow"
+  ],
+  "iphone": {
+    "machine_tag": "check",
+    "tag": "check",
+    "why": "ExerciseLogCard.tsx and kgTarget.ts are shared phone code with no platform branch; the box's look is the same on iPhone, but its text wrapping at large text sizes may differ",
+    "parity": "",
+    "real_iphone": [
+      "On a real iPhone, 1 minute: open a routine whose exercise has a plain Target (for example a weight with a rep range and no previous workout total): no box above its sets, the rows show the weight and reps. An exercise the app asks to try a harder version shows one line, 'Try a harder version', once."
+    ]
+  },
+  "findings": [
+    "F286"
+  ],
+  "approved_by": "Standard lane: no owner yes needed (change-360, 29 Nov 2026). The owner's own words for F286 (Project Tracker, 28 Nov 2026 gym note): the box 'no longer gives next-weight or next-rep advice: the set rows already show those numbers. It shows only when there is something new to say (for example \"try a harder version\"), each line once.' Owner, 30 Nov 2026: \"We have to keep going\" (relayed by the coordinator).",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/tracker/components/ExerciseLogCard.tsx (the Target box block only: what its top line says and when the box shows)",
+    "apps/mobile/src/tracker/lib/kgTarget.ts (new pure functions boxNews, boxHead)",
+    "apps/mobile/test/tracker/r732BoxNews.test.ts (new), and any existing test or phone flow that reads the old top line of a box with no live total",
+    "apps/mobile/qa/*.yaml, apps/mobile/qa/run-device-qa.sh (only lines that read that old top line)",
+    "docs/changes/R-732.json, docs/system-map/FIX-QUEUE.json, docs/OWNER-INBOX.md row F286 (status only)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Searched: git grep 'targetLine(|planStartLine(' in apps/mobile/src, 'targetLine|aim for' in the watch app (android/wear) and the admin dashboard. Cause: ExerciseLogCard draws `line` (targetLine / planStartLine: '40 kg each · aim for 8', '+20 kg · aim for 8', 'Bodyweight × 8–12', 'Hold 45 s', 'First time · start at 20 kg × 10') as the box's top line whenever the exercise has no live total box (beatMode null: a first time, an easy week, another version, a hold, a range target with no single goal, added weight, help on an assisted machine, a comeback, a lift from another routine). The rows hint those very numbers (fillForSet), so the box repeats them; with an easy week or a version reason the top line and the reason note say the same thing twice. The live total box (Previous total · Today's target, a bar, done / to go) is a total, not set advice: kept (owner asked for it, R-516). R-707 already removed the opened box's 'Suggested:' line and the italic retelling (F252, the half of F286 about the plan said twice). Siblings: (1) the Active workout Target box: FIXED here. (2) The fallback line under the box (`kgLine && !(target && line)`): never drawn today (a kg/reps plan always has a line): left. (3) Today screen's ExerciseKgRow (a plan preview with no set rows): it is the only place the plan is written, so it is not a repeat: not in the family. (4) The coach chat's workout plan card (WorkoutPlanCard): no rows, same reason: not in the family. (5) Watch: no Target line anywhere (wear grep): not in the family. (6) Admin dashboard: no Target line. iPhone twin: shared code, gets the same fix.",
+      "checks": {}
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Standard lane: [F] answers below. Design: with no live total box, the box's top line is only news the rows cannot show (boxNews): a first time with no starting weight keeps its words ('First time · find a weight for 8–12 reps', 'First time · find a time you can hold'); an easy week says 'Easy week'; another version says 'Try a harder version' / 'Try an easier version' / 'Try it without help'. A plain plan (weight, reps, hold, a routine's starting weight) is no news. Each line once (boxHead): news that a reason note already says is dropped, and with no news the first reason note becomes the top line. With no top line the box is not drawn at all. The live total box, the reason notes, the 'i', the switch button, the badge and the screen reader's 'Target ...' label are unchanged. Words: only shortened forms of words already on screen (capital first letter); no new sentence.",
+      "checks": {
+        "moment": "A member between sets, sweaty hands, one glance, 60-90 seconds: he looks at the next exercise's card to see what to lift; the set rows' grey hints already show the weight and reps.",
+        "picture": "Today: above the sets a grey box says '+20 kg · aim for 8' while the rows below hint 20 kg and 8 reps; Air Squat's box says 'Bodyweight · try a harder version'. After: no box on Goblet Squat (the rows say it); Air Squat's box says 'Try a harder version' once. Pictures: device part u439 (rel-r439-b0-air-squat-before, rel-r439-g-goblet-target), before and after.",
+        "leader": "Hevy: no target box at all; the previous workout and the rows' grey hints carry the numbers, and a routine note shows only when the routine has one. Strong: the same. Us after: the box shows only news, like a routine note. No difference to take to the owner."
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Standard lane: G2 is not owed (Full only)"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/mobile/test/tracker/r732BoxNews.test.ts, written before the fix as it.fails: boxNews (a plain plan, a hold, added weight, a range and a routine's starting weight are no news; a first time with no starting weight keeps its words; an easy week says 'Easy week'; another version says 'Try a harder version' / 'Try an easier version' / 'Try it without help'; a free target and another Counting have none), boxHead (news a reason note already says is dropped; with no news the first note leads; nothing = no top line), and a source check that the card no longer draws the plan line as the box's top line. The live total box (head and bar) is held as a plain passing test. Device proof: qa-device part u439 (rel-r439-b0-air-squat-before, rel-r439-g-goblet-target) before and after; the flows that read the box's 'Target ...' label keep passing because the label is unchanged.",
+      "checks": {
+        "examples": "not owed: touches has no numbers",
+        "item_kinds": "not owed: touches has no watch",
+        "platform_sides": "not owed: no Platform.OS / Platform.select / .ios. / .android. branch is touched"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": "not owed: switch.json has no iphone_runs (iPhone runs are switched off)"
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "not owed: switch.json has no iphone_runs (iPhone runs are switched off)"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "not owed: touches has no links",
+        "paired": "not owed: touches has no watch",
+        "iphone_flows": "not owed: switch.json has no iphone_runs (iPhone runs are switched off)",
+        "iphone_life_events": "not owed: switch.json has no iphone_runs (iPhone runs are switched off)"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "at": "2026-11-30",
+      "gate": "G0+G1",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "6 siblings checked; only the Active workout Target box repeats the set rows"
+    }
+  ],
+  "escapes": []
+}
