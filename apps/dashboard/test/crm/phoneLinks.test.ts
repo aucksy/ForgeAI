@@ -23,6 +23,7 @@ import {
 } from '../../src/crm/logic/phoneLinks';
 import { decidePhoneLink, listPhoneLinks, phoneLinkServer, resetPhoneLinksForTest } from '../../src/crm/shop/phoneLinkApi';
 import * as links from '../../src/crm/logic/phoneLinks';
+import { dateISOFromEpoch } from '../../src/crm/logic/dates';
 
 const row = (over: Partial<PhoneLinkRow> = {}): PhoneLinkRow => ({
   id: 'l1', rosterId: 'mem_1', phone: '+919829048001', status: 'pending', memberName: 'Asha Verma', appName: 'Asha app',
@@ -148,7 +149,8 @@ describe('the card', () => {
   it('shows pending ones only, hides itself when there are none, and is read again with Today', () => {
     const card = src('../../src/crm/ui/PhoneLinksCard.tsx');
     expect(card).toContain('pendingLinks(linkRows)');
-    expect(card).toContain("if (!key || !rows || rows.length === 0) return null;");
+    // R-687 round 5: hidden when there are none (only a short notice can outlive the last row).
+    expect(card).toContain("if (!key || !rows || rows.length === 0) return toast;");
     // R-522: the rows come from "Needs you" (read there once a minute, only while the tab is in view): no poll of its own.
     expect(card).toContain('useNeedsYou()');
     expect(card).not.toContain('usePoll(');
@@ -174,60 +176,131 @@ describe('the card', () => {
 // R-687 round 5 (item 19f, 30 Nov 2026): a member who checks in at the poster is sent to the desk, and the desk's Yes
 // only stored the number, so that first trip was never a visit ("Last visit: never"). Now the Yes also checks them
 // in for today (the desk's own check-in, one per member per day); a No records nothing.
-type Answer = (
-  r: Pick<PhoneLinkRow, 'id' | 'rosterId'>,
-  decision: 'approved' | 'declined',
-  deps: { decide: (id: string, d: 'approved' | 'declined') => Promise<unknown>; checkIn: (memberId: string) => Promise<void> },
-) => Promise<void>;
-const answer = (): Answer => {
-  const f = (links as unknown as Record<string, unknown>).answerPhoneLink;
-  if (typeof f !== 'function') throw new Error('answerPhoneLink is missing');
-  return f as Answer;
+// Review (G5): only the person the server links on that Yes (a shared number never gives the visit to the wrong
+// one), only for a number typed today, and a visit that fails to save is told to the desk in a short notice.
+type Deps = {
+  decide: (id: string, d: 'approved' | 'declined') => Promise<unknown>;
+  checkIn: (memberId: string) => Promise<void>;
+  visitor: string | null;
 };
+type Answer = (r: Pick<PhoneLinkRow, 'id'>, decision: 'approved' | 'declined', deps: Deps) => Promise<string>;
+type Visitor = (
+  r: Pick<PhoneLinkRow, 'phone' | 'appName' | 'createdAt'>,
+  members: { id: string; fullName: string; phone: string; archived: boolean }[],
+  today: string,
+) => string | null;
+function fn<T>(name: string): T {
+  const f = (links as unknown as Record<string, unknown>)[name];
+  if (typeof f !== 'function') throw new Error(`${name} is missing`);
+  return f as T;
+}
+const answer = () => fn<Answer>('answerPhoneLink');
+const visitor = () => fn<Visitor>('linkVisitor');
 
 describe('round 5: the desk’s Yes counts today’s visit', () => {
-  it('Yes: the number is stored first, then the member is checked in once, for their own id', async () => {
+  it('Yes: the number is stored first, then the visitor is checked in once', async () => {
     const order: string[] = [];
     const decide = vi.fn(async (id: string, d: string) => void order.push(`decide ${id} ${d}`));
     const checkIn = vi.fn(async (m: string) => void order.push(`checkIn ${m}`));
-    await answer()(row(), 'approved', { decide, checkIn });
+    await expect(answer()(row(), 'approved', { decide, checkIn, visitor: 'mem_1' })).resolves.toBe('checked-in');
     expect(order).toEqual(['decide l1 approved', 'checkIn mem_1']);
   });
 
   it('No: the answer is stored and nobody is checked in', async () => {
     const decide = vi.fn(async () => undefined);
     const checkIn = vi.fn(async () => undefined);
-    await answer()(row(), 'declined', { decide, checkIn });
+    await expect(answer()(row(), 'declined', { decide, checkIn, visitor: 'mem_1' })).resolves.toBe('none');
     expect(decide).toHaveBeenCalledWith('l1', 'declined');
+    expect(checkIn).not.toHaveBeenCalled();
+  });
+
+  it('Yes with no sure visitor (shared number, older request): the number is stored, nobody is checked in', async () => {
+    const decide = vi.fn(async () => undefined);
+    const checkIn = vi.fn(async () => undefined);
+    await expect(answer()(row(), 'approved', { decide, checkIn, visitor: null })).resolves.toBe('none');
+    expect(decide).toHaveBeenCalledWith('l1', 'approved');
     expect(checkIn).not.toHaveBeenCalled();
   });
 
   it('a Yes the server refuses (someone already answered) checks nobody in, and the error reaches the card', async () => {
     const checkIn = vi.fn(async () => undefined);
     await expect(
-      answer()(row(), 'approved', { decide: async () => { throw new Error('ALREADY_DECIDED'); }, checkIn }),
+      answer()(row(), 'approved', { decide: async () => { throw new Error('ALREADY_DECIDED'); }, checkIn, visitor: 'mem_1' }),
     ).rejects.toThrow('ALREADY_DECIDED');
     expect(checkIn).not.toHaveBeenCalled();
   });
 
-  it('a check-in that fails after the Yes leaves the Yes standing (logged, no error line for the desk)', async () => {
+  it('a check-in that fails after the Yes leaves the Yes standing, is logged, and is reported to the card', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     try {
       await expect(
-        answer()(row(), 'approved', { decide: async () => undefined, checkIn: async () => { throw new Error('offline'); } }),
-      ).resolves.toBeUndefined();
+        answer()(row(), 'approved', { decide: async () => undefined, checkIn: async () => { throw new Error('offline'); }, visitor: 'mem_1' }),
+      ).resolves.toBe('check-in-failed');
       expect(warn).toHaveBeenCalledWith('[ForgeErr] numbers to confirm: check-in', expect.any(Error));
     } finally {
       warn.mockRestore();
     }
   });
+});
 
-  it('the card answers through it, checking in with the desk’s own check-in (source app, as the poster does)', () => {
-    const card = readFileSync(fileURLToPath(new URL('../../src/crm/ui/PhoneLinksCard.tsx', import.meta.url)), 'utf8');
+describe('round 5: who the Yes checks in (the person the server links, 0105 _sure_roster)', () => {
+  const now = Date.now();
+  const today = dateISOFromEpoch(now);
+  const m = (id: string, fullName: string, phone: string, archived = false) => ({ id, fullName, phone, archived });
+  const req = (over: Partial<PhoneLinkRow> = {}) => row({ createdAt: now, ...over });
+
+  it('the only member on the number, in any way the number is written', () => {
+    const list = [m('mem_1', 'Asha Verma', '98290 48001'), m('mem_2', 'Ravi Kumar', '+91 99999 00001')];
+    expect(visitor()(req(), list, today)).toBe('mem_1');
+    expect(visitor()(req({ phone: '09829048001' }), list, today)).toBe('mem_1');
+    expect(visitor()(req({ appName: '' }), list, today)).toBe('mem_1');
+  });
+
+  it('a shared number: the one whose first name is the app user’s, never the oldest one on it', () => {
+    const list = [m('mem_old', 'Sunita Verma', '+919829048001'), m('mem_asha', 'asha verma', '9829048001')];
+    expect(visitor()(req({ appName: 'Asha' }), list, today)).toBe('mem_asha');
+  });
+
+  it('a shared number with no name match, or two of that name: nobody', () => {
+    const list = [m('a', 'Sunita Verma', '9829048001'), m('b', 'Ravi Verma', '9829048001')];
+    expect(visitor()(req({ appName: 'Asha' }), list, today)).toBeNull();
+    expect(visitor()(req({ appName: '' }), list, today)).toBeNull();
+    const twins = [m('a', 'Asha Verma', '9829048001'), m('b', 'Asha Rao', '9829048001')];
+    expect(visitor()(req({ appName: 'Asha' }), twins, today)).toBeNull();
+  });
+
+  it('archived members are left out, as the server does', () => {
+    const list = [m('gone', 'Asha Verma', '9829048001', true), m('mem_1', 'Asha Verma', '9829048001')];
+    expect(visitor()(req({ appName: 'Asha' }), list, today)).toBe('mem_1');
+    expect(visitor()(req(), [m('gone', 'Asha Verma', '9829048001', true)], today)).toBeNull();
+  });
+
+  it('a number typed on an earlier day: nobody (they may not be at the desk now)', () => {
+    const list = [m('mem_1', 'Asha Verma', '9829048001')];
+    expect(visitor()(req({ createdAt: now - 2 * 86_400_000 }), list, today)).toBeNull();
+  });
+
+  it('not a mobile number: nobody', () => {
+    expect(visitor()(req({ phone: '12345' }), [m('mem_1', 'Asha Verma', '12345')], today)).toBeNull();
+  });
+});
+
+describe('round 5: the card', () => {
+  const card = readFileSync(fileURLToPath(new URL('../../src/crm/ui/PhoneLinksCard.tsx', import.meta.url)), 'utf8');
+
+  it('answers through answerPhoneLink, checking in the linked visitor with the desk’s own check-in (source app)', () => {
     expect(card).toContain('answerPhoneLink(r, decision,');
     expect(card).toContain("checkIn(m, 'app')");
     expect(card).toContain('useCrm()');
-    // No new words on the card.
+    expect(card).toContain('visitor: linkVisitor(r, snapshot.members, today)');
     expect(card).not.toMatch(/Checked in|checked in today/);
+  });
+
+  it('a visit that fails to save shows a short notice that outlives the row', () => {
+    expect(card).toContain("if (done === 'check-in-failed') setNotice({ id: Date.now(), text: W.visitFailed });");
+    expect(card).toContain('<Toast key={notice.id} message={notice.text} />');
+    // The notice is drawn even when the list is now empty (the row went with the Yes).
+    expect(card).toContain('if (!key || !rows || rows.length === 0) return toast;');
+    expect(PHONE_LINK_WORDS.visitFailed).toBe('Number saved, but the visit was not. Check them in from their page.');
   });
 });

@@ -23,7 +23,6 @@ async function shot(page, name) {
   await page.screenshot({ path: `${DIR}/${name}.png` });
 }
 
-const MIN = 60_000;
 const PEOPLE = { Meena: 'Meena Joshi', Asha: 'Asha Verma' };
 /** The gym's day (the browser runs in India time) of a moment, as YYYY-MM-DD. */
 const dayOf = (page, ms) =>
@@ -41,11 +40,12 @@ async function gymWithPosterNumbers(page) {
   await expect
     .poll(() => server.rows('member').map((m) => m.fullName).sort().join(), { message: 'the members reached the server', timeout: 15_000 })
     .toBe([PEOPLE.Asha, PEOPLE.Meena].join());
+  // Typed seconds ago: the desk's Yes counts a visit only for a number typed today (linkVisitor).
   const t = await page.evaluate(() => Date.now());
   const idOf = (name) => server.rows('member').find((m) => m.fullName === name).id;
   const links = [
-    { id: 'l1', rosterId: idOf(PEOPLE.Meena), phone: '+919829071111', status: 'pending', memberName: PEOPLE.Meena, appName: 'Meena', createdAt: t - 3 * MIN, decidedAt: null, decidedBy: null },
-    { id: 'l2', rosterId: idOf(PEOPLE.Asha), phone: '+919829072222', status: 'pending', memberName: PEOPLE.Asha, appName: 'Asha', createdAt: t - 2 * MIN, decidedAt: null, decidedBy: null },
+    { id: 'l1', rosterId: idOf(PEOPLE.Meena), phone: '+919829071111', status: 'pending', memberName: PEOPLE.Meena, appName: 'Meena', createdAt: t - 3_000, decidedAt: null, decidedBy: null },
+    { id: 'l2', rosterId: idOf(PEOPLE.Asha), phone: '+919829072222', status: 'pending', memberName: PEOPLE.Asha, appName: 'Asha', createdAt: t - 2_000, decidedAt: null, decidedBy: null },
   ];
   const base = server.answer.bind(server);
   server.answer = (fn, args) => {

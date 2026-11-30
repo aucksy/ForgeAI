@@ -2559,7 +2559,12 @@ part_u637() {
   uat_flow uatr637b uat-rel-r637-routine-row.yaml || rc=1
   # R-700 (C-83): the routine editor's rest picker marks the exercise's own rest "Usual" (pictures rel-700-*.png).
   uat_flow uatr700 uat-rel-r700-routine-rest.yaml || rc=1
-  # Round 4 (19d): the custom entry with the keyboard up, measured, then its button tapped as it stands.
+  # Round 4 (19d): the custom entry with the keyboard up, measured, then its button tapped as it stands. Always at
+  # the largest text (review: the bug shows only there), whatever the run's own font; set back after.
+  local kfont
+  kfont=$(adb shell settings get system font_scale | tr -d '\r')
+  adb shell settings put system font_scale 2.0 >/dev/null 2>&1 || true
+  log "UAT R637 keyboard: font scale $(adb shell settings get system font_scale | tr -d '\r') (was ${kfont:-1.0})"
   if uat_flow uatr637k uat-rel-r637-keyboard.yaml; then
     feel_shot r637-keyboard
     { adb shell dumpsys input_method; adb shell dumpsys window InputMethod; } 2>/dev/null | tr -d '\r' > "$OUT/r637-keyboard-ime.txt"
@@ -2569,6 +2574,8 @@ part_u637() {
   else
     rc=1
   fi
+  adb shell settings put system font_scale "${kfont:-1.0}" >/dev/null 2>&1 || true
+  log "UAT R637 keyboard: font scale back to $(adb shell settings get system font_scale | tr -d '\r')"
   { find "$OUT" -path "$OUT/uat-release" -prune -o \( -name "rel-637-*.png" -o -name "rel-700-*.png" \) -print 2>/dev/null; find "$PWD" -maxdepth 1 \( -name "rel-637-*.png" -o -name "rel-700-*.png" \) 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   [ "$rc" = 0 ] || status=1
   return $rc

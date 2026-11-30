@@ -2,19 +2,21 @@
  * "Numbers to confirm" on Today (0048, R-287): a member who checks in with the gym's poster typed
  * the mobile number the gym has for them; the desk says whether it is really theirs. Yes links the
  * app member to that number and checks them in for today (R-687 round 5: the poster trip counts as a
- * visit); No leaves them unlinked and records no visit. Owner and desk
+ * visit; only the person the server links, only for a number typed today, see linkVisitor); No leaves
+ * them unlinked and records no visit. A visit that fails to save shows a short notice. Owner and desk
  * alike. Pending ones only; hidden when there are none, until the gym server has 0048, and when
  * signed out of the cloud. Read again with Today (every minute, and when the page comes back).
  * Rules and words: logic/phoneLinks.ts.
  */
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { useAuth } from '../auth/AuthProvider';
 import {
   answerPhoneLink,
   linkErrorWords,
   linkQuestion,
+  linkVisitor,
   linkWho,
   pendingLinks,
   PHONE_LINK_WORDS as W,
@@ -23,14 +25,21 @@ import {
 import { decidePhoneLink } from '../shop/phoneLinkApi';
 import { useCrm } from '../store';
 import { useNeedsYou } from './NeedsYou';
-import { Button, Card, ErrorBanner, Row, SectionTitle, color, font, space } from './kit';
+import { Button, Card, ErrorBanner, Row, SectionTitle, Toast, color, font, space } from './kit';
 
 export function PhoneLinksCard() {
   const { session } = useAuth();
-  const { checkIn } = useCrm();
+  const { checkIn, snapshot, today } = useCrm();
   const key = session?.online ? (session.ownerKey ?? null) : null;
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<{ id: string; text: string } | null>(null);
+  // Review 2: the row goes once the Yes is saved, so a visit that did not save is told in a notice that outlives it.
+  const [notice, setNotice] = useState<{ id: number; text: string } | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const t = window.setTimeout(() => setNotice(null), 8000);
+    return () => window.clearTimeout(t);
+  }, [notice]);
   // R-319 item 8a: Today's "Needs you" count drops at once after an answer.
   // R-522: the list itself comes from Needs you too (one read a minute for the whole panel, never with the tab
   // hidden), so this card no longer asks the server on its own timer.
@@ -38,16 +47,19 @@ export function PhoneLinksCard() {
   const { linkRows } = needs;
   const rows = useMemo<PhoneLinkRow[] | null>(() => (linkRows ? pendingLinks(linkRows) : null), [linkRows]);
 
-  if (!key || !rows || rows.length === 0) return null;
+  const toast = notice ? <Toast key={notice.id} message={notice.text} /> : null;
+  if (!key || !rows || rows.length === 0) return toast;
 
   const decide = async (r: PhoneLinkRow, decision: 'approved' | 'declined'): Promise<void> => {
     setBusy(r.id);
     setProblem(null);
     try {
-      await answerPhoneLink(r, decision, {
+      const done = await answerPhoneLink(r, decision, {
         decide: (id, d) => decidePhoneLink(key, id, d),
         checkIn: (m) => checkIn(m, 'app'),
+        visitor: linkVisitor(r, snapshot.members, today),
       });
+      if (done === 'check-in-failed') setNotice({ id: Date.now(), text: W.visitFailed });
     } catch (e) {
       console.warn('[ForgeErr] numbers to confirm: answering', e);
       setProblem({ id: r.id, text: linkErrorWords(e) });
@@ -84,6 +96,7 @@ export function PhoneLinksCard() {
           ))}
         </div>
       </section>
+      {toast}
     </Card>
   );
 }

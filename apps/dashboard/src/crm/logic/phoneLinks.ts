@@ -9,6 +9,8 @@
  * next tap on Check in then finds today's visit. Owner and front desk alike.
  */
 
+import type { Member } from '../types';
+import { dateISOFromEpoch, type DateISO } from './dates';
 import { formatPhone } from './members';
 
 export type PhoneLinkStatus = 'pending' | 'approved' | 'declined';
@@ -80,6 +82,8 @@ export const PHONE_LINK_WORDS = {
   no: 'No', // member-words
   working: 'Saving…', // member-words
   failed: 'Could not save. Check the internet and try again.', // member-words
+  // R-687 round 5 (review 2): the Yes is saved but today's visit is not; the row is gone, so this is a short notice.
+  visitFailed: 'Number saved, but the visit was not. Check them in from their page.', // member-words
 } as const;
 
 /** The row's first line: "Asha Verma · +91 98290 48001". PURE. */
@@ -104,23 +108,70 @@ export function linkErrorWords(err: unknown): string {
   return PHONE_LINK_WORDS.failed;
 }
 
+/** The server's first-name key (_first_name_key, 0023): the first word, letters only, lower case. PURE. */
+function firstNameKey(name: string): string | null {
+  const k = (name.trim().split(' ')[0] ?? '').toLowerCase().replace(/[^\p{L}\p{M}]/gu, '');
+  return k || null;
+}
+
+/** The server's ten-digit number (_norm_phone, 0010); null when it is not an Indian mobile number. PURE. */
+function phone10(raw: string): string | null {
+  let d = raw.replace(/[^0-9]/g, '');
+  if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
+  if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
+  return /^[6-9][0-9]{9}$/.test(d) ? d : null;
+}
+
+/**
+ * Who the desk's Yes checks in (R-687 round 5, review 1 and 3), or null for nobody. PURE.
+ *  - The person the server links on that Yes (_sure_roster, 0105): of the gym's members (not archived) with this
+ *    number, the ONE whose first name is the app user's, else the only one on the number, else nobody. A shared
+ *    number never gives the visit to the wrong person (the request names the oldest one on it).
+ *  - Only for a number typed today: the poster sends them to the desk at once, so an older one may be answered when
+ *    they are not here (the card asks the desk to leave those for later).
+ */
+export function linkVisitor(
+  r: Pick<PhoneLinkRow, 'phone' | 'appName' | 'createdAt'>,
+  members: readonly Pick<Member, 'id' | 'fullName' | 'phone' | 'archived'>[],
+  today: DateISO,
+): string | null {
+  if (dateISOFromEpoch(r.createdAt) !== today) return null;
+  const ph = phone10(r.phone);
+  if (!ph) return null;
+  const on = members.filter((m) => !m.archived && phone10(m.phone) === ph);
+  const fk = firstNameKey(r.appName);
+  const named = fk ? on.filter((m) => firstNameKey(m.fullName) === fk) : [];
+  if (named.length === 1) return named[0]!.id;
+  if (on.length === 1) return on[0]!.id;
+  return null;
+}
+
+/** What the desk's answer did: checked someone in, checked nobody in, or the check-in failed after the Yes. */
+export type LinkAnswer = 'checked-in' | 'none' | 'check-in-failed';
+
 /**
  * The desk answers one number (R-687 round 5, item 19f, 30 Nov 2026). The answer is stored first; a refusal
- * (someone already answered, signed out) reaches the card and checks nobody in. After a Yes the member is checked
- * in for today with the desk's own check-in (one visit per member per day, so a member already in keeps one). A
- * check-in that fails then leaves the Yes standing: it is logged, and the desk can still tap Check in on the
- * member's page.
+ * (someone already answered, signed out) reaches the card and checks nobody in. After a Yes, `visitor`
+ * (linkVisitor) is checked in for today with the desk's own check-in (one visit per member per day, so a member
+ * already in keeps one). A check-in that fails then leaves the Yes standing: it is logged and reported, so the
+ * card can tell the desk to check them in from their page.
  */
 export async function answerPhoneLink(
-  r: Pick<PhoneLinkRow, 'id' | 'rosterId'>,
+  r: Pick<PhoneLinkRow, 'id'>,
   decision: 'approved' | 'declined',
-  deps: { decide: (id: string, d: 'approved' | 'declined') => Promise<unknown>; checkIn: (memberId: string) => Promise<void> },
-): Promise<void> {
+  deps: {
+    decide: (id: string, d: 'approved' | 'declined') => Promise<unknown>;
+    checkIn: (memberId: string) => Promise<void>;
+    visitor: string | null;
+  },
+): Promise<LinkAnswer> {
   await deps.decide(r.id, decision);
-  if (decision !== 'approved') return;
+  if (decision !== 'approved' || !deps.visitor) return 'none';
   try {
-    await deps.checkIn(r.rosterId);
+    await deps.checkIn(deps.visitor);
+    return 'checked-in';
   } catch (e) {
     console.warn('[ForgeErr] numbers to confirm: check-in', e);
+    return 'check-in-failed';
   }
 }

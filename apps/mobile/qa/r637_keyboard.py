@@ -27,6 +27,8 @@ ROUND_DP = 1
 USE = re.compile(r"^Use this rest$")
 MINUTES = re.compile(r"^Minutes$")
 SHOWN = re.compile(r"(?:mInputShown|mIsInputViewShown|InputShown)=(true|false)", re.I)
+INPUT_SHOWN = re.compile(r"\bmInputShown=(true|false)", re.I)
+IME_WINDOW = re.compile(r"Window\{[^}]*InputMethod\}")
 FRAME = re.compile(r"\bm?[Ff]rame=\[(\d+),(\d+)\]\[(\d+),(\d+)\]")
 
 
@@ -36,14 +38,26 @@ def keyboard(path):
         raw = open(path, encoding="utf-8", errors="replace").read()
     except OSError:
         return None, None
-    states = [m.group(1).lower() == "true" for m in SHOWN.finditer(raw)]
-    up = True if any(states) else (False if states else None)
+    # Review (G5): the input manager's own mInputShown says it; other "...Shown" lines (a stale client) only count
+    # when that line is missing.
+    first = INPUT_SHOWN.search(raw)
+    if first:
+        up = first.group(1).lower() == "true"
+    else:
+        states = [m.group(1).lower() == "true" for m in SHOWN.finditer(raw)]
+        up = True if any(states) else (False if states else None)
+    # The keyboard's top: a frame inside the keyboard's own window block (Window{... InputMethod}), never another
+    # window's frame further down.
     top = None
-    at = raw.find("InputMethod")
-    for m in FRAME.finditer(raw, at if at >= 0 else 0):
-        y1, y2 = int(m.group(2)), int(m.group(4))
-        if y1 > 0 and y2 > y1:
-            top = y1
+    for w in IME_WINDOW.finditer(raw):
+        end = raw.find("Window{", w.end())
+        block = raw[w.end():end if end >= 0 else len(raw)]
+        for m in FRAME.finditer(block):
+            y1, y2 = int(m.group(2)), int(m.group(4))
+            if y1 > 0 and y2 > y1:
+                top = y1
+                break
+        if top is not None:
             break
     return up, top
 

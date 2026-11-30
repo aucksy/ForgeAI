@@ -22,8 +22,9 @@
  *    filled "Use 2:45" button and "Back to the list". The sheet is short then, so it sits above the keyboard (the
  *    shared sheet pads by the keyboard and scrolls).
  *    Round 4 (item 19d): at the largest text the entry was taller than the room above the keyboard, and "Use 2:00"
- *    sat half under the sheet's lower edge. "Use 2:45" (with its error lines) is now the sheet's footer, pinned
- *    under the scrolling body, so it always shows above the keyboard; the boxes and "Back to the list" scroll.
+ *    sat half under the sheet's lower edge. "Use 2:45" alone is now the sheet's footer, pinned under the
+ *    scrolling body, so it always shows above the keyboard; the boxes, their error lines and "Back to the list"
+ *    scroll (review: error lines in the footer would take room from the boxes).
  *  - C7: until the grid is measured for this window size (and again after a turn), it draws no chip, takes no
  *    touch and hides from TalkBack; round 2 only made it see-through.
  * R-700 (C-83): in a routine, the cell that picks "nothing set here" is the exercise's own saved rest when it has
@@ -219,27 +220,23 @@ export function RestPickerSheet({
       onClose={onClose}
       // Round 4 (19d): while typing, the main button is pinned under the scrolling body, above the keyboard.
       footer={editing ? (
-        <View style={{ gap: space.md }}>
-          {bad ? <InlineError message="Pick a rest from 0:05 to 10:00." /> : null}
-          {error ? <InlineError message={error} /> : null}
-          <Pressable
-            onPress={useCustom}
-            accessibilityRole="button"
-            accessibilityLabel="Use this rest"
-            style={{
-              minHeight: 48,
-              paddingHorizontal: space.lg,
-              borderRadius: radius.pill,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: color.accent,
-            }}
-          >
-            <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.onAccent }}>
-              {typed != null ? `Use ${fmtRest(typed)}` : 'Use'}
-            </Text>
-          </Pressable>
-        </View>
+        <Pressable
+          onPress={useCustom}
+          accessibilityRole="button"
+          accessibilityLabel="Use this rest"
+          style={{
+            minHeight: 48,
+            paddingHorizontal: space.lg,
+            borderRadius: radius.pill,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: color.accent,
+          }}
+        >
+          <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.onAccent }}>
+            {typed != null ? `Use ${fmtRest(typed)}` : 'Use'}
+          </Text>
+        </Pressable>
       ) : undefined}
     >
       {nowLine ? (
@@ -254,6 +251,7 @@ export function RestPickerSheet({
             <NumBox autoFocus value={min} onChange={setMin} label="min" a11y="Minutes" />
             <NumBox value={sec} onChange={setSec} label="sec" a11y="Seconds" />
           </View>
+          {bad ? <InlineError message="Pick a rest from 0:05 to 10:00." /> : null}
           <Pressable
             onPress={() => {
               setBad(false);
@@ -320,7 +318,7 @@ export function RestPickerSheet({
           ) : null}
         </View>
       )}
-      {error && !editing ? (
+      {error ? (
         <View style={{ marginTop: space.md }}>
           <InlineError message={error} />
         </View>

@@ -40,7 +40,7 @@ describe('19d: a sheet with a text box pins its main button under the scrolling 
     expect(body.match(/footer=\{footer\}/g)?.length).toBe(2);
   });
 
-  it('the rest picker: "Use 2:45" and its error line are the footer while typing; "Back to the list" stays above', () => {
+  it('the rest picker: only "Use 2:45" is the footer while typing; the error lines and "Back to the list" stay by the boxes', () => {
     const picker = read('src/tracker/components/RestPickerSheet.tsx');
     const at = picker.indexOf('footer={editing ? (');
     expect(at).toBeGreaterThan(0);
@@ -49,10 +49,13 @@ describe('19d: a sheet with a text box pins its main button under the scrolling 
     const footer = picker.slice(at, end);
     expect(footer).toContain('accessibilityLabel="Use this rest"');
     expect(footer).toContain('`Use ${fmtRest(typed)}`');
-    expect(footer).toContain('Pick a rest from 0:05 to 10:00.');
+    // Review (G5): error lines in the footer would take room from the boxes above the keyboard.
+    expect(footer).not.toContain('InlineError');
     const rest = picker.slice(end);
     expect(rest).not.toContain('accessibilityLabel="Use this rest"');
     expect(rest).toContain('Back to the list');
+    expect(rest).toContain('Pick a rest from 0:05 to 10:00.');
+    expect(rest).toContain('{error ? (');
   });
 
   it('family: every tracker sheet that holds a text box passes its main button as the footer', () => {
@@ -178,6 +181,27 @@ describe('r637_keyboard.py: the Use button is whole on screen while the keyboard
     const r = run('r637_keyboard.py', '480', tree('kb-down', ENTRY(1150, 1300)), ime);
     expect(r.out).toMatch(/keyboard was not up/);
     expect(r.code).toBe(1);
+  });
+
+  it('the input manager says the keyboard is down while a stale client line says shown: fails (review G5)', () => {
+    const ime = join(tmp, 'ime-stale.txt');
+    writeFileSync(ime, 'mInputShown=false\n  mIsInputViewShown=true\n');
+    const r = run('r637_keyboard.py', '480', tree('kb-stale', ENTRY(1150, 1300)), ime);
+    expect(r.out).toMatch(/keyboard was not up/);
+    expect(r.code).toBe(1);
+  });
+
+  it('the keyboard top comes from the keyboard window only: a button under it fails, another window is not read', () => {
+    const up = join(tmp, 'ime-frame.txt');
+    writeFileSync(up, 'mInputShown=true\n  Window #3 Window{a1 u0 InputMethod}:\n    mFrame=[0,1250][1080,2400]\n  Window #4 Window{b2 u0 com.app/Main}:\n    mFrame=[0,0][1080,2400]\n');
+    const under = run('r637_keyboard.py', '480', tree('kb-under', ENTRY(1150, 1300)), up);
+    expect(under.out).toMatch(/under the keyboard's top \(y 1250\)/);
+    expect(under.code).toBe(1);
+    const other = join(tmp, 'ime-other.txt');
+    writeFileSync(other, 'mInputShown=true\n  InputMethod client\n  Window #4 Window{b2 u0 com.app/Main}:\n    mFrame=[0,1200][1080,2400]\n');
+    const r = run('r637_keyboard.py', '480', tree('kb-other', ENTRY(1150, 1300)), other);
+    expect(r.out).toContain('keyboard top not read');
+    expect(r.code).toBe(0);
   });
 
   it('no Use button in the tree (the entry did not open): fails', () => {
