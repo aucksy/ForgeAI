@@ -16,6 +16,10 @@ appId: com.mettleup.app
 # which survives the sub-flows below (output.* may not); nothing else in this flow or its sub-flows copies text.
 - launchApp:
     appId: com.apple.mobileslideshow
+# Photos can open on its "What's New in Photos" page (run 46475102279: on its second opening, ios-27); close it.
+- tapOn:
+    text: "^Continue$"
+    optional: true
 # in-view: the Photos Library header holds its count under the title.
 - extendedWaitUntil:
     visible: '.*\d+ (Photos|Photo|Items|Item)$'
@@ -233,6 +237,10 @@ appId: com.mettleup.app
 # require exactly one more picture, so a run where the save silently failed can no longer pass.
 # (One brace-free expression each: Maestro ends a script at the first closing brace.)
 - evalScript: "${output.before = parseInt(maestro.copiedText.split(', ').pop())}"
+# Photos can open on its "What's New in Photos" page (run 46475102279: on its second opening, ios-27); close it.
+- tapOn:
+    text: "^Continue$"
+    optional: true
 # in-view: the Photos Library header holds its count under the title.
 - extendedWaitUntil:
     visible: '.*\d+ (Photos|Photo|Items|Item)$'
