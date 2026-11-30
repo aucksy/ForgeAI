@@ -329,7 +329,7 @@ export const useOnboarding = create<OnboardingState>()((set, get) => ({
       }
       if (failed.length > 0 && !opts?.lastTry) {
         // The database is empty, but something outside it stayed: stay put; the screen offers "Try again".
-        set({ demo: false, busy: false });
+        set({ demo: false, busy: false, erasedNote: null });
         return failed;
       }
       // R-680: on the last try, what still stays is kept and finished at the next start.

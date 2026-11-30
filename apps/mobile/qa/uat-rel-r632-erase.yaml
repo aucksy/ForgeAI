@@ -211,13 +211,18 @@ appId: com.mettleup.app
     optional: true
 # R-680 fix 1: while the done line shows, it is the only thing the card says. G5 code review fix 5: checked at once,
 # before the picture, because the line lasts 1.2 seconds. The sure check is the unit test (eraseCardShows('done')).
+# R-704: the welcome's own bar says the same words, so these checks run only while the card is still on screen.
 - runFlow:
     when:
       visible: 'Everything erased\.'
     commands:
-      - assertNotVisible: '^Erasing…$'
-      - assertNotVisible: 'Deletes everything on this phone and starts over from the welcome screen\.'
-      - assertNotVisible: 'Your training is stored on this phone\.'
+      - runFlow:
+          when:
+            visible: '^Erase all data$'
+          commands:
+            - assertNotVisible: '^Erasing…$'
+            - assertNotVisible: 'Deletes everything on this phone and starts over from the welcome screen\.'
+            - assertNotVisible: 'Your training is stored on this phone\.'
 - takeScreenshot: rel-r632-07-everything-erased
 # in-view: the welcome screen just opened, so its top is in view
 - extendedWaitUntil:

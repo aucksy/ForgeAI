@@ -294,7 +294,8 @@ describe('erase / loadDemo', () => {
     await useOnboarding.getState().erase({ beforeWelcome: vi.fn(), lastTry: true, doneLine: 'Everything erased.' } as never);
     expect(useOnboarding.getState().status).toBe('welcome');
     expect(noteOf()).toBeNull();
-    useOnboarding.setState({ status: 'ready' });
+    // G5 code review: start from a live note, so a first-try failure must clear it (not merely leave none).
+    useOnboarding.setState({ status: 'ready', erasedNote: { line: 'Everything erased.', until: Date.now() + 5000 } } as never);
     await useOnboarding.getState().erase({ beforeWelcome: vi.fn(), doneLine: 'Everything erased.' } as never);
     expect(noteOf()).toBeNull();
     h.state.eraseFailed = [];

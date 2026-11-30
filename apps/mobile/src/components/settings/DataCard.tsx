@@ -245,7 +245,7 @@ export function DataCard() {
         // Already tried twice inside; the screen never says what or why.
         thud();
         setProblem(ERASE_WORDS.failed);
-        setRetry({ scope, phoneTouched: true });
+        setRetry({ scope: doneScope, phoneTouched: true });
       }
     } catch (e) {
       console.warn('[ForgeErr] erase all data failed', e);
@@ -253,7 +253,7 @@ export function DataCard() {
       // G5 code review fix 2: a failure after the done line showed takes the done line away again.
       setDone(null);
       setProblem(ERASE_WORDS.failed);
-      setRetry({ scope, phoneTouched });
+      setRetry({ scope: doneScope, phoneTouched });
     } finally {
       setErasingPhone(false);
       setWorking(null);
