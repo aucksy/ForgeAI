@@ -66,10 +66,10 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "CI green on 3ba11524f: run 46478229024 (scroll lint, silent-catch ratchet, card check, typecheck, unit tests in 3 time zones). Unit tests also read in run 46476773696 (ada7bea80): 6842 passed, 1 red = the historyScope.test.ts line lock the words pass broke, fixed in 3ba11524f (and loosened in 2506feff6 by another chat). Code: 8c16adafd (build), a495ba177 (flows), 3727e6d1a (review fixes A1/B2), a1a79399f (words), 6443723aa (flows match the app), 3ba11524f. Earlier red main runs were other cards': typecheck 46460024879 (mine, fixed in 8c16adafd), scroll lint 46463222010 (R-720's flow, unblocked in a495ba177), R-750 tests 46466947822, R-731 typecheck/ratchet 46469622914..46477296847 (fixed by R-731 in ada7bea80). Green in it: r727PreviousFallback 21 tests, previousSourceReal 7, r660OtherRoutine 9, r637FeelReview2 34, historyScope.",
       "checks": {
-        "iphone_build": ""
+        "iphone_build": "not owed: switch.json has no iphone_runs (iPhone runs are switched off). iPhone run 46475102279 on 6443723aa recorded in G6."
       }
     },
     "G5_review": {
@@ -122,6 +122,13 @@
       "A": 2,
       "B": 0,
       "C": 1
+    },
+    {
+      "at": "2026-12-01T00:10+05:30",
+      "gate": "G4",
+      "A": 0,
+      "B": 1,
+      "C": 0
     }
   ],
   "escapes": [],
