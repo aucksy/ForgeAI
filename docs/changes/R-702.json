@@ -7,6 +7,8 @@
   "touches": [
     "screen"
   ],
+  "iphone": "shared",
+  "iphone_why": "Every app part of this fix is shared React Native code in apps/mobile/src (New exercise form, its Save, the limit line, the plans path); the iPhone build gets it as is. 18b is the web server, the same for both phones.",
   "findings": [
     "FN-A5-phone-screens-1-2-02 (fix list #151, S3): New exercise Save stays disabled and spinning after the free limit pop-up (library/new.tsx onSave returns after explainLimit without clearing savingRef and saving).",
     "FN-A5-phone-tracker-components-2-4-01 (fix list #151, S3): the same handler seen from the tracker audit; same cause, same fix."
