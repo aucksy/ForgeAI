@@ -38,6 +38,70 @@ export interface WhatsNewLine {
    * no Plus words, so an iPhone never shows it (linesForPhone). The Play notes are Android only, so they keep it.
    */
   androidOnly?: true;
+  /**
+   * R-765 (A-62, T129): a fix for one kind of phone. The line stays out of every place the app shows What's new until
+   * `proof` records a real test on that kind of phone ([provenLinesOnly]); the release check stops a release that
+   * carries it unproven. A line whose words name a kind of phone ([namesPhoneKind]) must carry this tag.
+   */
+  deviceFix?: DeviceFix;
+}
+
+/** R-765: a real test on a real phone: which phone, the day with its year ("2 Dec 2026"), and what was tried. */
+export interface DeviceProof {
+  device: string;
+  date: string;
+  what: string;
+}
+
+/** R-765: the kind of phone a fix was for ("OPPO and OnePlus phones", "iPhone"), and its proof once tested. */
+export interface DeviceFix {
+  on: string;
+  proof?: DeviceProof;
+}
+
+/**
+ * R-765: words that name one kind of phone. The admin panel (apps/dashboard/src/crm/logic/whatsNew.ts) and the
+ * release check (scripts/ci/release_notes_check.py) keep the same text; a test checks the three agree.
+ */
+export const PHONE_KIND_WORDS =
+  String.raw`\b(?:some|certain|older|a few|many|other|most) (?:android )?(?:phones|watches|devices)\b|\bphones? (?:that|which|where)\b|` +
+  String.raw`\b(?:oppo|oneplus|one plus|samsung|galaxy|xiaomi|redmi|poco|vivo|iqoo|realme|motorola|nokia|pixel|huawei|honor|` +
+  String.raw`iphones?|ipads?|ios|android \d+)\b`;
+const PHONE_KIND = new RegExp(PHONE_KIND_WORDS, 'i');
+const PROOF_DATE = /^\d{1,2} [A-Z][a-z]{2} \d{4}$/;
+/** Words that say nothing about WHICH phone, so they never make a proof's phone match the fix's. */
+const NOT_A_NAME = new Set(['phone', 'phones', 'android', 'and', 'the', 'some', 'with', 'watch', 'watches', 'older', 'owner',
+  'owners', 'real', 'cloud', 'test', 'emulator', 'device', 'devices', 'screen', 'home', 'safari', 'app']);
+
+/** R-765: true when the words name one kind of phone ("On some phones", "OPPO", "iPhone", "Android 14"). PURE. */
+export function namesPhoneKind(text: string): boolean {
+  return PHONE_KIND.test(text);
+}
+
+function names(s: string): Set<string> {
+  return new Set((s.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((w) => w.length >= 3 && !NOT_A_NAME.has(w)));
+}
+
+/**
+ * R-765: why this line may not be shown yet, in words for the releaser; null when it may. A line naming a kind of
+ * phone needs `deviceFix`; a `deviceFix` needs a proof on that kind of phone, dated with its year, saying what was
+ * tested. PURE; the twin of phone_proof_problem in the release check.
+ */
+export function phoneProofProblem(line: Pick<WhatsNewLine, 'text' | 'deviceFix'>): string | null {
+  const fix = line.deviceFix;
+  if (!fix) return namesPhoneKind(line.text) ? `"${line.text}" names a kind of phone but has no deviceFix` : null;
+  const p = fix.proof;
+  if (!p) return `"${line.text}" is a fix for ${fix.on} that was never tested on a real one`;
+  const on = names(fix.on);
+  if (![...names(p.device)].some((w) => on.has(w))) return `"${line.text}": the proof was on "${p.device}", not on ${fix.on}`;
+  if (!PROOF_DATE.test(p.date.trim())) return `"${line.text}": the proof's date "${p.date}" needs day, month and year`;
+  if (!p.what.trim()) return `"${line.text}": the proof does not say what was tested`;
+  return null;
+}
+
+/** R-765: each entry without the lines that may not be shown yet ([phoneProofProblem]). Fails closed. PURE. */
+export function provenLinesOnly<E extends { lines: readonly Pick<WhatsNewLine, 'text' | 'deviceFix'>[] }>(entries: readonly E[]): E[] {
+  return entries.map((e) => ({ ...e, lines: e.lines.filter((l) => phoneProofProblem(l) === null) }) as E);
 }
 
 /** The lines this phone shows: an iPhone leaves out the Android-only ones (R-721). PURE. */
@@ -133,8 +197,9 @@ export function entryHeading(e: Pick<WhatsNewEntry, 'version' | 'date'>): string
  * the update pop-up, whats-new.json, our feed and Play (500 letters, whole lines). The release check
  * (scripts/ci/release_notes_check.py) stops a release that breaks this, or that changed the watch with no
  * watch line ("On your watch, ..."). 0.80.0 and older are history: their lines are not rewritten.
+ * A fix for one kind of phone (R-765) carries deviceFix and shows nowhere until proof records a real test on it.
  */
-export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = withStability([
+export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = provenLinesOnly(withStability([
   {
     // DRAFT for the next release (not released; app.json is still 0.80.0, so no build shows it yet). The releaser sets
     // the version and date (with its year, like '2 Dec 2026': a date with no year lights no dot, R-703) when the owner
@@ -197,7 +262,8 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = withStability([
         feature: true,
       },
       { text: 'In a workout, "Today\'s target" now always beats your previous workout. If it can\'t, tap "i" to see why.' },
-      { text: 'On some phones, gym messages and "Rest is over" made no sound. Now they do.' },
+      // R-765 (A-62): never heard on the OPPO it was written for, so it stays hidden until it is (add proof).
+      { text: 'On some phones, gym messages and "Rest is over" made no sound. Now they do.', deviceFix: { on: 'OPPO and OnePlus phones' } },
       { text: "Tapping a notification now opens its page, like your gym's reply." },
       { text: '"New exercise" is simpler: tap a row, like "Main muscle", to change it.' },
       { text: 'Your watch keeps its big numbers full size at the largest text size.' },
@@ -766,7 +832,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = withStability([
       },
     ],
   },
-]);
+]));
 
 /** A version's lines, for the card's top (kept by name for the tests and older callers). */
 export const WHATS_NEW: Readonly<Record<string, readonly WhatsNewLine[]>> = Object.fromEntries(

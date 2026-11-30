@@ -131,7 +131,6 @@ class PhoneProof(unittest.TestCase):
     """R-765 (A-62): a line about a fix for one kind of phone needs a real test on that kind of phone, recorded beside
     it, before the release that carries it (Play's notes do not pass through the app's filter)."""
 
-    @unittest.expectedFailure
     def test_which_lines_name_a_kind_of_phone(self):
         for t in [FIX, "On OPPO and OnePlus phones the timer now rings.", "On iPhone, rest keeps time.",
                   "Fixed on Android 14: the alarm rings.", "On phones that block alarms, rest now rings."]:
@@ -141,13 +140,11 @@ class PhoneProof(unittest.TestCase):
                   "Bar charts now show month names along the bottom."]:
             self.assertFalse(rc.names_phone_kind(t), t)
 
-    @unittest.expectedFailure
     def test_an_unproven_phone_fix_stops_the_release(self):
         src = log_objs("1.0.0", [f"{{ text: '{FIX}', deviceFix: {{ on: 'OPPO and OnePlus phones' }} }}", "{ text: 'B.' }"])
         p = rc.problems(src, "1.0.0", watch_changed=False)
         self.assertTrue(any("real" in x and "OPPO" in x for x in p), p)
 
-    @unittest.expectedFailure
     def test_a_phone_kind_line_with_no_tag_stops_the_release(self):
         p = rc.problems(log_objs("1.0.0", ["{ text: 'On iPhone, rest keeps time.' }"]), "1.0.0", watch_changed=False)
         self.assertTrue(any("deviceFix" in x for x in p), p)
@@ -156,7 +153,6 @@ class PhoneProof(unittest.TestCase):
         src = log_objs("1.0.0", [f"{{ text: '{FIX}', deviceFix: {{ on: 'OPPO and OnePlus phones', {PROOF} }} }}"])
         self.assertEqual(rc.problems(src, "1.0.0", watch_changed=False), [])
 
-    @unittest.expectedFailure
     def test_a_proof_on_another_phone_or_without_year_or_test_fails(self):
         for proof in ["proof: { device: 'Pixel 8 cloud emulator', date: '2 Dec 2026', what: 'rang' }",
                       "proof: { device: 'OPPO A78', date: '2 Dec', what: 'rang' }",
@@ -173,7 +169,6 @@ class PhoneProofRealFiles(unittest.TestCase):
     """The family guard on every push: in the member app AND the admin panel, every line naming a kind of phone
     carries deviceFix (so the app's filter hides it until proven) and any proof is complete."""
 
-    @unittest.expectedFailure
     def test_every_phone_kind_line_is_tagged_in_both_apps(self):
         for path in (WHATS_NEW, ADMIN_NEWS):
             with open(path, encoding="utf-8") as f:
@@ -181,7 +176,6 @@ class PhoneProofRealFiles(unittest.TestCase):
             found = rc.untagged_phone_lines(src)
             self.assertEqual(found, [], path)
 
-    @unittest.expectedFailure
     def test_the_three_copies_of_the_phone_words_agree(self):
         for path in (WHATS_NEW, ADMIN_NEWS):
             with open(path, encoding="utf-8") as f:

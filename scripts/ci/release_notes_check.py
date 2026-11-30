@@ -31,6 +31,126 @@ WEAR_DIR = "apps/mobile/android/wear/"
 WEAR_NOT_CODE = ("/src/test/", "/src/main/res/values/watch_news.xml")
 
 
+# R-765 (A-62, T129): words that name one kind of phone. A line with them is a claim about that kind of phone, so it
+# needs a real test on it (deviceFix.proof) before members read it. The member app (PHONE_KIND_WORDS in
+# apps/mobile/src/lib/whatsNew.ts) and the admin panel (apps/dashboard/src/crm/logic/whatsNew.ts) keep the same text;
+# test_release_notes_check.py checks the three copies agree.
+PHONE_KIND_WORDS = (
+    r"\b(?:some|certain|older|a few|many|other|most) (?:android )?(?:phones|watches|devices)\b|\bphones? (?:that|which|where)\b|"
+    r"\b(?:oppo|oneplus|one plus|samsung|galaxy|xiaomi|redmi|poco|vivo|iqoo|realme|motorola|nokia|pixel|huawei|honor|"
+    r"iphones?|ipads?|ios|android \d+)\b"
+)
+_PHONE_KIND = re.compile(PHONE_KIND_WORDS, re.I)
+_PROOF_DATE = re.compile(r"^\d{1,2} [A-Z][a-z]{2} \d{4}$")
+# Words that say nothing about WHICH phone, so they never make two names match.
+_NOT_A_NAME = {"phone", "phones", "android", "and", "the", "some", "with", "watch", "watches", "older", "owner", "owners",
+               "real", "cloud", "test", "emulator", "device", "devices", "screen", "home", "safari", "app"}
+
+
+def names_phone_kind(text):
+    """True when the line's words name one kind of phone ("On some phones", "OPPO", "iPhone", "Android 14"). PURE."""
+    return bool(_PHONE_KIND.search(text or ""))
+
+
+def _names(s):
+    return {w for w in re.findall(r"[a-z0-9]+", (s or "").lower()) if len(w) >= 3 and w not in _NOT_A_NAME}
+
+
+def phone_proof_problem(line):
+    """Why this line may not be shown yet (None when it may). `line`: {text, fix_on, device, date, what} with None for a
+    missing field (fix_on None = no deviceFix). PURE; the twin of phoneProofProblem in whatsNew.ts."""
+    text, on = line.get("text") or "", line.get("fix_on")
+    if on is None:
+        return (f"\"{text}\" names a kind of phone but has no deviceFix: add deviceFix: {{ on: '<that kind of phone>' }}"
+                if names_phone_kind(text) else None)
+    device, date, what = line.get("device"), line.get("date"), line.get("what")
+    if device is None:
+        return (f"\"{text}\" is a fix for {on} that was never tested on a real one. Test it on that kind of phone and add "
+                "proof: { device, date, what } beside it, or leave the line out")
+    if not (_names(on) & _names(device)):
+        return f"\"{text}\": the proof was on \"{device}\", not on {on}"
+    if not _PROOF_DATE.match((date or "").strip()):
+        return f"\"{text}\": the proof's date \"{date}\" needs day, month and year, like '2 Dec 2026'"
+    if not (what or "").strip():
+        return f"\"{text}\": the proof does not say what was tested"
+    return None
+
+
+def _objects(src):
+    """Every { ... } in `src` (comments already removed) that holds its own `text:` key, as its source text with the
+    objects inside it kept. String literals never count as braces. PURE."""
+    out, stack = [], []
+    for m in re.finditer(_STR + r"|[{}]", src):
+        tok = m.group(0)
+        if tok == "{":
+            stack.append((m.start(), []))
+        elif tok == "}" and stack:
+            start, kids = stack.pop()
+            body = src[start:m.end()]
+            own = body
+            for ks, ke in sorted(kids, reverse=True):
+                own = own[: ks - start] + " " * (ke - ks) + own[ke - start:]
+            if re.search(r"\btext:\s*(?:" + _STR + ")", own):
+                out.append(body)
+            if stack:
+                stack[-1][1].append((start, m.end()))
+    return out
+
+
+def _field(obj, key):
+    m = re.search(r"\b" + key + r":\s*(" + _STR + ")", obj)
+    return _unquote(m.group(1)) if m else None
+
+
+def line_fields(obj):
+    """{text, fix_on, device, date, what} of one line object's source. PURE."""
+    fix = re.search(r"\bdeviceFix:\s*\{", obj)
+    tail = obj[fix.end():] if fix else ""
+    return {
+        "text": " ".join((_field(obj, "text") or "").split()),
+        "fix_on": _field(tail, "on") if fix else None,
+        "device": _field(tail, "device") if re.search(r"\bproof:\s*\{", tail) else None,
+        "date": _field(tail, "date") if re.search(r"\bproof:\s*\{", tail) else None,
+        "what": _field(tail, "what") if re.search(r"\bproof:\s*\{", tail) else None,
+    }
+
+
+def _no_comments(src):
+    return re.sub(r"(" + _STR + r")|//[^\n]*|/\*.*?\*/", lambda m: m.group(1) or "", src, flags=re.S)
+
+
+def phone_problems(ts_source, version):
+    """R-765: every line of `version`'s entry that names a kind of phone, or is tagged deviceFix, without a real test on
+    that kind of phone. PURE."""
+    start = ts_source.find("WHATS_NEW_LOG")
+    src = _no_comments(ts_source[max(start, 0):])
+    marks = list(re.finditer(r"\bversion:\s*(" + _STR + r")", src))
+    for i, m in enumerate(marks):
+        if _unquote(m.group(1)) == version:
+            block = src[m.end(): marks[i + 1].start() if i + 1 < len(marks) else len(src)]
+            found = (phone_proof_problem(line_fields(o)) for o in _objects(block))
+            return [f"{version}: {p}." for p in found if p]
+    return []
+
+
+def untagged_phone_lines(ts_source):
+    """R-765, every push: the texts in a What's new file (member app or admin panel) that name a kind of phone with no
+    deviceFix, or carry a broken proof. A tagged line with no proof is fine here: the app hides it until proven. PURE."""
+    out = []
+    for o in _objects(_no_comments(ts_source)):
+        f = line_fields(o)
+        p = phone_proof_problem(f)
+        if p and not (f["fix_on"] is not None and f["device"] is None):
+            out.append(p)
+    return out
+
+
+def ts_phone_words(ts_source):
+    """The PHONE_KIND_WORDS text a What's new file keeps (its String.raw parts joined), or None. PURE."""
+    m = re.search(r"PHONE_KIND_WORDS\s*=\s*((?:String\.raw`[^`]*`\s*\+?\s*)+)", ts_source)
+    return "".join(re.findall(r"String\.raw`([^`]*)`", m.group(1))) if m else None
+
+
 def _hand_lines(ts_source, version):
     """The entry's typed lines, without the line the stability flag adds. PURE."""
     lines = whats_new_lines(re.sub(r"\bstability:\s*true\b", "stability: false", ts_source), version)
@@ -71,6 +191,9 @@ def problems(ts_source, version, watch_changed):
             f"{version}: the watch app changed since the last release, but no line is about the watch. "
             "Add one that starts \"On your watch, \" (it shows on the watch's \"New on your watch\" card)."
         )
+    # R-765: the app hides an unproven phone fix, but Play, whats-new.json, our feed and the watch read this entry as
+    # written, so the release stops instead.
+    out.extend(phone_problems(ts_source, version))
     return out
 
 

@@ -27,6 +27,65 @@ export interface AdminNewsLine {
    * (menu, Settings row, page heading) for 30 days, until the owner opens it (logic/newDots.ts).
    */
   feature?: true;
+  /**
+   * R-765 (A-62): a fix or change for one kind of phone ("On iPhone, ..."). The line stays out of the card and
+   * Settings → What's new until `proof` records a real test on that kind of phone (the member app's rule).
+   */
+  deviceFix?: DeviceFix;
+}
+
+/** R-765: a real test on a real phone: which phone, the day with its year ("3 Dec 2026"), and what was tried. */
+export interface DeviceProof {
+  device: string;
+  date: string;
+  what: string;
+}
+
+/** R-765: the kind of phone a line is about ("iPhone"), and its proof once tested. */
+export interface DeviceFix {
+  on: string;
+  proof?: DeviceProof;
+}
+
+/**
+ * R-765: words that name one kind of phone. The member app (apps/mobile/src/lib/whatsNew.ts) and the release check
+ * (scripts/ci/release_notes_check.py) keep the same text; a test checks the three agree.
+ */
+export const PHONE_KIND_WORDS =
+  String.raw`\b(?:some|certain|older|a few|many|other|most) (?:android )?(?:phones|watches|devices)\b|\bphones? (?:that|which|where)\b|` +
+  String.raw`\b(?:oppo|oneplus|one plus|samsung|galaxy|xiaomi|redmi|poco|vivo|iqoo|realme|motorola|nokia|pixel|huawei|honor|` +
+  String.raw`iphones?|ipads?|ios|android \d+)\b`;
+const PHONE_KIND = new RegExp(PHONE_KIND_WORDS, 'i');
+const PROOF_DATE = /^\d{1,2} [A-Z][a-z]{2} \d{4}$/;
+/** Words that say nothing about WHICH phone, so they never make a proof's phone match the line's. */
+const NOT_A_NAME = new Set(['phone', 'phones', 'android', 'and', 'the', 'some', 'with', 'watch', 'watches', 'older', 'owner',
+  'owners', 'real', 'cloud', 'test', 'emulator', 'device', 'devices', 'screen', 'home', 'safari', 'app']);
+
+/** R-765: true when the words name one kind of phone ("On iPhone", "On some phones", "Android 14"). PURE. */
+export function namesPhoneKind(text: string): boolean {
+  return PHONE_KIND.test(text);
+}
+
+function names(s: string): Set<string> {
+  return new Set((s.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((w) => w.length >= 3 && !NOT_A_NAME.has(w)));
+}
+
+/** R-765: why this line may not be shown yet; null when it may. The member app's rule, word for word. PURE. */
+export function phoneProofProblem(line: Pick<AdminNewsLine, 'text' | 'deviceFix'>): string | null {
+  const fix = line.deviceFix;
+  if (!fix) return namesPhoneKind(line.text) ? `"${line.text}" names a kind of phone but has no deviceFix` : null;
+  const p = fix.proof;
+  if (!p) return `"${line.text}" is about ${fix.on} and was never tested on a real one`;
+  const on = names(fix.on);
+  if (![...names(p.device)].some((w) => on.has(w))) return `"${line.text}": the proof was on "${p.device}", not on ${fix.on}`;
+  if (!PROOF_DATE.test(p.date.trim())) return `"${line.text}": the proof's date "${p.date}" needs day, month and year`;
+  if (!p.what.trim()) return `"${line.text}": the proof does not say what was tested`;
+  return null;
+}
+
+/** R-765: each update without the lines that may not be shown yet ([phoneProofProblem]). Fails closed. PURE. */
+export function provenLinesOnly<E extends { lines: readonly Pick<AdminNewsLine, 'text' | 'deviceFix'>[] }>(entries: readonly E[]): E[] {
+  return entries.map((e) => ({ ...e, lines: e.lines.filter((l) => phoneProofProblem(l) === null) }) as E);
 }
 
 export interface AdminNewsEntry {
@@ -35,8 +94,11 @@ export interface AdminNewsEntry {
   lines: readonly AdminNewsLine[];
 }
 
-/** Newest first. member-words: Gemini second opinion + facts checked against the commits (28 Oct 2026). */
-export const ADMIN_NEWS: readonly AdminNewsEntry[] = [
+/**
+ * Newest first. member-words: Gemini second opinion + facts checked against the commits (28 Oct 2026).
+ * R-765: a line about one kind of phone carries deviceFix and shows nowhere until proof records a real test on it.
+ */
+export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
   {
     // Admin panel deploy 25 Nov 2026: "Share app link" sends the store link and the phone-number step (owner, 25 Nov);
     // R-586's recipient lines moved out of ADMIN_NEWS_PENDING (member app 0.79.0 reached production on Play 25 Nov).
@@ -138,6 +200,8 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = [
       },
       {
         text: 'Your gym’s link now shows the right page on any phone or computer. On Android it opens the app or Google Play. On an iPhone it says the iPhone app is coming soon. On a computer it shows a QR code.',
+        // R-765 (A-62): never opened on a real iPhone, so it waits until it is.
+        deviceFix: { on: 'iPhone' },
       },
       {
         text: 'Gym timings: after you save, the button shows “Saved ✓” and a line under it says your members can see these timings. Change any time to save again.',
@@ -348,6 +412,8 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = [
         text: 'On iPhone, Settings now shows clear numbered steps to put the admin app on your home screen. The first time you open it from there, sign in once more. After that, you stay signed in.',
         // R-449: the install card moved to the Gym tab.
         go: { label: 'Open Settings', path: '/settings' },
+        // R-765 (A-62): never tried on a real iPhone, so it waits until it is.
+        deviceFix: { on: 'iPhone' },
       },
       {
         text: 'The small "new" dots in the menu now only show for things added after your gym joined MettleUp.',
@@ -586,7 +652,7 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = [
       },
     ],
   },
-];
+]);
 
 /** The most updates the card lists at once (the member app's "last three updates"). */
 export const SHOWN_UPDATES = 3;

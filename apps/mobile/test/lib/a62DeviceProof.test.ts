@@ -9,15 +9,13 @@ import { describe, expect, it } from 'vitest';
 
 import * as wn from '@/lib/whatsNew';
 
-// Tests first (G3): pushed expected-to-fail; the build turns each into a plain test with typed imports.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const api = wn as any;
-type Line = { text: string; deviceFix?: { on: string; proof?: { device: string; date: string; what: string } } };
+const api = wn;
+type Line = { text: string; androidOnly?: true; deviceFix?: { on: string; proof?: { device: string; date: string; what: string } } };
 const entry = (lines: Line[]) => ({ version: '9.9.9', date: '1 Dec 2026', lines });
 const PROOF = { device: 'OPPO A78 (owner)', date: '2 Dec 2026', what: '"Rest is over" rang with the screen off' };
 
 describe('R-765 which lines name a kind of phone', () => {
-  it.fails('spots phone kinds and "some phones", not every mention of a phone or a watch', () => {
+  it('spots phone kinds and "some phones", not every mention of a phone or a watch', () => {
     for (const t of [
       'On some phones, gym messages made no sound. Now they do.',
       'On OPPO and OnePlus phones the timer now rings.',
@@ -37,7 +35,7 @@ describe('R-765 which lines name a kind of phone', () => {
 });
 
 describe('R-765 unproven phone fixes are never shown', () => {
-  it.fails('leaves out a phone-kind line with no proof, keeps it with proof on that kind of phone', () => {
+  it('leaves out a phone-kind line with no proof, keeps it with proof on that kind of phone', () => {
     const fix = 'On some phones, gym messages made no sound. Now they do.';
     const out = api.provenLinesOnly([
       entry([{ text: 'A.' }, { text: fix, deviceFix: { on: 'OPPO and OnePlus phones' } }, { text: 'B.' }]),
@@ -47,12 +45,12 @@ describe('R-765 unproven phone fixes are never shown', () => {
     expect(proven[0].lines.map((l: Line) => l.text)).toEqual([fix]);
   });
 
-  it.fails('fails closed: a phone-kind line that forgot its deviceFix tag is hidden too', () => {
+  it('fails closed: a phone-kind line that forgot its deviceFix tag is hidden too', () => {
     const out = api.provenLinesOnly([entry([{ text: 'On iPhone, the rest timer now keeps time.' }])]);
     expect(out[0].lines).toEqual([]);
   });
 
-  it.fails('a proof on another kind of phone, with no year, or with nothing tested does not count', () => {
+  it('a proof on another kind of phone, with no year, or with nothing tested does not count', () => {
     const on = 'OPPO and OnePlus phones';
     const bad = [
       { ...PROOF, device: 'Pixel 8 cloud emulator' },
@@ -66,7 +64,7 @@ describe('R-765 unproven phone fixes are never shown', () => {
 });
 
 describe('R-765 the real log', () => {
-  it.fails("0.79.0's sound line is hidden everywhere until it is heard on an OPPO; its other 5 lines stay", () => {
+  it("0.79.0's sound line is hidden everywhere until it is heard on an OPPO; its other 5 lines stay", () => {
     const v = wn.WHATS_NEW_LOG.find((e) => e.version === '0.79.0');
     const texts = (v?.lines ?? []).map((l) => l.text);
     expect(texts.some((t) => /made no sound/.test(t))).toBe(false);
@@ -74,7 +72,7 @@ describe('R-765 the real log', () => {
     for (const e of wn.WHATS_NEW_LOG) for (const l of e.lines) expect(api.phoneProofProblem(l), l.text).toBeNull();
   });
 
-  it.fails('the iPhone and the Android phone both get only proven lines (platform sides)', () => {
+  it('the iPhone and the Android phone both get only proven lines (platform sides)', () => {
     for (const iphone of [true, false])
       for (const e of wn.WHATS_NEW_LOG)
         for (const l of wn.linesForPhone(e.lines, iphone)) expect(api.phoneProofProblem(l), `${iphone} ${l.text}`).toBeNull();
