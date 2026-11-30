@@ -3574,8 +3574,29 @@ part_u727() {
   push_fixture "$QA_DIR/fixtures/qa-r727.forgeai.json" /sdcard/Download/qa-r727.forgeai.json
   adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
   log "UAT R727: downloads: $(wait_media qa-r727 1 20 downloads) routine file"
-  uat_flow uatr727 uat-rel-r727-previous.yaml || rc=1
-  mkdir -p "$OUT/uat-release"
+  # G6 life events on the card: flow a finds the curl's "Previous:" line, goes Home 10 s and back; here the phone
+  # turns sideways and back, the screen goes off 20 s and on, and the app is killed in the background and opened
+  # again by its icon; flow b finds the line again, then discards the workout and runs the Any workout regression.
+  mkdir -p "$OUT/uat-release" "$OUT/feel"
+  if uat_flow uatr727 uat-rel-r727-previous.yaml; then
+    adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
+    adb shell wm set-fix-to-user-rotation enabled >/dev/null 2>&1 || true
+    adb shell settings put system user_rotation 1; sleep 5; feel_shot r727-l-sideways
+    adb shell settings put system user_rotation 0; adb shell wm set-fix-to-user-rotation default >/dev/null 2>&1 || true
+    sleep 5; feel_shot r727-l-upright
+    adb shell input keyevent KEYCODE_SLEEP; sleep 20
+    gate_wake; sleep 3; feel_shot r727-l-wake
+    adb shell settings put system accelerometer_rotation 1 >/dev/null 2>&1 || true
+    adb shell input keyevent KEYCODE_HOME; sleep 3
+    adb shell am kill "$PKG" >/dev/null 2>&1 || true
+    sleep 2
+    adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 6
+    feel_shot r727-l-reopened
+    for f in sideways upright wake reopened; do cp "$OUT/feel/r727-l-$f.png" "$OUT/uat-release/rel-r727-l-$f.png" 2>/dev/null || true; done
+    uat_flow uatr727lb uat-rel-r727-life-b.yaml || rc=1
+  else
+    rc=1
+  fi
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r727-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r727-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   [ "$rc" = 0 ] || status=1
   return $rc

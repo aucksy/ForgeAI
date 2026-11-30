@@ -1,0 +1,52 @@
+# Part U727 (R-727 G6), flow b: after part u727 turned the phone sideways and back, put the screen off and on, and
+# killed the app in the background (opened again by its icon), the Barbell Curl card in "R727 Arms" still has its
+# "Previous: <date>" line from the other workout. Then the workout is discarded and the regression runs: with
+# "Any workout" the same card reads the same way. Clean up: Any workout, a new free month. Pictures rel-r727-*.png.
+appId: com.mettleup.app
+---
+- runFlow: xc-sub-reopened.yaml
+# in-view: the first card of a workout just opened again
+- extendedWaitUntil:
+    visible: "More for Barbell Curl"
+    timeout: 30000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Previous: [0-9]{1,2}.[A-Z][a-z]{2}(.·.+)?$'
+- takeScreenshot: rel-r727-l2-after-turn-screen-off-killed
+
+# ---------------------------------------------------------------- clean up, then regression: Any workout
+- runFlow: sub-uat-r576-discard.yaml
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "Previous numbers"
+- scrollUntilVisible:
+    element: "^Any workout$"
+    timeout: 30000
+- tapOn: "^Any workout$"
+- runFlow: sub-back-to-tabs.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- scrollUntilVisible:
+    element: "^R727 Arms$"
+    centerElement: true
+    timeout: 20000
+- tapOn: "^R727 Arms$"
+- scrollUntilVisible:
+    element: "^Start routine$"
+    centerElement: true
+    timeout: 20000
+- tapOn: "^Start routine$"
+- extendedWaitUntil:
+    visible: "More for Barbell Curl"
+    timeout: 30000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Previous: [0-9]{1,2}.[A-Z][a-z]{2}(.·.+)?$'
+- takeScreenshot: rel-r727-04-any-workout-same
+- runFlow: sub-uat-r576-discard.yaml
+- openLink: "mettleup://qa-plan?reset=1"
+- runFlow: sub-back-to-tabs.yaml

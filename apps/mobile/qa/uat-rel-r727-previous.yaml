@@ -7,7 +7,8 @@
 # Types (R-364): setting change (Same routine), happy path (the curl's card has a Previous line and its numbers), negative (the band
 # pull, never done anywhere, still has no "Previous:" line), regression (Any workout: the same card the same way),
 # clean up (the workout discarded, Any workout again, a new free month).
-# Pictures rel-r727-*.png. Starts from the demo (gate-demo). Runs alone with only=u727.
+# Pictures rel-r727-*.png. Starts from the demo (gate-demo). Runs alone with only=u727. Flow a of two: it leaves the
+# workout open for the life events; uat-rel-r727-life-b.yaml goes on.
 appId: com.mettleup.app
 ---
 - runFlow: sub-back-to-tabs.yaml
@@ -73,38 +74,23 @@ appId: com.mettleup.app
       FIND: "More for R727 Band Pull"
 - assertNotVisible: "^Previous: .*·.*R727.Arms$"
 - takeScreenshot: rel-r727-03-band-pull-blank
-# ---------------------------------------------------------------- clean up, then regression: Any workout
-- runFlow: sub-uat-r576-discard.yaml
-- runFlow:
-    file: sub-settings-page.yaml
-    env:
-      PAGE: "Previous numbers"
-- scrollUntilVisible:
-    element: "^Any workout$"
-    timeout: 30000
-- tapOn: "^Any workout$"
-- runFlow: sub-back-to-tabs.yaml
-- tapOn:
-    text: "^Workout$"
-    index: 0
-- scrollUntilVisible:
-    element: "^R727 Arms$"
-    centerElement: true
-    timeout: 20000
-- tapOn: "^R727 Arms$"
-- scrollUntilVisible:
-    element: "^Start routine$"
-    centerElement: true
-    timeout: 20000
-- tapOn: "^Start routine$"
+# Life events (G6), flow a: Home, about 10 s away (a line the app never shows), then back by the app's icon
+# (stopApp: false keeps it running); the curl's line is still there. Part u727 then turns the phone sideways and
+# back, puts the screen off and on, and kills the app in the background; flow b (uat-rel-r727-life-b.yaml) checks
+# the line again, then discards the workout and runs the Any workout regression.
+- pressKey: Home
 - extendedWaitUntil:
-    visible: "More for Barbell Curl"
-    timeout: 30000
+    visible: "R727 away from the app"
+    timeout: 10000
+    optional: true
+- launchApp:
+    stopApp: false
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "More for Barbell Curl"
 - runFlow:
     file: sub-find.yaml
     env:
       FIND: '^Previous: [0-9]{1,2}.[A-Z][a-z]{2}(.·.+)?$'
-- takeScreenshot: rel-r727-04-any-workout-same
-- runFlow: sub-uat-r576-discard.yaml
-- openLink: "mettleup://qa-plan?reset=1"
-- runFlow: sub-back-to-tabs.yaml
+- takeScreenshot: rel-r727-l1-back-from-home
