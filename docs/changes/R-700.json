@@ -1,0 +1,71 @@
+{
+  "id": "R-700",
+  "framework": 3,
+  "title": "Routine editor: the rest picker marks and names the rest the exercise really uses (its own saved rest, else the default)",
+  "lane": "standard",
+  "family": "C-83: the routine's rest picker is handed a default that is not what the exercise really rests when the routine sets none (a fixed 1:30 before R-637 item 5; the member's default since, though the workout uses the exercise's own saved rest first)",
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "findings": [
+    "FIX-QUEUE #159 / C-83 (FN-A5-phone-tracker-components-2-1-01): Routine rest picker says 'Default 1:30' even when member changed it",
+    "R-637 code review point 8 (written down there): the routine editor's 'Default · 2:00' can differ from the exercise's own saved rest"
+  ],
+  "approved_by": "Standard lane: no yes needed. Overnight 29 Nov ~22:17 IST: 'you keep implementing the fixes basis your best decisions'. Built on my pick - review.",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/app/routines/[id].tsx",
+    "apps/mobile/src/tracker/components/RestPickerSheet.tsx",
+    "apps/mobile/src/tracker/lib/restButton.ts",
+    "apps/mobile/test/tracker/r700RoutineRestUsual.test.ts",
+    "apps/mobile/qa/uat-rel-r700-routine-rest.yaml",
+    "apps/mobile/qa/run-device-qa.sh",
+    "scripts/ci/flow-scroll-baseline.json",
+    "docs/changes/R-700.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: the routine editor (src/app/routines/[id].tsx) opens RestPickerSheet with defaultSec = the member's default rest (restTimerStore). Since R-637 item 5 (80dd761d1) that is no longer the fixed 1:30 the audit read, so the audit's exact symptom is gone on main; but a routine exercise with no rest of its own in the routine really rests the EXERCISE's own saved rest first (activeWorkoutStore: cardRest = routine.restSec ?? getExerciseRestSec(exercise), null = the default), so the picker's 'Default' cell and 'Now: 1:30, the default' still name a rest the workout will not use whenever the exercise has its own saved rest (R-637 review point 8). Same cause: the picker is handed the wrong 'what you get if you pick nothing'. Search: grep -rn RestPickerSheet src (3 callers); grep -rn 'defaultSec|defaultRest|DEFAULT_REST_SEC|loadDefault' src; grep -rni 'rest' android/wear/src/main. Siblings: (1) routine editor picker = THE bug, fixed here. (2) live workout card picker (ExerciseLogCard): Default = the member's default, and picking it saves no own rest, so it rests the default: right. Its superset 'Rest after each round' picker: null = the default: right. (3) Settings default rest picker (WorkoutPrefsCard RestPrefsCard): no defaultSec, value = the saved default, loaded on mount: right (the audit's line 368 there is the Easy weeks card, no rest). (4) Workout tab (WorkoutRoutines.tsx): opens no rest picker (no RestPickerSheet, no defaultSec; the audit's lines 656-660 are the routine menu sheet). (5) restTimerStore starts at DEFAULT_REST_SEC 90 until loadDefault: loaded at the app root (WorkoutPresenceHost), the live workout, Settings, the routine editor and after a restore; the getState() readers (idlePause, workoutPresence, tickFollowUp, draftToRichSets) run inside a workout after those loads. (6) Watch (android/wear): no rest picker and no default of its own; it gets each rest length from the phone's livePlan. (7) The routine row's 'Usual' box shows no time: same screen, written down (not changed: the picker now names the time). Guard: test/tracker/r700RoutineRestUsual.test.ts (the routine picker's default comes from routineUsualRest over the exercise's saved rest; a picker caption is never a fixed 'Default' word when the caller names it) plus phone flow qa/uat-rel-r700-routine-rest.yaml in part u637."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Standard lane: [F] questions answered here. Change: the routine editor reads each exercise's own saved rest (getExerciseRestSecs, on every focus) and hands the picker the rest the exercise really uses when the routine sets none: its own saved rest, else the default. When it is the exercise's own rest, that cell is marked 'Usual' (the same word as the routine row's box) and the line above says 'Now: 3:00, this exercise's usual'; with no own rest it stays 'Default' / 'Now: 1:30, the default'. Picking that cell keeps the routine on 'Usual' (null), as before. Sees: a member whose Leg Extension rests 2:30 opens Rest in this routine and sees 2:30 marked Usual and filled, and 'Now: 2:30, this exercise's usual'. Sees: with no own rest, the default's cell marked Default (unchanged). Must NOT see: 'Default' on 1:30 (or any default) when the exercise really rests its own time; two cells marked; 'the default' in the line when it is not the default. Live card picker and Settings picker unchanged.",
+      "checks": {
+        "moment": "A member at home or before a session, editing a routine calmly (seconds to a minute per exercise), checks what rest each exercise will get; one glance at the picker must tell the real rest.",
+        "picture": "Today's sheet (text mock, from RestPickerSheet): title 'Rest in this routine', subtitle 'Leg Extension', line 'Now: 1:30, the default', Off row, grid 0:30 0:45 1:00 [1:30 Default, filled] 2:00 2:30 3:00 ... Custom, although Leg Extension's own saved rest is 2:30 and the workout rests 2:30. After: line 'Now: 2:30, this exercise's usual', the 2:30 cell filled and captioned 'Usual', 1:30 plain. Before and after phone pictures: qa/uat-rel-r700-routine-rest.yaml, rel-700-01-routine-picker.png."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": "Standard lane: no goldfish round (Full only)."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Tests first, committed before the fix: apps/mobile/test/tracker/r700RoutineRestUsual.test.ts. Six checks are it.fails on the code before the fix (they fail there, so main stays green): routineUsualRest(saved, default) gives the exercise's own saved rest named 'Usual' (2:30 over a 1:30 default; a saved off is its usual too), else the default named 'Default'; restUsualNowLine gives \"Now: 2:30, this exercise's usual\" and a rest set in the routine reads 'Now: 2:00'; the routine editor reads getExerciseRestSecs and hands the picker defaultWord; the picker's caption and spoken words come from that word ('Rest 2:30, usual'). Three plain checks hold on both: the default's line is unchanged, and the live card and Settings pickers keep the member's default. The R-637 checks on the picker ('Rest ${fmtRest(s)}, default', restNowLine(value, defaultSec)) stay true, so the default's words do not move. Phone: qa/uat-rel-r700-routine-rest.yaml, third flow of part u637: Leg Extension keeps 2:30 from a workout, a new routine + Leg Extension, its rest row opens 'Rest in this routine', picture rel-700-01 first, then it must show '^Rest 2:30, usual$' and \"Now: 2:30, this exercise's usual\" and must NOT show 'Rest 1:30, default' or 'the default'; 2:00 picked, the row reads 2:00 (rel-700-02); the routine is deleted again. Phone scroll lint passes on it (python scripts/ci/flow_scroll_lint.py)."
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [],
+  "escapes": []
+}

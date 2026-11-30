@@ -1,0 +1,157 @@
+# Part UAT (also alone: only=u637), the third flow. R-700 (C-83, FIX-QUEUE #159; R-637 review point 8): the
+# routine editor's rest picker names the rest the exercise really uses when the routine sets none. A workout
+# from a routine rests the routine's own rest, else the exercise's own saved rest, else the default; the picker
+# used to mark the member's default (1:30) "Default" and say "Now: 1:30, the default" even when the exercise's
+# own rest was 2:30, a rest the workout never runs.
+#  1. A blank workout + Leg Extension; its rest button keeps 2:30 for the exercise; the workout is thrown away
+#     (the exercise's own rest stays saved).
+#  2. A new routine (My routines) + Leg Extension; its rest row ("Usual") opens "Rest in this routine": the 2:30
+#     cell is the marked one ("Usual", spoken "Rest 2:30, usual") and the line says "Now: 2:30, this exercise's
+#     usual". Negative: no "Rest 1:30, default", no "the default" in the line.
+#  3. 2:00 is picked for the routine: the row reads 2:00. The routine is deleted again.
+# Pictures rel-700-*.png (qa-out/uat-release/). Picture 01 is taken before the checks, so a run on the old code
+# still shows what the member saw.
+appId: com.mettleup.app
+---
+- back
+- runFlow: sub-workout-fresh.yaml
+- tapOn: "^Start empty workout$"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- runFlow: sub-start-blank.yaml
+- extendedWaitUntil:
+    visible: "Log a set to finish|Finish workout|^Add exercise$"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Add exercise$"
+- tapOn:
+    text: "^Add exercise$"
+    waitToSettleTimeoutMs: 300
+# in-view: the search box is the top of the picker page just opened.
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
+- tapOn: "Search exercises"
+- inputText: " Leg Extension"
+- tapOn:
+    text: "Select Leg Extension"
+    index: 0
+- tapOn: "Add 1"
+- extendedWaitUntil:
+    visible: "Leg Extension set 1 weight, kilograms"
+    timeout: 20000
+# ---------------------------------------------------------------- 1. Leg Extension keeps 2:30 as its own rest
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Rest timer \d+:\d\d\. Change$|^Rest timer off\. Change$'
+- tapOn:
+    text: '^Rest timer \d+:\d\d\. Change$|^Rest timer off\. Change$'
+    waitToSettleTimeoutMs: 300
+# in-view: the rest picker is a sheet over the workout, opened by the tap above.
+- extendedWaitUntil:
+    visible: 'For Leg Extension\. Saved for next time\.'
+    timeout: 10000
+- tapOn: '^Rest 2:30$'
+- extendedWaitUntil:
+    notVisible: 'For .*Saved for next time\.'
+    timeout: 10000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Rest timer 2:30\. Change$'
+- runFlow: sub-workout-fresh.yaml
+# ---------------------------------------------------------------- 2. a new routine with Leg Extension
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^New routine$"
+- tapOn: "^New routine$"
+# in-view: either the folder picker sheet or the top of the editor just opened.
+- extendedWaitUntil:
+    visible: 'Where should the routine go\?|^Edit routine$'
+    timeout: 10000
+- runFlow:
+    when:
+      visible: 'Where should the routine go\?'
+    commands:
+      - tapOn:
+          text: "^My routines.*"
+          index: 0
+# in-view: the routine editor's title is the top of the page just opened.
+- extendedWaitUntil:
+    visible: "^Edit routine$"
+    timeout: 15000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Add exercise$"
+- tapOn: "^Add exercise$"
+# in-view: the search box is the top of the picker page just opened.
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
+- tapOn: "Search exercises"
+- inputText: " Leg Extension"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Add Leg Extension$"
+- tapOn:
+    text: "^Add Leg Extension$"
+    index: 0
+# in-view: the editor is back on top with the one exercise just added.
+- extendedWaitUntil:
+    visible: "^Edit routine$"
+    timeout: 15000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Rest for Leg Extension: .*"
+- tapOn:
+    text: "^Rest for Leg Extension: .*"
+    waitToSettleTimeoutMs: 300
+# in-view: the rest picker is a sheet over the editor, opened by the tap above.
+- extendedWaitUntil:
+    visible: "^Rest in this routine$"
+    timeout: 10000
+- takeScreenshot: rel-700-01-routine-picker
+# The rest the workout will really run (Leg Extension's own 2:30) is the marked cell; 1:30 is a plain time.
+# in-view: the picker sheet shows its line and every time without scrolling.
+- assertVisible: "^Now: 2:30, this exercise's usual$"
+# in-view: the picker sheet shows its line and every time without scrolling.
+- assertVisible: '^Rest 2:30, usual$'
+- assertNotVisible: '^Rest 1:30, default$'
+- assertNotVisible: '^Now: .*, the default$'
+# in-view: the picker sheet shows its line and every time without scrolling.
+- assertVisible: '^Rest 1:30$'
+# ---------------------------------------------------------------- 3. a rest of its own in the routine
+- tapOn: '^Rest 2:00$'
+- extendedWaitUntil:
+    notVisible: "^Rest in this routine$"
+    timeout: 10000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Rest for Leg Extension: 2:00$'
+- takeScreenshot: rel-700-02-routine-row
+# Tidy up (best effort; the checks are done): the routine goes again, so later flows see the demo's routines only.
+- tapOn:
+    text: "^More for this routine$"
+    optional: true
+# in-view: the routine menu is a sheet over the editor.
+- tapOn:
+    text: "^Delete routine$"
+    optional: true
+# in-view: the confirm dialog opens over the editor.
+- extendedWaitUntil:
+    visible: 'Delete routine\?'
+    timeout: 10000
+    optional: true
+- tapOn:
+    text: "^Delete$"
+    optional: true

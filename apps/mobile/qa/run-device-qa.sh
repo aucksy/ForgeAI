@@ -2493,7 +2493,9 @@ part_u637() {
     rc=1
   fi
   uat_flow uatr637b uat-rel-r637-routine-row.yaml || rc=1
-  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-637-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-637-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  # R-700 (C-83): the routine editor's rest picker marks the exercise's own rest "Usual" (pictures rel-700-*.png).
+  uat_flow uatr700 uat-rel-r700-routine-rest.yaml || rc=1
+  { find "$OUT" -path "$OUT/uat-release" -prune -o \( -name "rel-637-*.png" -o -name "rel-700-*.png" \) -print 2>/dev/null; find "$PWD" -maxdepth 1 \( -name "rel-637-*.png" -o -name "rel-700-*.png" \) 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   [ "$rc" = 0 ] || status=1
   return $rc
 }
