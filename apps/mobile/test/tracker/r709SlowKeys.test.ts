@@ -179,7 +179,7 @@ describe('R-709: the family', () => {
   // G5 feel review (Device QA 46371756988, rel-709-d4 at font 2.0): the past-workout editor's 44-high boxes cut
   // the top off 09, 35 and 65, so a member could not check what they typed. The phone's own inner padding was
   // the overflow; the log-a-past-workout sheet's 48-high boxes fit. No inner padding top and bottom = same box.
-  it.fails('the past-workout editor boxes keep no inner padding top and bottom, so the largest text fits', () => {
+  it('the past-workout editor boxes keep no inner padding top and bottom, so the largest text fits', () => {
     const src = code(read('src/tracker/components/EditSessionHeader.tsx'));
     const boxes = src.match(/<TapSelectInput\b[\s\S]*?\/>/g) ?? [];
     expect(boxes.length).toBe(3);

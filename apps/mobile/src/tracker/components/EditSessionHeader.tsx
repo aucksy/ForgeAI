@@ -159,7 +159,7 @@ export const EditSessionHeader = memo(function EditSessionHeader({
                 onSubmitEditing={commitStart}
                 keyboardType="number-pad"
                 accessibilityLabel="Start hour, 0 to 23"
-                style={[fieldBox(), { flex: 1, paddingHorizontal: 0, textAlign: 'center', fontFamily: type.monoBold, fontSize: type.size.body, color: color.ink }]}
+                style={[fieldBox(), { flex: 1, paddingHorizontal: 0, paddingVertical: 0, textAlign: 'center', fontFamily: type.monoBold, fontSize: type.size.body, color: color.ink }]}
               />
               <Text style={{ fontFamily: type.monoBold, fontSize: type.size.body, color: color.ink }}>:</Text>
               <TapSelectInput
@@ -169,7 +169,7 @@ export const EditSessionHeader = memo(function EditSessionHeader({
                 onSubmitEditing={commitStart}
                 keyboardType="number-pad"
                 accessibilityLabel="Start minute, 0 to 59"
-                style={[fieldBox(), { flex: 1, paddingHorizontal: 0, textAlign: 'center', fontFamily: type.monoBold, fontSize: type.size.body, color: color.ink }]}
+                style={[fieldBox(), { flex: 1, paddingHorizontal: 0, paddingVertical: 0, textAlign: 'center', fontFamily: type.monoBold, fontSize: type.size.body, color: color.ink }]}
               />
             </View>
           </View>
@@ -196,7 +196,7 @@ export const EditSessionHeader = memo(function EditSessionHeader({
           placeholder="—"
           placeholderTextColor={color.inkFaint}
           accessibilityLabel="Workout length in minutes, 1 to 600"
-          style={[fieldBox(), { fontFamily: type.monoBold, fontSize: type.size.body, color: color.ink }]}
+          style={[fieldBox(), { paddingVertical: 0, fontFamily: type.monoBold, fontSize: type.size.body, color: color.ink }]}
         />
         {minError || startError ? (
           <Text
@@ -261,7 +261,8 @@ export const EditSessionHeader = memo(function EditSessionHeader({
   );
 });
 
-// Read when drawn: gym branding repaints the tokens.
+// Read when drawn: gym branding repaints the tokens. The number boxes add paddingVertical: 0: the phone's own
+// inner padding cut the top off the digits at the largest text (R-709 feel review, font 2.0).
 const fieldBox = () => ({
   height: 44,
   flexDirection: 'row' as const,
