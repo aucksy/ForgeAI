@@ -23,6 +23,9 @@
  *    shared sheet pads by the keyboard and scrolls).
  *  - C7: until the grid is measured for this window size (and again after a turn), it draws no chip, takes no
  *    touch and hides from TalkBack; round 2 only made it see-through.
+ * R-700 (C-83): in a routine, the cell that picks "nothing set here" is the exercise's own saved rest when it has
+ * one, so the routine editor passes that time with `defaultWord` "Usual": the cell is marked "Usual" (spoken
+ * "Rest 2:30, usual") and the line says "Now: 2:30, this exercise's usual". Everywhere else it stays "Default".
  */
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, TextInput, View, useWindowDimensions } from 'react-native';
@@ -30,7 +33,7 @@ import { Pressable, Text, TextInput, View, useWindowDimensions } from 'react-nat
 import { InlineError } from '@/components/ui/InlineError';
 import { color, radius, space, type } from '@/theme/tokens';
 
-import { freshDigits, measuredWidth, restCellWidth, restChoiceSelected, restGridColumns, restGridRows, restGridTimes, restNowLine } from '../lib/restButton';
+import { freshDigits, measuredWidth, restCellWidth, restChoiceSelected, restGridColumns, restGridRows, restGridTimes, restNowLine, restUsualNowLine } from '../lib/restButton';
 import { fmtRest, parseCustomRest } from '../services/restRules';
 import { TrackerSheet } from './TrackerSheet';
 
@@ -147,6 +150,7 @@ export function RestPickerSheet({
   subtitle,
   value,
   defaultSec,
+  defaultWord = 'Default',
   error,
   onChoose,
   onClose,
@@ -158,6 +162,8 @@ export function RestPickerSheet({
   value: number | null;
   /** When given, the default's cell (marked "Default") picks the default and maps to null. */
   defaultSec?: number;
+  /** R-700: what that cell is called. "Usual" when it is the exercise's own saved rest (the routine editor). */
+  defaultWord?: 'Default' | 'Usual';
   /** RT-11: a short line shown when the last choice could not be saved. */
   error?: string | null;
   onChoose: (sec: number | null) => void;
@@ -197,7 +203,8 @@ export function RestPickerSheet({
     setBad(false);
     onChoose(typed);
   };
-  const nowLine = restNowLine(value, defaultSec);
+  const usual = defaultWord === 'Usual' && defaultSec != null;
+  const nowLine = usual && defaultSec != null ? restUsualNowLine(value, defaultSec) : restNowLine(value, defaultSec);
   const customIn = restChoiceSelected('custom', value, defaultSec) && value != null;
 
   return (
@@ -258,9 +265,9 @@ export function RestPickerSheet({
               <View style={{ marginBottom: space.sm }}>
                 <Chip
                   label="Off"
-                  caption={defaultSec === 0 ? 'Default' : undefined}
+                  caption={defaultSec === 0 ? defaultWord : undefined}
                   selected={restChoiceSelected('off', value, defaultSec)}
-                  a11y={defaultSec === 0 ? 'Rest timer off, default' : 'Rest timer off'}
+                  a11y={defaultSec !== 0 ? 'Rest timer off' : usual ? 'Rest timer off, usual' : 'Rest timer off, default'}
                   width={gridW}
                   onPress={() => onChoose(defaultSec === 0 ? null : 0)}
                 />
@@ -284,9 +291,9 @@ export function RestPickerSheet({
                       <Chip
                         key={s}
                         label={fmtRest(s)}
-                        caption={s === defaultSec ? 'Default' : undefined}
+                        caption={s === defaultSec ? defaultWord : undefined}
                         selected={restChoiceSelected(s, value, defaultSec)}
-                        a11y={s === defaultSec ? `Rest ${fmtRest(s)}, default` : `Rest ${fmtRest(s)}`}
+                        a11y={s !== defaultSec ? `Rest ${fmtRest(s)}` : usual ? `Rest ${fmtRest(s)}, usual` : `Rest ${fmtRest(s)}, default`}
                         width={cellW}
                         onPress={() => onChoose(s === defaultSec ? null : s)}
                       />

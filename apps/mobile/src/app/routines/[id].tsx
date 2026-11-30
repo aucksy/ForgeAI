@@ -54,7 +54,9 @@ import {
   type RoutineExercisePatch,
 } from '@/tracker/db/routineRepo';
 import { getTrackerExercisesByIds } from '@/tracker/db/exerciseInfo';
+import { getExerciseRestSecs } from '@/tracker/db/exercisePrefs';
 import { hasReps, type LogType } from '@/tracker/engine/logTypes';
+import { routineUsualRest } from '@/tracker/lib/restButton';
 import { alternativesFor, type Alternative } from '@/tracker/plans/builder';
 import { ROUTINE_NAME_MAX } from '@/tracker/plans/routineFile';
 import {
@@ -116,6 +118,9 @@ export default function RoutineEditorScreen() {
   const [dupTo, setDupTo] = useState<Folder[] | null>(null);
   /** RP-19: the exercise whose rest in this routine is being picked. */
   const [restFor, setRestFor] = useState<string | null>(null);
+  // R-700 (C-83): each exercise's own saved rest (exercise id -> seconds; null or missing = none). A routine row on
+  // "Usual" rests that first, so the rest picker marks it, not the member's default.
+  const [savedRests, setSavedRests] = useState<Map<string, number | null>>(new Map());
   /** Notes being typed, by routine row (saved when the field is left). */
   const [notes, setNotes] = useState<Record<string, string>>({});
   // Seed the name field once per routine id — refocus (e.g. returning from
@@ -144,6 +149,11 @@ export default function RoutineEditorScreen() {
                 setCatalogKeys(new Map([...infos].map(([k, v]) => [k, v.catalogKey])));
               })
               .catch(() => undefined);
+            void getExerciseRestSecs(r.exercises.map((pe) => pe.exerciseId))
+              .then((rests) => {
+                if (alive) setSavedRests(rests);
+              })
+              .catch(() => undefined);
             void folderOfRoutine(r.id)
               .then((f) => {
                 if (alive) setFolderName(f?.name ?? null);
@@ -168,7 +178,12 @@ export default function RoutineEditorScreen() {
 
   // R-637 review item 5 (30 Nov 2026): the rest picker offers the member's own default ("Default · 2:00"), not a
   // fixed 1:30, so a real 1:30 choice is there when the default is another time.
-  const restDefault = useRestTimer((s) => s.defaultSec);
+  // R-700 (C-83): and when the exercise has its own saved rest, that is what "Usual" rests, so the picker marks
+  // that time "Usual" instead ("Now: 2:30, this exercise's usual").
+  const memberDefault = useRestTimer((s) => s.defaultSec);
+  const restExercise = routine?.exercises.find((x) => x.id === restFor);
+  const restUsual = routineUsualRest(restExercise ? savedRests.get(restExercise.exerciseId) : null, memberDefault);
+  const restDefault = restUsual.sec;
   useEffect(() => {
     void useRestTimer.getState().loadDefault().catch(() => undefined);
   }, []);
@@ -784,6 +799,7 @@ export default function RoutineEditorScreen() {
         subtitle={routine?.exercises.find((x) => x.id === restFor)?.exercise.name}
         value={routine?.exercises.find((x) => x.id === restFor)?.restSec ?? null}
         defaultSec={restDefault}
+        defaultWord={restUsual.word}
         onClose={() => setRestFor(null)}
         onChoose={(sec) => {
           const peId = restFor;

@@ -101,6 +101,23 @@ export function restNowLine(value: number | null, defaultSec?: number): string {
 }
 
 /**
+ * R-700 (C-83): what a routine exercise with no rest of its own in the routine really rests. The workout takes the
+ * routine's rest, else the exercise's own saved rest, else the member's default (activeWorkoutStore), so the routine
+ * editor's picker marks that rest: the exercise's own ("Usual", the routine row's word) or the default ("Default").
+ * A saved rest that could not be read counts as none.
+ */
+export function routineUsualRest(savedSec: number | null | undefined, defaultSec: number): { sec: number; word: 'Usual' | 'Default' } {
+  return savedSec != null ? { sec: savedSec, word: 'Usual' } : { sec: defaultSec, word: 'Default' };
+}
+
+/** R-700: the routine picker's line when its marked cell is the exercise's own rest ("Now: 3:00, this exercise's usual"). */
+export function restUsualNowLine(value: number | null, usualSec: number): string {
+  if (value != null) return restNowLine(value, usualSec);
+  const what = usualSec === 0 ? 'rest timer off' : fmtRest(usualSec);
+  return `Now: ${what}, this exercise's usual`;
+}
+
+/**
  * Round 3 (C7): the grid's measured width, only while it was measured for this window size. Before the measure, or
  * after the phone turns (the window changed, the old width is stale), it is 0: the picker draws no chip yet.
  */
