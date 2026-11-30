@@ -2,7 +2,7 @@
  * R-722 (F300, owner 30 Nov 2026): release notes have up to 5 picked lines, plus an optional 6th line exactly
  * "Stability improvements." from the entry's `stability: true` flag (never typed by hand). Every place that caps
  * the lines agrees on 6 (the update pop-up here; whats-new.json, our feed and Play in their own tests). The
- * line-choice rule is written at the top of WHATS_NEW_LOG. 0.81.0 and older are history: not rewritten.
+ * line-choice rule is written at the top of WHATS_NEW_LOG. 0.80.0 and older are history: not rewritten.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -47,8 +47,11 @@ describe('R-722 the 5-line rule', () => {
     expect(plain.lines).toHaveLength(5);
   });
 
-  it('every version newer than 0.81.0 keeps the rule (and its line comes only from the flag)', () => {
-    for (const e of WHATS_NEW_LOG.filter((x) => isNewer(x.version, '0.81.0'))) {
+  it('0.81.0 and every later version keep the rule (and its line comes only from the flag)', () => {
+    // Owner's decision A1 (30 Nov 2026): the 0.81.0 draft was trimmed to the rule too.
+    const kept = WHATS_NEW_LOG.filter((x) => isNewer(x.version, '0.80.0'));
+    expect(kept.map((e) => e.version)).toContain('0.81.0');
+    for (const e of kept) {
       expect(releaseNoteProblems(e), e.version).toEqual([]);
       expect(e.lines.filter((l) => l.text === STABILITY_LINE)).toHaveLength(e.stability ? 1 : 0);
     }

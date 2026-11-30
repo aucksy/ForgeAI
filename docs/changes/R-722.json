@@ -25,7 +25,7 @@
   "project_path": "",
   "dark": false,
   "file_boundary": [
-    "apps/mobile/src/lib/whatsNew.ts (the rule comment, the stability flag, STABILITY_LINE; no text of 0.81.0 or older changes)",
+    "apps/mobile/src/lib/whatsNew.ts (the rule comment, the stability flag, STABILITY_LINE; owner decision A1, 30 Nov 2026: 0.81.0 keeps the rule too, so its draft text is trimmed to 5 picked lines + the flag; 0.80.0 and older untouched)",
     "apps/mobile/src/lib/appUpdate.ts (NEWS_MAX and its comments)",
     "apps/mobile/src/components/UpdatePrompt.tsx (comments only, if a count is named)",
     "apps/mobile/test/lib/r722ReleaseNotes.test.ts (new) and tests that pin NEWS_MAX or the 3-line cap",
@@ -124,6 +124,14 @@
       "B": 0,
       "C": 3,
       "note": "A: the QA made-up update had 3 lines, so the 6-line screen was never photographed (run 46411225024 red); stand-in now carries 6 lines. C: feel-review notes written down"
+    },
+    {
+      "at": "2026-11-30",
+      "gate": "G4",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "Owner decision A1 (strict check kept): the 0.81.0 draft trimmed to 5 picked lines + the stability flag, one watch line; Play notes 492 of 500. Tests now hold 0.81.0 to the rule (r722ReleaseNotes.test.ts; test_release_notes_check.py: problems(0.81.0, watch changed) is empty)."
     }
   ],
   "escapes": []

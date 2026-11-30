@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- R-723 (review risk B3): debug builds only, never in a release. Lines written exactly as scripts/ci/watch_news.py
+     escape_res writes the watch's "New on your watch" lines (scripts/ci/test_watch_news.py keeps them in step), so
+     WatchNewsResourceTest reads them back through the real resource compiler and proves the watch shows no
+     backslash before a %, a quote, an & or an @. -->
+<resources>
+  <string-array name="watch_news_probe" translatable="false">
+    <item>Lift up to 10\% more, 50\% of the time.</item>
+    <item>Say \"hi\" &amp; it\'s &lt;ok&gt;</item>
+    <item>\@home and a back\\slash</item>
+  </string-array>
+</resources>

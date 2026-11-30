@@ -76,6 +76,18 @@ class Xml(unittest.TestCase):
         # Review G5 (B3): a % never reads as a format placeholder.
         self.assertEqual(wn.escape_res("Any % of it"), "Any \\% of it")
 
+    def test_the_watch_probe_file_is_written_like_the_release_writes_it(self):
+        # B3: the watch test WatchNewsResourceTest reads these lines back through the real resource compiler and
+        # checks no backslash shows; this keeps the probe written exactly as escape_res writes a release's lines.
+        import re
+
+        probe = os.path.join(REPO, "apps", "mobile", "android", "wear", "src", "debug", "res", "values",
+                             "watch_news_probe.xml")
+        with open(probe, encoding="utf-8") as f:
+            items = re.findall(r"<item>(.*?)</item>", f.read())
+        shown = ["Lift up to 10% more, 50% of the time.", 'Say "hi" & it\'s <ok>', "@home and a back\\slash"]
+        self.assertEqual(items, [wn.escape_res(t) for t in shown])
+
     def test_the_file_carries_its_version_and_lines(self):
         xml = wn.render_xml("0.9.1", ['Bigger "Done".'])
         self.assertIn('<string name="watch_news_version" translatable="false">0.9.1</string>', xml)

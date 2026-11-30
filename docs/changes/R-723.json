@@ -35,7 +35,8 @@
     ".github/workflows/release-apk.yml (the check in phone-gate, the watch_news step before the watch build), .github/workflows/ci.yml (run the new Python tests)",
     ".github/workflows/wear-build.yml (writes the watch_news.xml lines before the watch tests and build, as the release does; runs on a watch_news.py change)",
     "docs/designs/R-723.md, docs/changes/R-723.json, docs/ios/PARITY.yaml (watch-app reason line)",
-    "apps/mobile/qa/uat-rel-r723-watch-updated.yaml (new) and apps/mobile/qa/run-device-qa.sh (part_u438 runs it after flow c): UAT of \"Your watch is updated\""
+    "apps/mobile/qa/uat-rel-r723-watch-updated.yaml (new) and apps/mobile/qa/run-device-qa.sh (part_u438 runs it after flow c): UAT of \"Your watch is updated\"",
+    "apps/mobile/android/wear/src/debug/res/values/watch_news_probe.xml (new, debug only) and apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchNewsResourceTest.kt (new): review risk B3, a % written as the release writes it reads back with no backslash; scripts/ci/test_watch_news.py keeps the probe in step with escape_res"
   ],
   "gates": {
     "G0_family": {
@@ -132,6 +133,14 @@
       "B": 0,
       "C": 4,
       "note": "A: 'newest' wording fixed; background-and-back added to the phone flow. C: feel notes written down; the paired check is named for his watch before release"
+    },
+    {
+      "at": "2026-11-30",
+      "gate": "G4",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "Risk B3 closed by a test, not by the real-watch check: WatchNewsResourceTest reads a % line through the real resource compiler; WatchNews.lines also drops a leftover backslash before %."
     }
   ],
   "escapes": []

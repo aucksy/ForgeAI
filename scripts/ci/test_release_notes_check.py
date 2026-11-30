@@ -93,13 +93,24 @@ class Review(unittest.TestCase):
 
 
 class RealFile(unittest.TestCase):
-    def test_versions_newer_than_0_81_0_keep_the_rules(self):
-        # 0.81.0 and older are history (R-722: their texts are not rewritten); every later entry keeps the rules.
+    def test_versions_from_0_81_0_keep_the_rules(self):
+        # 0.80.0 and older are history (R-722: their texts are not rewritten); 0.81.0 was trimmed to the rules on the
+        # owner's decision A1 (30 Nov 2026), and every later entry keeps them.
         with open(WHATS_NEW, encoding="utf-8") as f:
             src = f.read()
         for v in rc.versions(src):
-            if rc.newer(v, "0.81.0"):
+            if rc.newer(v, "0.80.0"):
                 self.assertEqual(rc.problems(src, v, watch_changed=False), [], v)
+
+    def test_0_81_0_passes_the_strict_release_check_with_the_watch_changed(self):
+        # The watch app changed after v0.80.0 (R-636, R-674, R-689, R-723), so the v0.81.0 tag's strict check owes a
+        # watch line too; this is the same call the release run makes.
+        with open(WHATS_NEW, encoding="utf-8") as f:
+            src = f.read()
+        self.assertEqual(rc.problems(src, "0.81.0", watch_changed=True), [])
+        lines = [t for t in whats_new_lines(src, "0.81.0") if t.strip()]
+        self.assertEqual(lines[-1], "Stability improvements.")
+        self.assertLessEqual(len(lines), 6)
 
 
 if __name__ == "__main__":

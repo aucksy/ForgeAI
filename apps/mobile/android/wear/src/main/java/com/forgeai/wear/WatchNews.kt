@@ -36,9 +36,12 @@ object WatchNews {
     SHOW,
   }
 
-  /** The resource file's lines, cleaned: whitespace collapsed, blanks dropped, at most [MAX_LINES]. PURE. */
+  /**
+   * The resource file's lines, cleaned: whitespace collapsed, blanks dropped, at most [MAX_LINES]. A backslash left
+   * before a % (watch_news.py writes % as \%) is dropped, so the card never shows one (WatchNewsResourceTest). PURE.
+   */
   fun lines(raw: List<String>): List<String> =
-    raw.map { it.trim().replace(Regex("\\s+"), " ") }.filter { it.isNotEmpty() }.take(MAX_LINES)
+    raw.map { it.replace("\\%", "%").trim().replace(Regex("\\s+"), " ") }.filter { it.isNotEmpty() }.take(MAX_LINES)
 
   /**
    * [current] is the watch app's versionName, [seen] the stored version (null before the first run with this

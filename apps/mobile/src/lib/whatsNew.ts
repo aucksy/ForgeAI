@@ -132,32 +132,34 @@ export function entryHeading(e: Pick<WhatsNewEntry, 'version' | 'date'>): string
  * A version with more to say keeps its 5 best. The same lines go to the Workout card, Settings → What's new,
  * the update pop-up, whats-new.json, our feed and Play (500 letters, whole lines). The release check
  * (scripts/ci/release_notes_check.py) stops a release that breaks this, or that changed the watch with no
- * watch line ("On your watch, ..."). 0.81.0 and older are history: their lines are not rewritten.
+ * watch line ("On your watch, ..."). 0.80.0 and older are history: their lines are not rewritten.
  */
 export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = withStability([
   {
     // DRAFT for the next release (not released; app.json is still 0.80.0, so no build shows it yet). The releaser sets
     // the version and date (with its year, like '2 Dec 2026': a date with no year lights no dot, R-703) when the owner
     // says "release". F239 / R-629 "A gym added you" (owner, 26 Nov 2026).
+    // R-722 follow-up (owner's decision A1, 30 Nov 2026, relayed by the main chat): 0.81.0 keeps the 5-line rule too.
+    // Trimmed by the rule above to 5 picked lines + the stability line; the full list of 0.81.0 changes went to him
+    // for review. Left out: "Previous numbers" on "Same routine" (a setting few members use) and "My orders" shows
+    // paid (R-669, shop members only). The watch changed (R-636, R-674, R-689, R-723), so one watch line is owed.
+    // member-words rules; a fresh reader (text only) asked for: "Basic" = free, which gyms give Plus, "phone"
+    // number, drop set as a plus not a warning, "shows" not "asks", and "now" on the watch line. No Gemini (not asked).
     version: '0.81.0',
     date: '26 Nov 2026',
+    stability: true,
     lines: [
       // R-721 (owner, 30 Nov 2026): Basic and gym-only Plus. Android only (iPhone has every feature and no Plus words).
-      // member-words fresh reader: say the routines a member already has stay. It took R-658's line ("Checking your
-      // number..." after WhatsApp), the smallest change, to keep 6 lines.
-      { text: 'On Basic you can make up to 4 routines of your own. All the ones you have stay. Gym members get MettleUp Plus free.', androidOnly: true },
-      { text: 'If your gym adds your number after you sign up, the Workout tab now tells you and helps you join.' },
+      { text: 'Basic is free, with up to 4 routines of your own. You keep the ones you have. Gyms on MettleUp give members Plus free.', androidOnly: true },
+      { text: 'If your gym adds your phone number later, the Workout tab now tells you and helps you join.' },
+      // R-638 (approval item 4b, 29 Nov 2026): "Add drop set" and no rest before a drop set. Item 8c: supersets skip
+      // that rest too, so no superset exception.
+      { text: 'In a workout, tap ⋯ on an exercise, then “Add drop set”. There is no rest before it.' },
       // R-660 (batch A, target numbers). R-576's 0.79.0 line ("always beats your previous workout") stays as history.
-      { text: 'At a heavier weight, the target now asks for fewer reps, so its total can be lower. Tap the target box to see why.' },
-      {
-        text: 'With “Previous numbers” on “Same routine”, an exercise new to a routine now gets its target from your other workouts.',
-        go: { label: 'Open Previous numbers', href: '/settings/last-time' },
-      },
-      // R-669 (F234): the shop order says whether it is paid. Owner's yes on these exact words, 29 Nov 2026.
-      { text: 'My orders now shows if each order is paid, for example “Collected · Paid”.' },
-      // R-638 (approval item 4b, 29 Nov 2026): "Add drop set" and no rest before a drop set. member-words rules, no
-      // Gemini pass (not asked). Item 8c: supersets skip that rest too, so no superset exception any more.
-      { text: 'In a workout, tap ⋯ on an exercise, then “Add drop set”. No rest timer runs before it.' },
+      { text: 'At a heavier weight, the target now shows fewer reps. Tap the target box to see why.' },
+      // R-636: the watch no longer lets go of the workout while the member logs on the phone. The watch's own card
+      // shows it without "On your watch, " (scripts/ci/watch_news.py).
+      { text: 'On your watch, the workout now stays open while you log sets on your phone.' },
     ],
   },
   {
