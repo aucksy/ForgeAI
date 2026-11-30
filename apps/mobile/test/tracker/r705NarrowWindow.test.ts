@@ -237,5 +237,10 @@ describe('R-705 19g: the exercise picker and the Finish sheet in a short window'
     expect(src).toMatch(/\{tight \? null : keepGoing\}/);
     expect(src).toMatch(/\{tight \? keepGoing : null\}\s*<\/Sheet>/);
     expect(src).toMatch(/closeLabel="Keep going"/);
+    // Run 46368934650: a two-line title and the facts line left the scrolling part 17 dp tall. When tight the title
+    // is one line and the facts line opens the body instead.
+    expect(src).toMatch(/title=\{tight \? 'Finish\?' : 'Finish workout\?'\}/);
+    expect(src).toMatch(/subtitle=\{tight \? undefined : facts\}/);
+    expect(src).toMatch(/\{tight \? <Text[^>]*>\{facts\}<\/Text> : null\}\s*\{unticked > 0/);
   });
 });

@@ -186,15 +186,17 @@ export function FinishSheet({
   const finishLong = nothing ? 'Tick a set to finish' : 'Finish workout';
   // R-705 (19g): forced sideways at large text the two pinned buttons did not fit and "Keep going" ran under the
   // system bar. There only Finish stays pinned; "Keep going" ends the part that scrolls, never hidden (a labelled
-  // button is clearer than the x).
+  // button is clearer than the x). The two-line title and the facts line then left that part 17 dp tall (run
+  // 46368934650), too little to scroll, so the title is one line ("Finish?") and the facts line opens the body.
   const tight = tightWindow(winH, fontScale);
   const keepGoing = <GhostButton label="Keep going" onPress={onClose} />;
+  const facts = overviewLine(overview, durationMs);
 
   return (
     <Sheet
       visible={visible}
-      title="Finish workout?"
-      subtitle={overviewLine(overview, durationMs)}
+      title={tight ? 'Finish?' : 'Finish workout?'}
+      subtitle={tight ? undefined : facts}
       onClose={onClose}
       closeLabel="Keep going"
       footer={
@@ -211,6 +213,7 @@ export function FinishSheet({
         </View>
       }
     >
+      {tight ? <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary }}>{facts}</Text> : null}
       {unticked > 0 ? (
         <View style={{ gap: space.xs }}>
           <Question text={untickedLine ?? ''} />

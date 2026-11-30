@@ -8,7 +8,8 @@ appId: com.mettleup.app
 - tapOn:
     text: "Finish workout"
     index: 0
-# in-view: the sheet's title is at its top, the first thing it draws when it opens
+# in-view: the sheet's title is at its top, the first thing it draws when it opens ("Finish?" at large text
+# sideways, where the long title took two lines and left the sheet no room to scroll)
 - extendedWaitUntil:
-    visible: "Finish workout\\?"
+    visible: "Finish( workout)?\\?"
     timeout: 15000
