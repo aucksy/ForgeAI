@@ -207,7 +207,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p7 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u638 u461 u702 u721 u727 u729 u731 u750 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 utour feel"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u638 u461 u702 u721 u727 u729 u731 u750 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 utour feel"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -3717,6 +3717,120 @@ part_u731() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# R-763 (D-24, 30 Nov 2026): gym reminders and the plan-ends card act only on a FRESH copy of the plan (48 hours).
+# Before, the phone set reminders up to 60 days ahead from the plan it kept, so a member who renewed at the desk still
+# got "Your plan ends tomorrow" and "Your plan ended". A fresh member joins the test gym (plan ends in 4 days) and the
+# Workout tab says so (flows 1, 7, 8, as part ugym). Then, reading the app's "[Forge] gym reminders set:" log line:
+#  1. no plan reminder is set past 48 hours of the read: no plan_ends_today (4 days away), no plan_ended;
+#  2. life events with a fresh copy: Home 10 s and back, sideways and back, the app killed and opened: the card stays;
+#  3. the phone offline and its clock 49 hours on: the copy is too old and the gym cannot be asked, so no card;
+#  4. clock back, online, the desk renews the plan (uat_gym.py renew, 30 days): opened again, the card goes and the
+#     reminders set again hold no plan reminder at all.
+# Also runs alone with only=u763. Pictures rel-r763-*.png (uat-release/), feel/r763-*.png.
+r763_set() { adb logcat -d -s ReactNativeJS:V 2>/dev/null | tr -d '\r' | grep -o 'gym reminders set: [^'"'"']*' | tail -n 1; }
+part_u763() {
+  local rc=0 today lastday setup code ends auto t0 h0 off set1 set2 set3
+  mkdir -p "$OUT/feel" "$OUT/uat-release"
+  today=$(adb shell date +%Y-%m-%d | tr -d '\r')
+  lastday=$(python3 "$QA_DIR/tools/make_uat_hevy.py" "$OUT/qa-uat-hevy.csv" --today "$today")
+  adb shell rm -f /sdcard/Download/qa-uat-hevy.csv >/dev/null 2>&1 || true
+  push_fixture "$OUT/qa-uat-hevy.csv" /sdcard/Download/qa-uat-hevy.csv
+  adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
+  log "downloads: $(wait_media qa-uat-hevy 1 20 downloads) UAT Hevy history file (last day $lastday)"
+  uat_flow uatr763_seed uat-rel-1-seed.yaml || { status=1; return 1; }
+  export XJ_STATE_DIR="${XJ_STATE_DIR:-${RUNNER_TEMP:-/tmp}/xj-state}"
+  mkdir -p "$XJ_STATE_DIR"
+  chmod 700 "$XJ_STATE_DIR" 2>/dev/null || true
+  setup=$(python3 "$QA_DIR/uat_gym.py" setup U "$today" 4 "Uma Desk" 9876500031 2>&1)
+  echo "$setup" | grep '^::add-mask::' || true
+  echo "$setup" | grep -vE '^(CODE=|::add-mask::)' | sed 's/^/[uat gym] /' | tee -a "$OUT/timeline.txt"
+  code=$(echo "$setup" | sed -n 's/^CODE=//p' | tail -1)
+  ends=$(echo "$setup" | sed -n 's/^ENDS=//p' | tail -1)
+  if [ -z "$code" ] || [ -z "$ends" ]; then
+    uat_fail U763 "the test gym could not be made (uat_gym.py setup)"
+    return 1
+  fi
+  adb logcat -c >/dev/null 2>&1 || true
+  uat_flow uatr763_join uat-rel-7-gym-checkin.yaml -e "CODE=$code" -e "GYM=QA UAT Gym" || { status=1; return 1; }
+  python3 "$QA_DIR/uat_gym.py" confirm U +919876500031 2>&1 | sed 's/^/[uat gym] /' | tee -a "$OUT/timeline.txt"
+  uat_flow uatr763_plan uat-rel-8-gym-plan.yaml -e "GYM=QA UAT Gym" -e "ENDS=$ends" || { status=1; return 1; }
+  sleep 5
+  # 1. Fresh copy: what the phone set.
+  set1=$(r763_set)
+  log "UAT R763 1: plan ends $ends; the phone set: ${set1:-no reminders line}"
+  if [ -z "$set1" ]; then
+    uat_fail U763 "1: the gym reminders were never set after the plan was read (no 'gym reminders set' line)"; rc=1
+  elif echo "$set1" | grep -qE 'plan_ends_today|plan_ended'; then
+    uat_fail U763 "1: a plan reminder is set more than 48 hours past the read: $set1"; rc=1
+  else
+    log "UAT R763 1 PASSED: no plan reminder past 48 hours of the read"
+  fi
+  # 2. Life events with a fresh copy: the card stays.
+  adb shell input keyevent KEYCODE_HOME; sleep 10
+  uat_flow uatr763_home uat-rel-r763-card.yaml -e "ENDS=$ends" -e "SHOT=rel-r763-1-back-from-home" || rc=1
+  adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
+  adb shell wm set-fix-to-user-rotation enabled >/dev/null 2>&1 || true
+  adb shell settings put system user_rotation 1; sleep 5; feel_shot r763-sideways
+  adb shell settings put system user_rotation 0; adb shell wm set-fix-to-user-rotation default >/dev/null 2>&1 || true
+  sleep 5; feel_shot r763-upright
+  adb shell settings put system accelerometer_rotation 1 >/dev/null 2>&1 || true
+  adb shell input keyevent KEYCODE_HOME; sleep 3
+  adb shell am kill "$PKG" >/dev/null 2>&1 || true
+  sleep 2
+  uat_flow uatr763_kill uat-rel-r763-card.yaml -e "ENDS=$ends" -e "SHOT=rel-r763-2-after-app-killed" || rc=1
+  # 3. Old copy, offline: no card.
+  adb shell input keyevent KEYCODE_HOME; sleep 3
+  adb shell am kill "$PKG" >/dev/null 2>&1 || true
+  adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 || adb shell settings put global airplane_mode_on 1
+  adb shell svc wifi disable >/dev/null 2>&1 || true
+  adb shell svc data disable >/dev/null 2>&1 || true
+  auto=$(adb shell settings get global auto_time 2>/dev/null | tr -d '\r')
+  adb shell settings put global auto_time 0 >/dev/null 2>&1 || true
+  t0=$(uat_clock_now); h0=$(date +%s); off=$(( t0 - h0 ))
+  if uat_clock_set $(( t0 + 49 * 3600 )); then
+    log "UAT R763 3: offline, the phone's clock 49 hours on: $(adb shell date | tr -d '\r')"
+    adb logcat -c >/dev/null 2>&1 || true
+    uat_flow uatr763_old uat-rel-r763-no-card.yaml -e "SHOT=rel-r763-3-old-copy-offline" || rc=1
+    sleep 3
+    set2=$(r763_set)
+    log "UAT R763 3: the phone set: ${set2:-nothing new}"
+    if echo "$set2" | grep -q 'plan_'; then
+      uat_fail U763 "3: a plan reminder was set from a copy older than 48 hours: $set2"; rc=1
+    fi
+  else
+    uat_fail U763 "3: the phone's clock could not be moved (uat-clock-set.txt)"; rc=1
+  fi
+  uat_clock_set $(( $(date +%s) + off )) || uat_fail U763 "the phone's clock could not be put back (uat-clock-set.txt)"
+  [ -n "$auto" ] && [ "$auto" != "null" ] && adb shell settings put global auto_time "$auto" >/dev/null 2>&1
+  adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 || adb shell settings put global airplane_mode_on 0
+  adb shell svc wifi enable >/dev/null 2>&1 || true
+  adb shell svc data enable >/dev/null 2>&1 || true
+  sleep 10
+  # 4. The desk renews: the card goes and the plan reminders with it.
+  if python3 "$QA_DIR/uat_gym.py" renew U "Uma Desk" 30 2>&1 | sed 's/^/[uat gym] /' | tee -a "$OUT/timeline.txt" | grep -q 'RENEWED'; then
+    adb shell input keyevent KEYCODE_HOME; sleep 3
+    adb shell am kill "$PKG" >/dev/null 2>&1 || true
+    adb logcat -c >/dev/null 2>&1 || true
+    uat_flow uatr763_renew uat-rel-r763-no-card.yaml -e "SHOT=rel-r763-4-after-desk-renewal" || rc=1
+    sleep 5
+    set3=$(r763_set)
+    log "UAT R763 4: after the desk renewal the phone set: ${set3:-no reminders line}"
+    if [ -z "$set3" ]; then
+      uat_fail U763 "4: the reminders were not set again after the desk renewal"; rc=1
+    elif echo "$set3" | grep -q 'plan_'; then
+      uat_fail U763 "4: a plan reminder from the old plan is still set after the desk renewal: $set3"; rc=1
+    else
+      log "UAT R763 4 PASSED: after the desk renewal no plan reminder is set"
+    fi
+  else
+    uat_fail U763 "4: the desk could not renew the plan (uat_gym.py renew)"; rc=1
+  fi
+  python3 "$QA_DIR/uat_gym.py" sign-out U 2>&1 | sed 's/^/[uat gym] /' | tee -a "$OUT/timeline.txt"
+  for f in sideways upright; do cp "$OUT/feel/r763-$f.png" "$OUT/uat-release/rel-r763-l-$f.png" 2>/dev/null || true; done
+  { find "$OUT" -path "$OUT/uat-release" -prune -o \( -name "rel-r763-*.png" -o -name "rel-8*.png" \) -print 2>/dev/null; find "$PWD" -maxdepth 1 \( -name "rel-r763-*.png" -o -name "rel-8*.png" \) 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # Also runs alone with only=u702. Pictures rel-r702-*.png.
 part_u702() {
   local rc=0
@@ -3954,6 +4068,7 @@ qa_runs u727 && ! qa_runs uat && { log "gate part U727 begins"; part_u727; }
 qa_runs u729 && ! qa_runs uat && { log "gate part U729 begins"; part_u729; }
 qa_runs u731 && ! qa_runs uat && { log "gate part U731 begins"; part_u731; }
 qa_runs u750 && ! qa_runs uat && { log "gate part U750 begins"; part_u750; }
+qa_runs u763 && ! qa_runs uat && { log "gate part U763 begins"; part_u763; }
 qa_runs u482 && ! qa_runs uat && { log "gate part U482 begins"; part_u482; }
 qa_runs u484 && ! qa_runs uat && { log "gate part U484 begins"; part_u484; }
 qa_runs u517 && ! qa_runs uat && { log "gate part U517 begins"; part_u517; }

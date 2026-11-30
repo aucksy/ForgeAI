@@ -367,6 +367,9 @@ async function scheduleNow(): Promise<void> {
       });
     }
     await writeJson(GYM_REMINDERS_STAMP_KEY, stamp);
+    // R-763: one line per change of the set (no member data): the phone run (part u763) reads which kinds are set and for
+    // which day, to prove nothing is set past what the kept copy can vouch for.
+    console.log(`[Forge] gym reminders set: ${out.reminders.length} (${out.reminders.map((r) => `${r.kase}@${r.day}`).join(', ')})`);
   }
   await writeJson(GYM_REMINDERS_SENT_KEY, { memberId: link.memberId, sent: out.sent });
 }

@@ -1,0 +1,22 @@
+# R-763 (D-24), part u763: the app opened again (after Home and back, or after its process was killed) while the
+# plan copy it kept is still fresh (under 48 hours): the Workout tab still says "Your plan ends on <ENDS>. Renew at
+# the front desk." SHOT names the picture. ENDS ("Friday, 6 Nov") is passed by run-device-qa.sh (-e).
+appId: com.mettleup.app
+---
+- launchApp:
+    stopApp: false
+- tapOn:
+    text: "Wait"
+    optional: true
+# in-view: the tab bar is pinned at the bottom of every tab.
+- extendedWaitUntil:
+    visible: "^Workout$"
+    timeout: 60000
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Your plan ends on ${ENDS}\\. Renew at the front desk\\.$"
+- takeScreenshot: ${SHOT}

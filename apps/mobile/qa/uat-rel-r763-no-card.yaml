@@ -1,0 +1,38 @@
+# R-763 (D-24), part u763: the Workout tab must NOT say "Your plan ends ..." when the plan copy the phone kept can
+# no longer be trusted. Two moments (run-device-qa.sh part u763 sets them up):
+#  - the phone's clock 49 hours on and the phone offline: the kept copy is older than 48 hours and the gym cannot
+#    be asked, so no card (before R-763 the old copy was shown);
+#  - after the desk renewed the plan (qa/uat_gym.py renew): the app asks the gym, hears the new end, and the card
+#    goes (before R-763 a desk renewal never reached the reminders set from the old copy).
+# SHOT names the picture.
+appId: com.mettleup.app
+---
+- launchApp:
+    stopApp: false
+- tapOn:
+    text: "Wait"
+    optional: true
+# in-view: the tab bar is pinned at the bottom of every tab.
+- extendedWaitUntil:
+    visible: "^Workout$"
+    timeout: 60000
+- tapOn:
+    text: "^Workout$"
+    index: 0
+# The gym's answer can take a few seconds to replace a copy that was shown first.
+- extendedWaitUntil:
+    notVisible: ".*Renew at the front desk.*"
+    timeout: 30000
+    optional: true
+- scrollUntilVisible:
+    element: ".*Renew at the front desk.*"
+    timeout: 10000
+    optional: true
+- assertNotVisible: ".*Renew at the front desk.*"
+- scrollUntilVisible:
+    element: ".*Renew at the front desk.*"
+    direction: UP
+    timeout: 10000
+    optional: true
+- assertNotVisible: ".*Renew at the front desk.*"
+- takeScreenshot: ${SHOT}

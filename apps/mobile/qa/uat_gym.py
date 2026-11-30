@@ -16,6 +16,8 @@ yes to a typed number), the way qa-journeys and qa-conditions make their own gym
         plan named "QA pass stand-in: <company>": the old server lets their check-in through (as 0055
         does), and only a QA build (extra.qaStandIns has passMember) reads it as the pass
         (src/shop/membership.ts withQaPassStandIn). With 0055 live the server's own answer wins.
+  renew <slot> <full name> <days>
+                               R-763: the desk renews that member's running plan: it now ends <days> after India's today.
   own-code <slot>              R-458: a one-time sign-in code the owner makes for HIMSELF (owner_make_signin_code), for
                                the member app's "Do you run a gym on MettleUp?". Prints ::add-mask:: and OWNCODE=<6 digits>.
   answer <slot> <text>         R-533: the gym (the owner's session) answers the newest open question in "Ask about your
@@ -102,6 +104,25 @@ def make_pass(st, full_name, company):
         "pricePaise": 0, "cancelled": False, "createdAt": now_ms}})
     v = xj.rpc("crm_push", {"p_key": st["key"], "p_base": base, "p_records": recs, "p_push_id": str(uuid.uuid4())})
     return f"'{full_name}' is now a {company} pass member, {cancelled} plan(s) cancelled, stand-in plan added (version {v})"
+
+
+def renew(st, full_name, days):
+    """R-763: the desk renews <full name>'s running plan: its end moves to <days> after India's today (the admin app's
+    member form saving a new end date). Prints the new end, or NO MEMBER / NO PLAN."""
+    pulled = xj.rpc("crm_pull", {"p_key": st["key"], "p_since": 0}) or {}
+    base = pulled.get("version")
+    rows = [r for r in pulled.get("records") or [] if not r.get("x") and r.get("d") is not None]
+    member = next((r["d"] for r in rows if r["k"] == "member" and r["d"].get("fullName") == full_name), None)
+    if not member:
+        return f"NO MEMBER '{full_name}' on the desk list"
+    plans = [r for r in rows if r["k"] == "membership" and r["d"].get("memberId") == member["id"] and not r["d"].get("cancelled")]
+    if not plans:
+        return f"NO PLAN for '{full_name}'"
+    ends = (datetime.date.fromisoformat(xj.today_ist()) + datetime.timedelta(days=days)).isoformat()
+    now_ms = int(time.time() * 1000)
+    recs = [{"k": "membership", "id": r["id"], "d": {**r["d"], "endsOn": ends, "updatedAt": now_ms}} for r in plans]
+    v = xj.rpc("crm_push", {"p_key": st["key"], "p_base": base, "p_records": recs, "p_push_id": str(uuid.uuid4())})
+    return f"RENEWED: '{full_name}' now ends {ends} ({len(recs)} plan(s), version {v})"
 
 
 # R-586: made-up trainers (98765 00xxx is the QA range; never a real person).
@@ -204,6 +225,10 @@ def main(argv):
     if cmd == "make-pass":
         print(make_pass(xj.load(slot), argv[2], argv[3]))
         return 0
+    if cmd == "renew":
+        said = renew(xj.load(slot), argv[2], int(argv[3]))
+        print(said)
+        return 0 if said.startswith("RENEWED") else 1
     if cmd == "own-code":
         st = xj.load(slot)
         staff = (st.get("person") or {}).get("staffId")
