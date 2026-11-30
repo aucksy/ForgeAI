@@ -33,7 +33,8 @@ vi.mock('@/onboarding/db/dataActions', () => ({ isDemoData: async () => gym.demo
 vi.mock('@/shop/askReplySync', () => ({ checkReplyAlerts: async () => [], rememberReplyAlerted: async () => undefined, refreshAskUnread: async () => undefined }));
 // R-763: the same check reads the gym again for the reminders when the kept copy is old (gymReminders.test.ts and d24Freshness.test.ts).
 const rem = vi.hoisted(() => ({ refreshes: 0 }));
-vi.mock('@/shop/gymReminders', async (orig) => ({ ...((await orig()) as object), refreshGymRemindersIfOld: async () => void (rem.refreshes += 1) }));
+// A plain stand-in: the real module pulls in react-native, which this file's storage stand-in replaces.
+vi.mock('@/shop/gymReminders', () => ({ refreshGymRemindersIfOld: async () => void (rem.refreshes += 1) }));
 
 import { useGymShop } from '@/shop/gymStore';
 import { useGymInbox } from '@/shop/inboxStore';

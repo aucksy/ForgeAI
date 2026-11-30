@@ -18,20 +18,23 @@ import { join, relative, sep } from 'node:path';
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mem = new Map<string, string>();
-vi.mock('@react-native-async-storage/async-storage', () => ({
-  default: {
-    getItem: async (k: string) => mem.get(k) ?? null,
-    setItem: async (k: string, v: string) => void mem.set(k, v),
-    removeItem: async (k: string) => void mem.delete(k),
-  },
-}));
-
+// react-native and async-storage are ONE file in vitest.config.ts (the native stub), so both stand-ins must be the
+// same object: two different ones replace each other, and the stores then load without their phone storage.
 // Platform sides: the reminders and the background job are Android only (docs/ios/PARITY.yaml).
-const fakeRN = vi.hoisted(() => ({
-  Platform: { OS: 'android' as string, select: (o: Record<string, unknown>) => o.android ?? o.default },
-  AppState: { currentState: 'active', addEventListener: () => ({ remove: () => undefined }) },
-}));
+const { mem, fakeRN } = vi.hoisted(() => {
+  const mem = new Map<string, string>();
+  const fakeRN = {
+    default: {
+      getItem: async (k: string) => mem.get(k) ?? null,
+      setItem: async (k: string, v: string) => void mem.set(k, v),
+      removeItem: async (k: string) => void mem.delete(k),
+    },
+    Platform: { OS: 'android' as string, select: (o: Record<string, unknown>) => o.android ?? o.default },
+    AppState: { currentState: 'active', addEventListener: () => ({ remove: () => undefined }) },
+  };
+  return { mem, fakeRN };
+});
+vi.mock('@react-native-async-storage/async-storage', () => fakeRN);
 vi.mock('react-native', () => fakeRN);
 
 const api = vi.hoisted(() => ({ calls: [] as string[], offer: null as unknown }));
