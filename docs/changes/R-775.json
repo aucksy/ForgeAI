@@ -1,0 +1,138 @@
+{
+  "id": "R-775",
+  "framework": 3,
+  "title": "D-66: timed work no longer needs a screen open or the app in front: the plank countdown rings at zero with the phone locked, a downloaded update installs while the app is away, the watch buzzes on time at the end of a rest, and the panel makes online receipts on any page",
+  "lane": "full",
+  "family": "Timed work (receipts, rest alarms, hold countdowns, quiet installs) runs only while a screen is open or the app is in front (FAMILIES.json D-66, cause timers-need-app-in-front).",
+  "touches": [
+    "screen",
+    "words",
+    "watch",
+    "numbers",
+    "workout_flow"
+  ],
+  "findings": [
+    "D-66",
+    "T125",
+    "FN-B-alerts-panel-forms-b-01",
+    "FN-B-run-phone-components-1-a-03",
+    "FN-B-run-phone-tracker-components-1-a-01",
+    "FN-B-run-watch-app-a-01"
+  ],
+  "approved_by": "Full lane needs no owner yes (29 Nov 2026); fix queue D-66 (tracker T125), every planned fix through No Gaps (owner, 30 Nov 2026)",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "iphone": {
+    "machine_tag": "redo",
+    "tag": "redo",
+    "why": "Touches apps/mobile/android/wear (Wear OS) and the forge-phone Android module (Play quiet install); the hold alert is shared JS with its own iPhone branch (expo-notifications, Time Sensitive, same as R-720's rest alert).",
+    "parity": "docs/ios/PARITY.yaml watch-app (unchanged: no Apple Watch app yet) and app-updates (unchanged: no in-app update on iPhone); rest-timer-card gains the hold alert's iPhone twin in this card.",
+    "real_iphone": [
+      "Plank alert with the iPhone locked: start a 20 s plank countdown, lock the iPhone, wait; one \"Time's up\" alert with the rest sound at 0, none twice. Unlock, open MettleUp: the set is saved at 20 s and the rest has counted from the alert, not from the unlock.",
+      "Plank alert with the silent switch on and Workout sounds on: the alert buzzes only (iPhone rule)."
+    ]
+  },
+  "file_boundary": [
+    "See docs/designs/R-775.md 'Target Scope & File Boundary'"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/designs/R-775.md section 2: cause (a timed job lives in an on-screen timer or page poll); searched AppState handlers, tracker countdowns, wear alarm calls, forge-rest ladder, panel startVisiblePoll mounts; 4 siblings (hold end, quiet install, watch rest buzz, panel receipt sweep) with iPhone twins; family guard apps/mobile/test/d66TimedWork.test.ts"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-775.md (sections 1-13, G2 outcome, plan, file boundary)",
+      "checks": {
+        "moment": "docs/designs/R-775.md section 3: member mid-plank, phone locked or face down, 30-90 s, eyes shut; desk receptionist 2-second glance",
+        "picture": "docs/designs/R-775.md section 3: lock-screen alert and panel sheet line marked NEW/CHANGED (words superseded by the G2 outcome)",
+        "leader": "docs/designs/R-775.md section 5: Hevy table (help.hevyapp.com 35379662997783); difference (rings with phone locked) reported to the owner as a choice"
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic (A8 B6 C2) and goldfish-promises (A3 B4 C2) on docs/designs/R-775.md; decisions in its 'G2 outcome' section: all A fixed in the plan (cash 24 h block moved to its own new card), B fixed or written down, C each to a new card"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Pushed as it.fails before the build: apps/mobile/test/tracker/r775HoldAlert.test.ts (18 cases: 4 pure + 7 on each phone), apps/mobile/test/d66TimedWork.test.ts (family guard, 8 cases), apps/dashboard/test/crm/r775PaidOnlineJob.test.ts (6 cases). Kotlin tests (QuietInstallTest, RestOnTimeTest, BridgingTest cases) arrive with the build commit: JUnit cannot compile against classes that do not exist yet; the JS family guard scans for those Kotlin pieces as it.fails meanwhile.",
+      "checks": {
+        "examples": "r775HoldAlert.test.ts 'holdEndedAt' table (goal 60/30/90 s, paused 0/15/120 s -> real end) and 'holdEndSound' cases (in front within 2 s, back 40 s after the end, inactive, background). The numbers are clock times (saved seconds = the goal), not coaching answers, so numbers-coach does not apply.",
+        "item_kinds": "The phone-watch rest message is unchanged (no new field, no new item kind); WearWireTest stays the contract and must stay green in wear-build.yml.",
+        "platform_sides": "r775HoldAlert.test.ts runs every alert case under describe.each(['android','ios']) with Platform.OS set: schedule, sound file / channel, owner cancel, leftover cancel at setup, no alert while correcting a past workout, no alert for an end under 1 s away, handler shown when not active."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "at": "2026-12-01",
+      "gate": "G0",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "4 siblings found"
+    },
+    {
+      "at": "2026-12-01",
+      "gate": "G1",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    {
+      "at": "2026-12-01",
+      "gate": "G2",
+      "A": 11,
+      "B": 10,
+      "C": 4,
+      "note": "critic A8 B6 C2; promises A3 B4 C2"
+    },
+    {
+      "at": "2026-12-01",
+      "gate": "G3",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "32 it.fails cases in 3 files; card id moved R-765 -> R-775 (R-765 was taken on main by A-62)"
+    }
+  ],
+  "escapes": []
+}
