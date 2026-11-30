@@ -55,7 +55,7 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": "Code review (code-review skill, high) of e78d623b6, 506410792, 9b81d33f2, c89542cf8. Fixed in the G5 commit (routines/[id].tsx, tests in r700RoutineRestUsual.test.ts): (A) a tap on the rest picker before the exercise's saved rest was read, or after the read failed, marked the member's default \"Default\"; picking it saved \"use the usual\", and the workout then rested the exercise's own 2:30. Now no cell is marked until the rest is read. (B) while closing, the sheet jumped back to the default for a moment; it now keeps its exercise. (B) a routine row with no rest said \"Usual\" and was spoken \"the exercise's own\" even when the picker said \"Default\"; the row now says the picker's word, and is spoken with its time (\"Rest for Leg Extension: usual, 2:30\"). Pictures read: BEFORE run 46335925801 (rel-637-02-rest-picker, rel-637-05-routine-row; neighbours), AFTER run 46340951449 (rel-700-01-routine-picker, rel-700-02-routine-row, rel-637-02, rel-637-05), largest text run 46348914030 (rel-637-02, rel-637-05). Fresh-eyes-screens (15 findings) and screen-critic (14 findings): none is a harm caused by this change; the fresh-eyes \"contradiction\" with the live picker was false (rel-637-02 was taken before the flow saved 2:30). NOT CLOSED: (1) there is no true BEFORE picture of the routine rest picker (run 46335925801 stopped before rel-700-01); (2) the changed routine picker and row have no picture at the largest text (run 46348914030 failed before rel-700); (3) the G5 fixes themselves (the \"Default\" row word) have no picture yet.",
+      "evidence": "Code review (code-review skill, high) of e78d623b6, 506410792, 9b81d33f2, c89542cf8. Fixed in the G5 commit (routines/[id].tsx, tests in r700RoutineRestUsual.test.ts): (A) a tap on the rest picker before the exercise's saved rest was read, or after the read failed, marked the member's default \"Default\"; picking it saved \"use the usual\", and the workout then rested the exercise's own 2:30. Now no cell is marked until the rest is read. (B) while closing, the sheet jumped back to the default for a moment; it now keeps its exercise. (B) a routine row with no rest said \"Usual\" and was spoken \"the exercise's own\" even when the picker said \"Default\"; the row now says the picker's word, and is spoken with its time (\"Rest for Leg Extension: usual, 2:30\"). Pictures read: BEFORE run 46335925801 (rel-637-02-rest-picker, rel-637-05-routine-row; neighbours), AFTER run 46340951449 (rel-700-01-routine-picker, rel-700-02-routine-row, rel-637-02, rel-637-05), largest text run 46348914030 (rel-637-02, rel-637-05). Fresh-eyes-screens (15 findings) and screen-critic (14 findings): none is a harm caused by this change; the fresh-eyes \"contradiction\" with the live picker was false (rel-637-02 was taken before the flow saved 2:30). NOT CLOSED: (1) there is no true BEFORE picture of the routine rest picker (run 46335925801 stopped before rel-700-01); (2) the changed routine picker and row have no picture at the largest text (run 46348914030 failed before rel-700); (3) the G5 fixes themselves (the \"Default\" row word) have no picture yet. Phone run 46354701382 (only=u637, owner, on 325a70ba9) passed with the G5 fixes: rel-700-01 and rel-700-02 unchanged (the flow saves 2:00, so the \"Default\" row word still has no picture). Points (1)-(3) stay open.",
       "checks": {
         "pictures": "Partial: after pictures of the changed screens (run 46340951449); no before picture of the routine picker; no largest-text picture of it.",
         "screen_facts": "By eye (no screen-facts script): the 2:30 cell is the one marked \"Usual\" and the line says \"Now: 2:30, this exercise's usual\"; the live picker and live row match the older build.",
@@ -81,6 +81,12 @@
       "B": 6,
       "C": 6,
       "note": "A fixed (rest read race); close flicker and row word fixed; pictures check open: no before picture of the routine picker, no largest-text picture."
+    },
+    {
+      "gate": "G5_review",
+      "date": "2026-11-30",
+      "by": "G5 review helper of chat 939ae594",
+      "note": "Phone run 46354701382 (u637, owner) passed on 325a70ba9; pictures unchanged; G5 still open for the 3 picture gaps."
     }
   ],
   "escapes": [],

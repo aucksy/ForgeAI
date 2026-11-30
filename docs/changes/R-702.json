@@ -72,11 +72,11 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": "",
+      "evidence": "Item 18a feel review done 30 Nov 2026 (pictures, screen_facts, feel_review in checks). Still open in G5: the words check of the 18a line and the code review of the R-702 commits were not part of this review.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
+        "pictures": "Item 18a. BEFORE: phone runs on 9edf75dc3 (no note yet), default 46343056075 and owner 46343058883: rel-r702-02-limit-popup, -03-not-now-save-works, -05-plus-screen, -06-back-on-form. AFTER on 09276d2b7: default 46349264382 and owner (360 dp, 1.3 text) 46349261782: the same four plus rel-r702-13-limit-note-before-typing (new step, no before twin). Read by range reads; 15 pictures.",
+        "screen_facts": "By eye (no screen-facts script): after 13 and 03/06 show \"You have 7 own exercises. Free members can have 7.\" above Name in the page subtitle style; the form below moves down one line block and nothing else changes. On the 360 dp phone the line wraps to two lines and is not cut. The limit pop-up is the same before and after.",
+        "feel_review": "fresh-eyes-screens (member, 10 findings) and screen-critic (10 findings), pictures only. No behaviour harm caused by 18a. Both say the line reads as a plain fact and does not say what Save will do at 7, and \"7 own exercises\" is clumsier than the pop-up's \"7 exercises of your own\" (words, left to the words check). Pre-existing, written down: the pop-up heading is cut to \"You have made 7 exercises of your own. ...\" on the 360 dp phone with 1.3 text, before and after (the reason \"More are part of MettleUp Plus\" is lost); the chat bubble sits over the \"Also works\" arrow / photo box in some pictures (its idle tuck, timing, not 18a); the Plus screen does not open at the limit's reason; X and \"Not now\" both close the pop-up.",
         "words": ""
       }
     },
@@ -144,8 +144,21 @@
       "date": "2026-11-30",
       "by": "helper of chat 939ae594",
       "note": "18a built: line above Name at the limit, existing text tokens only; commit 2b4a752a4; phone flow fix 09276d2b7"
+    },
+    {
+      "gate": "G5_review",
+      "date": "2026-11-30",
+      "by": "G5 review helper of chat 939ae594",
+      "note": "18a feel review: pictures (4 pairs + 1 new, two phone sizes), screen facts by eye, fresh-eyes + screen-critic; 0 A from 18a, 1 C (cut pop-up heading, pre-existing) and words feedback written down."
     }
   ],
   "escapes": [],
-  "waiting_note": "30 Nov 2026: items 18a-c built and pushed (trust yes). 18b needs the main chat: apply deploy/panel/migrations/0017_one_open_shop_request.sql to D1 forgeai-web, then deploy the panel Worker. Nothing of 18b is live."
+  "waiting_note": "30 Nov 2026: items 18a-c built and pushed (trust yes). 18b needs the main chat: apply deploy/panel/migrations/0017_one_open_shop_request.sql to D1 forgeai-web, then deploy the panel Worker. Nothing of 18b is live.",
+  "written_down": [
+    "G5 (C, pre-existing, harms the reader): the own-exercise limit pop-up heading is cut to \"You have made 7 exercises of your own. ...\" on a 360 dp phone with 1.3 text, so the reason is lost (runs 46343058883 and 46349261782, rel-r702-02).",
+    "G5 (words, for the words check): both reviewers read \"You have 7 own exercises. Free members can have 7.\" as a fact with no next step, and \"7 own exercises\" as clumsy beside the pop-up's \"7 exercises of your own\".",
+    "G5 (C, pre-existing): the chat bubble covers the \"Also works\" arrow or the photo box corner on New exercise in some pictures.",
+    "G5 (C, pre-existing): the MettleUp Plus screen opens with \"Your free month has ended\" and lists the exercise limit last or below the fold.",
+    "G5 (B, pre-existing): the limit pop-up has both an X and \"Not now\" doing the same thing."
+  ]
 }

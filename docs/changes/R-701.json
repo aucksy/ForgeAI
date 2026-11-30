@@ -55,9 +55,9 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": "Code review (code-review skill, high) of 98eb49a50, c43a6caf8, e747a8937. Fixed in the G5 commit (bodyCheck.ts, new tests in r701WeighInTypo.test.ts): (A) with 29 Nov a kept 765 and today 76.5, re-saving today as 76.6 asked \"far below your last (765 kg)\"; (A) a new member with only today's 82 who re-typed 182 or 28 got no question at all. Rule now: the weigh-in being replaced (the entry being edited, else that day's own) still counts when it is a usual body weight (25 to 300 kg): a small fix of it asks nothing, and with no other day it is the one compared with. A replaced 765 never counts. Known limit, accepted: an only weigh-in of 160 fixed to 80 asks \"far below your last (160 kg)\"; the app cannot tell which number is the typo, and one tap on \"Keep it\" is cheaper than a wrong chart. Pictures read: run 46340183099 (only=c,d): 47d-47g (the typo question and a fix from history, neighbours) and 47h-47j (fix today's 765 on Add measures: no question, 76.5 saved). Fresh-eyes-screens (12) and screen-critic (12): the fix shows in 47j; nothing changed that should not; none of the findings is caused by this change. NOT CLOSED: there is no BEFORE picture of the old wrong question (only described: \"76.5 kg - that's far below your last (765 kg). Keep it?\"), and the after pictures predate the G5 rule fix (a new phone run is dispatched with it).",
+      "evidence": "Code review (code-review skill, high) of 98eb49a50, c43a6caf8, e747a8937. Fixed in the G5 commit (bodyCheck.ts, new tests in r701WeighInTypo.test.ts): (A) with 29 Nov a kept 765 and today 76.5, re-saving today as 76.6 asked \"far below your last (765 kg)\"; (A) a new member with only today's 82 who re-typed 182 or 28 got no question at all. Rule now: the weigh-in being replaced (the entry being edited, else that day's own) still counts when it is a usual body weight (25 to 300 kg): a small fix of it asks nothing, and with no other day it is the one compared with. A replaced 765 never counts. Known limit, accepted: an only weigh-in of 160 fixed to 80 asks \"far below your last (160 kg)\"; the app cannot tell which number is the typo, and one tap on \"Keep it\" is cheaper than a wrong chart. Pictures read: run 46340183099 (only=c,d): 47d-47g (the typo question and a fix from history, neighbours) and 47h-47j (fix today's 765 on Add measures: no question, 76.5 saved). Fresh-eyes-screens (12) and screen-critic (12): the fix shows in 47j; nothing changed that should not; none of the findings is caused by this change. NOT CLOSED: there is no BEFORE picture of the old wrong question (only described: \"76.5 kg - that's far below your last (765 kg). Keep it?\"). The after pictures on the final rule are in: run 46354704676 (only=c,d, owner, on 325a70ba9, passed): 47h-47j show today's 765 fixed to 76.5 on Add measures with no question, History Mon 30 Nov 76.5 kg, chart back on 76-78 kg.",
       "checks": {
-        "pictures": "Partial: after pictures 47d-47j (run 46340183099); no before picture of the old question.",
+        "pictures": "Partial: after pictures 47d-47j on the final rule (run 46354704676, 325a70ba9; first seen in run 46340183099); no before picture of the old question.",
         "screen_facts": "By eye (no screen-facts script): 47j has no question, History Mon 30 Nov reads 76.5 kg, 765 gone.",
         "feel_review": "fresh-eyes-screens (member, 12 findings) + screen-critic (12 findings); 0 caused by this change; written down.",
         "words": "No new words. Fresh reader understood both questions; \"2x your last\" does not say the last weight (written down)."
@@ -101,6 +101,12 @@
       "B": 1,
       "C": 6,
       "note": "two A rule gaps fixed with tests; pictures check open: no before picture, after pictures predate the G5 fix."
+    },
+    {
+      "gate": "G5_review",
+      "date": "2026-11-30",
+      "by": "G5 review helper of chat 939ae594",
+      "note": "Phone run 46354704676 (c,d, owner) passed on 325a70ba9: the G5 rule fix shows in 47h-47j. G5 stays open only for the missing before picture."
     }
   ],
   "escapes": [],
