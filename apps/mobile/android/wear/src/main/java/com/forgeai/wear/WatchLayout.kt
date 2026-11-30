@@ -402,7 +402,8 @@ object WatchCopy {
    *   ([bpmAgeMs], null = unknown, so no hold) the last number stays, grey (waiting), so a short drop does not flicker.
    * - Off the body (or too loose to read): "♥ Check strap" ([OFF_WRIST]) at once.
    * - Unavailable, READING with 0 or no number: bright "♥ —" grey (round 4, code review: an old number stayed in the
-   *   live colour), dim no line.
+   *   live colour), dim no line. G5 round 6: READING whose last reading was a 0 after a good number is drawn as
+   *   searching ([shownStatus] with the [HeartHold]): the number grey for the hold, then "Finding…".
    */
   fun heartLine(allowed: Boolean, status: HeartRate.Status, bpm: Double?, ambient: Boolean, bpmAgeMs: Long? = null): HeartLine? {
     if (!allowed || status == HeartRate.Status.NO_SENSOR) return null
@@ -426,24 +427,34 @@ object WatchCopy {
    * screen gets UNAVAILABLE: no dim line, never a dash or a number from a sensor that is not running (Always-on
    * ON dim stays as before: no heart line). No sensor stays no sensor. Bright screens with a heart line always
    * measure, so they never see this.
+   * G5 round 6 (30 Nov 2026, fresh code review, important): the sensor can keep saying it reads while it sends only 0
+   * (a slipped strap). After a good number ([hold] has one and its last reading was a 0, [HeartHold.zero]) that is drawn
+   * as searching (WAITING): the number grey for the hold, then "Finding…", never the live colour for a pulse that is
+   * not coming. With no number before the 0s nothing changes.
    */
-  fun shownStatus(measuring: Boolean, status: HeartRate.Status, hold: HeartHold = HeartHold()): HeartRate.Status =
-    if (measuring || status == HeartRate.Status.NO_SENSOR) status else HeartRate.Status.UNAVAILABLE
+  fun shownStatus(measuring: Boolean, status: HeartRate.Status, hold: HeartHold = HeartHold()): HeartRate.Status = when {
+    !measuring && status != HeartRate.Status.NO_SENSOR -> HeartRate.Status.UNAVAILABLE
+    status == HeartRate.Status.READING && hold.zero && hold.bpm != null -> HeartRate.Status.WAITING
+    else -> status
+  }
 }
 
 /**
  * R-636 round 5 (30 Nov 2026, code review): the last heart number the screen may show and when it came ([atMs],
  * 0 = none), for the short hold ([WatchCopy.HEART_HOLD_MS]). PURE: it has no clock of its own; [MainActivity] passes
- * the watch's clock since start-up (SystemClock.elapsedRealtime), never the wall clock, which a time-zone or
- * summer-time change moves by up to hours (round 4 timed the hold on it). The JVM tests drive the timing.
+ * the watch's clock since start-up (SystemClock.elapsedRealtime), never the wall clock, which a network or manual
+ * time change moves (round 4 timed the hold on it; G5 round 6: a time-zone change does not move it, as round 5 said).
+ * The JVM tests drive the timing. [zero]: the latest reading was a 0 (G5 round 6, [WatchCopy.shownStatus]).
  */
-data class HeartHold(val bpm: Double? = null, val atMs: Long = 0L) {
+data class HeartHold(val bpm: Double? = null, val atMs: Long = 0L, val zero: Boolean = false) {
   /**
    * A reading [value] from the sensor at [nowMs]. Round 5 (code review, important): a slipped strap can make the
    * sensor send 0 instead of going quiet. A 0, less or not a number is no reading: the last good number and its time
    * stay, so the row does not flip "♥ 140" / "♥ —" and a search after it keeps the grey number for the hold.
+   * G5 round 6: the 0 is remembered ([zero]) so the kept number is drawn grey, not live; a good reading clears it.
    */
-  fun reading(value: Double, nowMs: Long): HeartHold = if (value > 0.0) HeartHold(value, nowMs) else this
+  fun reading(value: Double, nowMs: Long): HeartHold =
+    if (value > 0.0) HeartHold(value, nowMs) else if (zero) this else copy(zero = true)
 
   /** How old the number is at [nowMs] (null = none), for [WatchCopy.heartLine]. */
   fun ageMs(nowMs: Long): Long? = if (atMs > 0L) (nowMs - atMs).coerceAtLeast(0L) else null

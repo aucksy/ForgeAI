@@ -56,7 +56,8 @@ class MainActivity : ComponentActivity() {
   /**
    * The last good heart number and when it came, for the short hold ([WatchCopy.HEART_HOLD_MS]). Round 5 (30 Nov 2026,
    * code review): a 0 reading no longer replaces it, and its time is the watch's clock since start-up
-   * (SystemClock.elapsedRealtime), never the wall clock (a time-zone or summer-time change moves that one).
+   * (SystemClock.elapsedRealtime), never the wall clock (a network or manual time change moves that one; G5 round 6:
+   * a time-zone change does not). G5 round 6: a 0 is remembered so the kept number is drawn grey ([WatchCopy.shownStatus]).
    */
   private var heartHold by mutableStateOf(HeartHold())
   private var hrAllowed by mutableStateOf(false)
@@ -111,9 +112,15 @@ class MainActivity : ComponentActivity() {
   /**
    * R-636: when the screen's copy of the workout last CHANGED ([SelfDim.workoutChanged]; the watch's clock, 0 =
    * none yet). Used ONLY by the idle wait ([SelfDim.activityAt]); the dim timeout and the wrist-down quiet window
-   * still follow [inputAt] alone. Not moved while the sensor says off the wrist ([SelfDim.countsChange]).
+   * still follow [inputAt] alone. Not moved once the sensor has said off the wrist for a minute ([SelfDim.countsChange]).
    */
   private var changeAt = 0L
+
+  /**
+   * G5 round 6 (30 Nov 2026): since when the sensor has said off the wrist, in a row (SystemClock.elapsedRealtime;
+   * 0 = it does not). A change stops counting only after [SelfDim.OFF_WRIST_GRACE_MS] of it (a loose strap blips).
+   */
+  private var offWristAt = 0L
 
   /** R-636: the last copy of the workout compared ([onSnapshot]); null = none yet (the first is the baseline). */
   private var lastSnap: WatchState.Snapshot? = null
@@ -404,7 +411,8 @@ class MainActivity : ComponentActivity() {
         if (measure) heartHold.bpm else null,
         // A sensor that is off has no live status; the dim screen then draws no heart line (Always-on ON dim, after
         // a let-go), and the bright one a grey "♥ —" (WatchCopy.heartLine).
-        WatchCopy.shownStatus(measure, hrStatus),
+        // G5 round 6: a number followed by 0s is drawn as searching (grey), never live.
+        WatchCopy.shownStatus(measure, hrStatus, heartHold),
         hrAllowed,
         dimmed,
         now,
@@ -703,7 +711,8 @@ class MainActivity : ComponentActivity() {
     // R-689: a change made on the phone after he touched a number here reaches the watch's copy of the row.
     snap.entry?.let { logUi = LogFlow.fromPhone(logUi, it, LogMath.setKeyOf(snap.row)) }
     if (old == null || !SelfDim.workoutChanged(old, snap)) return
-    if (!SelfDim.countsChange(hrStatus, hrAllowed)) return
+    val offWristMs = if (offWristAt > 0L) SystemClock.elapsedRealtime() - offWristAt else 0L
+    if (!SelfDim.countsChange(hrStatus, hrAllowed, offWristMs)) return
     changeAt = System.currentTimeMillis()
     if (released == "idle" && onScreen) refreshSelfDim(SelfDim.WHY_CHANGE)
   }
@@ -715,6 +724,8 @@ class MainActivity : ComponentActivity() {
    */
   private fun onHeartStatus(status: HeartRate.Status) {
     hrStatus = status
+    // G5 round 6: the first "off the wrist" of a run of them starts the grace minute; anything else ends it.
+    if (status != HeartRate.Status.OFF_WRIST) offWristAt = 0L else if (offWristAt == 0L) offWristAt = SystemClock.elapsedRealtime()
     if (status == HeartRate.Status.OFF_WRIST || status == HeartRate.Status.UNAVAILABLE) heartHold = HeartHold()
     if (status != HeartRate.Status.OFF_WRIST) {
       offWristNoted = false

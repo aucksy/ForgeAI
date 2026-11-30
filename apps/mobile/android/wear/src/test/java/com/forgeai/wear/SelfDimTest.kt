@@ -216,7 +216,7 @@ class SelfDimTest {
     assertEquals(HeartRate.Status.READING, SelfDim.statusOnReading(HeartRate.Status.READING, 128.0))
     assertEquals(HeartRate.Status.WAITING, SelfDim.statusOnReading(HeartRate.Status.WAITING, 0.0))
     assertEquals(HeartRate.Status.OFF_WRIST, SelfDim.statusOnReading(HeartRate.Status.OFF_WRIST, 128.0))
-    assertEquals(HeartRate.Status.UNAVAILABLE, SelfDim.statusOnReading(HeartRate.Status.UNAVAILABLE, 128.0))
+    // UNAVAILABLE with a reading: G5 round 6, aReadingWhileUnavailableMeansTheSensorReads.
     assertEquals(HeartRate.Status.NO_SENSOR, SelfDim.statusOnReading(HeartRate.Status.NO_SENSOR, 128.0))
   }
 
@@ -225,7 +225,7 @@ class SelfDimTest {
    * available (or unknown, mapped to UNAVAILABLE) while numbers still arrive. A reading above 0 means the sensor reads,
    * so the dim screen shows it; before, it showed no heart line while numbers flowed. A 0 changes nothing.
    */
-  @Test(expected = AssertionError::class)
+  @Test
   fun aReadingWhileUnavailableMeansTheSensorReads() {
     assertEquals(HeartRate.Status.READING, SelfDim.statusOnReading(HeartRate.Status.UNAVAILABLE, 128.0))
     assertEquals(HeartRate.Status.UNAVAILABLE, SelfDim.statusOnReading(HeartRate.Status.UNAVAILABLE, 0.0))
@@ -237,7 +237,7 @@ class SelfDimTest {
    * could still lose the screen after the idle wait. Now only a watch off the wrist for a whole minute
    * ([SelfDim.OFF_WRIST_GRACE_MS]) stops phone changes counting: a watch left on a bench still goes dark, a minute later.
    */
-  @Test(expected = AssertionError::class)
+  @Test
   fun aShortTimeOffTheWristStillCounts() {
     val grace = SelfDim.OFF_WRIST_GRACE_MS
     assertEquals(60_000L, grace)

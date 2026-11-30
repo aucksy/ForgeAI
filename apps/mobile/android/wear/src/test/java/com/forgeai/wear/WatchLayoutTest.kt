@@ -507,8 +507,9 @@ class WatchLayoutTest {
     val good = HeartHold().reading(140.0, 5_000L)
     for (bad in listOf(0.0, -1.0, Double.NaN)) for (dim in listOf(false, true)) {
       val h = good.reading(bad, 6_000L)
-      assertEquals("after $bad", good, h)
-      // Live while the sensor says it reads, grey through a search, words 10 s after the good one.
+      assertEquals("after $bad", good.copy(zero = true), h)
+      // Live while the sensor says it reads (heartLine alone; G5 round 6: the screen gets WAITING after a 0,
+      // aNumberFollowedByZerosIsGreyNotLive), grey through a search, words 10 s after the good one.
       assertEquals("$bad dim=$dim", WatchCopy.HeartLine("♥ 140", false), line(h, HeartRate.Status.READING, 6_000L, dim))
       assertEquals("$bad dim=$dim", WatchCopy.HeartLine("♥ 140", true), line(h, HeartRate.Status.WAITING, 6_500L, dim))
       assertEquals("$bad dim=$dim", WatchCopy.HeartLine("♥ Finding…", true), line(h, HeartRate.Status.READING, 5_000L + hold + 1, dim))
@@ -544,9 +545,9 @@ class WatchLayoutTest {
 
   /**
    * R-636 round 5 (code review, nit 2): the hold is timed on the watch's clock since start-up
-   * (SystemClock.elapsedRealtime in MainActivity), never the wall clock. A time-zone or summer-time change moves the
-   * wall clock by up to hours; round 4 timed the hold on it, so a jump back kept an old number grey for up to the
-   * jump. The times here are start-up clock times; the wall clock going back an hour between them changes nothing.
+   * (SystemClock.elapsedRealtime in MainActivity), never the wall clock. A network or manual time change moves the
+   * wall clock (G5 round 6: a time-zone change does not, as this said before); round 4 timed the hold on it, so a jump
+   * back kept an old number grey for up to the jump. The times here are start-up clock times; the wall clock going back an hour between them changes nothing.
    */
   @Test
   fun aWallClockJumpDoesNotChangeTheHold() {
@@ -566,7 +567,7 @@ class WatchLayoutTest {
    * and turns to "Finding…" 10 s after the last good reading; a good reading makes it live again. With no number
    * before the 0s, nothing changes. A sensor that is off is unchanged.
    */
-  @Test(expected = AssertionError::class)
+  @Test
   fun aNumberFollowedByZerosIsGreyNotLive() {
     val hold = WatchCopy.HEART_HOLD_MS
     val r = HeartRate.Status.READING
