@@ -16,6 +16,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Keyboard, Linking, Pressable, Text, TextInput, View } from 'react-native';
 
+import { TapSelectInput } from '@/components/TapSelectInput';
 import { GhostButton, Icon } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { JOIN_CODE_LENGTH } from '@/shop/gym';
@@ -257,7 +258,7 @@ export function WelcomeGymCode({ gym, onJoin }: { gym: WaitingGym; onJoin: () =>
         >
           {START_WORDS.codeLabel}
         </Text>
-        <TextInput
+        <TapSelectInput
           ref={inputRef}
           value={typed}
           editable={!kept}
@@ -269,8 +270,7 @@ export function WelcomeGymCode({ gym, onJoin }: { gym: WaitingGym; onJoin: () =>
             if (whole) void save(next);
           }}
           autoCapitalize="characters"
-          // A tap selects the whole code, so typing a new one replaces it (never mixes into it).
-          selectTextOnFocus
+          // TapSelectInput (R-709): a tap selects the whole code, so typing a new one replaces it; slow keys all stay.
           autoCorrect={false}
           autoComplete="off"
           spellCheck={false}

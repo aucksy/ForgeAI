@@ -8,8 +8,9 @@
  * "None" never moves Today; nothing picked lets Today place it by its exercises.
  */
 import { useEffect, useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { Text, View } from 'react-native';
 
+import { TapSelectInput } from '@/components/TapSelectInput';
 import { Chip, PrimaryButton, Sheet } from '@/components/ui';
 import { getActivePlan } from '@/db/repos/planRepo';
 import { InlineError } from '@/components/ui/InlineError';
@@ -148,20 +149,18 @@ export function LogPastSheet({
           <View style={{ flex: 3 }}>
             <Text style={overline()}>Started at</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
-              <TextInput
+              <TapSelectInput
                 value={hh}
                 onChangeText={(t) => setHh(t.replace(/[^0-9]/g, '').slice(0, 2))}
                 keyboardType="number-pad"
-                selectTextOnFocus
                 accessibilityLabel="Start hour, 0 to 23"
                 style={[box(), { flex: 1 }]}
               />
               <Text style={{ fontFamily: type.monoBold, fontSize: type.size.body, color: color.ink }}>:</Text>
-              <TextInput
+              <TapSelectInput
                 value={mm}
                 onChangeText={(t) => setMm(t.replace(/[^0-9]/g, '').slice(0, 2))}
                 keyboardType="number-pad"
-                selectTextOnFocus
                 accessibilityLabel="Start minute, 0 to 59"
                 style={[box(), { flex: 1 }]}
               />
@@ -169,11 +168,10 @@ export function LogPastSheet({
           </View>
           <View style={{ flex: 2 }}>
             <Text style={overline()}>Minutes</Text>
-            <TextInput
+            <TapSelectInput
               value={mins}
               onChangeText={(t) => setMins(t.replace(/[^0-9]/g, '').slice(0, 3))}
               keyboardType="number-pad"
-              selectTextOnFocus
               accessibilityLabel="Workout length in minutes, 1 to 600"
               style={box()}
             />

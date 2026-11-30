@@ -9,8 +9,9 @@
  */
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
+import { TapSelectInput } from '@/components/TapSelectInput';
 import { Card, Screen } from '@/components/ui';
 import { goBack } from '@/lib/goBack';
 import { canUseNow } from '@/plan/memberPlanStore';
@@ -200,11 +201,10 @@ function Box({
   return (
     <View style={{ flex: 1, gap: 4 }}>
       <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary }}>{label}</Text>
-      <TextInput
+      <TapSelectInput
         value={value}
         onChangeText={onChange}
         keyboardType={keyboard}
-        selectTextOnFocus
         accessibilityLabel={a11y}
         placeholderTextColor={color.inkMuted}
         style={{

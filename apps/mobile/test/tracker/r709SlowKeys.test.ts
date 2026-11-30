@@ -12,6 +12,7 @@
  * 5 Nov 2026); the first key ends that and the phone keeps the cursor from then on. A first key that reached the
  * box before the selection did (inserted into the old text) keeps only what it inserted (lib/tapSelect.ts).
  * Phone proof: part u709 (qa/uat-rel-r709-*.yaml), one key per inputText with a pause after each.
+ * Pushed first with the family tests expected to fail (it.fails); the fix turned them plain.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -31,6 +32,7 @@ const exists = (p: string): boolean => {
 };
 
 /** The code with its comments taken out (a comment may name the old prop; only real use counts). */
+// The prop is matched outside quotes: TapSelectInput names it in a type, to keep it out of its props.
 const code = (src: string): string =>
   src
     .replace(/\/\*[\s\S]*?\*\//g, '')
@@ -127,40 +129,41 @@ describe('R-709: the rule keeps every key typed slowly', () => {
 });
 
 // ------------------------------------------------------------------ every box in the family uses the shared box
-const FAMILY: { file: string; boxes: number; what: string }[] = [
+const FAMILY: { file: string; boxes: number; what: string; plain?: number }[] = [
   { file: 'src/tracker/components/SetRow.tsx', boxes: 1, what: 'the shared box(): weight, reps, time, distance' },
   { file: 'src/tracker/components/MachineDetailsRow.tsx', boxes: 1, what: 'speed, incline, level' },
   { file: 'src/tracker/components/PlateCalcSheet.tsx', boxes: 1, what: 'Target' },
   { file: 'src/app/one-rep-max.tsx', boxes: 1, what: 'Box(): weight, reps' },
   { file: 'src/tracker/components/LogPastSheet.tsx', boxes: 3, what: 'start hour, start minute, minutes' },
-  { file: 'src/tracker/components/EditSessionHeader.tsx', boxes: 3, what: 'start hour, start minute, minutes' },
+  { file: 'src/tracker/components/EditSessionHeader.tsx', boxes: 3, what: 'start hour, start minute, minutes', plain: 1 }, // + Notes
   { file: 'src/onboarding/components/WelcomeGymCode.tsx', boxes: 1, what: 'the gym code' },
 ];
 
 describe('R-709: the family', () => {
-  it.fails('no file in the app passes selectTextOnFocus to a box (the guard for the whole family)', () => {
-    const users = tsxFiles('src').filter((f) => /\bselectTextOnFocus\b/.test(code(read(f))));
+  it('no file in the app passes selectTextOnFocus to a box (the guard for the whole family)', () => {
+    const users = tsxFiles('src').filter((f) => /(?<!['"])\bselectTextOnFocus\b(?!['"])/.test(code(read(f))));
     expect(users.map((f) => relative('.', f))).toEqual([]);
   });
 
   for (const b of FAMILY) {
-    it.fails(`${b.file} (${b.what}) types through TapSelectInput, ${b.boxes} box(es), no plain TextInput left`, () => {
+    it(`${b.file} (${b.what}) types through TapSelectInput, ${b.boxes} box(es), no other number box left`, () => {
       const src = code(read(b.file));
       expect(src).toContain("from '@/components/TapSelectInput'");
       expect(src.match(/<TapSelectInput\b/g)?.length ?? 0).toBe(b.boxes);
-      expect(src).not.toMatch(/<TextInput\b/);
-      expect(src).not.toMatch(/\bselectTextOnFocus\b/);
+      // Only a box that never selected on a tap (the Notes box) stays plain.
+      expect(src.match(/<TextInput\s/g)?.length ?? 0).toBe(b.plain ?? 0);
+      expect(src).not.toMatch(/(?<!['"])\bselectTextOnFocus\b(?!['"])/);
     });
   }
 
-  it.fails('TapSelectInput selects on a tap through its selection and lets go after the first key', () => {
+  it('TapSelectInput selects on a tap through its selection and lets go after the first key', () => {
     expect(exists('src/components/TapSelectInput.tsx')).toBe(true);
     const box = code(read('src/components/TapSelectInput.tsx'));
     expect(box).toContain("from '@/lib/tapSelect'");
     expect(box).toMatch(/selection=\{tapSelection\(whole, (value|text)\.length\)\}/);
     expect(box).toContain('firstKeyText(');
     for (const ev of ['onFocus=', 'onPressIn=', 'onBlur=', 'onChangeText=']) expect(box).toContain(ev);
-    expect(box).not.toMatch(/\bselectTextOnFocus\b/);
+    expect(box).not.toMatch(/(?<!['"])\bselectTextOnFocus\b(?!['"])/);
     expect(box).not.toMatch(/setTimeout|requestAnimationFrame/); // T76: no timers
   });
 });

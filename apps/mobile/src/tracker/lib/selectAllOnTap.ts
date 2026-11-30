@@ -1,7 +1,8 @@
 /**
  * Tap-selects-all (5 Nov 2026): every tap on a number box selects the whole number, so typing replaces it.
  *
- * `selectTextOnFocus` only fires when a box GAINS focus. Two taps never gain it: a tap on the box the
+ * A box selects on its own only when it GAINS focus (TapSelectInput, R-709; before that React Native's
+ * `selectTextOnFocus`). Two taps never gain it: a tap on the box the
  * cursor is already in, and a tap that reopens the keyboard after Back closed it (Android keeps the box
  * focused). Both left the cursor where the finger landed, so "13" then "8" saved 183 (UAT u358 flow b).
  *
@@ -9,7 +10,7 @@
  * and the next digit replaced it ("100" became "00"). Now, while a box has the cursor, a see-through
  * layer over it takes the tap (Android never moves the cursor), and the tap itself does the work:
  * - keyboard closed: the box loses focus and gains it again in the same moment, so Android's own
- *   select-on-focus selects the number before the keyboard is even up (nothing can be typed sooner);
+ *   select-on-focus (TapSelectInput) selects the number before the keyboard is even up (nothing can be typed sooner);
  * - keyboard open: the whole number is selected right away. A digit typed before that reaches the
  *   phone is never swallowed: React Native drops a selection sent against older text.
  * Nothing runs later, so nothing ever re-selects after typing has started.

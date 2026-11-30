@@ -14,6 +14,7 @@
 import { memo, useEffect, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
+import { TapSelectInput } from '@/components/TapSelectInput';
 import { Chip, Icon } from '@/components/ui';
 import { dateWithYear } from '@/lib/date';
 
@@ -151,24 +152,22 @@ export const EditSessionHeader = memo(function EditSessionHeader({
           <View style={{ flex: 2 }}>
             <Text style={overline()}>Start</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <TextInput
+              <TapSelectInput
                 value={hText}
                 onChangeText={(t) => setHText(t.replace(/[^0-9]/g, '').slice(0, 2))}
                 onEndEditing={commitStart}
                 onSubmitEditing={commitStart}
                 keyboardType="number-pad"
-                selectTextOnFocus
                 accessibilityLabel="Start hour, 0 to 23"
                 style={[fieldBox(), { flex: 1, paddingHorizontal: 0, textAlign: 'center', fontFamily: type.monoBold, fontSize: type.size.body, color: color.ink }]}
               />
               <Text style={{ fontFamily: type.monoBold, fontSize: type.size.body, color: color.ink }}>:</Text>
-              <TextInput
+              <TapSelectInput
                 value={mText}
                 onChangeText={(t) => setMText(t.replace(/[^0-9]/g, '').slice(0, 2))}
                 onEndEditing={commitStart}
                 onSubmitEditing={commitStart}
                 keyboardType="number-pad"
-                selectTextOnFocus
                 accessibilityLabel="Start minute, 0 to 59"
                 style={[fieldBox(), { flex: 1, paddingHorizontal: 0, textAlign: 'center', fontFamily: type.monoBold, fontSize: type.size.body, color: color.ink }]}
               />
@@ -179,7 +178,7 @@ export const EditSessionHeader = memo(function EditSessionHeader({
 
       <View>
         <Text style={overline()}>Minutes</Text>
-        <TextInput
+        <TapSelectInput
           value={minText}
           onChangeText={(t) => {
             const clean = t.replace(/[^0-9]/g, '').slice(0, 4);
@@ -194,7 +193,6 @@ export const EditSessionHeader = memo(function EditSessionHeader({
             if (minText === '' && durationMin != null) setMinText(String(durationMin));
           }}
           keyboardType="number-pad"
-          selectTextOnFocus
           placeholder="—"
           placeholderTextColor={color.inkFaint}
           accessibilityLabel="Workout length in minutes, 1 to 600"

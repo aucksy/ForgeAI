@@ -7,8 +7,9 @@
  * would not save would mislead). Intervals are simply more sets, each with its own speed.
  */
 import { memo, useEffect, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
+import { TapSelectInput } from '@/components/TapSelectInput';
 import { useUnits } from '@/lib/useUnits';
 import { color, radius, space, type } from '@/theme/tokens';
 
@@ -93,7 +94,7 @@ function MachineBox({
   }, [stored]);
   return (
     <Pressable accessible={false} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 48 }}>
-      <TextInput
+      <TapSelectInput
         value={text}
         onChangeText={(t) => {
           const clean = t.replace(/[^\d.,]/g, '').slice(0, 5);
@@ -105,7 +106,6 @@ function MachineBox({
         multiline
         submitBehavior="blurAndSubmit"
         returnKeyType="done"
-        selectTextOnFocus
         accessibilityLabel={a11y}
         style={{
           width: BOX_W,

@@ -67,7 +67,7 @@ describe('19d: a sheet with a text box pins its main button under the scrolling 
       .map((f) => ({ f, src: read(`src/tracker/components/${f}`) }))
       // A sheet component: it returns a sheet as its whole screen (maybe in a fragment), and it has a box to type in.
       // PlateCalcSheet draws its own Modal (no shared sheet, no main button): not in this family.
-      .filter(({ src }) => /return \(\s*(?:<>\s*)?<(Sheet|TrackerSheet|DoneSheet)\b/.test(src) && /<TextInput\b|<NumBox\b/.test(src));
+      .filter(({ src }) => /return \(\s*(?:<>\s*)?<(Sheet|TrackerSheet|DoneSheet)\b/.test(src) && /<TextInput\b|<TapSelectInput\b|<NumBox\b/.test(src));
     expect(sheets.map((s) => s.f).sort()).toEqual(
       ['BodyEntrySheet.tsx', 'FinishSheet.tsx', 'LogPastSheet.tsx', 'NameSheet.tsx', 'RestPickerSheet.tsx'].sort(),
     );

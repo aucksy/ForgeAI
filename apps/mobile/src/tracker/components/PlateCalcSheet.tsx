@@ -8,9 +8,10 @@
  */
 import { useRouter, type Href } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, Pressable, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, Text, View } from 'react-native';
 import type { TextInput as TextInputType } from 'react-native';
 
+import { TapSelectInput } from '@/components/TapSelectInput';
 import { Icon } from '@/components/ui';
 import { hitSlopFor } from '@/components/ui/a11y';
 import { shownToKg, weightUnitOf } from '@/lib/units';
@@ -123,14 +124,13 @@ export function PlateCalcSheet({
             Target
           </Text>
           <View style={{ flex: 1, height: 44 }}>
-            <TextInput
+            <TapSelectInput
               ref={targetRef}
               value={text}
               onChangeText={setText}
               onFocus={() => setTargetFocused(true)}
               onBlur={() => setTargetFocused(false)}
               keyboardType="decimal-pad"
-              selectTextOnFocus
               placeholder={unit}
               placeholderTextColor={color.inkMuted}
               style={{
@@ -147,7 +147,7 @@ export function PlateCalcSheet({
                 paddingVertical: 0,
               }}
             />
-            {/* Tap-selects-all: a second tap selects the whole number too (selectTextOnFocus fires once). */}
+            {/* Tap-selects-all: a second tap on the box that has the cursor selects the whole number too (R-709: TapSelectInput selects on the first). */}
             <RetapLayer focused={targetFocused} inputRef={targetRef} length={text.length} />
           </View>
         </View>

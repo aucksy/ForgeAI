@@ -37,10 +37,11 @@
  * The ✓ fires its haptic on finger-DOWN (house rule).
  */
 import { createContext, memo, useContext, useEffect, useRef, useState, type JSX, type RefObject } from 'react';
-import { AccessibilityInfo, Animated, Pressable, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Animated, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import type { TextInput as TextInputType } from 'react-native';
 import { Swipeable } from 'react-native-gesture-handler';
 
+import { TapSelectInput } from '@/components/TapSelectInput';
 import { Icon } from '@/components/ui';
 import { useReduceMotion } from '@/components/ui/useReduceMotion';
 import { tap, warn } from '@/lib/haptics';
@@ -430,7 +431,7 @@ export const SetRow = memo(function SetRow({
       onPress={() => p.inputRef.current?.focus()}
       style={{ flex: 1, minHeight: SET_ROW.touch, justifyContent: 'center' }}
     >
-      <TextInput
+      <TapSelectInput
         ref={p.inputRef}
         value={p.value}
         onChangeText={(t) => p.onChangeText(t.replace(/[\r\n]/g, ''))}
@@ -451,7 +452,6 @@ export const SetRow = memo(function SetRow({
         multiline
         submitBehavior="blurAndSubmit"
         returnKeyType="done"
-        selectTextOnFocus
         accessibilityLabel={p.a11y}
         accessibilityHint={p.value === '' && p.hint !== '—' ? `Empty. A tick saves ${p.hint}` : undefined}
         // A1 (13 Oct 2026 audit): the size already holds the phone's text scale, shrunk only so
