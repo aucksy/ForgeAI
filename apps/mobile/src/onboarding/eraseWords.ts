@@ -14,7 +14,8 @@
  * R-680 (owner, 29 Nov 2026): the two choices are "Start over on this phone" and "Delete my account", each with one
  * plain line. Delete keeps the saved copy 7 days, then deletes it permanently, and says so (main chat's pick
  * overnight, owner to review). A result line never names a step or what was left: a failure says only
- * "Something went wrong. Please try again." with "Try again".
+ * "Something went wrong." with a "Try again" button (G5 feel review round 2, 30 Nov 2026: the line no longer
+ * says "Please try again." too, since the button already does).
  */
 export type EraseScope = 'phone' | 'phone-and-account';
 
@@ -46,7 +47,7 @@ export const ERASE_WORDS = {
   doneStartOver: 'This phone is cleared.',
   doneDelete: 'Your account is deleted.',
   doneErase: 'Everything is erased.',
-  failed: 'Something went wrong. Please try again.',
+  failed: 'Something went wrong.',
   accountNotDeleted: 'Your account was not deleted. Check your internet and try again.',
   tryAgain: 'Try again',
 } as const;
@@ -59,7 +60,7 @@ export function eraseNeedsChoice(signedIn: boolean): boolean {
 /**
  * What the phone part of the erase removes, in one line. Names the Drive link only while there is one (R-320).
  * R-680 fix 4 then fix 6 (G5 fresh eyes, 30 Nov 2026): never "your gym link". A solo member has none, and a gym
- * member already read "You leave <gym>." first, so naming the link again said the same thing twice.
+ * member already read "You will leave <gym>." first, so naming the link again said the same thing twice.
  */
 export function erasePhoneWhat(withCoach: boolean, driveLinked = false): string {
   const links = driveLinked ? 'your Google Drive link' : '';

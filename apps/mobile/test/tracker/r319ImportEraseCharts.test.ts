@@ -119,9 +119,9 @@ describe('item 5: Erase all data says where the data lives', () => {
     expect(eraseConfirmBody({ ...base, scope: null })).not.toContain('Google Drive stays');
   });
   it('Health Connect keeps its line, last; the gym line comes first (R-680 fix 5)', () => {
-    const b = eraseConfirmBody({ ...base, scope: 'phone', driveUsed: true, healthConnectUsed: true, gymNote: 'You leave Iron Gym.' });
+    const b = eraseConfirmBody({ ...base, scope: 'phone', driveUsed: true, healthConnectUsed: true, gymNote: 'You will leave Iron Gym.' });
     expect(b.indexOf('Google Drive stays')).toBeLessThan(b.indexOf('Health Connect stay there'));
-    expect(b.startsWith('You leave Iron Gym. This erases from this phone:')).toBe(true);
+    expect(b.startsWith('You will leave Iron Gym. This erases from this phone:')).toBe(true);
     expect(b.endsWith('You can remove them in Health Connect.')).toBe(true);
   });
   it('the account is deleted BEFORE the phone is erased, and a failed delete erases nothing', () => {

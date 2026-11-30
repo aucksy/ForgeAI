@@ -24,7 +24,7 @@
  *
  * R-680 (owner, 29 Nov 2026: "you may keep a try again button, but do not explain to the user what you're
  * doing"): a failed step is tried once more at once, quietly. The screen never names a step; it says only
- * "Something went wrong. Please try again." What still fails after "Try again" is kept in a note
+ * "Something went wrong." (with a "Try again" button). What still fails after "Try again" is kept in a note
  * (ERASE_LEFT_KEY) and finished at the next start: the old file names always, other steps only while the
  * phone is still empty (retryEraseLeft).
  */
@@ -62,10 +62,12 @@ export async function runEraseSteps(steps: readonly EraseStep[]): Promise<string
  * PURE (C6-2). The line the Erase confirm adds while the phone is in a gym: the gym is told the
  * member left — at once, or when the phone is back online. Empty when in no gym.
  * R-680 fix 6 (G5 fresh eyes, 30 Nov 2026): no "also" — the line now comes first, so "also" pointed at nothing.
+ * G5 feel review round 2 (30 Nov 2026): "You will leave <gym>." — the confirm comes before the tap, so it says what
+ * will happen, not what has happened.
  */
 export function eraseGymNote(gymName: string | null | undefined): string {
   if (!gymName) return '';
-  return `You leave ${gymName}. If you are offline, the gym is told when your phone is back online.`;
+  return `You will leave ${gymName}. If you are offline, the gym is told when your phone is back online.`;
 }
 
 /** Files the app wrote into the documents folder for the member to share (spreadsheets). */

@@ -1,6 +1,6 @@
 # Part U632 (also alone: only=u632). R-632 slice 1 and R-680 (No Gaps cards, 29 Nov 2026): "Erase all data" clears
 # every place the app keeps something on this phone and puts the look back to "Same as phone". If a part cannot be
-# cleared, the app tries again by itself; if that fails too, it says only "Something went wrong. Please try again."
+# cleared, the app tries again by itself; if that fails too, it says only "Something went wrong."
 # with a "Try again" button (owner, 29 Nov 2026: never explain what the app is doing). Runs with the phone set to
 # LIGHT (the part sets it). From a fresh install with the demo:
 #  1. Settings -> Light or dark -> "Dark" (the member's own choice).
@@ -67,12 +67,12 @@ appId: com.mettleup.app
 - tapOn: "^Erase everything$"
 # in-view: only waits for the erase to finish; sub-see right after scrolls to the line
 - extendedWaitUntil:
-    visible: 'Something went wrong\. Please try again\.'
+    visible: 'Something went wrong\.'
     timeout: 60000
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'Something went wrong\. Please try again\.'
+      FIND: 'Something went wrong\.'
 - runFlow:
     file: sub-find.yaml
     env:
@@ -90,6 +90,8 @@ appId: com.mettleup.app
 - assertNotVisible: '.*Everything else was erased.*'
 - assertNotVisible: '^Start over anyway$'
 - assertNotVisible: '.*Could not erase your data.*'
+# R-680 G5 feel review round 2: the line no longer repeats the button ("Please try again.").
+- assertNotVisible: '.*Something went wrong\. Please try again\..*'
 - runFlow:
     file: sub-find.yaml
     env:
@@ -101,13 +103,13 @@ appId: com.mettleup.app
     stopApp: false
 # in-view: only waits for the app to come back; sub-see right after scrolls to the line
 - extendedWaitUntil:
-    visible: 'Something went wrong\. Please try again\.'
+    visible: 'Something went wrong\.'
     timeout: 20000
     optional: true
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'Something went wrong\. Please try again\.'
+      FIND: 'Something went wrong\.'
 - runFlow:
     file: sub-find.yaml
     env:
@@ -125,7 +127,7 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: '^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead'
-- assertNotVisible: 'Something went wrong\. Please try again\.'
+- assertNotVisible: 'Something went wrong\.'
 - tapOn:
     text: "^Skip$"
     optional: true
@@ -190,12 +192,12 @@ appId: com.mettleup.app
 - tapOn: "^Erase everything$"
 # in-view: only waits for the erase to finish; sub-see right after scrolls to the line
 - extendedWaitUntil:
-    visible: 'Something went wrong\. Please try again\.'
+    visible: 'Something went wrong\.'
     timeout: 60000
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'Something went wrong\. Please try again\.'
+      FIND: 'Something went wrong\.'
 - runFlow:
     file: sub-find.yaml
     env:
@@ -221,7 +223,7 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
     timeout: 90000
-- assertNotVisible: 'Something went wrong\. Please try again\.'
+- assertNotVisible: 'Something went wrong\.'
 - tapOn:
     text: "^Skip$"
     optional: true

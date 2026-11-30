@@ -10,7 +10,7 @@
  *                      "Start over on this phone" or "Delete my account", each with one plain line; Google
  *                      Drive used here adds "Your backup file in Google Drive stays" (eraseWords.ts).
  *                      Start over sends the latest changes first and says what does not come back.
- *                      A failure says only "Something went wrong. Please try again." with "Try again"
+ *                      A failure says only "Something went wrong." with a "Try again" button (circular arrow)
  *                      (owner: "do not explain to the user what you're doing"); the second failure goes on
  *                      to the welcome screen and the rest is finished at the next start (eraseDevice).
  *                      R-680 fix 1 and 2 (G5 pictures, 30 Nov 2026): one state at a time (eraseCardShows): while
@@ -25,9 +25,11 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
 import { DangerLink } from '@/components/DangerLink';
 import { Card, GhostButton, askConfirm } from '@/components/ui';
+import { PressScale } from '@/components/ui/PressScale';
 import { Badge } from '@/components/LookBadge';
 import { LAST_USER_KEY } from '@/cloud/accountMeta';
 import { copyNow, copyStatus } from '@/cloud/copySync';
@@ -50,7 +52,7 @@ import { useAccount } from '@/store/accountStore';
 import { driveUsedOnThisPhone } from '@/store/backupStore';
 import { useGymShop } from '@/shop/gymStore';
 import { useOnboarding } from '@/onboarding/store/onboardingStore';
-import { color, space, type } from '@/theme/tokens';
+import { color, radius, space, type } from '@/theme/tokens';
 import { useHoldLeave } from '@/components/settings/SettingsPage';
 
 // Read when drawn: gym branding repaints the tokens.
@@ -393,7 +395,7 @@ export function DataCard() {
       {retry ? (
         // R-632 G5 (fresh-eyes, A): "Erase all data" above reads as a title, so the way to try again is a real button.
         <View style={{ marginTop: space.sm }}>
-          <GhostButton label={ERASE_WORDS.tryAgain} icon="trash" onPress={onTryAgain} />
+          <TryAgainButton onPress={onTryAgain} />
         </View>
       ) : null}
 
@@ -407,5 +409,48 @@ export function DataCard() {
         </Pressable>
       ) : null}
     </Card>
+  );
+}
+
+/**
+ * R-680 G5 feel review round 2 (30 Nov 2026, main chat's pick): "Try again" after a failed erase carries a circular
+ * arrow, never the bin (a bin on it read as "delete again"). The kit's icon set has no retry arrow and its files are
+ * frozen, so the arrow is drawn here with the kit's icon stroke, size and colour, inside the kit's ghost-button look
+ * (same pill, border and text as GhostButton). Move it into the kit as a "retry" icon when the kit is next opened.
+ */
+function TryAgainButton({ onPress }: { onPress: () => void }) {
+  return (
+    <PressScale
+      onPress={onPress}
+      accessibilityLabel={ERASE_WORDS.tryAgain}
+      style={{
+        minHeight: 50,
+        paddingVertical: space.sm,
+        borderRadius: radius.pill,
+        borderWidth: 1,
+        borderColor: color.borderStrong,
+        backgroundColor: 'rgba(255, 255, 255, 0.03)',
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: space.sm,
+        paddingHorizontal: space.xl,
+      }}
+    >
+      <Svg width={18} height={18} viewBox="0 0 24 24">
+        <Path
+          d="M19.8 12a7.8 7.8 0 1 1-2.3-5.5"
+          stroke={color.accent}
+          strokeWidth={1.8}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill="none"
+        />
+        <Path d="M19.8 3.8v4.6h-4.6" stroke={color.accent} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      </Svg>
+      <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink, textAlign: 'center', flexShrink: 1 }}>
+        {ERASE_WORDS.tryAgain}
+      </Text>
+    </PressScale>
   );
 }

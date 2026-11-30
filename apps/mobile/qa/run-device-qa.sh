@@ -2393,7 +2393,7 @@ part_u456() {
   return $rc
 }
 # R-632 slice 1 and R-680 (No Gaps cards, 29 Nov 2026): "Erase all data" puts the look back to "Same as phone"; a part
-# it cannot clear (after its own quiet retry) shows only "Something went wrong. Please try again." and "Try again".
+# it cannot clear (after its own quiet retry) shows only "Something went wrong." and "Try again".
 # The QA build's 'readFail' stand-in fails the progress-photo step on purpose (mettleup://qa-fail?at=
 # erase/progress-photos*4, then *2), so the line, Home and back, "Try again" failing too (the welcome anyway),
 # the light welcome after a Dark choice, and "Try again" working are photographed; then a restart. The phone is set
