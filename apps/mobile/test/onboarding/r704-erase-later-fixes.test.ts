@@ -59,10 +59,13 @@ describe('R-704 P1: a short bar after a full erase', () => {
   check('N: the bar never takes a tap (it can never block a button under it)', () => {
     expect(code('onboarding/components/ErasedNote.tsx')).toMatch(/pointerEvents="none"/);
   });
-  check('N: after Home and back the bar still goes on time (phone run 46356187453: it stayed)', () => {
+  check('N: after Home and back the bar still goes on time (phone runs 46356187453, 46360058621: it stayed)', () => {
     const src = code('onboarding/components/ErasedNote.tsx');
-    // No fade-out: one started while the app came back never finished, and the bar stayed on screen.
-    expect(src).not.toMatch(/exiting=/);
+    // No animation at all: with a fade-out, then with a fade-in alone, the bar stayed on screen.
+    expect(src).not.toMatch(/exiting=|entering=|react-native-reanimated/);
+    // It says when it shows and when it goes, so a phone run can tell what held it.
+    expect(src).toMatch(/\[erased-note\] shown/);
+    expect(src).toMatch(/\[erased-note\] gone/);
     // The bar reads the clock again when the app comes back, so a held timer cannot keep it up.
     expect(src).toMatch(/AppState\.addEventListener\('change'[\s\S]*?'active'[\s\S]*?setTick/);
   });

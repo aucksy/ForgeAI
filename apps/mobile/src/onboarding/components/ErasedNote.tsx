@@ -6,15 +6,14 @@
  *
  * The clock started at the erase (`erasedNote.until`), so a redrawn first screen shows only the time left.
  *
- * Phone run 46356187453: after Home and back the bar stayed on screen long after its time. Its fade-out started
- * while the app was coming back and never finished, and a timer can be held while the app is away. So the bar
- * has no fade-out (it simply goes), and it looks at the clock again whenever the app comes back.
+ * Phone runs 46356187453 and 46360058621: after Home and back the bar stayed on screen long after its time, first
+ * with a fade-in and fade-out, then with the fade-in alone. So the bar is a plain view with no animation at all (it
+ * simply shows and goes), it looks at the clock again whenever the app comes back, and it logs when it shows and
+ * when it goes, so a phone run can tell a held clock from a view left behind.
  */
 import { useEffect, useState } from 'react';
-import { AppState, Text, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import { AppState, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { useReduceMotion } from '@/components/ui/useReduceMotion';
 import { color, radius, shadow, space, type } from '@/theme/tokens';
 
 import { erasedNoteLeft } from '../eraseWords';
@@ -22,7 +21,6 @@ import { useOnboarding } from '../store/onboardingStore';
 
 export function ErasedNote({ style }: { style?: StyleProp<ViewStyle> }) {
   const note = useOnboarding((s) => s.erasedNote);
-  const reduced = useReduceMotion();
   const [, setTick] = useState(0);
   const left = erasedNoteLeft(note, Date.now());
 
@@ -41,11 +39,17 @@ export function ErasedNote({ style }: { style?: StyleProp<ViewStyle> }) {
     return () => sub.remove();
   }, [showing]);
 
+  useEffect(() => {
+    if (!showing) return;
+    console.warn('[erased-note] shown, ms left', left);
+    return () => console.warn('[erased-note] gone');
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per showing, with the time left when it began
+  }, [showing]);
+
   if (!note || left <= 0) return null;
   return (
-    <Animated.View
+    <View
       pointerEvents="none"
-      entering={reduced ? undefined : FadeIn.duration(200)}
       testID="erased-note"
       style={[
         {
@@ -63,6 +67,6 @@ export function ErasedNote({ style }: { style?: StyleProp<ViewStyle> }) {
       ]}
     >
       <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>{note.line}</Text>
-    </Animated.View>
+    </View>
   );
 }
