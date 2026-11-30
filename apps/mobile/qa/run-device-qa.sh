@@ -207,7 +207,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p7 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u638 u461 u702 u482 u484 u517 u203 u239 u630 u637 u690 u634 u632 utour feel"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u638 u461 u702 u482 u484 u517 u203 u239 u630 u637 u690 u705 u634 u632 utour feel"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -2102,6 +2102,7 @@ part_uat() {
   part_u456
   part_u637
   part_u690
+  part_u705
   part_u634
   part_u632
   part_u438
@@ -2547,6 +2548,51 @@ part_u690() {
   done
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-690-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-690-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   [ "$rc" = 0 ] || { status=1; log "PART U690 FAILED (u690-boxes.txt: a KG / REPS box changed size during or after a turn)"; }
+  return $rc
+}
+# R-705 (approval item 19, 30 Nov 2026): the workout screen in a narrow window and at large text. Also runs alone
+# with only=u705 (profile owner; largest text: env font=2.0). The flow sets the scene and checks 19b (no total
+# line before the first tick) and 19c (the caption goes once the line shows). Then the shell forces the screen
+# sideways (Android's big-screen mode turns an app that asks for upright: a 252 dp window on a 360 dp phone) and
+# takes a picture and tree of the workout, the Finish sheet and the exercise picker, then upright again.
+# qa/r705_narrow.py fails on a view cut at the window's edge, a KG / REPS box under 40 dp or a wrapped Finish.
+# Pictures rel-705-*.png.
+part_u705() {
+  local rc=0 dpi rot t
+  uat_flow uatr705 uat-rel-r705-narrow.yaml || { status=1; return 1; }
+  mkdir -p "$OUT/feel" "$OUT/uat-release"
+  dpi=$(adb shell wm density | tr -d '\r' | sed -n 's/^Override density: //p')
+  [ -n "$dpi" ] || dpi=$(adb shell wm density | tr -d '\r' | sed -n 's/^Physical density: //p')
+  rot=$(adb shell settings get system accelerometer_rotation 2>/dev/null | tr -d '\r')
+  adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
+  feel_shot r705-upright
+  # Forced sideways: the app asks for upright, Android turns it anyway.
+  adb shell wm set-ignore-orientation-request true >/dev/null 2>&1 || true
+  adb shell wm set-letterbox-style --isEducationEnabled false >/dev/null 2>&1 || true
+  adb shell settings put system user_rotation 1; sleep 6
+  feel_shot r705-side-workout
+  uat_flow uatr705b uat-rel-r705-finish.yaml && { sleep 1; feel_shot r705-side-finish-sheet; } || rc=1
+  adb shell input keyevent 4; sleep 2
+  uat_flow uatr705c uat-rel-r705-picker.yaml && { sleep 1; feel_shot r705-side-picker; } || rc=1
+  adb shell input keyevent 4; sleep 2
+  feel_shot r705-side-workout-again
+  adb shell settings put system user_rotation 0
+  adb shell wm set-ignore-orientation-request false >/dev/null 2>&1 || true
+  sleep 6
+  feel_shot r705-upright-again
+  adb shell settings put system accelerometer_rotation "${rot:-1}" >/dev/null 2>&1 || true
+  for t in r705-side-workout r705-side-finish-sheet r705-side-picker; do
+    log "U705: $t picture $(python3 "$QA_DIR/feel_facts.py" size "$OUT/feel/$t.png" 2>/dev/null | tr '\n' ' ')"
+  done
+  python3 "$QA_DIR/r705_narrow.py" "${dpi:-unread}" "$(feel_tree r705-upright)" "$(feel_tree r705-side-workout)" \
+    "$(feel_tree r705-side-finish-sheet)" "$(feel_tree r705-side-picker)" "$(feel_tree r705-side-workout-again)" \
+    "$(feel_tree r705-upright-again)" > "$OUT/u705-narrow.txt" 2>&1 || rc=1
+  sed 's/^/[u705] /' "$OUT/u705-narrow.txt" | tee -a "$OUT/timeline.txt"
+  for t in upright side-workout side-finish-sheet side-picker side-workout-again upright-again; do
+    cp "$OUT/feel/r705-$t.png" "$OUT/uat-release/rel-705-$t.png" 2>/dev/null || true
+  done
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-705-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-705-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  [ "$rc" = 0 ] || { status=1; log "PART U705 FAILED (u705-narrow.txt: cut, squashed or wrapped in a narrow window, or a step's flow failed)"; }
   return $rc
 }
 # R-438 (owner, 10 Nov 2026, design 2 "Watch in hand"): the phone's "Your watch app has an update" pop-up, on
@@ -3291,6 +3337,7 @@ qa_runs u501 && ! qa_runs uat && { log "gate part U501 begins"; part_u501; }
 qa_runs u456 && ! qa_runs uat && { log "gate part U456 begins"; part_u456; }
 qa_runs u637 && ! qa_runs uat && { log "gate part U637 begins"; part_u637; }
 qa_runs u690 && ! qa_runs uat && { log "gate part U690 begins"; part_u690; }
+qa_runs u705 && ! qa_runs uat && { log "gate part U705 begins"; part_u705; }
 qa_runs u634 && ! qa_runs uat && { log "gate part U634 begins"; part_u634; }
 qa_runs u632 && ! qa_runs uat && { log "gate part U632 begins"; part_u632; }
 qa_runs u438 && ! qa_runs uat && { log "gate part U438 begins"; part_u438; }

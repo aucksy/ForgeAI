@@ -1,0 +1,73 @@
+# Part u705 (also alone: only=u705). R-705 (approval item 19, 30 Nov 2026): the workout screen in a narrow
+# window and at large text. This flow only sets the scene and checks 19b and 19c; the forced sideways turn is a
+# shell step in part_u705 (run-device-qa.sh), and qa/r705_narrow.py measures the trees.
+# From a fresh install with the demo: an empty workout + Leg Extension, 20 kg x 12 typed into set 1.
+#   19b: before the first tick the total line is blank and the clock keeps its caption.
+#   19c: after the tick the line reads "... lifted · 1 set" and the caption is gone.
+# Pictures rel-705-01-before-tick, rel-705-02-after-tick.
+appId: com.mettleup.app
+---
+- runFlow: gate-demo.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Start empty workout$"
+- tapOn: "^Start empty workout$"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- runFlow: sub-start-blank.yaml
+- extendedWaitUntil:
+    visible: "Log a set to finish|Finish workout|^Add exercise$"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Add exercise$"
+- tapOn:
+    text: "^Add exercise$"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
+- tapOn: "Search exercises"
+- inputText: " Leg Extension"
+- tapOn:
+    text: "Select Leg Extension"
+    index: 0
+- tapOn: "Add 1"
+- extendedWaitUntil:
+    visible: "Leg Extension set 1 weight, kilograms"
+    timeout: 20000
+# Set 1: 20 kg x 12 typed (each tap selects the whole number, so the typed value replaces the hint).
+- tapOn:
+    text: "Leg Extension set 1 weight, kilograms"
+    waitToSettleTimeoutMs: 300
+- inputText: "20"
+- tapOn:
+    text: "Leg Extension set 1 reps"
+    waitToSettleTimeoutMs: 300
+- inputText: "12"
+- hideKeyboard
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "Leg Extension set 1 weight, kilograms"
+- assertVisible: "Leg Extension set 1 reps"
+# 19b: nothing ticked yet: no total line, the caption stays.
+- assertVisible: "WORKOUT DURATION"
+- assertNotVisible: ".* lifted · .*"
+- takeScreenshot: rel-705-01-before-tick
+- tapOn:
+    text: "Mark Leg Extension set 1 complete"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: ".* lifted · 1 set"
+    timeout: 15000
+# 19c: the line shows, so the caption steps aside.
+- assertNotVisible: "WORKOUT DURATION"
+- takeScreenshot: rel-705-02-after-tick

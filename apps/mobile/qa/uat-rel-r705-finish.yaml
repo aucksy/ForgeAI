@@ -1,0 +1,13 @@
+# Part u705, step 2 (run by part_u705 with the screen forced sideways): open the Finish sheet and leave it open
+# for the shell's picture and tree. "Finish workout" is the button's spoken label, also when it reads "Finish".
+appId: com.mettleup.app
+---
+- extendedWaitUntil:
+    visible: "Finish workout"
+    timeout: 20000
+- tapOn:
+    text: "Finish workout"
+    index: 0
+- extendedWaitUntil:
+    visible: "Finish workout\\?"
+    timeout: 15000

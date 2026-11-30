@@ -103,7 +103,7 @@ export const LiveTotal = memo(function LiveTotal({
   }
 
   return (
-    <Text testID="live-total" accessibilityLabel={liveTotalA11y(total, u)} numberOfLines={1} style={style}>
+    <Text testID="live-total" accessibilityLabel={liveTotalA11y(total, u)} numberOfLines={2} style={style}>
       {liveTotalText(total, u)}
     </Text>
   );

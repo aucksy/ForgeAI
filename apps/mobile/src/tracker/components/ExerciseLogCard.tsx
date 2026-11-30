@@ -924,14 +924,16 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[colHead(), { width: rowLayout.setW, textAlign: 'center' }]}>
             SET
           </Text>
-          <Text
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.6}
-            style={[colHead(), { width: rowLayout.prevW, marginHorizontal: rowLayout.prevGap - rowLayout.gap }]}
-          >
-            PREVIOUS
-          </Text>
+          {rowLayout.prevCell ? (
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.6}
+              style={[colHead(), { width: rowLayout.prevW, marginHorizontal: rowLayout.prevGap - rowLayout.gap }]}
+            >
+              PREVIOUS
+            </Text>
+          ) : null}
           {heads.distance ? <Text {...headFit} style={[colHead(), colFlex]}>{heads.distance}</Text> : null}
           {heads.weight ? <Text {...headFit} style={[colHead(), colFlex]}>{heads.weight}</Text> : null}
           {heads.reps ? <Text {...headFit} style={[colHead(), colFlex]}>{heads.reps}</Text> : null}

@@ -1,0 +1,146 @@
+"""Part U705 helper (R-705, approval item 19g): is anything on the workout screen cut or squashed in a narrow window?
+
+  python3 r705_narrow.py <density> <tree> [<tree> ...]
+
+<density> is the phone's dpi (adb shell wm density). Each tree is a uiautomator XML dump or a `maestro hierarchy`
+JSON. The app's window is the tree's first FrameLayout (forced sideways it is a 252 dp letterbox in the middle of
+the screen). Prints the window and every finding per tree. Exit 1 when:
+  - the density or a tree is unread, or a tree holds no app view;
+  - a labelled view narrower than most of the window touches its left or right edge, or a header button is under
+    40 dp wide (the chat button was cut to 27 of 42 dp; Android reports it at its visible size);
+  - a KG / REPS box is under 40 dp wide (they were 10 dp, "100" drawn as stacked digits);
+  - the Finish button is over 60 dp high (one line is 54 dp; wrapped onto two lines it was 75 dp);
+  - the total line shows while the clock still has its "WORKOUT DURATION" caption (19c).
+Views wholly outside the window (a scrolled-away carousel item) are not counted as cut.
+"""
+import json
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+BOX = re.compile(r"(?i) ((?:set|warm-up) \d+) ((?:weight|assistance|added weight), (?:kilograms|pounds)|reps)$")
+FINISH = re.compile(r"^(Finish workout|Save workout|Save changes|Tick a set to finish)$")
+# The total line speaks as "This workout so far: 2,100 kg lifted, 4 sets" (LiveTotal liveTotalA11y).
+TOTAL = re.compile(r"^This workout so far: ")
+MIN_BOX_DP = 40
+FINISH_MAX_DP = 60
+
+
+def bounds(s):
+    m = re.findall(r"-?\d+", s or "")
+    return tuple(int(v) for v in m[:4]) if len(m) >= 4 else None
+
+
+def read(path):
+    """[(class, text, desc, box, resource id, inside a sideways scroller)] in tree order; [] = unreadable."""
+    try:
+        raw = open(path, encoding="utf-8", errors="replace").read()
+    except OSError:
+        return []
+    out = []
+    if "<hierarchy" in raw:
+        try:
+            root = ET.fromstring(raw[raw.find("<"):])
+        except ET.ParseError:
+            return []
+        stack = [(root, False)]
+        while stack:
+            n, hs = stack.pop()
+            if n.tag == "node":
+                cls = n.get("class") or ""
+                out.append((cls, n.get("text") or "", n.get("content-desc") or "", bounds(n.get("bounds")),
+                            n.get("resource-id") or "", hs))
+                hs = hs or cls.endswith("HorizontalScrollView")
+            stack.extend((c, hs) for c in reversed(list(n)))
+    else:
+        start = raw.find("{")
+        try:
+            tree = json.loads(raw[start:]) if start != -1 else None
+        except ValueError:
+            tree = None
+        stack = [(tree, False)] if tree else []
+        while stack:
+            n, hs = stack.pop()
+            a = n.get("attributes") or {}
+            cls = a.get("class") or ""
+            out.append((cls, a.get("text") or "", a.get("accessibilityText") or a.get("content-desc") or "",
+                        bounds(a.get("bounds")), a.get("resource-id") or "", hs))
+            hs = hs or cls.endswith("HorizontalScrollView")
+            stack.extend((c, hs) for c in reversed(n.get("children") or []))
+    return [v for v in out if v[3] and v[3][2] > v[3][0] and v[3][3] > v[3][1]]
+
+
+def check(path, dpi):
+    dp = lambda px: round(px * 160.0 / dpi)  # noqa: E731
+    views = read(path)
+    if not views:
+        return ["FAIL %s: the tree was not read" % path], ""
+    # The app's window: its content view (forced sideways, a letterbox in the middle of the screen).
+    win = next((v[3] for v in views if v[4] == "android:id/content"), None)
+    if not win:
+        frames = [v[3] for v in views if v[0].endswith("FrameLayout")]
+        win = max(frames, key=lambda b: (b[2] - b[0]) * (b[3] - b[1]), default=None)
+    if not win:
+        return ["FAIL %s: no app window in the tree" % path], ""
+    wx1, wy1, wx2, wy2 = win
+    head = "%s: window %d x %d dp at x=%d" % (path.rsplit("/", 1)[-1], dp(wx2 - wx1), dp(wy2 - wy1), dp(wx1))
+    bad = []
+    labels = []
+    for cls, text, desc, (x1, y1, x2, y2), _rid, in_hscroll in views:
+        label = (desc or text).strip().replace("\n", " ")
+        if not label:
+            continue
+        labels.append(label)
+        labels.append(text.strip())
+        if y2 <= wy1 or y1 >= wy2 or x2 <= wx1 or x1 >= wx2:
+            continue  # wholly outside the window: not drawn
+        # Android reports a view clipped by the window at its visible size: the chat button read 27 dp wide with
+        # its right edge ON the window's edge. The screen keeps 20 dp sides, so nothing narrower than most of the
+        # window touches an edge unless it is cut (a sideways scroller's chips may: they scroll).
+        touches = x1 <= wx1 + 1 or x2 >= wx2 - 1
+        if not in_hscroll and touches and (x2 - x1) < 0.85 * (wx2 - wx1):
+            bad.append("FAIL cut at the edge: %r is %d dp wide and touches the window's %s edge"
+                       % (label[:60], dp(x2 - x1), "left" if x1 <= wx1 + 1 else "right"))
+        if cls.endswith("Button") and re.match(r"^(Minimise workout|Send feedback|Go back)", label) and dp(x2 - x1) < 40:
+            bad.append("FAIL cut button: %r is %d dp wide (42 dp)" % (label[:60], dp(x2 - x1)))
+        if BOX.search(label) and dp(x2 - x1) < MIN_BOX_DP:
+            bad.append("FAIL squashed box: %r is %d dp wide (least %d)" % (label[:60], dp(x2 - x1), MIN_BOX_DP))
+        if FINISH.match(label) and dp(y2 - y1) > FINISH_MAX_DP:
+            bad.append("FAIL wrapped button: %r is %d dp high (one line is 54)" % (label, dp(y2 - y1)))
+        if FINISH.match(label) or BOX.search(label):
+            head += "\n  %s: %d x %d dp%s" % (label[:50], dp(x2 - x1), dp(y2 - y1), (" reads %r" % text) if text and text != label else "")
+    if any(TOTAL.search(l) for l in labels) and any(l == "WORKOUT DURATION" for l in labels):
+        bad.append("FAIL 19c: the total line shows and the clock still has its WORKOUT DURATION caption")
+    return bad, head
+
+
+def main(argv):
+    if len(argv) < 3:
+        print(__doc__)
+        return 2
+    try:
+        dpi = float(argv[1])
+    except ValueError:
+        dpi = 0
+    if dpi <= 0:
+        print("FAIL: the phone's screen density was not read (%r)" % argv[1])
+        print("U705 narrow: FAIL (1)")
+        return 1
+    fails = 0
+    for path in argv[2:]:
+        if not path:
+            print("FAIL: a tree is missing")
+            fails += 1
+            continue
+        bad, head = check(path, dpi)
+        if head:
+            print(head)
+        for b in bad:
+            print("  " + b)
+        fails += len(bad)
+    print("U705 narrow: %s (%d)" % ("PASS" if fails == 0 else "FAIL", fails))
+    return 1 if fails else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

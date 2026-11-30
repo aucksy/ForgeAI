@@ -40,11 +40,17 @@ export const ElapsedClock = memo(function ElapsedClock({
   startedAt,
   pause,
   onPress,
+  caption = true,
 }: {
   startedAt: number | null;
   pause: PauseState;
   /** Opens the timer menu. */
   onPress?: () => void;
+  /**
+   * R-705 (19c): the "WORKOUT DURATION" caption. The screen turns it off once the running total shows under
+   * the clock, so the header is one row shorter between sets; the spoken label still says "Workout duration".
+   */
+  caption?: boolean;
 }) {
   const elapsed = useElapsed(startedAt, pause);
   const paused = pause.pausedAt != null;
@@ -57,6 +63,9 @@ export const ElapsedClock = memo(function ElapsedClock({
       accessibilityLabel={durationLabel(elapsed * 1000, paused)}
       style={({ pressed }) => ({
         alignItems: 'center',
+        // R-705 (19g): in a narrow window the clock gives way, never the buttons either side of it.
+        flexShrink: 1,
+        minWidth: 0,
         minHeight: 48,
         justifyContent: 'center',
         paddingHorizontal: space.md,
@@ -64,11 +73,13 @@ export const ElapsedClock = memo(function ElapsedClock({
         backgroundColor: pressed ? color.surfaceRaised : 'transparent',
       })}
     >
-      <Text style={{ fontFamily: type.mono, fontSize: type.size.caption, color: color.inkMuted }}>
-        WORKOUT DURATION
-      </Text>
+      {caption ? (
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ fontFamily: type.mono, fontSize: type.size.caption, color: color.inkMuted }}>
+          WORKOUT DURATION
+        </Text>
+      ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-        <Text style={{ fontFamily: type.monoBold, fontSize: type.size.h3, color: paused ? color.inkSecondary : color.ink }}>
+        <Text numberOfLines={1} style={{ fontFamily: type.monoBold, fontSize: type.size.h3, color: paused ? color.inkSecondary : color.ink }}>
           {fmtDuration(elapsed)}
         </Text>
         {paused ? (

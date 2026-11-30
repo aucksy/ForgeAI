@@ -86,6 +86,11 @@ export interface RowLayout {
   bleed: number;
   /** About how wide each number box comes out (the boxes share what is left). */
   inputW: number;
+  /**
+   * R-705: the PREVIOUS column shows. False only in a narrow window (a phone forced sideways is 252 dp), where it
+   * would leave the boxes under 40 dp; last time's numbers stay in each box's grey hint and the card's "Previous:" line.
+   */
+  prevCell: boolean;
 }
 
 /** How many number boxes and buttons a row of this type has. PURE. */
@@ -130,7 +135,31 @@ export function rowLayout(
   let prevW = rest >= prevNeed ? Math.min(rest, prevMax) : Math.min(prevNeed, avail - inputs * INPUT_MIN);
   prevW = Math.max(PREV_MIN, Math.round(prevW));
   const inputW = Math.floor((avail - prevW) / inputs);
-  return { prevW, rpeCell: showRpe, setW, rpeW, checkW, gap, prevGap, padX, bleed, inputW };
+  if (inputW >= NARROW_BOX) return { prevW, rpeCell: showRpe, setW, rpeW, checkW, gap, prevGap, padX, bleed, inputW, prevCell: true };
+  return narrowRow(windowWidth, showRpe, inputs, timer);
+}
+
+/** R-705: the least a KG / REPS box gets before the row drops PREVIOUS (at 10 dp "100" drew as stacked digits). */
+const NARROW_BOX = 40;
+
+/**
+ * R-705 (19g): a window too narrow for SET · PREVIOUS · boxes · RPE · ✓ (the phone forced sideways gives the app
+ * 252 dp). PREVIOUS steps aside, the cells tighten (SET 32, RPE 36, ✓ 40, 4 dp gaps; each still 44 dp high) and
+ * the table reaches the card's edge. RPE stays: the owner could not find it when it hid. PURE.
+ */
+function narrowRow(windowWidth: number, showRpe: boolean, inputs: number, timer: boolean): RowLayout {
+  const setW = 32;
+  const rpeW = 36;
+  const checkW = 40;
+  const gap = 4;
+  const padX = 0;
+  const bleed = 16;
+  const inner = windowWidth - OUTSIDE_ROW + 2 * bleed - 2 * padX;
+  // Gaps: SET to the first box, box to box, the timer, RPE and ✓ each after the one before.
+  const targetGaps = 1 + inputs - 1 + (timer ? 1 : 0) + (showRpe ? 1 : 0) + 1;
+  const fixed = setW + checkW * (timer ? 2 : 1) + (showRpe ? rpeW : 0) + gap * targetGaps;
+  const inputW = Math.floor((inner - fixed) / inputs);
+  return { prevW: 0, rpeCell: showRpe, setW, rpeW, checkW, gap, prevGap: 0, padX, bleed, inputW, prevCell: false };
 }
 
 /**

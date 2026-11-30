@@ -543,17 +543,20 @@ export const SetRow = memo(function SetRow({
             </Pressable>
           ) : null}
 
-          {/* PREVIOUS — the numbers (a second line rather than cut off), then "@ 9" with Track RPE */}
-          <View style={{ width: prevW, marginHorizontal: L.prevGap - L.gap, justifyContent: 'center' }}>
-            <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} style={prevStyle()}>
-              {prevMain}
-            </Text>
-            {prevRpe ? (
-              <Text numberOfLines={1} accessibilityLabel={`Previous RPE ${prevRpe.replace('@', '').trim()}`} style={prevStyle()}>
-                {prevRpe}
+          {/* PREVIOUS — the numbers (a second line rather than cut off), then "@ 9" with Track RPE. R-705: not in a
+              narrow window (the phone forced sideways); last time's numbers stay in the boxes' grey hints. */}
+          {L.prevCell ? (
+            <View style={{ width: prevW, marginHorizontal: L.prevGap - L.gap, justifyContent: 'center' }}>
+              <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} style={prevStyle()}>
+                {prevMain}
               </Text>
-            ) : null}
-          </View>
+              {prevRpe ? (
+                <Text numberOfLines={1} accessibilityLabel={`Previous RPE ${prevRpe.replace('@', '').trim()}`} style={prevStyle()}>
+                  {prevRpe}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
 
           {/* DISTANCE */}
           {hasDistance(logType)

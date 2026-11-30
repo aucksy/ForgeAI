@@ -1,0 +1,14 @@
+# Part u705, step 3 (run by part_u705 with the screen forced sideways): scroll to Add exercise and open the
+# exercise picker; leave it open for the shell's picture and tree.
+appId: com.mettleup.app
+---
+- scrollUntilVisible:
+    element: "^Add exercise$"
+    centerElement: true
+    timeout: 20000
+- tapOn:
+    text: "^Add exercise$"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000

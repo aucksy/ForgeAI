@@ -11,9 +11,10 @@
  * "Finish workout" saves; "Keep going", ×, back or a tap outside closes it and changes nothing.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { GhostButton, PrimaryButton, Sheet } from '@/components/ui';
+import { buttonLabel } from '@/tracker/lib/narrowWindow';
 import { color, radius, space, type } from '@/theme/tokens';
 
 import {
@@ -179,6 +180,10 @@ export function FinishSheet({
   // The duration that will be saved: paused time left out (as the store saves it).
   const durationMs = activeMs(startedAt, pause, endedAt ?? openedAt);
   const nothing = overview.sets === 0;
+  // R-705 (19g): one line in a narrow window ("Finish"), the long words spoken.
+  const [footW, setFootW] = useState(0);
+  const { fontScale } = useWindowDimensions();
+  const finishLong = nothing ? 'Tick a set to finish' : 'Finish workout';
 
   return (
     <Sheet
@@ -188,9 +193,10 @@ export function FinishSheet({
       onClose={onClose}
       closeLabel="Keep going"
       footer={
-        <View style={{ gap: space.sm }}>
+        <View style={{ gap: space.sm }} onLayout={(e) => setFootW(Math.round(e.nativeEvent.layout.width))}>
           <PrimaryButton
-            label={nothing ? 'Tick a set to finish' : 'Finish workout'}
+            label={buttonLabel(finishLong, footW, fontScale)}
+            accessibilityLabel={finishLong}
             icon="check"
             loading={saving}
             disabled={nothing || saving}

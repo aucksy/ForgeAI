@@ -9,7 +9,7 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { useFocusEffect, useIsFocused, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { BackHandler, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import type { ScrollView as ScrollViewType } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,7 +27,8 @@ import { EasyWeekNote } from '@/tracker/components/EasyWeekNote';
 import { WatchStartCard } from '@/tracker/components/WatchStartCard';
 import { ElapsedClock } from '@/tracker/components/ElapsedClock';
 import { LiveTotal } from '@/tracker/components/LiveTotal';
-import { liveTotalDateISO } from '@/tracker/services/liveTotal';
+import { liveTotalDateISO, liveTotalShowsFor } from '@/tracker/services/liveTotal';
+import { buttonLabel } from '@/tracker/lib/narrowWindow';
 import { EntryBar, useEntryBar } from '@/tracker/components/EntryBar';
 import { DragList, type DragWrap } from '@/tracker/components/DragList';
 import { ExerciseLogCard } from '@/tracker/components/ExerciseLogCard';
@@ -266,6 +267,9 @@ export default function ActiveWorkoutScreen() {
   // go without moving dropped it elsewhere. A blank spacer above (`padTop`) and below (`padBottom`)
   // the list while a card is held lets the scroll reach it, so the card sits on its slot.
   const [dragPad, setDragPad] = useState({ top: 0, bottom: 0 });
+  // R-705 (19g): the bottom bar's measured width, so Finish keeps one line in a narrow window.
+  const [barW, setBarW] = useState(0);
+  const { fontScale } = useWindowDimensions();
   const viewH = useRef(0);
   const fixLift = useCallback(() => {
     const l = lift.current;
@@ -386,6 +390,9 @@ export default function ActiveWorkoutScreen() {
   // Correcting the past: an edit of a saved workout, or a past workout being logged.
   const isEditing = isCorrecting({ editingSessionId, pastLog });
   const leftOut = isEditing ? editLeftOutText(untickedSavedCounts(exercises)) : null;
+  // R-705 (19c): the running total shows under the clock (a working set is ticked), so the clock drops its caption.
+  const totalShown = useMemo(() => liveTotalShowsFor(exercises, isEditing), [exercises, isEditing]);
+  const primaryLong = isEditing ? (pastLog ? 'Save workout' : 'Save changes') : 'Finish workout';
 
   // Distinct superset groups in this workout (for the per-card chooser). Memoised on a
   // primitive key, NOT on `exercises`: the store replaces that array on every keystroke,
@@ -594,29 +601,32 @@ export default function ActiveWorkoutScreen() {
           marginBottom: space.md,
         }}
       >
-        {isEditing ? (
-          // Phase 7: one way to leave — the back arrow (it asks before throwing edits away); an × never deletes.
-          <IconButton icon="chevron-left" onPress={onDiscard} accessibilityLabel="Go back" />
-        ) : (
-          <Pressable
-            onPress={() => goBack(router, '/workout')}
-            hitSlop={6}
-            accessibilityRole="button"
-            accessibilityLabel="Minimise workout. It keeps running."
-            style={{
-              width: 42,
-              height: 42,
-              borderRadius: radius.pill,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: color.surfaceRaised,
-              borderWidth: 1,
-              borderColor: color.border,
-            }}
-          >
-            <Glyph name="chevron-down" size={22} color={color.ink} />
-          </Pressable>
-        )}
+        {/* R-705 (19g): the side buttons never shrink; in a narrow window the clock gives way. */}
+        <View style={{ flexShrink: 0 }}>
+          {isEditing ? (
+            // Phase 7: one way to leave — the back arrow (it asks before throwing edits away); an × never deletes.
+            <IconButton icon="chevron-left" onPress={onDiscard} accessibilityLabel="Go back" />
+          ) : (
+            <Pressable
+              onPress={() => goBack(router, '/workout')}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel="Minimise workout. It keeps running."
+              style={{
+                width: 42,
+                height: 42,
+                borderRadius: radius.pill,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: color.surfaceRaised,
+                borderWidth: 1,
+                borderColor: color.border,
+              }}
+            >
+              <Glyph name="chevron-down" size={22} color={color.ink} />
+            </Pressable>
+          )}
+        </View>
         {/* Owns its own 1 Hz tick — the rest of this tree no longer re-renders per second. */}
         {isEditing ? (
           // v0.28.1: an old workout being edited has no running clock (it counted from its start, days ago).
@@ -624,11 +634,14 @@ export default function ActiveWorkoutScreen() {
             {pastLog ? 'PAST WORKOUT' : 'EDITING'}
           </Text>
         ) : (
-          <ElapsedClock startedAt={startedAt} pause={pause} onPress={() => setTimerMenu(true)} />
+          // R-705 (19c): its caption steps aside once the running total shows under it.
+          <ElapsedClock startedAt={startedAt} pause={pause} onPress={() => setTimerMenu(true)} caption={!totalShown} />
         )}
         {/* LW-02: no second ✓ up here — the one Finish button sits at the bottom. Keeps the clock centred.
             R-149: the feedback button lives in that 42 dp slot here (clear of ticks, rest timer, Finish). */}
-        <FeedbackHeaderButton screen="session/active" />
+        <View style={{ flexShrink: 0 }}>
+          <FeedbackHeaderButton screen="session/active" />
+        </View>
       </View>
       {/* R-688 (F225): the running total, as Hevy (kg lifted and sets of the working sets Save keeps). */}
       <LiveTotal exercises={exercises} dateISO={liveTotalDateISO(startedAt ?? Date.now(), editDateISO)} correcting={isEditing} />
@@ -792,7 +805,10 @@ export default function ActiveWorkoutScreen() {
 
         {/* rest timer · undo · finish (the entry bar while typing in a set) */}
         {/* With the keyboard open the screen already ends at its top: no room for the nav bar. */}
-        <View style={{ paddingTop: space.md, paddingBottom: entry ? space.sm : Math.max(insets.bottom, space.md) }}>
+        <View
+          onLayout={(e) => setBarW(Math.round(e.nativeEvent.layout.width))}
+          style={{ paddingTop: space.md, paddingBottom: entry ? space.sm : Math.max(insets.bottom, space.md) }}
+        >
           <RestTimerBar />
           {lastDeleted ? (
             <View
@@ -841,7 +857,9 @@ export default function ActiveWorkoutScreen() {
             <EntryBar model={entry} />
           ) : canFinish || committing ? (
             <PrimaryButton
-              label={isEditing ? (pastLog ? 'Save workout' : 'Save changes') : 'Finish workout'}
+              // R-705 (19g): "Finish" when "Finish workout" cannot fit one line (a narrow window); the long words are spoken.
+              label={buttonLabel(primaryLong, barW, fontScale)}
+              accessibilityLabel={primaryLong}
               icon="check"
               loading={committing}
               disabled={committing}

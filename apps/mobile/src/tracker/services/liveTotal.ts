@@ -102,6 +102,14 @@ export function liveTotalShown(t: LiveTotal): boolean {
   return t.sets > 0;
 }
 
+/**
+ * R-705 (19c): whether the line shows for these cards, before their saved settings are read (the set count does
+ * not depend on them). The workout screen drops the clock's "WORKOUT DURATION" caption once it does. PURE.
+ */
+export function liveTotalShowsFor(cards: readonly DraftExercise[], correcting: boolean): boolean {
+  return liveTotalShown(liveTotal(cards, new Map(), null, { correcting }));
+}
+
 /** What a screen reader says: "This workout so far: 1,470 kg lifted, 3 sets". PURE. */
 export function liveTotalA11y(t: LiveTotal, u: UnitSystem): string {
   return `This workout so far: ${liveTotalText(t, u).replace(' · ', ', ')}`;
