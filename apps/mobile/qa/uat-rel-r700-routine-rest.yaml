@@ -64,6 +64,8 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: '^Rest timer 2:30\. Change$'
+# The open workout covers the tab bar: minimise it first (its top-left chevron), then throw it away.
+- tapOn: "Minimise workout. It keeps running."
 - runFlow: sub-workout-fresh.yaml
 # ---------------------------------------------------------------- 2. a new routine with Leg Extension
 - runFlow:
