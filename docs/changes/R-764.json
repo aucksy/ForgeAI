@@ -73,34 +73,34 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Commits fbcc78eea (build), 2380d6cf0 (G5 review fixes), acf9fba70 (late Done words), 1688d2381 (test mock fix), all inside the file boundary. Cloud CI run 46510449052 on 1688d2381: mobile typecheck and unit tests (UTC, Asia/Kolkata, America/New_York) green (d46Outbox.test.ts and restDone.test.ts flipped from it.fails to it, so they failed before and pass now). My first push 9d5a72762 broke typecheck (restDone.test.ts TS2322), fixed in fbcc78eea; run 46508787385 (acf9fba70) had my two test files red (the react-native mock hid the storage mock; old words), fixed in 1688d2381.",
       "checks": {
-        "iphone_build": ""
+        "iphone_build": "iPhone simulator run 46509113734 (ios.yml on main at acf9fba70; the later commit changes only tests): queued behind another macOS run when this card was written, result not yet read. Not yet owed as a gate (switch.json has no iphone_runs), recorded as the tag check asks."
       }
     },
     "G5_review": {
       "done": false,
-      "evidence": "",
+      "evidence": "Code: fresh code-review helper on fbcc78eea, A 0, B 2, C 4. Fixed in 2380d6cf0: B catch-up job asked for 30 min and could slow gym notices (now 15, same as them); B backup gym-reply pop-up could use a stale offline count and pop twice (now only a real server answer); C late tap on an ended workout stays quiet; C outbox timer plans only from kinds this build sends; C Health removal dropped once access is gone, waits while Health Connect is unavailable. Kept: restored leave note words match the shipped line. Owed: the screen pictures and feel review (no phone run of the new notes yet).",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
-        "iphone_pictures": ""
+        "pictures": "Owed: no real-workout picture run yet for the late Done note under a set row and the restored leave note on the Gym tab.",
+        "screen_facts": "Owed with the pictures.",
+        "feel_review": "Owed with the pictures (one fresh-eyes-screens reviewer; the screens are not new).",
+        "words": "member-words pass, 1 Dec 2026: late Done note rewritten as a full sentence (\"This set wasn't saved from the notification. Tick it here.\", acf9fba70); leave note kept as the shipped leavePendingText line; gym reply pop-up: title is the gym name, body \"Your gym replied to your message. Tap to read it.\" Gemini not used (owner did not ask).",
+        "iphone_pictures": "Not owed yet (no iphone_runs switch); the two notes are shared code and appear on iPhone too."
       }
     },
     "G6_proven": {
       "done": false,
-      "evidence": "",
+      "evidence": "Tests that failed before and pass now, in CI run 46510449052: test/lib/d46Outbox.test.ts (outbox waits, floors, one lock, kill mid-send, 8-try limit, Health merge, rating outcome, records rebuild, restored leave note, talk pop-up plan, catch-up rule, cloud wake, gym re-ask) and test/tracker/restDone.test.ts (late Done 10 min to 3 h). Owed: a driven phone run (the background job firing with the app closed, a lost push, offline then online).",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
-        "paired": "",
-        "iphone_flows": "",
-        "iphone_life_events": ""
+        "life_events": "Owed: app killed, offline then online, background and back on the workout screen and Gym tab.",
+        "regression_30d": "Owed with the phone run.",
+        "untested_neighbours": "Owed with the phone run.",
+        "new_person": "N/A: touches has no links.",
+        "paired": "N/A: touches has no watch; the watch-logged late tap stays silent (later card).",
+        "iphone_flows": "Not owed yet (no iphone_runs switch).",
+        "iphone_life_events": "Not owed yet (no iphone_runs switch)."
       }
     },
     "G7_delivered": {
@@ -136,6 +136,20 @@
       "A": 0,
       "B": 0,
       "C": 0
+    },
+    {
+      "at": "2026-12-01T16:30+05:30",
+      "gate": "G4",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    {
+      "at": "2026-12-01T16:30+05:30",
+      "gate": "G5",
+      "A": 0,
+      "B": 2,
+      "C": 4
     }
   ],
   "escapes": [],
