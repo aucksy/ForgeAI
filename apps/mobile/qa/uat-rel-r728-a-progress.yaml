@@ -119,3 +119,36 @@ appId: com.mettleup.app
       FIND: 'After, 1 Oct 2026\. Tap to pick another photo'
 - assertNotVisible: 'Before, 1 Oct 2026.*'
 - takeScreenshot: rel-r728-05-repick-older-stays-before
+# ---------------------------------------------------------------- life events (change-360 G6)
+# Home and back: the sheet keeps the pair the member picked, older still Before.
+- pressKey: Home
+- launchApp:
+    stopApp: false
+- tapOn:
+    text: "Wait"
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Before, 1 Aug 2026\. Tap to pick another photo'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'After, 1 Oct 2026\. Tap to pick another photo'
+- takeScreenshot: rel-r728-07-home-and-back-pair-kept
+# The app killed and opened again: Charts still says why the score fell, from the saved history.
+- launchApp:
+    stopApp: true
+- tapOn:
+    text: "Wait"
+    optional: true
+- runFlow:
+    file: sub-progress-row.yaml
+    env:
+      ROW: "Charts"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Down from \d+ at the end of \w+: Deadlift is now part of the score, and body weight went up from 80 kg to 84 kg\.'
+- takeScreenshot: rel-r728-08-killed-and-reopened-why-line
+- back
