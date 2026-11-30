@@ -136,6 +136,8 @@ snap() { shot "$1"; tree "$1"; state "$1"; log "picture $1"; }
 # tapw <step> <regex>: tap the first button whose words match (any case). "no words" = a button with no words.
 # DONE_RE: the Done tick. Before R-674 it had no words; since R-674 it is read out as "Done" ("Next" as an arrow).
 DONE_RE='^done$|^next$|no words'
+# REPS_RE: the reps box. Before R-674 its words were "8"; since R-674 "8 reps 8" (spoken name, then the number).
+REPS_RE='^1?[0-9]( reps 1?[0-9])?$'
 tapw() {
   tree _now || return 1
   local xy
@@ -371,7 +373,7 @@ tapw b2 "$DONE_RE" && { sleep 1; snap b2-done-1s; sleep 5; snap b2-effort-untouc
 warm_set; ENDS_IN=0; load b3
 snap b3-warm-up
 tapw b3 'kg' && { sleep 1; snap b3-weight-tapped; crown 3; sleep 1; snap b3-weight-crown-up3; }
-tapw b3 '^1?[0-9]( reps)?$' && { sleep 1; snap b3-reps-tapped; crown -2; sleep 1; snap b3-reps-crown-down2; }
+tapw b3 "$REPS_RE" && { sleep 1; snap b3-reps-tapped; crown -2; sleep 1; snap b3-reps-crown-down2; }
 sleep 4
 snap b3-after-change-4s
 tapw b3 "$DONE_RE" && { sleep 1; snap b3-done-1s; sleep 5; snap b3-done-6s; sleep 8; snap b3-done-14s; }
@@ -430,11 +432,18 @@ adb logcat -d > "$OUT/logcat-part-b.txt" 2>/dev/null || true
 adb logcat -c || true
 # ---------------- Part C (R-674 / R-689 G6) ----------------
 log "Part C"
+log "C0 a fresh set, no tap: the crown changes the reps (the reps box starts picked)"
+main_set; ENDS_IN=0; load c0
+snap c0-start
+crown -1
+sleep 1
+snap c0-crown-no-tap
+
 log "C1 the crown pick after a wait (before R-674 the pick let go after 3 s)"
 main_set; ENDS_IN=0; load c1
 snap c1-start
 tapw c1 'kg' && { sleep 1; snap c1-weight-tapped; sleep 6; crown 2; sleep 1; snap c1-weight-crown-up2-after-7s; }
-tapw c1 '^1?[0-9]( reps)?$' && { sleep 1; snap c1-reps-tapped; sleep 6; crown -1; sleep 1; snap c1-reps-crown-down1-after-7s; }
+tapw c1 "$REPS_RE" && { sleep 1; snap c1-reps-tapped; sleep 6; crown -1; sleep 1; snap c1-reps-crown-down1-after-7s; }
 
 log "C2 the screen dims for 2 minutes with the weight box picked, then comes back"
 main_set; ENDS_IN=0; load c2
