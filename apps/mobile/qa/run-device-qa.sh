@@ -2449,6 +2449,12 @@ part_u704() {
     sleep 5; feel_shot r704-pinned
     python3 "$QA_DIR/r704_checks.py" clear "$(feel_tree r704-pinned)" "Type a name|Save exercise" >> "$OUT/u704-checks.txt" 2>&1 || rc=1
     adb shell input keyevent 4 >/dev/null 2>&1 || true; sleep 2
+    # Phone run 46349278259: the button is placed in the space it really draws in (it sat 72 dp too high). On
+    # the Workout tab, with the demo loaded, it must stay clear of the tab bar and the demo strip.
+    adb shell am start -W -a android.intent.action.VIEW -d "mettleup://workout" com.mettleup.app >/dev/null 2>&1 || true
+    sleep 5; feel_shot r704-tab
+    python3 "$QA_DIR/r704_checks.py" bubble "${dpi:-unread}" "$(feel_tree r704-tab)" >> "$OUT/u704-checks.txt" 2>&1 || rc=1
+    python3 "$QA_DIR/r704_checks.py" clear "$(feel_tree r704-tab)" "Workout|Gym|Profile|Demo data|Remove" >> "$OUT/u704-checks.txt" 2>&1 || rc=1
   else
     rc=1
   fi
@@ -2469,7 +2475,7 @@ part_u704() {
   adb shell wm set-ignore-orientation-request false >/dev/null 2>&1 || true
   adb shell settings put system accelerometer_rotation "${rot:-1}" >/dev/null 2>&1 || true
   sed 's/^/[u704] /' "$OUT/u704-checks.txt" 2>/dev/null | tee -a "$OUT/timeline.txt"
-  for t in look look-sideways look-after pinned intro intro-sideways intro-after; do
+  for t in look look-sideways look-after pinned tab intro intro-sideways intro-after; do
     cp "$OUT/feel/r704-$t.png" "$OUT/uat-release/rel-704-shell-$t.png" 2>/dev/null || true
   done
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-704-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-704-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done

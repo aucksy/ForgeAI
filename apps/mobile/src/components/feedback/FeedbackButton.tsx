@@ -18,7 +18,7 @@
 import Constants from 'expo-constants';
 import { usePathname } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, AppState, PanResponder, Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { Animated, AppState, PanResponder, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FeedbackComposer } from '@/components/feedback/FeedbackComposer';
@@ -51,7 +51,13 @@ import { color, radius, shadow, space, type } from '@/theme/tokens';
 export function FeedbackButtonHost() {
   const pathname = usePathname();
   const kb = useKeyboardFrame();
-  const { width, height } = useWindowDimensions();
+  const win = useWindowDimensions();
+  // R-704 phone run 46349278259: on Android the window size leaves out the status bar and the bottom bar
+  // (72 dp on the test phone) while the app draws edge to edge, so the button sat 72 dp too high. The
+  // layer below measures the space the button really moves in; the window size is used until it has.
+  const [box, setBox] = useState<{ width: number; height: number } | null>(null);
+  const width = box?.width ?? win.width;
+  const height = box?.height ?? win.height;
   const insets = useSafeAreaInsets();
   const loaded = useFeedbackButton((s) => s.loaded);
   const enabled = useFeedbackButton((s) => s.enabled);
@@ -90,6 +96,14 @@ export function FeedbackButtonHost() {
 
   return (
     <>
+      <View
+        pointerEvents="none"
+        style={StyleSheet.absoluteFill}
+        onLayout={(e) => {
+          const { width: w, height: h } = e.nativeEvent.layout;
+          if (w > 0 && h > 0 && (w !== box?.width || h !== box?.height)) setBox({ width: w, height: h });
+        }}
+      />
       {shows ? (
         <FloatingButton room={room} spot={spot} unread={unread} onTap={() => useFeedbackButton.getState().open(feedbackScreenName(pathname))} />
       ) : null}

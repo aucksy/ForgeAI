@@ -130,4 +130,13 @@ describe('R-704 P6: the whole chat bubble, in the bottom right corner', () => {
     expect(bubble.spotToXY(spot, room).y).toBe(maxY);
     expect(any(bubble).PEEK).toBeUndefined();
   });
+  // Phone run 46349278259: the Android window size leaves out the status and bottom bars (72 dp), so a
+  // button placed from it sat 72 dp above its spot. The host measures the space it really draws in.
+  it('S: the button is placed in the measured space it draws in, not the window size', () => {
+    const src = code('components/feedback/FeedbackButton.tsx');
+    expect(src).toMatch(/style=\{StyleSheet\.absoluteFill\}\s*onLayout=/);
+    expect(src).toMatch(/const height = box\?\.height \?\? win\.height;/);
+    expect(src).toMatch(/const width = box\?\.width \?\? win\.width;/);
+    expect(src).not.toMatch(/const \{ width, height \} = useWindowDimensions\(\)/);
+  });
 });
