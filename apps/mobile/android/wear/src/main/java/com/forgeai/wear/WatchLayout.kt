@@ -21,6 +21,8 @@ enum class WatchScreenKind {
   REST_TIMER,
   REST_IS_OVER,
   BETWEEN_RESTS,
+  /** R-723: the one-time "New on your watch" card after the watch app updates ([WatchNews]). Tests first: not chosen yet. */
+  WHATS_NEW,
 }
 
 /** The hand-off's "Screen choice", in its order. */
@@ -34,6 +36,7 @@ object ScreenSelector {
     restOver: Boolean,
     phoneAppMissing: Boolean = false,
     saved: Boolean = false,
+    news: Boolean = false,
   ): WatchScreenKind = when {
     // 1. Unasked permissions: heart rate first, then alerts.
     askHeartRate -> WatchScreenKind.PERMISSION_HEART_RATE
@@ -63,6 +66,7 @@ object ScreenSelector {
     phoneConnected: Boolean,
     phoneAppMissing: Boolean = false,
     now: Long = 0L,
+    news: Boolean = false,
   ): WatchScreenKind = select(
     askHeartRate = askHeartRate,
     askAlerts = askAlerts,
@@ -72,6 +76,7 @@ object ScreenSelector {
     restOver = snap.overAt > 0L,
     phoneAppMissing = phoneAppMissing,
     saved = WorkoutSaved.showing(snap.savedAt, now),
+    news = news,
   )
 }
 

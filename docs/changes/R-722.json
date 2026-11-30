@@ -1,0 +1,120 @@
+{
+  "id": "R-722",
+  "framework": 3,
+  "title": "Release notes: up to 5 picked lines plus an optional 6th line \"Stability improvements.\" from a flag; every place that shows or caps the lines agrees (update pop-up, Workout card, Settings What's new, whats-new.json, our own feed, Play)",
+  "lane": "standard",
+  "family": "The number of What's new lines is capped separately in each place (update pop-up 3, whats-new.json 3, our feed 5, Play 500 letters, the Workout card and Settings uncapped) and nothing checks the count, so a release could show different lists in different places and a 7th hand-typed line would pass",
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "shared",
+    "why": "whatsNew.ts and appUpdate.ts are shared phone code: the iPhone update pop-up, Workout card and Settings What's new show the same lines; no platform branch is touched",
+    "parity": "",
+    "real_iphone": [
+      "none: the change is a list of text lines in shared screens; the simulator pictures prove it"
+    ]
+  },
+  "findings": [],
+  "approved_by": "Standard lane: no owner yes needed (change-360, 29 Nov 2026). Owner's yes to build F300 and F301: \"Yes build both\", 30 Nov 2026 (relayed by the coordinator).",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/lib/whatsNew.ts (the rule comment, the stability flag, STABILITY_LINE; no text of 0.81.0 or older changes)",
+    "apps/mobile/src/lib/appUpdate.ts (NEWS_MAX and its comments)",
+    "apps/mobile/src/components/UpdatePrompt.tsx (comments only, if a count is named)",
+    "apps/mobile/test/lib/r722ReleaseNotes.test.ts (new) and tests that pin NEWS_MAX or the 3-line cap",
+    "scripts/ci/play_upload.py (whats_new_lines adds the stability line), scripts/ci/whats_new_json.py (MAX_LINES), scripts/ci/test_whats_new_json.py, scripts/ci/test_play_scripts.py",
+    "scripts/ci/release_notes_check.py and scripts/ci/test_release_notes_check.py (shared with R-723)",
+    "deploy/panel/whatsNewFeed.js and deploy/panel/whatsNewFeed.test.mjs (5 -> 6)",
+    ".github/workflows/ci.yml (run the release-notes Python tests), .github/workflows/release-apk.yml (the release-notes check)",
+    "docs/changes/R-722.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Searched git grep 'whats-new.json|whats_new_json|NEWS_MAX|slice(0, 5)|MAX_LINES|NOTES_LIMIT' and every reader of WHATS_NEW_LOG / WHATS_NEW (grep WHATS_NEW_LOG in apps/mobile/src, apps/dashboard, deploy, scripts). Siblings: (1) update pop-up UpdatePrompt via appUpdate.ts NEWS_MAX = 3 (cut to 3); (2) scripts/ci/whats_new_json.py MAX_LINES = 3 (the release file, cut to 3); (3) deploy/panel/whatsNewFeed.js cleanNews slice(0, 5) (our own server's copy, cut to 5); (4) scripts/ci/play_upload.py release_notes: whole lines within 500 letters (keeps what fits, silently drops the rest); (5) Workout tab WhatsNewCard and Settings What's new WhatsNewList: no cap, show every line; (6) phone watch pop-up watchNews WATCH_NEWS_MAX = 3 (watch lines only, a different list: R-723 owns it, kept); (7) admin panel apps/dashboard ADMIN_NEWS: caps the number of updates (newsToShow max = SHOWN_UPDATES), not lines per update: a sibling by name only, unchanged. iPhone: siblings 1, 5 are shared code (same on iPhone); 2-4 are server or Play only. Cause removed: one source (WHATS_NEW_LOG) with a 5-line rule and a stability flag; every cap moves to 6. Family guard: test r722ReleaseNotes.test.ts + scripts/ci/test_release_notes_check.py + the release check in release-apk.yml."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Standard lane: the [F] answers below. Rule written as a comment at the top of WHATS_NEW_LOG (owner note release-notes-top-5-he-reviews, 30 Nov 2026). 0.81.0 (7 lines, a draft) is not edited: the release check stops its release until the owner's reviewed top 5 are in.",
+      "checks": {
+        "moment": "A member just updated the app (or opens Play's update page): one glance at a short list, standing anywhere, 10-20 seconds; then the Workout tab card once; Settings What's new to read again later",
+        "picture": "Today: update pop-up shows the first 3 lines, Workout card and Settings show all 7 of 0.81.0, Play shows what fits 500 letters. After: every place shows the same up to 5 picked lines, plus 'Stability improvements.' last when the entry has stability: true. Pictures: the release's update-proof run and qa-journeys update screens",
+        "leader": "not owed: touches has no workout_flow"
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Standard lane: G2 is not owed (Full only)"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Tests first, pushed expected-to-fail (it.fails / @unittest.expectedFailure / node:test assert.throws), each turned plain by the build: apps/mobile/test/lib/r722ReleaseNotes.test.ts (6th hand line fails, hand-typed 'Stability improvements.' fails, the flag adds it last once, NEWS_MAX 6 and the update pop-up keeps 6, the line-choice rule above WHATS_NEW_LOG; versions newer than 0.81.0 keep the rule: plain); scripts/ci/test_release_notes_check.py (Count: 5 pass, 6 fail, 5+flag pass and read 6, hand-typed stability fails, no lines fail; Play: whole lines within 500; RealFile); scripts/ci/test_whats_new_json.py R722SixLines (whats-new.json and our feed keep 5+1); scripts/ci/test_play_scripts.py R722StabilityFlag (Play reads the flag, only for its version); deploy/panel/whatsNewFeed.test.mjs (cleanNews keeps 6, wrapped in assert.throws). Local: python unittest 19 + 2 expected failures, node --test 7 pass.",
+      "checks": {
+        "examples": "not owed: touches has no numbers",
+        "item_kinds": "not owed: touches has no watch",
+        "platform_sides": "not owed: iPhone tag shared, no platform branch touched"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "not owed: touches has no links",
+        "paired": "not owed: touches has no watch",
+        "iphone_flows": "not owed: iPhone tag shared",
+        "iphone_life_events": "not owed: iPhone tag shared"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "at": "2026-11-30",
+      "gate": "G0+G1",
+      "A": 0,
+      "B": 0,
+      "C": 1,
+      "note": "7 siblings found; ADMIN_NEWS caps updates, not lines (C: unchanged); our feed's cap needs a hand deploy of deploy/panel before the release"
+    },
+    {
+      "at": "2026-11-30",
+      "gate": "G3",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "tests first, expected-to-fail; stubs in whatsNew.ts"
+    }
+  ],
+  "escapes": []
+}

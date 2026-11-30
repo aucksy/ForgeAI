@@ -1,0 +1,128 @@
+{
+  "id": "R-723",
+  "framework": 3,
+  "title": "The watch says what is new after it updates: a one-time 'New on your watch' card (up to 2 lines, one tap closes it), a release check that stops a release when the watch changed but no What's new line says so, and the phone's watch pop-up says 'Your watch is updated' once it sees the new version",
+  "lane": "full",
+  "family": "Watch changes reach members silently: the watch itself never shows what is new, nothing makes a release that changed the watch carry a watch line, and the phone's watch pop-up keeps saying 'Check your watch' after the watch has already updated",
+  "touches": [
+    "screen",
+    "words",
+    "watch"
+  ],
+  "iphone": {
+    "machine_tag": "redo",
+    "tag": "redo",
+    "why": "apps/mobile/android/wear (Wear OS watch app) and the phone's watch pop-up (Android only: it reads the Wear OS Data Layer) are Android-only code; the release check is CI only",
+    "parity": "docs/ios/PARITY.yaml watch-app (ios: todo) gains the one-time 'New on your watch' card in its reason, for the Apple Watch app; watch-link-phone-side (ios: todo) covers the phone's 'Your watch is updated' step. Not on iPhone today: there is no Apple Watch app yet",
+    "real_iphone": [
+      "none: no iPhone code changes; the Apple Watch app does not exist yet (PARITY watch-app todo)"
+    ]
+  },
+  "findings": [],
+  "approved_by": "Full lane: no owner yes needed (change-360, 29 Nov 2026). Owner's yes to build F300 and F301: \"Yes build both\", 30 Nov 2026 (relayed by the coordinator).",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchNews.kt (new), WatchLayout.kt (WHATS_NEW screen kind), WatchScreens.kt (WhatsNewScreen, WatchCopy words), MainActivity.kt (decide once, mark seen)",
+    "apps/mobile/android/wear/src/main/res/values/watch_news.xml (new, empty by default; the release build writes it)",
+    "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchNewsTest.kt (new), WatchScreensRenderTest.kt, WatchLayoutTest.kt (if it pins the screen list)",
+    "apps/mobile/src/tracker/services/watchUpdateCard.ts (the 'updated' step and its words), apps/mobile/src/components/WatchUpdatePrompt.tsx (re-read the watch after Update on watch)",
+    "apps/mobile/test/tracker/r723WatchNews.test.ts (new) and tests that pin CardStep or WATCH_UPDATE_WORDS",
+    "scripts/ci/watch_news.py, scripts/ci/test_watch_news.py, scripts/ci/release_notes_check.py, scripts/ci/test_release_notes_check.py (new)",
+    ".github/workflows/release-apk.yml (the check in phone-gate, the watch_news step before the watch build), .github/workflows/ci.yml (run the new Python tests)",
+    "docs/designs/R-723.md, docs/changes/R-723.json, docs/ios/PARITY.yaml (watch-app reason line)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Searched: grep 'watchNews|WATCH_NEWS_MAX|watchLine|WatchVersion.publish|MY_PACKAGE_REPLACED|firstInstallTime|lastUpdateTime' in apps/mobile/src and apps/mobile/android/wear; every ScreenSelector kind in WatchLayout.kt; every release-apk.yml / ci.yml step that reads whatsNew.ts. Siblings: (1) the watch shows nothing after an update (WatchScreens.kt has no news screen; MainActivity keeps no seen version); (2) no check ties a watch code change to a watch line (release-apk.yml phone-gate runs phone_gate.py and card_check.py only; 0.81.0's draft has no watch line although apps/mobile/android/wear changed since v0.80.0); (3) the phone's watch pop-up reads the watch once per open and, after 'Update on watch', stays on 'Check your watch' until Got it (WatchUpdatePrompt.tsx check() runs on open, retries only for away/unknown); (4) the phone's watch pop-up list watchNews (watchUpdateCard.ts, WATCH_NEWS_MAX 3, same watchLine rule): kept, it is the phone's list; (5) the phone's own What's new card and update pop-up (R-722). iPhone twin: none today, no Apple Watch app (PARITY watch-app, watch-link-phone-side: todo); the card is named there for the Apple Watch app. Family guard: release_notes_check.py (release) + watch_news.py tests + WatchNewsTest + r723WatchNews.test.ts."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-723.md (sections 1-13, plan, file boundary). Lines generated into the watch build from WHATS_NEW_LOG (watch_news.py -> res/values/watch_news.xml, empty in the repo); not sent from the phone (works with no phone or an older phone; pinned to the watch's own version). iPhone (group O): tag redo, no Apple Watch app; PARITY watch-app reason names this card; an iPhone member misses nothing today.",
+      "checks": {
+        "moment": "A member lifts the wrist at home or at the gym door before a workout and opens MettleUp on the watch: one glance, 3-5 seconds, maybe sweaty hands; never mid-workout (R-723.md section 3)",
+        "picture": "R-723.md section 3: the watch card sketch drawn from two real past watch lines (title, 2 lines, Got it pill) and the phone pop-up's 'Your watch is updated' step; seen by all three goldfish reviewers",
+        "leader": "not owed: touches has no workout_flow"
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "One round, three fresh reviewers (new watch screen, so the newcomer too): goldfish-critic aac6cced3e3405b8b (A6 B8 C3), goldfish-promises ace0f193c6fc70008 (A3 B5 C1), goldfish-newcomer ae52f5b7f5aa88aa6 (A5 B8 C1). Every A folded into R-723.md (sections 'G2 round 1' x3) with a named test: separate phone re-read that never resets the pop-up, re-read on return to front, XML escaping, one 90-character cap with a render test, seen at 3 s or the tap, explicit no-workout guard, the tap only on the card. No money, privacy, data loss or lock-out finding: no second round. Owner decision reported: strict watch-line check vs a quiet flag."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Tests first, pushed expected-to-fail, each turned plain by the build: scripts/ci/test_watch_news.py (watch-line rule and how the watch shows it, 2 lines in order, none when no watch line, Android XML escaping, the committed file empty, main from a dry-run name, bad name = 2); scripts/ci/test_release_notes_check.py Watch (watch change with no watch line fails, with one passes, a line over 90 as shown fails, which paths count as a watch change); apps/mobile/android/wear/src/test/.../WatchNewsTest.kt (update with lines shows once, first install never, no lines no card, lines of another version never, update with nothing stored still shows, 2 lines max with blanks dropped); WatchLayoutTest (news only with no workout open, also with the phone away; never over a workout, rest, permissions or Workout saved: plain, guards now); apps/mobile/test/tracker/r723WatchNews.test.ts ('Your watch is updated' only after Update on watch and only on up-to-date, re-reads only while waiting, every 15 s for 10 min, plain words with no Try again, the re-read never resets the step; the watch-line samples shared with the Python twin: plain). The card's render test (2 lines of 90 whole at normal and largest text, every size, ambient) lands with the screen in the build (it photographs a screen that does not exist yet).",
+      "checks": {
+        "examples": "not owed: touches has no numbers",
+        "item_kinds": "not owed: no set or item data crosses phone and watch here; the only new data is the build's own lines file, whose contract (escaping, version, 2 lines) is test_watch_news.py + WatchNewsTest; WatchVersion (what the phone reads) is unchanged",
+        "platform_sides": "not owed: tag redo; no Platform.OS / Platform.select / .ios. / .android. branch is touched (the watch pop-up is mounted on Android only, unchanged)"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": "not owed: iPhone tag redo (no shared code changes)"
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "not owed: iPhone tag redo"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "not owed: touches has no links",
+        "paired": "",
+        "iphone_flows": "not owed: iPhone tag redo",
+        "iphone_life_events": "not owed: iPhone tag redo"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "at": "2026-11-30",
+      "gate": "G0",
+      "A": 0,
+      "B": 0,
+      "C": 1,
+      "note": "5 siblings; the phone's watch list (watchNews, 3 lines) is kept as the phone's list"
+    },
+    {
+      "at": "2026-11-30",
+      "gate": "G1+G2",
+      "A": 14,
+      "B": 21,
+      "C": 5,
+      "note": "critic A6 B8 C3, promises A3 B5 C1, newcomer A5 B8 C1; all A folded into the note with tests; C: unshipped tags, cleared storage, phone-side watch code, free-plan lock, quiet flag (owner)"
+    },
+    {
+      "at": "2026-11-30",
+      "gate": "G3",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "tests first, expected-to-fail; stubs in WatchNews.kt, WatchLayout.kt, watchUpdateCard.ts"
+    }
+  ],
+  "escapes": []
+}

@@ -21,6 +21,13 @@ test('cleanNews keeps a plain version and the text lines only', () => {
   assert.equal(cleanNews(null), null);
 });
 
+// R-722 tests first (expected to fail, like it.fails): the build moves the cap to 6 (5 picked lines +
+// "Stability improvements.") and turns this into a plain assert.deepEqual.
+test('cleanNews keeps up to 6 lines: 5 picked + the stability line', () => {
+  const lines = ['1', '2', '3', '4', '5', 'Stability improvements.', '7'];
+  assert.throws(() => assert.deepEqual(cleanNews({ version: '1.0.0', lines }).lines, lines.slice(0, 6)));
+});
+
 test('the API door wins when it answers', async () => {
   const seen = [];
   const f = async (url) => {

@@ -55,5 +55,25 @@ class WhatsNewJsonTest(unittest.TestCase):
         self.assertTrue(1 <= len(p["lines"]) <= 3)
 
 
+SIX = """
+export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = withStability([
+  {
+    version: '1.0.0',
+    date: '1 Dec',
+    stability: true,
+    lines: [{ text: 'One.' }, { text: 'Two.' }, { text: 'Three.' }, { text: 'Four.' }, { text: 'Five.' }],
+  },
+]);
+"""
+
+
+@unittest.expectedFailure  # Tests first (R-722): the cap moves from 3 to 6 in the build.
+class R722SixLines(unittest.TestCase):
+    def test_five_lines_and_the_stability_line_all_reach_the_feed(self):
+        self.assertEqual(
+            wn.whats_new_payload(SIX, "1.0.0")["lines"],
+            ["One.", "Two.", "Three.", "Four.", "Five.", "Stability improvements."],
+        )
+
 if __name__ == "__main__":
     unittest.main()

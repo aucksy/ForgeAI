@@ -58,10 +58,26 @@ export const WATCH_UPDATE_WORDS = {
   noWatchTitle: 'Your watch is not connected', // member-words + fresh reader
   noWatch: 'Check that Bluetooth is on, then tap Try again. Or open Play Store on your watch, search for MettleUp and tap Update.', // member-words + fresh reader
   tryAgain: 'Try again', // member-words
+  // R-723: once the phone sees every watch on its version after "Update on watch".
+  updatedTitle: 'Your watch is updated',
+  updated: 'Your watch now has the newest version of MettleUp.',
 } as const;
 
 /** What the pop-up shows: the offer, or the line after "Update on watch". */
-export type CardStep = 'offer' | 'opened' | 'fallback' | 'noWatch';
+export type CardStep = 'offer' | 'opened' | 'fallback' | 'noWatch' | 'updated';
+
+/** R-723 tests first (change-360 G3): stubs so the tests compile; the build fills them in. */
+export const REREAD_MS = 15_000;
+export const REREAD_FOR_MS = 10 * 60_000;
+export function rereadWait(_since: number, _now: number): number | null {
+  return null;
+}
+export function rereads(_step: CardStep): boolean {
+  return false;
+}
+export function stepOnReRead(step: CardStep, _state: WatchUpdateState): CardStep {
+  return step;
+}
 
 /** The step after a tap on "Update on watch". Anything but 'opened' gets the search-for-it fallback. PURE. */
 export function stepAfter(r: UpdateResult): CardStep {

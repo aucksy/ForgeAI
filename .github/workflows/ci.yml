@@ -91,6 +91,14 @@ jobs:
       # ios-release.yml, on made-up inputs (never the real key). Seconds.
       - name: Apple basics scripts
         run: python3 -m unittest discover -s scripts/ci -p 'test_apple_basics.py'
+      # R-722 / R-723 (30 Nov 2026): the release-notes rules (5 lines + the stability flag, Play's 500, a watch
+      # line when the watch changed), the watch's own news lines, and the feed / Play line caps. Seconds.
+      - name: Release notes scripts
+        run: |
+          python3 -m unittest discover -s scripts/ci -p 'test_release_notes_check.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_watch_news.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_whats_new_json.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_play_scripts.py'
       # R-339 (5 Nov 2026, docs/ios/RESEARCH.md E6): every Android-only piece (native function,
       # permission, plugin, Gradle library, Android switch in TS, the Wear app) needs its iPhone twin
       # or a line in docs/ios/PARITY.yaml saying what iPhone does instead. Seconds; pyyaml is above.

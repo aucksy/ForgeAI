@@ -35,6 +35,28 @@ class WatchLayoutTest {
     assertEquals(WatchScreenKind.NOTHING_OPEN, ScreenSelector.select(closed, false, false, true))
   }
 
+  // R-723 tests first (G3): expected to fail until the build picks WHATS_NEW.
+  @Test(expected = AssertionError::class)
+  fun newsShowsOnlyWithNoWorkoutOpenEvenWithThePhoneAway() {
+    val closed = WatchState.Snapshot(null, false, "")
+    assertEquals(WatchScreenKind.WHATS_NEW, ScreenSelector.select(closed, false, false, true, news = true))
+    assertEquals(WatchScreenKind.WHATS_NEW, ScreenSelector.select(closed, false, false, false, news = true))
+    assertEquals(WatchScreenKind.WHATS_NEW, ScreenSelector.select(closed, false, false, true, phoneAppMissing = true, news = true))
+  }
+
+  @Test
+  fun newsNeverCoversAWorkoutARestPermissionsOrWorkoutSaved() {
+    // Never during a workout (owner, 30 Nov 2026): the news waits for the next time no workout is open.
+    assertEquals(WatchScreenKind.BETWEEN_RESTS, ScreenSelector.select(open, false, false, true, news = true))
+    assertEquals(WatchScreenKind.REST_TIMER, ScreenSelector.select(open.copy(rest = rest), false, false, true, news = true))
+    assertEquals(WatchScreenKind.REST_IS_OVER, ScreenSelector.select(open.copy(overAt = 5L), false, false, true, news = true))
+    assertEquals(WatchScreenKind.PERMISSION_HEART_RATE, ScreenSelector.select(open, true, true, true, news = true))
+    assertEquals(WatchScreenKind.PERMISSION_ALERTS, ScreenSelector.select(WatchState.Snapshot(null, false, ""), false, true, true, news = true))
+    val saved = WatchState.Snapshot(null, false, "", savedAt = 1_000L)
+    assertEquals(WatchScreenKind.WORKOUT_SAVED, ScreenSelector.select(saved, false, false, true, now = 2_000L, news = true))
+    assertEquals(WatchScreenKind.NOTHING_OPEN, ScreenSelector.select(WatchState.Snapshot(null, false, ""), false, false, true, news = false))
+  }
+
   @Test
   fun aRunningRestBeatsRestIsOver() {
     assertEquals(WatchScreenKind.REST_TIMER, ScreenSelector.select(open.copy(rest = rest, overAt = 5L), false, false, true))

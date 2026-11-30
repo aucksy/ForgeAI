@@ -274,6 +274,8 @@ internal fun WatchScreen(
           RestIsOverScreen(card, WatchCopy.overtime(now, snap.overAt), ambient, px, status)
         }
       WatchScreenKind.BETWEEN_RESTS -> BetweenRestsScreen(card, heart, ambient, px, status)
+      // R-723 tests first: the selector never picks it yet; the build draws the card.
+      WatchScreenKind.WHATS_NEW -> NothingOpenScreen(ambient, px)
     }
     Clock(px, if (orange) Color.Black else pal.grey)
   }

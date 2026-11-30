@@ -69,6 +69,17 @@ export interface WhatsNewEntry {
    */
   date: string;
   lines: readonly WhatsNewLine[];
+  /** R-722: adds the 6th line "Stability improvements." (never typed by hand). Tests first: built next. */
+  stability?: true;
+}
+
+/** R-722 tests first (change-360 G3): stubs so the tests compile; the build fills them in. */
+export const STABILITY_LINE = 'Stability improvements.';
+export function withStability(entries: readonly WhatsNewEntry[]): readonly WhatsNewEntry[] {
+  return entries;
+}
+export function releaseNoteProblems(_entry: WhatsNewEntry): string[] {
+  return [];
 }
 
 /**
