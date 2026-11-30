@@ -48,6 +48,10 @@ function tsxFiles(dir: string): string[] {
   return out;
 }
 
+/** Every code file under src, read once (two tests walk them; a cold disk took ~10 s). */
+let srcCache: { f: string; src: string }[] | null = null;
+const allSrc = (): { f: string; src: string }[] => (srcCache ??= tsxFiles('src').map((f) => ({ f, src: read(f) })));
+
 // ------------------------------------------------------------------ the rule, run on a model of the phone's box
 /** What the phone's box does with one key: it takes the place of what is selected (none: it goes after the text). */
 function key(text: string, sel: { start: number; end: number } | undefined, d: string): string {
@@ -125,6 +129,9 @@ describe('R-709: the rule keeps every key typed slowly', () => {
     expect(firstKeyText('', '5')).toBe('5');
     expect(firstKeyText('60', '1234')).toBe('1234'); // a paste over it, not an insertion
     expect(firstKeyText('ABC', 'ABCD')).toBe('D');
+    // A paste that starts with the old text is a paste, never a late key (code review, 30 Nov 2026).
+    expect(firstKeyText('AB', 'AB3XQ9')).toBe('AB3XQ9');
+    expect(firstKeyText('60', '60.5')).toBe('60.5');
   });
 });
 
@@ -141,9 +148,9 @@ const FAMILY: { file: string; boxes: number; what: string; plain?: number }[] = 
 
 describe('R-709: the family', () => {
   it('no file in the app passes selectTextOnFocus to a box (the guard for the whole family)', () => {
-    const users = tsxFiles('src').filter((f) => /(?<!['"])\bselectTextOnFocus\b(?!['"])/.test(code(read(f))));
-    expect(users.map((f) => relative('.', f))).toEqual([]);
-  });
+    const users = allSrc().filter(({ src }) => /(?<!['"])\bselectTextOnFocus\b(?!['"])/.test(code(src)));
+    expect(users.map(({ f }) => relative('.', f))).toEqual([]);
+  }, 60_000);
 
   for (const b of FAMILY) {
     it(`${b.file} (${b.what}) types through TapSelectInput, ${b.boxes} box(es), no other number box left`, () => {
@@ -162,7 +169,9 @@ describe('R-709: the family', () => {
     expect(box).toContain("from '@/lib/tapSelect'");
     expect(box).toMatch(/selection=\{tapSelection\(whole, (value|text)\.length\)\}/);
     expect(box).toContain('firstKeyText(');
-    for (const ev of ['onFocus=', 'onPressIn=', 'onBlur=', 'onChangeText=']) expect(box).toContain(ev);
+    for (const ev of ['onFocus=', 'onBlur=', 'onChangeText=']) expect(box).toContain(ev);
+    // A touch on the box never selects: a drag that scrolls the page from it would select what is being typed.
+    expect(box).not.toContain('onPressIn=');
     expect(box).not.toMatch(/(?<!['"])\bselectTextOnFocus\b(?!['"])/);
     expect(box).not.toMatch(/setTimeout|requestAnimationFrame/); // T76: no timers
   });
@@ -195,9 +204,8 @@ describe('R-709: part u709', () => {
     const pause = read('qa/sub-r709-pause.yaml');
     expect(pause).toContain('timeout: 1500');
     expect(pause).toContain('optional: true');
-    const src = tsxFiles('src').map((f) => read(f)).join('\n');
-    expect(src).not.toContain('R709 pause between two keys');
-  });
+    expect(allSrc().some(({ src }) => src.includes('R709 pause between two keys'))).toBe(false);
+  }, 60_000);
 
   it('the part runs every flow, the set rows at the run font and all five at font 2.0, and runs alone', () => {
     const sh = read('qa/run-device-qa.sh');

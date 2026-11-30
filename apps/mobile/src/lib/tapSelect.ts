@@ -18,14 +18,16 @@ export function tapSelection(whole: boolean, len: number): { start: number; end:
  * The text a box keeps for the FIRST key after a tap. The tap asked for the whole text to be selected;
  * if the key came before the phone applied that (the finger's touch-up put the cursor where it landed),
  * the key was inserted into the old text instead of replacing it ("60" and 8 = "608"). A first key that
- * is a plain insertion into the old text therefore keeps only what was inserted ("8"). Anything else
- * (the selection had landed and the key replaced it, a delete, a paste over it) is kept as it is.
+ * is one character inserted into the old text therefore keeps only that character ("8"). Anything else
+ * (the selection had landed and the key replaced it, a delete, a paste of more than one character, such
+ * as a gym code "AB3XQ9" over "AB") is kept as it is.
  */
 export function firstKeyText(prev: string, next: string): string {
   if (next.length <= prev.length) return next;
   let p = 0;
   while (p < prev.length && next[p] === prev[p]) p++;
   const added = next.length - prev.length;
+  if (added !== 1) return next; // a paste, not a key
   if (next.slice(p + added) !== prev.slice(p)) return next;
   return next.slice(p, p + added);
 }

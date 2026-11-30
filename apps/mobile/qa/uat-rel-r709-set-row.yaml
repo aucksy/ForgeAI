@@ -27,16 +27,17 @@ appId: com.mettleup.app
 - runFlow: sub-r709-pause.yaml
 - assertVisible: "^37$"
 - takeScreenshot: rel-709-a2-weight-37
-# ---- B. Keyboard up: the reps box of the same set, 1, pause, 2.
+# ---- B. Keyboard up: the reps box of the same set, 4, pause, 7. (Numbers no hint or earlier set shows: a check
+# of the whole screen must not pass on another box's text; code review, 30 Nov 2026.)
 - tapOn: "Dumbbell Preacher Curl set 1 reps.*"
-- inputText: " 1"
+- inputText: " 4"
 - runFlow: sub-r709-pause.yaml
-- takeScreenshot: rel-709-a3-reps-after-1
-- inputText: "2"
+- takeScreenshot: rel-709-a3-reps-after-4
+- inputText: "7"
 - runFlow: sub-r709-pause.yaml
-- assertVisible: "^12$"
+- assertVisible: "^47$"
 - assertVisible: "^37$"
-- takeScreenshot: rel-709-a4-reps-12
+- takeScreenshot: rel-709-a4-reps-47
 # ---- C. Keyboard up: tap the weight again (it has no cursor now; then again with the cursor in it), 4 2 . 5.
 - tapOn: "Dumbbell Preacher Curl set 1 weight, .*"
 - tapOn: "Dumbbell Preacher Curl set 1 weight, .*"
@@ -50,14 +51,14 @@ appId: com.mettleup.app
 - runFlow: sub-r709-pause.yaml
 - assertVisible: "^42[.]5$"
 - takeScreenshot: rel-709-a5-weight-42-5
-# ---- D. Back closes the keyboard; tap the reps box again, 1, pause, 5.
+# ---- D. Back closes the keyboard; tap the reps box again, 2, pause, 9.
 - hideKeyboard
 - tapOn: "Dumbbell Preacher Curl set 1 reps.*"
-- inputText: " 1"
+- inputText: " 2"
 - runFlow: sub-r709-pause.yaml
-- inputText: "5"
+- inputText: "9"
 - runFlow: sub-r709-pause.yaml
-- assertVisible: "^15$"
+- assertVisible: "^29$"
 - hideKeyboard
 - assertVisible: "^42[.]5$"
-- takeScreenshot: rel-709-a6-reps-15-keyboard-closed
+- takeScreenshot: rel-709-a6-reps-29-keyboard-closed

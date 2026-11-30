@@ -31,9 +31,9 @@ appId: com.mettleup.app
     index: 0
 - inputText: " 1"
 - runFlow: sub-r709-pause.yaml
-- inputText: "2"
+- inputText: "7"
 - runFlow: sub-r709-pause.yaml
-- assertVisible: "^12$"
+- assertVisible: "^17$"
 - assertVisible: "^8[.]5$"
 - hideKeyboard
-- takeScreenshot: rel-709-b3-incline-12
+- takeScreenshot: rel-709-b3-incline-17
