@@ -259,7 +259,7 @@ class MainActivity : ComponentActivity() {
       }
       // Round 4 (30 Nov 2026, code review): the screen learns the last number's age when it next redraws ([now]
       // ticks once a second bright, once a minute dim); this wakes it once the hold is over, so a number that
-      // stopped coming turns to "Finding…" after 10 s, never stays in the live colour. Round 5: timed on the
+      // stopped coming turns to "Reading…" after 10 s, never stays in the live colour. Round 5: timed on the
       // watch's clock since start-up ([HeartHold.wakeInMs]), from the last good reading.
       var heartWake by remember { mutableLongStateOf(0L) }
       val heldAt = heartHold.atMs

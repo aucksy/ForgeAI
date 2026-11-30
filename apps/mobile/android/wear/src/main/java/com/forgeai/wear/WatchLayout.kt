@@ -368,7 +368,7 @@ object WatchCopy {
   }
 
   /**
-   * The heart-rate line: [text] is "♥ 132", or words while [waiting] (no reading): "♥ Finding…" ([FINDING]),
+   * The heart-rate line: [text] is "♥ 132", or words while [waiting] (no reading): "♥ Reading…" ([SEARCHING]),
    * "♥ Check strap" ([OFF_WRIST]), or "♥ —" (bright only: the sensor is not running).
    */
   data class HeartLine(val text: String, val waiting: Boolean)
@@ -380,13 +380,29 @@ object WatchCopy {
    */
   const val OFF_WRIST = "Check strap"
 
-  /** Round 3 (both reviewers, MUST FIX: a bare "♥ —" meant nothing): the words while the sensor looks for a pulse. */
-  const val FINDING = "Finding…"
+  /**
+   * Round 3 (both reviewers, MUST FIX: a bare "♥ —" meant nothing): the words while the sensor looks for a pulse.
+   * G5 round 7 (30 Nov 2026, the main chat's pick; the owner lets Claude decide UX): "Reading…" (was "Finding…":
+   * the fresh reviewers could not tell what was being found; the watch is reading the pulse).
+   */
+  const val SEARCHING = "Reading…"
+
+  /**
+   * G5 round 7 (30 Nov 2026, the main chat's pick; round 6 wrote down that TalkBack read a held grey number like a
+   * live one): what a screen reader is given for [line]. A held number (grey, [HeartLine.waiting] with digits) is
+   * "last reading 140 beats per minute", so a member who cannot see the grey hears it is not live. null = the line's
+   * own words (a live number, "Reading…", "Check strap", the dash), unchanged.
+   */
+  fun heartSpoken(line: HeartLine): String? {
+    if (!line.waiting) return null
+    val n = line.text.removePrefix(HEART).trim()
+    return if (n.isNotEmpty() && n.all { it in '0'..'9' }) "last reading $n beats per minute" else null
+  }
 
   /**
    * Round 4 (30 Nov 2026, code review, important): how long the last number stays (grey) after the sensor stops
    * reading for a moment. Health Services sends a reading about once a second; a strap that shifts on a sweaty wrist
-   * drops it for one to a few seconds ("searching"), and the row flickered "♥ 140" / "♥ Finding…" several times a
+   * drops it for one to a few seconds ("searching"), and the row flickered "♥ 140" / "♥ Reading…" several times a
    * minute. 10 s covers those drops; a number older than that is no longer the heart rate now (it moves 20 or more
    * beats in 10 s after a set), so it is never shown.
    */
@@ -398,12 +414,12 @@ object WatchCopy {
    * or the app's own dim screen; the sensor runs dimmed only while the app holds the screen, SelfDim.measureHeart).
    * Feel reviews round 2 and 3 (30 Nov 2026, MUST FIX): words, never a bare dash and never a number left over.
    * - Reading: the live number ("♥ 132"); a number older than [HEART_HOLD_MS] is not live: as searching.
-   * - Searching (WAITING): "♥ Finding…" ([FINDING]); round 4: for [HEART_HOLD_MS] after the last number
+   * - Searching (WAITING): "♥ Reading…" ([SEARCHING], was "Finding…" before G5 round 7); round 4: for [HEART_HOLD_MS] after the last number
    *   ([bpmAgeMs], null = unknown, so no hold) the last number stays, grey (waiting), so a short drop does not flicker.
    * - Off the body (or too loose to read): "♥ Check strap" ([OFF_WRIST]) at once.
    * - Unavailable, READING with 0 or no number: bright "♥ —" grey (round 4, code review: an old number stayed in the
    *   live colour), dim no line. G5 round 6: READING whose last reading was a 0 after a good number is drawn as
-   *   searching ([shownStatus] with the [HeartHold]): the number grey for the hold, then "Finding…".
+   *   searching ([shownStatus] with the [HeartHold]): the number grey for the hold, then "Reading…".
    */
   fun heartLine(allowed: Boolean, status: HeartRate.Status, bpm: Double?, ambient: Boolean, bpmAgeMs: Long? = null): HeartLine? {
     if (!allowed || status == HeartRate.Status.NO_SENSOR) return null
@@ -415,7 +431,7 @@ object WatchCopy {
     return when {
       status == HeartRate.Status.READING && number && !stale -> HeartLine("$HEART $value", waiting = false)
       status == HeartRate.Status.WAITING && held -> HeartLine("$HEART $value", waiting = true)
-      status == HeartRate.Status.WAITING || (status == HeartRate.Status.READING && stale) -> HeartLine("$HEART $FINDING", waiting = true)
+      status == HeartRate.Status.WAITING || (status == HeartRate.Status.READING && stale) -> HeartLine("$HEART $SEARCHING", waiting = true)
       ambient -> null
       else -> HeartLine("$HEART —", waiting = true)
     }
@@ -429,12 +445,9 @@ object WatchCopy {
    * measure, so they never see this.
    * G5 round 6 (30 Nov 2026, fresh code review, important): the sensor can keep saying it reads while it sends only 0
    * (a slipped strap). After a good number ([hold] has one and its last reading was a 0, [HeartHold.zero]) that is drawn
-   * as searching (WAITING): the number grey for the hold, then "Finding…", never the live colour for a pulse that is
+   * as searching (WAITING): the number grey for the hold, then "Reading…", never the live colour for a pulse that is
    * not coming. With no number before the 0s nothing changes.
    */
-  /** R-636 G5 round 7 (tests first, not used yet): what a screen reader says for [line]; null = its own words. */
-  fun heartSpoken(line: HeartLine): String? = null
-
   fun shownStatus(measuring: Boolean, status: HeartRate.Status, hold: HeartHold = HeartHold()): HeartRate.Status = when {
     !measuring && status != HeartRate.Status.NO_SENSOR -> HeartRate.Status.UNAVAILABLE
     status == HeartRate.Status.READING && hold.zero && hold.bpm != null -> HeartRate.Status.WAITING
@@ -462,6 +475,6 @@ data class HeartHold(val bpm: Double? = null, val atMs: Long = 0L, val zero: Boo
   /** How old the number is at [nowMs] (null = none), for [WatchCopy.heartLine]. */
   fun ageMs(nowMs: Long): Long? = if (atMs > 0L) (nowMs - atMs).coerceAtLeast(0L) else null
 
-  /** How long from [nowMs] until the hold is over and the screen must redraw ("Finding…"); null = nothing to wake for. */
+  /** How long from [nowMs] until the hold is over and the screen must redraw ("Reading…"); null = nothing to wake for. */
   fun wakeInMs(nowMs: Long): Long? = ageMs(nowMs)?.let { WatchCopy.HEART_HOLD_MS + 50L - it }?.takeIf { it > 0L }
 }

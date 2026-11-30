@@ -269,8 +269,8 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
   @Test fun noHeartRate() = both("L18-no-heart-rate", Shot(nextSet(), bpm = null))
 
   // R-636 (owner, 28 Nov 2026: "not capturing the heart rate when it's dim"): the dim top bar shows the live heart
-  // rate next to the time while the sensor reads. 30 Nov 2026 G5 feel review round 3: searching says "♥ Finding
-  // pulse" and off the body "♥ Check strap" in the same place (as bright), grey, never the old number; unavailable
+  // rate next to the time while the sensor reads. 30 Nov 2026 G5 feel review round 3: searching says "♥ Reading…"
+  // (G5 round 7; was "Finding pulse") and off the body "♥ Check strap" in the same place (as bright), grey, never the old number; unavailable
   // or no reading yet: no line.
   @Test fun dimHeartRateNextSet() = both("L28-dim-heart-rate", Shot(nextSet(), bpm = 128.0, present = listOf("heart")))
 
@@ -301,7 +301,7 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     both("L38-heart-rate-rest-off-wrist-largest-text", Shot(resting(), bpm = null, ring = true, status = HeartRate.Status.OFF_WRIST, fontScale = 1.3f, present = listOf("heart"), greyHeart = true, whole = listOf("heart")))
 
   // Round 4 (30 Nov 2026, code review): a one-second sensor drop keeps the last number, grey, for 10 s (never
-  // "Finding…" flicking in and out, never the live colour).
+  // "Reading…" flicking in and out, never the live colour).
   @Test fun heartRateHeldThroughADrop() =
     both("L39-heart-rate-held", Shot(nextSet(), bpm = 140.0, status = HeartRate.Status.WAITING, bpmAgeMs = 3_000L, present = listOf("heart"), greyHeart = true, whole = listOf("heart"), steadyRow = true, fullHeart = true))
 
@@ -310,7 +310,7 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
 
   /**
    * Round 4 (30 Nov 2026, code review and fresh eyes, important: the rest screen's top row jumped, the clock shrinking
-   * when "Finding…" or "Check strap" came): in every heart state, bright and dim, inside the ring and not, normal and
+   * when "Reading…" or "Check strap" came): in every heart state, bright and dim, inside the ring and not, normal and
    * largest text, the clock is drawn at its one size; a number at that size too; words never cut.
    * Round 5: the one exception is "Check strap" inside the ring, where the clock may give some room at the largest
    * text, never below the normal size (LogLayout.topRowFit), so the words stay whole.
@@ -320,7 +320,7 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     if (size !in listOf(WatchSizes.SMALL, WatchSizes.LARGE, WatchSizes.WIDE)) return
     val states = listOf(
       Triple("reading", HeartRate.Status.READING, 128.0),
-      Triple("finding", HeartRate.Status.WAITING, null),
+      Triple("searching", HeartRate.Status.WAITING, null),
       Triple("check-strap", HeartRate.Status.OFF_WRIST, null),
     )
     for (rest in listOf(false, true)) for (scale in listOf(1f, 1.3f)) for ((name, status, bpm) in states) {
@@ -334,7 +334,7 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
    * G5 round 7 (30 Nov 2026, the main chat's pick): a held grey number is given to a screen reader as "last reading 140
    * beats per minute", on the next-set screen and the rest screen, bright and dim; a live number keeps its own words.
    */
-  @Test(expected = AssertionError::class)
+  @Test
   fun aHeldHeartIsSpokenAsTheLastReading() {
     val said = "last reading 140 beats per minute"
     both("L42-heart-spoken-held", Shot(nextSet(), bpm = 140.0, status = HeartRate.Status.WAITING, bpmAgeMs = 3_000L, present = listOf("heart"), spoken = said))

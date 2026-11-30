@@ -50,6 +50,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -425,6 +427,18 @@ internal object TextFit {
 }
 
 /**
+ * R-636 G5 round 7 (30 Nov 2026, the main chat's pick): what a screen reader is given for the heart line
+ * ([WatchCopy.heartSpoken]: "last reading 140 beats per minute" for a held grey number, null = its own words),
+ * recorded in [TextFit.spoken] for the render tests. The drawn text stays "♥ 140" (the cloud watch checks read it).
+ */
+internal fun heartSaid(heart: WatchCopy.HeartLine): String? =
+  WatchCopy.heartSpoken(heart).also { TextFit.spoken["heart"] = it ?: "" }
+
+/** The bright heart line's [Modifier]: a held number is described as the last reading; anything else as drawn. */
+internal fun heartSpeech(heart: WatchCopy.HeartLine): Modifier =
+  heartSaid(heart)?.let { said -> Modifier.semantics { contentDescription = said } } ?: Modifier
+
+/**
  * "Next: Set 3 of 5 · Bench Press" on one line, or (the long-name rule) "Next: Set 3 of 5" over the
  * name. Nothing when the phone sent no set line.
  */
@@ -541,7 +555,7 @@ internal object RestTimerSizes {
   const val STATUS = 22f
 }
 
-/** Rest timer (screen 1; 4b without the heart line; 5a with "♥ Finding…", round 3; was "♥ —"). */
+/** Rest timer (screen 1; 4b without the heart line; 5a with "♥ Reading…", G5 round 7; "♥ Finding…" round 3; was "♥ —"). */
 @Composable
 internal fun RestTimerScreen(
   card: SetCard,
@@ -565,7 +579,7 @@ internal fun RestTimerScreen(
         if (ambient) {
           DimHeartLine(heart, px, 24f)
         } else {
-          Line(heart.text, px, 24f, FontWeight.Bold, if (heart.waiting) pal.grey else pal.text, tabular = true, tag = "heart")
+          Line(heart.text, px, 24f, FontWeight.Bold, if (heart.waiting) pal.grey else pal.text, modifier = heartSpeech(heart), tabular = true, tag = "heart")
         }
       }
       Line(
@@ -712,7 +726,7 @@ internal fun BetweenRestsScreen(card: SetCard, heart: WatchCopy.HeartLine?, ambi
         if (ambient) {
           DimHeartLine(heart, px, 22f)
         } else {
-          Line(heart.text, px, 22f, FontWeight.Bold, if (heart.waiting) pal.grey else pal.text, tabular = true, tag = "heart")
+          Line(heart.text, px, 22f, FontWeight.Bold, if (heart.waiting) pal.grey else pal.text, modifier = heartSpeech(heart), tabular = true, tag = "heart")
         }
       }
     }
@@ -781,8 +795,13 @@ internal fun DimHeartLine(
 ) {
   val pal = palette(true)
   val mark = DimHeart.markInk(pal, heart.waiting)
+  // G5 round 7: a held number is also described as the last reading (heartSaid); the text stays for the cloud checks.
+  val said = heartSaid(heart)
   Row(
-    modifier.clearAndSetSemantics { text = AnnotatedString(heart.text) },
+    modifier.clearAndSetSemantics {
+      text = AnnotatedString(heart.text)
+      if (said != null) contentDescription = said
+    },
     verticalAlignment = Alignment.CenterVertically,
   ) {
     StrokeIcon(px.dp(size * DimHeart.MARK_SHARE), "heartIcon", "dimHeart", mark) {

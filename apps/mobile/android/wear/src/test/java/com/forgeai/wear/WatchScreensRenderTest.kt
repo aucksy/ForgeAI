@@ -139,7 +139,7 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
 
   // R-636 (owner, 28 Nov 2026: "not capturing the heart rate when it's dim"): the dim rest timer and between-rests
   // screens show the live heart rate while the sensor reads. 30 Nov 2026 G5 feel review round 3: while it searches,
-  // "♥ Finding…"; off the body, "♥ Check strap", in the same place (as bright), grey, never the old number;
+  // "♥ Reading…"; off the body, "♥ Check strap", in the same place (as bright), grey, never the old number;
   // unavailable: no line.
   @Test fun dimHeartRestTimer() = shot("15-dim-heart-rest-timer-ambient", Shot(resting(), ring = true, bpm = 128.0, present = listOf("heart", "clock")), ambient = true)
 
@@ -149,7 +149,7 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
    * G5 round 7 (30 Nov 2026, the main chat's pick): a held grey number on the rest timer and between rests is given to
    * a screen reader as "last reading 140 beats per minute", bright and dim; a live number keeps its own words.
    */
-  @Test(expected = AssertionError::class)
+  @Test
   fun aHeldHeartIsSpokenAsTheLastReading() {
     val said = "last reading 140 beats per minute"
     both("18f-heart-spoken-held-rest-timer", Shot(resting(), ring = true, bpm = 140.0, hrStatus = HeartRate.Status.WAITING, bpmAgeMs = 3_000L, present = listOf("heart"), spoken = said))

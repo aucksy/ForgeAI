@@ -309,7 +309,7 @@ class WatchLayoutTest {
    * R-636 (owner, 28 Nov 2026: "not capturing the heart rate when it's dim"): the dim screen shows the heart line
    * while the sensor reads a real number. Never an old number, never 0; unavailable or no sensor: no line.
    * 30 Nov 2026 G5 feel review round 3 (both reviewers, MUST FIX): words, not a bare dash. Searching says
-   * "♥ Finding…" (bright and dim; was "♥ —"). Off the body says "♥ Check strap" (was "♥ Off wrist", which is
+   * "♥ Reading…" (bright and dim; was "♥ —"). Off the body says "♥ Check strap" (was "♥ Off wrist", which is
    * false for someone wearing a loose watch, and did not say what to do).
    */
   @Test
@@ -317,9 +317,9 @@ class WatchLayoutTest {
     // Bright: the number while it reads.
     assertEquals(WatchCopy.HeartLine("♥ 132", false), WatchCopy.heartLine(true, HeartRate.Status.READING, 132.0, false))
     // Searching: words, bright and dim, never the number left over.
-    assertEquals(WatchCopy.HeartLine("♥ Finding…", true), WatchCopy.heartLine(true, HeartRate.Status.WAITING, null, false))
-    assertEquals(WatchCopy.HeartLine("♥ Finding…", true), WatchCopy.heartLine(true, HeartRate.Status.WAITING, 128.0, true))
-    assertEquals(WatchCopy.HeartLine("♥ Finding…", true), WatchCopy.heartLine(true, HeartRate.Status.WAITING, null, true))
+    assertEquals(WatchCopy.HeartLine("♥ Reading…", true), WatchCopy.heartLine(true, HeartRate.Status.WAITING, null, false))
+    assertEquals(WatchCopy.HeartLine("♥ Reading…", true), WatchCopy.heartLine(true, HeartRate.Status.WAITING, 128.0, true))
+    assertEquals(WatchCopy.HeartLine("♥ Reading…", true), WatchCopy.heartLine(true, HeartRate.Status.WAITING, null, true))
     assertNull(WatchCopy.heartLine(false, HeartRate.Status.READING, 132.0, false))
     assertNull(WatchCopy.heartLine(true, HeartRate.Status.NO_SENSOR, null, false))
     // Dim and reading: the live number.
@@ -348,8 +348,8 @@ class WatchLayoutTest {
 
   /**
    * Round 4 (30 Nov 2026, code review, important): a one-second sensor drop on the bright logging screen swapped
-   * "♥ 140" for "♥ Finding…" and back, several times a minute. The last number now stays, grey, for
-   * [WatchCopy.HEART_HOLD_MS] (10 s), then "Finding…". Pre-existing (same review): a number older than that never
+   * "♥ 140" for "♥ Reading…" and back, several times a minute. The last number now stays, grey, for
+   * [WatchCopy.HEART_HOLD_MS] (10 s), then "Reading…". Pre-existing (same review): a number older than that never
    * shows in the live colour, and "unavailable" never keeps the old number.
    */
   @Test
@@ -362,14 +362,14 @@ class WatchLayoutTest {
         assertEquals("dim=$dim age=$age", WatchCopy.HeartLine("♥ 140", true), WatchCopy.heartLine(true, HeartRate.Status.WAITING, 140.0, dim, age))
       }
       // After the hold: words.
-      assertEquals(WatchCopy.HeartLine("♥ Finding…", true), WatchCopy.heartLine(true, HeartRate.Status.WAITING, 140.0, dim, hold + 1))
+      assertEquals(WatchCopy.HeartLine("♥ Reading…", true), WatchCopy.heartLine(true, HeartRate.Status.WAITING, 140.0, dim, hold + 1))
       // Reading, fresh: live. Reading, but the number is older than the hold: not live.
       assertEquals(WatchCopy.HeartLine("♥ 140", false), WatchCopy.heartLine(true, HeartRate.Status.READING, 140.0, dim, 900L))
-      assertEquals(WatchCopy.HeartLine("♥ Finding…", true), WatchCopy.heartLine(true, HeartRate.Status.READING, 140.0, dim, hold + 1))
+      assertEquals(WatchCopy.HeartLine("♥ Reading…", true), WatchCopy.heartLine(true, HeartRate.Status.READING, 140.0, dim, hold + 1))
       // Off the body: says so at once, even within the hold.
       assertEquals(WatchCopy.HeartLine("♥ Check strap", true), WatchCopy.heartLine(true, HeartRate.Status.OFF_WRIST, 140.0, dim, 1_000L))
       // Nothing to hold: words at once.
-      assertEquals(WatchCopy.HeartLine("♥ Finding…", true), WatchCopy.heartLine(true, HeartRate.Status.WAITING, null, dim, 1_000L))
+      assertEquals(WatchCopy.HeartLine("♥ Reading…", true), WatchCopy.heartLine(true, HeartRate.Status.WAITING, null, dim, 1_000L))
     }
     // Unavailable with a number left over: never the old number in the live colour.
     assertEquals(WatchCopy.HeartLine("♥ —", true), WatchCopy.heartLine(true, HeartRate.Status.UNAVAILABLE, 140.0, false, 1_000L))
@@ -499,7 +499,7 @@ class WatchLayoutTest {
    * R-636 round 5 (30 Nov 2026, code review, important): a slipped strap can make the sensor send 0 instead of going
    * quiet. A 0 (or less, or not a number) is no reading: the last good number and its time stay ([HeartHold], as
    * MainActivity runs it). Round 4 saved the 0: the bright row flipped "♥ 140" / "♥ —", the dim line came and went,
-   * and a search after the 0 showed "Finding…" at once instead of the grey 140.
+   * and a search after the 0 showed "Reading…" at once instead of the grey 140.
    */
   @Test
   fun aZeroReadingKeepsTheLastGoodNumber() {
@@ -512,14 +512,14 @@ class WatchLayoutTest {
       // aNumberFollowedByZerosIsGreyNotLive), grey through a search, words 10 s after the good one.
       assertEquals("$bad dim=$dim", WatchCopy.HeartLine("♥ 140", false), line(h, HeartRate.Status.READING, 6_000L, dim))
       assertEquals("$bad dim=$dim", WatchCopy.HeartLine("♥ 140", true), line(h, HeartRate.Status.WAITING, 6_500L, dim))
-      assertEquals("$bad dim=$dim", WatchCopy.HeartLine("♥ Finding…", true), line(h, HeartRate.Status.READING, 5_000L + hold + 1, dim))
+      assertEquals("$bad dim=$dim", WatchCopy.HeartLine("♥ Reading…", true), line(h, HeartRate.Status.READING, 5_000L + hold + 1, dim))
       assertEquals("$bad dim=$dim", hold + 50L - 1_000L, h.wakeInMs(6_000L))
     }
   }
 
   /**
    * R-636 round 5 (code review: nothing tested the app's own timing): the number stays, grey, for 10 s after the last
-   * good reading, then "Finding…"; the screen is woken just after the hold ([HeartHold.wakeInMs]), so the dim screen
+   * good reading, then "Reading…"; the screen is woken just after the hold ([HeartHold.wakeInMs]), so the dim screen
    * (redrawn once a minute) swaps the words in on time; a new good reading starts the hold again.
    */
   @Test
@@ -535,8 +535,8 @@ class WatchLayoutTest {
     for (dim in listOf(false, true)) {
       assertEquals(WatchCopy.HeartLine("♥ 140", false), line(h, HeartRate.Status.READING, 5_900L, dim))
       assertEquals(WatchCopy.HeartLine("♥ 140", true), line(h, HeartRate.Status.WAITING, 5_000L + hold, dim))
-      assertEquals(WatchCopy.HeartLine("♥ Finding…", true), line(h, HeartRate.Status.WAITING, 5_000L + hold + 1, dim))
-      assertEquals(WatchCopy.HeartLine("♥ Finding…", true), line(h, HeartRate.Status.READING, 5_000L + hold + 1, dim))
+      assertEquals(WatchCopy.HeartLine("♥ Reading…", true), line(h, HeartRate.Status.WAITING, 5_000L + hold + 1, dim))
+      assertEquals(WatchCopy.HeartLine("♥ Reading…", true), line(h, HeartRate.Status.READING, 5_000L + hold + 1, dim))
       val again = h.reading(138.0, 20_000L)
       assertEquals(WatchCopy.HeartLine("♥ 138", false), line(again, HeartRate.Status.READING, 20_500L, dim))
       assertEquals(hold + 50L, again.wakeInMs(20_000L))
@@ -556,7 +556,7 @@ class WatchLayoutTest {
     // 4 s later on the start-up clock (the wall clock went back an hour meanwhile): still the grey 140.
     assertEquals(WatchCopy.HeartLine("♥ 140", true), line(h, HeartRate.Status.WAITING, 9_000L, false))
     // 10 s after the reading: words, as with no jump.
-    assertEquals(WatchCopy.HeartLine("♥ Finding…", true), line(h, HeartRate.Status.WAITING, 5_000L + hold + 1, false))
+    assertEquals(WatchCopy.HeartLine("♥ Reading…", true), line(h, HeartRate.Status.WAITING, 5_000L + hold + 1, false))
     assertEquals(hold + 50L - 4_000L, h.wakeInMs(9_000L))
   }
 
@@ -564,7 +564,7 @@ class WatchLayoutTest {
    * R-636 G5 round 6 (30 Nov 2026, fresh code review, important): after a good number the sensor can keep saying it
    * reads while it sends only 0 (a slipped strap). Round 5 kept the number, but in the live colour for 10 s: the
    * member read "♥ 140" as live while no pulse came. Now the number after a 0 is drawn grey (held), as in a search,
-   * and turns to "Finding…" 10 s after the last good reading; a good reading makes it live again. With no number
+   * and turns to "Reading…" 10 s after the last good reading; a good reading makes it live again. With no number
    * before the 0s, nothing changes. A sensor that is off is unchanged.
    */
   @Test
@@ -576,7 +576,7 @@ class WatchLayoutTest {
     assertEquals(5_000L, h.atMs)
     for (dim in listOf(false, true)) {
       assertEquals("dim=$dim", WatchCopy.HeartLine("♥ 140", true), line(h, WatchCopy.shownStatus(true, r, h), 6_500L, dim))
-      assertEquals("dim=$dim", WatchCopy.HeartLine("♥ Finding…", true), line(h, WatchCopy.shownStatus(true, r, h), 5_000L + hold + 1, dim))
+      assertEquals("dim=$dim", WatchCopy.HeartLine("♥ Reading…", true), line(h, WatchCopy.shownStatus(true, r, h), 5_000L + hold + 1, dim))
       val back = h.reading(138.0, 7_000L)
       assertEquals("dim=$dim", WatchCopy.HeartLine("♥ 138", false), line(back, WatchCopy.shownStatus(true, r, back), 7_500L, dim))
     }
@@ -595,7 +595,7 @@ class WatchLayoutTest {
    * bright and dim, and after a held number runs out. Off the body keeps "Check strap"; the number, the dash and the
    * no-line cases are unchanged.
    */
-  @Test(expected = AssertionError::class)
+  @Test
   fun theSearchingWordsAreReading() {
     val hold = WatchCopy.HEART_HOLD_MS
     for (dim in listOf(false, true)) {
@@ -615,7 +615,7 @@ class WatchLayoutTest {
    * cannot see the grey hears that it is not live. A live number, the searching words, "Check strap" and the dash keep
    * what they say today (no words of their own: null).
    */
-  @Test(expected = AssertionError::class)
+  @Test
   fun aHeldNumberIsSpokenAsTheLastReading() {
     val hold = WatchCopy.HEART_HOLD_MS
     for (dim in listOf(false, true)) {

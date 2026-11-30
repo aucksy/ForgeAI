@@ -65,7 +65,7 @@ import kotlin.math.ceil
  * 6 exercise done, 7 not saved; each has its always-on (dim) form: black, ink #BDBDBD, grey
  * #7A7A7A, outlines only, no fills, no seconds, no buttons; R-636 (28 Nov 2026, owner: "not capturing the
  * heart rate when it's dim"): the live heart rate next to the time while the sensor reads (before: none);
- * 30 Nov 2026 G5 feel review: words there while it searches or is off the wrist (round 3: "♥ Finding…",
+ * 30 Nov 2026 G5 feel review: words there while it searches or is off the wrist (round 3: "♥ Finding…", "♥ Reading…" since G5 round 7,
  * "♥ Check strap"), and the dim heart is the one
  * small filled grey-white mark every dim screen uses (DimHeartLine), the only fill on a dim screen.
  * The flow itself (what each tap does) is pure, in WatchLog.kt; MainActivity keeps its state.
@@ -192,7 +192,7 @@ internal object LogLayout {
    * Round 3 (words in the heart's place, both reviewers): the row's text size. Unchanged when the row fits
    * ([widthAt] gives its width in px at 456 for a size); else the largest size, in 0.5 px steps down, that fits
    * [topRowRoom]; never below 70 % of the normal size (topBarText at 1, so the largest text never ends
-   * up bigger than the room allows; measured: "Check strap" fits from 15.5 px, "Finding…" from 18.5). Only the rest screen's row inside the ring needs it today.
+   * up bigger than the room allows; measured: "Check strap" fits from 15.5 px, "Finding…" from 18.5; its G5 round 7 word "Reading…" is held whole by L41). Only the rest screen's row inside the ring needs it today.
    * Round 4: it sizes the heart words alone (the clock and the mark keep their size, so the row never jumps).
    * Round 5: [floor] (default 70 % of the normal size) and [room] (default: the room at each size tried, for a row
    * whose clock shrinks with it; [topRowFit] passes the room at the clock's size when only the words shrink).
@@ -302,7 +302,7 @@ private fun fillIcon(d: String, color: Color): ImageVector =
  * is off the wrist ([WatchCopy.heartLine]). 30 Nov 2026 G5 feel review: the dim heart is [DimHeartLine], the
  * same grey-white filled heart and SemiBold grey number as the dim rest screens (was a thin orange outline with
  * a bold white number brighter than the clock).
- * Round 3 (both reviewers, MUST FIX): "♥ Finding…" / "♥ Check strap", and the heart grey with no reading
+ * Round 3 (both reviewers, MUST FIX): "♥ Finding…" (G5 round 7: "♥ Reading…") / "♥ Check strap", and the heart grey with no reading
  * ([HeartInk], the bright one was the accent).
  * Round 4 (30 Nov 2026, code review and fresh eyes): the row no longer jumps. The clock and the heart mark keep one
  * size ([LogLayout.topBarText]) whatever the heart says; only words too wide for the room (inside the rest ring,
@@ -355,7 +355,7 @@ private fun TopBar(px: Px, now: Long, heart: WatchCopy.HeartLine?, ambient: Bool
           val mark = HeartInk.mark(ink.acc, ink.grey, heart.waiting)
           StrokeIcon(px.dp(16f), "heartIcon", "heartFill", mark) { fillIcon(HEART_FILL, mark) }
           Spacer(Modifier.width(px.dp(LogLayout.HEART_GAP)))
-          Line(word!!, px, wordSize, FontWeight.Bold, if (heart.waiting) ink.grey else ink.ink, lineHeight = wordLine, tabular = true, maxWidth = fit.third, tag = "heart")
+          Line(word!!, px, wordSize, FontWeight.Bold, if (heart.waiting) ink.grey else ink.ink, modifier = heartSpeech(heart), lineHeight = wordLine, tabular = true, maxWidth = fit.third, tag = "heart")
         }
       }
     }

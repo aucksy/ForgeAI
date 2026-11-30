@@ -76,7 +76,7 @@ adb shell "mkdir -p $DATA/shared_prefs && chown $OWNER $DATA/shared_prefs && chm
   echo "  screen (text and spoken labels from the screen tree, | between them), the buttons (x y and words),"
   echo "  and the saved workout state."
   echo "- Heart rate on screen: each step says if the heart line is on the screen and what it shows."
-  echo "  \"WAITING, ♥ Finding…\" (or \"♥ —\") means the line is there and the watch is still looking for a reading;"
+  echo "  \"WAITING, ♥ Reading…\" (or \"♥ —\") means the line is there and the watch is still looking for a reading;"
   echo "  \"OFF WRIST, ♥ Check strap\" means the line is there and asks to tighten the strap (no reading)."
   echo "  A number in grey for up to 10 s after a short sensor drop also reads \"shown\" here."
   echo "- Touch wake: a real finger tap on an empty strip at the top of the screen. A wake key is not a touch."
@@ -110,7 +110,7 @@ heart() {
   local h
   h=$(grep -oE 'text="♥[^"]*"' "$1" 2>/dev/null | head -1 | sed -E 's/^text="//; s/"$//')
   [ -n "$h" ] || h=$(grep -oE 'text="[^"]*"' "$1" 2>/dev/null | sed -E 's/^text="//; s/"$//' \
-    | awk 'p && $0 != "" { if ($0 ~ /^[0-9][0-9][0-9]?$/ || $0 == "—" || $0 == "Finding…" || $0 == "Check strap") print "♥ " $0; exit } /^[0-9][0-9]?:[0-9][0-9]/ { p = 1 }')
+    | awk 'p && $0 != "" { if ($0 ~ /^[0-9][0-9][0-9]?$/ || $0 == "—" || $0 == "Reading…" || $0 == "Check strap") print "♥ " $0; exit } /^[0-9][0-9]?:[0-9][0-9]/ { p = 1 }')
   if [ -z "$h" ]; then echo "NOT SHOWN (no heart line in the screen tree)"
   elif echo "$h" | grep -qE '[0-9]'; then echo "shown, $h"
   elif echo "$h" | grep -q 'Check strap'; then echo "OFF WRIST, $h (no reading)"
