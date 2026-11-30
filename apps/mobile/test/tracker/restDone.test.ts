@@ -207,9 +207,33 @@ describe('Done ticks, or opens the app when the row has nothing to save', () => 
     });
   });
 
-  it('ignores a request older than 10 minutes', () => {
-    expect(decideRestDone(req({ at: now - DONE_MAX_AGE_MS - 1 }), live([bench]), noTarget, now)).toEqual({ do: 'ignore' });
+  it('a request up to 10 minutes old still ticks', () => {
     expect(decideRestDone(req({ at: now - DONE_MAX_AGE_MS + 1000 }), live([bench]), noTarget, now).do).toBe('tick');
+  });
+
+  // R-764 (D-46 row 1): a Done tapped with the app closed and read over 10 minutes later used to vanish
+  // with no word. It is never ticked late (the numbers may be wrong by now), but the set is opened with a
+  // short note so the member knows it was not saved.
+  it.fails('R-764: a tap 10 minutes to 3 hours old on the same set says "late" instead of nothing', () => {
+    const late = 20 * 60_000;
+    const later = 4 * 3_600_000; // older than 3 hours: silent, as today
+    const big = 1_000_000_000;
+    const w = { ...live([bench]), startedAt: big - later - 60_000 };
+    const r = (p: Partial<Parameters<typeof decideRestDone>[0]>) => req({ workout: w.startedAt, ...p });
+    expect(decideRestDone(r({ at: big - late }), w, noTarget, big)).toEqual({ do: 'late', exKey: 'a', setKey: 's2' });
+    // The set was ticked meanwhile (in the app): quiet, as a second tap is.
+    expect(decideRestDone(r({ at: big - late, setKey: 's1' }), w, noTarget, big)).toEqual({ do: 'already' });
+  });
+
+  it('R-764: older than 3 hours, stamped in the future, or another workout stays silent', () => {
+    const big = 1_000_000_000;
+    const w = { ...live([bench]), startedAt: big - 5 * 3_600_000 };
+    const r = (p: Partial<Parameters<typeof decideRestDone>[0]>) => req({ workout: w.startedAt, ...p });
+    expect(decideRestDone(r({ at: big - 3 * 3_600_000 - 1 }), w, noTarget, big).do).toBe('ignore');
+    expect(decideRestDone(r({ at: big + 5 * 60_000 }), w, noTarget, big).do).toBe('ignore');
+    expect(['ignore', 'stale']).toContain(decideRestDone(r({ at: big - 20 * 60_000, workout: 42 }), w, noTarget, big).do);
+    // A late watch-logged set is not "late" here (its own card, later): never ticked late either.
+    expect(decideRestDone(r({ at: big - 20 * 60_000, log: '{"w":80,"r":8,"unit":"kg"}' }), w, noTarget, big).do).not.toBe('tick');
   });
 
   it('a stale card (workout ended or changed, set gone) saves nothing', () => {
@@ -331,6 +355,32 @@ describe('the request kept for the app', () => {
     expect(sets()[0].done).toBe(false);
     expect(ticks).toEqual([]);
     expect(notes).toEqual([['Open MettleUp to log Bench Press, set 1', 'Nothing was saved yet.']]);
+  });
+
+  it.fails('R-764: a late Done (20 min) with the app on screen opens that set with the "late" note; nothing is ticked', () => {
+    appState = 'active';
+    useActiveWorkout.setState({ hydrated: true });
+    start();
+    pending = { workout: 1_000_000, exKey: 'a', setKey: 's2', endsAt: 3_700_000, at: 5_000_000 - 20 * 60_000, open: false, label: 'Bench Press, set 2', values: '80|8||' };
+    doneListener?.({ kind: 'done' });
+    expect(sets()[1].done).toBe(false);
+    expect(ticks).toEqual([]);
+    expect(opens).toEqual([['a', 's2', null, 'late']]);
+  });
+
+  it.fails('R-764: a late Done read with the app in the background is held and shown when the app comes to the front', async () => {
+    const run = (await import(/* @vite-ignore */ '@/tracker/services/restDoneRun')) as { LATE_DONE_TEXT?: string };
+    expect(run.LATE_DONE_TEXT).toBe('Not saved from the notification. Tick it here.');
+    useActiveWorkout.setState({ hydrated: true });
+    start();
+    pending = { workout: 1_000_000, exKey: 'a', setKey: 's2', endsAt: 3_700_000, at: 5_000_000 - 20 * 60_000, open: false, label: 'Bench Press, set 2', values: '80|8||' };
+    doneListener?.({ kind: 'done' });
+    expect(opens).toEqual([]);
+    expect(notes).toEqual([]);
+    appState = 'active';
+    doneListener?.({ kind: 'done' }); // the next look with the app in front
+    expect(opens).toEqual([['a', 's2', null, 'late']]);
+    expect(sets()[1].done).toBe(false);
   });
 
   it('a stale request in the app on screen just opens the app; nothing is ticked', () => {

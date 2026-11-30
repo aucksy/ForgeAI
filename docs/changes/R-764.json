@@ -1,0 +1,143 @@
+{
+  "id": "R-764",
+  "framework": 3,
+  "title": "D-46: work the phone sends in the background gets one outbox (Health removals, help ratings, records rebuilds), and a missed note or pop-up gets a second way (late notification Done, leave note, gym reply, later team replies, cloud copy and gym checks after the internet returns)",
+  "lane": "full",
+  "family": "Work the phone sends or finishes on its own (no screen waiting for it) is tried once: one failure or a closed app loses it silently or leaves it waiting for hours.",
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "findings": [
+    "D-46",
+    "FN-B-alerts-phone-lib-core-a-01",
+    "FN-B-alerts-phone-native-b-01",
+    "FN-B-alerts-phone-native-b-02",
+    "FN-B-alerts-phone-shop-1-b-01",
+    "FN-B-alerts-phone-shop-2-b-01",
+    "FN-B-run-phone-cloud-backup-ai-a-02",
+    "FN-B-run-phone-lib-core-a-03",
+    "FN-B-run-phone-onboarding-db-b-04",
+    "FN-B-run-phone-tracker-services-1-a-01"
+  ],
+  "approved_by": "Full lane needs no owner yes (29 Nov 2026); fix queue D-46 from the owner's pre-sleep plan, 30 Nov 2026",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "iphone": {
+    "machine_tag": "check",
+    "tag": "check",
+    "why": "Shared JS (lib/outbox.ts, restDone.ts, SetRow row note, pendingLeave note, cloud copy wake, gym checks, records rebuild) runs on iPhone; the background job, the pop-ups, Health Connect and the rest notification's Done are Android only (docs/ios/PARITY.yaml reminders-and-gym-notices). iPhone proof: the simulator build and smoke run, and the shared tests with Platform.OS ios.",
+    "parity": "docs/ios/PARITY.yaml reminders-and-gym-notices (unchanged: still not on iPhone)",
+    "real_iphone": []
+  },
+  "file_boundary": [
+    "See docs/designs/R-764.md 'Target Scope & File Boundary'",
+    "apps/mobile/src/lib/outbox.ts, outboxSenders.ts, catchUpTask.ts, catchUpRun.ts, catchUpSync.ts (new)",
+    "apps/mobile/index.js, apps/mobile/src/app/_layout.tsx",
+    "apps/mobile/src/tracker/phone/healthConnect.ts, apps/mobile/src/lib/feedback.ts, apps/mobile/src/tracker/services/prRebuild.ts",
+    "apps/mobile/src/onboarding/db/dataActions.ts, importSafety.ts, apps/mobile/src/backup/backupRestore.ts, apps/mobile/src/cloud/copySync.ts, copyLocal.ts",
+    "apps/mobile/src/tracker/services/restDone.ts, restDoneRun.ts, tracker/store/workoutUiStore.ts, tracker/components/SetRow.tsx, WorkoutPresenceHost.tsx",
+    "apps/mobile/src/shop/pendingLeave.ts, gymActions.ts, talkReplyAlerts.ts (new), noticeAlertsRun.ts (one call in runNoticeCheck; the gym-channel push branch hands the push to talkReplyAlerts)",
+    "apps/mobile/src/tracker/services/gymBodySync.ts, gymPlansSync.ts, apps/mobile/src/backup/backupCoverage.ts",
+    "apps/mobile/test/lib/d46Outbox.test.ts (new) and the existing tests these change",
+    "docs/designs/R-764.md, docs/changes/R-764.json, docs/OWNER-INBOX.md (T126 row)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/designs/R-764.md section 2. Searched the source (apps/mobile/src) for every background send that is tried once and dropped or left waiting: .catch(() => undefined) / catch {} after healthDelete, HELP_RATE_URL, reconcilePrsForExercises (dataActions, importSafety, backupRestore, copySync), takePendingDone/decideRestDone (the 10-minute ignore), retryPendingLeaves and leavePendingText (note not kept), refreshTalkUnread and the push task (gym_reply push lost = no word), checkHelpReplies (only on app open), copySoon/classifyCopyError (offline waits its back-off after the internet returns), gymBodySync/gymPlansSync lastAsked set before the ask. Ten rows; siblings beyond the nine findings: row 5 (restore, bring-back records rebuilds). Not fixable on the phone (server needed): pause/renew answers and order notes, HQ keeping the push address after the first reply. iPhone twin of each sibling (tag check): outbox, records rebuild, help rating, restored leave note, cloud wake on internet back and gym checks after an offline ask are shared code and behave the same on iPhone; Health Connect removals, the late notification Done, the gym reply backup pop-up and the catch-up job are Android only (iPhone has no Health Connect, no rest-card Done, no background job: docs/ios/PARITY.yaml), so the iPhone has no twin to fix there."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-764.md sections 1-13, Detailed Implementation Plan, Target Scope & File Boundary, G2 outcome. Section 13 answers the iPhone questions O1-O7 (tag check: shared outbox, notes and retries; the job, pop-ups, Health Connect and the notification Done stay Android only per PARITY.yaml).",
+      "checks": {
+        "moment": "A member between sets, phone in hand for 60-90 s, one glance; or at home later opening the app once; pop-ups read on the lock screen in 2-3 s (R-764.md section 3).",
+        "picture": "R-764.md section 3: workout screen 20 min after a Done tap with the app closed; Gym tab after a restart with a leave waiting; lock screen backup gym reply; lock screen second team reply; today and after for each.",
+        "leader": "N/A: touches has no workout_flow (row 1 changes only what happens after a stale notification tap; the rest, the tick and the card are unchanged)."
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic, goldfish-promises and goldfish-newcomer, one round each, 1 Dec 2026: A 5, B 25, C 11 in all. Fixed in the plan and tests: one lock for keep, send and prune with removal by id; queued stale-tick note dropped (row 2 not changed); generic restored leave words (QA flow line kept); Health one merged item that leaves out restored workouts; talk count from the server, forced refresh on a gym_reply push; job asked for when an item is kept; records dropped after 8 tries; cloud wake on internet back only, once a minute; privacy section corrected; gym lastAsked cleared only for offline/timeout; 4xx rating dropped; guard test states try-at-once-never-drop; start/front/internet-back ignore long waits (30 s floor); late tap 10 min to 3 h, held in memory when read in the background; backup pop-ups never while the app is on screen. Accepted and named: second reply in an unread thread, erase loses a waiting Health removal, leave note after erase is true. Later cards: watch-logged late tap, talk mark after leaving, privacy notice naming the rating (owner). R-764.md 'G2 outcome'."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/mobile/test/lib/d46Outbox.test.ts (new, 37 tests: outbox waits, 30 s floor on start/front/internet back, clock moved back, 30 days with one last try, merge vs last tap wins, one lock with an item kept mid-send, erase mid-send, app killed mid-send (fresh modules, same storage), drop and the 8-try limit with a log, unknown kind kept, kept item wakes the job; Health removal kept/merged/leaves out restored workouts; rating outcome by status, kept last-wins; records rebuild kept merged; restored leave note; talk pop-up plan; catch-up wanted rule; cloud wake SQL; gym checks asked again after offline/timeout only; family guard source scans) and test/tracker/restDone.test.ts (late Done: 'late' 10 min to 3 h on the same set, 'already' when ticked, silent over 3 h / future / other workout / watch log; opens the set with the late note in front, held in the background until the next front). New behaviour is it.fails (loaded by name, R-763 pattern); regressions kept as plain it (Done within 10 min ticks; leavePendingText words; no silent .catch after the three sends outside the one known site). Local run not possible (the main checkout's packages lack the esbuild binary); proved by the cloud test run.",
+      "checks": {
+        "examples": "N/A: no number the member reads changes (no weights, counts or dates computed); the only values are wait times, which the outbox tests state exactly.",
+        "item_kinds": "N/A: touches has no watch; the watch-logged late Done is tested as staying silent (later card).",
+        "platform_sides": "iPhone: 'platform sides: the outbox drains the same on an iPhone' (Platform.OS ios) and 'catchUpWanted' false on ios (no background job, PARITY.yaml); the late Done, Health, pop-ups stay Android only. Android: every other test."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "at": "2026-12-01T09:00+05:30",
+      "gate": "G0",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    {
+      "at": "2026-12-01T09:40+05:30",
+      "gate": "G1",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    {
+      "at": "2026-12-01T11:10+05:30",
+      "gate": "G2",
+      "A": 5,
+      "B": 25,
+      "C": 11
+    },
+    {
+      "at": "2026-12-01T12:20+05:30",
+      "gate": "G3",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    }
+  ],
+  "escapes": [],
+  "notes": ""
+}
