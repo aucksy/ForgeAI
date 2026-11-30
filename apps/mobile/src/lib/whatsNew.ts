@@ -146,7 +146,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = withStability([
     // member-words rules; a fresh reader (text only) asked for: "Basic" = free, which gyms give Plus, "phone"
     // number, drop set as a plus not a warning, "shows" not "asks", and "now" on the watch line. No Gemini (not asked).
     // OWNER'S PICK (30 Nov 2026, from the full list of 24): lines 5, 8, 16, 20, 21 + "Stability Improvements", "shorten
-    // if required". His words kept; two fact fixes only: "previous session" -> "previous workout" (members never see
+    // if required". His words kept; two fact fixes only: "previous session" -> "last workout" (120-letter line cap) (members never see
     // "session") and "rest time reset button" -> "a button to change your rest time" (the card's rest button opens the
     // rest-time editor; it does not reset anything).
     version: '0.81.0',
@@ -156,7 +156,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = withStability([
       // R-660 (batch A, target numbers). R-576's 0.79.0 line ("always beats your previous workout") stays as history.
       { text: 'At a heavier weight, the target now shows fewer reps. Tap the target box to see why.' },
       // R-637: "Previous: 21 Nov · Push 1A" on the left, the rest button on the right.
-      { text: 'Each exercise card now shows the date of your previous workout on the left, and a button to change your rest time on the right.' },
+      { text: 'Each exercise card now shows the date of your last workout on the left, and a button to change rest time on the right.' },
       // R-669 (F234): the shop order says whether it is paid. Owner's yes on these exact words, 29 Nov 2026.
       { text: 'My orders now shows if each order is paid, for example “Collected · Paid”.' },
       { text: 'New members no longer get a pile of old gym messages.' },
