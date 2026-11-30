@@ -27,6 +27,8 @@ Done, built and "Not doing" items have no rating. The page sorts by these (Best 
 
 | Item | Impact | Effort |
 |---|---|---|
+| #103 | High | Low |
+| #102 | Medium | Low |
 | Feature: Plus page and "Find my gym" page closed while Plus is off | Low | Low |
 | Feature: Trainers' charts keep the long-time members' history | Medium | Medium |
 | Feature: Play listing may say "In-app purchases" | Low | Low |
@@ -720,7 +722,28 @@ work (owner, 22 Oct). On the page: the "Feature backlog" tab, with a Comment box
 | F278 Link with calorie apps like Lose It | Idea | Your list, 27 Nov 2026 (O-33): research. | Research whether protein intake and sleep can come in from calorie apps. |
 | F279 Research TLA+ for finding logic bugs | Idea | Your list, 27 Nov 2026 (O-35): research. | Find out whether TLA+ (a way to prove logic correct) would catch real bugs for its cost. |
 
-## 102. MettleUp Plus: 2 choices I made, and 3 pieces of wording that need you - 29 Nov 2026
+## 103. Check the iPhone app on a real iPhone: 9 checks, about 30 minutes — 30 Nov 2026
+**Chat:** Mettle Up
+**Status:** WAITING FOR YOU
+**Why you see this:** cloud test phones can check almost all of the iPhone app. They cannot check 9 things: they have no buzz, no silent switch, no lock screen, no camera and no real alerts. Someone must check these 9 things on a real iPhone. You said the gym owner has an iPhone but will not test. So you do the checks on his phone, with his OK, at the gym.
+**When:** after I tell you the iPhone test build is ready. Before that, there is nothing to install.
+**How:** on his iPhone, install TestFlight (Apple's free test app) from the App Store. Open the invite link that I give you, and install MettleUp. Then do the 9 checks. Tell me in chat which ones worked, and send a screenshot or a short video of anything wrong.
+**My view:** use his phone for this first round. After that, you re-check only the items that a change touches. Each card lists them, and I add them here. Buy a refurbished iPhone SE (about ₹23,000) only if these checks come too often.
+
+**The 9 checks:**
+1. **Buzz:** start a workout and finish a set. When the rest timer ends, the phone buzzes. Taps that buzz on your Android phone also buzz.
+2. **Sound:** turn the silent switch on, then do 1 rest. Then turn it off, set the volume low, and do 1 rest. Note when you hear the rest-end sound.
+3. **Locked phone:** finish a set, then lock the phone for 90 seconds. The rest-end alert comes on time.
+4. **Focus mode:** turn on a Focus mode (for example Do Not Disturb), then lock the phone during a rest. Note if the alert shows on the lock screen.
+5. **Gym message:** send a test message to the gym from the admin panel. It arrives on the iPhone while the app is closed.
+6. **Update:** when I send a second test build, install it over the first one. Your workouts stay, and the app does not ask you to sign in again.
+7. **Speed:** do a 60-minute workout. Scrolling and typing stay smooth, and the battery does not drop fast.
+8. **Camera:** scan a gym's join QR code with the app. Add a photo with the camera.
+9. **Closed app:** close the app and leave it for a few hours. Open it again: gym messages are up to date.
+
+**Your task:** When I say the iPhone test build is ready, do the 9 checks above on the gym owner's iPhone, and tell me the results in chat.
+
+## 102. MettleUp Plus: 2 choices I made, and 3 pieces of wording that need you — 29 Nov 2026
 **Chat:** Mettle Up
 **Status:** WAITING FOR YOU
 **Why you see this:** the server now checks every MettleUp Plus purchase with Google Play (R-633). It is on main, behind the 2 payment switches, and both stay off. No member sees any change. None of this is needed until you want payments on.
