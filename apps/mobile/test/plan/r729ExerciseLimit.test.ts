@@ -129,11 +129,11 @@ describe('R-729: a routine file asks before it passes Basic\'s 7 exercises of yo
   it('5 own, a file with 4 new: asked with 2 that fit; "Add routines" makes 2 and leaves out 2, named', async () => {
     await memberWith(5);
     const asked: Asked[] = [];
-    const file = await fileOf('From a friend', [ex('Cable Fly A'), ex('Cable Fly B'), ex('Hack Squat', { primary: ['quads'] }), ex('Hack Lunge', { primary: ['quads'] })]);
+    const file = await fileOf('From a friend', [ex('Cable Fly A'), ex('Cable Fly B'), ex('Pit Squat', { primary: ['quads'] }), ex('Hack Lunge', { primary: ['quads'] })]);
     const res = await openFile(file, true, asked);
-    expect(asked).toEqual([{ have: 5, adding: 4, room: 2, names: ['Cable Fly A', 'Cable Fly B', 'Hack Squat', 'Hack Lunge'] }]);
+    expect(asked).toEqual([{ have: 5, adding: 4, room: 2, names: ['Cable Fly A', 'Cable Fly B', 'Pit Squat', 'Hack Lunge'] }]);
     expect(res?.added).toEqual(['Cable Fly A', 'Cable Fly B']);
-    expect(res?.overLimit).toEqual(['Hack Squat', 'Hack Lunge']);
+    expect(res?.overLimit).toEqual(['Pit Squat', 'Hack Lunge']);
     expect(await ownCount()).toBe(7);
     // The routine is made with what fits; the left-out moves are not in it.
     const rows = await (await db()).getAllAsync<{ name: string }>(
@@ -147,7 +147,7 @@ describe('R-729: a routine file asks before it passes Basic\'s 7 exercises of yo
     await memberWith(5);
     const folders = await folderCount();
     const asked: Asked[] = [];
-    const file = await fileOf('From a friend', [ex('Cable Fly A'), ex('Cable Fly B'), ex('Hack Squat'), ex('Hack Lunge')]);
+    const file = await fileOf('From a friend', [ex('Cable Fly A'), ex('Cable Fly B'), ex('Pit Squat'), ex('Hack Lunge')]);
     const res = await openFile(file, false, asked);
     expect(asked).toHaveLength(1);
     expect(res).toBeNull();
@@ -158,11 +158,11 @@ describe('R-729: a routine file asks before it passes Basic\'s 7 exercises of yo
   it('at 7 (none fit): asked with room 0; "Add routines" makes the routines with library moves only', async () => {
     await memberWith(7);
     const asked: Asked[] = [];
-    const file = await fileOf('From a friend', [ex('Barbell Bench Press', { catalogKey: null }), ex('Cable Fly A'), ex('Hack Squat')]);
+    const file = await fileOf('From a friend', [ex('Barbell Bench Press', { catalogKey: null }), ex('Cable Fly A'), ex('Pit Squat')]);
     const res = await openFile(file, true, asked);
-    expect(asked).toEqual([{ have: 7, adding: 2, room: 0, names: ['Cable Fly A', 'Hack Squat'] }]);
+    expect(asked).toEqual([{ have: 7, adding: 2, room: 0, names: ['Cable Fly A', 'Pit Squat'] }]);
     expect(res?.added).toEqual([]);
-    expect(res?.overLimit).toEqual(['Cable Fly A', 'Hack Squat']);
+    expect(res?.overLimit).toEqual(['Cable Fly A', 'Pit Squat']);
     expect(await ownCount()).toBe(7);
   });
 
@@ -180,10 +180,10 @@ describe('R-729: a routine file asks before it passes Basic\'s 7 exercises of yo
     await memberWith(7);
     h.access = { all: true, why: 'bought', option: 'yearly' } as MemberAccess;
     const asked: Asked[] = [];
-    const file = await fileOf('From a friend', [ex('Cable Fly A'), ex('Hack Squat')]);
+    const file = await fileOf('From a friend', [ex('Cable Fly A'), ex('Pit Squat')]);
     const res = await openFile(file, false, asked);
     expect(asked).toEqual([]);
-    expect(res?.added).toEqual(['Cable Fly A', 'Hack Squat']);
+    expect(res?.added).toEqual(['Cable Fly A', 'Pit Squat']);
     expect(await ownCount()).toBe(9);
   });
 

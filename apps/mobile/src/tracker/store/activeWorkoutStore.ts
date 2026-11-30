@@ -242,6 +242,12 @@ export interface DraftExercise {
    * names it); kept so a draft saved before the update still shows its line.
    */
   elsewhere?: { scope: 'routine' | 'folder'; dateISO: string; set: PrevSet; name?: string | null };
+  /**
+   * R-727 (F285) review fix: PREVIOUS is the last time ANYWHERE, because this routine (or folder) has none yet.
+   * On a machine or cable its weight is never hinted on any row (warm-ups, drops, before the Target has loaded,
+   * an edited workout with no Target): machines differ between gyms. Optional (older drafts: absent).
+   */
+  prevElsewhere?: true;
   sets: DraftSet[];
   /**
    * Phase 2 — how this exercise is logged and counted. Optional so drafts saved before
@@ -1190,9 +1196,10 @@ async function buildDraftExercise(
   } else if (routine) {
     // RP-21: from a routine the ROUTINE decides how many sets (lowering it is respected even
     // when last time had more); last time's drop sets still come back after their set (TG-08).
+    // R-727 review fix: another routine's drop rows are never copied into this routine (`fellBack`).
     rowTypes = [];
     let normals = 0;
-    for (const t of lastTypes) {
+    for (const t of fellBack ? [] : lastTypes) {
       if (t === 'drop') {
         if (normals > 0 && normals <= targetSets) rowTypes.push('drop');
       } else if (++normals <= targetSets) rowTypes.push('normal');
@@ -1233,6 +1240,7 @@ async function buildDraftExercise(
     previousWarmups,
     prevTyped: true,
     ...(lastFrom ? { lastFrom } : {}),
+    ...(fellBack ? { prevElsewhere: true as const } : {}),
     sets,
     restSec: cardRest,
     bests,
@@ -1839,7 +1847,9 @@ function rawFillForSet(
   // R-660 review fix: a machine from another routine (`pickWeight`) has no Target weight — its 0
   // must never become the hint, or a tick with the weight left blank would save 0 kg. R-727 (F285): nor
   // PREVIOUS's weight, which is now that other routine's machine; only a weight typed above carries down.
-  const noTgtKg = tgt?.pickWeight === true;
+  // Review fix: read from the card too, so warm-up and drop rows (no `tgt`), a row before the Target has loaded
+  // and an edited workout (no Target) never hint that machine's weight either.
+  const noTgtKg = tgt?.pickWeight === true || (ex.prevElsewhere === true && (ex.equipment === 'machine' || ex.equipment === 'cable'));
   let weightKg =
     lt === 'reps' ? 0 : pick((s) => present(s.weightKg), (p) => (noTgtKg ? null : present(p?.weightKg)), true);
   // The row's own goal: the Target's goal for its working-set number (warm-ups and drops not counted).
@@ -3136,12 +3146,14 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
       ]);
       // R-727 (F285): nothing in this routine before this workout = last time anywhere, as a live
       // workout does. A failed fallback read keeps the empty one (never refuses the edit).
+      const fellBack = new Set<string>();
       const histories = await Promise.all(
-        scoped.map(async (h) =>
-          previousExcludingSession(h.history, session.id).length === 0 && scopeOfEx(h.exerciseId)?.kind != null
-            ? { ...h, history: await getBoundedExerciseHistory(h.exerciseId, 1, { before, skipEasy: true }).catch(() => h.history) }
-            : h,
-        ),
+        scoped.map(async (h) => {
+          if (previousExcludingSession(h.history, session.id).length > 0 || scopeOfEx(h.exerciseId)?.kind == null) return h;
+          const any = await getBoundedExerciseHistory(h.exerciseId, 1, { before, skipEasy: true }).catch(() => h.history);
+          if (previousExcludingSession(any, session.id).length > 0) fellBack.add(h.exerciseId);
+          return { ...h, history: any };
+        }),
       );
       const kinds: ExerciseKinds = {};
       for (const [id, info] of infos) {
@@ -3176,6 +3188,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
         ...e,
         previousWarmups: warmOf(e.exerciseId),
         ...fromOf(e.exerciseId),
+        ...(fellBack.has(e.exerciseId) ? { prevElsewhere: true as const } : {}),
       }));
       set({
         active: true,

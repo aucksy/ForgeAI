@@ -61,6 +61,7 @@ interface LoggedSet {
   kg: number;
   reps: number;
   warm?: boolean;
+  drop?: boolean;
 }
 
 /** One finished workout of `routine` on `dateISO` (an easy week when `easy`). */
@@ -76,8 +77,8 @@ function addWorkout(dateISO: string, routine: 'A' | 'B' | 'C', sets: LoggedSet[]
   db.raw.run('UPDATE workout_sessions SET routine_id = ?, title = ?, easy_week = ? WHERE id = ?', [R[routine], NAMES[routine], opts.easy ? 1 : 0, id]);
   sets.forEach((s, i) =>
     db.raw.run(
-      'INSERT INTO set_entries (id, session_id, exercise_id, set_number, weight_kg, reps, is_warmup) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      [`${id}-${i}`, id, s.ex, i + 1, s.kg, s.reps, s.warm ? 1 : 0],
+      'INSERT INTO set_entries (id, session_id, exercise_id, set_number, weight_kg, reps, is_warmup, set_type) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      [`${id}-${i}`, id, s.ex, i + 1, s.kg, s.reps, s.warm ? 1 : 0, s.drop ? 'drop' : null],
     ),
   );
   return id;
@@ -301,6 +302,34 @@ describe('R-727: an exercise new to this routine starts with its latest numbers 
     const v = await startB('routine', m);
     print('9', 'routine', v);
     expect(pair(v.previous[0])).toEqual([120, 10]);
+    // G5 review item 1: machines differ between gyms, so no row hints that machine's weight, even before the
+    // Target has loaded (no Target here). The reps may still follow.
+    expect(v.card.prevElsewhere).toBe(true);
+    expect(v.hints.every((h) => h == null || h.weightKg == null)).toBe(true);
+  });
+
+  it('row 9 (free weight): a dumbbell new to this routine still hints its weight', async () => {
+    const d = exOf('dumbbell').id;
+    addWorkout(daysAgo(6), 'A', [0, 1, 2].map(() => ({ ex: d, kg: 22.5, reps: 10 })));
+    const v = await startB('routine', d);
+    expect(v.card.prevElsewhere).toBe(true);
+    expect(v.hints[0]?.weightKg).toBe(22.5);
+  });
+
+  it('row 9 (own history): a machine done in this routine before hints its own weight', async () => {
+    const m = exOf('machine').id;
+    addWorkout(daysAgo(6), 'B', [0, 1, 2].map(() => ({ ex: m, kg: 90, reps: 10 })));
+    const v = await startB('routine', m);
+    expect(v.card.prevElsewhere).toBeUndefined();
+    expect(v.hints[0]?.weightKg).toBe(90);
+  });
+
+  it('row 11b: another routine\'s drop set adds no drop row to Push B', async () => {
+    addWorkout(daysAgo(6), 'A', [...three(80, 8), { ex: bench(), kg: 60, reps: 10, drop: true }]);
+    const v = await startB('routine', bench());
+    print('11b', 'routine', v);
+    expect(v.card.sets.some((s) => s.setType === 'drop')).toBe(false);
+    expect(v.card.sets.length).toBe(3);
   });
 });
 
@@ -308,7 +337,11 @@ describe('R-727: editing a past workout of Push B (rows 8, 8a)', () => {
   async function openEditor(sessionId: string) {
     const { getSessionDetail } = await import('@/db/repos/workoutRepo');
     const { useActiveWorkout } = await import('@/tracker/store/activeWorkoutStore');
-    await useActiveWorkout.getState().startEditingSession((await getSessionDetail(sessionId))!);
+    // The History card hands the editor the workout WITH its routine and name (finishSummary); the
+    // plain repo read has neither, which would read every workout and hide the scope under test.
+    const row = db.all<{ routine_id: string | null; title: string | null }>('SELECT routine_id, title FROM workout_sessions WHERE id = ?', [sessionId])[0];
+    const detail = (await getSessionDetail(sessionId))!;
+    await useActiveWorkout.getState().startEditingSession({ ...detail, title: row.title, routineId: row.routine_id });
     return useActiveWorkout.getState().exercises.find((e) => e.exerciseId === bench())!;
   }
 
