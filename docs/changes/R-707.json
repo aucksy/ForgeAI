@@ -36,7 +36,8 @@
     "apps/mobile/qa/uat-rel-r576-b-normal-and-step.yaml",
     "apps/mobile/qa/uat-rel-r576-c-break.yaml",
     "apps/mobile/qa/uat-rel-r454-b-incline-lateral.yaml",
-    "apps/mobile/qa/uat-rel-r637-card-row.yaml (a picture of the rest button only)",
+    "apps/mobile/qa/phase1-a.yaml, uat-rel-3-goals.yaml, uat-rel-f194-b-steps.yaml, uat-rel-r366-b-today.yaml, uat-rel-r454-c-dip-first.yaml (the box's spoken label ends 'Tap for why.' only when it has an 'i')",
+    "apps/mobile/test/tracker/auditC1LiveWorkout.test.ts, batch2Screens.test.ts, r498GreenLine.test.ts, r637FeelReview.test.ts, r673Words.test.ts (their source checks follow the new rest look, the quiet finished box and the removed plan lines)",
     "docs/changes/R-707.json"
   ],
   "gates": {

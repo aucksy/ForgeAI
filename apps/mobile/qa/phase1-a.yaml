@@ -238,16 +238,18 @@ appId: com.mettleup.app
 - takeScreenshot: 03-active-workout
 # Progression v2: the Target line reads "<weight> · aim for N" (or bodyweight / first-time
 # range); tapping it shows the one-sentence reason, tapping again hides it.
+# R-707 (30 Nov 2026): the box opens (and its label ends "Tap for why.") only when it has an "i"; on a plain
+# day the two taps below do nothing and the picture shows the closed box.
 # 0.79.0 round (16 Nov 2026, owner run 43765515975): the spoken label is "Target <weight> · <reps>. Previous set
 # volume ... Tap for why." (R-516/R-576, as uat-rel-3-goals.yaml reads it); when its reason says "aim for fewer reps"
 # (no number) only the "·" form matches, so it is allowed too. The box itself was right in the picture.
-- assertVisible: 'Target .*(aim for \d+|×|·|First time).*Tap for why\.'
+- assertVisible: 'Target .*(aim for \d+|×|·|First time).*'
 - tapOn:
-    text: 'Target .*Tap for why\.'
+    text: 'Target .*(aim for \d+|×|·|First time).*'
     index: 0
 - takeScreenshot: 03b-target-reason
 - tapOn:
-    text: 'Target .*Tap for why\.'
+    text: 'Target .*(aim for \d+|×|·|First time).*'
     index: 0
 - tapOn:
     text: "More for .*"

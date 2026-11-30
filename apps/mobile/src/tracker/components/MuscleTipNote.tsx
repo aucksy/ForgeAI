@@ -21,7 +21,7 @@ import { color, radius, space, type } from '@/theme/tokens';
 
 import { TIP_LABEL } from '../engine/muscleBalance';
 import type { MuscleTip, MuscleTipAction } from '../services/muscleTips';
-import { Glyph } from './TrackerGlyph';
+import { WhyIcon } from './WhyIcon';
 import { TrackerSheet } from './TrackerSheet';
 
 export function MuscleTipNote({
@@ -65,7 +65,7 @@ export function MuscleTipNote({
       >
         <Icon name="sparkle" size={14} color={color.accentBright} />
         <Text style={{ flex: 1, fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.accentBright }}>{TIP_LABEL}</Text>
-        <Glyph name="info" size={18} color={why ? color.accent : color.inkMuted} />
+        <WhyIcon state="plain" open={why} size={18} />
       </Pressable>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm }}>
         <Icon name={swap ? 'dumbbell' : 'plus'} size={16} color={color.accentBright} />

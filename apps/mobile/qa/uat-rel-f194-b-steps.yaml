@@ -21,7 +21,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Target 52\\.5 kg.*Tap for why\\.$"
+      FIND: "^Target 52\\.5 kg.*(Tap for why\\.)?$"
 - assertNotVisible: "^Target 55 kg.*"
 - takeScreenshot: rel-f194-b-target-learn-52-5
 # Interruption + setting changed mid-workout: minimise (Back), choose 5 kg, resume.
@@ -37,7 +37,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Target 55 kg.*Tap for why\\.$"
+      FIND: "^Target 55 kg.*(Tap for why\\.)?$"
 - assertNotVisible: ".*52\\.5 kg.*"
 - takeScreenshot: rel-f194-d-target-5kg-55
 # 2.5 kg: 52.5 (one 2.5 kg step).
@@ -52,7 +52,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Target 52\\.5 kg.*Tap for why\\.$"
+      FIND: "^Target 52\\.5 kg.*(Tap for why\\.)?$"
 - assertNotVisible: "^Target 55 kg.*"
 - takeScreenshot: rel-f194-f-target-2-5kg
 # Regression: back to Automatic gives today's guess again.
@@ -67,5 +67,5 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Target 52\\.5 kg.*Tap for why\\.$"
+      FIND: "^Target 52\\.5 kg.*(Tap for why\\.)?$"
 - takeScreenshot: rel-f194-h-target-learn-again

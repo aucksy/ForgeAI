@@ -42,7 +42,7 @@ import { fmtInt, fmtWeight, kgToDisplay, weightUnit } from '@/lib/format';
 
 import { exerciseIdsForKeys } from '../db/folderRepo';
 import { supersetLabel } from '../lib/superset';
-import { restSavedLine, supersetRestOf } from '../lib/restButton';
+import { restButtonLook, restSavedLine, supersetRestOf } from '../lib/restButton';
 import { alternativesFor, type Alternative } from '../plans/builder';
 import { swapContextFor } from '../services/plansService';
 import { earlierCards, liveRecordFlags } from '../services/liveRecords';
@@ -67,17 +67,14 @@ import {
   GREEN_LINE_BREAK,
   kgLiveLine,
   kgProgress,
+  boxWhy,
   kgTickKey,
   lineGreen,
   liveBox,
   liveBoxShows,
   liveWhy,
-  reasonPlanOnce,
   repLiveLine,
   targetWhy,
-  whyIcon,
-  whyKey,
-  whySets,
   whyText,
   stayedPlan,
   type LiveBox,
@@ -99,10 +96,6 @@ import { Glyph } from './TrackerGlyph';
 import { MenuRow, TrackerSheet } from './TrackerSheet';
 
 const cap = (s: string): string => (s.length === 0 ? s : s.charAt(0).toUpperCase() + s.slice(1));
-/** R-65: the beaten kg line's soft green, as the "good" Badge's. */
-const GOOD_SOFT = 'rgba(61, 203, 108, 0.14)';
-/** R-498: line 2 of the green line, the same green slightly faded ("#0D7232" -> "#0D7232D9"); read at render. */
-const faded = (hex: string): string => (/^#[0-9a-f]{6}$/i.test(hex) ? `${hex}D9` : hex);
 
 // A word only when the weight changes — same words as the chat card.
 const BADGE_TONE: Record<NonNullable<ReturnType<typeof targetBadge>>, BadgeProps['tone']> = {
@@ -306,6 +299,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
   const restSec = effectiveRestSec({ restSec: ownRest }, defaultRest);
   const restIsCustom = ownRest != null;
   const restWord = roundRest ? 'Round rest' : 'Rest';
+  const restLook = restButtonLook(restIsCustom);
   // R-673 (7g): the body part, shown once, as the tag under the name (round 3: inside the name link).
   const bodyPart = exercise.muscleLabel || exercise.muscleGroup ? exercise.muscleLabel ?? cap(exercise.muscleGroup) : null;
   const restSpoken = roundRest
@@ -405,17 +399,30 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
     () => (kgPlanned ? [...(kgLine?.live ?? []), ...(stayedPlan(kgPlanned, kgLine?.stayed === true).why ?? [])] : target ? targetWhy(target) : []),
     [kgPlanned, kgLine, target],
   );
-  const whyLinesShown = why.map((w) => whyText(w, (kg) => fmtWeight(kg, units)));
-  // R-673 (7c): the opened box's italic reason without what the box already says (the plan, the heavier line).
-  const reasonShown = target?.reason ? reasonPlanOnce(target.reason, target.setGoals, whyLinesShown) : '';
-  const markedSets = useMemo(() => new Set(whySets(why)), [why]);
-  // The "i" stands out until this reason is opened; a new reason (a set came up short) stands out again.
+  // R-707 (owner O-08, O-09, O-12): a reason about the whole exercise is one note in the box, never an "i" on every
+  // set; a set carries a mark only while it alone is the exception and is still open; once every working set is
+  // ticked the box shows only the result. The open box says only why (the rows show the plan).
+  const working = rows.filter((r) => r.planNo != null);
   const [seenWhy, setSeenWhy] = useState<string | null>(null);
-  const iconState = whyIcon(why, seenWhy);
+  const boxed = boxWhy(
+    why,
+    {
+      workingSets: working.length,
+      doneSets: working.flatMap((r) => (r.set.done ? [r.planNo!] : [])),
+      finished: working.length > 0 && working.every((r) => r.set.done),
+      // The switch to another version (`canSwitch` below) waits behind the "i" too.
+      canSwitch: target?.version?.id != null && !editing,
+      seenKey: seenWhy,
+    },
+    (w) => whyText(w, (kg) => fmtWeight(kg, units)),
+  );
+  const markedSets = new Set(boxed.marks);
+  // The "i" stands out until its reasons are opened; a new reason (a set came up short) stands out again.
+  const iconState = boxed.state;
   const openWhy = useCallback(() => {
     setShowWhy(true);
-    setSeenWhy(whyKey(why));
-  }, [why]);
+    setSeenWhy(boxed.key);
+  }, [boxed.key]);
   // R-498: a green line with a previous workout comes as two lines (kgTarget `greenLines`); the rest is one.
   const greenSplit = kgLine?.beaten ? kgLine.text.split(GREEN_LINE_BREAK) : [];
   const greenHead = greenSplit.length === 2 ? greenSplit[0] : null;
@@ -658,19 +665,21 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
               gap: 4,
               paddingHorizontal: space.sm,
               borderRadius: radius.pill,
+              // R-707 (F223): filled like the card's round More button, a firm edge, dark words: a button.
+              backgroundColor: color[restLook.fill],
               borderWidth: 1,
-              borderColor: restIsCustom ? color.accent : color.border,
+              borderColor: color[restLook.border],
             }}
           >
-            <Icon name="clock" size={13} color={restIsCustom ? color.accent : color.inkMuted} />
+            <Icon name="clock" size={13} color={color[restLook.ink]} />
             {/* "Rest 2:00" / "Rest off" in two pieces, so no text on the card equals a rest picker choice
                 ("Rest 2:00") drawn over it; the button is found and spoken by its label above.
                 In a superset: "Round rest 0:30" / "Round rest off" (R-637 G5 c). */}
-            <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: restIsCustom ? color.accent : color.inkMuted }}>{restWord}</Text>
-            <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: restIsCustom ? color.accent : color.inkMuted }}>
+            <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color[restLook.ink] }}>{restWord}</Text>
+            <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color[restLook.ink] }}>
               {restSec > 0 ? fmtRest(restSec) : 'off'}
             </Text>
-            <Glyph name="pencil" size={12} color={restIsCustom ? color.accent : color.inkMuted} />
+            <Glyph name="pencil" size={12} color={color[restLook.ink]} />
           </View>
         </Pressable>
         )}
@@ -720,15 +729,20 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
           suggestion and its why stay one tap away (ⓘ). */}
       {target && line ? (
         <Pressable
+          // R-707: the box opens only when something waits behind its "i" (reasons about some sets, a switch).
+          disabled={!boxed.showI}
           onPress={() => (showWhy ? setShowWhy(false) : openWhy())}
-          accessibilityRole="button"
-          accessibilityLabel={`Target ${line}.${kgLine ? ` ${kgLine.text.split(GREEN_LINE_BREAK).join('. ')}.` : ''}${whyLinesShown.length > 0 ? ` ${whyLinesShown[0]}` : ''} Tap for why.`}
+          accessibilityRole={boxed.showI ? 'button' : 'text'}
+          accessibilityState={boxed.showI ? { expanded: showWhy } : undefined}
+          accessibilityLabel={`Target ${line}.${kgLine ? ` ${kgLine.text.split(GREEN_LINE_BREAK).join('. ')}.` : ''}${boxed.notes.map((n) => ` ${n}`).join('')}${boxed.showI ? ' Tap for why.' : ''}`}
           style={{
             gap: 4,
             borderRadius: radius.sm,
-            backgroundColor: kgLine?.beaten ? GOOD_SOFT : color.surfaceSunken,
+            // R-707 (owner O-08: he did not like the green finished box): the same quiet box as before the last
+            // tick; the green tick and the green words say "beaten".
+            backgroundColor: color.surfaceSunken,
             borderWidth: 1,
-            borderColor: kgLine?.beaten ? color.goodText : color.border,
+            borderColor: color.border,
             paddingHorizontal: space.md,
             paddingVertical: 8,
           }}
@@ -760,9 +774,9 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
                 <>
                   {/* R-498 (owner, 14 Nov 2026): the shout first, big and bold ("Previous total beaten!
                       +200 kg"), then both totals, small and a little faded ("Done 1,650 kg · Previous 1,450 kg"). */}
-                  <Text style={{ fontFamily: type.bodyBold, fontSize: type.size.h3 }}>{greenHead}</Text>
+                  <Text style={{ fontFamily: type.bodyBold, fontSize: type.size.body }}>{greenHead}</Text>
                   {GREEN_LINE_BREAK}
-                  <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: faded(color.goodText) }}>{greenSub}</Text>
+                  <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary }}>{greenSub}</Text>
                 </>
               ) : kgLine ? (
                 kgLine.text
@@ -773,7 +787,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
             {!kgLine && targetBadge(target) ? (
               <Badge label={targetBadge(target)!} tone={BADGE_TONE[targetBadge(target)!]} />
             ) : null}
-            <WhyIcon state={iconState} open={showWhy} testID={`target-why-${iconState}-${exercise.name}`} />
+            {boxed.showI ? <WhyIcon state={iconState} open={showWhy} testID={`target-why-${iconState}-${exercise.name}`} /> : null}
           </View>
           {/* R-516: the progress bar (orange on a darker track, thin, rounded) and what is done / to go. Full once
               the target is passed ("+40 kg over target"). The words wrap at a large text size, never cut. */}
@@ -797,38 +811,19 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
               </Text>
             </View>
           ) : null}
-          {/* R-576: why the target is unusual, in the box itself (the first reason; every reason once opened). */}
-          {whyLinesShown.length > 0 ? (
+          {/* R-576 / R-707: why the target is unusual, in the box itself. A reason about the whole exercise is always
+              shown (no "i"); reasons about some sets show once the box is opened (their rows carry the mark). The
+              plan itself is never told again here: the rows show it (owner O-09, O-12). */}
+          {boxed.notes.length > 0 || (showWhy && boxed.more.length > 0) ? (
             <View style={{ gap: 2 }} testID={`target-reason-${exercise.name}`}>
-              {(showWhy ? whyLinesShown : whyLinesShown.slice(0, 1)).map((w) => (
+              {[...boxed.notes, ...(showWhy ? boxed.more : [])].map((w) => (
                 <Text key={w} style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.ink, lineHeight: 18 }}>
                   {w}
                 </Text>
               ))}
             </View>
           ) : null}
-          {/* R-73: the suggestion itself, one tap away. */}
-          {showWhy && kgLine ? (
-            <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary }}>
-              Suggested: {line}
-              {targetBadge(target) ? ` · ${targetBadge(target)}` : ''}
-            </Text>
-          ) : null}
-          {/* R-673 (7c): the plan is said once, on the Suggested line; the reason keeps every other word. */}
-          {showWhy && reasonShown ? (
-            <Text
-              style={{
-                fontFamily: type.body,
-                fontSize: type.size.sub,
-                fontStyle: 'italic',
-                color: color.inkSecondary,
-                lineHeight: 18,
-              }}
-            >
-              {reasonShown}
-            </Text>
-          ) : null}
-          {showWhy && version && canSwitch ? (
+          {showWhy && boxed.showI && version && canSwitch ? (
             <Pressable
               onPress={() => void onSwitch()}
               hitSlop={7}

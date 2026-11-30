@@ -12,7 +12,7 @@ import { shortDate } from '@/lib/date';
 import { color, radius, space, type } from '@/theme/tokens';
 
 import { EASY_REASON } from '../plans/easyWeek';
-import { Glyph } from './TrackerGlyph';
+import { WhyIcon } from './WhyIcon';
 
 /** `until`: the easy week's last day (RP-04: the end date is always on screen when known). */
 export function EasyWeekNote({ until }: { until?: string | null } = {}) {
@@ -34,7 +34,7 @@ export function EasyWeekNote({ until }: { until?: string | null } = {}) {
         <Text style={{ flex: 1, fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accentBright }}>
           Easy week: half the sets, the same weights.{end}
         </Text>
-        <Glyph name="info" size={18} color={open ? color.accentBright : color.inkMuted} />
+        <WhyIcon state="plain" open={open} size={18} />
       </Pressable>
       {open ? (
         <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 19, paddingBottom: space.md }}>

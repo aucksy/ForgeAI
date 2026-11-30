@@ -332,9 +332,10 @@ describe('R-637: the card row under the name (source on the left, rest button on
     expect(row).toMatch(/minHeight: 48/);
     expect(row).toContain("setSheet('rest')");
   });
-  it('custom rest: the border and text in the accent colour', () => {
-    expect(row).toMatch(/borderColor: restIsCustom \? color\.accent/);
-    expect(row).toMatch(/color: restIsCustom \? color\.accent/);
+  it('custom rest: the border and text in the accent colour (R-707: the colours come from restButtonLook)', () => {
+    expect(src).toContain('const restLook = restButtonLook(restIsCustom);');
+    expect(row).toContain('borderColor: color[restLook.border]');
+    expect(row).toContain('color: color[restLook.ink]');
   });
   it('no rest button when editing a finished workout', () => {
     expect(row).toMatch(/editing \? null : \(/);

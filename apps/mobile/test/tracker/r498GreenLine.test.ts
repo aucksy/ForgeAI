@@ -118,9 +118,11 @@ describe('R-498: not green is unchanged', () => {
 
 describe('R-498: the card draws two lines, the info button stays', () => {
   const card = readFileSync(join(__dirname, '../../src/tracker/components/ExerciseLogCard.tsx'), 'utf8');
-  it('line 1 big and bold from the theme tokens, line 2 small; both spans of the one text the phone test reads', () => {
-    expect(card).toMatch(/fontFamily: type\.bodyBold, fontSize: type\.size\.h3 \}\}>\{greenHead\}/);
-    expect(card).toMatch(/fontFamily: type\.bodyMedium, fontSize: type\.size\.sub, color: faded\(color\.goodText\) \}\}>\{greenSub\}/);
+  // R-707 (owner O-08: he did not like the green box): line 1 bold in green at body size, line 2 small and grey, in
+  // the same quiet box as before the last tick.
+  it('line 1 bold from the theme tokens, line 2 small; both spans of the one text the phone test reads', () => {
+    expect(card).toMatch(/fontFamily: type\.bodyBold, fontSize: type\.size\.body \}\}>\{greenHead\}/);
+    expect(card).toMatch(/fontFamily: type\.bodyMedium, fontSize: type\.size\.sub, color: color\.inkSecondary \}\}>\{greenSub\}/);
     expect(card).toContain('testID={`target-line-${exercise.name}`}');
   });
   it('the (i) and its tap stay (R-576: the "i" stands out when there is a reason); two lines, two sentences', () => {

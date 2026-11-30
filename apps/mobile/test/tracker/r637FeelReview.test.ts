@@ -154,9 +154,10 @@ describe('R-637 G5 (g): the accent colour on the rest button means one thing', (
     const card = read('src/tracker/components/ExerciseLogCard.tsx');
     const at = card.indexOf('accessibilityLabel={restSpoken}');
     const button = card.slice(card.lastIndexOf('<Pressable', at), card.indexOf('</Pressable>', at));
-    const accents = button.match(/\? color\.accent/g) ?? [];
-    expect(accents.length).toBeGreaterThan(0);
-    expect(button.match(/restIsCustom \? color\.accent/g) ?? []).toHaveLength(accents.length);
+    // R-707: every colour of the button comes from restButtonLook(restIsCustom) (accent only for a chosen rest).
+    expect(button).not.toMatch(/\? color\.accent/);
+    expect(button).toContain('color[restLook.border]');
+    expect(card).toContain('const restLook = restButtonLook(restIsCustom);');
     // The card reads no running-timer state for the button.
     expect(card).not.toMatch(/useRestTimer\(\(s\) => s\.(endsAt|remaining|source)/);
   });

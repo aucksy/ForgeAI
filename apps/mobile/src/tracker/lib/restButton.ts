@@ -188,3 +188,12 @@ export function freshDigits(prev: string, next: string): string {
 export function boxSelection(whole: boolean, len: number): { start: number; end: number } {
   return { start: whole ? 0 : len, end: len };
 }
+
+/**
+ * R-707 (F223, owner 18 Nov 2026: the rest button did not look tappable): the card's rest button is filled like
+ * the card's round More button, with a firm edge and dark words; the accent colour still marks a rest chosen
+ * for this exercise. Colour token names (theme `color`). PURE.
+ */
+export function restButtonLook(custom: boolean): { fill: 'surfaceRaised'; border: 'borderStrong' | 'accent'; ink: 'ink' | 'accent' } {
+  return custom ? { fill: 'surfaceRaised', border: 'accent', ink: 'accent' } : { fill: 'surfaceRaised', border: 'borderStrong', ink: 'ink' };
+}

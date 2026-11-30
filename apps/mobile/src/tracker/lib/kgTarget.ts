@@ -311,6 +311,73 @@ export function whyKey(why: readonly Why[]): string {
   return JSON.stringify(why);
 }
 
+/** R-707: what the target box says and marks (`boxWhy`). */
+export interface BoxWhy {
+  /** Reasons about the whole exercise: always in the box, never behind an "i". */
+  notes: string[];
+  /** Reasons about some sets only: behind the box's "i". */
+  more: string[];
+  /** The open working sets those reasons are about: their rows carry the small mark. */
+  marks: number[];
+  /** Whether the box has an "i" at all (something behind it: a reason about some sets, or a switch). */
+  showI: boolean;
+  state: 'plain' | 'standout' | 'seen';
+  /** What makes the reasons behind the "i" "the same" (`seenKey` next time). */
+  key: string;
+}
+
+/**
+ * R-707 (owner, 27 Nov 2026, O-08 / O-12): which reasons are a note and which mark sets.
+ *  - A reason about the whole exercise (no sets), about every working set, or reasons that together cover every
+ *    working set: one note each, in the box, no "i" and no set marks.
+ *  - A reason about some sets only: a mark on those sets that are still open, its words behind the "i".
+ *  - A reason whose sets are all done is history: dropped.
+ *  - Every working set done: the box shows only the result (no reasons, no marks, no "i").
+ * `workingSets`: how many working sets the card has; `doneSets`: their numbers that are ticked. PURE.
+ */
+export function boxWhy(
+  why: readonly Why[],
+  o: { workingSets: number; doneSets: readonly number[]; finished: boolean; canSwitch: boolean; seenKey: string | null },
+  text: (w: Why) => string,
+): BoxWhy {
+  if (o.finished) return { notes: [], more: [], marks: [], showI: false, state: 'plain', key: '' };
+  const all = Array.from({ length: Math.max(0, o.workingSets) }, (_, i) => i + 1);
+  const covered = new Set(whySets(why));
+  const togetherAll = covered.size > 0 && all.every((n) => covered.has(n));
+  const done = new Set(o.doneSets);
+  const whole: Why[] = [];
+  const some: Why[] = [];
+  for (const w of why) {
+    if (!('sets' in w) || togetherAll || all.every((n) => w.sets.includes(n))) whole.push(w);
+    else if (w.sets.some((n) => !done.has(n))) some.push(w);
+  }
+  const marks = whySets(some).filter((n) => !done.has(n));
+  const key = some.length > 0 ? whyKey(some) : '';
+  const showI = some.length > 0 || o.canSwitch;
+  return {
+    notes: whole.map(text),
+    more: some.map(text),
+    marks,
+    showI,
+    state: some.length === 0 ? 'plain' : key === o.seenKey ? 'seen' : 'standout',
+    key,
+  };
+}
+
+/**
+ * R-707 (F253, owner O-10: the "i" must show whether it is open): how every "i" that opens text looks.
+ * Open: a solid accent disc with a light "i", in every state. Closed: plain is the bare grey "i"; a reason not
+ * opened yet (standout) or opened before (seen) is the accent "i" on a soft accent disc. PURE.
+ */
+export function infoLook(
+  state: 'plain' | 'standout' | 'seen',
+  open: boolean,
+): { disc: 'solid' | 'soft' | 'none'; glyph: 'onAccent' | 'accent' | 'inkMuted'; border: 'accent' | 'none' } {
+  if (open) return { disc: 'solid', glyph: 'onAccent', border: 'accent' };
+  if (state === 'plain') return { disc: 'none', glyph: 'inkMuted', border: 'none' };
+  return { disc: 'soft', glyph: 'accent', border: 'accent' };
+}
+
 /** A row of the open workout, as the card holds it. */
 export interface KgRow {
   weightKg: number | null;

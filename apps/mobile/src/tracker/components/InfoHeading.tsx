@@ -11,7 +11,7 @@ import { Pressable, Text, View } from 'react-native';
 import { tap } from '@/lib/haptics';
 import { color, space, type } from '@/theme/tokens';
 
-import { Glyph } from './TrackerGlyph';
+import { WhyIcon } from './WhyIcon';
 
 export function InfoHeading({ title, info }: { title: string; info: string }) {
   const [open, setOpen] = useState(false);
@@ -28,7 +28,7 @@ export function InfoHeading({ title, info }: { title: string; info: string }) {
         style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.sm }}
       >
         <Text style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>{title}</Text>
-        <Glyph name="info" size={18} color={open ? color.accent : color.inkMuted} />
+        <WhyIcon state="plain" open={open} size={18} />
       </Pressable>
       {open ? (
         <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 19, marginBottom: space.sm }}>

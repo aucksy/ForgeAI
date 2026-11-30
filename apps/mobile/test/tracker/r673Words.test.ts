@@ -187,10 +187,11 @@ describe('R-673 7c: the opened box says the plan once', () => {
     expect(reasonPlanOnce(reason, [15, 13, 11, 15], ['Set 2 fell short, so it aims again.'])).toContain('Heavier weight, so each set aims for fewer reps.');
   });
 
-  it('the card shows the trimmed reason under the Suggested line; the engine reason (coach chat) is untouched', () => {
+  // R-707 (owner O-09, O-12): the card no longer tells the plan at all (no Suggested line, no italic reason); the
+  // rows show it. The engine reason (coach chat) is untouched.
+  it('the card shows neither the engine reason nor a trimmed copy of it', () => {
     const card = src('src/tracker/components/ExerciseLogCard.tsx');
-    expect(card).toContain('const reasonShown = target?.reason ? reasonPlanOnce(target.reason, target.setGoals, whyLinesShown) : \'\';');
-    expect(card).toContain('{reasonShown}');
+    expect(card).not.toContain('{reasonShown}');
     expect(card).not.toContain('{target.reason}');
   });
 });

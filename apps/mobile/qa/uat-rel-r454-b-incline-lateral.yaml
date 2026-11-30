@@ -17,7 +17,8 @@
 #     old 12 Nov words ("... done · Previous: ...").
 # Each row's aim is proven by ticking it EMPTY (the tick saves the grey hint) and reading the box back
 # (sub-uat-r454-hint.yaml). Unit tests: test/tracker/r454RepFloor.test.ts, r454OneGreenRule.test.ts.
-# Pictures rel-r454-b..h-*.png.
+# R-707 (owner O-09, 30 Nov 2026): the opened box says only why; it never lists the plan again ("Suggested: ..."),
+# the rows show it. Pictures rel-r454-b..h-*.png.
 appId: com.mettleup.app
 ---
 - scrollUntilVisible:
@@ -42,10 +43,7 @@ appId: com.mettleup.app
 - assertNotVisible: "^Next set: .*"
 - takeScreenshot: rel-r454-b-incline-before
 - tapOn: "^Previous total: 1,720.kg · Today's target: 1,800.kg$"
-- runFlow:
-    file: sub-find.yaml
-    env:
-      FIND: "^Suggested: 40 kg each · 13, 12, 11, 9( · RPE [0-9.]+)?( · Up)?$"
+- assertNotVisible: "^Suggested: .*"
 - takeScreenshot: rel-r454-c-incline-why
 - runFlow:
     file: sub-uat-r454-hint.yaml

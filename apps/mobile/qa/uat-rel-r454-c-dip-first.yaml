@@ -102,7 +102,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Target First time · find a weight for [0-9]+–[0-9]+ reps[.] Tap for why[.]$"
+      FIND: "^Target First time · find a weight for [0-9]+–[0-9]+ reps[.]( Tap for why[.])?$"
 - assertNotVisible: ".*240 kg( each)? done.*"
 - takeScreenshot: rel-r454-n-first-time-after
 - runFlow: sub-uat-r439-finish.yaml

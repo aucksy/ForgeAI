@@ -20,7 +20,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: '^Target .*Tap for why\.$'
+      FIND: '^Target .*(Tap for why\.)?$'
 - takeScreenshot: rel-r366-b-target
 - runFlow:
     file: sub-uat-r366-set.yaml

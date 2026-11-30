@@ -2,12 +2,13 @@
 # Types (R-364):
 #   happy path, his exact numbers: Hip Thrust Machine after 29 days aims 10 x 11, 10 x 12, 15 x 10 and the box
 #     reads "Previous total: 360 kg · Today's target: 380 kg" (before: "... Today's target: 310 kg", every set
-#     at 8); a normal day has NO reason line and the plain "i"; each row's aim proven by ticking it empty; the
+#     at 8); a normal day has NO reason line and NO "i" (R-707); each row's aim proven by ticking it empty; the
 #     finished line "Previous total beaten! +20 kg";
 #   unusual case, a weight step: Lateral Raise (20 x 20, 17, 15, 19 = 1,420 kg, every set at the top) moves to
 #     22.5 kg x 15, 13, 11, 15 = 1,215 kg (R-660 A, 29 Nov 2026: a heavier weight aims fewer reps, no catch-up
 #     reps; was 17, 17, 14, 16 = 1,440 kg); the box says why ("Heavier weight, so the target total is lower than
-#     previous.") with the standing-out "i"; tapping the box opens it and the "i" keeps its colour, still;
+#     previous.") as one note, always shown, with no "i" and no set mark (R-707, owner O-08: a reason about the
+#     whole exercise is one note, never an "i"); tapping the box opens nothing more;
 #   negative: never 310 kg, never the reason line on the normal card, never 1,440 kg or "extra reps" on the
 #     step, and no row "i" (the reason is about the whole box, not a set).
 # Then the workout is discarded (never a previous workout for flow c). Unit tests: test/tracker/r576TargetBox.test.ts.
@@ -36,7 +37,7 @@ appId: com.mettleup.app
 - assertNotVisible:
     id: "target-reason-Hip Thrust Machine"
 - assertNotVisible:
-    id: "target-why-standout-Hip Thrust Machine"
+    id: "target-why-.*-Hip Thrust Machine"
 - takeScreenshot: rel-r576-b-hip-thrust-normal
 - runFlow:
     file: sub-uat-r454-hint.yaml
@@ -82,35 +83,25 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: "^Heavier weight, so the target total is lower than your previous total[.]$"
-# R-602 (16 Nov 2026, font 2.0 / 360 dp run 43842027998): at a big font the box is so tall that, with the reason
-# line centred, the standing-out "i" (on the box's top line) sits under the top bar, and set 1's small "i" can
-# sit below the edge. Scroll to each before its check (scrollUntilVisible does not move what is in view).
-- scrollUntilVisible:
-    element:
-      id: "target-why-standout-Lateral Raise"
-    direction: UP
-    timeout: 15000
-- assertVisible:
-    id: "target-why-standout-Lateral Raise"
+# R-707 (owner O-08, 27 Nov 2026): the reason is about the whole exercise, so it is one note in the box (found just
+# above), with no "i" at all and no mark on any set.
 - assertNotVisible: ".*1,440.kg.*"
 - assertNotVisible: ".*extra reps.*"
 - assertNotVisible:
-    id: "set-why-Lateral Raise-1"
+    id: "target-why-.*-Lateral Raise"
+- assertNotVisible:
+    id: "set-why-Lateral Raise-.*"
 - takeScreenshot: rel-r576-d-weight-step-reason
 - runFlow:
     file: sub-find.yaml
     env:
       FIND: "^Previous total: 1,420.kg · Today's target: 1,215.kg$"
 - tapOn: "^Previous total: 1,420.kg · Today's target: 1,215.kg$"
-- scrollUntilVisible:
-    element:
-      id: "target-why-seen-Lateral Raise"
-    direction: UP
-    timeout: 15000
-- assertVisible:
-    id: "target-why-seen-Lateral Raise"
+# Nothing waits behind the box: the tap opens nothing, the note stays, still no "i".
+# in-view: the note sits in the same box as the line just tapped.
+- assertVisible: "^Heavier weight, so the target total is lower than your previous total[.]$"
 - assertNotVisible:
-    id: "target-why-standout-Lateral Raise"
+    id: "target-why-.*-Lateral Raise"
 - takeScreenshot: rel-r576-e-weight-step-opened
 # The row shows what the box adds up: set 1 at 22.5 kg x 15.
 - runFlow:
