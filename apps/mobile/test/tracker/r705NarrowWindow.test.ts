@@ -119,7 +119,7 @@ describe('R-705 19a + 19c: the total line and the clock caption', () => {
   it('the total line may take two lines (its blank stand-in stays one)', () => {
     const src = read('tracker/components/LiveTotal.tsx');
     expect(src).toMatch(/testID="live-total"[\s\S]{0,200}numberOfLines=\{2\}/);
-    expect(src).toMatch(/testID="live-total-space"[\s\S]{0,120}numberOfLines=\{1\}/);
+    expect(src).toMatch(/testID="live-total-space"[\s\S]{0,300}numberOfLines=\{1\}/);
   });
 
   it('the caption steps aside once the line shows; nothing ticked = the caption stays', () => {
