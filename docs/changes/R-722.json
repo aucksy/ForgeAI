@@ -132,6 +132,14 @@
       "B": 0,
       "C": 0,
       "note": "Owner decision A1 (strict check kept): the 0.81.0 draft trimmed to 5 picked lines + the stability flag, one watch line; Play notes 492 of 500. Tests now hold 0.81.0 to the rule (r722ReleaseNotes.test.ts; test_release_notes_check.py: problems(0.81.0, watch changed) is empty)."
+    },
+    {
+      "at": "2026-11-30",
+      "gate": "G4",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "Owner picked the 0.81.0 lines himself (30 Nov 2026, from the full list of 24): target fewer reps, exercise card date + rest button, My orders paid, no old gym messages for new members, watch stays open, + Stability improvements. Two fact fixes to his words: session -> workout (banned word), rest time reset button -> a button to change your rest time. Play notes 453 of 500. The Basic/Plus line and the drop-set line are out by his choice."
     }
   ],
   "escapes": []
