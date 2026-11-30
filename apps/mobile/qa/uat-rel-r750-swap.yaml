@@ -139,6 +139,14 @@ appId: com.mettleup.app
 - assertNotVisible: "^Your Overhead Press.*"
 - takeScreenshot: rel-r750-04-machine-press-blank
 # ---------------------------------------------------------------- edge: other equipment says reps only
+# Back up to the first card: sub-find goes down 15 s before it goes up 20 s, which ends short of the top at his
+# display size (run 46479600850).
+- scrollUntilVisible:
+    element: "More for (Barbell )?Bench Press"
+    direction: UP
+    centerElement: true
+    timeout: 60000
+    optional: true
 - runFlow:
     file: sub-find.yaml
     env:
@@ -182,7 +190,8 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "More for Cable Fly"
     centerElement: true
-    timeout: 60000
+    speed: 80
+    timeout: 120000
     optional: true
 - runFlow:
     file: sub-find.yaml

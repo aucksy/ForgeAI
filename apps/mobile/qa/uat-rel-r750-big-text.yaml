@@ -27,10 +27,12 @@ appId: com.mettleup.app
     visible: "More for (Barbell )?Bench Press"
     timeout: 30000
 # Each card is tall at his display size: the 15 s scroll in sub-find stops a card or two short (run 46473300932).
+# At the largest text a 60 s scroll at the usual speed still stopped short of the fifth card (run 46479600850).
 - scrollUntilVisible:
     element: "More for Lateral Raise"
     centerElement: true
-    timeout: 60000
+    speed: 80
+    timeout: 150000
     optional: true
 - runFlow:
     file: sub-find.yaml
