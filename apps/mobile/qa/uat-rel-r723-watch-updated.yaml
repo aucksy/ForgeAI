@@ -29,6 +29,20 @@ appId: com.mettleup.app
     env:
       FIND: 'Check your watch'
 - takeScreenshot: rel-r723-01-check-your-watch
+# Life event (G6): to the background and back. The pop-up keeps its step: the re-read never sends it back to the offer.
+- pressKey: Home
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "Check your watch"
+    timeout: 20000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Check your watch'
+- assertNotVisible: "^Update on watch$"
+- takeScreenshot: rel-r723-01b-back-from-background
 # ---------------------------------------------------------------- 2. the watch updates: the pop-up says so by itself
 - openLink: "mettleup://qa-update?watch=updated"
 - extendedWaitUntil:
