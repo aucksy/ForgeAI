@@ -7,7 +7,7 @@
  *   D-77  Body map: a shoulder cap coloured by side shoulder sets opens Side shoulders, and says so.
  *   C-54  Before and after: every pick keeps the older photo as Before.
  *
- * Tests first (change-360 G3): every `it.fails` turns into a plain `it` in the R-728 build.
+ * Written first (change-360 G3) as expected-to-fail tests; the R-728 build made each one pass.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -38,7 +38,7 @@ describe('D-79: the tapped muscle names the workout its sets come from', () => {
     day,
   });
 
-  it.fails('an older, heavier workout sets the rest: the line names that day and its 6 sets', () => {
+  it('an older, heavier workout sets the rest: the line names that day and its 6 sets', () => {
     // Tue: 6 sets (72 h rest, ends in 42 h). Wed: 1 set (48 h rest, ends in 38 h). Tuesday's ends last.
     const rows = muscleReadiness([ex(30, 6, 'tue', '2026-11-03'), ex(10, 1, 'wed', '2026-11-04')], NOW);
     const r = rows.find((x) => x.muscle === 'chest')!;
@@ -49,7 +49,7 @@ describe('D-79: the tapped muscle names the workout its sets come from', () => {
     expect(line).not.toMatch(/last workout/i);
   });
 
-  it.fails('says today, yesterday, or the weekday (the rest never reaches back past 3 days)', () => {
+  it('says today, yesterday, or the weekday (the rest never reaches back past 3 days)', () => {
     const one = (day: string, hoursAgo: number) =>
       muscleReadiness([ex(hoursAgo, 3, day, day)], NOW).find((x) => x.muscle === 'chest')!;
     expect(restSetsLine(one('2026-11-04', 2), '2026-11-04')).toBe('Your workout today gave it 3 sets.');
@@ -58,14 +58,14 @@ describe('D-79: the tapped muscle names the workout its sets come from', () => {
     expect(restSetsLine(twoDays, '2026-11-04')).toBe('Your workout on Monday gave it 6 sets.');
   });
 
-  it.fails('a workout that crossed midnight is named by the day History lists it under (its start day)', () => {
+  it('a workout that crossed midnight is named by the day History lists it under (its start day)', () => {
     // Started Tue 23:30, ended Wed 00:40 (India). History lists it on Tuesday.
     const r = muscleReadiness([ex(11, 4, 'late', '2026-11-03')], NOW).find((x) => x.muscle === 'chest')!;
     expect(r.workedOn).toBe('2026-11-03');
     expect(restSetsLine(r, '2026-11-04')).toBe('Your workout yesterday gave it 4 sets.');
   });
 
-  it.fails('Ready today uses the shared line, never the old "Your last workout"', () => {
+  it('Ready today uses the shared line, never the old "Your last workout"', () => {
     const ready = src('src/app/ready.tsx');
     expect(ready).toMatch(/restSetsLine\(/);
     expect(ready).not.toMatch(/Your last workout gave it/);
@@ -89,7 +89,7 @@ const kg = (n: number) => `${n} kg`;
 const score = (p: StrengthPoint) => computeStrengthScore({ bodyWeightKg: p.bodyWeightKg, lifts: p.lifts }).score;
 
 describe('D-80: when the Strength score falls, one line says why', () => {
-  it.fails('a key lift that counts for the first time', () => {
+  it('a key lift that counts for the first time', () => {
     const pts = [pt('2026-10-31', 80, { 'Bench Press': 100 }), pt('2026-11-30', 80, { 'Bench Press': 100, Deadlift: 120 })];
     expect(score(pts[1])).toBeLessThan(score(pts[0]));
     const d = strengthDrop(pts)!;
@@ -97,14 +97,14 @@ describe('D-80: when the Strength score falls, one line says why', () => {
     expect(strengthDropLine(d, kg)).toBe(`Down from ${score(pts[0])} at the end of October: Deadlift is now part of the score.`);
   });
 
-  it.fails('body weight went up, with both numbers', () => {
+  it('body weight went up, with both numbers', () => {
     const pts = [pt('2026-10-31', 80, { 'Bench Press': 100 }), pt('2026-11-30', 90, { 'Bench Press': 100 })];
     const d = strengthDrop(pts)!;
     expect(d.bodyWeight).toEqual({ fromKg: 80, toKg: 90 });
     expect(strengthDropLine(d, kg)).toBe(`Down from ${score(pts[0])} at the end of October: body weight went up from 80 kg to 90 kg.`);
   });
 
-  it.fails('both reasons in one line', () => {
+  it('both reasons in one line', () => {
     const pts = [pt('2026-09-30', 80, { 'Bench Press': 100 }), pt('2026-10-31', 84, { 'Bench Press': 100, 'Barbell Squat': 100, Deadlift: 110 })];
     const line = strengthDropLine(strengthDrop(pts)!, kg);
     expect(line).toBe(`Down from ${score(pts[0])} at the end of September: Barbell Squat and Deadlift are now part of the score, and body weight went up from 80 kg to 84 kg.`);
@@ -117,7 +117,7 @@ describe('D-80: when the Strength score falls, one line says why', () => {
     expect(strengthDrop([])).toBeNull();
   });
 
-  it.fails('compares the last two points that have a score (a 0 is never drawn)', () => {
+  it('compares the last two points that have a score (a 0 is never drawn)', () => {
     const pts = [
       pt('2026-08-31', 0, { 'Bench Press': 100 }), // no weigh-in yet: 0, not drawn
       pt('2026-09-30', 80, { 'Bench Press': 100 }),
@@ -129,7 +129,7 @@ describe('D-80: when the Strength score falls, one line says why', () => {
     expect(d.newLifts).toEqual(['Deadlift']);
   });
 
-  it.fails('family guard: every drop in a history where lifts only grow has a reason', () => {
+  it('family guard: every drop in a history where lifts only grow has a reason', () => {
     // Monthly points; each lift's best only grows (as in the score line); body weight wanders.
     const names = ['Bench Press', 'Barbell Squat', 'Deadlift', 'Overhead Press', 'Barbell Row'];
     let seed = 7;
@@ -158,7 +158,7 @@ describe('D-80: when the Strength score falls, one line says why', () => {
     expect(drops).toBeGreaterThan(10);
   });
 
-  it.fails('the Charts card shows the line under the chart, from the same points the line is drawn from', () => {
+  it('the Charts card shows the line under the chart, from the same points the line is drawn from', () => {
     expect(src('src/components/analytics/StrengthSection.tsx')).toMatch(/why/);
     const stats = src('src/app/stats.tsx');
     expect(stats).toMatch(/strengthDrop\(/);
@@ -171,7 +171,7 @@ const levelsOf = (sets: Partial<Record<Muscle, number>>): Map<Muscle, MapLevel> 
   new Map(Object.entries(sets).map(([m, n]) => [m as Muscle, levelFor(n as number)]));
 
 describe('D-77: a shoulder cap opens the muscle whose sets gave it its colour', () => {
-  it.fails('side raises only: both caps open Side shoulders, and the note shows', () => {
+  it('side raises only: both caps open Side shoulders, and the note shows', () => {
     const lv = levelsOf({ side_delts: 4 });
     expect(regionLevel('front_delts', lv)).toBe(2);
     expect(regionMuscle('front_delts', lv)).toBe('side_delts');
@@ -179,7 +179,7 @@ describe('D-77: a shoulder cap opens the muscle whose sets gave it its colour', 
     expect(capsLitBySide(lv)).toBe(true);
   });
 
-  it.fails('a cap whose own head is at least as trained opens its own head', () => {
+  it('a cap whose own head is at least as trained opens its own head', () => {
     const lv = levelsOf({ front_delts: 6, side_delts: 4 });
     expect(regionMuscle('front_delts', lv)).toBe('front_delts');
     expect(regionMuscle('rear_delts', lv)).toBe('side_delts');
@@ -195,7 +195,7 @@ describe('D-77: a shoulder cap opens the muscle whose sets gave it its colour', 
     expect(capsLitBySide(lv)).toBe(false);
   });
 
-  it.fails('family guard: for every catalog exercise, every drawn region opens the muscle whose level it shows', () => {
+  it('family guard: for every catalog exercise, every drawn region opens the muscle whose level it shows', () => {
     const regions = MUSCLES.filter((m) => m !== 'cardio');
     const bad: string[] = [];
     for (const e of CATALOG) {
@@ -215,7 +215,7 @@ describe('D-77: a shoulder cap opens the muscle whose sets gave it its colour', 
     expect(bad).toEqual([]);
   });
 
-  it.fails('the drawing taps through regionMuscle and shows the note', () => {
+  it('the drawing taps through regionMuscle and shows the note', () => {
     const map = src('src/tracker/components/BodyMap.tsx');
     expect(map).toMatch(/regionMuscle\(/);
     expect(map).toMatch(/capsLitBySide\(/);
@@ -231,7 +231,7 @@ const C: P = { id: 'c', dateISO: '2026-09-01', createdAt: 3 };
 const older = (x: P, y: P) => x.dateISO < y.dateISO || (x.dateISO === y.dateISO && x.createdAt <= y.createdAt);
 
 describe('C-54: every pick keeps the older photo as Before', () => {
-  it.fails('picking the After photo for Before leaves the pair as it was (older first)', () => {
+  it('picking the After photo for Before leaves the pair as it was (older first)', () => {
     expect(pickPhoto([A, B], 'before', B)).toEqual([A, B]);
     expect(pickPhoto([A, B], 'after', A)).toEqual([A, B]);
   });
@@ -241,7 +241,7 @@ describe('C-54: every pick keeps the older photo as Before', () => {
     expect(pickPhoto([B, C], 'after', A)).toEqual([A, B]);
   });
 
-  it.fails('family guard: every pick of every pair from photos on the same and different days stays older first', () => {
+  it('family guard: every pick of every pair from photos on the same and different days stays older first', () => {
     const photos: P[] = [A, B, C, { id: 'd', dateISO: '2026-06-10', createdAt: 9 }, { id: 'e', dateISO: '2026-06-10', createdAt: 0 }];
     for (const x of photos) for (const y of photos) {
       if (x.id === y.id) continue;
@@ -254,7 +254,7 @@ describe('C-54: every pick keeps the older photo as Before', () => {
     }
   });
 
-  it.fails('the share sheet and Compare use the shared rules', () => {
+  it('the share sheet and Compare use the shared rules', () => {
     const share = src('src/tracker/components/BeforeAfterShare.tsx');
     expect(share).toMatch(/pickPhoto\(/);
     expect(share).not.toMatch(/setPair\(\[pair\[1\], pair\[0\]\]\)/);

@@ -16,11 +16,13 @@ export interface StrengthSectionProps {
   /** Any weigh-in ever (PG-08: without one there is no score — say so). */
   hasBodyWeight: boolean;
   onAddWeight: () => void;
+  /** R-728 (D-80): why the score is lower than the point before (null: it is not). */
+  why?: string | null;
   index: number;
 }
 
 /** Strength score trend (0-100 composite of key-lift estimated 1-rep maxes vs body weight). */
-export function StrengthSection({ data, hasBodyWeight, onAddWeight, index }: StrengthSectionProps) {
+export function StrengthSection({ data, hasBodyWeight, onAddWeight, index, why }: StrengthSectionProps) {
   const openPeriod = useOpenPeriod();
   const [inspect, setInspect] = useState<{ x: string; y: number } | null>(null);
 
@@ -63,7 +65,11 @@ export function StrengthSection({ data, hasBodyWeight, onAddWeight, index }: Str
           onOpenPicked={(p) => openPeriod(p.x)}
           pickedDate={(x) => tinyDateWithYear(x)}
         />
-      ) : (
+      ) : null}
+      {hasData && why ? (
+        <Text style={{ fontFamily: type.body, fontSize: type.size.caption, color: color.inkSecondary, lineHeight: 17, marginTop: space.xs }}>{why}</Text>
+      ) : null}
+      {hasData ? null : (
         <View>
           <EmptyState icon="trend" title={empty.title} body={empty.body} />
           {empty.action === 'weight' ? <GhostButton label="Add body weight" icon="scale" onPress={onAddWeight} /> : null}

@@ -48,19 +48,25 @@ export function regionLevel(region: BodyRegion, levels: ReadonlyMap<Muscle, MapL
   return own;
 }
 
-/**
- * R-728 (D-77): the muscle a tap on a drawn region opens: the one whose sets gave it its colour.
- * Stub until the R-728 build (tests first): still the region's own muscle.
- */
-export function regionMuscle(region: BodyRegion, levels: ReadonlyMap<Muscle, MapLevel>): Muscle | null {
-  void levels;
-  return region === 'body' ? null : (region as Muscle);
+/** A shoulder cap whose colour comes from the side shoulders (they are above the cap's own head). */
+function capFromSide(region: BodyRegion, levels: ReadonlyMap<Muscle, MapLevel>): boolean {
+  if (region !== 'front_delts' && region !== 'rear_delts') return false;
+  return (levels.get('side_delts') ?? 0) > (levels.get(region) ?? 0);
 }
 
-/** R-728 (D-77): side shoulder sets colour a shoulder cap above its own head. Stub until the build. */
+/**
+ * R-728 (D-77): the muscle a tap on a drawn region opens: the one whose sets gave it its colour, so
+ * the sheet's number matches the colour (a cap lit by lateral raises opens Side shoulders, not
+ * "Rear shoulders, 0 sets"). On a tie the cap's own head.
+ */
+export function regionMuscle(region: BodyRegion, levels: ReadonlyMap<Muscle, MapLevel>): Muscle | null {
+  if (region === 'body') return null;
+  return capFromSide(region, levels) ? 'side_delts' : (region as Muscle);
+}
+
+/** R-728 (D-77): side shoulder work colours a shoulder cap above its own head (the drawing then says so). */
 export function capsLitBySide(levels: ReadonlyMap<Muscle, MapLevel>): boolean {
-  void levels;
-  return false;
+  return capFromSide('front_delts', levels) || capFromSide('rear_delts', levels);
 }
 
 /** Muscles the drawing can show (cardio is not a muscle on the body). */

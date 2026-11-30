@@ -18,8 +18,7 @@ import { color, space, type } from '@/theme/tokens';
 import { MUSCLE_LABEL, type Muscle } from '@/tracker/catalog/muscles';
 import { BodyMap } from '@/tracker/components/BodyMap';
 import { agoText, type MapLevel } from '@/tracker/engine/bodyMap';
-import { setsText } from '@/tracker/engine/volume';
-import { namesLine, readyInText, type MuscleReadiness, type ReadyState } from '@/tracker/engine/readiness';
+import { namesLine, readyInText, restSetsLine, type MuscleReadiness, type ReadyState } from '@/tracker/engine/readiness';
 import { readyPalette } from '@/tracker/lib/bodyMapColors';
 import { getReadinessNow, type ReadinessNow } from '@/tracker/services/readinessService';
 import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
@@ -35,7 +34,7 @@ function muscleLine(r: MuscleReadiness, last: string | undefined, now: number): 
     return last ? `${name} is ready. Last trained ${agoText(last, todayISO())}.` : `${name} is ready. No logged workout has trained it yet.`;
   }
   const when = r.readyAt ? readyInText(r.readyAt, now) : 'soon';
-  return `${name}: ${STATE_WORDS[r.state].toLowerCase()}, ready ${when}. Your last workout gave it ${setsText(r.sets)}.`;
+  return `${name}: ${STATE_WORDS[r.state].toLowerCase()}, ready ${when}. ${restSetsLine(r, todayISO())}`;
 }
 
 export default function ReadyScreen() {

@@ -22,6 +22,7 @@ import { popupBarsFollowLook } from '@/theme/appearance';
 import { color, radius, space, type } from '@/theme/tokens';
 import { BeforeAfterShare } from '@/tracker/components/BeforeAfterShare';
 import { ZoomImage } from '@/tracker/components/ZoomImage';
+import { inOrder } from '@/tracker/share/beforeAfterCard';
 import { apartText } from '@/tracker/lib/months';
 import { getProgressPhotos, type ProgressPhoto } from '@/tracker/services/progressPhotos';
 import { BubbleRoom } from '@/components/BubbleRoom';
@@ -38,8 +39,8 @@ export default function ComparePhotosScreen() {
     const a = all.find((p) => p.id === params.a);
     const b = all.find((p) => p.id === params.b);
     if (!a || !b) return null;
-    const older = a.dateISO < b.dateISO || (a.dateISO === b.dateISO && a.createdAt <= b.createdAt) ? a : b;
-    return { pair: older === a ? [a, b] : [b, a], all };
+    // R-728 (C-54): the one shared older-first rule the share sheet uses too.
+    return { pair: inOrder(a, b), all };
   }, [params.a, params.b]);
   const loaded = load.state === 'ready' ? load.data : undefined;
   const pair = loaded === undefined ? undefined : loaded === null ? null : loaded.pair;

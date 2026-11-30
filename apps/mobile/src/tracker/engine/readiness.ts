@@ -16,6 +16,8 @@
  *   resting   under half of it is done
  */
 import { MUSCLES, setShares, type Muscle, type MuscleMap } from '../catalog/muscles';
+import { addDays, dayName, toISO } from '@/lib/date';
+
 import { setsText } from './volume';
 
 export type ReadyState = 'ready' | 'almost' | 'resting';
@@ -62,19 +64,20 @@ export interface MuscleReadiness {
 /** Each muscle's readiness at `now`, top of the body to the bottom. */
 export function muscleReadiness(logged: readonly LoggedExercise[], now: number): MuscleReadiness[] {
   // Hard sets per workout and muscle.
-  const perWorkout = new Map<string, { at: number; sets: Map<Muscle, number> }>();
+  const perWorkout = new Map<string, { at: number; day: string | null; sets: Map<Muscle, number> }>();
   for (const x of logged) {
     if (!(x.working > 0) || !(x.at <= now) || now - x.at > MAX_REST_HOURS * HOUR) continue;
     let w = perWorkout.get(x.workoutId);
     if (!w) {
-      w = { at: x.at, sets: new Map() };
+      w = { at: x.at, day: x.day ?? null, sets: new Map() };
       perWorkout.set(x.workoutId, w);
     }
     w.at = Math.max(w.at, x.at);
+    if (!w.day && x.day) w.day = x.day;
     for (const [m, share] of setShares(x.muscles)) w.sets.set(m, (w.sets.get(m) ?? 0) + share * x.working);
   }
   return READY_MUSCLES.map((muscle) => {
-    let best: { readyAt: number; sets: number; at: number; done: number } | null = null;
+    let best: { readyAt: number; sets: number; at: number; day: string | null; done: number } | null = null;
     for (const w of perWorkout.values()) {
       const sets = w.sets.get(muscle) ?? 0;
       const hours = restHours(sets);
@@ -82,26 +85,29 @@ export function muscleReadiness(logged: readonly LoggedExercise[], now: number):
       const readyAt = w.at + hours * HOUR;
       if (readyAt <= now) continue;
       const done = (now - w.at) / (hours * HOUR);
-      if (!best || readyAt > best.readyAt) best = { readyAt, sets, at: w.at, done };
+      if (!best || readyAt > best.readyAt) best = { readyAt, sets, at: w.at, day: w.day, done };
     }
-    if (!best) return { muscle, state: 'ready', readyAt: null, sets: 0, workedAt: null };
+    if (!best) return { muscle, state: 'ready', readyAt: null, sets: 0, workedAt: null, workedOn: null };
     return {
       muscle,
       state: best.done >= 0.5 ? 'almost' : 'resting',
       readyAt: best.readyAt,
       sets: Math.round(best.sets * 2) / 2,
       workedAt: best.at,
+      workedOn: best.day ?? toISO(new Date(best.at)),
     };
   });
 }
 
 /**
- * R-728 (D-79): the sentence under a tapped muscle that names the workout its sets come from.
- * Stub until the R-728 build (tests first): still the old words.
+ * R-728 (D-79): the sentence under a tapped muscle that names the workout its sets come from: the
+ * one whose rest ends last, which is not always the newest (a heavy Tuesday outlasts a light
+ * Wednesday). Named by the day History lists it under, so the member can find it there.
  */
 export function restSetsLine(r: MuscleReadiness, today: string): string {
-  void today;
-  return `Your last workout gave it ${setsText(r.sets)}.`;
+  const day = r.workedOn ?? (r.workedAt != null ? toISO(new Date(r.workedAt)) : null);
+  const when = !day || day === today ? 'today' : day === addDays(today, -1) ? 'yesterday' : `on ${dayName(day)}`;
+  return `Your workout ${when} gave it ${setsText(r.sets)}.`;
 }
 
 /** "in about 20 hours", "in about 2 days", "within the hour". */

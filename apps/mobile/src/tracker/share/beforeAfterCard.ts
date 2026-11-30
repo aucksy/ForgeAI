@@ -59,8 +59,9 @@ export function inOrder<T extends { dateISO: string; createdAt?: number }>(a: T,
 
 /**
  * R-728 (C-54): the pair after the member picks photo `p` for the `slot` (Before or After). PURE.
- * Stub until the R-728 build (tests first): the old rule, where picking the other slot's photo
- * swapped the two without the older-first check.
+ * The new photo joins the one in the other slot, and the older of the two is Before, always (a
+ * newer photo picked for Before moves to After). Picking the other slot's own photo changes
+ * nothing: swapping the two used to make the newer photo Before. The sheet greys that photo out.
  */
 export function pickPhoto<T extends { id: string; dateISO: string; createdAt?: number }>(
   pair: readonly [T, T],
@@ -68,7 +69,7 @@ export function pickPhoto<T extends { id: string; dateISO: string; createdAt?: n
   p: T,
 ): [T, T] {
   const other = slot === 'before' ? pair[1] : pair[0];
-  if (p.id === other.id) return [pair[1], pair[0]];
+  if (p.id === other.id) return [pair[0], pair[1]];
   return inOrder(p, other);
 }
 

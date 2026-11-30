@@ -21,10 +21,11 @@ import { BarChart } from '@/components/charts';
 import { LinkRow, StatHeading, leavePage } from '@/components/stats/parts';
 import { Card, Chip, EmptyState, LoadError, Screen, StatTile } from '@/components/ui';
 import { getLatestBodyWeight } from '@/db/repos/userRepo';
-import { getAnalyticsBundle } from '@/services/analytics';
+import { getStrengthPoints } from '@/services/analytics';
+import { strengthDrop, strengthDropLine, strengthLine, type StrengthPoint } from '@/tracker/engine/strengthWhy';
 import { addDays, tinyDateWithYear, todayISO } from '@/lib/date';
 import { fmtInt } from '@/lib/format';
-import { fmtVol, liftedWords } from '@/lib/units';
+import { fmtVol, fmtW, liftedWords } from '@/lib/units';
 import { useLoad } from '@/lib/useLoad';
 import { useUnits } from '@/lib/useUnits';
 import { chart, color, radius, space, type } from '@/theme/tokens';
@@ -73,6 +74,11 @@ const workoutsWord = (n: number) => `${fmtInt(n)} ${n === 1 ? 'workout' : 'worko
 
 export default function StatisticsScreen() {
   const units = useUnits();
+  // R-728 (D-80): when the Strength score is lower than the point before, one line says why.
+  const whyLine = (pts: readonly StrengthPoint[]): string | null => {
+    const drop = strengthDrop(pts);
+    return drop ? strengthDropLine(drop, (kg) => fmtW(kg, units)) || null : null;
+  };
   const router = useRouter();
   const openExercise = (id: string) => router.push({ pathname: '/exercise/[id]', params: { id } });
   const openPeriod = useOpenPeriod();
@@ -82,7 +88,7 @@ export default function StatisticsScreen() {
     async () => {
       const today = todayISO();
       const from7 = addDays(today, -6);
-      const [first, week, weekMuscles, main, events, monthCounts, weighIn, bundle] = await Promise.all([
+      const [first, week, weekMuscles, main, events, monthCounts, weighIn, points] = await Promise.all([
         getFirstWorkoutDate(),
         countWorkoutsBetween(from7, today),
         getMuscleSetsBetween(from7, today),
@@ -90,9 +96,9 @@ export default function StatisticsScreen() {
         getRecordEvents(),
         getMonthCounts(),
         getLatestBodyWeight().catch(() => null),
-        getAnalyticsBundle(180).catch(() => null),
+        getStrengthPoints(addDays(today, -179), today).catch(() => null),
       ]);
-      return { today, first, week, weekMuscles, main, events, monthCounts, hasWeight: weighIn != null, strength: bundle?.strengthTrend ?? [] };
+      return { today, first, week, weekMuscles, main, events, monthCounts, hasWeight: weighIn != null, points: points ?? [] };
     },
     [],
     { onFocus: true },
@@ -307,7 +313,7 @@ export default function StatisticsScreen() {
 
         {/* 6. Strength score (ours) */}
         <View style={{ marginTop: space.xl }}>
-          <StrengthSection data={d.strength} hasBodyWeight={d.hasWeight} onAddWeight={() => router.push({ pathname: '/measures', params: { kind: 'bodyweight' } })} index={0} />
+          <StrengthSection data={strengthLine(d.points)} why={whyLine(d.points)} hasBodyWeight={d.hasWeight} onAddWeight={() => router.push({ pathname: '/measures', params: { kind: 'bodyweight' } })} index={0} />
         </View>
 
         {/* 7. Monthly report and Year in review */}

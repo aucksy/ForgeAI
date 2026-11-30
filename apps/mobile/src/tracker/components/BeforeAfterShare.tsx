@@ -17,7 +17,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { color, radius, space, type } from '@/theme/tokens';
 
-import { beforeAfterScene, defaultPair, inOrder, photoDayText } from '../share/beforeAfterCard';
+import { beforeAfterScene, defaultPair, inOrder, photoDayText, pickPhoto } from '../share/beforeAfterCard';
 import { beforeAfterCopy, clearBeforeAfterCopies } from '../services/beforeAfterCopies';
 import type { ProgressPhoto } from '../services/progressPhotos';
 import { ShareSheet } from './ShareSheet';
@@ -123,13 +123,8 @@ export function BeforeAfterShare({
 
   const choose = (p: ProgressPhoto): void => {
     if (!editing) return;
-    const other = editing === 'before' ? pair[1] : pair[0];
-    if (p.id === other.id) {
-      // The photo already in the other place: swap the two.
-      setPair([pair[1], pair[0]]);
-    } else {
-      setPair(inOrder(p, other));
-    }
+    // R-728 (C-54): one rule for every pick, older photo Before (the other slot's photo is greyed out).
+    setPair(pickPhoto(pair, editing, p));
     setEditing(null);
     setFailed(false);
   };
@@ -148,13 +143,17 @@ export function BeforeAfterShare({
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
             {photos.map((p) => {
               const inPlace = p.id === (editing === 'before' ? pair[0].id : pair[1].id);
+              // R-728 (C-54): the photo already in the other slot cannot be picked here.
+              const otherSlot = p.id === (editing === 'before' ? pair[1].id : pair[0].id) ? (editing === 'before' ? 'After' : 'Before') : null;
               return (
                 <Pressable
                   key={p.id}
-                  onPress={() => choose(p)}
+                  onPress={otherSlot ? undefined : () => choose(p)}
+                  disabled={otherSlot != null}
                   accessibilityRole="button"
-                  accessibilityLabel={`Photo from ${photoDayText(p.dateISO)}`}
-                  style={{ gap: 4, alignItems: 'center' }}
+                  accessibilityState={{ disabled: otherSlot != null }}
+                  accessibilityLabel={otherSlot ? `Photo from ${photoDayText(p.dateISO)}, already ${otherSlot}` : `Photo from ${photoDayText(p.dateISO)}`}
+                  style={{ gap: 4, alignItems: 'center', opacity: otherSlot ? 0.4 : 1 }}
                 >
                   <Image
                     source={{ uri: p.uri }}
@@ -162,7 +161,7 @@ export function BeforeAfterShare({
                     contentFit="cover"
                     cachePolicy="memory"
                   />
-                  <Text style={{ fontFamily: type.bodyMedium, fontSize: 11, color: color.inkMuted }}>{photoDayText(p.dateISO)}</Text>
+                  <Text style={{ fontFamily: type.bodyMedium, fontSize: 11, color: color.inkMuted }}>{otherSlot ?? photoDayText(p.dateISO)}</Text>
                 </Pressable>
               );
             })}

@@ -129,6 +129,22 @@ async function buildStrengthTrend(
   from: string,
   today: string,
 ): Promise<{ dateISO: string; score: number }[]> {
+  return (await getStrengthPoints(from, today)).map((p) => ({
+    dateISO: p.dateISO,
+    score: computeStrengthScore({ bodyWeightKg: p.bodyWeightKg, lifts: p.lifts }).score,
+  }));
+}
+
+/**
+ * R-728 (D-80): the inputs of each point of the strength line (month ends, then today): the body
+ * weight and each key lift's best e1RM up to that day. The line's score is worked out from these,
+ * and the Charts card reads the same points to say why the score fell. New export; nothing that
+ * existed changed its signature.
+ */
+export async function getStrengthPoints(
+  from: string,
+  today: string,
+): Promise<{ dateISO: string; bodyWeightKg: number; lifts: { exerciseName: string; e1rmKg: number }[] }[]> {
   const [exercises, weights] = await Promise.all([getAllExercises(), getBodyWeightHistory()]);
   const keyExercises = exercises.filter((e) => KEY_LIFT.test(e.name));
   // Audit Phase 8: one read for every key lift (was one per library lift — 87 on a phone with
@@ -150,8 +166,7 @@ async function buildStrengthTrend(
         return { exerciseName: p.name, e1rmKg: best };
       })
       .filter((l) => l.e1rmKg > 0);
-    const score = computeStrengthScore({ bodyWeightKg: bodyWeightAt(weights, dateISO), lifts }).score;
-    return { dateISO, score };
+    return { dateISO, bodyWeightKg: bodyWeightAt(weights, dateISO), lifts };
   });
 }
 
