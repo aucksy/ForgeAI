@@ -40,10 +40,35 @@ appId: com.mettleup.app
     visible: "Start empty workout"
     timeout: 90000
 # ---------------------------------------------------------------- 1. Profile -> Body -> the photos page
-- runFlow:
-    file: sub-progress-row.yaml
-    env:
-      ROW: "Body"
+# Not sub-progress-row.yaml here: in run 46393226788 its look-UP-first counted the Body row as visible while
+# it sat below the tab bar, so the tap opened nothing. Profile opens at its top on a fresh install, so swipe
+# the "Your progress" rows up into the middle, then centre the Body row and tap it.
+# in-view: the tab bar never scrolls.
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 30000
+- tapOn:
+    text: "^Profile$"
+    index: 0
+# in-view: the Profile header holds this label on a fresh tab.
+- extendedWaitUntil:
+    visible: "Edit profile"
+    timeout: 20000
+- swipe:
+    start: "50%, 72%"
+    end: "50%, 32%"
+    duration: 600
+- scrollUntilVisible:
+    element:
+      id: "progress-row-Body"
+    centerElement: true
+    timeout: 20000
+- tapOn:
+    id: "progress-row-Body"
+# in-view: the Body page keeps its photos strip at the top: "Add a progress photo" while there are none.
+- extendedWaitUntil:
+    visible: "Add a progress photo|See all progress photos"
+    timeout: 20000
 - runFlow:
     file: sub-find.yaml
     env:
