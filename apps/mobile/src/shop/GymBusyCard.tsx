@@ -6,13 +6,16 @@
  * Hidden until the gym's server answers with enough check-ins (0039 not live, or a gym with few timed
  * check-ins: no card, no error). Drawn only for a joined gym (the Gym tab's GymShop). The gym's own
  * hours, when set, win for "now" (holidays too). The sums and words: gymBusy.ts (tested).
+ * R-763: a card left open never shows a level past FRESH.busyNow: each minute it asks again (at most every
+ * 5 minutes) and hides when no fresh answer comes.
  */
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
 import { Card, Chip } from '@/components/ui';
 import { CHIP_TOUCH_SLOP } from '@/components/ui/Chip';
+import { FRESH, isFresh } from '@/lib/freshness';
 import { color, radius, space, type } from '@/theme/tokens';
 import type { DayKey, GymHours } from '@forgeai/theme';
 
@@ -32,7 +35,7 @@ import {
   sourceLine,
   type GymBusy,
 } from './gymBusy';
-import { peekGymBusy, readGymBusy, type BusyRead } from './gymBusySync';
+import { gymBusyAskAgain, lastGymBusy, peekGymBusy, readGymBusy, type BusyRead } from './gymBusySync';
 import type { GymLink } from './types';
 
 const BAR_MAX = 44;
@@ -42,6 +45,7 @@ export function GymBusyCard({ link, hours, refreshKey }: { link: GymLink; hours:
   const [picked, setPicked] = useState<DayKey | null>(null);
   const now = useNowTick(60000);
   const askedFor = useRef(refreshKey);
+  const lastAsk = useRef(0);
 
   useFocusEffect(
     useCallback(() => {
@@ -54,6 +58,7 @@ export function GymBusyCard({ link, hours, refreshKey }: { link: GymLink; hours:
       // A new pull to refresh asks at once; opening the tab asks at most every 5 minutes.
       const force = askedFor.current !== refreshKey;
       askedFor.current = refreshKey;
+      lastAsk.current = Date.now();
       void readGymBusy(link, { force }).then(apply);
       return () => {
         live = false;
@@ -61,7 +66,27 @@ export function GymBusyCard({ link, hours, refreshKey }: { link: GymLink; hours:
     }, [link, refreshKey]),
   );
 
-  if (!busy) return null;
+  // R-763: open past FRESH.busyNow (the tab left open, the phone back from sleep): ask again, hide without an answer.
+  const shownAt = busy ? (lastGymBusy(link)?.at ?? null) : null;
+  const stale = shownAt != null && !isFresh(shownAt, now, FRESH.busyNow);
+  useEffect(() => {
+    if (!stale) return undefined;
+    let live = true;
+    const t = Date.now();
+    if (gymBusyAskAgain(shownAt, lastAsk.current, t)) {
+      lastAsk.current = t;
+      void readGymBusy(link).then((r) => {
+        if (!live) return;
+        if (r.kind === 'busy') setBusy(r.busy);
+        else setBusy(peekGymBusy(link));
+      });
+    } else setBusy(peekGymBusy(link));
+    return () => {
+      live = false;
+    };
+  }, [stale, now, link, shownAt]);
+
+  if (!busy || stale) return null;
   const span = hourSpan(busy);
   const at = indiaDayHour(now);
   const level = levelNow(busy, hours, now);

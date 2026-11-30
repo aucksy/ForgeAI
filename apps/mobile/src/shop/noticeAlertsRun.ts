@@ -331,8 +331,11 @@ export async function runNoticeCheck(): Promise<boolean> {
   try {
     await storesReady();
     const link = useGymShop.getState().link;
-    if (!link || !usePhonePrefs.getState().gymMessagesOn) return true;
+    if (!link) return true;
     if (await onDemoData()) return true;
+    // R-763: the reminders' kept plan and dates, read again when old (a desk renewal changes them).
+    if (usePhonePrefs.getState().gymRemindersOn) await (await import('./gymReminders')).refreshGymRemindersIfOld();
+    if (!usePhonePrefs.getState().gymMessagesOn) return true;
     if (await refreshInbox()) return false;
     const now = useGymShop.getState().link;
     if (!now || now.memberKey !== link.memberKey) return true;

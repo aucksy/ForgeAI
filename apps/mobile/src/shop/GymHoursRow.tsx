@@ -6,7 +6,7 @@
  */
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { AppState, View } from 'react-native';
 
 import { LinkRow } from '@/components/stats/parts';
 import { Icon } from '@/components/ui';
@@ -15,12 +15,18 @@ import type { GymHours } from '@forgeai/theme';
 
 import { gymHoursRowWords } from './gymTimings';
 
-/** "Now", moved on every 30 seconds while the screen is up. */
+/** "Now", moved on every 30 seconds while the screen is up, and (R-763) at once when the app comes back. */
 export function useNowTick(everyMs = 30000): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), everyMs);
-    return () => clearInterval(t);
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') setNow(Date.now());
+    });
+    return () => {
+      clearInterval(t);
+      sub.remove();
+    };
   }, [everyMs]);
   return now;
 }

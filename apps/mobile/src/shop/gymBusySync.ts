@@ -5,14 +5,17 @@
  *
  * A server without 0039 (not live yet): one log line, then the card stays hidden and the app stops
  * asking until it restarts. Offline or a slow signal: the last answer stays for 30 minutes, then the card hides; no log line.
+ * R-763: the 30 minutes is FRESH.busyNow (lib/freshness), and a card left open past it asks again (gymBusyAskAgain).
  */
+import { FRESH, isFresh } from '@/lib/freshness';
+
 import { apiGymBusy } from './gymApi';
 import type { GymBusy } from './gymBusy';
 import type { GymLink } from './types';
 
 export const GYM_BUSY_EVERY_MS = 5 * 60 * 1000;
 /** An answer older than this is not "right now" any more: offline, the card hides (0.60.0 review). */
-export const GYM_BUSY_STALE_MS = 30 * 60 * 1000;
+export const GYM_BUSY_STALE_MS = FRESH.busyNow;
 
 /** busy: show it. hidden: no card (no 0039, or too few check-ins yet). keep: nothing new, keep what shows. */
 export type BusyRead = { kind: 'busy'; busy: GymBusy } | { kind: 'hidden' } | { kind: 'keep' };
@@ -23,6 +26,14 @@ let kept: { key: string; at: number; busy: GymBusy | null } | null = null;
 /** The last answer for this gym link, from memory (null: none, or the gym is still learning). */
 export function peekGymBusy(link: GymLink | null, now = Date.now()): GymBusy | null {
   return link && kept?.key === link.memberKey && now - kept.at < GYM_BUSY_STALE_MS ? kept.busy : null;
+}
+
+/**
+ * R-763: a card on screen whose answer (read at keptAt) is past FRESH.busyNow asks the gym again, at most
+ * every GYM_BUSY_EVERY_MS (lastAskAt: when this card last asked). null: nothing shown, nothing to recheck. PURE.
+ */
+export function gymBusyAskAgain(keptAt: number | null, lastAskAt: number, now: number): boolean {
+  return keptAt != null && !isFresh(keptAt, now, FRESH.busyNow) && now - lastAskAt >= GYM_BUSY_EVERY_MS;
 }
 
 /**

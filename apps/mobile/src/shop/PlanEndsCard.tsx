@@ -6,6 +6,8 @@
  * Gym tab's MembershipCard). Only when that says the plan ends soon is the gym asked again (one read,
  * the same one the Gym tab makes), so a renewal at the desk takes the card away; offline, the kept
  * answer stands. No gym, no kept answer, or a gym that does not keep plans in MettleUp: no card.
+ * R-763: a kept answer older than FRESH.gymFacts (lib/freshness) is never shown: the gym is asked, and
+ * offline there is no card rather than an old "Your plan ends" after a renewal at the desk.
  */
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -14,6 +16,7 @@ import { Pressable, Text } from 'react-native';
 import { useReportWant, type NoticeSlotProps } from '@/components/noticeSlot';
 import { Card } from '@/components/ui';
 import { todayISO } from '@/lib/date';
+import { FRESH, isFresh } from '@/lib/freshness';
 import { color, space, type } from '@/theme/tokens';
 
 import { apiMembership } from './gymApi';
@@ -40,12 +43,15 @@ export function PlanEndsCard({ hidden = false, onWant }: NoticeSlotProps = {}) {
           setWords(left != null && a?.ok && a.current ? { for: memberId, text: planEndsWords(a.current.endsOn, left) } : null);
         };
         const kept = await readKeptMembership(memberId);
-        if (planEndsInDays(kept?.answer, todayISO()) == null) {
+        const fresh = kept != null && isFresh(kept.at, Date.now(), FRESH.gymFacts);
+        if (fresh && planEndsInDays(kept.answer, todayISO()) == null) {
           show(null);
           return;
         }
-        show(kept?.answer);
-        // It ends soon by what the phone kept: ask the gym again (a renewal at the desk ends the card).
+        // An old copy (or none) is not shown; the gym's answer below decides.
+        show(fresh ? kept.answer : null);
+        if (!kept) return;
+        // It ends soon by what the phone kept, or the copy is old: ask the gym again (a renewal at the desk ends the card).
         const r = await apiMembership(memberKey);
         if (!live) return;
         if (r.ok) {

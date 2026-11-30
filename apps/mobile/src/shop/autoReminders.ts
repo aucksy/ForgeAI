@@ -12,9 +12,14 @@
  *    haven't seen you") moves to the next free morning within a week, and is set only once;
  *  - a plan already paid after the current one (`next`) means no plan-ending reminders at all;
  *  - nothing for a member who left the gym or turned "Reminders from my gym" off (the caller);
- *  - member words never say "volume", "PR" or "session", and never money.
+ *  - member words never say "volume", "PR" or "session", and never money;
+ *  - R-763 (D-24): a reminder that depends on the plan, the last visit or the offer is set only for a
+ *    morning the last read of that copy can vouch for (lib/freshness FRESH.gymFacts, 48 hours); the
+ *    background check reads the gym again (gymFactsNeedRefresh) so a desk renewal or check-in takes
+ *    the wrong ones away. Birthday, one year and welcome are calendar facts and stay.
  */
 import { addDays, daysBetween, fromISO, tinyDateWithYear, toISO } from '@/lib/date';
+import { FRESH, isFresh, REFRESH_GYM_FACTS_MS, RETRY_GYM_FACTS_MS } from '@/lib/freshness';
 
 import type { MembershipAnswer } from './membership';
 import type { OffersAnswer } from './offer';
@@ -240,6 +245,57 @@ export interface PlanInput {
   sent: Readonly<Record<string, string>>;
   /** When this phone joined the gym in the app (epoch ms); null when unknown (joined before R-86). */
   appJoinedAt?: number | null;
+  /**
+   * R-763: when each kept copy was read from the gym (epoch ms; null: never). A reminder that depends on a
+   * copy is set only for a morning within FRESH.gymFacts of its read. Left out: no limit (pure tests only;
+   * the phone always passes it).
+   */
+  readAt?: GymFactsReadAt;
+}
+
+/** R-763: the kept copies a reminder can depend on. */
+export type GymFact = 'plan' | 'dates' | 'offer';
+export type GymFactsReadAt = Record<GymFact, number | null>;
+
+/**
+ * R-763: which kept copies each reminder depends on. A case not listed (birthday, one year, welcome) is a
+ * calendar fact and is not limited.
+ */
+export const FACTS_OF: Partial<Record<AutoCase, readonly GymFact[]>> = {
+  plan_ends_today: ['plan'],
+  plan_ends_soon: ['plan'],
+  plan_ended: ['plan'],
+  pt_low: ['plan'],
+  miss_you: ['plan', 'dates'],
+  offer_reward: ['offer'],
+  offer_ending: ['offer'],
+  offer_near: ['offer'],
+};
+
+/** The 9:30 reminder time on a 'YYYY-MM-DD' day, local (epoch ms). PURE. */
+function slotAt(d: string): number {
+  const at = fromISO(d);
+  at.setHours(Math.floor(SLOT_MINUTES / 60), SLOT_MINUTES % 60, 0, 0);
+  return at.getTime();
+}
+
+/**
+ * R-763: should the background check read the gym again for the reminders? Yes when the kept copy is
+ * older than REFRESH_GYM_FACTS_MS (or never read, or read "in the future"), or when it is the 3 hours
+ * before the 9:30 reminders and the copy was read before them; never within RETRY_GYM_FACTS_MS of the
+ * last try (worked or not), so a gym that cannot be reached is not asked every 15 minutes. PURE.
+ */
+export function gymFactsNeedRefresh(readAt: number | null, now: Date, triedAt: number | null): boolean {
+  const t = now.getTime();
+  if (triedAt != null && triedAt <= t && t - triedAt < RETRY_GYM_FACTS_MS) return false;
+  if (readAt == null || !isFresh(readAt, t, REFRESH_GYM_FACTS_MS)) return true;
+  const mins = now.getHours() * 60 + now.getMinutes();
+  if (mins >= SLOT_MINUTES - 180 && mins < SLOT_MINUTES) {
+    const cut = new Date(now);
+    cut.setHours(Math.floor((SLOT_MINUTES - 180) / 60), (SLOT_MINUTES - 180) % 60, 0, 0);
+    return readAt < cut.getTime();
+  }
+  return false;
 }
 
 export interface PlanOutput {
@@ -362,9 +418,17 @@ export function planGymReminders(o: PlanInput): PlanOutput {
 
   // ---- one a day: date-bound ones by priority, then one-offs into the free mornings
   const rank = (c: AutoCase): number => AUTO_CASES.indexOf(c);
+  // R-763: a morning the last read of every copy this case depends on can still vouch for.
+  const readAt = o.readAt;
+  const trusted = (c: AutoCase, d: string): boolean => {
+    const facts = FACTS_OF[c];
+    if (!readAt || !facts) return true;
+    const at = slotAt(d);
+    return facts.every((f) => isFresh(readAt[f], at, FRESH.gymFacts));
+  };
   const taken = new Map<string, { kase: AutoCase; body: string; onceKey: string | null }>();
   for (const f of [...fixed].sort((x, y) => rank(x.kase) - rank(y.kase) || (x.day < y.day ? -1 : 1))) {
-    if (inRange(f.day) && !taken.has(f.day)) taken.set(f.day, { kase: f.kase, body: f.body, onceKey: null });
+    if (inRange(f.day) && trusted(f.kase, f.day) && !taken.has(f.day)) taken.set(f.day, { kase: f.kase, body: f.body, onceKey: null });
   }
   const sent: Record<string, string> = {};
   // Delivered already (set for a morning that has passed): kept for a year, never set again.
@@ -375,7 +439,8 @@ export function planGymReminders(o: PlanInput): PlanOutput {
     const start = x.earliest > first ? x.earliest : first;
     for (let i = 0; i < FLOAT_DAYS; i++) {
       const d = addDays(start, i);
-      if (!inRange(d)) break;
+      // Later mornings are further from the read too: stop, and keep it unsent for a fresh read.
+      if (!inRange(d) || !trusted(x.kase, d)) break;
       if (taken.has(d)) continue;
       taken.set(d, { kase: x.kase, body: x.body(d), onceKey: x.key });
       sent[x.key] = d;
@@ -385,10 +450,6 @@ export function planGymReminders(o: PlanInput): PlanOutput {
 
   const reminders: PlannedReminder[] = [...taken.entries()]
     .sort(([p], [q]) => (p < q ? -1 : 1))
-    .map(([d, t]) => {
-      const at = fromISO(d);
-      at.setHours(Math.floor(SLOT_MINUTES / 60), SLOT_MINUTES % 60, 0, 0);
-      return { id: `${GYM_REMINDER_PREFIX}${d}`, day: d, at: at.getTime(), kase: t.kase, title: gym, body: t.body, onceKey: t.onceKey };
-    });
+    .map(([d, t]) => ({ id: `${GYM_REMINDER_PREFIX}${d}`, day: d, at: slotAt(d), kase: t.kase, title: gym, body: t.body, onceKey: t.onceKey }));
   return { reminders, sent };
 }

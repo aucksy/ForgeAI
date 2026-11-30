@@ -107,7 +107,7 @@ beforeAll(() => {
 afterAll(() => vi.useRealTimers());
 
 describe('R-763 the one freshness rule', () => {
-  it.fails('isFresh: missing is old; inside the age is fresh; past it is old; far in the future is old', async () => {
+  it('isFresh: missing is old; inside the age is fresh; past it is old; far in the future is old', async () => {
     const { isFresh, FRESH } = await fresh();
     const now = NOW.getTime();
     expect(isFresh(null, now, H)).toBe(false);
@@ -127,12 +127,12 @@ describe('R-763 gym reminders follow the age of what the gym said', () => {
     expect(kinds(input())).toContain('2026-10-25 plan_ended');
   });
 
-  it.fails('read an hour ago: tomorrow\'s "ends today" and today\'s "we miss you" are set; mornings past 48 hours are not', () => {
+  it('read an hour ago: tomorrow\'s "ends today" and today\'s "we miss you" are set; mornings past 48 hours are not', () => {
     const t = NOW.getTime() - H;
     expect(kinds(input({ plan: t, dates: t, offer: t }))).toEqual(['2026-10-23 miss_you', '2026-10-24 plan_ends_today', '2026-11-10 birthday']);
   });
 
-  it.fails('the plan read 3 days ago: no plan, visit or training reminder at all; the birthday stays', () => {
+  it('the plan read 3 days ago: no plan, visit or training reminder at all; the birthday stays', () => {
     const t = NOW.getTime();
     const out = planGymReminders(input({ plan: t - 72 * H, dates: t - H, offer: t - H }));
     expect(out.reminders.map((r) => `${r.day} ${r.kase}`)).toEqual(['2026-11-10 birthday']);
@@ -140,12 +140,12 @@ describe('R-763 gym reminders follow the age of what the gym said', () => {
     expect(out.sent['away:2026-10-05']).toBeUndefined();
   });
 
-  it.fails('the last visit read 3 days ago: "we miss you" waits for a fresh read; the plan reminders stand', () => {
+  it('the last visit read 3 days ago: "we miss you" waits for a fresh read; the plan reminders stand', () => {
     const t = NOW.getTime();
     expect(kinds(input({ plan: t - H, dates: t - 72 * H, offer: t - H }))).toEqual(['2026-10-24 plan_ends_today', '2026-11-10 birthday']);
   });
 
-  it.fails('which kept fact each reminder depends on (offer reminders follow the offer copy)', async () => {
+  it('which kept fact each reminder depends on (offer reminders follow the offer copy)', async () => {
     const { FACTS_OF } = (await import(/* @vite-ignore */ AUTO)) as { FACTS_OF: Record<string, readonly string[]> };
     expect(FACTS_OF).toEqual({
       plan_ends_today: ['plan'],
@@ -159,7 +159,7 @@ describe('R-763 gym reminders follow the age of what the gym said', () => {
     });
   });
 
-  it.fails('when the background reads the gym again', async () => {
+  it('when the background reads the gym again', async () => {
     const { gymFactsNeedRefresh } = (await import(/* @vite-ignore */ AUTO)) as {
       gymFactsNeedRefresh: (readAt: number | null, now: Date, triedAt: number | null) => boolean;
     };
@@ -205,7 +205,7 @@ describe('R-763 the background check reads the gym for the reminders', () => {
   });
   afterAll(() => vi.setSystemTime(NOW));
 
-  it.fails('a copy 7 hours old is read again; one an hour old is not', async () => {
+  it('a copy 7 hours old is read again; one an hour old is not', async () => {
     keep(7);
     await run();
     expect(api.calls).toEqual(['member_auto_reminders', 'member_membership']);
@@ -216,7 +216,7 @@ describe('R-763 the background check reads the gym for the reminders', () => {
     expect(api.calls).toEqual([]);
   });
 
-  it.fails('a failed read waits 3 hours before the next try', async () => {
+  it('a failed read waits 3 hours before the next try', async () => {
     keep(7);
     await run();
     expect(api.calls).toHaveLength(2);
@@ -229,7 +229,7 @@ describe('R-763 the background check reads the gym for the reminders', () => {
     expect(api.calls).toHaveLength(2);
   });
 
-  it.fails('nothing is asked with the reminders switch off, with no gym, or with no notifications (iPhone)', async () => {
+  it('nothing is asked with the reminders switch off, with no gym, or with no notifications (iPhone)', async () => {
     keep(7);
     usePhonePrefs.setState({ gymRemindersOn: false });
     await run();
@@ -242,7 +242,7 @@ describe('R-763 the background check reads the gym for the reminders', () => {
     expect(api.calls).toEqual([]);
   });
 
-  it.fails('platform sides: on iPhone nothing is read or set; on Android the old copy is read again', async () => {
+  it('platform sides: on iPhone nothing is read or set; on Android the old copy is read again', async () => {
     keep(7);
     fakeRN.Platform.OS = 'ios';
     setGymNotificationsForTest(undefined);
@@ -254,7 +254,7 @@ describe('R-763 the background check reads the gym for the reminders', () => {
     expect(api.calls).toEqual(['member_auto_reminders', 'member_membership']);
   });
 
-  it.fails('the background job runs while either gym switch is on', async () => {
+  it('the background job runs while either gym switch is on', async () => {
     const { noticeTaskWanted } = (await import(/* @vite-ignore */ NOTICES)) as { noticeTaskWanted: (g: boolean, m: boolean, r?: boolean) => boolean };
     expect(noticeTaskWanted(true, false, true)).toBe(true);
     expect(noticeTaskWanted(true, true, false)).toBe(true);
@@ -264,7 +264,7 @@ describe('R-763 the background check reads the gym for the reminders', () => {
 });
 
 describe('R-763 the busy card', () => {
-  it.fails('a copy older than 30 minutes is asked again, at most every 5 minutes', async () => {
+  it('a copy older than 30 minutes is asked again, at most every 5 minutes', async () => {
     const { gymBusyAskAgain } = (await import(/* @vite-ignore */ BUSY)) as {
       gymBusyAskAgain: (keptAt: number | null, lastAskAt: number, now: number) => boolean;
     };
@@ -303,7 +303,7 @@ const ALLOWED: Record<string, string> = {
 };
 
 describe('R-763 family guard: every reader of a kept gym copy uses the one rule', () => {
-  it.fails('each file that reads a kept gym copy imports lib/freshness, or is allowed with a reason', () => {
+  it('each file that reads a kept gym copy imports lib/freshness, or is allowed with a reason', () => {
     const bad: string[] = [];
     for (const f of files(SRC)) {
       const rel = relative(SRC, f).split(sep).join('/');
@@ -316,13 +316,13 @@ describe('R-763 family guard: every reader of a kept gym copy uses the one rule'
     expect(bad).toEqual([]);
   });
 
-  it.fails('the reminders are planned with each kept copy\'s read time', () => {
+  it('the reminders are planned with each kept copy\'s read time', () => {
     const text = readFileSync(join(SRC, 'shop', 'gymReminders.ts'), 'utf8');
     const call = text.slice(text.indexOf('planGymReminders({'), text.indexOf('});', text.indexOf('planGymReminders({')));
     expect(call).toMatch(/readAt:/);
   });
 
-  it.fails('the plan-ends and offer cards check the kept copy against FRESH.gymFacts; the busy card against FRESH.busyNow', () => {
+  it('the plan-ends and offer cards check the kept copy against FRESH.gymFacts; the busy card against FRESH.busyNow', () => {
     for (const f of ['PlanEndsCard.tsx', 'OfferCard.tsx']) expect(readFileSync(join(SRC, 'shop', f), 'utf8')).toMatch(/FRESH\.gymFacts/);
     expect(readFileSync(join(SRC, 'shop', 'gymBusySync.ts'), 'utf8')).toMatch(/FRESH\.busyNow/);
   });

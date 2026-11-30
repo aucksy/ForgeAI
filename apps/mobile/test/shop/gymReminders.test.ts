@@ -95,7 +95,7 @@ beforeEach(() => {
 
 describe('gym reminders on the phone', () => {
   // R-763: the plan read now vouches for the next 48 hours only, so "ended" (25 and 31 Oct) waits for a fresh read.
-  it.fails('a server without 0029: the defaults, one log line, no error', async () => {
+  it('a server without 0029: the defaults, one log line, no error', async () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     await syncGymReminders();
@@ -128,7 +128,7 @@ describe('gym reminders on the phone', () => {
     expect(mem.has(GYM_REMINDERS_KEY)).toBe(true);
   });
 
-  it.fails('a renewal cancels "ends soon", "ends today" and "ended"', async () => {
+  it('a renewal cancels "ends soon", "ends today" and "ended"', async () => {
     await syncGymReminders();
     expect(days()).toHaveLength(1);
     api.plan = { ok: true, data: membershipFromRow(planRow({ next: { planName: 'Monthly', startsOn: '2026-11-03', endsOn: '2026-12-02' } })) };
@@ -136,7 +136,7 @@ describe('gym reminders on the phone', () => {
     expect(days()).toEqual([]);
   });
 
-  it.fails("the member's switch off cancels them all; on sets them again", async () => {
+  it("the member's switch off cancels them all; on sets them again", async () => {
     await syncGymReminders();
     usePhonePrefs.setState({ gymRemindersOn: false });
     await cancelGymReminders();
@@ -161,7 +161,7 @@ describe('gym reminders on the phone', () => {
     expect(api.calls).toEqual([]);
   });
 
-  it.fails('an id from the first build (old prefix) is cancelled and replaced', async () => {
+  it('an id from the first build (old prefix) is cancelled and replaced', async () => {
     set.set('forgeai-gym-2026-10-26', { title: 'old', body: '', date: 0, channelId: 'gym-reminders', data: {} });
     await syncGymReminders();
     expect([...set.keys()].some((id) => /^forgeai-gym-\d/.test(id))).toBe(false);

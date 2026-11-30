@@ -106,6 +106,7 @@ export const STORAGE_LEFT_OUT: Readonly<Record<string, string>> = {
   'forgeai-gym-reminders-sent': 'gym reminders bookkeeping',
   'forgeai-gym-reminders-stamp': 'gym reminders bookkeeping',
   'forgeai-gym-reminders-joined': 'gym reminders bookkeeping',
+  'forgeai-gym-reminders-tried': 'gym reminders bookkeeping (R-763: when the background last read the gym again)',
   'forgeai-gym-share-since': 'R-551: the first day trainer sharing may cover on this phone (from the gym link)',
   'forgeai-gym-join-day': "F218: the member's start date from the gym's own list, for trainer sharing (asked again from the gym)",
   'forgeai-gym-notice-alerts': 'which gym notices already popped up on this phone (bookkeeping)',

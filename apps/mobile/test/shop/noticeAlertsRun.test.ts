@@ -176,7 +176,7 @@ describe('the background check', () => {
     expect(shown).toEqual([]);
   });
 
-  it.fails('R-763: with messages off, the check still keeps the reminders fresh and never reads the inbox', async () => {
+  it('R-763: with messages off, the check still keeps the reminders fresh and never reads the inbox', async () => {
     gym.server = [row('x', 'X', 1)];
     usePhonePrefs.setState({ gymMessagesOn: false, gymRemindersOn: true });
     expect(await runNoticeCheck()).toBe(true);

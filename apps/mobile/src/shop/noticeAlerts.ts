@@ -39,9 +39,12 @@ export interface NoticePlan {
 /** Minutes between background checks (Android's lowest; it may run later, never sooner). */
 export const NOTICE_TASK_MINUTES = 15;
 
-/** The background job runs only for a phone in a gym whose member left the switch on. PURE. */
-export function noticeTaskWanted(inGym: boolean, switchOn: boolean): boolean {
-  return inGym && switchOn;
+/**
+ * The background job runs only for a phone in a gym whose member left a switch on: "Messages from my
+ * gym", or (R-763) "Reminders from my gym", whose kept plan the job reads again when it is old. PURE.
+ */
+export function noticeTaskWanted(inGym: boolean, messagesOn: boolean, remindersOn = false): boolean {
+  return inGym && (messagesOn || remindersOn);
 }
 
 /** What was saved, checked for this member; null = nothing saved for them (a first look). PURE. */

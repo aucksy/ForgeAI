@@ -1,8 +1,8 @@
 /**
  * Gym notices that pop up on the phone: keeps the background job (noticeTask.ts) registered while
- * the phone is in a gym and "Messages from my gym" is on, and unregistered (with what was alerted
- * forgotten) when the member leaves, the gym lets the phone go, the data is erased or the switch
- * goes off. Started once from the root layout; every join, leave and erase moves the gym link,
+ * the phone is in a gym and "Messages from my gym" or (R-763) "Reminders from my gym" is on, and
+ * unregistered when the member leaves, the gym lets the phone go, the data is erased or both
+ * switches go off. What was alerted is forgotten whenever messages are off. Started once from the root layout; every join, leave and erase moves the gym link,
  * so watching the link covers them all. Quiet on every failure.
  */
 import { Platform } from 'react-native';
@@ -21,12 +21,12 @@ export function syncNoticeTask(): Promise<void> {
     const BackgroundTask = await import('expo-background-task');
     // The entry file (index.js) loads noticeTask; asking for it here makes sure it is defined.
     const { NOTICE_TASK } = await import('./noticeTask');
-    const wanted = noticeTaskWanted(useGymShop.getState().link != null, usePhonePrefs.getState().gymMessagesOn);
-    if (wanted) {
-      await BackgroundTask.registerTaskAsync(NOTICE_TASK, { minimumInterval: NOTICE_TASK_MINUTES });
-      return;
-    }
-    await BackgroundTask.unregisterTaskAsync(NOTICE_TASK);
+    const prefs = usePhonePrefs.getState();
+    const wanted = noticeTaskWanted(useGymShop.getState().link != null, prefs.gymMessagesOn, prefs.gymRemindersOn);
+    if (wanted) await BackgroundTask.registerTaskAsync(NOTICE_TASK, { minimumInterval: NOTICE_TASK_MINUTES });
+    else await BackgroundTask.unregisterTaskAsync(NOTICE_TASK);
+    // R-763: the job can run for the reminders alone; messages stay off then.
+    if (wanted && prefs.gymMessagesOn) return;
     // The next time it is on (or a gym is joined) starts with a first look: no flood of old notices.
     const { forgetNoticeAlerts } = await import('./noticeAlertsRun');
     await forgetNoticeAlerts();
@@ -61,7 +61,7 @@ export function startNoticeTaskSync(): void {
       if (s.link) void import('./gymActions').then((m) => m.refreshInbox()).catch(() => undefined);
     });
     usePhonePrefs.subscribe((s, prev) => {
-      if (s.gymMessagesOn !== prev.gymMessagesOn) void syncNoticeTask();
+      if (s.gymMessagesOn !== prev.gymMessagesOn || s.gymRemindersOn !== prev.gymRemindersOn) void syncNoticeTask();
     });
   });
 }

@@ -7,6 +7,8 @@
  * when there is no offer, and when the gym's server has no offers yet (0025 not applied): one log
  * line, no words to the member. What the card says: offer.ts (tested); words: offerWords.ts.
  * Only the DATES of counted workouts leave the phone, only after Join (offerActions.ts).
+ * R-763: the kept answer shows only while younger than FRESH.gymFacts (lib/freshness); offline with an
+ * older one, no card (the count and the days left may have moved at the desk).
  */
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
@@ -14,6 +16,7 @@ import { Text, View } from 'react-native';
 
 import { Card, GhostButton, PrimaryButton, Sheet, askConfirm } from '@/components/ui';
 import { todayISO } from '@/lib/date';
+import { FRESH, isFresh } from '@/lib/freshness';
 import { color, space, type } from '@/theme/tokens';
 
 import { offerNumbers, offerView, type OffersAnswer } from './offer';
@@ -28,6 +31,9 @@ export function OfferCard({ link }: { link: GymLink }) {
   const [joinWords, setJoinWords] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
   const busy = useRef(false);
+  /** When the gym said what the card shows (R-763). */
+  const shownAt = useRef<number | null>(null);
+  const shownFor = useRef(link.memberId);
   // Another gym (or a rejoin) on a screen that stays open: never keep the last member's offer.
   const [forMember, setForMember] = useState(link.memberId);
   if (forMember !== link.memberId) {
@@ -38,16 +44,30 @@ export function OfferCard({ link }: { link: GymLink }) {
   useFocusEffect(
     useCallback(() => {
       let live = true;
+      if (shownFor.current !== link.memberId) {
+        shownFor.current = link.memberId;
+        shownAt.current = null;
+      }
       void (async () => {
         const kept = await readKeptOffer(link.memberId);
-        if (live && kept) setAnswer((a) => a ?? kept.answer);
+        if (live && kept && shownAt.current == null && isFresh(kept.at, Date.now(), FRESH.gymFacts)) {
+          shownAt.current = kept.at;
+          setAnswer((a) => a ?? kept.answer);
+        }
         const load = await syncOfferDates(link);
         // Stale: a Leave happened while this ran; the card shows what the Leave left.
         if (!live || load.kind === 'stale') return;
-        if (load.kind === 'answer') setAnswer(load.answer);
+        if (load.kind === 'answer') {
+          shownAt.current = Date.now();
+          setAnswer(load.answer);
+        }
         // No offers on the server, or a refusal that is not about the signal: no card.
         else if (load.kind === 'missing' || !load.offline) setAnswer(null);
-        // Offline: the kept card stays as it is.
+        // Offline: the kept card stays while it is fresh; an older one goes.
+        else if (!isFresh(shownAt.current, Date.now(), FRESH.gymFacts)) {
+          shownAt.current = null;
+          setAnswer(null);
+        }
       })().catch((e: unknown) => console.warn('[ForgeErr] offer card: refresh', e));
       return () => {
         live = false;
@@ -69,6 +89,7 @@ export function OfferCard({ link }: { link: GymLink }) {
     try {
       const r = await joinOffer(link, offer);
       if (r.ok) {
+        shownAt.current = Date.now();
         setAnswer(r.answer);
         setConsentOpen(false);
       } else {
@@ -96,7 +117,10 @@ export function OfferCard({ link }: { link: GymLink }) {
       await leaveOffer(link, offer.id);
       // The card goes back to the offer as the gym sees it now (or hides).
       const load = await syncOfferDates(link);
-      if (load.kind !== 'stale') setAnswer(load.kind === 'answer' ? load.answer : null);
+      if (load.kind !== 'stale') {
+        shownAt.current = load.kind === 'answer' ? Date.now() : null;
+        setAnswer(load.kind === 'answer' ? load.answer : null);
+      }
     } finally {
       busy.current = false;
       setLeaving(false);

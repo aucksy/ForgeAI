@@ -15,11 +15,17 @@
  *  - Never asks for notification permission by itself (only when the member turns the switch on);
  *    Android's own permission and the "Gym reminders" channel decide whether anything shows.
  * One run at a time (a gym check and the membership card can ask together).
+ *
+ * R-763 (fix queue D-24): the plan, the last visit and the offer are kept copies. Each reminder that
+ * depends on one is set only for a morning within FRESH.gymFacts of when the gym last said it, and the
+ * background job (noticeAlertsRun) reads the gym again when the copy is old (refreshGymRemindersIfOld),
+ * so a renewal at the desk stops "Your plan ends tomorrow" without the member opening the app.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 
 import { toISO } from '@/lib/date';
+import { oldestRead } from '@/lib/freshness';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 import { color } from '@/theme/tokens';
 
@@ -30,6 +36,7 @@ import {
   autoAnswerFromRow,
   autoAnswerToRow,
   fallbackAnswer,
+  gymFactsNeedRefresh,
   planGymReminders,
   type AutoRemindersAnswer,
   type PlannedReminder,
@@ -51,6 +58,8 @@ export const GYM_REMINDERS_JOINED_KEY = 'forgeai-gym-reminders-joined';
 export const GYM_SHARE_SINCE_KEY = 'forgeai-gym-share-since';
 /** F218: for such a phone, the member's start date on the gym's own list (member_join_day, 0092) ({ memberId, day }). */
 export const GYM_JOIN_DAY_KEY = 'forgeai-gym-join-day';
+/** R-763: when the background last tried to read the gym again for the reminders ({ memberId, at }). */
+export const GYM_REMINDERS_TRIED_KEY = 'forgeai-gym-reminders-tried';
 /** Every key above: Leave the gym and Erase all data remove them all. */
 export const GYM_REMINDER_STORAGE_KEYS = [
   GYM_REMINDERS_KEY,
@@ -59,6 +68,7 @@ export const GYM_REMINDER_STORAGE_KEYS = [
   GYM_REMINDERS_JOINED_KEY,
   GYM_SHARE_SINCE_KEY,
   GYM_JOIN_DAY_KEY,
+  GYM_REMINDERS_TRIED_KEY,
 ] as const;
 
 export const GYM_CHANNEL = 'gym-reminders';
@@ -101,18 +111,24 @@ async function writeJson(key: string, value: unknown): Promise<void> {
   }
 }
 
-async function readKeptAnswer(memberId: string): Promise<AutoRemindersAnswer | null> {
+/** A kept copy and when the gym said it (null: a copy from before R-763 kept no time = old). */
+type Kept<T> = { answer: T; at: number | null };
+const keptAt = (o: { at?: unknown }): number | null => (typeof o.at === 'number' && Number.isFinite(o.at) ? o.at : null);
+
+async function readKeptAnswer(memberId: string): Promise<Kept<AutoRemindersAnswer> | null> {
   const v = await readJson(GYM_REMINDERS_KEY);
   if (!v || typeof v !== 'object') return null;
-  const o = v as { memberId?: unknown; answer?: unknown };
-  return o.memberId === memberId ? autoAnswerFromRow(o.answer) : null;
+  const o = v as { memberId?: unknown; answer?: unknown; at?: unknown };
+  const answer = o.memberId === memberId ? autoAnswerFromRow(o.answer) : null;
+  return answer ? { answer, at: keptAt(o) } : null;
 }
 
-async function readKeptOfferAnswer(memberId: string): Promise<OffersAnswer | null> {
+async function readKeptOfferAnswer(memberId: string): Promise<Kept<OffersAnswer> | null> {
   const v = await readJson(OFFER_KEPT_KEY);
   if (!v || typeof v !== 'object') return null;
-  const o = v as { memberId?: unknown; answer?: unknown };
-  return o.memberId === memberId ? offersFromRow(o.answer) : null;
+  const o = v as { memberId?: unknown; answer?: unknown; at?: unknown };
+  const answer = o.memberId === memberId ? offersFromRow(o.answer) : null;
+  return answer ? { answer, at: keptAt(o) } : null;
 }
 
 async function readSent(memberId: string): Promise<Record<string, string>> {
@@ -165,6 +181,57 @@ export function syncGymReminders(): Promise<void> {
 /** Set the reminders again from what the phone keeps (no call to the gym). */
 export function refreshGymReminders(): Promise<void> {
   return serial(scheduleNow);
+}
+
+/** A saved store read back, waiting 5 s at most (a background start asks before it is). */
+async function loaded(p: { hasHydrated: () => boolean; onFinishHydration: (fn: () => void) => () => void }): Promise<boolean> {
+  if (p.hasHydrated()) return true;
+  await new Promise<void>((resolve) => {
+    let unsub: () => void = () => undefined;
+    const timer = setTimeout(() => {
+      unsub();
+      resolve();
+    }, 5000);
+    unsub = p.onFinishHydration(() => {
+      clearTimeout(timer);
+      unsub();
+      resolve();
+    });
+  });
+  return p.hasHydrated();
+}
+
+let refreshing = false;
+/**
+ * R-763: the background job's part (noticeAlertsRun, about every 15 minutes). When the kept plan or dates
+ * are old (gymFactsNeedRefresh: 6 hours, or before the 9:30 reminders), read the gym again and set the
+ * reminders from the fresh answer. One try per 3 hours whether it worked or not. Android only, with the
+ * switch on and a gym; asks nothing until the saved stores are read back. Never rejects.
+ */
+export async function refreshGymRemindersIfOld(): Promise<void> {
+  if (refreshing) return;
+  refreshing = true;
+  try {
+    if (!N()) return;
+    const { useMemberPlan } = await import('@/plan/memberPlanStore');
+    const ready = await Promise.all([useGymShop.persist, usePhonePrefs.persist, useMemberPlan.persist].map(loaded));
+    if (!ready.every(Boolean)) return;
+    const link = useGymShop.getState().link;
+    if (!link || !usePhonePrefs.getState().gymRemindersOn) return;
+    const [auto, plan, tried] = await Promise.all([readKeptAnswer(link.memberId), readKeptMembership(link.memberId), readJson(GYM_REMINDERS_TRIED_KEY)]);
+    // No 0029 on the server keeps no dates: the plan alone says how old the copy is.
+    const readAt = auto ? oldestRead(plan?.at, auto.at) : oldestRead(plan?.at);
+    const t = tried && typeof tried === 'object' ? (tried as { memberId?: unknown; at?: unknown }) : null;
+    const triedAt = t && t.memberId === link.memberId ? keptAt(t) : null;
+    const now = new Date();
+    if (!gymFactsNeedRefresh(readAt, now, triedAt)) return;
+    await writeJson(GYM_REMINDERS_TRIED_KEY, { memberId: link.memberId, at: now.getTime() });
+    await syncGymReminders();
+  } catch (e) {
+    console.warn('[ForgeErr] gym reminders: the background read', e);
+  } finally {
+    refreshing = false;
+  }
 }
 
 /** Every gym reminder off (left the gym, erase, switched off). Keeps nothing set. */
@@ -266,7 +333,7 @@ async function scheduleNow(): Promise<void> {
     readSent(link.memberId),
     readAppJoinedAt(link.memberId),
   ]);
-  const answer = kept ?? fallbackAnswer();
+  const answer = kept?.answer ?? fallbackAnswer();
   const out = planGymReminders({
     now: new Date(),
     memberId: link.memberId,
@@ -274,9 +341,11 @@ async function scheduleNow(): Promise<void> {
     settings: answer.settings,
     membership: plan?.answer ?? null,
     dates: answer.dates,
-    offer,
+    offer: offer?.answer ?? null,
     sent: sentBefore,
     appJoinedAt,
+    // R-763: each reminder only for mornings its kept copy can still vouch for (FRESH.gymFacts).
+    readAt: { plan: plan?.at ?? null, dates: kept?.at ?? null, offer: offer?.at ?? null },
   });
   const stamp = gymStampKey(out.reminders, color.accent);
   const have = await scheduledIds(n);
