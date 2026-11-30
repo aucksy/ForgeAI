@@ -349,16 +349,18 @@ function numberOutcome(person: string | null, at: number, f: HistoryFacts): stri
   return row.status === 'approved' ? O.numberApproved : O.numberDeclined;
 }
 
-function historyOutcome(a: Pick<InboxAlert, 'kind' | 'line' | 'at' | 'doneHow'> & { leftAt?: number }, f: HistoryFacts): string | null {
+function historyOutcome(a: Pick<InboxAlert, 'kind' | 'at' | 'doneHow'> & { line?: string; leftAt?: number }, line: string, f: HistoryFacts): string | null {
   const O = HISTORY_OUTCOMES;
   const { kind } = a;
+  // The person is read from the server's own line when the alert carries it (the shown line may be translated).
+  const who = { kind, line: a.line ?? line };
   switch (a.doneHow) {
-    case 'joined': return joinedOutcome(alertPerson(a), a.at, f);
+    case 'joined': return joinedOutcome(alertPerson(who), a.at, f);
     case 'not_interested': return O.notInterested;
     case 'called': return O.called;
     case 'chat_done': return O.chatDone;
     case 'decided':
-      if (kind === 'phone_link') return numberOutcome(alertPerson(a), a.leftAt ?? a.at, f);
+      if (kind === 'phone_link') return numberOutcome(alertPerson(who), a.leftAt ?? a.at, f);
       return kind === 'plan_request' ? O.requestAnswered : null;
     case 'taken_back': return O.requestTakenBack;
     case 'answered': return O.questionAnswered;
@@ -404,7 +406,7 @@ const FRIEND_ORDER = /: call them from Enquiries today\.$/;
  * Lines still waiting, and news, keep their words. PURE.
  */
 export function historyLine(
-  a: Pick<InboxAlert, 'kind' | 'line' | 'at' | 'needs' | 'done' | 'doneHow'> & { leftAt?: number },
+  a: Pick<InboxAlert, 'kind' | 'at' | 'needs' | 'done' | 'doneHow'> & { line?: string; leftAt?: number },
   line: string,
   facts: HistoryFacts = {},
 ): { line: string; outcome: string | null } {
@@ -415,7 +417,7 @@ export function historyLine(
     if (next === out) break;
     out = next;
   }
-  return { line: out, outcome: historyOutcome(a, facts) };
+  return { line: out, outcome: historyOutcome(a, line, facts) };
 }
 
 /** The small tag a History line carries. PURE. */
