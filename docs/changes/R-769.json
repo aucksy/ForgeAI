@@ -62,39 +62,39 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "CI on main: run 46518456465 (64b6e12ef) green: typecheck (mobile) and the mobile unit tests in the default, Asia/Kolkata and America/New_York time zones, c81PlanRange.test.ts and r633-limits.test.ts among them; run 46525100414 (87759bca8, the phone test commit) green. Earlier reds: 46516068233 (defaeff15, tests first) and 46516663605 (68c6e39c4, build) stopped at the phone-test scroll lint on R-765's flow (fixed by R-765 in a8f19a16b), so the unit-test step was never reached on the tests-first commit; 46517639501 (fc58f7c0b) red on TS2493 in the new test's pop-up mock, fixed in 64b6e12ef. Code: tests defaeff15, build 68c6e39c4, review fixes fc58f7c0b, test type fix 64b6e12ef, phone check 87759bca8.",
       "checks": {
-        "iphone_build": ""
+        "iphone_build": "Not owed: the change-360 switch has no iphone_runs (iPhone runs are switched off). The iPhone simulator run 46516565443 was queued on defaeff15 by the daily ios.yml; none was started for this card. On iPhone the plan answers everything open until App Store buying exists, so nothing is refused there."
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Code review by a fresh helper that did not write the code (code-review at high), one round: 1 bug, 4 tidy-ups, nothing serious. Fixed in fc58f7c0b: Profile's read after a quick tap to 12 months and back could leave a spinner with no bars; the exercise chart's readout could keep a picked point outside the drawn range; the family guard also bans screens calling rangeAllowed. Kept: re-tapping the chosen range reads nothing (HistoryChartCard ignored it before too); chartAllowed has no callers now (a later tidy-up). Design note 'G5 outcome'.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
-        "iphone_pictures": ""
+        "pictures": "Device QA in the cloud, owner profile (360 dp, font 1.3, IST), parts u461 and u401: AFTER run 46525119248 (87759bca8) green; BEFORE run 46412125770 (1195ba2f3, before this card). rel-r461-07-charts-locked: Basic member taps 12 months on Statistics, the 'Charts older than 3 months' pop-up, 3 months stays picked (same as before). rel-r461-13e-profile-plan-drops (new): Profile on 12 months under a gym plan, the gym plan ends while the page is open, the chart is back on Last 3 months with its line and 'Kg lifted in the last 3 months · 71 workouts', not 'No workouts yet'. rel-r461-13b and rel-r401-* (Profile neighbours) unchanged. The earlier try 46516733192 (68c6e39c4) passed the chart steps and then failed later at the Find my gym number box (find-gym-phone, R-721's part); the same flow passed in 46525119248.",
+        "screen_facts": "Checked by eye: no new element, no words changed. Statistics and Profile lay out as before (rel-r461-07 before/after: same pop-up, same chips; the page sits a little lower in the after picture because the test scrolls to the chip, not a layout change). Profile after a plan drop draws the chart instead of the empty line.",
+        "feel_review": "fresh-eyes-screens (one reviewer, pictures only, with the moment line) read 5 pictures: 22 findings, 0 caused by this change. Its 'chart hidden by the pop-up' is the test's scroll spot (stats.tsx layout untouched). For the owner, later cards: the chart goes back to 3 months with no line saying the plan ended (before this card it went empty); the pop-up title is cut ('...part of Mettl...') at his text size, before and after; 12 months and All time carry no lock mark. Written down, not this change: Statistics labels and line breaks, Profile's unfinished-week last point, the chat button's spot, 'plan' meaning two things, Workout tab wrapping.",
+        "words": "touches has no words: the diff adds no member text; the pop-up is the existing explainLimit('charts') with its words in plan/planWords.ts, unchanged.",
+        "iphone_pictures": "Not owed: the change-360 switch has no iphone_runs (iPhone runs are switched off). The iPhone simulator run 46516565443 was queued on defaeff15 by the daily ios.yml; none was started for this card. On iPhone the plan answers everything open until App Store buying exists, so nothing is refused there."
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Proven by driven runs: c81PlanRange.test.ts green in CI 46518456465 and 46525100414 (Basic: opening and remembered ranges past 3 months fall back on all 4 charts; a long tap asks once and changes nothing; a free tap goes through; Plus keeps every range; the tap reads the plan at the tap; the family guard scan). Phone run 46525119248 (owner profile) green: the locked pop-up on 12 months, and the plan dropping while Profile is open draws 3 months with bars. Not proven: the tests-first step failing in CI (the scroll lint stopped those runs before the unit tests; the module was not there yet and the scans saw the old code); the quick tap-and-back spinner race and the exercise readout fix are proven by source checks only, not driven on a phone.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
-        "paired": "",
-        "iphone_flows": "",
-        "iphone_life_events": ""
+        "life_events": "Plan change while the screen is open: u461 ends the gym plan with Profile open (rel-r461-13e) and gives it back (12 months returns, then put back to 3 months). App killed and opened: u461's earlier steps (rel-r461-05). No timer, background work or sideways layout is touched.",
+        "regression_30d": "R-633, R-634, R-704, R-721, R-728, R-397/R-398, F52/F56/F58/F198 changed these files in the last 30 days: r633-limits.test.ts (one source check moved to the hook) and the mobile unit suite green in 46518456465 and 46525100414; u461 (R-721 gym-only Plus, R-461 pop-up) and u401 (Profile chart box, What's new) green in 46525119248.",
+        "untested_neighbours": "The family guard in c81PlanRange.test.ts walks every src .tsx that holds or shows a chart range and fails on one without a usePlanRange call; only limits.ts, limitsFlag.ts and usePlanRange.ts may call the plan checks. Not covered (owner items, not this family): charts with no range control (Strength score, body Measures, Year in review) and the Statistics Period comparison show more than 3 months on Basic.",
+        "new_person": "Not owed: touches has no links.",
+        "paired": "Not owed: touches has no watch.",
+        "iphone_flows": "Not owed: the change-360 switch has no iphone_runs (iPhone runs are switched off). The iPhone simulator run 46516565443 was queued on defaeff15 by the daily ios.yml; none was started for this card. On iPhone the plan answers everything open until App Store buying exists, so nothing is refused there.",
+        "iphone_life_events": "Not owed: the change-360 switch has no iphone_runs (iPhone runs are switched off). The iPhone simulator run 46516565443 was queued on defaeff15 by the daily ios.yml; none was started for this card. On iPhone the plan answers everything open until App Store buying exists, so nothing is refused there."
       }
     },
     "G7_delivered": {
       "done": false,
-      "evidence": ""
+      "evidence": "Not delivered: waits for the next release. On main: tests defaeff15, build 68c6e39c4, review fixes fc58f7c0b, test type fix 64b6e12ef, phone check 87759bca8. No version holds it yet. Nothing released, tagged or uploaded; no server, price or plan change."
     }
   },
   "gate_log": [
@@ -125,6 +125,27 @@
       "A": 0,
       "B": 0,
       "C": 0
+    },
+    {
+      "at": "2026-12-01T04:20+05:30",
+      "gate": "G4",
+      "A": 0,
+      "B": 1,
+      "C": 0
+    },
+    {
+      "at": "2026-12-01T04:25+05:30",
+      "gate": "G5",
+      "A": 1,
+      "B": 3,
+      "C": 22
+    },
+    {
+      "at": "2026-12-01T04:28+05:30",
+      "gate": "G6",
+      "A": 0,
+      "B": 0,
+      "C": 2
     }
   ],
   "escapes": []
