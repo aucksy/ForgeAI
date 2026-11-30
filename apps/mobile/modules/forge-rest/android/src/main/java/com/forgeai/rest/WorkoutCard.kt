@@ -402,8 +402,8 @@ object WorkoutCard {
   private fun cancelIdle(ctx: Context) {
     try {
       (ctx.getSystemService(Context.ALARM_SERVICE) as? AlarmManager)?.cancel(RestCard.actionIntent(ctx, ACTION_IDLE, IDLE_CODE))
-    } catch (_: Exception) {
-      // ignore
+    } catch (e: Exception) {
+      android.util.Log.w("ForgeRest", "live card idle alarm not cancelled", e)
     }
   }
 
