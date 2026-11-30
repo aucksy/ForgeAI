@@ -421,7 +421,7 @@ export function boxNews(
 ): string | null {
   if (t.free || t.countingChanged) return null;
   if (t.action === 'start') return planStart ? null : line;
-  if (t.easy) return 'Easy week';
+  if (t.easy) return 'This is an easy week.';
   if (t.version?.kind === 'harder') return t.logType === 'assisted' ? 'Try it without help' : 'Try a harder version';
   if (t.version?.kind === 'easier') return 'Try an easier version';
   return null;
@@ -429,7 +429,7 @@ export function boxNews(
 
 /** R-732: the words that, found in a reason note, mean the note already says the news. */
 const NEWS_SAID: Record<string, readonly string[]> = {
-  'Easy week': ['easy week'],
+  'This is an easy week.': ['easy week'],
   'Try a harder version': ['harder version'],
   'Try an easier version': ['easier version'],
   'Try it without help': ['without help', 'no help'],

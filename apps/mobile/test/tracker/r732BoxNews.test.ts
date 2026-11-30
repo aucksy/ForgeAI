@@ -50,7 +50,7 @@ describe('R-732 the box top line is only what the rows cannot show (F286)', () =
   });
 
   it('an easy week and another version are news, said short', () => {
-    expect(boxNews({ action: 'progress', easy: true }, 'Easy week · 40 kg · 2 sets', false)).toBe('Easy week');
+    expect(boxNews({ action: 'progress', easy: true }, 'Easy week · 40 kg · 2 sets', false)).toBe('This is an easy week.');
     expect(boxNews({ action: 'progress', version: { kind: 'harder' } }, 'Bodyweight · try a harder version', false)).toBe('Try a harder version');
     expect(boxNews({ action: 'progress', version: { kind: 'easier' } }, '40 kg · try an easier version', false)).toBe('Try an easier version');
     expect(boxNews({ action: 'progress', logType: 'time', version: { kind: 'harder' } }, 'Hold 60 s · try a harder version', false)).toBe('Try a harder version');
@@ -65,7 +65,7 @@ describe('R-732 the box top line is only what the rows cannot show (F286)', () =
 
 describe('R-732 each line once', () => {
   it('news a reason note already says is dropped; the note leads', () => {
-    expect(boxHead('Easy week', ['Easy week: half the sets, the same weights.'])).toEqual({
+    expect(boxHead('This is an easy week.', ['Easy week: half the sets, the same weights.'])).toEqual({
       head: 'Easy week: half the sets, the same weights.',
       notes: [],
     });
