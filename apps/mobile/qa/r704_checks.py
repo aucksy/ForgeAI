@@ -2,13 +2,14 @@
 
   python3 r704_checks.py row <tree> [<tree> ...]        Light or dark: Automatic, Light and Dark on one row
   python3 r704_checks.py bubble <dpi> <tree> [...]      the whole round button shows, 16 dp in from the RIGHT edge
-  python3 r704_checks.py clear <tree> <button> [...]    the round button does not lie over the screen's <button>
+  python3 r704_checks.py clear <tree> <regex> [...]     the round button does not lie over the button(s) named <regex>
   python3 r704_checks.py nobar <tree> [<tree> ...]      no "Everything erased." bar (after its time, after a turn)
 
 Each tree is a uiautomator XML dump or a `maestro hierarchy` JSON (read by feel_facts.read). Prints one line per
 tree and exits 1 when any check fails or a tree cannot be read (a tree that holds nothing is a failure, never a pass).
 """
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -70,7 +71,7 @@ def check_clear(path, button):
     if not vs:
         return "FAIL %s: the screen was not read" % path
     bubble = [v for v in vs if v["label"].startswith(BUBBLE)]
-    targets = [v for v in vs if v["label"] == button and not v["label"].startswith(BUBBLE)]
+    targets = [v for v in vs if re.fullmatch(button, v["label"]) and not v["label"].startswith(BUBBLE)]
     if not bubble:
         return "FAIL %s: no round button" % path
     if not targets:

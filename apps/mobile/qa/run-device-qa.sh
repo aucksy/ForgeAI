@@ -2443,12 +2443,12 @@ part_u704() {
     sleep 5; feel_shot r704-look-after
     python3 "$QA_DIR/r704_checks.py" row "$(feel_tree r704-look)" "$(feel_tree r704-look-after)" > "$OUT/u704-checks.txt" 2>&1 || rc=1
     python3 "$QA_DIR/r704_checks.py" bubble "${dpi:-unread}" "$(feel_tree r704-look)" "$(feel_tree r704-look-after)" >> "$OUT/u704-checks.txt" 2>&1 || rc=1
-    # G5 code review 5: at the end of Add measures (scrolled to the bottom) the round button lies clear of Save.
-    adb shell am start -W -a android.intent.action.VIEW -d "mettleup://measures/add" com.mettleup.app >/dev/null 2>&1 || true
-    sleep 4
-    for t in 1 2 3; do adb shell input swipe 540 1700 540 500 300 >/dev/null 2>&1 || true; sleep 1; done
-    sleep 2; feel_shot r704-measures-end
-    python3 "$QA_DIR/r704_checks.py" clear "$(feel_tree r704-measures-end)" Save >> "$OUT/u704-checks.txt" 2>&1 || rc=1
+    # G5 code review 5: on a screen with a main button pinned at the bottom (New exercise: "Type a name" until
+    # a name is typed) the round button lies clear of that button.
+    adb shell am start -W -a android.intent.action.VIEW -d "mettleup://library/new" com.mettleup.app >/dev/null 2>&1 || true
+    sleep 5; feel_shot r704-pinned
+    python3 "$QA_DIR/r704_checks.py" clear "$(feel_tree r704-pinned)" "Type a name|Save exercise" >> "$OUT/u704-checks.txt" 2>&1 || rc=1
+    adb shell input keyevent 4 >/dev/null 2>&1 || true; sleep 2
   else
     rc=1
   fi
@@ -2469,7 +2469,7 @@ part_u704() {
   adb shell wm set-ignore-orientation-request false >/dev/null 2>&1 || true
   adb shell settings put system accelerometer_rotation "${rot:-1}" >/dev/null 2>&1 || true
   sed 's/^/[u704] /' "$OUT/u704-checks.txt" 2>/dev/null | tee -a "$OUT/timeline.txt"
-  for t in look look-sideways look-after measures-end intro intro-sideways intro-after; do
+  for t in look look-sideways look-after pinned intro intro-sideways intro-after; do
     cp "$OUT/feel/r704-$t.png" "$OUT/uat-release/rel-704-shell-$t.png" 2>/dev/null || true
   done
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-704-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-704-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done

@@ -1,7 +1,7 @@
 # Part U704 (also alone: only=u704), flow 1 of 3. R-704 (approval item 16, "Erase and start over: later fixes",
 # 30 Nov 2026). From a fresh install with the demo:
 #  P6. The whole round feedback button, low in the bottom right corner: Workout and Profile (tabs: above the tab
-#      bar), Routines (a list) and Add measures (a pinned Save button: the button stays clear of it). A tap still
+#      bar), Your workouts (a list) and Add measures (the shell scrolls to its Save button and checks the round button is clear of it). A tap still
 #      opens the feedback sheet (neighbour).
 #  P5. Settings -> Light or dark: "Automatic", the line "Automatic follows your phone.", and the three choices.
 #      The shell then checks they sit on one row (qa/r704_checks.py row) and turns the phone sideways and back.
@@ -27,8 +27,13 @@ appId: com.mettleup.app
     visible: "^Send feedback about this screen$"
     timeout: 30000
 - takeScreenshot: rel-704-06b-bubble-profile
-# ---------------------------------------------------------------- P6. a list screen and a pinned-button screen
-- openLink: "mettleup://routines"
+# ---------------------------------------------------------------- P6. a list screen and a form screen
+# (mettleup://routines only opens the Workout tab; Your workouts is a real list screen with no tabs.)
+- openLink: "mettleup://history"
+# in-view: the screen's title is at its top
+- extendedWaitUntil:
+    visible: "^Your workouts$"
+    timeout: 30000
 # in-view: the round button floats over every screen at a fixed spot, it never scrolls
 - extendedWaitUntil:
     visible: "^Send feedback about this screen$"
