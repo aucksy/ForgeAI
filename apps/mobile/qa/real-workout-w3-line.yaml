@@ -1,0 +1,80 @@
+# Part W, R-688 G6 (30 Nov 2026): one check of the running total under the workout clock, run by
+# run-device-qa.sh (w_life688) after each life event, between real-workout-w3.yaml (four working sets
+# of the bench ticked) and real-workout-w3b.yaml (the superset).
+#   LINE  the exact words the line read before the events ("1,960 kg lifted · 4 sets"), read from the
+#         screen by the script; after every event the line must read the same words.
+#   SHOT  the picture's name (w-3L-...; it lands in qa-out/real-workout/).
+#   MODE  here    the script brought the app back itself (Home and back, screen on, a turn);
+#         reopen  the app was force-stopped: open it again without stopping it, and take "Resume
+#                 workout" when it opens on the tabs (the workout comes back from its draft);
+#         list    scroll the whole workout to its bottom and back up to the bench, the line read at
+#                 each end (it sits in the header above the list, so it never scrolls away).
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- runFlow:
+    when:
+      true: ${MODE == 'reopen'}
+    commands:
+      - launchApp:
+          stopApp: false
+      - tapOn:
+          text: "Wait"
+          optional: true
+      - extendedWaitUntil:
+          visible: 'Log a set to finish|Finish workout|Mark .* complete|.* complete. Tap to undo|Resume workout|^Workout$'
+          timeout: 60000
+          optional: true
+      - runFlow:
+          when:
+            notVisible: 'Log a set to finish|Finish workout|Mark .* complete|.* complete. Tap to undo'
+          commands:
+            - tapOn:
+                text: "^Workout$"
+                index: 0
+                optional: true
+            - scrollUntilVisible:
+                element: "Resume workout"
+                direction: UP
+                centerElement: true
+                timeout: 15000
+                optional: true
+            - runFlow:
+                file: sub-see.yaml
+                env:
+                  FIND: 'Resume workout'
+            - tapOn: "Resume workout"
+# in-view: any of these on screen means the live workout screen is showing (it opens where it was)
+- extendedWaitUntil:
+    visible: 'Log a set to finish|Finish workout|Mark .* complete|.* complete. Tap to undo'
+    timeout: 30000
+# in-view: the line sits in the workout screen's fixed header, above the list (it never scrolls)
+- extendedWaitUntil:
+    visible:
+      id: "live-total"
+      text: "${LINE}"
+    timeout: 10000
+- takeScreenshot: ${SHOT}
+- runFlow:
+    when:
+      true: ${MODE == 'list'}
+    commands:
+      # The whole list: down to its last control, the line read there, then back up to the bench.
+      - scrollUntilVisible:
+          element: '^Add exercise$'
+          direction: DOWN
+          timeout: 60000
+      - takeScreenshot: ${SHOT}-bottom
+      # in-view: the header line stays above the list while the list sits at its bottom
+      - assertVisible:
+          id: "live-total"
+          text: "${LINE}"
+      - scrollUntilVisible:
+          element: 'More for .*Bench Press.*'
+          direction: UP
+          timeout: 60000
+      - takeScreenshot: ${SHOT}-top
+      # in-view: the header line, back at the top of the list
+      - assertVisible:
+          id: "live-total"
+          text: "${LINE}"

@@ -8,7 +8,9 @@
 #     announce "Most reps" — not progressive overload); an added set 3 at 100 kg × 6 → a record;
 #   - Lateral Raise + Triceps Pushdown made a superset: the first exercise's tick starts NO rest,
 #     the second's does (the rest comes after the round).
-# Ends with that superset rest running; run-device-qa.sh checks the shade again.
+# Ends with four working sets of the bench ticked (set 1, its drop set, set 2, set 3) and the line under
+# the clock reading "<n> kg lifted · 4 sets". run-device-qa.sh then runs the R-688 life events
+# (real-workout-w3-line.yaml) and real-workout-w3b.yaml goes on with the superset.
 appId: com.mettleup.app
 ---
 - takeScreenshot: w-30-shade-after-warmup-rest
@@ -204,100 +206,10 @@ appId: com.mettleup.app
 - tapOn:
     text: "Skip rest"
     optional: true
-# ---------------------------------------------------------------- superset: Lateral Raise + Triceps Pushdown
-# Each card's rest is set to 0:30 on the way DOWN (scrolling back up to a card's header can
-# leave its ⋯ under the top bar), then the two are made a superset.
-- scrollUntilVisible:
-    element: "More for .*Lateral Raise.*"
-    centerElement: true
-    timeout: 30000
-# R-637 (28 Nov 2026): the rest picker opens from the card's rest button ("Rest 2:00"); the ••• menu
-# has no "Rest timer" row any more.
+# R-688: four working sets ticked (the warm-ups never count): the line under the clock reads
+# "<n> kg lifted · 4 sets". run-device-qa.sh reads its exact words next, for the life events.
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'Rest timer .*\. Change'
-- tapOn:
-    text: 'Rest timer .*\. Change'
-    below:
-      text: "More for .*Lateral Raise.*"
-    waitToSettleTimeoutMs: 300
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: 'Rest 0:30'
-- tapOn: "Rest 0:30"
-- extendedWaitUntil:
-    notVisible: 'For .*Saved for next time\.'
-    timeout: 10000
-- tapOn:
-    text: "More for .*Lateral Raise.*"
-    index: 0
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: '^Superset$'
-- tapOn: "^Superset$"
-- extendedWaitUntil:
-    visible: "Superset with .*Triceps.*"
-    timeout: 10000
-- tapOn: "Superset with .*Triceps.*"
-- extendedWaitUntil:
-    visible: "Edit superset"
-    timeout: 10000
-- scrollUntilVisible:
-    element: "More for .*Triceps.*"
-    centerElement: true
-    timeout: 30000
-# R-637 (28 Nov 2026): the rest picker opens from the card's rest button ("Rest 2:00"); the ••• menu
-# has no "Rest timer" row any more.
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: 'Rest timer .*\. Change'
-- tapOn:
-    text: 'Rest timer .*\. Change'
-    below:
-      text: "More for .*Triceps.*"
-    waitToSettleTimeoutMs: 300
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: 'Rest 0:30'
-- tapOn: "Rest 0:30"
-# R-637 review item 2: a round rest is for this workout only; the picker says so.
-- extendedWaitUntil:
-    notVisible: 'For Superset .* in this workout\. Each exercise keeps its own rest\.'
-    timeout: 10000
-- takeScreenshot: w-37-superset-made
-# R-637 G5 (c, 30 Nov 2026): a superset rests once, after the round; its cards' buttons say so.
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: '^Rest timer after each round 0:30\. Change$'
-- scrollUntilVisible:
-    element: 'Mark .*Lateral Raise set 1 complete'
-    direction: UP
-    centerElement: true
-    timeout: 30000
-- tapOn:
-    text: 'Mark .*Lateral Raise set 1 complete'
-    index: 0
-    waitToSettleTimeoutMs: 300
-- runFlow: sub-inuse-close.yaml
-# The first exercise of the round: straight on to its partner, no rest.
-- assertNotVisible: "Skip rest"
-- takeScreenshot: w-38-superset-first-no-rest
-- scrollUntilVisible:
-    element: 'Mark .*Triceps.* set 1 complete'
-    centerElement: true
-    timeout: 30000
-- tapOn:
-    text: 'Mark .*Triceps.* set 1 complete'
-    index: 0
-    waitToSettleTimeoutMs: 300
-- runFlow: sub-inuse-close.yaml
-- extendedWaitUntil:
-    visible: "Skip rest"
-    timeout: 5000
-- takeScreenshot: w-39-superset-round-rest
+      FIND: '[0-9][0-9,.]* (kg|lb) lifted · 4 sets'
+- takeScreenshot: w-36b-four-working-sets

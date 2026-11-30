@@ -1,0 +1,112 @@
+# Part W3b — the "real workout" journey, step 3 of 4, second half (R-688 G6, 30 Nov 2026: step 3 was
+# split here so run-device-qa.sh can run the life events of the running total in between; the app was
+# force-stopped and opened again last, so this half also runs on the workout restored from its draft).
+#   - Lateral Raise + Triceps Pushdown made a superset: the first exercise's tick starts NO rest,
+#     the second's does (the rest comes after the round).
+# Ends with that superset rest running; run-device-qa.sh checks the shade again.
+appId: com.mettleup.app
+---
+# The restored workout can open anywhere in its list: look up first (the superset sits below the bench).
+- scrollUntilVisible:
+    element: "More for .*Lateral Raise.*"
+    direction: UP
+    centerElement: true
+    timeout: 20000
+    optional: true
+# ---------------------------------------------------------------- superset: Lateral Raise + Triceps Pushdown
+# Each card's rest is set to 0:30 on the way DOWN (scrolling back up to a card's header can
+# leave its ⋯ under the top bar), then the two are made a superset.
+- scrollUntilVisible:
+    element: "More for .*Lateral Raise.*"
+    centerElement: true
+    timeout: 30000
+# R-637 (28 Nov 2026): the rest picker opens from the card's rest button ("Rest 2:00"); the ••• menu
+# has no "Rest timer" row any more.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Rest timer .*\. Change'
+- tapOn:
+    text: 'Rest timer .*\. Change'
+    below:
+      text: "More for .*Lateral Raise.*"
+    waitToSettleTimeoutMs: 300
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Rest 0:30'
+- tapOn: "Rest 0:30"
+- extendedWaitUntil:
+    notVisible: 'For .*Saved for next time\.'
+    timeout: 10000
+- tapOn:
+    text: "More for .*Lateral Raise.*"
+    index: 0
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Superset$'
+- tapOn: "^Superset$"
+- extendedWaitUntil:
+    visible: "Superset with .*Triceps.*"
+    timeout: 10000
+- tapOn: "Superset with .*Triceps.*"
+- extendedWaitUntil:
+    visible: "Edit superset"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "More for .*Triceps.*"
+    centerElement: true
+    timeout: 30000
+# R-637 (28 Nov 2026): the rest picker opens from the card's rest button ("Rest 2:00"); the ••• menu
+# has no "Rest timer" row any more.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Rest timer .*\. Change'
+- tapOn:
+    text: 'Rest timer .*\. Change'
+    below:
+      text: "More for .*Triceps.*"
+    waitToSettleTimeoutMs: 300
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Rest 0:30'
+- tapOn: "Rest 0:30"
+# R-637 review item 2: a round rest is for this workout only; the picker says so.
+- extendedWaitUntil:
+    notVisible: 'For Superset .* in this workout\. Each exercise keeps its own rest\.'
+    timeout: 10000
+- takeScreenshot: w-37-superset-made
+# R-637 G5 (c, 30 Nov 2026): a superset rests once, after the round; its cards' buttons say so.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Rest timer after each round 0:30\. Change$'
+- scrollUntilVisible:
+    element: 'Mark .*Lateral Raise set 1 complete'
+    direction: UP
+    centerElement: true
+    timeout: 30000
+- tapOn:
+    text: 'Mark .*Lateral Raise set 1 complete'
+    index: 0
+    waitToSettleTimeoutMs: 300
+- runFlow: sub-inuse-close.yaml
+# The first exercise of the round: straight on to its partner, no rest.
+- assertNotVisible: "Skip rest"
+- takeScreenshot: w-38-superset-first-no-rest
+- scrollUntilVisible:
+    element: 'Mark .*Triceps.* set 1 complete'
+    centerElement: true
+    timeout: 30000
+- tapOn:
+    text: 'Mark .*Triceps.* set 1 complete'
+    index: 0
+    waitToSettleTimeoutMs: 300
+- runFlow: sub-inuse-close.yaml
+- extendedWaitUntil:
+    visible: "Skip rest"
+    timeout: 5000
+- takeScreenshot: w-39-superset-round-rest

@@ -3344,6 +3344,106 @@ w_gather() {
     | while read -r f; do cp "$f" "$OUT/real-workout/" 2>/dev/null; done
   log "REAL WORKOUT: $(find "$OUT/real-workout" -name "w-*.png" 2>/dev/null | wc -l | tr -d ' ') screenshots in qa-out/real-workout/"
 }
+# R-688 G6 (30 Nov 2026): the running total under the workout clock ("<n> kg lifted · <n> sets") through the
+# life events, at the point of part W where four working sets of the bench are ticked (real-workout-w3.yaml
+# ends there; real-workout-w3b.yaml goes on with the superset). L0 reads the line's exact words from the
+# screen; after each event real-workout-w3-line.yaml must find the SAME words in the line (id live-total)
+# and takes a picture (w-3L-*.png in qa-out/real-workout/; trees and at-once pictures in qa-out/feel/r688-*).
+# Events: L1 the phone turned sideways and back (the app asks for upright, so a real phone keeps it upright);
+# L1F the same turn forced on the app (Android's big-screen mode; its sideways check is logged and never
+# fails the run, the check back upright does); L2 Home 10 s and back; L3 the screen off 20 s and on; L4 the
+# whole list scrolled to its bottom and back up; L5 the app force-stopped and opened again (the workout
+# comes back from its draft; w3b then trains on in it). Log: qa-out/w-r688-life.txt and the timeline.
+w_line_words() {  # $1 = a feel tree file -> the running total's words, or "missing"
+  python3 - "$1" <<'PY'
+import re, sys
+try:
+    s = open(sys.argv[1], encoding="utf-8", errors="replace").read()
+except Exception:
+    print("missing")
+    sys.exit(0)
+s = s.replace("\\u00b7", "·").replace("\\u00B7", "·").replace("&#183;", "·").replace("&middot;", "·")
+m = re.search("[0-9][0-9,.]* (?:kg|lb) lifted · [0-9]+ sets?", s)
+print(m.group(0) if m else "missing")
+PY
+}
+w_line_check() {  # $1 = check name (part-<name>; info-<name> never counts as a part), $2 = picture, $3 = mode (here | reopen | list), $4 = the words
+  local d="part-$1"
+  free_maestro
+  case "$1" in info-*) d="$1" ;; *) log "part $1 start" ;; esac
+  maestro test --format junit --output "$OUT/$d.xml" --test-output-dir "$OUT/$d" \
+    -e LINE="$4" -e SHOT="$2" -e MODE="$3" "$QA_DIR/real-workout-w3-line.yaml" > "$OUT/$d.log" 2>&1 && return 0
+  adb exec-out screencap -p > "$OUT/feel/$2-failed.png" 2>/dev/null
+  return 1
+}
+w_life688() {
+  local rc=0 words want rot t
+  local life="$OUT/w-r688-life.txt"
+  mkdir -p "$OUT/feel"
+  : > "$life"
+  rot=$(adb shell settings get system accelerometer_rotation | tr -d '\r')
+  want='[0-9][0-9,.]* (kg|lb) lifted · 4 sets'
+  feel_shot r688-l0-before
+  words=$(w_line_words "$(feel_tree r688-l0-before)")
+  echo "L0 before the events: the line reads '$words'" >> "$life"
+  if ! echo "$words" | grep -qE "^$want\$"; then
+    echo "L0 FAILED: wanted '<n> kg lifted · 4 sets' (set 1, its drop set, set 2, set 3; warm-ups never count)" >> "$life"
+    rc=1; words="$want"
+  fi
+  w_line_check w3l0 w-3L-0-before here "$words" || { rc=1; echo "L0 FAILED: Maestro did not find '$words' in the line (part-w3l0)" >> "$life"; }
+  # L1: turned sideways and held, then upright again (auto-rotate off, the turn set by hand, as R-673 did).
+  adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
+  adb shell wm set-fix-to-user-rotation enabled >/dev/null 2>&1 || true
+  adb shell settings put system user_rotation 1; sleep 5
+  feel_shot r688-l1-sideways
+  echo "L1 sideways: screen $(adb shell wm size | tr -d '\r' | tail -1), display rotation $(adb shell dumpsys input | grep -m1 -oE 'SurfaceOrientation: [0-9]+|orientation=[0-9]+' | tr -d '\r')" >> "$life"
+  w_line_check w3l1a w-3L-1-sideways here "$words" || { rc=1; echo "L1 FAILED: sideways, the line did not read '$words' (part-w3l1a)" >> "$life"; }
+  adb shell settings put system user_rotation 0
+  adb shell wm set-fix-to-user-rotation default >/dev/null 2>&1 || true
+  sleep 5
+  w_line_check w3l1b w-3L-1-upright-again here "$words" || { rc=1; echo "L1 FAILED: upright again, the line did not read '$words' (part-w3l1b)" >> "$life"; }
+  # L1F: the turn forced on the app (it asks for upright; Android's big-screen mode turns it anyway).
+  adb shell wm set-ignore-orientation-request true >/dev/null 2>&1 || true
+  adb shell wm set-letterbox-style --isEducationEnabled false >/dev/null 2>&1 || true
+  adb shell settings put system user_rotation 1; sleep 6
+  feel_shot r688-l1f-forced-sideways
+  if w_line_check info-w3l1f w-3L-1F-forced-sideways here "$words"; then
+    echo "L1F forced sideways: the line reads '$words'" >> "$life"
+  else
+    echo "L1F forced sideways (information only, never fails the run): the line was not read as '$words' (info-w3l1f,w-3L-1F-forced-sideways-failed.png)" >> "$life"
+  fi
+  adb shell settings put system user_rotation 0
+  adb shell wm set-ignore-orientation-request false >/dev/null 2>&1 || true
+  sleep 6
+  w_line_check w3l1c w-3L-1F-upright-again here "$words" || { rc=1; echo "L1F FAILED: upright again after the forced turn, the line did not read '$words' (part-w3l1c)" >> "$life"; }
+  adb shell settings put system accelerometer_rotation "${rot:-1}" >/dev/null 2>&1 || true
+  # L2: Home, 10 s away, back from the launcher (a picture and tree at once, then Maestro's check).
+  adb shell input keyevent KEYCODE_HOME; sleep 10
+  adb exec-out screencap -p > "$OUT/feel/w-3L-2-home.png" 2>/dev/null
+  adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+  sleep 2; feel_shot r688-l2-back-at-once
+  echo "L2 back from Home, at once: the line reads '$(w_line_words "$(feel_tree r688-l2-back-at-once)")'" >> "$life"
+  w_line_check w3l2 w-3L-2-back here "$words" || { rc=1; echo "L2 FAILED: back from Home, the line did not read '$words' (part-w3l2)" >> "$life"; }
+  # L3: the screen off 20 s and on again.
+  adb shell input keyevent KEYCODE_SLEEP; sleep 20
+  gate_wake; sleep 2; feel_shot r688-l3-wake-at-once
+  echo "L3 screen on again, at once: the line reads '$(w_line_words "$(feel_tree r688-l3-wake-at-once)")'" >> "$life"
+  w_line_check w3l3 w-3L-3-screen-on here "$words" || { rc=1; echo "L3 FAILED: screen on again, the line did not read '$words' (part-w3l3)" >> "$life"; }
+  # L4: the whole list, down to its bottom and back up to the bench, the line read at each end.
+  w_line_check w3l4 w-3L-4-list list "$words" || { rc=1; echo "L4 FAILED: the long list, the line did not read '$words' at an end (part-w3l4)" >> "$life"; }
+  # L5: the app force-stopped, then opened again: the workout comes back from its draft.
+  adb shell am force-stop "$PKG"; sleep 3
+  adb exec-out screencap -p > "$OUT/feel/w-3L-5-stopped.png" 2>/dev/null
+  w_line_check w3l5 w-3L-5-reopened reopen "$words" || { rc=1; echo "L5 FAILED: after the app was stopped and opened again, the line did not read '$words' (part-w3l5)" >> "$life"; }
+  feel_shot r688-l5-reopened
+  echo "L5 reopened: the line reads '$(w_line_words "$(feel_tree r688-l5-reopened)")'" >> "$life"
+  for t in W3L0 W3L1A W3L1B W3L1C W3L2 W3L3 W3L4 W3L5; do
+    printf '%s\t%s\n' "$t" 'our server address .* failed|Chain validation failed|SSLHandshakeException' >> "$OUT/expected-errors.txt"
+  done
+  sed 's/^/[r688] /' "$life" | tee -a "$OUT/timeline.txt"
+  if [ "$rc" = 0 ]; then log "R688 LIFE: the line read '$words' after every life event"; else status=1; log "PART W R688 LIFE FAILED (w-r688-life.txt)"; fi
+  return 0
+}
 part_w() {
   local ms
   # 1. The clock: Monday 1 March 2027, 10:00 in India (root on the google_apis image).
@@ -3362,7 +3462,7 @@ part_w() {
   # app's server calls fail and it logs that it moved to Supabase's own address. Made by this part's
   # clock, not the app (R-123/R-128: since the build carries a real Google client the account calls
   # run). qa_report.py excuses only those lines, only in these parts.
-  for wp in W1 W2 W3 W4; do
+  for wp in W1 W2 W3 W3B W4; do
     printf '%s\t%s\n' "$wp" 'our server address .* failed|Chain validation failed|SSLHandshakeException' >> "$OUT/expected-errors.txt"
   done
   case "$W_DATE" in
@@ -3404,6 +3504,9 @@ part_w() {
   adb shell cmd statusbar expand-notifications
   sleep 2
   w_part w3 real-workout-w3.yaml || { adb shell cmd statusbar collapse >/dev/null 2>&1; w_gather; return; }
+  # R-688 G6: the running total through the life events (four working sets ticked), then the superset.
+  w_life688
+  w_part w3b real-workout-w3b.yaml || { w_gather; return; }
   # The superset round's rest: the card alone, naming the next set (Lateral Raise, set 2).
   adb shell dumpsys notification --noredact > "$OUT/w-notif-superset-rest.txt"
   python3 "$QA_DIR/notif.py" alone "$OUT/w-notif-superset-rest.txt" >> "$OUT/timeline.txt" || status=1
