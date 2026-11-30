@@ -219,13 +219,14 @@ appId: com.mettleup.app
 - tapOn:
     text: '^Rest 3:00$'
     waitToSettleTimeoutMs: 300
+# Round 3 (H): the saved line is checked first; it stays 6 s, and on a screen with a rest ticking each read is slow
+# (Device QA 46324461673 waited for the sheet to close and the line had gone).
+- extendedWaitUntil:
+    visible: '^Rest 3:00 saved$'
+    timeout: 6000
 - extendedWaitUntil:
     notVisible: 'For .*Saved for next time\.'
     timeout: 10000
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: '^Rest 3:00 saved$'
 - runFlow:
     file: sub-see.yaml
     env:

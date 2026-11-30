@@ -147,3 +147,17 @@ export function restSavedLine(p: { sec: number | null; defaultSec: number; round
   if (p.round) return sec === 0 ? 'No round rest' : `Round rest ${fmtRest(sec)}`;
   return sec === 0 ? 'Rest timer off' : `Rest ${fmtRest(sec)} saved`;
 }
+
+/**
+ * R-637 round 3 (H, Device QA 46324459560): what a custom rest box keeps for the first key after a tap. The box
+ * opens focused, so a later tap only moves the cursor; without this, typing 2 in front of the old 2 gave "22 min".
+ * The first key replaces the number, wherever the cursor was. A number typed over (same length) or a deletion is
+ * kept as it is. At most two digits.
+ */
+export function freshDigits(prev: string, next: string): string {
+  const digits = next.replace(/[^0-9]/g, '');
+  if (digits.length <= prev.length) return digits.slice(0, 2);
+  let p = 0;
+  while (p < prev.length && digits[p] === prev[p]) p++;
+  return digits.slice(p, p + (digits.length - prev.length)).slice(0, 2);
+}

@@ -24,13 +24,13 @@
  *  - C7: until the grid is measured for this window size (and again after a turn), it draws no chip, takes no
  *    touch and hides from TalkBack; round 2 only made it see-through.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, TextInput, View, useWindowDimensions } from 'react-native';
 
 import { InlineError } from '@/components/ui/InlineError';
 import { color, radius, space, type } from '@/theme/tokens';
 
-import { measuredWidth, restCellWidth, restChoiceSelected, restGridColumns, restGridRows, restGridTimes, restNowLine } from '../lib/restButton';
+import { freshDigits, measuredWidth, restCellWidth, restChoiceSelected, restGridColumns, restGridRows, restGridTimes, restNowLine } from '../lib/restButton';
 import { fmtRest, parseCustomRest } from '../services/restRules';
 import { TrackerSheet } from './TrackerSheet';
 
@@ -97,13 +97,24 @@ function NumBox({
   a11y: string;
   autoFocus?: boolean;
 }) {
+  // Round 3 (H): true from a focus or a tap until the next key, which then replaces the number (freshDigits).
+  const fresh = useRef(true);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
       <TextInput
         value={value}
-        onChangeText={(t) => onChange(t.replace(/[^0-9]/g, '').slice(0, 2))}
+        onChangeText={(t) => {
+          const next = fresh.current ? freshDigits(value, t) : t.replace(/[^0-9]/g, '').slice(0, 2);
+          fresh.current = false;
+          onChange(next);
+        }}
+        onFocus={() => {
+          fresh.current = true;
+        }}
+        onPressIn={() => {
+          fresh.current = true;
+        }}
         keyboardType="number-pad"
-        maxLength={2}
         autoFocus={autoFocus}
         // R-637 round 2: a tap selects the number already there, so typing replaces it ("2" never becomes "22").
         selectTextOnFocus
