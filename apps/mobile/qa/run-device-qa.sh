@@ -2796,6 +2796,8 @@ part_u438() {
   log "UAT R438 c: phone night mode was '$was'; flipped for the other look"
   sleep 4
   uat_flow uatr438c uat-rel-r438-c-look.yaml || rc=1
+  # R-723: after "Update on watch" the pop-up finds the updated watch by itself ("Your watch is updated").
+  uat_flow uatr723 uat-rel-r723-watch-updated.yaml || rc=1
   # R-440: the status-bar icons over both full-page pop-ups (phone update, watch card), in this look and
   # then, with the phone's dark mode put back, in the other; ForgeBars lines say what the pop-up window
   # had before the app set it. Run after flow c so they never change what flows a-c start from.

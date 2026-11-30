@@ -34,7 +34,8 @@
     "scripts/ci/watch_news.py, scripts/ci/test_watch_news.py, scripts/ci/release_notes_check.py, scripts/ci/test_release_notes_check.py (new)",
     ".github/workflows/release-apk.yml (the check in phone-gate, the watch_news step before the watch build), .github/workflows/ci.yml (run the new Python tests)",
     ".github/workflows/wear-build.yml (writes the watch_news.xml lines before the watch tests and build, as the release does; runs on a watch_news.py change)",
-    "docs/designs/R-723.md, docs/changes/R-723.json, docs/ios/PARITY.yaml (watch-app reason line)"
+    "docs/designs/R-723.md, docs/changes/R-723.json, docs/ios/PARITY.yaml (watch-app reason line)",
+    "apps/mobile/qa/uat-rel-r723-watch-updated.yaml (new) and apps/mobile/qa/run-device-qa.sh (part_u438 runs it after flow c): UAT of \"Your watch is updated\""
   ],
   "gates": {
     "G0_family": {

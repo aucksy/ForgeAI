@@ -1,0 +1,73 @@
+# R-723 (owner, 30 Nov 2026): after "Update on watch", the phone's watch pop-up reads the watch again about every
+# 15 seconds and says "Your watch is updated" once the watch has the phone's version. A cloud phone has no watch:
+# mettleup://qa-update?watch=updated makes the QA build's stand-in watch current WITHOUT a new check, so only the
+# pop-up's own re-read can find it. Runs in run-device-qa.sh part_u438 after flow c. Pictures rel-r723-*.png.
+appId: com.mettleup.app
+---
+- extendedWaitUntil:
+    visible: "^Profile$|Your watch app has an update"
+    timeout: 60000
+    optional: true
+# ---------------------------------------------------------------- 1. the pop-up, then "Update on watch"
+- openLink: "mettleup://qa-update?watch=old"
+- openLink: "mettleup://qa-update?watchtap=opened&watch=forget"
+- extendedWaitUntil:
+    visible: "Your watch app has an update"
+    timeout: 20000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Update on watch'
+- tapOn: "Update on watch"
+- extendedWaitUntil:
+    visible: "Check your watch"
+    timeout: 20000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Check your watch'
+- takeScreenshot: rel-r723-01-check-your-watch
+# ---------------------------------------------------------------- 2. the watch updates: the pop-up says so by itself
+- openLink: "mettleup://qa-update?watch=updated"
+- extendedWaitUntil:
+    visible: "Your watch is updated"
+    timeout: 45000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Your watch is updated'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Your watch now has the newest version of MettleUp\.'
+# Negative: nothing left to try, and the old step's words are gone.
+- assertNotVisible: "^Try again$"
+- assertNotVisible: "Nothing on your watch\\? Try again"
+- assertNotVisible: "Check your watch"
+- takeScreenshot: rel-r723-02-watch-updated
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Got it$'
+- tapOn: "^Got it$"
+- extendedWaitUntil:
+    notVisible: "Your watch is updated"
+    timeout: 10000
+- takeScreenshot: rel-r723-03-after-got-it
+# ---------------------------------------------------------------- 3. negative: the next open, an up-to-date watch, no pop-up
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 60000
+- extendedWaitUntil:
+    visible: "Your watch app has an update|Your watch is updated"
+    timeout: 12000
+    optional: true
+- assertNotVisible: "Your watch app has an update"
+- assertNotVisible: "Your watch is updated"
+- takeScreenshot: rel-r723-04-next-open-no-popup
+- openLink: "mettleup://qa-update?watch=off"
