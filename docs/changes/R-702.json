@@ -12,7 +12,7 @@
     "FN-A5-phone-tracker-components-2-4-01 (fix list #151, S3): the same handler seen from the tracker audit; same cause, same fix."
   ],
   "approved_by": "Full lane: no yes needed (29 Nov 2026 rule). Overnight 29 Nov ~22:17 IST: 'you keep implementing the fixes basis your best decisions'. Built on my pick - review.",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "",
@@ -99,5 +99,6 @@
       "note": "docs/designs/R-702.md written"
     }
   ],
-  "escapes": []
+  "escapes": [],
+  "waiting_note": "Main chat 30 Nov 2026 07:35 IST: waiting. G2 goldfish queued for free helper slots; three HIM questions from G1 are open (QA-build-only limit switch, warn before typing, Pay double tap). Nothing of R-702 is built meanwhile. Set back to active when G2 starts."
 }
