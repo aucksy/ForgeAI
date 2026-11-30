@@ -25,7 +25,13 @@ appId: com.mettleup.app
     visible: 'Remove the demo\?'
     timeout: 10000
 - takeScreenshot: rel-704-02-remove-question
-- tapOn: "^Cancel$"
+# The pop-up's backdrop is also called "Cancel" and fills the screen; a plain tap lands on its middle,
+# which at font 2.0 is the pop-up's own text (phone run 46360061696). Tap the button under the title.
+# in-view: the button sits in the pop-up whose title was just waited for (its picture shows it whole at font 2.0)
+- tapOn:
+    text: "^Cancel$"
+    below:
+      text: 'Remove the demo\?'
 - extendedWaitUntil:
     notVisible: 'Remove the demo\?'
     timeout: 10000
