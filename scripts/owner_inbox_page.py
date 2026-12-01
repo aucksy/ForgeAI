@@ -1028,7 +1028,10 @@ mark { background: var(--wait-bg); color: inherit; border-radius: 3px; padding: 
 .donebox > summary { color: var(--muted); font-family: var(--f-display); font-size: 1rem; font-weight: 600; }
 .donebox .stack { margin-top: 6px; }
 .toast { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 20; max-width: calc(100% - 32px); box-sizing: border-box; padding: 12px 16px; border-radius: 12px; background: var(--ink); color: var(--surface); font-weight: 700; box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.4); }
+.toast { display: flex; align-items: center; gap: 12px; left: 16px; right: 16px; transform: none; margin: 0 auto; width: fit-content; max-width: 560px; }
 .toast[hidden] { display: none; }
+.toastundo { flex: none; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--surface); background: transparent; color: var(--surface); font: inherit; font-weight: 800; cursor: pointer; }
+.toastundo[hidden] { display: none; }
 article.flash, .feat.flash { box-shadow: 0 0 0 3px var(--accent); transition: box-shadow 0.6s ease-out; }
 @media (min-width: 640px) { h1 { font-size: 1.45rem; } .tab { font-size: 0.82rem; } .cb { margin-left: calc(2.9em + 8px); } }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
@@ -1067,7 +1070,7 @@ article.flash, .feat.flash { box-shadow: 0 0 0 3px var(--accent); transition: bo
   </div>
   <div id="view"></div>
 </div></main>
-<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toasttext"></span><button class="toastundo" id="toastundo" type="button" hidden>Undo</button></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
 <script>
@@ -1930,8 +1933,8 @@ function fxShow(q) {
 function rvTap(n, ok) {
   const it = DATA.review.find((x) => x.num === n);
   if (!it) return;
-  const msg = $("rvmsg" + n);
-  const typed = ($("rvnote" + n).value || "").trim().slice(0, 2000);
+  const msg = $("rvmsg" + n) || $("findmsg"); // Undo can be tapped from the note when the card is not on screen
+  const typed = (($("rvnote" + n) || {}).value || "").trim().slice(0, 2000);
   const before = DATA.approvals[n] ? { ...DATA.approvals[n] } : null;
   const comment = typed || (before && before.comment) || "";
   if (ok === null && !typed) { msg.textContent = "Write your comment first."; return; }
@@ -1939,7 +1942,8 @@ function rvTap(n, ok) {
   const done = ok === true ? "Item " + n + " is ready for release." : ok === false ? "Item " + n + ": approval taken back." : "Comment saved on item " + n + ".";
   save(() => { DATA.approvals[n] = next; delete drafts["r" + n]; saveDrafts(); },
     () => { if (before) DATA.approvals[n] = before; else delete DATA.approvals[n]; }, msg,
-    "Item " + n + " (" + it.title.replace(/<[^>]+>/g, "") + "): " + (next.ok ? "approved" : "not approved") + (comment ? ". Comment: " + comment : ""), done);
+    "Item " + n + " (" + it.title.replace(/<[^>]+>/g, "") + "): " + (next.ok ? "approved" : "not approved") + (comment ? ". Comment: " + comment : ""), done,
+    ok === true ? n : 0);
 }
 function render() {
   renderTabs();
@@ -1955,14 +1959,17 @@ function render() {
 
 // One save at a time: each one publishes the whole page, and the view reloads after it.
 let saving = false;
-function toast(text) {
-  const t = $("toast");
-  t.textContent = text;
+// Owner, 1 Dec 2026: the note after Approve has Undo, for a mistaken tap. It stays 8 s instead of 4.
+function toast(text, undoN) {
+  const t = $("toast"), u = $("toastundo");
+  $("toasttext").textContent = text;
+  u.hidden = !undoN;
+  u.onclick = undoN ? () => { t.hidden = true; clearTimeout(toast.h); rvTap(undoN, false); } : null;
   t.hidden = false;
   clearTimeout(toast.h);
-  toast.h = setTimeout(() => { t.hidden = true; }, 4000);
+  toast.h = setTimeout(() => { t.hidden = true; }, undoN ? 8000 : 4000);
 }
-async function save(change, undo, msg, copyText, doneText) {
+async function save(change, undo, msg, copyText, doneText, undoN) {
   if (saving) return;
   saving = true; // before the await, so a second quick tap can't start a second save
   let artifact = null;
@@ -1972,12 +1979,12 @@ async function save(change, undo, msg, copyText, doneText) {
   msg.textContent = "Saving…";
   try {
     keepPlace(); keepTab();
-    if (doneText) ss.set("inbox-toast", JSON.stringify({ text: doneText, at: Date.now() }));
+    if (doneText) ss.set("inbox-toast", JSON.stringify({ text: doneText, at: Date.now(), undo: undoN || 0 }));
     await artifact.publish(pageHtml()); // this view reloads to the saved page
     // If the view has not reloaded (yet), show the saved state here.
     saving = false;
     render();
-    if (doneText) toast(doneText);
+    if (doneText) toast(doneText, undoN);
   } catch (err) {
     ss.del("inbox-toast");
     undo();
@@ -2258,7 +2265,7 @@ render();
 const keptY = Number(ss.get("inbox-y"));
 ss.del("inbox-y");
 if (keptY) requestAnimationFrame(() => scrollTo(0, keptY));
-try { const t = JSON.parse(ss.get("inbox-toast") || "null"); ss.del("inbox-toast"); if (t && Date.now() - t.at < 20000) toast(t.text); } catch (e) { /* no note */ }
+try { const t = JSON.parse(ss.get("inbox-toast") || "null"); ss.del("inbox-toast"); if (t && Date.now() - t.at < 20000) toast(t.text, t.undo); } catch (e) { /* no note */ }
 // A link that ends in #51 (or #e51) opens at that entry.
 const fromHash = () => { const m = (location.hash || "").match(/^#e?(\d{1,4})$/); if (m) goTo(Number(m[1])); };
 if (!keptY) fromHash();

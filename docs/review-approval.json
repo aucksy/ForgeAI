@@ -412,5 +412,31 @@
     }
   ],
   "order_html": "<p>Claude ranked all 368 open problems by how often members meet them, on 30 Nov at 10:43. Phone first, then watch, then the rest. Rare problems come last.</p><p><b>Being fixed now (met every workout):</b></p><ol><li>The rest time button must look like a button.</li><li>Show the \"i\" only where it explains something.</li><li>Shorter text behind the \"i\".</li><li>Completed sets do not repeat the same line.</li><li>The \"i\" shows that it is open.</li></ol><p><b>Next:</b> drag an exercise and the list scrolls; a new exercise in a routine shows your last numbers; the suggestion box says each thing once; one clear line on the finish screen after a weak day; the same number gets the same answer on every screen.</p><p class=\"note\">iPhone: 264 fixes come free from shared code, 28 must be rebuilt, 76 need a check on the iPhone.</p>",
-  "approvals": {}
+  "approvals": {
+    "36": {
+      "comment": "",
+      "ok": false,
+      "at": "1 Dec, approval taken back (he tapped Approve by mistake)"
+    },
+    "37": {
+      "comment": "",
+      "ok": true,
+      "at": "1 Dec, 07:49 am"
+    },
+    "38": {
+      "comment": "and another issue which was related to this that we wanted to remove the suggestion to the next exercises from the text area so the text only appears when we want to tell users something about something you know some new recommendation that we have that we need to explain additionally we also had the issue with the eye symbol we were showing the the eye symbol with every set if we had a change in every set. So I said that if there is a scenario where we are changing every set suggestion then only the eye symbol at the top may kind of change its look to indicate there is a new note. And we do not show that note, you know, to begin with. We only change the eye symbol look so the user can tap. and read on it and we tell them that we have updated the suggestions because of this and that and if you're only changing one set then there is only the i symbol on that set not even up top so we just keep it minimalistic and you know start showing these new things only when required \nIf the other issues that I mentioned are already part of some other refinement, then just merge all of it right here in one place.",
+      "ok": false,
+      "at": "1 Dec, 07:49 am"
+    },
+    "39": {
+      "comment": "I'm reading this, it says tapping 12 months or all time shows the part of MettleUp Plus note 1s. Well that's inconsistent with how everyone else does it. If someone is trying to use a feature that is part of a paid plan, then we simply give them a button to upgrade. So in our case, when they are trying to use a paid plan, there's a way for them to upgrade, and then we give them option to either connect their membership to unlock all features, or pay us to unlock all features, as simple as that.",
+      "ok": false,
+      "at": "1 Dec, 07:47 am"
+    },
+    "40": {
+      "comment": "",
+      "ok": true,
+      "at": "1 Dec, 07:46 am"
+    }
+  }
 }

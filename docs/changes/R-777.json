@@ -1,0 +1,71 @@
+{
+  "id": "R-777",
+  "framework": 3,
+  "title": "Project Tracker, Release approval: the pop-up note after Approve gets an Undo button",
+  "lane": "standard",
+  "family": "A tap that saves (Approve, Take back, comment, answer) shows a pop-up note with no way back; a mistaken Approve needs a hunt for the item's own Take back button",
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "Owner-only tracker page; no app code changes",
+    "parity": "",
+    "real_iphone": [
+      "none: no app file changes"
+    ]
+  },
+  "findings": [],
+  "approved_by": "Owner, 1 Dec 2026: \"Can you add an undo button on the toast notification\" (after approving item 36 by mistake)",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "scripts/owner_inbox_page.py",
+    "scripts/test_owner_inbox_review.py",
+    "docs/changes/R-777.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Searched scripts/owner_inbox_page.py for toast( and save(: every save passes a doneText that shows in the one toast (#toast), also after the page reloads (sessionStorage inbox-toast). Saves: answers (send), backlog notes, scores, read marks, done marks, chat names, review approve/take back/comment (rvTap). Only rvTap with ok=true is a one-tap change that is easy to hit by mistake and has a clean reverse (rvTap(n,false)); the others already have their own Edit/Change buttons on the card. Fix: toast() takes an optional undo action; the approve toast carries 'Undo' that calls rvTap(n,false); the undo survives the reload via the same sessionStorage note."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "[F] Sees: after Approve, the pop-up says 'Item 36 is ready for release.' with an Undo button (44 px tall) and stays 8 s instead of 4. Tap Undo: the approval is taken back and the pop-up says 'Item 36: approval taken back.' Must NOT see: Undo on other notes (they have no clean reverse); Undo that keeps showing after 8 s; the note text injected as HTML.",
+      "checks": {
+        "moment": "Owner on his phone, going down Release approval and tapping Approve on item after item; one tap lands on the wrong item and he wants it back at once, without finding that item's card again",
+        "picture": "Before: the note was a plain dark box with the words only, 3 lines tall at 390 px (scratchpad r777/shot.png first build). After: one line with an Undo button beside the words (scratchpad r777/toast-390.png)."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "scripts/test_owner_inbox_review.py test_approve_note_has_undo added from the G1 lines; run before the build: 12 tests, 1 failure (the new one)."
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "toast(text, undoN) with an Undo button; rvTap passes n only for Approve; the undo rides the reload note; the note is one line wide (left/right 16px, fit-content). 12/12 tests pass locally (one small file). Picture: scratchpad r777/toast-390.png at 390 px."
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

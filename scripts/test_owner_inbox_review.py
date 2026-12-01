@@ -82,6 +82,15 @@ class ReviewTab(unittest.TestCase):
         self.assertIn('if (act === "rvjump") { rvJump(n); return; }', html)
         self.assertIn("DATA.review.filter(rvPending).length", html)  # tab count = pending only
 
+    def test_approve_note_has_undo(self):
+        # Owner, 1 Dec 2026: "Can you add an undo button on the toast notification" (after a mistaken Approve).
+        html = self.page()
+        self.assertIn('id="toastundo"', html)
+        self.assertIn("function toast(text, undoN)", html)
+        self.assertIn('ok === true ? n : 0', html)  # only Approve carries Undo
+        self.assertIn('rvTap(undoN, false)', html[html.index("function toast("):html.index("async function save(")])
+        self.assertIn("8000", html)
+
     def test_no_review_file_is_fine(self):
         html = oip.build(self.md, os.path.join(self.dir, "missing.json"))
         self.assertEqual(oip.page_data(html)["review"], [])
