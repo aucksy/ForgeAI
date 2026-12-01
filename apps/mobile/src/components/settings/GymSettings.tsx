@@ -18,7 +18,8 @@ import { InlineError } from '@/components/ui/InlineError';
 import { gymRemindersCaption } from '@/shop/autoReminders';
 import { BOARD_WORDS } from '@/shop/boardWords';
 import { cancelGymReminders, refreshGymReminders } from '@/shop/gymReminders';
-import { addGymShortcut, canAddGymShortcut, gymShortcutWords, markShortcutOffered } from '@/shop/gymShortcut';
+import { GYM_ICON_WORDS } from '@/shop/gymIconWords';
+import { addGymShortcut, canAddGymShortcut, confirmPinAsked, gymShortcutWords, markShortcutOffered } from '@/shop/gymShortcut';
 import { askAndLeaveGym } from '@/shop/leaveFlow';
 import type { GymLink } from '@/shop/types';
 import { NOTICE_BLOCKED_SUB, NOTICE_BLOCKED_TITLE, NOTICE_SWITCH_TITLE, noticeSwitchCaption } from '@/shop/noticeAlertWords';
@@ -35,6 +36,7 @@ export function JoinedGymRows({ link, leading }: { link: GymLink; leading?: (key
   // R-133: shown once the gym's leaderboard has answered in this app session.
   const boardLive = useBoardLive(link);
   const [words, setWords] = useState<string | null>(null);
+  const [blocked, setBlocked] = useState(false);
   const look = useGymTheme((s) => s.look);
   const branded = look?.gymId === link.gymId && isBranded(look.brand);
   const leaving = useRef(false);
@@ -53,10 +55,16 @@ export function JoinedGymRows({ link, leading }: { link: GymLink; leading?: (key
     busy.current = true;
     setWords(null);
     try {
+      setBlocked(false);
       const r = await addGymShortcut(link);
       setWords(gymShortcutWords(r, link.gymName));
       // Added here: the Gym tab need not offer it again.
       if (r === 'asked' || r === 'updated') void markShortcutOffered(link.joinCode);
+      // R-780: a Realme-type phone can block Android's question silently. Say so, and how to allow it.
+      if (r === 'asked' && (await confirmPinAsked(link, AppState)) === 'blocked') {
+        setWords(GYM_ICON_WORDS.blockedBody(GYM_ICON_WORDS.settingsRow));
+        setBlocked(true);
+      }
     } finally {
       busy.current = false;
     }
@@ -65,13 +73,19 @@ export function JoinedGymRows({ link, leading }: { link: GymLink; leading?: (key
     <>
       {canAddGymShortcut(link) ? (
         <LinkRow
-          title="Gym logo on my home screen"
+          title={GYM_ICON_WORDS.settingsRow}
           sub="Opens MettleUp from your home screen" // member-words (R-284: was a 4-line sentence)
           leading={leading?.('gymLogo')}
           onPress={() => void addShortcut()}
         />
       ) : null}
       <InlineError message={words} />
+      {blocked ? (
+        <LinkRow
+          title={GYM_ICON_WORDS.openSettings}
+          onPress={() => void Linking.openSettings().catch((e) => console.warn('[ForgeErr] gym icon: open settings', e))}
+        />
+      ) : null}
       {/* R-133: what the gym's leaderboard shows of this member (one switch, off by default). */}
       {boardLive ? (
         <LinkRow

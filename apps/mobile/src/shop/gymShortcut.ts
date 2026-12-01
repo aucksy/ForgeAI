@@ -15,6 +15,7 @@ import { pictureUrl } from '@/cloud/picture';
 import { phoneNative, type GymShortcutResult } from '@/tracker/phone/native';
 
 import { useGymShop } from './gymStore';
+import { afterAsk, PIN_QUESTION_WAIT_MS, type AfterAsk } from './pinAsked';
 import type { GymLink } from './types';
 
 /** What a shortcut is drawn from. */
@@ -95,6 +96,30 @@ export async function addGymShortcut(link: GymLink | null, ask = true): Promise<
     console.warn('[ForgeErr] gym shortcut: pin', e);
     return 'failed';
   }
+}
+
+/** The bit of React Native's AppState that confirmPinAsked needs (passed in, so this file stays testable). */
+export interface AppStateLike {
+  currentState: string;
+  addEventListener(type: 'change', fn: (s: string) => void): { remove(): void };
+}
+
+/**
+ * R-780: after "asked", did the member really see Android's question? Waits PIN_QUESTION_WAIT_MS for something to
+ * cover the app. Nothing did: checks (without asking again) whether the icon is there. 'blocked' = a phone like
+ * Realme stopped it silently (rules: pinAsked.ts).
+ */
+export async function confirmPinAsked(link: GymLink, appState: AppStateLike): Promise<AfterAsk> {
+  let left = appState.currentState !== 'active';
+  const sub = appState.addEventListener('change', (s) => {
+    if (s !== 'active') left = true;
+  });
+  await new Promise((r) => setTimeout(r, PIN_QUESTION_WAIT_MS));
+  sub.remove();
+  const pinned = left ? false : (await addGymShortcut(link, false)) === 'updated';
+  const out = afterAsk(left, pinned);
+  if (out === 'blocked') console.warn('[ForgeErr] gym shortcut: asked, but no question showed and nothing is pinned');
+  return out;
 }
 
 // ------------------------------------------------------------------ offered once per gym

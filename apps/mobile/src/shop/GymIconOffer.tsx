@@ -12,7 +12,7 @@
  * phone go (the tab disappears), the member is told why.
  */
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Text, View } from 'react-native';
+import { AppState, Linking, Text, View } from 'react-native';
 
 import { GhostButton, PrimaryButton, Sheet } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
@@ -20,7 +20,14 @@ import { tell } from '@/lib/tell';
 import { useGymTheme } from '@/theme/gymTheme';
 import { color, space, type } from '@/theme/tokens';
 
-import { addGymShortcut, canAddGymShortcut, gymShortcutWords, markShortcutOffered, shortcutOffered } from './gymShortcut';
+import {
+  addGymShortcut,
+  canAddGymShortcut,
+  confirmPinAsked,
+  gymShortcutWords,
+  markShortcutOffered,
+  shortcutOffered,
+} from './gymShortcut';
 import { GYM_ICON_WORDS as W, UNLINKED_TITLE } from './gymIconWords';
 import { useGymShop } from './gymStore';
 import type { GymLink } from './types';
@@ -28,8 +35,8 @@ import type { GymLink } from './types';
 /** After the opening goes, wait this long (the screens settle) before the pop-up comes up. */
 const AFTER_OPENING_MS = 500;
 
-/** add: the offer · confirm: Android's question is up · remove: pinned, take ForgeAI's off · notAdded. */
-type Step = 'add' | 'confirm' | 'remove' | 'notAdded';
+/** add: the offer · confirm: Android's question is up · remove: pinned, take ForgeAI's off · notAdded · blocked: the phone stopped the question (R-780). */
+type Step = 'add' | 'confirm' | 'remove' | 'notAdded' | 'blocked';
 
 export function GymIconOfferHost() {
   const [pending, setPending] = useState<GymLink | null>(null);
@@ -131,6 +138,11 @@ export function GymIconOfferHost() {
     if (r === 'asked') {
       setWords(null);
       setStep('confirm');
+      // R-780: on Realme-type phones no question shows. Say so instead of waiting for it forever.
+      const seen = await confirmPinAsked(shown, AppState);
+      if (useGymShop.getState().link?.joinCode !== shown.joinCode) return;
+      if (seen === 'pinned') setStep('remove');
+      else if (seen === 'blocked') setStep('blocked');
       return;
     }
     if (r === 'updated') {
@@ -143,7 +155,13 @@ export function GymIconOfferHost() {
 
   const body = { fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 20 } as const;
   const title =
-    step === 'add' || step === 'confirm' ? W.addTitle(shown.gymName) : step === 'remove' ? W.removeTitle : W.notAddedTitle;
+    step === 'add' || step === 'confirm'
+      ? W.addTitle(shown.gymName)
+      : step === 'remove'
+        ? W.removeTitle
+        : step === 'blocked'
+          ? W.blockedTitle
+          : W.notAddedTitle;
   return (
     <Sheet
       visible
@@ -161,6 +179,14 @@ export function GymIconOfferHost() {
             <PrimaryButton label={W.checkAgain} onPress={() => void check(shown)} />
             <GhostButton label={W.notNow} onPress={close} />
           </View>
+        ) : step === 'blocked' ? (
+          <View style={{ gap: space.sm }}>
+            <PrimaryButton
+              label={W.openSettings}
+              onPress={() => void Linking.openSettings().catch((e) => console.warn('[ForgeErr] gym icon: open settings', e))}
+            />
+            {busy ? null : <GhostButton label={W.tryAgain} onPress={() => void add()} />}
+          </View>
         ) : (
           <PrimaryButton label={step === 'remove' ? W.done : W.close} onPress={close} />
         )
@@ -173,6 +199,8 @@ export function GymIconOfferHost() {
         </View>
       ) : step === 'confirm' ? (
         <Text style={body}>{W.confirmBody}</Text>
+      ) : step === 'blocked' ? (
+        <Text style={body}>{W.blockedBody(W.tryAgain)}</Text>
       ) : step === 'remove' ? (
         <View style={{ gap: space.sm }}>
           {W.removeSteps.map((line, i) => (

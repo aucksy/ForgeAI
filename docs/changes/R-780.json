@@ -1,0 +1,75 @@
+{
+  "id": "R-780",
+  "framework": 3,
+  "title": "Gym icon on the home screen: when the phone blocks Android's question (Realme, Oppo, Vivo, Xiaomi), say so and open the phone's settings",
+  "lane": "standard",
+  "family": "Android says 'asked' but the phone shows no question: the app waits for a question that never comes",
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "The changed code in apps/mobile/src/shop/GymIconOffer.tsx and apps/mobile/src/components/settings/GymSettings.tsx runs only behind canAddGymShortcut() (apps/mobile/src/shop/gymShortcut.ts), which needs phoneNative().gymShortcutSupported(); that exists only in the Android module apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/GymShortcut.kt, so on iPhone the offer and the Settings row never show.",
+    "parity": "",
+    "real_iphone": [
+      "none: Android only"
+    ]
+  },
+  "findings": [],
+  "approved_by": "Owner, 1 Dec 2026: \"the functionality of user adding the gyms icon on the hope screen is actually not working. I don't see any new icon for the gym ... on the realme phone of my father where I tried this.\"",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/shop/gymShortcut.ts",
+    "apps/mobile/src/shop/pinAsked.ts",
+    "apps/mobile/src/shop/gymIconWords.ts",
+    "apps/mobile/src/shop/GymIconOffer.tsx",
+    "apps/mobile/src/components/settings/GymSettings.tsx",
+    "apps/mobile/test/shop/r780IconBlocked.test.ts",
+    "docs/changes/R-780.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: ShortcutManager.requestPinShortcut returns true on ColorOS/realme UI (also Oppo, Vivo FuntouchOS, Xiaomi MIUI) while the 'Home screen shortcuts' app permission is off by default, so no question shows. GymShortcut.kt maps true to 'asked'. Searched git grep 'addGymShortcut|gymShortcutWords' in apps/mobile: 2 siblings: GymIconOffer.tsx (pop-up after joining: stays on 'Tap Add on your phone's question' forever) and GymSettings.tsx (Settings > Your gym row: 'asked' shows nothing at all). Guard: one shared confirmPinAsked() in gymShortcut.ts used by both, with a pure decision afterAsk() under test."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "[F] Sees: after tapping Add, if no Android question covers the app within 2.5 s and the icon is not pinned, the pop-up changes to 'Your phone stopped it' with steps to allow 'Home screen shortcuts' and two buttons: 'Open phone settings' (opens MettleUp's own app settings page) and 'Try again'. Settings > Your gym shows the same words under the row plus an 'Open phone settings' row. Must NOT see: the blocked words on a phone where the question did show (app left the screen) or where the icon got pinned with no question; any change on iPhone; settings opening without a tap.",
+      "checks": {
+        "moment": "A new member of Ram Fitness Club, just joined from the QR poster at the gate, on a Realme/Oppo/Vivo phone, taps Add to home screen.",
+        "picture": "Not possible in cloud: the blocked case needs a real Realme phone. Proof = pure tests + owner's father's phone after the next release."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/mobile/test/shop/r780IconBlocked.test.ts, written from the G1 lines before the build. Failing run on the old code (1 Dec 2026, node 24 --experimental-transform-types, vitest stand-in, scratchpad r780run): ERR_MODULE_NOT_FOUND for '@/shop/pinAsked' (afterAsk and the blocked words did not exist). After the build, TZ=Asia/Kolkata: 6 passed, 0 failed (question shown, pinned with no question, blocked, wait 2-4 s, blocked words name the switch and the right retry button for the pop-up and for Settings, no banned words). Cloud vitest = G4."
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

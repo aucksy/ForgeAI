@@ -26,6 +26,18 @@ export const GYM_ICON_WORDS = {
   removeNote: "MettleUp stays on your phone, in your app list. Only its icon leaves the home screen. Don't tap Uninstall.",
   done: 'Done',
   close: 'Close',
+  // R-780: the phone blocked Android's question (Realme, Oppo, Vivo, Xiaomi keep it off until the member allows it).
+  blockedTitle: 'Your phone stopped it',
+  blockedBody: (retry: string) =>
+    'Your phone did not show the question, so the icon was not added. Some phones, like Realme, Oppo, Vivo and ' +
+    'Xiaomi, need your OK first. Tap "Open phone settings". Find "Home screen shortcuts" (it can be under ' +
+    '"Permissions" or "Other permissions") and turn it on. Then come back and tap "' +
+    retry +
+    '".',
+  openSettings: 'Open phone settings',
+  /** The Settings → Your gym row that adds the icon (also its "try again"). */
+  settingsRow: 'Gym logo on my home screen',
+  tryAgain: 'Try again',
 } as const;
 
 /** When the gym lets this phone go (the Gym tab disappears): the title of the notice. PURE. */
