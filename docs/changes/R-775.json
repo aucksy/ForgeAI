@@ -66,10 +66,10 @@
       }
     },
     "G4_build": {
-      "done": false,
+      "done": true,
       "evidence": "Build 3a24e23c6, fixes 07beee52f and 3ab0691a1, device part u775 67e2841c2/d0bc97978. CI 46526915842 and 46536803321 green (typecheck, every unit test, the 32 R-775 cases now plain tests). Wear build 46525510937 green (watch, forge-rest and forge-phone JVM tests incl. RestOnTimeTest, BridgingTest, QuietInstallTest; 3 watch UAT jobs). Android device runs 46526943985 and 46536815628 green.",
       "checks": {
-        "iphone_build": "46536563457 on 5b80d9702 (holds all R-775 code): app built, launched, Apple basics, first screens, full workout, gallery save, ios-rest-alert, -open and -denied passed. RED: ios-rest-alert-closed: the tap on bench press set 3's tick did not tick it (screen unchanged for 2 min, hierarchy still shows 'Mark Barbell Bench Press set 3 complete'), so 'Skip rest' never showed. No R-775 line is on that path (weighted tick; R-775 changed hold sets only). Re-run 46549484883 on e7cd10d05 started to tell a flake from a fault."
+        "iphone_build": "46549484883 on e7cd10d05 (holds all R-775 code): green. Built, launched, Apple basics, every first screen, full workout, gallery save, and all 4 rest-alert flows (ios-rest-alert, -open, -closed, -denied) passed; pictures ios-01..ios-34 all present. The earlier run 46536563457 (5b80d9702) was red once in ios-rest-alert-closed: a bench press tick tap did not register, on a weighted-set path R-775 does not touch; the same flow passed on the re-run, so it is read as a one-off missed tap."
       }
     },
     "G5_review": {
@@ -87,12 +87,12 @@
       "done": false,
       "evidence": "",
       "checks": {
-        "life_events": "",
+        "life_events": "Android 46536815628: plank countdown with the app sent Home and with the screen off: 1 'Time's up' each while away, 0 after the save, set saved at 0:20, rest from the real end. Turn the phone and long list: not run (the sheet's layout is unchanged).",
         "regression_30d": "",
         "untested_neighbours": "",
         "new_person": "",
-        "paired": "",
-        "iphone_flows": "",
+        "paired": "Wear 46525510937: RestOnTimeTest, BridgingTest, QuietInstallTest and 3 watch UAT jobs green.",
+        "iphone_flows": "46549484883: ios-rest-alert, -open, -closed, -denied all ok (the shared alert code R-775 changed); hold-alert iPhone twin has no simulator flow: the 2 real-iPhone checks in the iphone block.",
         "iphone_life_events": ""
       }
     },
@@ -164,6 +164,14 @@
       "B": 0,
       "C": 0,
       "note": "iPhone 46536563457 red in ios-rest-alert-closed (set 3 tick did not register); re-run 46549484883"
+    },
+    {
+      "at": "2026-12-01",
+      "gate": "G4",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "iPhone re-run 46549484883 green; G4 done. STOPPED HERE (usage guard 95%): open G6 regression_30d, untested_neighbours, new_person, iphone_life_events; G7 (PARITY.yaml rest-timer-card line, FAMILIES D-66 status, fix_queue.py for T125); 2 real-iPhone checks."
     }
   ],
   "escapes": []
