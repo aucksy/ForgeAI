@@ -19,7 +19,9 @@ import { emptyMembersCase, formatPhone, initials, matchesQuery } from '../../log
 import { isPtMembership, ptEndingMemberIds } from '../../logic/pt';
 import { activeBatches, ALL_BATCHES, countWithoutBatch, inBatch, listBatches, memberBatch, NO_BATCH } from '../../logic/batches';
 import type { MemberState, MemberView } from '../../types';
-import { AppMembersSection } from '../../shop/AppMembers';
+import { APP_MEMBER_WORDS, AppMembersSection, useAppMembers } from '../../shop/AppMembers';
+import { appLine, splitAppMembers, timeAgo, type AppMember } from '../../shop/logic';
+import { useShop } from '../../shop/ShopProvider';
 import { MemberFormSheet } from '../forms/MemberFormSheet';
 import {
   Avatar,
@@ -48,7 +50,7 @@ import { passCompanyOf } from '../../logic/passMembers';
  * A home tile's list is kept apart from the status chips (`tile:<id>`): the "Active members" tile
  * counts active AND ending-soon members, while the "Active" chip is only the first of those.
  */
-type Filter = 'all' | MemberState | 'dues' | 'archived' | 'pt-ending' | `tile:${TileFilter}`;
+type Filter = 'all' | MemberState | 'dues' | 'archived' | 'pt-ending' | 'app-only' | `tile:${TileFilter}`;
 
 /**
  * Two lists under one tab: the gym's own roster (everyone who pays), and the
@@ -144,6 +146,12 @@ function RosterSection({
 }) {
   const { memberViews, allMemberViews, today, snapshot } = useCrm();
   const [query, setQuery] = useState(find ?? '');
+  // R-779 (owner, 1 Dec 2026): people who joined the gym in the MettleUp app but are not on this list show at the
+  // top with an "Only in the app" tag, and every list person gets an "App" line. Cloud off = nothing extra.
+  const { now } = useShop();
+  const { members: appMembers } = useAppMembers();
+  const app = useMemo(() => splitAppMembers(appMembers, snapshot.members), [appMembers, snapshot.members]);
+  const appOn = appMembers !== null;
   // PT ending (15 Oct 2026, logic/pt.ts): their PT pack has 2 sessions left or fewer. The chip is
   // drawn only once the gym has sold a PT plan — a filter that can never hold anyone is a blank hole.
   const ptEnding = useMemo(() => ptEndingMemberIds(snapshot.memberships, today), [snapshot.memberships, today]);
@@ -208,6 +216,7 @@ function RosterSection({
     // dues filter — otherwise an archived debtor is invisible everywhere.
     const source = filter === 'archived' || filter === 'dues' ? allMemberViews : memberViews;
     const filtered = source.filter((v) => {
+      if (filter === 'app-only') return false;
       if (!matchesQuery(v.member, query)) return false;
       if (filter === 'all') return true;
       if (filter === 'dues') return v.outstandingP > 0;
@@ -223,6 +232,13 @@ function RosterSection({
     () => statusRows.filter((v) => inBatch(v.member, batch)).sort(compareByAttention),
     [statusRows, batch],
   );
+
+  // R-779: app-only people have no batch and no plan, so they show only under "All" (or their own chip) with no batch
+  // picked. The search box finds them by name or mobile number too.
+  const appOnlyRows = useMemo(() => {
+    if ((filter !== 'all' && filter !== 'app-only') || batch !== ALL_BATCHES) return [];
+    return app.appOnly.filter((m) => matchesAppQuery(m, query));
+  }, [app.appOnly, filter, batch, query]);
 
   const batchOptions = useMemo(() => {
     const members = statusRows.map((v) => v.member);
@@ -292,6 +308,9 @@ function RosterSection({
             { value: 'active', label: t('Active'), count: counts.active ?? 0 },
             { value: 'dues', label: t('Has dues'), count: counts.dues },
             { value: 'never', label: t('No membership'), count: counts.never ?? 0 },
+            ...(app.appOnly.length > 0 || filter === 'app-only'
+              ? [{ value: 'app-only', label: t('Only in the app'), count: app.appOnly.length }]
+              : []),
             // F123: FITPASS, cultpass and other pass members, once the gym has one.
             ...((counts.pass ?? 0) > 0 || filter === 'pass'
               ? [{ value: 'pass', label: t('Pass members'), count: counts.pass ?? 0 }]
@@ -316,7 +335,7 @@ function RosterSection({
       )}
       {queue && queueKind && <WhatsAppQueue views={rows} kind={queueKind} onClose={() => setQueue(false)} />}
 
-      {rows.length === 0 ? (
+      {rows.length === 0 && appOnlyRows.length === 0 ? (
         <Card>
           <EmptyState
             title={narrowed ? t('Nobody matches that') : t('No members yet')}
@@ -347,8 +366,17 @@ function RosterSection({
         </Card>
       ) : compact ? (
         <div style={{ display: 'grid', gap: space.sm }}>
+          {appOnlyRows.map((m) => (
+            <AppOnlyCard key={`app-${m.memberId}`} m={m} now={now} />
+          ))}
           {rows.map((v) => (
-            <MemberCard key={v.member.id} view={v} today={today} found={v.member.id === foundId} />
+            <MemberCard
+              key={v.member.id}
+              view={v}
+              today={today}
+              found={v.member.id === foundId}
+              appText={appOn ? appLine(app.byRosterId.get(v.member.id), now) : null}
+            />
           ))}
         </div>
       ) : (
@@ -357,7 +385,10 @@ function RosterSection({
             <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: font.body }}>
               <thead>
                 <tr>
-                  {(['Member', 'Status', 'Plan', 'Expires', 'Last visit', 'Dues'] as const).map((h) => (
+                  {(appOn
+                    ? (['Member', 'Status', 'Plan', 'Expires', 'Last visit', 'App', 'Dues'] as const)
+                    : (['Member', 'Status', 'Plan', 'Expires', 'Last visit', 'Dues'] as const)
+                  ).map((h) => (
                     <th
                       key={h}
                       scope="col"
@@ -378,8 +409,17 @@ function RosterSection({
                 </tr>
               </thead>
               <tbody>
+                {appOnlyRows.map((m) => (
+                  <AppOnlyRow key={`app-${m.memberId}`} m={m} now={now} appOn={appOn} />
+                ))}
                 {rows.map((v) => (
-                  <MemberRow key={v.member.id} view={v} today={today} found={v.member.id === foundId} />
+                  <MemberRow
+                    key={v.member.id}
+                    view={v}
+                    today={today}
+                    found={v.member.id === foundId}
+                    appText={appOn ? appLine(app.byRosterId.get(v.member.id), now) : null}
+                  />
                 ))}
               </tbody>
             </table>
@@ -398,7 +438,18 @@ function RosterSection({
   );
 }
 
-function MemberRow({ view, today, found }: { view: MemberView; today: string; found?: boolean }) {
+function MemberRow({
+  view,
+  today,
+  found,
+  appText,
+}: {
+  view: MemberView;
+  today: string;
+  found?: boolean;
+  /** R-779: the "App" column; null = the shop cloud is off, so there is no column. */
+  appText: string | null;
+}) {
   const { member, current } = view;
   // Coverage, not the live term — a member who renewed early expires later than
   // the row they are currently sitting inside.
@@ -446,6 +497,11 @@ function MemberRow({ view, today, found }: { view: MemberView; today: string; fo
       <td style={{ ...cell, fontSize: 13, color: color.inkSecondary }}>
         {view.lastVisitOn ? relativeDay(view.lastVisitOn, today) : t('never')}
       </td>
+      {appText !== null && (
+        <td style={{ ...cell, fontSize: 13, color: appText === 'Not in the app' ? color.inkMuted : color.inkSecondary }}>
+          {appText}
+        </td>
+      )}
       <td style={{ ...cell, textAlign: 'right' }}>
         {view.outstandingP > 0 ? (
           <span style={{ color: color.warning, fontFamily: font.mono, fontWeight: 700, fontSize: 14 }}>
@@ -460,15 +516,25 @@ function MemberRow({ view, today, found }: { view: MemberView; today: string; fo
 }
 
 /** R-687 G5: `found` = the person a bell card opened this list at (landOn.ts brings them on screen). */
-function MemberCard({ view, today, found }: { view: MemberView; today: string; found?: boolean }) {
+function MemberCard({
+  view,
+  today,
+  found,
+  appText,
+}: {
+  view: MemberView;
+  today: string;
+  found?: boolean;
+  appText: string | null;
+}) {
   return (
     <div data-found-row={found ? '' : undefined}>
-      <MemberCardBody view={view} today={today} />
+      <MemberCardBody view={view} today={today} appText={appText} />
     </div>
   );
 }
 
-function MemberCardBody({ view, today }: { view: MemberView; today: string }) {
+function MemberCardBody({ view, today, appText }: { view: MemberView; today: string; appText: string | null }) {
   const { member, current } = view;
   return (
     <Link to={`/members/${member.id}`}>
@@ -502,10 +568,111 @@ function MemberCardBody({ view, today }: { view: MemberView; today: string }) {
                 </span>
               )}
             </div>
+            {appText !== null && (
+              <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted, marginTop: 2 }}>{appText}</div>
+            )}
           </div>
         </Row>
       </Card>
     </Link>
+  );
+}
+
+/** R-779: the search box finds an app-only person by name or by 3+ digits of a confirmed mobile number. */
+function matchesAppQuery(m: AppMember, query: string): boolean {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  const digits = q.replace(/\D/g, '');
+  if (digits.length >= 3 && (m.phone ?? '').replace(/\D/g, '').includes(digits)) return true;
+  return m.name.toLowerCase().includes(q);
+}
+
+/**
+ * R-779: where a tap on an app-only person goes. A confirmed number opens the add form filled in with their name and
+ * number. No confirmed number: adding now could make a second record for someone already on the list, so the tap
+ * opens the "Joined in the app" tab at that person, where the reason is written.
+ */
+function openAppOnly(m: AppMember): void {
+  if (!m.phone) return navigate(`/members/app/find/${encodeURIComponent(m.name)}`);
+  const digits = m.phone.replace(/\D/g, '').slice(-10);
+  prefillNextAdd({ fullName: m.name, phone: m.phone.startsWith('+') ? m.phone : `+91${digits}` });
+  navigate('/members/new');
+}
+
+function appOnlyHint(m: AppMember): string {
+  return m.phone ? t('Not on your list yet. Tap to add them.') : APP_MEMBER_WORDS.unchecked;
+}
+
+function AppOnlyRow({ m, now, appOn }: { m: AppMember; now: number; appOn: boolean }) {
+  return (
+    <tr onClick={() => openAppOnly(m)} style={{ cursor: 'pointer', borderBottom: `1px solid ${color.border}` }}>
+      <td style={cell}>
+        <Row gap={space.md} wrap={false}>
+          <Avatar text={initials(m.name)} />
+          <div style={{ minWidth: 0 }}>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                openAppOnly(m);
+              }}
+              aria-label={`${m.name}: ${appOnlyHint(m)}`}
+              style={{ all: 'unset', cursor: 'pointer', fontSize: 14, fontWeight: 600, color: color.ink }}
+            >
+              {m.name}
+            </button>
+            <div style={{ fontSize: 12, color: color.inkMuted, fontFamily: font.mono, whiteSpace: 'nowrap' }}>
+              {m.phone ? formatPhone(m.phone) : t('Number not confirmed')}
+            </div>
+          </div>
+        </Row>
+      </td>
+      <td style={cell}>
+        <Pill tone="accent">{t('Only in the app')}</Pill>
+      </td>
+      <td colSpan={3} style={{ ...cell, fontSize: 13, color: color.inkSecondary }}>
+        {appOnlyHint(m)}
+      </td>
+      {appOn && (
+        <td style={{ ...cell, fontSize: 13, color: color.inkSecondary }}>
+          {t('Joined {when}', { when: timeAgo(m.joinedAt, now) })}
+        </td>
+      )}
+      <td style={{ ...cell, textAlign: 'right' }}>
+        <span style={{ color: color.inkFaint }}>—</span>
+      </td>
+    </tr>
+  );
+}
+
+function AppOnlyCard({ m, now }: { m: AppMember; now: number }) {
+  return (
+    <button
+      type="button"
+      onClick={() => openAppOnly(m)}
+      aria-label={`${m.name}: ${appOnlyHint(m)}`}
+      style={{ all: 'unset', display: 'block', cursor: 'pointer', borderRadius: radius.lg }}
+      className="tap-card"
+    >
+      <Card pad={space.lg}>
+        <Row gap={space.md} wrap={false} align="flex-start">
+          <Avatar text={initials(m.name)} />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <Row gap={space.sm}>
+              <span style={{ fontFamily: font.body, fontSize: 15, fontWeight: 600, color: color.ink }}>{m.name}</span>
+              <Pill tone="accent">{t('Only in the app')}</Pill>
+            </Row>
+            <div style={{ fontFamily: font.mono, fontSize: 12, color: color.inkMuted, marginTop: 2, whiteSpace: 'nowrap' }}>
+              {m.phone ? formatPhone(m.phone) : t('Number not confirmed')}
+            </div>
+            <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkSecondary, marginTop: 6 }}>
+              {t('Joined {when}', { when: timeAgo(m.joinedAt, now) })}
+            </div>
+            <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted, marginTop: 2 }}>{appOnlyHint(m)}</div>
+          </div>
+        </Row>
+      </Card>
+    </button>
   );
 }
 

@@ -233,6 +233,35 @@ export function rosterIdFor(
   return (hits.find((m) => !m.archived) ?? hits[0])?.id ?? null;
 }
 
+/**
+ * R-779 (owner, 1 Dec 2026): split the app list into people the gym's list already has (keyed by their list id, so
+ * the member table can show "In the app") and people who are only in the app (shown at the top of "All members" with
+ * an "Only in the app" tag), newest joiner first. `null` = the app list is not loaded (cloud off): nothing to show.
+ */
+export function splitAppMembers(
+  appMembers: readonly AppMember[] | null,
+  roster: readonly { id: string; phone: string; archived?: boolean }[],
+): { byRosterId: Map<string, AppMember>; appOnly: AppMember[] } {
+  const byRosterId = new Map<string, AppMember>();
+  const appOnly: AppMember[] = [];
+  for (const m of appMembers ?? []) {
+    const id = rosterIdFor(m.phone, roster, m.rosterId);
+    if (id) {
+      const had = byRosterId.get(id);
+      if (!had || m.lastSeen > had.lastSeen) byRosterId.set(id, m);
+    } else appOnly.push(m);
+  }
+  appOnly.sort((a, b) => b.joinedAt - a.joinedAt);
+  return { byRosterId, appOnly };
+}
+
+/** R-779: the "App" column words for one list person. */
+export function appLine(m: AppMember | undefined, now: number): string {
+  if (!m) return 'Not in the app';
+  const seen = timeAgo(m.lastSeen, now);
+  return seen ? `In the app · seen ${seen}` : 'In the app';
+}
+
 // ---------------------------------------------------------------- orders
 
 export const STATUS_LABEL: Record<OrderStatus, string> = {

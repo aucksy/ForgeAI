@@ -751,6 +751,19 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // R-779 (owner, 1 Dec 2026): moves to ADMIN_NEWS at the next admin panel deploy.
+    id: 'pending-app-only-members',
+    lines: [
+      {
+        text: 'Members: people who joined your gym in the MettleUp app but are not on your list yet now show at the top of “All”, tagged “Only in the app”. Tap one to add them and sell a plan.',
+        go: { label: 'Open Members', path: '/members' },
+      },
+      {
+        text: 'Members: a new “App” column shows if each member uses the MettleUp app, and when they last opened it. On a phone, it is the last line of each member.',
+      },
+    ],
+  },
+  {
     // R-657 (F291), 29 Nov 2026: moves to ADMIN_NEWS at the first admin panel deploy AFTER migration 0106 is live.
     id: 'pending-new-member-messages',
     lines: [

@@ -26,9 +26,13 @@ export const APP_MEMBER_WORDS = {
 import { prefillNextAdd } from '../ui/screens/Members';
 import { usePoll, useShop } from './ShopProvider';
 
-export function AppMembersSection({ find }: { find?: string } = {}) {
-  const { cloud, handleError, now } = useShop();
-  const { snapshot } = useCrm();
+/**
+ * R-779: the gym's app members, read live and refreshed every minute while the screen is open. `members` is null
+ * while loading or when the shop cloud is off. Used by this tab and by "All members" (the "App" column and the
+ * "Only in the app" rows).
+ */
+export function useAppMembers(): { members: AppMember[] | null; error: string | null } {
+  const { cloud, handleError } = useShop();
   const [members, setMembers] = useState<AppMember[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const key = cloud?.ownerKey ?? null;
@@ -44,6 +48,13 @@ export function AppMembersSection({ find }: { find?: string } = {}) {
   }, [key, handleError]);
 
   usePoll(load, 60_000, key !== null); // R-522: was 15 s; in view only
+  return { members: key ? members : null, error };
+}
+
+export function AppMembersSection({ find }: { find?: string } = {}) {
+  const { cloud, now } = useShop();
+  const { snapshot } = useCrm();
+  const { members, error } = useAppMembers();
 
   // R-687 G5 (feel review 30 Nov 2026): a "joined in the app" bell card opens this list at that person. There is no
   // search box here, so the card is scrolled fully into view and ringed until the owner scrolls, taps or types.

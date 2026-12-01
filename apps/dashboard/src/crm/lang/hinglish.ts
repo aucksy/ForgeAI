@@ -1722,4 +1722,9 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Nothing here yet. What you finish or remove shows here for 7 days.':
     'Abhi yahan kuch nahi. Jo aap poora karenge ya hatayenge, woh 7 din yahan dikhega.',
   'Remove from your list: {line}': 'Apni list se hatayein: {line}',
+  // R-779: app-only people on the member list.
+  'Only in the app': 'Sirf app mein',
+  'Not on your list yet. Tap to add them.': 'Abhi aapki list mein nahi. Add karne ke liye tap karein.',
+  'Number not confirmed': 'Number confirm nahi hua',
+  'Joined {when}': 'Join kiya {when}',
 };
