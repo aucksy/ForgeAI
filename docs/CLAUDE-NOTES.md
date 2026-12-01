@@ -793,3 +793,5 @@ NEW ASKS from owner (1 Dec): (A) Admin app, Members section: people who joined t
 - STATE 1 Dec 2026 10:56 (usage guard, weekly 96%): R-779/780/781 pushed; scroll-lint fix 0df03b8d7 pushed, CI for it running (watcher bvp6jtw8k). Next: when green, set G4 on R-779, R-780, R-781 with the run id. scrollable-screens.yaml "out of date" locally is a sparse-checkout artefact: never commit --write-screens from _wt_rv. No helpers.
 
 - STATE 1 Dec 2026: CI run 46582780614 green (db job rerun after runner port clash). G4 set on R-779, R-780, R-781. Next for all three: G5/G6 need a release (pictures, real phones). Nothing runs in the background.
+
+- RELEASE WORD 1 Dec 2026 11:47 IST (chat 939ae594): owner said "Release plz". One release = one version: phone 0.81.0 (everything on main since 0.80.0) + waiting panel/server steps in their order. Before the tag: gate runs (CI + whole qa-device default+owner + qa-journeys) green on one commit; open blockers in this file (R-660 design 10e finish screen, legal-words side-by-side for him, privacy order 0101>0110>page>app, 0106 before panel deploy). Weekly usage 96% (reset 2 Dec 16:30 IST). Next: list blockers, start the gate runs.
