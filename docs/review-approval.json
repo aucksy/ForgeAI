@@ -442,6 +442,11 @@
       "comment": "",
       "ok": true,
       "at": "1 Dec, 07:52 am"
+    },
+    "34": {
+      "comment": "For the plan renewal scenario, I'm wondering if the only way for us to know if the plan is renewed is to check the GEM database every 6 hours. Because when the admin user renews the plan, or the user themselves pay and renew the plan, there should be a hook that immediately updates the database as well as the app numbers. Maybe I don't understand this thing technically and the app still has to check it but something should tell the app to update the numbers on the app as soon as someone has renewed the plan or do we really have to depend on the automatic check every 6 hours. of the",
+      "ok": false,
+      "at": "1 Dec, 07:55 am"
     }
   }
 }
