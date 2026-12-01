@@ -73,31 +73,31 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "Build commits f63871dd5 (pure rule carryOver.ts + tests), df00d504a (store startFrom, carriedForSet, startFromSourceOf, swapExercise opts, startFromLine, SwapSheet switch, card wiring; the 9 it.fails flipped to it), d91bdba8b (G5 review fixes) and b18e2c6a9 (hints floor to a real plate or dumbbell). CI 46478153614 on 2506feff6 (holds all four) is green: typecheck (mobile), unit tests (mobile) incl. r750CarryStore 17/17 and r750CarryOver 43/43, database and razorpay jobs. Earlier reds were other cards' (46465472400: R-720 scroll lint; 46470002670: R-731 TS2783; 46476773696: R-727 historyScope words, fixed in 2506feff6).",
+      "evidence": "Build commits f63871dd5 (pure rule carryOver.ts + tests), df00d504a (store startFrom, carriedForSet, startFromSourceOf, swapExercise opts, startFromLine, SwapSheet switch, card wiring; the 9 it.fails flipped to it), d91bdba8b (G5 review fixes) and b18e2c6a9 (hints floor to a real plate or dumbbell). CI 46478153614 on 2506feff6 (holds all four) is green: typecheck (mobile), unit tests (mobile) incl. r750CarryStore 17/17 and r750CarryOver 43/43, database and razorpay jobs. Earlier reds were other cards' (46465472400: R-720 scroll lint; 46470002670: R-731 TS2783; 46476773696: R-727 historyScope words, fixed in 2506feff6). G5 follow-ups: 78713797c (carried line may take 3 lines) and f9de44e20 (the R-637 row test reads the new line count); vitest green in CI 46498147658 on f9de44e20. Later CI reds on main belong to R-763 (noticeAlertsRun, d24Freshness, GymBusyCard busy lint).",
       "checks": {
-        "iphone_build": "iPhone run 46475102279 on 6443723aa (holds all R-750 code): 'Build for the iPhone simulator' and 'Install, open and photograph' (launch check) passed. Its full-workout flow then failed at '\"Skip rest\" is visible' after ticking set 1 of Bench Press on an unswapped card. Not R-750: its only code in the tick path (carriedForSet) returns null for any card not swapped in; the tick and rest path changed in R-731's a24fb119f (beforeActivity on every action, idlePause). Open for R-731's owner; iPhone run checks are not yet owed (switch.json has no iphone_runs)."
+        "iphone_build": "iPhone run 46484165807 on 52c107513 (holds the R-750 build): every step green, incl. 'Build for the iPhone simulator', 'Install, open and photograph' and 'One full workout (Maestro)'. Run 46500608711 on c49d15b8e (also holds 78713797c): build, launch, first screens and one full workout green; its R-716 gallery-save check red (not R-750). The earlier red at 'Skip rest' (46475102279) was R-731's and is gone."
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "Code review at high by a fresh helper (30 Nov 2026): 0 A, 4 B, 3 C. Fixed: B1 the switch showed when no choice would carry (carriesToAny, switch only when one would); B3 dumbbells counted as a pair total rounded per hand (40 kg -> 25, never 27.5). Written down: B2 hints round on the default 2.5 kg ladder, not the gym's own plates (always lighter, never heavier); B4 a chain after ticks on a carried card carries today's ticked sets (70% of 70%; lighter). C1 old saved drafts never offer the switch; C2 hints keep the unit of the swap moment; C3 same-set scaling does not apply to carried rows (as designed).",
+      "done": true,
+      "evidence": "Code review at high by a fresh helper (30 Nov 2026): 0 A, 4 B, 3 C. Fixed: B1 the switch showed when no choice would carry (carriesToAny, switch only when one would); B3 dumbbells counted as a pair total rounded per hand (40 kg -> 25, never 27.5). Written down: B2 hints round on the default 2.5 kg ladder, not the gym's own plates (always lighter, never heavier); B4 a chain after ticks on a carried card carries today's ticked sets (70% of 70%; lighter). C1 old saved drafts never offer the switch; C2 hints keep the unit of the swap moment; C3 same-set scaling does not apply to carried rows (as designed). Feel review (fresh-eyes-screens, high, 1 Dec 2026): 19 findings on the u750 pictures; A fixed before it: the carried reps-only line lost its last word (picture 05, run 46487108768) -> maxLines 3 (78713797c), seen whole in runs 46495241560 and 46510038963. Written down (owner or other cards): 10 kg -> 5 kg hints with no reason shown (B2, owner); grey hints look like typed numbers (the app's hint style everywhere, C); 'First time' target box beside the carried line (R-732, owner); reps-only carry fills no reps (as designed, owner); KG EACH heading and long names cut at the largest text, the picker's chat bubble and icons (other screens, C); 'sideways' picture stands upright (the app is portrait-locked).",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
+        "pictures": "Phone runs 46495241560 (78713797c) and 46510038963: part u750 on the owner profile (his display size), real demo history (gate-demo), 15 pictures each: 01 switch on, 02 Seated Lateral Raise line + hints (after), 03 switch off, 04 switch off = the old blank card (stands in as BEFORE: it is exactly what every swap showed before R-750), 05 Bench -> Dumbbell Bench reps only, 06 Choose any picker, 11-13 at font 2.0 (sheet, choices, line), l1-l3 + l-sideways/upright/wake life events. All looked at.",
+        "screen_facts": "By eye (no screen-facts script for this screen yet), on every picture: no text twice on one screen (the carried line and the PREVIOUS column '-' say different things: other move vs this move); no unlabelled number (the line names the move and date); the line is under 25 words; switch shows its on/off state; box sizes: the carried line takes the row beside Rest that was empty in 04, nothing else moved. Found and fixed: 05 cut 'reps' (2-line cap) -> 3 lines.",
+        "feel_review": "1 reviewer (fresh-eyes-screens, high; screen not new so no second lens): 19 findings, 4 marked serious, 1 fixed (cut line, before the review: 78713797c), 0 more fixed: the rest are owner choices (B2 ladder, R-732 target box, reps-only carry) or other screens' (C). Listed in G5 evidence.",
         "words": "member-words pass 30 Nov 2026 (no Gemini: short lines, owner did not ask): title 'Use my Bench Press numbers' kept; caption 'Shows them on the new exercise' was wrong when the new exercise has its own numbers -> 'They show as a guide on an exercise you have not logged yet.'; card line 'Your Bench Press · 26 Nov: 60 kg × 8, 8, 7' kept (same form as 'Previous: 3 Oct · Push 1A'); What's new line goes to the owner (0.81.0 holds his 5 picked lines).",
-        "iphone_pictures": ""
+        "iphone_pictures": "not owed yet: switch.json has no iphone_runs. iPhone runs 46484165807 and 46500608711 drove one full workout green on the small iPhone; no swap step on iPhone yet."
       }
     },
     "G6_proven": {
       "done": false,
-      "evidence": "",
+      "evidence": "Proven: phone run 46510038963 (only=u750, owner profile) all green (swap with the switch on and off, the reps-only edge, Choose any, life events, largest text); 46517337770 green on the largest text; life events incl. offline 10 minutes and the app killed and reopened green in 46525622189 and again in 46541862247 (swap, life-a, life-b green). Unit tests r750CarryStore and r750CarryOver green in CI 46498147658. OPEN, so not done: the largest-text flow is red in 46525622189, 46534193202 and 46541862247 (on code from 38a180f4e on): after the swap to Dumbbell Shoulder Press the page stays still while Maestro scrolls (pictures rel-r750-13a and 13b at the same spot, the screen's middle on the Bench Press weight boxes), so the carried line under the new card's name is never reached. Not yet known whether the page is stuck or the weight boxes take the swipe; run 46549303970 (e7cd10d05) swipes on the left edge to tell them apart.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
+        "life_events": "Runs 46495241560, 46510038963 and 46525622189, flows uat-rel-r750-life-a/-b inside part u750: a carried card (Lateral Raise -> Seated Lateral Raise) went Home 10 s and back (l1, l2), the phone turned sideways and back (l-sideways, l-upright: portrait-locked app), screen off 20 s and on (l-wake); in run 46525622189 also offline (airplane mode) and left open 10 minutes (l-offline-10min: line and 5 kg hints shown under the airplane icon), then the app killed in the background (the log shows no app process left) and opened again from the launcher (l-after-kill: 'Workout in progress', 'Resume workout'); after Resume the 'Your Lateral Raise' line and the 5 kg / 13, 13, 10 hints were still there (l3). Server calls and redraws per minute were not counted: the carry makes no server call (the line and hints come from the phone's own workout draft). Dragging the last card to the top belongs to R-725 on this screen, not this change.",
+        "regression_30d": "Run 46479848379 on b29edb580 (holds the R-750 build), parts that drive this screen's controls: u637 (row, 7 flows), u690, u673 h-f, u638 a-e (watch next-set text) and G passed. Red there, not R-750: u576 b/c and u673's first flow (the 'free month ends' sheet after a clock move; fixed by R-732's f95d13fad) and u705 narrow (the add-exercise picker list 97 dp sideways; R-704/R-705 picker padding, not touched here).",
+        "untested_neighbours": "'Choose any exercise' from the same sheet opens the full picker and closes back (picture 06, runs 46495241560 and 46510038963); harder/easier and Choose any never carry (unit test 'no switch argument: no carry').",
         "new_person": "not owed: touches has no links",
-        "paired": "",
+        "paired": "item_kinds contract test green in CI 46498147658 (r750CarryStore 'R-750 item kinds': warm-up, normal, failure and drop rows; the phone fill equals the watch entry; no warm-up hint). The watch shows no source line. 2-minute check for the owner before release: swap Lateral Raise to Seated Lateral Raise with the switch on, open the watch: it shows the same 5 kg x 13 next set as the phone.",
         "iphone_flows": "not owed: iPhone tag shared",
         "iphone_life_events": "not owed: iPhone tag shared"
       }
@@ -155,6 +155,30 @@
       "B": 0,
       "C": 1,
       "note": "CI 46478153614 green; iPhone build+launch green (46475102279); its workout flow red at Skip rest, R-731 area (C)"
+    },
+    {
+      "time": "2026-12-01",
+      "gate": "G5",
+      "A": 1,
+      "B": 2,
+      "C": 16,
+      "note": "feel review 19 findings; cut line fixed (78713797c); B2 ladder + target box to owner"
+    },
+    {
+      "time": "2026-12-01",
+      "gate": "G6",
+      "A": 0,
+      "B": 0,
+      "C": 2,
+      "note": "u750 green 46510038963; regression 46479848379 reds belong to R-732/R-705"
+    },
+    {
+      "time": "2026-12-01",
+      "gate": "G6",
+      "A": 1,
+      "B": 0,
+      "C": 0,
+      "note": "largest-text flow red x3 since 38a180f4e: page does not move under Maestro scroll after the swap; cause open (run 46549303970)"
     }
   ],
   "escapes": []
