@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="420" font-family="sans-serif">
+  <rect width="760" height="420" fill="#111"/>
+  <text x="20" y="30" fill="#aaa" font-size="16">BEFORE: join QR, member already in the gym</text>
+  <text x="400" y="30" fill="#aaa" font-size="16">AFTER (R-781)</text>
+  <g transform="translate(20,50)">
+    <rect width="340" height="340" rx="16" fill="#1d1d1d"/>
+    <circle cx="40" cy="45" r="22" fill="#c33"/><text x="75" y="52" fill="#fff" font-size="20" font-weight="bold">Ram Fitness Club</text>
+    <text x="20" y="120" fill="#ddd" font-size="16">You're already in Ram Fitness Club.</text>
+    <text x="20" y="142" fill="#ddd" font-size="16">Nothing to do.</text>
+    <rect x="20" y="180" width="300" height="48" rx="12" fill="#e53"/><text x="170" y="210" fill="#fff" font-size="16" text-anchor="middle">Open your gym</text>
+  </g>
+  <g transform="translate(400,50)">
+    <rect width="340" height="340" rx="16" fill="#1d1d1d"/>
+    <circle cx="40" cy="45" r="22" fill="#c33"/><text x="75" y="52" fill="#fff" font-size="20" font-weight="bold">Ram Fitness Club</text>
+    <text x="20" y="120" fill="#ddd" font-size="16">You're already in Ram Fitness Club.</text>
+    <rect x="20" y="160" width="300" height="48" rx="12" fill="#e53" stroke="#ff0" stroke-width="3" stroke-dasharray="6 4"/><text x="170" y="190" fill="#fff" font-size="16" text-anchor="middle">Check in now</text>
+    <rect x="20" y="220" width="300" height="48" rx="12" fill="none" stroke="#666"/><text x="170" y="250" fill="#ddd" font-size="16" text-anchor="middle">Open your gym</text>
+    <text x="20" y="300" fill="#ff0" font-size="13">Tap = check-in screen, checked in at once</text>
+    <text x="20" y="320" fill="#ff0" font-size="13">("You're checked in at 6:42 pm").</text>
+  </g>
+</svg>

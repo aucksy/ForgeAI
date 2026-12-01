@@ -3,7 +3,8 @@
  * from WhatsApp or the front-desk QR (Android opens the app straight here), or forgeai://j/RAMS01
  * from the link's web page. It shows the gym first (gym_preview: its name and logo), then ONE button:
  *  - not in a gym  → "Join this gym" (the name is filled in from the profile);
- *  - in that gym   → "You're already in <gym>" and "Open the shop";
+ *  - in that gym   → "You're already in <gym>", "Check in now" (R-781: one gate QR joins and checks in) and
+ *                    "Open your gym";
  *  - in another    → "Switch to this gym": the new gym is joined first, the old one let go after. Open
  *                    orders at the old gym are asked about and cancelled before (UAT U-G1, leaveFlow.ts).
  * Audit C9-34: the gym's name is the heading (GymFace); the buttons never repeat it, so a long name
@@ -42,6 +43,7 @@ import { takePendingInvite } from './pendingInvite';
 import { sendPendingTick } from './termsTickRun';
 import { leave, shopInputStyle } from './ShopParts';
 import { useGymHydrated } from './shopSource';
+import { CHECK_IN_NOW, checkInNowPath } from './checkInNow';
 import { BubbleRoom } from '@/components/BubbleRoom';
 
 type Look = { state: 'loading' } | { state: 'found'; gym: GymPreview } | { state: 'none' } | { state: 'failed'; words: string };
@@ -171,8 +173,10 @@ export function InviteScreen() {
 
           {standing === 'same' ? (
             <>
-              <Text style={body()}>You're already in {look.gym.gymName}. Nothing to do.</Text>
-              <PrimaryButton label="Open your gym" onPress={toShop} />
+              <Text style={body()}>You're already in {look.gym.gymName}.</Text>
+              {/* R-781 (owner, 1 Dec 2026: "keep it one QR"): the join QR on the gate also checks in, with this tap. */}
+              {code ? <PrimaryButton label={CHECK_IN_NOW} onPress={() => router.replace(checkInNowPath(code))} /> : null}
+              <GhostButton label="Open your gym" onPress={toShop} />
             </>
           ) : (
             <>

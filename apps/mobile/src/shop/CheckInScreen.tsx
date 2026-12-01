@@ -55,6 +55,7 @@ import { apiPreview } from './gymApi';
 import { useGymShop } from './gymStore';
 import { GymNotFoundCard } from './GymNotFoundCard';
 import { takePendingCheckIn } from './pendingInvite';
+import { wantsCheckInNow } from './checkInNow';
 import { leave, shopInputStyle } from './ShopParts';
 import { useGymHydrated } from './shopSource';
 import { BubbleRoom } from '@/components/BubbleRoom';
@@ -75,7 +76,7 @@ type Look = { state: 'loading' } | { state: 'found'; gym: GymPreview } | { state
 
 export function CheckInScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ code?: string | string[] }>();
+  const params = useLocalSearchParams<{ code?: string | string[]; go?: string | string[] }>();
   // Exactly 6 letters or digits (review, 15 Oct 2026): /c/RAMS01XYZ is not RAMS01's poster.
   const code = checkInCodeFromUrl(`forgeai://c/${Array.isArray(params.code) ? params.code[0] ?? '' : params.code ?? ''}`);
   const hydrated = useGymHydrated();
@@ -158,6 +159,15 @@ export function CheckInScreen() {
     },
     [code],
   );
+
+  // R-781: opened by the join screen's "Check in now" (go=1): that tap was the member's, so check in once, at once.
+  const goNow = wantsCheckInNow(params.go);
+  const goFired = useRef(false);
+  useEffect(() => {
+    if (!goNow || goFired.current || standing !== 'same' || view.state !== 'ready') return;
+    goFired.current = true;
+    void run(null);
+  }, [goNow, standing, view.state, run]);
 
   // Not in that gym: show which gym the poster is (gym_preview), and offer to join it.
   const ask = useCallback(async () => {

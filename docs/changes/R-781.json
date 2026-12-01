@@ -1,0 +1,75 @@
+{
+  "id": "R-781",
+  "framework": 3,
+  "title": "One gate QR: a member already in the gym who scans the join QR gets 'Check in now' (one tap checks them in)",
+  "lane": "standard",
+  "family": "Two QRs for one gate: the join QR dead-ends ('You're already in') for members who came to check in",
+  "touches": [
+    "screen",
+    "words",
+    "links"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "shared",
+    "why": "InviteScreen.tsx, CheckInScreen.tsx and checkInNow.ts are shared phone code; plain React Native with no native module, so the iPhone build gets the same button.",
+    "parity": "",
+    "real_iphone": [
+      "iPhone simulator: open forgeai://j/<CODE> while in that gym, tap Check in now"
+    ]
+  },
+  "findings": [],
+  "approved_by": "Owner, 1 Dec 2026: \"yes please keep it one QR and please push that asap\" (answer to: should one gate QR do both join and check-in?)",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/shop/InviteScreen.tsx",
+    "apps/mobile/src/shop/CheckInScreen.tsx",
+    "apps/mobile/test/shop/r781OneGateQr.test.ts",
+    "docs/changes/R-781.json",
+    "apps/mobile/src/shop/checkInNow.ts",
+    "docs/designs/R-781-mock.svg"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: the join link /j/CODE (InviteScreen) has no check-in; only /c/CODE (CheckInScreen, opened from Visits > Check-in QR in the panel) checks in. Searched git grep \"already in\" and 'afterJoinPath|joinPathFromCheckIn|/c/' in apps/mobile/src: siblings = InviteScreen 'same' branch (dead end: 'Nothing to do'); CheckInScreen already sends non-members to join and back (C6-16, then=checkin). The web page for /j/ only opens the app (forgeai://j/CODE), so it lands on the same branch. Guard: one pure path builder checkInNowPath() plus the go flag reader wantsCheckInNow() under test."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "[F] Sees: scanning the gym's join QR (front desk / gate poster) while already in that gym shows 'You're already in <gym>.' and a main button 'Check in now'; one tap opens the check-in screen and checks in at once (same server call, same 'You're checked in' screen, same number question the first time). 'Open your gym' stays as the second button. Must NOT see: a check-in without a tap (a forwarded link must not count a visit); any change for a phone not in the gym (join flow unchanged) or in another gym; a second check-in when the screen re-renders; the /c/ poster losing its own one-tap 'Check in' step.",
+      "checks": {
+        "moment": "A Ram Fitness Club member at the gate, phone in hand, scans the one QR on the entry gate to mark today's visit.",
+        "picture": "Mock: docs/designs/R-781-mock.svg (today's already-in card beside the new one, the new 'Check in now' button marked). Real-screen pictures are G5."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/mobile/test/shop/r781OneGateQr.test.ts, written from the G1 lines before the build. Failing run on the old code (1 Dec 2026, node 24 local vitest stand-in): ERR_MODULE_NOT_FOUND (CHECK_IN_NOW, checkInNowPath, wantsCheckInNow did not exist). After the pure file: 2 passed, 0 failed (path for the same gym with go=1; only go=1 checks in at once, a plain poster link still waits for the tap). Screens wired after; cloud vitest = G4."
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
