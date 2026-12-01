@@ -157,7 +157,8 @@
       "date": "01 Dec 2026",
       "seen": "iPhone run 46519405234 (R-716 helper): MettleUp crashed (SIGABRT) right after demo data loaded: 'new NativeEventEmitter() requires a non-null argument'. fbcc78eea started the outbox and catch-up job with await import('react-native'); the whole-module import reads PushNotificationIOS, which throws on an iPhone. cloud/copySync.ts had the same import.",
       "gate": "G6 (no iPhone run proved R-764 before it reached main) and G3 (no guard against whole-module react-native imports)",
-      "fix": "plain named imports of AppState and Platform in outboxSenders.ts, catchUpSync.ts, copySync.ts; family guard test in test/lib/d46Outbox.test.ts fails on any import('react-native') under src"
+      "fix": "plain named imports of AppState and Platform in outboxSenders.ts, catchUpSync.ts, copySync.ts; family guard test in test/lib/d46Outbox.test.ts fails on any import('react-native') under src",
+      "proof": "iPhone run 46536563457 on 5b80d9702: first screens, one full workout and save-to-gallery all passed, no crash; R-716 gate step passed. CI 46536505953 green (guard test included)."
     }
   ],
   "notes": ""
