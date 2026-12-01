@@ -91,6 +91,51 @@ class ReviewTab(unittest.TestCase):
         self.assertIn('rvTap(undoN, false)', html[html.index("function toast("):html.index("async function save(")])
         self.assertIn("8000", html)
 
+    def test_every_card_reads_before_problem_fix(self):
+        # R-778, owner 1 Dec 2026: "I want to see how it was before, then what is the problem with that, and then
+        # what you are implementing or implemented to fix it ... make it all consistent".
+        html = self.page()
+        self.assertIn(".rvbody dl.rvbpf { margin: 0; display: flex; flex-direction: column", html)  # beats the old 2-column dl grid
+        for want in ("Before", "The problem", "The fix", "Details and proof", 'class="rvbpf"', "it.before", "it.problem", "it.fix"):
+            self.assertIn(want, html, want)
+
+    def test_real_review_file_has_all_three_parts(self):
+        # The family check: no item in the real file may lack a part, so later chats keep the same shape.
+        real = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "review-approval.json")
+        if not os.path.exists(real):
+            self.skipTest("review file not in this checkout")
+        for it in json.load(open(real, encoding="utf-8"))["items"]:
+            for k in ("before", "problem", "fix"):
+                self.assertTrue(str(it.get(k, "")).strip(), "item %s has no %s" % (it["num"], k))
+
+    def test_jump_buttons_show_his_state(self):
+        # R-778: approved = plain, commented = a different colour, not touched = orange.
+        html = self.page()
+        self.assertIn(".rvjump button.said", html)
+        self.assertIn('.comment ? "said" : "wait"', html)
+        self.assertIn(".rvjump button.ok { color: var(--muted)", html)
+        self.assertIn("Blue = you commented", html)
+        self.assertNotIn("Green = reviewed", html)
+
+    def test_claude_reply_shows_under_his_comment_escaped(self):
+        html = self.page()
+        self.assertIn('class="rvreply"', html)
+        self.assertIn("Claude's reply", html)
+        self.assertIn("esc(it.reply.text)", html)
+
+    def test_page_script_compiles(self):
+        # R-778: one stray quote mark once broke the whole page. node --check catches it in a second.
+        import shutil
+        import subprocess
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("node not installed")
+        js = max(re.findall(r"<script>(.*?)</script>", self.page(), re.S), key=len)
+        path = os.path.join(self.dir, "page.js")
+        open(path, "w", encoding="utf-8").write(js)
+        run = subprocess.run([node, "--check", path], capture_output=True, text=True)
+        self.assertEqual(run.returncode, 0, run.stderr[:400])
+
     def test_no_review_file_is_fine(self):
         html = oip.build(self.md, os.path.join(self.dir, "missing.json"))
         self.assertEqual(oip.page_data(html)["review"], [])

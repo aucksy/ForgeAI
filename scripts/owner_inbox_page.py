@@ -820,8 +820,9 @@ article.is-open { border-color: var(--line-strong); }
 .rvjump { display: flex; flex-wrap: wrap; gap: 8px; }
 .rvjump button { min-width: 44px; height: 44px; border-radius: 10px; font: inherit; font-weight: 800; cursor: pointer; border: 2px solid var(--line); color: var(--ink); background: var(--surface); }
 .rvjump button.wait { border-color: var(--wait); color: var(--wait); background: var(--wait-bg); }
-.rvjump button.ok { color: var(--done); }
-.rvjumpdone > summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 10px; border: 2px solid var(--line); color: var(--done); font-weight: 800; cursor: pointer; }
+.rvjump button.said { border-color: var(--built); color: var(--built); background: var(--built-bg); }
+.rvjump button.ok { color: var(--muted); border-color: var(--line); background: var(--surface); font-weight: 600; }
+.rvjumpdone > summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 10px; border: 2px solid var(--line); color: var(--muted); font-weight: 800; cursor: pointer; }
 .rvjumpdone[open] > summary { margin-bottom: 10px; }
 .rvdone { margin-top: 18px; }
 .rvdone > summary { cursor: pointer; font-weight: 800; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
@@ -832,6 +833,13 @@ article.is-open { border-color: var(--line-strong); }
 .rv[open] > summary .chev { transform: rotate(180deg); }
 .rvtag { align-self: flex-start; font-size: 0.8rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--wait-bg); color: var(--wait); }
 .rvtag.ok { background: var(--done-bg); color: var(--done); }
+.rvtag.said { background: var(--built-bg); color: var(--built); }
+/* R-778: .rvbody dl is a two-column grid for old tables; the three parts must stay one column. */
+.rvbody dl.rvbpf { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.rvbody .rvbpf dt { font-weight: 800; font-size: 0.85rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.rvbody .rvbpf dd { margin: 2px 0 0; }
+.rvmore > summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; color: var(--accent); }
+.rvreply { margin: 0; padding: 10px 12px; border-radius: 10px; border-left: 4px solid var(--built); background: var(--built-bg); font-size: 0.95rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .rvwas { font-size: 0.85rem; color: var(--muted); }
 .rvnopic { margin: 0; padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--line-strong); color: var(--muted); font-size: 0.92rem; }
 .rvform { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
@@ -1822,9 +1830,14 @@ function reviewCard(it) {
   const a = DATA.approvals[it.num] || {};
   const ok = Boolean(a.ok);
   const said = a.comment ? '<p class="rvsaid"><b>Your comment' + (a.at ? " (" + esc(a.at) + ")" : "") + ":</b> " + esc(a.comment) + "</p>" : "";
+  // R-778 (owner, 1 Dec 2026): every item reads the same way: Before, The problem, The fix. Proof sits under them.
+  const bpf = it.before ? '<dl class="rvbpf"><div><dt>Before</dt><dd>' + esc(it.before) + "</dd></div>" +
+    "<div><dt>The problem</dt><dd>" + esc(it.problem) + "</dd></div><div><dt>The fix</dt><dd>" + esc(it.fix) + "</dd></div></dl>" : "";
+  const reply = a.comment && it.reply && it.reply.text ? '<p class="rvreply"><b>' + "Claude's reply" + (it.reply.at ? " (" + esc(it.reply.at) + ")" : "") +
+    ":</b> " + esc(it.reply.text) + "</p>" : "";
   const nopic = it.ui && !(it.imgs || []).length
     ? '<p class="rvnopic">Pictures not added yet. Claude adds the Today and After pictures from the next test run.</p>' : "";
-  const form = '<div class="rvform">' + said +
+  const form = '<div class="rvform">' + said + reply +
     '<label for="rvnote' + it.num + '">' + (a.comment ? "Change your comment" : "Your comment (optional)") + "</label>" +
     '<textarea id="rvnote' + it.num + '" rows="2" placeholder="e.g. Good, but make the button bigger"></textarea>' +
     '<div class="actions">' +
@@ -1836,9 +1849,11 @@ function reviewCard(it) {
   const open = rvPending(it);
   return '<details class="rv" id="rv' + it.num + '"' + (open ? " open" : "") + "><summary>" +
     '<span class="num">' + it.num + '</span><span class="t"><h3>' + it.title + "</h3>" +
-    '<span class="rvtag' + (ok ? " ok" : "") + '">' + (ok ? "Ready for release" + (a.at ? " · " + esc(a.at) : "") : "Waiting for your review") + "</span>" +
+    '<span class="rvtag' + (ok ? " ok" : a.comment ? " said" : "") + '">' + (ok ? "Ready for release" + (a.at ? " · " + esc(a.at) : "")
+      : a.comment ? (reply ? "You commented · Claude replied" : "You commented · Claude is answering") : "Waiting for your review") + "</span>" +
     '<span class="rvwas">' + esc(it.status) + "</span></span>" + CHEV + "</summary>" +
-    '<div class="rvbody">' + nopic + it.html + "</div>" + form + "</details>";
+    '<div class="rvbody">' + bpf + (bpf ? '<details class="rvmore"><summary>Details and proof</summary><div class="rvbody">' + nopic + it.html + "</div></details>"
+      : nopic + it.html) + "</div>" + form + "</details>";
 }
 // Owner, 30 Nov 2026: "Whatever was already reviewed and approved is collapsed and whatever is pending is not and
 // I have buttons at the top to go through it." Same as the old Fix Approvals page.
@@ -1880,11 +1895,11 @@ function reviewHtml() {
   const wait = DATA.review.filter(rvPending);
   const done = DATA.review.filter((it) => !rvPending(it));
   let out = '<div class="tabhead"><h2>Release approval</h2></div>' + fixStatusHtml() +
-    '<p class="hint">Changes Claude decided. Tap a number to jump to it. Orange = not reviewed yet. Green = reviewed. Leave a comment, or tap Approve when it is good to go out in the next release.</p>';
+    '<p class="hint">Changes Claude decided. Tap a number to jump to it. Orange = waits for you. Blue = you commented: read the reply from Claude. Grey = approved or done. Leave a comment, or tap Approve when it is good to go out in the next release.</p>';
   if (!DATA.review.length) return out + '<p class="hint">Nothing to review.</p>' + fxListHtml("");
   const btn = (it, cls) => '<button class="' + cls + '" data-act="rvjump" data-n="' + it.num + '" aria-label="Item ' + it.num + '">' + it.num + "</button>";
   out += '<nav class="rvnav" aria-label="Jump to an item">' +
-    (wait.length ? '<p class="hint">Not reviewed yet:</p><div class="rvjump">' + wait.map((it) => btn(it, "wait")).join("") + "</div>"
+    (wait.length ? '<p class="hint">Not reviewed yet:</p><div class="rvjump">' + wait.map((it) => btn(it, (DATA.approvals[it.num] || {}).comment ? "said" : "wait")).join("") + "</div>"
                  : '<p class="hint">Not reviewed yet: none.</p>') +
     (done.length ? '<details class="rvjumpdone"><summary>' + done.length + ' reviewed · tap to see the numbers</summary><div class="rvjump">' +
       done.map((it) => btn(it, "ok")).join("") + "</div></details>" : "") + "</nav>";
