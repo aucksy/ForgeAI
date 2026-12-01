@@ -37,7 +37,7 @@
     },
     "G1_design": {
       "done": true,
-      "evidence": "[F] answers. Sees: at the top of Release approval, a box 'Overall fix status' with the count date, a done bar, a 4-row table (Fixed / Being fixed now / Waiting for your answer / Not started) x (Audit problem groups, Your finds and other work, All), the phone and watch open counts, and how many most-dangerous (S1) and serious (S2) groups are still open. Must NOT see: hand-typed numbers; numbers that disagree with FIX-QUEUE.json; a broken tab when the files are missing. Words: plain, 'problem groups' explained once as 'one cause, many problems'.",
+      "evidence": "[F] answers. Sees: at the top of Release approval, a box 'Overall fix status' with the count date, a done bar, a 4-row table (Fixed / Being fixed now / Waiting for your answer / Not started) x (Audit problem groups, Your finds and other work, All), the phone and watch open counts, and how many most-dangerous (S1) and serious (S2) groups are still open. Must NOT see: hand-typed numbers; numbers that disagree with FIX-QUEUE.json; a broken tab when the files are missing. Words: plain, 'problem groups' explained once as 'one cause, many problems'. | Owner 1 Dec 2026 extension: two more tables under the main one, By part of the product (Phone app, Watch app, Gym admin panel, Headquarters (HQ), Website, Server) and By how serious (S1-S4, Not graded = his finds), each Fixed / Being fixed / Waits for you / Not started. Every number is a button that opens its list lower on the page. Below the review list: Serious problems (S1 and S2), split Not fixed yet / Fixed. Must NOT see: items his list marks Not MettleUp (O-34) counted as fixed; a title-less row (titles come from the plan, the inbox and OWNER-OBSERVATIONS.md).",
       "checks": {
         "moment": "Owner on his phone, opening Release approval in a spare minute to see how far fixing has got before he approves anything",
         "picture": "Headless Edge picture at 390 px of the built page, Release approval tab (scratchpad r776/fixstatus-390.png): the box, bar and table fit with no cut text",
@@ -50,7 +50,7 @@
     },
     "G3_tests_first": {
       "done": true,
-      "evidence": "scripts/test_owner_inbox_review.py FixStatus tests written before the build: counts come from a fixture FIX-QUEUE.json and FIX-PLAN.json (fixed = families in the plan and not open), the section renders above the review list, and a missing file gives 'not counted' without an error.",
+      "evidence": "scripts/test_owner_inbox_review.py FixStatus tests written before the build: counts come from a fixture FIX-QUEUE.json and FIX-PLAN.json (fixed = families in the plan and not open), the section renders above the review list, and a missing file gives 'not counted' without an error. | Extension tests: test_by_part_and_by_seriousness (per-part and per-grade counts on fixtures, HQ split from admin, closed group takes part and grade from the plan, O-07 title from OWNER-OBSERVATIONS, O-34 Not MettleUp excluded) and test_numbers_are_links_to_the_list_below (fxshow buttons, fxlist section, list after the review list, titles escaped). 11/11 pass.",
       "checks": {
         "examples": "Missing fix list (shows 'Not counted in this build'); fixture with 4 groups, 1 closed group + 1 closed own find, every state once; real data checked by hand: 309 groups - 300 open = 9 fixed, 16 closed = 9 groups + 7 others, 377 items = 309 + 68",
         "item_kinds": "audit group, owner find, fix item, closed group, closed own find, missing file",
@@ -58,9 +58,8 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
-      "checks": {}
+      "done": true,
+      "evidence": "scripts/owner_inbox_page.py: fix_status() adds surf/sev/items; JS adds two cross tables, tappable numbers (fxshow), fxListHtml serious list at the end of the review tab. Built and published tracker v502 (1796090664-49e6). Phone-width (390 px) pictures read: tables fit, numbers underlined; serious list shows titles with part, grade and state; tapping Watch app / Being fixed renders Watch app: Being fixed (9) with F-numbers (checked in the rendered page). Real numbers: phone 13 fixed, 50 doing, 6 waiting, 86 not started; S1 3 fixed, 2 doing; S2 1 fixed, 19 doing, 50 not started."
     },
     "G5_review": {
       "done": false,

@@ -1,6 +1,15 @@
 {
   "items": [
     {
+      "num": 40,
+      "title": "Tracker: overall fix status, by part and by how serious",
+      "status": "Not reviewed yet",
+      "reviewed": false,
+      "imgs": [],
+      "html": "<dl>\n<dt>Before</dt><dd>Release approval had no overall count. You could not see how many problems are fixed, or where they are.</dd>\n<dt>Now</dt><dd>At the top of Release approval: <b>Overall fix status</b>. It has three tables: all problems, <b>By part of the product</b> (Phone app, Watch app, Gym admin panel, Headquarters, Website, Server) and <b>By how serious</b> (S1 most dangerous to S4 small, and your own finds).</dd>\n<dt>Tap a number</dt><dd>Every number is a link. Tap it, and the list of those problems opens lower on the page, with each title.</dd>\n<dt>Serious list</dt><dd>At the end of the page: <b>Serious problems (S1 and S2)</b>, split into Not fixed yet and Fixed.</dd>\n<dt>Today</dt><dd>15 of 376 fixed. S1: 3 fixed, 2 being fixed. S2: 1 fixed, 19 being fixed, 50 not started.</dd>\n<dt>Note</dt><dd>This is the tracker page only. It is live now. Members and gyms see nothing new.</dd>\n</dl>",
+      "ui": true
+    },
+    {
       "num": 39,
       "title": "Charts on the free plan: one 3-month limit everywhere (R-769)",
       "status": "Not reviewed yet · built 1 Dec, not released",

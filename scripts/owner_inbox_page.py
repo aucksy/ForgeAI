@@ -472,10 +472,53 @@ FAMILY_KEY = re.compile(r"^[A-D]-\d+$")  # audit problem groups are A-01, D-24..
 FIX_STATE = {"in progress": "doing", "waits for answers": "waiting", "to fix": "todo"}
 
 
-def fix_status(root=ROOT):
+PLAN_PART = {"panel": "admin", "hq": "hq", "phone": "phone", "watch": "watch", "web": "web", "server": "server"}
+PARTS = ("phone", "watch", "admin", "hq", "web", "server")
+GRADES = ("S1", "S2", "S3", "S4", "none")
+
+
+def _inbox_titles(*paths):
+    """His closed finds (O-07, F251) carry no title in the fix list; take their words from his inbox rows
+    (F rows) and his observations list (O rows: | O-07 | area | text | status |). Value: (title, area)."""
+    out = {}
+    text = ""
+    for path in paths:
+        try:
+            text += open(path, encoding="utf-8").read() + "\n"
+        except (OSError, TypeError):
+            pass
+    for line in text.splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) < 2:
+            continue
+        m = re.match(r"^(O-\d+|F\d+)\b\s*(.*)$", cells[0])
+        if not m or m.group(1) in out:
+            continue
+        is_obs = not m.group(2) and m.group(1).startswith("O-") and len(cells) > 3
+        title = m.group(2) or (cells[2] if is_obs else "")
+        if title:
+            out[m.group(1)] = (re.sub(r"[*`]", "", title).strip(), cells[1] if is_obs else "")
+    return out
+
+
+def _guess_part(text):
+    t = (text or "").lower()
+    if "watch" in t:
+        return "watch"
+    if re.search(r"\bhq\b|headquarters", t):
+        return "hq"
+    if re.search(r"admin|panel|desk|gym owner", t):
+        return "admin"
+    if "website" in t:
+        return "web"
+    return "phone"
+
+
+def fix_status(root=ROOT, md_path=None):
     """R-776 (owner, 1 Dec 2026): totals for 'Overall fix status', read from the fix list at every build.
     docs/system-map/FIX-QUEUE.json (scripts/audit/fix_queue.py) holds every open item and the closed ones;
-    FIX-PLAN.json holds every audit problem group (family). Never typed by hand. {} when a file is missing."""
+    FIX-PLAN.json holds every audit problem group (family). Never typed by hand. {} when a file is missing.
+    Also counts by part of the product and by how serious, and lists every item for the tappable numbers."""
     sm = os.path.join(root, "docs", "system-map")
     try:
         with open(os.path.join(sm, "FIX-QUEUE.json"), encoding="utf-8") as f:
@@ -485,27 +528,53 @@ def fix_status(root=ROOT):
     except (OSError, ValueError):
         return {}
     fams = {x.get("id") for x in plan.get("full") or []}
+    groups = {g.get("id"): g for g in plan.get("groups") or []}
+    fams |= set(groups)
     zero = lambda: {"fixed": 0, "doing": 0, "waiting": 0, "todo": 0}  # noqa: E731
     fam, other = zero(), zero()
     surf = {s: {"doing": 0, "waiting": 0, "todo": 0} for s in ("phone", "watch")}
     s1 = s2 = 0
     open_fams = set()
+    items = []
     for it in q.get("items") or []:
         st = FIX_STATE.get(it.get("state"), "todo")
+        key = str(it.get("key") or "")
         is_fam = it.get("kind") == "family"
         (fam if is_fam else other)[st] += 1
         if is_fam:
-            open_fams.add(it.get("key"))
+            open_fams.add(key)
             s1 += it.get("severity") == "S1"
             s2 += it.get("severity") == "S2"
         if it.get("surface") in surf:
             surf[it["surface"]][st] += 1
+        part = PLAN_PART.get((groups.get(key) or {}).get("surface")) if is_fam else None
+        if not part:
+            part = "hq" if it.get("screen") == "hq" else (it.get("surface") or "phone")
+        items.append({"k": key, "t": str(it.get("title") or "")[:140], "s": part,
+                      "v": it.get("severity") or "", "st": st})
     families = (plan.get("counts") or {}).get("families") or len(fams)
     fam["fixed"] = max(0, families - sum(fam.values()))
-    other["fixed"] = sum(1 for c in q.get("closed") or [] if not FAMILY_KEY.match(str(c.get("key") or "")))
+    titles = _inbox_titles(md_path, os.path.join(root, "docs", "OWNER-OBSERVATIONS.md"))
+    # A row closed as "Not MettleUp" was never a fix (a note about another app): it counts nowhere.
+    closed = [str(c.get("key") or "") for c in q.get("closed") or [] if "not mettleup" not in str(c.get("why") or "").lower()]
+    other["fixed"] = sum(1 for k in closed if not FAMILY_KEY.match(k))
+    for gid in sorted(fams - open_fams):
+        g = groups.get(gid) or {}
+        items.append({"k": gid, "t": str(g.get("cause") or "")[:140], "s": PLAN_PART.get(g.get("surface"), "phone"),
+                      "v": g.get("worst") or "", "st": "fixed"})
+    for k in closed:
+        if FAMILY_KEY.match(k):
+            continue
+        t, area = titles.get(k, ("", ""))
+        items.append({"k": k, "t": t[:140], "s": _guess_part(area + " " + t), "v": "", "st": "fixed"})
+    by_part = {p: zero() for p in PARTS}
+    by_grade = {g: zero() for g in GRADES}
+    for i in items:
+        by_part.setdefault(i["s"], zero())[i["st"]] += 1
+        by_grade[i["v"] if i["v"] in by_grade else "none"][i["st"]] += 1
     return {"made": q.get("made") or "", "findings": (plan.get("counts") or {}).get("findings") or 0,
             "families": families, "fam": fam, "other": other, "s1": s1, "s2": s2,
-            "phone": surf["phone"], "watch": surf["watch"]}
+            "phone": surf["phone"], "watch": surf["watch"], "surf": by_part, "sev": by_grade, "items": items}
 
 
 def build(md_path=INBOX, review_path=REVIEW, fix_root=ROOT):
@@ -521,7 +590,7 @@ def build(md_path=INBOX, review_path=REVIEW, fix_root=ROOT):
     data["review"] = rv.get("items") or []
     data["reviewOrder"] = rv.get("order_html") or ""
     data["approvals"] = rv.get("approvals") or {}
-    data["fixStatus"] = fix_status(fix_root)
+    data["fixStatus"] = fix_status(fix_root, md_path)
     return fill(TEMPLATE, data)
 
 
@@ -738,6 +807,13 @@ article.is-open { border-color: var(--line-strong); }
 .fixtab th, .fixtab td { padding: 6px 4px; border-top: 1px solid var(--line); text-align: right; }
 .fixtab th[scope="row"], .fixtab thead th:first-child { text-align: left; }
 .fixtab thead th { font-size: 0.85em; color: var(--muted); font-weight: 700; border-top: 0; }
+.fxn { min-width: 44px; min-height: 40px; padding: 0 6px; border: 0; background: none; color: var(--built); font: inherit; font-weight: 800; text-decoration: underline; cursor: pointer; }
+.fxh { margin: 14px 0 4px; }
+.fxlink { min-height: 44px; margin-top: 8px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--sunk); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+.fxul { margin: 4px 0; padding-left: 18px; }
+.fxul li { margin: 6px 0; }
+.fxk { font-family: var(--f-mono); font-weight: 700; }
+.fxm { color: var(--muted); font-size: 0.9em; }
 .rvnav { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 .rvjump { display: flex; flex-wrap: wrap; gap: 8px; }
 .rvjump button { min-width: 44px; height: 44px; border-radius: 10px; font: inherit; font-weight: 800; cursor: pointer; border: 2px solid var(--line); color: var(--ink); background: var(--surface); }
@@ -1779,7 +1855,11 @@ function fixStatusHtml() {
   const all = { fixed: fs.fam.fixed + fs.other.fixed, doing: fs.fam.doing + fs.other.doing,
     waiting: fs.fam.waiting + fs.other.waiting, todo: fs.fam.todo + fs.other.todo };
   const pct = (o) => (sum(o) ? Math.round((100 * o.fixed) / sum(o)) : 0);
-  const row = (label, k) => '<tr><th scope="row">' + label + "</th><td>" + n(fs.fam[k]) + "</td><td>" + n(fs.other[k]) + "</td><td>" + n(all[k]) + "</td></tr>";
+  const nb = (x, q) => (x ? '<button class="fxn" data-act="fxshow" data-q="' + q + '">' + n(x) + "</button>" : "0");
+  const row = (label, k) => '<tr><th scope="row">' + label + "</th><td>" + nb(fs.fam[k], "fam||" + k) + "</td><td>" + nb(fs.other[k], "oth||" + k) + "</td><td>" + nb(all[k], "all||" + k) + "</td></tr>";
+  const cross = (title, dim, rows, src) => '<h4 class="fxh">' + title + '</h4><table class="fixtab"><thead><tr><th></th><th scope="col">Fixed</th><th scope="col">Being fixed</th><th scope="col">Waits for you</th><th scope="col">Not started</th></tr></thead><tbody>' +
+    rows.map(([key, label]) => { const o = (src || {})[key] || { fixed: 0, doing: 0, waiting: 0, todo: 0 };
+      return '<tr><th scope="row">' + label + "</th>" + ["fixed", "doing", "waiting", "todo"].map((k) => "<td>" + nb(o[k], dim + "|" + key + "|" + k) + "</td>").join("") + "</tr>"; }).join("") + "</tbody></table>";
   const open = (o) => n(o.todo + o.doing + o.waiting) + " open (" + n(o.doing) + " being fixed, " + n(o.todo) + " not started" + (o.waiting ? ", " + n(o.waiting) + " waiting for you" : "") + ")";
   return '<section class="fixst"><h3>Overall fix status</h3>' +
     '<p class="hint">Counted on ' + esc(fs.made) + " from the fix list, at every tracker rebuild. The audit found " + n(fs.findings) +
@@ -1790,14 +1870,20 @@ function fixStatusHtml() {
     row("Fixed", "fixed") + row("Being fixed now", "doing") + row("Waiting for your answer", "waiting") + row("Not started", "todo") +
     "</tbody></table>" +
     '<p class="hint">Phone app: ' + open(fs.phone) + ". Watch: " + open(fs.watch) + ".</p>" +
-    '<p class="hint">Still open: ' + n(fs.s1) + " most dangerous groups (S1) and " + n(fs.s2) + " serious groups (S2).</p></section>";
+    '<p class="hint">Still open: ' + n(fs.s1) + " most dangerous groups (S1) and " + n(fs.s2) + " serious groups (S2).</p>" +
+    (fs.surf ? cross("By part of the product", "p", FX_PARTS, fs.surf) + cross("By how serious", "v", FX_GRADES, fs.sev) +
+      '<p class="hint">Tap any number to see that list. Fixed = built and tested. Members get it after your next release.</p>' +
+      '<button class="fxlink" data-act="fxshow" data-q="">See the serious problems list</button>' : "") + "</section>";
 }
+const FX_PARTS = [["phone", "Phone app"], ["watch", "Watch app"], ["admin", "Gym admin panel"], ["hq", "Headquarters (HQ)"], ["web", "Website"], ["server", "Server (behind the scenes)"]];
+const FX_GRADES = [["S1", "S1 most dangerous"], ["S2", "S2 serious"], ["S3", "S3 medium"], ["S4", "S4 small"], ["none", "Not graded (your finds)"]];
+const FX_STATE = { fixed: "Fixed", doing: "Being fixed", waiting: "Waits for you", todo: "Not started" };
 function reviewHtml() {
   const wait = DATA.review.filter(rvPending);
   const done = DATA.review.filter((it) => !rvPending(it));
   let out = '<div class="tabhead"><h2>Release approval</h2></div>' + fixStatusHtml() +
     '<p class="hint">Changes Claude decided. Tap a number to jump to it. Orange = not reviewed yet. Green = reviewed. Leave a comment, or tap Approve when it is good to go out in the next release.</p>';
-  if (!DATA.review.length) return out + '<p class="hint">Nothing to review.</p>';
+  if (!DATA.review.length) return out + '<p class="hint">Nothing to review.</p>' + fxListHtml("");
   const btn = (it, cls) => '<button class="' + cls + '" data-act="rvjump" data-n="' + it.num + '" aria-label="Item ' + it.num + '">' + it.num + "</button>";
   out += '<nav class="rvnav" aria-label="Jump to an item">' +
     (wait.length ? '<p class="hint">Not reviewed yet:</p><div class="rvjump">' + wait.map((it) => btn(it, "wait")).join("") + "</div>"
@@ -1810,7 +1896,41 @@ function reviewHtml() {
     '<div class="rvlist">' + done.map(reviewCard).join("") + "</div></details>";
   if (DATA.reviewOrder) out += '<details class="rv" id="rvorder"><summary><span class="t"><h3>Fix order: what comes next</h3></span>' + CHEV +
     '</summary><div class="rvbody">' + DATA.reviewOrder + "</div></details>";
-  return out;
+  return out + fxListHtml("");
+}
+// R-776 (owner, 1 Dec 2026): "that number to be a hyperlink and then somewhere down that page a quick summary of all
+// the high issues and which ones are fixed". q = "dim|value|state"; "" = the serious (S1 and S2) list.
+function fxListHtml(q) {
+  const fs = DATA.fixStatus || {};
+  if (!fs.items) return "";
+  const part = Object.fromEntries(FX_PARTS);
+  const li = (i) => '<li><span class="fxk">' + esc(i.k) + "</span> " + esc(i.t || "(no title)") + ' <span class="fxm">' +
+    esc(part[i.s] || i.s) + (i.v ? " · " + esc(i.v) : "") + (i.st === "fixed" ? "" : " · " + FX_STATE[i.st]) + "</span></li>";
+  const ul = (xs) => (xs.length ? '<ul class="fxul">' + xs.map(li).join("") + "</ul>" : '<p class="hint">None.</p>');
+  const rank = { S1: 0, S2: 1, doing: 0, waiting: 1, todo: 2 };
+  const sort = (xs) => xs.slice().sort((a, b) => (rank[a.v] - rank[b.v]) || ((rank[a.st] ?? 3) - (rank[b.st] ?? 3)) || a.k.localeCompare(b.k));
+  let body;
+  if (!q) {
+    const hi = fs.items.filter((i) => i.v === "S1" || i.v === "S2");
+    const open = sort(hi.filter((i) => i.st !== "fixed")), shut = sort(hi.filter((i) => i.st === "fixed"));
+    body = "<h3>Serious problems (S1 and S2)</h3>" +
+      '<p class="hint">S1 = most dangerous. S2 = serious. ' + open.length + " not fixed yet, " + shut.length + " fixed.</p>" +
+      '<h4 class="fxh">Not fixed yet (' + open.length + ")</h4>" + ul(open) + '<h4 class="fxh">Fixed (' + shut.length + ")</h4>" + ul(shut);
+  } else {
+    const [dim, val, st] = q.split("|");
+    const pick = fs.items.filter((i) => i.st === st && (dim === "all" || (dim === "fam" && /^[A-D]-\d+$/.test(i.k)) ||
+      (dim === "oth" && !/^[A-D]-\d+$/.test(i.k)) || (dim === "p" && i.s === val) || (dim === "v" && (val === "none" ? !["S1", "S2", "S3", "S4"].includes(i.v) : i.v === val))));
+    const what = dim === "p" ? part[val] : dim === "v" ? Object.fromEntries(FX_GRADES)[val] : dim === "fam" ? "Audit problem groups" : dim === "oth" ? "Your finds and other work" : "All";
+    body = "<h3>" + esc(what) + ": " + FX_STATE[st] + " (" + pick.length + ")</h3>" + ul(sort(pick)) +
+      '<button class="fxlink" data-act="fxshow" data-q="">Back to serious problems</button>';
+  }
+  return '<section class="fixst" id="fxlist">' + body + "</section>";
+}
+function fxShow(q) {
+  const box = $("fxlist");
+  if (!box) return;
+  box.outerHTML = fxListHtml(q || "");
+  $("fxlist").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 function rvTap(n, ok) {
   const it = DATA.review.find((x) => x.num === n);
@@ -2065,6 +2185,7 @@ document.addEventListener("click", (ev) => {
   if (act === "rate") { rateTap(b); return; }
   if (act === "ratesave") { rateSave(); return; }
   if (act === "rvjump") { rvJump(n); return; }
+  if (act === "fxshow") { fxShow(b.dataset.q); return; }
   if (act === "rvok") { rvTap(n, true); return; }
   if (act === "rvundo") { rvTap(n, false); return; }
   if (act === "rvsave") { rvTap(n, null); return; }

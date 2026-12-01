@@ -90,15 +90,22 @@ class ReviewTab(unittest.TestCase):
 QUEUE = {
     "made": "2026-12-01",
     "items": [
-        {"key": "A-01", "kind": "family", "severity": "S1", "surface": "phone", "state": "in progress"},
-        {"key": "B-02", "kind": "family", "severity": "S2", "surface": "watch", "state": "to fix"},
-        {"key": "B-03", "kind": "family", "severity": "S3", "surface": "admin", "state": "to fix"},
-        {"key": "O-09", "kind": "owner", "severity": "", "surface": "phone", "state": "waits for answers"},
-        {"key": "F300", "kind": "fix", "severity": "", "surface": "phone", "state": "to fix"},
+        {"key": "A-01", "kind": "family", "severity": "S1", "surface": "phone", "state": "in progress", "title": "Privacy notice gap"},
+        {"key": "B-02", "kind": "family", "severity": "S2", "surface": "watch", "state": "to fix", "title": "Watch loses sets"},
+        {"key": "B-03", "kind": "family", "severity": "S3", "surface": "admin", "screen": "hq", "state": "to fix", "title": "HQ table"},
+        {"key": "O-09", "kind": "owner", "severity": "", "surface": "phone", "state": "waits for answers", "title": "Rest bar <b>"},
+        {"key": "F300", "kind": "fix", "severity": "", "surface": "phone", "state": "to fix", "title": "Plank alert"},
     ],
-    "closed": [{"key": "A-02", "why": "closed by card R-653"}, {"key": "O-07", "why": "closed by card R-700"}],
+    "closed": [{"key": "A-02", "why": "closed by card R-653"}, {"key": "O-07", "why": "closed by card R-700"},
+               {"key": "O-34", "why": "his list says: Not MettleUp"}],
 }
-PLAN = {"counts": {"families": 4, "findings": 40}, "full": [{"id": "A-01"}, {"id": "A-02"}, {"id": "B-02"}, {"id": "B-03"}]}
+PLAN = {"counts": {"families": 4, "findings": 40}, "full": [{"id": "A-01"}, {"id": "A-02"}, {"id": "B-02"}, {"id": "B-03"}],
+        "groups": [{"id": "A-01", "surface": "phone", "worst": "S1", "cause": "Privacy notice gap"},
+                   {"id": "A-02", "surface": "panel", "worst": "S2", "cause": "Panel shows the wrong dues"},
+                   {"id": "B-02", "surface": "watch", "worst": "S2", "cause": "Watch loses sets"},
+                   {"id": "B-03", "surface": "hq", "worst": "S3", "cause": "HQ table"}]}
+FIX_INBOX = INBOX_MD + "\n| F250 Active workout row | Planned | O-07 is named here, not a title |\n"
+FIX_OBS = "| O-07 | Watch | Rest timer stops when the phone locks | Done 30 Nov |\n| O-34 | - | Another app | Not MettleUp |\n"
 
 
 class FixStatus(unittest.TestCase):
@@ -111,7 +118,8 @@ class FixStatus(unittest.TestCase):
         json.dump(QUEUE, open(os.path.join(sm, "FIX-QUEUE.json"), "w", encoding="utf-8"))
         json.dump(PLAN, open(os.path.join(sm, "FIX-PLAN.json"), "w", encoding="utf-8"))
         self.md = os.path.join(self.dir, "inbox.md")
-        open(self.md, "w", encoding="utf-8").write(INBOX_MD)
+        open(self.md, "w", encoding="utf-8").write(FIX_INBOX)
+        open(os.path.join(self.dir, "docs", "OWNER-OBSERVATIONS.md"), "w", encoding="utf-8").write(FIX_OBS)
 
     def test_counts_come_from_the_fix_list(self):
         fs = oip.fix_status(self.dir)
@@ -129,6 +137,39 @@ class FixStatus(unittest.TestCase):
         self.assertIn("Overall fix status", html)
         js = html[html.index("function reviewHtml()"):]
         self.assertLess(js.index("fixStatusHtml()"), js.index("rvnav"))
+
+    def test_by_part_and_by_seriousness(self):
+        # Owner, 1 Dec 2026: "the category of the issues whether it's phone, watch app, admin panel, website,
+        # headquarters ... serious type of issues". HQ is split from the admin panel; a closed group takes its part
+        # and grade from the plan; his closed finds take their words from the inbox.
+        fs = oip.fix_status(self.dir, self.md)
+        z = {"fixed": 0, "doing": 0, "waiting": 0, "todo": 0}
+        self.assertEqual(fs["surf"]["phone"], {"fixed": 0, "doing": 1, "waiting": 1, "todo": 1})
+        self.assertEqual(fs["surf"]["watch"], dict(z, fixed=1, todo=1))  # O-07's area says Watch
+        self.assertEqual(fs["surf"]["admin"], dict(z, fixed=1))
+        self.assertEqual(fs["surf"]["hq"], dict(z, todo=1))
+        self.assertEqual(fs["surf"]["web"], z)
+        self.assertEqual(fs["sev"]["S1"], dict(z, doing=1))
+        self.assertEqual(fs["sev"]["S2"], dict(z, fixed=1, todo=1))
+        self.assertEqual(fs["sev"]["S3"], dict(z, todo=1))
+        self.assertEqual(fs["sev"]["none"], {"fixed": 1, "doing": 0, "waiting": 1, "todo": 1})
+        rows = {i["k"]: i for i in fs["items"]}
+        self.assertEqual(len(rows), 7)
+        self.assertEqual(rows["A-02"], {"k": "A-02", "t": "Panel shows the wrong dues", "s": "admin", "v": "S2", "st": "fixed"})
+        self.assertEqual(rows["O-07"]["t"], "Rest timer stops when the phone locks")
+        self.assertEqual(rows["O-07"]["st"], "fixed")
+        self.assertNotIn("O-34", rows)  # "Not MettleUp" was never a fix
+        self.assertEqual(fs["other"]["fixed"], 1)
+
+    def test_numbers_are_links_to_the_list_below(self):
+        html = oip.build(self.md, os.path.join(self.dir, "missing.json"), self.dir)
+        for want in ('data-act="fxshow"', 'id="fxlist"', "Serious problems (S1 and S2)", "By part of the product",
+                     "By how serious", "Headquarters (HQ)", "Website", "Watch app", "Gym admin panel",
+                     'if (act === "fxshow") { fxShow(b.dataset.q); return; }'):
+            self.assertIn(want, html, want)
+        js = html[html.index("function reviewHtml()"):html.index("function fxListHtml(")]
+        self.assertLess(js.index("rvorder"), js.rindex("fxListHtml("))  # the list sits low on the page
+        self.assertIn("esc(i.t ||", html)  # titles are escaped
 
     def test_missing_fix_list_does_not_break_the_page(self):
         empty = tempfile.mkdtemp()
