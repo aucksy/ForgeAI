@@ -67,10 +67,14 @@ appId: com.mettleup.app
     centerElement: true
     timeout: 60000
     optional: true
+# Runs 46525622189 and 46534193202 ended red here with the failure picture at the top of the list (sub-find's last
+# scroll is up), so these two pictures show where the page really stood before the search.
+- takeScreenshot: rel-r750-13a-big-text-new-card-top
 - scrollUntilVisible:
     element: "^Your Overhead Press .*: .*"
     timeout: 20000
     optional: true
+- takeScreenshot: rel-r750-13b-big-text-after-line-scroll
 - runFlow:
     file: sub-find.yaml
     env:
