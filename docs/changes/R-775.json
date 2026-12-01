@@ -67,20 +67,20 @@
     },
     "G4_build": {
       "done": false,
-      "evidence": "",
+      "evidence": "Build 3a24e23c6, fixes 07beee52f and 3ab0691a1, device part u775 67e2841c2/d0bc97978. CI 46526915842 and 46536803321 green (typecheck, every unit test, the 32 R-775 cases now plain tests). Wear build 46525510937 green (watch, forge-rest and forge-phone JVM tests incl. RestOnTimeTest, BridgingTest, QuietInstallTest; 3 watch UAT jobs). Android device runs 46526943985 and 46536815628 green.",
       "checks": {
-        "iphone_build": ""
+        "iphone_build": "46536563457 on 5b80d9702 (holds all R-775 code): app built, launched, Apple basics, first screens, full workout, gallery save, ios-rest-alert, -open and -denied passed. RED: ios-rest-alert-closed: the tap on bench press set 3's tick did not tick it (screen unchanged for 2 min, hierarchy still shows 'Mark Barbell Bench Press set 3 complete'), so 'Skip rest' never showed. No R-775 line is on that path (weighted tick; R-775 changed hold sets only). Re-run 46549484883 on e7cd10d05 started to tell a flake from a fault."
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "Code: a fresh helper ran code-review at high on 3a24e23c6: A2 B4 C1, 1 rejected; fixed in 07beee52f (plank alert rang at zero away from the app instead of being cancelled; watch late buzz when the phone is out of reach; queued panel sweep, never with the tab hidden). Outcome table: docs/designs/R-775.md 'G5 code review outcome'. Open: screen pictures and the feel review.",
+      "done": true,
+      "evidence": "Code: a fresh helper ran code-review at high on 3a24e23c6: A2 B4 C1, 1 rejected; fixed in 07beee52f (plank alert rang at zero away from the app instead of being cancelled; watch late buzz when the phone is out of reach; queued panel sweep, never with the tab hidden). Outcome table: docs/designs/R-775.md 'G5 code review outcome'. Pictures, screen facts and the feel review: see checks.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
+        "pictures": "Android device runs 46526943985 (1 round) and 46536815628 (2 rounds): plank 20 s countdown, app sent Home and screen off; pictures rel-r775-1..4 per round (sheet running, shade or lock screen with 'Time's up', back in the app with the set saved at 0:20).",
+        "screen_facts": "Read by eye in 46536815628: exactly 1 'Time's up' notification showing per round while away, 0 after the save; set row 0:20 ticked; rest bar counts from the real end. No layout change to any screen (only notification words and the sheet's background behaviour).",
+        "feel_review": "fresh-eyes-screens on the round pictures: 18 findings, 0 fixed in this card: F1/F5/F8 rejected (G2 A2: the alert never says saved); F2/F3/F17/F18 to later cards; F4, F6, F7, F9-F16 written down. Table: docs/designs/R-775.md 'G5 feel review outcome'.",
         "words": "member-words read-back on every new line (no Gemini: the owner did not ask): 4 lines rewritten in 3ab0691a1, before/after table in docs/designs/R-775.md 'G5 words outcome'",
-        "iphone_pictures": ""
+        "iphone_pictures": "Not owed by a picture run: the hold alert's iPhone twin is shared JS; it is covered by the iPhone build run (G4) and the 2 real-iPhone checks."
       }
     },
     "G6_proven": {
@@ -148,6 +148,22 @@
       "B": 4,
       "C": 1,
       "note": "code-review at high (1 rejected); A2 and B4/B6 fixed in 07beee52f; member-words: 4 lines rewritten in 3ab0691a1"
+    },
+    {
+      "at": "2026-12-01",
+      "gate": "G5",
+      "A": 0,
+      "B": 13,
+      "C": 4,
+      "note": "fresh-eyes-screens 18 findings (3 rejected, 11 written down, 4 to later cards)"
+    },
+    {
+      "at": "2026-12-01",
+      "gate": "G4",
+      "A": 1,
+      "B": 0,
+      "C": 0,
+      "note": "iPhone 46536563457 red in ios-rest-alert-closed (set 3 tick did not register); re-run 46549484883"
     }
   ],
   "escapes": []
