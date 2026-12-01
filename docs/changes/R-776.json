@@ -1,0 +1,81 @@
+{
+  "id": "R-776",
+  "framework": 3,
+  "title": "Project Tracker, Release approval tab: an 'Overall fix status' section at the very top, counted from the fix list at every rebuild",
+  "lane": "standard",
+  "family": "The owner cannot see in one place how much of the audit and his own finds is fixed; the numbers live only in docs/system-map/FIX-QUEUE.md, which he does not open",
+  "touches": [
+    "screen",
+    "words",
+    "numbers"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "Owner-only tracker page (a claude.ai artifact built by scripts/owner_inbox_page.py); no app code changes",
+    "parity": "",
+    "real_iphone": [
+      "none: no app file changes"
+    ]
+  },
+  "findings": [],
+  "approved_by": "Owner, 1 Dec 2026: \"Can you add a dedicated section inside the project tracker under the release approval section at the very top about the overall issues fix status and ensure that it's updated?\"",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "scripts/owner_inbox_page.py",
+    "scripts/test_owner_inbox_review.py",
+    "docs/changes/R-776.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Every fix-status number the owner could want is already worked out by scripts/audit/fix_queue.py into docs/system-map/FIX-QUEUE.json (open items by state, kind, severity, surface; closed list) and docs/system-map/FIX-PLAN.json (309 families, 2,510 findings). Siblings searched: the tracker's Home tab and Claude's tasks tab show the top-15 queue rows only (between fix-queue markers in OWNER-INBOX.md), no totals; the old audit phone page (artifact PYmNde7hpC97kNqaNotbyb) is frozen at 27 Nov. Cause: no surface reads the totals. Fix: the tracker build reads both JSON files every rebuild (never typed numbers); a test guards that the section is derived and that a missing file shows a plain 'not counted' line instead of breaking the page."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "[F] answers. Sees: at the top of Release approval, a box 'Overall fix status' with the count date, a done bar, a 4-row table (Fixed / Being fixed now / Waiting for your answer / Not started) x (Audit problem groups, Your finds and other work, All), the phone and watch open counts, and how many most-dangerous (S1) and serious (S2) groups are still open. Must NOT see: hand-typed numbers; numbers that disagree with FIX-QUEUE.json; a broken tab when the files are missing. Words: plain, 'problem groups' explained once as 'one cause, many problems'.",
+      "checks": {
+        "moment": "Owner on his phone, opening Release approval in a spare minute to see how far fixing has got before he approves anything",
+        "picture": "Headless Edge picture at 390 px of the built page, Release approval tab (scratchpad r776/fixstatus-390.png): the box, bar and table fit with no cut text",
+        "leader": "n/a: internal tool"
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": "Standard lane: not needed."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "scripts/test_owner_inbox_review.py FixStatus tests written before the build: counts come from a fixture FIX-QUEUE.json and FIX-PLAN.json (fixed = families in the plan and not open), the section renders above the review list, and a missing file gives 'not counted' without an error.",
+      "checks": {
+        "examples": "Missing fix list (shows 'Not counted in this build'); fixture with 4 groups, 1 closed group + 1 closed own find, every state once; real data checked by hand: 309 groups - 300 open = 9 fixed, 16 closed = 9 groups + 7 others, 377 items = 309 + 68",
+        "item_kinds": "audit group, owner find, fix item, closed group, closed own find, missing file",
+        "platform_sides": "n/a: iPhone tag none"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {}
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {}
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {}
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

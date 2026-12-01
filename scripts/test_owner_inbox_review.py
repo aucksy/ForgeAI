@@ -87,5 +87,56 @@ class ReviewTab(unittest.TestCase):
         self.assertEqual(oip.page_data(html)["review"], [])
 
 
+QUEUE = {
+    "made": "2026-12-01",
+    "items": [
+        {"key": "A-01", "kind": "family", "severity": "S1", "surface": "phone", "state": "in progress"},
+        {"key": "B-02", "kind": "family", "severity": "S2", "surface": "watch", "state": "to fix"},
+        {"key": "B-03", "kind": "family", "severity": "S3", "surface": "admin", "state": "to fix"},
+        {"key": "O-09", "kind": "owner", "severity": "", "surface": "phone", "state": "waits for answers"},
+        {"key": "F300", "kind": "fix", "severity": "", "surface": "phone", "state": "to fix"},
+    ],
+    "closed": [{"key": "A-02", "why": "closed by card R-653"}, {"key": "O-07", "why": "closed by card R-700"}],
+}
+PLAN = {"counts": {"families": 4, "findings": 40}, "full": [{"id": "A-01"}, {"id": "A-02"}, {"id": "B-02"}, {"id": "B-03"}]}
+
+
+class FixStatus(unittest.TestCase):
+    """R-776 (owner, 1 Dec 2026): 'Overall fix status' at the very top of Release approval, counted at every build."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        sm = os.path.join(self.dir, "docs", "system-map")
+        os.makedirs(sm)
+        json.dump(QUEUE, open(os.path.join(sm, "FIX-QUEUE.json"), "w", encoding="utf-8"))
+        json.dump(PLAN, open(os.path.join(sm, "FIX-PLAN.json"), "w", encoding="utf-8"))
+        self.md = os.path.join(self.dir, "inbox.md")
+        open(self.md, "w", encoding="utf-8").write(INBOX_MD)
+
+    def test_counts_come_from_the_fix_list(self):
+        fs = oip.fix_status(self.dir)
+        self.assertEqual(fs["made"], "2026-12-01")
+        self.assertEqual((fs["findings"], fs["families"]), (40, 4))
+        self.assertEqual(fs["fam"], {"fixed": 1, "doing": 1, "waiting": 0, "todo": 2})
+        self.assertEqual(fs["other"], {"fixed": 1, "doing": 0, "waiting": 1, "todo": 1})
+        self.assertEqual((fs["s1"], fs["s2"]), (1, 1))
+        self.assertEqual(fs["phone"], {"doing": 1, "waiting": 1, "todo": 1})
+        self.assertEqual(fs["watch"], {"doing": 0, "waiting": 0, "todo": 1})
+
+    def test_section_sits_above_the_review_list(self):
+        html = oip.build(self.md, os.path.join(self.dir, "missing.json"), self.dir)
+        self.assertEqual(oip.page_data(html)["fixStatus"]["fam"]["fixed"], 1)
+        self.assertIn("Overall fix status", html)
+        js = html[html.index("function reviewHtml()"):]
+        self.assertLess(js.index("fixStatusHtml()"), js.index("rvnav"))
+
+    def test_missing_fix_list_does_not_break_the_page(self):
+        empty = tempfile.mkdtemp()
+        self.assertEqual(oip.fix_status(empty), {})
+        html = oip.build(self.md, os.path.join(self.dir, "missing.json"), empty)
+        self.assertEqual(oip.page_data(html)["fixStatus"], {})
+        self.assertIn("Not counted in this build", html)
+
+
 if __name__ == "__main__":
     unittest.main()

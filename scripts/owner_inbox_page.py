@@ -467,7 +467,48 @@ def absorb_review(data, path=REVIEW):
     return changed
 
 
-def build(md_path=INBOX, review_path=REVIEW):
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+FAMILY_KEY = re.compile(r"^[A-D]-\d+$")  # audit problem groups are A-01, D-24...; his finds are O-07, F251
+FIX_STATE = {"in progress": "doing", "waits for answers": "waiting", "to fix": "todo"}
+
+
+def fix_status(root=ROOT):
+    """R-776 (owner, 1 Dec 2026): totals for 'Overall fix status', read from the fix list at every build.
+    docs/system-map/FIX-QUEUE.json (scripts/audit/fix_queue.py) holds every open item and the closed ones;
+    FIX-PLAN.json holds every audit problem group (family). Never typed by hand. {} when a file is missing."""
+    sm = os.path.join(root, "docs", "system-map")
+    try:
+        with open(os.path.join(sm, "FIX-QUEUE.json"), encoding="utf-8") as f:
+            q = json.load(f)
+        with open(os.path.join(sm, "FIX-PLAN.json"), encoding="utf-8") as f:
+            plan = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    fams = {x.get("id") for x in plan.get("full") or []}
+    zero = lambda: {"fixed": 0, "doing": 0, "waiting": 0, "todo": 0}  # noqa: E731
+    fam, other = zero(), zero()
+    surf = {s: {"doing": 0, "waiting": 0, "todo": 0} for s in ("phone", "watch")}
+    s1 = s2 = 0
+    open_fams = set()
+    for it in q.get("items") or []:
+        st = FIX_STATE.get(it.get("state"), "todo")
+        is_fam = it.get("kind") == "family"
+        (fam if is_fam else other)[st] += 1
+        if is_fam:
+            open_fams.add(it.get("key"))
+            s1 += it.get("severity") == "S1"
+            s2 += it.get("severity") == "S2"
+        if it.get("surface") in surf:
+            surf[it["surface"]][st] += 1
+    families = (plan.get("counts") or {}).get("families") or len(fams)
+    fam["fixed"] = max(0, families - sum(fam.values()))
+    other["fixed"] = sum(1 for c in q.get("closed") or [] if not FAMILY_KEY.match(str(c.get("key") or "")))
+    return {"made": q.get("made") or "", "findings": (plan.get("counts") or {}).get("findings") or 0,
+            "families": families, "fam": fam, "other": other, "s1": s1, "s2": s2,
+            "phone": surf["phone"], "watch": surf["watch"]}
+
+
+def build(md_path=INBOX, review_path=REVIEW, fix_root=ROOT):
     data = parse(open(md_path, encoding="utf-8").read())
     now = datetime.now(timezone.utc)
     data["updated"] = now.strftime("%d %b %Y, %H:%M UTC")
@@ -480,6 +521,7 @@ def build(md_path=INBOX, review_path=REVIEW):
     data["review"] = rv.get("items") or []
     data["reviewOrder"] = rv.get("order_html") or ""
     data["approvals"] = rv.get("approvals") or {}
+    data["fixStatus"] = fix_status(fix_root)
     return fill(TEMPLATE, data)
 
 
@@ -687,6 +729,15 @@ article.is-open { border-color: var(--line-strong); }
 .rv { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; min-width: 0; box-shadow: var(--shadow); scroll-margin-top: calc(var(--hdr, 130px) + 12px); }
 .rvlist { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
 .rvsec { font-family: var(--f-display); font-size: 1.05rem; margin: 18px 0 0; }
+.fixst { margin-top: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.fixst h3 { margin: 0 0 6px; }
+.fixbar { height: 10px; border-radius: 6px; background: var(--sunk); overflow: hidden; margin-top: 10px; }
+.fixbar span { display: block; height: 100%; background: var(--done); }
+.fixpct { margin: 6px 0 10px; font-weight: 800; }
+.fixtab { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.fixtab th, .fixtab td { padding: 6px 4px; border-top: 1px solid var(--line); text-align: right; }
+.fixtab th[scope="row"], .fixtab thead th:first-child { text-align: left; }
+.fixtab thead th { font-size: 0.85em; color: var(--muted); font-weight: 700; border-top: 0; }
 .rvnav { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 .rvjump { display: flex; flex-wrap: wrap; gap: 8px; }
 .rvjump button { min-width: 44px; height: 44px; border-radius: 10px; font: inherit; font-weight: 800; cursor: pointer; border: 2px solid var(--line); color: var(--ink); background: var(--surface); }
@@ -1719,10 +1770,32 @@ function rvJump(n) {
   card.open = true;
   arrive(card);
 }
+// R-776 (owner, 1 Dec 2026): overall fix status at the very top, counted from the fix list at every rebuild.
+function fixStatusHtml() {
+  const fs = DATA.fixStatus || {};
+  if (!fs.fam) return '<section class="fixst"><h3>Overall fix status</h3><p class="hint">Not counted in this build: the fix list was not found.</p></section>';
+  const n = (x) => Number(x || 0).toLocaleString("en-IN");
+  const sum = (o) => o.fixed + o.doing + o.waiting + o.todo;
+  const all = { fixed: fs.fam.fixed + fs.other.fixed, doing: fs.fam.doing + fs.other.doing,
+    waiting: fs.fam.waiting + fs.other.waiting, todo: fs.fam.todo + fs.other.todo };
+  const pct = (o) => (sum(o) ? Math.round((100 * o.fixed) / sum(o)) : 0);
+  const row = (label, k) => '<tr><th scope="row">' + label + "</th><td>" + n(fs.fam[k]) + "</td><td>" + n(fs.other[k]) + "</td><td>" + n(all[k]) + "</td></tr>";
+  const open = (o) => n(o.todo + o.doing + o.waiting) + " open (" + n(o.doing) + " being fixed, " + n(o.todo) + " not started" + (o.waiting ? ", " + n(o.waiting) + " waiting for you" : "") + ")";
+  return '<section class="fixst"><h3>Overall fix status</h3>' +
+    '<p class="hint">Counted on ' + esc(fs.made) + " from the fix list, at every tracker rebuild. The audit found " + n(fs.findings) +
+    " problems. They share " + n(fs.families) + " causes. A problem group = one cause, so one fix clears many problems.</p>" +
+    '<div class="fixbar" role="img" aria-label="' + pct(all) + ' percent fixed"><span style="width:' + pct(all) + '%"></span></div>' +
+    '<p class="fixpct">' + pct(all) + "% fixed: " + n(all.fixed) + " of " + n(sum(all)) + "</p>" +
+    '<table class="fixtab"><thead><tr><th></th><th scope="col">Audit problem groups</th><th scope="col">Your finds and other work</th><th scope="col">All</th></tr></thead><tbody>' +
+    row("Fixed", "fixed") + row("Being fixed now", "doing") + row("Waiting for your answer", "waiting") + row("Not started", "todo") +
+    "</tbody></table>" +
+    '<p class="hint">Phone app: ' + open(fs.phone) + ". Watch: " + open(fs.watch) + ".</p>" +
+    '<p class="hint">Still open: ' + n(fs.s1) + " most dangerous groups (S1) and " + n(fs.s2) + " serious groups (S2).</p></section>";
+}
 function reviewHtml() {
   const wait = DATA.review.filter(rvPending);
   const done = DATA.review.filter((it) => !rvPending(it));
-  let out = '<div class="tabhead"><h2>Release approval</h2></div>' +
+  let out = '<div class="tabhead"><h2>Release approval</h2></div>' + fixStatusHtml() +
     '<p class="hint">Changes Claude decided. Tap a number to jump to it. Orange = not reviewed yet. Green = reviewed. Leave a comment, or tap Approve when it is good to go out in the next release.</p>';
   if (!DATA.review.length) return out + '<p class="hint">Nothing to review.</p>';
   const btn = (it, cls) => '<button class="' + cls + '" data-act="rvjump" data-n="' + it.num + '" aria-label="Item ' + it.num + '">' + it.num + "</button>";
