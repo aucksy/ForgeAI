@@ -54,8 +54,8 @@
       "evidence": "apps/dashboard/test/crm/appPresence.test.ts, written from the G1 lines. Failing run on origin/main code (1 Dec 2026, node 24 --experimental-transform-types with a vitest stand-in, scratchpad r779run): SyntaxError 'does not provide an export named appLine'. Same file on the new shop/logic.ts, TZ=Asia/Kolkata: 7 passed, 0 failed (link by mobile, link by server rosterId, app-only newest first, unconfirmed number stays app-only, server match to a record not on the list stays app-only, cloud off or empty = nothing, App line words). Cloud vitest run = G4."
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Commits 04c5f5e00 + e59a84753 (fix to the What's new test id list). Cloud CI run 46582780614 on 0df03b8d7 (contains all three): check job green (mobile + dashboard unit tests, Phone-test scroll lint); database job green after one rerun (first try failed: runner port 54322 already in use, not code). 1 Dec 2026."
     },
     "G5_review": {
       "done": false,

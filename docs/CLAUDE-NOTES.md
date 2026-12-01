@@ -791,3 +791,5 @@ NEW ASKS from owner (1 Dec): (A) Admin app, Members section: people who joined t
 - STATE 1 Dec (later): CI for R-779 dashboard tests now green. Remaining red = 'Phone-test scroll lint' on apps/mobile/qa/brand-welcome.yaml:78 (woken by R-780); fixed with an in-view comment (pop-up does not scroll). Watch the next CI run; then G4 for R-779/780/781. Chat compacts at 20% now; after it, read these notes before saying we never discussed or he never approved something.
 
 - STATE 1 Dec 2026 10:56 (usage guard, weekly 96%): R-779/780/781 pushed; scroll-lint fix 0df03b8d7 pushed, CI for it running (watcher bvp6jtw8k). Next: when green, set G4 on R-779, R-780, R-781 with the run id. scrollable-screens.yaml "out of date" locally is a sparse-checkout artefact: never commit --write-screens from _wt_rv. No helpers.
+
+- STATE 1 Dec 2026: CI run 46582780614 green (db job rerun after runner port clash). G4 set on R-779, R-780, R-781. Next for all three: G5/G6 need a release (pictures, real phones). Nothing runs in the background.

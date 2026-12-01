@@ -56,8 +56,8 @@
       "evidence": "apps/mobile/test/shop/r780IconBlocked.test.ts, written from the G1 lines before the build. Failing run on the old code (1 Dec 2026, node 24 --experimental-transform-types, vitest stand-in, scratchpad r780run): ERR_MODULE_NOT_FOUND for '@/shop/pinAsked' (afterAsk and the blocked words did not exist). After the build, TZ=Asia/Kolkata: 6 passed, 0 failed (question shown, pinned with no question, blocked, wait 2-4 s, blocked words name the switch and the right retry button for the pop-up and for Settings, no banned words). Cloud vitest = G4."
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Commits c39e29b5a + 0df03b8d7 (scroll-lint in-view note for the pop-up button). Cloud CI run 46582780614 on 0df03b8d7 (contains all three): check job green (mobile + dashboard unit tests, Phone-test scroll lint); database job green after one rerun (first try failed: runner port 54322 already in use, not code). 1 Dec 2026."
     },
     "G5_review": {
       "done": false,

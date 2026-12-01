@@ -55,8 +55,8 @@
       "evidence": "apps/mobile/test/shop/r781OneGateQr.test.ts, written from the G1 lines before the build. Failing run on the old code (1 Dec 2026, node 24 local vitest stand-in): ERR_MODULE_NOT_FOUND (CHECK_IN_NOW, checkInNowPath, wantsCheckInNow did not exist). After the pure file: 2 passed, 0 failed (path for the same gym with go=1; only go=1 checks in at once, a plain poster link still waits for the tap). Screens wired after; cloud vitest = G4."
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Commit 5908db174. Cloud CI run 46582780614 on 0df03b8d7 (contains all three): check job green (mobile + dashboard unit tests, Phone-test scroll lint); database job green after one rerun (first try failed: runner port 54322 already in use, not code). 1 Dec 2026."
     },
     "G5_review": {
       "done": false,
