@@ -1,0 +1,74 @@
+{
+  "id": "R-779",
+  "framework": 3,
+  "title": "Admin app Members: people who joined only in the app show in All members with an 'Only in the app' tag, and every row says if the person is in the app",
+  "lane": "standard",
+  "family": "Two member lists never joined: roster and app joiners",
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "Owner web panel only; no phone app code",
+    "parity": "",
+    "real_iphone": [
+      "none: panel only"
+    ]
+  },
+  "findings": [],
+  "approved_by": "Owner, 1 Dec 2026: \"if there are people who have joined the app, but not the member, I want to show that under the status ... a tag, like no membership ... and then a column to show whether they are connected in the app or not. I want this built and ready today.\"",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/src/crm/ui/screens/Members.tsx",
+    "apps/dashboard/src/crm/shop/AppMembers.tsx",
+    "apps/dashboard/src/crm/shop/logic.ts",
+    "apps/dashboard/test/crm/appPresence.test.ts",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: the panel keeps two lists apart: the roster (Members.tsx RosterSection, from the CRM snapshot) and app joiners (shop/AppMembers.tsx, from owner_app_members, polled 60 s). Nothing joins them, so an app-only joiner is invisible in All members and a roster row cannot say if that person has the app. Searched git grep 'listAppMembers|rosterIdFor|AppMembersSection' in apps/dashboard: siblings = Members roster table (desktop), Members compact cards (phone), the Joined in the app tab, member page (not in scope: it already opens from the app tab). Guard: one pure join function splitAppMembers(appMembers, roster) used by both views, tested."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "[F] Sees (All members, phone and desktop): people who joined in the MettleUp app but are not on the list show at the TOP as rows with the status tag 'Only in the app' and the line 'Joined <time>'; a chip 'Only in the app (n)'. Tap = the add form filled with their name and number (as the app tab does); a person whose number is not confirmed opens the Joined in the app tab at them. Every list row has an 'App' column (desktop) / a small line (phone): 'In the app · seen <time>' or 'Not in the app'. Must NOT see: an app-only person counted as a member in '{n} members' or in Expired/Active counts; an app-only row under a status chip or a batch; a list member shown 'Not in the app' when the server linked them (rosterId) or the mobile matches; a crash or blank when the shop cloud is off (no rows added, column says nothing). No server or database change.",
+      "checks": {
+        "moment": "Desk or owner of Ram Fitness Club on the admin app phone, after a QR poster at the gate brings new app joiners; they want to see newcomers to sell a plan, and who already uses the app.",
+        "picture": "Before: Members All list (no app people). After: scratchpad r779 pictures."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
