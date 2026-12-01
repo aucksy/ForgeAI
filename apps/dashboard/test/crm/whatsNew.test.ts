@@ -133,6 +133,8 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
     // R-604: the bell's to-do list waits for 0098 and the deploy after it.
     // R-657 / R-658: their two lines wait for the next deploy (0106 goes live first).
     expect(ADMIN_NEWS_PENDING.map((e) => e.id)).toEqual([
+      // R-779: Members shows people who are only in the app.
+      'pending-app-only-members',
       'pending-new-member-messages',
       'pending-whatsapp-checking',
       'pending-number-is-not-identity',
