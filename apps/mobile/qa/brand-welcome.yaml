@@ -75,6 +75,7 @@ appId: com.mettleup.app
       visible: "Put .* on your home screen"
     commands:
       - assertVisible: "^Put ${BGYM} on your home screen$"
+      # in-view: the gym-icon pop-up (GymIconOffer) is a short sheet that does not scroll; its button sits under the title
       - assertVisible: "^Add to home screen$"
       - runFlow:
           file: sub-see.yaml

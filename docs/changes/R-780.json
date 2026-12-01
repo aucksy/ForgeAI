@@ -31,7 +31,8 @@
     "apps/mobile/src/shop/GymIconOffer.tsx",
     "apps/mobile/src/components/settings/GymSettings.tsx",
     "apps/mobile/test/shop/r780IconBlocked.test.ts",
-    "docs/changes/R-780.json"
+    "docs/changes/R-780.json",
+    "apps/mobile/qa/brand-welcome.yaml"
   ],
   "gates": {
     "G0_family": {
