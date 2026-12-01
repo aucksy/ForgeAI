@@ -70,11 +70,19 @@ appId: com.mettleup.app
 # Runs 46525622189 and 46534193202 ended red here with the failure picture at the top of the list (sub-find's last
 # scroll is up), so these two pictures show where the page really stood before the search.
 - takeScreenshot: rel-r750-13a-big-text-new-card-top
+# Run 46541862247: 13a and 13b (after a 20 s scroll for the line) showed the page at the same spot, the screen's middle
+# on the Bench Press weight boxes. Swipe on the left edge (the set numbers, no box) to tell a stuck page from a swipe
+# the boxes take, then look again.
+- swipe:
+    start: "6%, 75%"
+    end: "6%, 40%"
+    duration: 600
+- takeScreenshot: rel-r750-13b-big-text-after-edge-swipe
 - scrollUntilVisible:
     element: "^Your Overhead Press .*: .*"
     timeout: 20000
     optional: true
-- takeScreenshot: rel-r750-13b-big-text-after-line-scroll
+- takeScreenshot: rel-r750-13c-big-text-after-line-scroll
 - runFlow:
     file: sub-find.yaml
     env:
