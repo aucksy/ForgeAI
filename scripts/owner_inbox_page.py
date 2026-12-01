@@ -804,10 +804,12 @@ article.is-open { border-color: var(--line-strong); }
 .fixbar span { display: block; height: 100%; background: var(--done); }
 .fixpct { margin: 6px 0 10px; font-weight: 800; }
 .fixtab { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.fixtab th, .fixtab td { padding: 6px 4px; border-top: 1px solid var(--line); text-align: right; }
-.fixtab th[scope="row"], .fixtab thead th:first-child { text-align: left; }
+.fixtab { table-layout: fixed; }
+.fixtab th, .fixtab td { padding: 6px 2px; border-top: 1px solid var(--line); text-align: center; vertical-align: middle; }
+.fixtab th[scope="row"], .fixtab thead th:first-child { text-align: left; width: 34%; }
+.fx0 { display: inline-block; min-width: 44px; text-align: center; color: var(--muted); }
 .fixtab thead th { font-size: 0.85em; color: var(--muted); font-weight: 700; border-top: 0; }
-.fxn { min-width: 44px; min-height: 40px; padding: 0 6px; border: 0; background: none; color: var(--built); font: inherit; font-weight: 800; text-decoration: underline; cursor: pointer; }
+.fxn { min-width: 44px; min-height: 40px; padding: 0 6px; text-align: center; border: 0; background: none; color: var(--built); font: inherit; font-weight: 800; text-decoration: underline; cursor: pointer; }
 .fxh { margin: 14px 0 4px; }
 .fxlink { min-height: 44px; margin-top: 8px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--sunk); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
 .fxul { margin: 4px 0; padding-left: 18px; }
@@ -1855,22 +1857,15 @@ function fixStatusHtml() {
   const all = { fixed: fs.fam.fixed + fs.other.fixed, doing: fs.fam.doing + fs.other.doing,
     waiting: fs.fam.waiting + fs.other.waiting, todo: fs.fam.todo + fs.other.todo };
   const pct = (o) => (sum(o) ? Math.round((100 * o.fixed) / sum(o)) : 0);
-  const nb = (x, q) => (x ? '<button class="fxn" data-act="fxshow" data-q="' + q + '">' + n(x) + "</button>" : "0");
-  const row = (label, k) => '<tr><th scope="row">' + label + "</th><td>" + nb(fs.fam[k], "fam||" + k) + "</td><td>" + nb(fs.other[k], "oth||" + k) + "</td><td>" + nb(all[k], "all||" + k) + "</td></tr>";
+  const nb = (x, q) => (x ? '<button class="fxn" data-act="fxshow" data-q="' + q + '">' + n(x) + "</button>" : '<span class="fx0">0</span>');
   const cross = (title, dim, rows, src) => '<h4 class="fxh">' + title + '</h4><table class="fixtab"><thead><tr><th></th><th scope="col">Fixed</th><th scope="col">Being fixed</th><th scope="col">Waits for you</th><th scope="col">Not started</th></tr></thead><tbody>' +
     rows.map(([key, label]) => { const o = (src || {})[key] || { fixed: 0, doing: 0, waiting: 0, todo: 0 };
       return '<tr><th scope="row">' + label + "</th>" + ["fixed", "doing", "waiting", "todo"].map((k) => "<td>" + nb(o[k], dim + "|" + key + "|" + k) + "</td>").join("") + "</tr>"; }).join("") + "</tbody></table>";
-  const open = (o) => n(o.todo + o.doing + o.waiting) + " open (" + n(o.doing) + " being fixed, " + n(o.todo) + " not started" + (o.waiting ? ", " + n(o.waiting) + " waiting for you" : "") + ")";
   return '<section class="fixst"><h3>Overall fix status</h3>' +
     '<p class="hint">Counted on ' + esc(fs.made) + " from the fix list, at every tracker rebuild. The audit found " + n(fs.findings) +
     " problems. They share " + n(fs.families) + " causes. A problem group = one cause, so one fix clears many problems.</p>" +
     '<div class="fixbar" role="img" aria-label="' + pct(all) + ' percent fixed"><span style="width:' + pct(all) + '%"></span></div>' +
     '<p class="fixpct">' + pct(all) + "% fixed: " + n(all.fixed) + " of " + n(sum(all)) + "</p>" +
-    '<table class="fixtab"><thead><tr><th></th><th scope="col">Audit problem groups</th><th scope="col">Your finds and other work</th><th scope="col">All</th></tr></thead><tbody>' +
-    row("Fixed", "fixed") + row("Being fixed now", "doing") + row("Waiting for your answer", "waiting") + row("Not started", "todo") +
-    "</tbody></table>" +
-    '<p class="hint">Phone app: ' + open(fs.phone) + ". Watch: " + open(fs.watch) + ".</p>" +
-    '<p class="hint">Still open: ' + n(fs.s1) + " most dangerous groups (S1) and " + n(fs.s2) + " serious groups (S2).</p>" +
     (fs.surf ? cross("By part of the product", "p", FX_PARTS, fs.surf) + cross("By how serious", "v", FX_GRADES, fs.sev) +
       '<p class="hint">Tap any number to see that list. Fixed = built and tested. Members get it after your next release.</p>' +
       '<button class="fxlink" data-act="fxshow" data-q="">See the serious problems list</button>' : "") + "</section>";

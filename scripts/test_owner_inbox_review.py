@@ -170,6 +170,12 @@ class FixStatus(unittest.TestCase):
         js = html[html.index("function reviewHtml()"):html.index("function fxListHtml(")]
         self.assertLess(js.index("rvorder"), js.rindex("fxListHtml("))  # the list sits low on the page
         self.assertIn("esc(i.t ||", html)  # titles are escaped
+        # Owner, 1 Dec 2026: "we do not need the first table ... we have the same categories for the other two tables".
+        self.assertNotIn('<th scope="col">Audit problem groups</th>', html)
+        self.assertNotIn("Waiting for your answer", html)
+        # Owner, 1 Dec 2026: numbers must line up; a 0 sits in the same centred box as a tappable number.
+        self.assertIn('<span class="fx0">0</span>', html)
+        self.assertIn(".fixtab { table-layout: fixed; }", html)
 
     def test_missing_fix_list_does_not_break_the_page(self):
         empty = tempfile.mkdtemp()
