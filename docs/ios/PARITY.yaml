@@ -160,8 +160,19 @@ features:
     blocking: false
     covers:
       functions: [forge-phone.playUpdateCheck, forge-phone.playUpdateStart, forge-phone.playUpdateFinish,
-                  forge-phone.onPlayUpdate, forge-phone.installerPackage]
+                  forge-phone.onPlayUpdate, forge-phone.installerPackage, forge-phone.playUpdateQuietInstall]
       gradle: [com.google.android.play:app-update]
+
+  - id: gym-connect-onboarding
+    name: Gym code from the Play install, connect-gym screen and verify pop-up (R-782) [new]
+    android: done
+    ios: n-a
+    reason: On iPhone every feature is open (R-721, Apple 3.1.1), so there is nothing to connect for. The gym QR poster sends iPhone people to a coming-soon page; a gym code still arrives through the universal invite link. The connect-gym screen redirects and the verify pop-up never draws on iPhone.
+    blocking: false
+    covers:
+      functions: [forge-phone.installReferrer]
+      gradle: [com.android.installreferrer:installreferrer]
+      files: [src/app/connect-gym.tsx, src/shop/VerifyPromptHost.tsx]
 
   - id: member-plus-billing
     name: MettleUp Plus purchases (Google Play Billing; R-461, F56) [new]
