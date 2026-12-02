@@ -1,0 +1,67 @@
+{
+  "id": "R-806",
+  "framework": 3,
+  "title": "A member's own workout note is shown whole on the workout page and in the shared text, even when its first line repeats the workout's name; only imported workouts still leave that line out",
+  "lane": "standard",
+  "family": "B-43: the rule that hides a note line repeating the workout name, meant for imported workouts, runs on every workout and hides the member's own first line",
+  "sub_families": ["B-43"],
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "shared",
+    "why": "Shared TypeScript (tracker lib, one component, one share service); no Platform branch, sound, buzz, notification, permission, timer or background work.",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [
+    "FN-A8-phone-tracker-lib-2-02"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/tracker/lib/workoutText.ts",
+    "apps/mobile/src/tracker/components/WorkoutDetail.tsx (one line)",
+    "apps/mobile/src/tracker/services/shareText.ts (one line; SHARED WITH R-798, agree order before editing)",
+    "apps/mobile/test/tracker/todayPlan.test.ts (old shownNotes lines move out)",
+    "apps/mobile/test/tracker/r806NoteFirstLine.test.ts (new)",
+    "apps/mobile/qa/note-first-line.yaml (new) and its seed fixture under apps/mobile/qa/fixtures (new)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Finding FN-A8-phone-tracker-lib-2-02 read (findings.jsonl); B-43 in FAMILIES.json has 1 member and no sub_families of its own (master M24). git grep on origin/main 752ef5813 over apps/mobile/src, apps/dashboard/src, apps/hq, apps/mobile/android/wear for shownNotes, workoutNameKey, notes first-line split, workout .notes readers, workoutNotes(, source 'manual', liveStart. Cause: hevyImport.ts:442 and :1445, strongImport.ts:210 put the name as the note's first line; workoutText.ts:11-22 hides it for every workout. Siblings: S1 WorkoutDetail.tsx:38; S2 shareText.ts:188 (reached from session/[id].tsx:122, finish.tsx:379, FeedMenu.tsx:96); S3 todayPlan.test.ts:159-164 locks it in; S4 todayPlan.ts:102-103 workoutNameKey fallback (planState.ts:87, historyScope.ts:138/:223, activeWorkoutStore.ts:2412/:3162) and S5 routineMerge.ts:429 -> owner Q3 (R-796 later card C, R-803 owns routineMerge.ts). Not siblings (shown whole or never sent): edit screen activeWorkoutStore.ts:3245, history search historyFeed.ts:78, CSV export historyExport.ts:243/:254, backup pack.ts:163 and copyLocal.ts:458, dashboard trainerView.ts:8 and memberProgress.ts:9 (no notes), watch (no notes), share pictures, feed and History cards, Health Connect (no note). Import signal verified: importClockRepair.ts:8-16/:53 (whole-second start and end, source manual); liveStart activeWorkoutStore.ts:1993 used by live start, past log :3309 and edited start :3298; sessionTiming.ts:53 keeps milliseconds on a day move. R-796 read: it parks old imports' name-in-notes as its later card C and keeps plan matching by name (3c); no overlap with S1-S3. Other cards on these files: only R-798 (shareText.ts). Table: docs/designs/R-806.md section 2."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-806.md written 2 Dec 2026 (Standard lane, short): section 0 moment and text mock, family table S1-S5, Sees / Must NOT see, [F] questions M1-M25 answered, lens sweep, copies of data (none), pre-mortem, runs owed, tests T1-T8 plus a Maestro flow, iPhone section (shared, no real-iPhone items), plan and file boundary. 4 owner questions on waiting_for, each with My view.",
+      "checks": {
+        "moment": "A member opens a past workout from History, at home or between sets, to read what they wrote last time: one glance, 5-10 seconds, often one-handed. Second moment: tapping Share on that workout to paste it into an AI chat without re-reading it.",
+        "picture": "docs/designs/R-806.md section 0 (text mock of the workout page note block, today vs after, member note and imported note); real before/after pictures owed at G5",
+        "leader": "n/a: does not touch workout_flow (no workout step changes; only which lines of a stored note are shown)"
+      }
+    },
+    "G2_goldfish": {"done": false, "evidence": ""},
+    "G3_tests_first": {"done": false, "evidence": ""},
+    "G4_build": {"done": false, "evidence": ""},
+    "G5_review": {"done": false, "evidence": ""},
+    "G6_proven": {"done": false, "evidence": ""},
+    "G7_delivered": {"done": false, "evidence": ""}
+  },
+  "gate_log": [
+    {"time": "2026-12-02", "gate": "G0", "A": 3, "B": 0, "C": 2, "note": "S1-S3 in; C: S4/S5 name-from-note plan matching goes to R-796's later card C (numbers, other screens, R-803 owns routineMerge.ts)"},
+    {"time": "2026-12-02", "gate": "G1", "A": 0, "B": 0, "C": 0}
+  ],
+  "escapes": [],
+  "waiting_for": [
+    "Q1: Tell an imported workout from a member's own by the signal the clock repair already trusts (start and end on a whole second), instead of adding a new stored mark. My view: yes. No database change, and every way a member makes a workout already avoids a whole second.",
+    "Q2: An imported workout whose start time the member later edits counts as their own from then on, so its repeated name line shows again in the note. My view: accept. The worst case is one extra line the member can delete on the edit screen.",
+    "Q3: The matching rule that takes an unnamed workout's note first line as its name (Today's Up next, plan done marks, same-routine history) is left to R-796's planned later card about old imports. My view: yes. It changes plan numbers on other screens and R-796 owns workout-name rules, so doing it here would clash.",
+    "Q4: Leave the importer as it is (new imports still store the name as the note's first line). My view: yes for now. Changing it changes stored data and moves this to the Full lane, while the display rule already handles it; revisit with that same later card."
+  ]
+}
