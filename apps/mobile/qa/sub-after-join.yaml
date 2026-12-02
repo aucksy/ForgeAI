@@ -36,6 +36,20 @@ appId: com.mettleup.app
       - extendedWaitUntil:
           notVisible: "Put .* on your home screen"
           timeout: 10000
+# R-782 (2 Dec 2026, run 46834962675 INV-a): on Android a join now offers "Verify your gym membership" (a sheet
+# over the Workout tab; it waits for the icon pop-up). It covers the tab, so "Later" closes it.
+- extendedWaitUntil:
+    visible: "^Verify your gym membership$"
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      visible: "^Verify your gym membership$"
+    commands:
+      - tapOn: "^Later$"
+      - extendedWaitUntil:
+          notVisible: "^Verify your gym membership$"
+          timeout: 10000
 # 0.79.0 round (16 Nov 2026, run 43765513595 part INV-e): "^Workout$" index 0 is the Workout PAGE TITLE at the top,
 # not the tab. A gym message that arrives right after the join shows its heads-up banner over that title, so the tap
 # opened the notification (R-583: it now opens the gym's Messages page, as it should) and the check below failed.
