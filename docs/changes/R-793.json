@@ -1,0 +1,133 @@
+{
+  "id": "R-793",
+  "framework": 3,
+  "title": "Members who turned on \"Include photos in my backup\" can find the switch again and turn it off; every privacy switch can be reached from Settings",
+  "lane": "full",
+  "lane_why": "Privacy and an S2 problem (a written privacy-notice promise is broken), so Full by the skill's rules. The fix itself is small (re-showing an existing switch from one page), but it adds member-facing words, touches two screens (Backup and restore, Photos) and a second slice touches the gym sharing page, so it is not honestly Standard.",
+  "split_from": "R-632 (lists A-26 in sub_families; that card is busy with other slices and is not edited here). This card owns only A-26.",
+  "family": "A-26: a switch that sends or keeps personal data lives on a page no Settings row links to (or links only sometimes), so a member who turned it on cannot turn it off.",
+  "sub_families": [
+    "A-26"
+  ],
+  "touches": [
+    "screen",
+    "words",
+    "links"
+  ],
+  "iphone": {
+    "machine_tag": "check",
+    "tag": "check",
+    "why": "Shared screens, but photo backup is about Android's backup and photos/files; the fix queue already marks A-26 'check' (photo). The new row is Android only; iPhone must prove it does not show.",
+    "parity": "Photo backup is not offered on iPhone (question 2); a later card checks what iCloud backup carries.",
+    "real_iphone": []
+  },
+  "findings": [
+    "A-26 (FIX-PLAN.json; 1 finding, S2, files _layout.tsx, photos/index.tsx, BackupCard.tsx, PhotoBackupCard.tsx)"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/_wt_R-793",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/app/settings/backup.tsx",
+    "apps/mobile/src/app/settings/phone-backup.tsx",
+    "apps/mobile/src/app/photos/index.tsx",
+    "apps/mobile/src/components/settings/BackupCard.tsx",
+    "apps/mobile/src/components/settings/privacySwitches.ts",
+    "apps/mobile/test/settings/r793PrivacyReach.test.ts",
+    "apps/mobile/qa/backup-m-photos.yaml",
+    "apps/mobile/qa/backup-m-photos-check.yaml",
+    "apps/mobile/src/components/settings/GymSettings.tsx",
+    "apps/mobile/src/app/settings/gym-sees.tsx",
+    "apps/mobile/test/settings/r793GymSharingReach.test.ts",
+    "docs/changes/R-793.json",
+    "docs/designs/R-793.md"
+  ],
+  "later_slices": [
+    "2 gym sharing: 'What my gym can see' and its switches (name on board, share with mates, machines, share with trainers) are hidden until the gym's server answers in this app session; show the row whenever joined and any switch that is ON from the stored choice (question 4)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: R-320 (commit c2017a9e5, 4 Nov 2026) moved PhoneBackupCard (with PhotoBackupCard) to /settings/phone-backup, which no row links to; QA reached it only by deep link (qa/backup-m-photos.yaml:98, backup-m-photos-check.yaml:61), so no run noticed. The setting still runs at every start (_layout.tsx photoBackupAtStart) and a backup-file restore can turn it on (backupSettings.ts photo_backup_on). Searched all 17 files with ToggleRow or <Switch in apps/mobile/src, every row in settingsLines.ts settingsGroups for Android/iPhone, joined/not, coach on/off, and incoming links to every src/app/settings page. Siblings: photo backup (unreachable, slice 1); gym sharing switches on gym-sees (row shown only when useBoardLive, trainer switch only when the server answered: partly unreachable offline, slice 2). Checked and not siblings: MettleUp account (sign out on Backup page), feedback button and watch log (Help and feedback), Health Connect sleep (Health apps, Android, needs HC), AI coach notes/voice (hidden with FEATURES.coach and coachNote.ts also refuses network when the coach is off), gym messages/reminders (local notifications, no data leaves), crash reports (no switch, no personal data; different question, not in this card). Table: docs/designs/R-793.md section 2."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-793.md: problem, family table, Sees / Must NOT see (both slices), [F] answers, 4 (HIM) questions with My view, lens sweep, promises (privacy.html EN 59/306/337, HI 409/631 'Turning it off deletes those copies' broken today, true after), copies, pre-mortem, tests, plan, file boundary.",
+      "checks": {
+        "moment": "A member at home, not mid-workout, in Settings -> Backup and restore, reading calmly 10-30 seconds, usually before changing phones or after a privacy worry.",
+        "picture": "Text mock of the Backup and restore page in docs/designs/R-793.md section 3; real pictures at G5.",
+        "leader": "n/a: workout_flow not touched",
+        "iphone": "Group O: tag check; the row is Android only and must not show on iPhone; no permission, purchase, link scheme or account change; no Apple review rule touched. iPhone photo backup meaning unknown (iCloud), asked as question 2."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "n/a: no numbers",
+        "item_kinds": "n/a: not watch",
+        "platform_sides": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "design_match": "n/a: no board",
+        "words": "",
+        "iphone_pictures": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "n/a: no links shared",
+        "paired": "n/a: not watch"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-02",
+      "gate": "G0",
+      "A": 2,
+      "B": 0,
+      "C": 1,
+      "note": "A: photo backup unreachable; gym sharing switches hidden offline. C: crash reports have no switch (different question)."
+    },
+    {
+      "time": "2026-12-02",
+      "gate": "G1",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    }
+  ],
+  "escapes": [],
+  "waiting_for": "Owner answers (asked 2 Dec 2026): 1) where the photo-backup off switch goes: A row on Backup and restore only while it is on + 'Change' on the Photos page / B always on Android / C retire the feature (my view: A); 2) keep it hidden on iPhone (my view: yes); 3) the row's words 'This phone's photo backup' / 'On: your newest photos are in your phone's Google backup.' (my view: yes); 4) slice 2: show gym sharing switches that are ON even offline (my view: yes). Then G2 goldfish, G3 tests first."
+}
