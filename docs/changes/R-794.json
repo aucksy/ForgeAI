@@ -23,7 +23,8 @@
   "waiting_for": [
     "Q1 How the gym hears: A = amber bell notice + Dues row line (needs one new Supabase function applied live, your yes) or B = Dues row line only, no live database change. My view: A.",
     "Q2 Money not in the bank: A = desk 'Not in my bank' button that tells the member, or B = no new button now, the desk talks to the member. My view: B for now.",
-    "Q3 Approve the new member words in docs/designs/R-794.md section 3 ('I have paid'; 'You told the gym you paid on 2 Dec. They will check their bank, then save your receipt.'; the shop line). My view: approve."
+    "Q3 Approve the new member and admin words in docs/designs/R-794.md section 3 ('I have paid'; 'You told the gym you paid on 2 Dec. They will check their bank, then save your receipt.'; the shop, refusal, closed and bell lines). My view: approve.",
+    "Q4 Approve the four promise wording changes in docs/designs/R-794.md section 10 (privacy notice test-mode lines, payment record deletion via a separate card, what Cloudflare keeps, the I-have-paid line in what goes to the gym). My view: approve all four."
   ],
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
@@ -33,14 +34,30 @@
     "apps/mobile/src/shop/memberPayApi.ts",
     "apps/mobile/src/shop/PayPanel.tsx",
     "apps/mobile/src/shop/gym.ts",
+    "apps/mobile/src/shop/OrdersScreen.tsx",
     "apps/mobile/test/shop/r794SaidPaid.test.ts",
+    "apps/mobile/qa/uat-rel-f79-pay.yaml",
     "deploy/panel/pay.js",
+    "deploy/panel/paySwitches.js",
+    "deploy/panel/migrations/0018_pay_said_told.sql",
+    "deploy/panel/wrangler.jsonc",
     "deploy/panel/paySaid.test.mjs",
     "deploy/hq/payFeed.js",
+    "deploy/hq/worker.js",
     "deploy/hq/payFeed.test.mjs",
-    "supabase/migrations/<next>_member_said_alerts.sql",
-    "supabase/tests/<next>_member_said_alerts.sql",
+    "supabase/migrations/0126_member_said_alerts.sql",
+    "supabase/tests/0126_member_said_alerts.sql",
+    "apps/dashboard/src/crm/pay/payApi.ts",
+    "apps/dashboard/src/crm/pay/useDeskPay.ts",
+    "apps/dashboard/src/crm/pay/useSaidPaid.ts",
     "apps/dashboard/src/crm/pay/CollectOnline.tsx",
+    "apps/dashboard/src/crm/ui/forms/CollectPaymentSheet.tsx",
+    "apps/dashboard/src/crm/shop/ShopScreen.tsx",
+    "apps/dashboard/src/crm/ui/screens/Money.tsx",
+    "apps/dashboard/src/crm/logic/gymAlerts.ts",
+    "apps/dashboard/src/crm/logic/alertHandled.ts",
+    "apps/dashboard/src/crm/logic/alertInbox.ts",
+    "apps/dashboard/src/crm/logic/bellGroups.ts",
     "apps/dashboard/src/crm/lang/hinglish.ts",
     "apps/dashboard/test/crm/r794SaidPaid.test.ts",
     "docs/legal/data-flows.json"
@@ -52,17 +69,49 @@
     },
     "G1_design": {
       "done": true,
-      "evidence": "docs/designs/R-794.md (Sees / Must NOT see per role, money: none moves through us, PAY_LIVE untouched and off, 3 owner questions with My view)."
+      "evidence": "docs/designs/R-794.md (Sees / Must NOT see per role, money: none moves through us, PAY_LIVE untouched and off, 3 owner questions with My view). Moment and picture: note section 0, docs/designs/R-794-mock.svg.",
+      "checks": {
+        "moment": "Member just paid ₹1,500 by UPI at home or in the car park, wants proof the gym knows before walking in; front desk in the evening rush gives each Dues row about 5 seconds (design note section 0).",
+        "picture": "docs/designs/R-794-mock.svg: mock of member before and after the tap, the gym's bell/Today notice, Dues row and Collect sheet; every change in a red dashed box.",
+        "leader": "n/a: does not touch workout_flow"
+      }
     },
-    "G2_goldfish": {"done": false, "evidence": ""},
-    "G3_tests_first": {"done": false, "evidence": ""},
-    "G4_build": {"done": false, "evidence": ""},
-    "G5_review": {"done": false, "evidence": ""},
-    "G6_proven": {"done": false, "evidence": ""},
-    "G7_delivered": {"done": false, "evidence": ""}
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "G2 round 1 (2 Dec 2026): 3 fresh reviewers, 43 findings, 41 real and fixed in docs/designs/R-794.md (desk save now closes a said-paid request as Paid, a new amount leaves it open, own alert kind said_paid, desk route /api/pay/said, SAY_PAID switch, told-at feed, promise words for the owner in section 10), 1 not real (data-flows.json is on main), 1 confirmed. Findings: g2_R-794_critic.md, g2_R-794_promises.md, g2_R-794_newcomer.md (session scratchpad)."
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
   },
   "gate_log": [
-    {"at": "2026-12-02", "gate": "G0+G1", "note": "design written; waiting for owner answers before G2"}
+    {
+      "at": "2026-12-02",
+      "gate": "G0+G1",
+      "note": "design written; waiting for owner answers before G2"
+    },
+    {
+      "at": "2026-12-02",
+      "gate": "G2",
+      "note": "three reviewers; note revised, cost recounted as L; still waiting for owner answers"
+    }
   ],
   "escapes": []
 }

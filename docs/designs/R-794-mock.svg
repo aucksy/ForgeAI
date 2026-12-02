@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1480" height="640" viewBox="0 0 1480 640" font-family="Arial, sans-serif">
+  <!-- R-794 mock (2 Dec 2026). Red dashed boxes = what this card changes. Words are the note's section 3 words. -->
+  <rect width="1480" height="640" fill="#f4f4f4"/>
+
+  <!-- 1 Member, before the tap -->
+  <text x="30" y="34" font-size="17" font-weight="bold">1. Member: My membership, before</text>
+  <rect x="30" y="48" width="330" height="560" rx="18" fill="#fff" stroke="#999"/>
+  <text x="50" y="84" font-size="15" font-weight="bold">Monthly plan</text>
+  <text x="340" y="84" font-size="15" text-anchor="end">₹1,500 due</text>
+  <rect x="125" y="104" width="140" height="140" fill="#222"/><text x="195" y="180" fill="#fff" font-size="14" text-anchor="middle">UPI QR</text>
+  <rect x="50" y="262" width="290" height="44" rx="10" fill="#FF7A3B"/><text x="195" y="290" fill="#fff" font-size="15" text-anchor="middle">Pay by UPI app</text>
+  <text x="195" y="330" font-size="13" fill="#555" text-anchor="middle">UPI ID: gym@upi</text>
+  <text x="195" y="362" font-size="13" fill="#333" text-anchor="middle">After you pay, the gym saves your receipt.</text>
+  <rect x="50" y="384" width="290" height="44" rx="10" fill="#fff" stroke="#FF7A3B" stroke-width="2"/><text x="195" y="412" fill="#AD420D" font-size="15" text-anchor="middle">I have paid</text>
+  <rect x="44" y="378" width="302" height="56" fill="none" stroke="#e33" stroke-width="3" stroke-dasharray="6 4"/>
+  <text x="50" y="460" font-size="12" fill="#e33">NEW: second button, under the receipt line</text>
+
+  <!-- 2 Member, after the tap -->
+  <text x="390" y="34" font-size="17" font-weight="bold">2. Member: after "I have paid"</text>
+  <rect x="390" y="48" width="330" height="560" rx="18" fill="#fff" stroke="#999"/>
+  <text x="410" y="84" font-size="15" font-weight="bold">Monthly plan</text>
+  <text x="700" y="84" font-size="15" text-anchor="end">₹1,500 due</text>
+  <text x="410" y="130" font-size="13" fill="#333">You told the gym you paid on 2 Dec.</text>
+  <text x="410" y="150" font-size="13" fill="#333">They will check their bank, then save</text>
+  <text x="410" y="170" font-size="13" fill="#333">your receipt.</text>
+  <rect x="402" y="108" width="306" height="74" fill="none" stroke="#e33" stroke-width="3" stroke-dasharray="6 4"/>
+  <text x="410" y="210" font-size="12" fill="#e33">CHANGED: QR, "Pay by UPI app", UPI ID and</text>
+  <text x="410" y="226" font-size="12" fill="#e33">the button go, so nobody pays twice.</text>
+  <text x="410" y="242" font-size="12" fill="#e33">Not "Paid", no receipt, no green.</text>
+  <line x1="400" y1="270" x2="710" y2="270" stroke="#ddd"/>
+  <text x="410" y="300" font-size="13" font-weight="bold">If the gym closes it instead:</text>
+  <text x="410" y="324" font-size="13" fill="#333">The gym closed this payment. If you</text>
+  <text x="410" y="344" font-size="13" fill="#333">paid, show the desk your UPI payment.</text>
+  <rect x="402" y="282" width="306" height="72" fill="none" stroke="#e33" stroke-width="3" stroke-dasharray="6 4"/>
+  <text x="410" y="390" font-size="13" font-weight="bold">When the desk saves it:</text>
+  <text x="410" y="414" font-size="13" fill="#1a7f37">Paid ₹1,500. Thank you! Your receipt</text>
+  <text x="410" y="434" font-size="13" fill="#1a7f37">is saved. (existing words)</text>
+
+  <!-- 3 Admin bell / Today -->
+  <text x="750" y="34" font-size="17" font-weight="bold">3. Gym: bell and Today</text>
+  <rect x="750" y="48" width="330" height="560" rx="18" fill="#fff" stroke="#999"/>
+  <text x="770" y="84" font-size="15" font-weight="bold">Today</text>
+  <rect x="766" y="104" width="298" height="98" rx="10" fill="#FFF4E0" stroke="#E0A030"/>
+  <text x="782" y="128" font-size="13" font-weight="bold" fill="#8a5a00">⏱ Payment</text>
+  <text x="782" y="150" font-size="12" fill="#333">Asha says they paid by UPI for Monthly</text>
+  <text x="782" y="168" font-size="12" fill="#333">plan. Check your bank, then save it on</text>
+  <text x="782" y="186" font-size="12" fill="#333">their Dues row.</text>
+  <rect x="760" y="98" width="310" height="110" fill="none" stroke="#e33" stroke-width="3" stroke-dasharray="6 4"/>
+  <text x="770" y="236" font-size="12" fill="#e33">NEW: amber "to check" notice. Stays on Today</text>
+  <text x="770" y="252" font-size="12" fill="#e33">until saved or closed. Tap = Dues, sheet open.</text>
+  <rect x="766" y="276" width="298" height="60" rx="10" fill="#fff" stroke="#ccc"/>
+  <text x="782" y="302" font-size="12" fill="#555">Ravi paid online for Monthly plan.</text>
+  <text x="782" y="320" font-size="11" fill="#888">(existing "paid online" notice, unchanged)</text>
+
+  <!-- 4 Admin Dues row and Collect sheet -->
+  <text x="1110" y="34" font-size="17" font-weight="bold">4. Gym: Dues row, Collect sheet</text>
+  <rect x="1110" y="48" width="340" height="560" rx="18" fill="#fff" stroke="#999"/>
+  <text x="1130" y="84" font-size="15" font-weight="bold">Dues</text>
+  <rect x="1126" y="100" width="308" height="86" rx="8" fill="#fff" stroke="#ddd"/>
+  <text x="1140" y="124" font-size="14" font-weight="bold">Asha</text><text x="1420" y="124" font-size="14" text-anchor="end">₹1,500</text>
+  <text x="1140" y="144" font-size="12" fill="#666">Monthly plan · due for 3 days</text>
+  <text x="1140" y="168" font-size="12" fill="#8a5a00">Says paid by UPI on 2 Dec. Check your bank.</text>
+  <rect x="1134" y="154" width="294" height="22" fill="none" stroke="#e33" stroke-width="3" stroke-dasharray="6 4"/>
+  <text x="1130" y="222" font-size="15" font-weight="bold">Collect payment (sheet)</text>
+  <text x="1130" y="248" font-size="12" fill="#8a5a00">Says paid by UPI on 2 Dec. Check your bank.</text>
+  <rect x="1124" y="234" width="306" height="22" fill="none" stroke="#e33" stroke-width="3" stroke-dasharray="6 4"/>
+  <text x="1130" y="280" font-size="13">Paid by: UPI</text>
+  <rect x="1130" y="300" width="300" height="44" rx="10" fill="#FF7A3B"/><text x="1280" y="328" fill="#fff" font-size="15" text-anchor="middle">Save payment</text>
+  <text x="1130" y="368" font-size="11" fill="#888">"Save payment" is the existing button; nothing new to learn.</text>
+  <text x="1130" y="400" font-size="12" fill="#e33">NEW, only when the save could not reach</text>
+  <text x="1130" y="416" font-size="12" fill="#e33">the server:</text>
+  <rect x="1130" y="428" width="300" height="40" rx="10" fill="#fff" stroke="#FF7A3B"/><text x="1280" y="453" fill="#AD420D" font-size="13" text-anchor="middle">Tell their app it is saved</text>
+</svg>
