@@ -79,7 +79,9 @@
     "apps/mobile/qa/sub-join-gym.yaml",
     "apps/mobile/qa/uat-rel-f203-phone-sign-in.yaml",
     "apps/mobile/qa/uat-rel-f239-a-join.yaml",
-    "apps/mobile/qa/uat-rel-r630-a-join-box.yaml"
+    "apps/mobile/qa/uat-rel-r630-a-join-box.yaml",
+    "apps/dashboard/test/crm/r782Poster.test.ts",
+    "docs/ios/PARITY.yaml"
   ],
   "gates": {
     "G0_family": {

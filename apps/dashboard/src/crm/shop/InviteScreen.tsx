@@ -304,15 +304,18 @@ function InviteBody({ ownerKey, gymName, joinCode }: { ownerKey: string; gymName
 export interface PosterWords {
   lead: string;
   steps: readonly string[];
+  /** R-782: short reasons to scan, drawn under the lead with a tick. Only the gym's main poster has them. */
+  perks?: readonly string[];
   codeLine: (code: string) => string;
   /** The downloaded picture's name, before the code ("invite-poster" → invite-poster-RAMS01.png). */
   file: string;
 }
 
 export const POSTER: PosterWords = {
-  lead: 'Join our gym in the MettleUp app',
+  lead: "Our gym's free workout app, powered by MettleUp",
+  perks: ['Free: track every workout', 'Check in with your phone', 'Send feedback to the gym'],
   steps: ['Scan with your phone camera', 'Get the MettleUp app', 'Tap Join'],
-  codeLine: (code: string) => `Or type gym code ${code} in the app's Shop tab`,
+  codeLine: (code: string) => `Or type gym code ${code} in the MettleUp app`,
   file: 'invite-poster',
 };
 
@@ -370,6 +373,13 @@ export function Poster({
       )}
       <div style={{ fontFamily: "'Sora', system-ui, sans-serif", fontWeight: 800, fontSize: print ? '13mm' : 22, lineHeight: 1.15 }}>{gymName}</div>
       <div style={{ fontWeight: 700, fontSize: print ? '7mm' : 14, marginTop: u(8) }}>{words.lead}</div>
+      {(words.perks ?? []).length > 0 && (
+        <ul data-testid="poster-perks" style={{ listStyle: 'none', padding: 0, margin: `${u(8)} 0 0`, fontWeight: 600, fontSize: print ? '5.5mm' : 12 }}>
+          {(words.perks ?? []).map((p) => (
+            <li key={p}>✓ {p}</li>
+          ))}
+        </ul>
+      )}
       <div style={{ display: 'flex', justifyContent: 'center', margin: `${u(14)} 0` }}>
         <QrSvg text={link} px={print ? '95mm' : '72%'} label={`QR code for ${link}`} />
       </div>
@@ -421,61 +431,30 @@ export function PrintSheet({
   );
 }
 
+/** The A4 picture's fixed sizes (1240 × 1754 px, 150 dpi). The QR shrinks between qrMin and qrMax to fit. */
+export const POSTER_PX = { width: 1240, height: 1754, bottom: 60, qrMax: 760, qrMin: 320 } as const;
+
+/**
+ * R-782: the QR box that lets every line fit. `rest` = the height of everything on the picture except the QR.
+ * qrMin (320 px = 54 mm) still scans from about half a metre. PURE.
+ */
+export function qrBoxFor(rest: number): number {
+  const room = POSTER_PX.height - POSTER_PX.bottom - rest;
+  return Math.max(POSTER_PX.qrMin, Math.min(POSTER_PX.qrMax, Math.floor(room)));
+}
+
 /** The poster drawn as an A4 picture (1240 × 1754, 150 dpi) and saved. False when the browser refused. */
 export async function downloadPoster(words: PosterWords, gymName: string, joinCode: string, link: string, brand: GymBrand | null): Promise<boolean> {
   try {
-    const W = 1240;
-    const H = 1754;
-    const cv = document.createElement('canvas');
-    cv.width = W;
-    cv.height = H;
-    const g = cv.getContext('2d');
-    if (!g) return false;
-    g.fillStyle = '#FFFFFF';
-    g.fillRect(0, 0, W, H);
-    g.textAlign = 'center';
-    g.textBaseline = 'alphabetic';
-    let y = 120;
-
-    if (brand?.logoUrl) {
-      const img = await loadImage(brand.logoUrl);
-      if (img) {
-        const h = 150;
-        const w = Math.min(560, (img.naturalWidth / img.naturalHeight) * h);
-        g.fillStyle = brand.bg ?? '#111111';
-        roundRect(g, (W - w) / 2 - 24, y - 24, w + 48, h + 48, 24);
-        g.drawImage(img, (W - w) / 2, y, w, h);
-        y += h + 110;
-      }
-    }
-
-    g.fillStyle = '#111111';
-    y = wrapText(g, gymName, W / 2, y, W - 160, 84, '800 76px Sora, system-ui, sans-serif');
-    y = wrapText(g, words.lead, W / 2, y + 30, W - 160, 52, '700 44px Manrope, system-ui, sans-serif');
-
-    const qr = qrcode(0, 'M');
-    qr.addData(link);
-    qr.make();
-    const n = qr.getModuleCount();
-    const box = 760;
-    const cell = Math.floor(box / (n + 8));
-    const side = cell * (n + 8);
-    const qx = Math.round((W - side) / 2);
-    const qy = y + 20;
-    g.fillStyle = '#000000';
-    for (let r = 0; r < n; r++) {
-      for (let c = 0; c < n; c++) if (qr.isDark(r, c)) g.fillRect(qx + (c + 4) * cell, qy + (r + 4) * cell, cell, cell);
-    }
-    y = qy + side + 70;
-
-    g.fillStyle = '#111111';
-    words.steps.forEach((s, i) => {
-      y = wrapText(g, `${i + 1}. ${s}`, W / 2, y, W - 160, 50, '700 40px Manrope, system-ui, sans-serif');
-    });
-    g.fillStyle = '#111111';
-    y = wrapText(g, words.codeLine(joinCode), W / 2, y + 40, W - 160, 44, '400 34px Manrope, system-ui, sans-serif');
-    g.fillStyle = '#555555';
-    y = wrapText(g, link.replace(/^https:\/\//, ''), W / 2, y + 20, W - 160, 40, '500 30px "Space Grotesk", monospace');
+    const W = POSTER_PX.width;
+    const H = POSTER_PX.height;
+    const logo = brand?.logoUrl ? await loadImage(brand.logoUrl) : null;
+    // Measure once with the biggest QR, then draw for real with the QR that lets the last line fit.
+    const probe = paintPoster(words, gymName, joinCode, link, brand, logo, POSTER_PX.qrMax);
+    if (!probe) return false;
+    const drawn = paintPoster(words, gymName, joinCode, link, brand, logo, qrBoxFor(probe.y - probe.side));
+    if (!drawn) return false;
+    const { cv, y } = drawn;
 
     // Centre the poster on the page: the space left under it is shared above and below.
     const out = document.createElement('canvas');
@@ -485,7 +464,7 @@ export async function downloadPoster(words: PosterWords, gymName: string, joinCo
     if (!o) return false;
     o.fillStyle = '#FFFFFF';
     o.fillRect(0, 0, W, H);
-    o.drawImage(cv, 0, Math.max(0, Math.round((H - y - 60) / 2)));
+    o.drawImage(cv, 0, Math.max(0, Math.round((H - y - POSTER_PX.bottom) / 2)));
     const url = out.toDataURL('image/png');
     const a = document.createElement('a');
     a.href = url;
@@ -494,9 +473,75 @@ export async function downloadPoster(words: PosterWords, gymName: string, joinCo
     a.click();
     a.remove();
     return true;
-  } catch {
+  } catch (e) {
+    console.warn('poster picture failed', e);
     return false;
   }
+}
+
+/** Draws the poster on a fresh canvas with a QR box of `box` px. Returns the canvas, the y below the last line and
+ * the QR's real side; null when the browser gives no canvas. */
+function paintPoster(
+  words: PosterWords,
+  gymName: string,
+  joinCode: string,
+  link: string,
+  brand: GymBrand | null,
+  img: HTMLImageElement | null,
+  box: number,
+): { cv: HTMLCanvasElement; y: number; side: number } | null {
+  const W = POSTER_PX.width;
+  const H = POSTER_PX.height;
+  const cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  const g = cv.getContext('2d');
+  if (!g) return null;
+  g.fillStyle = '#FFFFFF';
+  g.fillRect(0, 0, W, H);
+  g.textAlign = 'center';
+  g.textBaseline = 'alphabetic';
+  let y = 120;
+
+  if (brand?.logoUrl && img) {
+    const h = 150;
+    const w = Math.min(560, (img.naturalWidth / img.naturalHeight) * h);
+    g.fillStyle = brand.bg ?? '#111111';
+    roundRect(g, (W - w) / 2 - 24, y - 24, w + 48, h + 48, 24);
+    g.drawImage(img, (W - w) / 2, y, w, h);
+    y += h + 110;
+  }
+
+  g.fillStyle = '#111111';
+  y = wrapText(g, gymName, W / 2, y, W - 160, 84, '800 76px Sora, system-ui, sans-serif');
+  y = wrapText(g, words.lead, W / 2, y + 30, W - 160, 52, '700 44px Manrope, system-ui, sans-serif');
+  (words.perks ?? []).forEach((p, i) => {
+    y = wrapText(g, `✓ ${p}`, W / 2, y + (i === 0 ? 30 : 0), W - 160, 46, '600 36px Manrope, system-ui, sans-serif');
+  });
+
+  const qr = qrcode(0, 'M');
+  qr.addData(link);
+  qr.make();
+  const n = qr.getModuleCount();
+  const cell = Math.floor(box / (n + 8));
+  const side = cell * (n + 8);
+  const qx = Math.round((W - side) / 2);
+  const qy = y + 20;
+  g.fillStyle = '#000000';
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) if (qr.isDark(r, c)) g.fillRect(qx + (c + 4) * cell, qy + (r + 4) * cell, cell, cell);
+  }
+  y = qy + side + 70;
+
+  g.fillStyle = '#111111';
+  words.steps.forEach((s, i) => {
+    y = wrapText(g, `${i + 1}. ${s}`, W / 2, y, W - 160, 50, '700 40px Manrope, system-ui, sans-serif');
+  });
+  g.fillStyle = '#111111';
+  y = wrapText(g, words.codeLine(joinCode), W / 2, y + 40, W - 160, 44, '400 34px Manrope, system-ui, sans-serif');
+  g.fillStyle = '#555555';
+  y = wrapText(g, link.replace(/^https:\/\//, ''), W / 2, y + 20, W - 160, 40, '500 30px "Space Grotesk", monospace');
+  return { cv, y, side };
 }
 
 /** The logo for the picture; null when it cannot be drawn (it must allow other sites to read it). */
