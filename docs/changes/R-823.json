@@ -36,16 +36,22 @@
   "file_boundary": [
     "supabase/migrations/0126_workout_photo_storage.sql",
     "supabase/tests/workout_photos.test.sql",
+    "deploy/hq/worker.js",
+    "deploy/hq/wrangler.jsonc",
+    "deploy/hq/photoStorage.js",
+    "deploy/hq/photoStorage.test.mjs",
     "apps/mobile/src/tracker/db/workoutPhotoRepo.ts",
     "apps/mobile/src/tracker/services/workoutPhotos.ts",
     "apps/mobile/src/tracker/services/workoutPhotoUpload.ts",
+    "apps/mobile/src/tracker/services/workoutDelete.ts",
     "apps/mobile/src/tracker/components/WorkoutPhotos.tsx",
-    "apps/mobile/src/app/workout/finish.tsx",
+    "apps/mobile/src/app/session/finish.tsx",
     "apps/mobile/src/app/session/[id].tsx",
     "apps/mobile/src/app/session/active.tsx",
     "apps/mobile/src/tracker/services/profileService.ts",
     "apps/mobile/src/cloud/copyApi.ts",
     "apps/mobile/src/cloud/account.ts",
+    "apps/mobile/src/cloud/under18Job.ts",
     "apps/mobile/src/cloud/backupWords.ts",
     "apps/mobile/src/cloud/drive.ts",
     "apps/mobile/src/cloud/snapshot.ts",
@@ -57,12 +63,19 @@
     "apps/mobile/src/app/settings/drive-restore.tsx",
     "apps/mobile/src/components/settings/BackupCard.tsx",
     "apps/mobile/src/components/settings/AccountCard.tsx",
+    "apps/mobile/src/components/settings/DataCard.tsx",
     "apps/mobile/src/lib/backupMoved.ts",
     "apps/mobile/src/components/BackupMovedCard.tsx",
     "apps/mobile/src/app/(tabs)/workout.tsx",
     "apps/mobile/src/backup/backupCoverage.ts",
+    "apps/mobile/src/backup/backupCollect.ts",
+    "apps/mobile/src/backup/backupRestore.ts",
     "apps/mobile/src/onboarding/eraseDevice.ts",
+    "apps/mobile/src/onboarding/eraseWords.ts",
     "apps/mobile/src/onboarding/db/dataActions.ts",
+    "apps/mobile/src/onboarding/store/onboardingStore.ts",
+    "apps/mobile/src/onboarding/welcomeStart.ts",
+    "apps/mobile/src/onboarding/components/WelcomeGoogle.tsx",
     "apps/mobile/test/backup/driveBackup.test.ts",
     "apps/mobile/test/backup/driveUpload.test.ts",
     "apps/mobile/test/cloud/backupSafety.test.ts",
@@ -71,8 +84,8 @@
     "docs/legal/privacy.body.html",
     "docs/legal/privacy-hi.body.html",
     "docs/legal/data-flows.json",
+    "docs/legal/data-agreement.body.html",
     "docs/launch/PLAY-DATA-SAFETY-2026-11-03.md",
-    "docs/ios/APP-STORE-SETUP.md",
     "apps/dashboard/public/delete-account.html",
     "deploy/panel/helpArticles.js",
     "supabase/README.md",
@@ -87,13 +100,13 @@
   "split_with": {
     "R-810": "Q4 (keep Drive restore) answered by this card; R-823 owns Drive removal; R-810 not edited.",
     "R-793": "owns the Android progress-photo backup switch; question 2 asks to retire it (its option C); not edited.",
-    "R-631": "owns website and Play listing Drive mentions (member-site/index.html:280,395; listing-draft line 29).",
+    "R-631": "owns website, Play listing and App Store Drive mentions (member-site/index.html:280,395 + Hindi; listing-draft line 29; docs/ios/APP-STORE-SETUP.md:33); false today; must ship no later than R-823.",
     "D-15": "R-823 owns only the Storage-size alarm; rest of D-15 stays for its own card."
   },
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "git grep on origin/main for workout_photo, WorkoutPhoto, ImagePicker, launchCamera, launchImageLibrary, mediaTypes, video, expo-video, expo-audio, drive, drive_linked, googleapis.com/drive, storage.from, storage.buckets, progress_photo, photoBackup; every hit opened; privacy pages EN/HI, data-flows.json, Play Data safety, helpArticles.js, FIX-QUEUE D-15, migrations 0004/0005/0030/0032/0082/0101/0124/0125 read. 21 workout/other photo places (S1-S21) and 16 Drive pieces (D1-D16) listed with file:line in docs/designs/R-823.md section 2. Workout photos: limit 4 (workoutPhotoRepo.ts:26), added from 3 screens (finish.tsx:355, session/[id].tsx:159, session/active.tsx:856), no shrink (workoutPhotos.ts:163,172), phone only plus backup zip. Video: exercise video record/pick exists (exerciseMedia.ts:25,70,84-87), phone only, never uploaded. Drive use: no server record (drive_linked is phone-only; no analytics); answerable only by the D1 feedback query and Google Cloud Drive API metrics (not run).",
+      "evidence": "git grep on origin/main for workout_photo, WorkoutPhoto, ImagePicker, launchCamera, launchImageLibrary, mediaTypes, video, expo-video, expo-audio, drive, drive_linked, googleapis.com/drive, storage.from, storage.buckets, progress_photo, photoBackup; every hit opened; privacy pages EN/HI, data-flows.json, Play Data safety, helpArticles.js, FIX-QUEUE D-15, migrations 0004/0005/0030/0032/0082/0101/0124/0125 read. 21 workout/other photo places (S1-S21) and 16 Drive pieces (D1-D16) listed with file:line in docs/designs/R-823.md section 2. Workout photos: limit 4 (workoutPhotoRepo.ts:26), added from 3 screens (finish.tsx:355, session/[id].tsx:159, session/active.tsx:856), no shrink (workoutPhotos.ts:163,172), phone only plus backup zip. Video: exercise video record/pick exists (exerciseMedia.ts:25,70,84-87), phone only, never uploaded. Drive use: no server record (drive_linked is phone-only; no analytics); answerable only by the D1 feedback query and Google Cloud Drive API metrics (not run).\niPhone twin (checked 2 Dec 2026 in D:/Apps/_wt_r731; no ios/ folder and no Swift files in apps/mobile; iPhone runs the same TypeScript, iPhone branches found by grep for Platform.OS / onIphone / 'ios'; numbering as in docs/designs/R-823.md section 2 after G2):\nS1 limit workoutPhotoRepo.ts: iPhone: same shared code.\nS2 take/pick workoutPhotos.ts: iPhone: same shared code (expo-image-picker, PARITY.yaml ios done; camera and photo words app.json:113-114).\nS3 counter, S4 error words workoutPhotos.ts: iPhone: same shared code.\nS5 finish screen app/session/finish.tsx: iPhone: same shared code.\nS6 workout page app/session/[id].tsx: iPhone: same shared code.\nS7 editing active.tsx: iPhone: same shared code (only the keyboard padding differs, active.tsx:806).\nS8 WorkoutPhotos.tsx: iPhone: same shared code.\nS9 profileService.ts: iPhone: same shared code.\nS10 keep/remove/sweep workoutPhotos.ts, workoutPhotoRepo.ts, onboardingStore.ts: iPhone: same shared code.\nS10b workoutDelete.ts: iPhone: same shared code.\nS11 backup file backupCollect/backupRestore/backupCoverage/backupStore: iPhone: same shared code (only words name the App Store, backupWords.ts:70).\nS12 erase dataActions.ts, eraseDevice.ts: iPhone: same shared code.\nS13 Delete my account copyApi.ts, account.ts: iPhone: same shared code; an iPhone account is a phone-number sign-in only (no Google on iPhone, googleHere.ts:9-10).\nS14 under-18 under18Job.ts, ageRule.ts: iPhone: same shared code; words differ: 'in your iCloud backup if that is on' (ageRule.ts:51).\nS14b gym-side under-18 delete (server): iPhone: same server function for both.\nS15 web delete page: iPhone: same web page for both.\nS16 bucket and tables (server): iPhone: same server for both.\nS17 HQ jobs deploy/hq: iPhone: same server for both.\nS18 progress photos app/photos, progressPhotos.ts: iPhone: same shared code.\nS19 photoBackup.ts, photoBackupPlan.ts, PhotoBackupCard.tsx: iPhone: same shared code, but the Android backup rules it relies on are not on iPhone (PARITY.yaml device-backup: ios todo; iCloud backs up app data by default); the card sits on a page no row links to on either phone (BackupCard.tsx:6).\nS20 snapshot.ts: iPhone: same shared code; records the phone kind (snapshot.ts:233); its Drive path cannot run on iPhone (drive.ts:91-92).\nS21 desk and dashboard uploads: iPhone: not present in the member app (dashboard web pages, same for any device).\nS22 gym-mate tables (server): iPhone: same server for both.\nS23 watch apps/mobile/android/wear: iPhone: not present (Android only; PARITY.yaml watch-app ios todo).\nD1 drive.ts: iPhone: same shared code; throws DRIVE_NOT_ON_IPHONE (drive.ts:91-92).\nD2 backupWords.ts: iPhone: same shared code; own line 'Google Drive backup is not on iPhone yet' (backupWords.ts:41-43).\nD3 drive_linked backupStore.ts: iPhone: same shared code; never set on iPhone because Drive cannot link (drive.ts:92).\nD4 drive-restore.tsx: iPhone: same shared code; its link is hidden on iPhone (backup.tsx:42-43, googleSignInHere).\nD5 backup.tsx: iPhone: same shared code; Drive link hidden (backup.tsx:42-43).\nD6 BackupCard.tsx: iPhone: same shared code, no iPhone branch; DriveRestoreCard reachable only through the hidden D4 link.\nD7 backupMoved.ts, BackupMovedCard.tsx, (tabs)/workout.tsx:440: iPhone: same shared code; shown only when drive_linked, which is never set on iPhone.\nD8 account.ts Drive lines: iPhone: same shared code; drive_linked check never true on iPhone.\nD9 backupCoverage.ts, config.ts, copySync.ts: iPhone: same shared code, no iPhone branch; googleHere.ts: returns false on iPhone (googleHere.ts:9-10); AccountCard.tsx: says Google is not on iPhone (AccountCard.tsx:126-127,153).\nD10 snapshot.ts: iPhone: as S20.\nD11 Drive tests: iPhone: same shared tests (no platform).\nD12 helpArticles.js: iPhone: same web help for both.\nD13 privacy pages: iPhone: same page for both.\nD14 supabase/README.md: iPhone: same document.\nD15 Google Cloud drive.file scope: iPhone: not present (no iOS Google client; PARITY.yaml google-sign-in ios todo).\nD16 member-site, Play listing: iPhone: website same for both; Play listing Android only; iPhone's own text docs/ios/APP-STORE-SETUP.md:33 (R-631).\nD17 WelcomeGoogle.tsx: iPhone: same shared code; Google section never shown on iPhone (WelcomeGoogle.tsx:63, welcomeStart.ts:114-123).\nD18 welcomeStart.ts: iPhone: same shared code; own words driveNoteIphone (welcomeStart.ts:46-48).\nD19 eraseWords.ts: iPhone: same shared code, no iPhone branch.\nD20 DataCard.tsx: iPhone: same shared code, no iPhone branch.\nD21 data-flows.json: iPhone: same file for both.",
       "siblings": 37
     },
     "G1_design": {
@@ -107,7 +120,8 @@
       }
     },
     "G2_goldfish": {
-      "done": false
+      "done": false,
+      "evidence": "Round 1 findings: C:/Users/AAKASH~1/AppData/Local/Temp/claude/19050ed31f641eaa/939ae594-17ee-4dc6-9ba6-f9f5273f9acf/scratchpad/g2_R-823_newcomer.md ; C:/Users/AAKASH~1/AppData/Local/Temp/claude/19050ed31f641eaa/939ae594-17ee-4dc6-9ba6-f9f5273f9acf/scratchpad/g2_R-823_critic.md ; C:/Users/AAKASH~1/AppData/Local/Temp/claude/19050ed31f641eaa/939ae594-17ee-4dc6-9ba6-f9f5273f9acf/scratchpad/g2_R-823_promises.md (48 points, each checked against D:/Apps/_wt_r731).\nFix 1: gym found safely - gym key must be on the gym's own list (gym_members.roster_id set, left_at null; 0068/0104); join-code-only key never counts (0020:130); profiles.gym_id not used (R3).\nFix 2: paying gym = a non-test gym_payment_ledger row (0060/0063; today source 'manual', checkout is test-mode only) AND lifetime billing or paid_until covering today's India date; hand-set plan (hq_set_plan 0030:147-170) and trial do not count; lifetime gyms count (R2).\nFix 3: Plus = state 'active', test false, lifetime or expires_at > now; 60-day window and free Plus month excluded (0124:42,54,109-110) (R1).\nFix 4: limit stored in workout_photo_slots, written only by a security-definer function, fixed at first upload; late offline upload after a lapse = case 10b (extras stay on phone, shown, never 'Waiting' for ever) (R4-R6).\nFix 5: existing photos (4 per workout today, workoutPhotoRepo.ts:26) never deleted, counter '4 photos', upload up to the workout's limit after the member's yes, rest 'On this phone only' (R11, case 25).\nFix 6: Storage files deleted by an HQ scheduled job through the Storage API, not SQL; tested through the real API (R13).\nFix 7: photos join the 7-day kept copy on Delete my account and Start fresh (0125), support restore moves them, deleted after 7 days (R13).\nFix 8: gym-side under-18 delete (0101:32, 0112:17) covered: nothing to add, photos belong to the account; server holds no age, phone-only check stated (R14, S14b).\nFix 9: in-flight uploads stop and wait at account delete; queue tied to the account at sign-out; different person never receives photos (R15, R16, case 28).\nFix 10: start-up sweep, import Replace, demo removal, older restore, erase never queue server deletes (R12).\nFix 11: false 'hosting backups keep 7 days' line removed; nightly copy excludes Storage files (BACKUP-RESTORE.md:19), said on privacy page and lens table.\nFix 12: finish screen path corrected to apps/mobile/src/app/session/finish.tsx; file lists of note and card now match, incl. WelcomeGoogle.tsx, welcomeStart.ts, eraseWords.ts, DataCard.tsx, data-flows.json google-drive-restore row (D17-D21), BackupCard.tsx:107, workoutDelete.ts, under18Job.ts, onboardingStore.ts, backupCollect.ts, backupRestore.ts, deploy/hq worker.js + wrangler.jsonc.\nFix 13: migrations 0101/0124/0125 NOT APPLIED stated as a dependency needing the owner's yes (section 5, plan slice 0).\nFix 14: owner questions added with 2 options and My view: Q9 consent for existing members, Q10 new promise words, Q11 paid storage budget, Q12 whether the limit line names Plus.\nFix 15: other gaps closed: signed-out counter via gym key (case 23), one waiting line for every failure, remove allowed but no re-add (case 13), sharing (case 26), app closed mid-upload (case 27), workouts ended without the finish screen (R9, case 29), abuse cap (R7), EXIF stripped (R18), downloads only when shown (R20), India-day paid_until, glossary of shorthand, under-18 words keep the phone-backup clause (ageRule.ts:54-56), Drive scope removal waits for old versions (Q7).\nSkipped: none."
     },
     "G3_tests_first": {
       "done": false
@@ -143,5 +157,5 @@
     }
   ],
   "escapes": [],
-  "waiting_for": "Owner answers (asked 2 Dec 2026): 1) progress photos stay phone-only (my view: yes); 2) retire Android 'Include photos in my backup' in R-793 (my view: yes, there); 3) keep 'Save a backup file' as a data export (my view: yes); 4) no trial wording to members (my view: yes); 5) iPhone same 1/3 rule from server (my view: yes); 6) leaving a gym keeps photos, account delete removes them (my view: yes); 7) remove Drive restore now after the D1 feedback query and Drive API metrics (my view: yes); 8) offline photos upload later (my view: yes). Decided: N = 3 for paying; gym on trial = 1. Then G2 goldfish, G3 tests first."
+  "waiting_for": "Owner answers (asked 2 Dec 2026): 1) progress photos stay phone-only (my view: yes); 2) retire Android 'Include photos in my backup' in R-793 (my view: yes, there); 3) keep 'Save a backup file' as a data export (my view: yes); 4) no trial wording to members (my view: yes); 5) iPhone same 1/3 rule from server (my view: yes); 6) leaving a gym keeps photos, account delete removes them (my view: yes); 7) remove Drive restore now after the D1 feedback query and Drive API metrics (my view: yes); 8) offline photos upload later (my view: yes). 9) existing members: one-time 'save photos?' card, nothing uploads before Yes (my view: B); 10) new privacy words as drafted (my view: A); 11) stay on free storage with the 70% alarm (my view: A); 12) free-limit line does not name Plus until payments live (my view: A). Also needs his yes: apply migrations 0101, 0124, 0125 first. Decided: N = 3 for paying; gym on trial = 1. Then G2 goldfish, G3 tests first."
 }
