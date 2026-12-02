@@ -1,0 +1,149 @@
+{
+  "id": "R-853",
+  "framework": 3,
+  "title": "Every send screen in the admin app says who will really get a pop-up, who will only see it in the app, and who is not on the app (with WhatsApp ready for them), from one shared rule",
+  "lane": "full",
+  "family": "D-07 reach-not-checked-before-send: there is no single rule for whether a member can get an app pop-up, so each send screen and server job uses its own match (link, mobile, mobile + first name, push address) and says 'sent' or 'members see it' without checking who will really get it",
+  "sub_families": [
+    "D-07"
+  ],
+  "touches": [
+    "screen",
+    "numbers",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "check",
+    "why": "The queue row says shared (admin and server code), but the reach rule must describe the member's phone: on iPhone the app never saves a push address (apps/mobile/src/shop/pushToken.ts and noticeTaskSync.ts return when Platform.OS is not android), so an iPhone member gets no gym pop-up at all and still counts as 'in the app' today. The rule and its words must be checked for both phones.",
+    "parity": "",
+    "real_iphone": [
+      "none: this card adds no iPhone push; it only reports that an iPhone member gets no pop-up, which the iPhone simulator and the server rule show"
+    ]
+  },
+  "findings": [
+    "FIX-QUEUE D-07 (S2, family of 18): There is no single rule for whether a member can get an app pop-up.",
+    "FN-B-alerts-panel-assistant-a-01 (S2): assistant counts a member as 'has the app' by link OR mobile, but sends only by mobile",
+    "FN-B-alerts-panel-assistant-a-02 (S4): 'Sent to N in the app' ignores the phone switch, notification permission and the 15-minute check",
+    "FN-B-alerts-panel-brand-shell-a-01 (S3): logo saved, 'members see it', with no count of who is on the app",
+    "FN-B-alerts-panel-forms-a-01 (S2): Collect payment 'Send to their app' always says 'Sent. They see it under My membership'",
+    "FN-B-alerts-panel-forms-a-03 (S3): the mobile box does not say pop-ups find the member by this number",
+    "FN-B-alerts-panel-logic-1-a-01 (S3): Automatic reminders page promises reminders the server only gives on a proven, unique mobile with a matching first name",
+    "FN-B-alerts-panel-pay-machines-a-01 (S3): Pay now button shows only to a member on the app with the same mobile; owner cannot see who",
+    "FN-B-alerts-panel-screens-1-a-01 (S3): diet, workout plan and measurements pop-ups need mobile + first name + no shared mobile + switch on",
+    "FN-B-alerts-panel-screens-1-a-02 (S3): 'Using the app' tag uses the app link; pop-ups use mobile + first name",
+    "FN-B-alerts-panel-screens-2-a-02 (S4): Member questions says the reply comes with a notification, never told when it did not",
+    "FN-B-alerts-phone-native-a-03 (S3): 'Reminders from my gym' switch is kept only on the phone; the gym is never told",
+    "FN-B-alerts-server-database-2-a-03 (S3): report request reaches only a proven, unique mobile with a matching first name; otherwise it waits silently",
+    "FN-B-alerts-server-database-3-a-01 (S4): a plan sent to a membership pops up only for members covered that very day",
+    "FN-B-alerts-server-hq-gate-workers-a-01 (S3): fee request notes are made only for linked members; the count goes to a log line only",
+    "FN-B-alerts-web-pages-a-02 (S3): a visitor's 'Ask the gym' alert is marked sent when no staff device has alerts on",
+    "FN-B-switch-panel-screens-1-b-01 (S3): a challenge says 'Members see it within 10 minutes' with nobody on the app",
+    "FN-B-switch-panel-screens-2-b-01 (S3): workout of the day says 'Saved. Members see it now.' with nobody on the app",
+    "FN-B-words-panel-pay-machines-01 (S3): money sheet 'Send to their app' says 'Sent' for members not on the app"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "waiting_for": "Design only (G0 and G1 done). Owner answers to Q1-Q4 in docs/designs/R-853.md section 6, then a G2 goldfish round (critic + promises), then G3 tests written before any code, and his yes before the new Supabase migration goes live. A Full card without tests cannot be active.",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-853.json",
+    "docs/designs/R-853.md",
+    "supabase/migrations/ (one new migration: member_reach function and reach reasons)",
+    "supabase/tests/ (one new test for member_reach)",
+    "supabase/migrations/0073_member_push_more.sql (read only: _roster_app_members is the rule the new function adopts)",
+    "deploy/hq/push.js (return the real number of phones handed each job)",
+    "deploy/hq/payFeed.js (fee request notes: count back to the desk, not only to a log)",
+    "deploy/hq/push.test.mjs",
+    "deploy/panel/helpArticles.js (promise lines 202, 302, 316)",
+    "apps/dashboard/src/crm/logic/audience.ts (hasApp, reachOf, everyoneCount, appIdsOf read the shared rule)",
+    "apps/dashboard/src/crm/logic/reach.ts (new: one reach summary and its words)",
+    "apps/dashboard/src/crm/ui/ReachLine.tsx (new: the one reach line every send screen shows)",
+    "apps/dashboard/src/crm/assistant/plan.ts",
+    "apps/dashboard/src/crm/assistant/execute.ts",
+    "apps/dashboard/src/crm/shop/MessagesSection.tsx",
+    "apps/dashboard/src/crm/shop/OffersSection.tsx",
+    "apps/dashboard/src/crm/shop/AutoRemindersSection.tsx",
+    "apps/dashboard/src/crm/shop/ShopScreen.tsx (photo saved words)",
+    "apps/dashboard/src/crm/pay/CollectOnline.tsx (SHARED WITH R-794 and R-815)",
+    "apps/dashboard/src/crm/brand/BrandingScreen.tsx (SHARED WITH R-697)",
+    "apps/dashboard/src/crm/ui/screens/WorkoutOfTheDay.tsx",
+    "apps/dashboard/src/crm/ui/screens/WorkoutPlans.tsx",
+    "apps/dashboard/src/crm/ui/screens/Challenges.tsx (SHARED WITH R-828 and R-830)",
+    "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx (tag owned by R-779; this card only feeds it the rule)",
+    "apps/dashboard/src/crm/logic/gymTimings.ts (saved words)",
+    "apps/dashboard/src/crm/lang/hinglish.ts (every changed line)",
+    "apps/dashboard/test/",
+    "apps/mobile/src/components/settings/GymSettings.tsx (Reminders switch tells the server; iPhone caption)",
+    "apps/mobile/src/shop/gymReminders.ts",
+    "apps/mobile/test/shop/"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "CAUSE: no shared 'can this member be reached, and how' rule. Four different matches live side by side: (a) admin app hasApp/reachOf/appIdsOf in apps/dashboard/src/crm/logic/audience.ts:129-210 = the roster mobile equals an app joiner's mobile; (b) MemberDetail.tsx:467 'Using the app' = member.appUserId link; (c) server _roster_app_members in supabase/migrations/0073_member_push_more.sql:42-62 = mobile + first name (_first_name_key) + not left + a row in member_push_tokens; challenge note (0073:202-211) = any not-left member with a push address; offers and messages (0038) = every not-left member with a push address; plan and birthday hand-off (0023_member_membership.sql, NAME_MISMATCH and SHARED_NUMBER) = proven mobile on exactly one member with matching first name; (d) the phone saves a push address only while in a gym, 'Messages from my gym' on and notifications allowed, Android only (apps/mobile/src/shop/pushPlan.ts:7-11, pushToken.ts:33 and :123, noticeTaskSync.ts:20 and :52). No admin screen reads (c) or (d). SEARCH: FAMILIES.json D-07 members (18 findings, read one by one in findings.jsonl); grep of apps/dashboard/src, deploy and apps/mobile/src for 'Send to their app', 'Members see it', 'members see it', 'in the app', 'Sent to', 'Using the app', 'with the MettleUp app get'; grep for push_token, member_push_tokens, _roster_app_members, _first_name_key, Platform.OS in the push files; grep of docs/changes and docs/designs for D-07, pop-up, push, notification, reach (38 cards read by title, none covers this cause). SIBLINGS (24 = 18 audit findings in 19 rows + 5 new): ADMIN APP 1 assistant group message counts link-or-mobile, sends by mobile (S2); 2 assistant and Messages 'Sent to N in the app' counts joiners, not pop-up-ready phones; 3 NEW Messages page reach line and 'everyone' count use the same mobile-only helper (MessagesSection.tsx:193-211, 281); 4 Branding save words; 5 Collect payment 'Send to their app' (forms-a-01 S2 and words-pay-machines-01, same button); 6 member mobile box does not say pop-ups use it; 7 Automatic reminders page promise; 8 Pay now tick box; 9 diet plan, workout plan, measurements pop-ups; 10 'Using the app' tag (R-779 overlap); 11 Member questions reply promise; 12 report request; 13 plan sent to a membership pops up only for members covered today; 14 challenges 'within 10 minutes'; 15 workout of the day 'Saved. Members see it now.' and WorkoutPlans.tsx:86; 16 NEW Offers 'Offer started. Members see it in the MettleUp app now.' (OffersSection.tsx:175); 17 NEW shop photo 'Members see it in the app now.' (ShopScreen.tsx:474); 18 NEW gym timings saved words (gymTimings.ts:125); 19 NEW help articles promise pop-ups at once (deploy/panel/helpArticles.js:202, 302, 316). SERVER JOBS 20 fee request notes only for linked members, count to a log line (deploy/hq/payFeed.js); 21 the four server match rules above. PHONE APP 22 'Reminders from my gym' switch kept on the phone only; 23 'Messages from my gym' off or notifications blocked only clears the push address, nothing tells the gym why. WEBSITE 24 visitor 'Ask the gym' alert marked sent with no staff device (overlaps R-850 alert sign-ups). HQ: no member-reach promise found in apps/hq/src (grep for notif, pop-up, on their phone): not a sibling. WATCH: has no gym pop-up path of its own; Android mirrors phone notifications to it (A-25 and Pixel mute rules), so it follows the phone: not a sibling. WHATSAPP: the fallback this card offers; its own gaps (no delivery record, repeats) are sub-families D-09 and others of M14, not this cause. IPHONE TWIN of each Android sibling: siblings 1-21 and 24 are admin or server code, so both phones see the same admin words, but on iPhone the member gets NO pop-up at all (no push address is ever saved: pushToken.ts:33 returns null when not android, startPushTokenSync :123 and noticeTaskSync :20/:52 return), and no 15-minute background check, so an iPhone member sees a message, plan, request or reminder only when they next open the app; today every admin count treats them as reachable. Sibling 22 on iPhone: the same switch shows (GymSettings.tsx has no Platform check) and works the same, since reminders are set by the phone itself. Sibling 23 on iPhone: the 'Messages from my gym' switch shows but can never give a pop-up (unknown whether it changes anything else; checked at G3). OVERLAPS (named, not covered): R-779 (active) owns the 'in the app' tag on Members rows: this card supplies the shared rule it should read; R-812 (waiting) linking a member to the gym list is the upstream cause of many mismatches; R-848 (waiting) after-action words for other screens (C-06), none of the send screens here; R-850 (waiting) staff alert sign-ups per browser; R-807 (waiting) notification lines (shares pushPlan.ts/pushToken.ts); R-764 (active) second way for a missed pop-up; FIX-QUEUE A-25 (no card) Android limits on the reminders, left to its own card. Shared files only: R-794, R-815 (CollectOnline.tsx), R-657 (MessagesSection.tsx), R-697 (BrandingScreen.tsx), R-828, R-830 (Challenges.tsx). GUARD: one server function member_reach used by every send screen and job, plus a test that fails when an admin file promises 'members see it', 'Sent' or 'in the app' without the reach line component."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-853.md (sections 1-13, plan and file boundary). Four owner questions in section 6.",
+      "checks": {
+        "moment": "Gym owner or front-desk person at the desk in the evening rush, a member waiting in front of them or a list of 20 dues open; they glance 2-3 seconds at the line under the Send button and trust it.",
+        "picture": "Today's words quoted per screen with file and line in docs/designs/R-853.md section 2; the AFTER reach line drawn as a text mock in section 4. Pictures of every send screen before and after are owed at G5.",
+        "leader": "n/a: touches has no workout_flow. Comparison kept for him anyway in section 5 (WhatsApp Business broadcast shows delivered and read per person; gym CRMs show 'not on app' counts)."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "",
+        "platform_sides": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
