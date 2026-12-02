@@ -1,0 +1,131 @@
+{
+  "id": "R-861",
+  "framework": 3,
+  "title": "Personal data stops leaving the gym by accident: one shared filter for every AI request, download file and browser save, so the import AI never sees guardian names or health notes, the birthday idea sends no names, and the skipped-rows file holds no Aadhaar numbers",
+  "lane": "full",
+  "family": "B-08 personal-data-leaves-without-filter, batched with A-21 ai-masking-done-per-call (same cause): no one place decides what personal data may leave the gym's records, so each AI call, download and browser save hides (or does not hide) on its own, with drifting copies of the rule",
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "No file under apps/mobile/ or packages/ changes: the boundary is the admin app (apps/dashboard), the public web pages and the deploy/ servers. iPhone members meet only the web pages, which are not the phone app.",
+    "parity": "",
+    "real_iphone": [
+      "none: no phone-app change"
+    ]
+  },
+  "findings": [
+    "FN-L4-panel-logic-1-01",
+    "FN-A8-panel-assistant-1-12",
+    "FN-A8-panel-screens-1-3-02",
+    "FN-A8-web-pages-2-02",
+    "FN-B-truth-panel-assistant-a-05",
+    "FN-A3-website-1-02",
+    "FN-L4-web-pages-p2-01"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "waiting_for": "Owner answers to Q1-Q6 in docs/designs/R-861.md section 6; then G2 goldfish review; no code before both.",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "deploy/panel/privacyFilter.js (new)",
+    "apps/dashboard/src/crm/privacy/filter.ts (new)",
+    "apps/dashboard/test/crm/privacy/ (new: case file, seeded-data test, guard test)",
+    "deploy/panel/aiMatch.js",
+    "deploy/panel/assist.js",
+    "deploy/panel/help.js",
+    "deploy/panel/pageChat.js",
+    "deploy/hq/english.js",
+    "apps/dashboard/src/crm/logic/aiImport.ts",
+    "apps/dashboard/src/crm/logic/importMembers.ts (skippedRowsCsv only)",
+    "apps/dashboard/src/crm/assistant/mask.ts",
+    "apps/dashboard/src/crm/assistant/answer.ts",
+    "apps/dashboard/src/crm/assistant/ui/AssistantHome.tsx",
+    "apps/dashboard/src/crm/ui/screens/ImportMembers.tsx (only if Q2 = A needs a hand-pick note)",
+    "apps/dashboard/public/join-online.html",
+    "apps/dashboard/public/home/index.html (Import members card tag only)",
+    "apps/dashboard/public/privacy.html and docs/launch/PRIVACY-NOTICE.md, PRIVACY-NOTICE-HI.md (only if Q2 changes the line)",
+    "tests of the above: apps/dashboard/test/crm/assistant/awayIdea.test.ts, importFixtures.test.ts, aiImport.test.ts, apps/dashboard/e2e/selfjoin-uat.spec.mjs, deploy/panel/*.test.mjs, deploy/hq/english.test.mjs"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "CAUSE: no shared filter for personal data leaving the gym (FAMILIES.json B-08 'personal-data-leaves-without-filter', 3 members; A-21 'ai-masking-done-per-call', 4 members). SEARCH (2 Dec 2026, git grep on origin/main after 5095dda25, worktree sparse): FIX-QUEUE rows B-08 (rank 156) and A-21 (rank 229); each member read in findings.jsonl; every AI call site (generateContent|messages.create|chat/completions|api.anthropic|openrouter|api.groq|ai.run, 9 sites read); every hiding function (mask|redact|scrub|strip, 6 relevant copies); every download (.download=|writeFile|saveAs|text/csv|shareAsync|Share.share and callers of downloadCsv/downloadTextFile/gymExport: 14 owner-side, 12 phone shares); every localStorage/sessionStorage setItem in admin app, public pages, HQ, deploy, plus savedCopy (IndexedDB) and outbox. FAMILY (docs/designs/R-861.md section 2, 10 rows): 1 import AI heading-word leak incl. health remarks (aiImport.ts + aiMatch.js 130-171) S2 open; 2 birthday idea sends full names (answer.ts 83-84) S2 open; 3 left-out-rows CSV of the import copies Aadhaar/PAN (importMembers.ts 1643-1655) open; 4 join page keeps name+number in tab (join-online.html 549-560) open; 5 rewrite masking FIXED already on main (assist.js 667-675), kept for the guard; 6 home page tag overclaims (home/index.html 893-897) open; 7 help.js, 8 pageChat.js, 9 hq/english.js send typed phones/emails unhidden (new); 10 four drifting copies of the rule. CHECKED NOT THIS CAUSE (with reasons, section 2): owner's own exports, admin saved copy and outbox (promised, cleared at sign-out), R-850's browser state, gym page chat in visitor's own browser, new-gym code, phone app own-data shares, AI coach (off), Groq voice (named in notice), FN-L19 name-as-instruction (A-37, R-795). GUARD: one filter + one case file for browser and server twins; a guard test that finds every AI call, download and browser save by search and fails unless filtered or allow-listed with a reason; a seeded made-up-data test searching every outgoing body. OVERLAPS: none covers B-08 or A-21 (grep of docs/changes/*.json and docs/designs/*.md for B-08, A-21, cause keys, all 7 finding ids, mask.ts, left-out rows file: no hits). Shares files with R-795 (fence; order mask, clean, cap, fence), R-816/R-631 (promise list words), R-842 (importMembers.ts undo), R-856 (aiMatch.js counts), R-850 (browser state, excluded here)."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-861.md written 2 Dec 2026 from change-360 DESIGN_TEMPLATE.md: problem per role (section 1), family table and guard (2), moment and text mock (3), Sees / Must NOT see per role (4), six owner questions with A/B and My view (6), lens sweep (7), promises to check at G2 (8), copies of the data (9), pre-mortem with 6 risks (10), runs owed (11), tests T1-T6 (12), iPhone group O (13), seven-slice plan and file boundary.",
+      "checks": {
+        "moment": "Gym owner at the front-desk computer or his phone importing his old register once (5-10 minutes, reading each step), and on other days tapping an assistant idea between members (seconds); a person joining online on a shared family phone (2-3 minutes); a member or visitor typing a Help or chat question.",
+        "picture": "Text mock in docs/designs/R-861.md section 3, marking the change on: the import column-matching step, the import's left-out-rows download, the assistant Today birthday idea, the home page Import card tag, and the join page after Send. Real before and after pictures come at G5.",
+        "leader": "n/a: touches has no workout_flow (Hevy has no gym import, gym assistant or join page)."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "",
+        "platform_sides": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "owner_question": "Q1 Birthday idea: A = send a fixed sentence with no names, the app fills names in on the device; B = keep sending names and say so on the card. My view: A. Q2 Import AI example rows: A = real text only for plan, fee, date, batch and gender columns, every other cell as its shape ([name], [number], [text]); B = keep 5 example rows and extend the heading words. My view: A. Q3 Home page tag: A = reword to 'AI never sees names, phone numbers or notes' (English and Hindi); B = send headings only so the old words become true. My view: A. Q4 Skipped-rows file: A = keep columns, blank ID cells and hide ID numbers inside other cells; B = drop the ID column. My view: A. Q5 Join page: A = keep the form while filling, forget name and number once sent; B = keep until the tab closes. My view: A. Q6 Phones and emails typed into Help, gym page chat and the HQ English helper: A = hide them before the AI and put them back after; B = leave as is. My view: A.",
+  "gate_log": [
+    {
+      "at": "2026-12-02",
+      "gate": "G0+G1 design",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    }
+  ],
+  "escapes": []
+}
