@@ -1,0 +1,148 @@
+{
+ "id": "R-854",
+ "framework": 3,
+ "title": "A pop-up or notice goes away when the thing it announced is done or changed: fee paid at the desk, workout started, order back to New, plan renewed, reminder switched off, gym left, news taken back, and a handled alert on every staff device",
+ "lane": "full",
+ "family": "C-26 notices-not-cleared-when-done: shown notifications, pop-ups and inbox notes have no 'close when the thing is done or changed' step, so stale notices stay or keep coming after the job, renewal, switch-off or take-back",
+ "touches": [
+  "screen",
+  "words",
+  "workout_flow"
+ ],
+ "iphone": {
+  "machine_tag": "check",
+  "tag": "check",
+  "why": "Touches notifications, push and the background check (reminders.ts, gymReminders.ts, noticeAlertsRun.ts, pushToken.ts, sw.js). On iPhone every phone-app notification is still off (docs/ios/PARITY.yaml reminders-and-gym-notices), so the phone clears are safe no-ops there today; the inbox line is shared code; the admin and HQ web apps run the same browser code on an iPhone Home Screen app.",
+  "parity": "reminders-and-gym-notices: one line added at build: each clear in R-854 must be repeated when iPhone notifications are built; quiet take-back push is not reliable on iPhone, so iPhone clears on open and on the background check",
+  "real_iphone": [
+   "Admin app added to an iPhone Home Screen with alerts on: send a join request, mark it done on a computer, and check the notice leaves the iPhone's notification list within a minute (2 minutes)."
+  ]
+ },
+ "findings": [
+  "FN-B-alerts-hq-app-a-03",
+  "FN-B-alerts-panel-forms-a-02",
+  "FN-B-alerts-panel-shop-a-03",
+  "FN-B-alerts-panel-ui-shell-a-04",
+  "FN-B-alerts-phone-native-a-02",
+  "FN-B-alerts-phone-shop-1-a-02",
+  "FN-B-alerts-phone-shop-2-a-04",
+  "FN-B-alerts-server-database-1-a-02",
+  "FN-B-alerts-watch-app-a-03",
+  "FN-B-alerts-web-pages-a-01"
+ ],
+ "approved_by": "",
+ "status": "waiting",
+ "waiting_for": [
+  "Q1: When the fee is paid, an order goes back to New, a plan is renewed, a reminder is switched off or gym news is taken back while the member's phone is closed: A = the server sends a quiet 'take back' push with the same tag and the phone removes that notice at once (needs a live database change and a change to the HQ push sender), plus the next open and the 15-minute check catch misses; B = no new push, the phone clears only on the next open or 15-minute check (hours on some phones). My view: A; the please-pay case is about money and Android takes a quiet push for free. iPhone falls back to B when its notifications are built (Apple limits quiet pushes).",
+  "Q2: An order put back from Ready to New: A = take the ready notice back and send a fresh one when it is really Ready; B = keep one ready message per order as now. My view: A; today the member is told 'ready' when it is not and nothing when it is.",
+  "Q3: The 'please pay' line in the member's inbox after the desk takes the money: A = keep it, marked 'Paid at the desk on <date>'; B = delete it. My view: A; a record stays and a vanished line looks like a fault."
+ ],
+ "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+ "also_sessions": [],
+ "project_path": "",
+ "dark": false,
+ "file_boundary": [
+  "See docs/designs/R-854.md 'Target Scope & File Boundary'",
+  "apps/hq/public/app.js",
+  "apps/dashboard/src/crm/ui/NeedsYou.tsx",
+  "apps/dashboard/public/sw.js",
+  "apps/dashboard/src/crm/ui/forms/CollectPaymentSheet.tsx",
+  "apps/dashboard/src/crm/shop/ShopScreen.tsx",
+  "deploy/hq/payFeed.js",
+  "deploy/hq/push.js",
+  "supabase/migrations (one new file) and its supabase/tests file",
+  "apps/mobile/src/tracker/phone/reminders.ts",
+  "apps/mobile/src/shop/gymReminders.ts",
+  "apps/mobile/src/shop/noticeAlertsRun.ts",
+  "apps/mobile/src/shop/pushToken.ts",
+  "apps/mobile/src/shop/pushPlan.ts",
+  "apps/mobile/src/shop/gymActions.ts (leaveGym only)",
+  "apps/mobile/src/shop/InboxScreen.tsx (paid line, Q3)",
+  "new tests under apps/mobile/test, apps/dashboard/test, apps/dashboard/e2e",
+  "docs/ios/PARITY.yaml (one line)",
+  "docs/designs/R-854.md",
+  "docs/changes/R-854.json"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "docs/designs/R-854.md section 2: 12 siblings on 6 surfaces (HQ web, admin app open and closed, server to member, phone, watch), each with file and line and its iPhone twin. Searched origin/main 0798e87a4 on 2 Dec 2026: the 10 C-26 findings (FAMILIES.json, findings.jsonl), then git grep for every show-site (scheduleNotificationAsync, showNotification, new Notification(, Kotlin .notify(, SQL _push_note() across apps, deploy, supabase, matched against every clear-site (dismissNotificationAsync, getPresentedNotificationsAsync, .close(), nm.cancel, withdrawn, done_at). New siblings beyond the audit: shown gym reminder not dismissed on re-plan (gymReminders.ts:369-376, 259-261), gym news or offer taken back after its pop-up (0038_member_push.sql:186-187, 201-202), pop-ups from a gym the member left (noticeAlertsRun.ts:132-138). Covered elsewhere and only named: watch 'Rest is over' = R-825; scheduled plan-ends after renewal narrowed by R-763 (done). Guard: one clears_on table per notice kind plus a source scan test that fails on a show-site with no clear step."
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "docs/designs/R-854.md (problem, family table, moment, Sees / Must NOT see, leader table, [F] answers, (HIM) Q1-Q3 with My view, lens sweep, promises, copies, pre-mortem, runs owed, tests, iPhone section, plan, file boundary).",
+   "checks": {
+    "moment": "A member pulls down the notification list on the way to the gym or at night and reads each line in one glance; a desk worker glances at the computer's notice list between members. Every line must still be true.",
+    "picture": "No layout change: only the phone's notification list, the browser's notice list and one inbox line change. Section 3 lists the before and after; tray and inbox BEFORE/AFTER pictures from the device QA run are owed at G5.",
+    "leader": "Section 5 table: Hevy's behaviour for a workout reminder after training and a rest notice after the set is logged is unknown; source owed (Hevy help page or his screen recording) before any test locks a difference in.",
+    "iphone": "Group O: tag check. iPhone phone-app notifications are off today (PARITY reminders-and-gym-notices), so numbers 6-11 cannot go stale there and the clear calls are tested as no-ops with Platform.OS ios; inbox line shared; admin and HQ Home Screen web apps share the browser code (getNotifications on iOS Safari is a real-iPhone item); no Apple review rule touched."
+   }
+  },
+  "G2_goldfish": {
+   "done": false,
+   "evidence": ""
+  },
+  "G3_tests_first": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "examples": "",
+    "item_kinds": "",
+    "platform_sides": ""
+   }
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "iphone_build": ""
+   }
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "pictures": "",
+    "screen_facts": "",
+    "feel_review": "",
+    "words": "",
+    "iphone_pictures": "",
+    "design_match": "n/a: no board"
+   }
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "life_events": "",
+    "regression_30d": "",
+    "untested_neighbours": "",
+    "new_person": "",
+    "paired": "",
+    "iphone_flows": "",
+    "iphone_life_events": ""
+   }
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "gate_log": [
+  {
+   "time": "2026-12-02",
+   "gate": "G0",
+   "A": 0,
+   "B": 0,
+   "C": 2
+  },
+  {
+   "time": "2026-12-02",
+   "gate": "G1",
+   "A": 0,
+   "B": 0,
+   "C": 0
+  }
+ ],
+ "escapes": []
+}
