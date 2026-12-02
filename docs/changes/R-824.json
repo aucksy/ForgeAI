@@ -13,10 +13,10 @@
   "iphone": {
     "machine_tag": "redo",
     "tag": "redo",
-    "why": "The main work is Wear OS code (apps/mobile/android/wear) and its CI; Android-only, no Apple Watch app. The phone slice (RestTimerBar.tsx, HoldTimerSheet.tsx, and session/active.tsx only if Q1 is yes) is shared code touching timers, so this card also owes the iPhone build and iPhone rest-bar pictures that check would owe (note section 13).",
+    "why": "The main work is Wear OS code (apps/mobile/android/wear) and its CI; Android-only, no Apple Watch app. The phone slice (RestTimerBar.tsx, HoldTimerSheet.tsx, and session/active.tsx only if Q1 is (a)) is shared code touching timers, so this card also owes the iPhone build and iPhone rest-bar pictures that check would owe (note section 13).",
     "parity": "docs/ios/PARITY.yaml item watch-app: add 'battery: redraw only when the shown digits change; measured per workout (R-824)'. iPhone way when the Apple Watch app is built: HKWorkoutSession + isLuminanceReduced + TimelineView, no own wake locks.",
     "real_iphone": [
-      "M24 with the keep-screen switch off (only if Q1 is yes): phone locked 90 s mid-rest, does the rest alert sound and buzz? (2 minutes)",
+      "M24 with the keep-screen switch off (only if Q1 is (a)): phone locked 90 s mid-rest, does the rest alert sound and buzz? (2 minutes)",
       "M24: silent switch on, does the rest alert reach the member the way the setting promises? (2 minutes)"
     ]
   },
@@ -26,7 +26,7 @@
     "FN-L7-server-ci-workflows-04: watch tests never measure battery or screen-on time over a workout",
     "FN-L7-phone-screens-2-02: phone screen kept on for the whole workout with no setting (session/active.tsx 202)"
   ],
-  "approved_by": "Full lane: no owner yes needed to run the framework (change-360, 29 Nov 2026). Waiting on his answers to Q1-Q4 (note section 6) before any build.",
+  "approved_by": "Full lane: no owner yes needed to run the framework (change-360, 29 Nov 2026). Owner questions Q1-Q5 (note section 6). Watch slice waits on Q5 (and Q2 only if (b)) and on R-636 delivered; phone timers wait on nothing; phone switch waits on Q1; real-watch reading waits on Q3.",
   "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
@@ -34,13 +34,12 @@
   "dark": false,
   "file_boundary": [
     "apps/mobile/android/wear/src/main/java/com/forgeai/wear/MainActivity.kt (W1, W2, W5, W6 loops only)",
-    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/SelfDim.kt (tick helper beside toNextSecond)",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/SelfDim.kt (toNextCountUpSecond beside toNextSecond)",
     "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLayout.kt (HeartHold only)",
-    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/AmbientDiag.kt (battery line, only if Q3 is yes)",
-    "apps/mobile/android/wear/src/test/java/com/forgeai/wear/TickTest.kt, HeartRedrawTest.kt, TickLintTest.kt (new)",
-    "scripts/ci/watch_battery_uat.sh, scripts/ci/watch_battery_budget.json (new); .github/workflows/wear-build.yml (one step)",
-    "apps/mobile/src/tracker/components/RestTimerBar.tsx, apps/mobile/src/tracker/components/HoldTimerSheet.tsx, apps/mobile/test/tracker/restTick.test.ts (new)",
-    "only if Q1 is yes: apps/mobile/src/app/session/active.tsx, apps/mobile/src/app/settings/workout-choices.tsx, apps/mobile/src/components/settings/settingsLines.ts, apps/mobile/src/tracker/store/trackerPrefsStore.ts, apps/mobile/test/settings/keepScreenOn.test.ts",
+    "apps/mobile/android/wear/src/test/java/com/forgeai/wear/TickTest.kt, HeartRedrawTest.kt, PhoneCheckTickTest.kt, TickLintTest.kt (new)",
+    "scripts/ci/watch_battery_uat.sh, scripts/ci/watch_battery_budget.json (new); .github/workflows/wear-build.yml (one job, one input, two paths)",
+    "apps/mobile/src/tracker/lib/tick.ts (new), apps/mobile/src/tracker/components/RestTimerBar.tsx, apps/mobile/src/tracker/components/HoldTimerSheet.tsx, apps/mobile/test/tracker/restTick.test.ts (new)",
+    "only if Q1 is (a): apps/mobile/src/app/session/active.tsx, apps/mobile/src/tracker/components/MachineInUse.tsx, apps/mobile/src/app/settings/workout-choices.tsx, apps/mobile/src/components/settings/settingsLines.ts, apps/mobile/src/tracker/store/trackerPrefsStore.ts, apps/mobile/test/settings/keepScreenOn.test.ts",
     "docs/ios/PARITY.yaml (one line under watch-app), docs/designs/R-824.md, docs/changes/R-824.json"
   ],
   "gates": {
@@ -59,7 +58,7 @@
     },
     "G2_goldfish": {
       "done": false,
-      "evidence": ""
+      "evidence": "Round 1, 2 Dec 2026. Reviews: g2_R-824_newcomer.md (15), g2_R-824_critic.md (15), g2_R-824_promises.md (10) = 40 findings; 38 fixed in docs/designs/R-824.md, 2 rejected, plus one half-finding rejected. Main fix: the battery line in the watch screen log (old Q3) and the real-watch run built on it are gone, because R-695 (active) removes that screen log on the owner's order (R-695.md 34-35); real-watch battery is now one reading from the laptop over the Pixel Watch's Wi-Fi debug link, nothing stored or sent (note 11.3, new Q3). Other fixes: Q1 now names the 'Machine in use' sign (MachineInUse.tsx 6-7) and the hold timer (HoldTimerSheet.tsx 136-148) that break with the screen off, and keeps the screen on for them; buzz kept at end + 0.3 s via a capped wake (MainActivity.kt 333-336, 349); heart 'stopped' timer re-armed outside screen state, test from a steady number (267-273); countdown and count-up get separate helpers matched to their rounding (restTimerStore.ts 277, HoldTimerSheet.tsx 95-96), watch helper in SelfDim.kt beside toNextSecond (231), phone in new tick.ts; W6 restarts its wait on an empty answer; W5 lines corrected to 209-212 and 267-273; test rule rewritten (no '900 ms'), lint covers named constants; battery check moved to its own job on one emulator (UAT legs have a 70-min limit, wear-build.yml 47-61), budget file written by hand from the new build, 'ref' input builds the older commit, new paths added; wakeups and mAh information only; logging off and fixed heart feed in the run; Q4 checked against the real reading, not the cloud build; Q2 rewritten as keep vs build-and-measure; new Q5 for the bright ring that now steps once a second (WatchScreens.kt 279-280, RestText.kt 27-31); sees/must-NOT-see lists extended (watch/phone seconds agree, late heart, count-up after new rest, self-dim clock and 'Workout saved' unchanged, hold timer late, Q1 sign/hold/typing/watch-logged set, Settings row at largest text, nothing collected); 'on time' and 'in step' defined; Q1 default on for updaters and draft line; which answers block which slice; jargon explained at the top; sections 6, 8, 9 rewritten (no data, no promise change). Rejected: newcomer 7 (P3 part) - HoldTimerSheet.tsx 89-93 is the 200 ms interval on the pinned commit 7953a7d08; 85 is the reviewer's newer checkout. Promises 8 - the diary already sending more than the notice says is R-695's ground (it removes the diary); R-824 no longer touches it. Promises 9 - under-18 deletion not reaching sent screen logs is likewise R-695's; R-824 sends nothing. Owner questions: Q1 keep-screen switch (a) on by default with sign/hold-timer exception vs (b) no switch, view (a); Q2 Always-on dim every-second countdown (a) keep vs (b) build test-only 10 s version and measure, view (a); Q3 real-watch battery (a) one-off laptop debug reading vs (b) battery line in a new app log, view (a); Q4 battery line (a) under 10%/h fine, over 15%/h holds the watch release vs (b) no line, view (a); Q5 bright rest ring (a) step once a second vs (b) keep creeping at 5 redraws a second, view (a). Not done: G2 needs a second read after the owner answers."
     },
     "G3_tests_first": {
       "done": false,
