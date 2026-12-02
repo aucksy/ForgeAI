@@ -30,7 +30,8 @@
     "apps/dashboard/src/crm/shop/logic.ts",
     "apps/dashboard/test/crm/appPresence.test.ts",
     "apps/dashboard/src/crm/lang/hinglish.ts",
-    "apps/dashboard/src/crm/logic/whatsNew.ts"
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/e2e/app-only-members-uat.spec.mjs"
   ],
   "gates": {
     "G0_family": {
