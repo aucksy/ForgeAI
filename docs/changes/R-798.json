@@ -1,0 +1,136 @@
+{
+  "id": "R-798",
+  "framework": 3,
+  "title": "Demo workouts are decided in one place: 'Save my history', 'Ask your own AI', share text, widgets, reminders and counts stop treating the sample member's workouts as the member's own, and 'Remove demo' stops deleting a member's coach-logged workout",
+  "lane": "full",
+  "family": "D-68: no single 'is this a demo workout?' rule; readers decide four different ways (whole-phone isDemoData, demoSessionIds by date, source != 'seed', nothing), so exports, AI text, widgets and counts treat demo workouts as real, and the date rule deletes a real coach workout.",
+  "sub_families": [
+    "D-68"
+  ],
+  "touches": [
+    "screen",
+    "numbers",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "check",
+    "tag": "check",
+    "why": "Shared TypeScript plus tracker/phone/reminders.ts (notifications) raise shared to check; the widget's native drawing (Widgets.kt) and Health Connect are Android-only, and the iPhone has no widget yet (docs/ios/PARITY.yaml home-widgets: todo).",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [
+    "FN-B-switch-phone-tracker-services-1-a-02",
+    "FN-B-switch-phone-tracker-components-2-a-01",
+    "FN-B-truth-phone-onboarding-db-b-01"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/_wt_r798",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/onboarding/db/demoRows.ts",
+    "apps/mobile/src/onboarding/db/dataActions.ts",
+    "apps/mobile/src/onboarding/db/importSafety.ts",
+    "apps/mobile/src/onboarding/demoRemoval.ts",
+    "apps/mobile/src/db/seed/index.ts",
+    "apps/mobile/src/store/backupStore.ts",
+    "apps/mobile/src/backup/backupRestore.ts",
+    "apps/mobile/src/tracker/services/historyExport.ts",
+    "apps/mobile/src/tracker/services/aiSummaryService.ts",
+    "apps/mobile/src/tracker/services/shareText.ts",
+    "apps/mobile/src/tracker/services/muscleTips.ts",
+    "apps/mobile/src/tracker/services/balanceCheck.ts",
+    "apps/mobile/src/tracker/services/coachNote.ts",
+    "apps/mobile/src/tracker/services/routineMerge.ts",
+    "apps/mobile/src/tracker/services/milestones.ts",
+    "apps/mobile/src/tracker/phone/reminders.ts",
+    "apps/mobile/src/tracker/phone/healthConnect.ts",
+    "apps/mobile/src/tracker/phone/widgets.ts",
+    "apps/mobile/src/lib/safekeepNudge.ts",
+    "apps/mobile/src/ai/tools.ts",
+    "apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/Widgets.kt",
+    "apps/mobile/test/onboarding/r798DemoRows.test.ts",
+    "apps/mobile/test/onboarding/r798OneRuleGuard.test.ts",
+    "docs/changes/R-798.json",
+    "docs/designs/R-798.md"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "3 findings read from FAMILIES.json (D-68 members) and AUDIT-REPORT.md. Searched: all 58 files under apps/mobile/src reading workout_sessions (grep FROM/JOIN workout_sessions), every use of isDemoData, demoSessionIds, source != 'seed', source = 'seed', DEMO_SESSION_WHERE, and the seed (db/seed/index.ts writes 'chat' for chat.chatSessionIds). Siblings: no rule in historyExport, aiSummaryService, shareText (month/year), widgets, ai/tools; partial rule (source != 'seed', misses the demo's chat rows) in reminders, muscleTips, balanceCheck, coachNote, routineMerge, healthConnect; date rule (demoSessionIds) in milestones, safekeepNudge, importSafety, dataActions (deletes a member's coach workout dated on or before the load day). Correct whole-phone stops kept: measurementsExport, cloud/*, shop/*. workoutCode stricter on purpose. In-app history/charts/stats keep showing the demo (labelled by the strip). iPhone twin: same shared TS; widget drawing and Health Connect Android-only; iPhone widget not built. Guard: one module onboarding/db/demoRows.ts + source-scan and reader-list tests. Table: docs/designs/R-798.md section 2."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-798.md: problem with 3 findings, family table, Sees / Must NOT see, [F] answers, lens sweep, promises, copies, pre-mortem, tests, plan, file boundary; owner questions in section 10.",
+      "checks": {
+        "moment": "A member at home or at the gym desk, not mid-set, taps 'Save my history' or 'Ask your own AI' to hand their training to a coach or an AI, or glances at the home-screen widget for one second.",
+        "picture": "Text before/after in docs/designs/R-798.md section 3; real pictures of the export lines and the widget from the state script at G5.",
+        "leader": "n/a: Hevy has no demo data; workout_flow not touched.",
+        "iphone": "Group O: tag check (reminders); no platform branch added; widget drawing is Android-only and the iPhone widget is not built (PARITY home-widgets todo); no Apple review rule touched."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "",
+        "platform_sides": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": "n/a: no board"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-02",
+      "gate": "G0",
+      "A": 3,
+      "B": 0,
+      "C": 0
+    }
+  ],
+  "escapes": [],
+  "waiting_for": "Owner answers (note section 10): 1. widget while the demo is loaded: A keep the demo with a 'Demo' word by the title, or B only the member's own workouts (my view: A); 2. the muted line when only demo workouts exist: 'Only the sample member's workouts are here, so nothing was saved. Log a workout of your own first.' (my view: yes); 3. with some own workouts, leave the demo out of the file and AI text silently (my view: yes). Asked 2 Dec 2026. G2 goldfish next, then G3 tests, after his answers."
+}
