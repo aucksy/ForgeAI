@@ -1,0 +1,110 @@
+{
+  "id": "R-822",
+  "framework": 3,
+  "title": "The watch takes its set rules from the phone: the same effort choices, the same 'what this set needs', limits and unit words, and the phone's reason when a set is not saved",
+  "lane": "full",
+  "family": "C-73: the phone sends the watch a set's numbers but not its rules, so the watch keeps its own copies (effort choices, required weight, limits, step, unit words, timed sets, refusal reason) that drift from the phone",
+  "sub_families": [
+    "C-73"
+  ],
+  "touches": [
+    "screen",
+    "numbers",
+    "words",
+    "watch",
+    "workout_flow"
+  ],
+  "iphone": {
+    "machine_tag": "redo",
+    "tag": "redo",
+    "why": "The changed screens are Wear OS only (apps/mobile/android/wear); the phone side (liveCard.ts, setTick.ts, restDone.ts) is shared TypeScript with nothing new a member sees on iPhone. There is no Apple Watch app yet (docs/ios/PARITY.yaml watch-app: todo); this card adds to that entry's reason that the Apple Watch app reads the same rule block instead of copying the rules.",
+    "parity": "docs/ios/PARITY.yaml watch-app",
+    "real_iphone": []
+  },
+  "findings": [
+    "FN-B-truth-watch-app-a-03",
+    "FN-B-truth-watch-app-a-04"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/tracker/services/liveCard.ts",
+    "apps/mobile/src/tracker/services/setTick.ts (export the 'what this row needs' helper only)",
+    "apps/mobile/src/tracker/services/restDone.ts",
+    "apps/mobile/src/tracker/services/restDoneRun.ts",
+    "apps/mobile/src/tracker/lib/rpe.ts (read only unless a shared export is needed)",
+    "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WearWire.kt",
+    "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WearSync.kt",
+    "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/OfflineTick.kt",
+    "apps/mobile/modules/forge-rest/android/src/test/java/com/forgeai/rest/WearWireTest.kt",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLog.kt",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchState.kt",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/LogScreens.kt",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/MainActivity.kt",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchActions.kt",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/ForgeListenerService.kt",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLayout.kt (WatchCopy words only)",
+    "apps/mobile/android/wear/src/test/java/com/forgeai/wear/",
+    "apps/mobile/android/wear/src/test/resources/watch-set-rules.json",
+    "apps/mobile/test/tracker/liveCard.test.ts",
+    "apps/mobile/test/tracker/restDone.test.ts",
+    "apps/mobile/test/tracker/offlineTick.test.ts",
+    "apps/mobile/test/tracker/watchSetRules.test.ts",
+    "docs/ios/PARITY.yaml (watch-app reason line)",
+    "docs/designs/R-822.md",
+    "docs/changes/R-822.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "FAMILIES.json (origin/main) C-73: 2 members, FN-B-truth-watch-app-a-03 (S3, Done on an empty weight ends in 'Not saved' with a phone-off picture) and -04 (S4, watch effort choices miss 9.5); both read in findings.jsonl. Searched 2 Dec 2026 on origin/main 1b5b81d35: read the watch log flow (WatchLog.kt LogMath/LogFlow, WatchState.kt SetEntry read, LogScreens.kt effort and Not saved) and every phone file deciding the same thing (setTick.ts tickValues/missingText, rpe.ts, setEntry.ts limits and stepOnGrid, liveCard.ts watchEntry, restDone.ts parseWatchLog/watchPatch, logTypes.ts hasWeight/hasReps/columnHeads, WearWire.kt, WearSync.kt, OfflineTick.kt); git grep for RPE, MAX_, step, wNeed, missing, canLog, refus, NACK, assisted, failure on both sides. 12 siblings W1-W12 in docs/designs/R-822.md section 2: W1 effort list (8 vs 9), W2 required weight (wNeed only from R-674, on main, unreleased; default false for older phones), W3 reps>0 (copy), W4 limits (watch 2000/999, phone box 9999/999, phone watch-reader 0-2000 any unit), W5 step fallback 2.5 in any unit, W6 reps min 1 (copy), W7 effort not on warm-ups (double rule), W8 unit words (watch bare kg; phone +KG / ASSIST KG / KG EACH / REPS/SIDE), W9 timed/distance Done always live, W10 refusal carries no reason (PATH_NACK_DONE), W11 OfflineTick moves on without the tick rule (code-read), W12 rest start twin (already guarded by R-674). Item kinds checked: 7 log types x warm/normal/drop/failure x kg/lb x Track RPE on/off. Failure sets not named on the watch: different cause, C item. No other card claims C-73. iPhone twin: none (no Apple Watch app; PARITY.yaml watch-app todo). Guard: one shared contract fixture both apps' tests read (design section 12)."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-822.md written 2 Dec 2026 from DESIGN_TEMPLATE.md: problem, family table W1-W12, moment and marked picture, Sees S1-S8 and Must NOT see N1-N6 (covering phone and watch disagreeing, older watch + newer phone, older phone + newer watch, phone not reachable, app closed), leader table, 4 owner questions with My view, lens sweep, promises, copies, pre-mortem, runs owed, tests incl. the family check, iPhone redo, plan and file boundary. Overlaps R-674 and R-689 (built, waiting for release, same watch files): build only after that release, on a fresh rebase.",
+      "checks": {
+        "moment": "A member between sets, 60-90 seconds, sweaty hands, phone in the bag or on the bench, one glance at a round watch; taps Done and walks off, reads a second line only if it says what to do now.",
+        "picture": "Today: R-674 watch-feel run 46260377158 (artifact watch-feel, folder feel/: b1 next set, b2 effort grid of 8, a5 always-on) and the WatchLogRenderTest / WatchScreensRenderTest renders; the change marked in docs/designs/R-822.md section 3 (assist kg unit word, 3 x 3 effort grid with 9.5, Not saved with the phone's reason and no phone-off picture).",
+        "leader": "docs/designs/R-822.md section 5: Hevy offers RPE in half steps on the phone (help pages); Hevy's watch effort choices, empty-weight Done and watch unit words are unknown and need his screen recording of Hevy's watch; each difference is owner question Q1, Q2 or Q4. No test locks a difference before his yes."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-02",
+      "gate": "G0",
+      "A": 3,
+      "B": 1,
+      "C": 1,
+      "note": "A: W2 required weight on mixed versions, W9 timed Done that fails, W10 Not saved blames the phone. B: W8 unit words. C: failure sets not named on the watch (phone-made set line, different cause). Copies with no disagreement today (W3, W6, W7, W12) move to the phone's block for the guard only."
+    }
+  ],
+  "escapes": []
+}
