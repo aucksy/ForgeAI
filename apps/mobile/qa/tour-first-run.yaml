@@ -296,3 +296,43 @@ appId: com.mettleup.app
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: tour-22-gym-tab-no-gym
+# R-782 G5 design match (owner, 2 Dec 2026): the same new screens in DARK, to put next to the approved board.
+# One board covers both looks; only colours may differ. Switch the app to Dark in Settings, then open each screen.
+- runFlow: sub-settings-open.yaml
+- scrollUntilVisible:
+    element: "^Light or dark$"
+    centerElement: true
+    timeout: 20000
+    optional: true
+- tapOn:
+    text: "^Light or dark$"
+    optional: true
+- tapOn:
+    text: "^Dark$"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- back
+- back
+- openLink: "mettleup://connect-gym"
+# in-view: the title at the top of a page just opened (optional: the flow only takes a picture).
+- extendedWaitUntil:
+    visible: "^Connect your gym$"
+    timeout: 10000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: tour-23-connect-gym-dark
+- back
+- tapOn:
+    text: "^Gym$"
+    index: 0
+    optional: true
+# in-view: the card sits at the top of the Gym tab just opened.
+- extendedWaitUntil:
+    visible: "^Join your gym$"
+    timeout: 10000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: tour-24-gym-tab-no-gym-dark

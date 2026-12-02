@@ -117,3 +117,9 @@ describe('on or off by default (owner, 4 Nov 2026: on everywhere in the early da
     expect(feedbackButtonOn('', 'github')).toBe(true);
   });
 });
+
+describe('R-782 design match: no chat bubble on the connect-your-gym screen', () => {
+  it('the floating button does not show on /connect-gym', () => {
+    expect(showsFloatingButton({ pathname: '/connect-gym', enabled: true, keyboardOpen: false })).toBe(false);
+  });
+});

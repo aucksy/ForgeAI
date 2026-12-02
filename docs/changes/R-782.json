@@ -85,7 +85,9 @@
     "apps/mobile/src/store/accountStore.ts",
     "apps/mobile/src/onboarding/phoneSignInApi.ts",
     "apps/mobile/src/backup/backupCoverage.ts (R-782 CI fix: verify words, the Play referrer key listed)",
-    "apps/mobile/src/components/settings/JoinGymCard.tsx"
+    "apps/mobile/src/components/settings/JoinGymCard.tsx",
+    "apps/mobile/src/lib/feedbackButton.ts",
+    "apps/mobile/test/lib/feedbackButton.test.ts"
   ],
   "gates": {
     "G0_family": {
@@ -122,7 +124,8 @@
       "done": false,
       "evidence": "Code: code-review skill at high, inline (weekly use 97%, no helpers), 2 Dec 2026, on the R-782 source diff (28 files). 2 findings, both fixed in f18ae446b: (a) a Play referrer read slower than 3 s was marked as read and lost; now retried next start (test r782KeepReferrer G5 case); (b) GymIconOffer did not release the verify pop-up hold on unmount; now released. Checked and OK: memberAccessNow().why right after the welcome is trial (no start day = day 1, gate on), so connect-gym shows. Feel review: waits for G6 pictures.",
       "checks": {
-        "pictures": "Read by the main chat, 2 Dec ~09:30Z. Device QA 46834962675 (owner) qa-out: tour-20b/20c connect-gym screen shows the title 'Keep every MettleUp Plus feature after your free month by connecting your gym membership', the QR line, 'Scan the QR code at your gym', 'Type a gym code', 'Continue without gym membership'; no 'paid' word; tour-21 after 'Continue without' lands on the Workout tab. Device QA 46841805707 (only=inv): inv-02 joined -> Workout tab after 'Later' on the verify pop-up; inv-06b Gym tab. Notes for the feel review: (1) the connect-gym title runs to 5 lines on a 1080x2400 phone; (2) the Gym tab shows a 'Connect your gym membership' button right above the 'Join your gym' box with its own 'Scan the poster' button: two ways in, two names ('Scan the QR code at your gym' vs 'Scan the poster'). Feel review (fresh-eyes-screens + screen-critic) waits for the weekly reset at 11:00Z: no new helpers at weekly use >=95%."
+        "pictures": "Read by the main chat, 2 Dec ~09:30Z. Device QA 46834962675 (owner) qa-out: tour-20b/20c connect-gym screen shows the title 'Keep every MettleUp Plus feature after your free month by connecting your gym membership', the QR line, 'Scan the QR code at your gym', 'Type a gym code', 'Continue without gym membership'; no 'paid' word; tour-21 after 'Continue without' lands on the Workout tab. Device QA 46841805707 (only=inv): inv-02 joined -> Workout tab after 'Later' on the verify pop-up; inv-06b Gym tab. Notes for the feel review: (1) the connect-gym title runs to 5 lines on a 1080x2400 phone; (2) the Gym tab shows a 'Connect your gym membership' button right above the 'Join your gym' box with its own 'Scan the poster' button: two ways in, two names ('Scan the QR code at your gym' vs 'Scan the poster'). Feel review (fresh-eyes-screens + screen-critic) waits for the weekly reset at 11:00Z: no new helpers at weekly use >=95%.",
+        "design_match": "OPEN. 2 Dec 2026 owner caught it (picture tour-20b vs board Main.dc.html): 1) buttons mid-screen, board bottom: fixed a195cb996, unproven; 2) chat bubble, board none: hidden on /connect-gym; 3) camera icon, board scan icon: Icon set is frozen, needs his yes or an unfreeze; 4) orange gradient button and corner glow, board flat: app-wide frozen look (PrimaryButton, Screen), listed for his yes. Dark pictures tour-23/24 added to the tour."
       }
     },
     "G6_proven": {
