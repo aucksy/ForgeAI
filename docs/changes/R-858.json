@@ -87,14 +87,14 @@
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "2 Dec 2026, G5 helper (did not write the code). Code review: code-review skill at high on 2b51753fa^..9ba9b7db2: 1 important + 4 nits. FIXED in e3c381944 (behaviour, wrong public number): when the compared workout's Counting read failed, the picture line counted it with today's kinds and no per-set Counting (a 'both' dumbbell counted x1 last time, x2 today -> a false '+N kg'); now no picture line then, nor when an exercise of the compared workout has no known kind (coachNote.ts). FIXED (nit with behaviour): picture totals now counted inside their own try, so a throw loses only the picture line, never the finish card. FIXED (nit): coachNote wiring now tested on real SQL, apps/mobile/test/db/r858CoachNoteReal.test.ts (line '+40 kg more than previous'; Counting read fails -> card still up, no picture line). Written down, not fixed: (a) whether the line appears can still depend on body weight in one mix (card's full-volume verdict gates it; accepted in design note section 15, never a number); (b) liftedStat's type still names volumeKg though unused (no behaviour). Pictures: share-previews run 46916517249 (14 pictures, before and after, same examples). Feel review: 2 fresh readers, 34 findings, 0 caused-and-fixable by R-858 (see checks). CI on the fix: run 46916491389.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
-        "iphone_pictures": "",
+        "pictures": "Cloud run 46916517249 (new .github/workflows/share-previews.yml: the app's own scenes drawn with resvg and the app fonts, the same tool as previews.test.ts; one test file test/tracker/r858Previews.test.ts run on 5095dda25 (before) and on e3c381944 (after)); artifact share-previews, 14 pictures, 1080x1350, 78 kg body weight. Workout picture line before -> after: 1 weights (bench + row up) '+98 kg more than previous' -> same (bar kg, unchanged); 2 pull-ups only 40->41 '+78 kg more than previous' -> '+1 rep more than previous'; 3 chest dips 35->38 '+234 kg' -> '+3 reps more than previous'; 4 bench flat, pull-ups 40->45 '+390 kg' -> no line ('Workout complete'); 5 bench down, pull-ups up '+353 kg' -> no line. Month: 6 with the picture totals the app passes: REPS 480 before and after (pixel-identical); 7 fallback with no totals: 'KG LIFTED 37,440' (= 480 reps x 78 kg) -> 'WORKOUTS 12'. Not from the phone's real-workout script: the line needs a chosen previous workout and body weight, which that script does not seed; these are the exact scenes finish.tsx and the report screen draw.",
+        "screen_facts": "By eye (no screen-facts script for share pictures): only the orange line (cases 2-5) and the second box (case 7) changed; no box changed size; cases 1 and 6 identical. Same text twice: case 7 fallback 'WORKOUTS 12' repeats '12 workouts' in the line above (latent fallback; written down). Every number labelled. No after picture lets a stranger divide back to body weight (both readers checked the sums: 2,198 / 900 / 863 kg are bar kg only).",
+        "feel_review": "fresh-eyes-screens (16 findings) and screen-critic (18 findings), pictures + moment line only, effort medium. Caused by R-858 and accepted per design note: no line when only pull-ups rose on a mixed day (cases 4, 5; note section 15 'no reps line on a mixed workout'); fallback WORKOUTS repeats the workout count (case 7, latent: the app always passes picture totals). Finish card still shows full-volume kg ('+78 kg') beside a '+1 rep' picture: the card is the member's own screen, not shared; goes to R-792 (finish-card kg verdict). Pre-existing, not this change, written down: '3 x Pull-Up 14 reps' reads as 42 beside REPS 41 (row shows the best set); 'Most reps 14 reps' says reps twice; 'Best workout 41 reps' and 'LIFTS UP' unclear to a stranger; 'and 6 more' does not say records; empty space beside a short record list; row lights small back patches. 0 fixed (none is behaviour, money or privacy caused here).",
+        "words": "member-words rules, no Gemini (owner brief). '+1 rep more than previous' / '+N reps more than previous': singular/plural right, digits, no banned words, fits the line (tested). Weak, written down for a words card: it is a clipped phrase (previous what?) and says 'more' twice with '+'; both readers suggested 'vs last time'. Kept: it copies the live '+N kg more than previous' wording and the finish card's 'Same as previous', so changing one alone would make the picture and the card disagree. 'WORKOUTS 12': a plain label, but it repeats the line above (see screen_facts).",
+        "iphone_pictures": "n/a: iphone_runs switch off; shared code with no platform branch, the scenes are drawn by the app's own SVG and render the same on iPhone (card iphone.real_iphone).",
         "design_match": "n/a: no board"
       }
     },
@@ -151,6 +151,13 @@
       "A": 0,
       "B": 0,
       "C": 0
+    },
+    {
+      "time": "2026-12-02",
+      "gate": "G5",
+      "A": 1,
+      "B": 4,
+      "C": 34
     }
   ],
   "escapes": []
