@@ -1,0 +1,72 @@
+{
+  "id": "R-813",
+  "framework": 3,
+  "title": "A watch app update that waits stays visible after the pop-up is closed: 'Update ready' on Settings > Your watch, an 'Update your watch app' row on that page, and a dot trail (Profile tab, gear, row) until the page is opened once per phone version",
+  "lane": "full",
+  "family": "A-65: the watch update pop-up is the only place that says a watch update waits; Back, Later or 'Got it' hides it for 24 hours or the whole phone version and nothing else in the app says so",
+  "sub_families": ["A-65"],
+  "touches": [
+    "screen",
+    "words",
+    "watch"
+  ],
+  "iphone": {
+    "machine_tag": "check",
+    "tag": "check",
+    "why": "Shared TypeScript, but the watch reads are Android only and 'Your watch' is hidden on iPhone: the iPhone must show no watch sign (test T6 and the flow's iPhone branch).",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [
+    "FN-A3-notes-claude-1-07"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/tracker/services/watchUpdateSign.ts (new)",
+    "apps/mobile/src/components/WatchUpdatePrompt.tsx (one line; SHARED WITH R-723 and R-801, only after R-723 G7 and R-801's build)",
+    "apps/mobile/src/app/settings/index.tsx (watch line and row dot only; shared with R-715, R-721, R-809)",
+    "apps/mobile/src/app/settings/watch.tsx",
+    "apps/mobile/src/lib/newDotsStore.ts (useLitSpots only; SHARED WITH R-703 and R-811, after R-703 delivers)",
+    "apps/mobile/src/backup/backupCoverage.ts (one line, append only)",
+    "apps/mobile/src/lib/whatsNew.ts (one What's new line)",
+    "apps/mobile/test/tracker/r813WatchUpdateSign.test.ts (new)",
+    "apps/mobile/qa/uat-r813-watch-update-sign.yaml (new)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "FIX-QUEUE.json rank 68 A-65 (cards none, iphone check); out-A.jsonl A-65 cause key watch-update-has-no-lasting-sign, 1 finding, lane light; FAMILIES.json sub-family A-65 size 1, no sub-families of its own; finding FN-A3-notes-claude-1-07 read in findings.jsonl. No card lists A-65 (grep docs/changes, docs/designs). git grep on origin/main 22c33557e over apps/mobile/src for updateStore, UpdateLine, watchUpdate, readWatchState, watchRowLine, 'Your watch', useLitSpots; watch app apps/mobile/android/wear and apps/dashboard, apps/hq read in the r731 checkout (f56c91697). Cause: WatchUpdatePrompt.tsx:274-279 and :305 (Back = Later), watchUpdateCard.ts:15-22, :32, :133-139 (24 h, or for good after Update on watch), and no other sign. In card: S1 Back/Later; S2 after Update on watch tapped; S3 Settings 'Your watch' says Installed while an update waits (settings/index.tsx:179/:212/:223, watchInstall.ts:99-101). Not in card: S4 pop-up held while a phone update is put off (watchUpdateCard.ts:167, WatchUpdatePrompt.tsx:247) = R-801 finding 1; S5 phone update keeps its orange line (UpdateLine.tsx:1-12, workout.tsx:406) = the guard's model; S6 iPhone phone update not built (updateStore.ts:136-138, PARITY app-updates); S7 iPhone has no watch app (PARITY watch-app, settingsLines.ts:124-126); S8 watch app has no update screen, its own Play Store tells (MainActivity.kt:207-208 only publishes the version); S9-S10 dismissed install, first-routine, gym-logo, What's new, backup-moved cards = R-797 P1-P3, P9-P12 (cause C-32); S11 dashboard adapter.ts:256 is a stale-save error and hq sw.js:9 self-updates (no prompt). iPhone twins: S1-S3 shared code but watch reads are Android only and 'Your watch' is hidden on iPhone, so nothing shows there before or after. Guard: one pure rule from the watch state alone, tested against every hidden reason of cardDecision, plus a list test that every update prompt names a lasting sign. Overlap: R-801 (pop-up order and timing; no sign), R-797 (P16 'no change'), R-723 ('Your watch is updated'). Table: docs/designs/R-813.md section 2; overlap section 3."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-813.md written 2 Dec 2026 (Full lane, small): moment and text mock (section 0), problem with code lines, family table S1-S11 and guard, what R-801 covers vs what R-813 adds, Sees S1-S4 / Must NOT see N1-N6, data (one AsyncStorage mark, named in backupCoverage), [F] questions M1-M28, lens sweep, promises, clashes and build order, pre-mortem, runs owed, tests T1-T8 plus a Maestro flow with an iPhone branch, iPhone section, 5 owner questions each with My view, plan and file boundary.",
+      "checks": {
+        "moment": "A member opens the app at the gym or at home wanting a workout in under 10 seconds, taps Back or Later on the watch pop-up without reading it; days later they glance through Profile and Settings for a few seconds and must find 'Update ready' there.",
+        "picture": "docs/designs/R-813.md section 0 (text mock: Profile tab, Settings row and Your watch page, today vs after); real before/after pictures owed at G5",
+        "leader": "n/a: does not touch workout_flow (no workout step changes; Hevy has no phone-side watch update prompt to compare)"
+      }
+    },
+    "G2_goldfish": {"done": false, "evidence": ""},
+    "G3_tests_first": {"done": false, "evidence": ""},
+    "G4_build": {"done": false, "evidence": ""},
+    "G5_review": {"done": false, "evidence": ""},
+    "G6_proven": {"done": false, "evidence": ""},
+    "G7_delivered": {"done": false, "evidence": ""}
+  },
+  "gate_log": [
+    {"time": "2026-12-02", "gate": "G0", "A": 3, "B": 0, "C": 8, "note": "S1-S3 in; C: S4 to R-801, S6 parity app-updates, S7 none on iPhone, S8 watch Play Store, S9-S10 to R-797, S11 no prompt, S5 is the guard's model"},
+    {"time": "2026-12-02", "gate": "G1", "A": 0, "B": 0, "C": 0}
+  ],
+  "escapes": [],
+  "waiting_for": [
+    "Q1: The lasting sign is 'Update ready' on Settings > Your watch, an 'Update your watch app' row on that page, and a dot on the Profile tab, its gear and that row until the page is opened once per phone version. My view: yes to all three. The row alone is two taps deep; the dot leads there once and then stops, so it never nags.",
+    "Q2: No orange line on the Workout tab like the phone's own update. My view: no line. The watch update is less urgent, that slot already holds the phone's line, and Play may have no watch build to give.",
+    "Q3: Tapping the new row counts as 'Update on watch' for this version, so the pop-up does not come back for it. My view: yes. The member already acted; asking again by pop-up is the nag R-444 removed.",
+    "Q4: If the watch stays old after that tap, 'Update ready' stays quietly on the row until the watch updates. My view: keep it. It is true and quiet, and the row's tap explains the manual way through the watch's Play Store.",
+    "Q5: Lane Full (three screens and a stored mark) instead of the family file's Light, built only after R-723 closes and R-801's build is in. My view: yes. It is S3, so waiting costs little and avoids three cards editing the pop-up at once."
+  ]
+}
