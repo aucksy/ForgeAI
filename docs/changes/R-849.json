@@ -1,0 +1,93 @@
+{
+ "id": "R-849",
+ "framework": 3,
+ "title": "The assistant's History and AI credits list show what the owner really saved (changed amount, title, member, plan), not the AI's first suggestion",
+ "lane": "full",
+ "family": "A-66: every save of an assistant task after the owner may have changed its card saves card.action (the AI's first reading, fixed when the card was made) instead of the card as he left it",
+ "sub_families": [
+  "A-66"
+ ],
+ "touches": [
+  "screen"
+ ],
+ "iphone": {
+  "machine_tag": "none",
+  "tag": "none",
+  "why": "Admin app web code only (apps/dashboard/src/crm/assistant); no apps/mobile or packages file; no device behaviour.",
+  "parity": "",
+  "real_iphone": [
+   "none: web page with no device behaviour"
+  ]
+ },
+ "findings": [
+  "FIX-QUEUE A-66 (S3): The assistant history saves the AI's first suggestion instead of what the owner saved.",
+  "FN-B-truth-panel-assistant-a-03 (S3, code-read): History and the credits list show what the AI first suggested, not what the owner changed and saved."
+ ],
+ "approved_by": "",
+ "status": "waiting",
+ "waiting_for": "Design only, no owner question. Next: the G2 goldfish round (goldfish-critic and goldfish-promises) on docs/designs/R-849.md, then the G3 tests (it.fails), then set status active and build. Committed as waiting because the commit gate refuses an active Full card with G2 and G3 open.",
+ "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+ "also_sessions": [],
+ "project_path": "",
+ "dark": false,
+ "file_boundary": [
+  "apps/dashboard/src/crm/assistant/conversation.ts (add actionOf only)",
+  "apps/dashboard/src/crm/assistant/ui/useConversation.ts (the saves at Confirm, plan written, plan Save; the comment at 149)",
+  "apps/dashboard/src/crm/assistant/execute.ts (saveTask doc comment only)",
+  "apps/dashboard/test/crm/assistant/r849HistoryKeepsEdits.test.ts",
+  "docs/changes/R-849.json",
+  "docs/designs/R-849.md"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "CAUSE (code read on main, 2 Dec 2026): ui/useConversation.ts 150 (Confirm) saves actions: [card.action]; card.action is fixed when the card is made (conversation.ts cardsOf 240) and every hand change goes only into card.result.draft (withDraft 304-306, withMessage 262-269, chooseOnCard 245-258). The server re-save works (migration 0071 owner_ai_task_save 226-253 overwrites actions while 'drafted'), so the server is not the cause. History and the credits list read only actions[0] (jobs.ts jobLine 9-25; CreditsSheet.tsx 128-133; AssistantHome.tsx ~447).\nSIBLINGS, SAME CAUSE (6): S1 message card at Confirm: typed title/body (Cards.tsx 632), rewrites/Add Hindi (useConversation 209), language chips (Cards 589), day (Cards 792-795), send time (Cards 853) -> 'Message: <AI title>'. S2 change cards edited in the card editor (Cards 892): expense amount ('Expense Rs 3,200' when 2,300 saved), payment, extend, enquiry. S3 'Which Rahul?' member picked (chooseOnCard; Cards 182/283/431): record keeps only the typed name. S4 add member/renew plan, start, Paid now (same line as R-827 S10). S5 workout plan writer: plan written (useConversation 237) and Save (247) keep only the AI ask. S6 false comments: useConversation 149 and the saveTask doc comment (execute.ts 337-341).\nNOT SIBLINGS: the first save when cards appear (useConversation 126, nothing done yet); diet plan writer (saves no task); other surfaces: only gym_ai_tasks holds an AI proposal a person edits (searched every 'create table ... ai' in supabase/ and deploy/ migrations); nothing in apps/hq, deploy/ or apps/mobile reads gym_ai_tasks. Neighbour, different cause (C, later card): FN-B-truth-panel-assistant-a-04 (rewrite throws away the owner's edits on the card).\nHOW SEARCHED: every saveTask( call (4); every caller of withDraft/withMessage/chooseOnCard; every reader of aiTasks/jobLine; gym_ai_tasks and owner_ai_task_save in apps/, deploy/, supabase/; findings.jsonl for 'first suggest', 'what the AI', 'as he left', 'instead of what'.\nFIX + GUARD: one pure actionOf(card) in conversation.ts builds the action as the owner left it (same {tool,input} keys, final values); the 3 later saves use it. Guard: a table test over all 9 DRAFT_TOOLS (edit each field -> saved action and jobLine show the edit; key set unchanged) plus a source check that no later save passes card.action. Details: docs/designs/R-849.md section 2."
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "docs/designs/R-849.md from the design template: problem with a worked example, family, moment, picture (mock row), Sees / Must NOT see, [F] questions M1-M25, lens sweep, promises (privacy notice 'what the owner did with it' does not hold today, holds after), copies of data, pre-mortem, tests, plan and file boundary. Decision: keep only what the owner did, not the AI's first reading as well (no screen reads it; notice promises the former). No owner question. Overlap: R-827 S10 is the same line for add/renew; this card owns the generic fix. G2 review of this plan is owed before any code.",
+   "checks": {
+    "moment": "Gym owner at the desk or at home, not rushed, opens History or the AI credits sheet to check what the assistant did or where credits went; reads each line once.",
+    "picture": "Today's rows: CreditsSheet.tsx 'Recently used' and AssistantHome History; mock row in docs/designs/R-849.md section 3 ('Expense Rs 3,200' today, 'Expense Rs 2,300' after). AFTER pictures are G5.",
+    "leader": "n/a: touches has no workout_flow."
+   }
+  },
+  "G2_goldfish": {
+   "done": false,
+   "evidence": ""
+  },
+  "G3_tests_first": {
+   "done": false,
+   "evidence": "",
+   "checks": {}
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": ""
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": "",
+   "checks": {}
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": "",
+   "checks": {}
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "gate_log": [
+  {
+   "time": "2026-12-02",
+   "gate": "G0+G1",
+   "A": 6,
+   "B": 0,
+   "C": 2
+  }
+ ],
+ "escapes": []
+}
