@@ -1,0 +1,145 @@
+{
+ "id": "R-831",
+ "framework": 3,
+ "title": "Gym owners stop seeing HQ's 31 Oct test message in their bell, and HQ can preview a message privately instead of testing on every gym; test-looking words are stopped at send and watched live",
+ "lane": "full",
+ "lane_why": "The fix-queue row is S3 (Standard by severity), but the lane goes by what it touches: stored data (a live row taken back, a new D1 update), more than one screen (HQ Messages, HQ payments card, the admin app bell) and a new scheduled job (the 6-hourly live watch). Each of those is Full. FIX-PLAN.json already lists D-81 as full.",
+ "family": "D-81: HQ can only see a message by sending it to every gym, and nothing between HQ and the bell stops text that is plainly a test (cause key test-message-left-live)",
+ "sub_families": [
+  "D-81"
+ ],
+ "fix_queue": [
+  {
+   "rank": 108,
+   "key": "D-81"
+  }
+ ],
+ "touches": [
+  "screen",
+  "words"
+ ],
+ "iphone": {
+  "machine_tag": "none",
+  "tag": "none",
+  "why": "Every file in the boundary is under apps/hq/, apps/dashboard/, deploy/, scripts/ci/ or .github/; none under apps/mobile/ or packages/ (the project's phone-app folders). The admin app runs the same web code in iPhone browsers. The fix queue's 'shared' is its generic line for non-phone code.",
+  "parity": "n-a: no phone-app change",
+  "real_iphone": [
+   "none: no phone-app file changes; the admin app bell is web code, proven in the browser runs"
+  ]
+ },
+ "findings": [
+  "FN-H5-panel-logic-1-01"
+ ],
+ "approved_by": "",
+ "status": "waiting",
+ "waiting_for": "Owner answers Q1-Q4 in docs/designs/R-831.md section 6: yes to take the test message back now (live data); preview link vs test-gym audience vs HQ look-alike; stop-with-tick vs warn for test words; sample shop products (S5) here or on their own card.",
+ "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+ "also_sessions": [],
+ "project_path": "",
+ "dark": false,
+ "file_boundary": [
+  "deploy/hq/testWords.js (new)",
+  "deploy/hq/web.js",
+  "deploy/hq/api.js",
+  "deploy/hq/hq.test.mjs",
+  "apps/hq/public/app.js",
+  "apps/hq/public/logic.js",
+  "deploy/panel/migrations/0018_hq_message_preview.sql (new)",
+  "deploy/panel/hqNews.js",
+  "deploy/panel/hqNews.test.mjs",
+  "apps/dashboard/src/crm/logic/hqNews.ts",
+  "apps/dashboard/src/crm/ui/WhatsNew.tsx",
+  "apps/dashboard/test/crm/hqNews.test.ts",
+  "apps/dashboard/e2e/bell-inbox-uat.spec.mjs",
+  "scripts/ci/live_words_check.mjs (new)",
+  ".github/workflows/live-words.yml (new)"
+ ],
+ "live_changes_need_yes": [
+  "Take back hq_messages id 2 on HQ > Messages (Q1)",
+  "Apply D1 forgeai-web update 0018_hq_message_preview.sql",
+  "Deploy the HQ and panel Workers"
+ ],
+ "gate_log": [
+  {
+   "gate": "G0",
+   "at": "2026-12-02",
+   "A": 1,
+   "B": 0,
+   "C": 1,
+   "note": "A = the live message (S1) and its cause (S2-S4) in this card; C = sample shop products (S5) proposed as its own card (Q4)"
+  },
+  {
+   "gate": "G1",
+   "at": "2026-12-02",
+   "A": 0,
+   "B": 0,
+   "C": 0,
+   "note": "design note written; 4 owner questions"
+  }
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "Source: not code, seed or migration; a row (id 2, 31 Oct 2026) in Cloudflare D1 forgeai-web table hq_messages (deploy/panel/migrations/0006_hq_messages.sql), written by HQ Messages 'Send to every gym' (apps/hq/public/app.js:1093-1096 -> deploy/hq/api.js:440-446 -> deploy/hq/web.js:405-442), served to every gym for 120 days by deploy/panel/hqNews.js:7,29-37, shown under 'From MettleUp' by apps/dashboard/src/crm/logic/hqNews.ts and ui/WhatsNew.tsx:98-135. Finding FN-H5-panel-logic-1-01 (driven 26 Nov 2026). Open siblings 4 (S2 no preview and no word stop on HQ send; S3 bell serves any row with no live watch; S4 HQ Pay MettleUp details take test values, apps/hq/public/app.js:1222-1257 + deploy/hq/api.js:528-538; S5 12 made-up sample shop products go live to a real gym's members, supabase/migrations/0002_shop.sql:163-198 via demo_start_gym from apps/dashboard/src/crm/shop/api.ts:68). Checked clear 6: FORGE1/RAMS01 seed gyms (switched off, R-653), live QA gyms (R-653/0120), owner 'Send a test alert' (one browser only, webPush.ts:132-250), gym-to-member messages (audience + confirm), both What's new lists, public pages. Searched on origin/main: git grep hq_messages; send/remove routes; D-81 rows by key in FIX-QUEUE/FAMILIES/FIX-PLAN/findings.jsonl; git grep -i over apps, deploy, supabase, packages (tests/e2e/QA excluded) for lorem, ipsum, test message/push/notification/announcement/alert, hello world, dummy, asdf; every migration INSERT for test/demo/sample values; all 24 HQ write routes; both What's new lists; all public .html; callers of demo_start_gym and _seed_shop. Read-only SQL to confirm live state is in docs/designs/R-831.md section 2 (not run: no live reads)."
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "docs/designs/R-831.md written 2 Dec 2026 from DESIGN_TEMPLATE.md: problem, family table S1-S5 plus 6 checked-clear, read-only SQL, moment and text mock, Sees and Must NOT see, leader table, [F] answers, 4 owner questions with 'My view:', lens sweep, promises, copies of data, pre-mortem, runs owed, tests per line, iPhone tag none, plan, file boundary (15 files).",
+   "checks": {
+    "moment": "Gym owner or desk: at the front desk between check-ins, or the owner on a phone at home in the evening; taps the bell, reads the top two or three lines, about 10 seconds. Aakash in HQ: at the laptop writing to every gym, wants to see it exactly as owners will before anyone gets it, a few minutes.",
+    "picture": "Text mock in docs/designs/R-831.md section 3: HQ Messages with the new 'See it in the admin app first' preview link and the 'This is a real message' tick, and the admin app bell with the 'Preview: only you see this' tag. Real before picture owed at G5 from apps/dashboard/e2e/bell-inbox-uat.spec.mjs with one HQ message titled like the test one.",
+    "leader": "Not workout_flow. Nearest leaders, broadcast tools (Intercom announcements, Mailchimp campaigns): preview and 'send a test to yourself'; us today: send to every gym only; us after: private preview link in the real bell. Table in docs/designs/R-831.md section 5; the difference goes to him as Q2. Source: product knowledge, help pages re-checked at G5."
+   }
+  },
+  "G2_goldfish": {
+   "done": false,
+   "evidence": ""
+  },
+  "G3_tests_first": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "examples": "",
+    "item_kinds": "",
+    "platform_sides": ""
+   }
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "iphone_build": ""
+   }
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "pictures": "",
+    "screen_facts": "",
+    "feel_review": "",
+    "words": "",
+    "iphone_pictures": "",
+    "design_match": ""
+   }
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "life_events": "",
+    "regression_30d": "",
+    "untested_neighbours": "",
+    "new_person": "",
+    "paired": "",
+    "iphone_flows": "",
+    "iphone_life_events": ""
+   }
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": []
+}
