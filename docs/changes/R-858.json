@@ -77,10 +77,10 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Built 2 Dec 2026 exactly as docs/designs/R-858.md section 14: barSetKg in volume.ts (the one bar-kg rule; liftedOnPicture, reportsService pictureTotals and shareText period text call it, no hand-made copies left); workoutInput shareTotalsOf + recordFitsPicture hides best_set with no set on a body-weight move; kgHero 7th argument share, shareLine only from the picture's own totals when the card is up, boxes match and the box's number rose; coachNote passes today's and the compared workout's picture totals (compared workout counted with its own kinds and Counting, today's kinds stand in if that read fails); reportCard liftedStat with no picture totals says WORKOUTS. The 16 expected-to-fail checks are plain: local run, one file, one worker, 31/31 pass. r147KgHero and unitsTrackerText (boundary updated first, commit 2b51753fa) follow the new rule. Commits 2b51753fa, 9ba9b7db2. Cloud CI run 46908357032 (push, head 9ba9b7db2) success: typecheck mobile, unit tests mobile in 3 time zones, No Gaps card check, iPhone parity gate all green.",
       "checks": {
-        "iphone_build": ""
+        "iphone_build": "n/a for G4: shared React Native code, no platform branch; typecheck and unit tests green in CI run 46908357032. iPhone pictures owed at G5."
       }
     },
     "G5_review": {
@@ -141,6 +141,13 @@
       "A": 0,
       "B": 1,
       "C": 6
+    },
+    {
+      "time": "2026-12-02",
+      "gate": "G4",
+      "A": 0,
+      "B": 0,
+      "C": 0
     }
   ],
   "escapes": []
