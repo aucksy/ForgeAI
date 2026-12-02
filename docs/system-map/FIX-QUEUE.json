@@ -1,31 +1,31 @@
 {
- "made": "2026-12-01",
+ "made": "2026-12-02",
  "made_by": "scripts/audit/fix_queue.py (R-668, R-706)",
  "counts": {
-  "open": 361,
+  "open": 373,
   "closed": 16,
-  "unplaced": 2,
-  "to_fix": 286,
-  "in_progress": 69,
+  "unplaced": 6,
+  "to_fix": 313,
+  "in_progress": 54,
   "waiting": 6,
-  "waits_for_yes": 251,
+  "waits_for_yes": 252,
   "sections": {
    "0": {
     "name": "Problems members meet",
-    "items": 228,
+    "items": 236,
     "surfaces": {
-     "phone": 76,
+     "phone": 82,
      "watch": 15,
-     "admin": 99,
-     "server": 31,
+     "admin": 100,
+     "server": 32,
      "web": 7
     }
    },
    "1": {
     "name": "Rare problems (an odd setting or moment)",
-    "items": 61,
+    "items": 63,
     "surfaces": {
-     "phone": 32,
+     "phone": 34,
      "watch": 3,
      "admin": 21,
      "server": 5,
@@ -34,9 +34,9 @@
    },
    "2": {
     "name": "Behind the scenes (no member sees it directly)",
-    "items": 54,
+    "items": 56,
     "surfaces": {
-     "phone": 25,
+     "phone": 27,
      "watch": 2,
      "admin": 10,
      "server": 17,
@@ -56,23 +56,23 @@
    }
   },
   "likelihood": {
-   "setup": 37,
-   "rare": 64,
-   "every": 48,
-   "weekly": 88,
-   "unclear": 70,
-   "behind": 54
+   "setup": 41,
+   "rare": 66,
+   "every": 49,
+   "weekly": 89,
+   "unclear": 72,
+   "behind": 56
   },
   "iphone": {
-   "shared": 262,
+   "shared": 273,
    "redo": 31,
-   "check": 68
+   "check": 69
   }
  },
  "items": [
   {
    "rank": 1,
-   "next": null,
+   "next": 1,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -87,7 +87,7 @@
    "small": false,
    "iphone": "check",
    "iphone_why": "mostly shared, but also touches Android-only apps/mobile/android/app/src/main/res/xml/forgeai_backup_rules.xml",
-   "state": "in progress",
+   "state": "to fix",
    "tier": 1,
    "tier_name": "Most dangerous audit problems (S1)",
    "group": "",
@@ -98,19 +98,13 @@
     "A-01"
    ],
    "severity": "S1",
-   "cards": [
-    {
-     "id": "R-631",
-     "status": "active",
-     "part": false
-    }
-   ],
-   "status": "Doing",
+   "cards": [],
+   "status": "To do",
    "waits_for_yes": true
   },
   {
    "rank": 2,
-   "next": null,
+   "next": 2,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -125,7 +119,7 @@
    "small": false,
    "iphone": "shared",
    "iphone_why": "shared phone code: the iPhone gets the fix too",
-   "state": "in progress",
+   "state": "to fix",
    "tier": 1,
    "tier_name": "Most dangerous audit problems (S1)",
    "group": "",
@@ -136,14 +130,8 @@
     "D-02"
    ],
    "severity": "S1",
-   "cards": [
-    {
-     "id": "R-630",
-     "status": "active",
-     "part": false
-    }
-   ],
-   "status": "Doing",
+   "cards": [],
+   "status": "To do",
    "waits_for_yes": false
   },
   {
@@ -224,7 +212,7 @@
   },
   {
    "rank": 5,
-   "next": 1,
+   "next": 3,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -334,7 +322,7 @@
   },
   {
    "rank": 8,
-   "next": 2,
+   "next": 4,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -626,6 +614,11 @@
      "id": "R-669",
      "status": "active",
      "part": false
+    },
+    {
+     "id": "R-784",
+     "status": "active",
+     "part": false
     }
    ],
    "status": "Doing",
@@ -633,7 +626,7 @@
   },
   {
    "rank": 16,
-   "next": null,
+   "next": 5,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -648,7 +641,7 @@
    "small": false,
    "iphone": "check",
    "iphone_why": "mostly shared, but also touches Android-only apps/mobile/android/app/src/main/res/xml/forgeai_backup_rules.xml",
-   "state": "in progress",
+   "state": "to fix",
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -659,19 +652,13 @@
     "A-07"
    ],
    "severity": "S2",
-   "cards": [
-    {
-     "id": "R-631",
-     "status": "active",
-     "part": false
-    }
-   ],
-   "status": "Doing",
+   "cards": [],
+   "status": "To do",
    "waits_for_yes": true
   },
   {
    "rank": 17,
-   "next": null,
+   "next": 6,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -686,7 +673,7 @@
    "small": false,
    "iphone": "check",
    "iphone_why": "may differ on iPhone: backups",
-   "state": "in progress",
+   "state": "to fix",
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -697,19 +684,13 @@
     "D-21"
    ],
    "severity": "S2",
-   "cards": [
-    {
-     "id": "R-631",
-     "status": "active",
-     "part": false
-    }
-   ],
-   "status": "Doing",
+   "cards": [],
+   "status": "To do",
    "waits_for_yes": true
   },
   {
    "rank": 18,
-   "next": null,
+   "next": 7,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -724,7 +705,7 @@
    "small": false,
    "iphone": "check",
    "iphone_why": "may differ on iPhone: Backups",
-   "state": "in progress",
+   "state": "to fix",
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -735,19 +716,13 @@
     "C-09"
    ],
    "severity": "S2",
-   "cards": [
-    {
-     "id": "R-632",
-     "status": "active",
-     "part": false
-    }
-   ],
-   "status": "Doing",
+   "cards": [],
+   "status": "To do",
    "waits_for_yes": true
   },
   {
    "rank": 19,
-   "next": null,
+   "next": 8,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -762,7 +737,7 @@
    "small": false,
    "iphone": "check",
    "iphone_why": "may differ on iPhone: Restore",
-   "state": "in progress",
+   "state": "to fix",
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -773,19 +748,13 @@
     "A-17"
    ],
    "severity": "S2",
-   "cards": [
-    {
-     "id": "R-632",
-     "status": "active",
-     "part": false
-    }
-   ],
-   "status": "Doing",
+   "cards": [],
+   "status": "To do",
    "waits_for_yes": true
   },
   {
    "rank": 20,
-   "next": null,
+   "next": 9,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -800,7 +769,7 @@
    "small": false,
    "iphone": "check",
    "iphone_why": "may differ on iPhone: photo",
-   "state": "in progress",
+   "state": "to fix",
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -811,6 +780,38 @@
     "A-26"
    ],
    "severity": "S2",
+   "cards": [],
+   "status": "To do",
+   "waits_for_yes": true
+  },
+  {
+   "rank": 21,
+   "next": null,
+   "section": 0,
+   "section_name": "Problems members meet",
+   "surface": "phone",
+   "surface_name": "Phone app",
+   "screen": "settings",
+   "screen_name": "Settings, backup and erase",
+   "likelihood": "weekly",
+   "likelihood_name": "Weekly",
+   "likelihood_who": "most members, about once a week",
+   "likelihood_why": "backup",
+   "harm": "a change card already open",
+   "small": false,
+   "iphone": "check",
+   "iphone_why": "may differ on iPhone: backup",
+   "state": "in progress",
+   "tier": 5,
+   "tier_name": "Other work, features, ideas, then smaller audit problems",
+   "group": "work",
+   "key": "R-632",
+   "kind": "card",
+   "title": "Erase, delete, backup and restore all use one list of where a person's data lives",
+   "sources": [
+    "R-632"
+   ],
+   "severity": "",
    "cards": [
     {
      "id": "R-632",
@@ -822,7 +823,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 21,
+   "rank": 22,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -860,7 +861,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 22,
+   "rank": 23,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -898,7 +899,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 23,
+   "rank": 24,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -936,7 +937,45 @@
    "waits_for_yes": true
   },
   {
-   "rank": 24,
+   "rank": 25,
+   "next": null,
+   "section": 0,
+   "section_name": "Problems members meet",
+   "surface": "phone",
+   "surface_name": "Phone app",
+   "screen": "active",
+   "screen_name": "Active workout",
+   "likelihood": "weekly",
+   "likelihood_name": "Weekly",
+   "likelihood_who": "most members, about once a week",
+   "likelihood_why": "search",
+   "harm": "a change card already open",
+   "small": false,
+   "iphone": "shared",
+   "iphone_why": "shared phone code: the iPhone gets the fix too",
+   "state": "in progress",
+   "tier": 3,
+   "tier_name": "Your other finds, screen by screen",
+   "group": "",
+   "key": "R-788",
+   "kind": "card",
+   "title": "Exercise search understands body areas: 'back' finds Lat Pulldown, 'legs' finds squats, 'core' finds planks (English...",
+   "sources": [
+    "R-788"
+   ],
+   "severity": "",
+   "cards": [
+    {
+     "id": "R-788",
+     "status": "active",
+     "part": false
+    }
+   ],
+   "status": "Doing",
+   "waits_for_yes": true
+  },
+  {
+   "rank": 26,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -974,7 +1013,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 25,
+   "rank": 27,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -1012,8 +1051,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 26,
-   "next": 3,
+   "rank": 28,
+   "next": 10,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -1044,8 +1083,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 27,
-   "next": null,
+   "rank": 29,
+   "next": 11,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -1060,7 +1099,7 @@
    "small": false,
    "iphone": "check",
    "iphone_why": "mostly shared, but also touches Android-only apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WearSync.kt",
-   "state": "in progress",
+   "state": "to fix",
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -1071,19 +1110,13 @@
     "A-47"
    ],
    "severity": "S3",
-   "cards": [
-    {
-     "id": "R-633",
-     "status": "active",
-     "part": false
-    }
-   ],
-   "status": "Doing",
-   "waits_for_yes": true
+   "cards": [],
+   "status": "To do",
+   "waits_for_yes": false
   },
   {
-   "rank": 28,
-   "next": 4,
+   "rank": 30,
+   "next": 12,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -1114,8 +1147,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 29,
-   "next": null,
+   "rank": 31,
+   "next": 13,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -1130,7 +1163,7 @@
    "small": false,
    "iphone": "check",
    "iphone_why": "mostly shared, but also touches Android-only apps/mobile/android/wear/src/main/java/com/forgeai/wear/AmbientDiag.kt",
-   "state": "in progress",
+   "state": "to fix",
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -1141,19 +1174,13 @@
     "A-35"
    ],
    "severity": "S3",
-   "cards": [
-    {
-     "id": "R-632",
-     "status": "active",
-     "part": false
-    }
-   ],
-   "status": "Doing",
+   "cards": [],
+   "status": "To do",
    "waits_for_yes": true
   },
   {
-   "rank": 30,
-   "next": 5,
+   "rank": 32,
+   "next": 14,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -1184,8 +1211,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 31,
-   "next": 6,
+   "rank": 33,
+   "next": 15,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -1216,7 +1243,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 32,
+   "rank": 34,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -1254,7 +1281,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 33,
+   "rank": 35,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -1292,8 +1319,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 34,
-   "next": 7,
+   "rank": 36,
+   "next": 16,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -1324,8 +1351,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 35,
-   "next": 8,
+   "rank": 37,
+   "next": 17,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -1356,8 +1383,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 36,
-   "next": 9,
+   "rank": 38,
+   "next": 18,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -1388,8 +1415,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 37,
-   "next": 10,
+   "rank": 39,
+   "next": 19,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -1420,8 +1447,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 38,
-   "next": 11,
+   "rank": 40,
+   "next": 20,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -1452,8 +1479,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 39,
-   "next": 12,
+   "rank": 41,
+   "next": 21,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -1484,8 +1511,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 40,
-   "next": 13,
+   "rank": 42,
+   "next": 22,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -1516,8 +1543,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 41,
-   "next": 14,
+   "rank": 43,
+   "next": 23,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -1548,8 +1575,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 42,
-   "next": 15,
+   "rank": 44,
+   "next": 24,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -1580,8 +1607,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 43,
-   "next": 16,
+   "rank": 45,
+   "next": 25,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -1612,8 +1639,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 44,
-   "next": 17,
+   "rank": 46,
+   "next": 26,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -1644,8 +1671,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 45,
-   "next": 18,
+   "rank": 47,
+   "next": 27,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -1676,45 +1703,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 46,
-   "next": null,
-   "section": 0,
-   "section_name": "Problems members meet",
-   "surface": "phone",
-   "surface_name": "Phone app",
-   "screen": "signin",
-   "screen_name": "Sign-in and joining",
-   "likelihood": "setup",
-   "likelihood_name": "Setup",
-   "likelihood_who": "every member, once (sign-in, first run, account)",
-   "likelihood_why": "WhatsApp",
-   "harm": "your find, broken today",
-   "small": true,
-   "iphone": "check",
-   "iphone_why": "may differ on iPhone: backup",
-   "state": "in progress",
-   "tier": 2,
-   "tier_name": "Your finds, broken today",
-   "group": "",
-   "key": "F292",
-   "kind": "fix",
-   "title": "After WhatsApp, the screen says \"checking\", not \"send the message\"",
-   "sources": [
-    "F292"
-   ],
-   "severity": "",
-   "cards": [
-    {
-     "id": "R-658",
-     "status": "active",
-     "part": false
-    }
-   ],
-   "status": "Doing",
-   "waits_for_yes": true
-  },
-  {
-   "rank": 47,
+   "rank": 48,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -1752,8 +1741,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 48,
-   "next": null,
+   "rank": 49,
+   "next": 28,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -1768,7 +1757,7 @@
    "small": false,
    "iphone": "shared",
    "iphone_why": "shared phone code: the iPhone gets the fix too",
-   "state": "in progress",
+   "state": "to fix",
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1779,19 +1768,13 @@
     "C-07"
    ],
    "severity": "S2",
-   "cards": [
-    {
-     "id": "R-631",
-     "status": "active",
-     "part": false
-    }
-   ],
-   "status": "Doing",
+   "cards": [],
+   "status": "To do",
    "waits_for_yes": false
   },
   {
-   "rank": 49,
-   "next": null,
+   "rank": 50,
+   "next": 29,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -1806,7 +1789,7 @@
    "small": false,
    "iphone": "shared",
    "iphone_why": "shared phone code: the iPhone gets the fix too",
-   "state": "in progress",
+   "state": "to fix",
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1817,19 +1800,13 @@
     "B-06"
    ],
    "severity": "S2",
-   "cards": [
-    {
-     "id": "R-632",
-     "status": "active",
-     "part": false
-    }
-   ],
-   "status": "Doing",
+   "cards": [],
+   "status": "To do",
    "waits_for_yes": true
   },
   {
-   "rank": 50,
-   "next": 19,
+   "rank": 51,
+   "next": 30,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -1860,8 +1837,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 51,
-   "next": null,
+   "rank": 52,
+   "next": 31,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -1876,7 +1853,7 @@
    "small": false,
    "iphone": "check",
    "iphone_why": "mostly shared, but also touches Android-only apps/mobile/modules/forge-billing/android/src/main/java/com/forgeai/billing/ForgeBillingModule.kt",
-   "state": "in progress",
+   "state": "to fix",
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -1887,18 +1864,12 @@
     "A-06"
    ],
    "severity": "S2",
-   "cards": [
-    {
-     "id": "R-633",
-     "status": "active",
-     "part": false
-    }
-   ],
-   "status": "Doing",
-   "waits_for_yes": true
+   "cards": [],
+   "status": "To do",
+   "waits_for_yes": false
   },
   {
-   "rank": 52,
+   "rank": 53,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -1937,7 +1908,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 53,
+   "rank": 54,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -1976,7 +1947,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 54,
+   "rank": 55,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -2015,7 +1986,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 55,
+   "rank": 56,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -2054,7 +2025,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 56,
+   "rank": 57,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -2093,7 +2064,45 @@
    "waits_for_yes": true
   },
   {
-   "rank": 57,
+   "rank": 58,
+   "next": null,
+   "section": 0,
+   "section_name": "Problems members meet",
+   "surface": "phone",
+   "surface_name": "Phone app",
+   "screen": "signin",
+   "screen_name": "Sign-in and joining",
+   "likelihood": "setup",
+   "likelihood_name": "Setup",
+   "likelihood_who": "every member, once (sign-in, first run, account)",
+   "likelihood_why": "WhatsApp",
+   "harm": "a change card already open",
+   "small": false,
+   "iphone": "shared",
+   "iphone_why": "shared phone code: the iPhone gets the fix too",
+   "state": "in progress",
+   "tier": 3,
+   "tier_name": "Your other finds, screen by screen",
+   "group": "",
+   "key": "R-658",
+   "kind": "card",
+   "title": "Back from WhatsApp, the check screen says \"Checking...\" at once and the big Open WhatsApp button goes away; only...",
+   "sources": [
+    "R-658"
+   ],
+   "severity": "",
+   "cards": [
+    {
+     "id": "R-658",
+     "status": "active",
+     "part": false
+    }
+   ],
+   "status": "Doing",
+   "waits_for_yes": true
+  },
+  {
+   "rank": 59,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -2131,7 +2140,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 58,
+   "rank": 60,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -2169,7 +2178,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 59,
+   "rank": 61,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -2207,8 +2216,84 @@
    "waits_for_yes": true
   },
   {
-   "rank": 60,
+   "rank": 62,
    "next": null,
+   "section": 0,
+   "section_name": "Problems members meet",
+   "surface": "phone",
+   "surface_name": "Phone app",
+   "screen": "signin",
+   "screen_name": "Sign-in and joining",
+   "likelihood": "setup",
+   "likelihood_name": "Setup",
+   "likelihood_who": "every member, once (sign-in, first run, account)",
+   "likelihood_why": "QR",
+   "harm": "a change card already open",
+   "small": false,
+   "iphone": "shared",
+   "iphone_why": "shared phone code: the iPhone gets the fix too",
+   "state": "in progress",
+   "tier": 5,
+   "tier_name": "Other work, features, ideas, then smaller audit problems",
+   "group": "work",
+   "key": "R-781",
+   "kind": "card",
+   "title": "One gate QR: a member already in the gym who scans the join QR gets 'Check in now' (one tap checks them in)",
+   "sources": [
+    "R-781"
+   ],
+   "severity": "",
+   "cards": [
+    {
+     "id": "R-781",
+     "status": "active",
+     "part": false
+    }
+   ],
+   "status": "Doing",
+   "waits_for_yes": true
+  },
+  {
+   "rank": 63,
+   "next": null,
+   "section": 0,
+   "section_name": "Problems members meet",
+   "surface": "phone",
+   "surface_name": "Phone app",
+   "screen": "signin",
+   "screen_name": "Sign-in and joining",
+   "likelihood": "setup",
+   "likelihood_name": "Setup",
+   "likelihood_who": "every member, once (sign-in, first run, account)",
+   "likelihood_why": "QR",
+   "harm": "a change card already open",
+   "small": false,
+   "iphone": "check",
+   "iphone_why": "touches apps/mobile/src/tracker/phone/native.ts (switches on Android: native-loaders)",
+   "state": "in progress",
+   "tier": 3,
+   "tier_name": "Your other finds, screen by screen",
+   "group": "",
+   "key": "R-782",
+   "kind": "card",
+   "title": "Gate QR to unlocked app: poster benefits, Play keeps the gym code, ask name and phone once, connect-gym screen...",
+   "sources": [
+    "R-782"
+   ],
+   "severity": "",
+   "cards": [
+    {
+     "id": "R-782",
+     "status": "active",
+     "part": false
+    }
+   ],
+   "status": "Doing",
+   "waits_for_yes": true
+  },
+  {
+   "rank": 64,
+   "next": 32,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -2223,7 +2308,7 @@
    "small": false,
    "iphone": "check",
    "iphone_why": "touches apps/mobile/src/shop/gymReminders.ts (switches on Android: reminders-and-gym-notices)",
-   "state": "in progress",
+   "state": "to fix",
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -2234,19 +2319,13 @@
     "D-70"
    ],
    "severity": "S3",
-   "cards": [
-    {
-     "id": "R-632",
-     "status": "active",
-     "part": false
-    }
-   ],
-   "status": "Doing",
-   "waits_for_yes": true
+   "cards": [],
+   "status": "To do",
+   "waits_for_yes": false
   },
   {
-   "rank": 61,
-   "next": 20,
+   "rank": 65,
+   "next": 33,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -2277,8 +2356,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 62,
-   "next": 21,
+   "rank": 66,
+   "next": 34,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -2309,8 +2388,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 63,
-   "next": 22,
+   "rank": 67,
+   "next": 35,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -2341,8 +2420,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 64,
-   "next": 23,
+   "rank": 68,
+   "next": 36,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -2373,8 +2452,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 65,
-   "next": 24,
+   "rank": 69,
+   "next": 37,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -2405,8 +2484,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 66,
-   "next": 25,
+   "rank": 70,
+   "next": 38,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -2437,8 +2516,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 67,
-   "next": 26,
+   "rank": 71,
+   "next": 39,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -2469,8 +2548,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 68,
-   "next": 27,
+   "rank": 72,
+   "next": 40,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -2502,7 +2581,83 @@
    "waits_for_yes": true
   },
   {
-   "rank": 69,
+   "rank": 73,
+   "next": null,
+   "section": 0,
+   "section_name": "Problems members meet",
+   "surface": "phone",
+   "surface_name": "Phone app",
+   "screen": "settings",
+   "screen_name": "Settings, backup and erase",
+   "likelihood": "unclear",
+   "likelihood_name": "Cannot tell",
+   "likelihood_who": "unclear from its words; placed after setup",
+   "likelihood_why": "",
+   "harm": "a change card already open",
+   "small": false,
+   "iphone": "shared",
+   "iphone_why": "shared phone code: the iPhone gets the fix too",
+   "state": "in progress",
+   "tier": 5,
+   "tier_name": "Other work, features, ideas, then smaller audit problems",
+   "group": "work",
+   "key": "R-780",
+   "kind": "card",
+   "title": "Gym icon on the home screen: when the phone blocks Android's question (Realme, Oppo, Vivo, Xiaomi), say so and open...",
+   "sources": [
+    "R-780"
+   ],
+   "severity": "",
+   "cards": [
+    {
+     "id": "R-780",
+     "status": "active",
+     "part": false
+    }
+   ],
+   "status": "Doing",
+   "waits_for_yes": true
+  },
+  {
+   "rank": 74,
+   "next": null,
+   "section": 0,
+   "section_name": "Problems members meet",
+   "surface": "phone",
+   "surface_name": "Phone app",
+   "screen": "settings",
+   "screen_name": "Settings, backup and erase",
+   "likelihood": "unclear",
+   "likelihood_name": "Cannot tell",
+   "likelihood_who": "unclear from its words; placed after setup",
+   "likelihood_why": "",
+   "harm": "a change card already open",
+   "small": true,
+   "iphone": "shared",
+   "iphone_why": "shared phone code: the iPhone gets the fix too",
+   "state": "in progress",
+   "tier": 3,
+   "tier_name": "Your other finds, screen by screen",
+   "group": "",
+   "key": "R-783",
+   "kind": "card",
+   "title": "Gym settings, What-my-gym-sees and report cards look solid white on Android (no darker box inside)",
+   "sources": [
+    "R-783"
+   ],
+   "severity": "",
+   "cards": [
+    {
+     "id": "R-783",
+     "status": "active",
+     "part": false
+    }
+   ],
+   "status": "Doing",
+   "waits_for_yes": true
+  },
+  {
+   "rank": 75,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -2545,8 +2700,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 70,
-   "next": 28,
+   "rank": 76,
+   "next": 41,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -2577,8 +2732,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 71,
-   "next": 29,
+   "rank": 77,
+   "next": 42,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -2609,8 +2764,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 72,
-   "next": 30,
+   "rank": 78,
+   "next": 43,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -2641,8 +2796,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 73,
-   "next": 31,
+   "rank": 79,
+   "next": 44,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -2673,8 +2828,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 74,
-   "next": 32,
+   "rank": 80,
+   "next": 45,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -2705,8 +2860,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 75,
-   "next": 33,
+   "rank": 81,
+   "next": 46,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -2737,8 +2892,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 76,
-   "next": 34,
+   "rank": 82,
+   "next": 47,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -2769,7 +2924,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 77,
+   "rank": 83,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -2807,7 +2962,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 78,
+   "rank": 84,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -2851,8 +3006,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 79,
-   "next": 35,
+   "rank": 85,
+   "next": 48,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "watch",
@@ -2883,7 +3038,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 80,
+   "rank": 86,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -2922,7 +3077,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 81,
+   "rank": 87,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -2967,7 +3122,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 82,
+   "rank": 88,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -3011,8 +3166,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 83,
-   "next": 36,
+   "rank": 89,
+   "next": 49,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "watch",
@@ -3044,8 +3199,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 84,
-   "next": 37,
+   "rank": 90,
+   "next": 50,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "watch",
@@ -3077,7 +3232,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 85,
+   "rank": 91,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -3115,7 +3270,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 86,
+   "rank": 92,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -3153,8 +3308,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 87,
-   "next": 38,
+   "rank": 93,
+   "next": 51,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "watch",
@@ -3185,8 +3340,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 88,
-   "next": 39,
+   "rank": 94,
+   "next": 52,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "watch",
@@ -3217,7 +3372,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 89,
+   "rank": 95,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -3255,8 +3410,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 90,
-   "next": 40,
+   "rank": 96,
+   "next": 53,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "watch",
@@ -3287,8 +3442,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 91,
-   "next": 41,
+   "rank": 97,
+   "next": 54,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "watch",
@@ -3319,8 +3474,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 92,
-   "next": 42,
+   "rank": 98,
+   "next": 55,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -3351,8 +3506,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 93,
-   "next": 43,
+   "rank": 99,
+   "next": 56,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -3383,8 +3538,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 94,
-   "next": 44,
+   "rank": 100,
+   "next": 57,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -3415,8 +3570,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 95,
-   "next": 45,
+   "rank": 101,
+   "next": 58,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -3447,8 +3602,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 96,
-   "next": 46,
+   "rank": 102,
+   "next": 59,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -3479,8 +3634,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 97,
-   "next": 47,
+   "rank": 103,
+   "next": 60,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -3511,8 +3666,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 98,
-   "next": 48,
+   "rank": 104,
+   "next": 61,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -3543,8 +3698,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 99,
-   "next": 49,
+   "rank": 105,
+   "next": 62,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -3575,7 +3730,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 100,
+   "rank": 106,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -3613,7 +3768,45 @@
    "waits_for_yes": false
   },
   {
-   "rank": 101,
+   "rank": 107,
+   "next": null,
+   "section": 0,
+   "section_name": "Problems members meet",
+   "surface": "admin",
+   "surface_name": "Admin app and HQ",
+   "screen": "admin-messages",
+   "screen_name": "Admin: messages and alerts",
+   "likelihood": "every",
+   "likelihood_name": "Every workout",
+   "likelihood_who": "every member, every workout (admin: every desk shift)",
+   "likelihood_why": "bell",
+   "harm": "a change card already open",
+   "small": false,
+   "iphone": "shared",
+   "iphone_why": "not phone code: both phones get it",
+   "state": "in progress",
+   "tier": 5,
+   "tier_name": "Other work, features, ideas, then smaller audit problems",
+   "group": "work",
+   "key": "R-687",
+   "kind": "card",
+   "title": "Admin app bell: every History card opens something you can see (F232, fix queue item 4)",
+   "sources": [
+    "R-687"
+   ],
+   "severity": "",
+   "cards": [
+    {
+     "id": "R-687",
+     "status": "active",
+     "part": false
+    }
+   ],
+   "status": "Doing",
+   "waits_for_yes": true
+  },
+  {
+   "rank": 108,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -3651,8 +3844,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 102,
-   "next": 50,
+   "rank": 109,
+   "next": 63,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -3683,8 +3876,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 103,
-   "next": 51,
+   "rank": 110,
+   "next": 64,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -3715,8 +3908,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 104,
-   "next": 52,
+   "rank": 111,
+   "next": 65,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -3747,8 +3940,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 105,
-   "next": 53,
+   "rank": 112,
+   "next": 66,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -3779,8 +3972,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 106,
-   "next": 54,
+   "rank": 113,
+   "next": 67,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -3811,8 +4004,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 107,
-   "next": 55,
+   "rank": 114,
+   "next": 68,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -3843,8 +4036,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 108,
-   "next": 56,
+   "rank": 115,
+   "next": 69,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -3875,8 +4068,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 109,
-   "next": 57,
+   "rank": 116,
+   "next": 70,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -3907,8 +4100,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 110,
-   "next": 58,
+   "rank": 117,
+   "next": 71,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -3939,8 +4132,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 111,
-   "next": 59,
+   "rank": 118,
+   "next": 72,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -3971,8 +4164,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 112,
-   "next": 60,
+   "rank": 119,
+   "next": 73,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4003,8 +4196,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 113,
-   "next": 61,
+   "rank": 120,
+   "next": 74,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4035,8 +4228,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 114,
-   "next": 62,
+   "rank": 121,
+   "next": 75,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4067,46 +4260,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 115,
-   "next": null,
-   "section": 0,
-   "section_name": "Problems members meet",
-   "surface": "admin",
-   "surface_name": "Admin app and HQ",
-   "screen": "admin-messages",
-   "screen_name": "Admin: messages and alerts",
-   "likelihood": "weekly",
-   "likelihood_name": "Weekly",
-   "likelihood_who": "most members, about once a week",
-   "likelihood_why": "history",
-   "harm": "your find, broken today",
-   "small": false,
-   "iphone": "shared",
-   "iphone_why": "not phone code: both phones get it",
-   "state": "in progress",
-   "tier": 2,
-   "tier_name": "Your finds, broken today",
-   "group": "",
-   "key": "F232",
-   "kind": "fix",
-   "title": "Admin app: the history cards under notifications cannot be tapped any more",
-   "sources": [
-    "F232"
-   ],
-   "severity": "",
-   "cards": [
-    {
-     "id": "R-687",
-     "status": "active",
-     "part": false
-    }
-   ],
-   "status": "Doing",
-   "waits_for_yes": true
-  },
-  {
-   "rank": 116,
-   "next": 63,
+   "rank": 122,
+   "next": 76,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4137,8 +4292,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 117,
-   "next": 64,
+   "rank": 123,
+   "next": 77,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4169,8 +4324,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 118,
-   "next": 65,
+   "rank": 124,
+   "next": 78,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4201,8 +4356,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 119,
-   "next": 66,
+   "rank": 125,
+   "next": 79,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4233,8 +4388,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 120,
-   "next": null,
+   "rank": 126,
+   "next": 80,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4249,7 +4404,7 @@
    "small": false,
    "iphone": "shared",
    "iphone_why": "not phone code: both phones get it",
-   "state": "in progress",
+   "state": "to fix",
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -4260,19 +4415,13 @@
     "A-05"
    ],
    "severity": "S2",
-   "cards": [
-    {
-     "id": "R-632",
-     "status": "active",
-     "part": false
-    }
-   ],
-   "status": "Doing",
+   "cards": [],
+   "status": "To do",
    "waits_for_yes": true
   },
   {
-   "rank": 121,
-   "next": 67,
+   "rank": 127,
+   "next": 81,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4303,8 +4452,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 122,
-   "next": 68,
+   "rank": 128,
+   "next": 82,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4335,8 +4484,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 123,
-   "next": 69,
+   "rank": 129,
+   "next": 83,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4367,8 +4516,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 124,
-   "next": 70,
+   "rank": 130,
+   "next": 84,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4399,8 +4548,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 125,
-   "next": 71,
+   "rank": 131,
+   "next": 85,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4431,8 +4580,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 126,
-   "next": 72,
+   "rank": 132,
+   "next": 86,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4463,8 +4612,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 127,
-   "next": 73,
+   "rank": 133,
+   "next": 87,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4495,8 +4644,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 128,
-   "next": 74,
+   "rank": 134,
+   "next": 88,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4527,8 +4676,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 129,
-   "next": 75,
+   "rank": 135,
+   "next": 89,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4559,8 +4708,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 130,
-   "next": 76,
+   "rank": 136,
+   "next": 90,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4591,8 +4740,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 131,
-   "next": 77,
+   "rank": 137,
+   "next": 91,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4623,8 +4772,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 132,
-   "next": 78,
+   "rank": 138,
+   "next": 92,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4655,8 +4804,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 133,
-   "next": 79,
+   "rank": 139,
+   "next": 93,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4687,8 +4836,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 134,
-   "next": 80,
+   "rank": 140,
+   "next": 94,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4719,8 +4868,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 135,
-   "next": 81,
+   "rank": 141,
+   "next": 95,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4751,8 +4900,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 136,
-   "next": 82,
+   "rank": 142,
+   "next": 96,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4783,8 +4932,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 137,
-   "next": 83,
+   "rank": 143,
+   "next": 97,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4815,8 +4964,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 138,
-   "next": 84,
+   "rank": 144,
+   "next": 98,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4847,8 +4996,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 139,
-   "next": 85,
+   "rank": 145,
+   "next": 99,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4879,8 +5028,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 140,
-   "next": 86,
+   "rank": 146,
+   "next": 100,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4911,8 +5060,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 141,
-   "next": 87,
+   "rank": 147,
+   "next": 101,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4943,8 +5092,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 142,
-   "next": 88,
+   "rank": 148,
+   "next": 102,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4975,8 +5124,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 143,
-   "next": 89,
+   "rank": 149,
+   "next": 103,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5007,8 +5156,46 @@
    "waits_for_yes": true
   },
   {
-   "rank": 144,
+   "rank": 150,
    "next": null,
+   "section": 0,
+   "section_name": "Problems members meet",
+   "surface": "admin",
+   "surface_name": "Admin app and HQ",
+   "screen": "admin-members",
+   "screen_name": "Admin: members and gym",
+   "likelihood": "setup",
+   "likelihood_name": "Setup",
+   "likelihood_who": "every member, once (sign-in, first run, account)",
+   "likelihood_why": "joined",
+   "harm": "a change card already open",
+   "small": false,
+   "iphone": "shared",
+   "iphone_why": "not phone code: both phones get it",
+   "state": "in progress",
+   "tier": 5,
+   "tier_name": "Other work, features, ideas, then smaller audit problems",
+   "group": "work",
+   "key": "R-779",
+   "kind": "card",
+   "title": "Admin app Members: people who joined only in the app show in All members with an 'Only in the app' tag, and every...",
+   "sources": [
+    "R-779"
+   ],
+   "severity": "",
+   "cards": [
+    {
+     "id": "R-779",
+     "status": "active",
+     "part": false
+    }
+   ],
+   "status": "Doing",
+   "waits_for_yes": true
+  },
+  {
+   "rank": 151,
+   "next": 104,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5023,7 +5210,7 @@
    "small": false,
    "iphone": "shared",
    "iphone_why": "not phone code: both phones get it",
-   "state": "in progress",
+   "state": "to fix",
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -5034,19 +5221,13 @@
     "D-65"
    ],
    "severity": "S3",
-   "cards": [
-    {
-     "id": "R-630",
-     "status": "active",
-     "part": false
-    }
-   ],
-   "status": "Doing",
+   "cards": [],
+   "status": "To do",
    "waits_for_yes": true
   },
   {
-   "rank": 145,
-   "next": 90,
+   "rank": 152,
+   "next": 105,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5077,8 +5258,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 146,
-   "next": 91,
+   "rank": 153,
+   "next": 106,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5109,8 +5290,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 147,
-   "next": 92,
+   "rank": 154,
+   "next": 107,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5141,8 +5322,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 148,
-   "next": 93,
+   "rank": 155,
+   "next": 108,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5173,8 +5354,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 149,
-   "next": 94,
+   "rank": 156,
+   "next": 109,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5205,8 +5386,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 150,
-   "next": 95,
+   "rank": 157,
+   "next": 110,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5237,8 +5418,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 151,
-   "next": 96,
+   "rank": 158,
+   "next": 111,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5269,8 +5450,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 152,
-   "next": 97,
+   "rank": 159,
+   "next": 112,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5301,8 +5482,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 153,
-   "next": null,
+   "rank": 160,
+   "next": 113,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5317,7 +5498,7 @@
    "small": false,
    "iphone": "shared",
    "iphone_why": "not phone code: both phones get it",
-   "state": "in progress",
+   "state": "to fix",
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -5328,19 +5509,13 @@
     "A-23"
    ],
    "severity": "S2",
-   "cards": [
-    {
-     "id": "R-632",
-     "status": "active",
-     "part": false
-    }
-   ],
-   "status": "Doing",
-   "waits_for_yes": true
+   "cards": [],
+   "status": "To do",
+   "waits_for_yes": false
   },
   {
-   "rank": 154,
-   "next": 98,
+   "rank": 161,
+   "next": 114,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5371,8 +5546,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 155,
-   "next": 99,
+   "rank": 162,
+   "next": 115,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5403,8 +5578,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 156,
-   "next": 100,
+   "rank": 163,
+   "next": 116,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5435,8 +5610,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 157,
-   "next": 101,
+   "rank": 164,
+   "next": 117,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5467,8 +5642,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 158,
-   "next": 102,
+   "rank": 165,
+   "next": 118,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5499,8 +5674,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 159,
-   "next": 103,
+   "rank": 166,
+   "next": 119,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5531,8 +5706,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 160,
-   "next": 104,
+   "rank": 167,
+   "next": 120,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5563,8 +5738,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 161,
-   "next": 105,
+   "rank": 168,
+   "next": 121,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5595,8 +5770,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 162,
-   "next": 106,
+   "rank": 169,
+   "next": 122,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5627,8 +5802,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 163,
-   "next": 107,
+   "rank": 170,
+   "next": 123,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5659,8 +5834,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 164,
-   "next": 108,
+   "rank": 171,
+   "next": 124,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5691,8 +5866,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 165,
-   "next": 109,
+   "rank": 172,
+   "next": 125,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5723,8 +5898,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 166,
-   "next": 110,
+   "rank": 173,
+   "next": 126,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5755,8 +5930,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 167,
-   "next": 111,
+   "rank": 174,
+   "next": 127,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5787,8 +5962,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 168,
-   "next": 112,
+   "rank": 175,
+   "next": 128,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5819,8 +5994,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 169,
-   "next": 113,
+   "rank": 176,
+   "next": 129,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5851,8 +6026,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 170,
-   "next": 114,
+   "rank": 177,
+   "next": 130,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5883,8 +6058,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 171,
-   "next": 115,
+   "rank": 178,
+   "next": 131,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5915,8 +6090,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 172,
-   "next": 116,
+   "rank": 179,
+   "next": 132,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5947,8 +6122,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 173,
-   "next": 117,
+   "rank": 180,
+   "next": 133,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5979,8 +6154,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 174,
-   "next": 118,
+   "rank": 181,
+   "next": 134,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6011,8 +6186,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 175,
-   "next": 119,
+   "rank": 182,
+   "next": 135,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6043,8 +6218,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 176,
-   "next": 120,
+   "rank": 183,
+   "next": 136,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6075,8 +6250,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 177,
-   "next": 121,
+   "rank": 184,
+   "next": 137,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6107,8 +6282,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 178,
-   "next": 122,
+   "rank": 185,
+   "next": 138,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6139,8 +6314,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 179,
-   "next": 123,
+   "rank": 186,
+   "next": 139,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6171,8 +6346,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 180,
-   "next": 124,
+   "rank": 187,
+   "next": 140,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6203,8 +6378,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 181,
-   "next": 125,
+   "rank": 188,
+   "next": 141,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6235,8 +6410,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 182,
-   "next": 126,
+   "rank": 189,
+   "next": 142,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6267,8 +6442,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 183,
-   "next": 127,
+   "rank": 190,
+   "next": 143,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6299,8 +6474,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 184,
-   "next": 128,
+   "rank": 191,
+   "next": 144,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6331,8 +6506,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 185,
-   "next": 129,
+   "rank": 192,
+   "next": 145,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6363,8 +6538,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 186,
-   "next": 130,
+   "rank": 193,
+   "next": 146,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6395,8 +6570,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 187,
-   "next": 131,
+   "rank": 194,
+   "next": 147,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6427,8 +6602,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 188,
-   "next": 132,
+   "rank": 195,
+   "next": 148,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6459,8 +6634,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 189,
-   "next": 133,
+   "rank": 196,
+   "next": 149,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6491,8 +6666,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 190,
-   "next": 134,
+   "rank": 197,
+   "next": 150,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6523,8 +6698,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 191,
-   "next": 135,
+   "rank": 198,
+   "next": 151,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -6555,8 +6730,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 192,
-   "next": 136,
+   "rank": 199,
+   "next": 152,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -6587,8 +6762,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 193,
-   "next": 137,
+   "rank": 200,
+   "next": 153,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -6619,8 +6794,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 194,
-   "next": 138,
+   "rank": 201,
+   "next": 154,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -6651,8 +6826,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 195,
-   "next": 139,
+   "rank": 202,
+   "next": 155,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -6683,8 +6858,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 196,
-   "next": 140,
+   "rank": 203,
+   "next": 156,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -6715,8 +6890,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 197,
-   "next": 141,
+   "rank": 204,
+   "next": 157,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -6747,8 +6922,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 198,
-   "next": 142,
+   "rank": 205,
+   "next": 158,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -6779,8 +6954,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 199,
-   "next": 143,
+   "rank": 206,
+   "next": 159,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -6811,8 +6986,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 200,
-   "next": null,
+   "rank": 207,
+   "next": 160,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -6827,7 +7002,7 @@
    "small": false,
    "iphone": "shared",
    "iphone_why": "not phone code: both phones get it",
-   "state": "in progress",
+   "state": "to fix",
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -6838,19 +7013,13 @@
     "B-40"
    ],
    "severity": "S3",
-   "cards": [
-    {
-     "id": "R-632",
-     "status": "active",
-     "part": false
-    }
-   ],
-   "status": "Doing",
-   "waits_for_yes": true
+   "cards": [],
+   "status": "To do",
+   "waits_for_yes": false
   },
   {
-   "rank": 201,
-   "next": 144,
+   "rank": 208,
+   "next": 161,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -6881,8 +7050,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 202,
-   "next": 145,
+   "rank": 209,
+   "next": 162,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -6913,8 +7082,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 203,
-   "next": 146,
+   "rank": 210,
+   "next": 163,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -6945,8 +7114,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 204,
-   "next": 147,
+   "rank": 211,
+   "next": 164,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -6977,8 +7146,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 205,
-   "next": null,
+   "rank": 212,
+   "next": 165,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -6993,7 +7162,7 @@
    "small": false,
    "iphone": "shared",
    "iphone_why": "not phone code: both phones get it",
-   "state": "in progress",
+   "state": "to fix",
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -7004,19 +7173,13 @@
     "C-04"
    ],
    "severity": "S2",
-   "cards": [
-    {
-     "id": "R-632",
-     "status": "active",
-     "part": false
-    }
-   ],
-   "status": "Doing",
-   "waits_for_yes": true
+   "cards": [],
+   "status": "To do",
+   "waits_for_yes": false
   },
   {
-   "rank": 206,
-   "next": 148,
+   "rank": 213,
+   "next": 166,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -7047,8 +7210,46 @@
    "waits_for_yes": true
   },
   {
-   "rank": 207,
-   "next": 149,
+   "rank": 214,
+   "next": null,
+   "section": 0,
+   "section_name": "Problems members meet",
+   "surface": "server",
+   "surface_name": "Server",
+   "screen": "server",
+   "screen_name": "Server",
+   "likelihood": "setup",
+   "likelihood_name": "Setup",
+   "likelihood_who": "every member, once (sign-in, first run, account)",
+   "likelihood_why": "Plus",
+   "harm": "a change card already open",
+   "small": false,
+   "iphone": "shared",
+   "iphone_why": "not phone code: both phones get it",
+   "state": "in progress",
+   "tier": 5,
+   "tier_name": "Other work, features, ideas, then smaller audit problems",
+   "group": "work",
+   "key": "R-633",
+   "kind": "card",
+   "title": "MettleUp Plus is known by the server, checked with the store, so it works on any phone",
+   "sources": [
+    "R-633"
+   ],
+   "severity": "",
+   "cards": [
+    {
+     "id": "R-633",
+     "status": "active",
+     "part": false
+    }
+   ],
+   "status": "Doing",
+   "waits_for_yes": true
+  },
+  {
+   "rank": 215,
+   "next": 167,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -7079,8 +7280,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 208,
-   "next": 150,
+   "rank": 216,
+   "next": 168,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -7111,8 +7312,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 209,
-   "next": 151,
+   "rank": 217,
+   "next": 169,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -7143,8 +7344,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 210,
-   "next": 152,
+   "rank": 218,
+   "next": 170,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -7175,8 +7376,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 211,
-   "next": 153,
+   "rank": 219,
+   "next": 171,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -7207,8 +7408,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 212,
-   "next": 154,
+   "rank": 220,
+   "next": 172,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -7239,8 +7440,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 213,
-   "next": 155,
+   "rank": 221,
+   "next": 173,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -7271,8 +7472,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 214,
-   "next": 156,
+   "rank": 222,
+   "next": 174,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -7303,8 +7504,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 215,
-   "next": 157,
+   "rank": 223,
+   "next": 175,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -7335,8 +7536,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 216,
-   "next": 158,
+   "rank": 224,
+   "next": 176,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -7367,8 +7568,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 217,
-   "next": 159,
+   "rank": 225,
+   "next": 177,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -7399,8 +7600,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 218,
-   "next": 160,
+   "rank": 226,
+   "next": 178,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -7431,8 +7632,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 219,
-   "next": 161,
+   "rank": 227,
+   "next": 179,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -7463,8 +7664,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 220,
-   "next": 162,
+   "rank": 228,
+   "next": 180,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -7495,8 +7696,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 221,
-   "next": 163,
+   "rank": 229,
+   "next": 181,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -7527,8 +7728,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 222,
-   "next": 164,
+   "rank": 230,
+   "next": 182,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "web",
@@ -7559,8 +7760,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 223,
-   "next": null,
+   "rank": 231,
+   "next": 183,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "web",
@@ -7575,7 +7776,7 @@
    "small": false,
    "iphone": "shared",
    "iphone_why": "not phone code: both phones get it",
-   "state": "in progress",
+   "state": "to fix",
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -7586,19 +7787,13 @@
     "A-12"
    ],
    "severity": "S2",
-   "cards": [
-    {
-     "id": "R-631",
-     "status": "active",
-     "part": false
-    }
-   ],
-   "status": "Doing",
+   "cards": [],
+   "status": "To do",
    "waits_for_yes": true
   },
   {
-   "rank": 224,
-   "next": 165,
+   "rank": 232,
+   "next": 184,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "web",
@@ -7629,8 +7824,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 225,
-   "next": 166,
+   "rank": 233,
+   "next": 185,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "web",
@@ -7661,8 +7856,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 226,
-   "next": 167,
+   "rank": 234,
+   "next": 186,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "web",
@@ -7693,8 +7888,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 227,
-   "next": 168,
+   "rank": 235,
+   "next": 187,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "web",
@@ -7725,8 +7920,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 228,
-   "next": 169,
+   "rank": 236,
+   "next": 188,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "web",
@@ -7757,7 +7952,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 229,
+   "rank": 237,
    "next": null,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
@@ -7795,8 +7990,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 230,
-   "next": 170,
+   "rank": 238,
+   "next": null,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -7811,7 +8006,7 @@
    "small": false,
    "iphone": "shared",
    "iphone_why": "shared phone code: the iPhone gets the fix too",
-   "state": "to fix",
+   "state": "in progress",
    "tier": 2,
    "tier_name": "Your finds, broken today",
    "group": "",
@@ -7822,13 +8017,19 @@
     "F294"
    ],
    "severity": "",
-   "cards": [],
-   "status": "To do",
+   "cards": [
+    {
+     "id": "R-784",
+     "status": "active",
+     "part": false
+    }
+   ],
+   "status": "Doing",
    "waits_for_yes": true
   },
   {
-   "rank": 231,
-   "next": null,
+   "rank": 239,
+   "next": 189,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -7843,7 +8044,7 @@
    "small": false,
    "iphone": "check",
    "iphone_why": "mostly shared, but also touches Android-only apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/OfflineTick.kt",
-   "state": "in progress",
+   "state": "to fix",
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -7854,19 +8055,13 @@
     "D-04"
    ],
    "severity": "S2",
-   "cards": [
-    {
-     "id": "R-634",
-     "status": "active",
-     "part": false
-    }
-   ],
-   "status": "Doing",
+   "cards": [],
+   "status": "To do",
    "waits_for_yes": true
   },
   {
-   "rank": 232,
-   "next": null,
+   "rank": 240,
+   "next": 190,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -7881,7 +8076,7 @@
    "small": false,
    "iphone": "check",
    "iphone_why": "mostly shared, but also touches Android-only apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/ForgePhoneModule.kt",
-   "state": "in progress",
+   "state": "to fix",
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -7892,19 +8087,13 @@
     "D-03"
    ],
    "severity": "S2",
-   "cards": [
-    {
-     "id": "R-634",
-     "status": "active",
-     "part": false
-    }
-   ],
-   "status": "Doing",
-   "waits_for_yes": true
+   "cards": [],
+   "status": "To do",
+   "waits_for_yes": false
   },
   {
-   "rank": 233,
-   "next": null,
+   "rank": 241,
+   "next": 191,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -7919,7 +8108,7 @@
    "small": false,
    "iphone": "shared",
    "iphone_why": "shared phone code: the iPhone gets the fix too",
-   "state": "in progress",
+   "state": "to fix",
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -7930,19 +8119,13 @@
     "D-08"
    ],
    "severity": "S2",
-   "cards": [
-    {
-     "id": "R-634",
-     "status": "active",
-     "part": false
-    }
-   ],
-   "status": "Doing",
-   "waits_for_yes": true
+   "cards": [],
+   "status": "To do",
+   "waits_for_yes": false
   },
   {
-   "rank": 234,
-   "next": null,
+   "rank": 242,
+   "next": 192,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -7957,7 +8140,7 @@
    "small": false,
    "iphone": "shared",
    "iphone_why": "shared phone code: the iPhone gets the fix too",
-   "state": "in progress",
+   "state": "to fix",
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -7968,19 +8151,13 @@
     "C-02"
    ],
    "severity": "S2",
-   "cards": [
-    {
-     "id": "R-634",
-     "status": "active",
-     "part": false
-    }
-   ],
-   "status": "Doing",
-   "waits_for_yes": true
+   "cards": [],
+   "status": "To do",
+   "waits_for_yes": false
   },
   {
-   "rank": 235,
-   "next": 171,
+   "rank": 243,
+   "next": 193,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -8011,8 +8188,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 236,
-   "next": null,
+   "rank": 244,
+   "next": 194,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -8027,7 +8204,7 @@
    "small": false,
    "iphone": "check",
    "iphone_why": "may differ on iPhone: sharing",
-   "state": "in progress",
+   "state": "to fix",
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -8038,6 +8215,38 @@
     "A-20"
    ],
    "severity": "S2",
+   "cards": [],
+   "status": "To do",
+   "waits_for_yes": false
+  },
+  {
+   "rank": 245,
+   "next": null,
+   "section": 1,
+   "section_name": "Rare problems (an odd setting or moment)",
+   "surface": "phone",
+   "surface_name": "Phone app",
+   "screen": "signin",
+   "screen_name": "Sign-in and joining",
+   "likelihood": "rare",
+   "likelihood_name": "Rare",
+   "likelihood_who": "a few members, now and then (an odd setting or moment)",
+   "likelihood_why": "under-18",
+   "harm": "a change card already open",
+   "small": false,
+   "iphone": "shared",
+   "iphone_why": "shared phone code: the iPhone gets the fix too",
+   "state": "in progress",
+   "tier": 5,
+   "tier_name": "Other work, features, ideas, then smaller audit problems",
+   "group": "work",
+   "key": "R-630",
+   "kind": "card",
+   "title": "An under-18 stop removes saved data, and every member has a dated age and consent record",
+   "sources": [
+    "R-630"
+   ],
+   "severity": "",
    "cards": [
     {
      "id": "R-630",
@@ -8049,7 +8258,45 @@
    "waits_for_yes": false
   },
   {
-   "rank": 237,
+   "rank": 246,
+   "next": null,
+   "section": 1,
+   "section_name": "Rare problems (an odd setting or moment)",
+   "surface": "phone",
+   "surface_name": "Phone app",
+   "screen": "many",
+   "screen_name": "Across the app",
+   "likelihood": "rare",
+   "likelihood_name": "Rare",
+   "likelihood_who": "a few members, now and then (an odd setting or moment)",
+   "likelihood_why": "failure",
+   "harm": "a change card already open",
+   "small": false,
+   "iphone": "shared",
+   "iphone_why": "shared phone code: the iPhone gets the fix too",
+   "state": "in progress",
+   "tier": 5,
+   "tier_name": "Other work, features, ideas, then smaller audit problems",
+   "group": "work",
+   "key": "R-634",
+   "kind": "card",
+   "title": "Member screens show a clear failure state and every failure is reported",
+   "sources": [
+    "R-634"
+   ],
+   "severity": "",
+   "cards": [
+    {
+     "id": "R-634",
+     "status": "active",
+     "part": false
+    }
+   ],
+   "status": "Doing",
+   "waits_for_yes": true
+  },
+  {
+   "rank": 247,
    "next": null,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
@@ -8087,7 +8334,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 238,
+   "rank": 248,
    "next": null,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
@@ -8125,7 +8372,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 239,
+   "rank": 249,
    "next": null,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
@@ -8163,7 +8410,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 240,
+   "rank": 250,
    "next": null,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
@@ -8201,8 +8448,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 241,
-   "next": null,
+   "rank": 251,
+   "next": 195,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -8217,7 +8464,7 @@
    "small": false,
    "iphone": "shared",
    "iphone_why": "shared phone code: the iPhone gets the fix too",
-   "state": "in progress",
+   "state": "to fix",
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -8228,19 +8475,13 @@
     "C-28"
    ],
    "severity": "S3",
-   "cards": [
-    {
-     "id": "R-634",
-     "status": "active",
-     "part": false
-    }
-   ],
-   "status": "Doing",
+   "cards": [],
+   "status": "To do",
    "waits_for_yes": true
   },
   {
-   "rank": 242,
-   "next": 172,
+   "rank": 252,
+   "next": 196,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -8271,8 +8512,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 243,
-   "next": 173,
+   "rank": 253,
+   "next": 197,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -8303,8 +8544,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 244,
-   "next": 174,
+   "rank": 254,
+   "next": 198,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -8335,8 +8576,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 245,
-   "next": 175,
+   "rank": 255,
+   "next": 199,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -8367,8 +8608,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 246,
-   "next": null,
+   "rank": 256,
+   "next": 200,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -8383,7 +8624,7 @@
    "small": false,
    "iphone": "redo",
    "iphone_why": "touches Android-only apps/mobile/android/wear/src/main/AndroidManifest.xml",
-   "state": "in progress",
+   "state": "to fix",
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -8394,19 +8635,13 @@
     "C-25"
    ],
    "severity": "S3",
-   "cards": [
-    {
-     "id": "R-634",
-     "status": "active",
-     "part": false
-    }
-   ],
-   "status": "Doing",
-   "waits_for_yes": true
+   "cards": [],
+   "status": "To do",
+   "waits_for_yes": false
   },
   {
-   "rank": 247,
-   "next": 176,
+   "rank": 257,
+   "next": 201,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -8437,8 +8672,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 248,
-   "next": 177,
+   "rank": 258,
+   "next": 202,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -8469,8 +8704,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 249,
-   "next": 178,
+   "rank": 259,
+   "next": 203,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -8501,8 +8736,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 250,
-   "next": 179,
+   "rank": 260,
+   "next": 204,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -8533,8 +8768,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 251,
-   "next": 180,
+   "rank": 261,
+   "next": 205,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -8565,8 +8800,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 252,
-   "next": 181,
+   "rank": 262,
+   "next": 206,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -8597,8 +8832,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 253,
-   "next": 182,
+   "rank": 263,
+   "next": 207,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -8629,8 +8864,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 254,
-   "next": 183,
+   "rank": 264,
+   "next": 208,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -8661,8 +8896,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 255,
-   "next": 184,
+   "rank": 265,
+   "next": 209,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -8693,8 +8928,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 256,
-   "next": 185,
+   "rank": 266,
+   "next": 210,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -8725,8 +8960,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 257,
-   "next": 186,
+   "rank": 267,
+   "next": 211,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -8757,8 +8992,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 258,
-   "next": 187,
+   "rank": 268,
+   "next": 212,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -8789,8 +9024,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 259,
-   "next": 188,
+   "rank": 269,
+   "next": 213,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -8821,8 +9056,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 260,
-   "next": 189,
+   "rank": 270,
+   "next": 214,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -8853,8 +9088,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 261,
-   "next": 190,
+   "rank": 271,
+   "next": 215,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "watch",
@@ -8885,8 +9120,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 262,
-   "next": 191,
+   "rank": 272,
+   "next": 216,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "watch",
@@ -8917,8 +9152,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 263,
-   "next": 192,
+   "rank": 273,
+   "next": 217,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "watch",
@@ -8949,8 +9184,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 264,
-   "next": 193,
+   "rank": 274,
+   "next": 218,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -8981,8 +9216,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 265,
-   "next": 194,
+   "rank": 275,
+   "next": 219,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -9013,8 +9248,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 266,
-   "next": 195,
+   "rank": 276,
+   "next": 220,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -9045,8 +9280,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 267,
-   "next": 196,
+   "rank": 277,
+   "next": 221,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -9077,8 +9312,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 268,
-   "next": 197,
+   "rank": 278,
+   "next": 222,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -9109,8 +9344,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 269,
-   "next": 198,
+   "rank": 279,
+   "next": 223,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -9141,8 +9376,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 270,
-   "next": 199,
+   "rank": 280,
+   "next": 224,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -9173,8 +9408,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 271,
-   "next": 200,
+   "rank": 281,
+   "next": 225,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -9205,8 +9440,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 272,
-   "next": 201,
+   "rank": 282,
+   "next": 226,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -9237,8 +9472,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 273,
-   "next": 202,
+   "rank": 283,
+   "next": 227,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -9269,8 +9504,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 274,
-   "next": 203,
+   "rank": 284,
+   "next": 228,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -9301,8 +9536,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 275,
-   "next": 204,
+   "rank": 285,
+   "next": 229,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -9333,8 +9568,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 276,
-   "next": 205,
+   "rank": 286,
+   "next": 230,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -9365,8 +9600,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 277,
-   "next": 206,
+   "rank": 287,
+   "next": 231,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -9397,8 +9632,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 278,
-   "next": 207,
+   "rank": 288,
+   "next": 232,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -9429,8 +9664,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 279,
-   "next": 208,
+   "rank": 289,
+   "next": 233,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -9461,8 +9696,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 280,
-   "next": 209,
+   "rank": 290,
+   "next": 234,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -9493,8 +9728,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 281,
-   "next": 210,
+   "rank": 291,
+   "next": 235,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -9525,8 +9760,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 282,
-   "next": 211,
+   "rank": 292,
+   "next": 236,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -9557,8 +9792,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 283,
-   "next": 212,
+   "rank": 293,
+   "next": 237,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -9589,8 +9824,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 284,
-   "next": 213,
+   "rank": 294,
+   "next": 238,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -9621,8 +9856,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 285,
-   "next": 214,
+   "rank": 295,
+   "next": 239,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "server",
@@ -9653,8 +9888,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 286,
-   "next": 215,
+   "rank": 296,
+   "next": 240,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "server",
@@ -9685,8 +9920,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 287,
-   "next": 216,
+   "rank": 297,
+   "next": 241,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "server",
@@ -9717,8 +9952,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 288,
-   "next": 217,
+   "rank": 298,
+   "next": 242,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "server",
@@ -9749,8 +9984,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 289,
-   "next": 218,
+   "rank": 299,
+   "next": 243,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "server",
@@ -9781,8 +10016,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 290,
-   "next": null,
+   "rank": 300,
+   "next": 244,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -9797,7 +10032,7 @@
    "small": false,
    "iphone": "shared",
    "iphone_why": "shared phone code: the iPhone gets the fix too",
-   "state": "in progress",
+   "state": "to fix",
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -9808,19 +10043,13 @@
     "B-03"
    ],
    "severity": "S2",
-   "cards": [
-    {
-     "id": "R-631",
-     "status": "active",
-     "part": false
-    }
-   ],
-   "status": "Doing",
+   "cards": [],
+   "status": "To do",
    "waits_for_yes": true
   },
   {
-   "rank": 291,
-   "next": null,
+   "rank": 301,
+   "next": 245,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -9835,7 +10064,7 @@
    "small": false,
    "iphone": "check",
    "iphone_why": "may differ on iPhone: Backup",
-   "state": "in progress",
+   "state": "to fix",
    "tier": 4,
    "tier_name": "Serious audit problems (S2)",
    "group": "",
@@ -9846,19 +10075,13 @@
     "B-07"
    ],
    "severity": "S2",
-   "cards": [
-    {
-     "id": "R-632",
-     "status": "active",
-     "part": false
-    }
-   ],
-   "status": "Doing",
+   "cards": [],
+   "status": "To do",
    "waits_for_yes": true
   },
   {
-   "rank": 292,
-   "next": 219,
+   "rank": 302,
+   "next": 246,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -9889,8 +10112,84 @@
    "waits_for_yes": true
   },
   {
-   "rank": 293,
-   "next": 220,
+   "rank": 303,
+   "next": null,
+   "section": 2,
+   "section_name": "Behind the scenes (no member sees it directly)",
+   "surface": "phone",
+   "surface_name": "Phone app",
+   "screen": "many",
+   "screen_name": "Across the app",
+   "likelihood": "behind",
+   "likelihood_name": "Behind the scenes",
+   "likelihood_who": "no member directly (tests, releases, records)",
+   "likelihood_why": "test",
+   "harm": "a change card already open",
+   "small": false,
+   "iphone": "shared",
+   "iphone_why": "shared phone code: the iPhone gets the fix too",
+   "state": "in progress",
+   "tier": 5,
+   "tier_name": "Other work, features, ideas, then smaller audit problems",
+   "group": "work",
+   "key": "R-631",
+   "kind": "card",
+   "title": "Privacy words are built from one list of where data really goes, and a test checks it",
+   "sources": [
+    "R-631"
+   ],
+   "severity": "",
+   "cards": [
+    {
+     "id": "R-631",
+     "status": "active",
+     "part": false
+    }
+   ],
+   "status": "Doing",
+   "waits_for_yes": true
+  },
+  {
+   "rank": 304,
+   "next": null,
+   "section": 2,
+   "section_name": "Behind the scenes (no member sees it directly)",
+   "surface": "phone",
+   "surface_name": "Phone app",
+   "screen": "many",
+   "screen_name": "Across the app",
+   "likelihood": "behind",
+   "likelihood_name": "Behind the scenes",
+   "likelihood_who": "no member directly (tests, releases, records)",
+   "likelihood_why": "test",
+   "harm": "a change card already open",
+   "small": true,
+   "iphone": "shared",
+   "iphone_why": "shared phone code: the iPhone gets the fix too",
+   "state": "in progress",
+   "tier": 3,
+   "tier_name": "Your other finds, screen by screen",
+   "group": "",
+   "key": "R-787",
+   "kind": "card",
+   "title": "After-workout card: one fixed line that never changes from workout to workout (F304), locked by a test",
+   "sources": [
+    "R-787"
+   ],
+   "severity": "",
+   "cards": [
+    {
+     "id": "R-787",
+     "status": "active",
+     "part": false
+    }
+   ],
+   "status": "Doing",
+   "waits_for_yes": true
+  },
+  {
+   "rank": 305,
+   "next": 247,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -9921,8 +10220,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 294,
-   "next": 221,
+   "rank": 306,
+   "next": 248,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -9953,8 +10252,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 295,
-   "next": 222,
+   "rank": 307,
+   "next": 249,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -9985,8 +10284,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 296,
-   "next": 223,
+   "rank": 308,
+   "next": 250,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10017,8 +10316,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 297,
-   "next": 224,
+   "rank": 309,
+   "next": 251,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10049,8 +10348,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 298,
-   "next": 225,
+   "rank": 310,
+   "next": 252,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10081,8 +10380,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 299,
-   "next": 226,
+   "rank": 311,
+   "next": 253,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10113,8 +10412,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 300,
-   "next": 227,
+   "rank": 312,
+   "next": 254,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10145,8 +10444,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 301,
-   "next": 228,
+   "rank": 313,
+   "next": 255,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10177,8 +10476,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 302,
-   "next": 229,
+   "rank": 314,
+   "next": 256,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10209,8 +10508,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 303,
-   "next": 230,
+   "rank": 315,
+   "next": 257,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10241,8 +10540,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 304,
-   "next": 231,
+   "rank": 316,
+   "next": 258,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10273,8 +10572,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 305,
-   "next": 232,
+   "rank": 317,
+   "next": 259,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10305,8 +10604,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 306,
-   "next": 233,
+   "rank": 318,
+   "next": 260,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10337,8 +10636,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 307,
-   "next": 234,
+   "rank": 319,
+   "next": 261,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10369,8 +10668,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 308,
-   "next": 235,
+   "rank": 320,
+   "next": 262,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10401,8 +10700,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 309,
-   "next": 236,
+   "rank": 321,
+   "next": 263,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10433,8 +10732,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 310,
-   "next": 237,
+   "rank": 322,
+   "next": 264,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10465,8 +10764,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 311,
-   "next": 238,
+   "rank": 323,
+   "next": 265,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10497,8 +10796,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 312,
-   "next": 239,
+   "rank": 324,
+   "next": 266,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10529,8 +10828,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 313,
-   "next": 240,
+   "rank": 325,
+   "next": 267,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10561,8 +10860,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 314,
-   "next": 241,
+   "rank": 326,
+   "next": 268,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10593,7 +10892,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 315,
+   "rank": 327,
    "next": null,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
@@ -10631,8 +10930,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 316,
-   "next": 242,
+   "rank": 328,
+   "next": 269,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "watch",
@@ -10663,8 +10962,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 317,
-   "next": 243,
+   "rank": 329,
+   "next": 270,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "admin",
@@ -10695,8 +10994,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 318,
-   "next": 244,
+   "rank": 330,
+   "next": 271,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "admin",
@@ -10727,8 +11026,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 319,
-   "next": 245,
+   "rank": 331,
+   "next": 272,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "admin",
@@ -10759,8 +11058,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 320,
-   "next": 246,
+   "rank": 332,
+   "next": 273,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "admin",
@@ -10791,8 +11090,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 321,
-   "next": 247,
+   "rank": 333,
+   "next": 274,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "admin",
@@ -10823,8 +11122,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 322,
-   "next": 248,
+   "rank": 334,
+   "next": 275,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "admin",
@@ -10855,8 +11154,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 323,
-   "next": 249,
+   "rank": 335,
+   "next": 276,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "admin",
@@ -10887,8 +11186,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 324,
-   "next": 250,
+   "rank": 336,
+   "next": 277,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "admin",
@@ -10919,8 +11218,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 325,
-   "next": 251,
+   "rank": 337,
+   "next": 278,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "admin",
@@ -10951,8 +11250,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 326,
-   "next": 252,
+   "rank": 338,
+   "next": 279,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "admin",
@@ -10983,8 +11282,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 327,
-   "next": 253,
+   "rank": 339,
+   "next": 280,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "server",
@@ -11015,8 +11314,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 328,
-   "next": 254,
+   "rank": 340,
+   "next": 281,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "server",
@@ -11047,8 +11346,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 329,
-   "next": 255,
+   "rank": 341,
+   "next": 282,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "server",
@@ -11079,8 +11378,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 330,
-   "next": 256,
+   "rank": 342,
+   "next": 283,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "server",
@@ -11111,8 +11410,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 331,
-   "next": 257,
+   "rank": 343,
+   "next": 284,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "server",
@@ -11143,8 +11442,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 332,
-   "next": 258,
+   "rank": 344,
+   "next": 285,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "server",
@@ -11175,8 +11474,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 333,
-   "next": 259,
+   "rank": 345,
+   "next": 286,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "server",
@@ -11207,8 +11506,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 334,
-   "next": 260,
+   "rank": 346,
+   "next": 287,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "server",
@@ -11239,8 +11538,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 335,
-   "next": 261,
+   "rank": 347,
+   "next": 288,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "server",
@@ -11271,8 +11570,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 336,
-   "next": 262,
+   "rank": 348,
+   "next": 289,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "server",
@@ -11303,8 +11602,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 337,
-   "next": 263,
+   "rank": 349,
+   "next": 290,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "server",
@@ -11335,8 +11634,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 338,
-   "next": 264,
+   "rank": 350,
+   "next": 291,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "server",
@@ -11367,8 +11666,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 339,
-   "next": 265,
+   "rank": 351,
+   "next": 292,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "server",
@@ -11399,8 +11698,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 340,
-   "next": 266,
+   "rank": 352,
+   "next": 293,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "server",
@@ -11431,8 +11730,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 341,
-   "next": 267,
+   "rank": 353,
+   "next": 294,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "server",
@@ -11463,8 +11762,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 342,
-   "next": 268,
+   "rank": 354,
+   "next": 295,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "server",
@@ -11495,8 +11794,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 343,
-   "next": 269,
+   "rank": 355,
+   "next": 296,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "server",
@@ -11527,8 +11826,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 344,
-   "next": 270,
+   "rank": 356,
+   "next": 297,
    "section": 3,
    "section_name": "Your features and ideas (not problems)",
    "surface": "phone",
@@ -11560,8 +11859,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 345,
-   "next": 271,
+   "rank": 357,
+   "next": 298,
    "section": 3,
    "section_name": "Your features and ideas (not problems)",
    "surface": "phone",
@@ -11593,8 +11892,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 346,
-   "next": 272,
+   "rank": 358,
+   "next": 299,
    "section": 3,
    "section_name": "Your features and ideas (not problems)",
    "surface": "phone",
@@ -11626,8 +11925,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 347,
-   "next": 273,
+   "rank": 359,
+   "next": 300,
    "section": 3,
    "section_name": "Your features and ideas (not problems)",
    "surface": "phone",
@@ -11659,8 +11958,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 348,
-   "next": 274,
+   "rank": 360,
+   "next": 301,
    "section": 3,
    "section_name": "Your features and ideas (not problems)",
    "surface": "phone",
@@ -11692,8 +11991,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 349,
-   "next": 275,
+   "rank": 361,
+   "next": 302,
    "section": 3,
    "section_name": "Your features and ideas (not problems)",
    "surface": "phone",
@@ -11725,8 +12024,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 350,
-   "next": 276,
+   "rank": 362,
+   "next": 303,
    "section": 3,
    "section_name": "Your features and ideas (not problems)",
    "surface": "phone",
@@ -11758,8 +12057,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 351,
-   "next": 277,
+   "rank": 363,
+   "next": 304,
    "section": 3,
    "section_name": "Your features and ideas (not problems)",
    "surface": "phone",
@@ -11791,8 +12090,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 352,
-   "next": 278,
+   "rank": 364,
+   "next": 305,
    "section": 3,
    "section_name": "Your features and ideas (not problems)",
    "surface": "phone",
@@ -11824,7 +12123,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 353,
+   "rank": 365,
    "next": null,
    "section": 3,
    "section_name": "Your features and ideas (not problems)",
@@ -11863,8 +12162,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 354,
-   "next": 279,
+   "rank": 366,
+   "next": 306,
    "section": 3,
    "section_name": "Your features and ideas (not problems)",
    "surface": "admin",
@@ -11896,8 +12195,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 355,
-   "next": 280,
+   "rank": 367,
+   "next": 307,
    "section": 3,
    "section_name": "Your features and ideas (not problems)",
    "surface": "admin",
@@ -11929,8 +12228,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 356,
-   "next": 281,
+   "rank": 368,
+   "next": 308,
    "section": 3,
    "section_name": "Your features and ideas (not problems)",
    "surface": "admin",
@@ -11962,8 +12261,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 357,
-   "next": 282,
+   "rank": 369,
+   "next": 309,
    "section": 3,
    "section_name": "Your features and ideas (not problems)",
    "surface": "admin",
@@ -11995,8 +12294,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 358,
-   "next": 283,
+   "rank": 370,
+   "next": 310,
    "section": 3,
    "section_name": "Your features and ideas (not problems)",
    "surface": "admin",
@@ -12028,8 +12327,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 359,
-   "next": 284,
+   "rank": 371,
+   "next": 311,
    "section": 3,
    "section_name": "Your features and ideas (not problems)",
    "surface": "server",
@@ -12061,8 +12360,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 360,
-   "next": 285,
+   "rank": 372,
+   "next": 312,
    "section": 3,
    "section_name": "Your features and ideas (not problems)",
    "surface": "web",
@@ -12094,8 +12393,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 361,
-   "next": 286,
+   "rank": 373,
+   "next": 313,
    "section": 3,
    "section_name": "Your features and ideas (not problems)",
    "surface": "web",
@@ -12203,6 +12502,26 @@
    "key": "R-756",
    "title": "Database tests: the pass-members test's monthly plan is dated from today, so it never expires and the CI database step goes green again",
    "why": "a card that matches no source item and changes no app code (touches none, or its files are all scripts and docs): audit or tool work, not a fix"
+  },
+  {
+   "key": "R-776",
+   "title": "Project Tracker, Release approval tab: an 'Overall fix status' section at the very top, counted from the fix list at every rebuild",
+   "why": "a card that matches no source item and changes no app code (touches none, or its files are all scripts and docs): audit or tool work, not a fix"
+  },
+  {
+   "key": "R-777",
+   "title": "Project Tracker, Release approval: the pop-up note after Approve gets an Undo button",
+   "why": "a card that matches no source item and changes no app code (touches none, or its files are all scripts and docs): audit or tool work, not a fix"
+  },
+  {
+   "key": "R-778",
+   "title": "Project Tracker, Release approval: every item says Before, Problem, Fix; jump buttons show what he did; Claude's reply under his comment",
+   "why": "a card that matches no source item and changes no app code (touches none, or its files are all scripts and docs): audit or tool work, not a fix"
+  },
+  {
+   "key": "R-789",
+   "title": "Admin and website build stops: Google Fonts now sends a new font file address",
+   "why": "a card that matches no source item and changes no app code (touches none, or its files are all scripts and docs): audit or tool work, not a fix"
   }
  ],
  "tids": {
@@ -12247,6 +12566,13 @@
   "C-69": 140,
   "D-55": 141,
   "D-62": 142,
-  "D-32": 143
+  "D-32": 143,
+  "A-07": 144,
+  "D-21": 145,
+  "C-09": 146,
+  "A-17": 147,
+  "A-26": 148,
+  "A-47": 149,
+  "A-35": 150
  }
 }
