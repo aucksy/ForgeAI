@@ -1,0 +1,120 @@
+{
+ "id": "R-847",
+ "framework": 3,
+ "title": "What's new shows only notes that are still true: old updates stop showing after a set window, renamed pages and reversed behaviour are caught by a test, HQ bell messages get an end date",
+ "lane": "full",
+ "family": "FIX-QUEUE A-45: the What's new logs are append-only; nothing re-reads an old line when a later change renames a page or reverses a behaviour, admin Settings shows every entry for ever, and the only machine check on old lines is that their buttons open a real page",
+ "touches": [
+  "screen",
+  "words"
+ ],
+ "iphone": {
+  "machine_tag": "shared",
+  "tag": "shared",
+  "why": "Member side is shared TypeScript (apps/mobile/src/lib/whatsNew.ts, settings/news.tsx); nothing platform-specific. FIX-QUEUE A-45 iphone = shared.",
+  "parity": "",
+  "real_iphone": []
+ },
+ "findings": [
+  "FIX-QUEUE A-45 (S3, family)",
+  "FN-A3-whats-new-panel-03",
+  "FN-A3-whats-new-panel-04",
+  "FN-A3-whats-new-panel-05",
+  "FN-A3-whats-new-panel-06",
+  "FN-A3-whats-new-phone-03",
+  "R-816 B6 (FN-B-words-panel-forms-07, 29 Oct 'Take photo' line): same cause, line fix stays on R-816"
+ ],
+ "approved_by": "",
+ "status": "waiting",
+ "waiting_for": "Design only. Owner answers Q1-Q3, then a G2 goldfish round, then build.",
+ "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+ "also_sessions": [],
+ "project_path": "D:/Apps/ForgeAI/Codebase",
+ "dark": false,
+ "owner_question": "Q1 How much history should the admin app's Settings > What's new keep? A: the last 30 days (newest update always shows; a footer says older updates are not kept here). B: keep every update since October and re-check every old line for ever. My view: A. The member app already shows only its last 3 updates; 64 days of notes is more than any owner reads, and every old line is a line someone must keep true.\nQ2 Should MettleUp HQ messages leave the gym owner's bell after a while? A: yes, each message ends after 30 days unless HQ picks another date. B: no, they stay until HQ deletes them. My view: A. A message about something HQ later changed would otherwise sit in every gym's bell for ever.\nQ3 For an old line that a later change made untrue, inside the kept window: A: hide that line. B: keep it, with a short 'Changed since: ...' note under it. C: rewrite the old line to today's truth. My view: A for removed things (the newer update already says what changed), and C only for page renames (just the name). B adds words owners must read for no gain.",
+ "file_boundary": [
+  "docs/changes/R-847.json",
+  "docs/designs/R-847.md",
+  "apps/dashboard/src/crm/logic/whatsNew.ts",
+  "apps/dashboard/src/crm/ui/WhatsNew.tsx",
+  "apps/dashboard/src/crm/logic/hqNews.ts",
+  "apps/dashboard/test/crm/whatsNew.test.ts",
+  "apps/dashboard/test/crm/r847NewsStaysTrue.test.ts",
+  "apps/mobile/src/lib/whatsNew.ts",
+  "apps/mobile/test/lib/r847NewsStaysTrue.test.ts"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "CAUSE: ADMIN_NEWS (apps/dashboard/src/crm/logic/whatsNew.ts) and WHATS_NEW_LOG (apps/mobile/src/lib/whatsNew.ts) are append-only; admin ui/WhatsNew.tsx ~line 375 lists ADMIN_NEWS with no limit (64 days, 24 Oct to 25 Nov); tests check only that buttons open a real page (dashboard whatsNew.test.ts 'every button opens a page the app has', mobile 'every button opens a screen that exists'), never the words.\nSIBLINGS, SAME CAUSE (7): 1. Admin Settings > What's new: 5 stale lines on origin/main: 16 Nov 'The bell still keeps every alert, marked Done' (contradicts 17 Nov); 9 Nov report alert backwards; 9 Nov 'Questions' page (now Member questions); 5 Nov Settings then People + 'Open People' (now Staff & sign-in); 31 Oct 'two tabs' sign-in page (removed 10 Nov); plus 29 Oct 'Take photo' on edit member (R-816 B6). 2. Admin Today card and bell newest update (newsToShow, max 3): contradictory lines can show together. 3. ADMIN_NEWS_PENDING waiting lines: only buttons checked. 4. Button labels in old lines ('Open People'): path checked, label not. 5. Member Settings > What's new (updatesUpTo, 3 up to installed version): 4 stale lines in 0.62-0.69 (front-desk workout days, 8-week swap, rest in red, Later in 3 days); hidden on the live version. 6. Member update card / full screen (earlierUpdates max 2; whats-new.json newest only): a member skipping versions reads the same log. 7. HQ messages in the admin bell (logic/hqNews.ts, newest 3, no end date); R-831 covers only the test message.\nCHECKED, NOT THIS FAMILY: watch 'New on your watch' (own version only, WatchNews.kt + watch_news.py); Play 'What's new' (current release only); help pages and screen words (D-26, R-816); feature dots (30-day end, newDots.ts).\nHOW SEARCHED (origin/main, 2 Dec 2026): git grep -il 'whatsnew|what's new|ADMIN_NEWS|release notes|changelog' outside docs (66 files; each surface read); findings.jsonl FN-A3-whats-new-*; a scan of every quoted name in ADMIN_NEWS lines against apps/dashboard/src/crm (5 misses, none a new stale name); existing What's new tests in both apps; cards R-703, R-722, R-723, R-765, R-816, R-831 and 'A-45' in docs/changes and docs/designs (no card covered it).\nGUARD FOR THE FAMILY: a shown window (Q1); one test per app that every line inside the window names only real page titles and button labels; a changedLater mark that hides a line a later change made untrue (Q3), checked by the same test."
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "docs/designs/R-847.md (from change-360 DESIGN_TEMPLATE.md): problem, family, moment, Sees / Must NOT see, [F] questions, lens sweep, promises, copies, pre-mortem, runs owed, tests, iPhone, plan and file boundary. Plan in short: admin shownHistory() window + footer, changedLater field, fix 5 lines and the 'Open People' label; HQ message end date; member changedLater in updatesUpTo/earlierUpdates; page-name tests in both apps. G2 review of this plan is owed before any code.",
+   "checks": {
+    "moment": "Owner at the desk or at home scrolls Settings > What's new for under a minute; desk staff glance at the Today card for a few seconds between members; a member opens Settings > What's new once after an update.",
+    "picture": "Today's screens: admin ui/WhatsNew.tsx Settings list (~line 375) and Today card; member app/settings/news.tsx; stale lines quoted in docs/designs/R-847.md section 1. BEFORE and AFTER pictures are G5.",
+    "leader": "n/a: touches has no workout_flow"
+   }
+  },
+  "G2_goldfish": {
+   "done": false,
+   "evidence": ""
+  },
+  "G3_tests_first": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "examples": "n/a: touches has no numbers",
+    "item_kinds": "n/a: touches has no watch",
+    "platform_sides": ""
+   }
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "iphone_build": ""
+   }
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "pictures": "",
+    "screen_facts": "",
+    "feel_review": "",
+    "words": "",
+    "iphone_pictures": "",
+    "design_match": "n/a: no board"
+   }
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "life_events": "",
+    "regression_30d": "",
+    "untested_neighbours": "",
+    "new_person": "n/a: touches has no links",
+    "paired": "n/a: touches has no watch",
+    "iphone_flows": "",
+    "iphone_life_events": ""
+   }
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "gate_log": [
+  {
+   "at": "2026-12-02",
+   "gate": "G0+G1 design",
+   "A": 0,
+   "B": 0,
+   "C": 0
+  }
+ ],
+ "escapes": []
+}
