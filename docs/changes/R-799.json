@@ -1,0 +1,125 @@
+{
+  "id": "R-799",
+  "framework": 3,
+  "title": "Reading a reply or gym message in the app also takes its pop-up out of the phone's notification list, and only opening it marks it read (on the phone and on the gym's server)",
+  "lane": "full",
+  "family": "D-57: read marks, badges and tray pop-ups are set by side signals (background counts, pushes) rather than by the member actually opening the item. Four item kinds (MettleUp team reply, gym news, trainer reply, gym reply) each mark read on their own and none clears its tray pop-up; the trainer-reply server 'seen' is stamped by the background red-count call.",
+  "touches": [
+    "screen"
+  ],
+  "iphone": {
+    "machine_tag": "check",
+    "tag": "check",
+    "why": "Touches notifications (helpReplyAlert.ts, noticeAlertsRun.ts). On iPhone every app notification is still off (docs/ios/PARITY.yaml reminders-and-gym-notices), so the tray clearing does nothing there today; read marks and the server mark are shared TypeScript and reach iPhone as is.",
+    "parity": "reminders-and-gym-notices",
+    "real_iphone": []
+  },
+  "findings": [
+    "FN-B-alerts-phone-components-2-b-03",
+    "FN-B-alerts-phone-screens-1-b-01",
+    "FN-B-alerts-phone-screens-1-b-02",
+    "FN-B-alerts-phone-screens-2-b-01",
+    "FN-B-alerts-phone-tracker-components-2-b-01"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "waiting_for": [
+    "Q1: Trainer replies are stamped 'seen' on the gym's server by the phone's background red-count call, minutes after the reply, before the member opens it (no staff screen shows it yet). Fixing it needs one small new database change (a 'just counting' switch, old phones keep today's behaviour, plus an 'opened' call from the Ask page). OK to make that live-database change in this card? My view: yes; it is backward-safe and the phone half is pointless without it. If not now, the phone half ships alone and this part waits.",
+    "Q2: When the member reads in the app, take away only the pop-ups of what was on screen (that message, that reply), or every gym and help pop-up at once? My view: only what was on screen; 'all' can wipe a pop-up for a newer message not yet seen.",
+    "Q3: Should just landing on the Gym tab clear the pop-ups? My view: no; only opening Messages, the reply page or Help and feedback counts, the same moment the red dots already use."
+  ],
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/_wt_r799",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/lib/readMarks.ts",
+    "apps/mobile/src/lib/helpReplyAlert.ts",
+    "apps/mobile/src/lib/helpHistoryStore.ts",
+    "apps/mobile/src/components/feedback/FeedbackButton.tsx",
+    "apps/mobile/src/components/feedback/HelpQuestions.tsx",
+    "apps/mobile/src/shop/InboxScreen.tsx",
+    "apps/mobile/src/shop/gymActions.ts",
+    "apps/mobile/src/shop/askReplySync.ts",
+    "apps/mobile/src/shop/GymTalkScreen.tsx",
+    "apps/mobile/src/shop/gymApi.ts",
+    "apps/mobile/src/shop/noticeAlertsRun.ts",
+    "apps/mobile/src/shop/gymTalkSync.ts",
+    "apps/mobile/test/lib/r799ReadMarks.test.ts",
+    "apps/mobile/test/lib/r799OneReadPlace.test.ts",
+    "apps/mobile/test/shop/r799TalkReplyCount.test.ts",
+    "docs/ios/PARITY.yaml",
+    "docs/changes/R-799.json",
+    "docs/designs/R-799.md"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "All 5 D-57 findings read from FAMILIES.json + findings.jsonl at 758323f9e^. Searched origin/main e04d6df3c: grep over apps/mobile/src for markSeen, saveAskSeen, markInboxSeen, readTalkThreads, dismissNotificationAsync, scheduleNotificationAsync identifiers, refreshAskUnread, refreshTalkUnread; deploy/hq/push.js tag:; supabase/migrations member_questions (only 0053 defines it). Four item kinds, each with its own read path and none clearing its tray pop-up: team reply (FeedbackButton, HelpQuestions; ids help-reply-local, help-reply-<id>), gym news/offer (InboxScreen via gymActions.markInboxSeen; gym-notice-<id>, gym-offer-<id>), trainer reply (askReplySync.saveAskSeen; trainer-reply-<id>; server seen_at stamped by member_questions on every read incl. the background count, 0053 lines 296-299), gym reply (GymTalkScreen readTalkThreads; gym-talk-reply-<memberId>, gym-<kind>-<id>). F5 (gym reply push skips the count) is probably already fixed by R-764 fbcc78eea (afterTalkReplyPush -> freshCount sets the store); G3 proves it. Not this family: panel/HQ seen marks (D-10, B-37). Watch: none. iPhone twin: notifications off on iPhone; read marks shared. Guard: one module lib/readMarks.ts markRead(kind, ids) + source-scan test r799OneReadPlace. Table: docs/designs/R-799.md section 2."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-799.md (problem table F1-F5, family table, guard, Sees / Must NOT see, [F] answers, (HIM) questions Q1-Q3 with My view, lens sweep, promises, copies, pre-mortem, tests, plan, file boundary).",
+      "checks": {
+        "moment": "A gym member at home or between sets sees a pop-up or a red dot, opens the app another way, reads the reply or gym message in a few seconds, and later pulls down the notification list expecting only new things there.",
+        "picture": "No layout or word change; only the tray and the Gym tab's red count. Section 3 lists each before/after; BEFORE/AFTER tray pictures from the device QA run are owed at G5.",
+        "leader": "n/a: workout_flow not touched (gym messages and help replies are not a Hevy flow).",
+        "iphone": "Group O: tag check; tray clearing Android-only today (iPhone notifications off, PARITY reminders-and-gym-notices gets one line); read marks and server mark shared; no Apple review rule touched."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "n/a: no numbers worked out beyond the unread count",
+        "item_kinds": "n/a: not watch",
+        "platform_sides": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "design_match": "n/a: no board",
+        "words": "n/a: no new or changed words",
+        "iphone_pictures": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "n/a: no links",
+        "paired": "n/a: no watch",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {"time": "2026-12-02", "gate": "G0", "A": 0, "B": 0, "C": 1},
+    {"time": "2026-12-02", "gate": "G1", "A": 0, "B": 0, "C": 0}
+  ],
+  "escapes": []
+}
