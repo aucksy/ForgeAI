@@ -34,15 +34,19 @@
   "apps/dashboard/src/crm/machines/nightly.ts (new)",
   "apps/dashboard/src/crm/machines/supabaseStore.ts",
   "apps/dashboard/src/crm/machines/memoryStore.ts",
-  "apps/dashboard/src/crm/machines/entryMachineAdmin.ts (machineRowView, ENTRY_WORDS, MachineRow type only)",
+  "apps/dashboard/src/crm/machines/entryMachineAdmin.ts (sweepCommands wrapper, machineRowView, ENTRY_WORDS, MachineRow type, clock words helper)",
   "apps/dashboard/src/crm/ui/EntryMachineJob.tsx (step 3 becomes the backup)",
   "apps/dashboard/src/crm/ui/screens/EntryMachines.tsx (the row line)",
-  "apps/dashboard/src/crm/shop/entryMachinesApi.ts (read swept_at only)",
-  "deploy/gate/worker.ts",
-  "deploy/gate/wrangler.jsonc",
+  "apps/dashboard/src/crm/ui/useEntryMachines.ts (read the added fields)",
+  "apps/dashboard/src/crm/lang/hinglish.ts (the row lines)",
+  "apps/dashboard/src/crm/shop/entryMachinesApi.ts (read swept_at, tz_minutes and waiting count)",
+  "deploy/hq/worker.js (only if Q4 = A: the door night step in the existing minute job)",
+  "deploy/gate/worker.ts and deploy/gate/wrangler.jsonc (only if Q4 = B)",
   "supabase/migrations/01NN_door_nightly_on_server.sql (new; next free number at build time; NOT APPLIED until his yes with the door launch)",
   "supabase/tests/01NN_door_nightly_on_server.sql (new)",
   "supabase/tests/security.sql (the new functions)",
+  "deploy/panel/helpArticles.js (Entry machines article)",
+  "docs/legal/data-flows.json (entry-machine-punches)",
   "apps/dashboard/test/crm/machines/nightly.test.ts (new)",
   "apps/dashboard/test/crm/machines/entryMachineAdmin.test.ts",
   "apps/dashboard/test/crm/machines/pretendMachine.test.ts",
@@ -69,7 +73,7 @@
   },
   "G2_goldfish": {
    "done": false,
-   "evidence": ""
+   "evidence": "G2 review 2 Dec 2026, three fresh readers (newcomer 14, critic 15, promises 13 = 42 findings; checked against code on origin/main f56c91697 in _wt_r731). Fixed in the note (40): money hole S6 (offline renewal removed at midnight, never re-added by the 'changed since' rule, entryMachineAdmin.ts:546-547) fixed by comparing with a new no-name holds table each night plus a crm_records trigger and a 15-minute recheck; S7 workout-offer reward (0025:280-292) caught by the same recheck; section 0 corrects live state (0058/0059 LIVE per LIVE-STATE.md:14 and data-flows.json, gate Worker not deployed, Settings card open to every online gym -> owner Q3); future desk day refused by the database (BAD_DAY, 0059:169-178); real lock: machine row locked first plus drop items the hold already matches, T11 two sessions at once; server hands out machine numbers so a new machine's first load is not empty (S3); door-list line from what the machine took (command status), not from queue time; machine tz added to MachineRow; desk backup re-checked every 15 min on an always-open page; S4 corrected (todayISO is India time; real risks are a wrong desk clock and India day for a non-India machine); cron limit 5/5 used and 50 calls per free run -> owner Q4 plus a 12-gyms-per-run cap; 'MettleUp is looking into it' dropped (no alert) -> Q2; 'tonight' replaced by today/yesterday in machine-local time; Hinglish lines added; suspended gyms excluded; unpaid and test-mode plans -> Q5; names: holds keep none, commands purged after 30 days, under-18 and member delete cover holds and commands, logs hold no name or number (T15), privacy notice and data agreement silence made a door-launch blocker (A-01), data-flows.json added to the file list; parity test T19 for the hand-typed read; 3:00 vs 3:10 unified to 3:00; new-machine state defined; glossary for codes; rollback no worse than today; 0058:45 corrected to 46; helpArticles.js and useEntryMachines.ts added to the file list. Rejected or partly rejected (2): newcomer 3 - Q1/Q2 open and approved_by empty are the intended waiting state, not a gap (only the Sees 1 wording for Q1 B was added); critic 15 grants sub-point - create or replace with the same signature keeps a Postgres function's grants, so nothing is lost (the migration re-states them anyway). Owner questions now Q1-Q5 (grace days, missed-night words/alert, hide the live Entry machines card, where the night job runs, unpaid/test plans). G2 not done: waiting for a re-review of the revised note and his answers."
   },
   "G3_tests_first": {
    "done": false,
