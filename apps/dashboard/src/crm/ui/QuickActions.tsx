@@ -9,11 +9,14 @@ import { canOpen } from '../auth/permissions';
 import { useCan, useRole } from '../auth/AuthProvider';
 import {
   MAX_QUICK,
-  QUICK_ACTIONS,
+  acceptToggle,
   moveQuick,
   normalizeQuick,
+  placeWords,
   quickButtons,
+  sheetRows,
   toggleQuick,
+  type QuickAction,
   type QuickActionId,
 } from '../logic/quickActions';
 import { useCrm } from '../store';
@@ -57,6 +60,47 @@ export function QuickActions() {
   const update = (next: QuickActionId[]) => {
     setIds(next);
     save(gymId, next);
+  };
+
+  // R-846: rows move when the order changes, so focus and the screen reader follow the moved row on purpose.
+  const listRef = useRef<HTMLUListElement>(null);
+  const [said, setSaid] = useState('');
+  const [focusNext, setFocusNext] = useState<{ id: QuickActionId; want: 'earlier' | 'later' | 'box' } | null>(null);
+  const lastTick = useRef<{ id: QuickActionId; at: number } | null>(null);
+  useEffect(() => {
+    const ul = listRef.current;
+    if (!focusNext || !ul) return;
+    setFocusNext(null);
+    const label = QUICK_LABEL.get(focusNext.id) ?? '';
+    const order: ('earlier' | 'later' | 'box')[] =
+      focusNext.want === 'box' ? ['box'] : focusNext.want === 'earlier' ? ['earlier', 'later', 'box'] : ['later', 'earlier', 'box'];
+    for (const w of order) {
+      const el =
+        w === 'box'
+          ? ul.querySelector<HTMLInputElement>(`input[data-quick="${focusNext.id}"]`)
+          : ul.querySelector<HTMLButtonElement>(`button[aria-label="Move ${label} ${w}"]`);
+      if (el && !el.disabled) {
+        el.focus();
+        el.scrollIntoView?.({ block: 'nearest' });
+        return;
+      }
+    }
+  }, [focusNext]);
+
+  const move = (a: QuickAction, dir: -1 | 1) => {
+    const next = moveQuick(ids, a.id, dir);
+    update(next);
+    setSaid(placeWords(a.label, next, a.id));
+    setFocusNext({ id: a.id, want: dir < 0 ? 'earlier' : 'later' });
+  };
+  const tick = (a: QuickAction) => {
+    const now = Date.now();
+    if (!acceptToggle(lastTick.current, a.id, now)) return;
+    lastTick.current = { id: a.id, at: now };
+    const next = toggleQuick(ids, a.id);
+    update(next);
+    setSaid(placeWords(a.label, next, a.id));
+    setFocusNext({ id: a.id, want: 'box' });
   };
 
   return (
