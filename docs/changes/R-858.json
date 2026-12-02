@@ -40,6 +40,7 @@
     "apps/mobile/src/tracker/share/reportCard.ts",
     "apps/mobile/test/tracker/r858OutboundBodyWeight.test.ts",
     "apps/mobile/test/tracker/r147KgHero.test.ts",
+    "apps/mobile/test/tracker/unitsTrackerText.test.ts",
     "docs/changes/R-858.json",
     "docs/designs/R-858.md",
     "docs/designs/R-858-examples.md"
