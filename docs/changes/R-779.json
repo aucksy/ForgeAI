@@ -17,7 +17,54 @@
       "none: panel only"
     ]
   },
-  "findings": [],
+  "findings": [
+    {
+      "id": "R779-F1",
+      "sort": "A",
+      "fixed_in": "1ea6ab1b2",
+      "text": "The 'All' chip said 'All 2' above four rows (2 members + 2 app-only). Both picture reviewers read it as a wrong count. 'All' now counts the app-only people it lists; the header stays '2 members'. Phone UAT asserts 'All 4'."
+    },
+    {
+      "id": "R779-F2",
+      "sort": "B",
+      "text": "Vikram's 'number not confirmed' sentence (reused from the Joined in the app tab) is 3-4 lines on a busy list. Shorter wording is a later words card."
+    },
+    {
+      "id": "R779-F3",
+      "sort": "B",
+      "text": "On a computer the App column is narrow: 'In the app · seen yesterday' wraps onto 2-3 lines, and the app-only hint sits under Plan/Expires. Layout tidy-up, later card."
+    },
+    {
+      "id": "R779-F4",
+      "sort": "B",
+      "text": "'Tap to add them' shows on a computer too, where people click."
+    },
+    {
+      "id": "R779-F5",
+      "sort": "B",
+      "text": "The App line words and timeAgo ('seen yesterday') stay English in Hinglish mode, same as the existing Joined in the app tab."
+    },
+    {
+      "id": "R779-F6",
+      "sort": "B",
+      "text": "Phone cards of people with no plan say 'No membership' twice (tag + line); every member card gained a 4th line ('Not in the app')."
+    },
+    {
+      "id": "R779-F7",
+      "sort": "C",
+      "text": "Newcomers have no call/WhatsApp button to sell a plan; the add form does not say it will link to their app account. Feature idea for a later card."
+    },
+    {
+      "id": "R779-F8",
+      "sort": "C",
+      "text": "An app joiner who matches only an ARCHIVED record is hidden from All (owner decision; view: leave it)."
+    },
+    {
+      "id": "R779-F9",
+      "sort": "B",
+      "text": "The Members screen now asks the server once a minute while open; the App column appears after the first load, so the computer table shifts once."
+    }
+  ],
   "approved_by": "Owner, 1 Dec 2026: \"if there are people who have joined the app, but not the member, I want to show that under the status ... a tag, like no membership ... and then a column to show whether they are connected in the app or not. I want this built and ready today.\"",
   "status": "active",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
