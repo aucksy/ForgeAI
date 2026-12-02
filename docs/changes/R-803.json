@@ -1,0 +1,67 @@
+{
+  "id": "R-803",
+  "framework": 3,
+  "title": "When the gym changes a plan, a plan the member removed is offered again, the member's own changes are shown with a one-tap way to take the trainer's, and no past workout is renamed or cut loose from its routine",
+  "lane": "full",
+  "family": "D-62: gym plans (and the gym's workout of the day) are merged into the member's folder with no written rule for what either side deleted or edited: removed plans never return, kept edits are silent, routines are matched by place and dropped routines are deleted with their workouts' link",
+  "sub_families": ["D-62"],
+  "slice": "Slice 1 of 2: the phone's merge rule (S1-S8 in the note). Slice 2 (later card, needs a server change and his yes): the desk sees removed plans and kept edits, no pop-up for a declined plan, fixed routine keys from the dashboard.",
+  "touches": [
+    "screen",
+    "words",
+    "numbers",
+    "workout_flow"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "shared",
+    "why": "Shared TypeScript (tracker lib, services, db, one Workout tab component); no Platform branch, sound, buzz, notification, permission or timer.",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [
+    "FN-B-alerts-phone-tracker-lib-a-01",
+    "FN-B-alerts-phone-tracker-lib-b-01",
+    "FN-B-alerts-phone-tracker-services-1-b-02",
+    "FN-B-alerts-phone-tracker-services-2-b-01"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/tracker/lib/gymPlanSteps.ts",
+    "apps/mobile/src/tracker/services/gymPlansSync.ts",
+    "apps/mobile/src/tracker/services/gymWodSync.ts (only if test T5 needs it)",
+    "apps/mobile/src/tracker/services/routineMerge.ts",
+    "apps/mobile/src/tracker/db/folderRepo.ts (keptRoutineIds; unused refillOrCreate/refillFolder/saveAppFolder/saveLinkFolder removed)",
+    "apps/mobile/src/tracker/db/routineRetire.ts (new)",
+    "apps/mobile/src/tracker/components/GymPlanNotes.tsx (new)",
+    "apps/mobile/src/tracker/components/WorkoutRoutines.tsx (one placement line; SHARED WITH R-800, agree order before editing)",
+    "apps/mobile/test/** (new tests; cases moved out of importsPacketCReal.test.ts and phase3ReviewFixes.test.ts)",
+    "apps/mobile/qa/gym-plan-merge.yaml (new Maestro flow)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "4 D-62 findings read (docs/system-map/_work/families/out-D.jsonl line 62 and the B-alerts-phone-tracker-* out files). git grep over apps/mobile/src on origin/main for saveImportedFolder(, refillOrCreate(, refillFolder(, saveLinkFolder(, saveAppFolder(, keptRoutineIds(, keptEdits, DELETE FROM plan_days, deleteRoutine, GYM_PLANS_KNOWN_KEY; workout-to-routine link traced (routine_id in historyScope.ts, workoutSourceNames.ts, activeWorkoutStore.ts finish); plan format checked (routineFile.ts and dashboard crm/types.ts WorkoutRoutine: no routine id; 0024 _workout_plan_ok allows extra keys); watch (phoneSync.ts live name only) and admin panel (no plan code) checked. 10-row sibling table in docs/designs/R-803.md section 2: S1-S8 in, S9-S10 already safe (regression tests), C-57 pop-up tap owned by R-800, slice 2 and cloud-restore memory written out. No other card lists D-62 (grep docs/changes). R-796 read: its name rule step 2 ('routine it was started from, while that routine exists') is protected by S3/S4, no conflict."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-803.md written 2 Dec 2026: family table, moment and mock picture, Sees / Must NOT see, leader table (Hevy Coach unknown, read at G2), M-questions, promises, copies of data, pre-mortem, runs owed, tests T1-T11, iPhone section, 7 owner questions with My view, plan and file boundary."
+    },
+    "G2_goldfish": {"done": false, "evidence": ""},
+    "G3_tests_first": {"done": false, "evidence": ""},
+    "G4_build": {"done": false, "evidence": ""},
+    "G5_review": {"done": false, "evidence": ""},
+    "G6_proven": {"done": false, "evidence": ""},
+    "G7_delivered": {"done": false, "evidence": ""}
+  },
+  "gate_log": [
+    {"time": "2026-12-02", "gate": "G0", "A": 8, "B": 1, "C": 2, "note": "8 siblings in (S1-S8), 2 already safe (regression tests), B: cloud restore loses the removed-plans memory; C: pop-up tap (R-800), desk visibility and routine keys (slice 2)"},
+    {"time": "2026-12-02", "gate": "G1", "A": 0, "B": 0, "C": 0}
+  ],
+  "escapes": [],
+  "waiting_for": "Full lane (stored data on the phone, workout history, several screens): stopped before code. Owner answers: Q1 offer a removed plan's new version with Get it / Not now (my view: yes); Q2 a dropped routine leaves the folder and its workouts keep their name and numbers (my view: yes); Q3 show 'Your changes kept in ... Use trainer's version' (my view: yes); Q4 a routine the member deleted returns only when the trainer changes that routine (my view: yes); Q5 match by place only with at least half the exercises the same, for every copy (my view: yes); Q6 slice 2 desk visibility needs a live server change (my view: later card, after this ships); Q7 delete the unused old merge code (my view: yes). Then G2 goldfish (read Hevy Coach help first), then G3 tests first. WorkoutRoutines.tsx is shared with R-800."
+}
