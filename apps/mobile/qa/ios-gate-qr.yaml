@@ -30,7 +30,29 @@ appId: com.mettleup.app
 - tapOn: "e.g. Rahul Sharma"
 - inputText: "Asha"
 - hideKeyboard
+- scrollUntilVisible:
+    element: "^Next$"
+    centerElement: true
+    timeout: 20000
 - tapOn: "^Next$"
+# iPhone: the first tap can only close the keyboard - tap Next again while the name step is still showing.
+- extendedWaitUntil:
+    visible: "Kilograms or pounds[?]"
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      notVisible: "Kilograms or pounds[?]"
+    commands:
+      - scrollUntilVisible:
+          element: "^Next$"
+          centerElement: true
+          timeout: 20000
+      - tapOn: "^Next$"
+# in-view: the top of the units step
+- extendedWaitUntil:
+    visible: "Kilograms or pounds[?]"
+    timeout: 15000
 - runFlow:
     file: sub-find.yaml
     env:
