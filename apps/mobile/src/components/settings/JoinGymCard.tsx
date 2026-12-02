@@ -79,7 +79,7 @@ export function JoinGymCard({ scan = false }: { scan?: boolean }) {
 
   if (!scan) {
     return (
-      <GlassCard style={{ gap: space.md }}>
+      <GlassCard style={{ gap: space.md, backgroundColor: color.surface }}>
         <View style={{ gap: space.xs }}>
           <Text accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
             Join your gym
@@ -93,9 +93,11 @@ export function JoinGymCard({ scan = false }: { scan?: boolean }) {
     );
   }
 
+  // Both cards are solid white: GlassCard is see-through, and on Android its shadow shows through as a box
+  // inside the card (R-782 G5 picture tour-22).
   // R-782 (approved design, board 2): icon + heading, one line, the scan button, then "Type a gym code".
   return (
-    <GlassCard style={{ gap: space.lg }}>
+    <GlassCard style={{ gap: space.lg, backgroundColor: color.surface }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
         <View
           accessibilityElementsHidden

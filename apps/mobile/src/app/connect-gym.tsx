@@ -74,7 +74,9 @@ export default function ConnectGymScreen() {
   return (
     <Screen>
       <View style={{ minHeight: fill, gap: space.xl, paddingTop: space.xxl, paddingBottom: space.xl }} testID="connect-gym-screen">
-        <View style={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg }}>
+        {/* R-782 G5 (picture tour-20b): flexGrow under a minHeight parent did not push the buttons down on Android,
+            so the top part gets its own height: the phone minus about 300 px kept for the buttons below. */}
+        <View style={{ minHeight: Math.max(260, fill - 300), alignItems: 'center', justifyContent: 'center', gap: space.lg }}>
           <QrMark />
           <Text
             accessibilityRole="header"
