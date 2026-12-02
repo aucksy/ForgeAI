@@ -33,7 +33,16 @@
     "apps/mobile/src/tracker/plans/builder.ts",
     "apps/mobile/src/tracker/plans/programs.ts",
     "apps/mobile/src/tracker/plans/quickWorkout.ts",
-    "apps/mobile/test/tracker/r790IsolationRanges.test.ts",
+    "apps/mobile/src/tracker/services/coachTargets.ts",
+    "apps/mobile/src/app/routines/[id].tsx",
+    "apps/mobile/src/app/routines/view/[id].tsx",
+    "apps/mobile/src/ai/tools.ts",
+    "apps/mobile/src/tracker/services/targetChoices.ts",
+    "apps/dashboard/src/crm/logic/programTemplates.json",
+    "apps/mobile/test/tracker/r791IsolationRanges.test.ts",
+    "apps/mobile/test/tracker/targetSettings.test.ts",
+    "apps/mobile/test/tracker/progression.test.ts",
+    "apps/mobile/test/tracker/plans/programTemplates.test.ts",
     "docs/designs/R-791.md",
     "docs/changes/R-791.json"
   ],
@@ -44,7 +53,7 @@
     },
     "G1_design": {
       "done": true,
-      "evidence": "docs/designs/R-791.md: example table (14 histories: empty, one workout, many, custom exercise; old vs new range; what the Target says), coach review by hand, the two-group proposal, owner decisions D1-D3, Sees / Must NOT see, file boundary.",
+      "evidence": "docs/designs/R-791.md: example table (15 histories: empty, one workout, many, custom exercise; old vs new range; what the Target says), coach review by hand, the two-group proposal, owner decisions D1-D3, Sees / Must NOT see, file boundary.",
       "checks": {
         "moment": "A gym member between sets, 60-90 seconds, sweaty hands, one glance at the Target box ('20 kg x 18, 14, 12') and the range under it ('10-15').",
         "picture": "No layout change at G1: the design note section 3 table is the picture of what changes (old vs new range and Target words per history); only the numbers in the existing Target box and routine rows change; BEFORE/AFTER pictures of the active workout and routine screen are owed at G5.",
@@ -52,8 +61,8 @@
       }
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "3 goldfish (newcomer, critic, promises) 2 Dec 2026; 17 findings; note fixed: one shared group rule from first muscle (name rule agrees with library on 206/206 moves), full muscle->range table with real counts (111 to 8-12, 95 keep 10-15, 12 timed), exact member/AI/watch words, 6 new must-NOT-see lines, real checks, 3 existing tests + programTemplates.json + targetChoices + 4 range readers in the boundary, test renamed r791IsolationRanges, jargon explained, Hevy marked unverified, owner questions D1-D5."
     },
     "G3_tests_first": {
       "done": false,
@@ -115,8 +124,15 @@
       "A": 0,
       "B": 0,
       "C": 0
+    },
+    {
+      "time": "2026-12-02",
+      "gate": "G2",
+      "A": 8,
+      "B": 8,
+      "C": 1
     }
   ],
   "escapes": [],
-  "waiting_for": "Owner answers D1 (the two rep ranges), D2 (rewrite existing routines? my view: no), D3 (separate card for fading sets). Asked 2 Dec 2026. G2 goldfish runs after his answers."
+  "waiting_for": "Owner answers, asked 2 Dec 2026: D1 the two ranges (view: 8-12 on chest/arms/thighs/lats/shrugs, 10-15 kept on shoulder raises, back moves, forearms, abs, glutes, hip machines, calves; confirm glutes 10-15, inner thigh 10-15, shrugs 8-12); D2 rewrite existing routines? (view: no, saved rows keep their range; his own curls stay 10-15 until he picks 'Muscle'); D3 separate card for fading sets (view: yes); D4 new 'Muscle' setting words (view: '... 10-15 on shoulder raises, calves, abs and forearms'); D5 tell 'Muscle'-setting members in What's new (view: yes, words for his yes)."
 }
