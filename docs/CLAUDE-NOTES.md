@@ -847,3 +847,4 @@ STATE 2 Dec 2026 ~14:10 IST (R-782, away mode until 21:47; weekly 97%, stop only
 - NEXT: step 4 name+phone asked once (after WhatsApp sign-in hide step-1 name/phone, show "Joining as <name>"
   + "Change", keep 18+ tick); step 5 poster perks in InviteScreen POSTER + fit test 1754 px; step 6 G5 code
   review + feel review, G6 UAT pictures (Android + iPhone sim); step 7 G5/G6 for R-779/780/781 + ready list.
+- 2 Dec 2026: Chat compacts at 20% now; after it, read these notes before saying we never discussed or he never approved something. Usage 97% at 14:15 IST.
