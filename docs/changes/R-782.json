@@ -119,7 +119,10 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": "Code: code-review skill at high, inline (weekly use 97%, no helpers), 2 Dec 2026, on the R-782 source diff (28 files). 2 findings, both fixed in f18ae446b: (a) a Play referrer read slower than 3 s was marked as read and lost; now retried next start (test r782KeepReferrer G5 case); (b) GymIconOffer did not release the verify pop-up hold on unmount; now released. Checked and OK: memberAccessNow().why right after the welcome is trial (no start day = day 1, gate on), so connect-gym shows. Feel review: waits for G6 pictures."
+      "evidence": "Code: code-review skill at high, inline (weekly use 97%, no helpers), 2 Dec 2026, on the R-782 source diff (28 files). 2 findings, both fixed in f18ae446b: (a) a Play referrer read slower than 3 s was marked as read and lost; now retried next start (test r782KeepReferrer G5 case); (b) GymIconOffer did not release the verify pop-up hold on unmount; now released. Checked and OK: memberAccessNow().why right after the welcome is trial (no start day = day 1, gate on), so connect-gym shows. Feel review: waits for G6 pictures.",
+      "checks": {
+        "pictures": "Read by the main chat, 2 Dec ~09:30Z. Device QA 46834962675 (owner) qa-out: tour-20b/20c connect-gym screen shows the title 'Keep every MettleUp Plus feature after your free month by connecting your gym membership', the QR line, 'Scan the QR code at your gym', 'Type a gym code', 'Continue without gym membership'; no 'paid' word; tour-21 after 'Continue without' lands on the Workout tab. Device QA 46841805707 (only=inv): inv-02 joined -> Workout tab after 'Later' on the verify pop-up; inv-06b Gym tab. Notes for the feel review: (1) the connect-gym title runs to 5 lines on a 1080x2400 phone; (2) the Gym tab shows a 'Connect your gym membership' button right above the 'Join your gym' box with its own 'Scan the poster' button: two ways in, two names ('Scan the QR code at your gym' vs 'Scan the poster'). Feel review (fresh-eyes-screens + screen-critic) waits for the weekly reset at 11:00Z: no new helpers at weekly use >=95%."
+      }
     },
     "G6_proven": {
       "done": false,
