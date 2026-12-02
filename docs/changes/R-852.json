@@ -1,0 +1,148 @@
+{
+  "id": "R-852",
+  "framework": 3,
+  "title": "One rule says whether a member's plan is running, ending, renewed, ended or still owed, and every admin screen, server answer and phone screen asks it, so dues, renewals and endings agree",
+  "lane": "full",
+  "family": "D-52: whether a plan has started, ended, been renewed or is still owed is worked out separately on each screen and server function, so dues, renewals and endings disagree",
+  "touches": [
+    "screen",
+    "numbers",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "check",
+    "why": "Rows 23-27 are shared React Native code in apps/mobile/src (shop/membership.ts, planEnds.ts, autoReminders.ts, askTrainer.ts, plan/memberPlan.ts) with no platform branch, so the iPhone gets the same change; raised from shared to check because autoReminders.ts schedules notifications.",
+    "parity": "",
+    "real_iphone": [
+      "none: the membership card, plan-ends card and the scheduled notification list all show on the iPhone simulator; nothing needs buzz, sound, push, camera or the store"
+    ]
+  },
+  "findings": [
+    "FIX-QUEUE D-52 (S3, 8 findings): plan status worked out per screen.",
+    "FN-B-truth-panel-forms-b-02 (S3): sell sheet 'Still due after this' leaves out older dues.",
+    "FN-B-truth-panel-logic-1-b-03 (S3): a renewal starting after a gap still shows the member as ending.",
+    "FN-B-truth-panel-logic-2-b-01 (S3): Renewals due counts unstarted plans; the Messages card does not.",
+    "FN-B-truth-panel-logic-2-b-02 (S3): Fees due line rewrites history after a cancel.",
+    "FN-B-truth-panel-screens-2-b-01 (S3): recently ended = 45 days on Today, 30 in messages and the assistant.",
+    "FN-B-truth-panel-screens-2-b-03 (S3): Fees due, Has dues and the fees reminder include unstarted plans.",
+    "FN-B-truth-phone-lib-core-b-03 (S4): Plus unlock uses the next plan during a gap.",
+    "FN-B-words-panel-forms-06 (S4): Collect payment says every membership is fully paid with a cancelled plan owing."
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "waiting_for": "Design only. Owner answers to Q1-Q5 in docs/designs/R-852.md section 6 (recently-ended window, unstarted plans in dues, renewal after a gap and Plus in the gap, write-offs on the Fees due line, short plans starting later), then a G2 goldfish round (critic, promises) before any code. No tests exist yet, so the card cannot be active.",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-852.json",
+    "docs/designs/R-852.md",
+    "packages/theme/src/planStatus.ts",
+    "packages/theme/src/index.ts",
+    "packages/theme/src/memberPlan.ts",
+    "apps/dashboard/src/crm/logic/membership.ts",
+    "apps/dashboard/src/crm/logic/ownerNumbers.ts",
+    "apps/dashboard/src/crm/logic/audience.ts",
+    "apps/dashboard/src/crm/logic/homeTiles.ts",
+    "apps/dashboard/src/crm/logic/collections.ts",
+    "apps/dashboard/src/crm/logic/whatsapp.ts",
+    "apps/dashboard/src/crm/logic/attendance.ts",
+    "apps/dashboard/src/crm/logic/businessGrowth.ts",
+    "apps/dashboard/src/crm/logic/selling.ts",
+    "apps/dashboard/src/crm/logic/referrals.ts",
+    "apps/dashboard/src/crm/logic/dietPlans.ts",
+    "apps/dashboard/src/crm/logic/workoutPlans.ts",
+    "apps/dashboard/src/crm/logic/planRequests.ts",
+    "apps/dashboard/src/crm/logic/pt.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/assistant/answer.ts",
+    "apps/dashboard/src/crm/assistant/context.ts",
+    "apps/dashboard/src/crm/branches/logic.ts",
+    "apps/dashboard/src/crm/branches/AllBranches.tsx",
+    "apps/dashboard/src/crm/machines/entryMachineAdmin.ts",
+    "apps/dashboard/src/crm/ui/screens/Today.tsx",
+    "apps/dashboard/src/crm/ui/screens/Members.tsx",
+    "apps/dashboard/src/crm/ui/forms/SellMembershipSheet.tsx",
+    "apps/dashboard/src/crm/ui/forms/CollectPaymentSheet.tsx",
+    "apps/dashboard/src/crm/ui/OwnerNumbers.tsx",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "supabase/migrations/*_plan_status.sql",
+    "apps/mobile/src/shop/membership.ts",
+    "apps/mobile/src/shop/planEnds.ts",
+    "apps/mobile/src/shop/autoReminders.ts",
+    "apps/mobile/src/shop/askTrainer.ts",
+    "apps/mobile/src/plan/memberPlan.ts",
+    "apps/mobile/src/lib/whatsNew.ts",
+    "apps/dashboard/test/crm/r852*.test.ts",
+    "apps/mobile/test/r852*.test.ts",
+    "packages/theme/test/r852*.test.ts",
+    "supabase/tests/r852*"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "CAUSE: whether a plan has started, ended, been renewed or is still owed is worked out separately on each screen and server function (FAMILIES.json D-52 'plan-status-computed-per-screen'). A half-built shared rule exists (apps/dashboard/src/crm/logic/membership.ts) but siblings bypass it, copy it, or ask it differently.\nSIBLINGS (27; full table in docs/designs/R-852.md section 2). ADMIN APP: 1 membership.ts coverageEndsOn allows only a 1-day handover, so a paid renewal after a gap reads as ending in homeTiles.ts Ending tiles, audience.ts endingSoon message group, assistant answer.ts (FN-B-truth-panel-logic-1-b-03). 2 ownerNumbers.ts 230-239 Renewals due: own renewed test, counts unstarted plans (logic-2-b-01). 3 Today.tsx 276/334 and membership.ts WINBACK_WINDOW_DAYS 45 vs audience.ts ENDED_WITHIN_DAYS 30 and assistant DEFAULT_DAYS.ended 30 (screens-2-b-01). 4 Today Fees due, Members.tsx Has dues chip, whatsapp.ts 157-158 fees reminder count unstarted plans; collections.ts Dues page calls them 'Not started yet' (screens-2-b-03). 5 ownerNumbers.ts 258-282/388-397 Fees due line uses today's cancellations for past days (logic-2-b-02). 6 SellMembershipSheet.tsx 'Still due after this' = this sale only (forms-b-02). 7 CollectPaymentSheet.tsx 'Every membership is fully paid' ignores cancelled plans (words-panel-forms-06). NEW: 8 machines/entryMachineAdmin.ts 431-444 own copy of the coverage chain (door; overlap R-832). 9 attendance.ts 286 own covered-on-day. 10 businessGrowth.ts 209/234 own active and ended-in-range. 11 selling.ts 98-99 own latest-end pick beside coverageEndsOn. 12 referrals.ts 102-104 latest-ending plan, live even if not started. 13 dietPlans.ts 527, workoutPlans.ts 484, assistant/context.ts 50 own running-plan filters. 14 planRequests.ts planToPause latest-ending plan. 15 branches/AllBranches.tsx 170 and branches/logic.ts 266 'Plan ended (last 30 days)'. 16 pt.ts 81-148 PT add-on running/ended rules. SERVER (supabase/migrations, latest definition): 17 0055 member_membership current/next/lastEnd (feeds the phone). 18 0055 _checkin_plan_ok. 19 0024 member_gym_plans, 0035 member_diet_plans. 20 0068 member_find_gyms, 0093 phone_sign_in_find (max end covering today, no chain). 21 0100 _phone_gym_find (grace = lapsed, differs from 0093). 22 0075 _alert_plan_request. PHONE (apps/mobile/src): 23 shop/membership.ts card current/next/ended. 24 shop/planEnds.ts plan-ends card hidden for any booked renewal. 25 shop/autoReminders.ts 294 no plan-ends reminder for any booked renewal (the other half of row 1). 26 plan/memberPlan.ts 79-86 + packages/theme/src/memberPlan.ts 149-154 Plus unlock from the next plan's end during a gap (FN-B-truth-phone-lib-core-b-03; overlap R-633). 27 shop/askTrainer.ts 193-195 own open/ended test. WHATSAPP AND MESSAGES: whatsapp.ts fees reminder (row 4), audience.ts message groups (rows 1, 3), phone plan notifications (row 25).\nCHECKED, NOT THE SAME CAUSE: HQ apps/hq/public/logic.js 329 shows raw From/To only; watch apps/mobile/android/wear has no plan, membership or renewal logic (grep membership|renew|endsOn in Kotlin: none); deploy/panel/selfJoin.js passes a trial end through; challenge and offer dates (0025, 0037, 0047, 0073, 0091, shop/boardWords.ts, leaderboard.ts) are a challenge's own dates; data/local.ts 760-1062 compares two plans, not a plan with today.\nHOW SEARCHED (2 Dec 2026, origin/main in D:/Apps/_wt_r731): the 8 D-52 findings in docs/system-map/findings.jsonl, each site re-read; grep of endsOn/startsOn/ends_on/starts_on compared with a day across apps, packages, supabase/migrations, supabase/functions, deploy, counted per file and each hit read; SQL functions taken at their last migration; watch Kotlin and HQ grepped. Existing cards: D-52 and the cause words grepped in docs/changes/*.json and docs/designs/*.md (none); R-633, R-695, R-763, R-824, R-826, R-830, R-832 read: none covers this cause.\nOVERLAPS: R-832 (door sweep moves to server; row 8, must call this card's SQL helper), R-633 (Plus verdict; this card only sets which gym plan unlocks in a gap, shared file packages/theme/src/memberPlan.ts), FIX-QUEUE A-29 (report counts; row 5 borders it, only the cancel-day part is here). R-763 (done) is a different cause in the same phone files.\nGUARD FOR THE FAMILY: one pure planStatus rule in packages/theme used by admin and phone, one SQL helper mirroring it used by rows 17-22, a twin test feeding both the same example histories, and a scan test that fails when any other file compares a plan's endsOn/startsOn with a day.\nIPHONE TWIN PER SIBLING (tag check; searched Platform.|.ios. in each phone file): 23 same code, no platform branch, the iPhone shows the same card. 24 same code, same hide rule. 25 same rule; the iPhone schedules through expo-notifications with no exact alarms and a 64-pending limit, so the reminder time and count can differ from Android. 26 same code; Plus is sold through the App Store on iPhone, R-633's iPhone path applies. 27 same code. Admin rows 1-16 and server rows 17-22: not phone code, the same on any phone's browser or app."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-852.md (from change-360 DESIGN_TEMPLATE.md): problem in owner and member words, the 27-sibling family table, moment, Sees / Must NOT see, [F] answers, owner questions Q1-Q5, lens sweep, promises to check, copies of data, pre-mortem, runs owed, tests owed, iPhone section, plan and file boundary. Plan in short: one pure planStatus rule (running / ending / renewed with start day / not started / ended N days ago / none; dues split into owed now, booked not started, written off), one SQL helper mirroring it, every sibling calls it, twin test plus scan test. G2 review of this plan is owed before any code.",
+      "checks": {
+        "moment": "Owner or desk person at the counter between members reads a tile or sheet for 3-5 s, often with the member standing there, then sends a message, takes money or tells the member a number; a member glances at the Gym tab card or a notification at home or before a workout.",
+        "picture": "Today's lines quoted per site in docs/designs/R-852.md sections 1-2 (code paths given); AFTER words in section 4. AFTER pictures are G5.",
+        "leader": "n/a: touches has no workout_flow."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "",
+        "platform_sides": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
