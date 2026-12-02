@@ -814,3 +814,10 @@ STATE 2 Dec 2026 ~05:00 UTC: also pushed 808b71791 (R-779 nit: no bare "Joined "
 46806211627 (808b71791; carries R-779 Playwright spec -> artifact dashboard-uat-pictures), Device QA 46805129648
 (default) + 46805132587 (owner), extra=uat. Older CI runs cancelled on purpose. Weekly 96%; usage guard cron set 11:28
 IST. Next: read r779-*.png, then invite-b / sub-after-join pictures for R-781/R-780 G6, write G5/G6 evidence on cards.
+
+STATE 2 Dec 2026 ~05:25 UTC: CI 46806211627 failed only on my R-779 computer-size test (tap needs touch); fixed in
+7fc85872b (hasTouch on). 357 other admin tests passed. Both Device QA runs failed on a cloud emulator-download hiccup
+(not code); re-dispatched on main (default + owner, extra=uat). Running now: 46815830297 Device QA (owner p 7fc85872b; 46815827588 CI 7fc85872b; 46815827042 Device QA (Android 7fc85872b.
+Phone-size R-779 pictures should already be in artifact 15569494069 (dashboard-uat-pictures, run 46806211627); pull
+r779-*.png with tools/rangezip.py. Next: read pictures, G6 for R-779/780/781, report ready items. Weekly 96%; stop 99%.
+Chat compacts at 20% now; after it, read these notes before saying we never discussed or he never approved something.
