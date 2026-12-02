@@ -15,6 +15,7 @@ import { create } from 'zustand';
 import { initDb, resetDb } from '@/db';
 import { startupStep } from '@/db/startupError';
 import { enqueueWrite } from '@/db/writeQueue';
+import { markWelcomeDone } from '@/onboarding/connectGym';
 import { useChat } from '@/store/chatStore';
 import { syncExerciseCatalog } from '@/tracker/catalog/catalogSync';
 import { ensureHistoryIndexes } from '@/tracker/db/historyIndexes';
@@ -289,6 +290,8 @@ export const useOnboarding = create<OnboardingState>()((set, get) => ({
       // R-632 G5: the next start must not drop the new person's pop-up address for the last person.
       await forgetPushRetryNote();
       await resetInMemoryState();
+      // R-782: the app's first screen may offer "connect your gym" (Android, no gym yet).
+      markWelcomeDone();
       set({ status: 'ready', demo: false, busy: false });
     } catch (err) {
       set({ busy: false });

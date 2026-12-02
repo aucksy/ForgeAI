@@ -36,6 +36,9 @@ import { startGymShortcutSync } from '@/shop/gymShortcut';
 import { startNoticeTaskSync } from '@/shop/noticeTaskSync';
 import { startPlanSync } from '@/plan/planSync';
 import { startGymAddedYou } from '@/shop/gymAddedYouApi';
+import { connectGymAfterWelcome, takeWelcomeDone } from '@/onboarding/connectGym';
+import { memberAccessNow } from '@/plan/memberPlanStore';
+import { useGymShop } from '@/shop/gymStore';
 import { keepGymCodeFromPlay } from '@/shop/installReferrer';
 import { inviteCodeFromUrl, peekPendingInvite, restorePendingLinks, setPendingCheckIn, setPendingInvite, takePendingCheckIn, takePendingInvite } from '@/shop/pendingInvite';
 import { phoneNative } from '@/tracker/phone/native';
@@ -264,6 +267,15 @@ export default function RootLayout() {
         if (code) router.push(`/j/${code}`);
         const checkIn = takePendingCheckIn();
         if (checkIn) router.push(`/c/${checkIn}`);
+        // R-782: straight after the welcome, Android with no gym: "connect your gym membership".
+        const offer = connectGymAfterWelcome({
+          justWelcomed: takeWelcomeDone(),
+          platform: Platform.OS,
+          inGym: Boolean(useGymShop.getState().link),
+          keptCode: code ?? checkIn,
+          why: memberAccessNow().why,
+        });
+        if (offer) router.push('/connect-gym');
       }).catch((e: unknown) => console.warn('[ForgeErr] opening a waiting gym link', e));
     }, 600);
     return () => {

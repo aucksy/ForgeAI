@@ -32,8 +32,7 @@ describe('R-782 connect-gym screen', () => {
       connectGymTitle({ inFreeMonth: false }),
       connectGymTitle({ inFreeMonth: true }),
       ...Object.values(CONNECT_GYM).filter((v): v is string => typeof v === 'string'),
-    ].join('
-');
+    ].join(' | ');
     expect(all).not.toMatch(/paid/i);
   });
   it('shows only on Android, with no gym and no kept gym code', () => {
@@ -61,5 +60,39 @@ describe('R-782 "verify", never "check", with WhatsApp', () => {
     const t = readFileSync(join(__dirname, '../../src/onboarding/waCheckPhase.ts'), 'utf8');
     const strings = t.match(/'[^'\n]*'|"[^"\n]*"/g) ?? [];
     for (const s of strings) expect(s).not.toMatch(/\bcheck(ed)?\b.*WhatsApp|WhatsApp.*\bcheck(ed)?\b/i);
+  });
+});
+
+describe('R-782 when the connect-gym screen opens', () => {
+  it('only straight after a real welcome, on Android, no gym, no kept code, free month or free plan', async () => {
+    const { connectGymAfterWelcome } = await import('@/onboarding/connectGym');
+    const base = { justWelcomed: true, platform: 'android', inGym: false, keptCode: null, why: 'trial' };
+    expect(connectGymAfterWelcome(base)).toBe(true);
+    expect(connectGymAfterWelcome({ ...base, why: 'free' })).toBe(true);
+    expect(connectGymAfterWelcome({ ...base, justWelcomed: false })).toBe(false);
+    expect(connectGymAfterWelcome({ ...base, platform: 'ios' })).toBe(false);
+    expect(connectGymAfterWelcome({ ...base, inGym: true })).toBe(false);
+    expect(connectGymAfterWelcome({ ...base, keptCode: 'RAMS01' })).toBe(false);
+    for (const why of ['off', 'gym', 'staff', 'bought']) expect(connectGymAfterWelcome({ ...base, why })).toBe(false);
+  });
+  it('the welcome mark is taken once', async () => {
+    const { markWelcomeDone, takeWelcomeDone } = await import('@/onboarding/connectGym');
+    expect(takeWelcomeDone()).toBe(false);
+    markWelcomeDone();
+    expect(takeWelcomeDone()).toBe(true);
+    expect(takeWelcomeDone()).toBe(false);
+  });
+  it('a typed gym code is cleaned, a wrong one refused', async () => {
+    const { gymCodeFromTyped } = await import('@/onboarding/connectGym');
+    expect(gymCodeFromTyped('rams 01')).toBe('RAMS01');
+    expect(gymCodeFromTyped('RAMS-01')).toBe('RAMS01');
+    expect(gymCodeFromTyped('RAMS0')).toBeNull();
+    expect(gymCodeFromTyped('RAMS0!')).toBeNull();
+  });
+  it('the screen sends iPhone away and a typed code to the usual Join screen', () => {
+    const t = readFileSync(join(__dirname, '../../src/app/connect-gym.tsx'), 'utf8');
+    expect(t).toMatch(/Platform\.OS !== 'android'\) return <Redirect/);
+    expect(t).toContain('router.replace(`/j/${c}`)');
+    expect(t).toContain("router.push('/scan')");
   });
 });

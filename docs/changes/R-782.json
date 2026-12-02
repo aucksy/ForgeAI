@@ -53,7 +53,8 @@
     "docs/designs/R-782.md",
     "docs/designs/R-782-mock.svg",
     "apps/mobile/modules/forge-phone/",
-    "apps/mobile/src/tracker/phone/native.ts"
+    "apps/mobile/src/tracker/phone/native.ts",
+    "apps/mobile/src/app/connect-gym.tsx"
   ],
   "gates": {
     "G0_family": {
