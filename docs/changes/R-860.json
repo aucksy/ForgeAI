@@ -1,0 +1,151 @@
+{
+  "id": "R-860",
+  "framework": 3,
+  "title": "Ideas, to-do lists and cards stop offering what was already sent, sent automatically or finished: one shared contact record read by the AI ideas, Today, Members, Messages, member page, Enquiries and Visits, and the phone's gym workout and renew cards",
+  "lane": "full",
+  "family": "D-40 nudges-ignore-what-was-done: every idea, list and card decides 'still to do' on its own and never reads one shared record of what was already sent, automated or finished, so it offers the same action again",
+  "sub_families": [
+    "D-40"
+  ],
+  "touches": [
+    "screen",
+    "numbers",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "check",
+    "why": "Shared phone files GymWodCard.tsx, PlanEndsCard.tsx, planEnds.ts, autoReminders.ts render on iPhone too; gym reminders are Android-only today, so on iPhone only the cards change.",
+    "parity": "",
+    "real_iphone": [
+      "none: the changed cards are plain shared screens the iPhone simulator shows"
+    ]
+  },
+  "findings": [
+    "FIX-QUEUE D-40 (S3, family of 12): Ideas, nudges and cards do not read the shared record of what was already sent, automated or finished, so they offer the same action again.",
+    "FN-B-alerts-panel-assistant-b-01 (S3): AI ideas ask for renewal and come-back reminders the automatic reminders already send",
+    "FN-B-alerts-panel-assistant-b-02 (S3): an AI idea stays after the owner acted on it",
+    "FN-B-alerts-panel-logic-1-b-03 (S3): Messages birthday and plans-ending groups include members the automatic ones reach",
+    "FN-B-alerts-panel-logic-2-b-04 (S3): Renewals due offers the plan-ending message the one by one list already sent",
+    "FN-B-alerts-panel-screens-1-b-01 (S3): member page offers a birthday WhatsApp the automatic wish already covers",
+    "FN-B-alerts-panel-screens-1-b-03 (S3): calling or WhatsApping an enquiry leaves it on 'call today' and in the bell",
+    "FN-B-alerts-panel-screens-1-b-04 (S3): a member who stopped coming is offered 'we miss you' in four places with no sign it was sent",
+    "FN-B-alerts-panel-screens-2-b-01 (S3): Today shows two birthday counts; the tile wishes the auto-wished again",
+    "FN-B-alerts-panel-screens-2-b-02 (S3): Today asks to remind plans ending with no word the automatic reminder did",
+    "FN-B-alerts-panel-screens-2-b-03 (S3): 'Talk to these members' Message saves nothing; no mark",
+    "FN-B-alerts-phone-tracker-components-1-b-01 (S3): the gym's workout of the day says Start after it was done",
+    "FN-B-switch-phone-shop-1-a-03 (S3): after asking to renew in the app, the member is still told to renew at the front desk"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "waiting_for": "Design only (G0 and G1 done). Owner answers to Q1-Q4 in docs/designs/R-860.md section 6, then a G2 goldfish round, then G3 tests before any code, and his yes before the new contact-record migration goes live. Leans on R-855 (wish reach rule), R-850 (one by one memory off the browser), R-852 (plan state), R-856 (one count). FIX-QUEUE D-39 (delivered and seen record) stays its own card and adds to the same record.",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-860.json",
+    "docs/designs/R-860.md",
+    "apps/dashboard/src/crm/assistant/plan.ts",
+    "apps/dashboard/src/crm/assistant/suggestions.ts",
+    "apps/dashboard/src/crm/assistant/ui/TodayAiCard.tsx",
+    "apps/dashboard/src/crm/assistant/ui/useAssistantData.ts",
+    "apps/dashboard/src/crm/logic/audience.ts",
+    "apps/dashboard/src/crm/logic/autoReminders.ts",
+    "apps/dashboard/src/crm/logic/autoWish.ts",
+    "apps/dashboard/src/crm/logic/sendQueue.ts",
+    "apps/dashboard/src/crm/logic/contactRecord.ts (new) and its test",
+    "apps/dashboard/src/crm/ui/OwnerNumbers.tsx",
+    "apps/dashboard/src/crm/ui/SendQueueSheet.tsx",
+    "apps/dashboard/src/crm/ui/WhatsAppSheet.tsx",
+    "apps/dashboard/src/crm/ui/screens/Attendance.tsx",
+    "apps/dashboard/src/crm/ui/screens/Enquiries.tsx",
+    "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx",
+    "apps/dashboard/src/crm/ui/screens/Members.tsx",
+    "apps/dashboard/src/crm/ui/screens/Today.tsx",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/mobile/src/app/(tabs)/workout.tsx",
+    "apps/mobile/src/shop/PlanEndsCard.tsx",
+    "apps/mobile/src/shop/autoReminders.ts",
+    "apps/mobile/src/shop/gymApi.ts",
+    "apps/mobile/src/shop/planEnds.ts",
+    "apps/mobile/src/shop/planRequest.ts",
+    "apps/mobile/src/tracker/components/GymWodCard.tsx",
+    "apps/mobile/src/tracker/services/gymWodSync.ts",
+    "supabase/migrations/<next>_contact_record.sql (new)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "CAUSE: each idea, list and card works out 'still to do' alone and never reads what was sent, sent automatically or finished. SEARCH: FIX-QUEUE and FIX-PLAN D-40 (12 findings), FAMILIES out-D.jsonl members read in findings.jsonl, code checked at the quoted lines (f56c916); sweep of apps/dashboard/src, apps/mobile/src, deploy/hq, deploy/panel for 'Remind them', 'Send a wish', 'Write a ', 'WhatsApp all', 'one by one', 'Message them', 'nudge'; HQ and watch checked. 12 siblings (10 admin app, 2 phone); clean: Get started card, diet plan send, phone backup nudge, offer cards; HQ none (billing plan-end messages are a stub); watch none; server stores sends only. iPhone answer per phone sibling: GymWodCard and PlanEndsCard are shared and change on iPhone too; plan-ending reminders exist only on Android today. Overlap: no card owns D-40; neighbours R-855, R-850 (row 7), R-852 (row 24), R-830, R-856, R-854 split in docs/designs/R-860.md section 2. D-39 stays its own card on the same record."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-860.md (sections 1-13, plan and file boundary). Four owner questions in section 6.",
+      "checks": {
+        "moment": "Owner at the desk at 7 a.m., Today on a phone between members, 2-second glance and one tap; desk staff on a second device later. Member: one glance at the Workout tab before or after a workout.",
+        "picture": "Today's words quoted with file and line in docs/designs/R-860.md section 2; AFTER lines as text mocks in section 4. Before and after pictures of Today, Members, Messages, member page, Enquiries, Visits, AI Assistant and the phone Workout tab are owed at G5.",
+        "leader": "n/a: touches has no workout_flow. Gym CRM 'last contacted' and logged-call pattern noted in section 5."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "",
+        "platform_sides": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-02",
+      "gate": "G0+G1",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    }
+  ],
+  "escapes": []
+}
