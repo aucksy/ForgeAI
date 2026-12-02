@@ -1,0 +1,95 @@
+{
+  "id": "R-815",
+  "framework": 3,
+  "title": "Repeating checks ask the server only while someone is looking, slow down when idle or failing, stop when there is nothing left to wait for, and plain files stop using the shared daily Cloudflare allowance",
+  "lane": "full",
+  "family": "D-11: screens poll on fixed short timers with no back-off or stop, and static files go through the worker, using up the shared free request limit",
+  "sub_families": ["D-11"],
+  "touches": [
+    "screen",
+    "words",
+    "links"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "shared",
+    "why": "Shared TypeScript timers (My orders, the three WhatsApp checks, Help questions, Gym tab); the new hook uses AppState and screen focus, which behave the same on iPhone. iPhone already pauses the app seconds after leaving, so the background guard mostly changes Android.",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [
+    "FN-L7-hq-app-01",
+    "FN-L7-panel-shop-02",
+    "FN-L7-phone-shop-1-01",
+    "FN-L7-web-pages-04",
+    "FN-L8-panel-logic-2-01",
+    "FN-L8-panel-pay-machines-01",
+    "FN-L8-panel-pay-machines-04",
+    "FN-L8-phone-onboarding-db-01",
+    "FN-L8-phone-shop-1-01",
+    "FN-L8-phone-shop-1-02",
+    "FN-L8-phone-shop-2-03",
+    "FN-L8-server-panel-worker-01"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/src/crm/logic/visiblePoll.ts (options added; signature kept)",
+    "apps/dashboard/src/crm/logic/pollBudget.ts (new) and apps/dashboard/test/crm/pollBudget.test.ts (new)",
+    "apps/dashboard/src/crm/store.tsx (records pull pace)",
+    "apps/dashboard/src/crm/shop/ShopProvider.tsx (orders pace)",
+    "apps/dashboard/src/crm/ui/NeedsYou.tsx (options only; AFTER R-635 closes)",
+    "apps/dashboard/src/crm/ui/screens/Today.tsx, ui/MemberMessageParts.tsx, ui/QuestionParts.tsx, shop/birthdayAuto.ts, assistant/useAssistant.ts, pay/paidOnlineJob.tsx, gympage/pagesOpen.ts, ui/JoinedOnlineCard.tsx, ui/screens/Feedback.tsx, move/MoveBanner.tsx (timer lines only)",
+    "apps/dashboard/src/crm/pay/CollectOnline.tsx (timer and 'Check again'; SHARED WITH R-794)",
+    "apps/dashboard/public/join-online.html (WhatsApp check in view only)",
+    "apps/dashboard/test/crm/visiblePoll.test.ts and new pace tests",
+    "apps/mobile/src/lib/screenPoll.ts (new), apps/mobile/src/lib/pollBudget.ts (new) and their tests (new)",
+    "apps/mobile/src/shop/OrdersScreen.tsx (timers only; SHARED WITH R-784, R-794)",
+    "apps/mobile/src/onboarding/components/WelcomePhone.tsx and apps/mobile/src/app/find-gym.tsx (AFTER R-782 is released), apps/mobile/src/components/settings/PhoneBackup.tsx (timer lines only)",
+    "apps/mobile/src/components/feedback/HelpQuestions.tsx (timer only; SHARED WITH R-799)",
+    "apps/mobile/src/shop/ShopScreen.tsx (Gym tab 2-minute gap)",
+    "apps/mobile/qa/orders-poll.yaml and apps/mobile/qa/wa-check-end.yaml (new) and fixtures",
+    "deploy/panel/wrangler.jsonc (run_worker_first only; SHARED WITH R-794)",
+    "deploy/hq/usage.js and deploy/hq/worker.js (usage check nightly instead of Monday) and their tests",
+    "docs/system-map/LIVE-STATE.md ('allowance used up' section)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "D-11 in FIX-QUEUE.json (rank 70, S2, shared, cards []) and FAMILIES.json:2082 (cause polling-without-budget, 12 findings, no sub_families); FIX-PLAN master M12, lane full. All 12 findings read in findings.jsonl. git grep on 5c2b407e1 over apps/mobile/src, apps/dashboard/src, apps/dashboard/public, apps/hq/public (from _wt_r731), deploy/* for setInterval, POLL_MS, EVERY_MS, startVisiblePoll, usePoll(, AppState, useFocusEffect, run_worker_first, crons. Table of 33 rows in docs/designs/R-815.md 2a: admin A1-A19 (worst: records pull 15 s = 2,880/day crm/store.tsx:172; CollectOnline 4 s with no hidden guard pay/CollectOnline.tsx:37,:114-125; pagesOpen 5 min also hidden gympage/pagesOpen.ts:101), phone P1-P9 (My orders 10 s with no stop and no background guard shop/OrdersScreen.tsx:39,:148-153; WhatsApp check 3 s never stopping on an ended answer WelcomePhone.tsx:71, find-gym.tsx:48, PhoneBackup.tsx:23; Help questions no background guard HelpQuestions.tsx:21-23; Gym tab no gap ShopScreen.tsx:221-244), web W1-W3, HQ H1-H2 (app.js:1313 60 s in background on purpose), jobs J1-J3 (panel wrangler.jsonc:59, HQ wrangler.jsonc:88, 5 crons = free-plan cap; door machines adms.ts:277-283 not live). Plain files through the Worker: panel wrangler.jsonc:22 run_worker_first ['/*','!/assets/*'] (list in 2b). Both apps reach Supabase via /sb (proxy.js, app.json:165-166, serverAddress.ts), so every gym-server call counts. Estimate (2c): desk ~6,914/day, 30 members ~1,500, one gym ~8,400, fixed ~3,000 -> ~11 gyms fill 100,000; after ~3,500 per gym -> ~27 gyms. Code-read estimates, not measured; measured point 13,806 on 13 Nov (R-522).",
+      "checks": {}
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-815.md written 2 Dec 2026 (Full lane): section 0 moment and text picture (today at the limit vs after; My orders and WhatsApp check after), the family table and request sums, plan (shared poll helper per app with idle slow-down, failure back-off and stop; every timer moved onto it; run_worker_first narrowed for fixed-name files; usage check nightly in the existing cron; CI request budget and no-raw-timer test), Sees / Must NOT see, [F] questions M1-M28, lens sweep, pre-mortem, runs owed, tests, iPhone section, clashes, file boundary. 7 owner questions on waiting_for, each with My view.",
+      "checks": {
+        "moment": "A gym's front desk keeps the admin app open all day (06:00-22:00), untouched for long stretches; a member opens My orders or the WhatsApp check, puts the phone down and comes back later. The harm moment: the day the shared allowance runs out, every gym at once mid-evening sees the admin app and member server features stop until 05:30 India time.",
+        "picture": "docs/designs/R-815.md section 0 (text picture: what desk and member see at the limit today vs after; My orders with an order Ready vs all done; WhatsApp check ended); real before/after pictures owed at G5",
+        "leader": "n/a: does not touch workout_flow (no workout step changes; only how often screens ask the server)"
+      }
+    },
+    "G2_goldfish": {"done": false, "evidence": ""},
+    "G3_tests_first": {"done": false, "evidence": ""},
+    "G4_build": {"done": false, "evidence": ""},
+    "G5_review": {"done": false, "evidence": ""},
+    "G6_proven": {"done": false, "evidence": ""},
+    "G7_delivered": {"done": false, "evidence": ""}
+  },
+  "gate_log": [
+    {"time": "2026-12-02", "gate": "G0", "A": 30, "B": 0, "C": 3, "note": "A: every timer in table 2a and the plain-file list; C: 'only changed orders' server read (FN-L7-panel-shop-02) and HQ small count (FN-L7-hq-app-01) to their own cards (Q4); door machines pace to the card that switches them on (Q6)"},
+    {"time": "2026-12-02", "gate": "G1", "A": 0, "B": 0, "C": 0}
+  ],
+  "escapes": [],
+  "waiting_for": [
+    "Q1: Move MettleUp's Cloudflare account to the Workers Paid plan ($5 a month, 10 million requests a month, no daily stop) before about 5 gyms keep the desk open all day. My view: yes, decide now and switch at 5 gyms. Even after this card the free plan fills at about 27 gyms, and the day it fills every gym stops at once until 05:30.",
+    "Q2: An idle desk (no touch for 5 minutes) sees another desk's changes within 3 minutes instead of 15 seconds, and at once when someone touches it. My view: yes. It is the biggest single saving (2,880 to about 1,000 a day per desk) and a desk in use is as fast as today.",
+    "Q3: An unpaid payment link left on the desk screen stops asking after 30 minutes and shows 'Check again'. My view: yes. The server records the payment by itself every 10 minutes anyway, and one forgotten screen today can use a fifth of everyone's allowance in a day.",
+    "Q4: Leave the 'send only orders that changed' server change and HQ's small new-gyms count to their own later cards. My view: yes. Both need a database change and a live server step; this card already cuts the orders read from every minute to every 5 minutes or on a new order.",
+    "Q5: HQ's own page keeps asking every minute in a background tab. My view: keep. It is one person (1,440 a day) and he chose the sound in a background tab (R-319 item 8).",
+    "Q6: The door machines (not live) would check in every 30 seconds, about 2,900 calls a day each. My view: leave to the card that switches them on; nothing runs today.",
+    "Q7: HQ checks the daily total every night instead of once a week. My view: yes. One extra Cloudflare read a night, no new cron, and a bad day is known next morning instead of up to 7 days later."
+  ]
+}

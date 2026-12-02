@@ -1,0 +1,116 @@
+{
+  "id": "R-819",
+  "framework": 3,
+  "title": "One name for each thing across the app, and the house style (never 'OK', sentence case) checked by machine",
+  "lane": "full",
+  "family": "C-90 + C-92: screen words are typed inside each screen and the only words check knows five banned words, not 'one thing, one name', 'never OK' or sentence case",
+  "sub_families": [
+    "C-90",
+    "C-92"
+  ],
+  "touches": [
+    "screen",
+    "words",
+    "watch",
+    "workout_flow"
+  ],
+  "iphone": {
+    "machine_tag": "check",
+    "tag": "check",
+    "why": "Mostly shared TypeScript (the iPhone gets the same lines), but P3 changes a button on the Android-only rest card (RestCard.kt) and P12 the Android-only widget; the iPhone rest card is 'todo' in docs/ios/PARITY.yaml, so the chosen word is written into that entry.",
+    "parity": "docs/ios/PARITY.yaml rest-timer-card, workout-card",
+    "real_iphone": []
+  },
+  "findings": [
+    "FN-B-truth-phone-native-a-02",
+    "FN-B-words-hq-app-09",
+    "FN-B-words-panel-assistant-04",
+    "FN-B-words-panel-assistant-05",
+    "FN-B-words-panel-forms-04",
+    "FN-B-words-panel-logic-1-02",
+    "FN-B-words-panel-logic-2-03",
+    "FN-B-words-phone-components-1-03",
+    "FN-B-words-phone-components-2-02",
+    "FN-B-words-phone-native-02",
+    "FN-B-words-phone-onboarding-db-02",
+    "FN-B-words-phone-screens-1-02",
+    "FN-B-words-phone-screens-2-03",
+    "FN-B-words-phone-shop-1-02",
+    "FN-B-words-phone-shop-1-03",
+    "FN-B-words-phone-shop-2-01",
+    "FN-B-words-phone-tracker-engine-04",
+    "FN-B-words-phone-tracker-engine-05",
+    "FN-B-words-phone-tracker-services-1-01",
+    "FN-B-words-web-pages-03",
+    "FN-A5-phone-components-2-3-01",
+    "FN-B-words-panel-pay-machines-06",
+    "FN-B-words-phone-tracker-data-01",
+    "FN-B-words-phone-tracker-services-2-04"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/lib/words.ts",
+    "apps/mobile/test/lib/memberWords.test.ts",
+    "apps/mobile/test/helpers/visibleText.ts (button labels only)",
+    "docs/DESIGN-LANGUAGE.md",
+    "docs/ios/PARITY.yaml (rest-timer-card reason)",
+    "phone files named for P1-P12, S1-S3 in docs/designs/R-819.md section 1",
+    "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/RestCard.kt (P3 label only)",
+    "admin app copy of the P8 'Gym admin' label",
+    "slice 2: apps/dashboard test twin + files of A1-A6, apps/hq/public/manifest.webmanifest, apps/dashboard/public/about.html"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "FAMILIES.json (origin/main, searched by id) C-90: 20 members, C-92: 4 members, no sub_families under either. Every member read in findings.jsonl by id; evidence lines re-checked by git grep on origin/main 2 Dec 2026 (still live: backup.tsx:28, findGym.ts:210, gymTab.ts:22, gymMessages.ts:172/179, widgets.ts:192, leaveFlow.ts:24, TrackerTabBar.tsx:212, workoutPause.ts:161-162, about.html:18). No card claims any member (grep docs/changes, docs/designs). Siblings: phone P1-P12 + S1-S3 (incl. Android-only RestCard.kt P3, widget P12, watch already 'Complete set'), admin app A1-A6, HQ H1, website W1: table in docs/designs/R-819.md section 1. Cause: no shared name list; the one guard (apps/mobile/test/lib/memberWords.test.ts + src/lib/words.ts) checks 6 banned words only; admin app has a 3-word local copy in 2 tests, HQ and websites none. iPhone twins: shared TS identical on iPhone; rest card button is iPhone 'todo' (PARITY.yaml rest-timer-card), widget has no iPhone twin. Guard: ONE_NAME list + 3 rules (never-names, no OK/Yes label, sentence case) in the existing guard."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-819.md written 2 Dec 2026 (Full lane, lean for S4): today's journey with real lines, family table, plan (word list, check, phone fixes, slice 2 for admin app/HQ/website), Sees / Must NOT see, 5 owner questions with My view, leader table, overlap line with R-816 and R-797, [F] answers, pre-mortem, tests T1-T6, file boundary.",
+      "checks": {
+        "moment": "A member in their first two weeks: setting up (import, Find a plan, backup) with time to read, and mid-workout between sets (60-90 seconds, sweaty hands, one glance at the rest card or timer menu) where two names for one button cost a second look.",
+        "picture": "docs/designs/R-819.md section 0: today's lines along the member's path (import card, Find a plan, rest vs live card button, record names, backup card, Gym tab and widget, Message your gym, the 'OK' notices) with each duplicate name marked",
+        "leader": "docs/designs/R-819.md section 5: Hevy uses Title Case ('Pause Workout Timer', which we copied), has no lock-screen set button, and calls groups Routines in Folders; each difference is owner question Q1, Q3 or Q5. Source: Hevy Android app from earlier sessions, not a fresh recording."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-02",
+      "gate": "G0",
+      "A": 0,
+      "B": 24,
+      "C": 0,
+      "note": "All S4 words findings; one cause; phone siblings in slice 1, admin app/HQ/website in slice 2 (owner Q4). S3 stays with R-816 if its card lists it."
+    }
+  ],
+  "escapes": []
+}
