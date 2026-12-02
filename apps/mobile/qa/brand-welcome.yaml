@@ -110,6 +110,24 @@ appId: com.mettleup.app
       - extendedWaitUntil:
           notVisible: "^Not added$"
           timeout: 10000
+# R-782 (2 Dec 2026, run 46881826252 part BR-WELCOME): on Android a join now offers "Verify your gym membership"
+# (a sheet over the Workout tab, after the icon pop-up). It covers the tab, so "Later" closes it.
+# in-view: the verify sheet is a short bottom sheet that does not scroll
+- extendedWaitUntil:
+    visible: "^Verify your gym membership$"
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      visible: "^Verify your gym membership$"
+    commands:
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - tapOn: "^Later$"
+      # in-view: the verify sheet is a short bottom sheet that does not scroll
+      - extendedWaitUntil:
+          notVisible: "^Verify your gym membership$"
+          timeout: 10000
 # ---------------------------------------------------------------- 4. Workout, in the gym's look
 - tapOn:
     text: "^Workout$"
