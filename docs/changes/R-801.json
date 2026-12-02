@@ -4,7 +4,9 @@
   "title": "Pop-ups that open by themselves (phone update, watch update, free month, gym logo, verify, restore, under-18, terms) take turns: one at a time, in a set order, and one that had to wait still shows later",
   "lane": "full",
   "family": "C-69: every auto pop-up decides on its own when to show (no shared turn), so two open at once, a new question answers the open one 'No', or one waits on a condition that never ends",
-  "sub_families": ["C-69"],
+  "sub_families": [
+    "C-69"
+  ],
   "touches": [
     "screen",
     "watch"
@@ -30,6 +32,7 @@
     "apps/mobile/src/lib/popupTurn.ts (new)",
     "apps/mobile/src/components/UpdatePrompt.tsx",
     "apps/mobile/src/components/WatchUpdatePrompt.tsx",
+    "apps/mobile/src/tracker/services/watchUpdateCard.ts (comment only)",
     "apps/mobile/src/plan/PlanNotice.tsx",
     "apps/mobile/src/shop/GymIconOffer.tsx",
     "apps/mobile/src/shop/VerifyPromptHost.tsx (after R-782 closes G6)",
@@ -37,6 +40,8 @@
     "apps/mobile/src/components/RestoreChoiceHost.tsx",
     "apps/mobile/src/cloud/under18Ask.ts",
     "apps/mobile/src/shop/termsTickRun.ts",
+    "apps/mobile/src/store/accountStore.ts (re-run the under-18 and terms checks after a restore)",
+    "apps/mobile/src/app/_layout.tsx (feed the top screen to the turn holder)",
     "matching test files under apps/mobile/test"
   ],
   "gates": {
@@ -53,7 +58,10 @@
         "leader": "n/a: does not touch workout_flow"
       }
     },
-    "G2_goldfish": {"done": false, "evidence": ""},
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "G2 round 1, 2 Dec 2026: three fresh reviewers on docs/designs/R-801.md - g2_R-801_newcomer.md (15 points), g2_R-801_critic.md (16), g2_R-801_promises.md (10); 41 in all, each claim checked in the code. Note revised: buildable without frozen files (turn holder outside components/ui, pop-ups report on screen, PlanNotice own sheet), named hand-over wait, 'gym let this phone go' tell() added, checks run at once and only showing waits, 'open' defined once, one news pop-up per open, seen = put on screen, rank order with a 4 s gather window, restart sheet placed, watch order gated on proof, iPhone never shows the free month, T10 rewritten, T1-T16. Every finding mapped in the note's 'G2 round 1' section; owner questions in 'Owner yes needed'."
+    },
     "G3_tests_first": {
       "done": false,
       "evidence": "",
@@ -63,7 +71,13 @@
         "platform_sides": ""
       }
     },
-    "G4_build": {"done": false, "evidence": "", "checks": {"iphone_build": ""}},
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
     "G5_review": {
       "done": false,
       "evidence": "",
@@ -89,17 +103,33 @@
         "iphone_life_events": ""
       }
     },
-    "G7_delivered": {"done": false, "evidence": ""}
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
   },
   "gate_log": [
-    {"time": "2026-12-02", "gate": "G0", "A": 2, "B": 0, "C": 0, "note": "2 findings + 7 siblings with the same cause on the phone; watch and admin checked, no siblings; 6 near-misses out of family"},
-    {"time": "2026-12-02", "gate": "G1", "A": 0, "B": 0, "C": 0}
+    {
+      "time": "2026-12-02",
+      "gate": "G0",
+      "A": 2,
+      "B": 0,
+      "C": 0,
+      "note": "2 findings + 7 siblings with the same cause on the phone; watch and admin checked, no siblings; 6 near-misses out of family"
+    },
+    {
+      "time": "2026-12-02",
+      "gate": "G1",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    }
   ],
   "owner_questions": [
-    "Q1 order: must-answer (restore, under-18, terms) > join pair (logo, verify) > phone update > watch update > free month. My view: yes, in that order.",
-    "Q2 news pop-ups per open (phone update, watch update, free month). My view: one per open; the next waits for the next open.",
-    "Q3 free month notice counts as seen once it is on screen (not when due). My view: yes; a killed app still never nags.",
-    "Q4 watch update offered on the next open after Later on the phone update. My view: yes; the watch updates from its own store.",
+    "Q1 order: restore > under-18 > terms > 'gym let this phone go' > 'Ready to install' > logo > verify > phone update > watch update > free month; free month with 2 or fewer days left (or ended) goes ahead of the watch update. My view: yes.",
+    "Q2 one news pop-up (phone update, watch update, free month) per open; the next waits for the next open. My view: yes.",
+    "Q3 free month counts as seen once it is put on screen (not when due, not when closed). My view: yes; a killed app still never nags.",
+    "Q4 watch update waits only on the open where the phone update shows, offered on later opens. My view: yes, only after a G3 test proves a watch one version newer than the phone still syncs; otherwise keep today's rule and file the stuck watch as its own card.",
     "Q5 build after R-782 (verify pop-up) closes. My view: yes, so the verify pop-up moves once."
   ],
   "escapes": []
