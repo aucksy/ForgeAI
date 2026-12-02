@@ -1,0 +1,78 @@
+{
+  "id": "R-808",
+  "framework": 3,
+  "title": "One person is one record: a member is never split into two backups or two gym members, and never loses saved workouts, because of a first name, a typed number or a second sign-in way",
+  "lane": "full",
+  "family": "D-17: people are matched by names, first words or per-sign-in accounts instead of one stable key, so the same person becomes two records or loses data",
+  "sub_families": ["D-17"],
+  "slice": "Slice 1 of 3: member backups (Google and phone number linked into one account; a returning member is asked the old first name instead of getting a new empty account). Slice 2: gym and desk (old app member leaves on re-link, same-number enquiry hint with Join, closed enquiry gets a new one on a new chat, Bring-a-friend by enquiry id, bell by alert record id; after R-653 is live). Slice 3: HQ leads joined by number, feedback by gym id. Every slice needs a live server change and his yes.",
+  "touches": [
+    "screen",
+    "words",
+    "links",
+    "numbers"
+  ],
+  "iphone": {
+    "machine_tag": "check",
+    "tag": "check",
+    "why": "Shared sign-in code (cloud/account.ts, phoneAccount.ts, WelcomePhone.tsx); Google sign-in is hidden on iPhone (R-715, Apple 4.8), so the iPhone reaches a Google backup only through the linked number.",
+    "parity": "iPhone shows no Google question or button; the number sign-in and the first-name ask are the same as Android.",
+    "real_iphone": []
+  },
+  "findings": [
+    "FN-B-alerts-phone-cloud-backup-ai-b-01",
+    "FN-B-switch-phone-cloud-backup-ai-02",
+    "FN-B-switch-server-database-1-b-01",
+    "FN-B-alerts-web-pages-b-02",
+    "FN-B-alerts-web-pages-b-03",
+    "FN-B-run-panel-logic-2-a-01",
+    "FN-B-alerts-server-panel-worker-b-02"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "dark": false,
+  "file_boundary": [
+    "supabase/migrations/0126_one_person_one_backup.sql (new; number picked at build) and supabase/tests/0126_*.sql (new)",
+    "supabase/functions/phone-account/index.ts",
+    "apps/mobile/src/cloud/phoneAccount.ts",
+    "apps/mobile/src/cloud/account.ts (R-680 also edits: agree order)",
+    "apps/mobile/src/cloud/accountWords.ts",
+    "apps/mobile/src/cloud/accountMeta.ts",
+    "apps/mobile/src/onboarding/components/WelcomePhone.tsx",
+    "apps/mobile/src/components/settings/PhoneBackup.tsx",
+    "apps/mobile/src/components/settings/AccountCard.tsx",
+    "apps/dashboard/public/privacy.html (line 68 only)",
+    "apps/mobile/test/** (new tests); apps/mobile/qa/welcome-number-old-backup.yaml, google-add-number.yaml (new)",
+    "slice 2: supabase/migrations/0127_one_person_one_record.sql (new) and tests; apps/dashboard/src/crm/logic/referrals.ts, alertInbox.ts, enquiries.ts; apps/dashboard/src/crm/ui/screens/Enquiries.tsx; apps/dashboard/test/**",
+    "slice 3: deploy/panel/leads.js, deploy/hq/web.js, deploy/hq/*.test.mjs"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "7 D-17 findings read (FAMILIES.json D-17 and findings.jsonl on origin/main 752ef5813; server and deploy files read with git show origin/main: because this sparse worktree lacks them; docs/change-360-project.md read from D:/Apps/_wt_r731, read only). No card lists any of the 7 (git grep docs/changes, docs/designs). git grep for _first_name_key, phone_account_pick, member_join(, ref_id, page_chat_ask, page_chat_contact, firstWord(, firstNameKey(, firstNameOf(, findOpenDuplicate, INSERT INTO leads over supabase/migrations, apps/mobile/src, apps/dashboard/src, deploy. 13-row sibling table in docs/designs/R-808.md section 2: S1 Google and number are two accounts (cloud/account.ts 130-150, 0099 37-70), S1-i iPhone twin (Google hidden, R-715), S2 90-day first-name rule makes a new empty account (0099 39, 64-70; PhoneBackup.tsx 28), S3 rejoin leaves the old app member live and challenge days count for neither (0020 130-158, 0016 148-155, 0105 136; found in G0), S4 chat number second enquiry (0094, 0123 252-299; findOpenDuplicate only in the add form), S5 closed enquiry stays closed (0094 196-204, 0123 276-299), S6 Bring-a-friend by name (referrals.ts 107-111), S7 bell outcome by first word (alertInbox.ts 215-348; found in G0), S8-S9 HQ leads and feedback (leads.js 77-90, hq/web.js 203, 214); S10 plans-by-first-name owned by R-648 (0103 live) and R-653 (0121, not live); S11 phoneLinks tie-break and S12 import by number already safe; S13 watch, web pages, exports have no matching. Proposed FAMILIES guard ('normalised mobile') conflicts with R-653; replacement guard in section 2 (owner Q11)."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-808.md written 2 Dec 2026: section 0 moment and text mocks (welcome name ask, Google question, Settings add number, panel same-number line), problem in user words, sibling table with file and line, out-of-card list (R-680, R-696, R-653), guard, Sees / Must NOT see per slice, M-questions incl. M22-M28, lens sweep, promises (privacy.html line 68 must change), copies of data, pre-mortem, runs owed, tests T1-T15, iPhone section (Apple 4.8), 11 owner questions with My view, plan and file boundary.",
+      "checks": {
+        "moment": "Member on a new or reset phone at the welcome screen right after the WhatsApp check, in a hurry to get in, reads only the first line of a pop-up; desk person at the counter, 5-10 s per bell card or enquiry row; HQ sales person once a day at a laptop.",
+        "picture": "docs/designs/R-808.md section 0 (text mocks of today and after for the welcome name ask, the Google question, Settings add number and the panel same-number line); real before and after pictures owed at G5.",
+        "leader": "n/a: does not touch workout_flow"
+      }
+    },
+    "G2_goldfish": {"done": false, "evidence": ""},
+    "G3_tests_first": {"done": false, "evidence": ""},
+    "G4_build": {"done": false, "evidence": ""},
+    "G5_review": {"done": false, "evidence": ""},
+    "G6_proven": {"done": false, "evidence": ""},
+    "G7_delivered": {"done": false, "evidence": ""}
+  },
+  "gate_log": [
+    {"time": "2026-12-02", "gate": "G0", "A": 9, "B": 2, "C": 2, "note": "9 siblings in (S1-S9 over 3 slices), 2 already safe (S11, S12: regression tests); B: S3 rejoin double app member and lost challenge days, S7 bell outcome by first word (found in G0); C: S10 owned by R-648/R-653, R-680 owns Restore/Start fresh"},
+    {"time": "2026-12-02", "gate": "G1", "A": 0, "B": 0, "C": 0}
+  ],
+  "escapes": [],
+  "waiting_for": "Full lane, S2, every slice needs a live server change: stopped before code. Owner answers: Q1 link Google and phone number into one backup and ask 'Saved your workouts with Google before?' on Android (my view: yes); Q2 iPhone route for Google-only backups (my view: ask Android Google members once to add their number, support as fallback; no Google on iPhone); Q3 ask the old first name instead of silently making a new empty account, 3 tries a day (my view: yes); Q4 no 'another person' refusal between a member's own accounts (my view: yes); Q5 old phone's app member leaves on re-link (my view: yes); Q6 same-number enquiry shown as a hint with Join, never joined by itself (my view: yes, respects R-653); Q7 new enquiry when a closed one gets a new chat (my view: yes); Q8 bell gets the alert record id from the server (my view: yes); Q9 HQ leads joined by number, feedback by gym id (my view: yes); Q10 order slice 1, then 2 after R-653 is live, then 3 (my view: yes); Q11 replace the family guard 'match by normalised mobile' with 'stable id; proven number joins; typed number only a hint; name only a tie-break' (my view: yes). privacy.html line 68 changes with Q1/Q3. Then G2 goldfish, then G3 tests first. cloud/account.ts shared with R-680."
+}
