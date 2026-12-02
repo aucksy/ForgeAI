@@ -1,0 +1,121 @@
+{
+  "id": "R-802",
+  "framework": 3,
+  "title": "A deleted or edited workout leaves the gym's workout offer count, a changed bio reaches gym mates at once, and turning off machine sharing deletes what the gym already holds",
+  "lane": "full",
+  "family": "D-55: edits and deletes on one side are not pushed to the copies held elsewhere (gym offer counts, gym mates, busy machines, archive in the member app); each feature wired an 'after save' send but no 'after delete / edit / switch off' send",
+  "sub_families": ["D-55"],
+  "slice": "A of 3: phone side and two small server functions (offer delete/edit, bio, machine switch off). Slice B (desk archive reaches the member app, FN-B-switch-panel-screens-1-a-01) gets its own card after the owner's answer to Q4. Slice C (bulk workout changes: remove demo, undo import, restore Replace, cloud bring-back) waits for R-764, which owns those files.",
+  "touches": [
+    "screen",
+    "numbers",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "check",
+    "why": "Shared TypeScript under apps/mobile/src, but the offer answer re-schedules the gym's local reminders (notifications), a check trigger.",
+    "parity": "",
+    "real_iphone": [
+      "Offer reminder after a delete: in an offer, delete a counted workout, lock the phone; the 'almost there' reminder arrives at the time set from the new count (2 minutes with a test offer whose reminder is due soon)."
+    ]
+  },
+  "findings": [
+    "FN-B-switch-phone-screens-2-a-04",
+    "FN-B-alerts-phone-tracker-data-b-01",
+    "FN-B-switch-phone-screens-1-a-03",
+    "FN-B-switch-phone-screens-2-a-01",
+    "FN-B-switch-panel-screens-1-a-01 (slice B, own card)"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/shop/gymCopies.ts (new)",
+    "apps/mobile/src/tracker/phone/phoneSync.ts",
+    "apps/mobile/src/shop/offerActions.ts",
+    "apps/mobile/src/shop/offer.ts",
+    "apps/mobile/src/shop/gymApi.ts (two new calls only)",
+    "apps/mobile/src/app/edit-profile.tsx (one call after the bio save)",
+    "apps/mobile/src/app/settings/gym-sees.tsx (machine switch handler only)",
+    "apps/mobile/src/tracker/phone/phonePrefs.ts (one new pending flag)",
+    "apps/mobile/src/shop/machineBusySync.ts",
+    "supabase/migrations/<next>_gym_copies_follow_changes.sql (new; NOT APPLIED until the owner's yes, Q2)",
+    "supabase/tests/<next>_gym_copies_follow_changes.sql (new)",
+    "apps/mobile/test/ (T1-T8, new) and one Maestro flow (offer delete), Android and iPhone",
+    "docs/changes/R-802.json, docs/designs/R-802.md, docs/OWNER-INBOX.md (row T141)"
+  ],
+  "owner_questions": [
+    "Q1. Deleting (or editing) a workout takes its day off the gym's workout offer, until the reward is earned. Yes? My view: yes; earned rewards are never touched.",
+    "Q2. Two new live database functions (no table changes): drop my offer days, delete my machine rows. Apply after tests pass? My view: yes; each removes only the caller's own rows, and the app falls back safely until they are live.",
+    "Q3. Keep the machine switch caption 'Off: the app sends nothing about the machines you use.' as it is? My view: keep it; after the fix it is fully true.",
+    "Q4. Desk archive reaching the member app: its own card next, or fold into the later member-lifecycle fix (A-11, rank 160)? My view: its own card next; archived members still rank and read gym messages today.",
+    "Q5. Tell the owner when a member's offer count goes down? My view: no screen change; one line in the offer's own log for disputes."
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "5 family findings read (docs/system-map/findings.jsonl; FAMILIES.json D-55). git grep of apps/mobile/src for phoneAfterDelete, phoneAfterWorkout, pushBoard, shareWithMates, shareWithTrainers, syncMachinesQuietly, syncOfferDates and every switch on gym-sees.tsx; supabase/migrations grep for 'delete from public.<table>' on each gym copy table (offer_days, gym_mate_profiles, gym_exercise_starts, gym_member_days, gym_progress_summaries); title search of all open findings for delete/remove/archive/erase/edit/turn off + still/stays/keeps, each hit's family looked up; wear source grep (no gym copy on the watch); MemberDetail.tsx archive traced to server reads; docs/changes and docs/designs grep for the finding ids and D-55 (none). Sibling table in docs/designs/R-802.md section 2: S1-S4 slice A, S5 slice B, 3 paths checked already fine, 8 same-cause findings in other families listed (A-43, D-32, D-53, A-11, C-07, A-07, C-04/R-632, A-17) and bulk paths as slice C after R-764. Guard: one gymCopiesChanged(reason) fan-out with a reason x copy table test and a source test. iPhone twin of each sibling: S1-S4 run the same shared TypeScript on iPhone (phoneSync.ts, offerActions.ts, edit-profile.tsx, gym-sees.tsx have no .ios/.android split and no Platform branch on these paths), so the iPhone member has the same four problems today and gets the same fix; the only iPhone-different part is the offer reminder re-schedule (expo-notifications local reminders), checked on the real_iphone list. S5 is server-only (same on both)."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-802.md written 2 Dec 2026: problem, family table and slices, moment, Sees / Must NOT see, promises, copies table, pre-mortem, runs owed, tests T1-T8 and ST1-ST2, iPhone section, plan, file boundary, owner questions Q1-Q5 each with My view.",
+      "checks": {
+        "moment": "Member tidying the log or Profile at home or on the bus, calm, 1-2 minutes, not between sets; owner at the desk, one glance at the offer count.",
+        "picture": "No layout change. Changed values: Gym tab offer card count, owner offer page count, gym mate's view of the bio, machine switch row. Before/after pictures from the real-workout state script at G5 (design note section 11).",
+        "leader": "n/a: workout_flow not touched (Hevy has no gym offers, gym mates or busy machines)."
+      }
+    },
+    "G2_goldfish": {"done": false, "evidence": ""},
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "n/a: watch not touched",
+        "platform_sides": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": "n/a: no board"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "n/a: no links",
+        "paired": "n/a: watch not touched",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {"done": false, "evidence": ""}
+  },
+  "gate_log": [
+    {"time": "2026-12-02", "gate": "G0", "A": 4, "B": 0, "C": 9, "note": "4 problems in slice A (offer delete/edit, bio, machine off); archive to slice B; 8 same-cause findings in other families plus bulk paths (slice C) listed out"},
+    {"time": "2026-12-02", "gate": "G1", "A": 0, "B": 0, "C": 0, "note": "design note written; waiting for owner answers Q1-Q5"}
+  ],
+  "escapes": []
+}
