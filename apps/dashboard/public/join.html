@@ -64,8 +64,8 @@
   <p class="hi" id="sub">on the MettleUp app</p>
 
   <div id="found">
-    <p class="lead">Your gym invited you. Track your workouts and order from the gym shop.
-      <small>Aapke gym ne aapko bulaaya hai. Workout track kijiye aur gym shop se order kijiye.</small></p>
+    <p class="lead">Your gym invited you to its free workout app. Track every workout, check in with your phone and send feedback to the gym.
+      <small>Aapke gym ne aapko apne free workout app mein bulaaya hai. Har workout track kijiye, phone se check in kijiye aur gym ko feedback bhejiye.</small></p>
 
     <!-- Android: opens the app's Join screen; without the app Chrome comes back here with ?noapp=1. -->
     <a class="btn" id="open" href="#">Join in the MettleUp app<small>MettleUp app mein join karein</small></a>
@@ -120,9 +120,9 @@
     </div>
 
     <div class="card">
-      <h2 id="code-head">Or type your gym’s code in the app<br><small style="color:var(--ink2);font-weight:600">Ya app ke Shop tab mein yeh code daalein</small></h2>
+      <h2 id="code-head">Or type your gym’s code in the app<br><small style="color:var(--ink2);font-weight:600">Ya MettleUp app mein yeh code daalein</small></h2>
       <div class="code" id="code">——————</div>
-      <p class="note" id="code-note">Open MettleUp → Shop → type the code and your name → Join.</p>
+      <p class="note" id="code-note">Open MettleUp → Gym → type the code → Join.</p>
     </div>
   </div>
 
@@ -217,6 +217,11 @@
     // Android opens the MettleUp app (com.mettleup.app). Without it, Chrome comes back here with
     // ?try=old and the older ForgeAI app (com.forgeai.app) is tried; without that too, ?noapp=1.
     var base = location.origin + '/j/' + gym.joinCode;
+    // R-782: straight to Google Play with the gym code in the install referrer, so the app opens this gym's join
+    // screen after install. Not through /app: that redirect drops the referrer.
+    var PLAY_FOR_GYM = 'https://play.google.com/store/apps/details?id=com.mettleup.app&referrer=' + encodeURIComponent('gym=' + gym.joinCode);
+    $('download').href = PLAY_FOR_GYM;
+    $('play').href = PLAY_FOR_GYM;
     var intent = function (scheme, pkg, fallback) {
       return 'intent://j/' + gym.joinCode + '#Intent;scheme=' + scheme + ';package=' + pkg + ';S.browser_fallback_url=' + encodeURIComponent(fallback) + ';end';
     };

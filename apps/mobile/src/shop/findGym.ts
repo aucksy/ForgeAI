@@ -168,7 +168,7 @@ export const FIND_GYM = {
   intro: 'We check your number against the member lists of gyms that use MettleUp. We only show you your own gym.',
   phoneLabel: 'Your mobile number',
   nameLabel: 'Your first name, as your gym has it',
-  go: 'Check with WhatsApp',
+  go: 'Verify with WhatsApp',
   // R-721: matches the privacy notice (number checks are kept 2 days; the server replies once to say it arrived).
   privacy: 'We use your number only for this check, and delete the check after 2 days.',
   how: 'WhatsApp opens with a short message to MettleUp. Send it, then come back to this app. You pay nothing. We reply once to say it arrived, and send nothing else.',

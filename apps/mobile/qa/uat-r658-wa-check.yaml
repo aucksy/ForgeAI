@@ -3,7 +3,7 @@
 # code line), and only 20 seconds after coming back with still no message "We have not got your message yet" with
 # what to check, the code line and a big "Open WhatsApp again". A small "Start again" is there the whole time.
 # Design: docs/designs/R-658.md sections 4 and 4b. Rule: src/onboarding/waCheckPhase.ts; view: WaCheckWaiting.tsx.
-# The QA build's 'phoneSignIn' stand-in: mettleup://qa-signin?on=1&wait=1 makes "Check with WhatsApp" start a
+# The QA build's 'phoneSignIn' stand-in: mettleup://qa-signin?on=1&wait=1 makes "Verify with WhatsApp" start a
 # made-up check (code 123456, "To +91 90000 99999") that asks no server and never gets an answer, so the screen
 # just waits (phoneSignIn.qaWaitStart). The app still tries to open wa.me: the emulator has no WhatsApp, so a
 # browser, an "Open with" picker or nothing comes up.
@@ -26,7 +26,7 @@
 #     line, no "We have not got your message yet"; in the slow look no plain "Open WhatsApp" and no spinner line.
 #  3. interruption, again: "Open WhatsApp again", leave and come back: "Checking your number…" for 20 s again
 #     (each return starts the 20 s again, section 4 point 4).
-#  4. "Start again" from the slow look and from the checking look: back to the number box ("Check with WhatsApp").
+#  4. "Start again" from the slow look and from the checking look: back to the number box ("Verify with WhatsApp").
 # Its own fresh install (clearState). Runs inside part u203 (run-device-qa.sh), alone with only=u203 and in the
 # whole uat part. Pictures rel-r658-*.png. Leaves the app on the welcome's phone form.
 appId: com.mettleup.app
@@ -98,8 +98,8 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Check with WhatsApp$"
-- tapOn: "^Check with WhatsApp$"
+      FIND: "^Verify with WhatsApp$"
+- tapOn: "^Verify with WhatsApp$"
 # ---------------------------------------------------------------- 1. the send look, before leaving
 # The app opens wa.me at once, so the send look is in front only when nothing opened (no browser on the image).
 # When a browser or a picker came up, the app is already behind it: this step then checks nothing.
@@ -234,7 +234,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Check with WhatsApp$"
+      FIND: "^Verify with WhatsApp$"
 - runFlow:
     file: sub-see.yaml
     env:
@@ -248,8 +248,8 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Check with WhatsApp$"
-- tapOn: "^Check with WhatsApp$"
+      FIND: "^Verify with WhatsApp$"
+- tapOn: "^Verify with WhatsApp$"
 - pressKey: Home
 - launchApp:
     stopApp: false
@@ -274,7 +274,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Check with WhatsApp$"
+      FIND: "^Verify with WhatsApp$"
 - assertNotVisible: "^Checking your number…$"
 - assertNotVisible: "^We have not got your message yet$"
 # The old check's 20-second timer must not bring the slow look back: back on the form, nothing comes up.
@@ -287,5 +287,5 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Check with WhatsApp$"
+      FIND: "^Verify with WhatsApp$"
 - takeScreenshot: rel-r658-7-start-again-from-checking

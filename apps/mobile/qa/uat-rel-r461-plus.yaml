@@ -328,7 +328,7 @@ appId: com.mettleup.app
       FIND: "^Your free month: every feature is open for .+\\.$"
 - takeScreenshot: rel-r461-15-reset
 # ---------------------------------------------------------------- Connect your gym membership -> Find my gym
-# The QA build answers "Check with WhatsApp" at once with find=none / find=found (said on screen). The real
+# The QA build answers "Verify with WhatsApp" at once with find=none / find=found (said on screen). The real
 # check needs WhatsApp on a real phone: that is the owner's short check after release.
 - openLink: "mettleup://qa-plan?day=5&find=none"
 - runFlow: sub-back-to-tabs.yaml
@@ -361,8 +361,8 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Check with WhatsApp$"
-- tapOn: "^Check with WhatsApp$"
+      FIND: "^Verify with WhatsApp$"
+- tapOn: "^Verify with WhatsApp$"
 - runFlow:
     file: sub-see.yaml
     env:
@@ -375,8 +375,8 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Check with WhatsApp$"
-- tapOn: "^Check with WhatsApp$"
+      FIND: "^Verify with WhatsApp$"
+- tapOn: "^Verify with WhatsApp$"
 # Not found: unlock every feature free if your gym uses MettleUp; Tell my gym or Skip.
 - runFlow:
     file: sub-see.yaml
@@ -431,8 +431,8 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Check with WhatsApp$"
-- tapOn: "^Check with WhatsApp$"
+      FIND: "^Verify with WhatsApp$"
+- tapOn: "^Verify with WhatsApp$"
 - runFlow:
     file: sub-see.yaml
     env:

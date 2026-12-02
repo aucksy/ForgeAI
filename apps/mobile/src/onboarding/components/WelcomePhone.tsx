@@ -1,6 +1,6 @@
 /**
  * F203 (owner, 14 Nov 2026, R-493): the welcome's "Continue with your phone number" screen body. The member types
- * their number and first name and taps "Check with WhatsApp": WhatsApp opens with a ready message to MettleUp's
+ * their number and first name and taps "Verify with WhatsApp": WhatsApp opens with a ready message to MettleUp's
  * number (the live 'member' check; they send it, we send nothing). Back in the app, it waits for the message, then
  * asks the gym server who this proven number is (0093): "We found you: trainer at Iron Gym." with "Join Iron Gym",
  * or a short list when several gyms know it. "Join <gym>" hands the pick to the welcome (onPicked), which keeps the

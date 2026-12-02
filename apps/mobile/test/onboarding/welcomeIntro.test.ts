@@ -327,7 +327,7 @@ describe('fresh-eyes review fixes (R-587, 15 Nov 2026)', () => {
   });
   it('G5 (release blocker): the number the form promises is "not kept" is never stored', () => {
     // The promise on the screen, word for word (changing it needs the owner's yes).
-    expect(SIGN_IN.privacy).toBe('We only use your number to find your gym. Your number is checked once and is not kept for this.');
+    expect(SIGN_IN.privacy).toBe('We only use your number to find your gym. Your number is verified once and is not kept for this.');
     // The setup a found member gets carries no number, for any number typed.
     for (const name of ['Priya', '  Ravi Kumar ']) {
       const d = straightInDraft(name, 'Iron Gym');

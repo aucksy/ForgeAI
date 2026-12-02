@@ -3,7 +3,7 @@
  * one free WhatsApp message). PURE: the switch, the gym server's answer (checked), the QA stand-in, and every word.
  *
  * The welcome's first screen gets one big button "Continue with phone number" (Google stays, smaller, for
- * backups). The member types their number and first name and taps "Check with WhatsApp": WhatsApp opens with a ready
+ * backups). The member types their number and first name and taps "Verify with WhatsApp": WhatsApp opens with a ready
  * message to MettleUp's number (the live "Verify with WhatsApp" check, purpose 'member', the same as "Find my gym";
  * they send it, we send nothing). The gym server then says which MettleUp gyms know that PROVEN number, and as whom
  * (supabase 0093 phone_sign_in_find: owner, trainer, desk staff, or a member with a plan running today): "We found
@@ -118,7 +118,7 @@ export function straightInMatch(matches: readonly SignInMatch[]): SignInMatch | 
  * sign-in is for Indian numbers), the gym's name, and the app's first defaults (Build muscle, New to lifting: form.ts
  * emptyDraft). Every one can be changed in Profile. PURE.
  *
- * NO phone number (R-587 review G5, a release blocker): the phone form promises "Your number is checked once and is
+ * NO phone number (R-587 review G5, a release blocker): the phone form promises "Your number is verified once and is
  * not kept for this" (SIGN_IN.privacy), so the number the member proved never goes into Profile. Profile's number
  * stays empty until the member types one there. welcomeIntro.test.ts fails if the number comes back.
  */
@@ -247,9 +247,9 @@ export const SIGN_IN = {
   /** R-587 review: the labels sit above the boxes (a hint is cut at a large text size and goes once typing starts). */
   phoneHint: 'e.g. 98765 43210',
   nameHint: 'e.g. Priya',
-  go: 'Check with WhatsApp',
-  how: 'WhatsApp opens with a message to MettleUp ready. Send it, then come back to this app, and your number is checked. You pay nothing, and we never message you.',
-  privacy: 'We only use your number to find your gym. Your number is checked once and is not kept for this.',
+  go: 'Verify with WhatsApp',
+  how: 'WhatsApp opens with a message to MettleUp ready. Send it, then come back to this app, and your number is verified. You pay nothing, and we never message you.',
+  privacy: 'We only use your number to find your gym. Your number is verified once and is not kept for this.',
   skip: 'Skip',
   waitingTitle: 'Send the message in WhatsApp',
   waitingBody: 'After you send it, come back here. We look for your gym as soon as it arrives.',

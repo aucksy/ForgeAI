@@ -128,7 +128,7 @@ let qaFind: { gyms: FoundGym[] } | null = null;
 
 /**
  * QA builds only (mettleup://qa-plan?find=found&findGym=QA%20UAT%20Gym&findCode=QAGYM1, or find=none): the next
- * "Check with WhatsApp" answers at once with this made-up result (the screen says so); find=off clears it.
+ * "Verify with WhatsApp" answers at once with this made-up result (the screen says so); find=off clears it.
  */
 export function setQaFind(p: Record<string, string | undefined>): void {
   if (p.find === 'off') qaFind = null;
