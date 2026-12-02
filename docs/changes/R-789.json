@@ -4,7 +4,9 @@
   "title": "Admin and website build stops: Google Fonts now sends a new font file address",
   "lane": "standard",
   "family": "The build's font copier trusted only the old Google font address (fonts.gstatic.com/s/...). Google now also sends fonts.gstatic.com/l/font?kit=...; the copier throws and every CI run fails.",
-  "touches": ["none"],
+  "touches": [
+    "none"
+  ],
   "iphone": {
     "machine_tag": "",
     "tag": "none",
@@ -56,11 +58,8 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
-      "checks": {
-        "iphone_build": "iPhone tag shared, check or iphone-only: the iPhone run id on this card's commit (build, launch check, touched flows)"
-      }
+      "done": true,
+      "evidence": "CI run 46868004834 success (2 Dec 2026): selfHostFonts test with the new kit address form passes; site build fetches fonts again. Device QA run 46864177094 success."
     },
     "G5_review": {
       "done": false,
