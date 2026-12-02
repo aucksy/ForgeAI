@@ -59,9 +59,9 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "Commits 82ed92fa3 (test + card), cce08b005 (allow-list coachNote.ts, drop 'banana' from NUTRITION_WORDS), 6aa8dc167 (remove the clashing async-storage mock; run 46869999736 had failed on it). CI run 46870438984 green, including Unit tests (mobile).",
+      "evidence": "Commits 82ed92fa3 (test + card), cce08b005 (allow-list coachNote.ts, drop 'banana' from NUTRITION_WORDS), 6aa8dc167 (remove the clashing async-storage mock; run 46869999736 had failed on it). CI run 46874693836 on main (contains all three commits) completed green; earlier run 46870438984 passed both mobile unit-test steps but was cancelled by newer pushes.",
       "checks": {
-        "iphone_build": "n/a: test file + one regex in coachNote.ts (shared JS, no native or screen change); the shared unit tests ran in CI run 46870438984"
+        "iphone_build": "n/a: test file + one regex in coachNote.ts (shared JS, no native or screen change); the shared unit tests ran in CI run 46874693836"
       }
     },
     "G5_review": {
@@ -78,7 +78,7 @@
     },
     "G6_proven": {
       "done": true,
-      "evidence": "CI run 46870438984: f304SteadyLine.test.ts passed with the full mobile unit suite (all other test files passed too).",
+      "evidence": "CI run 46874693836 (completed, success): f304SteadyLine.test.ts passed in Unit tests (mobile) and Unit tests (mobile, TZ=America/New_York) with the full suite.",
       "checks": {
         "life_events": "n/a: no screen or flow change",
         "regression_30d": "30 fake dates in the test, one sentence every time",
