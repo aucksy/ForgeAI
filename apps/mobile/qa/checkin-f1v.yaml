@@ -4,6 +4,7 @@
 # "Check in now" (the member may be at home): only "Open your gym". The gate QR (F2c) still offers it.
 appId: com.mettleup.app
 ---
+# in-view: the number box is the first thing on Find my gym as it opens (same as uat-rel-r461-plus)
 - extendedWaitUntil:
     visible:
       id: find-gym-phone
