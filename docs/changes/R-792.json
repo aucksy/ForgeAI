@@ -32,9 +32,18 @@
     "apps/mobile/src/tracker/services/kgHero.ts",
     "apps/mobile/src/tracker/services/coachNote.ts",
     "apps/mobile/src/tracker/lib/workoutCompare.ts",
-    "apps/mobile/test/tracker/r791FinishVerdict.test.ts",
+    "apps/mobile/test/tracker/r792FinishVerdict.test.ts",
+    "apps/mobile/test/tracker/d05OneRuleGuard.test.ts",
     "apps/mobile/test/tracker/r147KgHero.test.ts",
     "apps/mobile/test/tracker/coachNote.test.ts",
+    "apps/mobile/test/tracker/r673Neighbours.test.ts",
+    "apps/mobile/test/tracker/r726WeakDay.test.ts",
+    "apps/mobile/test/tracker/t76UnitTotals.test.ts",
+    "apps/mobile/test/db/t76CountingFinishReal.test.ts",
+    "apps/mobile/qa/uat-rel-r673-d-one-missed.yaml",
+    "apps/mobile/qa/uat-rel-r344-b-line.yaml",
+    "apps/mobile/qa/uat-rel-r344-c-states.yaml",
+    "apps/mobile/qa/run-device-qa.sh",
     "docs/changes/R-792.json",
     "docs/designs/R-792.md"
   ],
@@ -65,8 +74,8 @@
       }
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "3 goldfish (newcomer, critic, promises) 2 Dec 2026; 14 findings; note fixed: easy-week line kept whatever the verdict, easy week ruled before 'about the same', no reason under 'Every target met.', no-weight reason by reps/sets, short maps to card tone first, guard defined (comparisons not reads, today.kg vs last.kg, re-exports pass, one allowlist line for the AI fact sheet), paths fixed, test renamed r792FinishVerdict, boundary widened to r673Neighbours/r726WeakDay/t76UnitTotals/t76CountingFinishReal tests and the 4 phone QA files, must-NOT-see lines added, B8/B11 reconciled, jargon explained (section 0)."
     },
     "G3_tests_first": {
       "done": false,
@@ -127,8 +136,16 @@
       "A": 0,
       "B": 0,
       "C": 0
+    },
+    {
+      "time": "2026-12-02",
+      "gate": "G2",
+      "A": 0,
+      "B": 14,
+      "C": 0,
+      "note": "14 findings from 3 goldfish, all answered in the rewritten note"
     }
   ],
   "escapes": [],
-  "waiting_for": "Owner answer: a dip under 5% reads 'About the same as previous' (my view: yes). Asked 2 Dec 2026. G2 goldfish runs now."
+  "waiting_for": "Owner answers (note section 11): 1. a dip under 5% reads 'About the same as previous' (my view: yes); 2. a Hevy screen recording of its workout-complete screen, if he has one. Asked 2 Dec 2026. G2 done; G3 tests next after his answer."
 }
