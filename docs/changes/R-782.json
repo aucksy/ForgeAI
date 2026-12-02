@@ -11,8 +11,8 @@
   ],
   "iphone": {
     "machine_tag": "",
-    "tag": "shared",
-    "why": "Welcome, connect-gym and join screens are shared code; the install referrer is Android only and does nothing on iPhone.",
+    "tag": "check",
+    "why": "iPhone must show no connect screen and no verify pop-up (R-782 item 5, 7), and shared words change (verify sweep, invite message). iPhone simulator run must prove both.",
     "parity": "",
     "real_iphone": [
       "iPhone simulator: welcome to connect-gym screen shows no 'paid features' line"
@@ -27,10 +27,11 @@
   "dark": false,
   "file_boundary": [
     "apps/dashboard/src/crm/shop/InviteScreen.tsx",
+    "apps/dashboard/src/crm/shop/invite.ts",
     "apps/dashboard/src/crm/shop/checkin.ts",
     "apps/dashboard/src/ui/screens/OnlineJourney.tsx",
-    "apps/dashboard/src/auth/WhatsAppVerify.tsx",
-    "apps/dashboard/src/lang/hinglish.ts",
+    "apps/dashboard/src/crm/auth/WhatsAppVerify.tsx",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
     "apps/dashboard/public/join.html",
     "apps/dashboard/public/join-online.html",
     "deploy/panel/helpArticles.js",
@@ -55,7 +56,7 @@
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "Searched phoneSignIn.ts (draft phone ''), WelcomeScreen.tsx step 1 name+phone, shop/InviteScreen.tsx 'Your name', join.html Play link (no referrer), grep 'Check with WhatsApp|checked' in onboarding/shop/dashboard auth. Siblings: lost gym code (Play install), lost verified phone (welcome), repeated name (welcome step 1, join screen), 'check' wording (phoneSignIn SIGN_IN, waCheckPhase, findGym, dashboard WhatsAppVerify). One guard: a test that walks the path and counts name/phone asks = 1 each, and a word test banning 'check' next to WhatsApp."
+      "evidence": "Searched phoneSignIn.ts (draft phone ''), WelcomeScreen.tsx step 1 name+phone, shop/InviteScreen.tsx 'Your name', join.html Play link (no referrer), grep 'Check with WhatsApp|checked' in onboarding/shop/dashboard auth. Siblings: lost gym code (Play install), lost verified phone (welcome), repeated name (welcome step 1, join screen), 'check' wording (phoneSignIn SIGN_IN, waCheckPhase, findGym, dashboard WhatsAppVerify). One guard: a test that walks the path and counts name/phone asks = 1 each, and a word test banning 'check' next to WhatsApp. iPhone twin of each sibling (added 2 Dec, iPhone tag 'check'): lost gym code - iPhone has no Play referrer; join.html already says 'The iPhone app is coming soon', no change. Lost phone and repeated name - welcome and join screens are shared code, so the ask-once fix reaches iPhone too. 'check' wording - shared words, so iPhone gets 'verify' too. Connect-gym screen and verify pop-up - never on iPhone (everything is open there, Apple 3.1.1)."
     },
     "G1_design": {
       "done": true,
@@ -71,7 +72,10 @@
     },
     "G3_tests_first": {
       "done": true,
-      "evidence": "Tests written from the note before code: apps/mobile/test/onboarding/r782ConnectGym.test.ts (Plus titles, free-month variant, no 'paid', Android only, verify words) and apps/mobile/test/shop/r782InstallReferrer.test.ts (referrer parse, join.html Play links carry the gym code, no 'gym shop'). They fail now: connectGym.ts and installReferrer.ts do not exist and join.html has no referrer (failing run = first CI after this commit). Pop-up, ask-once and poster-fit tests are added in G4 beside each piece, each seen failing first."
+      "evidence": "Tests written from the note before code: apps/mobile/test/onboarding/r782ConnectGym.test.ts (Plus titles, free-month variant, no 'paid', Android only, verify words) and apps/mobile/test/shop/r782InstallReferrer.test.ts (referrer parse, join.html Play links carry the gym code, no 'gym shop'). They fail now: connectGym.ts and installReferrer.ts do not exist and join.html has no referrer (failing run = first CI after this commit). Pop-up, ask-once and poster-fit tests are added in G4 beside each piece, each seen failing first.",
+      "checks": {
+        "platform_sides": "apps/mobile/test/onboarding/r782ConnectGym.test.ts: showConnectGym({platform:'ios'}) is false and {platform:'android'} is true with no gym and no kept code. The verify pop-up gets the same ios/android test in G4 beside its store (verifyPrompt.ts), seen failing first. Shared words tests run once for both platforms (no Platform.OS branch in the words). iPhone simulator pictures in G6 prove no connect screen and no pop-up."
+      }
     },
     "G4_build": {
       "done": false,
