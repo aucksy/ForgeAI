@@ -1,0 +1,151 @@
+{
+  "id": "R-859",
+  "framework": 3,
+  "title": "Every receipt, WhatsApp message and money hint reads one money summary of the member, so the amounts still due, joining fees, savings, end dates and plan names they send agree with each other and with the real plan",
+  "lane": "full",
+  "family": "A-28 money-figures-worked-out-per-message (master M07): receipts, WhatsApp messages and hints each work out their own amounts, dates and plan names instead of reading one shared calculation, so they disagree with each other and the real plan. 11 siblings (all from the audit; the sweep found no new one); owed/running rule left to R-852, pay words to R-851, rupee writing to R-834, receipt GST to R-836.",
+  "touches": [
+    "screen",
+    "numbers",
+    "words",
+    "links"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "shared",
+    "why": "Only row 11 touches the phone: apps/mobile/src/shop/planRequest.ts, PlanRequestPanel.tsx, MembershipCard.tsx, shared React Native code with no Platform branch and no notification, sound, permission, purchase or link change; the iPhone shows the same Renew list. FIX-QUEUE A-28 iphone = shared.",
+    "parity": "",
+    "real_iphone": [
+      "none: the Renew list with prices renders on the iPhone simulator; nothing needs buzz, sound, push, camera or the store"
+    ]
+  },
+  "findings": [
+    "FIX-QUEUE A-28 (S3, 11 findings, rank 112): Receipts, WhatsApp messages and hints each work out their own amounts, dates and plan names instead of reading one shared calculation.",
+    "FN-L5-panel-screens-2-03 (S3): WhatsApp receipt and printed receipt show different amounts still due.",
+    "FN-L5-panel-logic-2-02 (S3): every receipt of a plan says it includes the joining fee, even later part payments.",
+    "FN-L5-panel-forms-03 (S4): after free days and a start-date change, the receipt shows the free days as paid.",
+    "FN-B-truth-panel-forms-a-03 (S4): the receipt number in the UPI payment note is a guess.",
+    "FN-L4-panel-logic-2-05 (S4): welcome message names one plan and gives another plan's end date.",
+    "FN-L4-panel-logic-2-03 (S4): renewal message's saving words name the wrong comparison.",
+    "FN-L5-panel-screens-1-04 (S3): plan ending WhatsApp asks to pay for a plan the gym no longer sells.",
+    "FN-L4-panel-logic-2-02 (S3): ready offer messages send hand-typed savings and a family discount nothing gives.",
+    "FN-L5-panel-forms-04 (S4): pass box hint says no plan and no dues while old plan and dues stay.",
+    "FN-L5-panel-assistant-05 (S3): assistant Record a payment fails for a member owing on two plans.",
+    "FN-L5-phone-shop-2-02 (S3, his call): phone Renew my plan shows no prices."
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "waiting_for": "Design only. Owner answers to Q1-Q4 in docs/designs/R-859.md section 6 (receipt WhatsApp still-due: this plan or all plans; prices on the phone Renew list; ready offer templates filled from real plans or typed with a warning; UPI note without a receipt number or with a reserved one), then a G2 goldfish round (critic, promises). Build after R-852, R-851 and R-836 (shared files and the owed rule).",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-859.json",
+    "docs/designs/R-859.md",
+    "apps/dashboard/src/crm/logic/moneySummary.ts (new)",
+    "apps/dashboard/src/crm/logic/moneySummary.test.ts (new)",
+    "apps/dashboard/src/crm/logic/moneySummary.templates.test.ts (new)",
+    "apps/dashboard/src/crm/logic/receiptDoc.ts",
+    "apps/dashboard/src/crm/logic/receipts.ts",
+    "apps/dashboard/src/crm/logic/whatsapp.ts",
+    "apps/dashboard/src/crm/logic/renewOffer.ts",
+    "apps/dashboard/src/crm/logic/messageTemplates.ts",
+    "apps/dashboard/src/crm/logic/membership.ts",
+    "apps/dashboard/src/crm/logic/*.test.ts of the files above",
+    "apps/dashboard/src/crm/ui/screens/Receipt.tsx",
+    "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx",
+    "apps/dashboard/src/crm/ui/forms/CollectPaymentSheet.tsx",
+    "apps/dashboard/src/crm/ui/forms/SellMembershipSheet.tsx",
+    "apps/dashboard/src/crm/ui/forms/MemberFormSheet.tsx",
+    "apps/dashboard/src/crm/assistant/answer.ts",
+    "apps/dashboard/src/crm/assistant/plan.ts",
+    "apps/dashboard/src/crm/assistant/ui/Cards.tsx",
+    "apps/dashboard/src/crm/data/local.ts (only if the summary needs the receipt issue order)",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/e2e/receipt.spec.mjs",
+    "apps/dashboard/e2e/money.spec.mjs",
+    "apps/mobile/src/shop/planRequest.ts",
+    "apps/mobile/src/shop/planRequest.test.ts",
+    "apps/mobile/src/shop/PlanRequestPanel.tsx",
+    "apps/mobile/src/shop/MembershipCard.tsx",
+    "supabase/migrations/NNNN_plan_request_prices.sql (new, number picked at build)",
+    "supabase/tests/NNNN_plan_request_prices.sql (new)",
+    "deploy/panel/helpArticles.js (only lines about receipts' still-due or joining fee)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "CAUSE: each receipt, WhatsApp message, ready template and money hint works out its own amount, date and plan name (FAMILIES.json A-28 cause_key money-figures-worked-out-per-message, master M07). SEARCH (2 Dec 2026, origin/main 919bf9d15, git grep / git show from D:/Apps/_wt_rv): the 11 A-28 findings re-read in docs/system-map/findings.jsonl and checked at HEAD; word sweeps for message lines carrying money, dates or plan names ('runs till', 'still due', 'valid till', 'ends on', 'save', 'joining fee', 'Receipt no', formatINR( / rupees( in template strings) over apps/dashboard/src, apps/dashboard/public, apps/mobile/src/shop, apps/hq/public, deploy/panel, deploy/hq, supabase/migrations, supabase/functions; every existing card and design grepped for A-28 and each finding id and F-ref (none claimed). SIBLINGS: 11 rows with file:line in docs/designs/R-859.md section 2 (admin app 10, phone 1 with its server list in 0044); no new sibling found. CHECKED, NOT SIBLINGS: phone plan-end reminders and server member_membership and the WhatsApp fees total (R-852 rows 4, 17, 25: the owed/running rule), pay words (R-851), rupee writing (R-834), receipt GST (R-836), assistant card re-pricing (R-827), offline receipt numbers (R-828), gym web page and page chat fee lines (read the stored plan), HQ (MettleUp billing of gyms), admin autoReminders examples (fixed sample text), phone memberPay (server pay request is the one source). iPHONE: the only phone sibling (row 11) is shared code with no platform branch; no Android-only sibling. GUARD: one memberMoneySummary per member (apps/dashboard/src/crm/logic/moneySummary.ts) read by every receipt, message, template slot and hint, plus a test comparing every builder's printed figures to it and an allowed-caller test so a new template cannot build its own. OVERLAPS: R-852, R-851, R-836, R-834, R-827, R-828 (same files or neighbouring causes; build after R-852, R-851, R-836)."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-859.md (from change-360 DESIGN_TEMPLATE.md): problem in owner, desk, member and accountant words; 11-sibling family table with file:line and the not-sibling list; moment; Sees / Must NOT see; leader n/a (not workout_flow); [F] answers 1, 2, 8-13, 15, 17, 19, 20, 23, 26, 38, 42, 44, 45, 47, 50, 53-55, O1-O7; four owner questions Q1-Q4 with My view; lens sweep; promises (planRequest.ts 'no price' rule, gym web page prices, help articles, receipt joining-fee line); copies; pre-mortem; runs owed; tests; iPhone section; four-slice plan; file boundary.",
+      "checks": {
+        "moment": "Desk at the counter with a member waiting, 10-30 s: takes money, presses Print or WhatsApp, glances at the text before it opens, does not re-check sums. Member reads the WhatsApp once later and believes the number. Owner and accountant read receipts slowly at month end. Phone member picks a renewal at home or the gym in 1-2 minutes.",
+        "picture": "No new screen. BEFORE lines quoted per site in docs/designs/R-859.md sections 1-2 (file:line); AFTER words in section 4; before/after pictures owed at G5 (section 11).",
+        "leader": "n/a: touches does not include workout_flow (desk money and messages; Hevy has no such flow)."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "",
+        "platform_sides": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-02",
+      "gate": "G0+G1",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "11 audit siblings confirmed at HEAD; neighbouring causes already owned by R-852, R-851, R-834, R-836, R-827, R-828"
+    }
+  ],
+  "escapes": []
+}
