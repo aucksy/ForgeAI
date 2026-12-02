@@ -1,0 +1,160 @@
+{
+  "id": "R-834",
+  "framework": 3,
+  "title": "One way to write money and one way to write a lifted weight on every screen: 11.25 kg never shows as 11.3 or 61.23496995, a pounds weight change is the difference of the two numbers shown, an untouched watch set stores the planned kilos, and a Rs 1,499.50 price reads the same on the gym page, assistant and HQ as on the join page that charges it.",
+  "lane": "full",
+  "family": "A-32: money and lifted weights are turned into text by many small formatters with different rounding rules (paise rounded away, 1 vs 2 decimals, rounding before kg-to-lb). 14 siblings to FIX (7 from the audit, 7 new: HQ rupeesExact, assistant expense line, gym page AI chat guard, phone Plus price fallback, exercise screens at 1 decimal, admin trainer and challenge kg, eight pound-number copies); models already right and reused: dashboard formatINR, phone shop rupees, units.ts wNum/fmtW, recordText kg().",
+  "touches": [
+    "screen",
+    "numbers",
+    "words",
+    "watch",
+    "workout_flow"
+  ],
+  "iphone": {
+    "machine_tag": "check",
+    "tag": "check",
+    "why": "Mostly shared React Native code plus web and admin surfaces, but it also touches the Android-only Wear OS watch (apps/mobile/android/wear/.../WatchLog.kt), which has no iPhone twin yet.",
+    "parity": "docs/ios/PARITY.yaml watch-app (ios: todo): this card adds the rule 'an unchanged weight is not sent back; the phone keeps its exact kilos' so the Apple Watch app is born right.",
+    "real_iphone": [
+      "none: number and word display on existing screens; the simulator proves them"
+    ]
+  },
+  "findings": [
+    "A-32",
+    "FN-B-truth-hq-app-a-02",
+    "FN-B-truth-panel-assistant-a-07",
+    "FN-B-truth-phone-lib-core-a-01",
+    "FN-B-truth-phone-tracker-components-2-a-01",
+    "FN-B-truth-phone-tracker-engine-a-01",
+    "FN-B-truth-watch-app-a-02",
+    "FN-L5-web-pages-04"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "waiting_for": [
+    "Q1 Prices with paise on the gym's public web page and its AI chat: A = show the exact price ('Rs 1,499.50'), the same as the join page that charges it (whole prices unchanged); B = keep whole rupees on the page and stop owners typing paise into plan prices and joining fees from now on. My view: A, the page must never show a different price from the one charged, and B changes how owners set prices.",
+    "Q2 Weights already saved slightly off by the watch (22.498 kg for 22.5 kg, members in pounds only): A = leave them stored as they are, the new display shows 22.5; B = a one-time tidy on members' phones that snaps them back. My view: A, nothing a member sees stays wrong and rewriting saved workouts carries risk for no visible gain."
+  ],
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/hq/public/logic.js",
+    "apps/hq/public/app.js",
+    "deploy/panel/money.js",
+    "deploy/panel/gymPage.js",
+    "deploy/panel/pageChat.js",
+    "apps/dashboard/src/crm/assistant/answer.ts",
+    "apps/dashboard/src/crm/assistant/jobs.ts",
+    "apps/dashboard/src/crm/assistant/plan.ts",
+    "apps/dashboard/src/crm/ui/ProgressView.tsx",
+    "apps/dashboard/src/crm/logic/challenges.ts",
+    "apps/dashboard/src/crm/logic/weightText.ts",
+    "apps/mobile/src/plan/planWords.ts",
+    "apps/mobile/src/lib/format.ts",
+    "apps/mobile/src/lib/units.ts",
+    "apps/mobile/src/tracker/share/workoutInput.ts",
+    "apps/mobile/src/tracker/services/coachNote.ts",
+    "apps/mobile/src/tracker/components/ExerciseKgRow.tsx",
+    "apps/mobile/src/tracker/components/ExerciseLogCard.tsx",
+    "apps/mobile/src/tracker/services/exerciseHeadline.ts",
+    "apps/mobile/src/tracker/services/exerciseWorkoutStats.ts",
+    "apps/mobile/src/tracker/services/liveRecords.ts",
+    "apps/mobile/src/tracker/engine/progressTop.ts",
+    "apps/mobile/src/tracker/engine/progression.ts",
+    "apps/mobile/src/ai/unitText.ts",
+    "apps/mobile/src/tracker/components/unitText.ts",
+    "apps/mobile/src/tracker/engine/headline.ts",
+    "apps/mobile/src/app/report/[period].tsx",
+    "apps/mobile/src/tracker/services/liveCard.ts",
+    "apps/mobile/src/tracker/services/restDone.ts",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLog.kt",
+    "apps/mobile/src/tracker/services/historyExport.ts",
+    "apps/mobile/src/tracker/services/strongImport.ts",
+    "apps/mobile/src/tracker/services/hevyImport.ts",
+    "apps/mobile/src/onboarding/form.ts",
+    "apps/mobile/src/app/import/index.tsx",
+    "docs/ios/PARITY.yaml",
+    "apps/mobile/test/r834MoneyText.test.ts",
+    "apps/mobile/test/tracker/r834WeightText.test.ts",
+    "apps/mobile/test/tracker/r834BodyChange.test.ts",
+    "apps/mobile/test/tracker/r834WatchUntouched.test.ts",
+    "apps/mobile/test/r834FormatGuard.test.ts",
+    "apps/dashboard/src/crm/logic/__tests__/r834Money.test.ts",
+    "apps/hq/test/r834Money.test.js",
+    "deploy/panel/test/r834Money.test.js",
+    "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchLogUntouchedTest.kt",
+    "apps/mobile/qa/uat-rel-r834-a-quarter-kilos.yaml",
+    "apps/mobile/qa/run-device-qa.sh",
+    "docs/changes/R-834.json",
+    "docs/designs/R-834.md"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Searched 2 Dec 2026 on origin/main: re-read each of the 7 audit findings of family A-32 at its file; git grep over apps/mobile/src, apps/mobile/android/wear, apps/dashboard/src and public, apps/hq, deploy and supabase for every money formatter (function rupees, formatINR, rupeesExact, rupeesText, toLocaleString('en-IN'), NumberFormat, inline rupee sign, Math.round near amount/price/fee/due/paise), every weight formatter (fmtWeight, kgText, kgNum, wNum, fmtW, kgToTyped, trimNum on converted weights, toFixed near kg/lb, *10)/10 near a weight, the watch num()) and every copy of the pound number; grepped docs/changes for every finding id and the cause key (no other card owns them). Siblings FIX (14): 1 HQ rupees() whole rupees (payment checks, takings, support viewer); 2 NEW HQ rupeesExact rounds at Rs 100+; 3 assistant Record a payment rounds the due; 4 NEW assistant expense line; 5 gym web page rupees() rounds plan price, joining fee, Plans from, price range; 6 NEW gym page AI chat facts and money guard use the rounded text; 7 NEW phone planWords.rupees no paise rule (Plus price fallback); 8 share picture, coach line, log card kg at 1 decimal (format.ts fmtWeight/kgText/kgNum); 9 NEW exercise headline, stats, live record, progressTop, progression prevKgText, ai/unitText at 1 decimal; 10 kg box kgToTyped writes full stored kilos; 11 body-weight change rounded in kg before lb (headline.ts, report screen); 12 watch pounds round trip stores 22.498 (liveCard, WatchLog.kt, restDone); 13 NEW admin ProgressView and challenges kg at 1 decimal; 14 NEW eight copies of the pound number. Already right (models): dashboard formatINR, phone shop rupees, rupeesText, join page formatter, payment-provider and UPI amounts, gymExport; units.ts wNum/fmtW and recordText kg(). Not this family: body weight/sizes/speed/distance 1 decimal on purpose; fmtVol totals; frozen src/engine/overload.ts (liveness checked at G3, later card if live); demo seed text. iPhone: siblings 7-11 and 14 shared code; 12 Wear OS only (PARITY watch-app todo gets the untouched-weight rule); 1-6 and 13 web/admin. Family guard: one money rule (formatINR) per runtime and one lifted-weight formatter, plus source-scan test r834FormatGuard and a cross-surface table test."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-834.md written from DESIGN_TEMPLATE: problem in the users' words, family table (14), moment and picture, Sees / Must NOT see lines, leader table, [F] answers and 2 (HIM) questions each with My view, lens sweep, promise search (privacy notice, help 'Price (Rs)' field, store and website: no rounding promise; gym page price must match the join page), copies of data (no new copy; watch sets stop drifting), risks and pre-mortem (incl. overlaps with R-822, R-674, R-689, R-795, R-829, HQ cards, coachNote and progression cards: formatter swaps only, built last on each file), runs owed, tests, iPhone, implementation plan and file boundary. Frozen files untouched.",
+      "checks": {
+        "moment": "A member between sets glances at the Target and the set row (60-90 seconds, one look): the number must be the weight on the bar; a visitor compares the gym page price with the join page for a few seconds before paying; an owner taps Record a payment at the desk in a rush.",
+        "picture": "None drawn: digits on existing screens, no layout change. Before/after pictures owed at G5 from the real-workout state script with new states '11.25 kg dumbbells, shared', 'member in pounds who switched to kilos', 'plan price Rs 1,499.50 on the gym page and join page'.",
+        "leader": "Hevy: web search of its site and help centre on 2 Dec 2026 found nothing on decimals or kg-to-lb rounding, so the leader rows are Unknown. A 2-minute Hevy check at G2 (log 11.25 kg, share, switch to lb and back) fills the table; any difference goes to him as a choice; no test locks a difference before his yes."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "",
+        "platform_sides": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [],
+  "escapes": []
+}
