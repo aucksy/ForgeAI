@@ -1,0 +1,75 @@
+{
+  "id": "R-812",
+  "framework": 3,
+  "title": "Linking a member to the gym's list is kept and tried again until done (offline, app closed, slow join), a phone-account member is linked after any join, and a link that cannot happen by itself says so on Android",
+  "lane": "full",
+  "family": "D-69: every 'link this app member to the gym list' step runs once, from memory, when the gym link appears, and a failure is only logged; nothing durable remembers that a link is owed",
+  "sub_families": ["D-69"],
+  "touches": [
+    "screen",
+    "words",
+    "links"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "check",
+    "why": "Stricter than the queue's shared: shared TypeScript, but it touches links and sign-in (phone account route) and a job that runs at start, return and internet back; on iPhone the outbox has no background job.",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [
+    "FN-B-alerts-phone-onboarding-db-b-01",
+    "FN-B-switch-phone-lib-core-02",
+    "FN-B-switch-phone-shop-1-b-01"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/shop/gymLink.ts (new: owedLink, the outbox sender, one PURE decision function)",
+    "apps/mobile/src/shop/findGymApi.ts (claimIfJoined hands over to gymLink; QA stand-in: first link try fails) - R-782 file, after R-782 closes",
+    "apps/mobile/src/shop/gymAddedYouApi.ts (claimAddedIfJoined hands over to gymLink)",
+    "apps/mobile/src/lib/outboxSenders.ts (one line: register gym-link) - R-764 file",
+    "apps/mobile/src/plan/planSync.ts (join hook calls gymLink for every join, owner Q1)",
+    "apps/mobile/src/shop/InviteScreen.tsx and apps/mobile/src/shop/VerifyPromptHost.tsx (pop-up skipped only while a link is being tried; offered when gymLink gives up) - R-781/R-782/R-801 files, after they close",
+    "apps/mobile/src/shop/MembershipCard.tsx and apps/mobile/src/shop/DietPlanScreen.tsx (owner Q4: Android 'Verify my number' button)",
+    "apps/mobile/test/shop/r812GymLink.test.ts (new) and the pinned-source tests that move: test/plan/r721Keep.test.ts, test/shop/gymAddedYou.test.ts, test/shop/r782VerifyPrompt.test.ts, test/onboarding/phoneSignIn.test.ts",
+    "apps/mobile/qa/gym-link-retry.yaml (new, Android and iPhone twin)",
+    "docs/designs/R-812.md, docs/changes/R-812.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Findings FN-B-alerts-phone-onboarding-db-b-01, FN-B-switch-phone-lib-core-02, FN-B-switch-phone-shop-1-b-01 read (findings.jsonl); FAMILIES.json D-69 (master M15) has 3 members and no sub_families of its own; FIX-QUEUE.json rank 67 has cards []; no other card names D-69 or these findings (grep docs/changes, docs/designs). git grep on origin/main 8b092f945 over apps/mobile/src, apps/dashboard/src, deploy, apps/hq, apps/mobile/android/wear, supabase/migrations for claimIfJoined, rememberFound, proofWaiting, apiClaimPhone, member_claim_phone, phone_account_claim, apiPhoneAccountClaim, claimAddedIfJoined, checkin_phone, gym_phone_links, NO_PHONE, sendPendingTick and 'in once'/'tried once'/'never tried again'/'is not retried'. Cause: findGymApi.ts:81-92 keeps the proof in memory 15 min and :109-128 claimIfJoined clears it at :112 before one try, logs refusal :119-121 and errors :125-127. Siblings: S1 that path (planSync.ts:152-158, InviteScreen.tsx:160-162, phoneSignInApi.ts:87-94/:128-133, find-gym.tsx:206, gymApi.ts:753-760); S2 gymAddedYouApi.ts:57-58/:215-216/:236-255/:278-281 (account claim once, tap in memory 30 min); S3 R-782 pop-up skipped on hadProof (InviteScreen.tsx:134-146, VerifyPromptHost.tsx:40-43, verifyPrompt.ts:28) assuming S1 succeeds; S4 a phone-account member joining by invite/code/QR is never linked through the account (gymAddedYouApi.ts:236-238 card only); S5 'Check in once' words offer only the QR (membership.ts:121-123, gymBody.ts:254-255, server 0055_pass_members.sql:79-80). S6 free-month-ended pop-up already fixed on main (planWords.ts:252, :301-302; R-721), G6 rechecks. Not siblings: server member_claim_phone uses the proof and links in one step (0068_member_find_gym.sql:108-146, :136-141); phone_account_claim needs no proof and is safe to repeat (0100_gym_added_you.sql:224-253); proof life at most 1200 s and carries the number (0061_phone_codes.sql:87-91) so it must never be stored; QR check-in is on screen (0015_qr_checkin.sql:11-17); typed check-in number waits for the desk (0048_security_fixes.sql:9-15); terms tick already resent (termsTickRun.ts:53); admin app, HQ, website, watch have no link step; iPhone same shared code, Find my gym/Plan page/pop-up closed there (memberPlan.ts:203-212). Guard: one owedLink keeps an outbox gym-link item before the first try; test fails the first try. Table: docs/designs/R-812.md section 2."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-812.md written 2 Dec 2026 (Full lane): section 0 moment and text mock (today, after, after-cannot-link Android, iPhone), section 1 what the member and the gym see today (4 cases incl. the R-782 hole), section 2 family table S1-S6 with not-siblings, section 3 plan (outbox item with no number or proof; sender order: gym still the same, membership read first, proof route, account route, else needs-verify; final vs retry answers), section 4 Sees / Must NOT see, section 5 [F] M1-M28 answers, section 6 lens sweep, section 7 pre-mortem, section 8 tests T1-T12 plus Maestro and life events, section 9 iPhone (tag check, no real-iPhone items), section 10 file boundary and clashes (R-782, R-781, R-801, R-764, R-633, R-721, R-696, R-784), section 11 five owner questions each with My view. No server or admin app change.",
+      "checks": {
+        "moment": "A gym member at the gym's entrance or front desk, phone in hand, has just joined the gym in the app (under 2 minutes, patchy gym Wi-Fi or mobile data); later at home they open the Gym tab expecting their plan. The desk sees the member only as a row on the admin app's list.",
+        "picture": "docs/designs/R-812.md section 0 (text mock: today 'Check in once to link your membership' after a failed one-time link; after: plan shows with no tap once the internet is back; Android pop-up and Plan page card when the link cannot happen by itself; iPhone unchanged). Real before/after pictures owed at G5.",
+        "leader": "n/a: does not touch workout_flow (Hevy has no gym membership linking; no workout step changes)"
+      }
+    },
+    "G2_goldfish": {"done": false, "evidence": ""},
+    "G3_tests_first": {"done": false, "evidence": ""},
+    "G4_build": {"done": false, "evidence": ""},
+    "G5_review": {"done": false, "evidence": ""},
+    "G6_proven": {"done": false, "evidence": ""},
+    "G7_delivered": {"done": false, "evidence": ""}
+  },
+  "gate_log": [
+    {"time": "2026-12-02", "gate": "G0", "A": 5, "B": 0, "C": 1, "note": "S1-S5 in (S4 and S5's button wait for owner Q1 and Q4); S6 already fixed on main by R-721, rechecked at G6; desk-side 'not linked' tag is a later card (Q3, after R-779)"},
+    {"time": "2026-12-02", "gate": "G1", "A": 0, "B": 0, "C": 0}
+  ],
+  "escapes": [],
+  "waiting_for": [
+    "Q1: After ANY gym join (invite link, code, QR), link a member who signed in with their phone number through their phone account, with no second WhatsApp verify and no QR. My view: yes. They already proved the number at sign-in and the server links only when the gym's list has that number and the same first name, so most invite joiners get their plan the same minute, iPhone included.",
+    "Q2: Keep trying a failed link for up to 30 days (the outbox's normal limit) and stop at once on 'not on the list' or 'name does not match'. My view: yes. A network blip should fix itself, but a real 'not on the list' needs the desk and retrying it only wastes calls.",
+    "Q3: The desk seeing 'in the app, number not linked yet' on the admin Members list goes to a later card after R-779 (which owns that list) is released. My view: yes, later. R-779 is in release testing now and this card fixes the phone side without touching the admin app.",
+    "Q4: On Android, the 'Check in once to link your membership' card on the Gym tab and the diet page get a 'Verify my number' button; iPhone keeps the QR words. My view: yes. It is the same Find my gym route the Plan page already offers, so members of a gym that checks people in at the desk are not stuck waiting for a poster scan.",
+    "Q5: Build only after R-781 and R-782 are released, since they edit the same join and pop-up files. My view: yes. Building on top of two cards still in release testing would change what is being tested."
+  ]
+}
