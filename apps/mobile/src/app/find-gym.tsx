@@ -11,7 +11,7 @@
  * stand-in can answer without WhatsApp (mettleup://qa-plan?find=found|none, said on screen).
  * Shared code: Android and iPhone alike (WhatsApp opens the same way on both).
  */
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { mobileInput } from '@forgeai/theme';
 import { AppState, Linking, Share, Text, TextInput, View } from 'react-native';
@@ -41,6 +41,7 @@ import {
 import { checkStatus, findGyms, qaFindAnswer, rememberFound, sendGymLead, startCheck } from '@/shop/findGymApi';
 import { color, radius, space, type } from '@/theme/tokens';
 import { BubbleRoom } from '@/components/BubbleRoom';
+import { VERIFY_PROMPT } from '@/shop/verifyPrompt';
 
 type Step = { kind: 'form' } | { kind: 'waiting'; start: CheckStart } | { kind: 'checking' } | { kind: 'found'; gyms: FoundGym[]; proof: string } | { kind: 'none' };
 
@@ -72,6 +73,8 @@ export default function FindGymScreenRoute() {
 
 function FindGymScreen() {
   const router = useRouter();
+  // R-782: opened from the verify pop-up after a join (the member already joined; the gym must have the number).
+  const { from } = useLocalSearchParams<{ from?: string }>();
   // A Gym-tab page: back, or (opened alone, from a link) the Gym tab itself.
   const leave = (): void => {
     if (router.canGoBack()) router.back();
@@ -296,7 +299,16 @@ function FindGymScreen() {
             ))
           : null}
 
-        {step.kind === 'none' ? (
+        {step.kind === 'none' && from === 'verify' ? (
+          <Card style={{ gap: space.sm }}>
+            <Text accessibilityRole="header" style={heading}>
+              {FIND_GYM.notFoundTitle}
+            </Text>
+            <Text style={body}>{VERIFY_PROMPT.notOnList}</Text>
+            <PrimaryButton label={VERIFY_PROMPT.tryAgain} onPress={restart} />
+            <GhostButton label={FIND_GYM.skip} onPress={leave} />
+          </Card>
+        ) : step.kind === 'none' ? (
           <Card style={{ gap: space.sm }}>
             <Text accessibilityRole="header" style={heading}>
               {FIND_GYM.notFoundTitle}

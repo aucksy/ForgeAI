@@ -30,6 +30,7 @@ import {
 } from './gymShortcut';
 import { GYM_ICON_WORDS as W, UNLINKED_TITLE } from './gymIconWords';
 import { useGymShop } from './gymStore';
+import { useVerifyPrompt } from './verifyPrompt';
 import type { GymLink } from './types';
 
 /** After the opening goes, wait this long (the screens settle) before the pop-up comes up. */
@@ -102,6 +103,11 @@ export function GymIconOfferHost() {
       clearTimeout(t);
     };
   }, [pending, opening]);
+
+  // R-782: the verify-membership pop-up waits while this offer is deciding or up.
+  useEffect(() => {
+    useVerifyPrompt.getState().hold(Boolean(pending || shown));
+  }, [pending, shown]);
 
   // Is the gym's icon on the home screen now? Asked without asking Android again (ask=false).
   const check = async (link: GymLink): Promise<void> => {

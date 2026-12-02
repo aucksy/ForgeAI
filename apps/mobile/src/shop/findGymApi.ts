@@ -92,6 +92,11 @@ export function rememberFound(proof: string, gym: FoundGym): void {
 }
 
 /** For the tests and Erase all data. */
+/** R-782: a fresh Find my gym proof waits for the Join (that join links itself, so no verify pop-up). */
+export function proofWaiting(): boolean {
+  return pending !== null && Date.now() <= pending.until;
+}
+
 export function forgetFound(): void {
   pending = null;
 }

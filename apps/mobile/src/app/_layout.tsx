@@ -11,6 +11,7 @@ import { BrandOpening } from '@/components/BrandOpening';
 import { FeedbackButtonHost } from '@/components/feedback/FeedbackButton';
 import { GymIconOfferHost } from '@/shop/GymIconOffer';
 import { RestoreChoiceHost } from '@/components/RestoreChoiceHost';
+import { VerifyPromptHost } from '@/shop/VerifyPromptHost';
 import { KeyboardRoom } from '@/components/KeyboardRoom';
 import { logScreenCrash, ScreenCrashFallback, ScreenErrorBoundary } from '@/components/ScreenErrorBoundary';
 import { SaveProblemBanner } from '@/components/SaveProblemBanner';
@@ -293,6 +294,8 @@ export default function RootLayout() {
       {/* R-680: "We found your saved workouts" after a sign-in on an empty phone; outside RootFrame so it stays
           on screen while the welcome gives way to the app. */}
       {ready ? <RestoreChoiceHost /> : null}
+      {/* R-782: the verify-membership pop-up after a join (Android); outside the rebuilt screen. */}
+      {ready ? <VerifyPromptHost /> : null}
     </>
   );
 }

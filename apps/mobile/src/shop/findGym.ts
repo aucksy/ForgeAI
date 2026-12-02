@@ -205,7 +205,7 @@ export function checkProblemWords(p: CheckProblem): string {
     case 'TOO_SOON':
       return 'You asked a moment ago. Wait a minute, then try again.';
     case 'TOO_MANY':
-      return 'This number has been checked too many times today. Try again tomorrow.';
+      return 'This number was tried too many times today. Try again tomorrow.';
     case 'NOT_AVAILABLE':
       return 'Finding your gym by number is not open yet. Ask your gym for its 6-letter code and type it on the Gym tab.';
     case 'OFFLINE':
@@ -218,7 +218,7 @@ export function checkProblemWords(p: CheckProblem): string {
 /** The words for a check that ended without a proof. PURE. */
 export function stateWords(s: CheckState, hint?: 'no_code'): string | null {
   if (s === 'wrong_number') return 'The message came from a different number. Send it from the WhatsApp of the number you typed.';
-  if (s === 'expired') return 'The check ran out of time. Tap Start again.';
+  if (s === 'expired') return 'This took too long. Tap Start again.';
   if (s === 'too_many') return 'Too many messages came from other numbers. Tap Start again.';
   if (hint === 'no_code') return 'The message arrived without its code. Send it again without changing it.';
   return null;
@@ -226,9 +226,9 @@ export function stateWords(s: CheckState, hint?: 'no_code'): string | null {
 
 /** The words for a search the gym server refused. PURE. */
 export function findProblemWords(p: Exclude<FindAnswer, { ok: true }>['problem'] | 'OFFLINE'): string {
-  if (p === 'BAD_PROOF') return 'The check ran out of time. Tap Start again.';
+  if (p === 'BAD_PROOF') return 'This took too long. Tap Start again.';
   if (p === 'NAME_NEEDED') return FIND_NAME_ERROR;
-  if (p === 'TOO_MANY') return 'Too many searches with this check. Tap Start again.';
+  if (p === 'TOO_MANY') return 'Too many searches. Tap Start again.';
   if (p === 'OFFLINE') return 'No internet. Connect and try again.';
   return 'That did not work. Try again.';
 }

@@ -37,7 +37,8 @@ import { saveTermsAgreed } from './useTermsAgreement';
 import { BOARD_WORDS } from './boardWords';
 import { askAndSwitchGym } from './leaveFlow';
 import { apiPreview } from './gymApi';
-import { claimIfJoined } from './findGymApi';
+import { claimIfJoined, proofWaiting } from './findGymApi';
+import { offerVerifyAfterJoin } from './VerifyPromptHost';
 import { useGymShop } from './gymStore';
 import { takePendingInvite } from './pendingInvite';
 import { sendPendingTick } from './termsTickRun';
@@ -127,6 +128,8 @@ export function InviteScreen() {
     void saveTermsAgreed(true);
     // UAT U-G1: a switch leaves the old gym, so its open orders are asked about and cancelled first.
     const gymName = look.state === 'found' ? look.gym.gymName : code;
+    // R-782: read before the join, which hands a waiting Find my gym proof in (that member needs no pop-up).
+    const hadProof = proofWaiting();
     const words = standing === 'other' ? await askAndSwitchGym(code, name, gymName) : await joinFromInvite(code, name);
     setBusy(false);
     if (words === 'stayed') return;
@@ -136,6 +139,8 @@ export function InviteScreen() {
     }
     // R-630 3d: the tick goes to the new gym's member record now (resent at the next open if this fails).
     void sendPendingTick();
+    // R-782: Android, gym not linked yet: one pop-up offers "Verify with WhatsApp" once the screen settles.
+    offerVerifyAfterJoin(gymName, hadProof);
     if (sharing.messages) {
       // Chosen by the member: the one moment the app may ask for notifications for the gym's messages.
       void ensureAlertPermission().catch((e: unknown) => console.warn('[ForgeErr] gym notices: asking for notifications', e));

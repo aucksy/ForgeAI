@@ -200,8 +200,8 @@ describe('the words', () => {
     expect(signInProblemWords('NOT_AVAILABLE')).toBe('Signing in with your number is not open yet. Tap Back, then Other ways to start, then Join my gym, and type your gym’s 6-letter code.');
     expect(signInProblemWords('BAD_PHONE')).toBe(SIGN_IN_PHONE_ERROR);
     expect(signInProblemWords('OFFLINE')).toBe('No internet. Connect and try again.');
-    expect(signInFindWords('BAD_PROOF')).toBe('The check ran out of time. Tap Start again.');
-    expect(signInFindWords('TOO_MANY')).toBe('You searched too many times with this check. Tap Start again.');
+    expect(signInFindWords('BAD_PROOF')).toBe('This took too long. Tap Start again.');
+    expect(signInFindWords('TOO_MANY')).toBe('You searched too many times. Tap Start again.');
     expect(signInFindWords('OFFLINE')).toBe('Your phone is not connected to the internet. Connect, then try again.');
     expect(signInFindWords('OTHER')).toBe('That did not work. Try again.');
   });

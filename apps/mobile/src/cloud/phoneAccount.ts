@@ -61,7 +61,7 @@ export const PHONE_ACCOUNT_WORDS = {
   backupOff: 'Your backup is not on yet. Turn it on in Settings → "Backup and restore".',
   under18: 'Saving workouts on MettleUp is only for members aged 18 and older. Your workouts stay on this phone.',
   off: 'Saving workouts with your phone number is paused for a short time. Your workouts are safe on this phone. Please try again later.',
-  badProof: 'The WhatsApp check ran out of time. Please confirm your number again.',
+  badProof: 'This took too long. Verify your number with WhatsApp again.',
   noName: 'Add your first name in Profile first, then try again.',
   server: 'Could not turn on your backup. Check your internet and try again.',
   otherPerson:

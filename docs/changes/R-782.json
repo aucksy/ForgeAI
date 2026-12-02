@@ -55,7 +55,14 @@
     "apps/mobile/modules/forge-phone/",
     "apps/mobile/src/tracker/phone/native.ts",
     "apps/mobile/src/app/connect-gym.tsx",
-    "apps/mobile/qa/scrollable-screens.yaml"
+    "apps/mobile/qa/scrollable-screens.yaml",
+    "apps/mobile/src/shop/VerifyPromptHost.tsx",
+    "apps/mobile/src/shop/GymIconOffer.tsx",
+    "apps/mobile/src/app/find-gym.tsx",
+    "apps/mobile/src/onboarding/phoneSignIn.ts",
+    "apps/mobile/test/onboarding/phoneSignIn.test.ts",
+    "apps/mobile/src/cloud/phoneAccount.ts",
+    "apps/mobile/test/shop/r782VerifyPrompt.test.ts"
   ],
   "gates": {
     "G0_family": {

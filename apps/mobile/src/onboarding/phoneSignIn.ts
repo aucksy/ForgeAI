@@ -285,8 +285,8 @@ export function signInProblemWords(p: CheckProblem): string {
 
 /** The words for a search the gym server refused. PURE. */
 export function signInFindWords(p: Exclude<SignInAnswer, { ok: true }>['problem'] | 'OFFLINE'): string {
-  if (p === 'BAD_PROOF') return 'The check ran out of time. Tap Start again.';
-  if (p === 'TOO_MANY') return 'You searched too many times with this check. Tap Start again.';
+  if (p === 'BAD_PROOF') return 'This took too long. Tap Start again.';
+  if (p === 'TOO_MANY') return 'You searched too many times. Tap Start again.';
   if (p === 'OFFLINE') return 'Your phone is not connected to the internet. Connect, then try again.';
   return 'That did not work. Try again.';
 }
