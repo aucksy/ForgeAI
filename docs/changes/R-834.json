@@ -3,7 +3,7 @@
   "framework": 3,
   "title": "One way to write money and one way to write a lifted weight on every screen: 11.25 kg never shows as 11.3 or 61.23496995, a pounds weight change is the difference of the two numbers shown, an untouched watch set stores the planned kilos, and a Rs 1,499.50 price reads the same on the gym page, assistant and HQ as on the join page that charges it.",
   "lane": "full",
-  "family": "A-32: money and lifted weights are turned into text by many small formatters with different rounding rules (paise rounded away, 1 vs 2 decimals, rounding before kg-to-lb). 14 siblings to FIX (7 from the audit, 7 new: HQ rupeesExact, assistant expense line, gym page AI chat guard, phone Plus price fallback, exercise screens at 1 decimal, admin trainer and challenge kg, eight pound-number copies); models already right and reused: dashboard formatINR, phone shop rupees, units.ts wNum/fmtW, recordText kg().",
+  "family": "A-32: money and lifted weights are turned into text by many small formatters with different rounding rules (paise rounded away, 1 vs 2 decimals, rounding before kg-to-lb). 16 siblings to FIX (7 from the audit, 9 new: HQ rupeesExact, assistant expense line, gym page AI chat guard, phone Plus price fallback, exercise screens at 1 decimal, admin trainer screen, WhatsApp new-best and challenge kg, eight pound-number copies; G2 added showW/showWU one-decimal default (plate calculator, routine view, one-rep-max, workout detail, setTick) and the estimated 1-rep max staying one decimal); models already right and reused: dashboard formatINR, phone shop rupees, units.ts wNum/fmtW, recordText kg().",
   "touches": [
     "screen",
     "numbers",
@@ -14,7 +14,7 @@
   "iphone": {
     "machine_tag": "check",
     "tag": "check",
-    "why": "Mostly shared React Native code plus web and admin surfaces, but it also touches the Android-only Wear OS watch (apps/mobile/android/wear/.../WatchLog.kt), which has no iPhone twin yet.",
+    "why": "Shared React Native code plus web and admin surfaces; the watch half is fixed in shared phone code (G2: the Wear OS app no longer changes), and the watch itself has no iPhone twin yet.",
     "parity": "docs/ios/PARITY.yaml watch-app (ios: todo): this card adds the rule 'an unchanged weight is not sent back; the phone keeps its exact kilos' so the Apple Watch app is born right.",
     "real_iphone": [
       "none: number and word display on existing screens; the simulator proves them"
@@ -34,7 +34,9 @@
   "status": "waiting",
   "waiting_for": [
     "Q1 Prices with paise on the gym's public web page and its AI chat: A = show the exact price ('Rs 1,499.50'), the same as the join page that charges it (whole prices unchanged); B = keep whole rupees on the page and stop owners typing paise into plan prices and joining fees from now on. My view: A, the page must never show a different price from the one charged, and B changes how owners set prices.",
-    "Q2 Weights already saved slightly off by the watch (22.498 kg for 22.5 kg, members in pounds only): A = leave them stored as they are, the new display shows 22.5; B = a one-time tidy on members' phones that snaps them back. My view: A, nothing a member sees stays wrong and rewriting saved workouts carries risk for no visible gain."
+    "Q2 Weights already saved slightly off by the watch (22.498 kg for 22.5 kg in pounds; 61.23 for 61.23496995 in kilos): A = leave them stored as they are, the new display shows 22.5 and 61.23; B = a one-time tidy on members' phones that snaps them back. My view: A, nothing a member sees stays wrong and rewriting saved workouts carries risk for no visible gain.",
+    "Q3 The gym page's 'a month' line for longer plans (3,500 rupees for 3 months is 1,166.67 a month): A = keep whole rupees with 'about' ('about ₹1,167 a month', as today); B = show paise ('about ₹1,166.67 a month'). My view: A, it is already marked as an estimate and the exact price sits next to it.",
+    "Q4 'Record a payment' for a member with two or more unpaid plans (refused every time today): A = the button pays the oldest unpaid plan with its exact due and names it ('Record a payment for Monthly (₹1,499.50)'); B = one button per unpaid plan. My view: A, one clear tap that matches what the payment draft can already save; B fills the card for a rare case."
   ],
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
@@ -43,13 +45,15 @@
   "file_boundary": [
     "apps/hq/public/logic.js",
     "apps/hq/public/app.js",
+    "apps/hq/public/money.js",
     "deploy/panel/money.js",
     "deploy/panel/gymPage.js",
     "deploy/panel/pageChat.js",
+    "deploy/panel/assistCatalogue.js",
     "apps/dashboard/src/crm/assistant/answer.ts",
     "apps/dashboard/src/crm/assistant/jobs.ts",
     "apps/dashboard/src/crm/assistant/plan.ts",
-    "apps/dashboard/src/crm/ui/ProgressView.tsx",
+    "apps/dashboard/src/crm/logic/trainerView.ts",
     "apps/dashboard/src/crm/logic/challenges.ts",
     "apps/dashboard/src/crm/logic/weightText.ts",
     "apps/mobile/src/plan/planWords.ts",
@@ -66,11 +70,13 @@
     "apps/mobile/src/tracker/engine/progression.ts",
     "apps/mobile/src/ai/unitText.ts",
     "apps/mobile/src/tracker/components/unitText.ts",
+    "apps/mobile/src/tracker/engine/bodyCheck.ts",
+    "apps/mobile/src/app/one-rep-max.tsx",
     "apps/mobile/src/tracker/engine/headline.ts",
     "apps/mobile/src/app/report/[period].tsx",
     "apps/mobile/src/tracker/services/liveCard.ts",
     "apps/mobile/src/tracker/services/restDone.ts",
-    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLog.kt",
+    "apps/mobile/src/tracker/services/restDoneRun.ts",
     "apps/mobile/src/tracker/services/historyExport.ts",
     "apps/mobile/src/tracker/services/strongImport.ts",
     "apps/mobile/src/tracker/services/hevyImport.ts",
@@ -81,11 +87,13 @@
     "apps/mobile/test/tracker/r834WeightText.test.ts",
     "apps/mobile/test/tracker/r834BodyChange.test.ts",
     "apps/mobile/test/tracker/r834WatchUntouched.test.ts",
+    "apps/mobile/test/tracker/r834KgBox.test.ts",
     "apps/mobile/test/r834FormatGuard.test.ts",
-    "apps/dashboard/src/crm/logic/__tests__/r834Money.test.ts",
-    "apps/hq/test/r834Money.test.js",
-    "deploy/panel/test/r834Money.test.js",
-    "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchLogUntouchedTest.kt",
+    "apps/dashboard/test/crm/r834Money.test.ts",
+    "apps/dashboard/test/crm/r834Weight.test.ts",
+    "apps/dashboard/test/crm/assistant/r834RecordPayment.test.ts",
+    "apps/hq/test/r834Money.test.mjs",
+    "deploy/panel/r834Money.test.mjs",
     "apps/mobile/qa/uat-rel-r834-a-quarter-kilos.yaml",
     "apps/mobile/qa/run-device-qa.sh",
     "docs/changes/R-834.json",
@@ -107,7 +115,7 @@
     },
     "G2_goldfish": {
       "done": false,
-      "evidence": ""
+      "evidence": "G2 three-reviewer check, 2 Dec 2026. Findings: scratchpad g2_R-834_newcomer.md (15), g2_R-834_critic.md (13), g2_R-834_promises.md (8) = 36. Each checked against the code on origin/main (_wt_r731). Fixed in the note: 35. Rejected: 1. Main fixes: HQ has no build step (deploy/hq/wrangler.jsonc 4) so HQ gets a committed copy apps/hq/public/money.js, byte-checked by the guard, never an import; gym page 'a month' line and chat guard (gymPage.js 134-138, pageChat.js 118-120, 196-201) -> owner Q3 plus a test; Plus buy button takes rupees while shop rupees takes paise (planWords.ts 17-18 vs shop/money.ts 17) -> keep input, x100, test buyLabel for every real price; Record a payment carries the total of all plans but the draft pays only terms[0] (answer.ts 506, 650; plan.ts 418, 620) -> owner Q4, exact due of the paid plan, catalogue example with paise (assistCatalogue.js 356) and a test through the real catalogue; terms.html 23 and 97 (refund of an overpayment) added to promises; watch: tickFromWatch writes the watch weight (restDoneRun.ts 63-66) and kg members drift too (liveCard.ts 97-101) -> redesigned as a phone-only compare (watch number equal to what the phone would send now keeps the exact kilos), so WatchLog.kt and its Kotlin test leave the boundary and new-watch/old-phone risk is gone; showW/showWU default one decimal (unitText.ts 13, 18) -> default moves to the wNum rule, bodyCheck.ts and the one-rep-max estimate pass one decimal by name (siblings 15, 16); estimated 1-rep max stays one decimal (coachNote.ts 293); trainer screen and WhatsApp new-best use trainerView.ts kgText 158 -> sibling 13 moved there, ProgressView num() left alone (it labels reps and body numbers); guard allowed list written (businessGrowth.ts 485, messageTemplates.ts 420-422, join-online.html 496, home.js 100, dashboard lib/format.ts 29-30, bodyCheck.ts); the comma-region weight test dropped (wNum/trimNum never use the region); lb change rule fixed to 'difference of the two shown numbers' everywhere; Rs -> the rupee sign in every example; 12 amounts and 12 weights listed; Sees / Must NOT see lines added (HQ cost, under one paisa, Plus fallback, plate calculator, estimate, zero changes, one-digit paise, trailing .0, overflow, chat refusing, iPhone Plus); jargon defined; card and note test lists and overlap lists aligned (added R-674/R-698/R-731, R-703, R-701, R-709/R-716). Partly wrong, note still clarified: newcomer 2 and promises 2 said an untouched tick saves '61.23'; the set row saves the box only on a keystroke (SetRow.tsx 272-277, 190-195), the tick saves the stored value; the note now states the box rule and a test. plan.ts already keeps paise (plan.ts 179 rupeesToPaise), so it changes only under Q4 B. Rejected: promises 5 (page chat says 'then pays at the gym' while the join page offers online payment) and its privacy aside are real but not about how a number is written; recorded in the note as a separate card, not fixed here. Owner questions now Q1-Q4. Commit: the 'R-834: G2 fixes' commit on main (hash in the session report)."
     },
     "G3_tests_first": {
       "done": false,
