@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="Arial, sans-serif">
+  <rect width="1200" height="760" fill="#f4f4f4"/>
+  <!-- 1 Poster -->
+  <text x="40" y="36" font-size="18" font-weight="bold">1. Gate poster (new words)</text>
+  <rect x="40" y="50" width="340" height="480" fill="#fff" stroke="#999"/>
+  <circle cx="210" cy="100" r="30" fill="#ddd"/><text x="210" y="105" font-size="12" text-anchor="middle">gym logo</text>
+  <text x="210" y="160" font-size="17" font-weight="bold" text-anchor="middle">Our gym's free workout app,</text>
+  <text x="210" y="182" font-size="17" font-weight="bold" text-anchor="middle">powered by MettleUp</text>
+  <text x="70" y="220" font-size="15">✓ Free: track every workout</text>
+  <text x="70" y="246" font-size="15">✓ Check in with your phone</text>
+  <text x="70" y="272" font-size="15">✓ Send feedback to the gym</text>
+  <rect x="140" y="292" width="140" height="140" fill="#222"/><text x="210" y="368" fill="#fff" font-size="14" text-anchor="middle">QR</text>
+  <text x="210" y="458" font-size="14" text-anchor="middle">Scan with your phone camera</text>
+  <text x="210" y="490" font-size="12" fill="#555" text-anchor="middle">Or type gym code RAMS01 in the MettleUp app</text>
+  <rect x="36" y="200" width="348" height="84" fill="none" stroke="#e33" stroke-width="3" stroke-dasharray="6 4"/>
+  <!-- 2 Connect gym -->
+  <text x="430" y="36" font-size="18" font-weight="bold">2. New, Android only: after the welcome (no gym yet)</text>
+  <rect x="430" y="50" width="300" height="600" rx="24" fill="#fff" stroke="#999"/>
+  <text x="580" y="170" font-size="19" font-weight="bold" text-anchor="middle">Unlock all MettleUp Plus</text>
+  <text x="580" y="196" font-size="19" font-weight="bold" text-anchor="middle">features by connecting</text>
+  <text x="580" y="222" font-size="19" font-weight="bold" text-anchor="middle">your gym membership</text>
+  <rect x="455" y="520" width="250" height="52" rx="10" fill="#d33"/><text x="580" y="552" fill="#fff" font-size="16" font-weight="bold" text-anchor="middle">Scan the QR code at your gym</text>
+  <text x="580" y="596" font-size="14" fill="#333" text-anchor="middle">Type a gym code</text>
+  <text x="580" y="632" font-size="15" fill="#333" text-decoration="underline" text-anchor="middle">Continue without gym membership</text>
+  <rect x="426" y="46" width="308" height="608" rx="26" fill="none" stroke="#e33" stroke-width="3" stroke-dasharray="6 4"/>
+  <!-- 3 Verify -->
+  <text x="780" y="36" font-size="18" font-weight="bold">3. New: after "Join this gym" (not linked yet)</text>
+  <rect x="780" y="50" width="300" height="600" rx="24" fill="#fff" stroke="#999"/>
+  <rect x="800" y="260" width="260" height="250" rx="14" fill="#fafafa" stroke="#bbb"/>
+  <text x="820" y="292" font-size="15" font-weight="bold">Verify your gym membership</text>
+  <text x="820" y="318" font-size="13">Use the phone number you gave</text>
+  <text x="820" y="336" font-size="13">your gym. You verify it with one</text>
+  <text x="820" y="354" font-size="13">WhatsApp message.</text>
+  <rect x="820" y="390" width="220" height="44" rx="10" fill="#25a244"/><text x="930" y="418" fill="#fff" font-size="15" font-weight="bold" text-anchor="middle">Verify with WhatsApp</text>
+  <text x="930" y="470" font-size="14" text-anchor="middle" text-decoration="underline">Later</text>
+  <text x="780" y="690" font-size="12" fill="#555">Already verified on the first screen: no pop-up, linked at once.</text>
+  <text x="780" y="708" font-size="12" fill="#555">Number not on the gym's list: "Your gym does not have this number yet. Ask the front desk to add it, then tap Try again."</text>
+  <text x="430" y="676" font-size="12" fill="#555">Free month: "Keep every MettleUp Plus feature after your free month..."</text>
+  <text x="40" y="740" font-size="12" fill="#e33">Red dashed = what changes.</text>
+</svg>

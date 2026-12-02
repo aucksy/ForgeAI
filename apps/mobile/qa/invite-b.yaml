@@ -1,4 +1,4 @@
-# Part INV, step B: the same link again while in that gym — "already in", nothing to do. Its button
+# Part INV, step B: the same link again while in that gym — "already in", "Check in now" (R-781). Its button
 # opens the gym's tab (R-77: "Open your gym", was "Open the shop").
 appId: com.mettleup.app
 ---
@@ -10,7 +10,9 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: 'You''re already in .*'
-- assertVisible: 'You''re already in ${TGYM}\. Nothing to do\.'
+# R-781: the gate QR also checks in, so this card now says "You're already in <gym>." and offers "Check in now".
+- assertVisible: 'You''re already in ${TGYM}\.'
+- assertVisible: '^Check in now$'
 - takeScreenshot: inv-03-already-in
 - runFlow:
     file: sub-see.yaml

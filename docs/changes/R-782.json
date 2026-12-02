@@ -27,8 +27,15 @@
   "dark": false,
   "file_boundary": [
     "apps/dashboard/src/crm/shop/InviteScreen.tsx",
-    "apps/dashboard/test/",
+    "apps/dashboard/src/crm/shop/checkin.ts",
+    "apps/dashboard/src/ui/screens/OnlineJourney.tsx",
+    "apps/dashboard/src/auth/WhatsAppVerify.tsx",
+    "apps/dashboard/src/lang/hinglish.ts",
     "apps/dashboard/public/join.html",
+    "apps/dashboard/public/join-online.html",
+    "deploy/panel/helpArticles.js",
+    "apps/dashboard/test/",
+    "apps/dashboard/e2e/",
     "apps/mobile/package.json",
     "apps/mobile/src/shop/installReferrer.ts",
     "apps/mobile/src/shop/pendingInvite.ts",
@@ -37,9 +44,13 @@
     "apps/mobile/src/shop/InviteScreen.tsx",
     "apps/mobile/src/shop/findGym.ts",
     "apps/mobile/src/shop/findGymApi.ts",
+    "apps/mobile/src/shop/verifyPrompt.ts",
+    "apps/mobile/src/plan/planWords.ts",
+    "apps/mobile/qa/",
     "apps/mobile/test/",
     "docs/changes/R-782.json",
-    "docs/designs/R-782.md"
+    "docs/designs/R-782.md",
+    "docs/designs/R-782-mock.svg"
   ],
   "gates": {
     "G0_family": {
@@ -48,15 +59,19 @@
     },
     "G1_design": {
       "done": true,
-      "evidence": "docs/designs/R-782.md"
+      "evidence": "docs/designs/R-782.md",
+      "checks": {
+        "moment": "A gym member at the entry gate or reception, phone in hand, sees the QR poster, does not have the app yet, and has under 2 minutes before training.",
+        "picture": "Mock: docs/designs/R-782-mock.svg (poster benefits, connect-gym screen, verify pop-up; red dashes mark changes). Real-screen pictures are G5/G6."
+      }
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "3 fresh reviewers (goldfish-newcomer, goldfish-critic, goldfish-promises), 2 Dec 2026: 26 findings (8, 10, 8), all folded into docs/designs/R-782.md v2 (section 'G2 review'). Main changes: Play buttons go straight to Play (not through /app) so the referrer survives; phone not kept (sign-in promise); 15-min proof reuse; pop-up outside the rebuilt tree; free-month title; iPhone gets no new screens; poster fits 1754 px; wider verify sweep. Owner decision after G2, 2 Dec: \"Say Plus features\"."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Tests written from the note before code: apps/mobile/test/onboarding/r782ConnectGym.test.ts (Plus titles, free-month variant, no 'paid', Android only, verify words) and apps/mobile/test/shop/r782InstallReferrer.test.ts (referrer parse, join.html Play links carry the gym code, no 'gym shop'). They fail now: connectGym.ts and installReferrer.ts do not exist and join.html has no referrer (failing run = first CI after this commit). Pop-up, ask-once and poster-fit tests are added in G4 beside each piece, each seen failing first."
     },
     "G4_build": {
       "done": false,

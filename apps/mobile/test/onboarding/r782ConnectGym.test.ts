@@ -1,0 +1,65 @@
+/**
+ * R-782 (owner, 2 Dec 2026): after the welcome, an Android member with no gym sees one screen that asks them to
+ * connect their gym membership, one button "Scan the QR code at your gym", a small "Type a gym code" link, and a
+ * link at the bottom "Continue without gym membership". A kept gym code (Play install, invite link) skips it.
+ * Owner, 2 Dec: "Say Plus features" - never "paid features". During the free month the title says "Keep";
+ * after it, "Unlock". iPhone never sees this screen (everything is open there; Apple 3.1.1).
+ * WhatsApp words say "verify", never "check" (owner, 2 Dec 2026).
+ */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
+import { CONNECT_GYM, connectGymTitle, showConnectGym } from '@/onboarding/connectGym';
+import { SIGN_IN } from '@/onboarding/phoneSignIn';
+import { FIND_GYM } from '@/shop/findGym';
+
+describe('R-782 connect-gym screen', () => {
+  it('says "MettleUp Plus features", with a free-month variant', () => {
+    expect(connectGymTitle({ inFreeMonth: false })).toBe(
+      'Unlock all MettleUp Plus features by connecting your gym membership',
+    );
+    expect(connectGymTitle({ inFreeMonth: true })).toBe(
+      'Keep every MettleUp Plus feature after your free month by connecting your gym membership',
+    );
+    expect(CONNECT_GYM.scan).toBe('Scan the QR code at your gym');
+    expect(CONNECT_GYM.typeCode).toBe('Type a gym code');
+    expect(CONNECT_GYM.skip).toBe('Continue without gym membership');
+  });
+  it('never says "paid"', () => {
+    const all = [
+      connectGymTitle({ inFreeMonth: false }),
+      connectGymTitle({ inFreeMonth: true }),
+      ...Object.values(CONNECT_GYM).filter((v): v is string => typeof v === 'string'),
+    ].join('
+');
+    expect(all).not.toMatch(/paid/i);
+  });
+  it('shows only on Android, with no gym and no kept gym code', () => {
+    expect(showConnectGym({ platform: 'android', inGym: false, keptCode: null })).toBe(true);
+    expect(showConnectGym({ platform: 'android', inGym: false, keptCode: 'RAMS01' })).toBe(false);
+    expect(showConnectGym({ platform: 'android', inGym: true, keptCode: null })).toBe(false);
+    expect(showConnectGym({ platform: 'ios', inGym: false, keptCode: null })).toBe(false);
+  });
+});
+
+describe('R-782 "verify", never "check", with WhatsApp', () => {
+  const words = (o: Record<string, unknown>): string =>
+    Object.values(o)
+      .map((v) => (typeof v === 'string' ? v : ''))
+      .join('\n');
+  it('the phone sign-in and Find my gym words', () => {
+    for (const w of [words(SIGN_IN as Record<string, unknown>), words(FIND_GYM as Record<string, unknown>)]) {
+      expect(w).not.toMatch(/\bcheck(ed|s)?\b[^.]*WhatsApp|WhatsApp[^.]*\bcheck(ed|s)?\b/i);
+      expect(w).not.toMatch(/number is checked|been checked/i);
+    }
+    expect(SIGN_IN.go).toBe('Verify with WhatsApp');
+    expect(FIND_GYM.go).toBe('Verify with WhatsApp');
+  });
+  it('the waiting screen words', () => {
+    const t = readFileSync(join(__dirname, '../../src/onboarding/waCheckPhase.ts'), 'utf8');
+    const strings = t.match(/'[^'\n]*'|"[^"\n]*"/g) ?? [];
+    for (const s of strings) expect(s).not.toMatch(/\bcheck(ed)?\b.*WhatsApp|WhatsApp.*\bcheck(ed)?\b/i);
+  });
+});
