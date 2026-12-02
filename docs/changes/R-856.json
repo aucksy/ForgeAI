@@ -1,0 +1,167 @@
+{
+  "id": "R-856",
+  "framework": 3,
+  "title": "Every number with the same name (plans ending, active members, came in today, money collected, weekly goal, kg lifted, HQ member and trial counts) is counted one way on every screen, file, summary and HQ",
+  "lane": "full",
+  "family": "C-05 + A-29 (master M10): each screen, file, summary and HQ tile writes its own count for a number that carries the same name elsewhere, so the same words show different numbers. 25 siblings fixed here; 3 findings handed to R-836, R-833 and R-852.",
+  "touches": [
+    "screen",
+    "numbers",
+    "words",
+    "workout_flow"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "check",
+    "why": "Phone rows 17, 19, 20, 21 are shared React Native code with no platform branch (upNextService.ts, upNext.ts, progressTop.ts, WeekCard.tsx, leaderboardSync.ts, leaderboard.ts, kgHero.ts, finish.tsx), so the iPhone gets the same change; raised from the queue's 'shared' to 'check' because row 21 changes what a shared picture shows and row 20 what is uploaded. Row 18 (home-screen widget) is Android only today: docs/ios/PARITY.yaml home-widgets is 'ios: todo'; its count moves into the shared function the future iPhone widget will read.",
+    "parity": "",
+    "real_iphone": [
+      "none: Up next, Progress and the finish share picture all render on the iPhone simulator; nothing needs buzz, sound, push, camera or the store"
+    ]
+  },
+  "findings": [
+    "FIX-QUEUE C-05 (S2, 11 findings): the same number is counted separately on each screen, file and summary.",
+    "FIX-QUEUE A-29 (S3, 10 findings): each report, tile and summary defines its own count.",
+    "FN-A5-phone-tracker-lib-4-02 (S2): the share picture's '+N kg more than previous' line counts body weight, on a picture that says it never shows body weight.",
+    "FN-B-truth-phone-shop-2-a-02 (S3): leaderboard kg includes body weight; trainer kg does not.",
+    "FN-B-truth-phone-native-a-01 (S3) and FN-A5-phone-tracker-lib-3-01 (S3): weekly goal counts days on Up next and the widget, workouts on Progress.",
+    "FN-B-truth-panel-assistant-a-02 (S3), FN-B-truth-panel-logic-2-a-03 (S4), FN-B-truth-panel-pay-machines-a-01 (S3): plans ending window 8 days vs 7, new members and renewals by different rules, All branches vs Today.",
+    "FN-B-truth-panel-logic-1-a-02 (S3): active members on Today vs Your growth.",
+    "FN-B-truth-panel-assistant-a-01 (S3), FN-A5-panel-assistant-1-03 (S3), FN-B-truth-panel-assistant-a-08 (S4): who-came list vs number, by-batch big figure, future range.",
+    "FN-L5-panel-logic-1-02 (S4), FN-A5-panel-logic-1-2-02 (S3), FN-A5-panel-logic-1-2-03 (S3): growth vs Expenses collected, growth Excel renewal rate, 'imported' for entry-machine check-ins.",
+    "FN-B-truth-hq-app-a-01 (S3), FN-B-truth-server-database-1-a-01 (S3), FN-L5-server-database-1-06 (S4), FN-B-truth-server-hq-gate-workers-a-03 (S4): HQ trial-ended tile, register count with archived, cancelled receipts by save time, AI cost by last provider.",
+    "New (this sweep): Today's 'Came in today' counts check-ins while the assistant's counts people and the Hindi label says check-ins (Today.tsx:95, answer.ts:414-416, hinglish.ts:396); branches/logic.ts:265 second 6-day window; 0026:215 and 0031:707 second and third register-count definitions.",
+    "Handed to other cards: FN-L5-panel-logic-1-01 (GST in profit) -> R-836; FN-B-truth-phone-tracker-engine-a-02 and FN-B-truth-phone-lib-core-a-02 (4-week divide, part week) -> R-833; Fees-due half of FN-B-truth-panel-pay-machines-a-01 -> R-852 row 4."
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "waiting_for": "Design only. Owner answers to Q1-Q6 in docs/designs/R-856.md section 6 (weekly goal counts days or workouts; 'plans ending' window 8 or 7 days; active members with day passes and archived; came in today = people or check-ins; leaderboard kg bar-only or labelled; growth money fees-only with a shop line), then a G2 goldfish round (critic, promises). Build after R-852, R-804 and R-792 (shared files).",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-856.json",
+    "docs/designs/R-856.md",
+    "apps/dashboard/src/crm/logic/metrics.ts",
+    "apps/dashboard/src/crm/logic/metrics.registry.test.ts",
+    "apps/dashboard/src/crm/logic/metrics.copies.test.ts",
+    "apps/dashboard/src/crm/assistant/suggestions.ts",
+    "apps/dashboard/src/crm/assistant/answer.ts",
+    "apps/dashboard/src/crm/logic/audience.ts",
+    "apps/dashboard/src/crm/logic/weekSummary.ts",
+    "apps/dashboard/src/crm/logic/homeTiles.ts",
+    "apps/dashboard/src/crm/logic/ownerNumbers.ts",
+    "apps/dashboard/src/crm/logic/businessGrowth.ts",
+    "apps/dashboard/src/crm/logic/expenses.ts",
+    "apps/dashboard/src/crm/logic/claimMatch.ts",
+    "apps/dashboard/src/crm/logic/attendance.ts",
+    "apps/dashboard/src/crm/logic/collections.ts",
+    "apps/dashboard/src/crm/types.ts",
+    "apps/dashboard/src/crm/branches/logic.ts",
+    "apps/dashboard/src/crm/branches/AllBranches.tsx",
+    "apps/dashboard/src/crm/ui/screens/Today.tsx",
+    "apps/dashboard/src/crm/ui/screens/Expenses.tsx",
+    "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx",
+    "apps/dashboard/src/crm/ui/BusinessGrowth.tsx",
+    "apps/dashboard/src/crm/ui/WorkoutCodeCheckSheet.tsx",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/demo/showcase.ts",
+    "apps/mobile/src/tracker/engine/metrics.ts",
+    "apps/mobile/src/tracker/engine/metrics.test.ts",
+    "apps/mobile/src/tracker/services/upNextService.ts",
+    "apps/mobile/src/tracker/lib/upNext.ts",
+    "apps/mobile/src/tracker/phone/widgets.ts",
+    "apps/mobile/src/tracker/engine/progressTop.ts",
+    "apps/mobile/src/components/analytics/WeekCard.tsx",
+    "apps/mobile/src/components/settings/settingsLines.ts",
+    "apps/mobile/src/shop/leaderboard.ts",
+    "apps/mobile/src/shop/leaderboardSync.ts",
+    "apps/mobile/src/shop/trainerShare.ts",
+    "apps/mobile/src/shop/mateProfile.ts",
+    "apps/mobile/src/tracker/services/kgHero.ts",
+    "apps/mobile/src/app/(tabs)/workout.tsx",
+    "apps/hq/public/logic.js",
+    "apps/hq/public/app.js",
+    "supabase/migrations/NNNN_metric_counts.sql (new, number picked at build)",
+    "supabase/tests/NNNN_metric_counts.sql (new)",
+    "deploy/panel/aiMatch.js",
+    "deploy/hq/web.js",
+    "apps/dashboard/public/privacy.html (only if Q5 = B)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "CAUSE: each screen, file, summary and HQ tile writes its own count for a number with the same name elsewhere (FAMILIES.json M10 sub-families C-05 'metric-defined-per-screen' and A-29 'metrics-defined-separately-per-screen'). SEARCH (2 Dec 2026, origin/main 0798e87a4, git show / git grep from D:/Apps/_wt_rv): all 21 findings re-read at HEAD (all present); sweeps per number: ending windows (daysRemaining <= / <= 6 / ENDING_WITHIN_DAYS / endingSoon over apps/dashboard, apps/hq, deploy, supabase/migrations), came in today (visitedOn === today, 'Came in today' over admin, HQ, deploy, phone), active members and archived (admin logic, store.tsx, branches, assistant, HQ, migrations), money collected (shopOrders over admin money logic), weekly goal (weekStartISO, weeklyGoal, doneDates over apps/mobile/src and the wear app: watch has no week goal or kg totals), kg lifted (volumeKg, sharedKg, shareLine, body weight over shop, tracker/share, tracker/services, privacy notice), HQ counts (membersRegister, receiptsCancelledThisMonth at every migration definition), websites and help (apps/dashboard/public: only privacy.html speaks of these numbers). SIBLINGS: 25 rows with file:line in docs/designs/R-856.md section 2 (admin 16, phone 5, HQ/server 4), 3 new beyond the audit. HANDED OUT: GST profit -> R-836; 4-week divide and part week -> R-833; branch Fees due unstarted plans -> R-852. CHECKED, NOT SIBLINGS: Today ending tiles, MemberDetail warn tone, whatsapp.ts 15-day kind, showcase demo, Attendance register count, trainer/mates/report-card bar kg, finish screen's own full-volume card, watch, deploy/gate. iPHONE: phone rows 17, 19, 20, 21 shared code (same on iPhone); row 18 widget Android only, iPhone widget not built (PARITY home-widgets ios todo). GUARD: one metric registry per app (admin logic/metrics.ts, phone tracker/engine/metrics.ts) plus a test that the same example gym or history gives the same figure on every surface with the same name, and a test that fails on a shown metric name outside the registry. OVERLAPS: R-852, R-804, R-792, R-826, R-836, R-833 (same files, different cause; build after R-852, R-804, R-792)."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-856.md (from change-360 DESIGN_TEMPLATE.md): problem in owner, member and HQ words; the 25-sibling family table with file:line; moment; Sees / Must NOT see per role; leader table (Unknown, not guessed); [F] answers M1, M2, M5, M10, M15, M17, M21, M22, M25, M28; six owner questions Q1-Q6 with My view; lens sweep; promises (share sheet line gymBrand.ts:142 broken today, privacy.html 20/95/107/109/210); copies (leaderboard 62 days, widget, summary, Excel, HQ usage rows, receipts); pre-mortem; runs owed; tests; iPhone section; three-slice plan; file boundary.",
+      "checks": {
+        "moment": "Owner or desk at the counter reads a tile, the assistant or the Monday summary for 3-5 s, then calls, messages or tells a member a number; later compares two screens slowly at home. Member glances at the widget or Up next for 2 s, or shares the finish picture within a minute, not reading closely. MettleUp team reads HQ slowly at a desk.",
+        "picture": "No new screen. BEFORE lines quoted per site in docs/designs/R-856.md sections 1-2 (file:line given); AFTER words in section 4; before/after pictures owed at G5 (section 11).",
+        "leader": "docs/designs/R-856.md section 5: weekly goal days vs workouts, share picture volume, leaderboard volume vs Hevy: all Unknown (needs Hevy help page or his screen recording); goal and leaderboard go to him as Q1 and Q5; share picture decided by our own written promise."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "",
+        "platform_sides": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-02",
+      "gate": "G0+G1",
+      "A": 0,
+      "B": 0,
+      "C": 3,
+      "note": "3 findings are a different card's cause: R-836, R-833, R-852"
+    }
+  ],
+  "escapes": []
+}
