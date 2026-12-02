@@ -5,7 +5,7 @@ import { kgToShown, weightUnitOf } from '@/lib/units';
 
 import { fmtDistance, fmtDuration, fmtTotalDistance, weightIsEach, type DistUnit, type LoadMode, type LogType } from '../engine/logTypes';
 import { RECORD_LABEL, sessionUnit } from '../engine/records';
-import { setVolumeKg } from '../engine/volume';
+import { barSetKg } from '../engine/volume';
 import type { SetMeta } from '../db/trackerSets';
 import { formatDuration, workoutName, type SessionSummaryData } from '../services/finishSummary';
 import type { RecordEventRow } from '../services/recordsService';
@@ -77,26 +77,7 @@ export function liftedOnPicture(data: SessionSummaryData): {
   label: 'KG LIFTED' | 'LB LIFTED' | 'REPS' | 'DISTANCE' | 'TIME' | 'EXERCISES';
   value: string;
 } {
-  let kg = 0;
-  let reps = 0;
-  let metres = 0;
-  let seconds = 0;
-  let exercises = 0;
-  for (const g of data.session.exercises) {
-    const kind = data.kinds[g.exercise.id];
-    const logType: LogType = kind?.logType ?? 'weight_reps';
-    const rule = { logType, loadMode: kind?.loadMode ?? ('one' as const), bwShare: 0 };
-    let working = 0;
-    for (const s of g.sets) {
-      if (s.isWarmup) continue;
-      working += 1;
-      kg += setVolumeKg({ weightKg: s.weightKg, reps: s.reps, isWarmup: false, loadMode: data.setMeta[s.id]?.loadMode ?? null }, rule, null);
-      if (logType !== 'time' && logType !== 'distance' && logType !== 'time_distance') reps += Math.max(0, s.reps);
-      metres += Math.max(0, data.setMeta[s.id]?.distanceM ?? 0);
-      seconds += Math.max(0, data.setMeta[s.id]?.durationSec ?? 0);
-    }
-    if (working > 0) exercises += 1;
-  }
+  const { kg, reps, metres, seconds, exercises } = pictureCounts(data);
   // "KG LIFTED" / "LB LIFTED", by the member's choice.
   const lifted = weightUnitOf() === 'lb' ? ('LB LIFTED' as const) : ('KG LIFTED' as const);
   if (kg > 0) return { label: lifted, value: fmtInt(kgToShown(kg)) };
@@ -108,13 +89,71 @@ export function liftedOnPicture(data: SessionSummaryData): {
   return { label: lifted, value: fmtInt(kgToShown(kg)) };
 }
 
+/** What a workout's picture counts from: its sets, how each exercise is logged, and each set's Counting. */
+export interface PictureSource {
+  session: { exercises: readonly { exercise: { id: string }; sets: readonly Set_[] }[] };
+  kinds: Readonly<Record<string, Pick<SessionSummaryData['kinds'][string], 'logType' | 'loadMode'> | undefined>>;
+  setMeta: Readonly<Record<string, Pick<SetMeta, 'loadMode' | 'distanceM' | 'durationSec'> | undefined>>;
+}
+
+/** The picture's raw counts: bar kg (`barSetKg`, never body weight), reps, metres, seconds, exercises. PURE. */
+function pictureCounts(data: PictureSource): { kg: number; reps: number; metres: number; seconds: number; exercises: number } {
+  let kg = 0;
+  let reps = 0;
+  let metres = 0;
+  let seconds = 0;
+  let exercises = 0;
+  for (const g of data.session.exercises) {
+    const kind = data.kinds[g.exercise.id];
+    const logType: LogType = kind?.logType ?? 'weight_reps';
+    const rule = { logType, loadMode: kind?.loadMode ?? ('one' as const) };
+    let working = 0;
+    for (const s of g.sets) {
+      if (s.isWarmup) continue;
+      working += 1;
+      kg += barSetKg({ weightKg: s.weightKg, reps: s.reps, isWarmup: false, loadMode: data.setMeta[s.id]?.loadMode ?? null }, rule);
+      if (logType !== 'time' && logType !== 'distance' && logType !== 'time_distance') reps += Math.max(0, s.reps);
+      metres += Math.max(0, data.setMeta[s.id]?.distanceM ?? 0);
+      seconds += Math.max(0, data.setMeta[s.id]?.durationSec ?? 0);
+    }
+    if (working > 0) exercises += 1;
+  }
+  return { kg, reps, metres, seconds, exercises };
+}
+
+/**
+ * R-858: the picture's own totals, by the same rule as its box (`liftedOnPicture`): a kg box when bar kg
+ * moved, a reps box when only reps did, else another box (distance, time, exercises). The finish card's
+ * "+N" picture line compares these, never full volume, so it can never divide back to body weight. PURE.
+ */
+export interface ShareTotals {
+  box: 'kg' | 'reps' | 'other';
+  /** Bar kg (never body weight). */
+  kg: number;
+  /** Working reps (not timed or distance sets). */
+  reps: number;
+}
+
+export function shareTotalsOf(data: PictureSource): ShareTotals {
+  const { kg, reps } = pictureCounts(data);
+  return { box: kg > 0 ? 'kg' : reps > 0 ? 'reps' : 'other', kg, reps };
+}
+
 /**
  * A record the picture can print. "Best workout" on a pull-up or dip with added weight is a
  * kilo total with body weight in it, so it stays off (it still counts in RECORDS and in
- * "and N more"); every other record names the set itself ("+10 kg", "40 reps"). PURE.
+ * "and N more"); every other record names the set itself ("+10 kg", "40 reps").
+ * R-858 (row 2): a "Best set" on a pull-up or dip with no stored set would print one set's kilo
+ * total with body weight in it, so it stays off too (the share text already drops it). PURE.
  */
-export function recordFitsPicture(r: Pick<RecordEventRow, 'kind' | 'exerciseId' | 'info'>, kinds: SessionSummaryData['kinds']): boolean {
-  return !(r.kind === 'best_session' && sessionUnit(r.info.logType) === 'kg' && (kinds[r.exerciseId]?.bwShare ?? 0) > 0);
+export function recordFitsPicture(
+  r: Pick<RecordEventRow, 'kind' | 'exerciseId' | 'info'> & { set?: RecordEventRow['set'] | null },
+  kinds: SessionSummaryData['kinds'],
+): boolean {
+  const liftsBody = (kinds[r.exerciseId]?.bwShare ?? 0) > 0;
+  if (liftsBody && r.kind === 'best_session' && sessionUnit(r.info.logType) === 'kg') return false;
+  if (liftsBody && r.kind === 'best_set' && !r.set) return false;
+  return true;
 }
 
 export function workoutShareInput(data: SessionSummaryData): WorkoutShareInput {

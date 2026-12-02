@@ -39,7 +39,7 @@ import {
   type LogType,
 } from '../engine/logTypes';
 import { RECORD_LABEL } from '../engine/records';
-import { setVolumeKg } from '../engine/volume';
+import { barSetKg } from '../engine/volume';
 import { shownNotes } from '../lib/workoutText';
 import { supersetLabel } from '../lib/superset';
 import { liftedOnPicture, recordFitsPicture, shareDate } from '../share/workoutInput';
@@ -323,7 +323,7 @@ export function periodText(input: PeriodTextInput): string {
   let metres = 0;
   for (const s of input.sets) {
     const k = kindOf(s.exerciseId);
-    kg += setVolumeKg({ weightKg: s.weightKg, reps: s.reps, isWarmup: false, loadMode: s.loadMode ?? null }, { logType: k.logType, loadMode: k.loadMode, bwShare: 0 }, null);
+    kg += barSetKg({ weightKg: s.weightKg, reps: s.reps, isWarmup: false, loadMode: s.loadMode ?? null }, k);
     metres += Math.max(0, s.distanceM ?? 0);
   }
   const usedKinds = [...new Set(input.sets.map((s) => s.exerciseId))].map(kindOf);

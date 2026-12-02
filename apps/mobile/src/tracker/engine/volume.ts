@@ -50,6 +50,17 @@ export function setVolumeKg(s: VolumeSet, rule: VolumeRule, bodyweightKg: number
   return w * reps * mult;
 }
 
+/**
+ * R-858: bar kg. The ONE rule every number that leaves the phone uses: only the weight on the bar,
+ * dumbbells, machine or belt, times reps (Counting multipliers in, warm-ups out, assistance never
+ * below 0), and NEVER the member's body weight. The share picture's box, the month and year
+ * pictures and the period share text all call this; none builds its own copy. (R-856's metric
+ * registry names it "Kg lifted (bar)".) PURE.
+ */
+export function barSetKg(s: VolumeSet, rule: Pick<VolumeRule, 'logType' | 'loadMode'>): number {
+  return setVolumeKg(s, { logType: rule.logType, loadMode: rule.loadMode, bwShare: 0 }, null);
+}
+
 // ---------------------------------------------------------------- body weight over time
 
 export interface BodyweightPoint {

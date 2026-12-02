@@ -19,7 +19,19 @@ describe('R-147: kgHero', () => {
     expect(h.tone).toBe('up');
     expect(h.line).toBe('+45 kg more than previous');
     expect(h.lastLine).toBe('Previous: 1,880 kg in Push 2 on 13 Oct');
-    expect(h.shareLine).toBe('+45 kg more than previous');
+    // R-858: the picture's line comes only from the picture's own totals (bar kg here, no body-weight moves).
+    expect(h.shareLine).toBeNull();
+    const withPicture = kgHero(
+      { kg: 1925, reps: 45 },
+      { kg: 1880, reps: 44, against: 'Push 2 on 13 Oct' },
+      'metric',
+      false,
+      0,
+      false,
+      { today: { box: 'kg', kg: 1925, reps: 45 }, last: { box: 'kg', kg: 1880, reps: 44 } },
+    )!;
+    expect(withPicture.line).toBe('+45 kg more than previous');
+    expect(withPicture.shareLine).toBe('+45 kg more than previous');
   });
 
   it('lower: a kind line, nothing for the picture', () => {

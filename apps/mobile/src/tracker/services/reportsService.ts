@@ -13,7 +13,7 @@ import { getSessionDetailsBetween } from '../db/sessionDetails';
 import { hasReps } from '../engine/logTypes';
 import { liftsBeatingBest } from '../engine/headline';
 import { buildMonthReport, buildYearReview, type MonthReport, type PictureTotals, type ReportSession, type StrengthPoint, type YearReview } from '../engine/reports';
-import { setVolumeKg } from '../engine/volume';
+import { barSetKg } from '../engine/volume';
 import { monthDays, monthName, monthOf, monthTitle, shiftMonth, yearDays } from '../lib/months';
 import { getRecordEvents, type RecordEventRow } from './recordsService';
 import { applyVolume, getBodyweightTimeline, getMuscleSetsBetween, getVolumeContext, type VolumeContext } from './volumeService';
@@ -22,7 +22,7 @@ import { applyVolume, getBodyweightTimeline, getMuscleSetsBetween, getVolumeCont
  * What the month / year share picture may say was moved (v0.25.1 review): the weight on the
  * bar, dumbbells, machine or belt only — the workout picture's rule (`liftedOnPicture`), so
  * a month of pull-ups never shares a number that divides back to body weight — plus the
- * reps and the distance for a period with no kilos. PURE (exported for tests).
+ * reps and the distance for a period with no kilos. R-858: kilos by the one bar-kg rule (`barSetKg`). PURE (exported for tests).
  */
 export function pictureTotals(details: readonly SessionDetail[], ctx: Pick<VolumeContext, 'exercises' | 'setModes'>, distanceM: number): PictureTotals {
   let kg = 0;
@@ -31,10 +31,10 @@ export function pictureTotals(details: readonly SessionDetail[], ctx: Pick<Volum
     for (const g of d.exercises) {
       const info = ctx.exercises.get(g.exercise.id);
       const logType = info?.logType ?? 'weight_reps';
-      const rule = { logType, loadMode: info?.loadMode ?? ('one' as const), bwShare: 0 };
+      const rule = { logType, loadMode: info?.loadMode ?? ('one' as const) };
       for (const s of g.sets) {
         if (s.isWarmup) continue;
-        kg += setVolumeKg({ weightKg: s.weightKg, reps: s.reps, isWarmup: false, loadMode: ctx.setModes?.get(s.id) ?? null }, rule, null);
+        kg += barSetKg({ weightKg: s.weightKg, reps: s.reps, isWarmup: false, loadMode: ctx.setModes?.get(s.id) ?? null }, rule);
         if (hasReps(logType)) reps += Math.max(0, s.reps);
       }
     }

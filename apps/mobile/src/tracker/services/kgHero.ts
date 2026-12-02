@@ -16,9 +16,16 @@
  *  - UAT A-06 / B-02 (30 Oct 2026): a much shorter workout (under 60 % of last time's reps) is not
  *    compared at all: 2 sets in 4 minutes read "Lighter than last time" against a full workout.
  * Member words: "kg lifted", never "volume", "PR" or "session".
+ *
+ * R-858 (privacy): the card is the member's own and counts full volume (body weight on pull-ups and
+ * dips). The share picture's line is public, so it is worked out ONLY from the picture's own totals
+ * (bar kg or reps, `shareTotalsOf`): 40 -> 41 pull-ups at 78 kg read "+78 kg" on the picture, which is
+ * the member's body weight. It shows only when the card says "up" AND the picture's own box rose.
  */
 import { fmtInt } from '@/lib/format';
 import { kgToShown, weightUnitOf, type UnitSystem } from '@/lib/units';
+
+import type { ShareTotals } from '../share/workoutInput';
 
 export interface HeroTotals {
   /** Kg lifted (the finish screen's one rule, warm-ups out). */
@@ -52,7 +59,10 @@ export interface KgHero {
   line: string;
   /** "Last time: 1,880 kg in Push 1 on 15 Oct"; null with no last time. */
   lastLine: string | null;
-  /** R-147: the share picture's short brag ("+45 kg more than last time"), only when today beat last time. */
+  /**
+   * R-147: the share picture's short brag, only when today beat last time. R-858: counted in the picture's
+   * own box (bar kg or reps, never body weight); null without the picture's totals.
+   */
   shareLine: string | null;
   /** R-726: on a lighter result only, how much lighter (0.15 = 15 %), the smaller of the total and per-set drops. */
   drop?: number;
@@ -75,6 +85,8 @@ export function kgHero(
   noiseKg = 0,
   /** R-673 (7h): every target box of this workout was reached (targetsMet.ts `workoutTargetsMet`). */
   targetsMet = false,
+  /** R-858: the share picture's own totals today and in the compared workout; without them, no picture line. */
+  share?: { today: ShareTotals; last: ShareTotals | null },
 ): KgHero | null {
   const kgMode = today.kg > 0.5;
   if (!kgMode && !(today.reps > 0)) return null;
@@ -100,13 +112,33 @@ export function kgHero(
   const lastLine = `Previous: ${word(then)}${last.against ? ` in ${last.against}` : ''}`;
   if (diff >= 1) {
     const plus = `+${word(diff)} more than previous`;
-    return { ...base, tone: 'up', line: plus, lastLine, shareLine: plus };
+    return { ...base, tone: 'up', line: plus, lastLine, shareLine: pictureLine(share, units, noiseKg) };
   }
   if (diff > -1) return { ...base, tone: 'same', line: 'Same as previous', lastLine, shareLine: null };
   // R-673 (7h): lighter on a day every target was met (a heavier weight, fewer reps) is not a lesser day.
   if (targetsMet && !easyWeek) return { ...base, tone: 'met', line: TARGETS_MET_LINE, lastLine, shareLine: null };
   const kind = easyWeek ? 'Easy week: lighter on purpose.' : kgMode ? 'Lighter than previous. Every workout counts.' : 'Fewer reps than previous. Every workout counts.';
   return { ...base, tone: 'down', line: kind, lastLine, shareLine: null, drop: dropShare(today, last, kgMode) };
+}
+
+/**
+ * R-858: the share picture's "+N more than previous" on a card that says "up". Only when both workouts' picture
+ * boxes are the same (kg or reps) and that box's own number rose by at least one shown unit: bar kg (with the
+ * card's unit-noise rule) or reps. Never full volume, so never a number built from body weight. PURE.
+ */
+function pictureLine(share: { today: ShareTotals; last: ShareTotals | null } | undefined, units: UnitSystem, noiseKg: number): string | null {
+  const t = share?.today;
+  const l = share?.last;
+  if (!t || !l || t.box !== l.box) return null;
+  if (t.box === 'kg') {
+    const diff = noiseKg > 0 && Math.abs(t.kg - l.kg) <= noiseKg ? 0 : Math.round(kgToShown(t.kg, units)) - Math.round(kgToShown(l.kg, units));
+    return diff >= 1 ? `+${fmtInt(diff)} ${weightUnitOf(units)} more than previous` : null;
+  }
+  if (t.box === 'reps') {
+    const diff = Math.round(t.reps) - Math.round(l.reps);
+    return diff >= 1 ? `+${fmtInt(diff)} ${diff === 1 ? 'rep' : 'reps'} more than previous` : null;
+  }
+  return null;
 }
 
 /**

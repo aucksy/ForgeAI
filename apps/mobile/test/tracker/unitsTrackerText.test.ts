@@ -89,7 +89,9 @@ describe('records, share and report lines in pounds and miles', () => {
     const set = (id: string, weightKg: number, reps: number) => ({ id, weightKg, reps, isWarmup: false });
     expect(bestSetText([set('a', lb(225), 5)], w, {})).toBe('225 lb × 5');
     expect(bestSetText([set('a', lb(25), 10)], { ...w, loadMode: 'both' }, {})).toBe('25 lb each × 10');
-    expect(liftedStat({ volumeKg: 1000, workouts: 1 }, undefined)).toEqual(['LB LIFTED', '2,205']);
+    expect(liftedStat({ volumeKg: 0, workouts: 1 }, { kg: 1000, reps: 10, distanceM: 0 })).toEqual(['LB LIFTED', '2,205']);
+    // R-858 (row 3): with no picture totals, the workouts; never the report's full volume.
+    expect(liftedStat({ volumeKg: 1000, workouts: 1 }, undefined)).toEqual(['WORKOUTS', '1']);
   });
 
   it('the year note', () => {

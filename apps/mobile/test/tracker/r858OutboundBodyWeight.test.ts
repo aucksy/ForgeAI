@@ -6,8 +6,7 @@
  * pull-ups and dips: 40 -> 41 pull-ups at 78 kg read "+78 kg" beside "REPS 41". After the fix the picture line
  * counts in the picture's own box (bar kg or reps), and shows only when the finish card's own verdict is "up".
  *
- * Checks marked OPEN describe the fixed behaviour and run as `it.fails` until the build (G4) turns them plain.
- * Run with R858_PLAIN=1 to see each open check fail for its own reason.
+ * Written first (G3) with 16 checks expected to fail; the build (G4) turned every one plain.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -34,9 +33,6 @@ vi.mock('@/store/chatStore', () => ({ useChat: { getState: () => ({ load: async 
 vi.mock('@/cloud/sync', () => ({ maybeSync: async () => undefined }));
 
 afterEach(() => setDisplayUnits('metric'));
-
-/** Open = the fix is not built yet: expected to fail. R858_PLAIN=1 shows the real failures. */
-const open = process.env.R858_PLAIN ? it : it.fails;
 
 // ---------------------------------------------------------------- the new parts the note names (section 14)
 
@@ -208,7 +204,7 @@ const HISTORY: Record<string, { prev: Group[]; today: Group[] }> = {
 describe('R-858 guard: nothing on this card\'s surfaces changes when only body weight changes (60 kg vs 95 kg)', () => {
   for (const [name, h] of Object.entries(HISTORY)) {
     // Bench-only gains already read the same at both weights (bar kg and full volume move together there).
-    (name.startsWith('bench 60') ? it : open)(`${name}: the picture line is the same at 60 kg and 95 kg`, () => {
+    it(`${name}: the picture line is the same at 60 kg and 95 kg`, () => {
       const a = finish(h.prev, h.today, 60);
       const b = finish(h.prev, h.today, 95);
       expect(b.line).toBe(a.line);
@@ -232,13 +228,13 @@ describe('R-858 guard: nothing on this card\'s surfaces changes when only body w
 // ---------------------------------------------------------------- 2. the picture-line rules (section 4 Sees)
 
 describe('R-858: the picture line counts in the picture\'s own box', () => {
-  open('pull-ups only, 40 -> 41 at 78 kg: "+1 rep more than previous", never kg', () => {
+  it('pull-ups only, 40 -> 41 at 78 kg: "+1 rep more than previous", never kg', () => {
     const f = finish(HISTORY['pull-ups only, 40 then 41 reps'].prev, HISTORY['pull-ups only, 40 then 41 reps'].today, 78);
     expect(f.hero?.tone).toBe('up');
     expect(f.line).toBe('+1 rep more than previous');
   });
 
-  open('chest dips only, 35 -> 36: "+1 rep more than previous"', () => {
+  it('chest dips only, 35 -> 36: "+1 rep more than previous"', () => {
     const f = finish(HISTORY['chest dips only, 35 then 36 reps'].prev, HISTORY['chest dips only, 35 then 36 reps'].today, 78);
     expect(f.line).toBe('+1 rep more than previous');
   });
@@ -249,14 +245,14 @@ describe('R-858: the picture line counts in the picture\'s own box', () => {
     expect(finish(h.prev, h.today, 95).line).toBe('+38 kg more than previous');
   });
 
-  open('bench flat, pull-ups +5 (box KG LIFTED, bar kg flat): no line, while the card still says up', () => {
+  it('bench flat, pull-ups +5 (box KG LIFTED, bar kg flat): no line, while the card still says up', () => {
     const h = HISTORY['bench flat, pull-ups 40 then 45'];
     const f = finish(h.prev, h.today, 78);
     expect(f.hero?.tone).toBe('up');
     expect(f.line).toBeNull();
   });
 
-  open('a different box last time (bench last time, pull-ups only today): no line', () => {
+  it('a different box last time (bench last time, pull-ups only today): no line', () => {
     const f = finish([{ move: 'bench', sets: x3(20, 5) }], [{ move: 'pullup', sets: [[0, 20], [0, 20], [0, 20]] }], 78);
     expect(f.line).toBeNull();
   });
@@ -266,7 +262,7 @@ describe('R-858: the picture line counts in the picture\'s own box', () => {
     expect(f.line).toBeNull();
   });
 
-  open('the picture line never says kg next to a REPS box', () => {
+  it('the picture line never says kg next to a REPS box', () => {
     for (const h of Object.values(HISTORY)) {
       const f = finish(h.prev, h.today, 78);
       const box = workoutShareInput(f.today).volumeLabel;
@@ -280,7 +276,7 @@ describe('R-858: the picture line counts in the picture\'s own box', () => {
     expect(completeLine('+1 rep more than previous')).toBe('Workout complete · +1 rep more than previous');
   });
 
-  open('without picture totals kgHero gives no picture line (never a full-volume one)', () => {
+  it('without picture totals kgHero gives no picture line (never a full-volume one)', () => {
     expect(hero({ kg: 3198, reps: 41 }, { kg: 3120, reps: 40, against: null })?.shareLine ?? null).toBeNull();
   });
 });
@@ -295,7 +291,7 @@ describe('R-858: the picture line shows only when the finish card says "up"', ()
     expect(f.line).toBeNull();
   });
 
-  open('bench 60 -> 57.5 kg (bar kg down), pull-ups 40 -> 41 at 78 kg: card "+41 kg" (up), no picture line', () => {
+  it('bench 60 -> 57.5 kg (bar kg down), pull-ups 40 -> 41 at 78 kg: card "+41 kg" (up), no picture line', () => {
     const f = finish(
       [{ move: 'bench', sets: x3(60, 5) }, { move: 'pullup', sets: [[0, 14], [0, 13], [0, 13]] }],
       [{ move: 'bench', sets: x3(57.5, 5) }, { move: 'pullup', sets: [[0, 14], [0, 14], [0, 13]] }],
@@ -321,7 +317,7 @@ describe('R-858: the picture line shows only when the finish card says "up"', ()
 describe('R-858 rows 2 and 3', () => {
   const PULL_KINDS: SessionSummaryData['kinds'] = { pullup: { logType: 'reps', loadMode: 'one', distUnit: 'km', catalogKey: null, bwShare: 1 } };
 
-  open('row 2: a "Best set" record on a pull-up with no stored set stays off the picture', () => {
+  it('row 2: a "Best set" record on a pull-up with no stored set stays off the picture', () => {
     const r = { kind: 'best_set' as const, exerciseId: 'pullup', info: { logType: 'reps' as const, loadMode: 'one' as const, distUnit: 'km' as const }, set: null };
     expect(recordFitsPicture(r, PULL_KINDS)).toBe(false);
   });
@@ -331,14 +327,14 @@ describe('R-858 rows 2 and 3', () => {
     expect(recordFitsPicture(r, PULL_KINDS)).toBe(true);
   });
 
-  open('row 3: a month picture with no picture totals says WORKOUTS, never the full-volume kg', () => {
+  it('row 3: a month picture with no picture totals says WORKOUTS, never the full-volume kg', () => {
     const month = { volumeKg: 3120, workouts: 4 }; // a variable: the build may drop volumeKg from the parameter
     const [label, value] = liftedStat(month, undefined);
     expect(label).toBe('WORKOUTS');
     expect(value).toBe('4');
   });
 
-  open('the one bar-kg function never counts body weight', () => {
+  it('the one bar-kg function never counts body weight', () => {
     expect(barSetKg({ weightKg: 0, reps: 10, isWarmup: false }, { logType: 'reps', loadMode: 'one' })).toBe(0);
     expect(barSetKg({ weightKg: 10, reps: 8, isWarmup: false }, { logType: 'weighted', loadMode: 'one' })).toBe(80);
     expect(barSetKg({ weightKg: -20, reps: 8, isWarmup: false }, { logType: 'assisted', loadMode: 'one' })).toBe(0);
@@ -376,13 +372,13 @@ describe('R-858 source scans', () => {
     (f) => f.startsWith('tracker/share/') || f.startsWith('shop/') || /Share\.share|shareAsync|wa\.me|whatsapp/.test(read(f)),
   );
 
-  open('(a) no outbound file reads full volume, except the allow list', () => {
+  it('(a) no outbound file reads full volume, except the allow list', () => {
     expect(outbound.length).toBeGreaterThan(20);
     const bad = outbound.filter((f) => !(f in FULL_VOLUME_OK) && /\btotalVolumeKg\b|\.volumeKg\b|getSessionTotalsBetween/.test(read(f)));
     expect(bad).toEqual([]);
   });
 
-  open('(b) only volume.ts builds the bar-kg rule (no hand-made bwShare: 0 copies next to setVolumeKg)', () => {
+  it('(b) only volume.ts builds the bar-kg rule (no hand-made bwShare: 0 copies next to setVolumeKg)', () => {
     const OK = new Set(['tracker/engine/volume.ts', 'tracker/services/volumeService.ts']);
     const bad = ALL.filter((f) => !OK.has(f) && !f.startsWith('tracker/catalog/')).filter((f) => {
       const s = read(f);
@@ -391,7 +387,7 @@ describe('R-858 source scans', () => {
     expect(bad).toEqual([]);
   });
 
-  open('(c) coachNote.ts builds the picture\'s totals with the bar-kg rule', () => {
+  it('(c) coachNote.ts builds the picture\'s totals with the bar-kg rule', () => {
     expect(read('tracker/services/coachNote.ts')).toMatch(/shareTotalsOf\(/);
   });
 });

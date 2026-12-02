@@ -56,12 +56,13 @@ export function periodLine(t: Pick<PeriodTotals, 'workouts' | 'days' | 'timed'>)
  * The second box of a month or year picture (v0.25.1 review), by the workout picture's rule:
  * kilos on the bar, dumbbells, machine or belt — never body weight — else the reps (a month
  * of pull-ups), else the distance (a month of runs), else the workouts. Never "KG LIFTED 0".
- * Without the picture's own count (older callers) it keeps the report's volume. PURE.
+ * R-858 (row 3): without the picture's own count it says the workouts, never the report's full volume
+ * (which adds body weight on pull-ups and dips, so a month of them would divide back to it). PURE.
  */
 export function liftedStat(t: Pick<PeriodTotals, 'volumeKg' | 'workouts'>, p: PictureTotals | undefined): [string, string] {
   // "KG LIFTED" / "LB LIFTED", by the member's choice.
   const lifted = `${weightUnitOf().toUpperCase()} LIFTED`;
-  if (!p) return [lifted, bigNumber(kgToShown(t.volumeKg))];
+  if (!p) return ['WORKOUTS', fmtInt(t.workouts)];
   if (p.kg > 0) return [lifted, bigNumber(kgToShown(p.kg))];
   if (p.reps > 0) return ['REPS', bigNumber(p.reps)];
   if (p.distanceM > 0) return ['DISTANCE', fmtTotalDistance(p.distanceM)];

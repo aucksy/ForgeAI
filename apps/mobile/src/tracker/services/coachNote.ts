@@ -38,6 +38,7 @@ import { countingChangedNames, exerciseDeltas, mainCause, type CompareExercise, 
 import { dayTypeLabel } from './finishSummary';
 import { fairCompare, kgHero, workingReps, workingSets, type KgHero } from './kgHero';
 import { offKgGrid, shownTotalNoise } from '../lib/kgTarget';
+import { shareTotalsOf, type PictureSource, type ShareTotals } from '../share/workoutInput';
 import { recordValueText } from './recordText';
 import { getSetModesForSessions, withVolume } from './volumeService';
 import type { SessionSummaryData } from './finishSummary';
@@ -232,6 +233,9 @@ export async function getSessionCoachNote(data: SessionSummaryData, targetsMet =
   // no "Lighter than last time" and so no sleep or protein line under it). Like a first workout
   // after the change: today's total is the number to beat next time.
   let noiseKg = 0;
+  // R-858: the compared workout's share-picture totals (bar kg or reps, never body weight), counted with that
+  // workout's own exercise kinds and Counting. If those cannot be read, today's kinds stand in.
+  let shareLast: ShareTotals | null = cmp ? shareTotalsOf({ session: cmp.detail, kinds: data.kinds, setMeta: {} }) : null;
   if (cmp) {
     try {
       const ids = [...new Set([...data.session.exercises, ...cmp.detail.exercises].map((e) => e.exercise.id))];
@@ -242,6 +246,11 @@ export async function getSessionCoachNote(data: SessionSummaryData, targetsMet =
       const current = new Map<string, string>();
       for (const [id, info] of infos) current.set(id, info.loadMode);
       const changed = countingChangedNames(data.session, cmp.detail, setModes, current);
+      const lastKinds: Record<string, NonNullable<PictureSource['kinds'][string]>> = {};
+      for (const [id, info] of infos) lastKinds[id] = { logType: info.logType, loadMode: info.loadMode };
+      const lastMeta: Record<string, NonNullable<PictureSource['setMeta'][string]>> = {};
+      for (const e of cmp.detail.exercises) for (const s of e.sets) lastMeta[s.id] = { loadMode: setModes.get(s.id) ?? null };
+      shareLast = shareTotalsOf({ session: cmp.detail, kinds: { ...data.kinds, ...lastKinds }, setMeta: lastMeta });
       // T76: weights typed as the other unit showed them (off the kg grid) may differ by a hair.
       const MULT: Record<string, number> = { one: 1, both: 2, side: 2, both_side: 4 };
       for (const d of [data.session, cmp.detail]) {
@@ -271,6 +280,8 @@ export async function getSessionCoachNote(data: SessionSummaryData, targetsMet =
     noiseKg,
     // R-673 (7h): every target box reached at Finish (held by the saved workout's id).
     targetsMet,
+    // R-858: the share picture's line counts the picture's own box (bar kg or reps), never body weight.
+    { today: shareTotalsOf(data), last: cmp ? shareLast : null },
   );
   const againstId = cmp?.detail.id ?? null;
   // R-726 (F287): the weak-day card shows only after a fair comparison (Legs 1 against Leg 2 is not one).
