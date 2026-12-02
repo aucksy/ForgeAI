@@ -53,11 +53,14 @@ export async function keepGymCodeFromPlay(d: ReferrerDeps): Promise<string | nul
   if (d.platform !== 'android' || !d.read) return null;
   try {
     if (await d.getItem(REFERRER_READ_KEY)) return null;
-    await d.setItem(REFERRER_READ_KEY, String(Date.now()));
+    const late = Symbol('late');
     const text = await Promise.race([
       d.read(),
-      new Promise<null>((r) => setTimeout(() => r(null), d.timeoutMs ?? 3000)),
+      new Promise<typeof late>((r) => setTimeout(() => r(late), d.timeoutMs ?? 3000)),
     ]);
+    // R-782 G5: a slow Play (cold phone) is not marked as read, so the next app start tries again.
+    if (text === late) return null;
+    await d.setItem(REFERRER_READ_KEY, String(Date.now()));
     const code = gymCodeFromReferrer(text);
     if (!code || d.waiting()) return null;
     d.keep(code);

@@ -107,6 +107,7 @@ export function GymIconOfferHost() {
   // R-782: the verify-membership pop-up waits while this offer is deciding or up.
   useEffect(() => {
     useVerifyPrompt.getState().hold(Boolean(pending || shown));
+    return () => useVerifyPrompt.getState().hold(false);
   }, [pending, shown]);
 
   // Is the gym's icon on the home screen now? Asked without asking Android again (ask=false).

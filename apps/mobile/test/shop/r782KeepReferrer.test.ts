@@ -58,4 +58,10 @@ describe('R-782 keep the gym code from the Play install', () => {
     expect(await keepGymCodeFromPlay(d)).toBeNull();
     expect(kept).toEqual([]);
   });
+  it('a slow Play answer is not marked as read, so the next start tries again (G5)', async () => {
+    const slow = () => new Promise<string | null>((r) => setTimeout(() => r('gym=RAMS01'), 200));
+    const { d, store } = deps({ read: slow, timeoutMs: 20 });
+    expect(await keepGymCodeFromPlay(d)).toBeNull();
+    expect(store.has(REFERRER_READ_KEY)).toBe(false);
+  });
 });
