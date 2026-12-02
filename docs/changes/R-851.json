@@ -1,0 +1,136 @@
+{
+  "id": "R-851",
+  "framework": 3,
+  "title": "Every \"how you pay\" line (WhatsApp fee reminder, invites, posters, gym page chat, help pages, member Renew and Shop) says what this gym really offers: at the desk, Pay now in the app, online when joining, or UPI only when a UPI ID is saved",
+  "lane": "full",
+  "family": "C-30 + A-59 pay-words-not-from-settings: words about how people pay are fixed text on each screen, message, poster, help page and chat instead of being built from the gym's pay settings (in-app pay switch, join pay switch, saved UPI ID)",
+  "touches": [
+    "screen",
+    "words",
+    "links"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "shared",
+    "why": "Phone lines are in apps/mobile/src/shop (planRequest.ts, gym.ts, ShopParts.tsx, BagScreen.tsx, ShopScreen.tsx, GymHeaderMark.tsx): one React Native code for both phones, no Platform branch at these lines; the rest is admin web, Worker and website.",
+    "parity": "",
+    "real_iphone": [
+      "none: words only, no device behaviour"
+    ]
+  },
+  "findings": [
+    "FIX-QUEUE C-30 (S3, 8 findings): Words about how people pay are fixed text on each screen instead of being read from the gym's one payment setting.",
+    "FIX-QUEUE A-59 (S3, 3 findings): Payment words in messages, invites and posters are fixed text and do not read the gym's online-pay switch or saved UPI ID.",
+    "R-834 side note: gym page chat says \"then pays at the gym\" while the join page offers online pay (pageChat.js 114).",
+    "R-658 side note: help article says members \"pay at the desk, not online\" (helpArticles.js 235)."
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/src/crm/pay/payWays.ts (new)",
+    "apps/dashboard/src/crm/logic/whatsapp.ts",
+    "apps/dashboard/src/crm/logic/planRequests.ts",
+    "apps/dashboard/src/crm/shop/InviteScreen.tsx",
+    "apps/dashboard/src/crm/shop/JoinCode.tsx",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/public/join.html",
+    "apps/dashboard/public/join-online.html",
+    "apps/mobile/src/shop/payWays.ts (new)",
+    "apps/mobile/src/shop/planRequest.ts",
+    "apps/mobile/src/shop/gym.ts (761-762 only)",
+    "apps/mobile/src/shop/ShopParts.tsx",
+    "apps/mobile/src/shop/BagScreen.tsx",
+    "apps/mobile/src/shop/ShopScreen.tsx",
+    "apps/mobile/src/shop/GymHeaderMark.tsx",
+    "deploy/panel/payWays.js (new)",
+    "deploy/panel/pageChat.js",
+    "deploy/panel/helpArticles.js",
+    "deploy/panel/worker.js",
+    "their tests",
+    "docs/changes/R-851.json",
+    "docs/designs/R-851.md"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "SEARCH (2 Dec 2026, main f56c91697 read in D:/Apps/_wt_r731): ripgrep over apps/, deploy/, supabase/, packages/ for 'pay (at|on) the (desk|gym|counter)', 'pays at the', 'not online', 'or on UPI', 'by UPI', 'pay online', 'pay now', 'cash or UPI'; every file in the fix plan's C-30 and A-59 lists read at the hit lines; deploy/panel pageChat, helpArticles, gymPage, worker, joinPay, selfJoin; supabase self-join migrations; hinglish twins. Cards searched for the same cause: R-631-words, R-658, R-669, R-721, R-775, R-815, R-819, R-826, R-830, R-834 and docs/changes/*.json: none owns it.\nSIBLINGS (24 places on 5 surfaces; A = fix here): ADMIN APP (web only, no phone): S1 A whatsapp.ts 159 fee reminder 'pay at the front desk or on UPI' fixed, says UPI with no UPI ID, never says Pay now; S2 A InviteScreen.tsx 240-241 'They pay at the desk'; S3 A InviteScreen.tsx 323 poster step 'Pay at the desk'; S4 A JoinCode.tsx 198; S5 A planRequests.ts 235 renew note; S6 OK invite.ts 99 and oneLink.ts 45 already read joinPay (pattern); S7 OK settingLines.ts 31-32, PaymentsScreen.tsx 169 describe the switches; S8 check CollectOnline, useDeskPay, OnlineJourney, Settings read the switch at the hits, re-read in G3. SERVER AND GYM WEB PAGES: S9 A pageChat.js 114 'then pays at the gym' (R-834 note); S10 A helpArticles.js 24, 235 ('not online', R-658 note), 419, 573, 608; S11 A worker.js 302 preview reads only server JOIN_PAY, not the gym's own switch; S12 A join-online.html meta 7 and 9, join.html 118 fixed 'Pay at the gym desk'; S13 OK gymPage.js 323 reads payOnline; S14 C supabase 0077/0081/0088/0089 'Pays at the desk.' note read only by older admin apps, kept; S15 OK HQ payFeed.js and 0075 alerts after a real online payment. MEMBER PHONE APP: S16 A planRequest.ts 157 and 213-214 renew 'pay at the desk' ignores in-app pay; S17 A gym.ts 761-762 order placed, ShopParts.tsx 16, BagScreen.tsx 114 spoken label, ShopScreen.tsx 275 tagline, GymHeaderMark.tsx; S18 OK gym.ts 552 and memberPay.ts 125-134 already switch (owned by R-669). IPHONE for each phone sibling (S16, S17, S18): same apps/mobile files run on the iPhone, no Platform branch at these lines, so the iPhone shows exactly the Android words before and after; no iPhone-only sibling exists. WEBSITES: S19 ask home/index.html 926, 934 marketing shop demo 'pay at the desk by cash or UPI' (owner Q3); S20 C privacy.html 190 (R-631-words), terms.html 93, delivery.html, billing.ts, payMettleUp.ts are how a gym pays MettleUp, other money flow. WhatsApp texts: S1, S6. Posters: S3. Help pages: S10.\nWORST CASE: a gym with online joining on; chat, help and poster say pay at the desk, so a person who paid online is asked again at the desk and the desk must check the bank (a second receipt is already blocked by R-775/R-830). OVERLAPS: R-669 owns the order status pay line (S18); R-631-words owns the privacy notice; R-794 owns 'I have paid' UPI words; R-834 and R-658 only noted S9/S10 for a later card (this card)."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-851.md from the design template: problem in user words, family (24 places, 15 to fix), moment, switch-state table as the picture, Sees / Must NOT see, owner questions Q1-Q3 with my view, lens sweep, promises (help articles 24/235/419/573/608 do not hold for online-pay gyms), no new data copies, pre-mortem, runs owed, tests, plan and file boundary. Design: one pay-words helper per code base (admin, phone, Worker) fed by the gym's switches and UPI ID; unknown switch falls back to the desk-only line. G2 review owed before any code.",
+      "checks": {
+        "moment": "New person on a phone reading the gym page or invite once (10-30 s); member glancing at the WhatsApp fee reminder; owner at the desk printing a poster or reading help; member between sets tapping Renew (5-10 s).",
+        "picture": "docs/designs/R-851.md section 3: switch-state table (desk only / in-app pay on / join pay on / no UPI ID) for each changed line; no layout change.",
+        "leader": "n/a: does not touch workout_flow"
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "",
+        "platform_sides": "iPhone tag check, redo or iphone-only: the test names that run each touched platform branch as iPhone and as Android"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": "iPhone tag shared, check or iphone-only: the iPhone run id on this card's commit (build, launch check, touched flows)"
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "touches screen and iPhone tag is not none or redo: run id, picture count, devices and looks",
+        "design_match": "screen with an approved board: picture next to the board, light and dark; every difference listed; fixed or approved by name. Else 'n/a: no board'"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "iPhone tag check or iphone-only: the touched flows on the small and big iPhone, normal and largest text: run id and pass count",
+        "iphone_life_events": "iPhone tag check or iphone-only and touches screen: the iPhone life events (QUESTIONS.md L14-L22) on the changed screen: run id"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "sub_families": [
+    "C-30",
+    "A-59"
+  ],
+  "waiting_for": "Design only (G0 and G1 done). Waiting for the owner answers Q1-Q3 in docs/designs/R-851.md section 6, then the G2 goldfish round, then G3 tests written to fail first. Committed as waiting because the commit gate refuses an active Full card with G2 and G3 open.",
+  "gate_log": [
+    {
+      "time": "2026-12-02",
+      "gate": "G0+G1",
+      "A": 15,
+      "B": 0,
+      "C": 2
+    }
+  ]
+}
