@@ -57,7 +57,7 @@ const EXPECTED_AREAS: Record<string, readonly string[]> = {
 };
 
 describe('R-788 a body area finds the exercises that train it', () => {
-  it.fails('back, core, legs, arms, chest and shoulders list the main exercises of that area', () => {
+  it('back, core, legs, arms, chest and shoulders list the main exercises of that area', () => {
     expect(keys('back')).toEqual(expect.arrayContaining(['lat_pulldown', 'pull_up', 'barbell_row', 'seated_cable_row', 'barbell_shrug', 'back_extension']));
     expect(keys('core')).toEqual(expect.arrayContaining(['plank', 'crunch', 'russian_twist', 'hanging_leg_raise']));
     expect(keys('legs')).toEqual(expect.arrayContaining(['leg_press', 'barbell_back_squat', 'standing_calf_raise', 'barbell_hip_thrust']));
@@ -66,7 +66,7 @@ describe('R-788 a body area finds the exercises that train it', () => {
     expect(keys('shoulders')).toEqual(expect.arrayContaining(['overhead_press', 'lateral_raise', 'dumbbell_shoulder_press']));
   });
 
-  it.fails('the Hindi gym words work the same (Roman and Devanagari)', () => {
+  it('the Hindi gym words work the same (Roman and Devanagari)', () => {
     expect(keys('peeth')).toEqual(expect.arrayContaining(['lat_pulldown', 'barbell_row']));
     expect(keys('पीठ')).toEqual(expect.arrayContaining(['lat_pulldown', 'barbell_row']));
     expect(keys('kandhe')).toEqual(expect.arrayContaining(['overhead_press', 'lateral_raise']));
@@ -76,7 +76,7 @@ describe('R-788 a body area finds the exercises that train it', () => {
     expect(keys('baju')).toEqual(expect.arrayContaining(['barbell_curl', 'triceps_pushdown']));
   });
 
-  it.fails('family guard: every area word finds an exercise of every muscle in that area', () => {
+  it('family guard: every area word finds an exercise of every muscle in that area', () => {
     const gaps: string[] = [];
     for (const [muscle, words] of Object.entries(EXPECTED_AREAS)) {
       const has = LIBRARY.some((e) => (e.muscles.primary as string[]).includes(muscle));
@@ -88,7 +88,7 @@ describe('R-788 a body area finds the exercises that train it', () => {
     expect(gaps).toEqual([]);
   });
 
-  it.fails('a search of only area words lists that area first (not "Single-Arm Row" for arms)', () => {
+  it('a search of only area words lists that area first (not "Single-Arm Row" for arms)', () => {
     const inArea = (q: string, muscles: string[]) =>
       search(q)
         .slice(0, 8)
@@ -99,7 +99,7 @@ describe('R-788 a body area finds the exercises that train it', () => {
     expect(inArea('back', ['lats', 'upper_back', 'traps', 'lower_back'])).toBe(true);
   });
 
-  it.fails('the app and the gym panel hold the same area words', async () => {
+  it('the app and the gym panel hold the same area words', async () => {
     const mod = (await import('@/tracker/catalog/muscles')) as unknown as { BODY_AREA?: Record<string, readonly string[]> };
     expect(mod.BODY_AREA).toEqual(EXPECTED_AREAS);
     const panel = readFileSync(resolve(__dirname, '../../../dashboard/src/crm/logic/bodyAreas.ts'), 'utf8');

@@ -85,6 +85,36 @@ export const MUSCLE_LABEL: Record<Muscle, string> = {
   cardio: 'Cardio',
 };
 
+/**
+ * R-788 (OWNER-INBOX F306): the words for the body AREA each muscle is in. New members search
+ * "back", "legs", "core", "arms", not "lats" or "quads" — and Hindi gym words ("peeth", "taang").
+ * The search lists every exercise whose MAIN muscle is in the area typed. The gym panel's
+ * trainer picker holds the same list (apps/dashboard/src/crm/logic/bodyAreas.ts); a test keeps
+ * them the same.
+ */
+export const BODY_AREA: Record<Muscle, readonly string[]> = {
+  chest: ['chest', 'pec', 'chhati', 'chati', 'chhaati', 'छाती'],
+  front_delts: ['shoulder', 'kandha', 'kandhe', 'कंधा', 'कंधे'],
+  side_delts: ['shoulder', 'kandha', 'kandhe', 'कंधा', 'कंधे'],
+  rear_delts: ['shoulder', 'kandha', 'kandhe', 'कंधा', 'कंधे'],
+  lats: ['back', 'peeth', 'pith', 'पीठ'],
+  upper_back: ['back', 'peeth', 'pith', 'पीठ'],
+  traps: ['back', 'peeth', 'pith', 'पीठ'],
+  lower_back: ['back', 'peeth', 'pith', 'पीठ', 'kamar', 'कमर'],
+  biceps: ['arm', 'baju', 'bazu', 'बाजू', 'dole', 'डोले'],
+  triceps: ['arm', 'baju', 'bazu', 'बाजू'],
+  forearms: ['arm', 'baju', 'bazu', 'बाजू'],
+  abs: ['core', 'stomach', 'belly', 'pet', 'पेट'],
+  obliques: ['core', 'stomach', 'belly', 'pet', 'पेट'],
+  glutes: ['leg', 'taang', 'टांग', 'टाँग', 'butt', 'hip'],
+  quads: ['leg', 'taang', 'टांग', 'टाँग', 'thigh', 'jangh', 'जांघ'],
+  hamstrings: ['leg', 'taang', 'टांग', 'टाँग', 'thigh', 'jangh', 'जांघ'],
+  adductors: ['leg', 'taang', 'टांग', 'टाँग', 'thigh', 'jangh', 'जांघ'],
+  abductors: ['leg', 'taang', 'टांग', 'टाँग'],
+  calves: ['leg', 'taang', 'टांग', 'टाँग', 'pindli', 'पिंडली'],
+  cardio: [],
+};
+
 /** The coarse group each finer muscle belongs to (what the frozen column stores). */
 export const COARSE_OF: Record<Muscle, MuscleGroup> = {
   chest: 'chest',

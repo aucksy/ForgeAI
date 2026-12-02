@@ -52,7 +52,7 @@ export function searchVariants(title: string): string[] {
 export function suggestFor(title: string, library: readonly Candidate[], logType?: LogType | null): { id: string; name: string } | null {
   const want = logType ? logKind(logType) : null;
   for (const q of searchVariants(title)) {
-    const hits = filterExercises(library, { query: q, muscle: null, equipment: null });
+    const hits = filterExercises(library, { query: q, muscle: null, equipment: null, bodyAreas: false });
     const top = want ? hits.find((h) => logKind(h.logType) === want) : hits[0];
     if (top && normalize(top.name) !== normalize(title)) return { id: top.id, name: top.name };
   }

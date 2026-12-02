@@ -270,7 +270,7 @@ describe('searchExercises', () => {
   const picker = (q: string) => searchExercises(q, 8);
   const inArea = (q: string, muscles: string[]) => picker(q).length === 8 && picker(q).every((e) => e.primary.some((m) => muscles.includes(m)));
 
-  it.fails('a body area lists the exercises that train it, in the 8 rows the picker shows', () => {
+  it('a body area lists the exercises that train it, in the 8 rows the picker shows', () => {
     expect(picker('back').map((e) => e.key)).toContain('lat_pulldown');
     expect(picker('peeth').map((e) => e.key)).toContain('lat_pulldown');
     expect(inArea('back', ['lats', 'upper_back', 'traps', 'lower_back'])).toBe(true);

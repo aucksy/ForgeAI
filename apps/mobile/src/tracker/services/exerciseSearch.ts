@@ -11,6 +11,10 @@
  *    its Hevy / Strong titles (`linkNames`), read from the bundled library at run time — so
  *    a library fix reaches every phone without rewriting the stored rows (EX-15).
  *  - The muscle and gear an exercise works count as words: "bicep curl" finds the curls.
+ *  - R-788: the body AREA of its main muscles counts too ("back" finds Lat Pulldown, "legs" the
+ *    squats, "core" the planks; Hindi "peeth", "taang", "पीठ"). An area word matches whole or from
+ *    its first 3 letters. A search of ONLY area words lists that area's exercises first. The
+ *    import "Same as?" step and the new-exercise guess switch areas off (`bodyAreas: false`).
  *
  * Ranking (lower is better): 0 the name (or a library title) IS what was typed, or starts with
  * it; 1 a word of the name starts with it; 2 the name contains it; 3 an alias or library title
@@ -24,7 +28,7 @@
 import type { Exercise } from '@/types/models';
 
 import { catalogEntry, catalogEntryByName } from '../catalog/exerciseCatalog';
-import { MUSCLE_LABEL, type Muscle, type MuscleMap } from '../catalog/muscles';
+import { BODY_AREA, MUSCLE_LABEL, MUSCLES, type Muscle, type MuscleMap } from '../catalog/muscles';
 
 export interface SearchableExercise {
   name: string;
@@ -226,6 +230,10 @@ interface Query {
   /** The typed words that say something (stop words dropped unless that leaves none). */
   words: string[];
   compact: string;
+  /** R-788: body-area words may match (off for the import and the new-exercise guess). */
+  areas: boolean;
+  /** R-788: every typed word is a body-area word ("back", "legs", "पीठ"): that area leads. */
+  areaOnly: boolean;
   /** Typo answers already worked out in this search (the same library words repeat a lot). */
   typoMemo: Map<string, boolean>;
   /** Per typed word: does vocabulary word #id match it at all (plain or typo)? -1 not worked out yet. */
@@ -234,13 +242,44 @@ interface Query {
   plainMemo: Map<string, Int8Array>;
 }
 
-function queryOf(text: string): Query {
+function queryOf(text: string, areas = true): Query {
   const f = fold(text);
   const all = tokens(text);
   const st = all.join(' ');
   const qs = all.filter((w) => !STOP.has(w));
   const words = qs.length > 0 ? qs : all;
-  return { f, st, forms: st && st !== f ? [f, st] : [f], words, compact: words.join(''), typoMemo: new Map(), anyMemo: new Map(), plainMemo: new Map() };
+  const areaOnly = areas && words.length > 0 && words.every((w) => areaWordSet().has(w));
+  return { f, st, forms: st && st !== f ? [f, st] : [f], words, compact: words.join(''), areas, areaOnly, typoMemo: new Map(), anyMemo: new Map(), plainMemo: new Map() };
+}
+
+/** Every body-area word (plural-free), built once. */
+let AREA_WORDS: Set<string> | null = null;
+function areaWordSet(): Set<string> {
+  if (!AREA_WORDS) {
+    AREA_WORDS = new Set<string>();
+    for (const m of MUSCLES) for (const w of areaWordsOf(m)) AREA_WORDS.add(w);
+  }
+  return AREA_WORDS;
+}
+
+/** One muscle's body-area words, folded and plural-free (cached with the muscle / gear words). */
+function areaWordsOf(m: Muscle): readonly string[] {
+  return extraWords(`a:${m}`, (BODY_AREA[m] ?? []).join(' '));
+}
+
+/**
+ * One typed word against the body-area words: the whole word, or its first 3+ letters ("bac" →
+ * back; "pe" and "le" add nothing). Typos only in the second pass ("sholders" → shoulder).
+ */
+function areaHit(qy: Query | null, q: string, areas: readonly string[]): Hit | null {
+  let best: Hit | null = null;
+  for (const w of areas) {
+    if (w === q) return 0;
+    if (q.length >= 3 && w.startsWith(q)) best = 1;
+  }
+  if (best != null || !qy) return best;
+  for (const w of areas) if (typoHitMemo(qy, q, w, false)) return 2;
+  return null;
 }
 
 function typoHitMemo(qy: Query, q: string, w: string, joined: boolean): boolean {
@@ -317,6 +356,8 @@ interface Index {
   others: Phrase[];
   /** The muscle and gear words, usable alongside any phrase. */
   extra: string[];
+  /** R-788: the body-area words of the main muscles ("back", "peeth"), usable alongside any phrase. */
+  areas: string[];
   /** Every word of every phrase and the extras, as vocabulary numbers (the typo pre-filter). */
   vocab: Int32Array;
   /** The name for A→Z order, lowercased once. */
@@ -459,6 +500,9 @@ function indexOf(ex: SearchableExercise): Index {
     for (const w of extraWords(`m:${m}`, `${m} ${MUSCLE_LABEL[m] ?? ''}`)) extra.add(w);
   }
   const extraList = [...extra];
+  const areaSet = new Set<string>();
+  for (const m of ex.muscles.primary) for (const w of areaWordsOf(m)) areaSet.add(w);
+  const areaList = [...areaSet];
   let folds = name.folded;
   let text = name.folded === name.stemmed ? name.folded : `${name.folded}\n${name.stemmed}`;
   for (const p of others) {
@@ -472,7 +516,8 @@ function indexOf(ex: SearchableExercise): Index {
     name,
     others,
     extra: extraList,
-    vocab: vocabOf([name, ...others], extraList),
+    areas: areaList,
+    vocab: vocabOf([name, ...others], areaList.length > 0 ? [...extraList, ...areaList] : extraList),
     sortKey: name.folded,
     text,
     compact: folds.replace(/ /g, ''),
@@ -502,16 +547,28 @@ export function clearSearchCaches(): void {
   VOCAB_JOINS.clear();
   VOCAB_TEXT.length = 0;
   VOCAB_JOINED.length = 0;
+  AREA_WORDS = null;
 }
 
 /** Every typed word against one phrase: worst hit, how many used the extras, or null. */
-function phraseFit(qy: Query | null, qs: readonly string[], p: Phrase, extra: readonly string[] | null): { worst: Hit; viaExtra: number } | null {
+function phraseFit(
+  qy: Query | null,
+  qs: readonly string[],
+  p: Phrase,
+  extra: readonly string[] | null,
+  areas: readonly string[] | null = null,
+): { worst: Hit; viaExtra: number } | null {
   let worst: Hit = 0;
   let viaExtra = 0;
   for (const q of qs) {
     let h = wordHit(qy, q, p.words, p.joined);
     if (h == null && extra) {
       h = wordHit(qy, q, extra, []);
+      if (h != null) viaExtra += 1;
+    }
+    // R-788: the body area, last (an area-only hit is never better than a muscle-word one).
+    if (h == null && areas) {
+      h = areaHit(qy, q, areas);
       if (h != null) viaExtra += 1;
     }
     if (h == null) return null;
@@ -525,6 +582,8 @@ interface Score {
   exact: boolean;
   /** Share of the name's words the search covers (closer fit = higher). */
   fit: number;
+  /** R-788: found only through the body-area words (never switches the typo pass off). */
+  area?: boolean;
 }
 
 /** Bands 0–6 (no typos). */
@@ -578,6 +637,15 @@ function bandOf(ex: SearchableExercise, qy: Query): Score | null {
     const nameExtra = phraseFit(null, words, name, idx.extra);
     if (nameExtra) best5 = Math.max(best5, fitOf(qy, name) - nameExtra.viaExtra * 0.2);
     if (best5 >= 0) return { rank: 5, exact: false, fit: best5 };
+    // R-788: the same with the body-area words ("back" → Lat Pulldown).
+    if (qy.areas && idx.areas.length > 0) {
+      let bestA = -1;
+      for (const p of [name, ...idx.others]) {
+        const r = phraseFit(null, words, p, idx.extra, idx.areas);
+        if (r) bestA = Math.max(bestA, fitOf(qy, p) - r.viaExtra * 0.2);
+      }
+      if (bestA >= 0) return { rank: 5, exact: false, fit: bestA, area: true };
+    }
   }
   // Band 6: spaces ignored ("benchpress", "skullcrushers").
   if (qy.compact.length >= 4 && idx.compact.includes(qy.compact)) return { rank: 6, exact: false, fit: fitOf(qy, name) };
@@ -595,17 +663,29 @@ function typoBand(ex: SearchableExercise, qy: Query): Score | null {
     const r = phraseFit(qy, qy.words, p, idx.extra);
     if (r) best7 = Math.max(best7, fitOf(qy, p) - r.viaExtra * 0.2);
   }
-  return best7 >= 0 ? { rank: 7, exact: false, fit: best7 } : null;
+  if (best7 >= 0) return { rank: 7, exact: false, fit: best7 };
+  // R-788: a typo in a body-area word ("sholders").
+  if (!qy.areas || idx.areas.length === 0) return null;
+  let bestA = -1;
+  for (const p of [idx.name, ...idx.others]) {
+    const r = phraseFit(qy, qy.words, p, idx.extra, idx.areas);
+    if (r) bestA = Math.max(bestA, fitOf(qy, p) - r.viaExtra * 0.2);
+  }
+  return bestA >= 0 ? { rank: 7, exact: false, fit: bestA, area: true } : null;
 }
 
 /** Rank 0 (best) … 7, or null when the query doesn't match. */
-export function matchRank(ex: Pick<SearchableExercise, 'name' | 'aliases'> & Partial<SearchableExercise>, query: string): number | null {
+export function matchRank(
+  ex: Pick<SearchableExercise, 'name' | 'aliases'> & Partial<SearchableExercise>,
+  query: string,
+  opts?: { bodyAreas?: boolean },
+): number | null {
   const full: SearchableExercise = {
     equipment: 'other',
     muscles: { primary: [], secondary: [] },
     ...ex,
   } as SearchableExercise;
-  const qy = queryOf(query);
+  const qy = queryOf(query, opts?.bodyAreas !== false);
   return (score(full, qy) ?? typoBand(full, qy))?.rank ?? null;
 }
 
@@ -618,30 +698,47 @@ function byName(a: SearchableExercise, b: SearchableExercise): number {
 
 export function filterExercises<T extends SearchableExercise>(
   all: readonly T[],
-  opts: { query: string; muscle: Muscle | null; equipment: Exercise['equipment'] | null },
+  opts: {
+    query: string;
+    muscle: Muscle | null;
+    equipment: Exercise['equipment'] | null;
+    /** R-788: body-area words ("back", "legs") match; default on. Off for import and guesses. */
+    bodyAreas?: boolean;
+  },
 ): T[] {
-  const qy = queryOf(opts.query);
-  const ranked: { ex: T; s: Score }[] = [];
+  const qy = queryOf(opts.query, opts.bodyAreas !== false);
+  const ranked: { ex: T; s: Score; inArea: boolean }[] = [];
   const missed: T[] = [];
   for (const ex of all) {
     if (opts.muscle && !ex.muscles.primary.includes(opts.muscle)) continue;
     if (opts.equipment && ex.equipment !== opts.equipment) continue;
     const s = score(ex, qy);
     if (s == null) missed.push(ex);
-    else ranked.push({ ex, s });
+    else ranked.push({ ex, s, inArea: false });
   }
-  // Second pass, typos: only when the plain levels found next to nothing.
-  if (ranked.length < TYPO_PASS_BELOW) {
+  // Second pass, typos: only when the plain levels found next to nothing (area-only finds don't count).
+  let plain = 0;
+  for (const r of ranked) if (!r.s.area) plain += 1;
+  if (plain < TYPO_PASS_BELOW) {
     for (const ex of missed) {
       const s = typoBand(ex, qy);
-      if (s) ranked.push({ ex, s });
+      if (s) ranked.push({ ex, s, inArea: false });
+    }
+  }
+  // R-788: a search of only area words ("arms") lists that area first: "Single-Arm Row" (a back
+  // move) after the curls. Inside the area: name matches, then A→Z (no fit tie-break).
+  if (qy.areaOnly) {
+    for (const r of ranked) {
+      const areas = indexOf(r.ex).areas;
+      r.inArea = areas.length > 0 && qy.words.every((q) => areaHit(null, q, areas) != null);
     }
   }
   ranked.sort(
     (a, b) =>
       Number(b.s.exact) - Number(a.s.exact) ||
+      Number(b.inArea) - Number(a.inArea) ||
       a.s.rank - b.s.rank ||
-      (a.s.rank >= 4 ? b.s.fit - a.s.fit : 0) ||
+      (a.s.rank >= 4 && !qy.areaOnly ? b.s.fit - a.s.fit : 0) ||
       byName(a.ex, b.ex),
   );
   return ranked.map((r) => r.ex);

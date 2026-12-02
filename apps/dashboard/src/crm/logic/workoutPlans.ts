@@ -24,6 +24,7 @@
  */
 
 import { catalogExercise, EXERCISE_CATALOG, type CatalogExercise } from './exerciseCatalog';
+import { areaWordHit, areaWordsOf, isAreaOnly } from './bodyAreas';
 import READY_PLAN_FILE from './programTemplates.json';
 import { countOf } from './plural';
 import { cleanVideoUrl, VIDEO_URL_PROBLEM, videoUrlOk } from './trainerVideos';
@@ -496,30 +497,52 @@ function norm(s: string): string {
   return s.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').replace(/\s+/g, ' ').trim();
 }
 
-const SEARCH_INDEX = EXERCISE_CATALOG.map((e) => ({ e, name: norm(e.name), aliases: e.aliases.map(norm) }));
+const SEARCH_INDEX = EXERCISE_CATALOG.map((e) => ({
+  e,
+  name: norm(e.name),
+  aliases: e.aliases.map(norm),
+  all: [e.name, ...e.aliases].map(norm).join(' '),
+  // R-788: the body-area words of its main muscles ("back" for a lat pulldown).
+  areas: areaWordsOf(e.primary),
+}));
 
 /**
  * The library exercises that match what the trainer typed: the name or any other name ("chhati
  * press", "dole", "बैठक"), any case, every word typed found. Best first: a name that starts with it,
  * then an exact other name, then the rest in list order. Nothing typed: the whole list.
+ * R-788: a body-area word ("back", "legs", "peeth") also finds the exercises whose main muscle is in
+ * that area, after every name match. A search of ONLY area words lists that area first, so the 8
+ * picker rows show it (an exact name still leads).
  */
 export function searchExercises(query: string, limit = 12): CatalogExercise[] {
   const q = norm(query);
   if (!q) return EXERCISE_CATALOG.slice(0, limit);
   const words = q.split(' ');
-  const scored: { e: CatalogExercise; score: number; i: number }[] = [];
-  SEARCH_INDEX.forEach(({ e, name, aliases }, i) => {
+  const areaOnly = isAreaOnly(words);
+  const scored: { e: CatalogExercise; score: number; inArea: boolean; i: number }[] = [];
+  SEARCH_INDEX.forEach(({ e, name, aliases, all, areas }, i) => {
     const texts = [name, ...aliases];
-    if (!texts.some((t) => words.every((w) => t.includes(w)))) return;
-    let score = 4;
-    if (name === q) score = 0;
-    else if (aliases.includes(q)) score = 1;
-    else if (name.startsWith(q)) score = 2;
-    else if (aliases.some((a) => a.startsWith(q))) score = 3;
-    scored.push({ e, score, i });
+    let score: number;
+    if (texts.some((t) => words.every((w) => t.includes(w)))) {
+      score = 4;
+      if (name === q) score = 0;
+      else if (aliases.includes(q)) score = 1;
+      else if (name.startsWith(q)) score = 2;
+      else if (aliases.some((a) => a.startsWith(q))) score = 3;
+    } else if (
+      areas.length > 0 &&
+      words.every((w) => all.includes(w) || areaWordHit(w, areas)) &&
+      words.some((w) => !all.includes(w))
+    ) {
+      score = 5;
+    } else return;
+    const inArea = areaOnly && areas.length > 0 && words.every((w) => areaWordHit(w, areas));
+    scored.push({ e, score, inArea, i });
   });
+  // An exact name or other name first, then (area-only searches) that area, then the score.
+  const exact = (s: { score: number }) => (s.score <= 1 ? 1 : 0);
   return scored
-    .sort((a, b) => a.score - b.score || a.i - b.i)
+    .sort((a, b) => exact(b) - exact(a) || Number(b.inArea) - Number(a.inArea) || a.score - b.score || a.i - b.i)
     .slice(0, limit)
     .map((s) => s.e);
 }

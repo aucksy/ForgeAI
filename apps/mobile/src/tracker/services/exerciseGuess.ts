@@ -37,9 +37,9 @@ const LIBRARY = CATALOG.map((e) => ({
 export function guessFromName(name: string): ExerciseGuess {
   const typed = name.trim();
   if (typed.replace(/\s/g, '').length < 3) return { muscle: null, equipment: null, logType: null, from: null };
-  const top = filterExercises(LIBRARY, { query: typed, muscle: null, equipment: null })[0];
+  const top = filterExercises(LIBRARY, { query: typed, muscle: null, equipment: null, bodyAreas: false })[0];
   // A typo-only match (band 7) is too loose to set a muscle from.
-  const rank = top ? matchRank(top, typed) : null;
+  const rank = top ? matchRank(top, typed, { bodyAreas: false }) : null;
   const words = classifyEquipment(typed);
   if (top && rank != null && rank <= 6) {
     return {
@@ -52,7 +52,7 @@ export function guessFromName(name: string): ExerciseGuess {
   }
   // One word of the name that IS a library exercise ("Wall Plank Hold" → Plank).
   for (const w of typed.split(/[\s()/-]+/).filter((x) => x.length >= 4)) {
-    const one = filterExercises(LIBRARY, { query: w, muscle: null, equipment: null })[0];
+    const one = filterExercises(LIBRARY, { query: w, muscle: null, equipment: null, bodyAreas: false })[0];
     if (one && one.name.toLowerCase() === w.toLowerCase()) {
       return { muscle: one.muscles.primary[0] ?? null, equipment: words !== 'other' ? words : one.equipment, logType: one.type, from: one.name };
     }
