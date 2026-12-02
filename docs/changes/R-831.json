@@ -32,7 +32,7 @@
  ],
  "approved_by": "",
  "status": "waiting",
- "waiting_for": "Owner answers Q1-Q4 in docs/designs/R-831.md section 6: yes to take the test message back now (live data); preview link vs test-gym audience vs HQ look-alike; stop-with-tick vs warn for test words; sample shop products (S5) here or on their own card.",
+ "waiting_for": "Owner answers Q1-Q7 in docs/designs/R-831.md section 6: Q1 take the test message back now (live data, cannot be put back); Q2 preview link vs test-gyms-only; Q3 stop-with-tick vs warn; Q4 URGENT sample shop products (S5) own card now vs fold in; Q5 true preview words vs HQ sign-in for a truly private preview; Q6 true 'within 15 minutes' words vs the bell asking every minute; Q7 preview in the demo gym vs his own real gym login.",
  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
  "also_sessions": [],
  "project_path": "",
@@ -49,6 +49,7 @@
   "deploy/panel/hqNews.test.mjs",
   "apps/dashboard/src/crm/logic/hqNews.ts",
   "apps/dashboard/src/crm/ui/WhatsNew.tsx",
+  "apps/dashboard/src/crm/lang/hinglish.ts",
   "apps/dashboard/test/crm/hqNews.test.ts",
   "apps/dashboard/e2e/bell-inbox-uat.spec.mjs",
   "scripts/ci/live_words_check.mjs (new)",
@@ -56,8 +57,10 @@
  ],
  "live_changes_need_yes": [
   "Take back hq_messages id 2 on HQ > Messages (Q1)",
-  "Apply D1 forgeai-web update 0018_hq_message_preview.sql",
-  "Deploy the HQ and panel Workers"
+  "Read-only checks in docs/designs/R-831.md section 2 (D1 list, hq_audit, saved Pay MettleUp details, sample shop products)",
+  "Deploy the panel (bell) Worker first",
+  "Then apply D1 forgeai-web update 0018_hq_message_preview.sql",
+  "Then deploy the HQ Worker and page"
  ],
  "gate_log": [
   {
@@ -75,6 +78,14 @@
    "B": 0,
    "C": 0,
    "note": "design note written; 4 owner questions"
+  },
+  {
+   "gate": "G2",
+   "at": "2026-12-02",
+   "A": 0,
+   "B": 0,
+   "C": 0,
+   "note": "three fresh reviewers (newcomer 15, critic 14, promises 11 points); note fixed; owner questions now Q1-Q7; G2 not marked done until the owner answers"
   }
  ],
  "gates": {
@@ -93,7 +104,7 @@
   },
   "G2_goldfish": {
    "done": false,
-   "evidence": ""
+   "evidence": "G2 round 1, 2 Dec 2026: newcomer (15 points), critic (14), promises (11); 40 points, checked against code in _wt_r731/_wt_rv. FIXED in docs/designs/R-831.md (38): deploy order leaked previews to every gym (old bell query deploy/panel/hqNews.js:35 reads every not-taken-back row) -> previews now in their own table hq_message_previews that today's bell never reads, and the order is written: bell server, then D1, then HQ (sec 6 C19, plan 10); fallback on any error -> only 'no such column' falls back, any other error answers no HQ messages with an error mark (fails closed); HQ server before D1 / log before save (api.js:444-445) -> order plus log after save; tick not saved -> hq_messages.marked_real, bell answer carries real:true, watch skips ticked; watch blind to bot page or DB error (hqNews.js:31,40-43) -> error mark, watch red on unreadable list; saved Pay MettleUp details never checked (api.js:528-538) -> one-time read-only SQL on platform_payment_details (sec 2), warning when HQ opens the card, field-named stop words; S5 sample shop products -> Q4 marked URGENT, own question; 'Preview: only you see this' false (link holder signed in sees draft 24 h) -> Q5 with true words; 'within a minute' false (HQ_POLL_MS 15 min, hqNews.ts:26; app.js:1087) -> Q6 with true words, sec 8 no longer says 'still true'; demo gym gets no bell (WhatsNew.tsx:103,470) and a real gym look breaks privacy.body.html:153 -> Q7 (demo gym shows preview row only); Q1 'can be put back' false (no route clears removed_at) -> corrected; tick flow (send again, same confirm, cleared on edit, preview skips word stop); preview screen (Open it, Copy link, end time, Previews list, newest preview ends older); HQ list newest 100 (web.js:430-432) crowded by previews -> own table and route, previews over 7 days deleted; preview never counted in From MettleUp, never pushes a real message out of the newest 10, never passed to markHqSeen (hqNews.ts:71-79); ?hqPreview= left in the address -> read once, kept in tab sessionStorage, removed from address; signed out shows no draft and preview shows after sign-in (no SignInForms change needed); word list adds tst, टेस्ट, check check, hi/hello/abc/check as whole title or message, same rule for send and watch; watch email goes to the account that last changed the schedule line, G7 checks it is his; GitHub schedule can run late -> 'about every 6 hours'; R-811 overlap on hqNews.ts and WhatsNew.tsx -> clash rows added to sec 14 here and to R-811.md sec 14; new Must NOT see lines (deploy order, counts, draft plus sent copy, key in address, red email on ticked message, false 'sent' log); line numbers fixed (checkMessage 405-428, fetchHqNews 82-95, bell shows newest 10); checked-clear count 6 -> 7; new-word count corrected to nine; Hinglish for admin-app lines (hinglish.ts added to boundary); jargon: plain glossary line added at the top. REJECTED (2): promises 9, 'apps/dashboard/public does not exist': it exists on origin/main (about.html, privacy.html, terms.html and more; written from docs/legal), missing only from the sparse checkout; docs/legal now also cited. Promises 8, terms/data-agreement 'we tell you in the admin app' may run through the bell: those are per-gym notices and the HQ bell is the same for every gym, and this card never removes or blocks a real message, so they are untouched (sec 8). Not done: G2 stays open until the owner answers Q1-Q7."
   },
   "G3_tests_first": {
    "done": false,
