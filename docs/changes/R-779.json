@@ -60,11 +60,11 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": ""
+      "evidence": "Code review (code-review skill, high, 2 Dec 2026) on the R-779..R-781 diff: R-779 findings: 'Joined {when}' crashed-or-blank when joinedAt is missing -> fixed in 808b71791 (guard + test in appPresence.test.ts); archived match hides the person -> no change (rosterIdFor already prefers active). Screen feel review (fresh-eyes-screens) NOT yet run: weekly usage at 96%, so no new helpers until the reset (2 Dec 16:30 IST)."
     },
     "G6_proven": {
       "done": false,
-      "evidence": ""
+      "evidence": "Phone UAT, CI run 46806211627, artifact dashboard-uat-pictures 15569494069, spec e2e/app-only-members-uat.spec.mjs: r779-phone-members-all (Neha + Vikram on top, tagged 'Only in the app', count stays '2 members', App line 'In the app · seen yesterday' / 'Not in the app'); r779-phone-add-form-filled (tap Neha -> Add member, Full name 'Neha Sharma', mobile 9829033333); r779-phone-vikram-joined-in-app (tap Vikram -> 'Joined in the app' tab, his row marked). Read by eye 2 Dec 2026: all correct. Computer picture (r779-computer-members-all) waits on CI 46815827588 (hasTouch fix 7fc85872b)."
     },
     "G7_delivered": {
       "done": false,
