@@ -1,0 +1,124 @@
+{
+  "id": "R-843",
+  "framework": 3,
+  "title": "Disconnecting the shop closes the gym for members on MettleUp's server, not only in this browser",
+  "lane": "full",
+  "family": "The admin app forgets a member-app gym only in its own browser (the only key), so the gym, its code and its shop stay open on the server with nobody left to run them; the server has no 'closed' state an owner can set",
+  "touches": [
+    "screen",
+    "words",
+    "links"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "check",
+    "why": "The member-side words live in shared React Native code (apps/mobile/src/shop/gym.ts, checkIn.ts), so the iPhone gets the same change; raised from shared to check because it touches join codes and join links.",
+    "parity": "",
+    "real_iphone": [
+      "none: every step (closed shop, refused order, refused check-in, typing a closed gym's code) runs on the iPhone simulator; nothing needs buzz, sound, push, camera or the store"
+    ]
+  },
+  "findings": [
+    "FIX-QUEUE C-14 (S2): Disconnecting the shop does not close it on the server.",
+    "Audit FN-L14-panel-shop-01 (docs/system-map/AUDIT-REPORT.md 'After a gym disconnects its shop, members can still place orders'): proof by code read; not yet driven."
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "waiting_for": "Design only. Owner answers to the questions below, a G2 goldfish round, and his yes before the migration is applied live.",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-843.json",
+    "docs/designs/R-843.md",
+    "supabase/migrations/0126_close_gym_on_disconnect.sql",
+    "supabase/tests/0126_close_gym_on_disconnect.sql",
+    "apps/dashboard/src/crm/shop/api.ts",
+    "apps/dashboard/src/crm/shop/ShopProvider.tsx",
+    "apps/dashboard/src/crm/ui/screens/Settings.tsx",
+    "apps/dashboard/test/crm/shop/r843CloseOnDisconnect.test.ts",
+    "apps/mobile/src/shop/gym.ts",
+    "apps/mobile/src/shop/checkIn.ts",
+    "apps/mobile/test/shop/r843GymClosedWords.test.ts",
+    "apps/hq/public/logic.js",
+    "apps/hq/public/app.js",
+    "apps/hq/test/logic.test.mjs",
+    "deploy/panel/pay.test.mjs"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "CAUSE: ShopProvider.tsx disconnectShop (origin/main) only calls clearCloudGym(), setCloud(null), resetOrders(); no server call. The browser held the ONLY owner key (cloudGym.ts: no accounts for a browser-only gym). gyms.status is trial|active|suspended and only HQ may change it (0027_hq_actions.sql _gym_row_not_suspended raises HQ_ONLY), so an owner cannot close a gym at all.\nSIBLINGS, SAME CAUSE:\n1. Admin Settings 'Disconnect the shop' (browser-only real gym; shown only when !online && canErase && cloud && !cloud.demo): the reported bug.\n2. Admin Settings 'Start over with a new demo gym' (ShopProvider startOver): forgets the demo key, the demo gym and its code stay open on the server.\n3. Server member functions with no 'closed' guard: member_place_order (shop_orders trigger only checks suspended), deploy/panel/pay.js shopRequest (pays an open order), join_gym_by_code, member_join, member_find_gyms (0068 lists every gym not suspended), member_check_in, member_messages, member_offers; plus the gym web page and online self-join in deploy/panel (gymPage, selfJoin) to confirm in the build.\n4. Member phone app (shared, Android and iPhone): apps/mobile/src/shop/gym.ts and checkIn.ts know SUSPENDED (paused words) and GONE (product/order), nothing for a closed gym.\n5. HQ (apps/hq/public/logic.js, app.js, deploy/hq/api.js) maps gym status; a new 'closed' must show as closed.\nCHECKED, NOT THE SAME CAUSE: Erase and start fresh / Load demo gym with a cloud gym on (key kept, shop still managed); AuthProvider signOut (online gym, server ends the session only); AuthProvider lost and ShopProvider keyLost (server already refused the key); GoOnlineCard (the member-app gym becomes the online gym, same key); PaymentsScreen Disconnect (pay.js disconnect already switches the connection off server-side). Browser data cleared by the person: same loss of key with no app action, a different cause (needs accounts), noted as C for the queue.\nHOW SEARCHED (origin/main, 2 Dec 2026): git grep -i disconnect in apps/dashboard/src, deploy, supabase/functions; git grep clearCloudGym|readCloudGym|writeCloudGym in apps/dashboard/src (each caller read); the owner RPC list in apps/dashboard/src/crm/shop/api.ts; every create or replace function public.member_*|join_* in supabase/migrations (76 names); 'SUSPENDED'|'GONE' in apps/mobile/src; 'suspended' in apps/hq and deploy/hq; existing cards: git grep C-14 and shop disconnect / close shop wording in docs/changes and docs/designs (none; R-794's 'closed' lines are about pay requests).\nGUARD FOR THE FAMILY: one server function owner_close_gym(p_key) that every 'stop this gym' button calls before it forgets a key; a server test that a closed gym refuses order, join, check-in, find and pay; a dashboard source guard that fails when ShopProvider calls clearCloudGym() without a preceding close (key-lost path named as the one exception)."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-843.md (from change-360 DESIGN_TEMPLATE.md): problem, family, moment, Sees / Must NOT see per role (owner, member, new person), [F] questions, lens sweep, promises, copies of data, pre-mortem, runs owed, tests, iPhone, plan and file boundary. Plan in short: migration adds status 'closed' and owner_close_gym (owner key; refused for an online gym with staff; cancels open orders; ends the key; idempotent); member functions raise CLOSED; panel closes first and forgets the key only on success (offline keeps the key and says the shop is still open); new sheet and toast words; mobile CLOSED words; HQ shows closed. Review of this plan (G2) is owed before any code.",
+      "checks": {
+        "moment": "Owner at the desk or at home deciding to stop the member app, reads the Disconnect sheet once for a few seconds; member opens the gym page or shop in the app, one glance.",
+        "picture": "Today's sheet: apps/dashboard/src/crm/ui/screens/Settings.tsx (confirming === 'disconnect'), words quoted in docs/designs/R-843.md section 1; mock words in section 4. AFTER pictures are G5.",
+        "leader": "n/a: touches has no workout_flow (Hevy has no gym shop)."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "n/a: touches has no numbers",
+        "item_kinds": "n/a: touches has no watch",
+        "platform_sides": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": "n/a: no board"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "n/a: touches has no watch",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "owner_question": "Q1 What should Disconnect close for members? A: the whole gym in the MettleUp app (no orders, no new joins, no check-ins; members see 'This gym has stopped using the MettleUp app'). B: only the shop (no orders); joins and check-ins keep working. My view: A. After Disconnect nobody can see joiners or check-ins either, so keeping them open only collects activity nobody reads.\nQ2 Shop orders already placed and not yet handed over? A: cancel them all on Disconnect and tell each member; any order already paid online is listed to MettleUp HQ for a refund. B: leave them as they are. My view: A. Nobody can hand them over any more, and a paid order with no refund path is the money harm the audit found.\nQ3 Can a Disconnect be undone? A: no; the sheet says so, and turning the member app on again gives a new gym code (as today). B: keep the old key for 7 days with a 'Reconnect' button. My view: A. It is how the button already behaves, it is simpler, and HQ can still re-open a gym by hand if an owner calls.",
+  "gate_log": [
+    {
+      "at": "2026-12-02",
+      "gate": "G0+G1 design",
+      "A": 0,
+      "B": 0,
+      "C": 1
+    }
+  ],
+  "escapes": []
+}
