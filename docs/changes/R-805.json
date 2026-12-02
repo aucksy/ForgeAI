@@ -1,0 +1,69 @@
+{
+  "id": "R-805",
+  "framework": 3,
+  "title": "A gym's workout plans shared outside the gym follow one rule the owner picks (recommended: sharing stays, the shared copy names the gym)",
+  "lane": "full",
+  "family": "A-71: a folder the gym sent is shared exactly like the member's own folder: the share buttons never ask where the plan came from, and the shared copy says nothing about the gym",
+  "sub_families": ["A-71"],
+  "touches": [
+    "screen",
+    "words",
+    "links"
+  ],
+  "iphone": {
+    "machine_tag": "check",
+    "tag": "check",
+    "why": "Shared TypeScript, but it changes what the system share sheet sends (FIX-QUEUE rank 44: 'may differ on iPhone: share').",
+    "parity": "",
+    "real_iphone": [
+      "Share a gym folder as text to WhatsApp and as a file to Files on a real iPhone, then import the file with 'Import a routine file' and read the folder's lines (2 minutes)."
+    ]
+  },
+  "findings": [
+    "FN-L19-phone-tracker-components-2-01"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/tracker/plans/routineFile.ts (option A)",
+    "apps/mobile/src/tracker/services/plansService.ts (option A)",
+    "apps/mobile/src/tracker/services/routineShare.ts (option A)",
+    "apps/mobile/src/tracker/components/ShareRoutineSheet.tsx",
+    "apps/mobile/src/tracker/lib/workoutTab.ts (option B)",
+    "apps/mobile/src/tracker/db/folderRepo.ts (option A: the credit key on the folder settings type only)",
+    "apps/mobile/src/tracker/components/WorkoutRoutines.tsx (SHARED with R-721, R-800, R-803: agree order before editing)",
+    "apps/mobile/src/app/routines/[id].tsx (SHARED with R-637, R-700, R-721, R-791, R-804: agree order before editing)",
+    "apps/mobile/test/** (new tests)",
+    "apps/mobile/qa/gym-plan-share.yaml (new Maestro flow)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Searched origin/main 752ef5813: FAMILIES.json A-71 (1 member, no sub_families field, so no part is owned by another card); findings.jsonl FN-L19-phone-tracker-components-2-01; git grep over apps/mobile/src for share, Share.share, shareAsync, ShareRoutineSheet, routineFileOf, fromGym, isGymFolder, duplicateRoutine, moveTargets; docs/changes grep for ShareRoutineSheet, routineShare, A-71 (no card). 13-row sibling table in docs/designs/R-805.md section 2: S1 Share folder (workoutTab.ts:187, WorkoutRoutines.tsx:412-413), S2 Share routine on the Workout tab (workoutTab.ts:205, WorkoutRoutines.tsx:452-453), S3 Share routine on the routine page (routines/[id].tsx:787, :843), S4 shared text has no gym (routineFile.ts:183-193), S5 shared file has no gym (routineFile.ts:73-75, plansService.ts:105-131), S6 Workouts of the day (gymWodSync.ts:91-100), S7 'No longer sent' gym folders (gymPlansSync.ts:53), S8 member copies by Duplicate or Move (routines/[id].tsx:364-376, :436-444). Already safe, checked: S9 server hands plans only to checked members (supabase/migrations/0024_workout_plans.sql:14-17, :170; 0051), S10 dashboard has no share (WorkoutPlans.tsx), S11 public gym page has no plan text (public/gym-page/page.js), S12 backup is not a share path (backupRestore.ts:136,162-164, C), S13 the member's own workout share is their record. iPhone twin: the same rows on iPhone open Apple's share sheet; same text and file. Family guard: one test fails when any routine share caller does not pass the folder's gym to the rule."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-805.md written 2 Dec 2026: section 0 moment and text mock (today's folder menu, shared text and file; after for options A and B), sibling table, Sees / Must NOT see for both options, leader n/a, [F] answers (money: R-721 Basic limit guarded by a separate credit key; old app versions read the file), promises (O-28 / F275), copies of data, pre-mortem, runs owed, tests T1-T6, iPhone section (tag check), 6 owner questions with My view, plan for A and B, file boundary.",
+      "checks": {
+        "moment": "A gym member after a session, not rushed, one hand: a friend asks what plan they are on; they tap the three dots on the gym's folder or open a routine, tap Share, glance at the share menu for 2-5 seconds and pick WhatsApp. Second person: the gym owner or trainer, who never sees the share.",
+        "picture": "docs/designs/R-805.md section 0: text mock of today's gym-folder menu with Share folder marked, today's shared text and file, and the after state for option A (gym line on the copy) and option B (share rows gone on gym folders). No screenshot: design-only card and nothing runs on this laptop; the real before and after pictures belong to G5.",
+        "leader": "n/a: does not touch workout_flow. Own routines keep Hevy's share rows exactly; gym-sent plans have no twin in Hevy's free app."
+      }
+    },
+    "G2_goldfish": {"done": false, "evidence": ""},
+    "G3_tests_first": {"done": false, "evidence": ""},
+    "G4_build": {"done": false, "evidence": ""},
+    "G5_review": {"done": false, "evidence": ""},
+    "G6_proven": {"done": false, "evidence": ""},
+    "G7_delivered": {"done": false, "evidence": ""}
+  },
+  "gate_log": [
+    {"time": "2026-12-02", "gate": "G0", "A": 0, "B": 8, "C": 1, "note": "8 siblings in (S1-S8, all owner-rule, none hurts a member today), 5 already safe (S9-S13), C: backup file is a different cause"},
+    {"time": "2026-12-02", "gate": "G1", "A": 0, "B": 0, "C": 0}
+  ],
+  "escapes": [],
+  "waiting_for": "Owner answers before any code: Q1 rule for gym plans: A share and name the gym / B no share from the app / C each gym decides (my view: A); Q2 does the gym name on a share break O-28 (my view: no, the rule protects the join code); Q3 if B, may a member share their own copy (my view: yes); Q4 workout of the day and 'No longer sent' folders follow the same rule (my view: yes); Q5 option C only when a gym asks (my view: yes, wait); Q6 trainer's name on the credit (my view: no, gym name only). Then G2 goldfish-critic and goldfish-promises, then G3 tests first. WorkoutRoutines.tsx and routines/[id].tsx are shared with other waiting and active cards."
+}
