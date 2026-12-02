@@ -1,0 +1,119 @@
+{
+  "id": "R-827",
+  "framework": 3,
+  "title": "The assistant's add-member and renew cards re-price the joining fee, plan price and start date whenever the plan or start date is changed on the card, and show the fee and what is still to pay",
+  "lane": "full",
+  "family": "D-25: the assistant's add-member and renew cards work out price, joining fee and start once, when the assistant fills the card; the card's Plan and Starts on boxes then change one field and leave the rest stale",
+  "sub_families": [
+    "D-25"
+  ],
+  "touches": [
+    "screen",
+    "numbers",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "shared",
+    "why": "Admin panel web code only (apps/dashboard); the same page opens in an iPhone browser; no iPhone app code, no Platform branch.",
+    "parity": "",
+    "real_iphone": [
+      "none: web page with no device behaviour (no sound, buzz, permission or background work)"
+    ]
+  },
+  "findings": [
+    "FN-B-run-panel-assistant-b-02"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/src/crm/assistant/plan.ts",
+    "apps/dashboard/src/crm/assistant/ui/Cards.tsx (pickPlan, Starts on box, changeRows money rows only)",
+    "apps/dashboard/src/crm/logic/selling.ts (read only unless a helper export is needed)",
+    "apps/dashboard/src/crm/lang/hinglish.ts (the new labels only)",
+    "apps/dashboard/src/crm/logic/whatsNew.ts (one ADMIN_NEWS entry)",
+    "apps/dashboard/test/crm/assistant/draftPrice.test.ts",
+    "apps/dashboard/test/crm/assistant/planExecute.test.ts (only if a draft shape changes)",
+    "apps/dashboard/e2e/assistant-uat.spec.mjs",
+    "docs/designs/R-827.md",
+    "docs/changes/R-827.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Searched 2 Dec 2026 on origin/main 846fe2679: FAMILIES.json and FIX-PLAN.json rows for D-25 (1 member, FN-B-run-panel-assistant-b-02, S2, read in findings.jsonl); read assistant/plan.ts (add_member and renew draft builders, checkDraft), assistant/ui/Cards.tsx (changeRows, EditFields pickPlan), logic/selling.ts (saleDefaults, hasPaidJoiningFee, validateSale); git grep joiningFeeP, saleDefaults, listJoiningFeeP, priceP over apps/dashboard/src, apps/mobile, packages (mobile and packages: no hits); read every sell or quote path (SellMembershipSheet.tsx, planRequests.ts, join-online.html, joinPay.ts, gympage/preview.ts) and supabase migration 0019 crm_push staff checks. 8 in-scope siblings S1-S8 in docs/designs/R-827.md section 2: S1 add card plan switch keeps fee (Cards.tsx 1020-1023), S2 no plan then plan keeps fee 0 (plan.ts 376), S3 renew card plan switch keeps fee for a member who never paid one, S4 renew card plan switch keeps start (PT today vs gym plan after cover, plan.ts 398), S5 add card start change keeps join day (plan.ts 362), S6 price and fee shown as one sum (Cards.tsx 957, 967), S7 no still-to-pay line after a dearer plan (Cards.tsx 958, 968), S8 staff told 'Only the owner can remove it' for a stale fee, owner unchecked (plan.ts 555, selling.ts 214-221). Clean: Sell sheet recomputes (SellMembershipSheet.tsx 77-81, 222-229), join page per-plan totals (join-online.html 803-823), plan request priced at approval (planRequests.ts 165-197), join payment snapshot by design (joinPay.ts 128). C item: server takes any owner fee (0019 lines 114-120) belongs to A-15. Other cards: none on the joining fee; R-820 and R-687 edit other parts of Cards.tsx. Guard: one pure priceDraft function used by the draft builder and every card box, with a plan-switch table test."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-827.md written 2 Dec 2026 from DESIGN_TEMPLATE.md: problem with a worked example, family S1-S8, moment and a marked mock of the card, Sees S-a to S-h and Must NOT see N-a to N-f (plan switch, start change, staff, offline), [F] and MettleUp questions, 3 owner questions with My view (fee row, still-to-pay row, no fee box for now), lens sweep, promises, copies, pre-mortem, runs owed, a 10-row example-number test table, iPhone shared, plan and file boundary. Status waiting: for his answers to Q1-Q3 before the build.",
+      "checks": {
+        "moment": "A gym owner or desk staff at the counter, the new member standing in front with cash or UPI ready; they speak or type to the assistant, glance at the card for 5 to 15 seconds, fix one box and press Confirm, reading the total rather than each line; sometimes the gym's internet is down.",
+        "picture": "Mock of the card after the change in docs/designs/R-827.md section 3 (the new joining-fee, total and balance rows are marked; today's card has one combined Price row). Section 11 lists the BEFORE and AFTER states the G5 picture run covers.",
+        "leader": "n/a: the card touches no workout_flow. In-house reference is the admin app's own Sell membership sheet, which already re-prices on every plan change; the card is made to match it (Must NOT see N-d)."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "n/a: no watch",
+        "platform_sides": "n/a: tag shared, no Platform branch"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": "n/a: no board"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "n/a: no links",
+        "paired": "n/a: no watch",
+        "iphone_flows": "n/a: tag shared",
+        "iphone_life_events": "n/a: tag shared"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-02",
+      "gate": "G0+G1",
+      "A": 8,
+      "B": 0,
+      "C": 1
+    }
+  ],
+  "escapes": []
+}
