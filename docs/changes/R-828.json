@@ -1,0 +1,131 @@
+{
+  "id": "R-828",
+  "framework": 3,
+  "title": "The server, not only the admin app's screens, decides what a front-desk login may save: pass members, every-branch, door dates, back-dated check-ins, offline receipts and shop option prices",
+  "lane": "full",
+  "family": "A-15: the server accepts role-limited actions and values exactly as the admin app sends them, so the desk's limits exist only on screen",
+  "sub_families": [
+    "A-15"
+  ],
+  "touches": [
+    "screen",
+    "numbers",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "shared",
+    "why": "Server (supabase) and admin panel web code only; no apps/mobile or packages file, no Platform branch; the panel opens the same in an iPhone browser and the member shop on both phones reads the same saved option price.",
+    "parity": "",
+    "real_iphone": [
+      "none: server rules and a web page with no device behaviour (no sound, buzz, permission or background work)"
+    ]
+  },
+  "findings": [
+    "FN-L19-panel-forms-01",
+    "FN-L3-panel-forms-01",
+    "FN-L3-panel-shop-01",
+    "FN-L19-panel-auth-data-02",
+    "FN-L19-server-database-2-03",
+    "FN-L4-panel-logic-2-01",
+    "FN-L5-server-database-1-05"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "supabase/migrations/01NN_desk_limits_on_server.sql (new; next free number at build time)",
+    "supabase/tests/01NN_desk_limits_on_server.sql (new)",
+    "supabase/tests/01NN_desk_write_matrix.sql (new; the family guard)",
+    "supabase/migrations/0091_challenge_checkins.sql (only while it is still not live: the late-visit rule)",
+    "apps/dashboard/src/crm/auth/permissions.ts (header and staffRightsWords only)",
+    "apps/dashboard/src/crm/logic/staffJobs.ts (hintStaff, hintStaffBranch words only)",
+    "apps/dashboard/src/crm/data/cloud.ts (OWNER_ONLY re-read; split a refused record from its push)",
+    "apps/dashboard/src/crm/auth/AuthProvider.tsx (re-read who this is)",
+    "apps/dashboard/src/crm/ui/forms/MemberFormSheet.tsx (pass tick per Q1)",
+    "apps/dashboard/src/crm/ui/screens/Challenges.tsx (added-later line)",
+    "apps/dashboard/src/crm/logic/gymAlerts.ts and its bell words (two new line types)",
+    "apps/dashboard/src/crm/demo/demoServer.ts (same rules)",
+    "apps/dashboard/src/crm/**/*.test.ts (T9-T12)",
+    "the panel's ADMIN_NEWS file (one entry)",
+    "docs/designs/R-828.md",
+    "docs/changes/R-828.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Searched 2 Dec 2026 on origin/main 846fe2679 (migrations 0001-0125): the 7 A-15 findings in findings.jsonl (FAMILIES.json M09 / FIX-PLAN A-15) read with their evidence lines; a scratch script kept the last definition of every public function and marked the 39 write functions open to a desk key (_owner_gym, _staff, crm_push) versus owner-only (_owner_only_gym, _people_admin), each matched to the panel's role rule (permissions.ts, every useCan / role === in apps/dashboard/src/crm) and its body read; crm_push (0024:55), _staff_write_ok (0019:24), _receipt_ok (0041:24), _prices_ok (0021:178) read for which kinds and fields a desk saves unchecked. 9 siblings S1-S9 in docs/designs/R-828.md section 2: S1 desk pass tick (0019:34-35, S2), S2 every-branch (0024:105, 0031:486-490), S3 door dates kept as sent (0059:156, 189-199), S4 desk visits any day, take back any, no name (0024:78-94), S5 new: branch_undo_visitor any day (0031:534), S6 offline flag skips OVER_DUE (0041:73-81), S7 new: desk-series claim made by the desk itself (0041:77), S8 option price unchecked (0018:327-345, 0020:96), S9 'Never sees money totals' words vs crm_pull (0028:142-160). Checked and enforced (not siblings): plans, expenses, gym details, saved receipts, memberships, 10% discount, joining fee, 31-day limits, challenge Give/Skip, people, branches, shop, branding, demo mark, plan requests. Split: B-36 reads by role (S9's real fix), C-44 screen rules, A-48 machine trust; R-794 desk rules join this card's matrix. Guard: a database test listing every p_key function as owner-only or desk-with-checks; a new unlisted one fails CI."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-828.md written 2 Dec 2026 from DESIGN_TEMPLATE.md: problem, family S1-S9 with search method, moment and a text mock, Sees and Must NOT see (desk tries an owner-only action, old admin app tab, role changed while open, offline outbox, one refused record blocking others), 4 owner questions with My view (pass tick, late check-ins, door dates, offline overpay), [F] and MettleUp answers, lens sweep, promises, copies, pre-mortem, runs owed, tests T1-T12 plus T-MATRIX per role, iPhone shared, plan and file boundary. Status waiting: for his answers to Q1-Q4 before the build; database changes only with his yes.",
+      "checks": {
+        "moment": "Desk: a front-desk person at the counter in the 6-9 am rush, a queue of members, a few seconds per member, reads a refusal line once and wants to know what to do next. Owner: checks the admin app on the phone in the evening for a minute or two, scanning the bell for anything odd, one line per alert.",
+        "picture": "Text mock in docs/designs/R-828.md section 3: the member form as a desk login (pass tick per Q1, every-branch never shown), the desk refusal line, and the owner's two new bell lines with Undo / Open. Section 11 lists the before and after states the G5 picture run covers.",
+        "leader": "n/a: the change touches no workout_flow; the leader (Hevy) has no front desk, door machine or gym receipts. General gym-software habit followed: the server checks staff roles and the owner gets a who-did-what record."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "n/a: no watch",
+        "platform_sides": "n/a: tag shared, no Platform branch"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": "n/a: no board"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "n/a: no links",
+        "paired": "n/a: no watch",
+        "iphone_flows": "n/a: tag shared",
+        "iphone_life_events": "n/a: tag shared"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-02",
+      "gate": "G0+G1",
+      "A": 9,
+      "B": 0,
+      "C": 0
+    }
+  ],
+  "escapes": []
+}
