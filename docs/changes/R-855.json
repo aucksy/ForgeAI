@@ -1,0 +1,133 @@
+{
+  "id": "R-855",
+  "framework": 3,
+  "title": "The admin app says a member gets the automatic birthday wish only when their phone has said it can show it, and the member's phone finds and helps fix what stops its own reminders (notifications off, gym reminders line off, Android's unused-app pause, battery limits)",
+  "lane": "full",
+  "family": "A-25 phone-side-delivery-assumed: reminders and birthday wishes are set by the member's phone and assumed to show, with no check on the phone of Android's limits and no report the admin app can read",
+  "sub_families": [
+    "A-25"
+  ],
+  "touches": [
+    "screen",
+    "numbers",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "check",
+    "why": "Shared admin and phone TypeScript plus Android-only native reads (unused-app pause, battery, exact alarms). On iPhone no reminder exists yet (gymReminders.ts and reminders.ts load notifications only on android; settingsLines.ts:101 hides Reminders), and the admin wish rule must count iPhone members as not wished.",
+    "parity": "Android-only reads (pause, battery, exact alarms): not on iPhone, iPhone has no such limits for local notifications. docs/ios/PARITY.yaml reminders-and-gym-notices stays ios: todo (its own card); reminderReach() on iPhone will read getPermissionsAsync when it is built.",
+    "real_iphone": [
+      "none: this card adds no iPhone notification; it only stops the admin app counting iPhone members as wished, which the simulator and unit tests show"
+    ]
+  },
+  "findings": [
+    "FIX-QUEUE A-25 (S2, family of 2): Reminders and birthday wishes are assumed to reach the member's phone, with no check of Android's limits or whether the phone shows them.",
+    "FN-A3-notes-claude-1-02 (S2): the admin app says a member gets the automatic birthday wish when the member's phone may never show it",
+    "FN-B-time-phone-native-01 (S3): a member away for a few months can stop getting 'Time to train' reminders (unused-app pause), and nothing tells them",
+    "FN-B-alerts-phone-shop-2-a-03 (S4, same cause, phone shows it weakly): plan ending and birthday reminders never pop up as a banner"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "waiting_for": "Design only (G0 and G1 done). Owner answers to Q1-Q4 in docs/designs/R-855.md section 6, then a G2 goldfish round (critic + promises), then G3 tests written before any code, and his yes before the new Supabase migration goes live.",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-855.json",
+    "docs/designs/R-855.md",
+    "apps/mobile/src/shop/gymReminders.ts",
+    "apps/mobile/src/tracker/phone/reminders.ts",
+    "apps/mobile/src/tracker/phone/PhoneCard.tsx",
+    "apps/mobile/src/components/settings/GymSettings.tsx",
+    "apps/mobile/src/shop/reminderReach.ts (new) and its test",
+    "apps/mobile/src/shop/gymApi.ts",
+    "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/ForgeRestModule.kt",
+    "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/RestCard.kt",
+    "apps/mobile/src/tracker/services/restCard.ts",
+    "apps/dashboard/src/crm/logic/autoWish.ts",
+    "apps/dashboard/src/crm/assistant/answer.ts",
+    "apps/dashboard/src/crm/assistant/suggestions.ts",
+    "apps/dashboard/src/crm/ui/screens/Today.tsx",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "supabase/migrations/ (one new migration: reminder report on gym_members)",
+    "supabase/tests/ (one new test)",
+    "unit tests of the files above"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "CAUSE: the gym's automatic reminders (plan ending, birthday wish and the rest) and the member's 'Time to train' reminders are set by the phone itself, and nothing checks, on the phone or in the admin app, whether the phone will really show them. SEARCH: FIX-PLAN.json and FAMILIES.json A-25 (FN-A3-notes-claude-1-02 S2, FN-B-time-phone-native-01 S3) read in findings.jsonl, plus findings that refer to them (FN-B-alerts-phone-shop-2-a-03, FN-B-alerts-panel-forms-a-04); git grep on origin/main of apps/mobile/src, apps/mobile/modules, apps/dashboard/src, apps/hq/src, deploy, supabase/migrations for scheduleNotificationAsync, registerTaskAsync, AlarmManager, setAndAllowWhileIdle, SCHEDULE_EXACT_ALARM, BOOT_COMPLETED, hibernat, isAutoRevokeWhitelisted, isIgnoringBatteryOptimizations, PowerManager, backgroundRestricted, remindersBlocked, notificationsGranted, getsAutoWish, autoWishIds, '9:30', 'get these on their phone', gymRemindersOn, last_seen, Platform.OS/onIphone; every card and design on main for A-25, hibernat, battery optim, BOOT_COMPLETED, autoWish, birthday wish and the four finding ids (only R-853 names A-25 and leaves it to its own card). SIBLINGS (18): PHONE Android 1 gym reminders set with no read-back of what blocks them (apps/mobile/src/shop/gymReminders.ts:371, header :15-16); 2 'Reminders from my gym' checks app permission only, not the Gym reminders line off (components/settings/GymSettings.tsx:151); 3 Gym reminders line at normal importance, no banner (gymReminders.ts:366, FN-B-alerts-phone-shop-2-a-03); 4 workout reminders check permission and line only (tracker/phone/reminders.ts:309, PhoneCard.tsx:437/442/457); 5 unused-app pause never checked (0 hits; reminders.ts:6-7 promise); 6 battery restriction read only for rest alerts (tracker/services/restAlertAccess.ts:137, RestCard.kt:1052), exemption never offered; 7 exact alarms read only for rest alerts, reminders via expo-notifications unproven exact/inexact; 8 restart relies on expo-notifications boot receiver (RestBootReceiver.kt:14, forge-rest AndroidManifest.xml:14), unproven on device; 9 plan reminders stop after 48 h without a gym read (shop/autoReminders.ts:17, R-763 by design) and nothing past 60 days (:193); 10 background gym check (shop/noticeTaskSync.ts:26) dies under the same limits; 11 the phone never reports to the server whether reminders can show. ADMIN 12 'Gets the automatic wish at 9:30 am' (apps/dashboard/src/crm/assistant/answer.ts:342, getsAutoWish :73); 13 wish rule number+first name only (crm/logic/autoWish.ts:37); 14 Today count (crm/ui/screens/Today.tsx:548, :557); 15 assistant idea (crm/assistant/suggestions.ts:92, :41, :71); 16 What's new promise (crm/logic/whatsNew.ts:136); 17 Automatic reminders page words (crm/shop/AutoRemindersSection.tsx:171, :154) OWNED BY R-853 sibling 7. SERVER 18 member_auto_reminders (0029) / member_membership (0023, 0055) keep no record of whether the phone can show; gym_members.last_seen exists, unused by the wish rule. NOT SIBLINGS: watch (no reminder of its own, mirrors the phone), HQ (0 hits), help pages (helpArticles.js:190 no promise), website, rest alerts (already check all four; the model to copy), gym message push reach (R-853, R-764). IPHONE TWIN: siblings 1-11: on iPhone nothing is set at all (gymReminders.ts and reminders.ts N() load expo-notifications only on android; Reminders row hidden, components/settings/settingsLines.ts:101; PARITY reminders-and-gym-notices ios: todo), so no birthday wish, plan-ending or Time to train; 5-8 have no iPhone twin once built (no pause, exact switch or battery killer for local notifications; iPhone limits are permission, Focus/Scheduled Summary, 64 pending). Siblings 12-16: the admin app counts an iPhone member exactly like Android (autoWishIds has no platform), so every matched iPhone member shows 'Gets the automatic wish' and is never wished (proven by code-read; live once the iPhone app ships, target mid-Dec 2026). 17 same words both, R-853. 18 server has no platform per app member. GUARD: one phone function reminderReach() read by every reminder screen and sent with each gym read; the admin wish rule counts a member only on a fresh (7-day) 'can show' report; a source test fails when an admin file says 'Gets the automatic wish' or 'get these on their phone' without the shared rule. OVERLAPS (named, not redone): R-853 (D-07 who can get a push pop-up; owns AutoRemindersSection words), R-764 (second way for a missed pop-up), R-807 (line names/words; a banner needs a new line id under its rules), R-854 (C-26 stale pop-ups; files untouched), R-763 (48-hour freshness kept)."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-855.md (sections 1-13, plan and file boundary). Four owner questions in section 6.",
+      "checks": {
+        "moment": "Owner at the desk in the morning, Today open on a phone between members, a 2-second glance at the birthday line, trusts 'gets the automatic wish'. Member: one glance at a notification; opens Settings > Reminders maybe once in months.",
+        "picture": "Today's words quoted with file and line in docs/designs/R-855.md section 2 (siblings 12-17); AFTER lines as text mocks in section 4. Pictures of Settings > Reminders and the AI Assistant birthday answer and Today, before and after, are owed at G5.",
+        "leader": "n/a: touches has no workout_flow. Comparison kept for him in section 5 (WhatsApp/bank apps 'notifications are off' banner; gym CRMs send wishes from the server)."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "",
+        "platform_sides": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-02",
+      "gate": "G0+G1",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    }
+  ],
+  "escapes": []
+}
