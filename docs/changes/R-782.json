@@ -111,8 +111,11 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "CI on the build commits: 46836726167 (head 80662860e, holds 41a9d5217 R579-2 Play-referrer test fix) passed whole. 46841778854 (96b9e24f1, QA after-join fix) passed every job but razorpay-test-mode, which Razorpay refused with 'LINK_REFUSED Too many requests' (their test-mode rate limit; no R-782 file touches payments). Earlier 46834946096 (25e802dcb) red only on R579-2, fixed by 41a9d5217. Phone runs: Device QA 46834962675 (owner) U203 phone sign-in and UTOUR picture tour passed; INV red because the new verify pop-up covered the Workout tab after a join; fixed in qa/sub-after-join.yaml (96b9e24f1, taps 'Later'); rerun Device QA 46841805707 (only=inv, owner) passed. iPhone build 46829078682 (b5cb2407c) passed.",
+      "checks": {
+        "iphone_build": "iPhone build run 46829078682 on b5cb2407c passed (simulator build of the shared JS; no connect screen code runs on iPhone: verifyPromptShows and connect-gym are Android only, test r782KeepReferrer 'iPhone: never reads Play')."
+      }
     },
     "G5_review": {
       "done": false,
