@@ -17,6 +17,7 @@ import { useGymShop } from '@/shop/gymStore';
 import { useAccount } from '@/store/accountStore';
 import { useSettings } from '@/store/settingsStore';
 
+import { takeWelcomeDone } from './connectGym';
 import { validateOnboarding, type OnboardingInput } from './form';
 import { foundGymOf, hasPhoneSignInStandIn, isGymPerson, phoneSignInShown, qaSignInFromUrl, straightInDraft, type QaSignIn, type SignInMatch } from './phoneSignIn';
 import { useOnboarding } from './store/onboardingStore';
@@ -149,6 +150,8 @@ export async function goStraightIn(m: SignInMatch, firstName: string, proof: str
     // Before the save: the Workout tab may open before a later write lands (the note says what was picked).
     await markStraightInNote('due');
     await useOnboarding.getState().complete(input);
+    // R-782: a member the gym already knows went straight in: no "connect your gym" screen.
+    takeWelcomeDone();
     if (saved) await useAccount.getState().takeSavedProfile();
     void saveWelcomeResume(null);
     console.log('[phone sign-in] a found member went straight into the gym');

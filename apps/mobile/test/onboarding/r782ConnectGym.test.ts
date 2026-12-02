@@ -96,3 +96,14 @@ describe('R-782 when the connect-gym screen opens', () => {
     expect(t).toContain("router.push('/scan')");
   });
 });
+
+describe('R-782 a member who is not new never sees the connect-gym screen', () => {
+  it('a copy brought back by sign-in and a gym member found by phone clear the welcome mark', () => {
+    const acc = readFileSync(join(__dirname, '../../src/store/accountStore.ts'), 'utf8');
+    const completes = acc.split('.complete(onboardingFromProfile(profile));').length - 1;
+    expect(completes).toBe(2);
+    expect(acc.split("(await import('@/onboarding/connectGym')).takeWelcomeDone();").length - 1).toBe(completes);
+    const phone = readFileSync(join(__dirname, '../../src/onboarding/phoneSignInApi.ts'), 'utf8');
+    expect(phone).toMatch(/complete\(input\);\s*\/\/[^\n]*\n\s*takeWelcomeDone\(\);/);
+  });
+});

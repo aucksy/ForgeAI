@@ -219,6 +219,8 @@ export const useAccount = create<AccountState>()((set, get) => ({
           // The app opens as theirs: the welcome screen's own path, then the kept profile in full.
           const { useOnboarding } = await import('@/onboarding/store/onboardingStore');
           await useOnboarding.getState().complete(onboardingFromProfile(profile));
+          // R-782: a member brought back from their copy is not new: no "connect your gym" screen.
+          (await import('@/onboarding/connectGym')).takeWelcomeDone();
           const again = await bringBackCopy(Date.now, pulled.data);
           if (again.ok) broughtBack += again.result.workouts;
         } else if (!profile) {
@@ -345,6 +347,8 @@ export async function finishRestoreAfterRelaunch(): Promise<void> {
     if (profile && !(await hasMemberProfile())) {
       const { useOnboarding } = await import('@/onboarding/store/onboardingStore');
       await useOnboarding.getState().complete(onboardingFromProfile(profile));
+      // R-782: a member brought back from their copy is not new: no "connect your gym" screen.
+      (await import('@/onboarding/connectGym')).takeWelcomeDone();
       await bringBackCopy(Date.now, pulled.data);
     }
     await setMeta(MERGE_PENDING_KEY, '');
