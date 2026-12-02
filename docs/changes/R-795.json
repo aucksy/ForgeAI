@@ -5,7 +5,8 @@
   "lane": "full",
   "family": "A-37: no shared rule for putting typed or imported text into an AI prompt; each of 9 prompt builders (member coach, Excel column matching, Help answer, AI Assistant, rewrite, plan writer, gym page helper, HQ English helper) fences it its own way or not at all",
   "touches": [
-    "words"
+    "words",
+    "screen"
   ],
   "iphone": {
     "machine_tag": "shared",
@@ -28,9 +29,16 @@
     "packages/theme/src/index.ts (one export)",
     "apps/mobile/src/ai/system.ts",
     "apps/mobile/src/ai/orchestrator.ts",
+    "apps/mobile/src/ai/tools.ts",
+    "apps/mobile/src/ai/toolResultText.ts (new)",
+    "apps/mobile/src/ai/pendingDelete.ts (new)",
     "apps/mobile/src/ai/providers/anthropic.ts",
     "apps/mobile/src/ai/providers/openai.ts",
     "apps/mobile/src/ai/providers/groq.ts",
+    "apps/mobile/src/components/chat/ConfirmDeleteCard.tsx (new)",
+    "apps/mobile/src/components/chat/MessageBubble.tsx",
+    "apps/mobile/src/components/chat/payload.ts",
+    "apps/mobile/src/types/models.ts (one new message kind)",
     "deploy/panel/aiMatch.js",
     "deploy/panel/help.js",
     "deploy/panel/assist.js",
@@ -40,7 +48,10 @@
     "deploy/hq/englishPrompt.js",
     "deploy/panel/promptFence.test.mjs (new guard: canary per builder + repo scan)",
     "apps/mobile/test/ai/promptFence.test.ts (new)",
-    "prompt-text lines only of deploy/panel/aiMatch.test.mjs, help.test.mjs, assist.test.mjs, assistPlan.test.mjs, pageChat.test.mjs, deploy/hq/english.test.mjs"
+    "apps/mobile/test/ai/deleteGuard.test.ts (new)",
+    "apps/mobile/test/ai/toolResultText.test.ts (new)",
+    "prompt-text lines only of deploy/panel/aiMatch.test.mjs, help.test.mjs, assist.test.mjs, assistPlan.test.mjs, pageChat.test.mjs, deploy/hq/english.test.mjs",
+    "existing coach tests and mocks under apps/mobile/test only where a delete tool now returns a confirm card"
   ],
   "gates": {
     "G0_family": {
@@ -52,8 +63,8 @@
       "evidence": "docs/designs/R-795.md written 2 Dec 2026 (family table, Sees/Must NOT see, caps, pre-mortem, tests T1-T5, file boundary, 2 owner questions)."
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Three fresh reviewers (critic 15, newcomer 13, promises 10 findings): C:/Users/AAKASH~1/AppData/Local/Temp/claude/19050ed31f641eaa/939ae594-17ee-4dc6-9ba6-f9f5273f9acf/scratchpad/g2_R-795_critic.md, C:/Users/AAKASH~1/AppData/Local/Temp/claude/19050ed31f641eaa/939ae594-17ee-4dc6-9ba6-f9f5273f9acf/scratchpad/g2_R-795_newcomer.md, C:/Users/AAKASH~1/AppData/Local/Temp/claude/19050ed31f641eaa/939ae594-17ee-4dc6-9ba6-f9f5273f9acf/scratchpad/g2_R-795_promises.md. Each checked against the named code lines; note revised, G2 round 1 (docs/designs/R-795.md section 'G2 round 1' maps every finding). Added: tap-to-delete guard in the coach, our text outside / data inside tool results, per-field caps, own-words not fenced, owner questions Q1-Q5."
     },
     "G3_tests_first": {
       "done": false,
