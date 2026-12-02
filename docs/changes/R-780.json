@@ -17,7 +17,33 @@
       "none: Android only"
     ]
   },
-  "findings": [],
+  "findings": [
+    {
+      "id": "R780-F1",
+      "sort": "B",
+      "text": "Settings > Your gym: after the member cancels Android's question from the 'Gym logo on my home screen' row, nothing changes (no 'Not added' line, as the pop-up after joining gives), and the row never says whether the icon is already on the home screen. Both picture reviewers. Behaviour from before R-780 (Settings 'asked' showed nothing); later card: a 'Not added' line and an Added / Not added state on the row."
+    },
+    {
+      "id": "R780-F2",
+      "sort": "B",
+      "text": "'Not added' says 'You can add it any time in Settings → Your gym', but Settings is a gear on the Profile tab, not a tab. Both reviewers. Words from R-77, not this change; later words card ('Profile → Settings → Your gym')."
+    },
+    {
+      "id": "R780-F3",
+      "sort": "C",
+      "text": "Android's own question (Pixel launcher on the emulator) says 'widget' and '1 × 1' while the app says 'icon' / 'logo'. That is the launcher's text for a pinned shortcut; the app cannot change it. Both reviewers."
+    },
+    {
+      "id": "R780-F4",
+      "sort": "B",
+      "text": "Offer sheet: no preview of the icon it will add; the gym name in capitals twice in two lines; no reason to add it (e.g. opens straight to today's workout); 'Not added' has both an X and a Close button. Words and layout for a later card."
+    },
+    {
+      "id": "R780-F5",
+      "sort": "B",
+      "text": "Neighbour screens, not R-780: on the Workout tab at 360 dp / text 1.3 the floating chat button covers 'Find a plan' and the arrows of Settings rows; the test gym's logo loses its white bar on the cream header; a new member sees an unexplained 'Demo data · Remove' bar (test setup loads demo data). Pass to their own cards."
+    }
+  ],
   "approved_by": "Owner, 1 Dec 2026: \"the functionality of user adding the gyms icon on the hope screen is actually not working. I don't see any new icon for the gym ... on the realme phone of my father where I tried this.\"",
   "status": "active",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
@@ -60,12 +86,12 @@
       "evidence": "Commits c39e29b5a + 0df03b8d7 (scroll-lint in-view note for the pop-up button). Cloud CI run 46582780614 on 0df03b8d7 (contains all three): check job green (mobile + dashboard unit tests, Phone-test scroll lint); database job green after one rerun (first try failed: runner port 54322 already in use, not code). 1 Dec 2026."
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Code: code-review skill (high, 2 Dec 2026) on the R-779..R-781 diff and a review of b23acd4b3 (test + phone-flow glue): no R-780 bug. Two later fixes were tests only: 4f0b0fa07 (an apostrophe in a single-quoted describe() name broke the mobile typecheck, CI 46881775502) and 9fbbe58de (brand-welcome.yaml closes R-782's new 'Verify your gym membership' sheet, which failed device runs 46881826252/46881831917 after every R-780 step had passed). Screens: pictures from Device QA 46889415083 (owner profile, 360 dp, text 1.3) and 46889410993 (default, 411 dp): br-w02 offer, w02b Android's question, w02c Not added, w03 Workout after, w04 Settings Your gym, w04a Settings question, w04b Settings after cancel (11 per run). Feel review, 2 Dec 2026: fresh-eyes-screens (12 findings) + screen-critic (15 findings), merged into R780-F1..F5. Fixed 0: none is behaviour, money or privacy, and none comes from R-780's own change (F1 and F2 were there before; F3 is Android's own text; F5 is neighbour screens); all written down. The blocked state ('Your phone stopped it', 'Open phone settings') cannot be pictured in the cloud (needs a Realme-type phone); its words are checked by r780IconBlocked.test.ts (names the switch, right retry button, no banned words)."
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Test that failed before and passes now: r780IconBlocked.test.ts (G3: ERR_MODULE_NOT_FOUND on the old code); cloud CI run 46890259592 on 832861a6c (contains c39e29b5a, 0df03b8d7, b23acd4b3, 4f0b0fa07, 9fbbe58de) green: mobile typecheck + mobile unit tests (UTC, Asia/Kolkata, America/New_York). Driven run on an Android 14 emulator, part BR-WELCOME (qa/brand-welcome.yaml), Device QA 46889410993 (default profile, artifact qa-out 15610293813) and 46889415083 (owner profile 360 dp / text 1.3, artifact qa-out 15611920698), both green on 9fbbe58de: tap 'Add to home screen' -> Android's question shows and the app does NOT say 'Your phone stopped it' (br-w02b); Back -> 'Not added' (br-w02c); Settings row 'Gym logo on my home screen' -> question shows, Back -> no blocked words and no 'Open phone settings' row (br-w04a/w04b). Pictures read by eye 2 Dec 2026: as described. Not provable in the cloud: the blocked case on a real Realme/Oppo/Vivo/Xiaomi phone (the emulator always shows the question). After-release check, as G1 says: on the owner's father's Realme phone, join a gym with a logo, tap Add to home screen, expect 'Your phone stopped it' and 'Open phone settings' opening MettleUp's app settings."
     },
     "G7_delivered": {
       "done": false,
