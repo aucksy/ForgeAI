@@ -49,14 +49,14 @@ test('R-846 quick buttons sheet: chosen first in order, moves are seen, double t
 
   // S3: ticking Add expense puts it under the last chosen row; N5: a second tap at once lands on the row that slid
   // under the finger (New enquiry) and is ignored.
-  await dlg.getByLabel('Add expense').check();
+  await dlg.getByRole('checkbox', { name: 'Add expense', exact: true }).check();
   await expect(rows).toHaveText(['New member', 'Collect dues', 'Shop orders', 'Check in', 'Add expense', 'New enquiry', 'Invite poster', 'Workout plans']);
-  await dlg.getByLabel('New enquiry').click();
-  await expect(dlg.getByLabel('New enquiry')).not.toBeChecked();
+  await dlg.getByRole('checkbox', { name: 'New enquiry', exact: true }).click();
+  await expect(dlg.getByRole('checkbox', { name: 'New enquiry', exact: true })).not.toBeChecked();
   await shot('phone-quick-r846-3-ticked');
   await page.waitForTimeout(600);
   // Unticking sends it back to its catalogue place. N2: arrows only on the 4 chosen rows.
-  await dlg.getByLabel('Add expense').uncheck();
+  await dlg.getByRole('checkbox', { name: 'Add expense', exact: true }).uncheck();
   await expect(rows).toHaveText(['New member', 'Collect dues', 'Shop orders', 'Check in', ...REST]);
   await expect(dlg.getByRole('button', { name: /^Move / })).toHaveCount(8);
 

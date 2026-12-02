@@ -471,7 +471,7 @@ export function dayGrid(day: DateISO, trainers: readonly TrainerProfile[], booki
 
 // ---------------------------------------------------------------- R-845: what the Book sheet offers
 
-/** The latest start time of a day: the shortest session must end by DAY_LAST_MIN (10:30 pm). */
+/** The latest start time of a day (10:30 pm): the shortest session must end by DAY_LAST_MIN (11:00 pm). */
 export const LAST_START_MIN = DAY_LAST_MIN - SLOT_MIN;
 
 /**
