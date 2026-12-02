@@ -1,0 +1,128 @@
+{
+  "id": "R-858",
+  "framework": 3,
+  "title": "The workout share picture never shows a number that gives away the member's body weight (the '+N kg more than previous' line counts bar kg or reps only)",
+  "lane": "full",
+  "family": "Outbound numbers built from full volume (body weight added on pull-ups, dips, push-ups) instead of bar kg, so a shared number divides back to body weight. 4 siblings: share line (row 1), picture best_set record with no set (row 2), report picture fallback (row 3) fixed here; leaderboard kg (row 4) stays on R-856 Q5.",
+  "touches": [
+    "screen",
+    "numbers",
+    "words",
+    "workout_flow"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "check",
+    "why": "Shared React Native code with no platform branch (kgHero.ts, coachNote.ts, workoutInput.ts, reportCard.ts, volume.ts); raised to check because it changes what a shared picture shows.",
+    "parity": "",
+    "real_iphone": [
+      "none: the share picture is drawn by the app and renders the same on the iPhone simulator; the system share sheet is unchanged"
+    ]
+  },
+  "findings": [
+    "FN-A5-phone-tracker-lib-4-02 (also R-856 row 21, moved here: privacy should not wait for R-856's six owner questions)",
+    "New 2 Dec 2026: picture best_set record with no stored set prints a one-set full-volume kg (suspected, rare)",
+    "New 2 Dec 2026: reportCard liftedStat falls back to full volume when no picture totals are passed (latent)"
+  ],
+  "approved_by": "No lane asks the owner first (owner, 29 Nov 2026: \"You don't have to ask me to run the no gaps framework to all the fixes ... That should be default.\")",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/tracker/engine/volume.ts",
+    "apps/mobile/src/tracker/services/kgHero.ts",
+    "apps/mobile/src/tracker/services/coachNote.ts",
+    "apps/mobile/src/tracker/share/workoutInput.ts",
+    "apps/mobile/src/tracker/share/reportCard.ts",
+    "apps/mobile/src/tracker/__tests__/",
+    "docs/changes/R-858.json",
+    "docs/designs/R-858.md"
+  ],
+  "overlaps": {
+    "R-856": "R-856 keeps the leaderboard and kg challenges (row 20, Q5) and its metric registry; R-858 owns R-856 row 21 (share line) plus rows 2-3 and the family guard test. Main chat to remove row 21 from R-856. Privacy note: R-856 Q5 B still leaks body weight to gym mates; the R-858 guard fails under it.",
+    "R-792": "Same file kgHero.ts (finish-screen kg verdict): one card holds it at a time; build after R-792 or in its slice."
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/designs/R-858.md section 2: 4 siblings (share '+N kg' line coachNote.ts:267 -> kgHero.ts:65-103 -> finish.tsx:126-128; picture best_set record with no set workoutInput.ts:116-117 + recordText.ts:63; reportCard.ts:61-65 fallback; leaderboard leaderboardSync.ts:49-52 -> R-856 Q5) and 10 checked-clear surfaces. Searched at origin/main 919bf9d15: grep totalVolumeKg|volumeKg|bodyweightKg over apps/mobile/src (53 files), every Share.share/shareAsync/whatsapp exit (13 files), every shop upload, beatLast|shareLine, record kinds, wear main code, dashboard crm and HQ. Guard: body-weight invariance test over every outbound builder + source scan for full-volume reads (section 12)."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-858.md (Full, DESIGN_TEMPLATE sections 1-13 + plan + file boundary). No owner questions.",
+      "checks": {
+        "moment": "Member just finished, sweaty and proud, shares to an Instagram story or WhatsApp group within a minute without reading closely; friends glance 2-3 s, a curious one does the sum (section 3).",
+        "picture": "Share picture line marked in section 3: 'Workout complete · +78 kg more than previous' -> '+1 rep more than previous' (pull-ups only) or bar-kg '+N kg'; before/after pictures owed at G5.",
+        "leader": "Section 5: Hevy unknown (needs its help page or his recording); not a choice, the picture's own promise ('never shows ... body weight') decides."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "",
+        "platform_sides": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": "n/a: no board"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-02",
+      "gate": "G0",
+      "A": 3,
+      "B": 0,
+      "C": 1
+    },
+    {
+      "time": "2026-12-02",
+      "gate": "G1",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    }
+  ],
+  "escapes": []
+}
