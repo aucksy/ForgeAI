@@ -5,7 +5,7 @@
   "lane": "full",
   "family": "D-55: edits and deletes on one side are not pushed to the copies held elsewhere (gym offer counts, gym mates, busy machines, archive in the member app); each feature wired an 'after save' send but no 'after delete / edit / switch off' send",
   "sub_families": ["D-55"],
-  "slice": "A of 3: phone side and two small server functions (offer delete/edit, bio, machine switch off). Slice B (desk archive reaches the member app, FN-B-switch-panel-screens-1-a-01) gets its own card after the owner's answer to Q4. Slice C (bulk workout changes: remove demo, undo import, restore Replace, cloud bring-back) waits for R-764, which owns those files.",
+  "slice": "A of 3: phone side and two small server functions (offer delete/edit, bio, machine switch off). Slice B (desk archive reaches the member app, FN-B-switch-panel-screens-1-a-01) gets its own card after the owner's answer to Q5. Slice C (bulk workout changes: remove demo, undo import, restore Replace, cloud bring-back) waits for R-764, which owns those files.",
   "touches": [
     "screen",
     "numbers",
@@ -35,25 +35,31 @@
   "dark": false,
   "file_boundary": [
     "apps/mobile/src/shop/gymCopies.ts (new)",
-    "apps/mobile/src/tracker/phone/phoneSync.ts",
+    "apps/mobile/src/tracker/phone/phoneSync.ts (also listed by R-796, R-803)",
     "apps/mobile/src/shop/offerActions.ts",
     "apps/mobile/src/shop/offer.ts",
-    "apps/mobile/src/shop/gymApi.ts (two new calls only)",
-    "apps/mobile/src/app/edit-profile.tsx (one call after the bio save)",
-    "apps/mobile/src/app/settings/gym-sees.tsx (machine switch handler only)",
-    "apps/mobile/src/tracker/phone/phonePrefs.ts (one new pending flag)",
+    "apps/mobile/src/shop/gymApi.ts (two new calls, append only; also listed by R-630, R-799)",
+    "apps/mobile/src/app/edit-profile.tsx (bio leave only; also listed by R-634, R-691)",
+    "apps/mobile/src/app/settings/gym-sees.tsx (machine switch handler and row show rule; also listed by R-783, R-793)",
+    "apps/mobile/src/tracker/phone/phonePrefs.ts (one new pending mark; also listed by R-796)",
     "apps/mobile/src/shop/machineBusySync.ts",
     "supabase/migrations/<next>_gym_copies_follow_changes.sql (new; NOT APPLIED until the owner's yes, Q2)",
     "supabase/tests/<next>_gym_copies_follow_changes.sql (new)",
-    "apps/mobile/test/ (T1-T8, new) and one Maestro flow (offer delete), Android and iPhone",
-    "docs/changes/R-802.json, docs/designs/R-802.md, docs/OWNER-INBOX.md (row T141)"
+    "apps/mobile/test/ (T1-T14, new) and one Maestro flow (offer delete), Android and iPhone",
+    "deploy/panel/helpArticles.js (one sentence, only if Q8 is yes)",
+    "docs/changes/R-802.json, docs/designs/R-802.md, docs/OWNER-INBOX.md (owner question row)"
   ],
   "owner_questions": [
-    "Q1. Deleting (or editing) a workout takes its day off the gym's workout offer, until the reward is earned. Yes? My view: yes; earned rewards are never touched.",
-    "Q2. Two new live database functions (no table changes): drop my offer days, delete my machine rows. Apply after tests pass? My view: yes; each removes only the caller's own rows, and the app falls back safely until they are live.",
-    "Q3. Keep the machine switch caption 'Off: the app sends nothing about the machines you use.' as it is? My view: keep it; after the fix it is fully true.",
-    "Q4. Desk archive reaching the member app: its own card next, or fold into the later member-lifecycle fix (A-11, rank 160)? My view: its own card next; archived members still rank and read gym messages today.",
-    "Q5. Tell the owner when a member's offer count goes down? My view: no screen change; one line in the offer's own log for disputes."
+    "Q1. Deleting or editing a workout takes its day off the gym's workout offer, until the reward is earned or the offer ends. Yes? My view: yes; the reward (extra membership days) is for workouts, and earned rewards are never touched.",
+    "Q2. Two new live database functions, no table change: take back and add offer days in one send; delete my machine rows. Apply after tests pass? My view: yes; each touches only the caller's rows, and old app versions keep the old function unchanged.",
+    "Q3. Keep a record when a member's app takes a day back? (a) none, or (b) a log line, which needs a table change (offer_log allowed events, 0025 line 125), is new personal data kept a year, and any owner screen needs new consent words. My view: (a); nothing reads the offer log today.",
+    "Q4. Keep the machine caption 'Off: the app sends nothing about the machines you use.' and hold the app release until Q2's functions are live? My view: yes; with the server function live the line is fully true, before it only 35 of 63 days can be cleared.",
+    "Q5. Desk archive reaching the member app (slice B): its own card next, or fold into the later member-lifecycle fix (A-11, rank 160)? My view: its own card next; archived members still rank and read gym messages today.",
+    "Q6. Deletes made before this update stay counted, and old app versions keep today's rule. OK? My view: yes; reaching back would lower counts nobody touched and cannot tell restored days from real ones.",
+    "Q7. Show the machine switch whenever the member's own switch is on, even if the gym has Busy machines off? My view: yes; 'switch off any sharing at any time' (privacy page line 249) must hold.",
+    "Q8. Add one sentence to the owner help article 'Reward members who train': a member's count can go down if they delete a workout before the reward is earned? My view: yes; an unexplained drop looks like a bug.",
+    "Q9. No new privacy-page words in this card for 'When you delete an item ... deleted on our server too' (lines 207, 305), and open the under-18 offer-rows gap (line 262 vs 0112 lines 13-15) as its own finding? My view: yes to both; they belong with the privacy family.",
+    "Q10. Build only after R-783, R-796, R-634 and R-691 land (shared files gym-sees.tsx, phonePrefs.ts, phoneSync.ts, edit-profile.tsx)? My view: yes; two cards editing one file at once can silently undo each other."
   ],
   "gates": {
     "G0_family": {
@@ -69,7 +75,7 @@
         "leader": "n/a: workout_flow not touched (Hevy has no gym offers, gym mates or busy machines)."
       }
     },
-    "G2_goldfish": {"done": false, "evidence": ""},
+    "G2_goldfish": {"done": true, "evidence": "Three fresh G2 reviews read: g2_R-802_newcomer.md (13 points), g2_R-802_critic.md (14), g2_R-802_promises.md (13) = 40; each checked in code (server and Android res read from D:/Apps/_wt_r731, this copy is sparse). Note revised: offer take-back no longer uses the last-sent list (restore-safe: only this phone's own delete or edit of a workout it sent, by id); owed take-backs kept until the server answers; one combined server call (drop then add, one count of the 20-a-day limit); no offer_log row (days_dropped refused by 0025 line 125; table change only if owner picks Q3 b); bio sent on leaving the box or page via the existing gym-mates pending mark; machine stop through one queue with a pending mark, release held until the server stop is live (fallback clears 35 of 63 days, refused when suspended); machine row reachable while the member's switch is on; update does not reach back (Q6); privacy lines fixed to the published page; file boundary rewritten with clashes and a sequencing rule (gymActions.ts, workoutDelete.ts, prRebuild.ts, activeWorkoutStore.ts, mateShare.ts, mateSync.ts avoided by design). All 40 points mapped in docs/designs/R-802.md 'G2 round 1'; owner questions Q1-Q10 in 'Owner yes needed'."},
     "G3_tests_first": {
       "done": false,
       "evidence": "",
@@ -115,7 +121,8 @@
   },
   "gate_log": [
     {"time": "2026-12-02", "gate": "G0", "A": 4, "B": 0, "C": 9, "note": "4 problems in slice A (offer delete/edit, bio, machine off); archive to slice B; 8 same-cause findings in other families plus bulk paths (slice C) listed out"},
-    {"time": "2026-12-02", "gate": "G1", "A": 0, "B": 0, "C": 0, "note": "design note written; waiting for owner answers Q1-Q5"}
+    {"time": "2026-12-02", "gate": "G1", "A": 0, "B": 0, "C": 0, "note": "design note written; waiting for owner answers Q1-Q5"},
+    {"time": "2026-12-02", "gate": "G2", "A": 40, "B": 0, "C": 0, "note": "3 goldfish reports (13 + 14 + 13 points), all answered in the note; owner questions now Q1-Q10; status stays waiting"}
   ],
   "escapes": []
 }
