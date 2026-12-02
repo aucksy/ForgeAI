@@ -1,0 +1,147 @@
+{
+  "id": "R-823",
+  "framework": 3,
+  "title": "Workout photos are saved to the member's MettleUp account (1 per workout, 3 when the member or their gym pays); Google Drive backup removed",
+  "lane": "full",
+  "lane_why": "Privacy (personal photos on our server for the first time, written promises change), a money-linked limit, account delete and under-18 rules, and server storage. Full by the skill's rules.",
+  "family": "Where member photos live and how they are kept: every place workout photos are taken, saved, shown, backed up, restored, shared or deleted, plus every Google Drive piece.",
+  "sub_families": [
+    "workout-photo-storage",
+    "drive-removal",
+    "D-15 (Storage-size line only)"
+  ],
+  "touches": [
+    "screen",
+    "words",
+    "links",
+    "numbers"
+  ],
+  "iphone": {
+    "machine_tag": "check",
+    "tag": "check",
+    "why": "Shared screens, but camera, photo library, background upload and account delete differ on iPhone; App Store privacy labels change.",
+    "parity": "Same 1/3 rule from the server; Plus purchase stays hidden on iPhone (M23), so iPhone members reach 3 only through a paying gym (question 5).",
+    "real_iphone": []
+  },
+  "findings": [
+    "Owner request 2 Dec 2026 (workout photos on own server, Drive removed)",
+    "FN-L8-hq-app-03 (picture storage free limit not watched in HQ; part of D-15)"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/_wt_rv",
+  "dark": false,
+  "file_boundary": [
+    "supabase/migrations/0126_workout_photo_storage.sql",
+    "supabase/tests/workout_photos.test.sql",
+    "apps/mobile/src/tracker/db/workoutPhotoRepo.ts",
+    "apps/mobile/src/tracker/services/workoutPhotos.ts",
+    "apps/mobile/src/tracker/services/workoutPhotoUpload.ts",
+    "apps/mobile/src/tracker/components/WorkoutPhotos.tsx",
+    "apps/mobile/src/app/workout/finish.tsx",
+    "apps/mobile/src/app/session/[id].tsx",
+    "apps/mobile/src/app/session/active.tsx",
+    "apps/mobile/src/tracker/services/profileService.ts",
+    "apps/mobile/src/cloud/copyApi.ts",
+    "apps/mobile/src/cloud/account.ts",
+    "apps/mobile/src/cloud/backupWords.ts",
+    "apps/mobile/src/cloud/drive.ts",
+    "apps/mobile/src/cloud/snapshot.ts",
+    "apps/mobile/src/cloud/config.ts",
+    "apps/mobile/src/cloud/googleHere.ts",
+    "apps/mobile/src/cloud/copySync.ts",
+    "apps/mobile/src/store/backupStore.ts",
+    "apps/mobile/src/app/settings/backup.tsx",
+    "apps/mobile/src/app/settings/drive-restore.tsx",
+    "apps/mobile/src/components/settings/BackupCard.tsx",
+    "apps/mobile/src/components/settings/AccountCard.tsx",
+    "apps/mobile/src/lib/backupMoved.ts",
+    "apps/mobile/src/components/BackupMovedCard.tsx",
+    "apps/mobile/src/app/(tabs)/workout.tsx",
+    "apps/mobile/src/backup/backupCoverage.ts",
+    "apps/mobile/src/onboarding/eraseDevice.ts",
+    "apps/mobile/src/onboarding/db/dataActions.ts",
+    "apps/mobile/test/backup/driveBackup.test.ts",
+    "apps/mobile/test/backup/driveUpload.test.ts",
+    "apps/mobile/test/cloud/backupSafety.test.ts",
+    "apps/mobile/test/cloud/backupWords.test.ts",
+    "apps/mobile/test/tracker/workoutPhotoAllowance.test.ts",
+    "docs/legal/privacy.body.html",
+    "docs/legal/privacy-hi.body.html",
+    "docs/legal/data-flows.json",
+    "docs/launch/PLAY-DATA-SAFETY-2026-11-03.md",
+    "docs/ios/APP-STORE-SETUP.md",
+    "apps/dashboard/public/delete-account.html",
+    "deploy/panel/helpArticles.js",
+    "supabase/README.md",
+    "docs/changes/R-823.json",
+    "docs/designs/R-823.md"
+  ],
+  "later_slices": [
+    "2 phone: shrink, finish-only add, counter, upload queue, view-only elsewhere, restore download, under-18 phone-only",
+    "3 Drive removal + privacy page EN/HI + data-flows + Data safety + delete page + help article",
+    "4 after release: remove drive.file OAuth scope in Google Cloud; update Play Data safety form"
+  ],
+  "split_with": {
+    "R-810": "Q4 (keep Drive restore) answered by this card; R-823 owns Drive removal; R-810 not edited.",
+    "R-793": "owns the Android progress-photo backup switch; question 2 asks to retire it (its option C); not edited.",
+    "R-631": "owns website and Play listing Drive mentions (member-site/index.html:280,395; listing-draft line 29).",
+    "D-15": "R-823 owns only the Storage-size alarm; rest of D-15 stays for its own card."
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "git grep on origin/main for workout_photo, WorkoutPhoto, ImagePicker, launchCamera, launchImageLibrary, mediaTypes, video, expo-video, expo-audio, drive, drive_linked, googleapis.com/drive, storage.from, storage.buckets, progress_photo, photoBackup; every hit opened; privacy pages EN/HI, data-flows.json, Play Data safety, helpArticles.js, FIX-QUEUE D-15, migrations 0004/0005/0030/0032/0082/0101/0124/0125 read. 21 workout/other photo places (S1-S21) and 16 Drive pieces (D1-D16) listed with file:line in docs/designs/R-823.md section 2. Workout photos: limit 4 (workoutPhotoRepo.ts:26), added from 3 screens (finish.tsx:355, session/[id].tsx:159, session/active.tsx:856), no shrink (workoutPhotos.ts:163,172), phone only plus backup zip. Video: exercise video record/pick exists (exerciseMedia.ts:25,70,84-87), phone only, never uploaded. Drive use: no server record (drive_linked is phone-only; no analytics); answerable only by the D1 feedback query and Google Cloud Drive API metrics (not run).",
+      "siblings": 37
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-823.md: problem, family (S1-S21, D1-D16, video, Drive-use finding, split with R-810/R-793/R-631/D-15), moment and text mock, 24 Sees / Must NOT see cases incl. gym on trial = 1, gym pays = 3 from next workout, gym stops = back to 1 with old photos kept, [F] rules (server-side limit, paying = Plus purchase or gym plan with paid_until, limit fixed at finish), 8 owner questions with My view, lens sweep, promises (privacy EN 59/185/199/241/262/306/337, HI 409/535/631; Data safety Photos=No; delete page), copies, pre-mortem, runs owed, iPhone, plan, file boundary, privacy draft lines EN.",
+      "checks": {
+        "moment": "A member who just finished a workout, still at the gym or walking out, one hand, often on poor gym Wi-Fi or mobile data, 5-20 seconds on the finish screen.",
+        "picture": "Text mocks of the finish-screen photo block (paying, free at limit, under-18, offline) in docs/designs/R-823.md section 3; real pictures at G5.",
+        "leader": "n/a: workout_flow not touched (finish screen photo block only).",
+        "iphone": "Tag check: camera/library permission words already in app.json; no new permission; Plus purchase hidden; App Store privacy label changes to Photos collected; simulator proof owed at G6."
+      }
+    },
+    "G2_goldfish": {
+      "done": false
+    },
+    "G3_tests_first": {
+      "done": false
+    },
+    "G4_build": {
+      "done": false
+    },
+    "G5_review": {
+      "done": false
+    },
+    "G6_proven": {
+      "done": false
+    },
+    "G7_delivered": {
+      "done": false
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-02",
+      "gate": "G0",
+      "A": 3,
+      "B": 1,
+      "C": 1,
+      "note": "A: workout photos phone-only with no server copy; Drive restore pieces; delete/under-18 paths must cover photos. B: storage size unwatched (D-15 line). C: progress-photo backup switch (R-793)."
+    },
+    {
+      "time": "2026-12-02",
+      "gate": "G1",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    }
+  ],
+  "escapes": [],
+  "waiting_for": "Owner answers (asked 2 Dec 2026): 1) progress photos stay phone-only (my view: yes); 2) retire Android 'Include photos in my backup' in R-793 (my view: yes, there); 3) keep 'Save a backup file' as a data export (my view: yes); 4) no trial wording to members (my view: yes); 5) iPhone same 1/3 rule from server (my view: yes); 6) leaving a gym keeps photos, account delete removes them (my view: yes); 7) remove Drive restore now after the D1 feedback query and Drive API metrics (my view: yes); 8) offline photos upload later (my view: yes). Decided: N = 3 for paying; gym on trial = 1. Then G2 goldfish, G3 tests first."
+}
