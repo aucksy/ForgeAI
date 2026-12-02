@@ -554,6 +554,7 @@ export const ALL_HELP_ARTICLES = [
       '3. Check the gym name, type your name, and tick the box: you are 18 or older and agree to the terms. ' +
       '4. Tap "Join this gym". ' +
       'New to the app? Tap "Join my gym" on the first screen. ' +
+      'On Android, after the welcome, the app asks you to connect your gym membership. Tap "Scan the QR code at your gym", or "Type a gym code". To do it later, tap "Continue without gym membership". ' +
       'To check in later, open the Gym tab, tap "Check in" and scan the check-in poster at the desk. The first time, it asks for the mobile number your gym has. ' +
       'Is your gym not on MettleUp yet? Tap "Recommend MettleUp to my gym" in the Gym tab.',
     screens: [
@@ -561,6 +562,7 @@ export const ALL_HELP_ARTICLES = [
       'apps/mobile/src/app/j/[code].tsx',
       'apps/mobile/src/app/c/[code].tsx',
       'apps/mobile/src/app/scan.tsx',
+      'apps/mobile/src/app/connect-gym.tsx',
     ],
   },
   {
