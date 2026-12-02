@@ -1,0 +1,124 @@
+{
+  "id": "R-836",
+  "framework": 3,
+  "title": "The GST inside each payment is worked out by one rule and shows in the Money totals, the receipts file, the full data download and All branches, not only on the printed receipt",
+  "lane": "full",
+  "family": "The GST split (taxable, CGST, SGST, rate) is worked out only inside the printed-receipt builder; no total, export or report asks the same rule, so nothing outside one receipt shows the tax",
+  "touches": [
+    "screen",
+    "numbers",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "Only the admin web app (apps/dashboard) changes; no phone-app file.",
+    "parity": "",
+    "real_iphone": [
+      "none: no phone-app change"
+    ]
+  },
+  "findings": [
+    "Fix queue D-73 (rank 114, admin money, S3): 'GST is split only when a receipt is printed, never stored, so monthly totals and exports cannot show it.'"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "waiting_for": "His answers to the three owner questions; then G2 goldfish review before any code.",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-836.json",
+    "docs/designs/R-836.md",
+    "apps/dashboard/src/crm/logic/gst.ts",
+    "apps/dashboard/src/crm/logic/receiptDoc.ts",
+    "apps/dashboard/src/crm/logic/collections.ts",
+    "apps/dashboard/src/crm/logic/gymExport.ts",
+    "apps/dashboard/src/crm/logic/expenses.ts",
+    "apps/dashboard/src/crm/branches/logic.ts",
+    "apps/dashboard/src/crm/branches/AllBranches.tsx",
+    "apps/dashboard/src/crm/ui/screens/Money.tsx",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/test/crm/gst.test.ts",
+    "apps/dashboard/test/crm/collections.test.ts",
+    "apps/dashboard/test/crm/gymExport.test.ts",
+    "apps/dashboard/test/crm/branches.test.ts",
+    "apps/dashboard/e2e/gst.spec.mjs"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "CAUSE: the GST split is worked out in one place only, buildReceiptDoc (apps/dashboard/src/crm/logic/receiptDoc.ts:101-106), the only caller of splitInclusiveGst and gstRateForDate (logic/gst.ts:42, :71); gst.ts's header says 'The tax split exists only on the printed receipt.' Every payment already stores what is needed (amountP, paidOn, gstinAtSale; rows older than the snapshot fall back to the gym's current GSTIN), but no total or export asks. Saved receipts can never be edited (supabase/migrations/0021_receipt_rules.sql:22-26, RECEIPT_LOCKED), so a stored split could not be added to existing receipts.\nSIBLINGS, SAME CAUSE: 1. Money Collections summary, collectionSummary (logic/collections.ts:148; ui/screens/Money.tsx:243): no GST. 2. Money receipts CSV, RECEIPT_EXPORT_HEADERS + receiptExportRow (collections.ts:272-293; Money.tsx:253): Amount only. 3. Full data export Payments sheet (logic/gymExport.ts:84-86): Amount only. 4. All branches 'Money in this month' (branches/logic.ts:180-181; AllBranches.tsx:129): no GST, and each branch has its own GSTIN (branches/context.tsx:29). 5. Monthly profit (logic/expenses.ts:135) counts GST inside fees as income (owner question Q3). 6. WhatsApp receipt (logic/whatsapp.ts:272): no GST; deliberate ('the printed receipt is the record'), unchanged. 7. Owner numbers CSV (ui/OwnerNumbers.tsx:651-660) and Business growth CSV (ui/BusinessGrowth.tsx:62): money with no GST; trend views, left for a later card.\nCHECKED, NOT THE SAME CAUSE: MettleUp's own receipts to gyms (logic/billing.ts; 0063_gym_checkout.sql:327; packages/theme/src/plans.ts:237, not GST-registered); HQ deploy/hq (no GST code); panel online pay deploy/panel/pay.js (the receipt is a normal admin-app payment, covered by 1-4); shop orders (no receipt or GST at all: a different gap, C item); imported payments saved with gstinAtSale null (data/local.ts:659, :723) correctly carry no GST.\nHOW SEARCHED (origin/main, 2 Dec 2026): git grep -i '\\bgst\\b|gstin|cgst|sgst|igst' over apps, deploy, supabase, packages (each non-doc hit read); git grep 'splitInclusiveGst|gstRateForDate|gstinAtSale' (one caller); git grep 'csvDocument(|toCsv(|gymExportSheets(' (9 export calls, each checked for money columns); git grep -i 'takings|allBranches|collectedMonthP'; git grep \"'payment'\" in supabase/migrations and deploy (who writes payments). iPhone twin: none (admin web app only).\nGUARD FOR THE FAMILY: one shared paymentGst(payment, gymGstin) in logic/gst.ts used by the receipt and every total and export, plus a test that the receipt's GST lines equal the export row to the paisa for every fixture payment, and a test that every money export header list holds the GST columns."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Design note docs/designs/R-836.md (Full, from DESIGN_TEMPLATE.md): problem, family, moment, Sees S1-S6 / Must NOT see N1-N6, questions, lens sweep, promises, copies, pre-mortem, runs owed, tests, iPhone (none), plan and file boundary. No database, server or member-app change: every GST number is worked out from fields each payment already holds. Facts only, no tax or legal advice. G2 goldfish review (critic + promises) owed before the first code edit.",
+      "checks": {
+        "moment": "The gym owner or their accountant at a desk at month-end, not rushed, reading the Money screen for about a minute and downloading the receipts file to pass on.",
+        "picture": "docs/designs/R-836.md section 3: today's Money Collections tab with the one new line under money in marked (mock in words); real BEFORE and AFTER pictures are G5 from e2e/gst.spec.mjs.",
+        "leader": "n/a: touches has no workout_flow."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "n/a: touches has no watch",
+        "platform_sides": "n/a: iPhone tag none"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": "n/a: iPhone tag none"
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "n/a: iPhone tag none",
+        "design_match": "n/a: no board"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "n/a: touches has no links",
+        "paired": "n/a: touches has no watch",
+        "iphone_flows": "n/a: iPhone tag none",
+        "iphone_life_events": "n/a: iPhone tag none"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "owner_question": "Q1 Keep a copy of the GST on each receipt, or work it out each time? A: work it out each time from what every receipt already holds (amount, date, GST number at sale), with the same rule the printed receipt uses. B: also save the split on each new receipt. My view: A. Saved receipts can never be edited, so old receipts could never get a saved copy; B would mean two ways for old and new, and two copies that could one day disagree with the printed receipt.\nQ2 Where should GST show? A: one line under 'money in' on the Money screen, plus GST columns in the receipts file and the full download, plus per branch on All branches. B: only in the two downloaded files, no new line on any screen. My view: A. The owner sees the month's GST without opening a file; the line shows only when a receipt in the period has GST, so gyms without GST see nothing new.\nQ3 Monthly profit (munafa) today counts the GST inside fees as money earned. A: leave profit as it is (money received minus spending); the new GST line sits next to it. B: profit leaves out the GST inside fees, with its label saying so. My view: A for this card. Changing what an existing number means is a bigger surprise than adding a line; B can follow on his word.",
+  "gate_log": [
+    {
+      "at": "2026-12-02",
+      "gate": "G0+G1 design",
+      "A": 0,
+      "B": 0,
+      "C": 2
+    }
+  ],
+  "escapes": []
+}
