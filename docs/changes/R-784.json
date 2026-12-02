@@ -63,10 +63,10 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Built in commit c22d173bf on main (tests landed first as it.fails in 149a6ef9a, then BUILT flipped to true). New orderTap.ts routes Place order and Cancel order through runGuarded; BagScreen uses a ref guard plus a focus flag; My orders refresh got try/catch/finally; the saved order id is cleared after the bag and order list update. CI run 46868926973 on c22d173bf: completed, conclusion success, every job green (database, razorpay-test-mode, check), including Typecheck (mobile), Unit tests (mobile) in all three timezones with the 15 r784OrderTap checks passing, and Admin journeys (phone, real forms). Fresh code review (agent aa3eeda8f684d12fd): no A findings; two B notes written down (demo order path unused since R-77; a member returning to a new bag page reuses the saved order id, deduped by server 0020+).",
       "checks": {
-        "iphone_build": ""
+        "iphone_build": "none owed: switch.json has no iphone_runs true; the change is shared TypeScript with no platform code"
       }
     },
     "G5_review": {
@@ -111,6 +111,13 @@
       "A": 2,
       "B": 3,
       "C": 3
+    },
+    {
+      "at": "2026-12-02",
+      "gate": "G4",
+      "A": 0,
+      "B": 2,
+      "C": 0
     }
   ],
   "escapes": []
