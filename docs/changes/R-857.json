@@ -1,0 +1,123 @@
+{
+  "id": "R-857",
+  "framework": 3,
+  "title": "Screens and saves stay quick for a big, old gym and a member with years of workouts: the admin app opens from its saved copy and updates only what changed, phone screens stop re-reading the whole history, and a speed test with a budget on seeded big data blocks any change that gets slower",
+  "lane": "full",
+  "family": "D-29 (master M12): screens and saves work everything out again from the whole history on every open, clock tick or save instead of keeping running totals or catching up from what changed, and no test times this against big data",
+  "touches": ["screen", "numbers"],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "check",
+    "why": "Admin app is web and the phone siblings (copySync.ts, safekeepNudge.ts, recentExercises.ts, badgesService.ts, progressTop.ts, photos/index.tsx, mateShare.ts, useAnalyticsData.ts) are shared React Native code with no platform branch, so the iPhone gets the same change; raised from shared to check because P1, P4 and P6 run on app open, leave and return (background) and P6 depends on how often the system closes the app. P4's widget part is Android only today: docs/ios/PARITY.yaml home-widgets is still to do on iPhone.",
+    "parity": "",
+    "real_iphone": [
+      "none: nothing needs buzz, sound, push, camera or the store; the phone speed test runs in Node for both platforms, and iPhone builds are paused by the owner (R-348)"
+    ]
+  },
+  "findings": [
+    "FIX-QUEUE D-29 (S3, 24 findings): screens and saves recompute from the whole history on every open, tick or save, and nothing times this against big data.",
+    "FN-L7-panel-auth-data-01 (S3): every admin app open downloads the gym's whole history from version 0.",
+    "FN-L7-panel-auth-data-02 (S3): each save and each other-desk change rebuilds and copies the whole gym.",
+    "FN-L7-panel-pay-machines-01 (S3): All branches downloads every other branch whole on each visit.",
+    "FN-L7-phone-cloud-backup-ai-01 (S3): every app open and leave re-reads the whole workout history for the account copy.",
+    "FN-L7-server-ci-workflows-02 (S3): no test runs a gym with hundreds of members.",
+    "FN-L7-server-ci-workflows-03 (S3): phone start and long-history workout screen never timed.",
+    "Plus 18 S4 siblings listed in docs/designs/R-857.md section 2 (A4-A11, P2-P10, S1)."
+  ],
+  "approved_by": "not needed to open: no lane asks the owner first (29 Nov 2026); the build waits for his answers to Q1-Q5",
+  "status": "waiting",
+  "waiting_for": "Owner answers to Q1-Q5 in docs/designs/R-857.md section 6 (speed test counts rows or ms; admin saves keep save-then-reread made row-by-row or go optimistic; admin open from the saved copy or a paged full download; phone last-done reads bounded or a running-totals table in the frozen schema; leaderboard one-pass SQL or a kept daily table), then a G2 goldfish round (critic, promises). Build after R-852 and R-856, which share ownerNumbers.ts, attendance.ts, branches/logic.ts, AllBranches.tsx and widgets.ts; P1 copySync.ts is shared with R-823 and R-764, P3 safekeepNudge.ts with R-798.",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/src/crm/data/cloud.ts",
+    "apps/dashboard/src/crm/data/local.ts",
+    "apps/dashboard/src/crm/store.tsx",
+    "apps/dashboard/src/crm/ui/forms/MemberFormSheet.tsx",
+    "apps/dashboard/src/crm/logic/ownerNumbers.ts",
+    "apps/dashboard/src/crm/ui/OwnerNumbers.tsx",
+    "apps/dashboard/src/crm/assistant/suggestions.ts",
+    "apps/dashboard/src/crm/assistant/ui/TodayAiCard.tsx",
+    "apps/dashboard/src/crm/shop/ShopProvider.tsx",
+    "apps/dashboard/src/crm/branches/BranchProvider.tsx",
+    "apps/dashboard/src/crm/branches/AllBranches.tsx",
+    "apps/dashboard/src/crm/branches/logic.ts",
+    "apps/dashboard/src/crm/ui/screens/Attendance.tsx",
+    "apps/dashboard/src/crm/logic/attendance.ts",
+    "apps/dashboard/src/crm/ui/screens/Trainers.tsx",
+    "apps/dashboard/src/crm/shop/AppMembers.tsx",
+    "apps/dashboard/src/crm/shop/MessagesSection.tsx",
+    "apps/dashboard/src/crm/shop/birthdayAuto.ts",
+    "apps/dashboard/src/crm/shop/logic.ts",
+    "apps/dashboard/test/perf/bigGym.perf.test.ts",
+    "apps/mobile/src/cloud/copySync.ts",
+    "apps/mobile/src/cloud/copyLocal.ts",
+    "apps/mobile/src/components/analytics/useAnalyticsData.ts",
+    "apps/mobile/src/lib/safekeepNudge.ts",
+    "apps/mobile/src/components/SafekeepNudgeCard.tsx",
+    "apps/mobile/src/tracker/phone/phoneSync.ts",
+    "apps/mobile/src/tracker/phone/widgets.ts",
+    "apps/mobile/src/app/photos/index.tsx",
+    "apps/mobile/src/tracker/services/photoBackup.ts",
+    "apps/mobile/src/shop/mateShare.ts",
+    "apps/mobile/src/tracker/db/recentExercises.ts",
+    "apps/mobile/src/tracker/components/LibraryList.tsx",
+    "apps/mobile/src/tracker/services/badgesService.ts",
+    "apps/mobile/src/app/session/finish.tsx",
+    "apps/mobile/src/tracker/services/progressTop.ts",
+    "apps/mobile/src/components/analytics/BodyMapSection.tsx",
+    "apps/mobile/test/perf/phase8.perf.ts",
+    "apps/mobile/test/perf/vitest.perf.config.ts",
+    "supabase/migrations/<new>_leaderboard_one_pass.sql",
+    "supabase/tests/<new>_leaderboard_big_gym.sql",
+    "supabase/migrations/<new>_trainer_photo_apart.sql",
+    ".github/workflows/qa-journeys.yml",
+    ".github/workflows/speed.yml",
+    "docs/changes/R-857.json",
+    "docs/designs/R-857.md"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "CAUSE: whole-history recompute on every open, tick or save with no running totals and no timed big-data test (FAMILIES D-29, cause_key whole-history-recomputed, master M12). SEARCH (2 Dec 2026, origin/main 919bf9d15): the 24 audit findings of D-29 (_work/families/out-D.jsonl, findings.jsonl) each re-opened at file and line, 8 re-checked (cloud.ts:883-886 and 1166-1172, store.tsx:172 and 285-385, ownerNumbers.ts:190-198, TodayAiCard.tsx:26-29, copySync.ts:349-372, safekeepNudge.ts:70-79, mateShare.ts:20 and 47-58, vitest.config.ts include and phase8.perf.ts); git grep setInterval over apps/dashboard, apps/hq and apps/mobile for clock-driven whole-history work; the phone set tick (activeWorkoutStore toggleDone, persistDraft) and the Wear OS code for history reads; git grep perf in .github/workflows (none). SIBLINGS: 24 = 11 admin app (A1-A11), 10 phone (P1-P10), 3 server and CI (S1-S3), table with file:line in docs/designs/R-857.md section 2. NOT siblings: the workout set tick (draft only, already timed in phase8), the watch (keeps no history), HQ (no clock-driven work). iPhone: every phone sibling is shared code, same on iPhone; P4 widget part Android only (PARITY home-widgets). COST (estimated from code, not measured): 800-member 2-year gym about 250,000 check-ins, about 25 MB download per admin open, about 8 whole-gym passes per Save, estimated 1-4 s per tap on a cheap desk phone; 2-year member about 8,000 sets, estimated 50-300 ms per whole-history read. GUARD: a speed test with a budget on seeded big data in CI (section 12).",
+      "checks": {}
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-857.md from change-360 DESIGN_TEMPLATE.md: problem in owner, desk and member words; the 24-sibling table with file:line; moment; Sees / Must NOT see; [F] answers; five owner questions Q1-Q5 each A/B with my view; promises; copies of the data; pre-mortem; runs owed; the timing check (section 12); iPhone section 13.",
+      "checks": {
+        "moment": "Desk at the counter in the 6-9 am rush on a cheap Android phone or old PC, taps Save and looks for under a second; owner opens Today on 4G for 5-10 s; member opens the app between sets, 60-90 s, one glance.",
+        "picture": "No screen changes its look; the before and after picture of this card is the speed table per screen in docs/designs/R-857.md sections 2 and 12, with the same numbers shown before and after.",
+        "leader": "n/a: touches has no workout_flow"
+      }
+    },
+    "G2_goldfish": { "done": false, "evidence": "" },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": { "examples": "", "item_kinds": "", "platform_sides": "" }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": { "iphone_build": "" }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": { "pictures": "", "screen_facts": "", "feel_review": "", "words": "", "iphone_pictures": "", "design_match": "" }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": { "life_events": "", "regression_30d": "", "untested_neighbours": "", "new_person": "", "paired": "", "iphone_flows": "", "iphone_life_events": "" }
+    },
+    "G7_delivered": { "done": false, "evidence": "" }
+  },
+  "gate_log": [
+    { "time": "2026-12-02", "gate": "G0+G1", "A": 0, "B": 0, "C": 2, "note": "2 siblings are a slightly different shape kept for the shared guard: A10 trainer photos inside each week answer, P6 the 6-hour wait kept only in memory; neighbours R-688 and R-705 (workout running-total label) are not this cause" }
+  ],
+  "escapes": []
+}
