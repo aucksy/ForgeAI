@@ -33,20 +33,29 @@
   "file_boundary": [
     "apps/mobile/src/tracker/services/liveCard.ts",
     "apps/mobile/src/tracker/services/setTick.ts (export the 'what this row needs' helper only)",
+    "apps/mobile/src/tracker/services/setEntry.ts (export the two limits only)",
     "apps/mobile/src/tracker/services/restDone.ts",
     "apps/mobile/src/tracker/services/restDoneRun.ts",
+    "apps/mobile/src/tracker/services/restCard.ts (declare refuseWatchDone only)",
     "apps/mobile/src/tracker/lib/rpe.ts (read only unless a shared export is needed)",
+    "apps/mobile/src/tracker/engine/logTypes.ts (read only unless a shared export is needed)",
     "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WearWire.kt",
     "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WearSync.kt",
     "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/OfflineTick.kt",
+    "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/ForgeRestModule.kt (refuseWatchDone only)",
+    "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WearActionService.kt (read; edit only if the NACK payload needs it)",
+    "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/RestActionReceiver.kt (read)",
     "apps/mobile/modules/forge-rest/android/src/test/java/com/forgeai/rest/WearWireTest.kt",
+    "apps/mobile/modules/forge-rest/android/src/test/java/com/forgeai/rest/ (a new OfflineTick or WearSync test)",
     "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLog.kt",
     "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchState.kt",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchSync.kt",
     "apps/mobile/android/wear/src/main/java/com/forgeai/wear/LogScreens.kt",
     "apps/mobile/android/wear/src/main/java/com/forgeai/wear/MainActivity.kt",
     "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchActions.kt",
     "apps/mobile/android/wear/src/main/java/com/forgeai/wear/ForgeListenerService.kt",
     "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLayout.kt (WatchCopy words only)",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchNews.kt and res/values/watch_news.xml (the What's new line, after the owner's yes)",
     "apps/mobile/android/wear/src/test/java/com/forgeai/wear/",
     "apps/mobile/android/wear/src/test/resources/watch-set-rules.json",
     "apps/mobile/test/tracker/liveCard.test.ts",
@@ -73,7 +82,7 @@
     },
     "G2_goldfish": {
       "done": false,
-      "evidence": ""
+      "evidence": "G2 round 1, 2 Dec 2026: three fresh reviewers read docs/designs/R-822.md cold (goldfish-newcomer 15 points, goldfish-critic 13, goldfish-promises 9; findings saved as g2_R-822_newcomer.md, g2_R-822_critic.md, g2_R-822_promises.md in the session scratchpad). Each point checked against the code lines it named (watch files from origin/main). Fixed 31, rejected 3 with a one-line reason (critic 10: the rule block sits inside the entry, which the change check already compares; critic 11: every phone app with watch logging offers 9.5 since 5 Oct 2026; promises 1: the Plus lock item sends eOn=false so no block reaches a locked watch), 2 already held (privacy notice, store listing), 1 owner item (terms say the watch is free; legal wording, not changed). What changed in the note: new section 14 designs the missing path for the phone's rule refusal to reach the watch (restDoneRun.ts -> new refuseWatchDone native call -> WearSync message '/forge/refused/done' with set key, Done time and reason; OfflineTick checks the kept rule block when the app is closed; the watch matches by set key and Done time, old watches ignore the new path); new W13 (a late refusal can hit the next set) and the NACK now matches by Done time; section 0 defines every short name; section 15 is the one list of watch words; S1-S11 and N1-N12 widened (lb words, effort line unit, over-2000 weight, OK after Not saved, app-closed and old-watch cases, Plus lock); section 1 claim 'reps are lost' corrected; Q1-Q6 each with two options and My view (Q4 now carries the measured fit problem of a 3 x 3 grid, Q5 new words, Q6 effort timer); tests moved to vitest, fixture owner named, tests that wait for an owner answer marked; risks for decimal fields on reload, rule-only changes and bad field data; file boundary widened (setEntry.ts, restCard.ts, logTypes.ts read, ForgeRestModule.kt, WearActionService.kt and RestActionReceiver.kt read, wear WatchSync.kt, WatchNews.kt, a forge-rest test). Gate stays open: needs the owner's answers to Q1-Q6 and a G2 re-read."
     },
     "G3_tests_first": {
       "done": false,
