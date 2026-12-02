@@ -17,6 +17,7 @@ import { color, radius, space, type } from '@/theme/tokens';
 
 import { canCancelOrder, gymStatusText, orderPayLine, orderPayState, orderPill, orderPillSpoken, showOrderPay, visibleFlash } from './gym';
 import { cancelGymOrder, refreshOrders } from './gymActions';
+import { cancelOrderTap } from './orderTap';
 import { GymOnly } from './GymOnly';
 import { useGymShop } from './gymStore';
 import { displayName, itemsText, orderTimeText, rupees } from './money';
@@ -130,12 +131,17 @@ function GymOrders() {
   const refresh = useCallback(async (byPull: boolean) => {
     if (running.current) return;
     running.current = true;
-    if (byPull) setPulling(true);
-    if (byPull) void loadPay();
-    const words = await refreshOrders();
-    running.current = false;
-    setStale(words);
-    setPulling(false);
+    // R-784: always ends, so one error never leaves the pull spinner on or stops the 10 s updates for good.
+    try {
+      if (byPull) setPulling(true);
+      if (byPull) void loadPay();
+      setStale(await refreshOrders());
+    } catch (e) {
+      console.warn('[ForgeErr] shop/orders refresh:', e instanceof Error ? e.message : String(e));
+    } finally {
+      running.current = false;
+      setPulling(false);
+    }
   }, [loadPay]);
 
   // On open, then every 10 s while this page is the one on screen.
@@ -147,25 +153,28 @@ function GymOrders() {
     }, [refresh]),
   );
 
-  const onCancel = async (o: GymOrder) => {
-    const ok = await askConfirm({
-      title: 'Cancel this order?',
-      body: `Order ${o.orderNo} · ${itemsText(o.lines.reduce((s, l) => s + l.qty, 0))} · ${rupees(o.totalP)}`,
-      confirmLabel: 'Cancel order',
-      cancelLabel: 'Keep order',
-      destructive: true,
+  // R-784 (F294 family): a ref guard, and "Cancelling…" always ends; an error says so and frees Cancel (orderTap.ts).
+  const cancelGuard = useRef(false);
+  const onCancel = (o: GymOrder) =>
+    cancelOrderTap(cancelGuard, {
+      confirm: () =>
+        askConfirm({
+          title: 'Cancel this order?',
+          body: `Order ${o.orderNo} · ${itemsText(o.lines.reduce((s, l) => s + l.qty, 0))} · ${rupees(o.totalP)}`,
+          confirmLabel: 'Cancel order',
+          cancelLabel: 'Keep order',
+          destructive: true,
+        }),
+      cancel: () => cancelGymOrder(o.id),
+      setCancelling: (on) => setCancelling(on ? o.id : null),
+      onWords: (words) =>
+        setProblems((p) => {
+          const next = { ...p };
+          if (words) next[o.id] = words;
+          else delete next[o.id];
+          return next;
+        }),
     });
-    if (!ok) return;
-    setCancelling(o.id);
-    const words = await cancelGymOrder(o.id);
-    setCancelling(null);
-    setProblems((p) => {
-      const next = { ...p };
-      if (words) next[o.id] = words;
-      else delete next[o.id];
-      return next;
-    });
-  };
 
   return (
     <Screen title="My orders" onBack={() => leave(router, '/shop')} scroll={false} noPad>

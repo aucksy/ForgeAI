@@ -3,7 +3,7 @@
  * A failed order says so in plain words, is logged, and the button works again. The same family on
  * My orders: Cancel and the refresh never stay stuck after an error.
  *
- * Tests first: BUILT = false landed these as it.fails; the build (G4) flips it to true.
+ * Tests first: BUILT = false landed these as it.fails (commit 149a6ef9a); the build (G4) flipped it to true.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CANCEL_FAILED, ORDER_NOT_PLACED, cancelOrderTap, placeOrderTap, type PlaceAnswer, type PlaceIo } from '@/shop/orderTap';
 
-const BUILT = false;
+const BUILT = true;
 const check = BUILT ? it : it.fails;
 
 const SRC = resolve(__dirname, '../../src');
@@ -116,6 +116,15 @@ describe('R-784 Place order: a failure never spins for good', () => {
     expect(warn.mock.calls.some((c) => String(c[0]).includes('[ForgeErr]'))).toBe(true);
   });
 
+  check('an order that lands after the member left the bag frees the button for their return', async () => {
+    const guard = { current: false };
+    const { io, busy } = placeIo(async () => ({ ok: true }));
+    io.onPlaced = () => false;
+    await placeOrderTap(guard, io);
+    expect(busy).toEqual([true, false]);
+    expect(guard.current).toBe(false);
+  });
+
   check('a new tap clears the last problem line first', async () => {
     const guard = { current: false };
     const { io, words } = placeIo(async () => ({ ok: true }));
@@ -185,10 +194,12 @@ describe('R-784 family guard: the order buttons go through the helper', () => {
     expect(src).toMatch(/placeOrderTap\(/);
   });
 
-  check('My orders never calls cancelGymOrder( itself', () => {
+  check('My orders calls cancelGymOrder( only as the cancel step of the helper', () => {
     const src = read('shop/OrdersScreen.tsx');
-    expect(src).not.toMatch(/cancelGymOrder\(/);
-    expect(src).toMatch(/cancelOrderTap\(/);
+    const calls = src.match(/.*cancelGymOrder\(/g) ?? [];
+    expect(calls.length).toBeGreaterThan(0);
+    for (const line of calls) expect(line).toMatch(/cancel: \(\) => cancelGymOrder\($/);
+    expect(src).toMatch(/cancelOrderTap\(cancelGuard,/);
   });
 
   check('My orders refresh always ends (finally) so the pull spinner and the updates never stop for good', () => {

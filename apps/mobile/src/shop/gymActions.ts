@@ -429,11 +429,14 @@ export async function placeGymOrder(): Promise<PlaceOutcome> {
     return { ok: false, message: f.message };
   }
   const after = useGymShop.getState();
-  if (after.pendingOrder?.id === pending.id) after.setPendingOrder(null);
   // Take out exactly what was sent (a line added on another page meanwhile stays).
   const sent = new Set(lines.map((l) => `${l.productId}::${l.optionId ?? ''}`));
   after.setBag(after.bag.filter((l) => !sent.has(`${l.productId}::${l.optionId ?? ''}`)));
   after.putOrder(r.data);
+  // R-784: the saved order id goes only now. Had anything above failed, a retry of the same bag
+  // would still carry the same id, so the gym could not get the order twice.
+  const done = useGymShop.getState();
+  if (done.pendingOrder?.id === pending.id) done.setPendingOrder(null);
   after.setFlash({ orderId: r.data.id, text: orderPlacedText(r.data.orderNo, r.data.totalP !== shownTotalP ? r.data.totalP : null) });
   void refreshProducts();
   return { ok: true, order: r.data };

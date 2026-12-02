@@ -5,7 +5,7 @@
  *  - Sample shop (S1): "Place demo order" makes a pretend order kept on the phone.
  */
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { EmptyState, GhostButton, IconButton, PrimaryButton, Screen } from '@/components/ui';
@@ -13,6 +13,7 @@ import { InlineError } from '@/components/ui/InlineError';
 import { color, radius, space, type } from '@/theme/tokens';
 
 import { placeGymOrder, refreshProducts } from './gymActions';
+import { placeOrderTap } from './orderTap';
 import { displayName, itemsText, priceBag, rupees, type PricedLine } from './money';
 import { ProductPicture } from './ProductPicture';
 import { DEMO_ORDER_LINE, DemoNote, PAY_AT_DESK_LINE, QtyStepper, QuietLine, leave } from './ShopParts';
@@ -41,32 +42,48 @@ function BagPage() {
   const [problem, setProblem] = useState<string | null>(null);
   const [stale, setStale] = useState<string | null>(null);
 
+  // R-784 (F294): a ref, not state, so two fast taps send one order; `here` is false once the member left the bag.
+  const placing = useRef(false);
+  const here = useRef(true);
+
   // The gym's list may have moved since the shop was opened: price the bag against today's.
   useFocusEffect(
     useCallback(() => {
-      if (!gym) return;
+      here.current = true;
+      if (!gym) {
+        return () => {
+          here.current = false;
+        };
+      }
       let live = true;
       void refreshProducts().then((words) => {
         if (live) setStale(words);
       });
       return () => {
         live = false;
+        here.current = false;
       };
     }, [gym]),
   );
 
-  const onPlace = async () => {
-    if (busy) return;
-    setProblem(null);
+  const onPlace = () => {
     if (!gym) {
+      setProblem(null);
       if (placeDemo()) router.replace('/shop/orders');
       return;
     }
-    setBusy(true);
-    const r = await placeGymOrder();
-    setBusy(false);
-    if (r.ok) router.replace('/shop/orders');
-    else setProblem(r.message);
+    // A failure stops the spinner, says so in one line, is logged, and frees the button (orderTap.ts).
+    void placeOrderTap(placing, {
+      place: placeGymOrder,
+      setBusy,
+      // An order that lands after the member left the bag does not pull them away; My orders shows it.
+      onPlaced: () => {
+        if (!here.current) return false;
+        router.replace('/shop/orders');
+        return true;
+      },
+      onProblem: setProblem,
+    });
   };
 
   return (
@@ -112,7 +129,7 @@ function BagPage() {
           <PrimaryButton
             label={gym ? 'Place order' : 'Place demo order'}
             accessibilityLabel={gym ? `Place order, ${rupees(priced.totalP)}, pay at the desk` : undefined}
-            onPress={() => void onPlace()}
+            onPress={onPlace}
             loading={busy}
             disabled={priced.count === 0}
           />
