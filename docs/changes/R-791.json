@@ -1,0 +1,122 @@
+{
+  "id": "R-791",
+  "framework": 3,
+  "title": "Better rep ranges for isolation exercises (curls, pushdowns, leg curls, flys) so the Target stops asking for 15",
+  "lane": "full",
+  "family": "One table in tracker/engine/repRanges.ts gives EVERY single-joint (isolation) exercise the same 10-15 range under the Build muscle, Lose fat and General goals and under the 'Muscle' Rep range setting, whatever muscle it trains. Every rep range a member sees (new routine rows, programs, quick workouts, the AI coach, the Rep range setting) comes from it, and the Target only moves the weight up once every set reaches the range top (15).",
+  "touches": [
+    "numbers",
+    "words",
+    "screen",
+    "workout_flow"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "shared",
+    "why": "Pure TypeScript range table and its callers; no platform branch. The iPhone gets the same ranges.",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [
+    "F254 / O-11 (owner, 27 Nov 2026): rep suggestions for isolation exercises: high ranges like 15 are often wrong.",
+    "R-698 example 4d (Lateral Raise 8 x 20, 18, 16): two coaches disagreed about the isolation range; parked to this card."
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/_wt_rv",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/tracker/engine/repRanges.ts",
+    "apps/mobile/src/tracker/db/routineRepo.ts",
+    "apps/mobile/src/tracker/plans/builder.ts",
+    "apps/mobile/src/tracker/plans/programs.ts",
+    "apps/mobile/src/tracker/plans/quickWorkout.ts",
+    "apps/mobile/test/tracker/r790IsolationRanges.test.ts",
+    "docs/designs/R-791.md",
+    "docs/changes/R-791.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Searched (git grep on origin/main 59b205b56): defaultRepRange|choiceRepRange|rangeForRow|exerciseKind|repRangeMax|isCompound, plus hard-coded ranges (r(10, 15), 10-15) in apps/mobile/src and apps/dashboard/src. One home: apps/mobile/src/tracker/engine/repRanges.ts (NOT the frozen apps/mobile/src/engine/*). Callers that inherit it: tracker/db/routineRepo.ts (new routine rows), tracker/plans/builder.ts, programs.ts, quickWorkout.ts (made plans), tracker/services/coachTargets.ts + app/routines/[id].tsx + app/routines/view/[id].tsx + ai/tools.ts (rangeForRow, the Rep range setting). The Target (tracker/engine/progression.ts rule 2) moves up only when every set reaches the top, so the range top decides when the weight goes up. Siblings with another cause (listed in the note, not fixed here): (C1) the move-up rule needs EVERY set at the top, so a fading isolation pattern (20 x 18, 13, 11) stays at the same weight with set 1 far past the top; (C2) the new-exercise form defaults to 'one joint', so a custom compound (custom hack squat) gets the isolation range unless the member changes it; (C3) the trainer panel (apps/dashboard crm/logic/workoutPlans.ts) defaults every row to 8-12 by itself (the trainer's own choice, unchanged). Existing routine rows keep their stored range (schema frozen, no 'who set it' column): owner decision D2 in the note. Guard: one test that runs every catalogue isolation move through defaultRepRange and choiceRepRange and checks it lands in its muscle's group (no hand-typed name list)."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-791.md: example table (14 histories: empty, one workout, many, custom exercise; old vs new range; what the Target says), coach review by hand, the two-group proposal, owner decisions D1-D3, Sees / Must NOT see, file boundary.",
+      "checks": {
+        "moment": "A gym member between sets, 60-90 seconds, sweaty hands, one glance at the Target box ('20 kg x 18, 14, 12') and the range under it ('10-15').",
+        "picture": "No layout change at G1: the design note section 3 table is the picture of what changes (old vs new range and Target words per history); only the numbers in the existing Target box and routine rows change; BEFORE/AFTER pictures of the active workout and routine screen are owed at G5.",
+        "leader": "docs/designs/R-791.md section 4 (Hevy: the member types each exercise's rep range in the routine; no automatic range by exercise kind). To confirm against his Hevy screen recording at G2."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "n/a: phone and watch read the same Target",
+        "platform_sides": "n/a: no platform branch"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "design_match": "n/a: no board",
+        "words": "",
+        "iphone_pictures": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "n/a: no links",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-02",
+      "gate": "G0",
+      "A": 0,
+      "B": 0,
+      "C": 3
+    },
+    {
+      "time": "2026-12-02",
+      "gate": "G1",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    }
+  ],
+  "escapes": [],
+  "waiting_for": "Owner answers D1 (the two rep ranges), D2 (rewrite existing routines? my view: no), D3 (separate card for fading sets). Asked 2 Dec 2026. G2 goldfish runs after his answers."
+}
