@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import { appLine, splitAppMembers, type AppMember } from '../../src/crm/shop/logic';
@@ -65,5 +68,14 @@ describe('appLine', () => {
   });
   it('says only "In the app" when the app gave no last-seen time', () => {
     expect(appLine(app({ memberId: 'a', name: 'x', lastSeen: 0 }), now)).toBe('In the app');
+  });
+});
+
+// G5 review, 2 Dec 2026: an app-only row with no join date showed "Joined " and nothing after it.
+describe('app-only rows: the join date', () => {
+  it('shows "Joined ..." only when the app gave a join date', () => {
+    const src = readFileSync(join(__dirname, '../../src/crm/ui/screens/Members.tsx'), 'utf8');
+    expect(src.match(/m\.joinedAt \? t\('Joined \{when\}'/g)?.length).toBe(2);
+    expect(src).not.toMatch(/\{t\('Joined \{when\}', \{ when: timeAgo\(m\.joinedAt, now\) \}\)\}/);
   });
 });

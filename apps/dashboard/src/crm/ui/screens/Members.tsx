@@ -635,7 +635,7 @@ function AppOnlyRow({ m, now, appOn }: { m: AppMember; now: number; appOn: boole
       </td>
       {appOn && (
         <td style={{ ...cell, fontSize: 13, color: color.inkSecondary }}>
-          {t('Joined {when}', { when: timeAgo(m.joinedAt, now) })}
+          {m.joinedAt ? t('Joined {when}', { when: timeAgo(m.joinedAt, now) }) : null}
         </td>
       )}
       <td style={{ ...cell, textAlign: 'right' }}>
@@ -666,7 +666,7 @@ function AppOnlyCard({ m, now }: { m: AppMember; now: number }) {
               {m.phone ? formatPhone(m.phone) : t('Number not confirmed')}
             </div>
             <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkSecondary, marginTop: 6 }}>
-              {t('Joined {when}', { when: timeAgo(m.joinedAt, now) })}
+              {m.joinedAt ? t('Joined {when}', { when: timeAgo(m.joinedAt, now) }) : null}
             </div>
             <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted, marginTop: 2 }}>{appOnlyHint(m)}</div>
           </div>
