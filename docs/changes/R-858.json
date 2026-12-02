@@ -46,7 +46,12 @@
     ".github/workflows/share-previews.yml",
     "docs/changes/R-858.json",
     "docs/designs/R-858.md",
-    "docs/designs/R-858-examples.md"
+    "docs/designs/R-858-examples.md",
+    "apps/mobile/qa/run-device-qa.sh",
+    "apps/mobile/qa/uat-rel-r858-a-dips.yaml",
+    "apps/mobile/qa/uat-rel-r858-b-more-reps.yaml",
+    "apps/mobile/qa/uat-rel-r858-c-after-life.yaml",
+    "apps/mobile/qa/uat-rel-r858-d-neighbours.yaml"
   ],
   "overlaps": {
     "R-856": "R-856 keeps the leaderboard and kg challenges (row 20, Q5), their own body-weight guard, and its metric registry (whose 'Kg lifted (bar)' entry will be R-858's barSetKg); R-858 owns R-856 row 21 (share line) plus rows 2-3 and the guard tests for its own surfaces. Main chat to remove row 21 from R-856. Privacy: R-856 Q5 must be decided before the next release; Q5 B still lets gym mates and staff work out a pull-up-only member's body weight.",

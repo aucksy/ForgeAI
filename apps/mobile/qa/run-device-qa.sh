@@ -207,7 +207,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p7 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u638 u461 u702 u721 u727 u729 u731 u750 u781 u782 u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 utour feel"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u729 u731 u750 u781 u782 u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 utour feel"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -3183,6 +3183,65 @@ part_u673() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# R-858 G6 proof (2 Dec 2026): the share picture's "+N more than previous" line counts reps on a Dips workout
+# and never kilos built from body weight, and it survives life events. From a fresh install with the demo
+# (body weight about 77.6 kg): flow a logs Dips 16, 15, 8; the clock one day on; flow b logs Dips 17, 15, 8,
+# finishes and opens Share as a picture (the line must read "+1 rep more than previous"). With the sheet open:
+# turned sideways and back, Home and back (a picture right after it returns, then settled), the screen off
+# 20 s and on. Flow c uses the sheet and the finish screen's shares again and pictures flow a's workout's own
+# picture; then the app is stopped and opened, and flow d pictures the feed card's and the month report's
+# share pictures (the neighbours). The picture's words are drawn, not in the screen tree: the evidence is the
+# pictures rel-r858-*.png. Runs alone with only=u858.
+part_u858() {
+  local rc=0 now t
+  gate_flow u858_seed gate-demo.yaml || { status=1; return 1; }
+  uat_flow uatr858a uat-rel-r858-a-dips.yaml || { status=1; return 1; }
+  now=$(adb shell date +%s | tr -d '\r')
+  adb shell settings put global auto_time 0 >/dev/null 2>&1 || true
+  adb shell "su 0 date @$((now + 86400))" >/dev/null 2>&1 || true
+  log "U858 b: phone clock moved to $(adb shell date '+%F %T %z' | tr -d '\r') (one day on)"
+  if uat_flow uatr858b uat-rel-r858-b-more-reps.yaml; then
+    mkdir -p "$OUT/feel" "$OUT/uat-release"
+    adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
+    feel_shot r858-l0-before
+    # L1: turned sideways and held there, then upright again.
+    adb shell wm set-fix-to-user-rotation enabled >/dev/null 2>&1 || true
+    adb shell settings put system user_rotation 1; sleep 5; feel_shot r858-l1-sideways
+    adb shell settings put system user_rotation 0; adb shell wm set-fix-to-user-rotation default >/dev/null 2>&1 || true
+    sleep 5; feel_shot r858-l1-after
+    # L2: Home, 10 s away, back from the launcher: at once (a flash of another line shows there), then settled.
+    adb shell input keyevent KEYCODE_HOME; sleep 10
+    adb exec-out screencap -p > "$OUT/feel/r858-l2-home.png" 2>/dev/null
+    adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+    feel_shot r858-l2-back-at-once
+    sleep 4; feel_shot r858-l2-back
+    # L3: the screen off 20 s and on again.
+    adb shell input keyevent KEYCODE_SLEEP; sleep 20
+    gate_wake; feel_shot r858-l3-wake-at-once
+    sleep 4; feel_shot r858-l3-wake
+    for t in l0-before l1-sideways l1-after l2-home l2-back-at-once l2-back l3-wake-at-once l3-wake; do
+      cp "$OUT/feel/r858-$t.png" "$OUT/uat-release/rel-r858-$t.png" 2>/dev/null || true
+    done
+    adb shell settings put system accelerometer_rotation 1 >/dev/null 2>&1 || true
+    uat_flow uatr858c uat-rel-r858-c-after-life.yaml || rc=1
+    # L4: the app stopped in the background, then opened from the launcher.
+    adb shell input keyevent KEYCODE_HOME; sleep 2
+    adb shell am force-stop "$PKG"; sleep 2
+    adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 8
+    mkdir -p "$OUT/feel"; feel_shot r858-l4-reopened
+    cp "$OUT/feel/r858-l4-reopened.png" "$OUT/uat-release/rel-r858-l4-reopened.png" 2>/dev/null || true
+    uat_flow uatr858d uat-rel-r858-d-neighbours.yaml || rc=1
+  else
+    rc=1
+  fi
+  now=$(adb shell date +%s | tr -d '\r')
+  adb shell "su 0 date @$((now - 86400))" >/dev/null 2>&1 || true
+  adb shell settings put global auto_time 1 >/dev/null 2>&1 || true
+  log "U858: phone clock back to $(adb shell date '+%F %T' | tr -d '\r')"
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r858-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r858-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # R-638 (owner, approval item 4b, 29 Nov 2026): "Add drop set" in an exercise's menu, and no rest before a
 # drop set ("Drop set next · no rest" where the rest would show). From a fresh install with the demo: flow a
 # (menu, one tap = one drop row, set 1 ticked: no rest and no In use, Home and back, the app stopped and
@@ -4284,6 +4343,7 @@ qa_runs u436 && ! qa_runs uat && { log "gate part U436 begins"; part_u436; }
 qa_runs u454 && ! qa_runs uat && { log "gate part U454 begins"; part_u454; }
 qa_runs u576 && ! qa_runs uat && { log "gate part U576 begins"; part_u576; }
 qa_runs u673 && ! qa_runs uat && { log "gate part U673 begins"; part_u673; }
+qa_runs u858 && ! qa_runs uat && { log "gate part U858 begins"; part_u858; }
 qa_runs u638 && ! qa_runs uat && { log "gate part U638 begins"; part_u638; }
 qa_runs u336 && ! qa_runs uat && { log "gate part U336 begins"; part_u336; }
 qa_runs u61 && ! qa_runs uat && { log "gate part U61 begins"; part_u61; }

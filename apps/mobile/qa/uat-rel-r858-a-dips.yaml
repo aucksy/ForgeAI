@@ -1,0 +1,67 @@
+# Part u858 (R-858 G6 proof), flow a. From a fresh install with the demo (gate-demo.yaml; the demo member's body
+# weight is about 77.6 kg, so a dip lifts the whole body): "last time" is an empty workout with Dips only,
+# 16, 15, 8 = 39 reps, finished. The part then moves the phone clock one day on (the comparison reads only
+# workouts before today) and flow b logs 40 reps. Pictures rel-r858-a*.png.
+appId: com.mettleup.app
+---
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 60000
+- runFlow: sub-workout-fresh.yaml
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Start empty workout'
+- tapOn: "Start empty workout"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- runFlow: sub-start-blank.yaml
+- extendedWaitUntil:
+    visible: "Add exercise"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Add exercise'
+- runFlow:
+    file: sub-uat-r439-add.yaml
+    env:
+      SEARCH: "dips"
+      EX: "Dips"
+- runFlow:
+    file: sub-uat-r439-set.yaml
+    env:
+      EX: "Dips"
+      N: "1"
+      KG: "none"
+      REPS: "16"
+- runFlow:
+    file: sub-uat-r454-row.yaml
+    env:
+      EX: "Dips"
+      PREV: "1"
+      N: "2"
+- runFlow:
+    file: sub-uat-r439-set.yaml
+    env:
+      EX: "Dips"
+      N: "2"
+      KG: "none"
+      REPS: "15"
+- runFlow:
+    file: sub-uat-r454-row.yaml
+    env:
+      EX: "Dips"
+      PREV: "2"
+      N: "3"
+- runFlow:
+    file: sub-uat-r439-set.yaml
+    env:
+      EX: "Dips"
+      N: "3"
+      KG: "none"
+      REPS: "8"
+- takeScreenshot: rel-r858-a-last-time
+- runFlow: sub-uat-r439-finish.yaml

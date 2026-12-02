@@ -1,0 +1,120 @@
+# Part u858 (R-858 G6 proof), flow c. The finish screen of flow b, its "Share as a picture" sheet still open
+# after the life events the part ran on it (phone turned and back, Home and back, screen off and on). The
+# sheet and its picture are still there (pictured: the line must still read "+1 rep more than previous").
+# Then the sheet's Share picture goes to Android's menu and back, the sheet closes, Share as text goes to
+# Android's menu and back, and the Previous line opens flow a's workout, whose own Share as a picture (a
+# neighbour: no line, box REPS 39) is pictured. Pictures rel-r858-c*.png.
+# The finish screen's clock ticks: its taps do not wait for a still screen (maestro-tap-on-a-ticking-screen).
+appId: com.mettleup.app
+---
+- extendedWaitUntil:
+    visible: "Send it to WhatsApp, Instagram or any app."
+    timeout: 15000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Send it to WhatsApp, Instagram or any app.'
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Share picture$'
+- takeScreenshot: rel-r858-c1-sheet-after-life
+- tapOn: "^Share picture$"
+# in-view: Android's share menu opens over the app.
+- extendedWaitUntil:
+    visible: '(Sharing image|Sharing 1 image|No recommended people to share with|Copy|Nearby.*|Quick Share)'
+    timeout: 30000
+- takeScreenshot: rel-r858-c2-android-share-picture
+- back
+- extendedWaitUntil:
+    visible: "^Share picture$"
+    timeout: 10000
+    optional: true
+- back
+- extendedWaitUntil:
+    notVisible: "Send it to WhatsApp, Instagram or any app."
+    timeout: 10000
+# ---------------------------------------------------------------- Share as text
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Share as text$'
+- tapOn:
+    text: '^Share as text$'
+    waitToSettleTimeoutMs: 300
+# in-view: Android's share menu opens over the app.
+- extendedWaitUntil:
+    visible: '(Copy|Nearby.*|Quick Share|Sharing text|No recommended people to share with|Here is my workout from MettleUp.*)'
+    timeout: 20000
+- takeScreenshot: rel-r858-c3-android-share-text
+- back
+- extendedWaitUntil:
+    visible: "Workout complete"
+    timeout: 15000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Workout complete'
+- takeScreenshot: rel-r858-c4-finish-after-controls
+# ---------------------------------------------------------------- the Previous line: flow a's workout and its picture
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Previous: .*Open that workout$'
+- tapOn:
+    text: '^Previous: .*Open that workout$'
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "^Share$"
+    timeout: 15000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Share$'
+- assertNotVisible: 'Workout complete'
+- takeScreenshot: rel-r858-c5-previous-workout
+- tapOn: "^Share$"
+- extendedWaitUntil:
+    visible: "^Share as a picture$"
+    timeout: 10000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Share as a picture$'
+- tapOn: "^Share as a picture$"
+- extendedWaitUntil:
+    visible: "Send it to WhatsApp, Instagram or any app."
+    timeout: 15000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Send it to WhatsApp, Instagram or any app.'
+- extendedWaitUntil:
+    visible: "^Share picture$"
+    timeout: 15000
+    optional: true
+- takeScreenshot: rel-r858-c6-previous-workout-picture
+- back
+- extendedWaitUntil:
+    notVisible: "Send it to WhatsApp, Instagram or any app."
+    timeout: 10000
+- back
+- extendedWaitUntil:
+    visible: "Workout complete"
+    timeout: 15000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Workout complete'
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Done$"
+- tapOn: "^Done$"
+- runFlow: xc-sub-back-to-tabs.yaml

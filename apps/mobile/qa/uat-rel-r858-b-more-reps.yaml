@@ -1,0 +1,128 @@
+# Part u858 (R-858 G6 proof), flow b. One day after flow a (Dips 16, 15, 8 = 39 reps), an empty workout with
+# Dips 17, 15, 8 = 40 reps, every set TYPED. The finish card says up (one more rep at the same body weight).
+# The share picture's line must be "+1 rep more than previous" (before R-858 it was "+78 kg more than
+# previous": one rep times the body weight, which divides back to the member's weight). The flow STAYS on
+# the finish screen with "Share as a picture" open: the part then turns the phone, goes Home and back and
+# turns the screen off and on with the picture showing, and flow c carries on. Pictures rel-r858-b*.png.
+# The finish screen's clock ticks: its taps do not wait for a still screen (maestro-tap-on-a-ticking-screen).
+appId: com.mettleup.app
+---
+- runFlow: xc-sub-back-to-tabs.yaml
+- runFlow: sub-workout-fresh.yaml
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Start empty workout'
+- tapOn: "Start empty workout"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- runFlow: sub-start-blank.yaml
+- extendedWaitUntil:
+    visible: "Add exercise"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Add exercise'
+- runFlow:
+    file: sub-uat-r439-add.yaml
+    env:
+      SEARCH: "dips"
+      EX: "Dips"
+- runFlow:
+    file: sub-uat-r439-set.yaml
+    env:
+      EX: "Dips"
+      N: "1"
+      KG: "none"
+      REPS: "17"
+- runFlow:
+    file: sub-uat-r454-row.yaml
+    env:
+      EX: "Dips"
+      PREV: "1"
+      N: "2"
+- runFlow:
+    file: sub-uat-r439-set.yaml
+    env:
+      EX: "Dips"
+      N: "2"
+      KG: "none"
+      REPS: "15"
+- runFlow:
+    file: sub-uat-r454-row.yaml
+    env:
+      EX: "Dips"
+      PREV: "2"
+      N: "3"
+- runFlow:
+    file: sub-uat-r439-set.yaml
+    env:
+      EX: "Dips"
+      N: "3"
+      KG: "none"
+      REPS: "8"
+- takeScreenshot: rel-r858-b1-sets-typed
+# ---------------------------------------------------------------- finish, and stay on the finish screen
+- runFlow: sub-uat-r439-clear.yaml
+- scrollUntilVisible:
+    element: "Finish workout"
+    direction: UP
+    timeout: 20000
+- tapOn:
+    text: "Finish workout"
+    index: 0
+    waitToSettleTimeoutMs: 300
+# in-view: the app's own finish sheet opens over the workout.
+- extendedWaitUntil:
+    visible: 'Finish workout\?'
+    timeout: 10000
+- tapOn:
+    text: "Leave them out"
+    optional: true
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    text: "Finish workout"
+    above:
+      text: "Keep going"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Workout complete"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Workout complete'
+- takeScreenshot: rel-r858-b2-finish
+# The finish card (private: it may count body weight) and its Previous line, pictured, not checked here.
+- scrollUntilVisible:
+    element: '^Previous: .*'
+    centerElement: true
+    timeout: 10000
+    optional: true
+- takeScreenshot: rel-r858-b3-finish-card
+# ---------------------------------------------------------------- Share as a picture: the line on the picture
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Share as a picture$'
+- tapOn:
+    text: '^Share as a picture$'
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Send it to WhatsApp, Instagram or any app."
+    timeout: 15000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Send it to WhatsApp, Instagram or any app.'
+# The picture is drawn a moment after the sheet opens (a grey box first).
+- extendedWaitUntil:
+    visible: "^Share picture$"
+    timeout: 15000
+    optional: true
+- takeScreenshot: rel-r858-b4-share-picture

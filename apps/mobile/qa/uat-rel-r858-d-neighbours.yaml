@@ -1,0 +1,96 @@
+# Part u858 (R-858 G6 proof), flow d. The app was stopped in the background and opened again. The neighbours
+# of the finish picture that R-858's picture input also feeds, each shared as a picture and pictured:
+#   1. the Profile feed's newest card (flow b's Dips workout): its menu's Share as a picture (no line; box REPS
+#      40; the Dips record row, never a kg number built from body weight);
+#   2. the latest month report's Share as a picture (the month picture: its total box from the picture's own
+#      totals, never "KG LIFTED" counted with body weight).
+# Pictures rel-r858-d*.png.
+appId: com.mettleup.app
+---
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 60000
+- runFlow: xc-sub-back-to-tabs.yaml
+- tapOn: "^Profile$"
+- extendedWaitUntil:
+    visible: "Edit profile"
+    timeout: 15000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Edit profile'
+# ---------------------------------------------------------------- 1. the feed card's Share as a picture
+- scrollUntilVisible:
+    element: "More for .*"
+    centerElement: true
+    timeout: 30000
+- takeScreenshot: rel-r858-d1-feed
+- tapOn:
+    text: "More for .*"
+    index: 0
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Share as a picture$'
+- tapOn: "^Share as a picture$"
+- extendedWaitUntil:
+    visible: "Send it to WhatsApp, Instagram or any app."
+    timeout: 15000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Send it to WhatsApp, Instagram or any app.'
+- extendedWaitUntil:
+    visible: "^Share picture$"
+    timeout: 15000
+    optional: true
+- takeScreenshot: rel-r858-d2-feed-picture
+- back
+- extendedWaitUntil:
+    notVisible: "Send it to WhatsApp, Instagram or any app."
+    timeout: 10000
+- runFlow: xc-sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- 2. the month report's Share as a picture
+- tapOn: "^Profile$"
+- extendedWaitUntil:
+    visible: "Edit profile"
+    timeout: 15000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: "progress-row-report-.*"
+    centerElement: true
+    timeout: 30000
+- tapOn:
+    id: "progress-row-report-.*"
+    index: 0
+- extendedWaitUntil:
+    visible: "Share as a picture"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Share as a picture'
+- takeScreenshot: rel-r858-d3-report
+- tapOn: "Share as a picture"
+- extendedWaitUntil:
+    visible: "Send it to WhatsApp, Instagram or any app."
+    timeout: 15000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Send it to WhatsApp, Instagram or any app.'
+- extendedWaitUntil:
+    visible: "^Share picture$"
+    timeout: 15000
+    optional: true
+- takeScreenshot: rel-r858-d4-report-picture
+- back
+- extendedWaitUntil:
+    notVisible: "Send it to WhatsApp, Instagram or any app."
+    timeout: 10000
+- runFlow: xc-sub-back-to-tabs.yaml
