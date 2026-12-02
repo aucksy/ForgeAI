@@ -113,7 +113,7 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": ""
+      "evidence": "Code: code-review skill at high, inline (weekly use 97%, no helpers), 2 Dec 2026, on the R-782 source diff (28 files). 2 findings, both fixed in f18ae446b: (a) a Play referrer read slower than 3 s was marked as read and lost; now retried next start (test r782KeepReferrer G5 case); (b) GymIconOffer did not release the verify pop-up hold on unmount; now released. Checked and OK: memberAccessNow().why right after the welcome is trial (no start day = day 1, gate on), so connect-gym shows. Feel review: waits for G6 pictures."
     },
     "G6_proven": {
       "done": false,
