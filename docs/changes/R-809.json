@@ -53,8 +53,8 @@
       }
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Round 1, 2 Dec 2026: goldfish-newcomer 15 points, goldfish-critic 12, goldfish-promises 14 plus the main gap (42 in all; saved as g2_R-809_newcomer.md, g2_R-809_critic.md, g2_R-809_promises.md in the session scratchpad). Each checked against the cited lines on origin/main. 34 fixed in docs/designs/R-809.md (main gap: new checklist piece 'ask the member first' before chat, voice or the AI note goes to an AI, Apple 5.1.2(i); T3 allowed list with a named gate per file so it passes on day one; T4 no longer pins today's list; proof defined as a named, unskipped test in a file vitest runs; pieces never leave the list; Health Connect piece covers tools.ts 843, 857-866, 993, 996; after-workout AI note covered by safety, report and notice pieces; nutrition effect on the note; both microphone lines app.json 115 and 121; privacy line numbers fixed and line 163 listed; terms piece; store answers moved off store-truth.json to a new answers file; chat in the Drive backup; 18+ wording; paths P14-P16; glossary). 5 rejected with reasons in the note (findings.jsonl and ci.yml both exist on main; in-note pointer; one agreement). 3 to the owner: new Q5 (old versions v0.10.0-v0.16.0 had the coach on), Q2 and Q4 already asked."
     },
     "G3_tests_first": {
       "done": false,
@@ -92,8 +92,16 @@
       "A": 0,
       "B": 0,
       "C": 0
+    },
+    {
+      "time": "2026-12-02",
+      "gate": "G2",
+      "A": 12,
+      "B": 22,
+      "C": 0,
+      "note": "42 points: 34 fixed, 5 rejected, 3 to owner (Q5 new). A: consent piece, Health Connect paths, AI note, old versions, T3/T4 day-one red, loose proofs, notice and mic lines"
     }
   ],
   "escapes": [],
-  "waiting_for": "Full lane (store policy, privacy, member data to an AI): stopped before code. Owner answers: Q1 guard now and build the pieces later, or build all pieces now (my view: guard now); Q2 when the coach returns, our server and a paid key, never the free Gemini key, instead of members pasting their own key (my view: yes, decided on the comeback card); Q3 the gym sync and nutrition switches get the same checklist (my view: yes); Q4 if the coach still has no return date by 1 June 2027, ask then about deleting its code (my view: yes). Then G2 goldfish, then G3 tests first."
+  "waiting_for": "Full lane (store policy, privacy, member data to an AI): stopped before code. Owner answers: Q1 guard now and build the pieces later, or build all pieces now (my view: guard now); Q2 when the coach returns, our server and a paid key, never the free Gemini key, instead of members pasting their own key (my view: yes, decided on the comeback card); Q3 the gym sync and nutrition switches get the same checklist (my view: yes); Q4 if the coach still has no return date by 1 June 2027, ask then about deleting its code (my view: yes). Q5 (added at G2): old versions v0.10.0-v0.16.0 had the coach on; count installs by version first, then a minimum-version check if any remain (my view: yes). G2 done; next G3 tests first."
 }
