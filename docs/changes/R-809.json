@@ -1,0 +1,99 @@
+{
+  "id": "R-809",
+  "framework": 3,
+  "title": "The hidden AI coach cannot be switched back on until its safety rules, report button, delete confirm, live number check, Health Connect mark and privacy-notice lines all exist",
+  "lane": "full",
+  "family": "A-33: the hidden AI coach (and the other hidden switches) can be switched back on with one line because no switch-on checklist exists or is checked",
+  "sub_families": [],
+  "slice": "Slice 1 of 2: the guard only (one checklist per hidden switch and a CI test that fails while a switched-on feature misses a piece). Slice 2 (a later comeback card, opened only when the owner decides the coach returns): build the pieces.",
+  "touches": [
+    "screen",
+    "words",
+    "numbers"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "check",
+    "why": "Stricter than the machine tag: the family's pieces touch the microphone, speech recognition (apps/mobile/src/lib/voice.ts:79-83), the iPhone purpose line (apps/mobile/app.json:122) and privacy answers to Apple. Slice 1 itself is a pure list and a test.",
+    "parity": "",
+    "real_iphone": [
+      "none: slice 1 adds a pure list and a test, nothing runs on a phone. The comeback card owes 'speech recognition works with Wi-Fi and data off' on a real iPhone."
+    ]
+  },
+  "findings": [
+    "FN-L12-phone-cloud-backup-ai-01",
+    "FN-L12-phone-components-1-03",
+    "FN-B-truth-phone-tracker-services-2-a-01",
+    "FN-L19-phone-cloud-backup-ai-02",
+    "FN-B-truth-phone-cloud-backup-ai-a-05",
+    "FN-L4-phone-components-1-01",
+    "FN-L4-phone-native-02"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/lib/switchOnChecklist.ts (new)",
+    "apps/mobile/test/lib/switchOnChecklist.test.ts (new)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "7 A-33 findings read (docs/system-map/findings.jsonl, searched by id; FAMILIES.json A-33 has no sub_families). git grep on origin/main 752ef5813 over apps/mobile/src, apps/mobile/app.json, AndroidManifest, apps/mobile/modules, apps/mobile/android (watch), apps/dashboard, apps/hq, supabase for FEATURES, coach, sendToCoach, useChat, /coach, ai/providers, remote config|feature_flag|app_flags|kill_switch, scheme. 13 paths in docs/designs/R-809.md section 2: the only switch is apps/mobile/src/lib/features.ts:6 (compiled in, no remote switch, so a CI test is a complete guard), pinned only by apps/mobile/test/lib/features.test.ts:7; gated routes (tabs)/coach.tsx:35, settings/coach.tsx:34, settingsLines.ts:102 via settings/index.tsx:222, coachNote.ts:335 (finish.tsx:222), dashboardPhase2.ts:64, chatStore.ts:61; deep link lands on the gated route (features.ts:37, (tabs)/coach.tsx:165); watch, dashboard, HQ, shortcuts: no coach. Siblings with the same cause: gymSync (FN-L4-phone-native-02) and nutrition (empty list) on the same line. Overlap: R-795 (A-37) designs the delete card and text fence; R-716 owns the microphone line; no card lists A-33 or its findings (grep docs/changes, docs/designs). iPhone twin of each sibling: the switch, routes, deep link (schemes in app.json:8, the same expo-router route on iPhone), AI note and score tiles are shared TypeScript, so the iPhone behaves the same (hidden, same gates); speech on iPhone uses Apple's speech service through the same expo-speech-recognition call (voice.ts:79-83, purpose line app.json:122) where Android uses Google's; microphone purpose line on iPhone only (R-716); Health Connect weigh-ins are Android only (iPhone has no Health Connect read today, so the weigh-in piece is Android-side, iPhone twin: none); no watch on iPhone (M13); gym sync shared."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-809.md written 2 Dec 2026: section 0 moment and picture, problem with file and line per finding, 13-path table, Sees / Must NOT see, [F] and M answers, lens sweep, promises (privacy.html English and Hindi, app.json purpose line), copies of data, pre-mortem, runs owed, tests T1-T6 and the piece-by-piece proof table, iPhone section, 4 owner questions with My view, plan and file boundary.",
+      "checks": {
+        "moment": "Today: a developer or helper chat flips coach to true in one line, in a hurry; CI must stop it and list the missing pieces in plain words. On the coach's return: a gym member between sets, 60-90 s, sweaty hands, types or holds the mic for one line and glances 2-3 s at the reply.",
+        "picture": "docs/designs/R-809.md section 0: a mock of the only thing slice 1 shows anyone, the CI failure listing the 7 missing pieces when coach is switched on early. No app screen changes; the coach screen is hidden and has no golden (searched the repo); the comeback card owes before/after coach-chat pictures on Android and the small and big iPhone.",
+        "leader": "n/a: does not touch workout_flow"
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-02",
+      "gate": "G0",
+      "A": 7,
+      "B": 2,
+      "C": 2,
+      "note": "7 findings in (one checklist holds all); B: gymSync and nutrition switches share the cause, added; C: delete card and text fence owned by R-795, microphone line by R-716"
+    },
+    {
+      "time": "2026-12-02",
+      "gate": "G1",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    }
+  ],
+  "escapes": [],
+  "waiting_for": "Full lane (store policy, privacy, member data to an AI): stopped before code. Owner answers: Q1 guard now and build the pieces later, or build all pieces now (my view: guard now); Q2 when the coach returns, our server and a paid key, never the free Gemini key, instead of members pasting their own key (my view: yes, decided on the comeback card); Q3 the gym sync and nutrition switches get the same checklist (my view: yes); Q4 if the coach still has no return date by 1 June 2027, ask then about deleting its code (my view: yes). Then G2 goldfish, then G3 tests first."
+}
