@@ -1,0 +1,65 @@
+{
+  "id": "R-800",
+  "framework": 3,
+  "title": "Tapping a gym pop-up (new plan, measurements, diet, challenge) shows the new copy at once, and a finished workout reaches the gym leaderboard without being held back or thrown away by a timer",
+  "lane": "full",
+  "family": "C-57: refreshes are throttled by a time window alone (phone 10-minute clocks, server 15-second leaderboard skip), so a real change announced by a pop-up or a new workout day waits out the window or is thrown away",
+  "sub_families": ["C-57"],
+  "touches": [
+    "screen",
+    "numbers"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "check",
+    "why": "Shared TypeScript, but it changes what a notification tap does (expo-notifications tap path in workoutAlerts), so check, not shared.",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [
+    "FN-A5-server-database-2-1-02",
+    "FN-B-alerts-phone-tracker-lib-a-02",
+    "FN-B-alerts-phone-tracker-services-1-a-01"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/_wt_r800",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/tracker/services/gymPlansSync.ts",
+    "apps/mobile/src/tracker/services/gymBodySync.ts",
+    "apps/mobile/src/tracker/components/WorkoutRoutines.tsx",
+    "apps/mobile/src/app/measures/index.tsx",
+    "apps/mobile/src/shop/DietPlanScreen.tsx",
+    "apps/mobile/src/shop/ShopScreen.tsx (challenge read only)",
+    "apps/mobile/src/shop/leaderboardPush.ts",
+    "apps/mobile/src/tracker/services/freshReadWanted.ts (new)",
+    "one line in the pop-up tap handler (apps/mobile/src/tracker/components/WorkoutPresenceHost.tsx or workoutAlerts.ts): SHARED WITH R-799 (D-57 tray pop-ups); agree the line with R-799's card before editing",
+    "supabase/migrations/<next>_board_keeps_new_days.sql (new) and supabase/tests/<next>_board_keeps_new_days.sql (new)",
+    "matching test files under apps/mobile/test"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "3 audit findings read (docs/system-map/_work/out/A5-server-database-2-1.jsonl, B-alerts-phone-tracker-lib-a.jsonl, B-alerts-phone-tracker-services-1-a.jsonl); git grep of apps/mobile/src for EVERY_MS / GAP_MS / 'at most every' / force, and supabase/migrations for interval throttles; each gym pop-up kind in 0073 traced to its page and refresh. 8-row sibling table in docs/designs/R-800.md section 2 (4 pop-up refreshes, phone leaderboard send, server 15 s skip in; gym reply already forced; 6 clocks with no announced change listed out of family). No other card lists C-57 (grep docs/changes)."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-800.md written 2 Dec 2026: family table, Sees / Must NOT see, moment, promises, pre-mortem, tests T1-T6, file boundary, 4 owner questions."
+    },
+    "G2_goldfish": {"done": false, "evidence": ""},
+    "G3_tests_first": {"done": false, "evidence": ""},
+    "G4_build": {"done": false, "evidence": ""},
+    "G5_review": {"done": false, "evidence": ""},
+    "G6_proven": {"done": false, "evidence": ""},
+    "G7_delivered": {"done": false, "evidence": ""}
+  },
+  "gate_log": [
+    {"time": "2026-12-02", "gate": "G0", "A": 6, "B": 0, "C": 6, "note": "6 siblings in family, 6 other clocks out of family (no announced change lost)"},
+    {"time": "2026-12-02", "gate": "G1", "A": 0, "B": 0, "C": 0}
+  ],
+  "escapes": [],
+  "waiting_for": "Full lane (notification tap path, timers, several screens, one live database function): stopped before code. Owner answers: Q1 may the leaderboard function replace go live after its CI test passes (my view: yes); Q2 a pop-up tap always asks the gym fresh (my view: yes); Q3 send leaderboard days as soon as they change (my view: yes); Q4 if gym pop-ups do not reach iPhones yet, keep that out of this card (my view: yes). Also: the tap handler line is shared with R-799 (D-57); agree it before building. Then G2 goldfish on the note, then G3 tests first."
+}
