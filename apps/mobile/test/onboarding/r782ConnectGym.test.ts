@@ -11,26 +11,25 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { CONNECT_GYM, connectGymTitle, showConnectGym } from '@/onboarding/connectGym';
+import { CONNECT_GYM, connectGymLine, showConnectGym } from '@/onboarding/connectGym';
 import { SIGN_IN } from '@/onboarding/phoneSignIn';
 import { FIND_GYM } from '@/shop/findGym';
 
 describe('R-782 connect-gym screen', () => {
   it('says "MettleUp Plus features", with a free-month variant', () => {
-    expect(connectGymTitle({ inFreeMonth: false })).toBe(
-      'Unlock all MettleUp Plus features by connecting your gym membership',
-    );
-    expect(connectGymTitle({ inFreeMonth: true })).toBe(
-      'Keep every MettleUp Plus feature after your free month by connecting your gym membership',
-    );
+    // Approved design (2 Dec 2026, "Yes, build them"): a short title, one line, a hint under the button.
+    expect(CONNECT_GYM.title).toBe('Connect your gym');
+    expect(connectGymLine({ inFreeMonth: false })).toBe('Get every MettleUp Plus feature through your gym membership.');
+    expect(connectGymLine({ inFreeMonth: true })).toBe('Keep every MettleUp Plus feature after your free month.');
+    expect(CONNECT_GYM.hint).toBe('The QR code is at the front desk.');
     expect(CONNECT_GYM.scan).toBe('Scan the QR code at your gym');
     expect(CONNECT_GYM.typeCode).toBe('Type a gym code');
     expect(CONNECT_GYM.skip).toBe('Continue without gym membership');
   });
   it('never says "paid"', () => {
     const all = [
-      connectGymTitle({ inFreeMonth: false }),
-      connectGymTitle({ inFreeMonth: true }),
+      connectGymLine({ inFreeMonth: false }),
+      connectGymLine({ inFreeMonth: true }),
       ...Object.values(CONNECT_GYM as Record<string, unknown>).filter((v): v is string => typeof v === 'string'),
     ].join(' | ');
     expect(all).not.toMatch(/paid/i);

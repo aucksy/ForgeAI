@@ -15,7 +15,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Share, Text, View, useWindowDimensions } from 'react-native';
 
 import { JoinGymCard } from '@/components/settings/JoinGymCard';
-import { onIphone } from '@/lib/onIphone';
 import { StaffDoorCard } from '@/shop/StaffDoorCard';
 import { STAFF_DOOR_ON } from '@/shop/staffDoor';
 import { GymAddedYouCard } from '@/shop/GymAddedYouCard';
@@ -29,13 +28,10 @@ import { BrandCorner } from '@/components/brand/BrandCorner';
 import { dismissHint, hintDue, HINT_TEXT } from '@/lib/layoutHints';
 import { useGymTheme } from '@/theme/gymTheme';
 import { color, radius, space, type } from '@/theme/tokens';
-import { hasFeature, isBranded, type MemberAccess } from '@forgeai/theme';
+import { hasFeature, isBranded } from '@forgeai/theme';
 import { SegmentedTabs } from '@/tracker/components/SegmentedTabs';
 
 import { SHOP_CATEGORIES } from './catalog';
-import { useMemberAccess } from '@/plan/memberPlanStore';
-import { connectCardShown } from '@/plan/memberPlan';
-import { connectCardWords } from '@/plan/planWords';
 import { listAgeText } from './gym';
 import { refreshGymNow, refreshOrders, refreshProducts } from './gymActions';
 import { useGymShop } from './gymStore';
@@ -92,7 +88,6 @@ const WHAT_YOU_GET: readonly { icon: IconName; text: string }[] = [
 function JoinGymDoor() {
   // Why this phone is in no gym, when the gym let it go (gymActions.ts → unlink(UNLINKED_TEXT)).
   const notice = useGymShop((s) => s.notice);
-  const access = useMemberAccess();
   // F239 (R-629): the Gym tab with no gym asks again whether a gym added this number (at most once an hour).
   useFocusEffect(
     useCallback(() => {
@@ -105,10 +100,8 @@ function JoinGymDoor() {
         {notice ? <DemoNote text={notice} /> : null}
         {/* F239 (R-629): "Iron Gym added you as a member." Join and Not now, above the code box. */}
         <GymAddedYouCard />
-        {/* R-721 (owner, 30 Nov 2026): "Connect your gym membership" first. The member proves their number with one
-            WhatsApp message and the app finds their gym, which gives them MettleUp Plus. Android only, and never for a
-            member who already has Plus from a gym or as staff (connectCardShown). The join-code card stays below it. */}
-        {connectCardShown(access, onIphone()) ? <ConnectGymCard access={access} /> : null}
+        {/* R-782 (owner, 2 Dec 2026: "One way in"): the join card is the only way in here. The R-721 "Connect your gym
+            membership" card is gone; Find my gym still opens from the Plan page and the verify pop-up. */}
         <JoinGymCard scan />
         <View style={{ gap: space.md }}>
           <Text accessibilityRole="header" style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>
@@ -133,21 +126,6 @@ function JoinGymDoor() {
       </View>
       <BubbleRoom />
     </Screen>
-  );
-}
-
-/** R-721: "Connect your gym membership" (app/find-gym.tsx checks the number on WhatsApp and finds the gym). */
-function ConnectGymCard({ access }: { access: MemberAccess }) {
-  const router = useRouter();
-  const w = connectCardWords(access);
-  return (
-    <Card style={{ gap: space.sm }}>
-      <Text accessibilityRole="header" style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>
-        {w.title}
-      </Text>
-      <Text style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary }}>{w.body}</Text>
-      <GhostButton label={w.button} onPress={() => router.push('/find-gym')} />
-    </Card>
   );
 }
 

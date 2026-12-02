@@ -269,6 +269,8 @@ appId: com.mettleup.app
     timeout: 90000
 # No gym after the erase: the Gym tab is its "Join your gym" screen (Release A) and names no gym.
 - runFlow: sub-gym-none.yaml
+# R-782: the code box opens from the "Type a gym code" link.
+- runFlow: sub-open-code-box.yaml
 - scrollUntilVisible:
     element: "Gym code"
     timeout: 20000

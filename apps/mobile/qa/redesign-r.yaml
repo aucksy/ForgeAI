@@ -743,16 +743,18 @@ appId: com.mettleup.app
 # the LIVE server, so every wait after a tap that calls it is long. The shaker is ordered, then
 # cancelled (its stock goes back), and the phone leaves the gym at the end so later parts meet no gym.
 - runFlow: sub-gym-none.yaml
+# R-782: the code box opens from the "Type a gym code" link.
+- runFlow: sub-open-code-box.yaml
 - scrollUntilVisible:
     element: "Gym code"
     timeout: 20000
 - takeScreenshot: r-21-your-gym-join-card
-# A3: "Scan the poster" (the phone's own camera reads the gym's QR poster). Not tapped: the camera app
+# A3: "Scan the QR code at your gym" (R-782; was "Scan the poster"; the phone's own camera reads the gym's QR poster). Not tapped: the camera app
 # would open over ForgeAI.
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Scan the poster$"
+      FIND: "^Scan the QR code at your gym$"
 - takeScreenshot: r-21a-gym-tab-scan-poster
 - runFlow: sub-back-to-tabs.yaml
 - runFlow:

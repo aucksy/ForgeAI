@@ -7,8 +7,8 @@
 # no price), interruption (app killed and opened: the pop-up does not come back), time (day 31 = ended, once; the
 # 1st of a month; a gym plan's 7 extra days, then the gym's switch ON and OFF), locked feature (12 months of charts
 # -> the pop-up, "Not now" leaves it closed), Settings "Plan" (Basic marked Active), the PLUS pill on the Workout
-# tab (gym and staff only, never Basic or the free month; a tap opens the Plan page), staff, reset, then the Gym
-# tab's "Connect your gym membership" card -> Find my gym (made-up answers). Negatives: no price, no Buy, no
+# tab (gym and staff only, never Basic or the free month; a tap opens the Plan page), staff, reset, then the Plan
+# page's "Connect your gym membership" card -> Find my gym (made-up answers; R-782: no longer on the Gym tab). Negatives: no price, no Buy, no
 # "I already paid" anywhere; no connect card for a gym member.
 # Pictures rel-r461-*.png. Starts from the demo (gate-demo). Runs alone with only=u461.
 appId: com.mettleup.app
@@ -157,7 +157,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^If your gym uses MettleUp, your membership gives you MettleUp Plus free\\. To check your mobile number, you send us one WhatsApp message\\.$"
+      FIND: "^If your gym uses MettleUp, your membership gives you MettleUp Plus free\\. To verify your mobile number, you send us one WhatsApp message\\.$"
 - takeScreenshot: rel-r461-10-plan-basic-connect
 - assertNotVisible: ".*₹.*"
 - assertNotVisible: "^I already paid$"
@@ -327,17 +327,26 @@ appId: com.mettleup.app
     env:
       FIND: "^Your free month: every feature is open for .+\\.$"
 - takeScreenshot: rel-r461-15-reset
-# ---------------------------------------------------------------- Connect your gym membership -> Find my gym
+# ---------------------------------------------------------------- Plan page: Connect your gym membership -> Find my gym
 # The QA build answers "Verify with WhatsApp" at once with find=none / find=found (said on screen). The real
 # check needs WhatsApp on a real phone: that is the owner's short check after release.
 - openLink: "mettleup://qa-plan?day=5&find=none"
 - runFlow: sub-back-to-tabs.yaml
-- runFlow: sub-gym-none.yaml
+# R-782 (owner, 2 Dec 2026: "One way in"): the Gym tab has no connect card now; Find my gym opens from the Plan page.
+- runFlow: sub-settings-open.yaml
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Plan$"
+- tapOn: "^Plan$"
+- extendedWaitUntil:
+    visible: "^Your plan$"
+    timeout: 20000
 - runFlow:
     file: sub-find.yaml
     env:
       FIND: "^Keep every feature after your free month$"
-- takeScreenshot: rel-r461-16-gym-tab-card
+- takeScreenshot: rel-r461-16-plan-connect-card
 # The button sits under the card's text: below the screen's edge at 360 dp / font 1.3 (run 43236135630).
 - runFlow:
     file: sub-find.yaml
@@ -408,7 +417,16 @@ appId: com.mettleup.app
 # Found: "You are a member of QA UAT Gym ... gives you every MettleUp feature free" and "Join QA UAT Gym".
 - openLink: "mettleup://qa-plan?find=found&findGym=QA%20UAT%20Gym&findCode=QAGYM1&findEnds=2026-12-31"
 - runFlow: sub-back-to-tabs.yaml
-- runFlow: sub-gym-none.yaml
+# R-782 (owner, 2 Dec 2026: "One way in"): the Gym tab has no connect card now; Find my gym opens from the Plan page.
+- runFlow: sub-settings-open.yaml
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Plan$"
+- tapOn: "^Plan$"
+- extendedWaitUntil:
+    visible: "^Your plan$"
+    timeout: 20000
 - runFlow:
     file: sub-find.yaml
     env:

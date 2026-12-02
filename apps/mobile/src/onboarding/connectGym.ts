@@ -7,17 +7,18 @@ export const CONNECT_GYM = {
   scan: 'Scan the QR code at your gym',
   typeCode: 'Type a gym code',
   skip: 'Continue without gym membership',
-  body: 'Your gym has a QR code at the front desk. Scan it with your phone to connect your membership.',
+  title: 'Connect your gym',
+  hint: 'The QR code is at the front desk.',
   codeLabel: "Your gym's 6-letter code",
   codeGo: 'Find this gym',
   codeBad: 'A gym code has 6 letters or numbers. Ask the front desk for it.',
 } as const;
 
-/** The title: "Keep" during the free month, "Unlock" after it. PURE. */
-export function connectGymTitle({ inFreeMonth }: { inFreeMonth: boolean }): string {
+/** The one line under the title: "Keep" during the free month, "Get" after it. PURE. (Owner approved the design, 2 Dec 2026.) */
+export function connectGymLine({ inFreeMonth }: { inFreeMonth: boolean }): string {
   return inFreeMonth
-    ? 'Keep every MettleUp Plus feature after your free month by connecting your gym membership'
-    : 'Unlock all MettleUp Plus features by connecting your gym membership';
+    ? 'Keep every MettleUp Plus feature after your free month.'
+    : 'Get every MettleUp Plus feature through your gym membership.';
 }
 
 /** Shown only on Android, with no gym and no kept gym code. PURE. */

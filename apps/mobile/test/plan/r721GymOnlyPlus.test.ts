@@ -258,12 +258,12 @@ describe('R-721 what shows where (Android)', () => {
     expect(you[i]).toMatchObject({ title: 'Plan', href: '/plus' });
   });
 
-  it('screens use the rules: Plan page hides buying, Settings shows the sub-line, the Gym tab the connect card', () => {
+  it('screens use the rules: Plan page hides buying and opens Find my gym, Settings shows the sub-line', () => {
     expect(read('app/plus.tsx')).toMatch(/plusBuyShown\(/);
+    expect(read('app/plus.tsx')).toMatch(/\/find-gym/);
     expect(read('app/settings/index.tsx')).toMatch(/planSubLine\(/);
-    const shop = read('shop/ShopScreen.tsx');
-    expect(shop).toMatch(/connectCardShown\(/);
-    expect(shop).toMatch(/\/find-gym/);
+    // R-782 "One way in" (owner, 2 Dec 2026): the Gym tab has no connect card any more.
+    expect(read('shop/ShopScreen.tsx')).not.toMatch(/connectCardShown\(/);
   });
 
   it('the PLUS pill lives on the Workout tab only (BrandCorner itself does not show it)', () => {

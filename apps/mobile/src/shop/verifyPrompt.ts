@@ -11,7 +11,7 @@ import type { MemberAccess } from '@forgeai/theme';
 
 export const VERIFY_PROMPT = {
   title: 'Verify your gym membership',
-  body: 'Use the phone number you gave your gym. You verify it with one WhatsApp message.',
+  body: 'Use the phone number you gave your gym. It takes one WhatsApp message.',
   go: 'Verify with WhatsApp',
   later: 'Later',
   notOnList: 'Your gym does not have this number yet. Ask the front desk to add it, then tap Try again.',

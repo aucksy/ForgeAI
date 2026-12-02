@@ -1,6 +1,6 @@
 /**
  * R-782 item 7 (owner, 2 Dec 2026): after a join, an Android member whose gym has not linked them yet sees one
- * pop-up: "Verify your gym membership" / "Use the phone number you gave your gym. You verify it with one WhatsApp
+ * pop-up: "Verify your gym membership" / "Use the phone number you gave your gym. It takes one WhatsApp
  * message." with "Verify with WhatsApp" and "Later". It opens the existing Find my gym page (same route the privacy
  * notice already names). Never on iPhone, never while Find my gym is closed (plan switch off), never when a fresh
  * number proof is already waiting (that join links itself). "Verify", never "check", with WhatsApp.
@@ -61,7 +61,7 @@ describe('R-782 verify-membership pop-up: the shared store', () => {
 describe('R-782 verify-membership pop-up: the words', () => {
   it('says exactly the agreed words', () => {
     expect(VERIFY_PROMPT.title).toBe('Verify your gym membership');
-    expect(VERIFY_PROMPT.body).toBe('Use the phone number you gave your gym. You verify it with one WhatsApp message.');
+    expect(VERIFY_PROMPT.body).toBe('Use the phone number you gave your gym. It takes one WhatsApp message.');
     expect(VERIFY_PROMPT.go).toBe('Verify with WhatsApp');
     expect(VERIFY_PROMPT.later).toBe('Later');
     expect(VERIFY_PROMPT.notOnList).toBe(

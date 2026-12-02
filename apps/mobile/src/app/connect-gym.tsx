@@ -1,24 +1,55 @@
 /**
- * R-782 (owner, 2 Dec 2026): straight after the welcome, an Android member with no gym sees one screen:
- * "Unlock all MettleUp Plus features by connecting your gym membership" (free month: "Keep every ..."),
- * one button "Scan the QR code at your gym", a small "Type a gym code" link, and at the bottom
- * "Continue without gym membership". A typed code opens the gym's usual Join screen, which asks first.
- * iPhone never opens this screen (everything is open there; Apple 3.1.1).
+ * R-782 (owner, 2 Dec 2026; design approved "Yes, build them", canvas E2anxCCi6PSEDqVoHzd4Yo, board 1):
+ * straight after the welcome, an Android member with no gym sees one screen. Top half: a QR mark,
+ * "Connect your gym" and one line ("Keep every MettleUp Plus feature after your free month." /
+ * "Get every MettleUp Plus feature through your gym membership."). Bottom: the button
+ * "Scan the QR code at your gym", the hint "The QR code is at the front desk.", a "Type a gym code" link,
+ * a thin line, then "Continue without gym membership". A typed code opens the gym's usual Join screen,
+ * which asks first. iPhone never opens this screen (everything is open there; Apple 3.1.1).
  */
 import { Redirect, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path, Rect } from 'react-native-svg';
 
 import { BubbleRoom } from '@/components/BubbleRoom';
 import { Card, GhostButton, PrimaryButton, Screen } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
-import { CONNECT_GYM, connectGymTitle, gymCodeFromTyped } from '@/onboarding/connectGym';
+import { CONNECT_GYM, connectGymLine, gymCodeFromTyped } from '@/onboarding/connectGym';
 import { useMemberAccess } from '@/plan/memberPlanStore';
 import { color, radius, space, type } from '@/theme/tokens';
+
+/** The QR mark from the approved design (drawn here: the shared icon set is frozen). */
+function QrMark() {
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{
+        width: 112,
+        height: 112,
+        borderRadius: 28,
+        backgroundColor: color.accentSoft,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Svg width={56} height={56} viewBox="0 0 24 24" fill="none" stroke={color.accent} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+        <Rect x={3} y={3} width={7} height={7} rx={1.5} />
+        <Rect x={14} y={3} width={7} height={7} rx={1.5} />
+        <Rect x={3} y={14} width={7} height={7} rx={1.5} />
+        <Path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3" />
+      </Svg>
+    </View>
+  );
+}
 
 export default function ConnectGymScreen() {
   const router = useRouter();
   const access = useMemberAccess();
+  const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const [typing, setTyping] = useState(false);
   const [code, setCode] = useState('');
   const [bad, setBad] = useState(false);
@@ -36,75 +67,97 @@ export default function ConnectGymScreen() {
   // iPhone (and the web) never shows it, even from a typed link.
   if (Platform.OS !== 'android') return <Redirect href="/" />;
 
-  const body = { fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary } as const;
-  const link = { fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent, textAlign: 'center' } as const;
+  // Fill the phone so the buttons sit low, as in the design (Screen scrolls and adds its own top and bottom space).
+  const fill = Math.max(0, height - insets.top - insets.bottom - space.lg - space.xxl);
+  const link = { fontFamily: type.bodySemi, fontSize: type.size.body, color: color.accent, textAlign: 'center' } as const;
 
   return (
     <Screen>
-      <View style={{ gap: space.lg, paddingTop: space.xl, paddingBottom: space.xxl }} testID="connect-gym-screen">
-        <Text
-          accessibilityRole="header"
-          style={{ fontFamily: type.display, fontSize: type.size.h2, lineHeight: 30, color: color.ink }}
-        >
-          {connectGymTitle({ inFreeMonth: access.why === 'trial' })}
-        </Text>
-        <Text style={body}>{CONNECT_GYM.body}</Text>
+      <View style={{ minHeight: fill, gap: space.xl, paddingTop: space.xxl, paddingBottom: space.xl }} testID="connect-gym-screen">
+        <View style={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg }}>
+          <QrMark />
+          <Text
+            accessibilityRole="header"
+            style={{ fontFamily: type.display, fontSize: type.size.h1, lineHeight: 34, color: color.ink, textAlign: 'center' }}
+          >
+            {CONNECT_GYM.title}
+          </Text>
+          <Text
+            style={{
+              fontFamily: type.body,
+              fontSize: 16,
+              lineHeight: 24,
+              color: color.inkSecondary,
+              textAlign: 'center',
+              maxWidth: 300,
+            }}
+          >
+            {connectGymLine({ inFreeMonth: access.why === 'trial' })}
+          </Text>
+        </View>
 
-        <PrimaryButton label={CONNECT_GYM.scan} icon="camera" onPress={() => router.push('/scan')} />
+        <View style={{ gap: space.md }}>
+          <PrimaryButton label={CONNECT_GYM.scan} icon="camera" onPress={() => router.push('/scan')} />
+          <Text
+            style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 18, color: color.inkMuted, textAlign: 'center' }}
+          >
+            {CONNECT_GYM.hint}
+          </Text>
 
-        {typing ? (
-          <Card>
-            <View style={{ gap: space.sm }}>
-              <TextInput
-                value={code}
-                onChangeText={(t) => {
-                  setCode(t);
-                  setBad(false);
-                }}
-                autoCapitalize="characters"
-                autoCorrect={false}
-                autoFocus
-                maxLength={8}
-                placeholder={CONNECT_GYM.codeLabel}
-                placeholderTextColor={color.inkFaint}
-                accessibilityLabel={CONNECT_GYM.codeLabel}
-                onSubmitEditing={go}
-                style={{
-                  backgroundColor: color.surfaceSunken,
-                  borderWidth: 1,
-                  borderColor: color.border,
-                  borderRadius: radius.md,
-                  paddingHorizontal: space.md,
-                  paddingVertical: space.sm,
-                  minHeight: 48,
-                  color: color.ink,
-                  fontFamily: type.bodyMedium,
-                }}
-              />
-              <InlineError message={bad ? CONNECT_GYM.codeBad : null} />
-              <GhostButton label={CONNECT_GYM.codeGo} onPress={go} />
-            </View>
-          </Card>
-        ) : (
+          {typing ? (
+            <Card>
+              <View style={{ gap: space.sm }}>
+                <TextInput
+                  value={code}
+                  onChangeText={(t) => {
+                    setCode(t);
+                    setBad(false);
+                  }}
+                  autoCapitalize="characters"
+                  autoCorrect={false}
+                  autoFocus
+                  maxLength={8}
+                  placeholder={CONNECT_GYM.codeLabel}
+                  placeholderTextColor={color.inkFaint}
+                  accessibilityLabel={CONNECT_GYM.codeLabel}
+                  onSubmitEditing={go}
+                  style={{
+                    backgroundColor: color.surfaceSunken,
+                    borderWidth: 1,
+                    borderColor: color.border,
+                    borderRadius: radius.md,
+                    paddingHorizontal: space.md,
+                    paddingVertical: space.sm,
+                    minHeight: 48,
+                    color: color.ink,
+                    fontFamily: type.bodyMedium,
+                  }}
+                />
+                <InlineError message={bad ? CONNECT_GYM.codeBad : null} />
+                <GhostButton label={CONNECT_GYM.codeGo} onPress={go} />
+              </View>
+            </Card>
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setTyping(true)}
+              hitSlop={8}
+              style={{ minHeight: 48, justifyContent: 'center' }}
+            >
+              <Text style={link}>{CONNECT_GYM.typeCode}</Text>
+            </Pressable>
+          )}
+
+          <View style={{ height: 1, backgroundColor: color.border }} />
           <Pressable
             accessibilityRole="button"
-            onPress={() => setTyping(true)}
-            hitSlop={12}
-            style={{ minHeight: 44, justifyContent: 'center' }}
+            onPress={leave}
+            hitSlop={8}
+            style={{ minHeight: 48, justifyContent: 'center' }}
           >
-            <Text style={link}>{CONNECT_GYM.typeCode}</Text>
+            <Text style={{ ...link, color: color.inkMuted }}>{CONNECT_GYM.skip}</Text>
           </Pressable>
-        )}
-
-        <View style={{ height: space.xl }} />
-        <Pressable
-          accessibilityRole="button"
-          onPress={leave}
-          hitSlop={12}
-          style={{ minHeight: 44, justifyContent: 'center' }}
-        >
-          <Text style={{ ...link, color: color.inkMuted }}>{CONNECT_GYM.skip}</Text>
-        </Pressable>
+        </View>
         <BubbleRoom />
       </View>
     </Screen>

@@ -1,0 +1,18 @@
+# Sub-flow (called with runFlow; not a part of its own). R-782 (owner, 2 Dec 2026, approved design): the Gym tab's
+# "Join your gym" card shows "Scan the QR code at your gym" and a "Type a gym code" link; the "Gym code" box opens
+# from that link. Call this on the Gym tab's no-gym screen before scrolling to "Gym code". When the box is already
+# open there is no link, and this does nothing. No `env:` (trap 22).
+appId: com.mettleup.app
+---
+- scrollUntilVisible:
+    element: "^Type a gym code$"
+    centerElement: true
+    timeout: 15000
+    optional: true
+- runFlow:
+    when:
+      visible: "^Type a gym code$"
+    commands:
+      - tapOn: "^Type a gym code$"
+      - waitForAnimationToEnd:
+          timeout: 3000

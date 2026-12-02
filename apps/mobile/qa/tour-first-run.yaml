@@ -137,6 +137,8 @@ appId: com.mettleup.app
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: tour-12-join-gym
+# R-782: the code box opens from the "Type a gym code" link.
+- runFlow: sub-open-code-box.yaml
 - scrollUntilVisible:
     element: "Gym code"
     timeout: 10000

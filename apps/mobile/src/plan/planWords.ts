@@ -126,7 +126,7 @@ export function planSubLine(a: MemberAccess, today: string): string {
 }
 
 /**
- * R-721: the card at the top of the Gym tab (no gym connected) and on the Plan page. It finds the gym by the
+ * R-721: the connect card on the Plan page (R-782, 2 Dec 2026: no longer on the Gym tab, which has one way in). It finds the gym by the
  * member's mobile number (Find my gym), so no join code is needed. PURE.
  */
 export function connectCardWords(a: MemberAccess): { title: string; body: string; button: string } {
@@ -135,7 +135,7 @@ export function connectCardWords(a: MemberAccess): { title: string; body: string
     // who sends it unclear; "No join code needed" confused a member who never saw a code. G5 feel review (30 Nov 2026):
     // "your number" read as a membership number, so it says "mobile number".
     title: a.why === 'trial' ? 'Keep every feature after your free month' : 'Get every feature free through your gym',
-    body: `If your gym uses MettleUp, your membership gives you ${PLUS_NAME} free. To check your mobile number, you send us one WhatsApp message.`,
+    body: `If your gym uses MettleUp, your membership gives you ${PLUS_NAME} free. To verify your mobile number, you send us one WhatsApp message.`,
     button: 'Connect your gym membership',
   };
 }

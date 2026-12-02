@@ -142,6 +142,8 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     notVisible: "^We couldn't find this gym$"
     timeout: 20000
+# R-782: the code box opens from the "Type a gym code" link.
+- runFlow: sub-open-code-box.yaml
 - scrollUntilVisible:
     element: "Gym code"
     timeout: 20000

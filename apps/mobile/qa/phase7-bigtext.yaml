@@ -313,6 +313,8 @@ appId: com.mettleup.app
           env:
             FIND: '^Join your gym$|^Your profile$'
 - runFlow: sub-gym-none.yaml
+# R-782: the code box opens from the "Type a gym code" link.
+- runFlow: sub-open-code-box.yaml
 - scrollUntilVisible:
     element: "Gym code"
     timeout: 30000

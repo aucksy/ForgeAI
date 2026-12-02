@@ -33,17 +33,18 @@ describe('Settings → Your gym: join with a code', () => {
     expect(page).toMatch(/if \(hydrated && !link\) return <Redirect href="\/shop" \/>/);
     expect(page).not.toMatch(/<JoinGymCard|<GymCard/);
     const shop = read('src/shop/ShopScreen.tsx');
-    // R-721: the "Connect your gym membership" card may sit between the two (Android, members without Plus).
-    expect(shop).toMatch(/\{notice \? <DemoNote text=\{notice\} \/> : null\}\s*(\{\/\*[^]*?\*\/\}\s*)?<GymAddedYouCard \/>\s*(\{\/\*[^]*?\*\/\}\s*\{connectCardShown\(access, onIphone\(\)\) \? <ConnectGymCard access=\{access\} \/> : null\}\s*)?<JoinGymCard scan \/>/);
+    // R-782 "One way in" (owner, 2 Dec 2026): only the join card; no second "connect" card on the Gym tab.
+    expect(shop).toMatch(/\{notice \? <DemoNote text=\{notice\} \/> : null\}\s*(\{\/\*[^]*?\*\/\}\s*)?<GymAddedYouCard \/>\s*(\{\/\*[^]*?\*\/\}\s*)?<JoinGymCard scan \/>/);
+    expect(shop).not.toMatch(/ConnectGymCard|connectCardShown/);
     // The settings list's no-gym row opens the Gym tab.
     expect(read('src/components/settings/settingsLines.ts')).toMatch(/title: 'Join your gym', href: '\/shop'/);
   });
 
-  it('the card also offers the poster scan (MettleUp’s own QR scanner, R-228)', () => {
+  it('the card offers the QR scan first (MettleUp’s own QR scanner, R-228; R-782 name)', () => {
     const card = read('src/components/settings/JoinGymCard.tsx');
-    expect(card).toMatch(/label="Scan the poster"/);
-    // UAT B-05: the scan comes before the typed code.
-    expect(card.indexOf('label="Scan the poster"')).toBeLessThan(card.indexOf('<TextInput'));
+    expect(card).toMatch(/label=\{CONNECT_GYM\.scan\}/);
+    // UAT B-05: the scan comes before the typed code ("Type a gym code" opens the box).
+    expect(card.indexOf('label={CONNECT_GYM.scan}')).toBeLessThan(card.indexOf('{CONNECT_GYM.typeCode}'));
     expect(card).toMatch(/router\.push\('\/scan'\)/);
     expect(read('src/app/scan.tsx')).toMatch(/ScanPosterScreen/);
     expect(read('src/shop/ShopScreen.tsx')).toMatch(/router\.push\('\/scan'\)/);

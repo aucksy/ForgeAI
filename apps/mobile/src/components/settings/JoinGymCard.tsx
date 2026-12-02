@@ -4,24 +4,36 @@
  * the gym's colours (part BR).
  *
  * Release A (A2/A3, docs/ux/MEMBER-APP-MAP.md): the card is the top of the Gym tab's no-gym screen,
- * the one place to join. With `scan`, "Scan the poster" comes first (UAT B-05): the phone's camera reads
- * the QR code at the gym's desk, which opens the same invite (or check-in) screen; typing the code is second.
+ * the one place to join. R-782 (owner, 2 Dec 2026, design approved "Yes, build them", canvas board 2,
+ * "One way in"): with `scan` it is the ONLY way in on the Gym tab. One line, the button "Scan the QR code
+ * at your gym" (the same name as the connect-your-gym screen), and a "Type a gym code" link that opens
+ * the code box. iPhone keeps a line with no "Plus" (everything is open there; Apple 3.1.1).
  */
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
-import { GhostButton, GlassCard, PrimaryButton } from '@/components/ui';
+import { GhostButton, GlassCard, Icon, PrimaryButton } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { JOIN_CODE_LENGTH, joinCodeFromTyped, joinPathFromSettings } from '@/shop/gym';
-import { SCAN_POSTER_LINE } from '@/shop/scanPoster';
+import { onIphone } from '@/lib/onIphone';
+import { CONNECT_GYM } from '@/onboarding/connectGym';
 import { shopInputStyle } from '@/shop/ShopParts';
 import { color, space, type } from '@/theme/tokens';
+
+/** R-782: the line under "Join your gym". Android names Plus; iPhone never does (Apple 3.1.1). PURE. */
+export function joinGymLine(iphone: boolean): string {
+  return iphone
+    ? 'Join to check in and order from its shop. Your workouts stay as they are.'
+    : 'Get every MettleUp Plus feature through your gym membership.';
+}
 
 export function JoinGymCard({ scan = false }: { scan?: boolean }) {
   const router = useRouter();
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
+  // R-782: with `scan`, the code box opens from the "Type a gym code" link.
+  const [typing, setTyping] = useState(!scan);
 
   const next = (): void => {
     const path = joinPathFromSettings(code);
@@ -34,29 +46,8 @@ export function JoinGymCard({ scan = false }: { scan?: boolean }) {
 
   // F56 (12 Nov 2026): spoken "Join with this code", not "Find my gym": that is now the Gym tab's other card (find by
   // mobile number), and two buttons with one name confused screen readers and the phone tests (run 43212511204).
-  return (
-    <GlassCard style={{ gap: space.md }}>
-      <View style={{ gap: space.xs }}>
-        <Text accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
-          Join your gym
-        </Text>
-        <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 20 }}>
-          Got a code from your gym? Join to check in, order from its shop, and see the app in its colours. Your workouts stay as they are.
-        </Text>
-      </View>
-      {/* UAT B-05 (30 Oct 2026): most members stand in front of the poster, and scanning beats typing
-          6 letters, so the scan comes first and the typed code second. */}
-      {scan ? (
-        <View style={{ gap: space.sm }}>
-          <PrimaryButton label="Scan the poster" icon="camera" onPress={() => router.push('/scan')} />
-          <Text style={{ fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted, lineHeight: 17 }}>{SCAN_POSTER_LINE}</Text>
-        </View>
-      ) : null}
-      {scan ? (
-        <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary, paddingTop: space.sm, borderTopWidth: 1, borderTopColor: color.border }}>
-          Or type your gym&apos;s code
-        </Text>
-      ) : null}
+  const codeBox = (
+    <>
       <TextInput
         value={code}
         onChangeText={(t) => {
@@ -67,6 +58,7 @@ export function JoinGymCard({ scan = false }: { scan?: boolean }) {
         autoCorrect={false}
         autoComplete="off"
         spellCheck={false}
+        autoFocus={scan}
         returnKeyType="go"
         onSubmitEditing={next}
         placeholder={`${JOIN_CODE_LENGTH} letters or numbers`}
@@ -81,6 +73,53 @@ export function JoinGymCard({ scan = false }: { scan?: boolean }) {
         <GhostButton label="Next" accessibilityLabel="Join with this code" onPress={next} />
       ) : (
         <PrimaryButton label="Next" accessibilityLabel="Join with this code" onPress={next} />
+      )}
+    </>
+  );
+
+  if (!scan) {
+    return (
+      <GlassCard style={{ gap: space.md }}>
+        <View style={{ gap: space.xs }}>
+          <Text accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
+            Join your gym
+          </Text>
+          <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 20 }}>
+            Got a code from your gym? Join to check in, order from its shop, and see the app in its colours. Your workouts stay as they are.
+          </Text>
+        </View>
+        {codeBox}
+      </GlassCard>
+    );
+  }
+
+  // R-782 (approved design, board 2): icon + heading, one line, the scan button, then "Type a gym code".
+  return (
+    <GlassCard style={{ gap: space.lg }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: color.accentSoft, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Icon name="dumbbell" size={26} color={color.accent} />
+        </View>
+        <Text accessibilityRole="header" style={{ flex: 1, fontFamily: type.heading, fontSize: 20, lineHeight: 26, color: color.ink }}>
+          Join your gym
+        </Text>
+      </View>
+      <Text style={{ fontFamily: type.body, fontSize: type.size.body, color: color.inkSecondary, lineHeight: 22 }}>
+        {joinGymLine(onIphone())}
+      </Text>
+      <PrimaryButton label={CONNECT_GYM.scan} icon="camera" onPress={() => router.push('/scan')} />
+      {typing ? (
+        codeBox
+      ) : (
+        <Pressable accessibilityRole="button" onPress={() => setTyping(true)} hitSlop={8} style={{ minHeight: 44, justifyContent: 'center' }}>
+          <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.accent, textAlign: 'center' }}>
+            {CONNECT_GYM.typeCode}
+          </Text>
+        </Pressable>
       )}
     </GlassCard>
   );
