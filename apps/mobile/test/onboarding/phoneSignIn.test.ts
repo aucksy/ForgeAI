@@ -239,7 +239,9 @@ describe('[source-text check] the welcome wiring', () => {
   });
   it('a pick keeps the code exactly as "Join my gym" does, then the setup questions', () => {
     expect(screen).toMatch(/gym\.keep\(m\.joinCode, checked\.keep \? checked\.line : null, m\.gymName\);/);
-    expect(screen).toMatch(/onSetUp=\{startSteps\}/);
+    // R-782 item 4: the name typed on the phone screen is kept, so the name step is not asked again.
+    expect(screen).toMatch(/onSetUp=\{\(typedName\) => \{/);
+    expect(screen).toContain('beginSteps(Boolean(draft.name.trim() || typedName));');
     expect(screen).toMatch(/onSkip=\{\(\) => goView\('main'\)\}/);
   });
   it('the QA link is read on the welcome before any gym link', () => {

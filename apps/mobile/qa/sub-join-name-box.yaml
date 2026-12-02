@@ -1,0 +1,20 @@
+# Sub-flow (called with runFlow; not a part of its own): on a gym's join screen, open the "Your name" box.
+# R-782 item 4 (owner, 2 Dec 2026): when the app knows the member's name, the join screen shows
+# "Joining as <name>" with "Change" instead of the box. This taps "Change" when it shows; then the box is on screen.
+#   - runFlow: sub-join-name-box.yaml
+#   - tapOn: "Your name"
+appId: com.mettleup.app
+---
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Your name|Joining as .*"
+- runFlow:
+    when:
+      visible: "Joining as .*"
+    commands:
+      - tapOn: "^Change( name)?$"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Your name"

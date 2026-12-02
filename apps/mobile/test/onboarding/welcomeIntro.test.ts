@@ -290,7 +290,7 @@ describe('fresh-eyes review fixes (R-587, 15 Nov 2026)', () => {
     expect(screen).toContain('const needsSteps = useStraightIn((s) => s.needsSteps);');
     expect(screen).toContain('setStepsNote(SIGN_IN.finishSetup(needsSteps.gymName));');
     expect(screen).toContain('{stepsNote}');
-    expect(SIGN_IN.finishSetup('Iron Gym')).toBe('You joined Iron Gym. We could not finish setting up the app, so answer these 3 quick questions.');
+    expect(SIGN_IN.finishSetup('Iron Gym')).toBe('You joined Iron Gym. We could not finish setting up the app, so answer a few quick questions.');
     // The phone screen no longer calls a callback that a rebuilt welcome would lose.
     expect(read('onboarding/components/WelcomePhone.tsx')).not.toContain('onSteps');
   });

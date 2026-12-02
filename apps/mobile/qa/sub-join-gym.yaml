@@ -51,6 +51,7 @@ appId: com.mettleup.app
     visible: "Gym code ${CODE}"
     timeout: 45000
 - assertVisible: "^${GYM}$"
+- runFlow: sub-join-name-box.yaml
 - tapOn: "Your name"
 - eraseText: 70
 - inputText: "${NAME}"
@@ -75,6 +76,6 @@ appId: com.mettleup.app
 # The join is on the live server. Joined = the invite screen has gone (its "Your name" box with it):
 # the app goes on to the Workout tab.
 - extendedWaitUntil:
-    notVisible: "Your name"
+    notVisible: "Your name|Joining as .*"
     timeout: 45000
 - runFlow: sub-after-join.yaml

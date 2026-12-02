@@ -62,7 +62,24 @@
     "apps/mobile/src/onboarding/phoneSignIn.ts",
     "apps/mobile/test/onboarding/phoneSignIn.test.ts",
     "apps/mobile/src/cloud/phoneAccount.ts",
-    "apps/mobile/test/shop/r782VerifyPrompt.test.ts"
+    "apps/mobile/test/shop/r782VerifyPrompt.test.ts",
+    "apps/mobile/src/onboarding/welcomeSteps.ts",
+    "apps/mobile/src/onboarding/components/WelcomeScreen.tsx",
+    "apps/mobile/src/shop/joinName.ts",
+    "apps/mobile/test/onboarding/r782AskOnce.test.ts",
+    "apps/mobile/src/onboarding/components/WelcomePhone.tsx",
+    "apps/mobile/test/onboarding/welcomeIntro.test.ts",
+    "apps/mobile/test/cloud/phoneAccount.test.ts",
+    "apps/mobile/qa/sub-join-name-box.yaml",
+    "apps/mobile/qa/brand-welcome.yaml",
+    "apps/mobile/qa/checkin-f1.yaml",
+    "apps/mobile/qa/invite-a.yaml",
+    "apps/mobile/qa/invite-e.yaml",
+    "apps/mobile/qa/store-d.yaml",
+    "apps/mobile/qa/sub-join-gym.yaml",
+    "apps/mobile/qa/uat-rel-f203-phone-sign-in.yaml",
+    "apps/mobile/qa/uat-rel-f239-a-join.yaml",
+    "apps/mobile/qa/uat-rel-r630-a-join-box.yaml"
   ],
   "gates": {
     "G0_family": {

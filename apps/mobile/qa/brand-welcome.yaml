@@ -38,6 +38,7 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: 'Your name'
+- runFlow: sub-join-name-box.yaml
 - tapOn: "Your name"
 - eraseText: 70
 - inputText: "QA Member"
@@ -54,7 +55,7 @@ appId: com.mettleup.app
 # Joined = the invite screen has gone, its "Your name" box with it (Release A: the Gym tab is there with
 # or without a gym, so it says nothing). The opening, or the icon pop-up, may lie over the app.
 - extendedWaitUntil:
-    notVisible: "Your name"
+    notVisible: "Your name|Joining as .*"
     timeout: 45000
 - extendedWaitUntil:
     visible: "Welcome to ${BGYM}"

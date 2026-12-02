@@ -58,12 +58,26 @@ export function nextStep(step: WelcomeStep): WelcomeStep {
   return step >= 2 ? 2 : ((step + 1) as WelcomeStep);
 }
 
-/** Android back on step 2 or 3 goes one step back; on step 1 it leaves (returns null). */
-export function previousStep(step: WelcomeStep): WelcomeStep | null {
-  return step <= 0 ? null : ((step - 1) as WelcomeStep);
+/**
+ * R-782 item 4 (owner, 2 Dec 2026: "asking their name and phone ... just too many"): after the WhatsApp sign-in gave
+ * the name, step 1 (name and phone) is not shown. `skipName` = that sign-in gave a name. PURE.
+ */
+export function firstStep(skipName = false): WelcomeStep {
+  return skipName ? 1 : 0;
 }
 
-/** "Step 2 of 3" — said by screen readers and shown over the heading. */
-export function stepLabel(step: WelcomeStep): string {
-  return `Step ${step + 1} of ${WELCOME_STEP_COUNT}`;
+/** How many steps the member sees. PURE. */
+export function stepCount(skipName = false): number {
+  return WELCOME_STEP_COUNT - firstStep(skipName);
+}
+
+/** Android back on step 2 or 3 goes one step back; on the first step shown it leaves (returns null). */
+export function previousStep(step: WelcomeStep, skipName = false): WelcomeStep | null {
+  return step <= firstStep(skipName) ? null : ((step - 1) as WelcomeStep);
+}
+
+/** "Step 2 of 3" — said by screen readers and shown over the heading. Counts only the steps shown. */
+export function stepLabel(step: WelcomeStep, skipName = false): string {
+  const first = firstStep(skipName);
+  return `Step ${Math.max(step, first) - first + 1} of ${stepCount(skipName)}`;
 }

@@ -271,7 +271,7 @@ export const SIGN_IN = {
   /** R-587 review: a member on a new phone is offered the Google backup without making Google the main button. */
   returning: 'Used MettleUp before? Bring back your workouts',
   /** R-587 review: joined straight in, but the setup could not be saved: the 3 questions, with why. */
-  finishSetup: (gym: string): string => `You joined ${gym}. We could not finish setting up the app, so answer these 3 quick questions.`,
+  finishSetup: (gym: string): string => `You joined ${gym}. We could not finish setting up the app, so answer a few quick questions.`,
 } as const;
 
 export const SIGN_IN_PHONE_ERROR = 'Type your 10-digit mobile number.';

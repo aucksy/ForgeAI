@@ -98,7 +98,8 @@ export function WelcomePhone({
   /** "Join <gym>": the welcome keeps the gym's code and goes on to the setup questions. */
   onPicked: (m: SignInMatch, firstName: string) => void;
   /** "Set up the app" after nothing was found: the setup questions, as "Use without an account". */
-  onSetUp: () => void;
+  /** R-782 item 4: gets the name typed here, so the welcome does not ask for it again. */
+  onSetUp: (name: string) => void;
   onSkip: () => void;
 }) {
   const [step, setStep] = useState<Step>({ kind: 'form' });
@@ -149,13 +150,13 @@ export function WelcomePhone({
   /** "Set up the app": a profile saved on MettleUp opens the app as theirs; otherwise the 3 questions. */
   const setUp = async (): Promise<void> => {
     const saved = useAccount.getState().welcomeProfile;
-    if (!saved) return onSetUp();
+    if (!saved) return onSetUp(typed.current.name.trim());
     try {
       await useOnboarding.getState().complete(saved);
       await useAccount.getState().takeSavedProfile();
     } catch (e) {
       console.warn('[phone sign-in] the saved profile could not set the app up; asking the questions', e);
-      onSetUp();
+      onSetUp(typed.current.name.trim());
     }
   };
 

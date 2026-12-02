@@ -83,12 +83,13 @@ import { validateOnboarding, welcomeDraft } from '../form';
 import { useOnboarding } from '../store/onboardingStore';
 import { readWelcomeResume, saveWelcomeResume } from '../welcomeResume';
 import {
+  firstStep,
   nextStep,
   previousStep,
   stepLabel,
   stepOf,
+  stepCount,
   stepProblem,
-  WELCOME_STEP_COUNT,
   welcomeFieldOf,
   type WelcomeField,
   type WelcomeProblem,
@@ -279,6 +280,8 @@ export function WelcomeScreen() {
   // R-587 review (G2): "Used MettleUp before?" opened on the phone screen (the Google backup, as before).
   const [returningOpen, setReturningOpen] = useState(false);
   const [step, setStep] = useState<WelcomeStep>(0);
+  // R-782 item 4: the WhatsApp sign-in gave the name, so step 1 (name and phone) is not shown.
+  const [skipName, setSkipName] = useState(false);
   const [draft, setDraft] = useState<OnboardingDraft>(welcomeDraft);
   // Nothing is chosen for the member: step 2 waits for a tap (the pick is saved at once).
   const [units, setPickedUnits] = useState<UnitSystem | null>(null);
@@ -395,27 +398,34 @@ export function WelcomeScreen() {
     });
   };
 
-  const goTo = (s: WelcomeStep): void => {
+  const goTo = (s: WelcomeStep, skip: boolean = skipName): void => {
     setProblem(null);
     setSaveProblem(null);
     setStep(s);
     scrollRef.current?.scrollTo({ y: 0, animated: false });
-    AccessibilityInfo.announceForAccessibility(`${stepLabel(s)}. ${STEP_TEXT[s].title}`);
+    AccessibilityInfo.announceForAccessibility(`${stepLabel(s, skip)}. ${STEP_TEXT[s].title}`);
   };
 
+  /** Buttons call this one (a tap's event must never count as "skip"). */
   function startSteps(): void {
+    beginSteps(false);
+  }
+
+  function beginSteps(skip: boolean): void {
+    setSkipName(skip);
     setStarted(true);
-    goTo(0);
+    goTo(firstStep(skip), skip);
   }
 
   // R-587 review (G1): read from the store, so it also works on a welcome rebuilt by the gym's colours.
   useEffect(() => {
     if (!needsSteps) return;
     useStraightIn.setState({ needsSteps: null });
-    if (needsSteps.firstName) setDraft((d) => (d.name.trim() ? d : { ...d, name: needsSteps.firstName }));
+    const signedName = needsSteps.firstName.trim();
+    if (signedName) setDraft((d) => (d.name.trim() ? d : { ...d, name: signedName }));
     setStepsNote(SIGN_IN.finishSetup(needsSteps.gymName));
-    startSteps();
-    // startSteps only sets state; the store change is the one trigger.
+    beginSteps(signedName.length > 0);
+    // beginSteps only sets state; the store change is the one trigger.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [needsSteps]);
 
@@ -460,7 +470,7 @@ export function WelcomeScreen() {
         return googleBusy.current;
       }
       if (useOnboarding.getState().busy) return true;
-      const prev = previousStep(step);
+      const prev = previousStep(step, skipName);
       if (prev == null) backToStart();
       else goTo(prev);
       return true;
@@ -468,7 +478,7 @@ export function WelcomeScreen() {
     return () => sub.remove();
     // goTo and backToStart only touch setters and refs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, restoring, started, view, othersOpen, kept]);
+  }, [step, skipName, restoring, started, view, othersOpen, kept]);
 
   const onNext = (): void => {
     const p = stepProblem(step, draft, units);
@@ -490,7 +500,11 @@ export function WelcomeScreen() {
     if (!result.ok) {
       // Only reachable for an answer on an earlier step: go there and point at it.
       const back = stepOf(result.field);
-      if (back !== step) goTo(back);
+      // R-782: a name the sign-in gave that fails the check shows step 1 again, counted as a step.
+      if (back < firstStep(skipName)) {
+        setSkipName(false);
+        goTo(back, false);
+      } else if (back !== step) goTo(back);
       showProblem({ field: welcomeFieldOf(result.field), message: result.message });
       return;
     }
@@ -590,9 +604,13 @@ export function WelcomeScreen() {
                   const checked = welcomeGymChecked(m.joinCode, { gymName: m.gymName });
                   gym.keep(m.joinCode, checked.keep ? checked.line : null, m.gymName);
                   if (!draft.name.trim() && first) patch({ name: first });
-                  startSteps();
+                  // R-782 item 4: the name was typed on this screen, so step 1 (name and phone) is not asked again.
+                  beginSteps(Boolean(draft.name.trim() || first));
                 }}
-                onSetUp={startSteps}
+                onSetUp={(typedName) => {
+                  if (!draft.name.trim() && typedName) patch({ name: typedName });
+                  beginSteps(Boolean(draft.name.trim() || typedName));
+                }}
                 onSkip={() => goView('main')}
               />
               {/* R-587 review (G2): a member on a new phone gets their workouts back from Google, as before; the phone
@@ -752,13 +770,13 @@ export function WelcomeScreen() {
                 size={48}
                 accessibilityLabel="Back"
                 onPress={() => {
-                  const prev = previousStep(step);
+                  const prev = previousStep(step, skipName);
                   if (prev == null) backToStart();
                   else goTo(prev);
                 }}
               />
               <View style={{ flex: 1 }} />
-              <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.inkMuted }}>{stepLabel(step)}</Text>
+              <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.inkMuted }}>{stepLabel(step, skipName)}</Text>
             </View>
             {/* Three bars: done and current lit (the step label above says the same in words). */}
             <View
@@ -766,10 +784,15 @@ export function WelcomeScreen() {
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
             >
-              {Array.from({ length: WELCOME_STEP_COUNT }, (_, i) => (
+              {Array.from({ length: stepCount(skipName) }, (_, i) => (
                 <View
                   key={i}
-                  style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= step ? color.accent : color.border }}
+                  style={{
+                    flex: 1,
+                    height: 4,
+                    borderRadius: 2,
+                    backgroundColor: i <= step - firstStep(skipName) ? color.accent : color.border,
+                  }}
                 />
               ))}
             </View>
@@ -792,13 +815,13 @@ export function WelcomeScreen() {
               bodyY.current = e.nativeEvent.layout.y;
             }}
           >
+            {stepsNote && step === firstStep(skipName) ? (
+              <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, lineHeight: 20, color: color.ink, marginBottom: space.lg }}>
+                {stepsNote}
+              </Text>
+            ) : null}
             {step === 0 ? (
               <>
-                {stepsNote ? (
-                  <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, lineHeight: 20, color: color.ink, marginBottom: space.lg }}>
-                    {stepsNote}
-                  </Text>
-                ) : null}
                 <View onLayout={at('name')} style={{ marginBottom: space.lg }}>
                   <Text style={overline()}>Your name</Text>
                   <TextInput

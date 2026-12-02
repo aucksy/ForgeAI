@@ -103,6 +103,7 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: "Your name"
+- runFlow: sub-join-name-box.yaml
 - tapOn: "Your name"
 - eraseText: 70
 - inputText: "Rita"
@@ -127,7 +128,7 @@ appId: com.mettleup.app
 - takeScreenshot: rel-r630-a-5b-join-button
 - tapOn: "^Join this gym$"
 - extendedWaitUntil:
-    notVisible: "Your name"
+    notVisible: "Your name|Joining as .*"
     timeout: 45000
 - runFlow: sub-after-join.yaml
 - tapOn:

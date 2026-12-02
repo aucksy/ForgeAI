@@ -16,7 +16,7 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 
 import { pictureUrl } from '@/cloud/picture';
 import { Card, GhostButton, PrimaryButton, Screen } from '@/components/ui';
@@ -30,6 +30,7 @@ import { afterJoinPath, codeFromInvite, gymInitial, inviteStanding, previewError
 import { GymNotFoundCard } from './GymNotFoundCard';
 import { joinFromInvite } from './gymActions';
 import { JoinAgreement } from './JoinAgreement';
+import { JOIN_NAME, showJoiningAs } from './joinName';
 import { applyJoinSharing, SHARING_NONE, UNDER18_JOIN_WORDS, type SharingChoice } from './joinSharing';
 import { JoinSharingBox } from './JoinSharingBox';
 import { agreementWords } from './joinTerms';
@@ -63,6 +64,8 @@ export function InviteScreen() {
   // R-630 3e: empty at first; nothing is shared with the gym until the member ticks.
   const [sharing, setSharing] = useState<SharingChoice>(SHARING_NONE);
   const nameTouched = useRef(false);
+  // R-782 item 4: the name box shows only after "Change" (or when the app does not know the name).
+  const [editingName, setEditingName] = useState(false);
 
   // This screen is open: a code kept from the welcome flow (app/_layout.tsx) has done its job.
   useEffect(() => {
@@ -200,6 +203,25 @@ export function InviteScreen() {
               </Text>
               {/* R-133 (owner, 26 Oct: automatic + a line at join): said before joining, as the privacy notice does. */}
               <Text style={body()}>{BOARD_WORDS.joinNote}</Text>
+              {showJoiningAs({ name, editing: editingName }) ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }} testID="joining-as">
+                  <Text style={[body(), { flex: 1, color: color.ink }]} numberOfLines={2}>
+                    {JOIN_NAME.joiningAs(name.trim())}
+                  </Text>
+                  <Pressable
+                    onPress={() => setEditingName(true)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${JOIN_NAME.change} name`}
+                    accessibilityHint={JOIN_NAME.changeHint}
+                    hitSlop={12}
+                    style={{ minHeight: 48, justifyContent: 'center' }}
+                  >
+                    <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>
+                      {JOIN_NAME.change}
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : (
               <View>
                 <Text style={label()}>Your name</Text>
                 <TextInput
@@ -209,6 +231,7 @@ export function InviteScreen() {
                     setName(t.slice(0, 70));
                     setError(null);
                   }}
+                  autoFocus={editingName}
                   autoCapitalize="words"
                   autoComplete="name"
                   returnKeyType="go"
@@ -219,6 +242,7 @@ export function InviteScreen() {
                   style={shopInputStyle()}
                 />
               </View>
+              )}
               <JoinSharingBox choice={sharing} onChange={setSharing} />
               <JoinAgreement agreed={agreed} onChange={(v) => { setAgreed(v); setError(null); }} />
               <InlineError message={error ?? null} />

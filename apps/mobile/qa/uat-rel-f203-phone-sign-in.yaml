@@ -270,26 +270,17 @@ appId: com.mettleup.app
     env:
       FIND: "^Join ${GYM}$"
 - tapOn: "^Join ${GYM}$"
-- extendedWaitUntil:
-    visible: "Step 1 of 3"
-    timeout: 15000
-- scrollUntilVisible:
-    element: "Step 1 of 3"
-    direction: UP
-    timeout: 20000
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "^Priya$"
-- takeScreenshot: rel-f203-8-name-filled
-- scrollUntilVisible:
-    element: "^Next$"
-    centerElement: true
-    timeout: 20000
-- tapOn: "^Next$"
+# R-782 item 4 (owner, 2 Dec 2026): the name was typed on the phone screen, so the name and phone step is not asked
+# again: the setup opens on "Kilograms or pounds?", counted as step 1 of 2.
 - extendedWaitUntil:
     visible: "Kilograms or pounds\\?"
     timeout: 15000
+- scrollUntilVisible:
+    element: "Step 1 of 2"
+    direction: UP
+    timeout: 20000
+- assertNotVisible: "Mobile number · optional"
+- takeScreenshot: rel-f203-8-name-not-asked
 - tapOn: "^Kilograms$"
 - scrollUntilVisible:
     element: "^Next$"
@@ -297,7 +288,7 @@ appId: com.mettleup.app
     timeout: 20000
 - tapOn: "^Next$"
 - extendedWaitUntil:
-    visible: "Step 3 of 3"
+    visible: "Step 2 of 2"
     timeout: 15000
 - runFlow:
     file: sub-see.yaml
@@ -327,6 +318,7 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: "Your name"
+- runFlow: sub-join-name-box.yaml
 - tapOn: "Your name"
 - eraseText: 70
 - inputText: "Priya"
@@ -345,7 +337,7 @@ appId: com.mettleup.app
     timeout: 15000
 - tapOn: "^Join this gym$"
 - extendedWaitUntil:
-    notVisible: "Your name"
+    notVisible: "Your name|Joining as .*"
     timeout: 45000
 - runFlow: sub-after-join.yaml
 - tapOn:
@@ -451,7 +443,7 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "Up next: .*|Done: .*|Workout in progress|Start empty workout"
-- assertNotVisible: "Step 1 of 3"
+- assertNotVisible: "Step 1 of [23]"
 - assertNotVisible: "Gym code ${CODE}"
 - assertNotVisible: "^Join this gym$"
 - takeScreenshot: rel-f203-12-straight-in-workout
