@@ -21,10 +21,12 @@
   "approved_by": "",
   "status": "waiting",
   "waiting_for": [
-    "Q1: For a workout saved without a name, show its routine's name everywhere ('Push 1', as the done screen and Health Connect already do) instead of 'Push Day' in History, gym mates and trainer? My view: yes.",
-    "Q2: Keep the done screen's fallback names ('Treadmill Run', 'Biceps & Lats') and use them everywhere, or drop them? My view: keep, everywhere, via one reader.",
-    "Q3: A rename sends the workout to Health Connect again (replaces the record) and refreshes gym mates, trainer and the widget? My view: yes.",
-    "Q4: Widget and Today 'Push 1 done' show the workout's own name after a rename? My view: yes; 'Next: Push 2' stays the routine name."
+    "Q1: Old workouts saved without a name show their routine's name ('Push 1') everywhere instead of 'Push Day'? A yes / B keep 'Push Day'. My view: A.",
+    "Q2: Old workouts with no name and no routine keep the smarter names ('Treadmill Run', 'Biceps & Lats') everywhere? A yes / B day type everywhere. My view: A.",
+    "Q3: Routine rename/delete/gym folder re-send must not change past names. A one-time fill-in writes the routine name onto old unnamed workouts (no schema change) / B accept past names follow routines. My view: A.",
+    "Q4: A rename re-sends to Health Connect only workouts sent from this version on or waiting in 'Send again' (gaps: older sends keep old name; a workout deleted in Health Connect comes back on rename) / B never re-send on rename. My view: A.",
+    "Q5: Privacy: old unnamed workouts send the typed routine name to gym mates and trainer, and the notice adds 'its name' to the Health Connect list (English and Hindi) / B keep 'Push Day' for mates and trainer. My view: A.",
+    "Accepted risks A1-A3 (Health Connect gaps; two phones on two versions; renaming a routine-less workout to a routine's name moves the plan): one yes."
   ],
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
@@ -32,6 +34,7 @@
   "dark": false,
   "file_boundary": [
     "apps/mobile/src/tracker/lib/workoutDisplayName.ts",
+    "apps/mobile/test/tracker/r796OneWorkoutName.test.ts",
     "apps/mobile/src/tracker/services/finishSummary.ts",
     "apps/mobile/src/tracker/db/workoutNames.ts",
     "apps/mobile/src/tracker/db/workoutSourceNames.ts",
@@ -39,15 +42,22 @@
     "apps/mobile/src/tracker/services/historyFeed.ts",
     "apps/mobile/src/tracker/services/historyCard.ts",
     "apps/mobile/src/tracker/services/feedCard.ts",
+    "apps/mobile/src/tracker/components/profile/FeedMenu.tsx",
+    "apps/mobile/src/tracker/lib/useWorkoutActions.ts",
+    "apps/mobile/src/tracker/services/saveFirstRoutine.ts",
+    "apps/mobile/src/tracker/services/todayService.ts",
+    "apps/mobile/src/tracker/plans/todayPlan.ts",
     "apps/mobile/src/tracker/phone/healthConnect.ts",
     "apps/mobile/src/tracker/phone/phoneSync.ts",
-    "apps/mobile/src/tracker/phone/widgets.ts",
-    "apps/mobile/src/tracker/plans/todayPlan.ts",
+    "apps/mobile/src/tracker/phone/phonePrefs.ts",
+    "apps/mobile/src/backup/backupCoverage.ts",
     "apps/mobile/src/app/session/[id].tsx",
-    "apps/mobile/src/shop/machineBusySync.ts",
+    "apps/mobile/src/shop/mateShare.ts",
     "apps/mobile/src/shop/mateSync.ts",
+    "apps/mobile/src/shop/trainerSync.ts",
     "apps/mobile/src/types/models.ts",
-    "apps/mobile/test/tracker/r796OneWorkoutName.test.ts",
+    "apps/mobile/src/onboarding/store/onboardingStore.ts",
+    "apps/dashboard/public/privacy.html",
     "apps/mobile/test/tracker/auditPhase5Body.test.ts",
     "docs/designs/R-796.md",
     "docs/changes/R-796.json"
@@ -67,8 +77,8 @@
       }
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "G2 round 1: three fresh reviewers (goldfish-critic 13 findings, goldfish-newcomer 15, goldfish-promises 9) in scratchpad files g2_R-796_critic.md, g2_R-796_newcomer.md, g2_R-796_promises.md; each finding checked against the code; note revised, G2 round 1 (docs/designs/R-796.md section 'G2 round 1' maps every finding to its change; new owner questions Q1-Q5 and accepted risks A1-A3)."
     },
     "G3_tests_first": {
       "done": false,
