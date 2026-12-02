@@ -1,0 +1,106 @@
+{
+  "id": "R-801",
+  "framework": 3,
+  "title": "Pop-ups that open by themselves (phone update, watch update, free month, gym logo, verify, restore, under-18, terms) take turns: one at a time, in a set order, and one that had to wait still shows later",
+  "lane": "full",
+  "family": "C-69: every auto pop-up decides on its own when to show (no shared turn), so two open at once, a new question answers the open one 'No', or one waits on a condition that never ends",
+  "sub_families": ["C-69"],
+  "touches": [
+    "screen",
+    "watch"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "check",
+    "why": "Shared TypeScript, but it decides when full-screen layers are presented and re-checks on return from the background; iPhone drops a second layer while one is up and pauses the app soon after leaving it.",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [
+    "FN-B-alerts-phone-components-1-a-01",
+    "FN-B-alerts-phone-screens-1-a-01"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/_wt_rv",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/lib/popupTurn.ts (new)",
+    "apps/mobile/src/components/UpdatePrompt.tsx",
+    "apps/mobile/src/components/WatchUpdatePrompt.tsx",
+    "apps/mobile/src/plan/PlanNotice.tsx",
+    "apps/mobile/src/shop/GymIconOffer.tsx",
+    "apps/mobile/src/shop/VerifyPromptHost.tsx (after R-782 closes G6)",
+    "apps/mobile/src/shop/verifyPrompt.ts (drop the hand-wired hold)",
+    "apps/mobile/src/components/RestoreChoiceHost.tsx",
+    "apps/mobile/src/cloud/under18Ask.ts",
+    "apps/mobile/src/shop/termsTickRun.ts",
+    "matching test files under apps/mobile/test"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "C-69 read in docs/system-map/_work/families/out-C.jsonl (cause popups-no-shared-queue) and its 2 findings in docs/system-map/findings.jsonl. git grep of apps/mobile/src for '<Modal', 'askConfirm(', '<Sheet' (74 files) narrowed to pop-ups that open by themselves (mounted in app/_layout.tsx and app/(tabs)/_layout.tsx, or start-up checks). components/ui/confirmStore.ts read: a new askConfirm answers the open one 'No'. Watch app (apps/mobile/android/wear) grep for dialog/popup/confirm/news: one ScreenSelector already picks its one-time screens, no change. Admin app grep for once/one-time/first open: only PinPrompt, nothing to collide. 9-row sibling table in docs/designs/R-801.md section 2 (8 auto pop-ups + tapped questions as victims); 6 near-misses listed out of family. Open cards on the same files: R-782, R-695, R-723 (grep docs/changes). iPhone twin of each sibling: phone update (Play) and watch update do not show on iPhone (no Play update, no watch app, M13); free month, restore, under-18 and terms are shared and show on iPhone, where a second full-screen layer while one is up is dropped instead of stacked; gym logo offer and verify are Android only (no iPhone twin; verify says Android only in VerifyPromptHost.tsx). Design note section 13."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-801.md written 2 Dec 2026: family table, moment, Sees S1-S7 / Must NOT see N1-N7, promises, pre-mortem, tests T1-T11, iPhone section, file boundary, owner questions Q1-Q5 each with My view.",
+      "checks": {
+        "moment": "Member opening the app before training, wants a workout in under 10 seconds, reads one pop-up at a glance and taps away a second (design note section 3).",
+        "picture": "Plan-only card: the states to photograph are listed in design note section 11; the G5 picture run makes the before and after pictures from the state script.",
+        "leader": "n/a: does not touch workout_flow"
+      }
+    },
+    "G2_goldfish": {"done": false, "evidence": ""},
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "n/a: touches no numbers",
+        "item_kinds": "n/a: no set data crosses phone and watch; only when the phone offers the watch update",
+        "platform_sides": ""
+      }
+    },
+    "G4_build": {"done": false, "evidence": "", "checks": {"iphone_build": ""}},
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "n/a: no new or changed words",
+        "iphone_pictures": "",
+        "design_match": "n/a: no board"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "n/a: no links",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {"done": false, "evidence": ""}
+  },
+  "gate_log": [
+    {"time": "2026-12-02", "gate": "G0", "A": 2, "B": 0, "C": 0, "note": "2 findings + 7 siblings with the same cause on the phone; watch and admin checked, no siblings; 6 near-misses out of family"},
+    {"time": "2026-12-02", "gate": "G1", "A": 0, "B": 0, "C": 0}
+  ],
+  "owner_questions": [
+    "Q1 order: must-answer (restore, under-18, terms) > join pair (logo, verify) > phone update > watch update > free month. My view: yes, in that order.",
+    "Q2 news pop-ups per open (phone update, watch update, free month). My view: one per open; the next waits for the next open.",
+    "Q3 free month notice counts as seen once it is on screen (not when due). My view: yes; a killed app still never nags.",
+    "Q4 watch update offered on the next open after Later on the phone update. My view: yes; the watch updates from its own store.",
+    "Q5 build after R-782 (verify pop-up) closes. My view: yes, so the verify pop-up moves once."
+  ],
+  "escapes": []
+}
