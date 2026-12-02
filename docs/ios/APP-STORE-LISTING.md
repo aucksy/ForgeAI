@@ -1,0 +1,205 @@
+# MettleUp iPhone - App Store listing and review answers
+
+Decided 2 Dec 2026 by Claude under the owner's words of 2 Dec 2026 ("You have to decide what is
+correct ... decide all those texts and submit the app"). Store text reviewed by Gemini
+(gemini-4-neon, member-words brief); its rewrites were taken where they made a line clearer and
+dropped where they added words. Every claim below is checked against `docs/ios/PARITY.yaml`
+(what the iPhone build really has) and the app code.
+
+App Store Connect app 6836681097, bundle com.mettleup.app, primary language English (U.K.).
+Paste each block exactly as written.
+
+---
+
+## 1. Store text (version page, English U.K.)
+
+**Name:** MettleUp - Workout Tracker (already set, owner's choice 19 Nov)
+
+**Subtitle (29 of 30):**
+```
+Gym Log & Weight Lifting Plan
+```
+
+**Keywords (97 of 100; no word repeats the name or subtitle, no other app's name):**
+```
+fitness,strength,training,exercise,routine,planner,bodybuilding,reps,progress,overload,rest,timer
+```
+
+**Promotional text (141 of 170):**
+```
+Log every set, see what you lifted last time, and get a suggested weight for today. The app works offline, so no internet in the gym is fine.
+```
+
+**Description:**
+```
+MettleUp is a gym workout tracker for weight lifting and strength training. Tap each set as you finish it, and see what you lifted last time right beside it.
+
+LOG EVERY SET
+• Log weight and reps, time or distance for more than 400 exercises with steps and drawings, or add your own.
+• Mark warm-up, drop and failure sets, and rate how hard each set felt (RPE).
+• Pair exercises into supersets and keep a note on any exercise.
+• A rest timer starts after every set. When rest is over, you get an alert, even with your phone locked.
+• The plate calculator shows which plates to load, using the plates and bars your gym really has.
+
+BEAT LAST TIME
+• Each exercise suggests today's weight and reps from your own history, so you add a little weight or one more rep at a time.
+• The start screen shows the kilos to beat today.
+• After your workout, see which exercises went up, stayed the same or went down since last time.
+• A pop-up tells you the moment you set a new record: heaviest weight, most reps or best set.
+
+PLANS AND ROUTINES
+• Start a ready program: Push Pull Legs, Upper / Lower, Full Body Basics or Strength Starter.
+• Or let the app build a plan for what you have: a full gym, dumbbells, a bar, or no equipment at home.
+• Build your own routines and keep them in folders.
+• Take an easy (deload) week every 6 weeks if you want one, without affecting your records.
+
+SEE YOUR PROGRESS
+• View a chart for every lift, plus weekly charts of kilos lifted, reps and time.
+• A body map shows which muscles you trained in the last 7 days.
+• See your strength level (Beginner, Intermediate or Advanced) for squat, bench press, deadlift and other main lifts, and calculate your 1-rep max.
+• Track your body weight and measurements. Keep private progress photos on your phone and compare them side by side.
+• Get a monthly report, a year in review and badges as you keep training.
+
+YOUR WORKOUTS STAY YOURS
+• The app works offline, so you can log a full workout with no internet in the gym.
+• You do not need an account. Sign in with your phone number only if you want a copy of your workouts kept online.
+• Export your workouts to an Excel file.
+• If you are moving from another app, you can import your workout history from its export file.
+• Track your weights in kg or pounds.
+
+BETTER WITH YOUR GYM
+• If your gym uses MettleUp, join it with the gym's code or QR poster.
+• Check in with one scan, and see your gym plan, its end date and the days left.
+• See your gym's messages and offers, its opening hours, and how busy it is right now.
+• Ask the gym desk to pause or renew your plan from the app.
+• You also get your trainer's workout and diet plans, the gym's shop, and a monthly challenge with a leaderboard, if your gym offers these.
+
+There are no ads. Download MettleUp and start your first workout today.
+```
+
+Left out on purpose (Android only today, per PARITY.yaml): live workout card in notifications,
+Apple Health, Apple Watch, widgets, workout reminders, Google sign-in, Google Drive backup, any
+price, "free" or Plus. Other apps are not named (guideline 2.3.7).
+
+**What's New (Apple hides it on a first version; keep for the next one):**
+```
+MettleUp is now on iPhone. Log every set, follow a plan, and see your progress, even with no internet in the gym.
+```
+
+**URLs:** support https://app.mettleup.fit/support, marketing https://mettleup.fit,
+privacy https://mettleup.fit/privacy. **Copyright:** 2026 Akash Pahuja.
+**Category:** Health & Fitness (primary). No secondary.
+
+**Screenshots (6.9-inch, 1320 x 2868, from the iOS simulator run 46829078682, artifact
+"iphone-screens"), in this order:** ios-01-first-screen, ios-11-set-1-rest, ios-03-workout-tab,
+ios-15-finish-summary, ios-04-progress-tab, ios-16-history, ios-26-photos-page, ios-05-gym-tab.
+No Android pictures.
+
+---
+
+## 2. App Review information
+
+**Sign-in required:** OFF (no account is needed; see notes).
+**Contact:** the owner's name, phone and email (only he fills these).
+
+**Notes:**
+```
+You do not need to sign in to review MettleUp.
+
+1. On the first screen, tap "Other ways to start", then tap "Use without an account", and answer the 3 short setup questions. You can also tap "Load demo data instead" to see the app filled with sample workouts.
+2. To test the main flow, start a workout from the Workout tab, log a set, and let the rest timer run. Lock the phone to see the "Rest is over" notification. Finish the workout to see the summary, then open the Progress tab and History.
+3. Phone-number sign-in is optional. It only keeps a copy of workouts online and needs a code sent by WhatsApp, so you do not need it to review the app.
+4. The Gym tab features work only after a member joins a real gym that uses MettleUp with that gym's code. These features are not needed to use the app.
+5. In Settings, Help and feedback sends the member's message to us. An AI service writes an instant answer from our help pages, and the screen says so. If a member sends a voice message, an AI service turns it into text and does not keep the audio. The screen says this before recording.
+
+The app asks for each permission only when the member uses that feature. Camera: scan the gym's QR poster, or take a progress photo, profile photo or exercise video. Photos: choose a photo or video to add. Microphone and speech recognition: voice input in a text box, and voice messages in Help and feedback. Notifications: the "Rest is over" alert.
+
+To delete an account, go to Settings > Your data > Backup and restore > Delete my account.
+
+MettleUp is for adults aged 18 and over. There are no in-app purchases on iPhone.
+```
+
+If a demo gym join code is created before submitting (website "Try the demo", RPC
+`demo_start_gym`), add one line to item 4: `To see the Gym tab, join with the code XXXXXX.`
+
+---
+
+## 3. App Privacy (App Store Connect > App Privacy)
+
+**Tracking:** No. No ads, no data brokers, no tracking SDK; `app.json` privacy manifest has
+`NSPrivacyTracking: false`.
+
+**Data collected** (all purposes: **App Functionality** only; never Third-Party Advertising,
+Developer's Advertising, Analytics, Product Personalization or Other):
+
+| Apple data type | Linked to the person | Why it is collected (source) |
+|---|---|---|
+| Contact Info > Name | Yes | Phone account keeps a hashed first name (`src/cloud/account.ts`, edge function `phone-account`); a gym member's name is sent on joining a gym (`src/shop/gymApi.ts`) |
+| Contact Info > Phone Number | Yes | Phone sign-in (hashed) and the mobile number a member gives their gym |
+| Health & Fitness > Fitness | Yes | Workouts, routines and records in the optional cloud copy; gym check-ins, leaderboard totals, trainer summary |
+| Health & Fitness > Health | Yes | Body weight and measurements in the cloud copy (profile age, height, goal travel with it) |
+| User Content > Customer Support | Yes | Help and feedback messages (`/api/help`, `/api/feedback`), kept 1 year |
+| User Content > Other User Content | Yes | Messages to the gym desk, questions to the trainer (`member_talk_send`, `member_ask_trainer`), and the optional gym-mates bio and workout summaries (`member_mate_share`) |
+| Purchases > Purchase History | Yes | Orders from a gym's shop (`member_place_order`); no App Store purchases |
+| Identifiers > User ID | Yes | Cloud account id and gym member id |
+| Identifiers > Device ID | Yes | Random install ID sent with help messages (not the advertising ID) |
+| Usage Data > Product Interaction | Yes | Last-opened time and machine use shown to the member's gym |
+| Audio Data | No | Voice message sent through our server to the speech-to-text service; not kept (`src/lib/feedbackVoice.ts`) |
+| Diagnostics > Crash Data | No | Crash reports to our Worker `/api/crash`; no personal data and no install ID (`src/lib/crashReport.ts`), kept 90 days |
+
+**Not collected:** email, physical address, precise or coarse location, contacts, photos or
+videos (progress and profile photos stay on the phone), browsing or search history, financial
+info, sensitive info, advertising data, performance data, other diagnostic data.
+
+Sources: `docs/legal/privacy.body.html` (29 Nov 2026), `docs/launch/PLAY-DATA-SAFETY-2026-11-03.md`,
+and the code files named above. The hidden AI coach (`app/settings/coach.tsx`, off in this build)
+is not counted; if it is ever turned on, add its data flows first.
+
+---
+
+## 4. Age rating (Apple's 2025 questionnaire)
+
+| Question | Answer |
+|---|---|
+| Parental controls / age assurance in the app | No / No |
+| Unrestricted web access | No |
+| User-generated content (shared with other users) | Yes. Inside a gym only, and only if the member turns on "Let my gym mates see my workouts": a bio of up to 160 characters and workout names (`supabase/migrations/0040_gym_mate_profiles.sql`). Desk messages go only to gym staff |
+| Messaging and chat | Yes (member to their gym desk and trainer only) |
+| Advertising | No |
+| Contests | No (a gym's monthly challenge is a training leaderboard; MettleUp runs no prizes) |
+| Gambling, simulated gambling, loot boxes | No |
+| Health or wellness topics | Yes |
+| Medical or treatment information | No |
+| Violence, horror, sexual content, nudity, profanity, drugs, alcohol, tobacco, weapons, mature themes | None |
+
+**Age rating override:** 18+. The terms and privacy notice say MettleUp is for adults 18 and
+over, so the store rating matches them.
+
+---
+
+## 5. Other answers
+
+- **Export compliance:** the app uses no non-exempt encryption (only Apple's HTTPS).
+  `ITSAppUsesNonExemptEncryption` is `false` in `app.json`, so App Store Connect asks nothing.
+- **Content rights:** Yes, the app shows third-party content (exercise drawings, fonts) and we
+  have the right to use it.
+- **Availability:** every country except the EU, the EEA (Iceland, Liechtenstein, Norway) and the
+  UK. The privacy notice says MettleUp is being removed from those stores, and EU trader status is
+  not done.
+- **Price:** Free tier (price is the owner's choice; it is already free).
+- **iPad:** not offered (`supportsTablet: false`).
+- **Permission texts:** already in `app.json` and plugins (camera, photos, add to photos,
+  microphone, speech recognition). Each names the feature and when it is asked. No change needed.
+
+## 6. Known gaps before or soon after submitting
+
+- The privacy notice still says "on Android phones and Wear OS watches". It should also say
+  iPhone before the listing goes live (Apple checks the policy matches the app).
+- Guideline 5.1.2(i) (Nov 2025): the help box says "Answer written by AI from our help pages" but
+  does not say the message goes to an outside AI company. The voice line does. Widening the help
+  box line (one sentence, `src/lib/feedback.ts`) closes this; it needs its own card and a build.
+- Guideline 1.2 (user-generated content): a gym mate's profile shows their free-text bio
+  (`src/shop/MateProfileScreen.tsx`), but there is no way to report it or block that member, and no
+  word filter. Apple asks for all three in any app where users see each other's text. A reviewer
+  only reaches it inside a gym, so it may pass, but the fix is either a "Report" and "Hide this
+  member" on the mate profile, or hiding the bio on iPhone. Needs its own card and a build.
