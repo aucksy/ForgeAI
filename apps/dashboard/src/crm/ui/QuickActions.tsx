@@ -3,7 +3,7 @@
  * the desk's common jobs. The owner picks up to six and their order with "Change buttons"; the choice
  * is kept in this browser per gym (a convenience: losing it brings the default four back).
  */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { canOpen } from '../auth/permissions';
 import { useCan, useRole } from '../auth/AuthProvider';
@@ -21,6 +21,9 @@ import { Icon } from './icons';
 import { Button, Sheet, TOUCH, color, font, radius, space } from './kit';
 import { Link } from './router';
 import { t } from '../lang/lang';
+
+const QUICK_LABEL = new Map(sheetRows([]).map((r) => [r.action.id, r.action.label]));
+const VISUALLY_HIDDEN = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' } as const;
 
 const keyFor = (gymId: string) => `forgeai.quickActions.${gymId}`;
 
@@ -101,23 +104,30 @@ export function QuickActions() {
           <p style={{ margin: `0 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
             {t('Pick up to {max} buttons and put them in order. Staff see only the ones they may use.', { max: MAX_QUICK })}
           </p>
-          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid' }}>
-            {QUICK_ACTIONS.map((a, i) => {
-              const on = ids.includes(a.id);
-              const at = ids.indexOf(a.id);
+          <ul ref={listRef} style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid' }}>
+            {sheetRows(ids).map(({ action: a, on, at, groupStart }, i) => {
               const full = !on && ids.length >= MAX_QUICK;
               return (
-                <li key={a.id} style={{ display: 'flex', alignItems: 'center', gap: space.sm, minHeight: TOUCH + 4, borderTop: i ? `1px solid ${color.border}` : 'none' }}>
+                <li
+                  key={a.id}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: space.sm,
+                    minHeight: TOUCH + 4,
+                    borderTop: groupStart ? `2px solid ${color.borderStrong}` : i ? `1px solid ${color.border}` : 'none',
+                  }}
+                >
                   <label style={{ flex: 1, display: 'flex', alignItems: 'center', gap: space.sm, fontFamily: font.body, fontSize: 15, color: full ? color.inkMuted : color.ink, cursor: full ? 'not-allowed' : 'pointer', minHeight: TOUCH }}>
-                    <input type="checkbox" checked={on} disabled={full} onChange={() => update(toggleQuick(ids, a.id))} style={{ width: 20, height: 20 }} />
+                    <input type="checkbox" data-quick={a.id} checked={on} disabled={full} onChange={() => tick(a)} style={{ width: 20, height: 20 }} />
                     {t(a.label)}
                   </label>
                   {on ? (
                     <>
-                      <Button variant="quiet" disabled={at === 0} onClick={() => update(moveQuick(ids, a.id, -1))} ariaLabel={`Move ${a.label} earlier`}>
+                      <Button variant="quiet" disabled={at === 0} onClick={() => move(a, -1)} ariaLabel={`Move ${a.label} earlier`}>
                         ↑
                       </Button>
-                      <Button variant="quiet" disabled={at === ids.length - 1} onClick={() => update(moveQuick(ids, a.id, 1))} ariaLabel={`Move ${a.label} later`}>
+                      <Button variant="quiet" disabled={at === ids.length - 1} onClick={() => move(a, 1)} ariaLabel={`Move ${a.label} later`}>
                         ↓
                       </Button>
                     </>
@@ -126,6 +136,9 @@ export function QuickActions() {
               );
             })}
           </ul>
+          <span role="status" aria-live="polite" style={VISUALLY_HIDDEN}>
+            {said}
+          </span>
         </Sheet>
       ) : null}
     </nav>

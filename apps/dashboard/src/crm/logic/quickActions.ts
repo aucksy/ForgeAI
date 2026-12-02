@@ -62,3 +62,43 @@ export function moveQuick(ids: readonly QuickActionId[], id: QuickActionId, dir:
   [out[i], out[j]] = [out[j], out[i]];
   return out;
 }
+
+/** One row of the "Quick buttons" sheet. `at`: place in the saved order (-1 when not chosen). */
+export interface QuickSheetRow {
+  action: QuickAction;
+  on: boolean;
+  at: number;
+  /** The first row that is not chosen, when chosen rows sit above it: a line separates the two groups. */
+  groupStart: boolean;
+}
+
+/**
+ * R-846: the sheet's rows: the chosen buttons first, in the order Today shows them, then every other button in
+ * catalogue order. An arrow press or a tick therefore moves the row where the owner can see it.
+ */
+export function sheetRows(ids: readonly QuickActionId[]): QuickSheetRow[] {
+  const chosen = ids.map((id) => byId.get(id)).filter((a): a is QuickAction => Boolean(a));
+  const rest = QUICK_ACTIONS.filter((a) => !ids.includes(a.id));
+  return [
+    ...chosen.map((action, at) => ({ action, on: true, at, groupStart: false })),
+    ...rest.map((action, i) => ({ action, on: false, at: -1, groupStart: i === 0 && chosen.length > 0 })),
+  ];
+}
+
+/** How long after a tick a tap on a DIFFERENT row is taken as the same double tap (that row just slid in). */
+export const TOGGLE_SETTLE_MS = 500;
+
+/**
+ * R-846: may this tick or untick go ahead? A tick moves its row, so the second tap of a double tap lands on the
+ * row that slid under the finger; that tap is ignored. The same row (a keyboard user pressing Space twice) is
+ * always taken.
+ */
+export function acceptToggle(last: { id: QuickActionId; at: number } | null, id: QuickActionId, now: number): boolean {
+  return !last || last.id === id || now - last.at >= TOGGLE_SETTLE_MS;
+}
+
+/** R-846: what a screen reader hears after a move or tick: "Shop orders, place 3 of 4" or "..., not on Today". */
+export function placeWords(label: string, ids: readonly QuickActionId[], id: QuickActionId): string {
+  const i = ids.indexOf(id);
+  return i < 0 ? `${label}, not on Today` : `${label}, place ${i + 1} of ${ids.length}`;
+}

@@ -26,7 +26,6 @@ test('J33 quick buttons: the default four work, the owner swaps one in and reord
 // R-846 (C-84): the sheet lists the chosen buttons first, in Today's order, so an arrow press visibly moves the row.
 // Pictures go to e2e/.results/uat (CI uploads them as "dashboard-uat-pictures").
 test('R-846 quick buttons sheet: chosen first in order, moves are seen, double tap and keyboard are safe', async ({ page }) => {
-  test.fail(); // G3 tests first: expected to fail until the build (R-846 G4) lands.
   mkdirSync('e2e/.results/uat', { recursive: true });
   const shot = async (name) => {
     await page.waitForTimeout(300);
