@@ -1,0 +1,141 @@
+{
+  "id": "R-826",
+  "framework": 3,
+  "title": "A gym's MettleUp plan, trial, branches and paid-until change through one rule: no overnight surprise switch, no free paid time on a new branch, no trial shorter than promised, every payment a receipt, and the owner always told what happened to a payment",
+  "lane": "full",
+  "family": "A-04 (+ C-12 batched): a gym's plan, trial, branch and paid-until state is written by 10 separate database functions and read by 8 separate pieces of logic, each with its own rules. A-10 and A-13 NOT batched (different cause: the payment record lacks refunded and test/live states; seam named in the note, section 2).",
+  "touches": [
+    "screen",
+    "numbers",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "none",
+    "why": "No file under apps/mobile/ or packages/ is in the file boundary; the phone reads only the member's own membership (packages/theme/src/memberPlan.ts:119 GymUnlockFacts), never the gym's MettleUp plan (git grep over apps/mobile/src). If the owner's Q1 answer moves the branch price into packages/theme/src/plans.ts, the tag becomes shared.",
+    "parity": "",
+    "real_iphone": [
+      "none: no phone-app change"
+    ]
+  },
+  "findings": [
+    "A-04",
+    "C-12"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "waiting_for": [
+    "Q1 Extra branch price: half (website promise) or full (what the server charges)? My view: half for every branch after the first.",
+    "Q2 May HQ shorten a new gym's trial below 3 months? My view: no, the terms promise 3 months.",
+    "Q3 A trial change applies to every branch of the group? My view: yes, with a 'this branch only' tick.",
+    "Q4 A new branch of a founding gym gets what? My view: the group's trial dates and no paid plan; it pays its own.",
+    "Q5 One free trial per mobile number even without the WhatsApp check? My view: yes, and the sign-up screen says so.",
+    "Q6 A hand plan always needs the amount paid or a 'gift, no money' tick? My view: yes.",
+    "Q7 A gym whose UPI payment waits for HQ's check keeps its features how long? My view: up to 3 days; HQ reminded after 1 day.",
+    "Q8 Founding places count only founding payments and hand lifetime plans marked founding, never test gyms? My view: yes.",
+    "Q9 Starter-to-Pro upgrade capped at the exact price difference? My view: yes.",
+    "His yes to apply the new migration to the live database (at build time)."
+  ],
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "dark": false,
+  "file_boundary": [
+    "supabase/migrations/0127_one_gym_plan_rule.sql",
+    "supabase/tests/0127_one_gym_plan_rule.sql",
+    "deploy/hq/api.js",
+    "deploy/hq/billing.js",
+    "deploy/hq/hq.test.mjs",
+    "deploy/hq/billing.test.mjs",
+    "apps/hq/public/app.js",
+    "apps/hq/public/logic.js",
+    "apps/dashboard/src/crm/logic/billing.ts",
+    "apps/dashboard/src/crm/logic/payMettleUp.ts",
+    "apps/dashboard/src/crm/logic/gymState.ts",
+    "apps/dashboard/src/crm/ui/BillingOnline.tsx",
+    "apps/dashboard/src/crm/ui/screens/PayMettleUp.tsx",
+    "apps/dashboard/src/crm/ui/AppShell.tsx",
+    "apps/dashboard/src/crm/auth/api.ts",
+    "apps/dashboard/src/crm/auth/SignInForms.tsx",
+    "apps/dashboard/src/crm/branches/BranchProvider.tsx",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/test/crm/r826GymPlan.test.ts",
+    "apps/dashboard/e2e/support.mjs",
+    "apps/dashboard/e2e/r826-gym-plan.spec.mjs"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/designs/R-826.md section 2. Searched: every migration keeping only the last definition of each function, scanned for writes to gyms.plan/billing/paid_until/trial_starts_at/trial_ends_at/group_id/branch_no, inserts into gyms and writes to gym_plan_changes; git grep of callers in apps/hq, apps/dashboard, apps/mobile, deploy/hq, deploy/panel; git grep of readers (paid_until, trialEndsAt, gym_state, lifetime, gymStateAt); audit findings in docs/system-map/_work/families/in-A.txt and in-C.txt; docs/changes/*.json for gym billing, trial, paid-until, founding, branch, refund cards (none own it; R-794, R-633, R-669, R-756 do not overlap). Siblings: 10 writers (hq_set_plan 0030:147, hq_set_trial 0030:126, apply_gym_payment 0063:223, hq_confirm_mettleup_payment 0060:287, hq_billing_paid 0063:479, hq_billing_daily 0063:527 via deploy/hq/billing.js:411, owner_add_branch 0031:220 copying paid plan at 0031:256-262 past the UPDATE-only lock 0030:77-92, gym_create_online 0061:140, hq_create_gym 0027:203 + create_gym 0001:120 + demo_start_gym 0002:187, hq_ai_grant 0071:352) and 8 readers (gym_state 0062:80, _ai_paid 0071:122, _founding_taken 0063:210, owner_billing 0063:342, _mettleup_price 0060:104 + hq_billing_checkout_start 0063:378, apps/hq/public/logic.js:454/463/854, apps/dashboard/src/crm/logic/billing.ts + payMettleUp.ts + gymState.ts with packages/theme/src/plans.ts:163, BillingOnline.tsx:155 + screens/PayMettleUp.tsx:231). Phone app: none. 21 findings (A-04 17, C-12 4). Guard: one server function is the only door to a gym's plan (lock covers INSERT and UPDATE), with one table-driven test of every action against every starting state."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-826.md (Sees O1-O7 and H1-H8, Must NOT see N1-N6, real-moments table, 9 owner questions each with My view, proof plan sections 11-12, file boundary).",
+      "checks": {
+        "moment": "Gym owner at the desk between members or at home at night, on a phone, 1-2 minutes, worried about money: did my payment work, what am I on, until when. MettleUp HQ at a laptop with a UPI app open, 10-20 seconds per gym card before Confirm or Save (note section 3).",
+        "picture": "docs/designs/R-826.md section 3: mock of the HQ gym page 'Free trial and plan' card and the admin app's Pay MettleUp screen, every change in [brackets]; before pictures taken at G5.",
+        "leader": "n/a: does not touch workout_flow. Shape reference only: subscription billing tools keep one subscription record with states, a schedule for later changes, and proration capped at the difference (note section 5)."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "n/a: no watch",
+        "platform_sides": "n/a: iPhone tag none"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": "n/a: iPhone tag none"
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "n/a: iPhone tag none",
+        "design_match": "n/a: no board"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "n/a: no links",
+        "paired": "n/a: no watch",
+        "iphone_flows": "n/a: iPhone tag none",
+        "iphone_life_events": "n/a: iPhone tag none"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-02",
+      "gate": "G0+G1",
+      "A": 0,
+      "B": 0,
+      "C": 2,
+      "note": "C = A-10 and A-13 left for their own cards (seam in note section 2)."
+    }
+  ],
+  "escapes": []
+}

@@ -1,0 +1,169 @@
+{
+ "id": "R-825",
+ "framework": 3,
+ "title": "The watch follows the phone's 'Open MettleUp on my watch' and 'Ring through Do Not Disturb' switches on every path, opens once per new workout, clears 'Rest is over' when the set is ticked on the phone, sends the set that was on screen at Done, and stays in step with the phone after a reinstall, a new phone or a clock change",
+ "lane": "full",
+ "lane_why": "Both fix-queue rows are S3 (Standard by severity), but the lane goes by what the change touches: the watch's rest-end alarm and buzz and its 'Workout started' pop-up (timers and notifications), data stored on both devices (phone and watch prefs, new link keys), and more than one screen on two devices. Each of those is Full.",
+ "family": "D-54 + A-58 (one group: sync between phone and watch): the watch keeps its own copies of phone settings and workout state with no sync rule, and the phone-watch link rests on assumptions (one install signal, the newest row, a counter that only rises) that break in real use",
+ "sub_families": [
+  "D-54",
+  "A-58"
+ ],
+ "fix_queue": [
+  {
+   "rank": 95,
+   "key": "D-54"
+  },
+  {
+   "rank": 96,
+   "key": "A-58"
+  }
+ ],
+ "touches": [
+  "screen",
+  "watch",
+  "workout_flow"
+ ],
+ "iphone": {
+  "machine_tag": "redo",
+  "tag": "redo",
+  "why": "Every behaviour change is in the Wear OS app (apps/mobile/android/wear) or the Android phone module (modules/forge-rest/android); the two JS edits (restCard.ts, workoutPresence.ts) call an optional native function (n.setWatchOpen?.()), so an iPhone runs nothing new. There is no Apple Watch app yet.",
+  "parity": "docs/ios/PARITY.yaml watch-app and watch-link-phone-side: add that the Apple Watch app and its phone side speak the same link contract (settings as settings, workout id, saved seq with install id, one install rule, Done freezes the set)",
+  "real_iphone": [
+   "none: no iPhone screen or alert changes; there is no Apple Watch app"
+  ]
+ },
+ "findings": [
+  "FN-B-switch-watch-app-01",
+  "FN-B-switch-watch-app-02",
+  "FN-B-alerts-watch-app-a-01",
+  "FN-B-alerts-watch-app-b-01",
+  "FN-B-alerts-watch-app-b-02",
+  "FN-B-alerts-watch-app-b-03",
+  "FN-A3-notes-claude-2-02",
+  "FN-B-time-watch-app-01",
+  "FN-B-truth-watch-app-a-01"
+ ],
+ "approved_by": "",
+ "status": "waiting",
+ "waiting_for": "Owner answers Q1-Q3 in docs/designs/R-825.md section 6 (close the screen-log finding as replaced by R-695; switch off = fully silent start; open again for a new workout within 10 minutes). Build only after R-730 and the R-674/R-689 release land.",
+ "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+ "also_sessions": [],
+ "project_path": "",
+ "dark": false,
+ "file_boundary": [
+  "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WearSync.kt",
+  "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WearWire.kt",
+  "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/RestCard.kt (probeWatch caller only)",
+  "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/ForgeRestModule.kt (setWatchOpen only)",
+  "apps/mobile/modules/forge-rest/android/src/test/java/com/forgeai/rest/WearWireTest.kt",
+  "apps/mobile/modules/forge-rest/android/src/test/resources/link-contract.json (new, shared with the wear tests)",
+  "apps/mobile/src/tracker/services/restCard.ts (setWatchOpenNative only)",
+  "apps/mobile/src/tracker/services/workoutPresence.ts (push the switch beside DND only)",
+  "apps/mobile/test/tracker/watchOpen.test.ts",
+  "apps/mobile/test/tracker/notifAudit.test.ts (mock line only)",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchSync.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchState.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WorkoutStarted.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/RestAlerts.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/MainActivity.kt (doneTapped, sendSet, checkPhoneApp only)",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLayout.kt (PhoneApp rule only)",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/ (WatchLinkTest.kt new, WatchLogTest.kt, WorkoutStartedTest.kt)",
+  "scripts/ci/watch_lock_items.py and scripts/ci/watch_lock_watch.sh (a link mode), or new scripts/ci/watch_link_*.sh beside them",
+  ".github/workflows/watch-lock.yml (only if an input is needed)",
+  "docs/ios/PARITY.yaml (watch-app and watch-link-phone-side reason lines)",
+  "docs/designs/R-825.md",
+  "docs/changes/R-825.json"
+ ],
+ "splits_with": {
+  "R-730": "active; owns the locked 'needs Plus' flag and the locked skip of the self-open; R-825 adds its keys beside 'locked' and builds after R-730 lands",
+  "R-636": "active; owns screen hold, dim, heart rate and dim reason words; R-825 changes none of these",
+  "R-695": "active; removes the watch screen log, which replaces finding FN-B-alerts-watch-app-b-01 (owner question Q1)",
+  "R-821": "waiting; adds steps to the same workout item; whoever lands second adds its keys to link-contract.json",
+  "R-822": "waiting; owns which rules a watch set follows; R-825 owns which set is sent (Done freeze in sendSet); one rebase, neither rewrites the other's part",
+  "R-824": "not on origin/main on 2 Dec 2026 (id held by another chat); the findings listed here are claimed by R-825 only; the later card rebases if files overlap"
+ },
+ "gate_log": [
+  {
+   "time": "2026-12-02",
+   "gate": "G0",
+   "A": 9,
+   "B": 0,
+   "C": 1,
+   "note": "A: S1-S5, S5b, A1-A5 (9 findings plus 3 new siblings: S5b phone-app 'seen' not tied to which phone, A2 openWatch capability-only, A5 open message ignored when clocks differ 10+ min; grouped into 9 fix lines). C: S6 watch screen log lines, replaced by R-695 (owner Q1)."
+  },
+  {
+   "time": "2026-12-02",
+   "gate": "G1",
+   "A": 0,
+   "B": 0,
+   "C": 0,
+   "note": "Design note written; 3 owner questions; status waiting."
+  }
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "FAMILIES.json (origin/main, 2 Dec 2026) D-54 (6 members) and A-58 (3 members), each read in findings.jsonl. Searched: read WatchState.kt, WatchSync.kt, WorkoutStarted.kt, RestAlerts.kt, MainActivity.kt, WatchLayout.kt (watch); WearSync.kt, WearWire.kt, RestCard.kt, ForgeRestModule.kt (phone module); watchOpen.ts, restCard.ts, workoutPresence.ts, restAlertPrefsStore.ts, restDone.ts (phone JS); swept every wear and forge-rest Kotlin file for seq, getCapability(, phoneAppSeen, ringThroughDnd, MAX_AGE_MS and stored handled/last keys; server: supabase/ and apps/dashboard/ for forge/rest, forge/workout, watchOpen, ringThroughDnd (no hits). Siblings (origin/main lines): S1 DND choice wiped with the rest WatchState.kt:225,:376, RestAlerts.kt:120,:132,:296; S2 open switch never reaches the watch watchOpen.ts:38, WatchState.kt:307,:349-353, WorkoutStarted.kt:88-97; S3 10-minute start window WorkoutStarted.kt:49,:77,:93; S4 over card kept WatchState.kt:209-220,:310-311; S5 phone-app seen forever WatchState.kt:431-436, WatchSync.kt:23, MainActivity.kt:1024-1036, WatchLayout.kt:125-126; S5b NEW same flag not tied to which phone; S6 no screen log lines (replaced by R-695); A1 rest channel capability-only WearSync.kt:826-872, RestCard.kt:525,:1430; A2 NEW openWatch capability-only WearSync.kt:335-355; A3 newest row after effort MainActivity.kt:529-563; A4 seq only rises WearSync.kt:75,:117-122,:763, WatchState.kt:246,:250,:298,:317; A5 NEW clock-difference rule WorkoutStarted.kt:57-60. iPhone twin: none (no Apple Watch app; PARITY watch-app, watch-link-phone-side todo; JS calls optional). Guard: shared link-contract.json read by the phone-module and wear tests, plus a source scan for getCapability(CAP_WATCH_APP outside WatchSignalRead. Full table: docs/designs/R-825.md section 2."
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "docs/designs/R-825.md written 2 Dec 2026 from DESIGN_TEMPLATE.md: problem, family table (12 rows), moment and marked picture, Sees S1-S11 and Must NOT see N1-N8 in real moments (both on, switch off, restart, phone out of reach, set ticked on the phone, phone app reinstalled or removed, new phone, clock set back, older watch app, two watches, watch out of range), leader table, [F] answers, 3 owner questions with My view, lens sweep, promises, copies, pre-mortem, runs owed, tests, iPhone redo, plan, file boundary and the split with R-730, R-636, R-695, R-821, R-822, R-824.",
+   "checks": {
+    "moment": "A gym member between sets, 60-90 seconds, sweaty hands, phone on the bench or in the bag, watch on the wrist; one glance at the watch when it buzzes, taps Done, walks on. At the start he is choosing a routine on the phone and looks at the watch only if it buzzes.",
+    "picture": "Today: R-724 watch-lock run 46457322219 (phone emulator writes the items, watch emulator replays them: 'Workout started' pop-up, between-sets screens) and R-674 watch-feel run 46260377158 (folder feel/: next set, effort grid, rest timer, 'Rest is over'). The change marked in docs/designs/R-825.md section 3: no screen redrawn; the start pop-up gone with the switch off, the 'Rest is over' card gone when the set is ticked on the phone, 'Get MettleUp on your phone' back when the phone app is removed.",
+    "leader": "docs/designs/R-825.md section 5: Hevy's watch behaviour for auto-open at a phone start, rest-end buzz through Do Not Disturb, and a set ticked on the phone during the watch's effort question is unknown and needs his screen recording of Hevy's Wear OS app; this card only makes our own switches and link rules hold, adds no step, and no test locks a leader difference (Q2)."
+   }
+  },
+  "G2_goldfish": {
+   "done": false,
+   "evidence": ""
+  },
+  "G3_tests_first": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "examples": "",
+    "item_kinds": "",
+    "platform_sides": ""
+   }
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "iphone_build": ""
+   }
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "pictures": "",
+    "screen_facts": "",
+    "feel_review": "",
+    "words": "",
+    "iphone_pictures": "",
+    "design_match": ""
+   }
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "life_events": "",
+    "regression_30d": "",
+    "untested_neighbours": "",
+    "new_person": "",
+    "paired": "",
+    "iphone_flows": "",
+    "iphone_life_events": ""
+   }
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": []
+}
