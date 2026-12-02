@@ -49,44 +49,44 @@
       "evidence": "goldfish-critic on the card plan (agent abb368d86bf7fca9a, 2 Dec 2026): 6 findings. A1 rotation by date/counter not caught -> fixed in plan (fake clock + saved tip fields varied). A2 grey 'no sleep yet' / 'not sharing' rows change the card without sleep data -> kept as is: they are R-726's setup rows for members who turned Sleep on (the owner's F287 'sleep never showed'); raised to the owner as a choice in the report, not changed here. A3 food list too narrow / misses insights.ts whey -> widened + exact allow-list. B4 screen component not checked -> source checks added. B5 cloud-note filter misses food names -> NUTRITION_WORDS widened. C6 owner sees tips until release -> reported (rides with R-726's release)."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "apps/mobile/test/tracker/f304SteadyLine.test.ts: 30 days (fake clock) x 6 workout drops x 10 sleep states give exactly one card sentence, the fixed WEAK_DAY_LINE; only the sleep row varies and only a real night is un-muted; no card line names a food, grams or portion; sleepLink exports no tip list; food-name scan over src, watch and modules with an exact 13-file allow-list; ShortDayLine/finish.tsx read no tip counter, random or date; noteAllowed drops food sentences with nutrition off and keeps a plain kg sentence. The fix itself was already on main (R-726), so the test is green from the start: it guards the family.",
       "checks": {
-        "examples": "",
-        "item_kinds": "",
-        "platform_sides": ""
+        "examples": "30 dates x 6 drops x 10 sleep states, all equal to the one fixed sentence",
+        "item_kinds": "n/a: no per-exercise behaviour",
+        "platform_sides": "phone card (shared with iPhone); watch and notification sources covered by the food scan"
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Commits 82ed92fa3 (test + card), cce08b005 (allow-list coachNote.ts, drop 'banana' from NUTRITION_WORDS), 6aa8dc167 (remove the clashing async-storage mock; run 46869999736 had failed on it). CI run 46870438984 green, including Unit tests (mobile).",
       "checks": {
-        "iphone_build": ""
+        "iphone_build": "n/a: test file + one regex in coachNote.ts (shared JS, no native or screen change); the shared unit tests ran in CI run 46870438984"
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Fresh code review (agent a8804634928acbb1b): 1 real bug - the new food scan would have failed on coachNote.ts itself, and 'banana' would drop notes about the 'banana hold' exercise; both fixed in cce08b005. No new member-facing words.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
-        "iphone_pictures": "",
+        "pictures": "n/a: no screen change",
+        "screen_facts": "n/a: no screen change",
+        "feel_review": "n/a: no screen change",
+        "words": "no new copy; fixed sentence is R-726's owner-reviewed line",
+        "iphone_pictures": "n/a: no screen change",
         "design_match": "n/a: no board"
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "CI run 46870438984: f304SteadyLine.test.ts passed with the full mobile unit suite (all other test files passed too).",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
-        "paired": "",
-        "iphone_flows": "",
-        "iphone_life_events": ""
+        "life_events": "n/a: no screen or flow change",
+        "regression_30d": "30 fake dates in the test, one sentence every time",
+        "untested_neighbours": "cloud coach note filter (noteAllowed) covered by the same test",
+        "new_person": "n/a",
+        "paired": "n/a: watch has no food lines (scan)",
+        "iphone_flows": "n/a: no screen change",
+        "iphone_life_events": "n/a"
       }
     },
     "G7_delivered": {
@@ -101,6 +101,13 @@
       "A": 3,
       "B": 2,
       "C": 1
+    },
+    {
+      "time": "2026-12-02",
+      "gate": "G5",
+      "A": 1,
+      "B": 0,
+      "C": 0
     }
   ],
   "escapes": []
