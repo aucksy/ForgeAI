@@ -89,7 +89,7 @@ function fakeAppState(start = 'active') {
   return st;
 }
 
-describe('R-780 confirmPinAsked: did the member really see Android's question?', () => {
+describe("R-780 confirmPinAsked: did the member really see Android's question?", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     pin.mockReset();
