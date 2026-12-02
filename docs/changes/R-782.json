@@ -26,6 +26,7 @@
   "project_path": "D:/Apps/ForgeAI/Codebase",
   "dark": false,
   "file_boundary": [
+    ".github/workflows/ios.yml",
     "apps/dashboard/src/crm/shop/InviteScreen.tsx",
     "apps/dashboard/src/crm/shop/invite.ts",
     "apps/dashboard/src/crm/shop/checkin.ts",

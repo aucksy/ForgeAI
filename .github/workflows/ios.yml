@@ -405,6 +405,54 @@ jobs:
           ls -la "$OUT/shots" "$OUT/shots/rest-series" | tail -20
           exit $bad
 
+      # R-781 / R-782 G6 (2 Dec 2026): the gate QR on iPhone. A fresh ONLINE test gym with one roster member
+      # (+91 98765 00002), as the Android part u781 makes it; then ios-gate-qr.yaml: no "Connect your gym" screen or
+      # verify pop-up on iPhone (R-782), and the gate's Join link + "Check in now" checks in (R-781). Pictures ios-4*.png.
+      # Not judged by "Every picture is there" (a server hiccup must not hide the other pictures).
+      - name: Gate QR on iPhone (Maestro, R-781/R-782)
+        id: gate_qr
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1'
+        continue-on-error: true
+        timeout-minutes: 20
+        working-directory: ${{ env.OUT }}/shots
+        run: |
+          export MAESTRO_CLI_NO_ANALYTICS=1
+          cfg="$GITHUB_WORKSPACE/apps/mobile/app.json"
+          url=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabaseUrl',''))" "$cfg")
+          key=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabasePublishableKey',''))" "$cfg")
+          rpc() { curl -s -X POST "$url/rest/v1/rpc/$1" -H "apikey: $key" -H "Content-Type: application/json" -d "$2"; }
+          g=$(rpc gym_create_online '{"p_gym_name":"QA Check-in Gym","p_name":"QA Owner","p_phone":"9876500001"}')
+          sess=$(printf '%s' "$g" | python3 -c "import json,sys;print(json.load(sys.stdin).get('sessionKey',''))" 2>/dev/null || true)
+          code=$(printf '%s' "$g" | python3 -c "import json,sys;print(json.load(sys.stdin).get('joinCode',''))" 2>/dev/null || true)
+          gid=$(printf '%s' "$g" | python3 -c "import json,sys;print(json.load(sys.stdin).get('gymId',''))" 2>/dev/null || true)
+          [ -n "$sess" ] && echo "::add-mask::$sess"
+          if [ -z "$code" ] || [ -z "$sess" ]; then
+            echo "::error::could not make the online test gym: $(printf '%s' "$g" | head -c 120)"; exit 1
+          fi
+          body=$(python3 - "$sess" "$gid" <<'PY'
+          import json, sys, uuid
+          key, gym = sys.argv[1], sys.argv[2]
+          m = {'id': 'qa-roster-1', 'gymId': gym, 'fullName': 'QA Roster Member', 'phone': '+919876500002', 'email': None,
+               'gender': None, 'dateOfBirth': None, 'address': None, 'emergencyName': None, 'emergencyPhone': None,
+               'joinedOn': '2026-10-01', 'photoUri': None, 'notes': None, 'batch': None, 'archived': False,
+               'appUserId': None, 'createdAt': 1, 'updatedAt': 1}
+          print(json.dumps({'p_key': key, 'p_base': 0, 'p_records': [{'k': 'member', 'id': m['id'], 'd': m}], 'p_push_id': str(uuid.uuid4())}))
+          PY
+          )
+          echo "online gym $code, roster push answered: $(rpc crm_push "$body" | head -c 60)"
+          set +e
+          maestro --device "$UDID" test -e CODE="$code" -e CI_URL="$url" -e CI_APIKEY="$key" -e CI_OWNER_KEY="$sess" \
+            "$GITHUB_WORKSPACE/apps/mobile/qa/ios-gate-qr.yaml" \
+            --test-output-dir "$OUT/maestro-gateqr" --debug-output "$OUT/maestro-gateqr" > "$OUT/maestro-gateqr.log" 2>&1
+          rc=$?
+          set -e
+          tail -40 "$OUT/maestro-gateqr.log"
+          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-gateqr" -name 'ios-4*.png' \
+            -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
+          ls -la "$OUT/shots" | grep "ios-4" || true
+          if [ $rc -ne 0 ]; then echo "::error::ios-gate-qr failed (exit $rc), see maestro-gateqr.log"; fi
+          exit $rc
+
       - name: Crash reports and logs
         if: always()
         run: |

@@ -1,0 +1,178 @@
+# iPhone only (R-781 / R-782 G6, 2 Dec 2026). Run by .github/workflows/ios.yml after the other iPhone flows, with a
+# fresh ONLINE test gym the workflow made ("QA Check-in Gym", one roster member +91 98765 00002): CODE, CI_URL,
+# CI_APIKEY, CI_OWNER_KEY.
+#  R-782 (iPhone tag "check"): everything is open on iPhone (Apple 3.1.1), so after a real welcome there is NO
+#    "Connect your gym" screen, its link mettleup://connect-gym goes nowhere, and a join shows NO
+#    "Verify your gym membership" pop-up.
+#  R-781 (iPhone tag "shared"): in that gym, the gate's Join link forgeai://j/<CODE> says "You're already in ..." and
+#    "Check in now" checks in (the number asked once, the desk's yes as on Android, js/desk-approve.js).
+# Pictures ios-4*.png. Not the Android QA scripts.
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+# in-view: the first screen of a fresh install
+- extendedWaitUntil:
+    visible: "^Skip$|Get stronger every week"
+    timeout: 120000
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- runFlow: sub-other-ways.yaml
+- scrollUntilVisible:
+    element: "^Use without an account$"
+    timeout: 15000
+- tapOn: "^Use without an account$"
+# in-view: the name box is the top of the first setup step
+- extendedWaitUntil:
+    visible: "e.g. Rahul Sharma"
+    timeout: 20000
+- tapOn: "e.g. Rahul Sharma"
+- inputText: "Asha"
+- hideKeyboard
+- tapOn: "^Next$"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Kilograms$"
+- tapOn: "^Kilograms$"
+- tapOn: "^Next$"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Build muscle$"
+- tapOn: "^Build muscle$"
+- scrollUntilVisible:
+    element: "^New to lifting$"
+    timeout: 10000
+    optional: true
+- tapOn:
+    text: "^New to lifting$"
+    optional: true
+- scrollUntilVisible:
+    element: "^Start training$"
+    timeout: 10000
+- tapOn: "^Start training$"
+# R-782: straight after the welcome, iPhone goes to the Workout tab - no "Connect your gym" screen.
+# in-view: the top of the first page after the welcome
+- extendedWaitUntil:
+    visible: "Start empty workout|Up next: .*"
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertNotVisible: "^Connect your gym$"
+- assertNotVisible: ".*MettleUp Plus feature.*"
+- takeScreenshot: ios-40-after-welcome-no-connect-screen
+# Its link goes nowhere on iPhone (the screen sends iPhone back to the start).
+- openLink: "mettleup://connect-gym"
+- tapOn:
+    text: "^Open$"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible: "^Connect your gym$"
+- assertNotVisible: "^Scan the QR code at your gym$"
+- takeScreenshot: ios-41-connect-link-goes-nowhere
+# Join the test gym from its gate link: no verify pop-up after the join.
+- openLink: "forgeai://j/${CODE}"
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the top of the Join page as it opens
+- extendedWaitUntil:
+    visible: "Gym code .*|Your name|Joining as .*"
+    timeout: 30000
+- runFlow: sub-join-name-box.yaml
+- tapOn: "Your name"
+- eraseText: 70
+- inputText: "QA Member"
+- hideKeyboard
+- runFlow: sub-share-all.yaml
+- runFlow: sub-agree.yaml
+- scrollUntilVisible:
+    element: "^Join this gym$"
+    centerElement: true
+    timeout: 15000
+- tapOn: "^Join this gym$"
+- extendedWaitUntil:
+    notVisible: "Your name|Joining as .*"
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: "brand-opening"
+    timeout: 15000
+- runFlow:
+    when:
+      visible: "Put .* on your home screen"
+    commands:
+      - tapOn:
+          text: "^Not now$"
+          index: 0
+# On Android the pop-up comes within ~1 s of the join (sub-after-join.yaml waits 5 s); here 12 s, and it must not come.
+- extendedWaitUntil:
+    visible: "^Verify your gym membership$"
+    timeout: 12000
+    optional: true
+# in-view: a pop-up sheet would cover the page
+- assertNotVisible: "^Verify your gym membership$"
+- assertNotVisible: "^Verify with WhatsApp$"
+- takeScreenshot: ios-42-joined-no-verify-popup
+# R-781: the gate's Join link again, now in that gym: "Check in now" checks in.
+- openLink: "forgeai://j/${CODE}"
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the top of the Join page as it opens
+- extendedWaitUntil:
+    visible: "You're already in QA Check-in Gym[.]"
+    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Check in now$"
+- assertNotVisible: "You're checked in at .*"
+- takeScreenshot: ios-43-already-in-check-in-now
+- tapOn: "^Check in now$"
+# in-view: the number question is the top of the check-in page as it opens
+- extendedWaitUntil:
+    visible: "Type the mobile number your gym has for you[.] The app asks only once[.]"
+    timeout: 30000
+- takeScreenshot: ios-44-number-question
+- tapOn: "Your mobile number"
+- inputText: "9876500002"
+- hideKeyboard
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Check in$"
+- tapOn: "^Check in$"
+# in-view: the answer replaces the top of the check-in page
+- extendedWaitUntil:
+    visible: "(You're checked in at [0-9]{1,2}:[0-9]{2} [ap]m|First check-in: go to the front desk.*)"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "First check-in: go to the front desk.*"
+    commands:
+      - takeScreenshot: ios-45-desk-check
+      - runScript:
+          file: js/desk-approve.js
+          env:
+            DESK_URL: ${CI_URL}
+            DESK_APIKEY: ${CI_APIKEY}
+            DESK_KEY: ${CI_OWNER_KEY}
+            DESK_PHONE: "+919876500002"
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^Check in$"
+      - tapOn: "^Check in$"
+- extendedWaitUntil:
+    visible: "You're checked in at [0-9]{1,2}:[0-9]{2} [ap]m"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "You're checked in at [0-9]{1,2}:[0-9]{2} [ap]m"
+- takeScreenshot: ios-46-checked-in
