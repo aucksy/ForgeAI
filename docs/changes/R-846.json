@@ -1,0 +1,115 @@
+{
+  "id": "R-846",
+  "framework": 3,
+  "title": "The quick-buttons sheet lists the chosen buttons first, in the order Today will show them, so the arrows visibly move rows",
+  "lane": "standard",
+  "family": "C-84 The quick-buttons sheet lists rows in a fixed order, ignoring the chosen order: the sheet draws the catalogue, not the saved order the arrows change",
+  "sub_families": [
+    "C-84"
+  ],
+  "touches": [
+    "screen"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "Only admin-panel files change (apps/dashboard); no phone-app file under apps/mobile or packages.",
+    "parity": "",
+    "real_iphone": [
+      "none: no phone-app change"
+    ]
+  },
+  "findings": [
+    "FN-A5-panel-logic-2-3-03 (S3): in the quick buttons sheet the up and down arrows move nothing the owner can see in the list (QuickActions.tsx:105-123)."
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "waiting_for": "Design only, no owner question. Next: one fresh goldfish-critic on the G1 plan, then the G3 tests (it.fails), then the build. Committed as waiting because the commit gate refuses an active Standard card until G3 is done.",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-846.json",
+    "apps/dashboard/src/crm/logic/quickActions.ts",
+    "apps/dashboard/src/crm/ui/QuickActions.tsx",
+    "apps/dashboard/test/crm/r846SheetRows.test.ts",
+    "apps/dashboard/test/crm/quickActions.test.ts",
+    "apps/dashboard/e2e/quickactions.spec.mjs"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "CAUSE: the 'Quick buttons' sheet (apps/dashboard/src/crm/ui/QuickActions.tsx:105) draws its rows from QUICK_ACTIONS, the fixed catalogue (logic/quickActions.ts:18), and only reads the chosen order to enable the arrows (:107 at = ids.indexOf). The up/down arrows (:117, :120) change the saved order (moveQuick, quickActions.ts:57), which only the Today button grid uses (quickButtons :46), and that grid sits behind the open sheet. So in the sheet an arrow tap moves nothing the owner can see; only the arrow's enabled state changes. The owner cannot tell what order they have made until they close the sheet.\nSIBLINGS, SAME CAUSE (a pick-and-order list drawn in catalogue order instead of the chosen order): 1 only, the Quick buttons sheet itself (FN-A5-panel-logic-2-3-03).\nCHECKED, NOT THE SAME CAUSE (each draws the ordered list itself, so a move is seen at once): dashboard WorkoutPlans.tsx:460-468 (move day) and :642-645 (move exercise, moveItem workoutPlans.ts:280); WorkoutOfTheDay.tsx:309 (moveItem); WebPage.tsx:402 photos (movePhoto gympage/logic.ts:309); phone app routines/[id].tsx:337-341 and :859 (reorder exercises), session/active.tsx:941 (reorderExercises). apps/hq has no reorder list.\nSEEN ON THE WAY, DIFFERENT CAUSE (C, later card): the arrows' screen-reader labels `Move ${a.label} earlier/later` (QuickActions.tsx:117, :120) are built in English and skip t(), so a Hinglish panel reads them in English.\nHOW SEARCHED (origin/main c6d28ca48, 2 Dec 2026): git grep -i 'in order|reorder|drag to|onDragEnd|indexOf(a.id)|chosen order' and 'moveUp|moveDown|move(Quick|Item|Row)|Move .* (up|down|earlier|later)|↑' across apps (dashboard, hq, mobile) and packages; every hit read.\niPhone twin: none (admin panel only; tag none).\nGUARD FOR THE FAMILY: one pure helper sheetRows(ids) in logic/quickActions.ts (chosen rows first, in the saved order, then the rest in catalogue order) that the sheet must draw from, and a test that after every moveQuick / toggleQuick the sheet's chosen rows read exactly as quickButtons draws the Today grid (owner view)."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "PLAN (Standard, short):\n1. logic/quickActions.ts: add sheetRows(ids): { action, on, at }[]: the chosen ids in saved order (at = 0..n-1), then every other catalogue action in catalogue order (on = false). Pure.\n2. QuickActions.tsx: the <ul> maps sheetRows(ids) instead of QUICK_ACTIONS; key stays a.id so React keeps each row (and keyboard focus on its arrow or checkbox) when it moves. The border between rows stays; a slightly thicker line between the last chosen row and the first unchosen row separates the two groups (no new words).\n3. Ticking a box adds the row at the end of the chosen group (toggleQuick already appends), so the row moves up to join the group; unticking sends it back to its catalogue place. Arrows: a move is seen at once.\n4. Not changed: what is saved (the same id list in localStorage, so old saved choices read the same), the Today grid, the 6-button limit, staff view (the sheet is owner-only).\nDecision taken without asking (no lane asks first, 29 Nov 2026), recorded for him: chosen rows first, in order, then the rest. My view: it is how phone home-screen and 'edit widgets' lists work, and the sheet then shows the exact order Today will show. The other way (keep the fixed list and add '1', '2', '3' badges) adds marks to read and still makes the owner map numbers to places.\n[F] ANSWERS:\nQ1 problem: the owner opens Today > Change buttons, taps the up arrow on 'Add expense', and the list does not move; they tap again and again, then close the sheet and find the order changed several places. Found by the audit (FN-A5-panel-logic-2-3-03, 26 Nov 2026); no gym report yet.\nQ2 who: gym owner (only the owner sees Change buttons). Desk staff see the result on Today, as now.\nM1/M2: owner; admin panel only (phone width and desktop).\nQ8 screens: the Quick buttons sheet on Today. The Today grid itself does not change.\nQ9 devices: admin panel in a browser.\nQ10 data: none new; the same localStorage key forgeai.quickActions.<gymId> and the same id list.\nQ11 same fact elsewhere: the order is shown on Today (grid) and in the sheet; after this both read from the same ids, guarded by the test below.\nM5 gym scoping: unchanged (key per gym id).\nM10/Q15 time: none.\nQ13 wrong input / double tap: two quick arrow taps move two places, each seen; the first row's up arrow and the last chosen row's down arrow stay disabled.\nQ17 setting changed halfway: the sheet is the setting; each change saves at once, as now.\nQ19 upgrade: saved lists are read by normalizeQuick as now; nothing to migrate.\nQ21 when it runs: each draw of the open sheet.\nQ23 if a step fails: pure code; a save that fails still logs '[quick actions] could not save' as now.\nQ26 access: none (no server).\nM15 words: no word changes.\nM17 flows: e2e quickactions.spec.mjs (J33) extended.\nQ38 proof: tests below.\nQ42 pre-mortem: most likely failure in a month: a row jumping under the owner's finger right after a tick makes them tap the wrong row next. Guarded by S3 (the ticked row lands at the end of the chosen group, the row under the finger is then the next unchosen one, both checked in the e2e) and by G5 pictures of the tick step.\nQ44 promises: the sheet's own line says 'Pick up to 6 buttons and put them in order'; this makes the order visible where it is set.\nQ47 where live: Today quick buttons are live in the admin panel (backlog item of 21 Oct 2026); fix goes out with the next panel deploy.\nQ55 last 30 days: no commit touched QuickActions.tsx or quickActions.ts since 2 Nov 2026.\nO1-O7: tag none (no phone-app file).\nSEES (each with its test):\nS1 Opening the sheet with the default four: rows read New member, Collect dues, Check in, Shop orders, then the other four in catalogue order. Test: apps/dashboard/test/crm/r846SheetRows.test.ts 'default: chosen first, in order'.\nS2 Tapping the up arrow on 'Shop orders' moves it above 'Check in' in the sheet at once. Tests: r846SheetRows 'move up is seen'; e2e quickactions.spec.mjs J33 reads the sheet's row order after each arrow tap.\nS3 Ticking 'Add expense' moves it to just under the last chosen row; unticking it puts it back in its catalogue place. Test: r846SheetRows 'tick appends, untick returns'.\nS4 After Done, the Today grid shows the same order as the sheet did. Tests: r846SheetRows 'sheet chosen rows == quickButtons (owner)'; e2e J33 compares the two lists.\nMUST NOT SEE:\nN1 A sheet order that differs from the Today order (owner). Test: r846SheetRows property loop over 200 random tick/move steps.\nN2 An unchosen row with arrows, or a chosen row missing them. Test: r846SheetRows 'arrows only on chosen rows'.\nN3 An old saved choice read differently after the update. Test: existing quickActions.test.ts normalizeQuick cases stay green.\nN4 Keyboard focus lost after an arrow press (the row moves but focus jumps to the top). Test: e2e J33 presses the arrow twice by keyboard (Enter) and checks the row moved two places.\nREVIEW OF THIS PLAN: owed before the build (one fresh goldfish-critic on this card), not run in this design-only pass.",
+      "checks": {
+        "moment": "Gym owner setting up Today on the admin panel (often a phone, at the desk between members), a one-off job of a minute; they tap an arrow and expect to see the row move.",
+        "picture": "No picture yet: today the sheet looks unchanged after an arrow tap, so the BEFORE/AFTER pair after one arrow tap is G5.",
+        "leader": "n/a: touches has no workout_flow"
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": "Standard lane: one fresh goldfish-critic on this card's plan is owed before the first code edit."
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "Planned, not written: apps/dashboard/test/crm/r846SheetRows.test.ts (S1-S4, N1, N2), pushed as vitest it.fails; e2e steps in apps/dashboard/e2e/quickactions.spec.mjs J33 (S2, S4, N4).",
+      "checks": {
+        "examples": "n/a: touches has no numbers",
+        "item_kinds": "n/a: touches has no watch",
+        "platform_sides": "n/a: iPhone tag none (no phone-app file)"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": "n/a: iPhone tag none"
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "n/a: no words change",
+        "iphone_pictures": "n/a: iPhone tag none",
+        "design_match": "n/a: no board"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "n/a: touches has no links",
+        "paired": "n/a: touches has no watch",
+        "iphone_flows": "n/a: iPhone tag none",
+        "iphone_life_events": "n/a: iPhone tag none"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "owner_question": "",
+  "gate_log": [
+    {
+      "at": "2026-12-02",
+      "gate": "G0+G1 design",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    }
+  ],
+  "escapes": []
+}

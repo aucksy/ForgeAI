@@ -1,0 +1,115 @@
+{
+  "id": "R-845",
+  "framework": 3,
+  "title": "Booking a trainer from a week that is over (or too far ahead) offers days that can really be booked",
+  "lane": "standard",
+  "family": "C-85 The booking sheet opens on the shown week even when it is over: every Book entry takes its days from the shown week instead of the bookable window (today to 31 days ahead)",
+  "sub_families": [
+    "C-85"
+  ],
+  "touches": [
+    "screen"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "Only admin-panel files change (apps/dashboard); no phone-app file under apps/mobile or packages.",
+    "parity": "",
+    "real_iphone": [
+      "none: no phone-app change"
+    ]
+  },
+  "findings": [
+    "FN-A5-panel-screens-2-3-01 (S3): on a trainer's page showing a past week, 'Book with <name>' opens a sheet whose Day list holds only a day already over (Trainers.tsx:902, 548-549, 682)."
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "waiting_for": "Design only, no owner question. Next: one fresh goldfish-critic on the G1 plan, then the G3 tests (it.fails), then the build. Committed as waiting because the commit gate refuses an active Standard card until G3 is done.",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-845.json",
+    "apps/dashboard/src/crm/logic/trainerSchedule.ts",
+    "apps/dashboard/src/crm/ui/screens/Trainers.tsx",
+    "apps/dashboard/test/crm/r845BookDays.test.ts",
+    "apps/dashboard/test/crm/trainerSchedule.test.ts",
+    "apps/dashboard/e2e/trainers-uat.spec.mjs"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "CAUSE: every way into the 'Book personal training' sheet builds its Day list from the WEEK SHOWN on the page, not from the days a booking is allowed on (today to today + 31, MAX_DAYS_AHEAD in apps/dashboard/src/crm/logic/trainerSchedule.ts:24; the same rule is checkBooking :383-384 and the server's 0065 PAST / TOO_FAR). BookSheet (apps/dashboard/src/crm/ui/screens/Trainers.tsx:548-549) filters the shown week to days >= today only, never caps the far end, and when nothing is left falls back to [day] (:682), i.e. the start day it was handed. The trainer page's 'Book with <name>' (:902) hands it days[0] (the shown Monday) when today is not in the shown week, so on a past week the only day offered is a day that is over; Book then answers 'already over'.\nSIBLINGS, SAME CAUSE (a booking entry offers a day outside today..today+31):\n1. Trainers.tsx:902 'Book with <name>' on a trainer page showing a PAST week: Day list = one past Monday (the reported bug, FN-A5-panel-screens-2-3-01).\n2. Trainers.tsx:477 'Book personal training' under the week calendar on a PAST week: start day is mapped to today, but the list is still built from the shown week, so the sheet offers ONLY today (no tomorrow, no rest of the week). Bookable, but a dead end for 'book Thursday'.\n3. Both buttons on a week MORE THAN 31 DAYS AHEAD (WeekNav 'next week' at :333 has no end): every day offered is refused with 'You can book at most 31 days ahead.'; on the week that straddles day 31, the days past it are offered and refused.\n4. Week calendar 'Free' cells (:461, from dayGrid in trainerSchedule.ts:440-461) on days past today + 31: dayGrid knows only 'past' (:461 day < today), so they read Free, open the sheet, and Book is refused TOO_FAR.\nCHECKED, NOT THE SAME CAUSE: the grid's past cells (:450, 'Already over', no button) are right; BookingSheet (:718, an existing booking: cancel) offers no day; EditTrainerSheet shift times (:514 SHIFT_TIMES) are weekday hours, not dates; the week calendar's own day row (:383-385) is for VIEWING and may show a past day; Attendance.tsx, Money.tsx, OwnerNumbers.tsx and DayField.tsx date pickers read past days on purpose (reports, back-dated payments); the phone app has no booking sheet (apps/mobile trainerShare.ts mondayOf is a share picture of past weeks); apps/hq has no trainer or booking screen.\nHOW SEARCHED (origin/main c6d28ca48, 2 Dec 2026): git grep 'includes(today) ? today|weekDays(|mondayOf(|days[0]' in apps and packages (12 hits, each read); every openBook / setBooking call in Trainers.tsx (:461, :477, :902); git grep 'bookPt|Book personal|owner_book_pt' across apps, packages and website (dashboard only, plus e2e/support.mjs and demoServer.ts fakes); dayGrid and checkBooking in trainerSchedule.ts read for the day rules; git grep 'type=\"date\"|DateField' in apps/dashboard/src (6 files, each judged above).\niPhone twin: none (admin panel only; tag none).\nGUARD FOR THE FAMILY: one pure helper in trainerSchedule.ts, bookDays(week, today), the ONLY source of days a booking may be offered on (shown week clipped to today..today+31; if that leaves nothing, the 7 days from today, capped at today+31), used by the sheet's Day list, both buttons' start day and dayGrid's far-day cells, plus a test that walks a past week, this week on a Sunday, next week, the week straddling day 31 and a week 6 weeks ahead and checks every offered day passes checkBooking's day rules."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "PLAN (Standard, short):\n1. trainerSchedule.ts: add bookDays(week, today): DateISO[] (pure, as in G0's guard) and dayGrid marks a day past today + MAX_DAYS_AHEAD with a new cell kind 'far' (no button).\n2. Trainers.tsx BookSheet: Day list = bookDays(shown week, today); the start day is kept when it is in that list, else the first. The [day] fallback at :682 goes (bookDays never returns empty).\n3. Trainers.tsx :477 and :902: start day = bookDays(week, today)[0] when today is not in the shown week (no separate today/days[0] rule in either).\n4. Week calendar: a 'far' cell is drawn like the past cell (PAST_CELL style, no button) with the aria label 'Too far ahead to book'. No visible new words.\n5. Not changed: the server rule (0065), checkBooking, WeekNav (the owner may still look at any week), BookingSheet, the toast (TRAINER_WORDS.booked already names the day, so a booking made from a past-week page says where it went).\nDecision taken without asking (no lane asks first, 29 Nov 2026), recorded for him: on a past week the sheet offers today and the next 6 days, not 'jump the page to this week'. My view: the desk opened that page to book with this trainer, so the sheet should just work; moving the page under them would hide the week they were reading.\n[F] ANSWERS:\nQ1 problem: the desk looks at last week on a trainer's page (to see who came), taps 'Book with <name>', and the Day box holds only last Monday; Book says it is over and there is no other day to pick. Found by the audit (FN-A5-panel-screens-2-3-01, 26 Nov 2026); no gym report yet.\nQ2 who: gym owner and desk staff who may book (admin panel, More > Trainers). Trainers with their own key see their page the same way. Members: untouched.\nM1/M2: owner, desk, trainer; admin panel only (phone width and desktop). Not the phone app, watch, website or stores.\nQ8 screens: the Trainers screen (week calendar and trainer page) and its Book sheet. Nothing else.\nQ9 devices: admin panel in a browser, phone and desktop widths.\nQ10 data: none stored or changed; only which days are offered. Server rule unchanged.\nQ11 same fact elsewhere: the 31-day limit lives in checkBooking, the server (0065: p_day > td + 31) and now bookDays; a test ties bookDays to MAX_DAYS_AHEAD so they cannot drift.\nM5 gym scoping: no new query.\nM10/Q15 time: today comes from useCrm() (India date); a page left open past midnight: bookDays reads today on each render, so yesterday drops out of the list. Sunday: this week has one day left, bookDays still offers only the shown week's days (today) when today is in the shown week; the next-week arrow is the way on, as today. Month end: plain date math (addDays), no month logic.\nQ13 wrong input: a far or past day can no longer be picked; checkBooking still guards anything else.\nQ17 setting changed halfway: none.\nQ19 upgrade: nothing stored; old browser tabs get the new rule on reload.\nQ21 when it runs: each time the Book sheet opens and each grid draw.\nQ23 if a step fails: pure code; nothing to fail. A refused booking keeps its words as today.\nQ26 access: unchanged (server checks the key).\nM15 words: no visible word changes; one new screen-reader label 'Too far ahead to book' (also added to hinglish.ts if aria labels there are translated; today the grid labels are English only, so it follows the neighbours).\nM17 flows: e2e trainers-uat.spec.mjs extended (below); no Maestro flow (no phone app).\nM18: ADMIN_NEWS entry not needed for a fix this small; the What's new rule is for the phone app.\nQ38 proof: tests below.\nQ42 pre-mortem: most likely failure in a month: a gym's 'today' differs from the browser's day near midnight and bookDays offers a day the server calls over; guarded because both use the gym's India date (useCrm().today), and Book's server answer still wins.\nQ44 promises: help says you can book up to 31 days ahead; this makes the sheet match it.\nQ47 where live: OWNER-INBOX says F105 Trainers went live in the admin panel 7 Nov 2026; code comments in trainerScheduleApi.ts still say 0065 NOT APPLIED. Either way the fix is admin-panel only and goes out with the next panel deploy.\nQ55 last 30 days: Trainers.tsx changed 7 Nov (8d9b1908f, 8afd45e2b, 7006903d4: F105 launch, day row, fresh-eyes fixes). The day row keeping the chosen day in view must still work (G6 regression_30d).\nO1-O7: tag none (no phone-app file); nothing reaches the iPhone app.\nSEES (each with its test):\nS1 On a trainer's page showing last week, 'Book with <name>' opens the sheet with Day = today and the Day list = today and the next 6 days. Tests: apps/dashboard/test/crm/r845BookDays.test.ts 'past week: today and the next 6 days'; e2e trainers-uat.spec.mjs step 'past week, Book with'.\nS2 Under the week calendar on a past week, 'Book personal training' offers today and the next 6 days, not today alone. Test: r845BookDays 'past week from the calendar button'; e2e same spec.\nS3 This week (today Wednesday): the list is Wednesday to Sunday, as today. Test: r845BookDays 'this week keeps today..Sunday'.\nS4 A week straddling day 31: only the days up to day 31 are offered. Test: r845BookDays 'straddling week is cut at 31 days'.\nS5 A week 6 weeks ahead: the sheet offers today and the next 6 days, and its 'Free' cells are drawn as not bookable. Tests: r845BookDays 'far week'; trainerSchedule dayGrid 'far cells'.\nS6 Tapping a 'Free' cell on a bookable day still opens the sheet on that day and time. Test: existing trainers-uat.spec.mjs booking step stays green.\nMUST NOT SEE:\nN1 A day that is over, or more than 31 days ahead, in the Day list (any week). Test: r845BookDays property loop over 10 weeks back to 10 ahead: every offered day passes checkBooking's PAST/TOO_FAR rules.\nN2 An empty Day list or a sheet that cannot book. Test: r845BookDays 'never empty'.\nN3 The page jumping to another week when the sheet opens or after Book. Test: e2e 'past week stays shown after booking'.\nN4 Past cells or existing bookings drawn differently. Test: existing dayGrid tests in trainerSchedule.test.ts stay green.\nREVIEW OF THIS PLAN: owed before the build (one fresh goldfish-critic on this card), not run in this design-only pass.",
+      "checks": {
+        "moment": "Gym desk or owner at the counter on the admin panel (often a phone), a member waiting to book personal training; they glance at the Day box for a few seconds and expect the day the member names.",
+        "picture": "No picture yet: the bug is a select box's options (Trainers.tsx:682). BEFORE and AFTER pictures of the open Day list on a past week are G5.",
+        "leader": "n/a: touches has no workout_flow"
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": "Standard lane: one fresh goldfish-critic on this card's plan is owed before the first code edit."
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "Planned, not written: apps/dashboard/test/crm/r845BookDays.test.ts (S1-S5, N1, N2) and new dayGrid 'far cells' cases in trainerSchedule.test.ts, pushed as vitest it.fails; e2e steps in apps/dashboard/e2e/trainers-uat.spec.mjs (S1, S2, N3).",
+      "checks": {
+        "examples": "n/a: touches has no numbers",
+        "item_kinds": "n/a: touches has no watch",
+        "platform_sides": "n/a: iPhone tag none (no phone-app file)"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": "n/a: iPhone tag none"
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "n/a: no words change",
+        "iphone_pictures": "n/a: iPhone tag none",
+        "design_match": "n/a: no board"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "n/a: touches has no links",
+        "paired": "n/a: touches has no watch",
+        "iphone_flows": "n/a: iPhone tag none",
+        "iphone_life_events": "n/a: iPhone tag none"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "owner_question": "",
+  "gate_log": [
+    {
+      "at": "2026-12-02",
+      "gate": "G0+G1 design",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    }
+  ],
+  "escapes": []
+}
