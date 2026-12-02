@@ -48,7 +48,7 @@ import { useTrackerPrefs } from '../store/trackerPrefsStore';
  * R-787 (F304, owner 2 Dec 2026): food names too, so "eggs, paneer and dal all help" is dropped like "protein".
  */
 const NUTRITION_WORDS =
-  /\b(protein|sleep|slept|eat|eating|ate|food|meal|meals|nutrition|calorie|calories|kcal|carb|carbs|diet|hydrate|hydration|water|eggs?|paneer|dal|curd|dahi|chicken|fish|mutton|whey|milk|soya|rajma|chana|sprouts|tofu|oats|rotis?|banana|nuts)\b/i;
+  /\b(protein|sleep|slept|eat|eating|ate|food|meal|meals|nutrition|calorie|calories|kcal|carb|carbs|diet|hydrate|hydration|water|eggs?|paneer|dal|curd|dahi|chicken|fish|mutton|whey|milk|soya|rajma|chana|sprouts|tofu|oats|rotis?|nuts)\b/i;
 
 /** A note may show: never nutrition or sleep advice while nutrition is hidden. PURE. */
 export function noteAllowed(text: string, features: Pick<Features, 'nutrition'> = FEATURES): boolean {

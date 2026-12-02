@@ -121,7 +121,8 @@ const FOOD_ALLOWED: Record<string, string> = {
   'src/shop/gym.ts': 'shop comment with a product name',
   'src/shop/money.ts': 'shop comment with a product name',
   'src/shop/types.ts': 'shop comment with a product name',
-  'src/tracker/catalog/catalogData.ts': 'exercise catalogue wording',
+  'src/tracker/catalog/catalogData.ts': 'exercise catalogue wording ("banana hold")',
+  'src/tracker/services/coachNote.ts': 'the filter that DROPS food words from the cloud note',
 };
 
 describe('R-787 (F304): the food-line family on every surface', () => {
