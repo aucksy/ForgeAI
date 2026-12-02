@@ -1,0 +1,134 @@
+{
+  "id": "R-792",
+  "framework": 3,
+  "title": "Workout-complete screen: the big card, the exercise rows, the reason line and the line under it give one answer to 'more or less than previous' (D-05 slice 1: kg lifted)",
+  "lane": "full",
+  "family": "D-05: the same number (counts, records, kg, weeks, money) is worked out by separate rules in different places, so screens disagree. Slice 1: today's kg lifted against the previous workout on the finish screen is decided by four rules (1 kg in kgHero, 5 % per row in workoutCompare, an inline 5 % reason gate and an inline 5 % line in coachNote, and only the card knows 'too short to compare').",
+  "touches": [
+    "screen",
+    "numbers",
+    "words",
+    "workout_flow"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "shared",
+    "why": "Pure shared TypeScript (tracker/lib, tracker/services); no Platform branch, no native code, nothing the machine raises to check (no sound, timers, notifications, keyboard, fonts, links or store).",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [
+    "FN-B-truth-phone-tracker-components-1-b-01",
+    "FN-B-truth-phone-tracker-components-1-b-02"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/_wt_d05",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/tracker/lib/kgVerdict.ts",
+    "apps/mobile/src/tracker/services/kgHero.ts",
+    "apps/mobile/src/tracker/services/coachNote.ts",
+    "apps/mobile/src/tracker/lib/workoutCompare.ts",
+    "apps/mobile/test/tracker/r791FinishVerdict.test.ts",
+    "apps/mobile/test/tracker/r147KgHero.test.ts",
+    "apps/mobile/test/tracker/coachNote.test.ts",
+    "docs/changes/R-792.json",
+    "docs/designs/R-792.md"
+  ],
+  "later_slices": [
+    "2 records count: Profile 'Records 40' vs Records page vs Charts; two record rules (FN-B-truth-phone-screens-1-b-01, FN-L16-phone-tracker-services-2-01, FN-B-truth-phone-lib-core-b-02, FN-L16-phone-onboarding-db-02)",
+    "3 workout counts and date windows: Profile vs Statistics 'last 3 months'; coach week vs Home week; old streak rule (FN-B-truth-phone-tracker-engine-b-05, FN-B-truth-phone-cloud-backup-ai-b-02, FN-L16-phone-lib-core-01)",
+    "4 Statistics sets headline vs its bars (FN-B-truth-phone-tracker-engine-b-02)",
+    "5 kg lifted on the share picture vs the app, needs a label choice from him (FN-B-truth-phone-tracker-lib-b-02)",
+    "6 previous-workout picks and plan-line same bands (FN-B-truth-phone-tracker-data-b-01, FN-B-truth-phone-tracker-data-b-03, FN-L16-phone-tracker-data-04; todayGoal.ts, kgTarget.ts pctWords/repDiffWords)",
+    "7 small phone and watch siblings (FN-B-truth-phone-tracker-components-1-b-03, FN-L16-phone-lib-core-02, FN-L16-phone-screens-2-05, FN-B-truth-watch-app-b-01)",
+    "8 admin panel, HQ and gym web page counts and money, 13 findings; assistant profit without shop sales is S2 money (FN-B-switch-panel-screens-1-a-02) and needs its own card; Dues count already R-692",
+    "9 AI coach note compares in its own words (coach off for members today)",
+    "10 family guard in CI (FN-B-truth-server-ci-workflows-b-01): this card starts the guard file; each slice adds its number"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "All 35 D-05 findings read from FAMILIES.json + findings.jsonl at 758323f9e^ (removed from main) and grouped into 10 slices (later_slices). Then grep over apps/mobile/src and the wear/forge-rest Kotlin: 'than previous', 'than last time', 'About the same', SAME_SHARE, SHORT_SHARE, 'pct >= 5', '0.05', kgHero(, exerciseDeltas, mainCause, buildSessionNote, and all 20 readers of totalVolumeKg. Only the finish screen compares a done total with previous; siblings in this slice: kgHero.ts kgHero (1 kg), workoutCompare.ts SAME_SHARE (5 % rows), coachNote.ts reason gate (inline >= 0.05), coachNote.ts buildSessionNote (inline pct >= 5, no short rule), getSessionCoachNote returning exercises+cause after the card chose 'short'. Plan lines (todayGoal.ts 0.5 kg, kgTarget.ts pctWords 0.5 %) compare a target, a different number: slice 6. Watch: no finish comparison. iPhone twin: same shared TS. Guard: one module tracker/lib/kgVerdict.ts + a source-scan test that fails if any other file compares a done total with previous or defines its own band. Table: docs/designs/R-792.md section 2."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-792.md (problem with two proven examples, family, the one rule in 8 steps, Sees / Must NOT see, [F] questions, lens sweep, promises, risks, tests, plan, file boundary). (HIM) questions in section 4: the 5 % 'about the same' band for dips only; a Hevy recording.",
+      "checks": {
+        "moment": "A member just tapped Finish, still breathing hard, glances at the top card for 3-5 seconds to see if today beat the previous workout, maybe taps 'See each exercise'.",
+        "picture": "Text mock before/after in docs/designs/R-792.md section 3; real pictures from the real-workout state script at G5.",
+        "leader": "Unknown: Hevy's workout-complete verdict needs his screen recording or Hevy's help page (asked in section 4); not guessed, and no test locks a difference from Hevy.",
+        "iphone": "Group O: tag shared, no platform branch, no Apple review rule touched (no permission, purchase, link or account change); an iPhone member gets the same verdict."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "n/a: not watch",
+        "platform_sides": "n/a: tag shared, no platform branch"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "design_match": "n/a: no board",
+        "words": "",
+        "iphone_pictures": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "n/a: no links",
+        "paired": "n/a: not watch"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-02",
+      "gate": "G0",
+      "A": 2,
+      "B": 0,
+      "C": 33,
+      "note": "2 A in this slice; 33 other D-05 findings are later slices"
+    },
+    {
+      "time": "2026-12-02",
+      "gate": "G1",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    }
+  ],
+  "escapes": [],
+  "waiting_for": "Owner answer: a dip under 5% reads 'About the same as previous' (my view: yes). Asked 2 Dec 2026. G2 goldfish runs now."
+}
