@@ -4,7 +4,9 @@
   "title": "Every kind of pop-up sits on a notification line whose name and words say what it carries: offers and MettleUp team replies get their own lines, line words are refreshed on every phone, and a silenced kind never comes back",
   "lane": "full",
   "family": "A-69: notification channels and their words were set once and not updated as new kinds of pop-up were added to them (offers, trainer and gym replies, member notes, help replies on 'Messages from your gym'; timed holds on 'Rest is over'; offer reminders on 'Gym reminders')",
-  "sub_families": ["A-69"],
+  "sub_families": [
+    "A-69"
+  ],
   "slice": "One card, two parts: part A phone only (words, guard list, quiet copy rule, ring fix, iPhone join box line); part B needs his yes and a live database and HQ push worker change (offers and help replies on their own lines, only for phones that report the new lines).",
   "touches": [
     "screen",
@@ -33,30 +35,37 @@
     "apps/mobile/src/lib/notificationKinds.ts (new: every kind, every line, its words, one make-all-lines call)",
     "apps/mobile/src/shop/noticeAlertWords.ts",
     "apps/mobile/src/shop/noticeAlertsRun.ts (SHARED WITH R-764 and R-799, build after them)",
+    "apps/mobile/src/shop/noticeTask.ts (the 15-minute check job: offers on the offers line, one pop-up per line)",
     "apps/mobile/src/shop/gymPopup.ts",
-    "apps/mobile/src/shop/pushPlan.ts",
+    "apps/mobile/src/shop/pushPlan.ts (saved record gains the lines number; immediate re-save when it is missing or wrong)",
     "apps/mobile/src/shop/gymAlertRing.ts",
     "apps/mobile/src/shop/gymReminders.ts",
     "apps/mobile/src/shop/pushToken.ts",
-    "apps/mobile/src/shop/gymApi.ts (apiSavePushToken sends the lines version)",
+    "apps/mobile/src/shop/gymApi.ts (apiSavePushToken sends lines_can)",
     "apps/mobile/src/shop/joinSharing.ts (iPhone join box line)",
-    "apps/mobile/src/lib/helpReplyAlert.ts (SHARED WITH R-799) and where a help question saves its push address",
-    "apps/mobile/src/tracker/services/workoutAlerts.ts (rest-timer words)",
-    "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/RestCard.kt (rest-over words)",
+    "apps/mobile/src/lib/helpReplyAlert.ts (SHARED WITH R-799; one tag, no gym lines for a phone with no gym)",
+    "apps/mobile/src/lib/feedback.ts (sends the lines version with a help question's push address)",
+    "apps/mobile/src/lib/whatsNew.ts (only if Q8 yes; androidOnly line)",
+    "apps/mobile/src/tracker/services/workoutAlerts.ts (rest-timer words; workout hold logic around lines 440-480)",
+    "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/RestCard.kt (rest-over words; every rest line re-made when its words differ)",
     "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WorkoutCard.kt (refresh words when they differ)",
-    "deploy/hq/push.js",
+    "deploy/hq/push.js (split_tokens, SPLIT_LINES rollback setting)",
     "deploy/hq/push.test.mjs",
     "deploy/hq/api.js (help reply line)",
-    "supabase/migrations/0126_push_lines.sql (new, additive, needs his yes before apply)",
-    "supabase/tests/0126_push_lines.sql (new)",
-    "apps/mobile/qa/run-device-qa.sh (one part: offers line off, message still pops)",
+    "deploy/hq/web.js (clears push_lines with push_to on reply)",
+    "deploy/panel/help.js (stores push_lines)",
+    "deploy/panel/migrations/0010_help_push_lines.sql (new; next free number at build)",
+    "supabase/migrations/<next free number>_push_lines.sql (new, additive, needs his yes before apply; 0126 is taken by R-794/R-808)",
+    "supabase/tests/<same number>_push_lines.sql (new)",
+    "apps/mobile/qa/run-device-qa.sh (one part: offers line off via the Settings screen, message still pops)",
     "docs/ios/PARITY.yaml (reason line of reminders-and-gym-notices)",
+    "GymTab card files (only if Q9 yes)",
     "apps/mobile/test/lib/a69ChannelGuard.test.ts (new) and the existing tests of the files above"
   ],
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "3 A-69 findings read (FAMILIES.json A-69, findings.jsonl). git grep on origin/main 752ef5813 over apps, deploy and supabase for setNotificationChannelAsync, createNotificationChannel, deleteNotificationChannel, channelId, _CHANNEL =, gym-messages, scheduleNotificationAsync; every server kind (push.js fcmMessage, fcmNoteMessage, fcmHelpReplyMessage; member_push_notes kinds 0073:37-38; push jobs 0038/0053); expo-notifications 56.0.26 fallback to 'Miscellaneous' for an unknown channel; watch channels (RestAlerts.kt, WorkoutLive.kt, WorkoutStarted.kt); iPhone (no channels, gym pop-ups null off Android, PARITY ios todo; join box not hidden on iPhone). Full channel-by-kind table with file and line in docs/designs/R-807.md section 2; 11 siblings (S1-S10 in, S11 guard only). Family has no sub_families field. R-801 read: in-app pop-ups taking turns, no shared file, no clash. R-764 and R-799 share noticeAlertsRun.ts and helpReplyAlert.ts. No other card lists A-69. Queue lane 'light' overruled: notifications and a live server change are Full by the skill rules."
+      "evidence": "3 A-69 findings read (FAMILIES.json A-69, findings.jsonl). git grep on origin/main 752ef5813 over apps, deploy and supabase for setNotificationChannelAsync, createNotificationChannel, deleteNotificationChannel, channelId, _CHANNEL =, gym-messages, scheduleNotificationAsync; every server kind (push.js fcmMessage, fcmNoteMessage, fcmHelpReplyMessage; member_push_notes kinds 0073:37-38; push jobs 0038/0053); expo-notifications 56.0.26 fallback to 'Miscellaneous' for an unknown channel; watch channels (RestAlerts.kt, WorkoutLive.kt, WorkoutStarted.kt); iPhone (no channels, gym pop-ups null off Android, PARITY ios todo; join box not hidden on iPhone). Full channel-by-kind table with file and line in docs/designs/R-807.md section 2; 11 siblings (S1-S10 in, S11 guard only). sub_families holds only A-69 itself (no smaller sub-family). R-801 read: in-app pop-ups taking turns, no shared file, no clash. R-764 and R-799 share noticeAlertsRun.ts and helpReplyAlert.ts. No other card lists A-69. Queue lane 'light' overruled: notifications and a live server change are Full by the skill rules."
     },
     "G1_design": {
       "done": true,
@@ -67,17 +76,56 @@
         "leader": "n/a: does not touch workout_flow"
       }
     },
-    "G2_goldfish": {"done": false, "evidence": ""},
-    "G3_tests_first": {"done": false, "evidence": ""},
-    "G4_build": {"done": false, "evidence": ""},
-    "G5_review": {"done": false, "evidence": ""},
-    "G6_proven": {"done": false, "evidence": ""},
-    "G7_delivered": {"done": false, "evidence": ""}
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Three fresh reviewers on docs/designs/R-807.md, 2 Dec 2026: newcomer 15 points, critic 18, promises 15 (5 of them OK, no change). Each checked against the cited code (RestCard.kt 1228-1375, noticeAlertsRun.ts 147-186/240-249/385-415, gymPopup.ts 79-111, workoutAlerts.ts 436-474, pushPlan.ts 40-45, pushToken.ts 70-100, push.js 151-168/356/436, helpReplyAlert.ts 18/54-64, web.js 140-152, help.js 252-262, feedback.ts 209-216, inbox.ts 9, autoReminders.ts 397-415, supabase 0053/0054/0106 queue shape, R-794/R-808 migration 0126). 43 problem points: 39 fixed in the note, 4 turned into owner questions (promises 6, 7, 8; critic 7, whose loud-offers half is fixed by copying importance). Changed: glossary (lane, gates, Q/M lists, lines, lines version); section numbers fixed (11 tests, 12 iPhone, 13 owner questions); new section 5 'server and phone agree': lines_can/lines handshake, lines made only when the server uses them (no dead offers switch, part A can ship alone), 1 or 2 only, immediate re-save after update, keep 2 only after reading lines back, additive queue shape (tokens unchanged + split_tokens), help-server copy (push_lines, cleared on reply or 1 year), no push address for no-gym members, rollback = SPLIT_LINES worker setting with its real cost; rest lines re-made when words differ (old claim wrong); importance copied once, later independent; locked-phone workout limit written honestly; 15-minute check puts kind offer on offers line, one pop-up per line; OPPO ring only for the real line if on; one-tag MettleUp reply; no gym lines for no-gym phones; offer-joined reminders stay on Gym reminders (intended); quiet line words no longer promise offers 'wait'; device run drives Settings (adb cannot switch a line); migration number picked at build; Q47 part A/B split; siblings S12-S14; tests T11-T16; file boundary gains noticeTask.ts, feedback.ts, whatsNew.ts, web.js, help.js, help migration, workoutAlerts hold logic. Owner questions added: Q6 'Pop-ups on iPhone are coming.' (my view: drop), Q7 'Most arrive at once.' (my view: drop until measured), Q8 Android-only What's new line (my view: add, only after part B is live), Q9 tell silenced members once (my view: yes, one Gym tab card)."
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
   },
   "gate_log": [
-    {"time": "2026-12-02", "gate": "G0", "A": 10, "B": 1, "C": 1, "note": "10 siblings in (S1-S10), 1 guard only (S11 live workout line words never refresh); B: a new line cannot copy a member's custom sound (Q3); C: iPhone push and an in-app offers switch stay with the parity item"},
-    {"time": "2026-12-02", "gate": "G1", "A": 0, "B": 0, "C": 0}
+    {
+      "time": "2026-12-02",
+      "gate": "G0",
+      "A": 10,
+      "B": 1,
+      "C": 1,
+      "note": "10 siblings in (S1-S10), 1 guard only (S11 live workout line words never refresh); B: a new line cannot copy a member's custom sound (Q3); C: iPhone push and an in-app offers switch stay with the parity item"
+    },
+    {
+      "time": "2026-12-02",
+      "gate": "G1",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    {
+      "time": "2026-12-02",
+      "gate": "G2",
+      "A": 39,
+      "B": 4,
+      "C": 0,
+      "note": "newcomer 15, critic 18, promises 15 (5 OK). 39 fixed in the note; 4 became owner questions Q6-Q9 (iPhone 'coming' line, 'Most arrive at once', What's new line, telling silenced members)"
+    }
   ],
   "escapes": [],
-  "waiting_for": "Full lane (notifications, live database and HQ push worker change): stopped before code. Owner answers: Q1 offers get their own line 'Offers from your gym', with a small additive database change and worker update (my view: yes, it is the only way to stop offers and keep trainer replies, and Google asks for it); Q2 MettleUp team replies get their own line 'Replies from MettleUp' (my view: yes, a member with no gym should not read 'Messages from your gym'); Q3 new lines use the phone's default sound (my view: accept, copying a custom sound is unreliable); Q4 a timed hold stays on the rest line, words only (my view: yes, silencing rest should silence holds too); Q5 offers are held back during an open workout, still on the Gym tab (my view: yes); Q6 iPhone join box stops promising pop-ups (my view: yes). Then G2 goldfish (critic and promises), then G3 tests first. noticeAlertsRun.ts is shared with R-764 (active) and R-799; helpReplyAlert.ts with R-799."
+  "waiting_for": "Full lane (notifications, live database and HQ push worker change): stopped before code. Owner answers: Q1 offers get their own line 'Offers from your gym', with a small additive database change and worker update (my view: yes, it is the only way to stop offers and keep trainer replies, and Google asks for it); Q2 MettleUp team replies get their own line 'Replies from MettleUp' (my view: yes, a member with no gym should not read 'Messages from your gym'); Q3 new lines use the phone's default sound (my view: accept, copying a custom sound is unreliable); Q4 a timed hold stays on the rest line, words only (my view: yes, silencing rest should silence holds too); Q5 offers are held back during an open workout, still on the Gym tab (my view: yes); Q6 iPhone join box: drop 'Pop-ups on iPhone are coming.' (my view: drop, an undated promise); Q7 Messages caption without 'Most arrive at once.' until measured (my view: yes); Q8 an Android-only What's new line about the offers switch, shipped only after part B is live (my view: add it); Q9 tell members whose messages line is off, once, that offers now have their own switch (my view: yes, one Gym tab card). G2 done (fix round 2 Dec 2026); then G3 tests first. noticeAlertsRun.ts is shared with R-764 (active) and R-799; helpReplyAlert.ts with R-799."
 }
