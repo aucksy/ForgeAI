@@ -1,0 +1,135 @@
+{
+  "id": "R-844",
+  "framework": 3,
+  "title": "The nightly backup keeps working as the gyms grow, also copies the web database (online payments), reads every table from one moment, and is proven by a real restore every month",
+  "lane": "full",
+  "family": "The nightly backup was sized and proven for today's small database only: one answer held in memory, stored unpacked in a 1 GB store, the web database left out, each table read at a different moment, and only test data ever restored (fix queue D-19, plus C-62's one-moment finding)",
+  "touches": [
+    "screen",
+    "numbers",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "Server and HQ only: supabase migration, deploy/hq Worker files, scripts/backup and docs. No apps/mobile file changes, so nothing reaches either phone. The fix queue's 'shared' line says 'not phone code'.",
+    "parity": "",
+    "real_iphone": [
+      "none: no phone-app change"
+    ]
+  },
+  "findings": [
+    "FN-L8-server-database-2-01",
+    "FN-L8-server-hq-gate-workers-01",
+    "FN-L7-server-database-2-03",
+    "FN-B-run-panel-pay-machines-a-02",
+    "FN-B-run-panel-forms-a-02",
+    "FN-B-run-panel-screens-2-a-04",
+    "FN-A5-server-database-2-3-01"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "waiting_for": "His answers to the three owner questions (where copies live, where the monthly restore check runs, Supabase Pro or not). No code until then; live steps (apply the migration, create the store, deploy HQ) wait for his yes as always.",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-844.json",
+    "docs/designs/R-844.md",
+    "supabase/migrations/0126_backup_one_moment.sql",
+    "supabase/tests/0052_hq_backup.sql",
+    "deploy/hq/backup.js",
+    "deploy/hq/backup.test.mjs",
+    "deploy/hq/backupWatch.js",
+    "deploy/hq/backupWatch.test.mjs",
+    "deploy/hq/worker.js",
+    "deploy/hq/api.js",
+    "deploy/hq/web.js",
+    "deploy/hq/wrangler.jsonc",
+    "scripts/backup/restore.mjs",
+    "scripts/backup/restore.test.mjs",
+    "scripts/backup/ci_drill.sh",
+    "docs/BACKUP-RESTORE.md",
+    "PROGRESS.md"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "CAUSE: the backup (supabase/migrations/0052_hq_backup.sql hq_backup_snapshot + deploy/hq/backup.js) was built and proven for today's ~19 MB database (limits.json, 21 Nov 2026) and never checked against its own limits or a real night: the whole copy is one jsonb answer (0052:48-68), held in Worker memory as parts (backup.js readParts, ~100 MB cap per docs/BACKUP-RESTORE.md Limits), stored unpacked 7 times in free KV (1 GB for the account, backup.js:7-10), photos as hex text (2x their size); the function is VOLATILE so each per-table EXECUTE takes a fresh snapshot (a payment can land without its receipt, contrary to 0052's comment); the web database forgeai-web (D1, deploy/panel/wrangler.jsonc:104-105, deploy/hq/wrangler.jsonc:76-77) is in no copy and no restore step; and PROGRESS.md:97 and docs/BACKUP-RESTORE.md record no real restore since switch-on 4 Nov 2026 (only CI's ci_drill.sh on test data).\nIN THIS CARD: D-19 = FN-L8-server-database-2-01 (S2, 7 unpacked copies fill 1 GB), FN-L8-server-hq-gate-workers-01 (S2, store fills before the database; nothing compares), FN-L7-server-database-2-03 (S2, one-answer read), FN-B-run-panel-pay-machines-a-02 (web database not backed up), FN-B-run-panel-forms-a-02 and FN-B-run-panel-screens-2-a-04 (no real restore drill recorded); plus C-62's FN-A5-server-database-2-3-01 (payment without receipt: same function, same fix).\nSIBLINGS OWNED ELSEWHERE: Storage files not in the copy FN-L14-server-database-2-03 (R-632 slice 5); web-database records with no backup FN-L14-server-hq-gate-workers-02 (listed on R-632 slice 5, not designed; OVERLAP with FN-B-run-panel-pay-machines-a-02: this card builds the web-database copy, R-632 slice 5 should point here); restore brings back deleted members FN-A8-server-database-2-3-01 (R-632); part size and status door half tested FN-A8-server-hq-gate-workers-3-05 (R-632).\nSIBLINGS, DIFFERENT CAUSE, NO CARD YET: copy in the same Cloudflare account FN-L14-server-database-2-04 (C-62; decided by owner question 1, built here only on 1B); copy holds the WhatsApp-check secret and PIN fingerprints, looks never recorded FN-L3-server-database-2-01 + FN-L4-server-hq-gate-workers-03 (own family; edits the same function, must build on this card); alarm quiet when the backup is switched off FN-B-run-server-ci-workflows-a-01 (heartbeat family).\nCHECKED, NOT THIS CAUSE: phone backup file, Drive copy, gym-member cloud copy (apps/mobile/src/backup/*, apps/mobile/src/cloud/*): own coverage guard backupCoverage.ts + test; round-trip gaps are R-632 slice 2. Admin gym export (apps/dashboard/src/crm/logic/gymExport.ts): R-632 slice 4. R2: no bucket in any Worker. KV: only BACKUP (also holds usage/week of deploy/hq/usage.js). Watch: keeps no server copy.\nHOW SEARCHED (origin/main, 2 Dec 2026): FIX-QUEUE.json D-19 item; out-D.jsonl D-19 members; each finding's record in docs/system-map/_work/out/*.jsonl and AUDIT-REPORT.md; FAMILIES.json every family whose cause names backup/restore/export/copy (12) and each member git-grepped in docs/changes; all three wrangler.jsonc for d1_databases/r2_buckets/kv_namespaces; git grep backup|restore in deploy/hq, scripts/backup, scripts/watch; 0052 and docs/BACKUP-RESTORE.md read whole; PROGRESS.md searched for a restore result; privacy.html searched for backup/Cloudflare/GitHub. Existing-card check: git grep 'D-19|nightly backup|restore drill|restore test' in docs/changes and docs/designs: only R-632 (deletion scope; its slice 5 names the nightly backup and D1 but holds none of the D-19 findings) and unrelated mentions in R-630/631/680/697/808/823.\nGUARD FOR THE FAMILY: one nightly backup watch (backupWatch.js) that compares copy size, read time and drill age against every limit (store room / 7, one-answer limit, database time limit, 35 days) and puts one line on HQ 'Needs you'; plus a monthly real restore drill that checks every table of both databases and records the result."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-844.md (DESIGN_TEMPLATE.md sections 1-14 + plan + file boundary). Recommended path stays inside Cloudflare's free levels: copies move from KV (1 GB) to R2 (10 GB free), each 20 MB part written as it arrives (no whole copy in memory), photos as base64 not hex, one-moment read via an inner STABLE function (audit row written by the outer one), nightly web-database copy beside it, backupWatch.js lines at 60% / 80% / drill overdue 35 days, monthly real drill recorded in docs/BACKUP-RESTORE.md. Rejected: nightly pg_dump on GitHub (packs and has no ceiling, but puts a database password in GitHub and makes GitHub a new holder of member data, which the privacy notice does not name); packing inside the Worker (the free plan's 10 ms CPU per run cannot gzip tens of MB). Unknown, to read at build and never guess: today's real copy size (HQ status record) and the HQ key's statement time limit. Plan review (G2) not run in this design-only pass.",
+      "checks": {
+        "moment": "The owner opens HQ on his laptop once or twice a day and reads 'Needs you' in a few seconds; not technical, so a backup line must say what is wrong, what it costs and what to do, with no store names or sizes to interpret.",
+        "picture": "Today: HQ 'Needs you' has no backup line (backup health is only the public fresh / not-fresh check). Word mock of the three new lines in docs/designs/R-844.md section 3. AFTER pictures are G5.",
+        "leader": "n/a: touches has no workout_flow."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "n/a: touches has no watch",
+        "platform_sides": "n/a: iPhone tag none"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": "n/a: iPhone tag none"
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "n/a: iPhone tag none",
+        "design_match": "n/a: no board"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "n/a: touches has no links",
+        "paired": "n/a: touches has no watch",
+        "iphone_flows": "n/a: iPhone tag none",
+        "iphone_life_events": "n/a: iPhone tag none"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "owner_questions": [
+    "1. Where should the nightly backup copies live? A: a Cloudflare R2 store in the same account (free, 10 times today's room, no new key). B: an R2 store in a second, separate free Cloudflare account (free; one access key made once and saved in HQ; a lost, locked or hacked main account no longer takes the backups with it). My view: B. A backup in the same account as what it protects is lost with it; it costs Rs 0 and about 15 minutes once.",
+    "2. Where should the monthly real restore check run? A: automatically on GitHub's build machine into a throwaway database, deleted at the end (cannot be forgotten, but GitHub would hold real member data for a few minutes, so the privacy notice and data agreement need a new line first). B: Claude runs it on the staging Supabase project and wipes it after, and HQ shows 'restore check overdue' after 35 days (no new company sees data; still a manual step). My view: B. No legal change, and the overdue line fixes what actually went wrong: nobody remembered.",
+    "3. Pay for Supabase Pro now? A: no, stay free with this card's own nightly copy (Rs 0). B: yes, US$25 a month (about Rs 2,100) for Supabase's own daily backups as a second net. My view: A for now; revisit when the 60% backup line first shows or at 10 paying gyms, whichever comes first."
+  ],
+  "gate_log": [
+    {
+      "at": "2026-12-02",
+      "gate": "G0+G1 design",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    }
+  ],
+  "escapes": []
+}
