@@ -1,0 +1,79 @@
+{
+  "id": "R-782",
+  "framework": 3,
+  "title": "Gate QR to unlocked app: poster benefits, Play keeps the gym code, ask name and phone once, connect-gym screen, verify membership with WhatsApp",
+  "lane": "full",
+  "family": "Onboarding drops facts the member already gave (gym code lost at Play install; verified phone thrown away; name asked again), and words say 'check' for WhatsApp verify",
+  "touches": [
+    "screen",
+    "words",
+    "links"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "shared",
+    "why": "Welcome, connect-gym and join screens are shared code; the install referrer is Android only and does nothing on iPhone.",
+    "parity": "",
+    "real_iphone": [
+      "iPhone simulator: welcome to connect-gym screen shows no 'paid features' line"
+    ]
+  },
+  "findings": [],
+  "approved_by": "Owner, 2 Dec 2026: \"No, you start building right now ... just ensure to save everything at 99%\" and \"You create a plan, then you run it through the 360 framework Then you improve the plan and then you start implementation\"",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/src/crm/shop/InviteScreen.tsx",
+    "apps/dashboard/test/",
+    "apps/dashboard/public/join.html",
+    "apps/mobile/package.json",
+    "apps/mobile/src/shop/installReferrer.ts",
+    "apps/mobile/src/shop/pendingInvite.ts",
+    "apps/mobile/src/app/_layout.tsx",
+    "apps/mobile/src/onboarding/",
+    "apps/mobile/src/shop/InviteScreen.tsx",
+    "apps/mobile/src/shop/findGym.ts",
+    "apps/mobile/src/shop/findGymApi.ts",
+    "apps/mobile/test/",
+    "docs/changes/R-782.json",
+    "docs/designs/R-782.md"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Searched phoneSignIn.ts (draft phone ''), WelcomeScreen.tsx step 1 name+phone, shop/InviteScreen.tsx 'Your name', join.html Play link (no referrer), grep 'Check with WhatsApp|checked' in onboarding/shop/dashboard auth. Siblings: lost gym code (Play install), lost verified phone (welcome), repeated name (welcome step 1, join screen), 'check' wording (phoneSignIn SIGN_IN, waCheckPhase, findGym, dashboard WhatsAppVerify). One guard: a test that walks the path and counts name/phone asks = 1 each, and a word test banning 'check' next to WhatsApp."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-782.md"
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
