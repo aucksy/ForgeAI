@@ -12,7 +12,7 @@
   "iphone": {
     "machine_tag": "shared",
     "tag": "none",
-    "why": "No file under apps/mobile/ or packages/ is in the file boundary; the phone reads only the member's own membership (packages/theme/src/memberPlan.ts:119 GymUnlockFacts), never the gym's MettleUp plan (git grep over apps/mobile/src). If the owner's Q1 answer moves the branch price into packages/theme/src/plans.ts, the tag becomes shared.",
+    "why": "No file under apps/mobile/ or packages/ is in the file boundary; the phone reads only the member's own membership (packages/theme/src/memberPlan.ts:119 GymUnlockFacts), never the gym's MettleUp plan (git grep over apps/mobile/src). If Q1 moves the branch price into packages/theme/src/plans.ts, Q7 is answered (a) or Q9 (b), plans.ts joins the boundary and the tag becomes shared.",
     "parity": "",
     "real_iphone": [
       "none: no phone-app change"
@@ -25,15 +25,18 @@
   "approved_by": "",
   "status": "waiting",
   "waiting_for": [
-    "Q1 Extra branch price: half (website promise) or full (what the server charges)? My view: half for every branch after the first.",
+    "Q1 Extra branch price: half (website promise) or full (what the server charges)? My view: half for every branch after the group's full-price one (oldest open branch, or the founding branch).",
     "Q2 May HQ shorten a new gym's trial below 3 months? My view: no, the terms promise 3 months.",
-    "Q3 A trial change applies to every branch of the group? My view: yes, with a 'this branch only' tick.",
-    "Q4 A new branch of a founding gym gets what? My view: the group's trial dates and no paid plan; it pays its own.",
-    "Q5 One free trial per mobile number even without the WhatsApp check? My view: yes, and the sign-up screen says so.",
-    "Q6 A hand plan always needs the amount paid or a 'gift, no money' tick? My view: yes.",
-    "Q7 A gym whose UPI payment waits for HQ's check keeps its features how long? My view: up to 3 days; HQ reminded after 1 day.",
-    "Q8 Founding places count only founding payments and hand lifetime plans marked founding, never test gyms? My view: yes.",
-    "Q9 Starter-to-Pro upgrade capped at the exact price difference? My view: yes.",
+    "Q3 A trial change applies to every branch of the group? My view: yes, with a 'this branch only' tick; no branch loses days unless HQ picks a shorter day on purpose.",
+    "Q4 A new branch gets (a) the group's trial end, then its own paid plan, or (b) its own 3 free months? My view: (a); the branch card's promise words change to say so (your yes covers the words).",
+    "Q5 New gym, fresh trial when the WhatsApp check is off: (a) one trial per CHECKED number as today, plus an HQ list of typed-number matches, or (b) match typed numbers too? My view: (a); (b) stores unproven numbers, lets strangers use up someone's trial and reveals that a number had a gym.",
+    "Q6 A hand plan always needs the amount paid or a 'gift, no money' tick? My view: yes (no receipt for a gift).",
+    "Q7 UPI payment waiting for HQ's check: (a) keep features up to 3 days, once per period, or (b) no hold, HQ checks within a day? My view: (b); terms say the plan starts when we confirm, and (a) lets a made-up reference buy free days.",
+    "Q8 Founding places count only founding payments and hand lifetime plans marked founding, never test/demo gyms or copied branches, none after 31 Mar 2027? My view: yes.",
+    "Q9 Upgrade price counts today and the paid-until day (gym has Pro today): (a) keep, or (b) drop one day? My view: (a); it matches 'pay only the difference for the days left'.",
+    "Q10 UPI payment below the price: (a) no plan until the rest arrives, or (b) HQ may accept less as a discount? My view: (a).",
+    "Q11 New owner words that become promises ('MettleUp will sort it within a day', 'We are checking your payment', no-trial and overpaid lines): (a) as written or (b) no time promise? My view: (b) for 'within a day', the rest as written.",
+    "Q12 Privacy notice does not name Razorpay/Cashfree, which get the owner's name and mobile for MettleUp payments (already in test): (a) name them now in this card, or (b) at go-live? My view: (a).",
     "His yes to apply the new migration to the live database (at build time)."
   ],
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
@@ -42,6 +45,11 @@
   "file_boundary": [
     "supabase/migrations/0127_one_gym_plan_rule.sql",
     "supabase/tests/0127_one_gym_plan_rule.sql",
+    "supabase/tests/0063_gym_checkout.sql",
+    "supabase/tests/0064_billing_checks.sql",
+    "supabase/tests/0071_ai_assistant.sql",
+    "supabase/tests/0078_ai_questions.sql",
+    "supabase/tests/0120_test_gym_mark.sql",
     "deploy/hq/api.js",
     "deploy/hq/billing.js",
     "deploy/hq/hq.test.mjs",
@@ -51,12 +59,14 @@
     "apps/dashboard/src/crm/logic/billing.ts",
     "apps/dashboard/src/crm/logic/payMettleUp.ts",
     "apps/dashboard/src/crm/logic/gymState.ts",
+    "apps/dashboard/src/crm/logic/trial.ts",
     "apps/dashboard/src/crm/ui/BillingOnline.tsx",
     "apps/dashboard/src/crm/ui/screens/PayMettleUp.tsx",
     "apps/dashboard/src/crm/ui/AppShell.tsx",
     "apps/dashboard/src/crm/auth/api.ts",
     "apps/dashboard/src/crm/auth/SignInForms.tsx",
     "apps/dashboard/src/crm/branches/BranchProvider.tsx",
+    "apps/dashboard/src/crm/branches/BranchesCard.tsx",
     "apps/dashboard/src/crm/lang/hinglish.ts",
     "apps/dashboard/src/crm/logic/whatsNew.ts",
     "apps/dashboard/test/crm/r826GymPlan.test.ts",
@@ -79,7 +89,7 @@
     },
     "G2_goldfish": {
       "done": false,
-      "evidence": ""
+      "evidence": "Findings: C:/Users/AAKASH~1/AppData/Local/Temp/claude/19050ed31f641eaa/939ae594-17ee-4dc6-9ba6-f9f5273f9acf/scratchpad/g2_R-826_newcomer.md, g2_R-826_critic.md, g2_R-826_promises.md (same folder). Note fixed 2026-12-02, each checked against code in _wt_r731: (1) new section 0 explains every short name, test vs demo gyms, and the four switches (online buying = HQ BILLING settings, test keys only; BILLING_ONLINE_ON; PLAN_GATE_ON; PAY_LIVE/BILLING_MESSAGES). (2) wrong quotes fixed: confirm words now quote logic.js:865; HQ's existing 'Underpaid' warning (logic.js:850) and half-price branch words (logic.js:650-692) named; grace rule corrected to 7 days + 30 basic + read-only (plans.ts:148-158). (3) mock uses real prices (Rs999/Rs1,499), real receipt format, shows the plan and end date once (N6), adds the being-checked state, 'this branch only' tick, founding count and every HQ refusal. (4) part payment -> owner Q10; overpay and paid-twice -> O8/H5 'to return' under the existing refund promise (terms.html:97, refund.html:24). (5) nightly-job test-payment guard added (only HQ-confirmed switches when online buying is not set up; test receipts marked) and A-13 made a hard prerequisite for live keys. (6) Q5 recast with privacy facts (typed numbers, stranger burn, reveal); O7 shown only after the WhatsApp check; N10 added; privacy lens now 'touched'. (7) Razorpay/Cashfree not named in privacy.html:157 -> owner Q12. (8) new must-NOT-see N7-N13 (gift receipt, plan-end line on lifetime/trial, raw codes, number reveal, cross-branch, test receipt, double charge). (9) lock: new forgeai.plan_rule setting since forgeai.hq is set by many functions (0027, 0037, 0047, 0048, 0080, 0091, 0094); INSERT lock refuses only paid/non-default values; 5 supabase tests that insert plan columns added to the boundary. (10) new branch day-one state and BranchesCard.tsx:186 promise -> Q4 rewritten (2 options) and file added; 'first branch' defined (Q1). (11) Q7 recast (fake UPI reference, terms.html:93) with a no-hold option; Q9 recast: extra day is deliberate (today counts), closed as works-as-promised unless he picks (b). (12) O4 is one in-app line (trial.ts:84) for every paid gym, no second line, no message; trial.ts added. (13) double receipts: hand amount refused while a UPI payment waits; hand plans get their own reference; payment after lifetime -> to return. (14) AI credits keep their own record (plan ledger cannot hold them); trial floor not applied to no-free-months gyms; floor and cap on India day; Q3 never shortens a branch by accident; old HQ tab line H10. (15) e2e stand-in limit stated: rules proven in the supabase table test, e2e proves screens only. (16) section 8 adds about.html:21, refund.html:30/:33, terms.html:93, BranchesCard.tsx:186, privacy.html:156-157; broken 'section 9 migration note' pointer fixed; branch-delete cascade of receipts named as a known gap handed to A-10's seam. Card: boundary adds 5 supabase tests, trial.ts, BranchesCard.tsx (files that join only on a given owner answer are listed in the note's boundary); waiting_for now Q1-Q12."
     },
     "G3_tests_first": {
       "done": false,
