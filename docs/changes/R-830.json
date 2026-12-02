@@ -1,0 +1,159 @@
+{
+  "id": "R-830",
+  "framework": 3,
+  "title": "A waiting item (renew or pause request, online join, reward or prize to give, stuck online payment, member question, HQ feedback or lead, help question) leaves every list and count once the thing it asks for is done by any route, and a stale Approve can never sell or give twice",
+  "lane": "full",
+  "family": "D-10: pending items close only through their own button, so the same thing done another way (another screen, the AI Assistant, another device, time passing) leaves them open and ready to be done twice",
+  "sub_families": [
+    "D-10"
+  ],
+  "touches": [
+    "screen",
+    "numbers",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "shared",
+    "why": "Only phone files are apps/mobile/src/lib/helpHistory.ts, components/feedback/HelpQuestions.tsx and shop/PlanRequestPanel.tsx: plain shared TypeScript, no Platform branch; the rest is server, admin web app and HQ.",
+    "parity": "",
+    "real_iphone": [
+      "none: one text line on two screens, no sound, buzz, permission, link or background work"
+    ]
+  },
+  "findings": [
+    "FN-B-alerts-hq-app-b-02",
+    "FN-B-alerts-hq-app-b-04",
+    "FN-B-alerts-panel-forms-b-02",
+    "FN-B-alerts-panel-logic-2-b-02",
+    "FN-B-alerts-panel-logic-2-b-03",
+    "FN-B-alerts-panel-pay-machines-b-02",
+    "FN-B-alerts-panel-screens-1-b-05",
+    "FN-B-alerts-phone-components-2-b-02",
+    "FN-B-alerts-server-database-2-b-04",
+    "FN-B-alerts-server-database-2-b-05",
+    "FN-B-alerts-server-database-3-b-01",
+    "FN-B-alerts-server-database-3-b-02"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "supabase/migrations/<next free number>_pending_settled_by.sql (new)",
+    "apps/dashboard/src/crm/logic/settledBy.ts (new)",
+    "apps/dashboard/src/crm/logic/planRequests.ts",
+    "apps/dashboard/src/crm/logic/selfJoin.ts",
+    "apps/dashboard/src/crm/logic/workoutOffer.ts",
+    "apps/dashboard/src/crm/logic/referrals.ts",
+    "apps/dashboard/src/crm/logic/challenges.ts",
+    "apps/dashboard/src/crm/logic/needsYou.ts",
+    "apps/dashboard/src/crm/logic/joinPay.ts",
+    "apps/dashboard/src/crm/logic/alertInbox.ts (reason words only)",
+    "apps/dashboard/src/crm/pay/PaidOnline.tsx",
+    "apps/dashboard/src/crm/ui/PlanRequestsCard.tsx",
+    "apps/dashboard/src/crm/ui/JoinedOnlineCard.tsx",
+    "apps/dashboard/src/crm/ui/forms/ExtendMembershipSheet.tsx",
+    "apps/dashboard/src/crm/ui/screens/Enquiries.tsx",
+    "apps/dashboard/src/crm/ui/screens/Today.tsx",
+    "apps/dashboard/src/crm/ui/screens/Challenges.tsx",
+    "apps/dashboard/src/crm/shop/challengesApi.ts",
+    "apps/dashboard/src/crm/shop/planRequestApi.ts",
+    "apps/dashboard/src/crm/assistant/execute.ts (re-check only)",
+    "deploy/hq/web.js",
+    "deploy/hq/api.js",
+    "apps/hq/public/app.js",
+    "apps/hq/public/logic.js",
+    "apps/mobile/src/lib/helpHistory.ts",
+    "apps/mobile/src/components/feedback/HelpQuestions.tsx",
+    "apps/mobile/src/shop/PlanRequestPanel.tsx",
+    "tests beside each: apps/dashboard/test/crm/*, deploy/hq/*.test.mjs, apps/mobile/test/*, new admin e2e specs",
+    "docs/changes/R-830.json",
+    "docs/designs/R-830.md"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Searched 2 Dec 2026 on origin/main c3ebe3195: FIX-QUEUE.json and FAMILIES.json by key D-10 (rank 103, S2, 12 members, waits_for_yes); the 12 findings by id in findings.jsonl; every pending kind counted by needsYou.ts:50-83; every Today card; every alert done trigger in 0098_alerts_done_and_read.sql:114-415 and later migrations touching those tables (0100, 0104, 0105, 0121); every 'pending' status column in supabase/migrations; deploy/hq/web.js and apps/hq/public/app.js; apps/mobile/src/lib/helpHistory.ts; the AI Assistant (assistant/execute.ts). 15 siblings: S1 renew request vs desk renewal (planRequests.ts:161-163), S2 NEW pause request vs desk freeze (planRequests.ts:133-138), S3 pause request never expires (0044:72-90), S4 join request vs Add member (selfJoin.ts:108-116), S5 workout reward vs hand days (workoutOffer.ts:255-257), S6 friend days vs hand days (referrals.ts:107-121), S7 challenge prize has no given mark (0047:97-115, challenges.ts:466-481), S8 stuck online payment vs hand save (PaidOnline.tsx:40-43), S9 bell vs 14-day question rule (0053:139-141 vs 0098:206-217), S10 server follow-up move reopens alerts (0098:310-331), S11 HQ feedback Save writes stale status after reply (web.js:160, app.js:814), S12 HQ lead vs self sign-up (web.js:203, :262-266), S13 phone help question closed without reply (helpHistory.ts:228-238, :86, :92), S14 NEW suspected HQ UPI report vs card or hand-set plan (0060:87, 0064:129-163, 0063:479), S15 NEW the AI Assistant as a third route (execute.ts:114, :134, :175). Not siblings: check-in number requests (0100:248), report requests (0045:134 expire), shop orders, answered or withdrawn questions, member messages, website join page, watch. Splits: R-818 owns lead creation and duplicates (build first, shares HQ files); R-808 owns the person key (0121: number is not identity); R-799 phone read marks; R-816 offer and challenge wording; R-687 bell tap targets; B-37 different cause. Guard: one settled-by rule per pending kind (server trigger plus logic/settledBy.ts) and a source-scan test that every counted pending kind has a rule and an other-route test. Table: docs/designs/R-830.md section 2."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-830.md written 2 Dec 2026 from DESIGN_TEMPLATE.md: worked example (renewed at the desk, then Approve sells a second plan as a due), family table S1-S15 with splits, moment and a marked mock of Today and the bell, Sees S-a to S-k and Must NOT see N-a to N-h (done another way, on another device, offline, no longer valid, two staff at once, nothing auto-closed on a guess), 5 owner questions with My view, MettleUp and [F] answers, lens sweep, promises, copies, pre-mortem, runs owed, tests, iPhone shared, plan and file boundary. Status waiting: for his answers to Q1-Q5 before G2 and the build.",
+      "checks": {
+        "moment": "Front-desk staff or the owner at the counter with a member waiting in front of them, Today open on a phone or laptop, 5-10 seconds per item, often two staff on two devices in one shift, sometimes on bad gym Wi-Fi; they trust the count as 'someone must act'. HQ: the MettleUp owner alone at a desk, a few minutes a day. Member: opens Help or the plan card once, reads one line.",
+        "picture": "Mock of Today and the bell History after the change in docs/designs/R-830.md section 3 (new 'Already renewed at the desk' line, weak-match 'Already given' / 'Give anyway' buttons, History reason lines, phone 'Closed by the MettleUp team' line marked). Section 11 lists the BEFORE and AFTER states the G5 picture run covers.",
+        "leader": "n/a: touches no workout_flow (desk and HQ to-do lists, not a workout step); no leader difference is locked by any test."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "n/a: no watch",
+        "platform_sides": "n/a: tag shared, no Platform branch"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": "n/a: no board"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "n/a: no links",
+        "paired": "n/a: no watch",
+        "iphone_flows": "n/a: tag shared",
+        "iphone_life_events": "n/a: tag shared"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-02",
+      "gate": "G0",
+      "A": 15,
+      "B": 0,
+      "C": 0,
+      "note": "12 audit findings plus 3 new (S2 pause vs desk freeze, S14 HQ UPI report, S15 Assistant route); 6 neighbouring cards split by name."
+    },
+    {
+      "time": "2026-12-02",
+      "gate": "G1",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "Design note written; 5 owner questions; status waiting."
+    }
+  ],
+  "escapes": []
+}
