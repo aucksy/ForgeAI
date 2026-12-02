@@ -8,7 +8,7 @@ export const CONNECT_GYM = {
   typeCode: 'Type a gym code',
   skip: 'Continue without gym membership',
   body: 'Your gym has a QR code at the front desk. Scan it with your phone to connect your membership.',
-  codeLabel: 'Gym code (6 letters or numbers)',
+  codeLabel: "Your gym's 6-letter code",
   codeGo: 'Find this gym',
   codeBad: 'A gym code has 6 letters or numbers. Ask the front desk for it.',
 } as const;
