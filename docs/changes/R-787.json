@@ -1,0 +1,107 @@
+{
+  "id": "R-787",
+  "framework": 3,
+  "title": "After-workout card: one fixed line that never changes from workout to workout (F304), locked by a test",
+  "lane": "light",
+  "family": "Changing food lines after a workout. Cause: R-344's PROTEIN_TIPS took turns on the finish screen (one listed eggs, paneer, dal, curd, chicken or fish). R-726 (e1b5de190, 30 Nov 2026, Waiting for release) already replaced them on main with one steady line; the owner's phone runs v0.80.0, which still has the tips. Nothing guarded the family against a food list or a rotation coming back.",
+  "touches": [
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "shared",
+    "why": "Test-only change on shared React Native code; the iPhone shows the same main line (R-726 PARITY: main line only, no sleep row).",
+    "parity": "",
+    "real_iphone": [
+      "none: no code a member runs changes; the test reads shared words"
+    ]
+  },
+  "findings": [
+    "OWNER-INBOX F304 (owner, 2 Dec 2026): the after-workout message keeps changing and lists eggs, paneer, dal, curd, chicken or fish. Decision: one fixed message; it may change only when sleep data exists."
+  ],
+  "approved_by": "",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/_wt_h4",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/tracker/services/coachNote.ts",
+    "apps/mobile/test/tracker/f304SteadyLine.test.ts",
+    "docs/changes/R-787.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Searched: git grep 'paneer|eggs|curd|dahi|chana|whey|milk' over apps/mobile (src, android/wear, modules), supabase/functions, apps/hq; git log -S curd since Oct 2026. Siblings: (1) phone finish screen ShortDayLine -> sleepLink.weakDayNote: since R-726 one constant WEAK_DAY_LINE + an optional sleep row (fixed on main, not released; v0.80.0 still has PROTEIN_TIPS rotating every 3 days). (2) iPhone: same component, main line only. (3) Watch (android/wear Kotlin): no food or protein words. (4) Notifications (modules, Kotlin): none. (5) What's new (src/lib/whatsNew.ts): no food words; 0.73.0 line is about sleep only. (6) Server functions: none. Left-over: phonePrefs proteinTipDay/proteinTipNext are written by nothing on main and read by nothing on the finish path (kept: stored-prefs shape is a backup field). The only files with food names are the hidden meal logger / AI coach (ai/localCoach.ts, ai/orchestrator.ts, ai/tools.ts, app/nutrition.tsx, db/seed/meals.ts, types/models.ts). Guard: one test that (a) runs many different workouts and sleep states through weakDayNote and asserts the main line is identical every time, (b) the line changes only via the sleep row, and only a real night gives an un-muted row, (c) no member-facing source outside the meal-logger allow-list names eggs, paneer, dal, curd, chicken or fish, (d) no rotating tip list or tip counter is read by the finish card."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "PLAN (Light): no copy change. Main already shows one fixed line, 'Short sleep or too little protein over a few days can make a workout feel harder. Look after both.' (R-726, owner-reviewed words in F287). Its only variation is the second row from Health Connect sleep (Android, switch on), matching the owner's 'changes only when sleep data exists'. Build = add test apps/mobile/test/tracker/f304SteadyLine.test.ts with checks (a)-(d) from G0, pushed as a plain passing test (the fix is already on main, so it is green from the start; it guards the family). Reach to members: the next release (R-726 is Waiting for release); F304 rides with it. IMPROVED after G2: (1) the test compares with the exact fixed sentence and varies the date (fake clock) and the old saved tip day/counter, so a date- or counter-based rotation fails it; (2) food scan widened (eggs, paneer, dal, curd, dahi, chicken, fish, mutton, whey, milk, soya, rajma, chana, sprouts, tofu, oats, roti, banana, nuts) over all of src, the watch and modules, with an exact per-file allow-list (meal logger, AI coach, shop products, exercise catalogue, frozen engine/insights.ts) so any new file with a food line fails; (3) source checks on ShortDayLine.tsx and finish.tsx: the card draws only weakDayNote's text and reads no tip counter; (4) coachNote.ts NUTRITION_WORDS also blocks food names, so a cloud note like 'eggs, paneer and dal all help' is dropped while nutrition is hidden (it passed before).",
+      "checks": {
+        "moment": "Member just finished, sweaty, glances at the finish screen for 2-3 seconds after a clearly lighter workout.",
+        "picture": "n/a: no screen change; today's card is R-726's (pictures in R-726 G5).",
+        "leader": "n/a: not a workout_flow change"
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic on the card plan (agent abb368d86bf7fca9a, 2 Dec 2026): 6 findings. A1 rotation by date/counter not caught -> fixed in plan (fake clock + saved tip fields varied). A2 grey 'no sleep yet' / 'not sharing' rows change the card without sleep data -> kept as is: they are R-726's setup rows for members who turned Sleep on (the owner's F287 'sleep never showed'); raised to the owner as a choice in the report, not changed here. A3 food list too narrow / misses insights.ts whey -> widened + exact allow-list. B4 screen component not checked -> source checks added. B5 cloud-note filter misses food names -> NUTRITION_WORDS widened. C6 owner sees tips until release -> reported (rides with R-726's release)."
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "",
+        "platform_sides": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": "n/a: no board"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-02",
+      "gate": "G2",
+      "A": 3,
+      "B": 2,
+      "C": 1
+    }
+  ],
+  "escapes": []
+}
