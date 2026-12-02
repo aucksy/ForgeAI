@@ -799,3 +799,13 @@ NEW ASKS from owner (1 Dec): (A) Admin app, Members section: people who joined t
 - RULE 1 Dec 12:05 (owner): test like a user, take pictures, G5+G6 BEFORE he says release; reports list tracker items ready for his review (brain note release-ready-before-he-says-release). Count of open cards by next gate: G7 only (ready for his review) 27: R-632 634 636 637 657 658 669 673 674 680 687 689 690 691 692 693 703 704 705 709 721 722 723 730 731 765 769. G6 owed 8: R-688 699 700 701 708 715 750 775. G5 owed 13: R-633 635 702 724 755 756 764 776 777 778 779 780 781. G4 owed 6: R-630 631 666 695 716 720. G2 waiting 3: R-696 697 698. Gate bug: card_check --release blocks G7-only cards (deadlock: G7 needs the release). Next: G5/G6 for R-779/780/781 first (Ram Fitness), then the rest after the usage reset 2 Dec 16:30.
 - STATE 1 Dec 12:58 (usage guard, weekly 96%): no helpers, nothing in background, nothing tagged. Next: G5/G6 (UAT + pictures + fresh-eyes) for R-779/780/781, then fix card_check --release so G7-only cards do not block, then the other cards after the reset 2 Dec 16:30 IST. Chat compacts at 20% now; after it, read these notes before saying we never discussed or he never approved something.
 - STATE 2 Dec 03:50 UTC: owner said "continue in a pace that you consume all of 100% weekly by 4:30" (2 Dec). Pacing: stop at 99%. Started whole phone runs qa-device on main, extra=uat, profiles default + owner (ids: newest 2 Device QA runs). Pushed 396057f0d: R-779 Playwright UAT apps/dashboard/e2e/app-only-members-uat.spec.mjs (pictures in CI artifact dashboard-uat-pictures, r779-*.png). Next: read CI for 396057f0d, read r779 pictures, G5 code review of R-779/780/781 diffs, then phone-run pictures (invite-b for R-781 Check in now, sub-after-join for R-780).
+
+STATE 2 Dec 2026 ~04:00 UTC (Ram Fitness R-779/780/781): G5 code review done (7 findings). Finding 1 FIXED in 1fb45db15:
+"Check in now" now arms a one-time 60 s ticket; a forwarded ?go=1 link no longer checks in. Finding 2 (pin check may say
+"blocked" wrongly on launchers that do not pause the app) HELD until the qa-device pictures and a real phone show it.
+Nits 3-7 written down, not fixed. Running: CI 46805917106 (1fb45db15, carries the R-779 Playwright spec; older CI
+46805371062 cancelled), Device QA 46805129648 (default) + 46805132587 (owner), extra=uat, ~2 h from 03:47 UTC.
+Next: read dashboard-uat-pictures r779-*.png; then invite-b and sub-after-join pictures for G6; write G5/G6 evidence on
+the cards. Weekly usage 96% at 04:00 UTC; stop at 99%; resets 11:00 UTC (16:30 IST). His words: "continue in a pace
+that you consume all of 100% weekly by 4:30". Chat compacts at 20% now; after it, read these notes before saying we
+never discussed or he never approved something.
