@@ -133,5 +133,13 @@
       "evidence": ""
     }
   },
-  "escapes": []
+  "escapes": [],
+  "design_approval": {
+    "claude_design": {
+      "his_words": "Yes, build them",
+      "date": "2026-12-02",
+      "canvas": "https://claude.ai/artifact/E2anxCCi6PSEDqVoHzd4Yo",
+      "covers": "connect-gym screen (title 'Connect your gym', one line, scan button, front-desk hint, Type a gym code, Continue without gym membership); Gym tab one way in (one Join your gym card, button 'Scan the QR code at your gym', Type a gym code); verify pop-up body 'Use the phone number you gave your gym. It takes one WhatsApp message.'"
+    }
+  }
 }
