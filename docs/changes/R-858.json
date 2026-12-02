@@ -3,7 +3,7 @@
   "framework": 3,
   "title": "The workout share picture never shows a number that gives away the member's body weight (the '+N kg more than previous' line counts bar kg or reps only)",
   "lane": "full",
-  "family": "Outbound numbers built from full volume (body weight added on pull-ups, dips, push-ups) instead of bar kg, so a shared number divides back to body weight. 4 siblings: share line (row 1), picture best_set record with no set (row 2), report picture fallback (row 3) fixed here; leaderboard kg (row 4) stays on R-856 Q5.",
+  "family": "Outbound numbers built from full volume (body weight added on pull-ups and dips, the only body-weight moves; push-ups carry none) instead of bar kg, so a shared number divides back to body weight. 4 siblings: share line (row 1), picture best_set record with no set (row 2), report picture fallback (row 3) fixed here; leaderboard kg (row 4) stays on R-856 Q5. Plus three hand-made copies of the bar-kg rule folded into one function.",
   "touches": [
     "screen",
     "numbers",
@@ -13,7 +13,7 @@
   "iphone": {
     "machine_tag": "",
     "tag": "check",
-    "why": "Shared React Native code with no platform branch (kgHero.ts, coachNote.ts, workoutInput.ts, reportCard.ts, volume.ts); raised to check because it changes what a shared picture shows.",
+    "why": "Shared React Native code with no platform branch (kgHero.ts, coachNote.ts, workoutInput.ts, reportCard.ts, reportsService.ts, shareText.ts, volume.ts); raised to check because it changes what a shared picture shows.",
     "parity": "",
     "real_iphone": [
       "none: the share picture is drawn by the app and renders the same on the iPhone simulator; the system share sheet is unchanged"
@@ -34,20 +34,24 @@
     "apps/mobile/src/tracker/engine/volume.ts",
     "apps/mobile/src/tracker/services/kgHero.ts",
     "apps/mobile/src/tracker/services/coachNote.ts",
+    "apps/mobile/src/tracker/services/reportsService.ts",
+    "apps/mobile/src/tracker/services/shareText.ts",
     "apps/mobile/src/tracker/share/workoutInput.ts",
     "apps/mobile/src/tracker/share/reportCard.ts",
-    "apps/mobile/src/tracker/__tests__/",
+    "apps/mobile/test/tracker/r858OutboundBodyWeight.test.ts",
+    "apps/mobile/test/tracker/r147KgHero.test.ts",
     "docs/changes/R-858.json",
-    "docs/designs/R-858.md"
+    "docs/designs/R-858.md",
+    "docs/designs/R-858-examples.md"
   ],
   "overlaps": {
-    "R-856": "R-856 keeps the leaderboard and kg challenges (row 20, Q5) and its metric registry; R-858 owns R-856 row 21 (share line) plus rows 2-3 and the family guard test. Main chat to remove row 21 from R-856. Privacy note: R-856 Q5 B still leaks body weight to gym mates; the R-858 guard fails under it.",
-    "R-792": "Same file kgHero.ts (finish-screen kg verdict): one card holds it at a time; build after R-792 or in its slice."
+    "R-856": "R-856 keeps the leaderboard and kg challenges (row 20, Q5), their own body-weight guard, and its metric registry (whose 'Kg lifted (bar)' entry will be R-858's barSetKg); R-858 owns R-856 row 21 (share line) plus rows 2-3 and the guard tests for its own surfaces. Main chat to remove row 21 from R-856. Privacy: R-856 Q5 must be decided before the next release; Q5 B still lets gym mates and staff work out a pull-up-only member's body weight.",
+    "R-792": "Same file kgHero.ts (finish-card kg verdict). R-858 builds FIRST (privacy); R-792 rebases on it afterwards. The G3 coach check found finish-card points for R-792 (design note section 15): one extra pull-up reads '+78 kg', losing body weight turns a better bench day 'Lighter', lb differences round one apart."
   },
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "docs/designs/R-858.md section 2: 4 siblings (share '+N kg' line coachNote.ts:267 -> kgHero.ts:65-103 -> finish.tsx:126-128; picture best_set record with no set workoutInput.ts:116-117 + recordText.ts:63; reportCard.ts:61-65 fallback; leaderboard leaderboardSync.ts:49-52 -> R-856 Q5) and 10 checked-clear surfaces. Searched at origin/main 919bf9d15: grep totalVolumeKg|volumeKg|bodyweightKg over apps/mobile/src (53 files), every Share.share/shareAsync/whatsapp exit (13 files), every shop upload, beatLast|shareLine, record kinds, wear main code, dashboard crm and HQ. Guard: body-weight invariance test over every outbound builder + source scan for full-volume reads (section 12)."
+      "evidence": "docs/designs/R-858.md section 2: 4 siblings (share '+N kg' line coachNote.ts:267 -> kgHero.ts:65-103 -> finish.tsx:126-128; picture best_set record with no set workoutInput.ts:116-117 + recordText.ts:63; reportCard.ts:61-65 fallback; leaderboard leaderboardSync.ts:49-52 -> R-856 Q5) and 10 checked-clear surfaces. Searched at origin/main 919bf9d15: grep totalVolumeKg|volumeKg|bodyweightKg over apps/mobile/src (53 files), every Share.share/shareAsync/whatsapp exit (13 files), every shop upload, beatLast|shareLine, record kinds, wear main code, dashboard crm and HQ. Guard: body-weight invariance test over every outbound builder + source scan for full-volume reads (section 12). iPhone twin for each sibling (design note section 13): all 4 siblings (kgHero.ts/finish.tsx share line, workoutInput.ts/recordText.ts record line, reportCard.ts fallback, leaderboardSync.ts) are shared React Native code with no platform branch, so the iPhone behaves exactly as Android for every one; iPhone tag: check; docs/ios/PARITY.yaml has no item."
     },
     "G1_design": {
       "done": true,
@@ -59,16 +63,16 @@
       }
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "2 Dec 2026, one round, 3 fresh reviewers on docs/designs/R-858.md: goldfish-critic, goldfish-promises and goldfish-newcomer (findings saved by the main chat in the session scratchpad, g2_R-858_critic.md and g2_R-858_newcomer_promises.md). Each finding checked against the code before fixing. Fixed in the note: C1 finish card (full volume) and picture line (bar kg) could contradict -> rule 'picture line only when the card's verdict is up AND the box's own unit rose', with Sees and Must NOT see lines (section 4) and the rare residual written down as accepted (a line's presence can depend on body weight in one mix; never a number); C2 build order no longer waits on R-792: R-858 builds first, R-792 rebases (sections 10, 14, card overlaps); C4 month/year pictures' own bar-kg copy (reportsService.ts:27-43) and a third copy found in shareText.ts:326 fold into one barSetKg, both files added to the boundary; C5 source scan widened to every file that opens the share sheet or WhatsApp, plus a check on coachNote.ts and a no-hand-copy scan; C6 what the picture shows when the comparison read fails (section 10); C8 guard now COMPUTES records with the record engine at each body weight; C10 old app versions keep the old line, no server fix (sections 6, 9), watch read via git grep on origin/main, not on disk; N1 push-ups carry no body weight (volume.ts header) -> 'body-weight move' defined once, every example uses pull-ups or chest dips; N2/C3/P2 leaderboard scoped out: Must NOT see lists this card's surfaces only, R-856 owns the leaderboard and its Q5 must be decided before the next release (2b, card overlaps); N3/P5 report fallback prints WORKOUTS <count>; N4/P6 tests in apps/mobile/test/tracker/; N5 covered by C1; N6 different box last time -> no line, stated; N7 who gains and loses the line, stated; N8-N11 jargon defined once (body-weight move, full volume, bar kg, finish card, picture line, the main chat = the coordinating Claude chat, expected-to-fail test), dangling 'Detailed plan' ref now section 14, watch claim sourced; N12 a too-long line falls back to 'Workout complete', the reps line fits (tested); P3 privacy.html quoted in its real words ('kg you lifted' l.95, 'kg lifted' l.107/109, 'It never includes your body weight' l.107); P4 best_set with no set: the record engine always attaches the set (records.ts:456), so row 2 is latent; kept as a guard and the computed-records guard covers the reachable path. Not changed: C7 (record count can depend on body weight) does not reveal a number; the computed guard shows the same records and count at 60 and 95 kg for every example. P7 nothing to fix. No finding left open."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Tests written from the note (sections 4 and 12), not the code: apps/mobile/test/tracker/r858OutboundBodyWeight.test.ts (31 checks, one file, pure). Body-weight guard over a computed history (pull-ups only, chest dips only, bench up + pull-ups flat, bench flat + pull-ups up) at 60 vs 95 kg with records computed by exerciseRecords; picture-line rules; card/picture agreement; reps line fits; row 2; row 3 fallback; barSetKg; source scans (a) outbound files, (b) no hand-made bar-kg copies, (c) coachNote builds shareTotalsOf. Pushed as expected-to-fail (it.fails) for the 16 open checks; the 15 already-true checks are plain locks. Local run 2 Dec 2026 (one file, one worker, ~3 s, vitest 3.2.7): as committed 31/31 pass; with R858_PLAIN=1 16 fail for the right reasons, e.g. pull-ups 40->41 at 78 kg gives '+78 kg more than previous' (want '+1 rep'), 60 vs 95 kg gives '+60 kg' vs '+95 kg', card up with bar kg down gives '+41 kg' (want none), liftedStat with no picture totals gives 'KG LIFTED' (want 'WORKOUTS'), barSetKg does not exist, scans list reportCard.ts and the 3 bar-kg copies (reportsService, shareText, workoutInput), coachNote has no shareTotalsOf. Type check and full suite run in cloud CI on push.",
       "checks": {
-        "examples": "",
-        "item_kinds": "",
-        "platform_sides": ""
+        "examples": "docs/designs/R-858-examples.md: real code (kgHero, liftedOnPicture, setVolumeKg) on 8 example workouts x body weight 60/78/95 kg x kg/lb = 48 rows, with box, finish card, picture line today, picture line planned, compared with. Fresh numbers-coach read only the table: no planned picture line lets a stranger work out body weight; its other points are finish-card issues (C, for R-792), a run with no line (C, later card) and the accepted 'no reps line on a mixed workout' (note section 15). No coach point changes a test.",
+        "item_kinds": "n/a: no watch data and no set kinds change; warm-ups out is covered by the barSetKg check.",
+        "platform_sides": "No platform branch in any touched file (no Platform. in kgHero.ts, coachNote.ts, workoutInput.ts, reportCard.ts, reportsService.ts, shareText.ts, volume.ts); the tests run once, platform-free, and say so."
       }
     },
     "G4_build": {
@@ -122,6 +126,20 @@
       "A": 0,
       "B": 0,
       "C": 0
+    },
+    {
+      "time": "2026-12-02",
+      "gate": "G2",
+      "A": 8,
+      "B": 10,
+      "C": 3
+    },
+    {
+      "time": "2026-12-02",
+      "gate": "G3",
+      "A": 0,
+      "B": 1,
+      "C": 6
     }
   ],
   "escapes": []
