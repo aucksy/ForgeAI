@@ -204,7 +204,9 @@ function FindGymScreen() {
 
   const join = (proof: string, gym: FoundGym): void => {
     if (proof !== 'qa') rememberFound(proof, gym);
-    router.push(`/j/${gym.joinCode}`);
+    // R-782 review: `from=find` tells the Join screen this came from Find my gym, not the gate QR, so a member
+    // already in this gym (the verify pop-up's usual case) is not offered "Check in now" from home.
+    router.push(`/j/${gym.joinCode}?from=find`);
   };
 
   const tell = (): void => {

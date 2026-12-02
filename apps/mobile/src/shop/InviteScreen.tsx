@@ -52,8 +52,10 @@ type Look = { state: 'loading' } | { state: 'found'; gym: GymPreview } | { state
 
 export function InviteScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ code?: string | string[]; then?: string | string[] }>();
+  const params = useLocalSearchParams<{ code?: string | string[]; then?: string | string[]; from?: string | string[] }>();
   const code = codeFromInvite(params.code);
+  // R-782 review: opened from Find my gym (often at home), not the gate QR: no "Check in now" there.
+  const fromFind = (Array.isArray(params.from) ? params.from[0] : params.from) === 'find';
   const hydrated = useGymHydrated();
   const link = useGymShop((s) => s.link);
   const [look, setLook] = useState<Look>(code ? { state: 'loading' } : { state: 'none' });
@@ -183,7 +185,7 @@ export function InviteScreen() {
             <>
               <Text style={body()}>You're already in {look.gym.gymName}.</Text>
               {/* R-781 (owner, 1 Dec 2026: "keep it one QR"): the join QR on the gate also checks in, with this tap. */}
-              {code ? (
+              {code && !fromFind ? (
                 <PrimaryButton
                   label={CHECK_IN_NOW}
                   onPress={() => {

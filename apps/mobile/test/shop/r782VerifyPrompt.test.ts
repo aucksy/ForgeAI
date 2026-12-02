@@ -99,4 +99,14 @@ describe('R-782 verify-membership pop-up: wiring', () => {
     const host = readFileSync(join(__dirname, '../../src/shop/VerifyPromptHost.tsx'), 'utf8');
     expect(host).toMatch(/Platform\.OS !== 'android'/);
   });
+  it('a member found by Find my gym (often at home) is not offered "Check in now"; the gate QR still is', () => {
+    // Review finding: verify -> "Join <gym>" lands an already-joined member on the Join screen, whose big
+    // "Check in now" (R-781) would log a visit from home. Find my gym marks its link; the screen hides the button.
+    const find = readFileSync(join(__dirname, '../../src/app/find-gym.tsx'), 'utf8');
+    expect(find).toContain('router.push(`/j/${gym.joinCode}?from=find`)');
+    expect(find).not.toMatch(/router\.push\(`\/j\/\$\{gym\.joinCode\}`\)/);
+    const invite = readFileSync(join(__dirname, '../../src/shop/InviteScreen.tsx'), 'utf8');
+    expect(invite).toMatch(/const fromFind = .*=== 'find'/);
+    expect(invite).toContain('{code && !fromFind ? (');
+  });
 });

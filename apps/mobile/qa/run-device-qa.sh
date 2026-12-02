@@ -1237,9 +1237,12 @@ print(json.dumps({'p_key': key, 'p_base': 0, 'p_records': [{'k': 'member', 'id':
     [ -n "${GITHUB_ACTIONS:-}" ] && echo "::add-mask::$ci_session"
     # 9 Nov 2026: listed for the end-of-run clean-up, which also ends this owner session.
     printf '%s' "$ci_session" | python3 "$QA_DIR/qa_gyms.py" register INVF "$ci_code" "QA Check-in Gym" session 2>&1 | sed 's/^/[qa gyms] /' | tee -a "$OUT/timeline.txt"
-    for step in f1 f2 f3; do
+    # R-781: f2b = a forwarded ?go=1 link (no tap on this phone) must not check in; f2c = the join QR's
+    # "Check in now" checks in with one tap. Quoted for the phone's shell (the ? in the link).
+    for step in f1 f2 f2b f2c f3; do
       case $step in
-        f1) inv_open "https://forgeai.aakashpahuja.in/j/$ci_code" ;;
+        f1|f2c) inv_open "https://forgeai.aakashpahuja.in/j/$ci_code" ;;
+        f2b) inv_open "'https://forgeai.aakashpahuja.in/c/$ci_code?go=1'" ;;
         f2|f3) inv_open "https://forgeai.aakashpahuja.in/c/$ci_code" ;;
       esac
       free_maestro
