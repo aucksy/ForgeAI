@@ -1,0 +1,107 @@
+{
+  "id": "R-821",
+  "framework": 3,
+  "title": "Watch: steps on the left, heart rate on the right (one top row on every workout screen)",
+  "lane": "full",
+  "family": "Every watch workout screen places the heart rate on its own (top row beside the clock on logging screens, inside the middle stack on the older rest and between-sets screens); no shared side-numbers row exists, and the watch is never sent today's steps",
+  "sub_families": [],
+  "touches": [
+    "screen",
+    "numbers",
+    "words",
+    "watch",
+    "workout_flow"
+  ],
+  "iphone": {
+    "machine_tag": "redo",
+    "tag": "redo",
+    "why": "Wear OS watch app only (apps/mobile/android/wear) plus the Android forge-rest watch link; no Apple Watch app exists (docs/ios/PARITY.yaml watch-app: ios todo).",
+    "parity": "docs/ios/PARITY.yaml watch-app (add the top-row line to its reason)",
+    "real_iphone": []
+  },
+  "findings": [
+    "F247",
+    "O-03"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/LogScreens.kt",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchScreens.kt",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLayout.kt",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchState.kt",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchSync.kt",
+    "apps/mobile/android/wear/src/test/java/com/forgeai/wear/",
+    "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WearSync.kt",
+    "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WearWire.kt",
+    "apps/mobile/src/tracker/phone/healthRead.ts",
+    "phone code that sends the workout to the watch, and its test",
+    "apps/dashboard/public/privacy.html",
+    "docs/legal/privacy.body.html",
+    "docs/legal/privacy-hi.body.html",
+    "docs/ios/PARITY.yaml",
+    "branding/mettleup/store/wear/",
+    "docs/"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Searched origin/main 2 Dec 2026: grep heart|bpm|step|TopBar(|Clock( in every apps/mobile/android/wear/src/main/java/com/forgeai/wear/*.kt; git ls-tree grep tile|complication (none); phone watch screens settings/watch.tsx, WatchStartCard.tsx, WatchInstallCard.tsx (no watch preview); branding/mettleup/store/wear; privacy notice grep steps. Siblings W1-W14 in docs/designs/R-821.md section 2: logging Next set, Effort, Rest-in-ring, Exercise done, Not saved (TopBar clock+heart centred as a pair, LogScreens.kt lines 485/660/718/854/898), Rest is over (clock only, 793), older RestTimerScreen and BetweenRestsScreen (heart inside the stack, WatchScreens.kt), each bright and dim; no tile, no complication, no phone preview; Play watch pictures 1-4; /forge/workout carries no steps (WearSync.kt); privacy EN line 123 + HI line 473 say steps are 'shown on that page'. iPhone twin: no Apple Watch app (PARITY.yaml watch-app todo), steps read is health (todo). Guard: one shared top row (steps left, clock centre, heart right) drawn by every workout screen, plus a render test over every workout screen kind, bright and dim."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-821.md written 2 Dec 2026: today's screens, family table W1-W14, before/after sketch, Sees / Must NOT see, 7 owner questions with My view (placement, step source and freshness, number format, icon, privacy words EN+HI, Rest is over, Hevy), promises, copies of data, pre-mortem, runs owed, tests, iPhone redo with parity line, file boundary. Build waits for R-636 (same files, G7 open).",
+      "checks": {
+        "moment": "A member between sets, 60-90 seconds, sweaty, one glance at the wrist (often dim) for rest left and heart rate; steps are read maybe once a workout.",
+        "picture": "docs/designs/R-821.md section 3: round-screen sketch of today's logging top row ('11:13 ♥ 132' centred as a pair) and the after row ('footprints 6,240 | 11:13 | ♥ 132', clock pinned to centre, left slot empty when steps are off).",
+        "leader": "docs/designs/R-821.md section 5: Hevy's watch app for heart rate and steps placement is Unknown (no recording in the repo, help pages not read in this pass); asked as owner question Q7, with My view that his own wording is the spec."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-02",
+      "gate": "G0",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "One cause across 7 watch screen kinds (bright and dim), the phone-to-watch message, Play watch pictures and the privacy notice. No tile, complication or phone preview exists."
+    },
+    {
+      "time": "2026-12-02",
+      "gate": "G1",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "Design note written; 7 owner questions; status waiting for his answers."
+    }
+  ],
+  "escapes": []
+}
