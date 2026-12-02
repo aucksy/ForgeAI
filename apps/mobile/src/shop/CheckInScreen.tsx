@@ -55,7 +55,7 @@ import { apiPreview } from './gymApi';
 import { useGymShop } from './gymStore';
 import { GymNotFoundCard } from './GymNotFoundCard';
 import { takePendingCheckIn } from './pendingInvite';
-import { wantsCheckInNow } from './checkInNow';
+import { takeCheckInNow } from './checkInNow';
 import { leave, shopInputStyle } from './ShopParts';
 import { useGymHydrated } from './shopSource';
 import { BubbleRoom } from '@/components/BubbleRoom';
@@ -160,8 +160,11 @@ export function CheckInScreen() {
     [code],
   );
 
-  // R-781: opened by the join screen's "Check in now" (go=1): that tap was the member's, so check in once, at once.
-  const goNow = wantsCheckInNow(params.go);
+  // R-781: opened by the join screen's "Check in now" (go=1 plus the one-time ticket that tap armed): that tap was the
+  // member's, so check in once, at once. A forwarded go=1 link has no ticket and waits for the tap (G5 review).
+  const goTicket = useRef<boolean | null>(null);
+  if (goTicket.current === null) goTicket.current = takeCheckInNow(code, params.go);
+  const goNow = goTicket.current;
   const goFired = useRef(false);
   useEffect(() => {
     if (!goNow || goFired.current || standing !== 'same' || view.state !== 'ready') return;

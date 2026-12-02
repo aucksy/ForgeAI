@@ -43,7 +43,7 @@ import { takePendingInvite } from './pendingInvite';
 import { sendPendingTick } from './termsTickRun';
 import { leave, shopInputStyle } from './ShopParts';
 import { useGymHydrated } from './shopSource';
-import { CHECK_IN_NOW, checkInNowPath } from './checkInNow';
+import { armCheckInNow, CHECK_IN_NOW, checkInNowPath } from './checkInNow';
 import { BubbleRoom } from '@/components/BubbleRoom';
 
 type Look = { state: 'loading' } | { state: 'found'; gym: GymPreview } | { state: 'none' } | { state: 'failed'; words: string };
@@ -175,7 +175,15 @@ export function InviteScreen() {
             <>
               <Text style={body()}>You're already in {look.gym.gymName}.</Text>
               {/* R-781 (owner, 1 Dec 2026: "keep it one QR"): the join QR on the gate also checks in, with this tap. */}
-              {code ? <PrimaryButton label={CHECK_IN_NOW} onPress={() => router.replace(checkInNowPath(code))} /> : null}
+              {code ? (
+                <PrimaryButton
+                  label={CHECK_IN_NOW}
+                  onPress={() => {
+                    armCheckInNow(code);
+                    router.replace(checkInNowPath(code));
+                  }}
+                />
+              ) : null}
               <GhostButton label="Open your gym" onPress={toShop} />
             </>
           ) : (
