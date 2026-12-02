@@ -1,0 +1,96 @@
+{
+  "id": "R-814",
+  "framework": 3,
+  "title": "No sign-in box may go live without a way back for a forgotten password or PIN; the hidden gym sync card (email and password) is blocked from switch-on until it has one",
+  "lane": "full",
+  "family": "C-97: the gym sync sign-in card (email and password) has no forgotten-password path and nothing stops it being switched on",
+  "sub_families": [
+    "C-97"
+  ],
+  "touches": [
+    "links"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "check",
+    "why": "Stricter than the machine tag: the family is sign-in, which the skill raises to check. Slice 1 is tests only; the gym sync card is shared TypeScript with no Platform branch and is hidden on iPhone and Android alike.",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [
+    "FN-L14-phone-components-2-02"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/test/lib/r814WayBack.test.ts (new)",
+    "apps/dashboard/test/crm/r814WayBack.test.ts (new)",
+    "apps/mobile/src/lib/switchOnChecklist.ts (one gym sync line, only if R-809 has built it first; agree with R-809)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Finding FN-L14-phone-components-2-02 read (findings.jsonl, searched by id); FAMILIES.json C-97 has 1 member, no sub_families; FIX-PLAN batch B08 pairs it with D-17 (R-808). No other card names C-97 (grep docs/designs, docs/changes). git grep on origin/main 2667be733 over apps/mobile/src, apps/dashboard/src, apps/dashboard/public, apps/hq, deploy, apps/mobile/android/wear, supabase (r731 copy) for signInWithPassword, signUp(, resetPasswordForEmail, signInWithOtp, signInWithIdToken, forgot, password, secureTextEntry, type=\"password\", sign in. Cause: email and password account session.ts:74-93 asked for by CloudCard.tsx with no way back; switched off at features.ts:6 (gym.tsx:45, _layout.tsx:141). Siblings: S1 Signed out re-sign-in CloudCard.tsx:90-134, cloudStore.ts:80-90, session.ts:162-171; S2 Connect Sign in tab CloudCard.tsx:215-255; S3 no hint which email, different-account dead end session.ts:162-170; S4 email-confirm dead end session.ts:84-86, supabase/README.md:10-13; S5 wrong error words session.ts:172-178. Not siblings (way back exists or no password): admin app SignInForms.tsx:156-162 and ForgotPin.tsx (R-383, R-448), PinForms.tsx:127-135, PeopleScreen.tsx:300 and :510-513; staff door staffDoor.ts:76, :95-107, StaffDoorCard.tsx:114 (off, staffDoor.ts:61); phone-number sign-in phoneSignIn.ts:257-291, WelcomePhone.tsx:369-371, :431; Google sign-in account.ts:76 (Android only, R-715); ApiKeyField.tsx:131 (a key, not sign-in); Control Room Google only deploy/hq/auth.js:205; websites link to the admin app sign-in (home/index.html:560); watch has no sign-in. Guard: one test per app listing every secret box; a sign-in box with no way back is allowed only while its switch is off. Table: docs/designs/R-814.md section 2. iPhone twin of each sibling: S1-S5 are the same shared TypeScript on iPhone (CloudCard.tsx, session.ts, cloudStore.ts have no Platform branch), so the iPhone twin behaves identically and is hidden by the same switch (features.ts:6); the iPhone password box gets iOS's own password autofill but no reset either. Not-sibling twins: staff door and phone-number sign-in are the same shared code on iPhone with the same way back; Google sign-in is hidden on iPhone (R-715), so the iPhone has no Google twin; admin app and Control Room are web pages, same on Safari."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-814.md written 2 Dec 2026 (Full lane): moment and text mock, family table S1-S5 plus the not-sibling list for every surface, plan (slice 1 guard tests only; slice 2 later card), Sees / Must NOT see, 4 owner questions with My view, [F] answers M1-M27, lens sweep, promises, pre-mortem, runs owed, tests T1-T5, iPhone section (check, no real-iPhone items), clashes with R-779..R-782, R-808, R-809, file boundary.",
+      "checks": {
+        "moment": "A gym member at the desk or at home, on the gym sync card, typing an email and password made weeks ago and forgotten; rushed, 30-60 seconds of patience. Second moment: 'Signed out' after a reinstall, having to remember which email was used.",
+        "picture": "docs/designs/R-814.md section 0 (text mock of today's hidden gym sync card with the missing way back marked; slice 1 changes no screen, so no after picture)",
+        "leader": "n/a: does not touch workout_flow (sign-in to a gym sharing feature, no workout step). For reference only: email and password apps, Hevy included, show 'Forgot password?' under the password box."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-02",
+      "gate": "G0",
+      "A": 2,
+      "B": 1,
+      "C": 2,
+      "note": "A: S1, S2 guarded in slice 1; B: S5 wrong error words noted; C: S3, S4 (and the real fix of S1, S2) go to slice 2, a later card when gym sync returns"
+    },
+    {
+      "time": "2026-12-02",
+      "gate": "G1",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    }
+  ],
+  "escapes": [],
+  "waiting_for": [
+    "Q1: Fix C-97 now with a guard only (CI refuses to switch gym sync on while it has no way back), instead of building a reset flow for a card nobody can open today. My view: yes. Nobody can reach the card, and a reset now needs an email service, a web page and a deep link for a feature with no return date.",
+    "Q2: When gym sync comes back, connect it to the member's existing phone-number sign-in and remove the email and password account, instead of adding a 'Forgot password' email. My view: yes. No password means nothing to forget, it keeps one person one record (R-808), and Supabase's built-in email only reaches the project team's own addresses, so a reset email would also need a separate mail service.",
+    "Q3: If R-809 builds its switch-on checklist first, carry this as one gym sync line on that list instead of a separate switch check. My view: yes. One list per switch is where the next person looks before flipping it, and it avoids two guards on the same line of code.",
+    "Q4: If gym sync still has no return date when R-809 asks about deleting the hidden coach (1 June 2027), ask about deleting the gym sync card and its email account code at the same time. My view: yes. Today's join path and the trainer view already let the gym see progress, and dead sign-in code keeps producing audit findings like this one."
+  ]
+}
