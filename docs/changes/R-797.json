@@ -1,0 +1,103 @@
+{
+  "id": "R-797",
+  "framework": 3,
+  "title": "Every 'Not now', 'Skip' and 'Got it' on a card or offer either comes back after a set time or says in one sentence where to find it again",
+  "lane": "full",
+  "family": "C-32 dismiss-is-forever-with-no-way-back: each card stores its own closed mark its own way, and nothing makes the closing tap either set a return date or tell the member where the same thing still lives.",
+  "touches": [
+    "screen",
+    "words",
+    "watch",
+    "links",
+    "workout_flow"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "check",
+    "why": "Most cards are shared React Native code (first routine, muscle tips, backup moved, gym added you, What's new, Update routine, import). Watch install cards, gym icon offer and the watch screens do not exist on iPhone.",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [
+    "C-32 (audit family, fix queue rank 37, S3)",
+    "FN-A5-phone-tracker-components-1-2-02: 'Skip for now' on the first-routine card hides it for good",
+    "FN-L9-phone-tracker-components-1-05: a second muscle-tip 'Not now' stops it for good without saying so",
+    "FN-L9-phone-tracker-services-2-01: closing 'Update routine?' loses the change for good",
+    "FN-L9-watch-app-05: after 'Not now' the watch never offers heart rate or rest alerts again",
+    "FN-L9-panel-ui-shell-05, FN-L9-panel-ui-shell-06, FN-L9-hq-app-11: same cause on the gym dashboard and HQ (owner question D3)"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/_wt_rv",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/lib/dismissWays.ts",
+    "apps/mobile/src/lib/dismissNote.ts",
+    "apps/mobile/src/components/DismissNoteHost.tsx",
+    "apps/mobile/src/tracker/components/FirstRoutineCard.tsx",
+    "apps/mobile/src/tracker/lib/firstRoutine.ts",
+    "apps/mobile/src/app/routines/first.tsx",
+    "apps/mobile/src/components/WatchInstallCard.tsx",
+    "apps/mobile/src/tracker/components/WatchStartCard.tsx",
+    "apps/mobile/src/tracker/services/watchInstall.ts",
+    "apps/mobile/src/app/(tabs)/workout.tsx",
+    "apps/mobile/src/tracker/components/MuscleTipNote.tsx",
+    "apps/mobile/src/components/BackupMovedCard.tsx",
+    "apps/mobile/src/lib/backupMoved.ts",
+    "apps/mobile/src/shop/GymAddedYouCard.tsx",
+    "apps/mobile/src/shop/gymAddedYou.ts",
+    "apps/mobile/src/shop/GymIconOffer.tsx",
+    "apps/mobile/src/shop/gymIconWords.ts",
+    "apps/mobile/src/shop/ShopScreen.tsx",
+    "apps/mobile/src/components/WhatsNewCard.tsx",
+    "apps/mobile/src/app/session/finish.tsx",
+    "apps/mobile/src/app/session/[id].tsx",
+    "apps/mobile/src/app/import/index.tsx",
+    "apps/mobile/src/tracker/services/importFlowWords.ts",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/MainActivity.kt",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchScreens.kt",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLayout.kt",
+    "apps/mobile/test/lib/dismissWays.test.ts",
+    "docs/designs/R-797.md",
+    "docs/changes/R-797.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Searched origin/main e13fc75f6: button labels Not now|Skip|Skip for now|Later|Got it|Hide|Close|Keep original in apps/mobile/src; every stored seen/later/hidden mark in backup/backupCoverage.ts (META_LEFT_OUT, STORAGE_LEFT_OUT, FIELDS_LEFT_OUT); markXDone/snooze/mute/_seen/_later/hidden_until; watch: git grep Not now|Skip|Later|Got it|dismiss|putBoolean( in apps/mobile/android/wear/src/main. Result in docs/designs/R-797.md section 2: 24 phone rows (P1-P24) and 4 watch rows (W1-W4), each with kind A (comes back after a set time: P4, P6, P7, P8, P16, P17, P18), T (for good, must tell: P1 first routine, P2/P3 watch install cards, P5 muted muscle tip, P9 backup moved, P10 2nd 'Not now' on gym added you, P11 gym icon offer, P12 What's new first close, P13 'Update routine?' Keep original, P14 import routines Not now; W1 heart rate, W2 rest alerts) or X (cancel of one action, setup step or information: P15, P19-P24, W3, W4). P21 verify pop-up belongs to active card R-782. Same cause on other apps: gym dashboard install card and 'Your gym is ready' card, HQ install pop-up (owner question D3). No other card owns C-32 (checked docs/changes/*.json). Guard: apps/mobile/src/lib/dismissWays.ts list + test that scans for the labels and checks each sentence names a real Settings row and route."
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": "docs/designs/R-797.md written (family table, Sees / Must NOT see, [F] answers, lens sweep, promises, copies, pre-mortem, tests, plan, file boundary). Waiting on owner answers D1, D2, D3 before G2."
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [],
+  "escapes": [],
+  "waiting_for": "Owner answers, asked 2 Dec 2026: D1 how the where-to-find-it sentence shows (A short bar with Undo / B card shrinks to one line; my view A). D2 watch heart rate and rest alerts after Not now (A phone Settings row / B line on the watch rest screen + one re-ask after 14 days; my view B). D3 gym dashboard and HQ siblings (A this card / B own card; my view B). G2 goldfish runs after his answers."
+}
