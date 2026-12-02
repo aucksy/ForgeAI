@@ -169,7 +169,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^In WhatsApp, check that the message to MettleUp was sent\\. If it was not, tap .Open WhatsApp again. and tap Send\\.$"
+      FIND: "^In WhatsApp, make sure the message to MettleUp was sent\\. If it was not, tap .Open WhatsApp again. and tap Send\\.$"
 # Feel review (G5): a small spinner line says the app is still checking, so nobody thinks it gave up.
 - runFlow:
     file: sub-see.yaml

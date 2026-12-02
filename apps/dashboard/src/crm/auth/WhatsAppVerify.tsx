@@ -61,8 +61,8 @@ export const WAIT_WORDS = {
   stillChecking: 'Still checking for your message…',
   stillCheckingDesk: 'Still checking for your message. The code works for {time} more minutes.',
   slowTitle: 'We have not got your message yet',
-  slowNotePhone: 'In WhatsApp, check that the message to MettleUp was sent. If it was not, tap “Open WhatsApp again” and tap Send.',
-  slowNoteDesk: 'On your phone, check that the message to MettleUp was sent in WhatsApp. If it was not, scan the code again and tap Send.',
+  slowNotePhone: 'In WhatsApp, make sure the message to MettleUp was sent. If it was not, tap “Open WhatsApp again” and tap Send.',
+  slowNoteDesk: 'On your phone, make sure the message to MettleUp was sent in WhatsApp. If it was not, scan the code again and tap Send.',
 } as const;
 
 export interface WaitLook {

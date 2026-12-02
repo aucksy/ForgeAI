@@ -146,7 +146,7 @@ export function InviteScreen() {
 
   const standing = code && hydrated ? inviteStanding(link, code) : null;
 
-  // R-721 item 19: "Check my number" (Find my gym) found the gym this phone is already in, joined with a code: the
+  // R-721 item 19: "Verify my number" (Find my gym) found the gym this phone is already in, joined with a code: the
   // number proof it kept is handed in here, as after a join, so the membership links and MettleUp Plus opens.
   // Does nothing without a fresh proof for this gym; never throws.
   useEffect(() => {

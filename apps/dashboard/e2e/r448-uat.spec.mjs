@@ -359,7 +359,7 @@ test.describe('R448-3 Verify with WhatsApp: coming back to the page', () => {
     await wait(page, 6_000);
     const note = forgot.getByRole('note');
     await expect(forgot.getByRole('heading', { name: 'We have not got your message yet' })).toBeVisible();
-    await expect(note).toHaveText('In WhatsApp, check that the message to MettleUp was sent. If it was not, tap “Open WhatsApp again” and tap Send.');
+    await expect(note).toHaveText('In WhatsApp, make sure the message to MettleUp was sent. If it was not, tap “Open WhatsApp again” and tap Send.');
     await expect(forgot.getByRole('link', { name: 'Open WhatsApp again' })).toBeVisible();
     // Feel review (G5): never "Waiting…" next to "We have not got your message yet".
     await expect(status).toContainText('Still checking for your message…');
@@ -425,7 +425,7 @@ test.describe('R448-3 Verify with WhatsApp: coming back to the page', () => {
     await wait(page, 21_000);
     const deskNote = forgot.getByRole('note');
     await expect(deskNote).toContainText('We have not got your message yet');
-    await expect(deskNote).toContainText('On your phone, check that the message to MettleUp was sent in WhatsApp. If it was not, scan the code again and tap Send.');
+    await expect(deskNote).toContainText('On your phone, make sure the message to MettleUp was sent in WhatsApp. If it was not, scan the code again and tap Send.');
     await expect(status).toContainText(/Still checking for your message\. The code works for (10:00|9:\d\d) more minutes\./);
     await shot(page, 'computer-verify-still-nothing', true);
   });

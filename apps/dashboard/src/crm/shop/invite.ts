@@ -34,7 +34,7 @@ export function inviteMessage(gymName: string, joinCode: string, memberName?: st
   const gym = gymName.trim() || 'our gym';
   return [
     hi ? `Hi ${hi}!` : 'Hi!',
-    `Join ${gym} in the MettleUp app: track your workouts and order from the gym shop.`,
+    `Join ${gym} in the MettleUp app. It is free: track your workouts, check in with your phone and send feedback to the gym.`,
     '',
     `Tap to join:`,
     inviteLink(joinCode),

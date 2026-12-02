@@ -37,7 +37,7 @@ export const WA_CHECK_WORDS = {
   checkingTitle: 'Checking your number…',
   checkingBody: 'This takes a few seconds.',
   slowTitle: 'We have not got your message yet',
-  slowBody: 'In WhatsApp, check that the message to MettleUp was sent. If it was not, tap “Open WhatsApp again” and tap Send.',
+  slowBody: 'In WhatsApp, make sure the message to MettleUp was sent. If it was not, tap “Open WhatsApp again” and tap Send.',
   openAgain: 'Open WhatsApp again',
   /** Phase 3: a small line with a spinner, so nobody thinks the app gave up (feel review, G5). */
   stillChecking: 'Still checking for your message…',

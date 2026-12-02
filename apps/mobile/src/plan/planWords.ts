@@ -149,8 +149,8 @@ export const PLAN_PAGE = {
   active: 'Active',
   /** A member in a gym whose membership is not linked to their number yet (joined with a code). */
   linkTitle: (gymName: string): string => `Link your membership at ${gymName}`,
-  linkBody: `To check your mobile number on your gym's list, you send us one WhatsApp message. If your membership is there, ${PLUS_NAME} opens at once.`,
-  linkButton: 'Check my number',
+  linkBody: `To verify your mobile number on your gym's list, you send us one WhatsApp message. If your membership is there, ${PLUS_NAME} opens at once.`,
+  linkButton: 'Verify my number',
 } as const;
 
 /**

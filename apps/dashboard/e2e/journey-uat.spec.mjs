@@ -274,7 +274,7 @@ async function serveJoin(page) {
   }, JOIN_GYM);
 }
 
-const COMPUTER_LINE = 'Scan this QR code with the phone that has WhatsApp for this number. WhatsApp opens with a message to MettleUp ready. Send the message, and your number is checked.';
+const COMPUTER_LINE = 'Scan this QR code with the phone that has WhatsApp for this number. WhatsApp opens with a message to MettleUp ready. Send the message, and your number is verified.';
 
 for (const [size, scheme, lang] of [
   ['computer', 'light', 'en'],

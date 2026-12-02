@@ -64,8 +64,8 @@ const EN = {
   waiting: 'Waiting for your WhatsApp message…',
   checking: 'Checking your number… This takes a few seconds.',
   slowTitle: 'We have not got your message yet',
-  slowBody: 'In WhatsApp, check that the message to MettleUp was sent. If it was not, tap “Open WhatsApp again” and tap Send.',
-  slowBodyComputer: 'On your phone, check that the message to MettleUp was sent in WhatsApp. If it was not, scan the code again and tap Send.',
+  slowBody: 'In WhatsApp, make sure the message to MettleUp was sent. If it was not, tap “Open WhatsApp again” and tap Send.',
+  slowBodyComputer: 'On your phone, make sure the message to MettleUp was sent in WhatsApp. If it was not, scan the code again and tap Send.',
   stillChecking: 'Still checking for your message…',
   wrong: 'That message came from a different WhatsApp number. Send it from the WhatsApp on +91 90000 65801.',
 };

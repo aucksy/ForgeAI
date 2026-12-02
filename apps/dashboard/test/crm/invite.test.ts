@@ -29,6 +29,11 @@ describe('the WhatsApp message', () => {
     expect(lines).toContain('https://app.mettleup.fit/j/RAMS01');
     expect(lines[lines.length - 1]).toBe('Gym code: RAMS01');
   });
+  it('R-782: says the app is free and never mentions the shop', () => {
+    const msg = inviteMessage('Iron Temple', 'IRON01');
+    expect(msg).toContain('It is free: track your workouts, check in with your phone and send feedback to the gym.');
+    expect(msg).not.toMatch(/shop/i);
+  });
 
   it('works with no member name', () => {
     expect(inviteMessage('Iron Temple', 'IRON01').split('\n')[0]).toBe('Hi!');

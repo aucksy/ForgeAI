@@ -985,7 +985,7 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'Find your gym with your mobile number',
     text:
-      'On Android phones: on the Gym tab, tap "Connect your gym membership". Type your mobile number and your first name as your gym has it, then tap "Check with WhatsApp". ' +
+      'On Android phones: on the Gym tab, tap "Connect your gym membership". Type your mobile number and your first name as your gym has it, then tap "Verify with WhatsApp". ' +
       'Send the WhatsApp message that opens from that number, then come back to the app. It costs nothing. ' +
       'If a gym that uses MettleUp has you as a member, the app says "You are a member of" your gym. Tap "Join" to join it and get MettleUp Plus free. ' +
       'If no gym is found, tap "Tell my gym" to send your gym a ready message about MettleUp, or tap "Skip". ' +
