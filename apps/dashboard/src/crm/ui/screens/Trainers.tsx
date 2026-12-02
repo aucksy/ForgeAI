@@ -24,6 +24,7 @@ import {
   DAY_LAST_MIN,
   TRAINER_WORDS,
   WEEKDAYS,
+  bookDays,
   bookedWords,
   bookingStarted,
   bookingsWords,
@@ -45,6 +46,8 @@ import {
   mondayOf,
   rangeWords,
   scheduleErrorWords,
+  sheetDay,
+  startTimes,
   timeWords,
   trainerPtMembers,
   weekDays,
@@ -345,9 +348,12 @@ const PAST_CELL = {
   padding: 0,
   background: `repeating-linear-gradient(135deg, transparent 0 6px, ${color.grid} 6px 8px)`,
 } as const;
+/** R-845: a half hour more than 31 days ahead. Sunken like "Off" but empty, so it reads neither "over" nor "off". */
+const FAR_CELL = { padding: 0, background: color.surfaceSunken } as const;
+const FAR_WORDS = 'More than 31 days ahead';
 
-/** What the grid's cells mean: Free / Booked / Off (not working) / Already over. */
-function GridKey() {
+/** What the grid's cells mean: Free / Booked / Off (not working) / Already over (/ More than 31 days ahead). */
+function GridKey({ far }: { far: boolean }) {
   const item = (swatch: CSSProperties, word: string, text?: string) => (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
       <span
@@ -371,6 +377,7 @@ function GridKey() {
       {item({ background: color.accentSoft }, 'Booked')}
       {item(OFF_CELL, 'Not working', 'Off')}
       {item(PAST_CELL, 'Already over')}
+      {far ? item(FAR_CELL, FAR_WORDS) : null}
     </div>
   );
 }
@@ -427,7 +434,7 @@ function WeekCalendar({ schedule, ownerKey, week, setWeek, reload, toast }: Week
           <tbody>
             {rows.map((r) => (
               <tr key={r.min} style={{ borderTop: `1px solid ${color.grid}` }}>
-                <td style={{ position: 'sticky', left: 0, background: color.surface, padding: '4px 8px', color: r.cells.every((c) => c.kind === 'past') ? color.inkFaint : color.inkMuted, whiteSpace: 'nowrap' }}>{timeWords(r.min)}</td>
+                <td style={{ position: 'sticky', left: 0, background: color.surface, padding: '4px 8px', color: r.cells.every((c) => c.kind === 'past' || c.kind === 'far') ? color.inkFaint : color.inkMuted, whiteSpace: 'nowrap' }}>{timeWords(r.min)}</td>
                 {r.cells.map((c, i) => {
                   const t = schedule.trainers[i]!;
                   if (c.kind === 'booked') {
@@ -447,6 +454,7 @@ function WeekCalendar({ schedule, ownerKey, week, setWeek, reload, toast }: Week
                     );
                   }
                   if (c.kind === 'past') return <td key={t.id} style={PAST_CELL} aria-label="Already over" />;
+                  if (c.kind === 'far') return <td key={t.id} style={FAR_CELL} aria-label={FAR_WORDS} />;
                   if (c.kind === 'off') {
                     return (
                       <td key={t.id} style={OFF_CELL} aria-label="Not working">
@@ -472,9 +480,9 @@ function WeekCalendar({ schedule, ownerKey, week, setWeek, reload, toast }: Week
           </tbody>
         </table>
       </div>
-      <GridKey />
+      <GridKey far={rows.some((r) => r.cells.some((c) => c.kind === 'far'))} />
       <div style={{ marginTop: space.md }}>
-        <Button needsInternet onClick={() => openBook({ trainerId: schedule.trainers[0]!.id, day: day >= today ? day : today, start: -1 })}>
+        <Button needsInternet onClick={() => openBook({ trainerId: schedule.trainers[0]!.id, day, start: -1 })}>
           Book personal training
         </Button>
       </div>
@@ -520,12 +528,6 @@ const SHIFT_TIMES: { value: string; label: string }[] = [
   })),
 ];
 
-function timeOptions(): { value: string; label: string }[] {
-  const out: { value: string; label: string }[] = [];
-  for (let m = DAY_FIRST_MIN; m + 30 <= DAY_LAST_MIN; m += SLOT_MIN) out.push({ value: String(m), label: timeWords(m) });
-  return out;
-}
-
 function BookSheet({
   schedule,
   ownerKey,
@@ -545,9 +547,14 @@ function BookSheet({
   const nowMin = useNowMin();
   const { info, nameOf } = useMemberInfo(schedule);
   const [trainerId, setTrainerId] = useState(start.trainerId);
-  const bookable = days.filter((d) => d >= today);
-  const [day, setDay] = useState<DateISO>(bookable.includes(start.day) ? start.day : (bookable[0] ?? start.day));
-  const [startMin, setStartMin] = useState<number>(start.start >= 0 ? start.start : -1);
+  // R-845: the days on offer follow the shown week but only ever hold bookable days; worked out on every draw, so
+  // a sheet left open past midnight (or past 10:30 pm) moves on by itself.
+  const offered = bookDays(days, today, nowMin);
+  const [wantedDay, setDay] = useState<DateISO>(start.day);
+  const day = sheetDay(offered, wantedDay);
+  const times = startTimes(day, today, nowMin);
+  const [wantedStart, setStartMin] = useState<number>(start.start >= 0 ? start.start : -1);
+  const startMin = times.includes(wantedStart) ? wantedStart : -1;
   const [length, setLength] = useState<number>(DEFAULT_LENGTH);
   const [query, setQuery] = useState('');
   const [memberId, setMemberId] = useState<string | null>(null);
@@ -573,21 +580,29 @@ function BookSheet({
     if (busy) return;
     if (!member) return setProblem('Pick the member first.');
     if (startMin < 0) return setProblem('Pick a start time.');
-    const c = checkBooking(
-      { trainer, memberId: member.id, memberName: member.name, day, start: startMin, length, left: member.left, booked: member.booked },
-      schedule.bookings,
-      nameOf,
-      today,
-      nowMin,
-    );
-    if (!c.ok) return setProblem(c.words);
-    if (c.outsideHours && !outsideOk) {
-      setProblem(null);
-      return setWarnOutside(true);
-    }
     setBusy(true);
     setProblem(null);
     try {
+      // R-845: a day outside the shown week: read that day's week first, so its clashes show before anything is sent.
+      let known = schedule.bookings;
+      if (!days.includes(day)) {
+        try {
+          const other = await api.getTrainerSchedule(ownerKey, mondayOf(day));
+          if (other === 'missing') console.warn('[ForgeErr] trainers: week of the booking day missing; the server checks clashes');
+          else known = other.bookings;
+        } catch (e) {
+          console.warn('[ForgeErr] trainers: could not read the week of the booking day; the server checks clashes', e);
+        }
+      }
+      const c = checkBooking(
+        { trainer, memberId: member.id, memberName: member.name, day, start: startMin, length, left: member.left, booked: member.booked },
+        known,
+        nameOf,
+        today,
+        nowMin,
+      );
+      if (!c.ok) return setProblem(c.words);
+      if (c.outsideHours && !outsideOk) return setWarnOutside(true);
       await api.bookPt(ownerKey, { trainerId: trainer.id, memberId: member.id, day, start: startMin, length, outsideOk, requestId });
       await onBooked(TRAINER_WORDS.booked(member.name, trainer.name, day, startMin, length));
     } catch (e) {
@@ -679,7 +694,7 @@ function BookSheet({
           setDay(v as DateISO);
           reset();
         }}
-        options={(bookable.length ? bookable : [day]).map((d) => ({ value: d, label: dayChip(d) }))}
+        options={offered.map((d) => ({ value: d, label: dayChip(d) }))}
       />
       <SelectField
         label="Start time"
@@ -688,7 +703,7 @@ function BookSheet({
           setStartMin(Number(v));
           reset();
         }}
-        options={[...(startMin < 0 ? [{ value: '-1', label: 'Pick a time' }] : []), ...timeOptions()]}
+        options={[...(startMin < 0 ? [{ value: '-1', label: 'Pick a time' }] : []), ...times.map((m) => ({ value: String(m), label: timeWords(m) }))]}
       />
       <SelectField
         label="How long"
@@ -899,7 +914,7 @@ function TrainerPage({ schedule, trainer, ownerKey, week, setWeek, reload, toast
             needsInternet
             onClick={() => {
               toast('');
-              setBooking({ trainerId: trainer.id, day: days.includes(today) ? today : days[0]!, start: -1 });
+              setBooking({ trainerId: trainer.id, day: today, start: -1 });
             }}
           >
             {`Book with ${trainer.name}`}

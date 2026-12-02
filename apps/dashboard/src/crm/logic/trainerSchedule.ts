@@ -424,7 +424,9 @@ export type GridCell =
   | { kind: 'free' }
   | { kind: 'off' }
   /** Already over (today before now, or an earlier day): nothing to book. Not the same as "not working". */
-  | { kind: 'past' };
+  | { kind: 'past' }
+  /** R-845: more than MAX_DAYS_AHEAD days ahead: cannot be booked yet. Not "over", not "not working". */
+  | { kind: 'far' };
 
 export interface GridRow {
   min: number;
@@ -452,17 +454,49 @@ export function dayGrid(day: DateISO, trainers: readonly TrainerProfile[], booki
     from = Math.min(from, b.start - (b.start % SLOT_MIN));
     to = Math.max(to, b.start + b.length);
   }
+  const lastDay = addDays(today, MAX_DAYS_AHEAD);
   const rows: GridRow[] = [];
   for (let min = from; min < to; min += SLOT_MIN) {
     const cells = trainers.map((t): GridCell => {
       const b = mine.find((x) => x.trainerId === t.id && overlaps(x.start, x.length, min, SLOT_MIN));
       if (b) return { kind: 'booked', booking: b, first: b.start >= min && b.start < min + SLOT_MIN };
       if (day < today || (day === today && min <= nowMin)) return { kind: 'past' };
+      if (day > lastDay) return { kind: 'far' };
       return workingAt(t.hours, day, min) ? { kind: 'free' } : { kind: 'off' };
     });
     rows.push({ min, cells });
   }
   return rows;
+}
+
+// ---------------------------------------------------------------- R-845: what the Book sheet offers
+
+/** The latest start time of a day: the shortest session must end by DAY_LAST_MIN (10:30 pm). */
+export const LAST_START_MIN = DAY_LAST_MIN - SLOT_MIN;
+
+/**
+ * The days the Book sheet offers while the page shows `week`: that week's days that can still be booked (from
+ * today, or from tomorrow once today's last start time has passed, up to today + MAX_DAYS_AHEAD). When the shown
+ * week has none (a past week, a week too far ahead, late on Sunday), the next 7 bookable days. Never empty. PURE.
+ */
+export function bookDays(week: readonly DateISO[], today: DateISO, nowMin: number): DateISO[] {
+  const first = nowMin < LAST_START_MIN ? today : addDays(today, 1);
+  const last = addDays(today, MAX_DAYS_AHEAD);
+  const inWeek = week.filter((d) => d >= first && d <= last);
+  if (inWeek.length) return inWeek;
+  return Array.from({ length: 7 }, (_, i) => addDays(first, i)).filter((d) => d <= last);
+}
+
+/** The day the sheet uses: the wanted one while it is offered, else the first offered day (never yesterday). */
+export function sheetDay(offered: readonly DateISO[], wanted: DateISO): DateISO {
+  return offered.includes(wanted) ? wanted : (offered[0] ?? wanted);
+}
+
+/** The start times offered for `day`: every half hour from 5:00 am to 10:30 pm, without the ones already over today. */
+export function startTimes(day: DateISO, today: DateISO, nowMin: number): number[] {
+  const out: number[] = [];
+  for (let m = DAY_FIRST_MIN; m <= LAST_START_MIN; m += SLOT_MIN) if (day !== today || m > nowMin) out.push(m);
+  return out;
 }
 
 /** How many bookings each day of the week has. */

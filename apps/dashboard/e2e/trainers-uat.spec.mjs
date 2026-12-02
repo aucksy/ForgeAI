@@ -283,7 +283,6 @@ test('F105: trainers, not ready, profiles, the week, booking clashes, cancel, th
 // R-845 (C-85): the Book sheet offers days that can really be booked, whatever week the page shows. Today is
 // Saturday 17 Oct 2026, 10:00 am; today + 31 is Tuesday 17 Nov. Rohit already has Bilal next Tuesday at 6 pm.
 test('R-845: booking from a past, next or far week offers bookable days and sees clashes outside the week', async ({ page }) => {
-  test.fail(); // G3 tests first: expected to fail until the build (R-845 G4) lands.
   const server = await openApp(page);
   await startOnlineGym(page);
   await addPlan(page, { name: 'Monthly', price: '1500', months: '1' });
