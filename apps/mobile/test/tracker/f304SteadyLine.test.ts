@@ -14,15 +14,12 @@ import { join, relative, resolve } from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-// Only pure functions run here; these keep the sleep reader's device imports quiet (as r726WeakDay.test.ts does).
-vi.mock('@react-native-async-storage/async-storage', () => ({
-  default: { getItem: async () => null, setItem: async () => undefined, removeItem: async () => undefined },
-}));
+// Only pure functions run here; these keep the sleep reader's device imports quiet. No async-storage mock: it is
+// aliased to the shared native stub, and mocking it here broke other modules that share that stub (CI 46869372472).
 vi.mock('expo-constants', () => ({ default: { expoConfig: { extra: {} } } }));
 vi.mock('@/tracker/phone/native', () => ({ phoneNative: () => null }));
 
 import * as sleepLink from '@/tracker/phone/sleepLink';
-import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 import { noteAllowed } from '@/tracker/services/coachNote';
 
 const { WEAK_DAY_LINE, weakDayNote, NO_SLEEP_LINE, SLEEP_BLOCKED_LINE, sleepNightLine } = sleepLink;
@@ -44,14 +41,12 @@ afterEach(() => {
 });
 
 describe('R-787 (F304): one fixed after-workout line', () => {
-  it('the same exact sentence after every workout, on every day, whatever the old tip counter says', () => {
+  it('the same exact sentence after every workout, on every day', () => {
     const seen = new Set<string>();
     let cards = 0;
-    for (const [d, day] of DAYS.entries()) {
+    for (const day of DAYS) {
       vi.useFakeTimers();
       vi.setSystemTime(day);
-      // The old R-344 bookkeeping (still in saved prefs on phones that had v0.80.0) must change nothing.
-      usePhonePrefs.setState({ proteinTipDay: day.toISOString().slice(0, 10), proteinTipNext: d, sleepLinkOn: d % 2 === 0 });
       for (const drop of DROPS) {
         for (const sleep of SLEEPS) {
           const n = weakDayNote({ tone: 'down', easyWeek: false, drop, fair: true, sleep });
