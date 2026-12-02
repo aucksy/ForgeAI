@@ -12,7 +12,10 @@ appId: com.mettleup.app
       FIND: 'You''re already in .*'
 # R-781: the gate QR also checks in, so this card now says "You're already in <gym>." and offers "Check in now".
 - assertVisible: 'You''re already in ${TGYM}\.'
-- assertVisible: '^Check in now$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Check in now$'
 - takeScreenshot: inv-03-already-in
 - runFlow:
     file: sub-see.yaml
