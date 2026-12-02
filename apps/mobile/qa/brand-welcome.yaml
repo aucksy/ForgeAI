@@ -8,11 +8,15 @@
 #     longer than the opening at launch. Photographed best effort: it can be gone before the photo.
 #  3. The home-screen icon pop-up "Put BGYM on your home screen" ("Add to home
 #     screen", "Not now"): once per gym, and only when the gym has a logo (qa_gyms.py uploads a sample
-#     one) and the phone can pin shortcuts. When it comes, its words are checked
-#     and it is closed with "Not now" — never "Add to home screen" (Android's own question would
-#     come up). No logo: no pop-up, and that passes.
+#     one) and the phone can pin shortcuts. When it comes, its words are checked. R-780 (2 Dec 2026):
+#     then "Add to home screen" once: this emulator's home screen shows Android's own question, so the
+#     pop-up must NOT say "Your phone stopped it" (that is only for Realme-type phones that hide the
+#     question). Back cancels Android's question: nothing is pinned, the pop-up says "Not added", Close.
+#     No logo: no pop-up, and that passes.
 #  4. The app lands on Workout in the gym's look; the Gym tab is there (it always is, Release A).
-#  5. Settings, "Your gym" group: "Leave BGYM" is its own row and "Shop and leave"
+#  5. Settings, "Your gym" group: R-780: "Gym logo on my home screen" asks Android again; the question
+#     shows, so no "Your phone did not show the question" words and no "Open phone settings" row; Back
+#     cancels it. "Leave BGYM" is its own row and "Shop and leave"
 #     is gone. That row leaves: "Leave BGYM?" → "Leave gym" → the Gym tab shows
 #     "Join your gym" again.
 # Runs BEFORE brand-theme.yaml: the pop-up shows once per gym, and part BR's start-up screen check
@@ -79,11 +83,32 @@ appId: com.mettleup.app
           env:
             FIND: '^Not now$'
       - takeScreenshot: br-w02-icon-offer
+      # R-780: Add once. Android's own question comes up over the app (this emulator does not hide it).
       - tapOn:
-          text: "^Not now$"
+          text: "^Add to home screen$"
+          index: 0
+      # Give a wrong "blocked" answer time to show (the app decides 2.5 s after asking), then make sure it did not.
+      - extendedWaitUntil:
+          visible: "^Your phone stopped it$"
+          timeout: 6000
+          optional: true
+      # in-view: the gym-icon pop-up (GymIconOffer) is a short sheet that does not scroll
+      - assertNotVisible: "^Your phone stopped it$"
+      - takeScreenshot: br-w02b-android-question
+      # Back cancels Android's question: the app comes back, sees no icon, and says so.
+      - back
+      # in-view: the gym-icon pop-up (GymIconOffer) is a short sheet that does not scroll
+      - extendedWaitUntil:
+          visible: "^Not added$"
+          timeout: 15000
+      # in-view: the gym-icon pop-up (GymIconOffer) is a short sheet that does not scroll
+      - assertNotVisible: "^Your phone stopped it$"
+      - takeScreenshot: br-w02c-not-added
+      - tapOn:
+          text: "^Close$"
           index: 0
       - extendedWaitUntil:
-          notVisible: "Put .* on your home screen"
+          notVisible: "^Not added$"
           timeout: 10000
 # ---------------------------------------------------------------- 4. Workout, in the gym's look
 - tapOn:
@@ -101,6 +126,28 @@ appId: com.mettleup.app
 - takeScreenshot: br-w03-workout-after-join
 # ---------------------------------------------------------------- 5. Settings, "Your gym" group, and Leave from there
 - runFlow: sub-settings-open.yaml
+# R-780: the Settings row asks Android again. The question shows here, so the app must not say the phone
+# stopped it, and must not add the "Open phone settings" row. Back cancels Android's question.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Gym logo on my home screen$"
+- tapOn:
+    text: "^Gym logo on my home screen$"
+    index: 0
+- extendedWaitUntil:
+    visible: "Your phone did not show the question.*|^Open phone settings$"
+    timeout: 6000
+    optional: true
+- takeScreenshot: br-w04a-settings-android-question
+- back
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Gym logo on my home screen$"
+- assertNotVisible: "Your phone did not show the question.*"
+- assertNotVisible: "^Open phone settings$"
+- takeScreenshot: br-w04b-settings-after-question
 # Release A: the gym's rows sit on the Settings page itself. Not centred (U-Q5).
 - scrollUntilVisible:
     element: "^Leave ${BGYM}$"
