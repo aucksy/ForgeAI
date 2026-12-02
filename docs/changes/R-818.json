@@ -1,0 +1,103 @@
+{
+  "id": "R-818",
+  "framework": 3,
+  "title": "A gym a member names with Tell my gym is kept until it reaches MettleUp, is sent once only, can carry one more optional detail, and HQ labels it as from a member with a way to find the gym instead of an empty call link",
+  "lane": "full",
+  "family": "C-51: leads from the member app are sent once, thinly and unlabelled, because the lead path was built without retry, detail or a source label",
+  "sub_families": [
+    "C-51"
+  ],
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "check",
+    "why": "Stricter than the machine tag: the fix adds a background retry (the outbox), which the skill raises to check. The outbox's Android catch-up job has no iPhone twin, so on iPhone the lead is tried at app start, return to the app and internet back only.",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [
+    "FN-L14-phone-screens-1-02",
+    "FN-L14-phone-shop-1-02",
+    "FN-A5-server-hq-gate-workers-1-02"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/app/find-gym.tsx",
+    "apps/mobile/src/shop/findGymApi.ts",
+    "apps/mobile/src/shop/findGym.ts",
+    "apps/mobile/src/lib/outboxSenders.ts",
+    "deploy/panel/leads.js",
+    "deploy/panel/migrations/0018_lead_ref.sql (new)",
+    "deploy/hq/web.js",
+    "apps/hq/public/app.js",
+    "apps/hq/public/logic.js",
+    "apps/mobile/test/shop/r818GymLead.test.ts (new)",
+    "deploy/panel/leads.test.mjs",
+    "deploy/hq/leads-flow.test.mjs"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "FIX-QUEUE.json rank 78 C-51 read; FAMILIES.json C-51 (3 members, no sub_families) and its 3 findings read by id in findings.jsonl; FIX-PLAN batch B26 (only C-51 is the lead path). grep over apps/mobile/src, apps/dashboard (src, public), apps/hq, deploy, apps/mobile/android/wear for api/lead, LEAD_URL, sendGymLead, member-app, leads, 'Best try', 'void send'; docs/designs and docs/changes grepped for C-51, leads.js, findGymApi, find-gym, Tell my gym (no card covers C-51). Cause: Tell my gym sends once and forgets (find-gym.tsx:207-211, findGymApi.ts:72-77). Siblings: S1 no retry; S2 only name and city (findGym.ts:247-251, :189-192); S3 no once-only id, a retry would double (leads.js:77-89); S4 empty call link (hq app.js:980); S5 no member-app label, intro says website, count line only shared links (app.js:970-972, :981); S6 Needs you counts number-less leads as 'to call' (logic.js:716, web.js:203); S7 5-a-day per address refusal on shared mobile networks (leads.js:120-122); S8 same gym from many members = many rows (leads.js:77-89, same idea as R-808 S8). Not siblings: website demo form (home.js:497, shows its own error, has a number), shared-link leads (labelled), admin app (no lead path), watch (none), gym link after join (R-812), other Send buttons (await and show the answer). iPhone twin: S1, S2 same shared TypeScript, no Platform branch; the outbox Android catch-up job has no iPhone twin (tries at start, front, internet back). Table: docs/designs/R-818.md section 2."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-818.md written 2 Dec 2026 (Full lane): today's journey for the member and for HQ (steps 1-8, problems marked), text mock of today's Leads card, family table S1-S8 with the not-sibling list per surface, 6-step plan, Sees / Must NOT see, 4 owner questions with My view (Q1 extra detail and its privacy line, Q2 telling the member, Q3 join same gym with a count, Q4 phone alert), [F] answers and lens sweep, promises (privacy notice 4B EN and HI), copies of the data, pre-mortem, tests T1-T9, file boundary, overlaps with R-782, R-812, R-808, R-631 and family D-09.",
+      "checks": {
+        "moment": "A gym member at home or at the gym desk, setting up the app, one or two minutes of patience: their gym was not found, they type its name and city and tap Tell my gym, then look at the share menu, not at our page. Second moment: the owner of MettleUp in HQ once a day, deciding whom to call.",
+        "picture": "docs/designs/R-818.md section 0: step-by-step journey of the Find my gym 'not found' card and a text mock of today's HQ Leads card with the empty call link and missing label marked. After pictures are owed at G5 (Find my gym not found, HQ Leads, HQ Needs you).",
+        "leader": "n/a: does not touch workout_flow. Hevy has no 'tell my gym' lead feature."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-02",
+      "gate": "G0",
+      "A": 3,
+      "B": 3,
+      "C": 2,
+      "note": "A: S1 lost lead, S3 double row after retry, S4 empty call link; B: S5 label and intro, S6 Needs you words, S7 refusal words; C: S8 joins with R-808's join rule, phone alert (Q4) is the HQ-alerts family"
+    },
+    {
+      "time": "2026-12-02",
+      "gate": "G1",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "design note written; waits for his answers to Q1-Q4 and for R-782 to land"
+    }
+  ],
+  "escapes": []
+}

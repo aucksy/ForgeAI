@@ -302,7 +302,9 @@ function RosterSection({
           value={filter}
           onChange={(v) => setFilter(v as Filter)}
           options={[
-            { value: 'all', label: t('All'), count: counts.all },
+            // R-779 G5: "All" lists app-only people too (with no batch picked), so its number counts them; "All 2" over
+            // four rows read as a wrong count to both picture reviewers.
+            { value: 'all', label: t('All'), count: counts.all + (batch === ALL_BATCHES ? app.appOnly.length : 0) },
             { value: 'expired', label: t('Expired'), count: counts.expired ?? 0 },
             { value: 'expiring', label: t('Expiring'), count: counts.expiring ?? 0 },
             { value: 'active', label: t('Active'), count: counts.active ?? 0 },

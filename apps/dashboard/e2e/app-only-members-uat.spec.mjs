@@ -58,6 +58,9 @@ test('R-779 on a phone: app-only people at the top, the App line, tap to add, nu
   await expect(main.getByText('Only in the app', { exact: true }).first()).toBeVisible();
   await expect(main.getByText('Number not confirmed', { exact: true }).first()).toBeVisible();
   await expect(main.getByText(/\b4 members\b/)).toHaveCount(0);
+  // G5: the "All" chip counts everyone it lists (2 members + 2 app-only), never "All 2" over four rows.
+  const chips = main.getByRole('group', { name: 'Filter members' });
+  await expect(chips.getByRole('button', { name: /^All\s*4$/ })).toBeVisible();
   // Newest joiner first: Neha (15 Oct) above Vikram (14 Oct).
   const [ny, vy] = [(await neha.boundingBox()).y, (await vikram.boundingBox()).y];
   expect(ny).toBeLessThan(vy);
