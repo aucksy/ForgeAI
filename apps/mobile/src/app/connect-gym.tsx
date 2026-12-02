@@ -53,6 +53,8 @@ export default function ConnectGymScreen() {
   const [typing, setTyping] = useState(false);
   const [code, setCode] = useState('');
   const [bad, setBad] = useState(false);
+  // The buttons' measured height (first guess until the first layout), so the top part leaves exactly that room.
+  const [low, setLow] = useState(220);
 
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
   const go = () => {
@@ -75,8 +77,16 @@ export default function ConnectGymScreen() {
     <Screen>
       <View style={{ minHeight: fill, gap: space.xl, paddingTop: space.xxl, paddingBottom: space.xl }} testID="connect-gym-screen">
         {/* R-782 G5 (picture tour-20b): flexGrow under a minHeight parent did not push the buttons down on Android,
-            so the top part gets its own height: the phone minus about 300 px kept for the buttons below. */}
-        <View style={{ minHeight: Math.max(260, fill - 300), alignItems: 'center', justifyContent: 'center', gap: space.lg }}>
+            so the top part gets its own height: the phone minus the buttons' own measured height (design match, tour-20b
+            run 46864177094: a fixed 300 left about 150 dp empty under the buttons; the board has them at the bottom). */}
+        <View
+          style={{
+            minHeight: Math.max(260, fill - low - space.xxl - space.xl * 3),
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: space.lg,
+          }}
+        >
           <QrMark />
           <Text
             accessibilityRole="header"
@@ -98,7 +108,7 @@ export default function ConnectGymScreen() {
           </Text>
         </View>
 
-        <View style={{ gap: space.md }}>
+        <View style={{ gap: space.md }} onLayout={(e) => setLow(Math.ceil(e.nativeEvent.layout.height))}>
           <PrimaryButton label={CONNECT_GYM.scan} icon="camera" onPress={() => router.push('/scan')} />
           <Text
             style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 18, color: color.inkMuted, textAlign: 'center' }}
