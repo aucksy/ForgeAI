@@ -34,17 +34,32 @@
     "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLayout.kt",
     "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchState.kt",
     "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchSync.kt",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/MainActivity.kt",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/SelfDim.kt",
     "apps/mobile/android/wear/src/test/java/com/forgeai/wear/",
     "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WearSync.kt",
     "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WearWire.kt",
+    "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/ForgeRestModule.kt",
+    "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WorkoutCard.kt",
+    "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/OfflineTick.kt",
+    "apps/mobile/modules/forge-rest/android/src/test/java/com/forgeai/rest/",
     "apps/mobile/src/tracker/phone/healthRead.ts",
-    "phone code that sends the workout to the watch, and its test",
+    "apps/mobile/src/tracker/phone/PhoneCard.tsx",
+    "apps/mobile/src/tracker/phone/native.ts",
+    "apps/mobile/src/tracker/services/restCard.ts",
+    "apps/mobile/test/stubs/native.ts",
+    "apps/mobile/test/tracker/restCard.test.ts",
+    "apps/mobile/test/tracker/healthReadF55.test.ts",
     "apps/dashboard/public/privacy.html",
     "docs/legal/privacy.body.html",
     "docs/legal/privacy-hi.body.html",
+    "docs/legal/data-flows.json",
+    "docs/legal/PRIVACY-AUDIT-2026-11-10.md",
+    "docs/OWNER-INBOX.md",
     "docs/ios/PARITY.yaml",
     "branding/mettleup/store/wear/",
-    "docs/"
+    "docs/designs/R-821.md",
+    "docs/changes/R-821.json"
   ],
   "gates": {
     "G0_family": {
@@ -62,7 +77,7 @@
     },
     "G2_goldfish": {
       "done": false,
-      "evidence": ""
+      "evidence": "G2 round 1, 2 Dec 2026: three fresh reviewers (goldfish-critic 15 points, goldfish-promises 9, goldfish-newcomer 15; findings saved as g2_R-821_critic.md, g2_R-821_promises.md, g2_R-821_newcomer.md in the session scratchpad). Each checked against the code in _wt_r731: 38 true and fixed in docs/designs/R-821.md, 1 rejected (critic 14: steps are not logged today; kept as a rule). What changed in the note: file boundary widened to real paths (MainActivity.kt, SelfDim.kt, ForgeRestModule.kt, WorkoutCard.kt, OfflineTick.kt, native.ts, restCard.ts + test, PhoneCard.tsx, healthReadF55.test.ts, data-flows.json, PRIVACY-AUDIT, OWNER-INBOX; vague 'phone code...' and 'docs/' removed); family rows W15-W17 (Health Connect page 'Your steps stay on this phone.', privacy records, watch ticks with the phone closed); section 9 rewritten (fields daySteps/dayStepsAt; 4 copies incl. the phone's saved outbox which reaches Google backup, steps stripped from it; 'no news' keeps vs -1 clears; forced resend on Stop showing steps; deleted at workout end/stale/new day; never logged; none on the locked message); risks for battery (steps-only change not activity in SelfDim), app-in-front trigger, watch-face mismatch, fit rule defined; more Must NOT see lines; Q5 rewritten (draft said 'not stored' and 'over Bluetooth', both wrong) and new owner questions Q8 watch memory vs saved, Q9 Health Connect page words, Q10 zero steps, Q11 phone in pocket / background read, Q12 largest text in ring, Q13 store listing; words list added. G2 stays open: Q1-Q13 need the owner's answers, then one more reviewer round."
     },
     "G3_tests_first": {
       "done": false,
@@ -101,6 +116,14 @@
       "B": 0,
       "C": 0,
       "note": "Design note written; 7 owner questions; status waiting for his answers."
+    },
+    {
+      "time": "2026-12-02",
+      "gate": "G2",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "Round 1: 39 findings, 38 fixed in the note, 1 rejected; 6 new owner questions (Q8-Q13). G2 not done."
     }
   ],
   "escapes": []
