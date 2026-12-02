@@ -99,10 +99,6 @@ appId: com.mettleup.app
     checked: true
 - takeScreenshot: rel-r630-a-5-all-on
 # join, with everything shared
-- runFlow:
-    file: sub-find.yaml
-    env:
-      FIND: "Your name"
 - runFlow: sub-join-name-box.yaml
 - tapOn: "Your name"
 - eraseText: 70

@@ -9,10 +9,6 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: 'Gym code .*'
     timeout: 30000
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: 'Your name'
 - runFlow: sub-join-name-box.yaml
 - tapOn: 'Your name'
 - eraseText: 70

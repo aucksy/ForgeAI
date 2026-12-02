@@ -17,10 +17,6 @@ appId: com.mettleup.app
     env:
       FIND: 'Join to see your membership and your gym''s messages here\. Your workouts stay on this phone\.'
 - takeScreenshot: inv-01-join-screen
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: 'Your name'
 - runFlow: sub-join-name-box.yaml
 - tapOn: "Your name"
 - eraseText: 70

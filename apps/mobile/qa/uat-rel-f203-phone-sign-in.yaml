@@ -315,10 +315,6 @@ appId: com.mettleup.app
     env:
       FIND: "^${GYM}$"
 - takeScreenshot: rel-f203-9-gym-join-screen
-- runFlow:
-    file: sub-find.yaml
-    env:
-      FIND: "Your name"
 - runFlow: sub-join-name-box.yaml
 - tapOn: "Your name"
 - eraseText: 70
