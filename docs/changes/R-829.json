@@ -33,14 +33,18 @@
   "file_boundary": [
     "supabase/migrations/0126_pass_visit_company.sql (new; next free number)",
     "supabase/tests/0126_pass_visit_company.sql (new)",
+    "supabase/migrations/0127_pass_visit_company_door.sql (new; door part, goes live after 0111; owner Q6)",
+    "supabase/tests/0127_pass_visit_company_door.sql (new)",
+    "supabase/migrations/0111_door_punch_keep.sql (go-live comment line only)",
     "apps/dashboard/src/crm/logic/passMembers.ts",
-    "apps/dashboard/src/crm/data/local.ts (checkIn only)",
-    "apps/dashboard/src/crm/data/cloud.ts (checkIn offline keep only)",
+    "apps/dashboard/src/crm/data/local.ts (checkIn and updateMember's pass part only)",
     "apps/dashboard/src/crm/types.ts (Visit.passCompany note only)",
-    "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx (pass tile only)",
+    "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx (pass tile, check-in button words and message only)",
     "apps/dashboard/src/crm/ui/screens/Attendance.tsx (Pass visits tab condition only)",
-    "apps/dashboard/src/crm/logic/whatsNew.ts (one ADMIN_NEWS entry)",
+    "apps/dashboard/src/crm/ui/screens/PassVisits.tsx (the 'still count' note only)",
+    "apps/dashboard/src/crm/logic/whatsNew.ts (one ADMIN_NEWS_PENDING entry)",
     "apps/dashboard/src/crm/lang/hinglish.ts (the new line only)",
+    "deploy/panel/helpArticles.js (pass-members article, one sentence; owner Q5)",
     "apps/dashboard/test/crm/passMembers.test.ts",
     "apps/dashboard/test/crm/local.test.ts",
     "apps/dashboard/test/crm/checkin.test.ts",
@@ -65,7 +69,7 @@
     },
     "G2_goldfish": {
       "done": false,
-      "evidence": ""
+      "evidence": "G2 review 2 Dec 2026, NOT done (owner Q1-Q6 open). Findings: C:\\Users\\AAKASH~1\\AppData\\Local\\Temp\\claude\\19050ed31f641eaa\\939ae594-17ee-4dc6-9ba6-f9f5273f9acf\\scratchpad\\g2_R-829_newcomer.md, C:\\Users\\AAKASH~1\\AppData\\Local\\Temp\\claude\\19050ed31f641eaa\\939ae594-17ee-4dc6-9ba6-f9f5273f9acf\\scratchpad\\g2_R-829_critic.md, C:\\Users\\AAKASH~1\\AppData\\Local\\Temp\\claude\\19050ed31f641eaa\\939ae594-17ee-4dc6-9ba6-f9f5273f9acf\\scratchpad\\g2_R-829_promises.md. Each checked against code in _wt_r731 (f56c91697). Note changes: (1) S8 offline sibling removed: offline check-in runs at press time (cloud.ts 1196-1234), outbox sends the row unchanged (outbox.ts 426-432); cloud.ts out of boundary, S-f replaced. (2) Key rule defined: company / null = not a pass visit / absent = old rule; old-app difference bounded. (3) Same-day rule: a member made a pass member after a same-day visit gets that visit stamped (critic 1); button words and message read the saved visit (N-g). (4) crm_push keeps a saved visit company (0024 replaces rows whole; N-j; abuse line fixed). (5) Fill gives each filled row the new version so crm_pull returns it. (6) Month count one per member per day (S12, passMembers.ts 144 vs 151-159; S-j, N-c). (7) Door part split to 0127 after 0111 (0111 not live); go-live order and rollout section 14 added; today's app already reads the visit's company first. (8) Own check: member_check_in was edited in place by 0104, so 0126 edits live text, never pastes 0048. (9) 0031 live status checked at go-live; branch function edited only if present. (10) Server treats a future passSince as today (wrong desk clock). (11) N-a exception for door visits over 13 months (0111 keep rule). (12) S-c and S-h: only visits after the change; members removed before stay gone. (13) Tab condition kept (N-h), tile label rule (N-i), Q2 rename splits lines, N-d narrowed. (14) Promises: help article helpArticles.js 143-149 added, whatsNew line 441 (not 509), privacy 81 and 249 checked, under-18 and erase lines added, What's new + Hinglish + help sentence drafted (Q5). (15) Tests: server row through the admin reading, old+new app rows, 0104 still holds, 0127 test. (16) Boundary: +0127 and its test, 0111 comment, local.ts updateMember, MemberDetail button, PassVisits.tsx note, helpArticles.js; -cloud.ts. Glossary added; Q1-Q4 tightened to (a)/(b) with My view and an if-no path; Q5 words and Q6 go-live added; work may start before answers. Rejected or narrowed: critic 10 'passFields has no caller' (MemberFormSheet.tsx 154 calls it; no-passSince case stated in Q1); newcomer 15 'Excel shows mixed spellings' (passCompanyOfVisit normalises the visit's own name); critic 9 branch visits counted at home branch, critic 2 door stamp at upload time, newcomer 12 offline drop of a removed member, promises 9 Excel name+mobile: pre-existing, recorded as later cards C2-C4 or a known limit; promises 6 HQ hand-erase: no such code in this copy, G5 code review re-checks."
     },
     "G3_tests_first": {
       "done": false,
