@@ -20,8 +20,8 @@ object InstallReferrer {
       if (!answered.compareAndSet(false, true)) return
       try {
         client?.endConnection()
-      } catch (_: Exception) {
-        // quiet: already closed
+      } catch (e: Exception) {
+        android.util.Log.w("ForgeReferrer", "could not close the Play install link", e)
       }
       done(value)
     }
@@ -35,7 +35,8 @@ object InstallReferrer {
           }
           val text = try {
             client?.installReferrer?.installReferrer
-          } catch (_: Exception) {
+          } catch (e: Exception) {
+            android.util.Log.w("ForgeReferrer", "could not read the Play install link", e)
             null
           }
           finish(text?.takeIf { it.isNotBlank() })
@@ -46,7 +47,8 @@ object InstallReferrer {
         }
       })
       Handler(Looper.getMainLooper()).postDelayed({ finish(null) }, 3000)
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+      android.util.Log.w("ForgeReferrer", "could not start the Play install link read", e)
       finish(null)
     }
   }
