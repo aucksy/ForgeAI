@@ -1,0 +1,126 @@
+{
+  "id": "R-829",
+  "framework": 3,
+  "title": "A pass visit (FITPASS, cultpass...) keeps the company it was made for, so editing, switching or unticking a pass member no longer moves or wipes past months on Visits -> Pass visits",
+  "lane": "full",
+  "family": "C-16: QR, branch-desk and door-machine visits are saved with no pass company, so the admin app reads the company from the member as they are today",
+  "sub_families": [
+    "C-16"
+  ],
+  "touches": [
+    "screen",
+    "numbers",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "shared",
+    "why": "Admin web app and server only (apps/dashboard, supabase); no phone-app file, no Platform branch; the fix queue's machine tag is shared.",
+    "parity": "",
+    "real_iphone": [
+      "none: web page and server rows with no device behaviour (no sound, buzz, permission or background work)"
+    ]
+  },
+  "findings": [
+    "FN-A5-panel-logic-2-2-01"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "supabase/migrations/0126_pass_visit_company.sql (new; next free number)",
+    "supabase/tests/0126_pass_visit_company.sql (new)",
+    "apps/dashboard/src/crm/logic/passMembers.ts",
+    "apps/dashboard/src/crm/data/local.ts (checkIn only)",
+    "apps/dashboard/src/crm/data/cloud.ts (checkIn offline keep only)",
+    "apps/dashboard/src/crm/types.ts (Visit.passCompany note only)",
+    "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx (pass tile only)",
+    "apps/dashboard/src/crm/ui/screens/Attendance.tsx (Pass visits tab condition only)",
+    "apps/dashboard/src/crm/logic/whatsNew.ts (one ADMIN_NEWS entry)",
+    "apps/dashboard/src/crm/lang/hinglish.ts (the new line only)",
+    "apps/dashboard/test/crm/passMembers.test.ts",
+    "apps/dashboard/test/crm/local.test.ts",
+    "apps/dashboard/test/crm/checkin.test.ts",
+    "apps/dashboard/test/crm/offlineDesk.test.ts",
+    "apps/dashboard/e2e/pass.spec.mjs",
+    "docs/designs/R-829.md",
+    "docs/changes/R-829.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Searched 2 Dec 2026 on origin/main ea39d7221 (supabase to 0125): FIX-QUEUE.json, FAMILIES.json, findings rows for C-16 by key (1 member, FN-A5-panel-logic-2-2-01, S2, verified by H2-verify-04); git grep passCompany, pass_company, passSince, passCompanyOfVisit, passVisitLines, isPassMember, 'pass visit', FITPASS, cultpass over apps, packages, deploy, supabase, docs/changes; every migration inserting a kind 'visit' row and the newest definition of each; every checkIn( and visits.push in the admin app; phone-app membership screens. 11 siblings: S1 member_check_in 0048_security_fixes.sql:198-209; S2 branch_check_in_visitor 0031_branches.sql:478-512; S3 gate_save_punches 0111_door_punch_keep.sql:19-80 with machines/entryMachine.ts:186-211; S4 passCompanyOfVisit passMembers.ts:58-69; S5 passFields passMembers.ts:97-107; S6 passVisitLines drops a removed member's QR visits passMembers.ts:126-138; S7 desk checkIn local.ts:876-882 (existing QR row left without company; back-dated visit gets today's company); S8 offline keep cloud.ts:1405-1410 (company read at send time); S9 MemberDetail.tsx:240-252 tile counts other companies' visits under today's company; S10 Attendance.tsx:97-99 tab condition and :610 row tag; S11 PassVisits.tsx:64-75 and types.ts:292-297. Not siblings (current-state checks): ownerNumbers.ts:229, attendance.ts:586, membership.ts:266, assistant/answer.ts:309,422, entryMachineAdmin.ts:464, 0055 functions, phone MembershipCard. No other card covers it (R-687 only uses the desk check-in). One C: Excel 'Checked in by' calls a door-machine visit 'Front desk' (passMembers.ts:218), later card."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-829.md written 2 Dec 2026 from DESIGN_TEMPLATE.md: worked example (switch FITPASS to cultpass on 28 Nov moves 12 visits; untick wipes them), family S1-S11, moment, marked picture, Sees S-a to S-i and Must NOT see N-a to N-f (old visits with no company, renamed or removed company, member with two passes, offline check-in, owner's monthly count and Excel file), [F] and MettleUp questions, 4 owner questions with My view (freeze old visits once, keep old names, tile shows current company only, back-dated not a pass visit), lens sweep, promises, copies, pre-mortem, runs owed, tests, iPhone, plan, file boundary.",
+      "checks": {
+        "moment": "The gym owner at month end, at the desk computer or on the phone in the office, unhurried, with the pass company's statement open beside it, reading Visits -> Pass visits number by number for 1-3 minutes; desk staff meet it only in a 10-second edit of a member's pass while the member waits.",
+        "picture": "docs/designs/R-829.md section 3: today's Pass visits page (month picker, company/visits/people table, people list, Excel button) and the member page tile, with the marked change (numbers stop moving on member edits; tile counts the current company only; nothing new on screen). Section 11 lists the BEFORE and AFTER states for the G5 picture run.",
+        "leader": "n/a: touches no workout_flow. In-house reference: the desk check-in already writes the company on the visit (local.ts:881); every other writer is made to match it."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "n/a: no watch",
+        "platform_sides": "n/a: tag shared, no Platform branch"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": "n/a: no board"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "n/a: no links",
+        "paired": "n/a: no watch",
+        "iphone_flows": "n/a: tag shared",
+        "iphone_life_events": "n/a: tag shared"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-02",
+      "gate": "G0+G1",
+      "A": 11,
+      "B": 0,
+      "C": 1
+    }
+  ],
+  "escapes": []
+}
