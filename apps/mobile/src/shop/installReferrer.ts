@@ -29,3 +29,41 @@ export function gymCodeFromReferrer(referrer: string | null | undefined): string
   }
   return null;
 }
+
+/** Saved after the first read, so a later welcome (after "Start over") never brings back an old poster's gym. */
+export const REFERRER_READ_KEY = 'forgeai-play-referrer-read';
+
+export interface ReferrerDeps {
+  platform: string;
+  /** The native read (null on iPhone, the web and builds before R-782). */
+  read: (() => Promise<string | null>) | null;
+  getItem: (k: string) => Promise<string | null>;
+  setItem: (k: string, v: string) => Promise<void>;
+  /** A code already waiting (an invite link the member tapped) wins over the referrer. */
+  waiting: () => string | null;
+  keep: (code: string) => void;
+  timeoutMs?: number;
+}
+
+/**
+ * R-782: on Android, once per install, reads Play's referrer and keeps its gym code like an invite link.
+ * Returns the kept code, else null. Never throws; gives up after 3 s so the welcome never waits on Play.
+ */
+export async function keepGymCodeFromPlay(d: ReferrerDeps): Promise<string | null> {
+  if (d.platform !== 'android' || !d.read) return null;
+  try {
+    if (await d.getItem(REFERRER_READ_KEY)) return null;
+    await d.setItem(REFERRER_READ_KEY, String(Date.now()));
+    const text = await Promise.race([
+      d.read(),
+      new Promise<null>((r) => setTimeout(() => r(null), d.timeoutMs ?? 3000)),
+    ]);
+    const code = gymCodeFromReferrer(text);
+    if (!code || d.waiting()) return null;
+    d.keep(code);
+    return code;
+  } catch (e) {
+    console.warn('[ForgeErr] play referrer: could not read', e);
+    return null;
+  }
+}

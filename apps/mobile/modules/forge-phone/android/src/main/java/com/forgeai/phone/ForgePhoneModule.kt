@@ -55,6 +55,16 @@ class ForgePhoneModule : Module() {
       }
     }
 
+    // R-782: the Play install referrer (the gym code from a QR poster), or null. Answers within 3 s.
+    AsyncFunction("installReferrer") { promise: Promise ->
+      val c = ctx
+      if (c == null) {
+        promise.resolve(null)
+      } else {
+        InstallReferrer.read(c) { promise.resolve(it) }
+      }
+    }
+
     Function("playUpdateFinish") {
       val c = ctx ?: return@Function false
       PlayUpdate.finish(c)

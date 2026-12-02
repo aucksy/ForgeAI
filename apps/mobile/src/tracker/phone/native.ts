@@ -71,6 +71,8 @@ export interface ForgePhone {
   addListener(event: 'onSharedFile', cb: () => void): { remove: () => void };
   /** R-260: what Google Play says about a newer version (null: not a Play copy, or Play cannot say). */
   playUpdateCheck?(): Promise<PlayUpdateInfo | null>;
+  /** R-782: Google Play's install referrer text ("gym=RAMS01"), or null. Absent on builds before it. */
+  installReferrer?(): Promise<string | null>;
   /** R-260: Google's update box; the download then runs while the app is used. */
   playUpdateStart?(): Promise<'accepted' | 'declined' | 'unavailable' | 'failed'>;
   /** R-260: install the downloaded update (the app restarts into it). */

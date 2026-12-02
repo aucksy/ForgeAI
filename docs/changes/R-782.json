@@ -12,7 +12,7 @@
   "iphone": {
     "machine_tag": "",
     "tag": "check",
-    "why": "iPhone must show no connect screen and no verify pop-up (R-782 item 5, 7), and shared words change (verify sweep, invite message). iPhone simulator run must prove both.",
+    "why": "iPhone must show no connect screen and no verify pop-up (R-782 item 5, 7), and shared words change (verify sweep, invite message). iPhone simulator run must prove both. The Android-only files (apps/mobile/modules/forge-phone/android/build.gradle, InstallReferrer.kt, ForgePhoneModule.kt) never build for iPhone; the shared JS that calls them is proven iPhone-safe by apps/mobile/test/shop/r782KeepReferrer.test.ts ('iPhone: never reads Play'), so 'check' (not 'redo') stays right.",
     "parity": "",
     "real_iphone": [
       "iPhone simulator: welcome to connect-gym screen shows no 'paid features' line"
@@ -51,7 +51,9 @@
     "apps/mobile/test/",
     "docs/changes/R-782.json",
     "docs/designs/R-782.md",
-    "docs/designs/R-782-mock.svg"
+    "docs/designs/R-782-mock.svg",
+    "apps/mobile/modules/forge-phone/",
+    "apps/mobile/src/tracker/phone/native.ts"
   ],
   "gates": {
     "G0_family": {

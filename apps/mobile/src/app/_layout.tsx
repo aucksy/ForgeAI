@@ -3,7 +3,8 @@ import { Stack, router, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, type ReactElement } from 'react';
-import { AppState, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AppState, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { BrandOpening } from '@/components/BrandOpening';
@@ -35,7 +36,9 @@ import { startGymShortcutSync } from '@/shop/gymShortcut';
 import { startNoticeTaskSync } from '@/shop/noticeTaskSync';
 import { startPlanSync } from '@/plan/planSync';
 import { startGymAddedYou } from '@/shop/gymAddedYouApi';
-import { inviteCodeFromUrl, restorePendingLinks, setPendingCheckIn, setPendingInvite, takePendingCheckIn, takePendingInvite } from '@/shop/pendingInvite';
+import { keepGymCodeFromPlay } from '@/shop/installReferrer';
+import { inviteCodeFromUrl, peekPendingInvite, restorePendingLinks, setPendingCheckIn, setPendingInvite, takePendingCheckIn, takePendingInvite } from '@/shop/pendingInvite';
+import { phoneNative } from '@/tracker/phone/native';
 
 /** The link the app was started with is read once per run: an erase later must not bring it back. */
 let launchLinkRead = false;
@@ -235,6 +238,17 @@ export default function RootLayout() {
     if (!launchLinkRead) {
       launchLinkRead = true;
       void Linking.getInitialURL().then(keep).catch((e) => reportCaught('start/launch-link', e));
+      // R-782: installed from a gym's QR poster? Play's referrer carries the gym code; keep it like an
+      // invite link (once per install, Android only, a tapped link wins, never waits more than 3 s).
+      const nat = phoneNative();
+      void keepGymCodeFromPlay({
+        platform: Platform.OS,
+        read: nat?.installReferrer ? () => nat.installReferrer?.() ?? Promise.resolve(null) : null,
+        getItem: (k) => AsyncStorage.getItem(k),
+        setItem: (k, v) => AsyncStorage.setItem(k, v),
+        waiting: peekPendingInvite,
+        keep: setPendingInvite,
+      });
     }
     const sub = Linking.addEventListener('url', ({ url }) => keep(url));
     return () => sub.remove();
