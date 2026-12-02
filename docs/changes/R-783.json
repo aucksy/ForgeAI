@@ -1,0 +1,100 @@
+{
+  "id": "R-783",
+  "framework": 3,
+  "title": "Gym settings, What-my-gym-sees and report cards look solid white on Android (no darker box inside)",
+  "lane": "light",
+  "family": "GlassCard is 88% see-through; on Android its own shadow shows through as a darker box inside the card. GlassCard is frozen, so each caller sets a solid white fill.",
+  "touches": [
+    "screen"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "shared",
+    "why": "Same React Native code on both phones; a solid fill only removes a see-through look.",
+    "parity": "",
+    "real_iphone": [
+      "none: a background colour change, seen in the simulator pictures"
+    ]
+  },
+  "findings": [
+    "R-782 G5 picture tour-22 (2 Dec 2026): box inside the Join-your-gym card. Same cause in every other GlassCard caller."
+  ],
+  "approved_by": "",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/_wt_rv",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/app/report/[period].tsx",
+    "apps/mobile/src/app/settings/gym-sees.tsx",
+    "apps/mobile/src/app/settings/gym.tsx",
+    "apps/mobile/src/components/settings/GymSettings.tsx",
+    "apps/mobile/test/ui/solidGlassCards.test.ts",
+    "docs/changes/R-783.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "grep '<GlassCard' in apps/mobile/src (outside components/ui): report/[period].tsx x1, settings/gym-sees.tsx x2, settings/gym.tsx x1, components/settings/GymSettings.tsx x2; JoinGymCard.tsx already fixed under R-782 (a195cb996). Watch and admin panel do not use GlassCard. Guard: a test that fails if any GlassCard caller outside components/ui has no solid backgroundColor."
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "moment": "",
+        "picture": "",
+        "leader": ""
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "",
+        "platform_sides": "iPhone tag check, redo or iphone-only: the test names that run each touched platform branch as iPhone and as Android"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": "iPhone tag shared, check or iphone-only: the iPhone run id on this card's commit (build, launch check, touched flows)"
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "touches screen and iPhone tag is not none or redo: run id, picture count, devices and looks"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "iPhone tag check or iphone-only: the touched flows on the small and big iPhone, normal and largest text: run id and pass count",
+        "iphone_life_events": "iPhone tag check or iphone-only and touches screen: the iPhone life events (QUESTIONS.md L14-L22) on the changed screen: run id"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

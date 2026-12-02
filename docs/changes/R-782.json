@@ -84,7 +84,8 @@
     "docs/ios/PARITY.yaml",
     "apps/mobile/src/store/accountStore.ts",
     "apps/mobile/src/onboarding/phoneSignInApi.ts",
-    "apps/mobile/src/backup/backupCoverage.ts (R-782 CI fix: verify words, the Play referrer key listed)"
+    "apps/mobile/src/backup/backupCoverage.ts (R-782 CI fix: verify words, the Play referrer key listed)",
+    "apps/mobile/src/components/settings/JoinGymCard.tsx"
   ],
   "gates": {
     "G0_family": {

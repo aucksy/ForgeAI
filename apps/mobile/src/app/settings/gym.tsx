@@ -30,7 +30,7 @@ export default function GymPage() {
     <SettingsPage title="Your gym">
       {link ? (
         <>
-          <GlassCard>
+          <GlassCard style={{ backgroundColor: color.surface }}>
             <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.accentBright, letterSpacing: 1.4, textTransform: 'uppercase' }}>
               Your gym
             </Text>

@@ -52,7 +52,7 @@ function Hero({ big, label, line }: { big: string; label: string; line: string }
 
 function CoachNote({ text }: { text: string }) {
   return (
-    <GlassCard>
+    <GlassCard style={{ backgroundColor: color.surface }}>
       <View style={{ flexDirection: 'row', gap: space.md }}>
         <Icon name="sparkle" size={20} color={color.accentBright} />
         <View style={{ flex: 1 }}>

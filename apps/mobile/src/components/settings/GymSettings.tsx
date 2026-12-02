@@ -28,6 +28,7 @@ import { useGymTheme } from '@/theme/gymTheme';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 import { ensureAlertPermission, notificationsGranted } from '@/tracker/services/workoutAlerts';
 import { isBranded } from '@forgeai/theme';
+import { color } from '@/theme/tokens';
 
 /** "Gym logo on my home screen" (when it can) and "Leave <gym>": the Your gym group's rows. */
 export function JoinedGymRows({ link, leading }: { link: GymLink; leading?: (key: 'gymLogo' | 'gymSees' | 'gymLeave') => ReactNode }) {
@@ -127,7 +128,7 @@ export function GymMessagesSwitch({ gymName }: { gymName: string }) {
   };
   return (
     <>
-      <GlassCard>
+      <GlassCard style={{ backgroundColor: color.surface }}>
         <ToggleRow icon="chat" title={NOTICE_SWITCH_TITLE} caption={noticeSwitchCaption(gymName)} value={on} onChange={flip} />
       </GlassCard>
       {on && blocked ? (
@@ -173,7 +174,7 @@ export function GymRemindersSwitch({ gymName }: { gymName: string }) {
   };
   return (
     <>
-      <GlassCard>
+      <GlassCard style={{ backgroundColor: color.surface }}>
         <ToggleRow icon="calendar" title="Reminders from my gym" caption={gymRemindersCaption(gymName)} value={on} onChange={flip} />
       </GlassCard>
       {on && blocked ? (

@@ -143,7 +143,7 @@ export default function GymSeesPage() {
           {/* F109: with the trainer view live, "never sends which exercises you did" is no longer true (best sets). */}
           <Text style={body}>{machinesOn || trainer ? BOARD_WORDS.seesIntroMachines : BOARD_WORDS.seesIntro}</Text>
           {machinesOn ? <Text style={body}>{BOARD_WORDS.machinesLine}</Text> : null}
-          <GlassCard>
+          <GlassCard style={{ backgroundColor: color.surface }}>
             <ToggleRow icon="trophy" title={BOARD_WORDS.nameSwitch} caption={BOARD_WORDS.nameCaption} value={on} onChange={flip} />
             {matesLive || sharing ? (
               <ToggleRow icon="person" title={MATE_WORDS.shareSwitch} caption={MATE_WORDS.shareCaption} value={sharing} onChange={flipShare} divider />
@@ -166,7 +166,7 @@ export default function GymSeesPage() {
       )}
       {trainer ? (
         <>
-          <GlassCard>
+          <GlassCard style={{ backgroundColor: color.surface }}>
             <ToggleRow
               icon="trend"
               title={TRAINER_WORDS.shareSwitch}
