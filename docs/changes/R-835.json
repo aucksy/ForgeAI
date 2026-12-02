@@ -1,0 +1,114 @@
+{
+  "id": "R-835",
+  "framework": 3,
+  "title": "After checking in, 'Done' always lands on the gym page, never on an older check-in page left open underneath",
+  "lane": "standard",
+  "family": "Task-ending buttons on link-opened gym pages go BACK (whatever page sits underneath) instead of TO the page the flow promises; with two check-in pages stacked, 'Done' and the back gesture reveal the stale one",
+  "touches": [
+    "screen"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "check",
+    "why": "CheckInScreen.tsx, ShopParts.tsx and InviteScreen.tsx are shared React Native code (no native module), so the iPhone gets the same fix; raised from shared to check because the change is about back and swipe: on iPhone the left-edge swipe pops the native stack exactly like Android's back button and would show the stale page the same way.",
+    "parity": "",
+    "real_iphone": [
+      "none: every step (open a /c/ link, then a /j/ link, Check in now, Done, swipe back from the left edge) runs on the iPhone simulator; nothing here needs buzz, sound, push, camera or the store"
+    ]
+  },
+  "findings": [
+    "Device QA 46883093426 (2 Dec 2026, inv-f2c-failed.png): F2c's 'Done' after 'Check in now' went back to the check-in page F2b had left open; the gym page never showed. Test-side workaround 7fde61d50 (F2b taps 'Not now') hid it from the flow; members still hit it."
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "waiting_for": "v0.81.0 is being prepared from main: no app code until it is out. Design is done; the build starts after the release.",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-835.json",
+    "apps/mobile/src/shop/CheckInScreen.tsx",
+    "apps/mobile/src/shop/ShopParts.tsx",
+    "apps/mobile/src/shop/InviteScreen.tsx",
+    "apps/mobile/test/shop/r835DoneLandsOnGym.test.ts",
+    "apps/mobile/test/shop/r835FinishButtonsGuard.test.ts",
+    "apps/mobile/qa/checkin-f2d.yaml",
+    "apps/mobile/qa/checkin-f2d-ios.yaml"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "CAUSE: every way off the check-in screen calls one helper, done = leave(router, '/shop') (apps/mobile/src/shop/CheckInScreen.tsx:189), and leave() (apps/mobile/src/shop/ShopParts.tsx:27-30) is 'router.back() if canGoBack(), else replace(/shop)'. A link opened while the app is running is PUSHED on top of the stack, and the invite screen's 'Check in now' REPLACES itself with /c/CODE?go=1 (apps/mobile/src/shop/InviteScreen.tsx:193). So with a forwarded /c/CODE?go=1 page left open (it waits for a tap: no ticket, R-781 G5), the stack becomes [Gym tab, old check-in, new check-in]; canGoBack() is true and 'Done' goes back to the old 'Tap Check in when you are at the gym' page. Android back and the iPhone edge swipe pop the native stack and reach the same stale page (Screen.tsx:52 onBack only drives the on-screen arrow). The app already has the right pattern for 'Done': session/finish.tsx:366 and :400 and today.tsx:140 use router.dismissTo('/workout'); import/index.tsx:935 dismissTo('/profile').\nSIBLINGS, SAME CAUSE (a task-ending button that goes back instead of to its promised page, on a page a link can open):\n1. CheckInScreen.tsx:256 'Done' (checked in, no next step) -> done (the reported bug).\n2. CheckInScreen.tsx:260 ghost 'Done' beside 'Start <workout>' / program button -> done.\n3. CheckInScreen.tsx:316 'Done' on a final problem answer (gym closed, other gym, plan ended) -> done.\n4. CheckInScreen.tsx:205 and :218 'We couldn't find this gym' close (NotAGymLink -> GymNotFoundCard onClose) -> done.\n5. CheckInScreen.tsx:334 back arrow while the state is 'done' (checked in) -> done: back to a page offering 'Check in' again after the member is already in.\n6. Native back / iPhone left-edge swipe on the checked-in state: reaches the stale page; no app code handles it today (cause partner, see the plan's step 2).\n7. InviteScreen.tsx:154 router.replace(afterJoinPath(code, 'checkin')) (C6-16 join-then-check-in): the same replace-onto-a-stack, so a stale /c/ page under it makes that check-in's 'Done' go to the stale page too. Same fix covers it.\nCHECKED, NOT THE SAME CAUSE (go back on purpose, or nothing stale can sit under them): CheckInScreen.tsx:229 and :240 'Not now' (no task finished: going back to where the member was, e.g. an open workout, is right; the stale-page risk is handled by step 2); InviteScreen.tsx:167 back arrow; ScanPosterScreen.tsx:20 close and :26 replace (scan replaces itself, so nothing stale); find-gym.tsx:79-82 'Skip' at :311 and :342 (opened by push from plus.tsx:184 and the R-782 verify pop-up after a join; the join replaced itself with /workout, nothing stale); connect-gym.tsx:59 and :166 'Skip' (pushed once from _layout.tsx:279 during welcome); plan/avoid.tsx:49 'Done' (pushed only from plan/build.tsx:306); terms-changed.tsx:73 'Later' (pushed from termsTickRun.ts:112); BagScreen, DietPlanScreen, GymHoursScreen, InboxScreen, MateProfileScreen, OrdersScreen, ProductScreen leave() calls are back arrows or 'Browse the shop' that should go back.\nHOW SEARCHED (origin/main, 2 Dec 2026): git grep 'router.(back|replace|push|dismiss|dismissAll|navigate)|canGoBack' in apps/mobile/src/shop/CheckInScreen.tsx, InviteScreen.tsx, checkInNow.ts; git grep '\\bleave(router' in apps/mobile/src (17 calls, each read); git grep 'router.back()|router.dismiss' in apps/mobile/src/shop, src/app, src/onboarding (65 back/dismiss calls in src, each Done/Close/Skip one read); callers of each sibling page via git grep of its path; the deep-link entries app/c/[code].tsx, app/j/[code].tsx, app/+native-intent.tsx. iPhone twin of each: the same shared screen; Android back = iPhone left-edge swipe (both pop the native stack).\nGUARD FOR THE FAMILY: one helper finishTo(router, home) in ShopParts.tsx (dismissTo the promised page, replace when it is not in the stack) used by every task-ending button, plus a source guard test (r835FinishButtonsGuard.test.ts) that fails when a 'Done' button in apps/mobile/src/shop or the check-in/invite flow calls leave() or router.back()."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "PLAN (Standard, short; owner view in the card's owner question below):\n1. ShopParts.tsx: add finishTo(router, home): router.dismissTo(home) (expo-router 56: pops to that page, or replaces the current page when it is not in the stack). leave() stays for back arrows and 'Not now'.\n2. CheckInScreen.tsx: Done (:256, :260), the problem Done (:316), the not-found close (:205, :218) and the back arrow WHILE CHECKED IN (:334 when view.state === 'done') call finishTo(router, '/shop'). On reaching the checked-in state, the screen also removes any OLDER check-in page for any gym from the stack (React Navigation reset that keeps every route except other 'c/[code]' routes), so Android back and the iPhone swipe cannot reach a stale page either.\n3. InviteScreen.tsx: no change to where 'Check in now' and the join go; step 2 covers both arrivals.\n4. Tests first (below), pushed as test.failing / it.fails while main is shared.\n[F] ANSWERS:\nQ1 problem: 'I checked in, tapped Done, and got the check-in page again' (seen by Device QA 46883093426 on 2 Dec 2026; any member who opened a forwarded check-in link, or left a check-in page open, then scanned the gate QR). No member report yet; the app is pre-launch for this flow (R-781 not yet released).\nQ2 who: gym members only (phone app). Gym staff and the panel are untouched.\nQ8 screens: the check-in screen (all its end states) only. The gym page is the landing page; it does not change. No list, badge, notification or email changes.\nQ9 devices: Android phone and iPhone (shared code). Not the watch, panel, website or store listing.\nQ10 data: none. The check-in server call, the visit count and the ticket (checkInNow.ts) are untouched; only page navigation changes.\nQ11 same fact elsewhere: the visit shows on the gym page and in the gym's panel; both read the same server row as before.\nQ12 happy path: see Sees / Must NOT see below.\nQ13 wrong input / back / double tap: double tap on Done = one dismissTo (second is a no-op on the gym page); back arrow before check-in still goes back; back after check-in goes to the gym page; 'Not now' goes back to where the member was.\nQ15 time: none (no dates or clocks touched; the 60 s ticket rule is unchanged).\nQ17 setting changed halfway: none (no setting).\nQ19 upgrade: no stored data; an install over the old version changes only button behaviour. Rollback = old behaviour, no data left behind.\nQ20 other devices: none; the watch never shows check-in.\nQ21 when it runs: every tap of Done / close on the check-in screen, every back press or swipe while checked in, and the stack clean-up once per arrival at the checked-in state.\nQ23 if a step fails: dismissTo cannot fail visibly; if the stack clean-up throws, the screen logs [ForgeErr] check-in: clearing old check-in pages and Done still lands on the gym page (step 2 does not depend on it).\nQ26 access: none (no endpoint).\nQ38 proof: one test per line below; Device QA flow checkin-f2d on the cloud Android run and checkin-f2d-ios on the iPhone simulator run.\nQ42 pre-mortem: most likely failure in a month: dismissTo('/shop') from a pushed screen pops an open workout screen above the tabs, and the member thinks the workout ended. Guarded by N5 (the workout stays open and its resume bar shows on the gym page). Second: a member with no gym (not possible after a check-in, but the not-found close) lands on Workout via the R-77 '/shop' redirect, as today.\nQ44 promises: help article on check-in says you see your gym after checking in; this makes it true. No privacy, terms or store words change.\nQ45 leave / delete / come back: a member who left the gym and opens an old check-in page still sees the join offer; its 'Not now' still goes back.\nQ46 'after N days' jobs: none.\nQ47 where live: R-781 (Check in now) is on main and goes out in v0.81.0; this fix goes in the release after. Until then the bug is live in v0.81.0 only for a member who has a stale check-in page open (a forwarded go=1 link they did not act on) and then scans the gate QR.\nQ48 'reached another person' words: the checked-in words are unchanged ('You're checked in at <time>'); they still come from the server answer.\nQ49 done another way: a member who checks in at the desk while the stale page is open: the stale page is removed from the stack on the next successful in-app check-in; if they never check in in-app, its 'Check in' gives the server's 'already checked in today' answer, as today.\nQ50 outside data: the link code only; parsing unchanged.\nQ51 phone as proof: unchanged (ask-phone step untouched).\nQ52 device: Android back button vs iPhone left-edge swipe (both covered); store build vs debug: none.\nQ53 money: none.\nQ54 numbers: none touched.\nQ55 before / last 30 days: before, Done went back (R-77 leave() fallback to /shop only when nothing behind). Last 30 days on this screen: R-781 (go=1 ticket, Check in now), R-782 (join-then-check-in path, verify pop-up), C6-16 join return, R-580 phone input, #12 next-step button. All must still work (G6 regression_30d).\nO1 tag: machine tag not yet set (no code changed); card says check (back and swipe). Agree.\nO2: n/a (not redo).\nO3 iPhone differences touched: back swipe (left edge) only. Not the notch, keyboard, text size or fonts.\nO4 Apple review rules: none at risk (no purchase, permission, sign-in or store words; navigation only).\nO5 real iPhone only: none (see iphone.real_iphone).\nO7: iPhone gets it in the next App Store build after the Android release; no words promise it.\nSEES (each with the test that proves it):\nS1 A member with an older check-in page left open (a forwarded link they did not tap) scans the gate QR, taps 'Check in now', sees 'You're checked in at <time>', taps 'Done' and lands on the gym page with the gym's name at the top. Tests: r835DoneLandsOnGym.test.ts 'Done after Check in now dismisses to /shop, never back'; Device QA checkin-f2d.yaml (F2b's page left open, no 'Not now').\nS2 Same, with a 'Start <workout>' button shown: the ghost 'Done' lands on the gym page. Test: r835DoneLandsOnGym.test.ts 'ghost Done beside the next-step button dismisses to /shop'.\nS3 Same state: the back arrow, Android back and the iPhone left-edge swipe land on the gym page (the older check-in page is gone from the stack). Tests: r835DoneLandsOnGym.test.ts 'on checked in, older c/[code] routes are removed and this one kept'; checkin-f2d.yaml presses back; checkin-f2d-ios.yaml swipes from the left edge.\nS4 A final problem answer (gym closed, other gym) shows 'Done', which lands on the gym page. Test: r835DoneLandsOnGym.test.ts 'problem Done dismisses to /shop'.\nS5 Opened cold from the poster (nothing behind), 'Done' lands on the gym page as today. Test: r835DoneLandsOnGym.test.ts 'finishTo replaces when /shop is not in the stack' plus existing checkin-f1.yaml.\nS6 From the Gym tab (scan, check in, Done): one step back to the gym page, no extra page. Test: existing xc-2b-checkin-online-done.yaml and xj-4-checkin-done.yaml stay green.\nMUST NOT SEE:\nN1 The old 'Tap Check in when you are at the gym.' page after Done, after back, or after the iPhone swipe. Tests: checkin-f2d.yaml and checkin-f2d-ios.yaml assertNotVisible after each.\nN2 A second visit counted (the revealed or removed page must not check in by itself). Test: r835DoneLandsOnGym.test.ts 'removing old pages never calls checkInAtGym'; checkin-f2d.yaml reads the visit count on the gym page = 1.\nN3 'Not now' (no check-in done) forced to the gym page: it still goes back to where the member was, e.g. an open workout. Test: r835DoneLandsOnGym.test.ts 'Not now still uses leave() (back)'.\nN4 A blank screen or the app closing after Done when the check-in was the only page. Test: r835DoneLandsOnGym.test.ts 'finishTo with an empty stack replaces, never back'.\nN5 An open workout ended, discarded or lost because Done popped its screen: the workout stays open and its resume bar shows on the gym page. Test: checkin-f2d.yaml variant with a workout running before the scan (sub-flow), asserts the resume bar.\nN6 Any 'Done' in the gym flows that goes back instead of to its page (family guard). Test: r835FinishButtonsGuard.test.ts (source scan: a PrimaryButton/GhostButton labelled Done in apps/mobile/src/shop/*.tsx may not call leave( or router.back().\nREVIEW OF THIS PLAN: owed before the build (one fresh goldfish-critic on this card), not run in this design-only pass.",
+      "checks": {
+        "moment": "A member at the gym gate, phone in one hand and bag in the other, has just checked in and taps 'Done' to see their gym page before walking to the floor; one glance, a few seconds.",
+        "picture": "Device QA 46883093426 inv-f2c-failed.png shows today's wrong landing (the old check-in page after Done). AFTER pictures are G5.",
+        "leader": "n/a: touches has no workout_flow (Hevy has no gym check-in)."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": "Standard lane: one fresh goldfish-critic on this card's plan is owed before the first code edit."
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "Planned, not written (release freeze): apps/mobile/test/shop/r835DoneLandsOnGym.test.ts (S1-S5, N2-N4, fake router with a stack holding two c/[code] routes) and apps/mobile/test/shop/r835FinishButtonsGuard.test.ts (N6), pushed as it.fails; Device QA flows apps/mobile/qa/checkin-f2d.yaml (S1, S3, N1, N2, N5) and apps/mobile/qa/checkin-f2d-ios.yaml (S3 swipe, N1).",
+      "checks": {
+        "examples": "n/a: touches has no numbers",
+        "item_kinds": "n/a: touches has no watch",
+        "platform_sides": "No Platform.OS branch is touched; the back-versus-swipe difference is proven by the two Device QA flows (Android back, iPhone left-edge swipe)."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "n/a: no words change",
+        "iphone_pictures": "",
+        "design_match": "n/a: no board"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "n/a: touches has no links (link handling unchanged)",
+        "paired": "n/a: touches has no watch",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "owner_question": "After checking in, should the BACK arrow / Android back / iPhone swipe also land on the gym page? A: only the 'Done' buttons change (smallest fix; back and swipe can still show the old check-in page). B: 'Done' changes AND the old check-in page is removed once the member is checked in, so back and swipe can never reach it. My view: B. A stale page that offers 'Check in' again after the member is already in is the real bug; fixing only the button leaves it one swipe away. B is planned above; switch to A only on his word.",
+  "gate_log": [
+    {
+      "at": "2026-12-02",
+      "gate": "G0+G1 design",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    }
+  ],
+  "escapes": []
+}
