@@ -1,0 +1,130 @@
+{
+ "id": "R-832",
+ "framework": 3,
+ "title": "The door stops a member whose plan ended, and lets in one whose plan starts, every night on the server, even when nobody opens the admin app",
+ "lane": "full",
+ "family": "C-79: the nightly door update (sweep) is worked out and sent from inside an open admin app, so it runs only when a desk opens the app",
+ "sub_families": [
+  "C-79"
+ ],
+ "touches": [
+  "screen",
+  "words",
+  "numbers"
+ ],
+ "iphone": {
+  "machine_tag": "shared",
+  "tag": "shared",
+  "why": "Server (supabase, deploy/gate) and admin web app code only; no apps/mobile or packages file, no Platform branch; the admin app opens the same in an iPhone browser.",
+  "parity": "",
+  "real_iphone": [
+   "none: a server job and one line on a web page; no sound, buzz, permission or background work on a phone"
+  ]
+ },
+ "findings": [
+  "FN-B-truth-panel-pay-machines-a-03"
+ ],
+ "approved_by": "",
+ "status": "waiting",
+ "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+ "also_sessions": [],
+ "project_path": "",
+ "dark": false,
+ "file_boundary": [
+  "apps/dashboard/src/crm/machines/nightly.ts (new)",
+  "apps/dashboard/src/crm/machines/supabaseStore.ts",
+  "apps/dashboard/src/crm/machines/memoryStore.ts",
+  "apps/dashboard/src/crm/machines/entryMachineAdmin.ts (machineRowView, ENTRY_WORDS, MachineRow type only)",
+  "apps/dashboard/src/crm/ui/EntryMachineJob.tsx (step 3 becomes the backup)",
+  "apps/dashboard/src/crm/ui/screens/EntryMachines.tsx (the row line)",
+  "apps/dashboard/src/crm/shop/entryMachinesApi.ts (read swept_at only)",
+  "deploy/gate/worker.ts",
+  "deploy/gate/wrangler.jsonc",
+  "supabase/migrations/01NN_door_nightly_on_server.sql (new; next free number at build time; NOT APPLIED until his yes with the door launch)",
+  "supabase/tests/01NN_door_nightly_on_server.sql (new)",
+  "supabase/tests/security.sql (the new functions)",
+  "apps/dashboard/test/crm/machines/nightly.test.ts (new)",
+  "apps/dashboard/test/crm/machines/entryMachineAdmin.test.ts",
+  "apps/dashboard/test/crm/machines/pretendMachine.test.ts",
+  "apps/dashboard/test/crm/machines/pretendMachine.ts",
+  "apps/dashboard/test/crm/machines/supabaseStore.test.ts",
+  "apps/dashboard/e2e/entry-uat.spec.mjs",
+  "apps/dashboard/e2e/support.mjs",
+  "docs/changes/R-832.json",
+  "docs/designs/R-832.md"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "Searched 2 Dec 2026 on origin/main 8f105a5e2: git grep for sweep|swept|nightly|once a day|first desk in apps/dashboard/src/crm, deploy/ and supabase/; every file naming entry_machine|entryMachine|sweptOn|swept_on (35 files); every server function that writes crm_records (25 migrations: server join paths 0056/0077/0081/0088 write enquiries only, so no plan appears without a desk); startVisiblePoll( for other page-bound jobs; FAMILIES.json, LENS-GRID.json and _work findings citing EntryMachineJob.tsx or entryMachineAdmin.ts:508-551. Cause: EntryMachineJob.tsx:47-73 step 3 sweeps only inside an open admin app (lock and day in 0059_entry_machines_owner.sql:23,156-178). Same-cause siblings fixed here: S1 lapsed member not removed (sweepCommands entryMachineAdmin.ts:518-551); S2 plan starting today not added on a basic machine (same path, paying member refused); S3 a new machine's first full load waits for a desk page load (entryMachineAdmin.ts:536-542); S4 the day is the desk device's clock, not the machine's tz_minutes (0058:45); S5 the promise 'When a plan ends, the machine stops letting them in.' (entryMachineAdmin.ts:281) true only with a daily desk. Not this cause (named in the note section 2): D-53 page-memory live updates (accessChanges.ts:8-22), A-11 sweep judges the past with today's records (FN-B-time-panel-pay-machines-02), A-48 gate trust, set_time/fetch_missed_entries never queued, online receipts poll (paidOnlineJob.tsx). iPhone twin: none (no phone code). Guard: the night run lives on the server (gate Worker cron) calling the one pure rule sweepCommands, with a database lock per machine-day and a wrangler cron test."
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "docs/designs/R-832.md written 2 Dec 2026 from DESIGN_TEMPLATE.md: problem, family S1-S5 and 5 named non-siblings with search method, moment and a text mock of the machine row, Sees (7) and Must NOT see (7, one about feel), 2 owner questions with My view (grace days at the door, who is told on a missed night), [F] and MettleUp answers, lens sweep, promises (empty-state line, privacy notice, help), copies, pre-mortem, runs owed, tests T1-T14, iPhone shared, plan and file boundary. Status waiting: for his answers to Q1-Q2; the migration is applied only with his yes at the door launch.",
+   "checks": {
+    "moment": "Member: at the gym door at 6 am, finger on the reader, about 2 seconds; sees only the door open or not. Owner: Settings, Entry machines on the phone in the evening, 10-20 seconds, one line per machine to see the door list is up to date.",
+    "picture": "Text mock in docs/designs/R-832.md section 3 (the screen is hidden and not live, so no live picture): each machine row gains one line 'Door list updated tonight at 12:15 am', a late warning, and nothing on a machine still being set up. Section 11 lists the BEFORE and AFTER states the G5 picture run takes from apps/dashboard/e2e/entry-uat.spec.mjs at 375 x 812.",
+    "leader": "n/a: does not touch workout_flow; the workout leader (Hevy) has no door machines, so there is no difference to lock in."
+   }
+  },
+  "G2_goldfish": {
+   "done": false,
+   "evidence": ""
+  },
+  "G3_tests_first": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "examples": "",
+    "item_kinds": "n/a: no watch",
+    "platform_sides": "n/a: tag shared, no Platform branch"
+   }
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "iphone_build": "n/a: no phone-app file changes; the admin web app is checked in its own CI"
+   }
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "pictures": "",
+    "screen_facts": "",
+    "feel_review": "",
+    "words": "",
+    "iphone_pictures": "",
+    "design_match": "n/a: no board"
+   }
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "life_events": "",
+    "regression_30d": "",
+    "untested_neighbours": "",
+    "new_person": "n/a: no link",
+    "paired": "n/a: no watch",
+    "iphone_flows": "n/a: tag shared",
+    "iphone_life_events": "n/a: tag shared"
+   }
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "gate_log": [
+  {
+   "time": "2026-12-02",
+   "gate": "G0+G1",
+   "A": 5,
+   "B": 0,
+   "C": 5
+  }
+ ],
+ "escapes": []
+}
