@@ -1,0 +1,138 @@
+{
+  "id": "R-848",
+  "framework": 3,
+  "title": "After an action, the message says what really happened (saved or only handed over, PIN or code, preview or saved, which folder, owner or desk, app or page, what was already deleted)",
+  "lane": "full",
+  "family": "After an action the screen shows one fixed message for several real situations, because the words are not chosen from the action's real result (FIX-QUEUE C-06)",
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "check",
+    "why": "Rows 1-4 and 9 are shared React Native code in apps/mobile/src, so the iPhone gets the same change; raised from shared to check because it touches the share sheet and files.",
+    "parity": "",
+    "real_iphone": [
+      "none: the share sheet, Files, the welcome demo sheet, erase and save-as-routine all run on the iPhone simulator; nothing needs buzz, sound, push, camera or the store"
+    ]
+  },
+  "findings": [
+    "FIX-QUEUE C-06 (S2, 9 findings): One fixed message is used for several real situations.",
+    "FN-A5-phone-onboarding-db-2-01 (S2): welcome 'Load demo data' can delete own routines and body records without saying so.",
+    "FN-A5-phone-cloud-backup-ai-1-01 (S3): Download my data says saved when the share list was closed.",
+    "FN-A5-phone-components-2-2-01 (S3): erase words ignore the account delete already done.",
+    "FN-B-words-phone-tracker-lib-01 (S4): Saved as a routine names the wrong folder.",
+    "FN-A5-server-panel-worker-1-01 (S3): no-code WhatsApp reply says page to app members.",
+    "FN-A5-panel-auth-data-1-03 (S3): sign out of this device tells PIN holders they need a new code.",
+    "FN-A5-panel-forms-1-03 and FN-A5-panel-screens-1-4-01 (S3): owner sees the desk line on the workout code sheet.",
+    "FN-A5-panel-screens-1-3-01 (S3): gym timings calls unsaved times what members see right now."
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "waiting_for": "Design only. Owner answer to Q1, then a G2 goldfish round (critic, promises) before any code.",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-848.json",
+    "docs/designs/R-848.md",
+    "apps/mobile/src/components/settings/BackupFilePanels.tsx",
+    "apps/mobile/src/backup/backupText.ts",
+    "apps/mobile/src/onboarding/components/BootErrorScreen.tsx",
+    "apps/mobile/src/onboarding/components/WelcomeScreen.tsx",
+    "apps/mobile/src/onboarding/db/dataActions.ts",
+    "apps/mobile/src/components/settings/DataCard.tsx",
+    "apps/mobile/src/onboarding/eraseWords.ts",
+    "apps/mobile/src/tracker/lib/useWorkoutActions.ts",
+    "apps/mobile/src/tracker/db/routineRepo.ts",
+    "apps/mobile/src/lib/whatsNew.ts",
+    "apps/dashboard/src/crm/auth/PeopleScreen.tsx",
+    "apps/dashboard/src/crm/ui/WorkoutCodeCheckSheet.tsx",
+    "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx",
+    "apps/dashboard/src/crm/ui/screens/GymTimings.tsx",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "deploy/panel/phoneInbound.js",
+    "deploy/panel/phoneInbound.test.mjs",
+    "apps/mobile/test/r848ResultWords.test.ts",
+    "apps/dashboard/test/crm/r848ResultWords.test.ts",
+    "apps/mobile/qa/uat-r848-*.yaml"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "CAUSE: after an action the screen shows one fixed line for several real situations, because the words are not chosen from the action's real result (FAMILIES.json C-06 'message-ignores-real-state').\nSIBLINGS (11; full table in docs/designs/R-848.md section 2): 1 phone Download my data says 'Saved <file>' after the share list closes (BackupFilePanels.tsx 121-124, backupText.ts savedText). 2 phone welcome 'Load demo data instead' says 'You can remove it any time.' though own routines, body weight, measurements, photos get deleted (WelcomeScreen.tsx demoBody 540-543; S2). 3 phone erase after 'Delete my account': account deleted, phone clear fails, shows only 'Something went wrong.' (DataCard.tsx runErase, eraseWords.ts failed). 4 phone Save as routine says 'It is in My routines' when it went to 'Other routines' (useWorkoutActions.ts 136-139 vs folderRepo.ts myRoutinesFolderIdUnqueued). 5 server WhatsApp no_code reply says 'MettleUp page' to app members (phoneInbound.js REPLY.no_code; oneMessage never reads purpose on the no-code path). 6 admin 'Sign out of this device?' says 'a new code' to people with a PIN (PeopleScreen.tsx 534). 7 admin workout code sheet shows the desk line 'The owner gives the extra days.' to the owner when no gym plan can take days (WorkoutCodeCheckSheet.tsx 87-96, MemberDetail.tsx onGive 848, extendTarget 201-207; two findings). 8 admin Gym timings 'Right now members see:' from the unsaved draft (GymTimings.tsx 219-223, 288-292). NEW beyond the 9 findings: 9 phone boot-error 'Save my data file' says 'Keep this file somewhere safe' after the share list closes (BootErrorScreen.tsx 54-58). 10 server no_code reply has no Hinglish twin though the start may be Hinglish. 11 admin row 6 for the owner with no PIN: 'An owner makes the code' said to the owner himself (R-653 gives him 'Forgot your PIN?').\nCHECKED, NOT THE SAME CAUSE: measurements and history CSV exports, photo save (say nothing after the share list); ACCOUNT_WORDS.deletedKeptSignIn path; signing out someone else (already splits PIN); BrandingScreen preview line; WhatsApp verified vs verified_app.\nHOW SEARCHED (origin/main, 2 Dec 2026): the 9 findings in docs/system-map/findings.jsonl, each site re-read on origin/main (erase words changed by R-680, still wrong); git grep shareAsync|Share.share in apps/mobile/src (12 callers, each caller's words read); 'My routines'|MY_ROUTINES in apps/mobile/src; members see|right now members, the owner gives, a new code in apps/dashboard/src; 'MettleUp page' in deploy, apps/mobile/src, apps/dashboard/src. Existing cards: C-06, each finding id and the title words in docs/changes and docs/designs: none covers it.\nGUARD FOR THE FAMILY: one pure picker per message that takes the real result and returns the words, a test per result branch; plus a scan test that fails when a share-sheet caller sets 'Saved' words after shareAsync, and when a phoneInbound REPLY lacks its app twin.\nIPHONE TWIN PER SIBLING (tag check; searched Platform.|.ios.|onIphone in each phone file on origin/main): 1 same code: apps/mobile/src/components/settings/BackupFilePanels.tsx and backupText.ts have no platform branch; on iPhone Sharing.shareAsync (UTI public.zip-archive) also resolves when the sheet closes with no outcome, so the iPhone shows the same false 'Saved'. 2 same code: apps/mobile/src/onboarding/components/WelcomeScreen.tsx demoBody has no platform branch (its only Platform.OS uses are the keyboard padding at 588 and the phone-backup hint at 870, not the demo sheet). 3 same code: apps/mobile/src/components/settings/DataCard.tsx runErase and apps/mobile/src/onboarding/eraseWords.ts have no platform branch; the iPhone shows the same 'Something went wrong.'. 4 same code: apps/mobile/src/tracker/lib/useWorkoutActions.ts and apps/mobile/src/tracker/db/folderRepo.ts have no platform branch. 5 n/a (server): deploy/panel/phoneInbound.js replies by WhatsApp; an iPhone member who started in the app gets the same 'page' reply. 6, 7, 8, 11 n/a (admin web app): apps/dashboard/src/crm/auth/PeopleScreen.tsx, apps/dashboard/src/crm/ui/WorkoutCodeCheckSheet.tsx, apps/dashboard/src/crm/ui/screens/MemberDetail.tsx, apps/dashboard/src/crm/ui/screens/GymTimings.tsx run in a browser, same on any phone. 9 same code: apps/mobile/src/onboarding/components/BootErrorScreen.tsx and apps/mobile/src/onboarding/services/saveDataFile.ts have no platform branch; the iPhone share sheet gives no outcome either. 10 n/a (server): deploy/panel/phoneInbound.js, same for both phones."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-848.md (from change-360 DESIGN_TEMPLATE.md): problem, family table, moment, Sees / Must NOT see with draft words per row, [F] and MettleUp questions, lens sweep, promises, copies of data, pre-mortem, runs owed, tests, iPhone, owner question Q1, plan and file boundary. Plan in short: one pure word picker per row fed by the real result (share outcome unknown = 'ready, pick a place'; own-data kinds counted; account-gone + phone-failed; folder read back; reply purpose and language read from the waiting row; PIN / no PIN / owner; owner with no plan; draft vs saved). G2 review of this plan is owed before any code.",
+      "checks": {
+        "moment": "Member at home in Settings or on the welcome screen reads once for about 5 s; member after a workout glances at a pop-up; owner or desk person at the counter between members reads for a few seconds.",
+        "picture": "Today's lines quoted per site in docs/designs/R-848.md section 2 (code paths given); AFTER words in section 4. AFTER pictures are G5.",
+        "leader": "n/a: touches has no workout_flow."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "n/a: touches has no numbers",
+        "item_kinds": "n/a: touches has no watch",
+        "platform_sides": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": "n/a: no board"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "n/a: touches has no links",
+        "paired": "n/a: touches has no watch",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "owner_question": "Q1 Download my data: the phone cannot tell whether the member picked a place in the share list. A: keep the share list and change the words to 'Your backup file is ready ... if you did not pick a place to keep it, tap Download my data again' on both phones. B: on Android ask once for a folder and write the file there so 'Saved to <folder>' is true; iPhone keeps A. My view: A now. It removes the false 'Saved' on both phones at once; B adds a permission screen and an Android-only path, worth its own card only if members lose backups.",
+  "gate_log": [
+    {
+      "at": "2026-12-02",
+      "gate": "G0+G1 design",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    }
+  ],
+  "escapes": []
+}
