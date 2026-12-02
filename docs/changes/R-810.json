@@ -1,0 +1,74 @@
+{
+  "id": "R-810",
+  "framework": 3,
+  "title": "People still on the old ForgeAI app get one last update that shows how to move to MettleUp, and the Google Drive restore is kept until a check shows nobody needs it, never removed by a date",
+  "lane": "full",
+  "family": "C-68: old paths (the ForgeAI app, the Drive restore) are retired by date or by rename, with no move-off screen and no check of who is still on them",
+  "sub_families": ["C-68"],
+  "slice": "Slice 1 of 2: retire plan + CI guard, the last ForgeAI update with the move card, Drive restore date dropped. Slice 2 (own card, only after his yes to Q4): an anonymous Drive-restore tally on the server, its privacy line, then the retire check. After his move-window date (Q3): gym QR pages stop trying the old app (small follow-up change).",
+  "touches": [
+    "screen",
+    "words",
+    "links"
+  ],
+  "iphone": {
+    "machine_tag": "check",
+    "tag": "check",
+    "why": "FIX-QUEUE rank 65 machine tag: shared TypeScript (appUpdate.ts, a Workout tab card, backup comments) plus Android-only android/app/build.gradle. iPhone sees nothing new: no ForgeAI app ever shipped on iPhone and the Drive restore is hidden there (backup.tsx:43-44).",
+    "parity": "",
+    "real_iphone": ["none: no iPhone behaviour changes; the iPhone build and the unchanged Backup and restore picture are the proof"]
+  },
+  "findings": [
+    "FN-B-time-phone-components-2-02",
+    "FN-B-time-phone-screens-1-01"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "dark": false,
+  "file_boundary": [
+    "docs/release/retire-plan.json (new)",
+    "scripts/ci/test_retire_plan.py (new) and scripts/ci/fixtures/retire_plan/** (new)",
+    ".github/workflows/ci.yml (one step)",
+    ".github/workflows/release-apk.yml (last ForgeAI APK during the move window)",
+    "scripts/ci/release_checks.py and scripts/ci/test_release_checks.py (T7)",
+    "apps/mobile/android/app/build.gradle (forgeaiLast property only)",
+    "apps/mobile/src/lib/movedApp.ts (new)",
+    "apps/mobile/src/components/MovedToMettleUpCard.tsx (new)",
+    "apps/mobile/src/lib/appUpdate.ts (off in the last ForgeAI build)",
+    "apps/mobile/src/app/(tabs)/workout.tsx (one notice-slot line)",
+    "apps/mobile/src/cloud/googleHere.ts and the account sign-in gate (hidden in the last ForgeAI build)",
+    "apps/mobile/src/components/settings/BackupCard.tsx, apps/mobile/src/app/settings/backup.tsx, apps/mobile/src/app/settings/drive-restore.tsx, apps/mobile/src/lib/backupMoved.ts (retire-note comment lines only)",
+    "apps/mobile/test/** (T1-T6, new)",
+    "apps/mobile/qa/forgeai-move.yaml (new) and the state script's forgeai-old state",
+    "after his Q3 date only: apps/dashboard/public/join.html, apps/dashboard/public/checkin.html, apps/dashboard/public/.well-known/assetlinks.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Both C-68 findings read (findings.jsonl FN-B-time-phone-components-2-02, FN-B-time-phone-screens-1-01; FAMILIES.json C-68). git grep on origin/main 752ef5813 over apps/, supabase/, packages/, branding/, .github/ for retire markers ('remove ~', 'remove after/by', retire, sunset, deprecat, TODO(...) remove/drop/delete), month + 2027, hard-coded date literals, com.forgeai.app, forgeai- file names, 'older app' in migrations, app_version/package_name/install_source on the server, 'Google Drive' in member words, websites and the Play listing draft; GitHub public release list read 2 Dec 2026 (newest phone forgeai-*.apk = v0.55.2, 25 Oct; v0.80.0 carries only mettleup-* files; 222 ForgeAI phone APK downloads overall, 15 for 0.55.0-0.55.2; the server records no app name or version). 11-row sibling table in docs/designs/R-810.md section 2 with file:line and what a member still on each path sees on and after the date: S1 old app no update (appUpdate.ts:40-57, build.gradle:92-98, app.json:8, release-apk.yml:15-20); S2-S4 Drive restore card, page, link and backups-moved card all 'remove ~Feb 2027' (BackupCard.tsx:192, backup.tsx:9, drive-restore.tsx:3, backupMoved.ts:10) - nothing runs on the date, removal happens at the release after someone deletes it; S5-S6 join.html:217-230, checkin.html:133-138 and assetlinks.json:16 still open the old app; S7 server changes cut old-app features one by one (0074, 0091, 0102); S8 old watch app orphaned, MettleUp offers its own (already safe); S9 website + Play listing Drive promises owned by R-631 (R-631-words.md 441-512); S10 privacy Drive line follows S2; S11 iPhone: no sibling. No code anywhere switches a feature off by date. No other card covers the ForgeAI move or the Drive retire rule (grep docs/changes, docs/designs). Guard: scripts/ci/test_retire_plan.py + docs/release/retire-plan.json."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-810.md written 2 Dec 2026 from DESIGN_TEMPLATE.md: section 0 moment and mock picture, family table, Sees / Must NOT see (old app and MettleUp), M-questions, lens sweep, promises, copies of data, pre-mortem (Firebase file refuses the old app id, signing key, newest-release-only lookup, daily card annoyance, no count = no removal), runs owed, tests T1-T8 + Maestro forgeai-move.yaml, iPhone section, 6 owner questions with My view, plan and file boundary.",
+      "checks": {
+        "moment": "Member opening the app at the gym or at home, before or between sets, 60-90 s, sweaty hands, one glance; the move card is read once, calmly, never mid-workout, so it has 'Later' and never blocks. The Drive restore is used once, sitting down, on a new phone.",
+        "picture": "docs/designs/R-810.md section 0 (mock of the old ForgeAI Workout tab with the new card, and the unchanged MettleUp Backup and restore page); real before/after pictures come from the state script at G5",
+        "leader": "n/a: does not touch workout_flow"
+      }
+    },
+    "G2_goldfish": {"done": false, "evidence": ""},
+    "G3_tests_first": {"done": false, "evidence": ""},
+    "G4_build": {"done": false, "evidence": ""},
+    "G5_review": {"done": false, "evidence": ""},
+    "G6_proven": {"done": false, "evidence": ""},
+    "G7_delivered": {"done": false, "evidence": ""}
+  },
+  "gate_log": [
+    {"time": "2026-12-02", "gate": "G0", "A": 6, "B": 2, "C": 1, "note": "A: S1-S6 in (old app move, Drive date, QR and app-link fallbacks); B: S8 watch help line, S10 privacy line as a plan step; C: S9 store and website Drive promises (R-631). S7 answered by the move card; S11 no iPhone sibling."},
+    {"time": "2026-12-02", "gate": "G1", "A": 0, "B": 0, "C": 0}
+  ],
+  "escapes": [],
+  "waiting_for": "Full lane (release process, a GitHub release file, links, more than one surface): stopped before code. Owner answers: Q1 one last ForgeAI update with a 'ForgeAI is now MettleUp' card (my view: yes); Q2 'Later' once a day, never a lock-out (my view: Later); Q3 move window, then gym QR codes stop trying the old app (my view: 90 days from that release); Q4 drop the Feb 2027 date for the Drive restore and add an anonymous usage tally as its own card (my view: yes and yes); Q5 the card's words and Hindi line (my view: approve as drafted, checked at G5); Q6 ship the ForgeAI file on the next normal release only after his 'release' (my view: yes). Then G2 goldfish (critic + promises), then G3 tests first."
+}
