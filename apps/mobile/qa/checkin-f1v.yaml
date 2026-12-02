@@ -1,0 +1,50 @@
+# Part INV, step F1v (R-782 review fix): the member just joined QA Check-in Gym (F1). The verify pop-up's
+# "Verify with WhatsApp" opens Find my gym (from=verify); the QA stand-in answers "found" with this same gym, so
+# "Join QA Check-in Gym" lands on the Join screen of a gym the member is ALREADY in. That screen must NOT offer
+# "Check in now" (the member may be at home): only "Open your gym". The gate QR (F2c) still offers it.
+appId: com.mettleup.app
+---
+- extendedWaitUntil:
+    visible:
+      id: find-gym-phone
+    timeout: 30000
+- tapOn:
+    id: find-gym-phone
+- eraseText: 20
+- inputText: "9876500002"
+- tapOn:
+    id: find-gym-name
+- eraseText: 40
+- inputText: "Qa"
+- hideKeyboard
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Verify with WhatsApp$'
+- tapOn: '^Verify with WhatsApp$'
+- extendedWaitUntil:
+    visible: '^Join QA Check-in Gym$'
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Test build: no WhatsApp message\. This answer is made up\.'
+- takeScreenshot: inv-f1v-found
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Join QA Check-in Gym$'
+- tapOn: '^Join QA Check-in Gym$'
+- extendedWaitUntil:
+    visible: 'You''re already in QA Check-in Gym\.'
+    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Open your gym$'
+- assertNotVisible: '^Check in now$'
+- takeScreenshot: inv-f1v-already-in-no-check-in
+- tapOn: '^Open your gym$'
+- extendedWaitUntil:
+    visible: '^QA Check-in Gym$'
+    timeout: 20000

@@ -1239,9 +1239,13 @@ print(json.dumps({'p_key': key, 'p_base': 0, 'p_records': [{'k': 'member', 'id':
     printf '%s' "$ci_session" | python3 "$QA_DIR/qa_gyms.py" register INVF "$ci_code" "QA Check-in Gym" session 2>&1 | sed 's/^/[qa gyms] /' | tee -a "$OUT/timeline.txt"
     # R-781: f2b = a forwarded ?go=1 link (no tap on this phone) must not check in; f2c = the join QR's
     # "Check in now" checks in with one tap. Quoted for the phone's shell (the ? in the link).
-    for step in f1 f2 f2b f2c f3; do
+    # R-782 review: f1v = Find my gym (from the verify pop-up) answers with this gym; the Join screen must not
+    # offer "Check in now". The QA stand-in answer is set first and cleared after.
+    for step in f1 f1v f2 f2b f2c f3; do
       case $step in
         f1|f2c) inv_open "https://forgeai.aakashpahuja.in/j/$ci_code" ;;
+        f1v) inv_open "'mettleup://qa-plan?find=found&findGym=QA%20Check-in%20Gym&findCode=$ci_code'"
+             inv_open "'mettleup://find-gym?from=verify'" ;;
         f2b) inv_open "'https://forgeai.aakashpahuja.in/c/$ci_code?go=1'" ;;
         f2|f3) inv_open "https://forgeai.aakashpahuja.in/c/$ci_code" ;;
       esac
@@ -1251,6 +1255,7 @@ print(json.dumps({'p_key': key, 'p_base': 0, 'p_records': [{'k': 'member', 'id':
       maestro test -e CI_URL="$inv_url" -e CI_APIKEY="$inv_key" -e CI_OWNER_KEY="$ci_session" \
         --format junit --output "$OUT/part-inv-$step.xml" --test-output-dir "$OUT/part-inv-$step" "$QA_DIR/checkin-$step.yaml" \
         > "$OUT/part-inv-$step.log" 2>&1 || { status=1; adb exec-out screencap -p > "$OUT/inv-$step-failed.png"; log "PART INV-$step FAILED (part-inv-$step.log, inv-$step-failed.png)"; }
+      [ "$step" = f1v ] && inv_open "'mettleup://qa-plan?find=off'"
     done
     mkdir -p "$OUT/invite"
     { find "$OUT"/part-inv-f* -name "inv-f*.png" 2>/dev/null; find "$PWD" -maxdepth 1 -name "inv-f*.png" 2>/dev/null; } \
