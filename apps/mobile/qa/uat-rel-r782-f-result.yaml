@@ -1,0 +1,39 @@
+# R-782 G6: the pop-up's result. run-device-qa.sh set the QA build's stand-in answer to "not on the gym's list"
+# (mettleup://qa-plan?find=none, said on screen as made up). "Verify with WhatsApp" opens Find my gym from the
+# pop-up; the number and name go in; the answer is the pop-up's own words with "Try again".
+# The other two results (name does not match, took too long) have no QA stand-in: not testable here.
+appId: com.mettleup.app
+---
+- tapOn: '^Verify with WhatsApp$'
+# in-view: the number box is the first thing on Find my gym as it opens
+- extendedWaitUntil:
+    visible:
+      id: find-gym-phone
+    timeout: 30000
+- tapOn:
+    id: find-gym-phone
+- eraseText: 20
+- inputText: "9876500002"
+- tapOn:
+    id: find-gym-name
+- eraseText: 40
+- inputText: "Qa"
+- hideKeyboard
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Verify with WhatsApp$'
+- tapOn: '^Verify with WhatsApp$'
+# in-view: the answer card replaces the form at the top
+- extendedWaitUntil:
+    visible: '^We did not find your gym$'
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Your gym does not have this number yet\. Ask the front desk to add it, then tap Try again\.'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Try again$'
+- takeScreenshot: rel-r782-f1-not-on-list

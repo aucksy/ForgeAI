@@ -1,0 +1,35 @@
+# R-782 G6 (picture tour-20d, run 46892192339): on "Connect your gym", the keyboard covered "Find this gym" while a
+# code was typed. Here the code box opens, a short code is typed and "Find this gym" is tapped WITH THE KEYBOARD STILL
+# UP (no hideKeyboard): the tap must land on the button (the error line shows), not on the keyboard.
+# run-device-qa.sh opened mettleup://connect-gym first.
+appId: com.mettleup.app
+---
+# in-view: the title of a page just opened
+- extendedWaitUntil:
+    visible: '^Connect your gym$'
+    timeout: 30000
+- takeScreenshot: rel-r782-a1-connect-top
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Type a gym code$'
+- tapOn: '^Type a gym code$'
+- waitForAnimationToEnd:
+    timeout: 3000
+- inputText: 'AB1'
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: rel-r782-a2-keyboard-up
+# in-view: THE TEST: with the keyboard up the button must be on screen without any scroll
+- assertVisible: '^Find this gym$'
+- tapOn: '^Find this gym$'
+# in-view: the error line sits right under the box, above the keyboard
+- extendedWaitUntil:
+    visible: 'A gym code has 6 letters or numbers\. Ask the front desk for it\.'
+    timeout: 10000
+- takeScreenshot: rel-r782-a3-code-bad-keyboard-up
+- hideKeyboard
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Continue without gym membership$'

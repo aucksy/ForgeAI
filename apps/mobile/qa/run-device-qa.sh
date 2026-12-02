@@ -207,7 +207,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p7 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u638 u461 u702 u721 u727 u729 u731 u750 u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 utour feel"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u638 u461 u702 u721 u727 u729 u731 u750 u781 u782 u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 utour feel"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -3684,6 +3684,155 @@ part_u750() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# R-781 / R-782 G6 (2 Dec 2026): the life events and the items the first G6 runs left open, on both cards' screens.
+# Shared life-event steps (as part_u750): r78_turn turns the phone sideways and back (a picture each way); r78_home
+# goes Home 10 s and opens the app again from the launcher; r78_sleep turns the screen off 20 s and on again.
+r78_turn() {  # $1 = picture prefix
+  adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
+  adb shell wm set-fix-to-user-rotation enabled >/dev/null 2>&1 || true
+  adb shell settings put system user_rotation 1; sleep 5; feel_shot "$1-sideways"
+  adb shell settings put system user_rotation 0; adb shell wm set-fix-to-user-rotation default >/dev/null 2>&1 || true
+  sleep 5; feel_shot "$1-upright"
+  adb shell settings put system accelerometer_rotation 1 >/dev/null 2>&1 || true
+}
+r78_home() {
+  adb shell input keyevent KEYCODE_HOME; sleep 10
+  adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 5
+}
+r78_sleep() {
+  adb shell input keyevent KEYCODE_SLEEP; sleep 20
+  gate_wake; sleep 3
+}
+r78_offline() {  # $1 = picture name: offline and left open 10 minutes, then a picture, then online again
+  adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 || adb shell settings put global airplane_mode_on 1
+  sleep 600; gate_wake; sleep 3; feel_shot "$1"
+}
+r78_online() {
+  adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 || adb shell settings put global airplane_mode_on 0
+  sleep 5
+}
+r78_kill() {  # killed in the background the way Android does it, then opened again from the launcher
+  adb shell input keyevent KEYCODE_HOME; sleep 3; adb shell am kill "$PKG"; sleep 3
+  log "UAT R78x: app process after the kill: '$(adb shell pidof "$PKG" | tr -d '\r')' (empty = stopped)"
+  adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 10
+}
+r78_rpc() { curl -s -X POST "$inv_url/rest/v1/rpc/$1" -H "apikey: $inv_key" -H "Content-Type: application/json" -d "$2"; }
+# R-781 (one gate QR): a fresh ONLINE gym with one roster member (+91 98765 00002), as part INV-f. The member joins it
+# (checkin-f1.yaml), opens the gate's Join link again: the "already in" card must not check in by itself, through the
+# feedback sheet, a turn, Home and back and the screen off. Then "Check in now" is the FIRST check-in of the day (the
+# number question, the desk's yes) and the back arrow leaves the page; the link again: "already checked in", no number
+# box. The answer stays through a turn, the screen off, 10 minutes offline; killed and reopened, the app opens
+# normally. Runs alone with only=u781. Pictures rel-r781-*.png and feel/r781-*.png in qa-out/uat-release/.
+part_u781() {
+  local rc=0 g sess code gid body pushed
+  gate_flow u781_seed gate-demo.yaml || { status=1; return 1; }
+  mkdir -p "$OUT/uat-release" "$OUT/feel"
+  g=$(r78_rpc gym_create_online '{"p_gym_name":"QA Check-in Gym","p_name":"QA Owner","p_phone":"9876500001"}')
+  sess=$(printf '%s' "$g" | python3 -c "import json,sys;print(json.load(sys.stdin).get('sessionKey',''))" 2>/dev/null)
+  code=$(printf '%s' "$g" | python3 -c "import json,sys;print(json.load(sys.stdin).get('joinCode',''))" 2>/dev/null)
+  gid=$(printf '%s' "$g" | python3 -c "import json,sys;print(json.load(sys.stdin).get('gymId',''))" 2>/dev/null)
+  if [ -z "$code" ] || [ -z "$sess" ]; then
+    status=1
+    log "PART U781 FAILED: could not make the online test gym ($(printf '%s' "$g" | head -c 120))"
+    return 1
+  fi
+  [ -n "${GITHUB_ACTIONS:-}" ] && echo "::add-mask::$sess"
+  printf '%s' "$sess" | python3 "$QA_DIR/qa_gyms.py" register U781 "$code" "QA Check-in Gym" session 2>&1 | sed 's/^/[qa gyms] /' | tee -a "$OUT/timeline.txt"
+  body=$(python3 -c "
+import json, sys, uuid
+key, gym = sys.argv[1], sys.argv[2]
+m = {'id': 'qa-roster-1', 'gymId': gym, 'fullName': 'QA Roster Member', 'phone': '+919876500002', 'email': None,
+     'gender': None, 'dateOfBirth': None, 'address': None, 'emergencyName': None, 'emergencyPhone': None,
+     'joinedOn': '2026-10-01', 'photoUri': None, 'notes': None, 'batch': None, 'archived': False,
+     'appUserId': None, 'createdAt': 1, 'updatedAt': 1}
+print(json.dumps({'p_key': key, 'p_base': 0, 'p_records': [{'k': 'member', 'id': m['id'], 'd': m}], 'p_push_id': str(uuid.uuid4())}))
+" "$sess" "$gid" 2>/dev/null)
+  pushed=$(r78_rpc crm_push "$body")
+  log "UAT R781: online gym $code (roster push answered: $(printf '%s' "$pushed" | head -c 60))"
+  inv_open "https://forgeai.aakashpahuja.in/j/$code"
+  uat_flow uatr781j checkin-f1.yaml || { status=1; return 1; }
+  # The card, the feedback sheet, then the card after each life event: still there, nothing checked in.
+  inv_open "https://forgeai.aakashpahuja.in/j/$code"
+  uat_flow uatr781a uat-rel-r781-a-card.yaml -e SHOT=rel-r781-a1-card -e FEEDBACK=yes || rc=1
+  r78_turn r781-card
+  uat_flow uatr781b1 uat-rel-r781-a-card.yaml -e SHOT=rel-r781-b1-card-after-turn -e FEEDBACK=no || rc=1
+  r78_home
+  uat_flow uatr781b2 uat-rel-r781-a-card.yaml -e SHOT=rel-r781-b2-card-after-home -e FEEDBACK=no || rc=1
+  r78_sleep
+  uat_flow uatr781b3 uat-rel-r781-a-card.yaml -e SHOT=rel-r781-b3-card-after-screen-off -e FEEDBACK=no || rc=1
+  # The first check-in of the day through "Check in now", then the back arrow.
+  uat_flow uatr781c uat-rel-r781-c-first.yaml -e CI_URL="$inv_url" -e CI_APIKEY="$inv_key" -e CI_OWNER_KEY="$sess" || rc=1
+  # The link again: no second check-in.
+  inv_open "https://forgeai.aakashpahuja.in/j/$code"
+  uat_flow uatr781d uat-rel-r781-d-again.yaml || rc=1
+  r78_turn r781-result
+  uat_flow uatr781e1 uat-rel-r781-e-result.yaml -e SHOT=rel-r781-e1-result-after-turn || rc=1
+  r78_sleep
+  uat_flow uatr781e2 uat-rel-r781-e-result.yaml -e SHOT=rel-r781-e2-result-after-screen-off || rc=1
+  # Offline on purpose: the app's "our server address ... failed" line is expected in these parts' own logs only.
+  for f in UATR781E3 UATR781F; do printf '%s\t%s\n' "$f" 'our server address .* failed|Chain validation failed|SSLHandshakeException' >> "$OUT/expected-errors.txt"; done
+  r78_offline r781-result-offline-10min
+  uat_flow uatr781e3 uat-rel-r781-e-result.yaml -e SHOT=rel-r781-e3-result-offline-10min || rc=1
+  r78_online
+  r78_kill
+  uat_flow uatr781f uat-rel-r781-f-reopened.yaml || rc=1
+  for f in card-sideways card-upright result-sideways result-upright result-offline-10min; do cp "$OUT/feel/r781-$f.png" "$OUT/uat-release/rel-r781-l-$f.png" 2>/dev/null || true; done
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r781-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r781-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  log "UAT R781: $(find "$OUT/uat-release" -name 'rel-r781-*.png' | wc -l | tr -d ' ') pictures"
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
+# R-782 (gate QR to unlocked app): "Connect your gym" (opened by its link) with a code typed and the keyboard UP:
+# "Find this gym" must take the tap (picture tour-20d: the keyboard covered it). Then the screen through a turn,
+# Home and back, the screen off, 10 minutes offline, killed and reopened (a restart never shows it again). Then the
+# run's shop gym is joined from its invite link: the verify pop-up stays through Home and back, the screen off and a
+# turn; its "Verify with WhatsApp" with the QA stand-in "not on the list" answer shows the pop-up's own words; killed
+# and reopened, the app opens normally with no pop-up. Runs alone with only=u782. Pictures rel-r782-*.png.
+part_u782() {
+  local rc=0 f
+  gate_flow u782_seed gate-demo.yaml || { status=1; return 1; }
+  mkdir -p "$OUT/uat-release" "$OUT/feel"
+  inv_open "mettleup://connect-gym"
+  uat_flow uatr782a uat-rel-r782-a-code.yaml || rc=1
+  r78_turn r782-connect
+  uat_flow uatr782b1 uat-rel-r782-b-still.yaml -e SHOT=rel-r782-b1-after-turn || rc=1
+  r78_home
+  uat_flow uatr782b2 uat-rel-r782-b-still.yaml -e SHOT=rel-r782-b2-after-home || rc=1
+  r78_sleep
+  uat_flow uatr782b3 uat-rel-r782-b-still.yaml -e SHOT=rel-r782-b3-after-screen-off || rc=1
+  for f in UATR782B4 UATR782C1; do printf '%s\t%s\n' "$f" 'our server address .* failed|Chain validation failed|SSLHandshakeException' >> "$OUT/expected-errors.txt"; done
+  r78_offline r782-connect-offline-10min
+  uat_flow uatr782b4 uat-rel-r782-b-still.yaml -e SHOT=rel-r782-b4-offline-10min || rc=1
+  r78_online
+  r78_kill
+  uat_flow uatr782c1 uat-rel-r782-c-reopened.yaml -e SHOT=rel-r782-c1-reopened-after-kill || rc=1
+  # The verify pop-up after a join.
+  if qa_gym shop; then
+    inv_open "'mettleup://qa-plan?find=none'"
+    inv_open "https://forgeai.aakashpahuja.in/j/$TCODE"
+    if uat_flow uatr782d uat-rel-r782-d-join.yaml; then
+      r78_home
+      uat_flow uatr782e1 uat-rel-r782-e-popup.yaml -e SHOT=rel-r782-e1-popup-after-home || rc=1
+      r78_sleep
+      uat_flow uatr782e2 uat-rel-r782-e-popup.yaml -e SHOT=rel-r782-e2-popup-after-screen-off || rc=1
+      r78_turn r782-popup
+      uat_flow uatr782e3 uat-rel-r782-e-popup.yaml -e SHOT=rel-r782-e3-popup-after-turn || rc=1
+      uat_flow uatr782f uat-rel-r782-f-result.yaml || rc=1
+    else
+      rc=1
+    fi
+    inv_open "'mettleup://qa-plan?find=off'"
+    r78_kill
+    uat_flow uatr782g uat-rel-r782-c-reopened.yaml -e SHOT=rel-r782-g1-reopened-no-popup || rc=1
+  else
+    rc=1
+  fi
+  for f in connect-sideways connect-upright connect-offline-10min popup-sideways popup-upright; do cp "$OUT/feel/r782-$f.png" "$OUT/uat-release/rel-r782-l-$f.png" 2>/dev/null || true; done
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r782-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r782-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  log "UAT R782: $(find "$OUT/uat-release" -name 'rel-r782-*.png' | wc -l | tr -d ' ') pictures"
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # R-775 (D-66, tracker T125, 1 Dec 2026): a plank countdown rings "Time's up" at zero with MettleUp in the background,
 # and the set is saved with its full time on return. Flow a starts a 20 s countdown and goes Home; here the phone
 # waits past zero, Android's own notification list must hold "Time's up" (only the system alert can ring with the app
@@ -4148,6 +4297,8 @@ qa_runs u727 && ! qa_runs uat && { log "gate part U727 begins"; part_u727; }
 qa_runs u729 && ! qa_runs uat && { log "gate part U729 begins"; part_u729; }
 qa_runs u731 && ! qa_runs uat && { log "gate part U731 begins"; part_u731; }
 qa_runs u750 && ! qa_runs uat && { log "gate part U750 begins"; part_u750; }
+qa_runs u781 && ! qa_runs uat && { log "gate part U781 begins"; part_u781; }
+qa_runs u782 && ! qa_runs uat && { log "gate part U782 begins"; part_u782; }
 qa_runs u775 && ! qa_runs uat && { log "gate part U775 begins"; part_u775; }
 qa_runs u763 && ! qa_runs uat && { log "gate part U763 begins"; part_u763; }
 qa_runs u482 && ! qa_runs uat && { log "gate part U482 begins"; part_u482; }

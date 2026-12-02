@@ -1,0 +1,21 @@
+# R-782 G6 life events on "Connect your gym": after the phone turned, slept, went Home and back or stayed offline,
+# the screen is still there with its buttons (nothing on it needs the internet). SHOT names the picture.
+appId: com.mettleup.app
+---
+- extendedWaitUntil:
+    visible: '^Connect your gym$'
+    timeout: 20000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Connect your gym$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Scan the QR code at your gym$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Continue without gym membership$'
+- takeScreenshot: ${SHOT}

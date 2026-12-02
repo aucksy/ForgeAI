@@ -8,15 +8,15 @@
  * which asks first. iPhone never opens this screen (everything is open there; Apple 3.1.1).
  */
 import { Redirect, useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Platform, Pressable, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { useRef, useState } from 'react';
+import { Platform, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Rect } from 'react-native-svg';
 
 import { BubbleRoom } from '@/components/BubbleRoom';
 import { Card, GhostButton, PrimaryButton, Screen } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
-import { CONNECT_GYM, connectGymLine, gymCodeFromTyped } from '@/onboarding/connectGym';
+import { CONNECT_GYM, codeBoxScrollToEnd, connectGymLine, gymCodeFromTyped } from '@/onboarding/connectGym';
 import { useMemberAccess } from '@/plan/memberPlanStore';
 import { color, radius, space, type } from '@/theme/tokens';
 
@@ -55,6 +55,16 @@ export default function ConnectGymScreen() {
   const [bad, setBad] = useState(false);
   // The buttons' measured height (first guess until the first layout), so the top part leaves exactly that room.
   const [low, setLow] = useState(220);
+  // R-782 G6 (picture tour-20d): the page's own scroll view, so the code box and "Find this gym" can be lifted above the keyboard.
+  const page = useRef<ScrollView>(null);
+  const seen = useRef(0);
+  const onPageLayout = (h: number) => {
+    const prev = seen.current;
+    seen.current = h;
+    if (codeBoxScrollToEnd({ typing, prevHeight: prev, nextHeight: h })) {
+      setTimeout(() => page.current?.scrollToEnd({ animated: true }), 60);
+    }
+  };
 
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
   const go = () => {
@@ -74,104 +84,112 @@ export default function ConnectGymScreen() {
   const link = { fontFamily: type.bodySemi, fontSize: type.size.body, color: color.accent, textAlign: 'center' } as const;
 
   return (
-    <Screen>
-      <View style={{ minHeight: fill, gap: space.xl, paddingTop: space.xxl, paddingBottom: space.xl }} testID="connect-gym-screen">
-        {/* R-782 G5 (picture tour-20b): flexGrow under a minHeight parent did not push the buttons down on Android,
-            so the top part gets its own height: the phone minus the buttons' own measured height (design match, tour-20b
-            run 46864177094: a fixed 300 left about 150 dp empty under the buttons; the board has them at the bottom). */}
-        <View
-          style={{
-            minHeight: Math.max(260, fill - low - space.xxl - space.xl * 3),
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: space.lg,
-          }}
-        >
-          <QrMark />
-          <Text
-            accessibilityRole="header"
-            style={{ fontFamily: type.display, fontSize: type.size.h1, lineHeight: 34, color: color.ink, textAlign: 'center' }}
-          >
-            {CONNECT_GYM.title}
-          </Text>
-          <Text
+    <Screen scroll={false} noPad>
+      <ScrollView
+        ref={page}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        onLayout={(e) => onPageLayout(e.nativeEvent.layout.height)}
+        contentContainerStyle={{ paddingHorizontal: space.screenX, paddingBottom: space.xxl }}
+      >
+        <View style={{ minHeight: fill, gap: space.xl, paddingTop: space.xxl, paddingBottom: space.xl }} testID="connect-gym-screen">
+          {/* R-782 G5 (picture tour-20b): flexGrow under a minHeight parent did not push the buttons down on Android,
+              so the top part gets its own height: the phone minus the buttons' own measured height (design match, tour-20b
+              run 46864177094: a fixed 300 left about 150 dp empty under the buttons; the board has them at the bottom). */}
+          <View
             style={{
-              fontFamily: type.body,
-              fontSize: 16,
-              lineHeight: 24,
-              color: color.inkSecondary,
-              textAlign: 'center',
-              maxWidth: 300,
+              minHeight: Math.max(260, fill - low - space.xxl - space.xl * 3),
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: space.lg,
             }}
           >
-            {connectGymLine({ inFreeMonth: access.why === 'trial' })}
-          </Text>
-        </View>
+            <QrMark />
+            <Text
+              accessibilityRole="header"
+              style={{ fontFamily: type.display, fontSize: type.size.h1, lineHeight: 34, color: color.ink, textAlign: 'center' }}
+            >
+              {CONNECT_GYM.title}
+            </Text>
+            <Text
+              style={{
+                fontFamily: type.body,
+                fontSize: 16,
+                lineHeight: 24,
+                color: color.inkSecondary,
+                textAlign: 'center',
+                maxWidth: 300,
+              }}
+            >
+              {connectGymLine({ inFreeMonth: access.why === 'trial' })}
+            </Text>
+          </View>
 
-        <View style={{ gap: space.md }} onLayout={(e) => setLow(Math.ceil(e.nativeEvent.layout.height))}>
-          <PrimaryButton label={CONNECT_GYM.scan} icon="camera" onPress={() => router.push('/scan')} />
-          <Text
-            style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 18, color: color.inkMuted, textAlign: 'center' }}
-          >
-            {CONNECT_GYM.hint}
-          </Text>
+          <View style={{ gap: space.md }} onLayout={(e) => setLow(Math.ceil(e.nativeEvent.layout.height))}>
+            <PrimaryButton label={CONNECT_GYM.scan} icon="camera" onPress={() => router.push('/scan')} />
+            <Text
+              style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 18, color: color.inkMuted, textAlign: 'center' }}
+            >
+              {CONNECT_GYM.hint}
+            </Text>
 
-          {typing ? (
-            <Card>
-              <View style={{ gap: space.sm }}>
-                <TextInput
-                  value={code}
-                  onChangeText={(t) => {
-                    setCode(t);
-                    setBad(false);
-                  }}
-                  autoCapitalize="characters"
-                  autoCorrect={false}
-                  autoFocus
-                  maxLength={8}
-                  placeholder={CONNECT_GYM.codeLabel}
-                  placeholderTextColor={color.inkFaint}
-                  accessibilityLabel={CONNECT_GYM.codeLabel}
-                  onSubmitEditing={go}
-                  style={{
-                    backgroundColor: color.surfaceSunken,
-                    borderWidth: 1,
-                    borderColor: color.border,
-                    borderRadius: radius.md,
-                    paddingHorizontal: space.md,
-                    paddingVertical: space.sm,
-                    minHeight: 48,
-                    color: color.ink,
-                    fontFamily: type.bodyMedium,
-                  }}
-                />
-                <InlineError message={bad ? CONNECT_GYM.codeBad : null} />
-                <GhostButton label={CONNECT_GYM.codeGo} onPress={go} />
-              </View>
-            </Card>
-          ) : (
+            {typing ? (
+              <Card>
+                <View style={{ gap: space.sm }}>
+                  <TextInput
+                    value={code}
+                    onChangeText={(t) => {
+                      setCode(t);
+                      setBad(false);
+                    }}
+                    autoCapitalize="characters"
+                    autoCorrect={false}
+                    autoFocus
+                    maxLength={8}
+                    placeholder={CONNECT_GYM.codeLabel}
+                    placeholderTextColor={color.inkFaint}
+                    accessibilityLabel={CONNECT_GYM.codeLabel}
+                    onSubmitEditing={go}
+                    style={{
+                      backgroundColor: color.surfaceSunken,
+                      borderWidth: 1,
+                      borderColor: color.border,
+                      borderRadius: radius.md,
+                      paddingHorizontal: space.md,
+                      paddingVertical: space.sm,
+                      minHeight: 48,
+                      color: color.ink,
+                      fontFamily: type.bodyMedium,
+                    }}
+                  />
+                  <InlineError message={bad ? CONNECT_GYM.codeBad : null} />
+                  <GhostButton label={CONNECT_GYM.codeGo} onPress={go} />
+                </View>
+              </Card>
+            ) : (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setTyping(true)}
+                hitSlop={8}
+                style={{ minHeight: 48, justifyContent: 'center' }}
+              >
+                <Text style={link}>{CONNECT_GYM.typeCode}</Text>
+              </Pressable>
+            )}
+
+            <View style={{ height: 1, backgroundColor: color.border }} />
             <Pressable
               accessibilityRole="button"
-              onPress={() => setTyping(true)}
+              onPress={leave}
               hitSlop={8}
               style={{ minHeight: 48, justifyContent: 'center' }}
             >
-              <Text style={link}>{CONNECT_GYM.typeCode}</Text>
+              <Text style={{ ...link, color: color.inkMuted }}>{CONNECT_GYM.skip}</Text>
             </Pressable>
-          )}
-
-          <View style={{ height: 1, backgroundColor: color.border }} />
-          <Pressable
-            accessibilityRole="button"
-            onPress={leave}
-            hitSlop={8}
-            style={{ minHeight: 48, justifyContent: 'center' }}
-          >
-            <Text style={{ ...link, color: color.inkMuted }}>{CONNECT_GYM.skip}</Text>
-          </Pressable>
+          </View>
+          <BubbleRoom />
         </View>
-        <BubbleRoom />
-      </View>
+      </ScrollView>
     </Screen>
   );
 }

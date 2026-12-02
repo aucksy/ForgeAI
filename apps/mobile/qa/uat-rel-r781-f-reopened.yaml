@@ -1,0 +1,11 @@
+# R-781 G6 life event: the app was killed in the background and opened again from the launcher. It opens normally
+# (the Workout tab), with no check-in page left half way and nothing checked in by itself.
+appId: com.mettleup.app
+---
+# in-view: the top of the first page after a cold start
+- extendedWaitUntil:
+    visible: 'Up next: .*|Done: .*|Workout in progress|Start empty workout|^QA Check-in Gym$'
+    timeout: 30000
+- assertNotVisible: 'Your mobile number'
+- assertNotVisible: '^Gym check-in$'
+- takeScreenshot: rel-r781-f1-reopened-after-kill

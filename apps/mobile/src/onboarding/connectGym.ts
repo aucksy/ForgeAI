@@ -59,3 +59,13 @@ export function takeWelcomeDone(): boolean {
   welcomed = false;
   return w;
 }
+
+/**
+ * R-782 G6 (picture tour-20d, run 46892192339): while a gym code is typed, the keyboard covered "Find this gym"
+ * (Android only brings the box itself into view). When the page's visible height shrinks while the code box is open,
+ * the page scrolls to its end so the box, "Find this gym" and "Continue without gym membership" sit above the keyboard.
+ * PURE.
+ */
+export function codeBoxScrollToEnd(o: { typing: boolean; prevHeight: number; nextHeight: number }): boolean {
+  return o.typing && o.prevHeight > 0 && o.nextHeight > 0 && o.nextHeight < o.prevHeight;
+}

@@ -1,0 +1,14 @@
+# R-781 G6 life events: after the phone turned, slept and stayed offline, the check-in answer is still on screen
+# (nothing was sent again, nothing went blank). SHOT names the picture.
+appId: com.mettleup.app
+---
+- extendedWaitUntil:
+    visible: 'You were already checked in at QA Check-in Gym today\. Nothing more to do\.'
+    timeout: 20000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'You were already checked in at QA Check-in Gym today\. Nothing more to do\.'
+- assertNotVisible: 'Your mobile number'
+- takeScreenshot: ${SHOT}

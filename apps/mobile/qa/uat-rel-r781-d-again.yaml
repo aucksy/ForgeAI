@@ -1,0 +1,27 @@
+# R-781 G6 (one gate QR): the gate's Join link opened AGAIN the same day, after a check-in. The card does not check in
+# by itself; "Check in now" answers with the calm "already checked in" line and never asks the number again.
+# The result stays open for the life events that follow (run-device-qa.sh part_u781).
+appId: com.mettleup.app
+---
+- extendedWaitUntil:
+    visible: 'You''re already in QA Check-in Gym\.'
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Check in now$'
+- assertNotVisible: 'You''re checked in at .*'
+- takeScreenshot: rel-r781-d1-card-again
+- tapOn: '^Check in now$'
+- extendedWaitUntil:
+    visible: 'You were already checked in at QA Check-in Gym today\. Nothing more to do\.'
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'You were already checked in at QA Check-in Gym today\. Nothing more to do\.'
+- assertNotVisible: 'Your mobile number'
+- assertNotVisible: 'Type the mobile number your gym has for you\..*'
+- takeScreenshot: rel-r781-d2-already-checked-in
