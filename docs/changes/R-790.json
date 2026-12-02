@@ -66,8 +66,8 @@
       "evidence": "Planning tool, no app build. python -m unittest test_fix_queue: 52 tests OK (2 Dec 2026). Rebuilt FIX-QUEUE: ranks 2, 18, 19, 20, 29 now show R-630, R-632, R-633 as Doing."
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "code review 2 Dec 2026 by a fresh helper: 2 findings, neither a behaviour bug: (1) if a card ever stores sub_families as one text instead of a list, the ids are split into letters and silently match nothing (all 5 cards today use lists); (2) a card marked done now closes every family in its sub_families even if slices or not_here left part of it, the same rule the family text already follows and the G1 answer accepts. Checked: one hunk, only reader is build_queue; all 29 sub_families ids across R-630..R-634 show their card as Doing in FIX-QUEUE.json; test_fix_queue 52 tests OK."
     },
     "G6_proven": {
       "done": true,
