@@ -1,0 +1,68 @@
+{
+  "id": "R-794",
+  "framework": 3,
+  "title": "A member who paid the gym by UPI (a fee on My membership or a shop order) taps \"I have paid\"; the gym gets an amber 'to check' notice and a line on the Dues row. Nothing is marked paid until the desk saves it.",
+  "lane": "full",
+  "family": "C-88: a plain UPI payment goes straight from the member's bank to the gym's UPI ID, so no MettleUp server sees it and the member app has no way to say 'I paid'. Siblings: fee on My membership, shop order UPI pay (both FIX); join web page already has 'I have paid' (pay_said, reused).",
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "check",
+    "tag": "check",
+    "why": "Shared React Native code (apps/mobile/src/shop/PayPanel.tsx, memberPay.ts); payments and opening a upi:// link behave differently on iPhone, so raised to check. The new button itself has no platform branch.",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [
+    "C-88"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "waiting_for": [
+    "Q1 How the gym hears: A = amber bell notice + Dues row line (needs one new Supabase function applied live, your yes) or B = Dues row line only, no live database change. My view: A.",
+    "Q2 Money not in the bank: A = desk 'Not in my bank' button that tells the member, or B = no new button now, the desk talks to the member. My view: B for now.",
+    "Q3 Approve the new member words in docs/designs/R-794.md section 3 ('I have paid'; 'You told the gym you paid on 2 Dec. They will check their bank, then save your receipt.'; the shop line). My view: approve."
+  ],
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/shop/memberPay.ts",
+    "apps/mobile/src/shop/memberPayApi.ts",
+    "apps/mobile/src/shop/PayPanel.tsx",
+    "apps/mobile/src/shop/gym.ts",
+    "apps/mobile/test/shop/r794SaidPaid.test.ts",
+    "deploy/panel/pay.js",
+    "deploy/panel/paySaid.test.mjs",
+    "deploy/hq/payFeed.js",
+    "deploy/hq/payFeed.test.mjs",
+    "supabase/migrations/<next>_member_said_alerts.sql",
+    "supabase/tests/<next>_member_said_alerts.sql",
+    "apps/dashboard/src/crm/pay/CollectOnline.tsx",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/test/crm/r794SaidPaid.test.ts",
+    "docs/legal/data-flows.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Searched git grep -i upi over apps/mobile/src, apps/dashboard/src, apps/dashboard/public, deploy/panel, deploy/hq; pay.js handlePay routes; alert kinds in supabase/migrations/0075_gym_alerts.sql and gymAlerts.ts; bellGroups.ts money tones; docs/changes/*.json for C-88/UPI (no other card owns it). Siblings: (1) My membership fee UPI pay, PayPanel MembershipPayPanel: FIX; (2) shop order UPI pay, PayPanel OrderPay + gym.ts orderPayLine: FIX; (3) join web page join-online.html: already has 'I have paid' (joinPay.js pay-said, D1 pay_said 0016): reuse; (4) payment company links: server learns itself (payFeed hq_paid_alerts): not affected; (5) deskOnly gyms: no UPI shown: not affected; (6) paying MettleUp: not this family. iPhone twin of 1 and 2: same shared code. Family guard: one pure canSayPaid() for both, and a test that fails if PayPanel shows a UPI QR/ID without it."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-794.md (Sees / Must NOT see per role, money: none moves through us, PAY_LIVE untouched and off, 3 owner questions with My view)."
+    },
+    "G2_goldfish": {"done": false, "evidence": ""},
+    "G3_tests_first": {"done": false, "evidence": ""},
+    "G4_build": {"done": false, "evidence": ""},
+    "G5_review": {"done": false, "evidence": ""},
+    "G6_proven": {"done": false, "evidence": ""},
+    "G7_delivered": {"done": false, "evidence": ""}
+  },
+  "gate_log": [
+    {"at": "2026-12-02", "gate": "G0+G1", "note": "design written; waiting for owner answers before G2"}
+  ],
+  "escapes": []
+}
