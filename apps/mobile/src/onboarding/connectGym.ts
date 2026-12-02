@@ -9,7 +9,8 @@ export const CONNECT_GYM = {
   skip: 'Continue without gym membership',
   title: 'Connect your gym',
   hint: 'The QR code is at the front desk.',
-  codeLabel: "Your gym's 6-letter code",
+  // G5 feel review (tour-20d): codes mix letters and numbers, so the box shows one, not "6-letter".
+  codeLabel: 'Gym code, like RAMS01',
   codeGo: 'Find this gym',
   codeBad: 'A gym code has 6 letters or numbers. Ask the front desk for it.',
 } as const;
