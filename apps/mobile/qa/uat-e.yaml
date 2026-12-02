@@ -170,6 +170,7 @@ appId: com.mettleup.app
     env:
       FIND: "Start training"
 - tapOn: "Start training"
+- runFlow: sub-connect-skip.yaml
 # The promise: the Hevy import is open, by itself.
 - extendedWaitUntil:
     visible: "Choose Hevy file"

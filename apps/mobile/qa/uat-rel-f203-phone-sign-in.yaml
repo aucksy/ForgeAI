@@ -305,6 +305,7 @@ appId: com.mettleup.app
     centerElement: true
     timeout: 20000
 - tapOn: "Start training"
+- runFlow: sub-connect-skip.yaml
 # The gym's own join screen (the live gym_preview of the fresh test gym), as after a code typed on "Join my gym".
 - extendedWaitUntil:
     visible: "Gym code ${CODE}"

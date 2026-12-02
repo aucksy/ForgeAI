@@ -91,6 +91,7 @@ appId: com.mettleup.app
     centerElement: true
     timeout: 20000
 - tapOn: "Start training"
+- runFlow: sub-connect-skip.yaml
 # ---------------------------------------------------------------- the Hevy import (9 workouts)
 - extendedWaitUntil:
     visible: "Choose Hevy file"

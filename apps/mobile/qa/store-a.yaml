@@ -74,6 +74,7 @@ appId: com.mettleup.app
     centerElement: true
     timeout: 20000
 - tapOn: "Start training"
+- runFlow: sub-connect-skip.yaml
 - extendedWaitUntil:
     visible: "Choose Hevy file"
     timeout: 60000

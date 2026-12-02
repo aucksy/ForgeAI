@@ -243,6 +243,21 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Start training$"
     optional: true
+# R-782: the "connect your gym membership" screen (Android, no gym yet), top and bottom.
+# in-view: the title at the top of a page just opened (optional: iPhone never shows it).
+- extendedWaitUntil:
+    visible: ".*MettleUp Plus feature.*"
+    timeout: 8000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: tour-20b-connect-gym-top
+- scrollUntilVisible:
+    element: "Continue without gym membership"
+    timeout: 10000
+    optional: true
+- takeScreenshot: tour-20c-connect-gym-bottom
+- runFlow: sub-connect-skip.yaml
 - waitForAnimationToEnd:
     timeout: 5000
 - takeScreenshot: tour-21-first-screen-after-setup

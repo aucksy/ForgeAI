@@ -102,6 +102,7 @@ appId: com.mettleup.app
     env:
       FIND: 'Start training'
 - tapOn: "Start training"
+- runFlow: sub-connect-skip.yaml
 # ---------------------------------------------------------------- the Hevy import (~500 workouts)
 # U-M2 (UAT, 17 Oct 2026): "From Hevy" promises the import opens by itself after Start training, so
 # it must: no way round through Settings any more (that fallback hid whether the promise held).
