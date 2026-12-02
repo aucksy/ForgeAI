@@ -46,6 +46,9 @@ appId: com.mettleup.app
     when:
       visible: "^Verify your gym membership$"
     commands:
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: verify-popup
       - tapOn: "^Later$"
       - extendedWaitUntil:
           notVisible: "^Verify your gym membership$"
