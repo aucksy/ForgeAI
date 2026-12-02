@@ -39,18 +39,25 @@
   "file_boundary": [
     "supabase/migrations/01NN_desk_limits_on_server.sql (new; next free number at build time)",
     "supabase/tests/01NN_desk_limits_on_server.sql (new)",
-    "supabase/tests/01NN_desk_write_matrix.sql (new; the family guard)",
+    "supabase/tests/01NN_desk_write_matrix.sql (new; the family guard: T-MATRIX functions and T-FIELDS record fields)",
     "supabase/migrations/0091_challenge_checkins.sql (only while it is still not live: the late-visit rule)",
+    "supabase/tests/0091_challenge_checkins.sql (the late-visit rule)",
     "apps/dashboard/src/crm/auth/permissions.ts (header and staffRightsWords only)",
     "apps/dashboard/src/crm/logic/staffJobs.ts (hintStaff, hintStaffBranch words only)",
+    "apps/dashboard/src/crm/lang/hinglish.ts (Hinglish copies of the Staff words)",
     "apps/dashboard/src/crm/data/cloud.ts (OWNER_ONLY re-read; split a refused record from its push)",
     "apps/dashboard/src/crm/auth/AuthProvider.tsx (re-read who this is)",
+    "apps/dashboard/src/crm/auth/signin.ts (BAD_OPTION_PRICE and 'Your access changed' words)",
     "apps/dashboard/src/crm/ui/forms/MemberFormSheet.tsx (pass tick per Q1)",
-    "apps/dashboard/src/crm/ui/screens/Challenges.tsx (added-later line)",
-    "apps/dashboard/src/crm/logic/gymAlerts.ts and its bell words (two new line types)",
+    "apps/dashboard/src/crm/ui/screens/Challenges.tsx (added-later line, Count them)",
+    "apps/dashboard/src/crm/shop/OffersSection.tsx (added-later in offer progress, Q5)",
+    "apps/dashboard/src/crm/shop/logic.ts (BAD_OPTION_PRICE words in its error mapping)",
+    "apps/dashboard/src/crm/logic/passMembers.ts (late visits per Q5)",
+    "apps/dashboard/src/crm/logic/gymAlerts.ts (two new kinds in GYM_ALERT_KINDS)",
     "apps/dashboard/src/crm/demo/demoServer.ts (same rules)",
-    "apps/dashboard/src/crm/**/*.test.ts (T9-T12)",
-    "the panel's ADMIN_NEWS file (one entry)",
+    "apps/dashboard/test/crm/*.test.ts (T9-T12, T15)",
+    "apps/dashboard/src/crm/logic/whatsNew.ts (one ADMIN_NEWS entry)",
+    "docs/legal/privacy.body.html, docs/legal/privacy-hi.body.html (one alerts line, Q6)",
     "docs/designs/R-828.md",
     "docs/changes/R-828.json"
   ],
@@ -70,7 +77,7 @@
     },
     "G2_goldfish": {
       "done": false,
-      "evidence": ""
+      "evidence": "G2 run 2 Dec 2026 (three fresh reviewers; findings saved at C:/Users/AAKASH~1/AppData/Local/Temp/claude/19050ed31f641eaa/939ae594-17ee-4dc6-9ba6-f9f5273f9acf/scratchpad/g2_R-828_newcomer.md (15), C:/Users/AAKASH~1/AppData/Local/Temp/claude/19050ed31f641eaa/939ae594-17ee-4dc6-9ba6-f9f5273f9acf/scratchpad/g2_R-828_critic.md (16), C:/Users/AAKASH~1/AppData/Local/Temp/claude/19050ed31f641eaa/939ae594-17ee-4dc6-9ba6-f9f5273f9acf/scratchpad/g2_R-828_promises.md (12)); each checked against the code in _wt_r731 before acting. Changes to docs/designs/R-828.md: refusal words corrected to the real ones (signin.ts:516 'Only an owner can do this.'; offline held line cloud.ts:486, kept on device, removed after 30 days); door check rewritten: server copy of allowedOn, dates only lowered per order, never a raise, so fingerprint-only 'active, no dates' paid members and the batch/sweep mark survive (entryMachine.ts:411, 0059:177-199); refused record named by the server, panel re-sends the rest keeping membership+receipt together (0024:64-66, 0041:65-67), T10b; server stamps addedBy/late/passBy kept on later saves, desk may not move an existing visit, branch-visitor check-ins stamped (0024:131-137, 0031:503-509); new siblings S10 workout-offer free days (0025:612-631) and S11 trusted visit passCompany (passMembers.ts:58-63); bell lines: first name only, no amount, owner-only, kind check widened like 0121, tag per member per day, line removed with member, line existence tested (0075:34-48, 78-79; gymAlerts.ts:102); bell has no Undo button, line opens the member; option price: blank allowed, paise 100-10,000,000, new BAD_OPTION_PRICE code and words (shop/logic.ts:79, 647; signin.ts:555), T8 fixed, T15; desk take-back allowed today and yesterday, unsaved visit take-back always taken; T9 only on a real role change; T-FIELDS added beside T-MATRIX (BAD_KEY accepted); rollback wording fixed (alert kind widening); Staff words name expenses, Hinglish copies (hinglish.ts:1494-1497) added; privacy notice line; glossary of jargon; title aligned with the card; S2 severity vs sibling S2 disambiguated; file boundary (note and card) adds 0091 test, hinglish.ts, signin.ts, OffersSection.tsx, shop/logic.ts, passMembers.ts, whatsNew.ts, privacy bodies, test path apps/dashboard/test/crm. New owner questions: Q5 late check-ins and money (count+mark vs left out until counted), Q6 bell line words/privacy, Q7 old Rs 0 options, Q8 'Your access changed'; Q1 and Q4 restated with their real consequences. Skipped: alert 30-day delete on 1-in-100 inserts and app check-ins taking the current pass company are pre-existing, noted for the fix queue, not fixed here."
     },
     "G3_tests_first": {
       "done": false,
