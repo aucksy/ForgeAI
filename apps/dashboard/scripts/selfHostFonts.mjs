@@ -42,11 +42,14 @@ export function pickFaces(css) {
   return out;
 }
 
-/** "https://fonts.gstatic.com/s/manrope/v20/abc.woff2" -> "manrope-v20-abc.woff2". Anything else throws. */
+/** "https://fonts.gstatic.com/s/manrope/v20/abc.woff2" -> "manrope-v20-abc.woff2" (or the kit form below). Anything else throws. */
 export function fontFileName(url) {
   const m = /^https:\/\/fonts\.gstatic\.com\/s\/([a-z0-9]+)\/(v[0-9]+)\/([A-Za-z0-9_-]+)\.woff2$/.exec(url);
-  if (!m) throw new Error(`not a Google font file address: ${url}`);
-  return `${m[1]}-${m[2]}-${m[3]}.woff2`;
+  if (m) return `${m[1]}-${m[2]}-${m[3]}.woff2`;
+  // R-789 (2 Dec 2026): Google now also sends "/l/font?kit=<kit>&skey=<hex>&v=v23" -> "kit-v23-<kit>-<hex>.woff2".
+  const k = /^https:\/\/fonts\.gstatic\.com\/l\/font\?kit=([A-Za-z0-9_-]+)&skey=([0-9a-f]+)&v=(v[0-9]+)$/.exec(url);
+  if (k) return `kit-${k[3]}-${k[1]}-${k[2]}.woff2`;
+  throw new Error(`not a Google font file address: ${url}`);
 }
 
 /** The style sheet the pages link, with every font pointed at our own site. */

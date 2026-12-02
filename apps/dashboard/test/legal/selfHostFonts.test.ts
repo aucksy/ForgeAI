@@ -92,6 +92,19 @@ describe('R-631 D2: the build keeps a copy of the fonts, so pages never ask Goog
     expect(() => fontFileName('https://fonts.gstatic.com/s/manrope/v20/x.ttf')).toThrow();
   });
 
+  // R-789 (2 Dec 2026): Google now also sends "/l/font?kit=...&skey=...&v=v23" addresses; the build stopped on them.
+  it('names a file from the new kit address form too, and still refuses odd ones', () => {
+    expect(fontFileName('https://fonts.gstatic.com/l/font?kit=xn7KYHE41ni1AdIRqAuZuw1Bx9mbZk79FI3O0Ugp5H3HH7exiUyFrlRh0Qo&skey=c397ded15edc0853&v=v23')).toBe(
+      'kit-v23-xn7KYHE41ni1AdIRqAuZuw1Bx9mbZk79FI3O0Ugp5H3HH7exiUyFrlRh0Qo-c397ded15edc0853.woff2',
+    );
+    expect(() => fontFileName('https://evil.example/l/font?kit=abc&skey=c397&v=v23')).toThrow();
+    expect(() => fontFileName('https://fonts.gstatic.com/l/font?kit=../x&skey=c397&v=v23')).toThrow();
+    expect(() => fontFileName('https://fonts.gstatic.com/l/font?kit=abc&skey=c397&v=v23&x=1')).toThrow();
+    const css = localCss([{ subset: 'latin', block: "@font-face { src: url(https://fonts.gstatic.com/l/font?kit=abc&skey=0f&v=v23) format('woff2'); }", url: 'https://fonts.gstatic.com/l/font?kit=abc&skey=0f&v=v23' }]);
+    expect(css).toContain('/assets/fonts/kit-v23-abc-0f.woff2');
+    expect(css).not.toContain('gstatic');
+  });
+
   it('writes the style sheet and each font file once (shared files are fetched once)', async () => {
     const out = tempDir();
     const { f, calls } = fakeFetch();

@@ -1,0 +1,95 @@
+{
+  "id": "R-789",
+  "framework": 3,
+  "title": "Admin and website build stops: Google Fonts now sends a new font file address",
+  "lane": "standard",
+  "family": "The build's font copier trusted only the old Google font address (fonts.gstatic.com/s/...). Google now also sends fonts.gstatic.com/l/font?kit=...; the copier throws and every CI run fails.",
+  "touches": ["none"],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "Build tooling for the admin panel and websites only; no phone code.",
+    "parity": "",
+    "real_iphone": [
+      "none: no phone code"
+    ]
+  },
+  "findings": [
+    "CI 46863225561 (2 Dec 2026): npm run build in apps/dashboard fails: 'not a Google font file address: https://fonts.gstatic.com/l/font?kit=...'"
+  ],
+  "approved_by": "",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/_wt_rv",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/scripts/selfHostFonts.mjs",
+    "apps/dashboard/test/legal/selfHostFonts.test.ts",
+    "docs/changes/R-789.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "git grep 'fonts.gstatic.com' on main: only scripts/selfHostFonts.mjs parses the address (pickFaces already accepts any gstatic path; fontFileName rejects /l/font). deploy/panel and websites use the copy it makes. Guard: a test with the new address form, plus the old safety cases (other host, path tricks)."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "[F] answers: sees = build passes with either Google address; files saved as plain names; must NOT see = any non-Google host or odd characters accepted. Not a screen change.",
+      "checks": {
+        "moment": "n/a: build tooling",
+        "picture": "n/a",
+        "leader": "n/a"
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/dashboard/test/legal/selfHostFonts.test.ts: new case 'names a file from the new kit address form' (fails on the old code: it throws).",
+      "checks": {
+        "examples": "old form, new form, other host, bad kit characters",
+        "item_kinds": "n/a",
+        "platform_sides": "n/a (tag none)"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": "iPhone tag shared, check or iphone-only: the iPhone run id on this card's commit (build, launch check, touched flows)"
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "touches screen and iPhone tag is not none or redo: run id, picture count, devices and looks"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "iPhone tag check or iphone-only: the touched flows on the small and big iPhone, normal and largest text: run id and pass count",
+        "iphone_life_events": "iPhone tag check or iphone-only and touches screen: the iPhone life events (QUESTIONS.md L14-L22) on the changed screen: run id"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
