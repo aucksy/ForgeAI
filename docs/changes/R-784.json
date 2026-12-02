@@ -1,0 +1,117 @@
+{
+  "id": "R-784",
+  "framework": 3,
+  "title": "Shop bag: \"Place order\" never spins for good and one tap makes one order; a failed order says so and the button works again (F294). F234 checked: already built by R-669.",
+  "lane": "standard",
+  "family": "A shop order button guarded only by React state (two fast taps both see 'not busy') and with no try/finally (a thrown error leaves the spinner on for good)",
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "shared",
+    "why": "Same React Native code on both phones (BagScreen.tsx, OrdersScreen.tsx, a pure helper); no platform branch, no native module.",
+    "parity": "",
+    "real_iphone": [
+      "none: a button guard and one error line, proven by unit tests and the cloud runs"
+    ]
+  },
+  "findings": [
+    "F294",
+    "F234"
+  ],
+  "approved_by": "Standard lane: no yes needed (owner, 29 Nov 2026). Brief from the main chat, 2 Dec 2026.",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/shop/BagScreen.tsx",
+    "apps/mobile/src/shop/OrdersScreen.tsx",
+    "apps/mobile/src/shop/gymActions.ts",
+    "apps/mobile/src/shop/orderTap.ts",
+    "apps/mobile/test/shop/r784OrderTap.test.ts",
+    "docs/changes/R-784.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: BagScreen onPlace checks React state `busy` (async: two taps in one frame both pass) and awaits placeGymOrder with no try/finally, so a throw leaves loading=true for good. Searched: grep -n 'setBusy(true)|setSending(true)|setCancelling' apps/mobile/src/shop (8 hits) and read each handler. Siblings: (1) OrdersScreen onCancel: state guard and no finally; a throw leaves 'Cancelling...' for good -> FIX in this card (two taps do NOT open two boxes: a second askConfirm answers the first 'no', confirmStore.ts; G2 corrected this). (1b, found by G2) OrdersScreen refresh: ref guard with no try/finally; one throw leaves pull-to-refresh spinning and stops the 10 s updates for good -> FIX in this card. (2) PayPanel OrderPay.start: state guard, no finally; but post() in memberPayApi.ts catches every error and returns null, and the server hands back the order's own request, so a double tap shows the same request -> checked, no change. (3) GymTalkScreen send/reply: ref guard already; api returns results, no throw -> no change. (4) GymIconOffer add, InviteScreen join, PlanRequestPanel send, StaffDoorCard (has try) -> not order money; C: later card if the family check is widened. Family fix: both order buttons go through the app's existing runGuarded (src/lib/guardedAction.ts: ref guard, always released, logs '[ForgeErr] action failed') via one pure helper orderTap.ts. Family guard: r784OrderTap.test.ts reads BagScreen.tsx and OrdersScreen.tsx and fails if an order action calls placeGymOrder/cancelGymOrder outside the helper. F234 checked: already built by R-669 on main (gym.ts orderPayState/orderPill, OrdersScreen badge, 28 pair tests in test/shop/r669OrderPaid.test.ts, driven run 46272526499). There is no separate order page in the member app (routes: app/shop/orders.tsx only); the order card is the order page. No code change for F234."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "PLAN (Standard). New pure helper apps/mobile/src/shop/orderTap.ts: placeOrderTap(guard, io) wraps the tap in runGuarded: setBusy(true); await io.place(); ok -> io.onPlaced(), return 'left' (guard stays held while the page leaves, so a late tap cannot order twice); refused ({ok:false,message}) -> console.log('[shop] order not placed', message) (not [ForgeErr]: a sold-out or offline refusal is normal and the phone test reads [ForgeErr] as a failure), io.onProblem(message), busy off, guard released; throws -> busy off (finally), runGuarded logs '[ForgeErr] action failed' + error, io.onProblem(ORDER_NOT_PLACED), guard released. cancelOrderTap(guard, io) the same for Cancel: the guard covers the confirm box too, so two taps open one box; throw -> 'Couldn't cancel the order. Try again.' (the existing cancelErrorText default, no new words). BagScreen: guard = useRef(false); onPlace calls placeOrderTap. OrdersScreen: cancelGuard = useRef(false); onCancel calls cancelOrderTap. Nothing else on either screen changes. New words, one line: ORDER_NOT_PLACED = 'Your order did not go through. Check My orders, then try again.' (a throw can come after the gym wrote the order, so it points to My orders before a retry; a retry of the same bag keeps its order id, so the gym does not get it twice on server 0020+). Tests (vitest, pure, no React): two taps at once = one place call; a refusal shows the server's words and frees the button; a throw shows ORDER_NOT_PLACED, logs [ForgeErr], frees the button, and a later tap works; ok keeps the guard held; cancel: two taps = one confirm; throw frees the button; source guard that both screens use the helpers. | IMPROVED AFTER G2 (2 Dec 2026): (a) gymActions.placeGymOrder success path clears the saved order id only AFTER the bag and order list are updated, so any throw before that keeps the id and a retry of the same bag cannot make a second order on server 0020+. (b) The page change (onPlaced) runs outside the failure path: a throw while leaving is logged '[ForgeErr] shop/bag leave' and never shows the failure line. (c) BagScreen keeps a 'here' ref from useFocusEffect: an order that lands after the member left the bag does not pull them to My orders (the green 'placed' line waits there); a refusal while away stays on the bag for when they return (if the page is still mounted). (d) Words: ORDER_NOT_PLACED = 'Your order may not have gone through. Check My orders before you try again.' (honest: a throw can come after the gym wrote it). (e) Source guard looks for CALLS: no 'placeGymOrder(' / 'cancelGymOrder(' text in the screens; both pass the action to the helper. (f) OrdersScreen refresh gets try/catch/finally: the guard and the pull spinner always end; the error is logged [ForgeErr].",
+      "checks": {
+        "moment": "A gym member at the desk or between sets, phone in one hand, taps 'Place order' once or twice quickly and glances to see it went.",
+        "picture": "Bag screen today: rows, Total, pay-at-desk line, red InlineError line above the orange 'Place order' button (spinner while busy), 'My orders'. Change: the red line can now also say ORDER_NOT_PLACED after a crash-type failure, and the spinner always stops. No layout change.",
+        "leader": "n/a: touches has no workout_flow (Hevy has no gym shop)."
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "One fresh goldfish-critic (agent aedc023eca02d3ed8) on the card's plan, 2 Dec 2026: 2 A, 3 B, 3 C. A1 (saved order id cleared before bag update; leave-throw shows a false failure) -> plan (a)+(b). A2 (member leaves during a slow order: yanked to My orders / refusal lost) -> plan (c); a refusal on an unmounted bag is still lost (the bag still holds the items, so nothing was ordered): written down. B3 words contradicted -> (d). B4 wrong cancel reason -> G0 corrected. B5 source test must find calls -> (e). C6 refresh guard without finally -> taken into this card as (f) (same cause, same file). C7 one Cancel guard per page (as today) and C8 a crash-type failure on a server before 0020 has no 'did it land' check -> written down, later card."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/mobile/test/shop/r784OrderTap.test.ts lands first as it.fails (BUILT = false) with a stub orderTap.ts that does nothing (returns 'busy'), so shared main CI stays green: 15 checks: two fast taps = one order; held guard after a placed order; refusal shows the gym's words, spinner off, button free; a thrown error shows ORDER_NOT_PLACED, logs [ForgeErr], spinner off, next tap works; an error while leaving is never shown as a failed order; a new tap clears the old line; Cancel: error -> calm line + log + free; two taps = one cancel; 'Keep order' sends nothing; server words still show; family guards: screens never call placeGymOrder(/cancelGymOrder( directly, refresh has finally, the saved order id is cleared after putOrder. One plain it (the exact words) holds today.",
+      "checks": {
+        "examples": "none owed: touches has no numbers",
+        "item_kinds": "none owed: touches has no watch",
+        "platform_sides": "none owed: iPhone tag shared, no platform branch"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": "n/a: no board"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "at": "2026-12-02",
+      "gate": "G0+G1",
+      "A": 0,
+      "B": 0,
+      "C": 1
+    },
+    {
+      "at": "2026-12-02",
+      "gate": "G2",
+      "A": 2,
+      "B": 3,
+      "C": 3
+    }
+  ],
+  "escapes": []
+}
