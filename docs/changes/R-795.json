@@ -1,0 +1,98 @@
+{
+  "id": "R-795",
+  "framework": 3,
+  "title": "Every AI prompt keeps text typed by members, desk staff, visitors or files inside one fence marked as data, so the AI never takes it as an instruction",
+  "lane": "full",
+  "family": "A-37: no shared rule for putting typed or imported text into an AI prompt; each of 9 prompt builders (member coach, Excel column matching, Help answer, AI Assistant, rewrite, plan writer, gym page helper, HQ English helper) fences it its own way or not at all",
+  "touches": [
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "shared",
+    "why": "Member-app part is pure shared TypeScript in src/ai (no Platform branch, no native code); the rest is Workers and packages/theme.",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [
+    "A-37"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/_wt_R-795",
+  "dark": false,
+  "file_boundary": [
+    "packages/theme/src/untrustedText.ts (new shared helper)",
+    "packages/theme/src/index.ts (one export)",
+    "apps/mobile/src/ai/system.ts",
+    "apps/mobile/src/ai/orchestrator.ts",
+    "apps/mobile/src/ai/providers/anthropic.ts",
+    "apps/mobile/src/ai/providers/openai.ts",
+    "apps/mobile/src/ai/providers/groq.ts",
+    "deploy/panel/aiMatch.js",
+    "deploy/panel/help.js",
+    "deploy/panel/assist.js",
+    "deploy/panel/assistPlan.js",
+    "deploy/panel/pageChat.js",
+    "deploy/hq/english.js",
+    "deploy/hq/englishPrompt.js",
+    "deploy/panel/promptFence.test.mjs (new guard: canary per builder + repo scan)",
+    "apps/mobile/test/ai/promptFence.test.ts (new)",
+    "prompt-text lines only of deploy/panel/aiMatch.test.mjs, help.test.mjs, assist.test.mjs, assistPlan.test.mjs, pageChat.test.mjs, deploy/hq/english.test.mjs"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "grep of every tracked source in apps/, deploy/, supabase/, packages/, tools/, scripts/ for AI calls (messages.create, generateContent, systemInstruction, chat/completions, api.anthropic/openai/groq, openrouter, ai.run); 9 prompt builders found and read by hand, table in docs/designs/R-795.md section 2. Out of family, checked: voice.js transcription, dashboard aiImport.ts (posts to aiMatch), local coach, edge functions plus-check and phone-account, hqNews.js. No other card owns this family (grep of docs/changes for prompt/inject/fence)."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-795.md written 2 Dec 2026 (family table, Sees/Must NOT see, caps, pre-mortem, tests T1-T5, file boundary, 2 owner questions)."
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-02",
+      "gate": "G0",
+      "A": 9,
+      "B": 0,
+      "C": 0,
+      "note": "9 prompt builders on 3 surfaces"
+    },
+    {
+      "time": "2026-12-02",
+      "gate": "G1",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    }
+  ],
+  "escapes": [],
+  "waiting_for": "Full lane (personal data in AI prompts, many surfaces): stopped before code. Owner answers: Q1 keep the member's own coach chat unfenced (my view: yes, the member is the principal); Q2 may the Worker part be deployed after green CI and one real call per route (my view: yes, one deploy). Then G2 goldfish on the note, then G3 tests first."
+}
