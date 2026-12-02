@@ -1,0 +1,68 @@
+name: Share picture previews (before and after)
+
+# R-858 G5 (2 Dec 2026): the share pictures a card changes, drawn BEFORE and AFTER, in the cloud (the owner's
+# laptop runs nothing heavy). One preview test file (it writes PNGs only when FORGEAI_PREVIEW_DIR is set, like
+# apps/mobile/test/tracker/previews.test.ts) runs on this commit (after) and on `before` (the commit before the
+# change), with the SAME test file copied into the old tree, so both sides draw the same example workouts.
+# The file reads R858_SIDE (before or after) to name its pictures. Manual only; never part of a release gate.
+# Evidence: the `share-previews` artifact (PNGs plus one lines file per side).
+on:
+  workflow_dispatch:
+    inputs:
+      before:
+        description: "Commit before the change (its tree draws the BEFORE pictures)"
+        required: true
+      file:
+        description: "Preview test file under apps/mobile, e.g. test/tracker/r858Previews.test.ts"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  draw:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install JS dependencies
+        run: npm ci
+
+      - name: After (this commit)
+        working-directory: apps/mobile
+        env:
+          FORGEAI_PREVIEW_DIR: ${{ runner.temp }}/previews
+          R858_SIDE: after
+          FILE: ${{ inputs.file }}
+        run: npx vitest run "$FILE"
+
+      - name: Before (the commit before the change, same test file)
+        env:
+          FORGEAI_PREVIEW_DIR: ${{ runner.temp }}/previews
+          R858_SIDE: before
+          FILE: ${{ inputs.file }}
+          BEFORE: ${{ inputs.before }}
+        run: |
+          cp "apps/mobile/$FILE" "$RUNNER_TEMP/preview.test.ts"
+          git checkout --quiet "$BEFORE" -- apps/mobile/src
+          cp "$RUNNER_TEMP/preview.test.ts" "apps/mobile/$FILE"
+          cd apps/mobile && npx vitest run "$FILE"
+
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: share-previews
+          path: ${{ runner.temp }}/previews
+          retention-days: 7
+          if-no-files-found: error

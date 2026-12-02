@@ -41,6 +41,9 @@
     "apps/mobile/test/tracker/r858OutboundBodyWeight.test.ts",
     "apps/mobile/test/tracker/r147KgHero.test.ts",
     "apps/mobile/test/tracker/unitsTrackerText.test.ts",
+    "apps/mobile/test/db/r858CoachNoteReal.test.ts",
+    "apps/mobile/test/tracker/r858Previews.test.ts",
+    ".github/workflows/share-previews.yml",
     "docs/changes/R-858.json",
     "docs/designs/R-858.md",
     "docs/designs/R-858-examples.md"

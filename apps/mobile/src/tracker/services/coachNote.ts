@@ -234,8 +234,9 @@ export async function getSessionCoachNote(data: SessionSummaryData, targetsMet =
   // after the change: today's total is the number to beat next time.
   let noiseKg = 0;
   // R-858: the compared workout's share-picture totals (bar kg or reps, never body weight), counted with that
-  // workout's own exercise kinds and Counting. If those cannot be read, today's kinds stand in.
-  let shareLast: ShareTotals | null = cmp ? shareTotalsOf({ session: cmp.detail, kinds: data.kinds, setMeta: {} }) : null;
+  // workout's own exercise kinds and Counting. G5 review: if those cannot be read, or an exercise of that workout
+  // has no known kind, the picture gets no line (two workouts counted by different rules could post a wrong number).
+  let shareLast: ShareTotals | null = null;
   if (cmp) {
     try {
       const ids = [...new Set([...data.session.exercises, ...cmp.detail.exercises].map((e) => e.exercise.id))];
@@ -250,7 +251,15 @@ export async function getSessionCoachNote(data: SessionSummaryData, targetsMet =
       for (const [id, info] of infos) lastKinds[id] = { logType: info.logType, loadMode: info.loadMode };
       const lastMeta: Record<string, NonNullable<PictureSource['setMeta'][string]>> = {};
       for (const e of cmp.detail.exercises) for (const s of e.sets) lastMeta[s.id] = { loadMode: setModes.get(s.id) ?? null };
-      shareLast = shareTotalsOf({ session: cmp.detail, kinds: { ...data.kinds, ...lastKinds }, setMeta: lastMeta });
+      const allKinds = { ...data.kinds, ...lastKinds };
+      try {
+        shareLast = cmp.detail.exercises.every((e) => allKinds[e.exercise.id])
+          ? shareTotalsOf({ session: cmp.detail, kinds: allKinds, setMeta: lastMeta })
+          : null;
+      } catch (e) {
+        console.warn('[ForgeErr] finish: the share picture totals of the compared workout could not be counted', e);
+        shareLast = null;
+      }
       // T76: weights typed as the other unit showed them (off the kg grid) may differ by a hair.
       const MULT: Record<string, number> = { one: 1, both: 2, side: 2, both_side: 4 };
       for (const d of [data.session, cmp.detail]) {
@@ -269,6 +278,13 @@ export async function getSessionCoachNote(data: SessionSummaryData, targetsMet =
       console.warn('[ForgeErr] finish: the Counting of the compared workout could not be read', e);
     }
   }
+  // G5 review: a throw here loses only the picture line, never the finish card.
+  let shareToday: ShareTotals | null = null;
+  try {
+    shareToday = shareTotalsOf(data);
+  } catch (e) {
+    console.warn('[ForgeErr] finish: the share picture totals could not be counted', e);
+  }
   const units = displayUnits();
   const text = buildSessionNote(data, cmp?.detail ?? null, units, cmp?.against);
   // R-147: the same workout the line compares with, as the big card at the top.
@@ -281,7 +297,7 @@ export async function getSessionCoachNote(data: SessionSummaryData, targetsMet =
     // R-673 (7h): every target box reached at Finish (held by the saved workout's id).
     targetsMet,
     // R-858: the share picture's line counts the picture's own box (bar kg or reps), never body weight.
-    { today: shareTotalsOf(data), last: cmp ? shareLast : null },
+    shareToday ? { today: shareToday, last: cmp ? shareLast : null } : undefined,
   );
   const againstId = cmp?.detail.id ?? null;
   // R-726 (F287): the weak-day card shows only after a fair comparison (Legs 1 against Leg 2 is not one).
