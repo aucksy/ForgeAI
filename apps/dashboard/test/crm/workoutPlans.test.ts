@@ -266,6 +266,27 @@ describe('searchExercises', () => {
     expect(keys('zzzz')).toEqual([]);
   });
 
+  // R-788 (OWNER-INBOX F306): trainers, like members, type the body area. The picker shows 8 rows.
+  const picker = (q: string) => searchExercises(q, 8);
+  const inArea = (q: string, muscles: string[]) => picker(q).length === 8 && picker(q).every((e) => e.primary.some((m) => muscles.includes(m)));
+
+  it.fails('a body area lists the exercises that train it, in the 8 rows the picker shows', () => {
+    expect(picker('back').map((e) => e.key)).toContain('lat_pulldown');
+    expect(picker('peeth').map((e) => e.key)).toContain('lat_pulldown');
+    expect(inArea('back', ['lats', 'upper_back', 'traps', 'lower_back'])).toBe(true);
+    expect(inArea('legs', ['glutes', 'quads', 'hamstrings', 'adductors', 'abductors', 'calves'])).toBe(true);
+    expect(inArea('arms', ['biceps', 'triceps', 'forearms'])).toBe(true);
+    expect(inArea('core', ['abs', 'obliques'])).toBe(true);
+    expect(inArea('shoulders', ['front_delts', 'side_delts', 'rear_delts'])).toBe(true);
+    expect(inArea('पीठ', ['lats', 'upper_back', 'traps', 'lower_back'])).toBe(true);
+  });
+
+  it('a name match still leads, and two letters add no area matches', () => {
+    expect(keys('back extension')[0]).toBe('back_extension');
+    expect(keys('leg press')[0]).toBe('leg_press');
+    expect(keys('zz')).toEqual([]);
+  });
+
   it('shows the start of the list when nothing is typed, and keeps to the limit', () => {
     expect(searchExercises('', 5)).toHaveLength(5);
     expect(searchExercises('curl', 3)).toHaveLength(3);

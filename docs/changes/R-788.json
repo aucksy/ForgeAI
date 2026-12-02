@@ -1,0 +1,114 @@
+{
+  "id": "R-788",
+  "framework": 3,
+  "title": "Exercise search understands body areas: 'back' finds Lat Pulldown, 'legs' finds squats, 'core' finds planks (English and Hindi words)",
+  "lane": "standard",
+  "family": "Search matched only a muscle's own name (Lats, Quads, Abs), never the body area a new member types (back, legs, core, arms). One cause, two search code paths: the member app's exercise lists and the gym panel's trainer exercise picker.",
+  "touches": [
+    "screen",
+    "workout_flow"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "shared",
+    "why": "Pure TypeScript search logic shared by both phones; no platform branch, native module or system API touched.",
+    "parity": "",
+    "real_iphone": [
+      "none: pure search logic, proven by unit tests on both platforms' shared code"
+    ]
+  },
+  "findings": [
+    "docs/OWNER-INBOX.md F306 (2 Dec 2026): searching 'back' shows no pulldown exercises."
+  ],
+  "approved_by": "",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/_wt_h5",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/tracker/catalog/muscles.ts",
+    "apps/mobile/src/tracker/services/exerciseSearch.ts",
+    "apps/mobile/src/tracker/services/importMatch.ts",
+    "apps/mobile/src/tracker/services/exerciseGuess.ts",
+    "apps/mobile/test/tracker/exerciseSearchBodyAreas.test.ts",
+    "apps/dashboard/src/crm/logic/bodyAreas.ts",
+    "apps/dashboard/src/crm/logic/workoutPlans.ts",
+    "apps/dashboard/test/crm/workoutPlans.test.ts",
+    "docs/changes/R-788.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: apps/mobile/src/tracker/services/exerciseSearch.ts indexOf() adds only `<muscle key> <MUSCLE_LABEL>` of each PRIMARY muscle as search words, so 'back' hits only names/aliases with 'back' plus Upper back / Lower back muscles; Lats, Traps, Quads, Abs, Biceps... have no area word. Siblings searched: grep 'filterExercises(' in apps/mobile/src -> ExercisePickerList.tsx (the one list used by the library, Add exercise and Swap screens), exerciseGuess.ts (guess muscle for a new custom name) and importMatch.ts (Hevy/Strong import 'Same as?' suggestion); grep -i 'exercise.*search|searchExercises' in apps/dashboard/src -> crm/logic/workoutPlans.ts searchExercises() (gym panel trainer picker on Workout plans and Workout of the day), same cause (matches name+aliases only). Watch: no exercise search (apps/mobile wear code has none). Family guard: one test per path that every body-area word finds an exercise of each of its muscles."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "PLAN. (1) muscles.ts: new export BODY_AREA: Record<Muscle, string[]> = the body-area words for each finer muscle. chest: chest, pec, chhati, chati, chhaati, छाती. front/side/rear delts: shoulder, kandha, kandhe, कंधा, कंधे. lats, upper_back, traps, lower_back: back, peeth, pith, पीठ (lower_back also kamar, कमर). biceps, triceps, forearms: arm, baju, bazu, बाजू (biceps also dole, डोले). abs, obliques: core, stomach, belly, pet, पेट. glutes, quads, hamstrings, adductors, abductors, calves: leg, taang, टांग, टाँग (glutes also butt, hip; quads, hamstrings, adductors also thigh, jangh, जांघ; calves also pindli, पिंडली). cardio: none. (2) exerciseSearch.ts indexOf(): the area words of each PRIMARY muscle go in a separate index list `areas` (also in the vocabulary pre-filter). Band 5 (every word in the name / alias plus muscle and gear words) and band 7 (typo) may use them; bands 0-4 (the name and aliases) never do, so exact names and name matches stay first. An area-only hit carries the same -0.2 fit penalty as a muscle-word hit, so inside band 5 a real alias match leads. (3) filterExercises opts gets optional `bodyAreas?: boolean` (default true = the member's lists); matchRank gets an optional third opts argument. importMatch.suggestFor (Hevy/Strong import 'Same as?') and exerciseGuess.guessFromName pass bodyAreas:false, so 'Leg Swing' is never offered as 'Same as Kettlebell Swing' and a new custom name's muscle guess is unchanged. (4) Speed: a few extra words per exercise, built once per app run (EXTRA_WORDS cache by muscle tag); the existing speed test (<3 ms average per search over the 402-exercise library, <30 ms index build) still gates it in CI. (5) Gym panel twin: apps/dashboard workoutPlans.ts searchExercises() adds one more text per exercise = name + aliases + the area words of its primary muscles (its own copy of the map, comment points to the twin, a test pins both lists to the same words for 'back', 'legs', 'core', 'arms', 'chest', 'shoulders'); an exercise found only through that text scores 5 (after every name and alias match). Dashboard deploy is manual and not part of this card's commits. (6) Tests: mobile test/tracker/exerciseSearchBodyAreas.test.ts: back finds Lat Pulldown, Barbell Row, Barbell Shrug, Back Extension; core finds Plank, Crunch, Russian Twist; legs finds Leg Press, Barbell Squat, Standing Calf Raise, Barbell Hip Thrust; arms finds Barbell Curl, Triceps Pushdown; chest finds Barbell Bench Press; shoulders finds Overhead Press, Lateral Raise; Hindi peeth, kandhe, chhati, pet, taang, baju, पीठ the same; family guard: for every muscle but cardio, each of its area words finds at least one library exercise with that primary muscle; exact names stay first ('back extension' -> Back Extension, 'leg press' -> Leg Press, 'chest fly' top 3 a fly); with bodyAreas:false 'back' does NOT list Lat Pulldown (import unchanged); a report test prints the top 3 for ~70 new-member searches (common names, small typos, Hindi words) into the CI log, read for the 'list the rest' answer. Dashboard test: 'back' and 'peeth' list lat_pulldown, 'legs' lists leg_press, a name match still leads ('back extension'). Pushed first as it.fails (expected to fail), then the build turns them into plain tests. REVIEW (goldfish-critic agent aa96adeb4dd3f4b12, 2 Dec 2026): A3 B4 C2. Plan improved: (A1) when EVERY typed word is a body-area word, exercises whose main muscle is in that area come first (an exact name still leads), so 'arms' no longer opens with 27 Single-Arm rows, 'legs' with ab leg raises, 'chest' with Chest-Supported Rows; (A2) gym panel: for an area-only search, area exercises score ahead of plain name matches so they fill its 8 rows; (A3) for an area-only search the fit tie-break is skipped: inside the area group, name matches first, then A to Z; (B4) an area word matches only whole, or from its first 3 letters ('pe', 'le', 'ba' add nothing); (B5) the new test times area, Hindi and Devanagari searches and asserts top results, not just prints; (B6) exerciseGuess passes bodyAreas:false to all three calls incl. matchRank; (B7) a mobile test reads the panel's word list file and requires the same words per muscle; (B8) the probe file was deleted, never committed; also the typo second pass counts only non-area matches, so area hits never switch it off. C9/C10 (import rows without muscles; unknown imports stored as chest) are a different cause: noted, not in this card.",
+      "checks": {
+        "moment": "A new member at the gym, before or between sets, phone in one hand, on Add exercise (or Swap / the library), types one plain word like 'back' or 'legs' and glances at the top of the list for 2-3 seconds.",
+        "picture": "Add exercise list after typing 'back'. BEFORE: Back Extension, Barbell Back Squat (alias 'back squat'), ... exercises whose muscle is Upper back / Lower back; NO Lat Pulldown, Pull-Up, Shrug. AFTER: the same name matches first (unchanged order), then every exercise whose main muscle is lats, upper back, traps or lower back: Lat Pulldown, Pull-Up, Barbell Row, Seated Cable Row, Barbell Shrug... No layout, word or control change on the screen.",
+        "leader": "step | Hevy | us | source. Search box | name search, plus a separate Muscle filter with finer groups (Lats, Upper Back, Lower Back, Traps...) | name, aliases, Hindi words, typos, plus muscle-word search and the same finer Muscle filter | hevyapp.com/features/exercise-library and help.hevyapp.com article 35688251991575 (search by equipment and muscle groups). Typing a body area ('back') | Hevy's public pages do not show body-area words in the search box | after this card: lists every exercise whose main muscle is in that area, after name matches | owner asked for exactly this in OWNER-INBOX F306 (2 Dec 2026), which is his recorded choice for the difference."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": "Standard lane: G2 is Full only. Plan review done instead by one fresh goldfish-critic (agent aa96adeb4dd3f4b12): A3 B4 C2, all A and B folded into the plan (see G1)."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Tests written before any code, pushed as expected-to-fail (vitest it.fails): apps/mobile/test/tracker/exerciseSearchBodyAreas.test.ts -> 5 it.fails (areas list their exercises; Hindi words; family guard every area word x every muscle; area-only search lists that area first; app and gym panel hold the same words) + 4 plain guards that already pass (exact name first; 2 letters add nothing; areas off keeps import/guess; speed under 3 ms) + the printed report; apps/dashboard/test/crm/workoutPlans.test.ts -> 1 it.fails (area fills the 8 picker rows) + 1 plain guard. The build commit turns each it.fails into it.",
+      "checks": {
+        "examples": "n/a: touches has no 'numbers' (no number is worked out)",
+        "item_kinds": "n/a: touches has no 'watch' (the watch has no exercise search)",
+        "platform_sides": "n/a: iPhone tag shared, no Platform.OS / .ios. / .android. branch touched"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": "n/a: no board"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "gate_log": [
+    {
+      "time": "2026-12-02",
+      "gate": "G1 plan review",
+      "A": 3,
+      "B": 4,
+      "C": 2
+    }
+  ]
+}

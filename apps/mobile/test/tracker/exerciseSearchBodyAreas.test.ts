@@ -1,0 +1,161 @@
+/**
+ * R-788 (OWNER-INBOX F306, 2 Dec 2026): "searching back shows no pulldown exercises". New members
+ * type the body AREA, not the muscle: back, core, legs, arms, chest, shoulders (and the Hindi gym
+ * words for them). Every finer muscle belongs to one area; a search for the area lists every
+ * exercise whose MAIN muscle is in it, after the exercises whose own name matches.
+ *
+ * The gym panel's trainer picker has the same word list (apps/dashboard/src/crm/logic/bodyAreas.ts);
+ * a test here keeps the two lists the same.
+ */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
+import { CATALOG } from '@/tracker/catalog/exerciseCatalog';
+import { filterExercises } from '@/tracker/services/exerciseSearch';
+
+const LIBRARY = CATALOG.map((e) => ({
+  key: e.key,
+  name: e.name,
+  aliases: [...e.aliases],
+  equipment: e.equipment,
+  muscles: { primary: [...e.primary], secondary: [...e.secondary] },
+  catalogKey: e.key,
+}));
+type Row = (typeof LIBRARY)[number];
+const search = (q: string): Row[] => filterExercises(LIBRARY, { query: q, muscle: null, equipment: null });
+/** The import "Same as?" step and the new-exercise muscle guess switch body areas off. */
+const searchNoAreas = (q: string): Row[] => {
+  const opts = { query: q, muscle: null, equipment: null, bodyAreas: false };
+  return filterExercises(LIBRARY, opts);
+};
+const keys = (q: string): string[] => search(q).map((r) => r.key);
+
+/** The words for each body area (what the app and the gym panel must both hold). */
+const EXPECTED_AREAS: Record<string, readonly string[]> = {
+  chest: ['chest', 'pec', 'chhati', 'chati', 'chhaati', 'छाती'],
+  front_delts: ['shoulder', 'kandha', 'kandhe', 'कंधा', 'कंधे'],
+  side_delts: ['shoulder', 'kandha', 'kandhe', 'कंधा', 'कंधे'],
+  rear_delts: ['shoulder', 'kandha', 'kandhe', 'कंधा', 'कंधे'],
+  lats: ['back', 'peeth', 'pith', 'पीठ'],
+  upper_back: ['back', 'peeth', 'pith', 'पीठ'],
+  traps: ['back', 'peeth', 'pith', 'पीठ'],
+  lower_back: ['back', 'peeth', 'pith', 'पीठ', 'kamar', 'कमर'],
+  biceps: ['arm', 'baju', 'bazu', 'बाजू', 'dole', 'डोले'],
+  triceps: ['arm', 'baju', 'bazu', 'बाजू'],
+  forearms: ['arm', 'baju', 'bazu', 'बाजू'],
+  abs: ['core', 'stomach', 'belly', 'pet', 'पेट'],
+  obliques: ['core', 'stomach', 'belly', 'pet', 'पेट'],
+  glutes: ['leg', 'taang', 'टांग', 'टाँग', 'butt', 'hip'],
+  quads: ['leg', 'taang', 'टांग', 'टाँग', 'thigh', 'jangh', 'जांघ'],
+  hamstrings: ['leg', 'taang', 'टांग', 'टाँग', 'thigh', 'jangh', 'जांघ'],
+  adductors: ['leg', 'taang', 'टांग', 'टाँग', 'thigh', 'jangh', 'जांघ'],
+  abductors: ['leg', 'taang', 'टांग', 'टाँग'],
+  calves: ['leg', 'taang', 'टांग', 'टाँग', 'pindli', 'पिंडली'],
+  cardio: [],
+};
+
+describe('R-788 a body area finds the exercises that train it', () => {
+  it.fails('back, core, legs, arms, chest and shoulders list the main exercises of that area', () => {
+    expect(keys('back')).toEqual(expect.arrayContaining(['lat_pulldown', 'pull_up', 'barbell_row', 'seated_cable_row', 'barbell_shrug', 'back_extension']));
+    expect(keys('core')).toEqual(expect.arrayContaining(['plank', 'crunch', 'russian_twist', 'hanging_leg_raise']));
+    expect(keys('legs')).toEqual(expect.arrayContaining(['leg_press', 'barbell_back_squat', 'standing_calf_raise', 'barbell_hip_thrust']));
+    expect(keys('arms')).toEqual(expect.arrayContaining(['barbell_curl', 'triceps_pushdown']));
+    expect(keys('chest')).toEqual(expect.arrayContaining(['barbell_bench_press', 'dumbbell_bench_press']));
+    expect(keys('shoulders')).toEqual(expect.arrayContaining(['overhead_press', 'lateral_raise', 'dumbbell_shoulder_press']));
+  });
+
+  it.fails('the Hindi gym words work the same (Roman and Devanagari)', () => {
+    expect(keys('peeth')).toEqual(expect.arrayContaining(['lat_pulldown', 'barbell_row']));
+    expect(keys('पीठ')).toEqual(expect.arrayContaining(['lat_pulldown', 'barbell_row']));
+    expect(keys('kandhe')).toEqual(expect.arrayContaining(['overhead_press', 'lateral_raise']));
+    expect(keys('chhati')).toEqual(expect.arrayContaining(['dumbbell_bench_press']));
+    expect(keys('pet')).toEqual(expect.arrayContaining(['plank', 'crunch']));
+    expect(keys('taang')).toEqual(expect.arrayContaining(['leg_press', 'barbell_back_squat']));
+    expect(keys('baju')).toEqual(expect.arrayContaining(['barbell_curl', 'triceps_pushdown']));
+  });
+
+  it.fails('family guard: every area word finds an exercise of every muscle in that area', () => {
+    const gaps: string[] = [];
+    for (const [muscle, words] of Object.entries(EXPECTED_AREAS)) {
+      const has = LIBRARY.some((e) => (e.muscles.primary as string[]).includes(muscle));
+      if (!has) continue;
+      for (const w of words) {
+        if (!search(w).some((r) => (r.muscles.primary as string[]).includes(muscle))) gaps.push(`${w} -> no ${muscle}`);
+      }
+    }
+    expect(gaps).toEqual([]);
+  });
+
+  it.fails('a search of only area words lists that area first (not "Single-Arm Row" for arms)', () => {
+    const inArea = (q: string, muscles: string[]) =>
+      search(q)
+        .slice(0, 8)
+        .every((r) => r.muscles.primary.some((m) => muscles.includes(m)));
+    expect(inArea('arms', ['biceps', 'triceps', 'forearms'])).toBe(true);
+    expect(inArea('legs', ['glutes', 'quads', 'hamstrings', 'adductors', 'abductors', 'calves'])).toBe(true);
+    expect(inArea('chest', ['chest'])).toBe(true);
+    expect(inArea('back', ['lats', 'upper_back', 'traps', 'lower_back'])).toBe(true);
+  });
+
+  it.fails('the app and the gym panel hold the same area words', async () => {
+    const mod = (await import('@/tracker/catalog/muscles')) as unknown as { BODY_AREA?: Record<string, readonly string[]> };
+    expect(mod.BODY_AREA).toEqual(EXPECTED_AREAS);
+    const panel = readFileSync(resolve(__dirname, '../../../dashboard/src/crm/logic/bodyAreas.ts'), 'utf8');
+    for (const [muscle, words] of Object.entries(EXPECTED_AREAS)) {
+      const line = panel.split('\n').find((l) => l.trim().startsWith(`${muscle}:`)) ?? '';
+      const found = [...line.matchAll(/'([^']+)'/g)].map((m) => m[1]);
+      expect(found, muscle).toEqual([...words]);
+    }
+  });
+});
+
+describe('R-788 what must not change', () => {
+  it('an exact name still comes first', () => {
+    expect(keys('back extension')[0]).toBe('back_extension');
+    expect(keys('leg press')[0]).toBe('leg_press');
+    expect(keys('lat pulldown')[0]).toBe('lat_pulldown');
+    expect(keys('Plank')[0]).toBe('plank');
+  });
+
+  it('two typed letters add no area matches ("pe", "le", "ba")', () => {
+    for (const q of ['pe', 'le', 'ba', 'ar', 'co']) expect(keys(q), q).toEqual(searchNoAreas(q).map((r) => r.key));
+  });
+
+  it('with body areas off (import "Same as?", new-exercise guess) "back" does not list Lat Pulldown', () => {
+    expect(searchNoAreas('back').map((r) => r.key)).not.toContain('lat_pulldown');
+  });
+
+  it('area, Hindi and Devanagari searches stay fast (under 3 ms each on average)', () => {
+    const qs = ['back', 'legs', 'arms', 'core', 'chest', 'shoulders', 'peeth', 'पीठ', 'kandhe', 'taang', 'pet', 'bac', 'sholders', 'back row', 'legs machine'];
+    for (const q of qs) search(q);
+    const t0 = performance.now();
+    for (let i = 0; i < 5; i++) for (const q of qs) search(q);
+    const avg = (performance.now() - t0) / (5 * qs.length);
+    expect(avg).toBeLessThan(3);
+  });
+});
+
+/** New-member searches: common names, small typos, Hindi gym words. Printed in the CI log (R-788 report). */
+const BASICS = [
+  'back', 'core', 'legs', 'arms', 'chest', 'shoulders', 'abs', 'biceps', 'triceps', 'lats', 'glutes', 'calves', 'traps', 'forearms',
+  'peeth', 'kandhe', 'chhati', 'pet', 'taang', 'baju', 'dole', 'kamar', 'jangh', 'pindli', 'dand', 'baithak', 'surya namaskar',
+  'bench', 'squat', 'deadlift', 'pushup', 'push up', 'pull up', 'chin up', 'plank', 'crunch', 'lunges', 'shrugs', 'dips',
+  'skipping', 'running', 'cycling', 'treadmill', 'bicep curl', 'tricep pushdown', 'lat pull down', 'seated row', 'leg press',
+  'leg extension', 'calf raise', 'hip thrust', 'face pull', 'shoulder press', 'military press', 'lateral raise', 'incline bench',
+  'chest fly', 'pec deck', 'butterfly', 'hammer curl', 'preacher curl', 'rope pushdown', 'cable crossover', 'smith machine', 'rdl',
+  'ohp', 'skull crusher', 'benchpress', 'dumbell press', 'sqaut', 'deadlfit', 'shoulder pres', 'latpulldown', 'tricep extention',
+  'bicep curles', 'pullup', 'sit ups', 'situps', 'jumping jacks', 'burpees', 'upper body', 'lower body', 'full body', 'cardio',
+];
+
+describe('R-788 report', () => {
+  it('prints the top 3 for each new-member search', () => {
+    const lines = BASICS.map((q) => {
+      const r = search(q);
+      return `${q.padEnd(18)} [${String(r.length).padStart(3)}] ${r.slice(0, 3).map((x) => x.name).join(' | ') || '(nothing)'}`;
+    });
+    console.log(`R-788 SEARCH REPORT\n${lines.join('\n')}\nR-788 END`);
+    expect(lines.length).toBe(BASICS.length);
+  });
+});
