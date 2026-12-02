@@ -1,0 +1,84 @@
+{
+  "id": "R-804",
+  "framework": 3,
+  "title": "A member's weekly goal, hidden exercises, plan answers and muscle 'Not now' are read in one place, so the widget, Up next, Charts, reminders, every swap list and the muscle tip all obey the same choice",
+  "lane": "full",
+  "family": "D-32: member choices are read separately by each feature, so newer features miss them. This card is slice 1 of 4 (weekly goal; hidden exercises and plan answers; muscle quiet list). Slice 2 machine steps and watch dial, slice 3 what leaves the phone, slice 4 two word fixes: later cards. 2 findings move out as different causes.",
+  "sub_families": ["D-32"],
+  "touches": [
+    "screen",
+    "numbers",
+    "words",
+    "workout_flow"
+  ],
+  "iphone": {
+    "machine_tag": "check",
+    "tag": "check",
+    "why": "Shared TypeScript; tracker/phone/reminders.ts schedules notifications, which raises shared to check. The home-screen widget is Android-only today (docs/ios/PARITY.yaml home-widgets: todo).",
+    "parity": "",
+    "real_iphone": [
+      "No history, weekly goal 5, reminders on, phone locked: a reminder arrives on one of the 5 listed days at the listed time (2-minute script: set the time 2 minutes ahead on a listed day)."
+    ]
+  },
+  "findings": [
+    "FN-B-switch-phone-screens-1-a-02",
+    "FN-B-switch-phone-tracker-lib-01",
+    "FN-B-switch-phone-tracker-services-2-a-03",
+    "FN-B-switch-phone-screens-1-a-04",
+    "FN-B-switch-phone-tracker-components-1-a-02",
+    "FN-B-switch-phone-tracker-engine-01",
+    "FN-B-alerts-phone-components-1-b-01",
+    "FN-B-alerts-phone-tracker-services-1-b-01",
+    "FN-B-switch-phone-components-1-a-01"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/tracker/services/memberChoices.ts (new)",
+    "apps/mobile/src/app/(tabs)/workout.tsx (goal read and tip Add handler only)",
+    "apps/mobile/src/tracker/lib/upNext.ts (only if the input needs the goal's source)",
+    "apps/mobile/src/components/analytics/WeekCard.tsx",
+    "apps/mobile/src/tracker/phone/widgets.ts",
+    "apps/mobile/src/tracker/phone/reminders.ts",
+    "apps/mobile/src/ai/tools.ts (one snapshot field)",
+    "apps/mobile/src/tracker/components/ExerciseLogCard.tsx (swap context line)",
+    "apps/mobile/src/app/routines/[id].tsx (swap context line)",
+    "apps/mobile/src/app/plan/build.tsx",
+    "apps/mobile/src/tracker/services/quickWorkoutService.ts",
+    "apps/mobile/src/tracker/services/muscleTips.ts",
+    "apps/mobile/src/tracker/services/balanceCheck.ts",
+    "apps/mobile/src/components/analytics/BalanceCard.tsx",
+    "apps/mobile/src/tracker/store/muscleTipsStore.ts (muscle-to-group helper only)",
+    "matching test files under apps/mobile/test"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "FIX-PLAN.json group D-32 (19 findings) and FAMILIES.json members read in findings.jsonl; git grep on origin/main of apps/mobile/src for weeklyGoal, getHiddenExerciseIds, swapContextFor, fits(, alternativesFor(, quietGroups, quietMuscles, useMuscleTips; same names in apps/mobile/modules, android/wear, apps/dashboard, apps/hq, supabase: no hits. Slice table and 11-row reader table in docs/designs/R-804.md section 2; 3 new siblings not in the audit (Charts WeekCard goal, routine swap in app/routines/[id].tsx, Quick workout hidden list). No other card lists D-32 (grep docs/changes, docs/designs)."
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": "docs/designs/R-804.md written 2 Dec 2026: family and slices, Sees S1-S7 / Must NOT see N1-N6, moment, promises, pre-mortem, tests T1-T7, file boundary, owner questions Q1-Q5. Owed before done: the picture (cloud picture run) and the Hevy leader rows (section 5).",
+      "checks": {
+        "moment": "Workout tab before training, one glance at Up next; mid-workout swap between sets, 60-90 s, sweaty hands; Charts once a week, sitting.",
+        "picture": "",
+        "leader": ""
+      }
+    },
+    "G2_goldfish": {"done": false, "evidence": ""},
+    "G3_tests_first": {"done": false, "evidence": ""},
+    "G4_build": {"done": false, "evidence": ""},
+    "G5_review": {"done": false, "evidence": ""},
+    "G6_proven": {"done": false, "evidence": ""},
+    "G7_delivered": {"done": false, "evidence": ""}
+  },
+  "gate_log": [
+    {"time": "2026-12-02", "gate": "G0", "A": 9, "B": 0, "C": 10, "note": "9 findings in slice 1 plus 3 new siblings; 8 findings to slices 2-4; 2 findings out of family (different cause)"}
+  ],
+  "escapes": [],
+  "waiting_for": "Full lane (several screens, reminder notifications): stopped before code. Owner answers: Q1 plan's days count as the goal everywhere when no own goal (my view: yes); Q2 Muscle tips off also quiets the Charts Balance check (my view: yes); Q3 one Not now list for tip and Charts, Add counts for 4 weeks (my view: yes); Q4 reminders use the own weekly goal first (my view: yes); Q5 split the rest of D-32 into 3 later cards and move 2 findings out (my view: yes). Then picture and leader rows, G2 goldfish, G3 tests first."
+}
