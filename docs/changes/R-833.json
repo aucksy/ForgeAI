@@ -1,0 +1,165 @@
+{
+  "id": "R-833",
+  "framework": 3,
+  "title": "Progress numbers follow the member's real training time: a member back after 6+ weeks or brand new no longer sees a plan week, easy week, report comparison, widget target or leaderboard total worked out as if they had trained the whole calendar period.",
+  "lane": "full",
+  "family": "D-38: progress maths use fixed calendar windows and ignore the member's real training span (first workout or join day, part weeks, long breaks, easy weeks). 12 siblings to FIX (11 from the audit, 1 new: the coach insight's week-on-week change); models already right and reused: Statistics 'log too new to compare', the Target's 42-day long-break rule, Progress's easy week 'not a dip', busy machines' whole weeks, the admin app's 'settling in' band.",
+  "touches": [
+    "screen",
+    "numbers",
+    "words",
+    "watch",
+    "workout_flow"
+  ],
+  "iphone": {
+    "machine_tag": "check",
+    "tag": "check",
+    "why": "Almost all shared React Native code and two Supabase functions, but it also touches the Android-only home widget (modules/forge-phone/android/.../Widgets.kt), which has no iPhone twin yet.",
+    "parity": "docs/ios/PARITY.yaml home-widgets (ios: todo): this card adds the rule 'never show a target older than the long-break rule allows' to that item so the iPhone widget is born right.",
+    "real_iphone": [
+      "none: words and numbers on existing screens only; the simulator proves them"
+    ]
+  },
+  "findings": [
+    "D-38",
+    "FN-B-truth-phone-cloud-backup-ai-b-03",
+    "FN-B-truth-phone-lib-core-b-01",
+    "FN-B-truth-phone-native-b-01",
+    "FN-B-truth-phone-tracker-components-2-b-01",
+    "FN-B-truth-phone-tracker-components-2-b-02",
+    "FN-B-truth-phone-tracker-engine-b-01",
+    "FN-B-truth-phone-tracker-engine-b-03",
+    "FN-B-truth-phone-tracker-engine-b-04",
+    "FN-B-truth-phone-tracker-lib-b-01",
+    "FN-B-truth-phone-tracker-services-1-b-01",
+    "FN-B-truth-phone-tracker-services-1-b-02",
+    "FN-B-truth-server-database-2-b-01",
+    "FN-B-truth-server-database-2-b-02"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "waiting_for": [
+    "Q1 After a break of 6+ weeks, a followed plan's week count: A = pause (pick up at the week they left, 'Week 9 · welcome back'; first week back never an easy or hardest week), B = restart the block at week 1, C = keep the calendar count but keep easy and hardest weeks off the first week back. My view: A, and leave the '1 rep in the tank' sentence off a comeback Target.",
+    "Q2 Gym leaderboard and challenges count only workouts from the day the member joined that gym (needs one change on the live gym database, built and tested first, applied only with your yes). My view: yes.",
+    "Q3 Apply the 'how busy is the gym' fix live (divide 'usual' by the real number of weeks, not weeks rounded up; small database change with a test). My view: yes, in the same release as Q2.",
+    "Q4 A new member's first monthly report: A = replace the comparison tiles with 'Your log started on 25 Oct, so there is no full month before to compare with.' (same idea Statistics uses), B = compare per-week averages. My view: A, and name the easy week beside a drop.",
+    "Q5 The Today home-screen widget when its targets are 6+ weeks old: A = replace the what-to-beat lines with 'Open MettleUp for today's target', B = keep the old targets. My view: A.",
+    "Q6 Approve the new member words in docs/designs/R-833.md section 4 (plan 'welcome back', finish 'Lighter on purpose: first workout after 8 weeks off.', Next line 'Lighter start after 8 weeks off.', widget, report, easy-week and Ask an AI lines). My view: approve."
+  ],
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/tracker/engine/trainingSpan.ts",
+    "apps/mobile/src/tracker/engine/statistics.ts",
+    "apps/mobile/src/tracker/plans/easyWeek.ts",
+    "apps/mobile/src/tracker/plans/effort.ts",
+    "apps/mobile/src/tracker/services/planState.ts",
+    "apps/mobile/src/tracker/services/coachTargets.ts",
+    "apps/mobile/src/tracker/engine/reports.ts",
+    "apps/mobile/src/tracker/services/reportsService.ts",
+    "apps/mobile/src/app/report/[period].tsx",
+    "apps/mobile/src/tracker/lib/todayGoal.ts",
+    "apps/mobile/src/tracker/services/kgHero.ts",
+    "apps/mobile/src/tracker/services/coachNote.ts",
+    "apps/mobile/src/tracker/phone/widgets.ts",
+    "apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/Widgets.kt",
+    "apps/mobile/src/tracker/engine/aiSummary.ts",
+    "apps/mobile/src/tracker/services/aiSummaryService.ts",
+    "apps/mobile/src/tracker/services/volumeService.ts",
+    "apps/mobile/src/ai/localCoach.ts",
+    "apps/mobile/src/shop/leaderboard.ts",
+    "supabase/migrations/<next free number>_training_span.sql",
+    "supabase/tests/<next free number>_training_span.sql",
+    "docs/ios/PARITY.yaml",
+    "apps/mobile/test/tracker/r833TrainingSpan.test.ts",
+    "apps/mobile/test/tracker/r833PlanAfterBreak.test.ts",
+    "apps/mobile/test/tracker/r833ReportFirstMonth.test.ts",
+    "apps/mobile/test/tracker/r833ComebackNumbers.test.ts",
+    "apps/mobile/test/tracker/r833WidgetStale.test.ts",
+    "apps/mobile/test/tracker/r833AiText.test.ts",
+    "apps/mobile/test/tracker/r833CoachSpan.test.ts",
+    "apps/mobile/test/tracker/r833SpanGuard.test.ts",
+    "apps/mobile/test/tracker/r320Widgets.test.ts",
+    "apps/mobile/test/tracker/engine/aiSummary.test.ts",
+    "apps/mobile/test/tracker/lib/todayGoal.test.ts",
+    "apps/mobile/test/tracker/r499NextGoal.test.ts",
+    "apps/mobile/test/tracker/phase4Plans.test.ts",
+    "apps/mobile/test/tracker/phase4Effort.test.ts",
+    "apps/mobile/test/tracker/phase3Progress.test.ts",
+    "apps/mobile/test/shop/leaderboard.test.ts",
+    "apps/mobile/test/shop/leaderboardPush.test.ts",
+    "apps/mobile/qa/uat-rel-r833-a-comeback.yaml",
+    "apps/mobile/qa/uat-rel-r833-b-first-month.yaml",
+    "apps/mobile/qa/run-device-qa.sh",
+    "docs/changes/R-833.json",
+    "docs/designs/R-833.md"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Searched 2 Dec 2026 on origin/main: re-checked each of the 13 audit findings of family D-38 at its file; git grep over apps/mobile/src, apps/dashboard/src, apps/hq, supabase/functions and supabase/migrations for fixed windows ('/ 4', addDays -28/-30/-56/-90, 'last 4 weeks', 'last month'), week-on-week changes (DeltaPct, 'than last week'), averages ('usual week', avgWeekly, perWeek), the plan week (planWeek, planNowOf, effortRir, planLine) and every user of LONG_BREAK_DAYS, firstWorkoutISO, fullPeriodBefore, joined_at/joinedOn; grepped docs/changes for every finding id and cause key (no other card owns them). Siblings FIX (12): 1 plan week/easy week/effort keep counting through a break (planState, easyWeek, effort, coachTargets; 3 audit findings, one cause); 2 monthly report compares a part first month (reports.ts); 3 easy-week month shows unexplained drops (reports.ts); 4 Profile Next line ignores a long break (todayGoal.ts); 5 finish screen calls a planned comeback 'Lighter than previous' and may blame sleep (kgHero, coachNote); 6 Android Today widget targets frozen at last app open (widgets.ts, Widgets.kt); 7 Ask an AI text divides by 4 weeks (aiSummary.ts:94); 8 coach 'am I improving' uses a part week, new member 'up 0%' (localCoach.ts); 9 coach recovery 'usual week' counts empty weeks (volumeService phase2Recovery, feeding frozen recovery.ts); 10 NEW: coach insight week-on-week change compares a part week, new member 'up 100%' (volumeService withPhase2Volume, feeding frozen insights.ts); 11 gym busy 'usual' divides by weeks rounded up (0039 line 122 ceil); 12 leaderboard and challenges count pre-join workouts (0037 _board_rows, _challenge_hitters, member_board_push; phone leaderboard.ts boardDays). Not affected (already right, reused): statistics.ts fullPeriodBefore, progression.ts LONG_BREAK_DAYS=42 + carryOver.ts, progressTop easy week 'not a dip', 0049 _mbusy_guess whole weeks, dashboard crm attendance.ts settling_in band. Not live: old dashboard App.tsx isAtRisk (not rendered). iPhone: shared code except sibling 6 (no iPhone widget yet, PARITY home-widgets todo). Family guard: one helper tracker/engine/trainingSpan.ts used by every target, report, average and plan week + a source-scan test r833SpanGuard; server side one SQL helper for the join-day start."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-833.md written from DESIGN_TEMPLATE: problem in the member's words, family table, moment and picture, Sees / Must NOT see lines, leader table, [F] answers and 6 (HIM) questions each with My view, lens sweep, promise search (privacy notice lines 94-95 still hold; no help, store or website line affected), copies of data (no new phone copy; board stores fewer pre-join days), risks and pre-mortem (incl. overlap with waiting cards R-791, R-792, R-798 on shared files: build after them), runs owed, tests, iPhone, implementation plan and file boundary. Frozen files (src/engine/*, src/services/*) are fed corrected inputs, never edited.",
+      "checks": {
+        "moment": "A member back after 2 months away glances at the Target between sets on the gym floor (60-90 seconds, one look); a new member at home in their second month reads last month's report for about 20 seconds.",
+        "picture": "None drawn: word changes on existing screens, no layout change. Before/after pictures owed at G5 from the real-workout state script with two new states: 'back after 8 weeks on a plan' and 'first month report of a member who started on the 25th'.",
+        "leader": "Hevy read 2 Dec 2026 from its own pages (hevyapp.com/features/monthly-report, help.hevyapp.com statistics article): its monthly report shows workouts, volume and sets and how they compare with previous months, only for the last completed month; the pages describe no first-month or comeback case and Hevy routines carry no plan week or easy week. So ours goes further (Q4 A = say the log is too new, as our Statistics does); plan-week pause (Q1) has no Hevy counterpart. Side-by-side table in design section 5. No test locks a difference before his yes."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "",
+        "platform_sides": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [],
+  "escapes": []
+}
