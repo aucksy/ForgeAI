@@ -1,134 +1,139 @@
 {
- "id": "R-832",
- "framework": 3,
- "title": "The door stops a member whose plan ended, and lets in one whose plan starts, every night on the server, even when nobody opens the admin app",
- "lane": "full",
- "family": "C-79: the nightly door update (sweep) is worked out and sent from inside an open admin app, so it runs only when a desk opens the app",
- "sub_families": [
-  "C-79"
- ],
- "touches": [
-  "screen",
-  "words",
-  "numbers"
- ],
- "iphone": {
-  "machine_tag": "shared",
-  "tag": "shared",
-  "why": "Server (supabase, deploy/gate) and admin web app code only; no apps/mobile or packages file, no Platform branch; the admin app opens the same in an iPhone browser.",
-  "parity": "",
-  "real_iphone": [
-   "none: a server job and one line on a web page; no sound, buzz, permission or background work on a phone"
-  ]
- },
- "findings": [
-  "FN-B-truth-panel-pay-machines-a-03"
- ],
- "approved_by": "",
- "status": "waiting",
- "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
- "also_sessions": [],
- "project_path": "",
- "dark": false,
- "file_boundary": [
-  "apps/dashboard/src/crm/machines/nightly.ts (new)",
-  "apps/dashboard/src/crm/machines/supabaseStore.ts",
-  "apps/dashboard/src/crm/machines/memoryStore.ts",
-  "apps/dashboard/src/crm/machines/entryMachineAdmin.ts (sweepCommands wrapper, machineRowView, ENTRY_WORDS, MachineRow type, clock words helper)",
-  "apps/dashboard/src/crm/ui/EntryMachineJob.tsx (step 3 becomes the backup)",
-  "apps/dashboard/src/crm/ui/screens/EntryMachines.tsx (the row line)",
-  "apps/dashboard/src/crm/ui/useEntryMachines.ts (read the added fields)",
-  "apps/dashboard/src/crm/lang/hinglish.ts (the row lines)",
-  "apps/dashboard/src/crm/shop/entryMachinesApi.ts (read swept_at, tz_minutes and waiting count)",
-  "deploy/hq/worker.js (only if Q4 = A: the door night step in the existing minute job)",
-  "deploy/gate/worker.ts and deploy/gate/wrangler.jsonc (only if Q4 = B)",
-  "supabase/migrations/01NN_door_nightly_on_server.sql (new; next free number at build time; NOT APPLIED until his yes with the door launch)",
-  "supabase/tests/01NN_door_nightly_on_server.sql (new)",
-  "supabase/tests/security.sql (the new functions)",
-  "deploy/panel/helpArticles.js (Entry machines article)",
-  "docs/legal/data-flows.json (entry-machine-punches)",
-  "apps/dashboard/test/crm/machines/nightly.test.ts (new)",
-  "apps/dashboard/test/crm/machines/entryMachineAdmin.test.ts",
-  "apps/dashboard/test/crm/machines/pretendMachine.test.ts",
-  "apps/dashboard/test/crm/machines/pretendMachine.ts",
-  "apps/dashboard/test/crm/machines/supabaseStore.test.ts",
-  "apps/dashboard/e2e/entry-uat.spec.mjs",
-  "apps/dashboard/e2e/support.mjs",
-  "docs/changes/R-832.json",
-  "docs/designs/R-832.md"
- ],
- "gates": {
-  "G0_family": {
-   "done": true,
-   "evidence": "Searched 2 Dec 2026 on origin/main 8f105a5e2: git grep for sweep|swept|nightly|once a day|first desk in apps/dashboard/src/crm, deploy/ and supabase/; every file naming entry_machine|entryMachine|sweptOn|swept_on (35 files); every server function that writes crm_records (25 migrations: server join paths 0056/0077/0081/0088 write enquiries only, so no plan appears without a desk); startVisiblePoll( for other page-bound jobs; FAMILIES.json, LENS-GRID.json and _work findings citing EntryMachineJob.tsx or entryMachineAdmin.ts:508-551. Cause: EntryMachineJob.tsx:47-73 step 3 sweeps only inside an open admin app (lock and day in 0059_entry_machines_owner.sql:23,156-178). Same-cause siblings fixed here: S1 lapsed member not removed (sweepCommands entryMachineAdmin.ts:518-551); S2 plan starting today not added on a basic machine (same path, paying member refused); S3 a new machine's first full load waits for a desk page load (entryMachineAdmin.ts:536-542); S4 the day is the desk device's clock, not the machine's tz_minutes (0058:45); S5 the promise 'When a plan ends, the machine stops letting them in.' (entryMachineAdmin.ts:281) true only with a daily desk. Not this cause (named in the note section 2): D-53 page-memory live updates (accessChanges.ts:8-22), A-11 sweep judges the past with today's records (FN-B-time-panel-pay-machines-02), A-48 gate trust, set_time/fetch_missed_entries never queued, online receipts poll (paidOnlineJob.tsx). iPhone twin: none (no phone code). Guard: the night run lives on the server (gate Worker cron) calling the one pure rule sweepCommands, with a database lock per machine-day and a wrangler cron test."
+  "id": "R-832",
+  "framework": 3,
+  "title": "The door stops a member whose plan ended, and lets in one whose plan starts, every night on the server, even when nobody opens the admin app",
+  "lane": "full",
+  "family": "C-79: the nightly door update (sweep) is worked out and sent from inside an open admin app, so it runs only when a desk opens the app",
+  "sub_families": [
+    "C-79"
+  ],
+  "touches": [
+    "screen",
+    "words",
+    "numbers"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "shared",
+    "why": "Server (supabase, deploy/gate) and admin web app code only; no apps/mobile or packages file, no Platform branch; the admin app opens the same in an iPhone browser.",
+    "parity": "",
+    "real_iphone": [
+      "none: a server job and one line on a web page; no sound, buzz, permission or background work on a phone"
+    ]
   },
-  "G1_design": {
-   "done": true,
-   "evidence": "docs/designs/R-832.md written 2 Dec 2026 from DESIGN_TEMPLATE.md: problem, family S1-S5 and 5 named non-siblings with search method, moment and a text mock of the machine row, Sees (7) and Must NOT see (7, one about feel), 2 owner questions with My view (grace days at the door, who is told on a missed night), [F] and MettleUp answers, lens sweep, promises (empty-state line, privacy notice, help), copies, pre-mortem, runs owed, tests T1-T14, iPhone shared, plan and file boundary. Status waiting: for his answers to Q1-Q2; the migration is applied only with his yes at the door launch.",
-   "checks": {
-    "moment": "Member: at the gym door at 6 am, finger on the reader, about 2 seconds; sees only the door open or not. Owner: Settings, Entry machines on the phone in the evening, 10-20 seconds, one line per machine to see the door list is up to date.",
-    "picture": "Text mock in docs/designs/R-832.md section 3 (the screen is hidden and not live, so no live picture): each machine row gains one line 'Door list updated tonight at 12:15 am', a late warning, and nothing on a machine still being set up. Section 11 lists the BEFORE and AFTER states the G5 picture run takes from apps/dashboard/e2e/entry-uat.spec.mjs at 375 x 812.",
-    "leader": "n/a: does not touch workout_flow; the workout leader (Hevy) has no door machines, so there is no difference to lock in."
-   }
+  "findings": [
+    "FN-B-truth-panel-pay-machines-a-03"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/src/crm/machines/nightly.ts (new)",
+    "apps/dashboard/src/crm/machines/supabaseStore.ts",
+    "apps/dashboard/src/crm/machines/memoryStore.ts",
+    "apps/dashboard/src/crm/machines/entryMachineAdmin.ts (sweepCommands wrapper, machineRowView, ENTRY_WORDS, MachineRow type, clock words helper)",
+    "apps/dashboard/src/crm/ui/EntryMachineJob.tsx (step 3 becomes the backup)",
+    "apps/dashboard/src/crm/ui/screens/EntryMachines.tsx (the row line)",
+    "apps/dashboard/src/crm/ui/useEntryMachines.ts (read the added fields)",
+    "apps/dashboard/src/crm/lang/hinglish.ts (the row lines)",
+    "apps/dashboard/src/crm/shop/entryMachinesApi.ts (read swept_at, tz_minutes and waiting count)",
+    "deploy/hq/worker.js (only if Q4 = A: the door night step in the existing minute job)",
+    "deploy/gate/worker.ts and deploy/gate/wrangler.jsonc (only if Q4 = B)",
+    "supabase/migrations/01NN_door_nightly_on_server.sql (new; next free number at build time; NOT APPLIED until his yes with the door launch)",
+    "supabase/tests/01NN_door_nightly_on_server.sql (new)",
+    "supabase/tests/security.sql (the new functions)",
+    "deploy/panel/helpArticles.js (Entry machines article)",
+    "docs/legal/data-flows.json (entry-machine-punches)",
+    "apps/dashboard/test/crm/machines/nightly.test.ts (new)",
+    "apps/dashboard/test/crm/machines/entryMachineAdmin.test.ts",
+    "apps/dashboard/test/crm/machines/pretendMachine.test.ts",
+    "apps/dashboard/test/crm/machines/pretendMachine.ts",
+    "apps/dashboard/test/crm/machines/supabaseStore.test.ts",
+    "apps/dashboard/e2e/entry-uat.spec.mjs",
+    "apps/dashboard/e2e/support.mjs",
+    "docs/changes/R-832.json",
+    "docs/designs/R-832.md"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Searched 2 Dec 2026 on origin/main 8f105a5e2: git grep for sweep|swept|nightly|once a day|first desk in apps/dashboard/src/crm, deploy/ and supabase/; every file naming entry_machine|entryMachine|sweptOn|swept_on (35 files); every server function that writes crm_records (25 migrations: server join paths 0056/0077/0081/0088 write enquiries only, so no plan appears without a desk); startVisiblePoll( for other page-bound jobs; FAMILIES.json, LENS-GRID.json and _work findings citing EntryMachineJob.tsx or entryMachineAdmin.ts:508-551. Cause: EntryMachineJob.tsx:47-73 step 3 sweeps only inside an open admin app (lock and day in 0059_entry_machines_owner.sql:23,156-178). Same-cause siblings fixed here: S1 lapsed member not removed (sweepCommands entryMachineAdmin.ts:518-551); S2 plan starting today not added on a basic machine (same path, paying member refused); S3 a new machine's first full load waits for a desk page load (entryMachineAdmin.ts:536-542); S4 the day is the desk device's clock, not the machine's tz_minutes (0058:45); S5 the promise 'When a plan ends, the machine stops letting them in.' (entryMachineAdmin.ts:281) true only with a daily desk. Not this cause (named in the note section 2): D-53 page-memory live updates (accessChanges.ts:8-22), A-11 sweep judges the past with today's records (FN-B-time-panel-pay-machines-02), A-48 gate trust, set_time/fetch_missed_entries never queued, online receipts poll (paidOnlineJob.tsx). iPhone twin: none (no phone code). Guard: the night run lives on the server (gate Worker cron) calling the one pure rule sweepCommands, with a database lock per machine-day and a wrangler cron test."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-832.md written 2 Dec 2026 from DESIGN_TEMPLATE.md: problem, family S1-S5 and 5 named non-siblings with search method, moment and a text mock of the machine row, Sees (7) and Must NOT see (7, one about feel), 2 owner questions with My view (grace days at the door, who is told on a missed night), [F] and MettleUp answers, lens sweep, promises (empty-state line, privacy notice, help), copies, pre-mortem, runs owed, tests T1-T14, iPhone shared, plan and file boundary. Status waiting: for his answers to Q1-Q2; the migration is applied only with his yes at the door launch.",
+      "checks": {
+        "moment": "Member: at the gym door at 6 am, finger on the reader, about 2 seconds; sees only the door open or not. Owner: Settings, Entry machines on the phone in the evening, 10-20 seconds, one line per machine to see the door list is up to date.",
+        "picture": "Text mock in docs/designs/R-832.md section 3 (the screen is hidden and not live, so no live picture): each machine row gains one line 'Door list updated tonight at 12:15 am', a late warning, and nothing on a machine still being set up. Section 11 lists the BEFORE and AFTER states the G5 picture run takes from apps/dashboard/e2e/entry-uat.spec.mjs at 375 x 812.",
+        "leader": "n/a: does not touch workout_flow; the workout leader (Hevy) has no door machines, so there is no difference to lock in."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": "G2 review 2 Dec 2026, three fresh readers (newcomer 14, critic 15, promises 13 = 42 findings; checked against code on origin/main f56c91697 in _wt_r731). Fixed in the note (40): money hole S6 (offline renewal removed at midnight, never re-added by the 'changed since' rule, entryMachineAdmin.ts:546-547) fixed by comparing with a new no-name holds table each night plus a crm_records trigger and a 15-minute recheck; S7 workout-offer reward (0025:280-292) caught by the same recheck; section 0 corrects live state (0058/0059 LIVE per LIVE-STATE.md:14 and data-flows.json, gate Worker not deployed, Settings card open to every online gym -> owner Q3); future desk day refused by the database (BAD_DAY, 0059:169-178); real lock: machine row locked first plus drop items the hold already matches, T11 two sessions at once; server hands out machine numbers so a new machine's first load is not empty (S3); door-list line from what the machine took (command status), not from queue time; machine tz added to MachineRow; desk backup re-checked every 15 min on an always-open page; S4 corrected (todayISO is India time; real risks are a wrong desk clock and India day for a non-India machine); cron limit 5/5 used and 50 calls per free run -> owner Q4 plus a 12-gyms-per-run cap; 'MettleUp is looking into it' dropped (no alert) -> Q2; 'tonight' replaced by today/yesterday in machine-local time; Hinglish lines added; suspended gyms excluded; unpaid and test-mode plans -> Q5; names: holds keep none, commands purged after 30 days, under-18 and member delete cover holds and commands, logs hold no name or number (T15), privacy notice and data agreement silence made a door-launch blocker (A-01), data-flows.json added to the file list; parity test T19 for the hand-typed read; 3:00 vs 3:10 unified to 3:00; new-machine state defined; glossary for codes; rollback no worse than today; 0058:45 corrected to 46; helpArticles.js and useEntryMachines.ts added to the file list. Rejected or partly rejected (2): newcomer 3 - Q1/Q2 open and approved_by empty are the intended waiting state, not a gap (only the Sees 1 wording for Q1 B was added); critic 15 grants sub-point - create or replace with the same signature keeps a Postgres function's grants, so nothing is lost (the migration re-states them anyway). Owner questions now Q1-Q5 (grace days, missed-night words/alert, hide the live Entry machines card, where the night job runs, unpaid/test plans). G2 not done: waiting for a re-review of the revised note and his answers."
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "n/a: no watch",
+        "platform_sides": "n/a: tag shared, no Platform branch"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": "n/a: no phone-app file changes; the admin web app is checked in its own CI"
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": "n/a: no board"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "n/a: no link",
+        "paired": "n/a: no watch",
+        "iphone_flows": "n/a: tag shared",
+        "iphone_life_events": "n/a: tag shared"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
   },
-  "G2_goldfish": {
-   "done": false,
-   "evidence": "G2 review 2 Dec 2026, three fresh readers (newcomer 14, critic 15, promises 13 = 42 findings; checked against code on origin/main f56c91697 in _wt_r731). Fixed in the note (40): money hole S6 (offline renewal removed at midnight, never re-added by the 'changed since' rule, entryMachineAdmin.ts:546-547) fixed by comparing with a new no-name holds table each night plus a crm_records trigger and a 15-minute recheck; S7 workout-offer reward (0025:280-292) caught by the same recheck; section 0 corrects live state (0058/0059 LIVE per LIVE-STATE.md:14 and data-flows.json, gate Worker not deployed, Settings card open to every online gym -> owner Q3); future desk day refused by the database (BAD_DAY, 0059:169-178); real lock: machine row locked first plus drop items the hold already matches, T11 two sessions at once; server hands out machine numbers so a new machine's first load is not empty (S3); door-list line from what the machine took (command status), not from queue time; machine tz added to MachineRow; desk backup re-checked every 15 min on an always-open page; S4 corrected (todayISO is India time; real risks are a wrong desk clock and India day for a non-India machine); cron limit 5/5 used and 50 calls per free run -> owner Q4 plus a 12-gyms-per-run cap; 'MettleUp is looking into it' dropped (no alert) -> Q2; 'tonight' replaced by today/yesterday in machine-local time; Hinglish lines added; suspended gyms excluded; unpaid and test-mode plans -> Q5; names: holds keep none, commands purged after 30 days, under-18 and member delete cover holds and commands, logs hold no name or number (T15), privacy notice and data agreement silence made a door-launch blocker (A-01), data-flows.json added to the file list; parity test T19 for the hand-typed read; 3:00 vs 3:10 unified to 3:00; new-machine state defined; glossary for codes; rollback no worse than today; 0058:45 corrected to 46; helpArticles.js and useEntryMachines.ts added to the file list. Rejected or partly rejected (2): newcomer 3 - Q1/Q2 open and approved_by empty are the intended waiting state, not a gap (only the Sees 1 wording for Q1 B was added); critic 15 grants sub-point - create or replace with the same signature keeps a Postgres function's grants, so nothing is lost (the migration re-states them anyway). Owner questions now Q1-Q5 (grace days, missed-night words/alert, hide the live Entry machines card, where the night job runs, unpaid/test plans). G2 not done: waiting for a re-review of the revised note and his answers."
-  },
-  "G3_tests_first": {
-   "done": false,
-   "evidence": "",
-   "checks": {
-    "examples": "",
-    "item_kinds": "n/a: no watch",
-    "platform_sides": "n/a: tag shared, no Platform branch"
-   }
-  },
-  "G4_build": {
-   "done": false,
-   "evidence": "",
-   "checks": {
-    "iphone_build": "n/a: no phone-app file changes; the admin web app is checked in its own CI"
-   }
-  },
-  "G5_review": {
-   "done": false,
-   "evidence": "",
-   "checks": {
-    "pictures": "",
-    "screen_facts": "",
-    "feel_review": "",
-    "words": "",
-    "iphone_pictures": "",
-    "design_match": "n/a: no board"
-   }
-  },
-  "G6_proven": {
-   "done": false,
-   "evidence": "",
-   "checks": {
-    "life_events": "",
-    "regression_30d": "",
-    "untested_neighbours": "",
-    "new_person": "n/a: no link",
-    "paired": "n/a: no watch",
-    "iphone_flows": "n/a: tag shared",
-    "iphone_life_events": "n/a: tag shared"
-   }
-  },
-  "G7_delivered": {
-   "done": false,
-   "evidence": ""
+  "gate_log": [
+    {
+      "time": "2026-12-02",
+      "gate": "G0+G1",
+      "A": 5,
+      "B": 0,
+      "C": 5
+    }
+  ],
+  "escapes": [],
+  "on_hold": {
+    "date": "2026-12-02",
+    "owner_words": "we should actually hold it because the gym that I'm working with do not have that machine yet but they might be planning to do it. If they do, then we can pick it up along with other integration work that we will do.",
+    "meaning": "Door machine (fingerprint/face) work waits until a gym plans a real machine. Then build R-832 together with the gate deploy and other machine integration work. Note: Settings > Entry machines is open today and promises 'When a plan ends, the machine stops letting them in.' Review that promise when this card is picked up."
   }
- },
- "gate_log": [
-  {
-   "time": "2026-12-02",
-   "gate": "G0+G1",
-   "A": 5,
-   "B": 0,
-   "C": 5
-  }
- ],
- "escapes": []
 }
