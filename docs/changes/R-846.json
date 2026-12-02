@@ -24,8 +24,8 @@
     "FN-A5-panel-logic-2-3-03 (S3): in the quick buttons sheet the up and down arrows move nothing the owner can see in the list (QuickActions.tsx:105-123)."
   ],
   "approved_by": "",
-  "status": "waiting",
-  "waiting_for": "Design only, no owner question. Next: one fresh goldfish-critic on the G1 plan, then the G3 tests (it.fails), then the build. Committed as waiting because the commit gate refuses an active Standard card until G3 is done.",
+  "status": "active",
+  "waiting_for": "",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "D:/Apps/ForgeAI/Codebase",
@@ -57,8 +57,8 @@
       "evidence": "One fresh goldfish-critic (agent a2f16b26e452829e9, 2 Dec 2026) read only this card: 8 findings. A (fixed in the plan above): 1 a double tap ticks the row that slid under the finger, and the pre-mortem had it backwards (acceptToggle; N5; Q42 corrected); 2 focus lost after an arrow press, at the edges and when React moves the focused row (focus put back on purpose; N4); 3 screen-reader users hear nothing when a row moves (live line; N8); 4 the N1/S4 check compared the list with itself (N1 now checks the sheet rows against the saved order and the catalogue; S4 by e2e); 5 S1 could not tell old from new with the default four (S1 now starts from a non-catalogue order; N6 source check). B: 6 rows jumping out of view (focus scrolls the moved row into view; no animation, written down); 7 empty and full divider (N7). C written down: 8 the order is per browser (older than this card). Fixes are proven by the tests listed under SEES, not by a second round."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "Planned, not written: apps/dashboard/test/crm/r846SheetRows.test.ts (S1-S4, N1, N2), pushed as vitest it.fails; e2e steps in apps/dashboard/e2e/quickactions.spec.mjs J33 (S2, S4, N4).",
+      "done": true,
+      "evidence": "Written 2 Dec 2026 before any build edit, pushed as expected-to-fail: apps/dashboard/test/crm/r846SheetRows.test.ts (vitest it.fails: S1 non-catalogue saved order, S2, S3, N1 200-step property loop against the saved order and the catalogue, N2, N5 acceptToggle, N6 source check, N7, N8 placeWords) and apps/dashboard/e2e/quickactions.spec.mjs test 'R-846 quick buttons sheet ...' (Playwright test.fail(): S1-S4, N2, N4 keyboard focus at the top edge, N5 double tap, N8 live line; pictures phone-quick-r846-1..4). N3 is the existing quickActions.test.ts, kept green. The build turns each back into a plain test.",
       "checks": {
         "examples": "n/a: touches has no numbers",
         "item_kinds": "n/a: touches has no watch",
@@ -117,6 +117,13 @@
       "A": 5,
       "B": 2,
       "C": 1
+    },
+    {
+      "at": "2026-12-02",
+      "gate": "G3 tests first",
+      "A": 0,
+      "B": 0,
+      "C": 0
     }
   ],
   "escapes": []

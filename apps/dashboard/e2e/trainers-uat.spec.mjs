@@ -279,3 +279,101 @@ test('F105: trainers, not ready, profiles, the week, booking clashes, cancel, th
   await shot(desk, 'phone-trainers-13-desk-trainer-page');
   await desk.context().close();
 });
+
+// R-845 (C-85): the Book sheet offers days that can really be booked, whatever week the page shows. Today is
+// Saturday 17 Oct 2026, 10:00 am; today + 31 is Tuesday 17 Nov. Rohit already has Bilal next Tuesday at 6 pm.
+test('R-845: booking from a past, next or far week offers bookable days and sees clashes outside the week', async ({ page }) => {
+  test.fail(); // G3 tests first: expected to fail until the build (R-845 G4) lands.
+  const server = await openApp(page);
+  await startOnlineGym(page);
+  await addPlan(page, { name: 'Monthly', price: '1500', months: '1' });
+  await addMember(page, { name: 'Asha Verma', phone: '98290 11111' });
+  await sell(page, { received: '1500' });
+  await addMember(page, { name: 'Bilal Khan', phone: '98290 33333' });
+  ptPack(server, 'Asha Verma', { classes: 10, used: 0, trainer: 'Rohit' });
+  server.scheduleServer = true;
+  server.ptTrainers = [{ id: 'st-rohit', name: 'Rohit Sharma' }];
+  server.ptBookings.push({
+    id: 'pt-seed', trainerId: 'st-rohit', memberId: rosterIdOf(server, 'Bilal Khan'), day: '2026-10-20', start: 1080, length: 60,
+    byName: 'Owner', requestId: null, cancelled: false,
+  });
+  const main = page.getByRole('main');
+  const SEVEN = ['Sat 17 Oct', 'Sun 18 Oct', 'Mon 19 Oct', 'Tue 20 Oct', 'Wed 21 Oct', 'Thu 22 Oct', 'Fri 23 Oct'];
+  const dayList = (book) => book.getByLabel('Day', { exact: true }).locator('option');
+  const sent = () => server.log.filter((c) => c.fn === 'owner_book_pt');
+  await page.reload();
+
+  // S1: Rohit's page on last week, "Book with Rohit Sharma": today and the next 6 days, starting on today.
+  await go(page, '/trainers/st-rohit');
+  await expect(page.getByRole('heading', { name: 'Rohit Sharma', exact: true })).toBeVisible();
+  await main.getByRole('button', { name: 'Last week' }).tap();
+  await main.getByRole('button', { name: 'Book with Rohit Sharma' }).tap();
+  let book = sheet(page, 'Book personal training');
+  await expect(dayList(book)).toHaveText(SEVEN);
+  await expect(book.getByLabel('Day', { exact: true })).toHaveValue('2026-10-17');
+  // N6: today's start times begin after 10:00 am.
+  await expect(book.getByLabel('Start time').locator('option', { hasText: /^9:30 am$/ })).toHaveCount(0);
+  await expectFitsPhone(page, 'in Book on a past week');
+  await shot(page, 'phone-trainers-r845-1-past-week-sheet', false);
+
+  // S8: a clash next Tuesday (outside the shown week) is caught in the sheet; nothing is sent.
+  await book.getByRole('button', { name: /^Asha Verma/ }).tap();
+  await book.getByLabel('Day', { exact: true }).selectOption({ label: 'Tue 20 Oct' });
+  await book.getByLabel('Start time').selectOption({ label: '6:00 pm' });
+  await book.getByRole('button', { name: 'Book', exact: true }).tap();
+  await expect(book.getByTestId('book-problem')).toContainText('Rohit Sharma already has Bilal Khan at 6:00 pm. Pick another time.');
+  expect(sent()).toHaveLength(0);
+  await shot(page, 'phone-trainers-r845-2-clash-next-week', false);
+
+  // A free time books; N3: the page stays on last week.
+  await book.getByLabel('Start time').selectOption({ label: '7:00 pm' });
+  await book.getByRole('button', { name: 'Book', exact: true }).tap();
+  await expect(book).toBeHidden();
+  await expect(page.getByText('Booked: Asha Verma with Rohit Sharma, Tue 20 Oct, 7:00 pm to 8:00 pm.')).toBeVisible();
+  expect(server.ptBookings.filter((b) => !b.cancelled && b.id !== 'pt-seed')).toMatchObject([{ day: '2026-10-20', start: 1140 }]);
+  await expect(main.getByRole('button', { name: 'This week' })).toBeVisible();
+  await expect(main.getByText(/week of 5 Oct/)).toBeVisible();
+
+  // S2: the week calendar on last week: "Book personal training" offers the same 7 days, not today alone.
+  await go(page, '/trainers');
+  await main.getByRole('button', { name: 'Last week' }).tap();
+  await main.getByRole('button', { name: 'Book personal training' }).tap();
+  book = sheet(page, 'Book personal training');
+  await expect(dayList(book)).toHaveText(SEVEN);
+  await book.getByRole('button', { name: 'Cancel', exact: true }).tap();
+
+  // S7: next week with Thursday picked opens on Thursday.
+  await main.getByRole('button', { name: 'This week' }).tap();
+  await main.getByRole('button', { name: 'Next week' }).tap();
+  await main.getByTestId('pt-days').getByRole('button', { name: /^Thu 22 Oct/ }).tap();
+  await main.getByRole('button', { name: 'Book personal training' }).tap();
+  book = sheet(page, 'Book personal training');
+  await expect(book.getByLabel('Day', { exact: true })).toHaveValue('2026-10-22');
+  await book.getByRole('button', { name: 'Cancel', exact: true }).tap();
+
+  // S4: the week of 16 Nov straddles day 31: only Mon 16 and Tue 17 Nov.
+  for (let i = 0; i < 4; i++) await main.getByRole('button', { name: 'Next week' }).tap();
+  await main.getByRole('button', { name: 'Book personal training' }).tap();
+  book = sheet(page, 'Book personal training');
+  await expect(dayList(book)).toHaveText(['Mon 16 Nov', 'Tue 17 Nov']);
+  await book.getByRole('button', { name: 'Cancel', exact: true }).tap();
+  // S5: Wednesday 18 Nov is past day 31: no Free button, its own label, and the key says so.
+  await main.getByTestId('pt-days').getByRole('button', { name: /^Wed 18 Nov/ }).tap();
+  const grid = main.getByTestId('pt-grid');
+  await expect(grid.getByLabel('More than 31 days ahead').first()).toBeVisible();
+  await expect(grid.getByRole('button')).toHaveCount(0);
+  await expect(grid.getByLabel('Already over')).toHaveCount(0);
+  await expect(main.getByTestId('pt-key')).toContainText('More than 31 days ahead');
+  await expectFitsPhone(page, 'on a day past 31 days');
+  await shot(page, 'phone-trainers-r845-3-far-day');
+  await main.getByTestId('pt-days').getByRole('button', { name: /^Tue 17 Nov/ }).tap();
+  await expect(grid.getByRole('button', { name: 'Book Rohit Sharma at 6:00 am' })).toBeVisible();
+  await expect(main.getByTestId('pt-key')).not.toContainText('More than 31 days ahead');
+
+  // S5: a week wholly past day 31 offers today and the next 6 days.
+  await main.getByRole('button', { name: 'Next week' }).tap();
+  await main.getByRole('button', { name: 'Book personal training' }).tap();
+  book = sheet(page, 'Book personal training');
+  await expect(dayList(book)).toHaveText(SEVEN);
+  await shot(page, 'phone-trainers-r845-4-far-week-sheet', false);
+});

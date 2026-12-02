@@ -24,8 +24,8 @@
     "FN-A5-panel-screens-2-3-01 (S3): on a trainer's page showing a past week, 'Book with <name>' opens a sheet whose Day list holds only a day already over (Trainers.tsx:902, 548-549, 682)."
   ],
   "approved_by": "",
-  "status": "waiting",
-  "waiting_for": "Design only, no owner question. Next: one fresh goldfish-critic on the G1 plan, then the G3 tests (it.fails), then the build. Committed as waiting because the commit gate refuses an active Standard card until G3 is done.",
+  "status": "active",
+  "waiting_for": "",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "D:/Apps/ForgeAI/Codebase",
@@ -57,8 +57,8 @@
       "evidence": "One fresh goldfish-critic (agent a70f49ab029ebe07e, 2 Dec 2026) read only this card: 10 findings. A (fixed in the plan above): 1 the sheet could not see clashes on days outside the shown week (plan step 3, test S8); 3 late Sunday / late evening the list held only a day with no start time left, and past start times were offered (bookDays drops today after 10:30 pm, startTimes; N2, N6); 4 a sheet open past midnight kept yesterday (sheetDay; N5); 5 the calendar button would stop starting on the chosen chip (step 4; S7); 6 far cells would wear the 'Already over' stripes and the key would say so (own look and key line; S5); 7 far vs day off vs booked order and faint time labels (step 1 and 5). B/C written down on the card: 2 demo server takes double bookings (C, older), 8 e2e pretend server has no TOO_FAR (B), 9 a booking from another week is not on the shown list (B, decision kept), 10 file boundary: hinglish.ts dropped from the plan (English only like the neighbours); trainerScheduleApi.ts not needed (the existing read is reused). Fixes are proven by the tests listed under SEES, not by a second round."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "Planned, not written: apps/dashboard/test/crm/r845BookDays.test.ts (S1-S5, N1, N2) and new dayGrid 'far cells' cases in trainerSchedule.test.ts, pushed as vitest it.fails; e2e steps in apps/dashboard/e2e/trainers-uat.spec.mjs (S1, S2, N3).",
+      "done": true,
+      "evidence": "Written 2 Dec 2026 before any build edit, pushed as expected-to-fail: apps/dashboard/test/crm/r845BookDays.test.ts (vitest it.fails: S1, S2, S3, S4, S5 far week and dayGrid far cells, S7, N1 property loop 10 weeks back to 10 ahead x 5 times of day against checkBooking, N2 late Sunday, N5, N6) and apps/dashboard/e2e/trainers-uat.spec.mjs test 'R-845: booking from a past, next or far week ...' (Playwright test.fail(): S1, S2, S4, S5, S7, S8 clash outside the shown week with no call sent, N3, N6; pictures phone-trainers-r845-1..4). S6 and N4 are the existing trainers-uat booking steps and dayGrid tests, kept green. The build turns each back into a plain test.",
       "checks": {
         "examples": "n/a: touches has no numbers",
         "item_kinds": "n/a: touches has no watch",
@@ -117,6 +117,13 @@
       "A": 6,
       "B": 3,
       "C": 1
+    },
+    {
+      "at": "2026-12-02",
+      "gate": "G3 tests first",
+      "A": 0,
+      "B": 0,
+      "C": 0
     }
   ],
   "escapes": []
