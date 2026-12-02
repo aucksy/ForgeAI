@@ -1,0 +1,152 @@
+{
+  "id": "R-850",
+  "framework": 3,
+  "title": "Help questions, team replies, quick buttons, alert sign-ups and the shop key follow the gym and the person, not the browser or phone",
+  "lane": "full",
+  "family": "C-08 state-bound-to-one-device: gym or person state is written only to the browser's localStorage or the phone's own store, with no gym or person in its key and no server copy, so it leaks to the next person on a shared computer or is lost on every other device",
+  "sub_families": [
+    "C-08"
+  ],
+  "touches": [
+    "screen",
+    "words",
+    "links"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "check",
+    "why": "Row 3 (member help questions and team replies) is shared React Native code in apps/mobile/src/lib/feedback.ts, helpHistory.ts, helpHistoryStore.ts and backup/backupCoverage.ts, so the iPhone has the same bug and gets the same fix; raised to check because it touches sign-in (MettleUp account) and the backup.",
+    "parity": "",
+    "real_iphone": [
+      "none: reinstall, restore and sign-in run on the iPhone simulator; no buzz, sound or real push is changed"
+    ]
+  },
+  "findings": [
+    "FIX-QUEUE C-08 (S2, family of 9): Help questions, team replies, alert sign-ups, quick buttons and the shop key are kept per browser or phone instead of per gym and person.",
+    "FN-A5-panel-logic-1-3-03 (S2): 'Your questions' in Help shows one person's questions to the next person on the same computer",
+    "FN-B-truth-panel-screens-1-a-02 (S3): help questions and team replies show only on the computer they were asked from",
+    "FN-L14-panel-logic-1-01 (S3): a reply from the MettleUp team reaches only the browser the question was sent from",
+    "FN-L14-phone-components-2-01 (S3): a reply reaches only the phone that asked, and only for 30 days",
+    "FN-L14-phone-lib-core-01 (S3): a reply reaches only the phone the question was sent from",
+    "FN-A5-panel-logic-2-3-02 (S3): the owner's quick buttons are kept on one device only",
+    "FN-A5-panel-ui-shell-3-01 (S3): quick buttons the owner picks stay on his own device",
+    "FN-B-alerts-panel-shop-a-01 (S3): on a shared computer, alerts follow only the last person who turned them on",
+    "FN-L14-panel-shop-02 (S3): a browser-only gym with the shop on can lose its shop for good with one cleared browser"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "waiting_for": "Design only. Owner answers to Q1-Q5 (owner_question), then a G2 goldfish round (critic + promises), then his yes before any live D1 or Supabase migration.",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-850.json",
+    "docs/designs/R-850.md",
+    "apps/dashboard/src/crm/logic/feedback.ts",
+    "apps/dashboard/src/crm/logic/helpHistory.ts",
+    "apps/dashboard/src/crm/ui/screens/Feedback.tsx",
+    "apps/dashboard/src/crm/auth/AuthProvider.tsx",
+    "apps/dashboard/src/crm/ui/QuickActions.tsx",
+    "apps/dashboard/src/crm/logic/quickActions.ts",
+    "apps/dashboard/src/crm/shop/webPushApi.ts",
+    "apps/dashboard/src/crm/ui/AlertsCards.tsx",
+    "apps/dashboard/src/crm/shop/cloudGym.ts",
+    "apps/dashboard/src/crm/shop/ShopProvider.tsx",
+    "apps/dashboard/src/crm/shop/JoinCode.tsx",
+    "apps/dashboard/src/crm/logic/sendQueue.ts",
+    "apps/dashboard/src/crm/ui/GetStartedCard.tsx",
+    "apps/dashboard/src/crm/ui/GymDataActions.tsx",
+    "apps/dashboard/src/crm/logic/bellGroups.ts",
+    "apps/dashboard/src/crm/logic/hqNews.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/logic/newDots.ts",
+    "apps/dashboard/test/",
+    "apps/mobile/src/lib/feedback.ts",
+    "apps/mobile/src/lib/helpHistory.ts",
+    "apps/mobile/src/lib/helpHistoryStore.ts",
+    "apps/mobile/src/components/feedback/FeedbackButton.tsx",
+    "apps/mobile/src/backup/backupCoverage.ts",
+    "apps/mobile/test/lib/",
+    "deploy/panel/help.js",
+    "deploy/panel/help.test.mjs",
+    "deploy/panel/migrations/ (one new D1 migration)",
+    "supabase/migrations/ (one new migration for slices 3-6)",
+    "deploy/panel/helpArticles.js"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "CAUSE: gym or person state written only to device storage with no gym and person in the key and no server copy. Admin help list uses one fixed key 'mettleup_help_questions' and sender id 'mettleup_feedback_sender' (apps/dashboard/src/crm/logic/feedback.ts:61-113), never cleared at sign-out (AuthProvider.tsx signOut clears only branch keys and the offline copy); /api/help/replies answers only (sender id + secret hash) pairs (deploy/panel/help.js:335-375); the phone backup leaves out help_questions and feedback_sender (apps/mobile/src/backup/backupCoverage.ts); quick buttons in 'forgeai.quickActions.<gymId>' (QuickActions.tsx:25-43); gym_web_push.endpoint is unique, one row per browser (supabase/migrations/0076_panel_web_push.sql:33,65-72); a browser-only gym's only owner key is 'forgeai.cloudGym.v1' (cloudGym.ts:1-20). SIBLINGS (13 = the 9 audit findings in 6 rows + 4 new): 1 admin help list leak (S2); 2 admin team reply per browser; 3 member team reply per phone install (Android and iPhone, shared code); 4 quick buttons per browser; 5 one alert sign-up per browser; 6 shop key of a browser-only gym; NEW 7 WhatsApp send-to-next progress per browser per gym (sendQueue.ts header: two devices send a member the same reminder twice); NEW 8 Get started ticks per browser (GetStartedCard.tsx); NEW 9 last-download date per browser (GymDataActions.tsx:32-47); NEW 10 seen marks per browser, not per person (bellGroups.ts BELL_SEEN_KEY, hqNews.ts HQ_SEEN_KEY, whatsNew.ts SEEN_KEY, newDots.ts DOTS_SEEN_KEY). Kept per device on purpose (allow-list, each with a reason in R-850.md section 2): theme, language, menu closed, Numbers range, install banner, alerts offer, ask-PIN, new-gym note, logo cache, alert-facts cache, sign-in and branch keys, the browser-only gym's own records. HOW SEARCHED (origin/main, 2 Dec 2026): git grep localStorage|_KEY = in apps/dashboard/src (tests excluded, 31 keys, each read); backupCoverage.ts device-only list for the member app; server side of each (help.js, 0076); HQ app, website and watch checked: no shared-person state. Existing cards searched for C-08, all 9 finding ids, 'per browser', 'kept in this browser', 'shop key', localStorage, quick buttons, helpHistory, web push: none covers C-08. Overlaps: R-843 (disconnect closes the shop on the server; not a lost key), R-846 (quick-buttons sheet order, same file: build row 4 after it), R-632 (the new server copies join its one list of where data lives), R-764 and R-799 (same phone help files: timing and read marks). GUARD: a dashboard test that lists every localStorage key the source writes and fails on any key not on a per-device allow-list with a reason; the same rule on backupCoverage.ts (a key holding a person's questions or replies may not be left out without a server copy)."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-850.md (from change-360 DESIGN_TEMPLATE.md via docs/designs/_TEMPLATE.md): problem per row, family table with 10 rows and the allow-list, Sees / Must NOT see per role (owner, desk, member), [F] answers M1, M2, M5, M10, M15, M17, M21, M22, M23, M25, M28, five owner questions, lens sweep, promises to check (privacy notice 'no name, no mobile number', Help article, quick-buttons sheet line, alerts card, shop turn-on), copies of the data, pre-mortem, G3 test list, six-slice plan, file boundary.",
+      "checks": {
+        "moment": "Owner or desk at the front-desk computer between members, a few seconds per glance; owner later on his phone at home checking whether MettleUp replied; member opening Help on a new phone after a reinstall.",
+        "picture": "Today's screens: apps/dashboard/src/crm/ui/screens/Feedback.tsx ('Your questions'), the quick-buttons sheet in QuickActions.tsx, the alerts card in AlertsCards.tsx, the shop turn-on in JoinCode.tsx, member FeedbackButton.tsx; the change is marked per screen in docs/designs/R-850.md section 3. Pictures of each are owed at G5.",
+        "leader": "n/a: touches has no workout_flow (Hevy has no gym admin, quick buttons, gym alerts or shop)."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "n/a: touches has no numbers",
+        "item_kinds": "n/a: touches has no watch",
+        "platform_sides": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": "n/a: no board"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "n/a: touches has no watch",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "owner_question": "Q1 Help questions and team replies: A = keep each question on MettleUp's server under the gym and the signed-in person (member app: the member's MettleUp account; no account = kept on the phone and carried in the backup), shown on every device and cleared from a browser at sign-out; B = keep them on the device but keyed by gym and person and cleared at sign-out (stops the leak, replies stay lost on other devices). My view: A, with B's sign-out clear shipped first because the leak is a privacy problem today. Q2 Quick buttons: A = one choice for the whole gym saved with the gym; B = each person's own choice saved on the server; C = stay per device and the sheet says 'on this device'. My view: A, it is what the sheet already promises. Q3 Alerts on a shared computer: A = one browser keeps alerts for each person who turned them on; B = one person per browser as today, but the alerts card says whose alerts this computer gets and sign-out warns they will stop. My view: B. Q4 Shop key of a gym that never signed in: A = turning on the shop needs a mobile-number sign-in first, existing such gyms get a sign-in card, a dead key shows a plain message; B = keep allowing it and show a recovery code to save or print. My view: A. Q5 Other per-gym work state: A = WhatsApp send-to-next progress, Get started ticks and last-download date kept with the gym on the server; B = kept on the device and the screens say 'on this device'. My view: A for the WhatsApp progress (members get the same reminder twice otherwise), B for Get started and last download.",
+  "gate_log": [
+    {
+      "at": "2026-12-02",
+      "gate": "G0+G1 design",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    }
+  ],
+  "escapes": []
+}
