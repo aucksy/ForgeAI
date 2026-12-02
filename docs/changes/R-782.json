@@ -83,7 +83,8 @@
     "apps/dashboard/test/crm/r782Poster.test.ts",
     "docs/ios/PARITY.yaml",
     "apps/mobile/src/store/accountStore.ts",
-    "apps/mobile/src/onboarding/phoneSignInApi.ts"
+    "apps/mobile/src/onboarding/phoneSignInApi.ts",
+    "apps/mobile/src/backup/backupCoverage.ts (R-782 CI fix: verify words, the Play referrer key listed)"
   ],
   "gates": {
     "G0_family": {

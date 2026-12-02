@@ -9,6 +9,7 @@ import { Redirect, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Platform, Pressable, Text, TextInput, View } from 'react-native';
 
+import { BubbleRoom } from '@/components/BubbleRoom';
 import { Card, GhostButton, PrimaryButton, Screen } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { CONNECT_GYM, connectGymTitle, gymCodeFromTyped } from '@/onboarding/connectGym';
@@ -104,6 +105,7 @@ export default function ConnectGymScreen() {
         >
           <Text style={{ ...link, color: color.inkMuted }}>{CONNECT_GYM.skip}</Text>
         </Pressable>
+        <BubbleRoom />
       </View>
     </Screen>
   );

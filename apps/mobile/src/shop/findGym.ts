@@ -170,7 +170,7 @@ export const FIND_GYM = {
   nameLabel: 'Your first name, as your gym has it',
   go: 'Verify with WhatsApp',
   // R-721: matches the privacy notice (number checks are kept 2 days; the server replies once to say it arrived).
-  privacy: 'We use your number only for this check, and delete the check after 2 days.',
+  privacy: 'We use your number only to find your gym, and delete that record after 2 days.',
   how: 'WhatsApp opens with a short message to MettleUp. Send it, then come back to this app. You pay nothing. We reply once to say it arrived, and send nothing else.',
   waitingTitle: 'Send the message in WhatsApp',
   waitingBody: 'After you send it, come back here. We look for your gym as soon as it arrives.',
