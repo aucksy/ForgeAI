@@ -402,6 +402,8 @@ def load_cards(root):
         # The family text names audit families only when it starts with one ("D-01 ...", "C-01 (...) + A-02 ...");
         # a family text that mentions an id in passing ("which is how D-01 slipped") names nothing.
         fam_named = family if FAMILY_ID_RE.match(family.strip()) else ""
+        # R-790: many cards list the audit families they hold in "sub_families"; those name the family too.
+        fam_named += " " + " ".join(str(x) for x in (c.get("sub_families") or []))
         files = [re.split(r" \(", str(f), 1)[0].strip() for f in (c.get("file_boundary") or [])]
         cards.append({"id": c["id"], "status": str(c.get("status") or "").lower(), "title": str(c.get("title") or ""),
                       "family": family, "touches": c.get("touches"), "lane": str(c.get("lane") or ""),

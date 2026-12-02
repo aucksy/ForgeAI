@@ -1,0 +1,82 @@
+{
+  "id": "R-790",
+  "framework": 3,
+  "title": "Ranked fix list shows items as free when an open card lists them under sub_families",
+  "lane": "standard",
+  "family": "The fix-queue builder links cards to audit families only through title, findings and the start of the family text. Cards that list their families in the sub_families field (5 cards) are never linked, so those families show as 'To do' with no card. On 2 Dec 2026 four helpers were sent to items already on open cards.",
+  "touches": [
+    "none"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "Planning tool in scripts/audit; no app code.",
+    "parity": "",
+    "real_iphone": [
+      "none: no phone code"
+    ]
+  },
+  "findings": [
+    "Helpers 2 Dec 2026: five ranked items (ranks 2, 18, 19, 20, 29) were already held by open cards R-630, R-632 and R-633 through sub_families; FIX-QUEUE.json showed no card for them."
+  ],
+  "approved_by": "",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/_wt_rv",
+  "dark": false,
+  "file_boundary": [
+    "scripts/audit/fix_queue.py",
+    "scripts/audit/test_fix_queue.py",
+    "docs/system-map/FIX-QUEUE.json",
+    "docs/system-map/FIX-QUEUE.md",
+    "docs/system-map/IPHONE-CHECKLIST.md",
+    "docs/OWNER-INBOX.md",
+    "docs/changes/R-790.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "grep '\"sub_families\"' docs/changes/*.json: 5 cards use the field; load_cards in fix_queue.py reads title, findings and family only. Sibling readers of cards: owner_inbox_page.py reads fix_queue output, not cards. Guard: a test with a card that names its family only in sub_families."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "[F] answers: sees = a family named in an open card's sub_families shows that card and status Doing/Waiting, and gets no next number; must NOT see = a done card's sub_families closing a family it only partly fixed (sub_families mark the card as holding the whole family, same as naming it in the family text).",
+      "checks": {
+        "moment": "n/a: planning tool",
+        "picture": "n/a",
+        "leader": "n/a"
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "scripts/audit/test_fix_queue.py: test_open_card_naming_a_family_in_sub_families_holds_it failed on the old code (Y-01 had no card).",
+      "checks": {
+        "examples": "active card with sub_families only; existing done/partial/in-passing cases unchanged",
+        "item_kinds": "n/a",
+        "platform_sides": "n/a (tag none)"
+      }
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Planning tool, no app build. python -m unittest test_fix_queue: 52 tests OK (2 Dec 2026). Rebuilt FIX-QUEUE: ranks 2, 18, 19, 20, 29 now show R-630, R-632, R-633 as Doing."
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "New test failed on the old code (Y-01 had no card) and passes now; real queue rebuilt and checked by hand for the five items."
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

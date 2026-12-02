@@ -420,6 +420,15 @@ class YesFlag(Base):
         self.assertTrue(y3["waits_for_yes"])
         self.assertEqual(y3["status"], "Doing")
 
+    def test_open_card_naming_a_family_in_sub_families_holds_it(self):
+        # R-790 (2 Dec 2026): cards list families in "sub_families"; the list showed them free and helpers were sent.
+        with open(os.path.join(self.root, "docs", "changes", "R-10.json"), "w", encoding="utf-8") as f:
+            json.dump({"id": "R-10", "status": "active", "title": "Backups list their tables", "family": "backups (M04)",
+                       "sub_families": ["Y-01"], "findings": [], "touches": ["none"]}, f)
+        y1 = {x["key"]: x for x in fix_queue.build_queue(self.root)["items"]}["Y-01"]
+        self.assertEqual([c["id"] for c in y1["cards"]], ["R-10"])
+        self.assertEqual(y1["status"], "Doing")
+
     def test_title_decides_the_screen_before_details(self):
         self.assertEqual(fix_queue.screen_of("After WhatsApp the screen says checking", "admin panel too"), "signin")
         self.assertEqual(fix_queue.screen_of("", "", area="Watch"), "watch")
