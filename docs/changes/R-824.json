@@ -1,0 +1,120 @@
+{
+  "id": "R-824",
+  "framework": 3,
+  "title": "The watch and phone workout clocks wake only when the digits change, the heart line redraws only when its number changes, and every watch build measures what a workout costs in battery (plus a dated real-watch run)",
+  "lane": "full",
+  "family": "D-88: workout screens hold the processor or screen awake and redraw more often than what they show changes, and battery use over a workout is never measured (fix-queue rank 93)",
+  "touches": [
+    "screen",
+    "watch",
+    "words",
+    "workout_flow"
+  ],
+  "iphone": {
+    "machine_tag": "redo",
+    "tag": "redo",
+    "why": "The main work is Wear OS code (apps/mobile/android/wear) and its CI; Android-only, no Apple Watch app. The phone slice (RestTimerBar.tsx, HoldTimerSheet.tsx, and session/active.tsx only if Q1 is yes) is shared code touching timers, so this card also owes the iPhone build and iPhone rest-bar pictures that check would owe (note section 13).",
+    "parity": "docs/ios/PARITY.yaml item watch-app: add 'battery: redraw only when the shown digits change; measured per workout (R-824)'. iPhone way when the Apple Watch app is built: HKWorkoutSession + isLuminanceReduced + TimelineView, no own wake locks.",
+    "real_iphone": [
+      "M24 with the keep-screen switch off (only if Q1 is yes): phone locked 90 s mid-rest, does the rest alert sound and buzz? (2 minutes)",
+      "M24: silent switch on, does the rest alert reach the member the way the setting promises? (2 minutes)"
+    ]
+  },
+  "findings": [
+    "FN-L7-watch-app-02: bright rest countdown wakes every 200 ms, count-up every 250 ms (MainActivity.kt 304-310, 345-352)",
+    "FN-L7-watch-app-01: Always-on ON, dim rest holds a partial wake lock for the whole rest (MainActivity.kt 314-341); owner's own R-341 choice, cost unmeasured",
+    "FN-L7-server-ci-workflows-04: watch tests never measure battery or screen-on time over a workout",
+    "FN-L7-phone-screens-2-02: phone screen kept on for the whole workout with no setting (session/active.tsx 202)"
+  ],
+  "approved_by": "Full lane: no owner yes needed to run the framework (change-360, 29 Nov 2026). Waiting on his answers to Q1-Q4 (note section 6) before any build.",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/MainActivity.kt (W1, W2, W5, W6 loops only)",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/SelfDim.kt (tick helper beside toNextSecond)",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLayout.kt (HeartHold only)",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/AmbientDiag.kt (battery line, only if Q3 is yes)",
+    "apps/mobile/android/wear/src/test/java/com/forgeai/wear/TickTest.kt, HeartRedrawTest.kt, TickLintTest.kt (new)",
+    "scripts/ci/watch_battery_uat.sh, scripts/ci/watch_battery_budget.json (new); .github/workflows/wear-build.yml (one step)",
+    "apps/mobile/src/tracker/components/RestTimerBar.tsx, apps/mobile/src/tracker/components/HoldTimerSheet.tsx, apps/mobile/test/tracker/restTick.test.ts (new)",
+    "only if Q1 is yes: apps/mobile/src/app/session/active.tsx, apps/mobile/src/app/settings/workout-choices.tsx, apps/mobile/src/components/settings/settingsLines.ts, apps/mobile/src/tracker/store/trackerPrefsStore.ts, apps/mobile/test/settings/keepScreenOn.test.ts",
+    "docs/ios/PARITY.yaml (one line under watch-app), docs/designs/R-824.md, docs/changes/R-824.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/designs/R-824.md section 2, on origin/main 7953a7d08. Searched all 28 watch Kotlin files (git show) for WakeLock, PARTIAL_WAKE, FLAG_KEEP_SCREEN_ON, ambient callbacks, delay(, postDelayed, while (, Handler, SensorManager/registerListener/SENSOR_PERIOD, MeasureClient, OngoingActivity, startForeground, setExact/setAlarmClock, InfiniteTransition/animate*AsState/withFrameNanos; apps/mobile/src for useKeepAwake/KeepAwake/WakeLock and every setInterval(; scripts/ci and .github/workflows for batterystats/dumpsys power/battery/gfxinfo; open cards R-636, R-730, R-775 read. 14 watch places (fix W1 bright countdown 200 ms, W2 count-up 250 ms, W5 redraw on every heart reading, W6 phone check every 3 s; measure W3 dim-rest wake lock, W4 service rest wake lock, W7 screen hold, W8 accelerometer 10 Hz, W9 heart sensor in self-dim, W10 5 s recheck; clear W11-W14), 5 phone places (P1 keep-awake all workout = Q1, P2 rest bar 250 ms, P3 hold timer 200 ms; clear P4-P5), 1 CI gap (no battery/redraw measure). Cause fixed at one place: a screen clock wakes on the next change of what it shows (one helper on the watch, one on the phone) plus a measured budget on every watch build. Family guard: TickTest, HeartRedrawTest, TickLintTest (no sub-second delay literal outside an allow list), restTick.test.ts, and the cloud budget step that fails on frames per minute and held wake-lock seconds. iPhone twin of each sibling: W1-W14 have no iPhone twin today (no Apple Watch app; PARITY.yaml watch-app; the Apple Watch way when built is HKWorkoutSession + isLuminanceReduced + TimelineView, no own wake locks); P1 iPhone twin = the same expo-keep-awake hook keeps the iPhone screen on the whole workout; P2/P3 iPhone twin = the same shared components re-render 4-5 times a second on iPhone too, fixed by the same change; S1 iPhone twin = no iPhone frame or battery count exists either (iPhone frames per minute recorded in the iPhone rest-bar run). Split with R-730: R-730 owns the locked watch (done to G6); R-824 owns the unlocked workout, adds only a zero 'locked' row to the budget, no lock code. Closes R-636's accepted risks 'unmeasured battery' and 'per-reading dim redraw'; builds after R-636 lands."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-824.md (sections 1-13, Detailed Implementation Plan, Target Scope & File Boundary). Battery measurement: section 11 (cloud budget step on every watch build with ratcheted ceilings, phone frames count in the QA run, and a dated real-watch run on the owner's Pixel Watch read from the watch screen log). Owner questions Q1-Q4 in section 6, each with My view.",
+      "checks": {
+        "moment": "A member mid-workout at the gym, between sets (60-90 s rest), wrist down, watch screen dim, phone on the bench or in a pocket; lifts the wrist for one second to see the rest left, sweaty hands; notices the battery only on the way home (note section 3)",
+        "picture": "Today: WatchScreensRenderTest rest goldens (bright and ambient) and watch_dim_uat.sh R-tick pictures; after: identical pixels, marked change 'drawn once a second instead of 4-5 times; heart number redrawn only when it changes' (note section 3). Phone: rest bar and hold timer unchanged look; Settings row only if Q1 is yes",
+        "leader": "Note section 5: Hevy has a 'Keep Awake During Workout' switch in Settings > Workouts (help.hevyapp.com/hc/en-us/articles/33882110558743); we keep the phone awake always with no switch: owner choice Q1. Hevy's Live Activity rest view (help.hevyapp.com/hc/en-us/articles/35649846517399): not changed here. Watch battery: Hevy publishes nothing"
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "",
+        "platform_sides": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": "n/a: no board"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "at": "2026-12-02T19:00+05:30",
+      "gate": "G0-G1",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    }
+  ],
+  "escapes": []
+}
