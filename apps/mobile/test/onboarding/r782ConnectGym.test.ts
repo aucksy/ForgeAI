@@ -31,7 +31,7 @@ describe('R-782 connect-gym screen', () => {
     const all = [
       connectGymTitle({ inFreeMonth: false }),
       connectGymTitle({ inFreeMonth: true }),
-      ...Object.values(CONNECT_GYM).filter((v): v is string => typeof v === 'string'),
+      ...Object.values(CONNECT_GYM as Record<string, unknown>).filter((v): v is string => typeof v === 'string'),
     ].join(' | ');
     expect(all).not.toMatch(/paid/i);
   });
