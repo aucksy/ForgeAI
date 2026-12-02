@@ -550,12 +550,11 @@ export const ALL_HELP_ARTICLES = [
     title: 'Join your gym in the app',
     text:
       '1. Open the Gym tab. ' +
-      '2. Tap "Scan the poster" and point your camera at the poster at your gym\'s desk. Or type your gym\'s code (6 letters or numbers) and tap Next. ' +
+      '2. Tap "Scan the poster" and scan the poster at your gym\'s desk. Or type your gym\'s code and tap Next. ' +
       '3. Check the gym name, type your name, and tick the box: you are 18 or older and agree to the terms. ' +
       '4. Tap "Join this gym". ' +
-      'New to the app? Tap "Join my gym" on the first screen. ' +
-      'On Android, after the welcome, the app asks you to connect your gym membership. Tap "Scan the QR code at your gym", or "Type a gym code". To do it later, tap "Continue without gym membership". ' +
-      'To check in later, open the Gym tab, tap "Check in" and scan the check-in poster at the desk. The first time, it asks for the mobile number your gym has. ' +
+      'On Android, a new app asks you to connect your gym. Tap "Scan the QR code at your gym" or "Type a gym code". To do it later, tap "Continue without gym membership". ' +
+      'To check in, open the Gym tab, tap "Check in" and scan the poster at the desk. ' +
       'Is your gym not on MettleUp yet? Tap "Recommend MettleUp to my gym" in the Gym tab.',
     screens: [
       'apps/mobile/src/app/(tabs)/shop.tsx',
