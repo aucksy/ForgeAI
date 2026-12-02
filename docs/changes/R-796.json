@@ -1,0 +1,136 @@
+{
+  "id": "R-796",
+  "framework": 3,
+  "title": "One name for a done workout on every screen and copy, and a rename reaches Health Connect, gym mates, the trainer and the widget",
+  "lane": "full",
+  "family": "A done workout's name is worked out by five separate rules (sessionTitle, workoutName, healthTitle, sourceName, an inline one in coachNote), and the copies sent away (Health Connect, gym mates, trainer, widget) are not sent again after a rename.",
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "redo",
+    "why": "Name rule is shared TypeScript (iPhone gets it as is). The rename re-send goes through Health Connect, Android only (docs/ios/PARITY.yaml item 'health' is todo); HealthKit must call the same after-rename step when written.",
+    "parity": "health",
+    "real_iphone": []
+  },
+  "findings": [
+    "C-59 (S3, fix queue rank 35, fix-plan batch B116): A workout's name is worked out separately on each screen and copy (History, trainer, Health Connect, gym plan), so renames do not travel."
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "waiting_for": [
+    "Q1: For a workout saved without a name, show its routine's name everywhere ('Push 1', as the done screen and Health Connect already do) instead of 'Push Day' in History, gym mates and trainer? My view: yes.",
+    "Q2: Keep the done screen's fallback names ('Treadmill Run', 'Biceps & Lats') and use them everywhere, or drop them? My view: keep, everywhere, via one reader.",
+    "Q3: A rename sends the workout to Health Connect again (replaces the record) and refreshes gym mates, trainer and the widget? My view: yes.",
+    "Q4: Widget and Today 'Push 1 done' show the workout's own name after a rename? My view: yes; 'Next: Push 2' stays the routine name."
+  ],
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/_wt_rv",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/tracker/lib/workoutDisplayName.ts",
+    "apps/mobile/src/tracker/services/finishSummary.ts",
+    "apps/mobile/src/tracker/db/workoutNames.ts",
+    "apps/mobile/src/tracker/db/workoutSourceNames.ts",
+    "apps/mobile/src/tracker/db/sessionDetails.ts",
+    "apps/mobile/src/tracker/services/historyFeed.ts",
+    "apps/mobile/src/tracker/services/historyCard.ts",
+    "apps/mobile/src/tracker/services/feedCard.ts",
+    "apps/mobile/src/tracker/phone/healthConnect.ts",
+    "apps/mobile/src/tracker/phone/phoneSync.ts",
+    "apps/mobile/src/tracker/phone/widgets.ts",
+    "apps/mobile/src/tracker/plans/todayPlan.ts",
+    "apps/mobile/src/app/session/[id].tsx",
+    "apps/mobile/src/shop/machineBusySync.ts",
+    "apps/mobile/src/shop/mateSync.ts",
+    "apps/mobile/src/types/models.ts",
+    "apps/mobile/test/tracker/r796OneWorkoutName.test.ts",
+    "apps/mobile/test/tracker/auditPhase5Body.test.ts",
+    "docs/designs/R-796.md",
+    "docs/changes/R-796.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Searched origin/main e13fc75f6 (grep over apps/mobile/src and apps/dashboard/src: sessionTitle, workoutName(, healthTitle, sourceName, workoutTitle, dayTypeLabel(, title?.trim(), routine_name, renameWorkout, plus fix-plan B116 files). Five rules R1-R5 and every caller listed in docs/designs/R-796.md section 2: History card, workout page + share, feed card/menu, exercise History tab, trainer share, gym-mates share, machine-busy sync, save-as-routine default (R1 title else day type); done screen, share text, share picture (R2 title, routine, content, day type); Health Connect (R3 title, routine, day type); Previous line (R4 title, routine, none); coachNote (R5, owned by R-792, exempt). Copies a rename never reaches: Health Connect (sent only after finish/edit via phoneAfterWorkout), gym mates, trainer, widget. Not this family: gym plans and dashboard plan screens (routines), watch (live name only), Hevy CSV export workoutTitle (file format), routine day-type badges. Later card (C): old Hevy imports with the name only in notes. Guard: r796OneWorkoutName.test.ts scans src for dayTypeLabel( and title/routine name fallbacks outside the shared module and a reasoned exempt list."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-796.md (sections 1-9, owner questions Q1-Q4 with My view, file boundary).",
+      "checks": {
+        "moment": "A member scrolling History or a workout's page at home or after a session, a few seconds per glance, expecting the name they gave or the routine they started.",
+        "picture": "No layout change: only which existing name text shows. Section 3 of the note lists each screen and its before/after name; BEFORE/AFTER pictures of History, workout page and done screen are owed at G5.",
+        "leader": "Hevy names a workout by its saved title everywhere and edits it in place; to confirm against his Hevy recording at G2 (note section 5)."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "n/a: no numbers",
+        "item_kinds": "n/a: watch shows no done workout name",
+        "platform_sides": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "design_match": "n/a: no board",
+        "words": "",
+        "iphone_pictures": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "n/a: no links",
+        "paired": "n/a: no watch",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-02",
+      "gate": "G0",
+      "A": 0,
+      "B": 0,
+      "C": 1
+    },
+    {
+      "time": "2026-12-02",
+      "gate": "G1",
+      "A": 0,
+      "B": 1,
+      "C": 0
+    }
+  ],
+  "escapes": []
+}
