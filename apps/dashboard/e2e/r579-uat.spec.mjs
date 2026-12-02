@@ -227,7 +227,8 @@ test('R579-2 the gym link on Android, iPhone, an iPad and a computer', async ({ 
   await expect(c.locator('#computer')).toBeVisible();
   await expect(c.locator('#qr svg')).toBeVisible();
   await expect(c.locator('#qr')).toHaveAttribute('data-link', 'https://app.mettleup.fit/j/QA0002');
-  await expect(c.locator('#play')).toHaveAttribute('href', PLAY);
+  // R-782: the gym page's Google Play button carries the gym code (install referrer); the /app page does not.
+  await expect(c.locator('#play')).toHaveAttribute('href', `${PLAY}&referrer=gym%3DQA0002`);
   await expect(c.locator('#appstore-soon')).toContainText('Coming soon');
   await expect(c.locator('#appstore')).toBeHidden();
   await expect(c.locator('#open')).toBeHidden();
