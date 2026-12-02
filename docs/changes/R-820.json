@@ -1,0 +1,181 @@
+{
+  "id": "R-820",
+  "framework": 3,
+  "title": "Everything you can tap looks tappable: one quiet text button, one tap row with an arrow, one close mark, on phone, watch, admin app and Control Room",
+  "lane": "full",
+  "family": "C-17: small controls and tappable rows are drawn as plain text because there is no shared quiet-button or tap-row piece, and nothing checks it",
+  "sub_families": [
+    "C-17"
+  ],
+  "touches": [
+    "screen",
+    "words",
+    "workout_flow"
+  ],
+  "iphone": {
+    "machine_tag": "check",
+    "tag": "check",
+    "why": "Phone siblings are shared React Native code with no Platform branch; finger size and text size are on the check list, so iPhone pictures at the largest text are owed. The watch sibling is Wear OS only: not on iPhone (no Apple Watch app).",
+    "parity": "",
+    "real_iphone": [
+      "none: looks only; the simulator draws the same pixels"
+    ]
+  },
+  "findings": [
+    "FN-L9-hq-app-04",
+    "FN-L9-panel-assistant-03",
+    "FN-L9-panel-auth-data-02",
+    "FN-L9-panel-screens-2-04",
+    "FN-L9-panel-shop-03",
+    "FN-L9-panel-ui-shell-01",
+    "FN-L9-phone-components-1-04",
+    "FN-L9-phone-native-02",
+    "FN-L9-phone-onboarding-db-03",
+    "FN-L9-phone-screens-1-01",
+    "FN-L9-phone-screens-1-02",
+    "FN-L9-phone-screens-1-04",
+    "FN-L9-phone-shop-1-01",
+    "FN-L9-phone-shop-1-03",
+    "FN-L9-phone-tracker-components-1-04",
+    "FN-L9-phone-tracker-components-2-04",
+    "FN-L9-watch-app-04"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/components/QuietButton.tsx (new)",
+    "apps/mobile/src/components/TapRow.tsx (new)",
+    "apps/mobile/src/components/DangerLink.tsx",
+    "apps/mobile/src/components/stats/parts.tsx",
+    "apps/mobile/src/onboarding/components/WelcomeParts.tsx",
+    "apps/mobile/src/tracker/components/WatchStartCard.tsx",
+    "apps/mobile/src/components/WatchInstallCard.tsx",
+    "apps/mobile/src/components/BackupMovedCard.tsx",
+    "apps/mobile/src/components/SafekeepNudgeCard.tsx",
+    "apps/mobile/src/tracker/components/MuscleTipNote.tsx",
+    "apps/mobile/src/onboarding/components/StraightInNoteCard.tsx",
+    "apps/mobile/src/onboarding/components/IntroSlides.tsx",
+    "apps/mobile/src/app/(tabs)/profile.tsx",
+    "apps/mobile/src/app/(tabs)/workout.tsx",
+    "apps/mobile/src/shop/PlanRequestPanel.tsx",
+    "apps/mobile/src/tracker/phone/PhoneCard.tsx",
+    "apps/mobile/src/tracker/components/ExerciseLogCard.tsx",
+    "apps/mobile/src/shop/PlanEndsCard.tsx",
+    "apps/mobile/src/components/analytics/PrSection.tsx",
+    "apps/mobile/src/app/measures/index.tsx",
+    "apps/mobile/test/design/r820*.test.ts(x) (new)",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchScreens.kt",
+    "apps/mobile/android/wear/src/test/ (one new test file)",
+    "apps/dashboard/src/crm/ui/kit.tsx",
+    "apps/dashboard/src/index.css",
+    "apps/dashboard/src/crm/auth/SignInForms.tsx",
+    "apps/dashboard/src/crm/auth/ForgotPin.tsx",
+    "apps/dashboard/src/crm/auth/TermsGate.tsx",
+    "apps/dashboard/src/crm/auth/PeopleScreen.tsx",
+    "apps/dashboard/src/crm/assistant/ui/Cards.tsx",
+    "apps/dashboard/src/crm/assistant/ui/AssistantHome.tsx",
+    "apps/dashboard/src/crm/ui/screens/Today.tsx",
+    "apps/dashboard/src/crm/shop/OffersSection.tsx",
+    "apps/dashboard/src/crm/ui/OwnerNumbers.tsx",
+    "apps/dashboard/src/crm/ui/screens/Members.tsx",
+    "the admin app ADMIN_NEWS file",
+    "apps/dashboard/test/r820*.test.ts(x) (new)",
+    "apps/hq/public/app.js",
+    "apps/hq/public/style.css",
+    "apps/hq/test/logic.test.mjs",
+    "docs/DESIGN-LANGUAGE.md"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Searched on origin/main b23acd4b3, read-only. FIX-QUEUE row C-17 (json filter on key), FAMILIES.json M19/C-17 (17 members) and each finding in findings.jsonl read by id. No card names C-17/C-20/C-23 (git grep docs/changes, docs/designs for C-17|C-20|C-23|TapRow|QuietButton|tap-row). Phone: scan script over apps/mobile/src for <Pressable|<PressScale|<TouchableOpacity|<Text onPress blocks with Text but no cue (borderWidth|backgroundColor|textDecorationLine|chevron|arrow|Icon|GhostButton|PrimaryButton|Chip|Card|pill): 78 candidate spots in 53 files; chevron-right hand-drawn in 49 files; underline in 6 files; half-shared pieces DangerLink/PlainLink (5 files), welcome TextLink, stats LinkRow (12 files), frozen GhostButton. Admin app: kit.tsx Button quiet skin (kit.tsx:496-500, grey words) used 91 times in 37 files; .tap-row/.tap-chevron CSS (index.css:150-205) in only 3 files; <tr onClick> Members.tsx:608. Control Room: onclick grep, gym row app.js:249. Watch: git show of every .clickable (11) in wear/*.kt (outside the sparse checkout, read via git show); only 'Not now' is bare words, now WatchScreens.kt:1165-1175 (audit said 817-827). Cause: no shared quiet button or tap row, and no check. 23 named siblings: phone P1-P15 (WatchStartCard, WatchInstallCard, BackupMovedCard, SafekeepNudgeCard, MuscleTipNote, StraightInNoteCard, IntroSlides, profile tab note, workout tab link note, PlanRequestPanel Take back, PhoneCard Stop, ExerciseLogCard locked line, PlanEndsCard, PrSection rows, Body own rows), watch W1, admin app D0 root plus D1-D6, Control Room H1; table in docs/designs/R-820.md section 2 (new in this sweep: P2-P5, D0, D6). Guard: a ratchet scan test per app plus the named spots pinned at zero. iPhone twin: P1-P15 are shared code with no Platform branch, same grey words on iPhone; W1 not on iPhone (no Apple Watch app); D and H are web pages, same on Safari."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-820.md written 2 Dec 2026 (Full lane): text mocks plus one existing picture, family table (23 siblings, 78 candidates), Sees S1-S9 / Must NOT see N1-N5, leader table (Hevy not found in public sources; to check at G5; his choice), 6 owner questions with My view, [F] answers incl. M1-M25, lens sweep, promises (DESIGN-LANGUAGE.md Buttons lines 107-109 to update), copies (none), pre-mortem, runs owed, tests T1-T7, iPhone section (check, no real-iPhone items), plan in 4 slices, file boundary. The plan review (G2: fresh goldfish-critic and goldfish-promises) comes next.",
+      "checks": {
+        "moment": "Member on the Workout tab before or between sets, one sweaty hand, one 1-3 second glance (watch start card, tip note, locked suggestion line, plan-ends card, watch first launch); member calm at home on Profile, Body, Gym tab and onboarding, 10-30 s; owner or desk staff at the counter with a member waiting, 5-10 s to find the next tap, or locked out at the sign-in card; Aakash at his desk scanning the Control Room gym list.",
+        "picture": "docs/designs/R-820.md section 0 (text mocks of today's watch start card, watch first launch, Body rows, plan-ends card, Take back and admin sign-in, the change marked) plus docs/f201-ai-assistant/shots/assistant-03-answer-card-phone-light.png (Assistant member names drawn as plain text). Real before pictures of every sibling are owed at G5.",
+        "leader": "docs/designs/R-820.md section 5: dismissing a tip card mid-workout, a locked Pro line, secondary text actions. Hevy: not found in public sources (docs/system-map/PILOT-LEADER-ROWS.md does not cover it); to check from Hevy store pictures at G5. Every difference goes to him (Q2); no test locks it in before his yes."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "",
+        "platform_sides": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-02",
+      "gate": "G0",
+      "A": 0,
+      "B": 0,
+      "C": 2,
+      "note": "23 siblings in scope; C: C-23 (finger size) and C-20 (spoken names) share the remedy, offered to him as Q4"
+    },
+    {
+      "time": "2026-12-02",
+      "gate": "G1",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    }
+  ],
+  "escapes": [],
+  "waiting_for": [
+    "Q1: One card for all four surfaces (phone, watch, admin app, Control Room), built in slices, phone first? My view: yes. One cause and one rule; the phone part reaches most people first; the watch slice rides the next watch release.",
+    "Q2: Quiet text button look: orange text, underlined text, or an outline? My view: orange semi-bold text, 48 dp tall, no underline. It is what iPhone and Android do for text buttons and reads at one glance mid-workout; grey then always means words only.",
+    "Q3: The right home for the shared pieces is the frozen shared UI folder. Unfreeze it for two new files, or put them next to DangerLink outside it? My view: outside it now (no frozen file touched; one import line to move later). Say 'unfreeze ui for R-820' if you want one home.",
+    "Q4: Fold the finger-size family (C-23) into this card, and leave the spoken-name family (C-20) as its own card? My view: yes. The same two pieces fix C-23's members for free; C-20 would double the screens to review for a smaller harm, but the pieces will build spoken names from the visible words so C-20 shrinks.",
+    "Q5: Guard: a count of bare-text tappables that may only go down, or zero from day one? My view: the count that only goes down, with the 23 named spots pinned at zero. Some of the 78 phone candidates are real buttons drawn by a wrapper, and a hard zero would turn main red for every other card.",
+    "Q6: Body page: tag the trainer's rows 'From your trainer', or just drop the tappable look? My view: add the tag, so a member understands why one weigh-in can be fixed and the next cannot."
+  ]
+}
