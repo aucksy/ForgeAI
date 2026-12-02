@@ -809,3 +809,8 @@ Next: read dashboard-uat-pictures r779-*.png; then invite-b and sub-after-join p
 the cards. Weekly usage 96% at 04:00 UTC; stop at 99%; resets 11:00 UTC (16:30 IST). His words: "continue in a pace
 that you consume all of 100% weekly by 4:30". Chat compacts at 20% now; after it, read these notes before saying we
 never discussed or he never approved something.
+
+STATE 2 Dec 2026 ~05:00 UTC: also pushed 808b71791 (R-779 nit: no bare "Joined " on app-only rows). Running: CI
+46806211627 (808b71791; carries R-779 Playwright spec -> artifact dashboard-uat-pictures), Device QA 46805129648
+(default) + 46805132587 (owner), extra=uat. Older CI runs cancelled on purpose. Weekly 96%; usage guard cron set 11:28
+IST. Next: read r779-*.png, then invite-b / sub-after-join pictures for R-781/R-780 G6, write G5/G6 evidence on cards.
