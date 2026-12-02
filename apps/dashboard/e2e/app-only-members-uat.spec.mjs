@@ -84,7 +84,8 @@ test('R-779 on a phone: app-only people at the top, the App line, tap to add, nu
 });
 
 test.describe('on a computer', () => {
-  test.use({ viewport: { width: 1280, height: 900 }, isMobile: false, hasTouch: false });
+  // hasTouch stays on: the shared gym set-up in support.mjs taps. The screen is still computer-sized (no phone layout).
+  test.use({ viewport: { width: 1280, height: 900 }, isMobile: false, hasTouch: true });
 
   test('R-779 on a computer: the App column and the app-only rows', async ({ page }) => {
     test.setTimeout(120_000);
