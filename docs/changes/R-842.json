@@ -1,0 +1,141 @@
+{
+  "id": "R-842",
+  "framework": 3,
+  "title": "Undoing an Excel import puts back every plan price and member detail it changed and keeps members who use the app; a plan's length is read only from real length words, never from a price or 'days a week'",
+  "lane": "full",
+  "family": "The admin app's import changes rows it did not create without writing down the value before, and undo judges 'used since' only from the admin app's own records (A-24); the import reads a plan's length from the first number in its name (C-15, plus the A-22 member that is the same function)",
+  "sub_families": [
+    "A-24",
+    "C-15"
+  ],
+  "touches": [
+    "screen",
+    "numbers",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "Only admin web app files (apps/dashboard) and one server migration change; no apps/mobile or packages file, no Platform branch. An owner on an iPhone uses the same web page.",
+    "parity": "",
+    "real_iphone": [
+      "none: no phone-app code changes"
+    ]
+  },
+  "findings": [
+    "FN-B-truth-panel-auth-data-a-01 (S2): undoing a second import file keeps the plan price it raised, so the member shows a due they never owed",
+    "FN-B-truth-panel-logic-1-a-01 (S3): undo cannot take back details 'fill in blanks' filled for members already in the gym; a fill-only import has no undo",
+    "FN-B-truth-panel-screens-1-a-01 (S2): undo removes imported members who since linked the member app, were measured, got a door number or were sent a plan",
+    "FN-A5-panel-logic-2-1-01 (S2): '3 Days a Week Monthly' becomes a 3-day plan",
+    "FN-B-truth-panel-logic-2-a-01 (S2, filed under A-22, same function): '999 Monthly' becomes a 999-month plan"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "waiting_for": "His answers to the three owner questions below; then G2 goldfish review of docs/designs/R-842.md before any code.",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-842.json",
+    "docs/designs/R-842.md",
+    "apps/dashboard/src/crm/logic/importTerms.ts",
+    "apps/dashboard/src/crm/logic/undoImport.ts",
+    "apps/dashboard/src/crm/logic/importSave.ts",
+    "apps/dashboard/src/crm/logic/importMembers.ts",
+    "apps/dashboard/src/crm/data/local.ts",
+    "apps/dashboard/src/crm/data/cloud.ts",
+    "apps/dashboard/src/crm/data/adapter.ts",
+    "apps/dashboard/src/crm/types.ts",
+    "apps/dashboard/src/crm/ui/screens/ImportMembers.tsx",
+    "supabase/migrations/0126_import_undo_used.sql",
+    "supabase/tests/0126_import_undo_used.sql",
+    "apps/dashboard/test/crm/r842UndoRestores.test.ts",
+    "apps/dashboard/test/crm/r842UndoKeepsAppMembers.test.ts",
+    "apps/dashboard/test/crm/r842PlanLength.test.ts",
+    "apps/dashboard/test/crm/r842UndoWords.test.ts",
+    "apps/dashboard/test/crm/r842MemberTablesGuard.test.ts",
+    "apps/dashboard/test/crm/fixtures/plan-names.json",
+    "apps/dashboard/test/crm/importTerms.test.ts",
+    "apps/dashboard/test/crm/undoImport.test.ts"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "CAUSE A (A-24): the import changes rows it did not create and keeps no 'before' value: data/local.ts importTerms raises same.priceP on a term an EARLIER import made (about lines 603-638, both the priced and the no-price branch) and leaves updatedAt alone on purpose; logic/importSave.ts 150-163 fills blanks of existing members (fillBlanksPatch, importMembers.ts 1598-1612) with no import mark. Undo (logic/undoImport.ts planUndo 31-78) can only delete importId rows, and its 'used since' set (44-52) reads only the admin snapshot (memberships, payments, visits, enquiries, member edits), while member-app links, measurements, door numbers, diet plans and other member history live in server tables the snapshot never loads.\nCAUSE B (C-15): logic/importTerms.ts lengthFromPlanName line 49 takes the first 1-3 digit number followed by anything starting like a unit (m, d, y, w); termFromRow (91-116) uses it for the end date and the new plan's length.\nSIBLINGS (full table in docs/designs/R-842.md section 2): 1 second file raises an earlier import's price, undo keeps it (local.ts importTerms; undoImport.ts 41-60); 2 same in the no-price branch (price = paid so far + this payment); 3 fill-in-blanks details not restorable (importSave.ts 150-163); 4 a fill-only import missing from Past imports (undoImport.ts pastImports 105-122); 5 member-app link ignored (server gym_phone_links); 6 measurements ignored (gym_body_measurements, 0035); 7 door-machine number and punches ignored (entry_machine_members / entry_machine_punches, 0058); 8 diet plans (gym_diet_plans) and workout plans sent by name (snap.workoutPlans assign.memberIds, in the snapshot but unread) ignored; 9 other member-keyed server history (gym_member_photos 0043, gym_trainer_members, gym_pt_bookings, gym_plan_requests, gym_friend_referrals, messages); 10 undo box and done line words promise 'Nothing you added yourself is removed' (ImportMembers.tsx 1540, 1582-1585); 11 'N days a week' read as length; 12 a price before the length word ('999 Monthly', 'Rs 1500 monthly', '1200 Yearly'; FN-B-truth-panel-logic-2-a-01, filed under A-22); 13 a time range ('Morning 6-7 Monthly' = 7 months); 14 the wrong length saved as the new plan's length for future sales (importTerms.ts 116).\nCHECKED, NOT THE SAME CAUSE: logic/aiImport.ts maps columns only, never a length; member match by phone (R-808 S12); the referral friend-name check (FN-B-truth-panel-logic-2-a-02) stays with A-22; phone-app workout import markers (D-87) are another system.\nHOW SEARCHED (origin/main c0fe2c2a2, 2 Dec 2026): read the five findings and grid evidence in docs/system-map/_work (out/*.jsonl, families/out-A.jsonl, out-C.jsonl); read importTerms.ts, undoImport.ts, importSave.ts 120-175, local.ts 540-645, cloud.ts 1342-1371 (cloud runs the same local logic, then pushes), importMembers.ts fillBlanksPatch, importPreview.ts, and every 'undo' line in ImportMembers.tsx; grep for month/year/day number regexes across apps/dashboard/src, deploy and supabase (only importTerms.ts:49); every 'create table' and every 'member_id text' column in supabase/migrations; migration 0017_undo_import.sql (owner may delete only importId rows). Existing cards: git grep of A-24, C-15, undoImport, importTerms, importSave, 'Past imports', 'plan-name' and the five finding ids in docs/changes and docs/designs: no card covers either (R-828 names importSave.ts for desk permissions only, family A-15).\nGUARD FOR THE FAMILY: (A) every change an import makes to a row it did not create is stored as importChanges [{importId, field, before}] on that row and undo replays it; one test imports two files, a fill-in file and an app-linked member, undoes, and compares the whole gym to before; (A, server) undo asks import_undo_used (owner-only read) which members have any member-keyed server row, and r842MemberTablesGuard.test.ts fails when a migration adds a member_id table that function does not read; (B) a length only from a number directly before a length word, never a price, a per-week count or a time range, guarded by a fixture of at least 40 real plan names."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Design note docs/designs/R-842.md (DESIGN_TEMPLATE.md sections 1-13 plus plan and file boundary): problem in the owner's words (5 findings), family table (14 siblings), moment and undo-box mock, Sees S1-S7 and Must NOT see N1-N6, [F] questions with evidence, lens sweep, promises, copies of the data, pre-mortem (4 risks with guards), runs owed, tests per line, iPhone none. Plan: rewrite lengthFromPlanName; write importChanges before-values at import (price raise, filled fields); planUndo returns a restore list, counts fill-only imports, reads server used ids plus workout plan assignments; new owner-only migration import_undo_used; undo pushes restores before deletes; undo box and done line say what goes, what is put back and what stays. Three owner questions on this card decide the options before G2.",
+      "checks": {
+        "moment": "A gym owner at the desk PC or a laptop at home, moving years of records from the old software; careful but tired of the job; reads the undo box once before 'Yes, undo it' and then spot-checks a few members' dues. Minutes, not seconds.",
+        "picture": "Text mock of the AFTER undo box in docs/designs/R-842.md section 3 (today's box is ImportMembers.tsx 1575-1590); real BEFORE and AFTER pictures are owed at G5.",
+        "leader": "n/a: touches has no workout_flow (Hevy has no gym member import)."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "n/a: touches has no watch",
+        "platform_sides": "n/a: iPhone tag none, no Platform branch"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": "n/a: iPhone tag none"
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "n/a: iPhone tag none",
+        "design_match": "n/a: no board"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "n/a: touches has no links",
+        "paired": "n/a: touches has no watch",
+        "iphone_flows": "n/a: iPhone tag none",
+        "iphone_life_events": "n/a: iPhone tag none"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "owner_questions": [
+    "1. Details the import filled in (email, birthday, address) for members already in the gym: when the owner undoes that import, should they go? A: undo empties them again, unless the owner changed that detail since. B: they stay, and the undo box says so. My view: A. 'Undo' that leaves half the file behind is what owners will not trust; B is only better if owners often want to keep the fills, and then they would not undo.",
+    "2. An imported member who has since joined the member app, been weighed, got a door number or been sent a plan: what does undo do? A: keep them with their plans and receipts, and list them under 'Stays' in the undo box. B: remove them anyway and also clear their app link, measurements and door number. My view: A. Removing a member who trains with the app breaks their phone for no reason; the owner can still delete one by hand.",
+    "3. Plan names the reader cannot be sure of: A: fix the reader only (prices, 'days a week' and time ranges are ignored; a name with no length word and no end date stays in notes, as today). B: also show each imported plan name with the length we read ('3 Days a Week Monthly = 1 month') in the import preview, so the owner can catch a name we never saw. My view: B. It is one short list before 'Add', and it catches the next odd naming style before it makes wrong dues, not after."
+  ],
+  "gate_log": [
+    {
+      "at": "2026-12-02",
+      "gate": "G0+G1 design",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    }
+  ],
+  "escapes": []
+}
