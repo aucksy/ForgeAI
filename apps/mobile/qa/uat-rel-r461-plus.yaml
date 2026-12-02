@@ -339,6 +339,7 @@ appId: com.mettleup.app
     env:
       FIND: "^Plan$"
 - tapOn: "^Plan$"
+# in-view: the title at the top of a page just opened.
 - extendedWaitUntil:
     visible: "^Your plan$"
     timeout: 20000
@@ -424,6 +425,7 @@ appId: com.mettleup.app
     env:
       FIND: "^Plan$"
 - tapOn: "^Plan$"
+# in-view: the title at the top of a page just opened.
 - extendedWaitUntil:
     visible: "^Your plan$"
     timeout: 20000
