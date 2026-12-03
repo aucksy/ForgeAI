@@ -416,8 +416,8 @@
       "problem": "Members got wrong reminders and old information after they had already paid.",
       "fix": "Reminders are set only within 48 hours of the phone's last read of the gym. The phone reads the gym every 6 hours. Old plan-ends and offer cards (over 48 hours) and old busy readings (over 30 minutes) are hidden. Built, not released.",
       "reply": {
-        "text": "You are right. The 6-hour check should only be a back-up. The right way: when the desk or the member renews, the server sends a quiet message to the phone at once, and the app updates the dates and cards in seconds. The 6-hour check stays only for when that message is lost. This changes the live server, so I need your yes before I build it. It becomes its own item here, with the plan, before any code.",
-        "at": "1 Dec"
+        "at": "3 Dec",
+        "text": "Every case where the quiet message cannot reach the phone, and what the app does instead. (1) Internet off or phone off: Google (Android) keeps the message and delivers it when the phone is back, for up to 4 weeks. Apple keeps only the newest one. (2) App removed and installed again: the old address dies; the server deletes it. On sign-in the app reads the gym fresh. (3) App force-stopped on Android, or swiped away on iPhone: the phone drops quiet messages until the member opens the app. (4) Battery saver, or iPhone 'Background App Refresh' off: the message can come late or not at all. Apple never promises quiet messages. (5) Two phones: the server sends to every phone of that member. (6) Our server fails to send: it tries again, and the failure is written to the log. The fix for all six is the same safety net: every time the app opens or comes back to the front, it reads the gym fresh before it shows any plan card. A plan-ends reminder is only set for the next 48 hours, never 60 days ahead. The 6-hour read stays as the last back-up. So the worst case is one wrong reminder inside 48 hours, only if the member never opens the app. My pick: build the quiet message plus this safety net as one item after 0.81.0. It changes the live server, so it waits for your yes."
       }
     },
     {
