@@ -33,7 +33,9 @@
     "tag": "check",
     "why": "Shared JS (lib/outbox.ts, restDone.ts, SetRow row note, pendingLeave note, cloud copy wake, gym checks, records rebuild) runs on iPhone; the background job, the pop-ups, Health Connect and the rest notification's Done are Android only (docs/ios/PARITY.yaml reminders-and-gym-notices). iPhone proof: the simulator build and smoke run, and the shared tests with Platform.OS ios.",
     "parity": "docs/ios/PARITY.yaml reminders-and-gym-notices (unchanged: still not on iPhone)",
-    "real_iphone": []
+    "real_iphone": [
+      "For the owner, 2 minutes on a real iPhone with the TestFlight build, signed in and linked to a test gym: (1) Turn on Airplane mode. (2) Gym tab, Leave the gym: the top card says you left and the gym will be told when you are online. (3) Swipe the app away and open it again, still in Airplane mode: the Gym tab shows 'You left your gym. The app could not tell your gym, so it will try again the next time you are online. You do not need to do anything.' (4) Turn Airplane mode off and wait 30 seconds with the app open: the card goes. The late Done note is Android only (the rest notification's Done button does not exist on iPhone)."
+    ]
   },
   "file_boundary": [
     "See docs/designs/R-764.md 'Target Scope & File Boundary'",
@@ -84,27 +86,27 @@
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "Code: fresh code-review helper on fbcc78eea, A 0, B 2, C 4. Fixed in 2380d6cf0: B catch-up job asked for 30 min and could slow gym notices (now 15, same as them); B backup gym-reply pop-up could use a stale offline count and pop twice (now only a real server answer); C late tap on an ended workout stays quiet; C outbox timer plans only from kinds this build sends; C Health removal dropped once access is gone, waits while Health Connect is unavailable. Kept: restored leave note words match the shipped line. Owed: the screen pictures and feel review (no phone run of the new notes yet).",
+      "done": true,
+      "evidence": "Code review earlier (fresh helper, fixes in 2380d6cf0). Phone pictures from conditions runs 47040743556 (old words) and 47050374132 (new words, 8be042c81), read by me; one fresh-eyes-screens feel reviewer on the 6 pictures of 47040743556; its two word findings fixed with a Gemini pass in 8be042c81 and re-photographed in 47050374132. CI 47050344333 green on 8be042c81. The iPhone crash fix 5b80d9702 (run 46536563457) stands.",
       "checks": {
-        "pictures": "Owed: no real-workout picture run yet for the late Done note under a set row and the restored leave note on the Gym tab.",
-        "screen_facts": "Owed with the pictures.",
-        "feel_review": "Owed with the pictures (one fresh-eyes-screens reviewer; the screens are not new).",
+        "pictures": "Conditions run 47040743556 on e4f3bd530 (artifact 15691502321): xc4e-01-shade-before-late-tap, xc4e-02-shade-after-late-tap, xc4e-03-late-note-under-set, xc4e-04-note-gone-set-not-ticked, xc2c-04-left-offline-words, xc2c-04b-restarted-offline-note-kept. AFTER the word change, run 47050374132 on 8be042c81 (artifact 15695881418): xc4e-03, xc4e-04, xc2c-04b. 9 pictures, read by me. Before R-764 neither note existed (the row was empty; the note was gone after a restart).",
+        "screen_facts": "By eye (no screen-facts script): the late note sits under set 2 in brown, four lines at 360 dp width, right-aligned, not cut; set 2 stays unticked and its tick button is free; the note is gone in xc4e-04 and nothing else moved. The restored leave note is the top card of the Gym tab, four lines, above Join your gym, not cut, in airplane mode.",
+        "feel_review": "One fresh-eyes-screens reviewer, 3 Dec 2026, 9 findings (1 high, 5 medium, 3 low). Fixed: the late note did not say why the set was not saved, and the restored leave note's \"it\" was unclear (8be042c81). Written down, by design: the note goes after 6 s and set 2 stays unticked (an old tap never saves by itself; the 6 s timer is shared with the other row notes; the high finding, recommended to the owner: keep the late note until the member ticks or scrolls); the gym's name is not kept after a restart so the note says \"your gym\". Outside this card: the shade's \"MettleUp was closed\" notice, the unlabelled workout timer, the Demo data bar and chat bubble covering the Gym list. No money or privacy harm.",
         "words": "member-words pass, 1 Dec 2026: late Done note rewritten as a full sentence (acf9fba70); gym reply pop-up: title is the gym name, body \"Your gym replied to your message. Tap to read it.\". Second pass 3 Dec 2026 after the feel review read the phone pictures (run 47040743556): Gemini (gemini-4-argon, style only, no member data) said the late note did not say why and the restored leave note used an unclear \"it\" (the gym or the phone?). Both changed, facts checked by me: late note now \"The app opened more than 10 minutes after you tapped \\\"Done\\\", so this set was not saved. Tick it to save it.\" (the note shows from 10 minutes to 3 hours); restored leave note now \"You left your gym. The app could not tell your gym, so it will try again the next time you are online. You do not need to do anything.\" (Gemini's \"while this phone was offline\" dropped: the gym's server being down gives the same note). The first leave line before a restart (leavePendingText) is shipped words, kept.",
-        "iphone_pictures": "Not owed yet (no iphone_runs switch); the two notes are shared code and appear on iPhone too."
+        "iphone_pictures": "None owed: the iphone_runs switch is off in switch.json; both notes are shared code, the background Done is Android only."
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "Tests that failed before and pass now, in CI run 46510449052: test/lib/d46Outbox.test.ts (outbox waits, floors, one lock, kill mid-send, 8-try limit, Health merge, rating outcome, records rebuild, restored leave note, talk pop-up plan, catch-up rule, cloud wake, gym re-ask) and test/tracker/restDone.test.ts (late Done 10 min to 3 h). Owed: a driven phone run (the background job firing with the app closed, a lost push, offline then online).",
+      "done": true,
+      "evidence": "Conditions run 47050374132 on 8be042c81: C4e PASS (app killed mid-rest, clock moved 62 min, Done tapped with the app closed, clock 15 min more, app opened: late note under set 2, set unticked), C2c PASS (Leave with no internet, app restarted offline: note kept, then online: note gone). Same parts passed on 47040743556. Unit tests d46Outbox.test.ts and restDone.test.ts green in CI 47050344333.",
       "checks": {
-        "life_events": "Owed: app killed, offline then online, background and back on the workout screen and Gym tab.",
-        "regression_30d": "Owed with the phone run.",
-        "untested_neighbours": "Owed with the phone run.",
-        "new_person": "N/A: touches has no links.",
-        "paired": "N/A: touches has no watch; the watch-logged late tap stays silent (later card).",
-        "iphone_flows": "Not owed yet (no iphone_runs switch).",
-        "iphone_life_events": "Not owed yet (no iphone_runs switch)."
+        "life_events": "Run 47050374132: app killed during a rest, phone clock moved forward 62 and 15 minutes, Done tapped in the shade while the app was closed (xc4e-01/02), app opened late (xc4e-03/04); left the gym in airplane mode, app restarted still offline (xc2c-04b), back online (C2c step 8 PASS).",
+        "regression_30d": "All C2, C3 and C4 parts of the phone conditions passed in 47050374132 (no internet, flaky network, process death), the same set that passed before R-764; CI 47050344333 holds every older outbox and rest test.",
+        "untested_neighbours": "The background job firing by itself with the app closed for hours and the Health Connect removal retry have no phone run: proven by unit tests in d46Outbox.test.ts. Watch Done taps stay quiet (later card).",
+        "new_person": "None owed: the card touches screen and words, no links.",
+        "paired": "None owed: the card touches no watch; a late tap logged on the watch stays quiet (later card).",
+        "iphone_flows": "None owed: the iphone_runs switch is off in switch.json.",
+        "iphone_life_events": "None owed: the iphone_runs switch is off in switch.json."
       }
     },
     "G7_delivered": {
@@ -154,6 +156,12 @@
       "A": 0,
       "B": 2,
       "C": 4
+    },
+    {
+      "at": "2026-12-03T14:30+05:30",
+      "gate": "G5-G6",
+      "by": "release helper of chat 7f322364",
+      "note": "words fixed in 8be042c81; conditions 47050374132 and CI 47050344333 green; pictures read"
     }
   ],
   "escapes": [
@@ -167,6 +175,7 @@
   ],
   "notes": "",
   "commits": [
-    "8b3d60df6"
+    "8b3d60df6",
+    "8be042c81"
   ]
 }
