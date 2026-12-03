@@ -39,6 +39,15 @@ features:
       functions: [forge-phone.systemBars, forge-phone.modalBars]
       gradle: [androidx.core:core]
 
+  - id: camera-facts
+    name: The gym QR scanner checks the phone's cameras before it starts (R-878) [1a]
+    android: done
+    ios: n-a
+    reason: The crash it prevents is Android only (CameraX throws at start when a declared camera is missing). On iPhone the camera view reports a camera that cannot start through expo-camera's mount error, which the scanner already turns into its calm "camera isn't working" message; cameraFactsFrom returns null on iPhone, so the scanner starts as before.
+    blocking: false
+    covers:
+      functions: [forge-phone.cameraFacts]
+
   - id: workout-card
     name: Live workout card with "Complete set" in the notification shade [1b]
     android: done
