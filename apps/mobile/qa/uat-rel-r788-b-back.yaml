@@ -1,0 +1,15 @@
+# Part U788 flow b (after flow a, the exercise search still open): "back" typed again, the keyboard closed, so
+# the life events (turn, Home, screen off, offline 10 minutes) start from a body-area list.
+appId: com.mettleup.app
+---
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
+- tapOn: "Search exercises"
+- eraseText: 30
+- inputText: "back"
+- extendedWaitUntil:
+    visible: "Select .*(Pulldown|Row|Pull-Up|Shrug|Back Extension).*"
+    timeout: 10000
+- hideKeyboard
+- takeScreenshot: rel-r788-6-back-before-life-events

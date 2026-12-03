@@ -1,0 +1,9 @@
+# Part U788 flow c (R-788 G6 life events): after the phone turned, went Home and back, slept or stayed offline,
+# the exercise search still shows the "back" list (search needs no internet). SHOT names the picture.
+appId: com.mettleup.app
+---
+- extendedWaitUntil:
+    visible: "Select .*(Pulldown|Row|Pull-Up|Shrug|Back Extension).*"
+    timeout: 20000
+- assertVisible: "Search exercises"
+- takeScreenshot: ${SHOT}

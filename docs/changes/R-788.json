@@ -40,7 +40,10 @@
     "docs/changes/R-788.json",
     "apps/dashboard/e2e/r788-search-uat.spec.mjs",
     "apps/mobile/qa/uat-rel-r788-search.yaml",
-    "apps/mobile/qa/run-device-qa.sh (part u788 only)"
+    "apps/mobile/qa/run-device-qa.sh (part u788 only)",
+    "apps/mobile/qa/uat-rel-r788-b-back.yaml",
+    "apps/mobile/qa/uat-rel-r788-c-still.yaml",
+    "apps/mobile/qa/uat-rel-r788-d-reopened.yaml"
   ],
   "gates": {
     "G0_family": {

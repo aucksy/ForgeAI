@@ -1,0 +1,9 @@
+# Part U788 flow d (R-788 G6 life event): the app killed in the background and opened again. The open workout
+# comes back (the search itself is not kept, as before R-788); then the search finds "back" again at once.
+appId: com.mettleup.app
+---
+# in-view: the first page after a cold start, with the workout still open
+- extendedWaitUntil:
+    visible: 'Workout in progress|Resume workout|Add exercise|Finish'
+    timeout: 30000
+- takeScreenshot: ${SHOT}

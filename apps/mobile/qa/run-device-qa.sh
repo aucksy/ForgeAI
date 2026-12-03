@@ -3869,12 +3869,31 @@ print(json.dumps({'p_key': key, 'p_base': 0, 'p_records': [{'k': 'member', 'id':
 }
 # R-788 (OWNER-INBOX F306): a new member types the body area into the workout's exercise search ("back", the
 # Hindi "peeth", "legs", "core") and sees that area's exercises; an exact name stays first. Runs alone with
-# only=u788. Pictures rel-r788-*.png.
+# only=u788. Then G6 life events on the "back" list (turn, Home, screen off, offline 10 minutes, killed and
+# reopened). Pictures rel-r788-*.png.
 part_u788() {
   local rc=0
   gate_flow u788_seed gate-demo.yaml || { status=1; return 1; }
   mkdir -p "$OUT/uat-release"
   uat_flow uatr788 uat-rel-r788-search.yaml || rc=1
+  # G6 life events on the "back" list: turned, Home and back, screen off, offline 10 minutes, killed and reopened.
+  if [ "$rc" = 0 ] && uat_flow uatr788b uat-rel-r788-b-back.yaml; then
+    mkdir -p "$OUT/feel"
+    r78_turn r788-back
+    uat_flow uatr788c1 uat-rel-r788-c-still.yaml -e SHOT=rel-r788-c1-after-turn || rc=1
+    r78_home
+    uat_flow uatr788c2 uat-rel-r788-c-still.yaml -e SHOT=rel-r788-c2-after-home || rc=1
+    r78_sleep
+    uat_flow uatr788c3 uat-rel-r788-c-still.yaml -e SHOT=rel-r788-c3-after-screen-off || rc=1
+    r78_offline r788-back-offline-10min
+    uat_flow uatr788c4 uat-rel-r788-c-still.yaml -e SHOT=rel-r788-c4-offline-10min || rc=1
+    r78_online
+    r78_kill
+    uat_flow uatr788d uat-rel-r788-d-reopened.yaml -e SHOT=rel-r788-d-reopened-after-kill || rc=1
+    for f in back-sideways back-upright back-offline-10min; do cp "$OUT/feel/r788-$f.png" "$OUT/uat-release/rel-r788-l-$f.png" 2>/dev/null || true; done
+  else
+    rc=1
+  fi
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r788-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r788-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   log "UAT R788: $(find "$OUT/uat-release" -name 'rel-r788-*.png' | wc -l | tr -d ' ') pictures"
   [ "$rc" = 0 ] || status=1
