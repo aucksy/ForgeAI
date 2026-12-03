@@ -1,0 +1,133 @@
+{
+  "id": "R-878",
+  "framework": 3,
+  "title": "A camera that cannot start never crashes the app: the gym QR scanner and the photo screens say so calmly and log why",
+  "lane": "full",
+  "family": "Camera entries assume the phone's camera exists and starts; nothing checks first (CameraX throws a fatal on a declared-but-missing camera; photo screens say 'try again' when no camera exists)",
+  "touches": [
+    "screen",
+    "words",
+    "links"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "check",
+    "why": "Shared JS for the scanner and photo screens; camera and permission behaviour differ on iPhone (no CameraX; expo-camera reports through onMountError). The new native call is Android-only and returns null on iPhone.",
+    "parity": "",
+    "real_iphone": [
+      "none: iPhone keeps today's onMountError path; no new iPhone behaviour beyond shared words"
+    ]
+  },
+  "findings": [],
+  "approved_by": "No lane asks the owner first (29 Nov 2026). Release blocker for v0.81.0 found by Device QA 47103454806 / 47103459392 (R-782 run_faults).",
+  "status": "active",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-878.json",
+    "docs/designs/R-878.md",
+    "apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/ForgePhoneModule.kt",
+    "apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/CameraFacts.kt",
+    "apps/mobile/src/tracker/phone/native.ts",
+    "apps/mobile/src/lib/cameraCheck.ts",
+    "apps/mobile/src/shop/PosterScanner.tsx",
+    "apps/mobile/src/shop/ScanPosterScreen.tsx",
+    "apps/mobile/src/shop/scanPoster.ts",
+    "apps/mobile/src/onboarding/welcomeGym.ts",
+    "apps/mobile/src/tracker/services/profilePhoto.ts",
+    "apps/mobile/src/tracker/services/progressPhotos.ts",
+    "apps/mobile/src/tracker/services/workoutPhotos.ts",
+    "apps/mobile/src/tracker/services/exerciseMedia.ts",
+    "apps/mobile/src/app/edit-profile.tsx",
+    "apps/mobile/src/app/photos/index.tsx",
+    "apps/mobile/src/app/measures/add.tsx",
+    "apps/mobile/src/app/library/new.tsx",
+    "apps/mobile/test/shop/r878CameraGuard.test.ts",
+    "apps/mobile/test/onboarding/welcomeGym.test.ts",
+    "apps/mobile/qa/uat-rel-r782-h-scan.yaml",
+    "apps/mobile/src/tracker/components/WorkoutPhotos.tsx"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: CameraX (expo-camera ~56.0.8 CameraView) validates at start that every camera the phone declares exists and throws 'Device reporting less cameras than anticipated' on the main thread; nothing catches it, so PosterScanner's onMountError never runs (Device QA 47103454806 / 47103459392, part u782b, emulator -camera-back none). Searched: grep -rlnE 'expo-camera|CameraView|useCameraPermissions|BarCodeScanner|expo-image-picker|launchCamera|vision-camera' over apps/mobile/src, apps/dashboard/src, package.json (dashboard: none). Siblings: (1) live camera = PosterScanner only, used by /scan from connect-gym, /scan from the Gym tab check-in, /scan from Settings join, and the welcome gym code step (all 4 crash the same way); (2) system camera via expo-image-picker launchCameraAsync: profilePhoto (edit-profile), progressPhotos (photos/index), measures/add, workoutPhotos (WorkoutPhotos), exerciseMedia (library/new): no crash (another app), refused / permanently refused already handled ('Camera not allowed ... gallery'), but no camera at all says 'try again' (can never work). iPhone twin: no CameraX; expo-camera reports a missing camera via onMountError (already handled); photo flows reject into the same 'try again' branch. Fix removes the cause: check the phone's real cameras (CameraManager) against what it declares before mounting CameraView; one shared guard module src/shop/cameraCheck.ts used by every entry; guard test r878CameraGuard.test.ts reads every camera entry's source so a new one without the guard fails."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-878.md (plan, Sees / Must NOT see, risks, file boundary).",
+      "checks": {
+        "moment": "A new member at the gym desk or at home during setup, phone in one hand, a few seconds of attention; or a member checking in at the desk. They need a way forward (type the code / the desk) in one glance.",
+        "picture": "Today: Device QA picture uatr782h-failed (phone home screen after the crash, runs 47103454806 / 47103459392). After: scanner screen 'Scan the gym poster' with the no-camera line in a card and a 'Close the scanner' button under it (existing Card + GhostButton); see design note section 3.",
+        "leader": "n/a: not workout_flow (Hevy has no gym QR scanner)."
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic (agent a4a4b87911a0efa72) and goldfish-promises (agent a807198542d3e91ba), 3 Dec 2026, one round. Critic: A3 B3 C1; promises: A0 B2 C1. Fixed in the plan (design note 'G2 changes to this plan'): guard moved to src/lib (r152 test refuses 'gallery' in src/shop); check-in-safe scanner words (no 'type your code' promise for check-in); isCameraMissing reads the picker's own no-camera errors (iPhone). Written down: close falls back to the Gym tab when there is nothing to go back to; a busy camera that passes the check may still crash inside expo-camera (open, C). No money, privacy, data loss or lock-out found, so no second round."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/mobile/test/shop/r878CameraGuard.test.ts: 20 tests (camera facts, scanner decision, panel state order, photo no-camera, words, family source guard), written before any code and pushed first as it.fails (tests-first commit, CI proves each one fails on the old code); the fix commit turns each back into a plain it. Local run not possible (sparse worktree, no node_modules): proof is the cloud CI.",
+      "checks": {
+        "examples": "n/a: touches no numbers",
+        "item_kinds": "n/a: touches no watch",
+        "platform_sides": "r878CameraGuard.test.ts: \"iPhone: no native facts, so the scanner keeps expo-camera's own 'did not start' path\" (os ios) and \"Android: reads the facts; an older build without the call, or a call that throws, counts as unknown\" (os android)"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "gate_log": [
+    {
+      "time": "2026-12-03",
+      "gate": "G2",
+      "A": 3,
+      "B": 5,
+      "C": 2
+    },
+    {
+      "time": "2026-12-03",
+      "gate": "G3",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    }
+  ]
+}
