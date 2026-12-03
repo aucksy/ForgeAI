@@ -106,5 +106,30 @@
       "minutes": null,
       "note": "first trial with the kept app from 47075173103, unless the app key changed"
     }
-  ]
+  ],
+  "phase_2": {
+    "status": "planned; build starts only after the main chat says v0.81.0 is tagged",
+    "iphone_tag": "check (testID becomes the iPhone accessibility identifier; an accessible parent hides it on iPhone only)",
+    "touches": [
+      "screen"
+    ],
+    "G0_family": "3 Dec 2026, git grep on origin/main 99f188064: phone 284 Pressable + 118 PrimaryButton + 27 IconButton, 882 onPress, 82 testID; PrimaryButton.tsx and IconButton.tsx take no testID (root); set tick SetRow.tsx unnamed; watch 13 .clickable + 2 Chip, 22 testTag, 0 used by Robolectric tests; admin app 91 <button, 701 onClick, 82 data-testid, Playwright 2,663 by role, 512 by text, 219 by id; HQ 2 buttons 0 ids; gym page/gate 6 buttons 0 ids; server, emails, WhatsApp: no tappables (links checks own them). Table: docs/designs/R-874.md 'Phase 2 G0'.",
+    "G3_test_list": "docs/designs/R-874.md 'Phase 2 G3': 7 tests (button_names part 7 with fixtures, shared buttons pass testID, set tick ids per row kind and platform, 9 named controls, iPhone accessible-parent scan, tap lint on named controls, labels and pictures unchanged).",
+    "file_boundary_add": [
+      "apps/mobile/src/components/ui/PrimaryButton.tsx",
+      "apps/mobile/src/components/ui/IconButton.tsx",
+      "apps/mobile/src/tracker/components/SetRow.tsx",
+      "apps/mobile/src/onboarding/components/WelcomeScreen.tsx",
+      "apps/mobile/src/shop/CheckInScreen.tsx",
+      "apps/mobile/src/shop/InviteScreen.tsx",
+      "apps/mobile/src/tracker/components/FinishSheet.tsx",
+      "apps/mobile/src/app/session/active.tsx",
+      "their *.test.tsx",
+      "apps/mobile/android/wear/src/** (testTag only)",
+      "scripts/ci/button_names.py",
+      "scripts/ci/test_r874_button_names.py",
+      "scripts/ci/test-name-exempt.txt"
+    ],
+    "owner_questions": "none (no money, price, server or data change); no board (hidden names change nothing visible)"
+  }
 }
