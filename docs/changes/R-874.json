@@ -1,0 +1,72 @@
+{
+  "id": "R-874",
+  "framework": 3,
+  "title": "F311: test runs stop failing because the test itself is wrong",
+  "lane": "full",
+  "family": "Every phone and iPhone test script (apps/mobile/qa, 423 files, 2,745 taps) that finds a button by its words or position, guesses a screen, repeats a common step its own way, or is not rerun when its screen changes",
+  "touches": [
+    "none"
+  ],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "none",
+    "why": "Phase 1 changes only test scripts and CI; no app code. Phase 2 (hidden names in app code) gets its own iPhone tag when it starts.",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "D:/Apps/_wt_rv",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/qa/**",
+    ".github/workflows/**",
+    "scripts/ci/**",
+    "scripts/qa/**",
+    "docs/changes/R-874.json",
+    "docs/designs/R-874.md"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": false,
+      "evidence": ""
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "gate_log": [],
+  "owner_decision": "Owner, 3 Dec 2026: \"It should go Next...you can start now if slots are available\". Release scope rule: anything started now ships in the NEXT release, so phase 1 touches only test scripts and CI; app code (hidden names) waits until v0.81.0 is tagged.",
+  "facts": "3 Dec 2026: 2,745 tapOn steps, ~269 by id (~10%), 14 by point. R-781 iPhone flow fixed 3 times (a0e5f14bd, e396233b3, 13297e25d), all test faults. Proof helpers spent 2.9% of the Ultra week reading code and logs, mostly on broken tests.",
+  "waiting_for": "Helper picks it up now; it sets status active when it starts G0.",
+  "owner_priority": 1
+}
