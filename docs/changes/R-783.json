@@ -85,16 +85,16 @@
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "Driven run: Android 47038609283 part uatr551 passed and its pictures show the solid cards; guard test solidGlassCards.test.ts green in CI 46863283152 and 47046709377 (fails if any GlassCard caller outside components/ui has no solid fill). OPEN: the Light-lane life events (turn the phone and back, background and back) were not driven on these pages.",
+      "done": true,
+      "evidence": "Driven run: Android 47038609283 part uatr551 passed and its pictures show the solid cards; guard test solidGlassCards.test.ts green in CI 46863283152 and 47046709377 (fails if any GlassCard caller outside components/ui has no solid fill). Light-lane life events driven on all three pages: Device QA 47076108049 (see checks.life_events).",
       "checks": {
-        "life_events": "Verdict on Device QA 47055231173 (br,uatc, owner phone, FAILURE): test fault, no app bug. The failing step was part UAT13 (uat-rel-13-help-questions.yaml: 'No visible element found: ^Send$'; uat13-failed.png shows the Settings list), a help-questions flow that does not open any R-783 page. In the uatc chain flows 1-13 are joined by &&, so that failure stopped the chain before part_uat_gym and its part_r783_life: the job log has no [r783] line and the artifact qa-out-partial holds no r783 file, so 0 of the 12 life-event pictures exist and none failed. Fix: no code change; part ugym runs the same gym chain (flow 1 seed, then part_uat_gym with part_r783_life) without flows 2-13. New run: Device QA 47076108049 (partial ugym, api 34, owner phone), started 3 Dec 2026 on main 3562e0e59; its result goes here when read.",
+        "life_events": "PROVEN 3 Dec 2026: Device QA 47076108049 (partial ugym, api 34, owner profile, on 3562e0e59) success: jobs plan, build, device-qa (partial), report all green. r783-life.txt: 12 of 12 OK (each page's title on screen when opened, sideways, upright again, and after Home and back; the In short card still on the report after Home and back). 12 pictures read by eye from artifact qa-out (partial/feel/r783-*): Your gym (gym-open, gym-upright, gym-home-back: same solid cards 'QA UAT Gym, Joined in the app as Uma', 'What my gym can see', 'Leave QA UAT Gym'); What my gym can see (sees-open, sees-sideways, sees-upright, sees-home-back: same text and the two switches, off); Monthly report (report-open, report-sideways, report-upright, report-home-back: December 2026, '1 workout, 55 min, 4,107 kg, 11 sets', In short card, calendar). Nothing lost, nothing moved after each event. Sideways: the app is portrait-only (app.json), so gym-sideways shows the page letterboxed under Android's own 'See and do more' tip and sees/report-sideways stay portrait; the screen tree had each title on screen. The line through 'and your best set' on What my gym can see is the phone's gesture bar lying over the text at the screen's bottom edge, not app styling.",
         "regression_30d": "Android 47038609283 (br, uatc chain on the owner phone) green: Settings, What my gym can see, gym check-in, plan and ask flows.",
         "untested_neighbours": "",
         "new_person": "not owed: touches has no links",
         "paired": "not owed: touches has no watch",
-        "iphone_flows": "iPhone tag check or iphone-only: the touched flows on the small and big iPhone, normal and largest text: run id and pass count",
-        "iphone_life_events": "iPhone tag check or iphone-only and touches screen: the iPhone life events (QUESTIONS.md L14-L22) on the changed screen: run id"
+        "iphone_flows": "Not owed: iPhone tag 'shared' (owed only for check or iphone-only). Seen: iPhone run 47054787880 ran ios-r783-cards.yaml, but its phone had demo data and no gym, so the links opened the Gym tab's 'Join your gym' (ios-60, ios-62): no R-783 page was pictured on iPhone.",
+        "iphone_life_events": "Not owed: iPhone tag 'shared' (owed only for check or iphone-only)."
       }
     },
     "G7_delivered": {
