@@ -159,6 +159,11 @@ class ReleaseOnlyJudgesWhatShips(unittest.TestCase):
         self.assertIn("def5678a", out[0])
         self.assertEqual(cc.release_code_ids(commits, cards), {"R-700"})
 
+    def test_two_cards_claiming_one_commit_both_ship(self):
+        cards = {"R-700": card("R-700", commits=["abc1234"]), "R-701": card("R-701", commits=["abc1234"])}
+        commits = [("abc1234ff", "tidy words", ["apps/mobile/x.ts"])]
+        self.assertEqual(cc.release_code_ids(commits, cards), {"R-700", "R-701"})
+
     def test_notes_list_store_waits_and_cards_not_in_the_release(self):
         cards = {"R-700": card("R-700", done=BEFORE_G7), "R-800": card("R-800", status="waiting")}
         notes = "\n".join(cc.release_notes(cards, code_ids={"R-700"}))

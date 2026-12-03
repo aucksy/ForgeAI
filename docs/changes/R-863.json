@@ -62,8 +62,8 @@
       "evidence": "Build 0a2f0c77d (card_check.py release rule + 26 tests in test_card_check.py). CI 47028066962 failed only on the R-788 speed bar (runner fault, 3.02 ms vs 3); bar set to 16 ms in a2653f273; CI 47030503502 on a2653f273 GREEN (all jobs). iPhone tag none: no phone-app file changed."
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Fresh code-review helper at high, 3 Dec 2026: 0 A, 2 B, 1 C. B1 release-apk.yml gate comment described the old rule: rewritten. B2 two cards claiming one commit kept only the last: claims map is now prefix -> set, new test test_two_cards_claiming_one_commit_both_ship; local unittest 27 tests OK. C1 the R-788 speed bar at 16 ms lets a 5x slowdown pass: written down for a later card (bar per runner)."
     },
     "G6_proven": {
       "done": false,
@@ -80,6 +80,13 @@
       "time": "2026-12-03",
       "gate": "G2",
       "A": 6,
+      "B": 2,
+      "C": 1
+    },
+    {
+      "time": "2026-12-03",
+      "gate": "G5",
+      "A": 0,
       "B": 2,
       "C": 1
     }

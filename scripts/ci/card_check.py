@@ -91,17 +91,17 @@ def load_cards(root="."):
 
 def claimed_commits(cards):
     """R-863: a card may claim commits that forgot to name it, in its "commits" list (sha prefixes, 7+ letters).
-    {prefix: card id}. PURE."""
+    {prefix: set of card ids}: two cards may claim the same commit, and both count. PURE."""
     out = {}
     for cid, c in (cards or {}).items():
         for sha in (c.get("commits") or []) if isinstance(c, dict) else []:
             if isinstance(sha, str) and re.fullmatch(r"[0-9a-f]{7,40}", sha):
-                out[sha] = cid
+                out.setdefault(sha, set()).add(cid)
     return out
 
 
 def _claimed_by(sha, claims):
-    return {cid for pre, cid in claims.items() if sha.startswith(pre)}
+    return {cid for pre, cids in claims.items() if sha.startswith(pre) for cid in cids}
 
 
 def commits_needing_cards(commits, cards):

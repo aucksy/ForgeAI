@@ -78,8 +78,10 @@ jobs:
           SKIP_PHONE_GATE: ${{ github.event_name == 'workflow_dispatch' && inputs.skip_phone_gate && 'true' || 'false' }}
         run: python3 scripts/ci/phone_gate.py
 
-      # No Gaps framework (owner, 27 Nov 2026): a release never ships an unfinished change. Any card still
-      # active or waiting (and not dark, behind a switch that is off) stops the release here.
+      # No Gaps framework (owner, 27 Nov 2026; R-863, 3 Dec 2026): a release never ships an unfinished change.
+      # Only cards whose code is in this release (named in an app commit since the last release tag, or
+      # claimed in a card's "commits" list) are judged; one with a gate before store delivery still open
+      # stops the release here. Cards with no code in the release are listed as notes, not problems.
       - name: No Gaps release gate (every change card finished)
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_card_check.py'
