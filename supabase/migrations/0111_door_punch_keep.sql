@@ -14,6 +14,9 @@
 --      and the app's check-ins are never touched. One gym at a time: a busy gym is skipped and named (skippedGyms),
 --      the others' deletes stay. It answers the counts and the age of the oldest punch left, so HQ can warn when
 --      punches past 13 months are still kept (overLimit: a skipped gym, or the clean-up stopped working).
+--   3. R-631 G5 code review (3 Dec 2026): a deleted marker is named "<memberId>:<day>", so it still told who came in on
+--      which day. A visit marker (no data) for a day past 13 months is removed once it is 30 days old (every desk has
+--      synced it away by then; a desk that comes back later and sends the visit again gets it marked again next night).
 -- Undo: drop function public.hq_door_punch_purge(); then paste 0058's gate_save_punches again.
 
 create or replace function public.gate_save_punches(p_machine uuid, p_punches jsonb, p_visits jsonb)
@@ -83,14 +86,14 @@ begin
 end $$;
 
 -- The nightly clean-up (HQ Worker, service_role only).
---   -> {ok, punches, visits, gyms, skipped, skippedGyms, oldestDays, overLimit}
+--   -> {ok, punches, visits, markers, gyms, skipped, skippedGyms, oldestDays, overLimit}
 create or replace function public.hq_door_punch_purge()
   returns jsonb language plpgsql volatile security definer set search_path = public as $$
 declare
   cut_at timestamptz := now() - interval '13 months';
   cut_day text := to_char((now() at time zone 'Asia/Kolkata') - interval '13 months', 'YYYY-MM-DD');
   n_p int := 0; n_v int := 0; n_g int := 0; k int; gid uuid; v bigint; oldest timestamptz;
-  p int; skipped uuid[] := '{}';
+  p int; mk int; n_m int := 0; skipped uuid[] := '{}';
 begin
   perform public._hq_guard();
   perform set_config('lock_timeout', '3s', true);
@@ -102,7 +105,12 @@ begin
              union
              select r.gym_id from public.crm_records r
               where r.kind = 'visit' and not r.deleted and r.data->>'source' = 'machine'
-                and coalesce(r.data->>'visitedOn', '') < cut_day loop
+                and coalesce(r.data->>'visitedOn', '') < cut_day
+             union
+             select r.gym_id from public.crm_records r
+              where r.kind = 'visit' and r.deleted and r.data = '{}'::jsonb
+                and r.id ~ ':[0-9]{4}-[0-9]{2}-[0-9]{2}$' and right(r.id, 10) < cut_day
+                and r.updated_at < now() - interval '30 days' loop
     begin
       -- The gym's row lock first (as crm_push and gate_save_punches): one new version per gym, never colliding.
       select coalesce(crm_version, 0) + 1 into v from public.gyms where gym_id = gid for update;
@@ -113,10 +121,17 @@ begin
          and coalesce(r.data->>'visitedOn', '') < cut_day;
       get diagnostics k = row_count;
       if k > 0 then update public.gyms set crm_version = v where gym_id = gid; end if;
+      -- 3. Old visit markers go once the desks have had 30 days to drop the visit (no new version: nothing to send).
+      delete from public.crm_records r
+       where r.gym_id = gid and r.kind = 'visit' and r.deleted and r.data = '{}'::jsonb
+         and r.id ~ ':[0-9]{4}-[0-9]{2}-[0-9]{2}$' and right(r.id, 10) < cut_day
+         and r.updated_at < now() - interval '30 days';
+      get diagnostics mk = row_count;
       -- Counted only once the gym's part is done (a rolled-back block does not roll back these counters).
       n_p := n_p + p;
       n_v := n_v + k;
-      if p > 0 or k > 0 then n_g := n_g + 1; end if;
+      n_m := n_m + mk;
+      if p > 0 or k > 0 or mk > 0 then n_g := n_g + 1; end if;
     exception when lock_not_available then
       skipped := skipped || gid;
       raise warning 'hq_door_punch_purge: gym % was busy, skipped tonight', gid;
@@ -125,7 +140,7 @@ begin
   -- Measured AFTER the clean-up: punches older than 13 months are left only when a gym was skipped (or the clean-up
   -- stopped). HQ logs overLimit as an error, so a gym skipped night after night shows, with oldestDays growing.
   select min(at) into oldest from public.entry_machine_punches;
-  return jsonb_build_object('ok', true, 'punches', n_p, 'visits', n_v, 'gyms', n_g,
+  return jsonb_build_object('ok', true, 'punches', n_p, 'visits', n_v, 'markers', n_m, 'gyms', n_g,
     'skipped', cardinality(skipped), 'skippedGyms', to_jsonb(skipped),
     'oldestDays', case when oldest is null then null else floor(extract(epoch from now() - oldest) / 86400)::int end,
     'overLimit', coalesce(oldest < cut_at, false));
