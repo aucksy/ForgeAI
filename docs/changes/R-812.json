@@ -121,12 +121,20 @@
       "B": 1,
       "C": 4,
       "note": "A: name-check claims stale since 0103 (step 3, section 4, Q6 privacy words -> OQ5); full number cannot be shown (2 digits only); account-route NOT_ON_ROSTER hides a server fault (OQ3); already-linked is not checked by the server (OQ2). B: no TOO_MANY on the link (pre-mortem, T16 fixed). C (later cards): gate check-in DESK_CHECK has two meanings (E7); Worker outage reads \"not open yet\" (A4); Find my gym \"first name\" words stale (B3); join with no name uses shop words (C2). Q4 line A recorded."
+    },
+    {
+      "time": "2026-12-03",
+      "gate": "G2",
+      "A": 10,
+      "B": 11,
+      "C": 6,
+      "note": "3 Dec 2026: critic A6 B6 C3, promises A4 B5 C3; all A applied to the note; OQ1 reopened, OQ6 added"
     }
   ],
   "escapes": [],
   "waiting_for": [
     "Build starts the day the v0.81.0 tag exists (owner Q5, 3 Dec 2026).",
-    "His answers to OQ1 (exact \"another gym's list\" answer, server change), OQ2 (\"also linked to another phone\", server change), OQ3 (NO_SECRET on the account route, server change) and OQ5 (corrected Q6 privacy line, no first name): docs/designs/R-812.md section 15.5.",
+    "His re-pick of OQ1 (reopened after G2: A = exact \"another gym's list\" message, needs new notice, register and gym-agreement words; B = only \"not on <gym>'s list\", no server change; main chat recommends B) and his answer to OQ6 (Q6 privacy line: A = new date, every member ticks once more; B = hold for the next notice update; recommend A): docs/designs/R-812.md section 15.5. OQ2, OQ3, OQ5 answered A on 3 Dec 2026.",
     "Claude Design boards and his yes by name (section 15.4): (1) \"Check in once\" card on the Gym tab and the diet page, Android, with \"Verify gym membership\" and the decided line \"Opens WhatsApp. Use the WhatsApp on the number your gym has.\"; (2) the membership card in each section 15.3 state, Android and iPhone; (3) the R-782 pop-up with a failure message; (4) the WhatsApp waiting screen with the 2-minute line.",
     "Words review (member-words) of the section 15.3 messages before the boards.",
     "Then G2 goldfish round (critic, promises; brief in sections 14 and 15.6) on the changed plan."
