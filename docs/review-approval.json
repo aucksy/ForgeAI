@@ -1,6 +1,312 @@
 {
   "items": [
     {
+      "num": 57,
+      "group": "dec3",
+      "title": "Claude decided: WAITING FOR YOUR YES: the \"Verify gym membership\" design board (R-812)",
+      "status": "Claude decided, 3 Dec 2026 · approve or comment",
+      "reviewed": false,
+      "ui": false,
+      "imgs": [],
+      "html": "<p>Decided 3 Dec 2026. Board: <a href=\"https://claude.ai/artifact/HkH6sDBv7o6mZskT99qCcb\" target=\"_blank\" rel=\"noopener\">open the design board</a>.</p>",
+      "labels": [
+        "What",
+        "Why",
+        "Cost and how to undo"
+      ],
+      "before": "12 phone screens, dark and light: https://claude.ai/artifact/HkH6sDBv7o6mZskT99qCcb . My 4 choices in it: (1) every failure card is titled \"Membership not linked yet\"; (2) the \"scan the QR\" line shows on every failure card; (3) only one waiting message, \"We have not got your message yet\", after 20 seconds, with no second one at 2 minutes; (4) the largest-text versions are not drawn yet; they come in the build's pictures.",
+      "problem": "One title for every failure is easy to recognise; the QR line always gives a way forward; a second waiting message adds reading without helping.",
+      "fix": "Cost: No build starts until you say yes to this board. To undo: Comment on any of the 4 choices and I redraw the board."
+    },
+    {
+      "num": 56,
+      "group": "dec3",
+      "title": "Claude decided: Design boards for R-859 and R-812 come first; no build before your yes",
+      "status": "Claude decided, 3 Dec 2026 · approve or comment",
+      "reviewed": false,
+      "ui": false,
+      "imgs": [],
+      "html": "<p>Decided 3 Dec 2026.</p>",
+      "labels": [
+        "What",
+        "Why",
+        "Cost and how to undo"
+      ],
+      "before": "The money-summary change (R-859) and the link-failure messages (R-812) are being drawn in Claude Design for your morning yes.",
+      "problem": "Your rule: every screen is designed and approved before it is built.",
+      "fix": "Cost: Those builds start a day later. To undo: Nothing to undo; you approve or change the boards."
+    },
+    {
+      "num": 55,
+      "group": "dec3",
+      "title": "Claude decided: Test-only fixes are not app changes",
+      "status": "Claude decided, 3 Dec 2026 · approve or comment",
+      "reviewed": false,
+      "ui": false,
+      "imgs": [],
+      "html": "<p>Decided 3 Dec 2026.</p>",
+      "labels": [
+        "What",
+        "Why",
+        "Cost and how to undo"
+      ],
+      "before": "These fixes change only our tests, not the app: the iPhone test time limit, the check-in test opening My gym first, a test card field fix, and the join-gym step that an earlier step left with the code box open (fixed in the shared step for all 8 flows; new phone test 47156379507 running).",
+      "problem": "They were test faults, not app bugs. Members see no change, so they need no release-notes line.",
+      "fix": "Cost: Nothing for members. To undo: Nothing to undo."
+    },
+    {
+      "num": 54,
+      "group": "dec3",
+      "title": "Claude decided: Camera-not-working words differ for the check-in and join scanners",
+      "status": "Claude decided, 3 Dec 2026 · approve or comment",
+      "reviewed": false,
+      "ui": false,
+      "imgs": [],
+      "html": "<p>Decided 3 Dec 2026.</p>",
+      "labels": [
+        "What",
+        "Why",
+        "Cost and how to undo"
+      ],
+      "before": "If the phone's camera cannot start: the check-in scanner says to check in at the front desk (check-in is camera only); the join scanner says to go back and type the gym's code.",
+      "problem": "A code is only for joining. Telling a member at check-in to type a code would send them nowhere.",
+      "fix": "Cost: Nothing. To undo: Tell me other words and I change them."
+    },
+    {
+      "num": 53,
+      "group": "dec3",
+      "title": "Claude decided: Android's Sunday release does not wait for iPhone items",
+      "status": "Claude decided, 3 Dec 2026 · approve or comment",
+      "reviewed": false,
+      "ui": false,
+      "imgs": [],
+      "html": "<p>Decided 3 Dec 2026.</p>",
+      "labels": [
+        "What",
+        "Why",
+        "Cost and how to undo"
+      ],
+      "before": "The weekly Android release goes out without waiting for iPhone gaps. Only the iPhone App Store submit checks them.",
+      "problem": "You already said build all 10; holding Android back would delay every Android fix for weeks.",
+      "fix": "Cost: Nothing for Android members. To undo: Say \"hold Android until iPhone matches\"."
+    },
+    {
+      "num": 52,
+      "group": "dec3",
+      "title": "Claude decided: The same-on-both-phones check: new gaps fail the build from day one",
+      "status": "Claude decided, 3 Dec 2026 · approve or comment",
+      "reviewed": false,
+      "ui": false,
+      "imgs": [],
+      "html": "<p>Decided 3 Dec 2026.</p>",
+      "labels": [
+        "What",
+        "Why",
+        "Cost and how to undo"
+      ],
+      "before": "A cloud check compares the iPhone and Android journeys. A NEW difference without your yes fails the build at once. The older known gaps sit on a dated list that warns, and each has a date to be closed.",
+      "problem": "A warn-only check gets ignored. Failing on the old gaps too would turn every build red for weeks.",
+      "fix": "Cost: Builds that add a new iPhone gap stop until it is built or you say yes to it. To undo: Say \"warn only\" and new gaps only warn."
+    },
+    {
+      "num": 51,
+      "group": "dec3",
+      "title": "Claude decided: The emergency switch keeps the gym journey open in both positions",
+      "status": "Claude decided, 3 Dec 2026 · approve or comment",
+      "reviewed": false,
+      "ui": false,
+      "imgs": [],
+      "html": "<p>Decided 3 Dec 2026.</p>",
+      "labels": [
+        "What",
+        "Why",
+        "Cost and how to undo"
+      ],
+      "before": "The server switch for the iPhone launch only changes whether extras are locked. In both positions the gym journey (join, connect, verify) stays open.",
+      "problem": "If we ever flip the switch in a hurry, members must still be able to join their gym.",
+      "fix": "Cost: Nothing. To undo: Say so and I make the switch hide the gym journey too."
+    },
+    {
+      "num": 50,
+      "group": "dec3",
+      "title": "Claude decided: \"Messages from my gym\" is not offered on iPhone until gym pushes are built",
+      "status": "Claude decided, 3 Dec 2026 · approve or comment",
+      "reviewed": false,
+      "ui": false,
+      "imgs": [],
+      "html": "<p>Decided 3 Dec 2026.</p>",
+      "labels": [
+        "What",
+        "Why",
+        "Cost and how to undo"
+      ],
+      "before": "The join screen on iPhone does not offer or ask for gym messages yet.",
+      "problem": "Gym pushes do not work on iPhone until the gaps above are built; offering them would be a broken promise.",
+      "fix": "Cost: iPhone members miss gym messages until that build ships (part of the 10 gaps). To undo: It comes back by itself when gym pushes ship on iPhone."
+    },
+    {
+      "num": 49,
+      "group": "dec3",
+      "title": "Claude decided: The gym's own pay box stays on iPhone, with no Plus words",
+      "status": "Claude decided, 3 Dec 2026 · approve or comment",
+      "reviewed": false,
+      "ui": false,
+      "imgs": [],
+      "html": "<p>Decided 3 Dec 2026.</p>",
+      "labels": [
+        "What",
+        "Why",
+        "Cost and how to undo"
+      ],
+      "before": "On iPhone a member can still pay their real gym membership fee in the app. The box never mentions MettleUp Plus or unlocking features.",
+      "problem": "Paying a real gym for a real-world membership is allowed by Apple. Mentioning Plus next to a payment could look like buying app features outside Apple.",
+      "fix": "Cost: Nothing. To undo: Say \"hide the pay box on iPhone\"."
+    },
+    {
+      "num": 48,
+      "group": "dec3",
+      "title": "Claude decided: The free month works on iPhone the same as on Android",
+      "status": "Claude decided, 3 Dec 2026 · approve or comment",
+      "reviewed": false,
+      "ui": false,
+      "imgs": [],
+      "html": "<p>Decided 3 Dec 2026.</p>",
+      "labels": [
+        "What",
+        "Why",
+        "Cost and how to undo"
+      ],
+      "before": "New iPhone members get the same 30 days of every feature as Android members.",
+      "problem": "Your rule: both phones the same.",
+      "fix": "Cost: Nothing; it is already how Android works. To undo: Say \"no free month on iPhone\"."
+    },
+    {
+      "num": 47,
+      "group": "dec3",
+      "title": "You decided: Link failures: the server checks two more cases (your A on both)",
+      "status": "You decided, 3 Dec 2026 · approve or comment",
+      "reviewed": false,
+      "ui": false,
+      "imgs": [],
+      "html": "<p>Decided 3 Dec 2026.</p>",
+      "labels": [
+        "What",
+        "Why",
+        "Cost and how to undo"
+      ],
+      "before": "1) If a membership is already linked to another phone, the member is told \"This membership is also linked to another phone. If that is not you, please tell the front desk.\" 2) A server fault says \"Try again\", never a final \"not on the list\".",
+      "problem": "Today the server links a second phone silently, and a server fault looks like the member is not on the list.",
+      "fix": "Cost: A change on the live server. I still ask your yes when I put it live. To undo: Say no when I ask at the live step; the app then keeps today's behaviour."
+    },
+    {
+      "num": 46,
+      "group": "dec3",
+      "title": "You decided: Link-failure message names only this gym; privacy line changes without asking members to tick again",
+      "status": "You decided, 3 Dec 2026 · approve or comment",
+      "reviewed": false,
+      "ui": false,
+      "imgs": [],
+      "html": "<p>Decided 3 Dec 2026.</p>",
+      "labels": [
+        "What",
+        "Why",
+        "Cost and how to undo"
+      ],
+      "before": "When the app cannot link a member, the message says only that the number is not on this gym's list (never whether it is on another gym's). The privacy notice gets the corrected line, and members are not asked to tick their OK again unless several lines change.",
+      "problem": "Saying another gym has the number would leak who trains where. One corrected line does not change what members agreed to.",
+      "fix": "Cost: Nothing extra. No server change for the message. To undo: Say \"ask members to tick again\" and the next version asks them."
+    },
+    {
+      "num": 45,
+      "group": "dec3",
+      "title": "You decided: Admin app shows \"In the app, number not linked yet\" (your pick A)",
+      "status": "You decided, 3 Dec 2026 · approve or comment",
+      "reviewed": false,
+      "ui": false,
+      "imgs": [],
+      "html": "<p>Decided 3 Dec 2026.</p>",
+      "labels": [
+        "What",
+        "Why",
+        "Cost and how to undo"
+      ],
+      "before": "In the admin Members list, a person who joined in the app but is not yet matched to their row gets the tag \"In the app, number not linked yet\".",
+      "problem": "The desk can see who to fix, instead of thinking the person never joined.",
+      "fix": "Cost: Built after the 0.81.0 tag. Putting it live on the admin panel asks your yes then. To undo: Pick B in the card, or say \"hide the tag\"."
+    },
+    {
+      "num": 44,
+      "group": "dec3",
+      "title": "You decided: Build all 10 iPhone gaps",
+      "status": "You decided, 3 Dec 2026 · approve or comment",
+      "reviewed": false,
+      "ui": false,
+      "imgs": [],
+      "html": "<p>Decided 3 Dec 2026.</p>",
+      "labels": [
+        "What",
+        "Why",
+        "Cost and how to undo"
+      ],
+      "before": "The 10 things Android has and the iPhone lacks are all built: gym notices and pushes with gym reminders, workout reminders, the help-reply alert, sending while the app is closed, the under-18 delete button, the update prompt, icon shortcuts, Apple Health with sleep, widgets, and Ring through Do Not Disturb.",
+      "problem": "Your words: both phones must give the same experience.",
+      "fix": "Cost: About 2-3 weeks of building after the gym journey. Ring through Do Not Disturb needs Apple's special permission first; I ask Apple. To undo: Tell me which ones to drop or push later."
+    },
+    {
+      "num": 43,
+      "group": "dec3",
+      "title": "You decided: A demo gym for Apple's reviewer",
+      "status": "You decided, 3 Dec 2026 · approve or comment",
+      "reviewed": false,
+      "ui": false,
+      "imgs": [],
+      "html": "<p>Decided 3 Dec 2026.</p>",
+      "labels": [
+        "What",
+        "Why",
+        "Cost and how to undo"
+      ],
+      "before": "One demo gym on the live server, only for Apple's reviewer, with no real member data. Its code goes in the App Store review notes, so the reviewer can see a gym join working.",
+      "problem": "Without it the reviewer cannot test the gym journey and may reject the app.",
+      "fix": "Cost: One extra gym row on the live server. It is made through your browser during the gym-journey build, before the App Store submit. To undo: Delete the demo gym after Apple approves, or keep it for the next reviews."
+    },
+    {
+      "num": 42,
+      "group": "dec3",
+      "title": "You decided: iPhone launches with everything open, plus the full gym journey",
+      "status": "You decided, 3 Dec 2026 · approve or comment",
+      "reviewed": false,
+      "ui": false,
+      "imgs": [],
+      "html": "<p>Decided 3 Dec 2026.</p>",
+      "labels": [
+        "What",
+        "Why",
+        "Cost and how to undo"
+      ],
+      "before": "On iPhone every feature is open at launch, and the full gym journey works (poster QR, invite link, connect your gym, Find my gym, WhatsApp check). Locking extras behind a gym membership comes later, together with buying Plus through Apple.",
+      "problem": "Apple must see nothing hidden behind a paywall it cannot test, and members get the full app from day one.",
+      "fix": "Cost: Until the later lock, iPhone members without a gym get the extras free. No money is lost today: nobody can buy Plus yet. To undo: Turn the lock on later with one server switch, once buying through Apple is built."
+    },
+    {
+      "num": 41,
+      "group": "dec3",
+      "title": "You decided: Android 0.81.0 goes out now; the iPhone waits for the gym journey as 0.81.1",
+      "status": "You decided, 3 Dec 2026 · approve or comment",
+      "reviewed": false,
+      "ui": false,
+      "imgs": [],
+      "html": "<p>Decided 3 Dec 2026.</p>",
+      "labels": [
+        "What",
+        "Why",
+        "Cost and how to undo"
+      ],
+      "before": "Android 0.81.0 is released as planned. The iPhone app goes to the App Store only with the gym journey, as version 0.81.1 for both phones.",
+      "problem": "Without the gym journey an iPhone member cannot join a gym or connect a membership, so the iPhone launch would be half an app.",
+      "fix": "Cost: The iPhone launch moves to about 10-12 Dec instead of with 0.81.0. To undo: Say \"send the iPhone app with 0.81.0\" and it goes without the gym journey."
+    },
+    {
       "num": 40,
       "title": "Tracker: overall fix status, by part and by how serious",
       "status": "Not reviewed yet",
@@ -548,7 +854,7 @@
     "36": {
       "comment": "",
       "ok": false,
-      "at": "1 Dec, approval taken back (he tapped Approve by mistake)"
+      "at": "1 Dec, 08:32 am"
     },
     "37": {
       "comment": "",
@@ -556,14 +862,14 @@
       "at": "1 Dec, 07:49 am"
     },
     "38": {
-      "comment": "and another issue which was related to this that we wanted to remove the suggestion to the next exercises from the text area so the text only appears when we want to tell users something about something you know some new recommendation that we have that we need to explain additionally we also had the issue with the eye symbol we were showing the the eye symbol with every set if we had a change in every set. So I said that if there is a scenario where we are changing every set suggestion then only the eye symbol at the top may kind of change its look to indicate there is a new note. And we do not show that note, you know, to begin with. We only change the eye symbol look so the user can tap. and read on it and we tell them that we have updated the suggestions because of this and that and if you're only changing one set then there is only the i symbol on that set not even up top so we just keep it minimalistic and you know start showing these new things only when required \nIf the other issues that I mentioned are already part of some other refinement, then just merge all of it right here in one place.",
+      "comment": "I'll need to see the images before I'm able to approve.",
       "ok": false,
-      "at": "1 Dec, 07:49 am"
+      "at": "1 Dec, 08:31 am"
     },
     "39": {
-      "comment": "I'm reading this, it says tapping 12 months or all time shows the part of MettleUp Plus note 1s. Well that's inconsistent with how everyone else does it. If someone is trying to use a feature that is part of a paid plan, then we simply give them a button to upgrade. So in our case, when they are trying to use a paid plan, there's a way for them to upgrade, and then we give them option to either connect their membership to unlock all features, or pay us to unlock all features, as simple as that.",
+      "comment": "I will want to see the images for this whenever it's ready - Then only I can approve for release",
       "ok": false,
-      "at": "1 Dec, 07:47 am"
+      "at": "1 Dec, 08:30 am"
     },
     "40": {
       "comment": "",
@@ -576,9 +882,16 @@
       "at": "1 Dec, 07:52 am"
     },
     "34": {
-      "comment": "For the plan renewal scenario, I'm wondering if the only way for us to know if the plan is renewed is to check the GEM database every 6 hours. Because when the admin user renews the plan, or the user themselves pay and renew the plan, there should be a hook that immediately updates the database as well as the app numbers. Maybe I don't understand this thing technically and the app still has to check it but something should tell the app to update the numbers on the app as soon as someone has renewed the plan or do we really have to depend on the automatic check every 6 hours. of the",
+      "comment": "This quiet message that the server is sending to the app, I hope you are considering all the scenarios where the message cannot reach the app, internet is turned off, the phone is off, the app was temporarily uninstalled, and any other scenario that you might be able to think of. And then what is the remediation for the scene?",
       "ok": false,
-      "at": "1 Dec, 07:55 am"
+      "at": "2 Dec, 05:05 pm"
     }
-  }
+  },
+  "groups": [
+    {
+      "id": "dec3",
+      "title": "Decisions made for you on 3 Dec 2026 (approve or comment)",
+      "intro_html": "<p><b>Android 0.81.0: where the release stands (3 Dec, night).</b> You approved it on 2 Dec. It is not tagged yet.</p><p><b>Proven:</b> the main cloud checks pass; the release gates of R-782, R-858, R-862, R-867, R-874, R-875 are closed with read test runs and pictures; your release notes are set (card date and rest button, My orders paid, watch stays open, body-area search, Stability improvements); the camera fix (R-878) passed its phone tests for every scanner and photo screen with no camera.</p><p><b>Still running or open:</b> iPhone proof for R-862, R-866 and R-878 (the last iPhone run did not show what they need; a helper is fixing the iPhone tests and running them again); the R-878 fix round runs and the new phone test 47156379507. Then: the tag, the Play test track with the admin panel and website going live with it (your yes), your phone checks, then production.</p><p><b>iPhone:</b> App Store submit only with the gym journey (0.81.1, about 10-12 Dec). Blocker found: a shared workout picture on iPhone comes out 3 times too big, squeezed into a corner. Fixed before the submit.</p><p>Each decision below: tap Approve if it is good, or leave a comment.</p>"
+    }
+  ]
 }

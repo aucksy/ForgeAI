@@ -46,7 +46,7 @@ import json
 import os
 import re
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INBOX = os.path.join(ROOT, "docs", "OWNER-INBOX.md")
@@ -582,6 +582,8 @@ def build(md_path=INBOX, review_path=REVIEW, fix_root=ROOT):
     now = datetime.now(timezone.utc)
     data["updated"] = now.strftime("%d %b %Y, %H:%M UTC")
     data["updatedIso"] = now.strftime("%Y-%m-%dT%H:%M:%SZ")  # R-84: the page shows it in the reader's own time
+    ist = now + timedelta(hours=5, minutes=30)  # owner, 3 Dec 2026: "last updated" at the top, India time
+    data["updatedIst"] = ist.strftime("%d %b %Y, ") + ist.strftime("%I:%M %p").lstrip("0").lower() + " IST"
     data["answers"] = {}
     data["read"] = {}
     data["notes"] = {}
@@ -589,6 +591,7 @@ def build(md_path=INBOX, review_path=REVIEW, fix_root=ROOT):
     rv = load_review(review_path)
     data["review"] = rv.get("items") or []
     data["reviewOrder"] = rv.get("order_html") or ""
+    data["reviewGroups"] = rv.get("groups") or []  # owner, 3 Dec 2026: "decisions made for you on <day>" on top
     data["approvals"] = rv.get("approvals") or {}
     data["fixStatus"] = fix_status(fix_root, md_path)
     return fill(TEMPLATE, data)
@@ -763,6 +766,9 @@ h1 span { color: var(--accent); }
 .find input::placeholder { color: var(--muted); opacity: 1; }
 .findmsg { margin: 6px 0 0; font-size: 0.88rem; color: var(--wait); }
 .findmsg:empty { display: none; }
+.updtop { margin: 2px 0 0; font-size: 0.82rem; opacity: 0.8; }
+.rvgroup { border: 2px solid var(--wait); border-radius: 12px; padding: 4px 12px 10px; margin: 14px 0; }
+.rvgroup > .rvintro { margin: 6px 0; }
 .tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 6px; }
 .tab .l { overflow-wrap: anywhere; }
 .tab { font: inherit; background: none; border: 0; border-bottom: 3px solid transparent; color: var(--muted); cursor: pointer; min-height: 54px; padding: 4px 2px 5px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1px; text-align: center; font-size: 0.74rem; line-height: 1.15; }
@@ -1048,6 +1054,7 @@ article.flash, .feat.flash { box-shadow: 0 0 0 3px var(--accent); transition: bo
 <header class="bar"><div class="wrap">
   <div class="toprow">
     <h1>Project <span>Tracker</span></h1>
+    <p class="updtop" id="updtop"></p>
     <form class="find" id="findform" role="search" autocomplete="off">
       <label class="sr" for="find">Search everything, or type a number to go to it</label>
       <input id="find" type="search" enterkeyhint="go" maxlength="80" placeholder="Search or #51" aria-describedby="findmsg">
@@ -1100,6 +1107,9 @@ DATA.mine = DATA.mine || [];
 DATA.done = DATA.done || {}; // R-31: num -> when he tapped "I've done it", or false for "Not done yet" (moved into the .md by --absorb)
 DATA.chatNames = DATA.chatNames || {}; // R-28: chat as in the .md -> the owner's new name (written into the .md by --absorb)
 DATA.review = DATA.review || []; DATA.reviewOrder = DATA.reviewOrder || "";
+DATA.reviewGroups = DATA.reviewGroups || [];
+// Owner, 3 Dec 2026: the page says at the top when it was last updated, in India time.
+{ const u = document.getElementById("updtop"); if (u) u.textContent = "Last updated: " + (DATA.updatedIst || DATA.updated || ""); }
 DATA.approvals = DATA.approvals || {}; // item num -> {comment, ok, at}: his Review approval taps (written into docs/review-approval.json by --absorb)
 DATA.moves = DATA.moves || {}; // R-81: feature id -> {group, name, to, at}: his "Move to" pick (written into the .md by --absorb)
 // R-81: Planned = Claude may build it; Waiting for you = it needs him.
@@ -1831,8 +1841,10 @@ function reviewCard(it) {
   const ok = Boolean(a.ok);
   const said = a.comment ? '<p class="rvsaid"><b>Your comment' + (a.at ? " (" + esc(a.at) + ")" : "") + ":</b> " + esc(a.comment) + "</p>" : "";
   // R-778 (owner, 1 Dec 2026): every item reads the same way: Before, The problem, The fix. Proof sits under them.
-  const bpf = it.before ? '<dl class="rvbpf"><div><dt>Before</dt><dd>' + esc(it.before) + "</dd></div>" +
-    "<div><dt>The problem</dt><dd>" + esc(it.problem) + "</dd></div><div><dt>The fix</dt><dd>" + esc(it.fix) + "</dd></div></dl>" : "";
+  // Owner, 3 Dec 2026: a decision item reads What / Why / Cost and how to undo (it.labels) instead.
+  const L = it.labels || ["Before", "The problem", "The fix"];
+  const bpf = it.before ? '<dl class="rvbpf"><div><dt>' + esc(L[0]) + "</dt><dd>" + esc(it.before) + "</dd></div>" +
+    "<div><dt>" + esc(L[1]) + "</dt><dd>" + esc(it.problem) + "</dd></div><div><dt>" + esc(L[2]) + "</dt><dd>" + esc(it.fix) + "</dd></div></dl>" : "";
   const reply = a.comment && it.reply && it.reply.text ? '<p class="rvreply"><b>' + "Claude's reply" + (it.reply.at ? " (" + esc(it.reply.at) + ")" : "") +
     ":</b> " + esc(it.reply.text) + "</p>" : "";
   const nopic = it.ui && !(it.imgs || []).length
@@ -1891,10 +1903,23 @@ function fixStatusHtml() {
 const FX_PARTS = [["phone", "Phone app"], ["watch", "Watch app"], ["admin", "Gym admin panel"], ["hq", "Headquarters (HQ)"], ["web", "Website"], ["server", "Server (behind the scenes)"]];
 const FX_GRADES = [["S1", "S1 most dangerous"], ["S2", "S2 serious"], ["S3", "S3 medium"], ["S4", "S4 small"], ["none", "Not graded (your finds)"]];
 const FX_STATE = { fixed: "Fixed", doing: "Being fixed", waiting: "Waits for you", todo: "Not started" };
+// Owner, 3 Dec 2026: "keep the project tracker updated under the release review section so I can see what decisions
+// you made and in the morning I can probably approve that or leave a comment". A group (review json "groups") shows
+// on top with its own intro (for example the release status); its items stay inside it, approved or not.
+function rvGroupHtml(g) {
+  const its = DATA.review.filter((it) => it.group === g.id).sort((a, b) => a.num - b.num);
+  const wait = its.filter(rvPending).length;
+  return '<section class="rvgroup" id="rvg-' + esc(g.id) + '"><h3 class="rvsec">' + esc(g.title) +
+    " (" + (wait ? wait + " waiting for you" : "all reviewed") + ")</h3>" +
+    (g.intro_html ? '<div class="rvintro">' + g.intro_html + "</div>" : "") +
+    '<div class="rvlist">' + its.map(reviewCard).join("") + "</div></section>";
+}
 function reviewHtml() {
-  const wait = DATA.review.filter(rvPending);
-  const done = DATA.review.filter((it) => !rvPending(it));
-  let out = '<div class="tabhead"><h2>Release approval</h2></div>' + fixStatusHtml() +
+  const grouped = new Set(DATA.reviewGroups.map((g) => g.id));
+  const loose = DATA.review.filter((it) => !grouped.has(it.group));
+  const wait = loose.filter(rvPending);
+  const done = loose.filter((it) => !rvPending(it));
+  let out = '<div class="tabhead"><h2>Release approval</h2></div>' + DATA.reviewGroups.map(rvGroupHtml).join("") + fixStatusHtml() +
     '<p class="hint">Changes Claude decided. Tap a number to jump to it. Orange = waits for you. Blue = you commented: read the reply from Claude. Grey = approved or done. Leave a comment, or tap Approve when it is good to go out in the next release.</p>';
   if (!DATA.review.length) return out + '<p class="hint">Nothing to review.</p>' + fxListHtml("");
   const btn = (it, cls) => '<button class="' + cls + '" data-act="rvjump" data-n="' + it.num + '" aria-label="Item ' + it.num + '">' + it.num + "</button>";
@@ -2301,7 +2326,7 @@ def mark_shipped(text, truth=_LOAD_TRUTH, tag_for=None, now=None):
     A store read that is missing, older than 7 days or unknown moves nothing either way. Admin app rows and
     watch rows are held back (a phone release proves neither). scripts/ci/store_truth.py has the rules."""
     import subprocess
-    from datetime import datetime, timezone
+    from datetime import datetime, timedelta, timezone
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "ci"))
     import store_truth
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
