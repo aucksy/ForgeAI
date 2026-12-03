@@ -1,0 +1,27 @@
+# iPhone R-858 G6 life events (3 Dec 2026), run by .github/workflows/ios.yml after ios-share-r858-life.yaml (the
+# share sheet still open). L16: lock the screen, wait, unlock: the sheet and its picture must still be there.
+# Kept in its own file so that, if this Maestro cannot lock the simulator, the other pictures stay.
+# Pictures only: ios-58d locked, ios-58e unlocked.
+appId: com.mettleup.app
+---
+- pressKey: Lock
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 15000
+    optional: true
+- takeScreenshot: ios-58d-locked
+- pressKey: Home
+- swipe:
+    start: "50%, 95%"
+    end: "50%, 30%"
+    duration: 400
+- launchApp:
+    stopApp: false
+# in-view: the sheet's own line sits right under its picture.
+- extendedWaitUntil:
+    visible: "Send it to WhatsApp, Instagram or any app."
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ios-58e-sheet-after-lock

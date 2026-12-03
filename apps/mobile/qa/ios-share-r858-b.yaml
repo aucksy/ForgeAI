@@ -21,7 +21,18 @@ appId: com.mettleup.app
       visible: "^Done$"
     commands:
       - tapOn: "^Done$"
-- runFlow: sub-start-blank.yaml
+# "Start blank", REQUIRED here: flow a's Dips are remembered, so the button must show and be tapped, or this day
+# would hold two Dips cards and never be the planned +1 rep day (run 47054787880, test fault: on iPhone the button
+# reads "Remove these exercises and start with none" to Maestro, its accessibility label, so either label matches).
+- extendedWaitUntil:
+    visible: "^Start blank$|^Remove these exercises and start with none$"
+    timeout: 15000
+- tapOn: "^Start blank$|^Remove these exercises and start with none$"
+- extendedWaitUntil:
+    notVisible: "^Start blank$|^Remove these exercises and start with none$"
+    timeout: 10000
+# in-view: the remembered Dips card is gone; the workout holds no exercise until ios-sub-r858-add.yaml adds one.
+- assertNotVisible: "More for Dips"
 # in-view: an empty workout opens with its Add exercise button at the top.
 - extendedWaitUntil:
     visible: "Add exercise"

@@ -48,7 +48,21 @@ appId: com.mettleup.app
       visible: "^Done$"
     commands:
       - tapOn: "^Done$"
-- runFlow: sub-start-blank.yaml
+# "Start blank" (sub-start-blank.yaml's step, with the iPhone label too): on iPhone the button reads
+# "Remove these exercises and start with none" to Maestro (its accessibility label), so "^Start blank$" alone never
+# matched (run 47054787880, test fault). A fresh install may have nothing remembered: optional here.
+- extendedWaitUntil:
+    visible: "^Start blank$|^Remove these exercises and start with none$"
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      visible: "^Start blank$|^Remove these exercises and start with none$"
+    commands:
+      - tapOn: "^Start blank$|^Remove these exercises and start with none$"
+      - extendedWaitUntil:
+          notVisible: "^Start blank$|^Remove these exercises and start with none$"
+          timeout: 10000
 # in-view: an empty workout opens with its Add exercise button at the top.
 - extendedWaitUntil:
     visible: "Add exercise"

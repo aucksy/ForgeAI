@@ -1,0 +1,48 @@
+# iPhone R-858 G6 life events and new person (3 Dec 2026), run by .github/workflows/ios.yml right after
+# ios-share-r858-b.yaml, which leaves the finish screen's "Share as a picture" sheet open on the +1 rep day.
+# L15: Home, 90 s away, open again: the sheet and its picture must still be there with the same line
+# ("+1 rep more than previous", no kg). New person: the sheet's "Share picture" hands the PNG to the iPhone's
+# share menu (pictured with its preview); the workflow then copies that exact file out of the app as
+# ios-58z-received-picture.png, the picture a friend receives. Pictures only (ios-58*.png); nothing is sent.
+appId: com.mettleup.app
+---
+- pressKey: Home
+# 90 s away: wait for a text that never appears (waitForAnimationToEnd returns at once on a still home screen).
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 90000
+    optional: true
+- launchApp:
+    stopApp: false
+# in-view: the sheet's own line sits right under its picture.
+- extendedWaitUntil:
+    visible: "Send it to WhatsApp, Instagram or any app."
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ios-58a-sheet-after-home-90s
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Share picture$'
+- tapOn:
+    text: '^Share picture$'
+    waitToSettleTimeoutMs: 300
+# in-view: the iPhone's share menu is a pop-up over the app, its preview of the picture at its top.
+- extendedWaitUntil:
+    visible: '(?i).*(save image|save to files|copy|messages|airdrop).*'
+    timeout: 30000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ios-58b-iphone-share-menu
+# Close the menu without sending (its close button; the app's sheet stays behind it).
+- tapOn:
+    text: '(?i)^close$'
+    optional: true
+- extendedWaitUntil:
+    visible: "Send it to WhatsApp, Instagram or any app."
+    timeout: 10000
+    optional: true
+- takeScreenshot: ios-58c-sheet-after-share-menu

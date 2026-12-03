@@ -599,7 +599,7 @@ jobs:
         id: share_r858
         if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && (env.TRIAL != '1' || contains(env.ONLY, ',ios-share-r858,'))
         continue-on-error: true
-        timeout-minutes: 25
+        timeout-minutes: 32
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
@@ -619,12 +619,33 @@ jobs:
             rc=$?
             save_tree ios-share-r858-b $rc
             tail -30 "$OUT/maestro-r858-b.log"
+            # G6 iPhone life events and new person (3 Dec 2026), on the share sheet flow b left open. Pictures only
+            # (ios-58*.png), each its own file so one missing screen keeps the others; they never change $rc.
+            # life: Home 90 s and back (L15), then the iPhone share menu; life-lock: lock and unlock (L16);
+            # a fake push while the app is open (L19); life-swipe: the push pictured, then a left-edge swipe (L14).
+            if [ $rc -eq 0 ]; then
+              for life in life life-lock push life-swipe; do
+                if [ "$life" = push ]; then
+                  printf '%s' '{"aps":{"alert":{"title":"MettleUp","body":"QA push while the share sheet is open"}}}' > "$RUNNER_TEMP/r858-push.json"
+                  xcrun simctl push "$UDID" com.mettleup.app "$RUNNER_TEMP/r858-push.json"; echo "simctl push exit $?"
+                  continue
+                fi
+                maestro --device "$UDID" test "$GITHUB_WORKSPACE/apps/mobile/qa/ios-share-r858-$life.yaml" \
+                  --test-output-dir "$OUT/maestro-r858-$life" --debug-output "$OUT/maestro-r858-$life" > "$OUT/maestro-r858-$life.log" 2>&1
+                echo "ios-share-r858-$life.yaml exit $?"; tail -15 "$OUT/maestro-r858-$life.log"
+              done
+              # New person: the exact PNG the sheet handed to the share menu (what a friend receives), copied out of
+              # the app's own share folder (lib/tempPictures SHARE_FOLDER), newest first.
+              data=$(xcrun simctl get_app_container "$UDID" com.mettleup.app data 2>/dev/null)
+              png=$(find "$data" -path '*/share/*' -name '*.png' -print0 2>/dev/null | xargs -0 ls -t 2>/dev/null | head -1)
+              if [ -n "$png" ]; then cp "$png" "$OUT/shots/ios-58z-received-picture.png"; echo "received picture: $png"; else echo "no shared PNG found under $data"; fi
+            fi
             sudo date -u "$(date -u -v-1d +%m%d%H%M%Y.%S)"
             sudo systemsetup -setusingnetworktime on >/dev/null 2>&1
             echo "clock back: $(date -u)"
           fi
           set -e
-          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-r858" -name 'ios-5*.png' \
+          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT"/maestro-r858* -name 'ios-5*.png' \
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
           ls -la "$OUT/shots" | grep "ios-5" || true
           if [ $rc -ne 0 ]; then echo "::error::the R-858 share picture flows failed (exit $rc), see maestro-r858-*.log"; fi
