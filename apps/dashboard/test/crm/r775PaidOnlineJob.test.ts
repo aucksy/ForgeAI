@@ -101,7 +101,9 @@ describe('R-775 where the sweep lives, and the words', () => {
     expect(hi).not.toContain(OLD_WORDS);
   });
 
-  it('the owner is told in What\'s new once the panel is deployed (a pending entry)', () => {
-    expect(read('logic/whatsNew.ts')).toMatch(/id: 'pending-online-receipts-any-page'/);
+  it('the owner is told in What\'s new: the 4 Dec 2026 deploy carries the line', () => {
+    const src = read('logic/whatsNew.ts');
+    expect(src).not.toMatch(/id: 'pending-online-receipts-any-page'/);
+    expect(src).toContain('the admin panel now makes the receipt by itself on any page');
   });
 });

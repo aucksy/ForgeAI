@@ -105,8 +105,8 @@ describe('the list itself', () => {
 describe('the 15 Nov 2026 deploy (R-589)', () => {
   it('names what went live and nothing that is still off or waiting for the gym server', () => {
     const entry = ADMIN_NEWS.find((e) => e.id === '2026-11-15')!;
-    // R-607 put the bell's 17 Nov entry on top: this one is third.
-    expect(ADMIN_NEWS[3]).toBe(entry);
+    // Newer on top: 4 Dec, 25 Nov, 17 Nov, 16 Nov; this one is fifth.
+    expect(ADMIN_NEWS[4]).toBe(entry);
     const all = entry.lines.map((l) => l.text).join(' ');
     for (const fact of ['10-digit number', 'Share app link', 'day first', 'Let people join your gym online', 'Branding', 'Saved ✓', 'round button', 'Send a test alert']) {
       expect(all, fact).toContain(fact);
@@ -124,7 +124,7 @@ describe('the 15 Nov 2026 deploy (R-589)', () => {
 describe('the 16 Nov 2026 deploy (R-600)', () => {
   it('comes right after the 17 Nov bell update: the Today lines moved out of pending; the recipient lines wait, with the real words', () => {
     const entry = ADMIN_NEWS.find((e) => e.id === '2026-11-16')!;
-    expect(ADMIN_NEWS[2]).toBe(entry);
+    expect(ADMIN_NEWS[3]).toBe(entry);
     expect(entry.lines[0].text).toContain('Today now shows only what still needs you');
     const all = entry.lines.map((l) => l.text).join(' ');
     for (const fact of ['See who', 'small phones']) expect(all, fact).toContain(fact);
@@ -132,16 +132,13 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
     expect(all).not.toMatch(/web page|join\.mettleup|Plus|lock|Gym admin|To: /i);
     // R-604: the bell's to-do list waits for 0098 and the deploy after it.
     // R-657 / R-658: their two lines wait for the next deploy (0106 goes live first).
+    // 4 Dec 2026: R-779, R-658 and R-775 went out with that day's deploy; R-782's Play gym code waits for 0.81.0 on Play.
     expect(ADMIN_NEWS_PENDING.map((e) => e.id)).toEqual([
-      // R-779: Members shows people who are only in the app.
-      'pending-app-only-members',
       'pending-new-member-messages',
-      'pending-whatsapp-checking',
       'pending-number-is-not-identity',
       'pending-gym-web-pages',
       'pending-plus-lock',
-      // R-775 (D-66): online-payment receipts on every admin page.
-      'pending-online-receipts-any-page',
+      'pending-play-link-gym-code',
     ]);
     // The waiting recipient lines use the words the member app (shop/gymMessages.ts TO_WORDS) and the panel
     // (memberMessages.ts) show.
@@ -218,9 +215,38 @@ describe('words and buttons', () => {
   });
 });
 
-describe('the 25 Nov 2026 deploy', () => {
-  it('is on top: the store link from "Share app link", and the message recipient lines', () => {
+describe('the 4 Dec 2026 deploy (with the 0.81.0 test build)', () => {
+  it('is on top: the lines that waited for this deploy and the new panel changes; nothing still waiting', () => {
     const entry = ADMIN_NEWS[0];
+    expect(entry.id).toBe('2026-12-04');
+    const all = entry.lines.map((l) => l.text).join(' ');
+    for (const fact of [
+      '“Only in the app”',
+      '“App” column',
+      'Dues tab',
+      '“History”',
+      '“Numbers to confirm”',
+      '“Book personal training”',
+      '“Quick buttons”',
+      'body areas',
+      'the app is free',
+      '“Checking your number…”',
+      'payment link',
+      'Claude, an AI from Anthropic',
+    ]) expect(all, fact).toContain(fact);
+    // Still waiting (0106 and 0120-0123 not live, gym pages and the Plus lock off, the Play gym code needs 0.81.0 on Play).
+    expect(all).not.toMatch(/web page|join\.mettleup|Plus|lock|Which gym|Change number|Number not confirmed|7 days before|Google Play/i);
+    expect(entry.lines.some((l) => l.feature)).toBe(false);
+    for (const l of entry.lines) {
+      expect(l.text, l.text).toMatch(/^["“A-Z]/);
+      expect(l.text, l.text).toMatch(/\.$/);
+    }
+  });
+});
+
+describe('the 25 Nov 2026 deploy', () => {
+  it('comes right after 4 Dec: the store link from "Share app link", and the message recipient lines', () => {
+    const entry = ADMIN_NEWS[1];
     expect(entry.id).toBe('2026-11-25');
     const all = entry.lines.map((l) => l.text).join(' ');
     for (const fact of ['“Share app link”', 'Google Play', 'phone number', '“To: Gym owner”']) expect(all, fact).toContain(fact);

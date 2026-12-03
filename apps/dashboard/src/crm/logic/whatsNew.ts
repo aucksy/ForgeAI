@@ -102,6 +102,53 @@ export interface AdminNewsEntry {
  */
 export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
   {
+    // Admin panel deploy 4 Dec 2026, with the member app 0.81.0 test build (owner, 3 Dec 2026 14:16Z: "yes, deploy with
+    // the test build"). Moved from ADMIN_NEWS_PENDING: R-779 (two Members lines), R-658, R-775. New: R-692/R-693 Dues,
+    // R-687 bell History, R-637/R-687 desk Yes checks in, R-845, R-846, R-788, R-782/R-866 poster and invite words,
+    // R-862 help box. Still waiting: 0106 (R-657) and 0120-0123 (R-653) not live; R-782's Play gym code needs 0.81.0
+    // in production. No `feature` dots (e2e/newdots-uat.spec.mjs pins them). Words: member-words, 4 Dec 2026.
+    id: '2026-12-04',
+    lines: [
+      {
+        text: 'Members: people who joined your gym in the MettleUp app but are not on your list yet now show at the top of “All”, tagged “Only in the app”. Tap one to add them and sell a plan.',
+        go: { label: 'Open Members', path: '/members' },
+      },
+      {
+        text: 'Members: a new “App” column shows if each member uses the MettleUp app, and when they last opened it. On a phone, it is the last line of each member.',
+      },
+      {
+        text: 'Money: the Dues tab now shows how many members are late to pay, the same number you see on Money in the menu. On a phone, each row says how late, like “due for 70 days”.',
+      },
+      {
+        text: 'Bell: tap a card under “History” and its page opens at that person, so you can see what it was about.',
+      },
+      {
+        text: '“Numbers to confirm” on Today: when you tap Yes, the member is also checked in for today, so that first visit to the desk counts.',
+      },
+      {
+        text: 'Trainers: “Book personal training” now offers only days that can still be booked, even when the page shows a past week or one too far ahead.',
+      },
+      {
+        text: 'Today: in “Quick buttons”, the buttons you chose now come first, in the order Today shows them, so you see a row move when you tap an arrow.',
+      },
+      {
+        text: 'Workout plans: exercise search now understands body areas. Type “back”, “legs” or “core” to find exercises for that area.',
+      },
+      {
+        text: 'Invite members: the poster and the invite message now say the app is free, and what members get: track workouts, check in with their phone and send feedback to the gym.',
+      },
+      {
+        text: 'Signing in with WhatsApp on your phone: when you come back from WhatsApp, the page now says “Checking your number…” and hides the WhatsApp button for about 20 seconds, so you do not send the message twice by mistake.',
+      },
+      {
+        text: 'When a member pays later through a payment link, for example from home, the admin panel now makes the receipt by itself on any page. Before, it waited until someone opened Today.',
+      },
+      {
+        text: 'Help and feedback: the page now says that Claude, an AI from Anthropic, may read your message and the page you are on, to write a quick answer. Your name and phone number are never sent.',
+      },
+    ],
+  },
+  {
     // Admin panel deploy 25 Nov 2026: "Share app link" sends the store link and the phone-number step (owner, 25 Nov);
     // R-586's recipient lines moved out of ADMIN_NEWS_PENDING (member app 0.79.0 reached production on Play 25 Nov).
     id: '2026-11-25',
@@ -751,34 +798,12 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
-    // R-779 (owner, 1 Dec 2026): moves to ADMIN_NEWS at the next admin panel deploy.
-    id: 'pending-app-only-members',
-    lines: [
-      {
-        text: 'Members: people who joined your gym in the MettleUp app but are not on your list yet now show at the top of “All”, tagged “Only in the app”. Tap one to add them and sell a plan.',
-        go: { label: 'Open Members', path: '/members' },
-      },
-      {
-        text: 'Members: a new “App” column shows if each member uses the MettleUp app, and when they last opened it. On a phone, it is the last line of each member.',
-      },
-    ],
-  },
-  {
     // R-657 (F291), 29 Nov 2026: moves to ADMIN_NEWS at the first admin panel deploy AFTER migration 0106 is live.
     id: 'pending-new-member-messages',
     lines: [
       {
         text: 'Members who get the app now see only your messages from the 7 days before they got it, without a notification, so they do not get a pile of old news. Older messages stay in your Sent list.',
         go: { label: 'Open Messages & offers', path: '/messages' },
-      },
-    ],
-  },
-  {
-    // R-658 (F292), 29 Nov 2026: moves to ADMIN_NEWS at the next admin panel deploy.
-    id: 'pending-whatsapp-checking',
-    lines: [
-      {
-        text: 'Signing in with WhatsApp on your phone: when you come back from WhatsApp, the page now says “Checking your number…” and hides the WhatsApp button for about 20 seconds, so you do not send the message twice by mistake.',
       },
     ],
   },
@@ -834,11 +859,13 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     ],
   },
   {
-    // R-775 (D-66, T125), 1 Dec 2026: moves to ADMIN_NEWS at the next admin panel deploy.
-    id: 'pending-online-receipts-any-page',
+    // R-782 (2 Dec 2026): the join page's Google Play button carries the gym code (Play install referrer). Only the
+    // member app 0.81.0 reads it, so this line moves to ADMIN_NEWS at the first admin panel deploy AFTER 0.81.0 is in
+    // production on Play (the 4 Dec deploy went out with the 0.81.0 test build only).
+    id: 'pending-play-link-gym-code',
     lines: [
       {
-        text: 'When a member pays later through a payment link, for example from home, the admin panel now makes the receipt by itself on any page. Before, it waited until someone opened Today.',
+        text: 'Your gym’s join page: the Google Play button now carries your gym code. A new member who installs the MettleUp app from it lands on your gym’s join screen by itself.',
       },
     ],
   },
