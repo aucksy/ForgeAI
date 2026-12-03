@@ -5,8 +5,9 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Search exercises"
     timeout: 20000
+# Run 47041380701: eraseText left "back press" (the cursor sat mid-word). The box's own clear button empties it.
+- tapOn: "Clear the search"
 - tapOn: "Search exercises"
-- eraseText: 30
 - inputText: "back"
 - extendedWaitUntil:
     visible: "Select .*(Pulldown|Row|Pull-Up|Shrug|Back Extension).*"
