@@ -19,7 +19,8 @@ test('R-788 exercise picker: back, peeth, legs and core find their exercises; an
   await sheet(page, 'New workout plan').getByRole('button', { name: /^Start empty/ }).tap();
   const s = sheet(page, 'New workout plan');
   const box = s.getByRole('searchbox', { name: /^Search: bench/ });
-  const rows = s.getByRole('button', { name: /^\+ / });
+  // The picker's result rows ("+ <name>"), not the builder's own "+ Add day" button.
+  const rows = s.getByRole('button', { name: /^\+ (?!Add day$)/ });
   const shot = async (name) => {
     await page.waitForTimeout(300);
     await box.scrollIntoViewIfNeeded();
