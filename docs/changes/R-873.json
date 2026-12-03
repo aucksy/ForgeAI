@@ -1,0 +1,66 @@
+{
+  "id": "R-873",
+  "framework": 3,
+  "title": "Watch: an extra 'Next exercise' screen needs a tap before the member can log the first set of a new exercise",
+  "lane": "full",
+  "family": "Every watch step that asks for a tap but does nothing (Next exercise / Go, Rest is over, Exercise done) between sets",
+  "touches": [
+    "screen",
+    "watch",
+    "workout_flow"
+  ],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "none",
+    "why": "Wear OS watch app only; no iPhone watch app.",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "D:/Apps/_wt_rv",
+  "dark": false,
+  "file_boundary": [],
+  "gates": {
+    "G0_family": {
+      "done": false,
+      "evidence": ""
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "gate_log": [],
+  "owner_decision": "Owner, 3 Dec 2026, photo of the watch during Chest Dip ('Next exercise / Chest Dip / Previous 9 reps / Next 10 reps' and a round arrow): \"I don't know why we have that screen in between that requires the user to tap the arrow for it to proceed to the screen where they can actually change the rep numbers.\" Removing or changing the screen needs his yes first (hard rule ask-before-removing-anything).",
+  "facts": "The screen is LogScreen.EXERCISE_DONE (LogScreens.kt, 'Next exercise' + Go arrow, swipe left also works). It shows after the rest when the last set logged on the watch ended an exercise and the phone names a new one (WatchLog.screen: ui.exDone). Built in R-368 (5 Nov 2026).",
+  "waiting_for": "His pick: A) drop the screen; go straight to the set screen with a 'New exercise' line on top; or B) keep it but move on by itself after 3 s. Then NEXT RELEASE (not 0.81.0)."
+}
