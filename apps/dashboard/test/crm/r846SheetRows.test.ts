@@ -91,8 +91,8 @@ describe('R-846 taps and the screen reader', () => {
 
   // Code review (high), 3 Dec 2026: two quick taps on one arrow moved the row and then moved it back, because the
   // second tap landed on the arrow of the row that slid under the finger. The second tap now moves the same row on.
-  it.fails('moveTarget: a quick second tap in the same direction moves the row that just moved', () => {
-    const moveTarget = (QA as unknown as { moveTarget: (l: { id: QuickActionId; dir: -1 | 1; at: number } | null, id: QuickActionId, dir: -1 | 1, now: number) => QuickActionId | null }).moveTarget;
+  it('moveTarget: a quick second tap in the same direction moves the row that just moved', () => {
+    const { moveTarget } = QA;
     expect(moveTarget(null, 'new-member', 1, 1000)).toBe('new-member');
     expect(moveTarget({ id: 'new-member', dir: 1, at: 1000 }, 'dues', 1, 1200)).toBe('new-member');
     expect(moveTarget({ id: 'new-member', dir: 1, at: 1000 }, 'dues', -1, 1200)).toBe(null);

@@ -9,13 +9,16 @@ import { canOpen } from '../auth/permissions';
 import { useCan, useRole } from '../auth/AuthProvider';
 import {
   MAX_QUICK,
+  QUICK_ACTIONS,
   acceptToggle,
   moveQuick,
+  moveTarget,
   normalizeQuick,
   placeWords,
   quickButtons,
   sheetRows,
   toggleQuick,
+  type MoveTap,
   type QuickAction,
   type QuickActionId,
 } from '../logic/quickActions';
@@ -87,7 +90,13 @@ export function QuickActions() {
     }
   }, [focusNext]);
 
-  const move = (a: QuickAction, dir: -1 | 1) => {
+  const lastMove = useRef<MoveTap | null>(null);
+  const move = (tapped: QuickAction, dir: -1 | 1) => {
+    const now = Date.now();
+    const id = moveTarget(lastMove.current, tapped.id, dir, now);
+    const a = id ? QUICK_ACTIONS.find((x) => x.id === id) : undefined;
+    if (!a) return;
+    lastMove.current = { id: a.id, dir, at: now };
     const next = moveQuick(ids, a.id, dir);
     update(next);
     setSaid(placeWords(a.label, next, a.id));

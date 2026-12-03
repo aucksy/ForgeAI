@@ -97,6 +97,23 @@ export function acceptToggle(last: { id: QuickActionId; at: number } | null, id:
   return !last || last.id === id || now - last.at >= TOGGLE_SETTLE_MS;
 }
 
+/** R-846 G5: the last arrow press (which row, which way, when). */
+export interface MoveTap {
+  id: QuickActionId;
+  dir: -1 | 1;
+  at: number;
+}
+
+/**
+ * R-846 G5 (code review): which row an arrow press moves. A move slides another row under the finger, so a quick
+ * second press (within TOGGLE_SETTLE_MS) on a different row's arrow moves the row that just moved on, the way the
+ * owner meant it; a quick press the other way on a different row is ignored (null). The same row is always taken.
+ */
+export function moveTarget(last: MoveTap | null, id: QuickActionId, dir: -1 | 1, now: number): QuickActionId | null {
+  if (!last || last.id === id || now - last.at >= TOGGLE_SETTLE_MS) return id;
+  return last.dir === dir ? last.id : null;
+}
+
 /** R-846: what a screen reader hears after a move or tick: "Shop orders, place 3 of 4" or "..., not on Today". */
 export function placeWords(label: string, ids: readonly QuickActionId[], id: QuickActionId): string {
   const i = ids.indexOf(id);

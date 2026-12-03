@@ -520,7 +520,7 @@ export function dayLine(day: DateISO, bookings: number, rows: readonly GridRow[]
   if (cells.length === 0 || cells.some((c) => c.kind === 'free')) return `${head} Tap a free time to book.`;
   if (cells.some((c) => c.kind === 'far')) return `${dayName(isoWeekday(day))}: More than ${MAX_DAYS_AHEAD} days ahead. You can book up to ${MAX_DAYS_AHEAD} days ahead.`;
   if (day < today) return `${head} This day is over.`;
-  if (day === today && cells.every((c) => c.kind === 'past' || c.kind === 'booked')) return `${head} No free times left today.`;
+  if (day === today) return `${head} No free times left today.`;
   return `${head} No free times.`;
 }
 

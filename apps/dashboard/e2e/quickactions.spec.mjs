@@ -79,4 +79,12 @@ test('R-846 quick buttons sheet: chosen first in order, moves are seen, double t
   await page.getByRole('button', { name: 'Change buttons' }).tap();
   await expect(rows).toHaveText(['New member', 'Shop orders', 'Collect dues', 'Check in', ...REST]);
   await shot('phone-quick-r846-4-reopened');
+
+  // R-846 G5 (code review): two quick taps on the same spot of New member's down arrow move it two places down.
+  // The second tap lands on the arrow of the row that slid up (Shop orders) and moves New member on, not back.
+  const box = await dlg.getByRole('button', { name: 'Move New member later' }).boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(rows).toHaveText(['Shop orders', 'Collect dues', 'New member', 'Check in', ...REST]);
+  await shot('phone-quick-r846-5-double-tap');
 });
