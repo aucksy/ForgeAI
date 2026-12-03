@@ -52,12 +52,21 @@
       "evidence": "Light lane (no G3 owed). Test apps/mobile/test/lib/r875QaRealNews.test.ts (qaRealNews cases; the stand-in one version ahead has a whatsNew entry ending in the stability line) runs in CI on f6e041154."
     },
     "G4_build": {
-      "done": false,
-      "evidence": "Code landed on main in f6e041154 (another chat's R-782 commit swept this card's staged files into it, message says R-782; content is this card's boundary only). CI on f6e041154 not read yet. | READ 3 Dec 2026 (helper): CI 47103590284 on f6e041154 FAILED before the unit tests ran: job check, step 'Phone-test scroll lint' flags ios-share-r858-b.yaml:27 (another card's iPhone flow, a bare extendedWaitUntil on a page that scrolls); every later step, Unit tests (mobile) with r875QaRealNews.test.ts included, was not reached. CI on main still fails the same way (47109655827 on 288b1ef48). G4 stays open until a green CI on a commit holding f6e041154."
+      "done": true,
+      "evidence": "Main CI 47133612768 on 88618c268 (holds f6e041154 and 288b1ef48), success: every job green incl. 'Phone-test scroll lint', typecheck, and Unit tests (mobile) in 3 time zones, each with test/lib/r875QaRealNews.test.ts (3 tests) passing; 547 test files, 7138 tests passed.",
+      "evidence_log": [
+        "Code landed on main in f6e041154 (another chat's R-782 commit swept this card's staged files into it, message says R-782; content is this card's boundary only). CI on f6e041154 not read yet. | READ 3 Dec 2026 (helper): CI 47103590284 on f6e041154 FAILED before the unit tests ran: job check, step 'Phone-test scroll lint' flags ios-share-r858-b.yaml:27 (another card's iPhone flow, a bare extendedWaitUntil on a page that scrolls); every later step, Unit tests (mobile) with r875QaRealNews.test.ts included, was not reached. CI on main still fails the same way (47109655827 on 288b1ef48). G4 stays open until a green CI on a commit holding f6e041154."
+      ],
+      "checks": {
+        "iphone_build": "iPhone trial 47120543049 on 1ad133dc8 (holds f6e041154 and 288b1ef48): 'Build for the iPhone simulator' success, install and launch success, ios-first-screens passed."
+      }
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Fresh reviewer (agent a313a24f76059b80c, did not write the code), 3 Dec 2026 (release-card helper). Code: code-review skill at high on f6e041154 (R-875 files) and 288b1ef48: 0 behaviour bugs in the app; the QA link and the real lines need the QA build switch, which store builds do not carry; a damaged saved value counts as off; nothing can crash. 4 findings, all in the QA flow uat-rel-r867-real-news.yaml (QA only, no member sees them), written down for the next flow edit: (1) the centre step cannot centre line 5 (the last row sits above the pinned buttons), so the largest-text picture shows line 5 peeking; a 'wait for the list to settle' or scroll-to-end step is the fix; (2) at normal text on a tall phone the centre step for line 1 can push it off the top; (3) at font 2.0 the 'Version 0.81.0 is ready' heading is off picture 1 and the file's header comment is out of date; (4) about 5 extra swipes per run. Edge case B: an entry with no lines would show an empty list (none exists). Words: see checks.",
+      "checks": {
+        "words": "Read by the same fresh reviewer as a first-time reader, 3 Dec 2026 (release-card helper): the kicker 'Test build: a made-up update with the real lines of the next version.' (QA builds only) is clear that it is a test; 1 B: 'lines' is a team word, suggested 'Test build: a pretend update showing the real notes for the next version.'; testers only, written down for the next edit of UpdatePrompt.tsx."
+      }
     },
     "G6_proven": {
       "done": true,

@@ -57,8 +57,8 @@
       "evidence": "Code review at high, 3 Dec 2026, by a fresh helper that did not write it (by hand at high depth), on 94e78fc7e: 4 findings, a trial passes only when every named flow ran and passed (checked). Fixed: (1) cache key missed scripts/patch-native.js (root postinstall) and docs/exercise-library/repdb-match.json: added to ios_app_key.app_input with tests; (4) ios-r862-life and ios-r862-life-turn added under the ios-r862-help trial name. Kept: (3) First screens / One full workout now report their real Maestro result (continue-on-error, job result unchanged). (2) the R-866 small-iPhone step rode in 94e78fc7e from the R-866 helper's uncommitted edit; its flows came in 0f71dcf46; told the main chat; it is off in trials."
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Phase 1 (test scripts and CI only) proven by real runs. CI 47133612768 (88618c268, success): step 'Phone-test tap lint (R-874)' ran test_r874_test_guards.py, 33 tests OK, and tap_lint.py (position taps 14, baseline 14); 'Phone flows to check' ran. iPhone trial 47102381968 (only=ios-share-r858, 488783de3): success, only the named flow ran, 'Trial flows passed' green. iPhone trial 47120543049 (only=ios-first-screens,ios-gate-qr,ios-share-r858, 1ad133dc8): the trial named only those three; every other flow step and the whole-run gates were left out of it; the 90 s join-link wait and the screen tree saver worked (trees ios-first-screens-end.json 58 KB, ios-gate-qr-failed.json 43 KB, ios-share-r858-a-end.json 99 KB); after ios-gate-qr failed, ios-share-r858 started cleanly and passed (the leftover-driver fix from 47101237583 holds); 'Trial flows passed (R-874)' turned the run red because one named flow failed, so a trial cannot pass with a failed flow. The one failure is a cloud network fault, named in run_faults. No app file changed in phase 1 (commits a825001ed, 94e78fc7e, 1ad133dc8, b5dfbfee3 touch apps/mobile/qa, .github/workflows, scripts/ci and docs only)."
     },
     "G7_delivered": {
       "done": false,
@@ -69,7 +69,7 @@
   "gate_log": [],
   "owner_decision": "Owner, 3 Dec 2026: \"It should go Next...you can start now if slots are available\". Release scope rule: anything started now ships in the NEXT release, so phase 1 touches only test scripts and CI; app code (hidden names) waits until v0.81.0 is tagged.",
   "facts": "3 Dec 2026: 2,745 tapOn steps, ~269 by id (~10%), 14 by point. R-781 iPhone flow fixed 3 times (a0e5f14bd, e396233b3, 13297e25d), all test faults. Proof helpers spent 2.9% of the Ultra week reading code and logs, mostly on broken tests.",
-  "waiting_for": "Read: iPhone trial 47120543049 (only=ios-first-screens,ios-gate-qr,ios-share-r858, on 1ad133dc8) for G6, and its total minutes.",
+  "waiting_for": "Phase 2 starts after v0.81.0 is tagged.",
   "owner_priority": 1,
   "run_faults": [
     {
@@ -95,6 +95,12 @@
       "flow": "ios-share-r858-a.yaml",
       "fault": "test",
       "why": "'iOS driver not ready in time' again, before the first step, after waiting the full 5 min; its runner log shows the driver restarting after an unexpected exit. Cause: after ios-gate-qr failed, the screen tree saver ran 'timeout 60 maestro hierarchy', which needs to start a new driver; the 60 s timeout killed Maestro mid-start (tree ios-gate-qr-failed.json 0 bytes) and left the half-started driver behind, so the next session could not start its own. Fix in ios.yml save_tree: after the tree, stop any leftover Maestro driver (its xcodebuild and the runner app) so the next flow starts clean."
+    },
+    {
+      "run": "47120543049",
+      "flow": "ios-gate-qr.yaml",
+      "fault": "test",
+      "why": "Not the trial machinery and not R-874: the gate link reached the app and the Join page opened (screen tree trees/ios-gate-qr-failed.json, 43 KB: 'Join your gym', 'No internet. Try again when you're online.', 'Try again'), but the simulator's calls to the server got no answer (app log 14:44:22 and 14:44:27: both server addresses 'Fetch request has been canceled'), so 'Gym code / Joining as' never showed within the 90 s wait. The same step passed in 47025668340 and reached the Join page with the gym in 47101237583. Cloud network on the Mac runner; the iPhone gym journey is re-proven under R-881."
     }
   ],
   "commits": [
@@ -122,8 +128,8 @@
       "run": "47120543049",
       "only": "ios-first-screens,ios-gate-qr,ios-share-r858",
       "sha": "1ad133dc8",
-      "result": "started 3 Dec 2026 13:53Z with the two fixes from 47101237583; a new helper reads it",
-      "minutes": null,
+      "result": "failure: ios-first-screens passed, ios-share-r858 passed, ios-gate-qr failed at the Join page (server unreachable from the simulator; run_faults)",
+      "minutes": 86,
       "note": "also the iPhone build/first screens/gate QR proof for R-878 (holds the camera fix a5768c25e and 812aa06ba)"
     }
   ],
