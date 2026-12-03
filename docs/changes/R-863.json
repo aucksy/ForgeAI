@@ -66,8 +66,8 @@
       "evidence": "Fresh code-review helper at high, 3 Dec 2026: 0 A, 2 B, 1 C. B1 release-apk.yml gate comment described the old rule: rewritten. B2 two cards claiming one commit kept only the last: claims map is now prefix -> set, new test test_two_cards_claiming_one_commit_both_ship; local unittest 27 tests OK. C1 the R-788 speed bar at 16 ms lets a 5x slowdown pass: written down for a later card (bar per runner)."
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Driven run 3 Dec 2026 on main d9cf467e1: python scripts/ci/card_check.py --release read 155 cards (133 open) and reported 27 problems, all real: 26 cards whose app code is in this release with gates open, plus commit 2c86a9eb with no card. Waiting next-release cards (R-818, R-827, R-831, R-842, R-843, R-844, R-852) and cards with no code since the last tag are notes only, as designed. Old strict rule = 133 blockers. Before the fix it timed out over 120 s; now under 90 s with one git log call. Unit tests 27 OK."
     },
     "G7_delivered": {
       "done": false,
@@ -89,6 +89,13 @@
       "A": 0,
       "B": 2,
       "C": 1
+    },
+    {
+      "time": "2026-12-03",
+      "gate": "G6",
+      "A": 0,
+      "B": 0,
+      "C": 0
     }
   ]
 }
