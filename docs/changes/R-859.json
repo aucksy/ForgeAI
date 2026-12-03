@@ -35,7 +35,7 @@
   ],
   "approved_by": "",
   "status": "waiting",
-  "waiting_for": "Q3 and Q5 OPEN (owner did not know the Broadcast ready messages 'Longer plan saves money' / 'Join together and save', 3 Dec 2026): re-ask with a plain explanation and a picture of the two messages; Q5 is a removal, nothing changes there until his yes names it. His yes on 3 Claude Design boards (assistant which-plan choice, Broadcast plan picker (only if Q3 is A), phone Renew list with prices); then G2 goldfish (critic, promises). Build right after R-852 (Q8). No app code before v0.81.0 is tagged.",
+  "waiting_for": "Q3 and Q5 answered 3 Dec 2026 14:16Z (Q3 A, Q5 A hide + backlog F314). His yes on 3 Claude Design boards (assistant which-plan choice, Broadcast \"Longer plan saves money\" with the plan picker, phone Renew list with prices); then G2 goldfish (critic, promises). Build right after R-852 (Q8). No app code before v0.81.0 is tagged.",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
   "project_path": "D:/Apps/ForgeAI/Codebase",
@@ -161,9 +161,17 @@
       "B": 0,
       "C": 0,
       "note": "Q1, Q2/Q7, Q4/Q6, Q8 yes (A); F313 official receipt idea; Q3/Q5 open (re-ask with explanation)"
+    },
+    {
+      "time": "2026-12-03",
+      "gate": "owner answers Q3 Q5",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "Q3 A (plan picker for Longer plan saves money); Q5 A (hide Join together and save; F314 backlog)"
     }
   ],
   "escapes": [],
   "owner_priority": "3 of 5. Owner, 3 Dec 2026: \"Lets pick these up next as and when slots are available 812, 794, 859, 795, 698\" (next release).",
-  "owner_decision": "Owner, 3 Dec 2026 (~14:20Z): Q1 YES (A, due on this plan + one line about other plans). Q2 and Q7 YES (A, prices on the phone Renew list with the database change). Q4 and Q6 YES (A, receipt number out of the UPI note); new backlog idea in his words: \"explore if gym owners would want to send an official receipt and if it can be done\" -> F313 (he said no GST earlier, R-836). Q8 YES (A, build right after R-852). Q3 and Q5 NOT answered: he did not know the ready \"Longer plan saves money\" / \"Join together and save\" messages; OPEN, to be re-asked with an explanation."
+  "owner_decision": "Owner, 3 Dec 2026 (~14:20Z): Q1 YES (A, due on this plan + one line about other plans). Q2 and Q7 YES (A, prices on the phone Renew list with the database change). Q4 and Q6 YES (A, receipt number out of the UPI note); new backlog idea in his words: \"explore if gym owners would want to send an official receipt and if it can be done\" -> F313 (he said no GST earlier, R-836). Q8 YES (A, build right after R-852). Q3 and Q5 NOT answered: he did not know the ready \"Longer plan saves money\" / \"Join together and save\" messages; OPEN, to be re-asked with an explanation. 3 Dec 2026 14:16Z, Q3 and Q5 answered: Q3 = A, his words \"I am good with your recommendation for number 11\": the owner picks a real plan for \"Longer plan saves money\" and its price and saving fill themselves. Q5 = A (hide), his words \"for the family discount though let's put that in the backlog to be built later\": \"Join together and save\" is hidden from the owner's ready messages now; backlog F314 builds the family discount on the Sell screen, then brings the message back."
 }
