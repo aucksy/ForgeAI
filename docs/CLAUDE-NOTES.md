@@ -154,7 +154,11 @@ STATE 19:05: usage 33% (5-hour) / 19% (weekly); next guard cron 7be750dc at 19:2
 - Helpers now: R-632, R-634, R-660, R-665, R-667 (D-01 release truth, agent a67308bbb676301f9) + feel-audit-pilot session = 6 of 6. Queue proposal = R-666 (waits for his yes).
 
 STATE 19:30 (resume here; chat compacts at 20% now; after it, read these notes before saying we never discussed or he never approved something):
-- Building R-668 fix queue (his yes, R-666). Plan steps: card docs/changes/R-668.json (Standard, session 939ae594) -> scripts/audit/fix_queue.py + a small python test -> writes docs/system-map/FIX-QUEUE.md (full list) and replaces the rows of the inbox's '## R-882 audit answer (owner, 3 Dec 2026 ~20:35 IST, in chat)
+- Building R-668 fix queue (his yes, R-666). Plan steps: card docs/changes/R-668.json (Standard, session 939ae594) -> scripts/audit/fix_queue.py + a small python test -> writes docs/system-map/FIX-QUEUE.md (full list) and replaces the rows of the inbox's '## iPhone release blocker found 3 Dec 2026 (card-closing helper, facd41dd1)
+- A shared workout picture on iPhone comes out 3x too big with the picture squeezed into the top-left corner (iPhone share flow pictures). Needs its own card BEFORE the iPhone App Store submit (with R-881). Android not affected.
+- 0.81.0 tag blockers left: R-862, R-866 (wait on full iPhone run 47122703945), R-878 (dead ends + gallery message + life events; fixer helper started).
+
+## R-882 audit answer (owner, 3 Dec 2026 ~20:35 IST, in chat)
 - "Yes of course build all of them. I am crying. I thought you were building the iPhone app like we have the android app. All these gaps are very concerning". All 10 undecided iPhone gaps (R-882 audit #8-#17) = BUILD, order: batch 1 gym notices/push/gym reminders, workout reminders, help-reply alert, background send; batch 2 under-18 delete; batch 3 update prompt, icon shortcuts, Apple Health + sleep, widgets, Ring through DND (needs Apple critical-alert entitlement; ask Apple). After R-881. Release-blocking for iPhone parity per R-882.
 - Still open with him: demo gym in live data for Apple's reviewer (R-881 OQ3; my pick A).
 
