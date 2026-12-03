@@ -32,5 +32,7 @@ export const SCAN_WORDS = {
   allow: 'Allow camera',
   camOff: 'Camera is off for MettleUp. Turn it on in Settings, or check in at the desk.',
   openSettings: 'Open Settings',
-  noCamera: "The camera didn't start. Close this screen and try again, or check in at the desk.",
+  // R-878: the camera is not there or did not start. Check-in is camera only (R-152), so the desk is the way.
+  noCamera: "This phone's camera isn't working, so the scanner can't start. The front desk can check you in, or give you your gym's code to type.",
+  close: 'Close the scanner',
 } as const;

@@ -80,5 +80,5 @@ export const WELCOME_SCAN_WORDS = {
   asking: "MettleUp needs your camera to read the QR code on your gym's poster.",
   refused: "MettleUp is not allowed to use your camera, so type your gym's code below instead.",
   camOff: "The camera is off for MettleUp, so type your gym's code below, or turn the camera on in Settings.",
-  noCamera: "The camera didn't start, so type your gym's code below instead.",
+  noCamera: "The camera isn't working on this phone, so type your gym's code below instead.",
 } as const;

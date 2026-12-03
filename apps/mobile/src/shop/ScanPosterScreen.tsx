@@ -31,7 +31,7 @@ export function ScanPosterScreen() {
 
   return (
     <Screen title={SCAN_WORDS.title} onBack={close}>
-      <PosterScanner onRead={onRead} />
+      <PosterScanner onRead={onRead} onClose={close} />
       <BubbleRoom />
     </Screen>
   );

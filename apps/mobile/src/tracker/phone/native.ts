@@ -66,6 +66,8 @@ export interface ForgePhone {
    * Android does not say. Absent on builds before it.
    */
   installerPackage?(): string | null;
+  /** R-878: the cameras the phone declares and really has (src/lib/cameraCheck.ts). Absent on older builds. */
+  cameraFacts?(): { saysBack: boolean; saysFront: boolean; back: number; front: number; total: number; error: string | null } | null;
   /** v0.28.0: an export shared to ForgeAI (copied into the app's cache), taken once. */
   takeSharedFile(): Promise<{ uri: string; name: string; type: string } | { error: 'too_big' | 'unreadable' } | null>;
   addListener(event: 'onSharedFile', cb: () => void): { remove: () => void };

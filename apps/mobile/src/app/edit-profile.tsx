@@ -20,6 +20,7 @@ import { ProfileCard, tellProfileChangeLost } from '@/components/settings/Profil
 import { AUTOSAVE_DELAY_MS, SAVED_SHOWN_MS } from '@/components/settings/profileAutosave';
 import { updateProfile } from '@/db/queuedWrites';
 import { getProfile } from '@/db/repos/userRepo';
+import { CAMERA_MISSING_TEXT, isCameraMissing } from '@/lib/cameraCheck';
 import { qaRead } from '@/lib/qaFault';
 import { feedbackScreenName } from '@/lib/feedbackButton';
 import { useFeedbackButton } from '@/lib/feedbackButtonStore';
@@ -307,6 +308,10 @@ export default function EditProfileScreen() {
     } catch (e) {
       if (e instanceof Error && e.message === 'camera-denied') {
         void tell('Camera not allowed', "Allow the camera for MettleUp in your phone's settings, or choose a photo instead.");
+      } else if (isCameraMissing(e)) {
+        // R-878: a phone fact, not an app failure.
+        console.log('[ForgeInfo] profile photo: no camera on this phone', e);
+        void tell('No camera', CAMERA_MISSING_TEXT);
       } else {
         reportCaught('profile/photo', e);
         void tell("Couldn't change the photo", 'Please try again.');

@@ -326,6 +326,17 @@ class ForgePhoneModule : Module() {
       }
     }
 
+    // ---------------------------------------------------------------- R-878: the cameras, before the scanner starts
+    Function("cameraFacts") {
+      val c = ctx ?: return@Function null
+      try {
+        CameraFacts.read(c)
+      } catch (e: Throwable) {
+        android.util.Log.w("ForgeInfo", "camera facts: read failed", e)
+        null
+      }
+    }
+
     // ---------------------------------------------------------------- the gym's home-screen shortcut (OWNER-INBOX #11)
     Function("gymShortcutSupported") {
       val c = ctx ?: return@Function false

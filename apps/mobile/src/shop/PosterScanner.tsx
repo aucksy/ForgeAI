@@ -5,12 +5,19 @@
  * Used by the Gym tab's scanner screen (ScanPosterScreen: opens check-in or join) and by the welcome
  * screen's gym code (WelcomeGymCode: fills and checks the code, 1 Nov 2026). The welcome sits outside the
  * navigator, so this panel never routes: `onRead` decides what a QR does and says whether it was a gym's.
+ *
+ * R-878: the phone's real cameras are read BEFORE the camera view mounts. CameraX (inside CameraView) throws on
+ * the main thread when the phone declares a camera that is not there, which closed the whole app (Device QA
+ * 47103454806). With no usable camera, or a camera that fails to start, the panel says so calmly, logs why, and
+ * offers `onClose`; it never asks for the camera it cannot use.
  */
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, StyleSheet, Text, View } from 'react-native';
 
-import { Card, PrimaryButton } from '@/components/ui';
+import { Card, GhostButton, PrimaryButton } from '@/components/ui';
+import { readCameraFacts, scannerCameraProblem, scannerView, shouldAskCamera } from '@/lib/cameraCheck';
+import { reportCaught } from '@/lib/reportCaught';
 import { color, space, type } from '@/theme/tokens';
 
 import { SCAN_WORDS } from './scanPoster';
@@ -23,7 +30,7 @@ export type ScannerWords = {
   refused: string;
   /** Android will not ask again: only the phone's Settings can turn it on. */
   camOff: string;
-  /** The camera did not start. */
+  /** The camera is not there or did not start (R-878). */
   noCamera: string;
 };
 const GYM_TAB_WORDS: ScannerWords = { asking: SCAN_WORDS.asking, refused: SCAN_WORDS.asking, camOff: SCAN_WORDS.camOff, noCamera: SCAN_WORDS.noCamera };
@@ -32,20 +39,38 @@ const GYM_TAB_WORDS: ScannerWords = { asking: SCAN_WORDS.asking, refused: SCAN_W
  * `onRead`: told each QR seen until it answers true (a gym's: scanning stops). False = not a gym's QR:
  * the panel says "Wrong QR code" and goes on scanning.
  */
-export function PosterScanner({ onRead, words = GYM_TAB_WORDS }: { onRead: (data: string) => boolean; words?: ScannerWords }) {
+export function PosterScanner({
+  onRead,
+  words = GYM_TAB_WORDS,
+  onClose,
+  closeLabel = SCAN_WORDS.close,
+}: {
+  onRead: (data: string) => boolean;
+  words?: ScannerWords;
+  /** R-878: a way back when the camera cannot be used (the welcome step has its own close button). */
+  onClose?: () => void;
+  closeLabel?: string;
+}) {
   const [permission, requestPermission, getPermission] = useCameraPermissions();
   const [notOurs, setNotOurs] = useState(false);
   const [failed, setFailed] = useState(false);
+  // R-878: read once, before anything can mount the camera view.
+  const [cameraProblem] = useState(() => scannerCameraProblem(readCameraFacts()));
   const opened = useRef(false);
   const lastBad = useRef<string | null>(null);
   const asked = useRef(false);
 
-  // Ask once by itself on the first visit; after a "no" the button or Settings is the way.
+  // R-878: a phone fact, not an app failure: an info line, once.
   useEffect(() => {
-    if (!permission || permission.granted || asked.current || !permission.canAskAgain) return;
+    if (cameraProblem) console.log(`[ForgeInfo] gym scanner: no usable camera: ${cameraProblem}`);
+  }, [cameraProblem]);
+
+  // Ask once by itself on the first visit; after a "no" the button or Settings is the way. Never with no camera.
+  useEffect(() => {
+    if (asked.current || !shouldAskCamera({ cameraProblem, permission })) return;
     asked.current = true;
     requestPermission().catch((e: unknown) => console.warn('[gym] camera permission ask failed', e));
-  }, [permission, requestPermission]);
+  }, [cameraProblem, permission, requestPermission]);
 
   // Back from phone Settings with the camera now allowed: read it again (the hook does not by itself).
   useEffect(() => {
@@ -80,10 +105,21 @@ export function PosterScanner({ onRead, words = GYM_TAB_WORDS }: { onRead: (data
     [onRead],
   );
 
-  if (!permission) return null;
-  if (!permission.granted) {
-    const settings = !permission.canAskAgain;
-    const line = settings ? words.camOff : permission.status === 'denied' ? words.refused : words.asking;
+  const view = scannerView({ cameraProblem, permission, mountFailed: failed });
+  if (view === 'wait') return null;
+  if (view === 'noCamera') {
+    return (
+      <Card style={{ gap: space.md }}>
+        <Text accessibilityLiveRegion="polite" style={said()}>
+          {words.noCamera}
+        </Text>
+        {onClose ? <GhostButton label={closeLabel} onPress={onClose} /> : null}
+      </Card>
+    );
+  }
+  if (view !== 'live' && permission) {
+    const settings = view === 'settings';
+    const line = settings ? words.camOff : view === 'refused' ? words.refused : words.asking;
     return (
       <Card style={{ gap: space.md }}>
         <Text accessibilityLiveRegion="polite" style={said()}>
@@ -99,15 +135,6 @@ export function PosterScanner({ onRead, words = GYM_TAB_WORDS }: { onRead: (data
       </Card>
     );
   }
-  if (failed) {
-    return (
-      <Card>
-        <Text accessibilityLiveRegion="polite" style={said()}>
-          {words.noCamera}
-        </Text>
-      </Card>
-    );
-  }
   return (
     <View style={{ gap: space.md }}>
       <View style={{ aspectRatio: 1, borderRadius: 16, overflow: 'hidden', backgroundColor: '#000' }}>
@@ -117,7 +144,7 @@ export function PosterScanner({ onRead, words = GYM_TAB_WORDS }: { onRead: (data
           barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
           onBarcodeScanned={onScan}
           onMountError={(e) => {
-            console.warn('[gym] the scanner camera did not start', e.message);
+            reportCaught('gym/scanner', new Error(`the scanner camera did not start: ${e.message}`));
             setFailed(true);
           }}
         />

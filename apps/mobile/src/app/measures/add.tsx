@@ -11,6 +11,7 @@ import { Text, View } from 'react-native';
 import { isStorageFull } from '@/components/saveProblemStore';
 import { askConfirm, Card, GhostButton, IconButton, PrimaryButton, Screen } from '@/components/ui';
 import { getBodyWeightHistory } from '@/db/repos/userRepo';
+import { CAMERA_MISSING_TEXT, isCameraMissing } from '@/lib/cameraCheck';
 import { qaRead } from '@/lib/qaFault';
 import { quietRetryLog, readWithRetry } from '@/lib/retryRead';
 import { todayISO } from '@/lib/date';
@@ -153,8 +154,17 @@ export default function AddMeasuresScreen() {
     } catch (e) {
       const denied = e instanceof Error && e.message === 'camera-denied';
       // A refused camera is the member's own choice, not a failure: its own line, no log.
-      if (!denied) reportCaught('add-measures/picture', e);
-      setNote(denied ? 'Camera not allowed. Allow the camera for MettleUp in your phone settings, or choose a photo from the gallery.' : "Couldn't add the picture. Please try again.");
+      // R-878: no camera on this phone is a phone fact: an info line and the gallery way.
+      const missing = !denied && isCameraMissing(e);
+      if (missing) console.log('[ForgeInfo] measures picture: no camera on this phone', e);
+      else if (!denied) reportCaught('add-measures/picture', e);
+      setNote(
+        denied
+          ? 'Camera not allowed. Allow the camera for MettleUp in your phone settings, or choose a photo from the gallery.'
+          : missing
+            ? CAMERA_MISSING_TEXT
+            : "Couldn't add the picture. Please try again.",
+      );
     } finally {
       busy.current = false;
     }

@@ -25,13 +25,22 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: '^Scan the gym poster$'
     timeout: 20000
-# in-view: the scanner fills the page under its title; its line or its camera question is right there
+# R-878 (3 Dec 2026): the QA emulator has NO back camera (-camera-back none). Before R-878 the app crashed here
+# (CameraX "Device reporting less cameras than anticipated", runs 47103454806 / 47103459392). Now the scanner
+# stays open and says the camera is not working, with a way back; the camera permission is never asked.
+# in-view: the scanner fills the page under its title; its line is right there
 - extendedWaitUntil:
-    visible: "Point your camera at the QR code on the poster at your gym's desk\\.|MettleUp needs your camera to scan the poster and check you in\\.|^Allow camera$"
+    visible: "This phone's camera isn't working, so the scanner can't start\\..*"
     timeout: 15000
 - assertNotVisible: '^Connect your gym$'
+- assertNotVisible: '^Allow camera$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Close the scanner$'
 - takeScreenshot: rel-r782-h1-scan-opened
-- tapOn: 'Go back'
+- takeScreenshot: rel-r878-a1-no-camera
+- tapOn: '^Close the scanner$'
 # in-view: the title of a page just opened
 - extendedWaitUntil:
     visible: '^Connect your gym$'
@@ -49,3 +58,19 @@ appId: com.mettleup.app
     env:
       FIND: '^Continue without gym membership$'
 - takeScreenshot: rel-r782-h2-back-on-connect
+# R-878: the header back arrow works from the no-camera state too.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Scan the QR code at your gym$'
+- tapOn: '^Scan the QR code at your gym$'
+# in-view: the title of a page just opened
+- extendedWaitUntil:
+    visible: '^Scan the gym poster$'
+    timeout: 20000
+- tapOn: 'Go back'
+# in-view: the title of a page just opened
+- extendedWaitUntil:
+    visible: '^Connect your gym$'
+    timeout: 20000
+- takeScreenshot: rel-r878-a2-back-arrow-on-connect

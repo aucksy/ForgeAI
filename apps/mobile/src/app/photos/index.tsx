@@ -27,6 +27,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { askConfirm, EmptyState, GhostButton, Icon, IconButton, PrimaryButton, Screen, Skeleton } from '@/components/ui';
 import { dateWithYear, tinyDateWithYear } from '@/lib/date';
 import { goBack } from '@/lib/goBack';
+import { CAMERA_MISSING_TEXT, isCameraMissing } from '@/lib/cameraCheck';
 import { qaRead } from '@/lib/qaFault';
 import { quietRetryLog, readWithRetry } from '@/lib/retryRead';
 import { reportCaught } from '@/lib/reportCaught';
@@ -195,12 +196,17 @@ export default function ProgressPhotosScreen() {
       }
     } catch (e) {
       const denied = e instanceof Error && e.message === 'camera-denied';
-      if (!denied) console.warn('progress photo not added', e);
+      // R-878: no camera on this phone is a phone fact: an info line and the gallery way.
+      const missing = !denied && isCameraMissing(e);
+      if (missing) console.log('[ForgeInfo] progress photo: no camera on this phone', e);
+      else if (!denied) console.warn('progress photo not added', e);
       setCameraBlocked(denied);
       setNote(
         denied
           ? 'Camera not allowed. Allow the camera for MettleUp in your phone settings, or choose a photo from the gallery.'
-          : "Couldn't add the photo. Please try again.",
+          : missing
+            ? CAMERA_MISSING_TEXT
+            : "Couldn't add the photo. Please try again.",
       );
     } finally {
       setBusy(false);

@@ -11,6 +11,7 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import * as ImagePicker from 'expo-image-picker';
 
+import { photoCameraProblem, readCameraFacts } from '@/lib/cameraCheck';
 import { launchFor, takePendingPick } from '@/lib/pendingPick';
 import { uuid } from '@/lib/uuid';
 
@@ -83,6 +84,8 @@ export async function pickProfilePhoto(): Promise<string | null> {
 export async function takeProfilePhoto(): Promise<string | null> {
   const perm = await ImagePicker.requestCameraPermissionsAsync();
   if (!perm.granted) throw new Error('camera-denied');
+  // R-878: a phone with no camera at all says so (choose from the gallery), never "try again".
+  if (photoCameraProblem(readCameraFacts())) throw new Error('camera-missing');
   const res = await launchFor('profile-photo', () =>
     ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.85, allowsEditing: true, aspect: [1, 1] }),
   );
