@@ -1,0 +1,65 @@
+{
+  "id": "R-871",
+  "framework": 3,
+  "title": "Watch keeps suggesting a set that was removed on the phone: removing a set from an exercise on the phone must update the watch's next set at once",
+  "lane": "full",
+  "family": "Phone-to-watch sync of the live workout: every change on the phone (remove a set, add a set, change weight or reps, swap or remove an exercise, reorder) must reach the watch's 'next set'",
+  "touches": [
+    "watch",
+    "workout_flow",
+    "screen"
+  ],
+  "iphone": {
+    "machine_tag": "redo",
+    "tag": "none",
+    "why": "Wear OS watch only; no iPhone watch app.",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "D:/Apps/_wt_rv",
+  "dark": false,
+  "file_boundary": [],
+  "gates": {
+    "G0_family": {
+      "done": false,
+      "evidence": ""
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "gate_log": [],
+  "owner_decision": "Owner, 3 Dec 2026: \"Add a fix in the backlog. I removed a set on an exercise on the phone app, but the watch app still kept suggesting the next set that I removed.\" Next release.",
+  "waiting_for": "Next release. First: check which app version his phone and watch run (escape check: was it a build before R-636/R-723?). G0: list every phone edit that can change the next set and test each one in the item_kinds contract test (phone sends, watch reads). G6 'paired': a 2-minute check on his watch before release."
+}
