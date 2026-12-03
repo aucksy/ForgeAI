@@ -220,7 +220,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = provenLinesOnly(withStabi
     // these 4 lines in his order, then the stability line. Dropped by him: the heavier-weight target line (R-660) and
     // "no pile of old gym messages". Added: body-area search (R-788). His words, unchanged.
     version: '0.81.0',
-    date: '26 Nov 2026',
+    date: '4 Dec 2026',
     stability: true,
     lines: [
       // R-637: "Previous: 21 Nov · Push 1A" on the left, the rest button on the right.
