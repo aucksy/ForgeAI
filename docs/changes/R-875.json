@@ -49,11 +49,11 @@
     },
     "G3_tests_first": {
       "done": false,
-      "evidence": ""
+      "evidence": "Light lane (no G3 owed). Test apps/mobile/test/lib/r875QaRealNews.test.ts (qaRealNews cases; the stand-in one version ahead has a whatsNew entry ending in the stability line) runs in CI on f6e041154."
     },
     "G4_build": {
       "done": false,
-      "evidence": ""
+      "evidence": "Code landed on main in f6e041154 (another chat's R-782 commit swept this card's staged files into it, message says R-782; content is this card's boundary only). CI on f6e041154 not read yet."
     },
     "G5_review": {
       "done": false,
@@ -61,7 +61,7 @@
     },
     "G6_proven": {
       "done": false,
-      "evidence": ""
+      "evidence": "Runs started 3 Dec 2026 on f6e041154, not read yet: Device QA 47103626282 (only=u401, owner phone 360 dp, env font=2.0 = largest text) and 47103630951 (only=u401, owner phone, font 1.3, backup in case an older u401 step fails at font 2.0). Owed: pictures rel-r867-01-real-lines-top and rel-r867-02-real-lines-bottom show 'Version 0.81.0 is ready', the 4 owner lines word for word, '5. Stability improvements.' and the kicker 'Test build: a made-up update with the real lines of the next version.'; no rel-r867-00-SKIPPED picture."
     },
     "G7_delivered": {
       "done": false,
