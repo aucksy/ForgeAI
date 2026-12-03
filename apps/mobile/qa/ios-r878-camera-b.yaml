@@ -1,0 +1,119 @@
+# iPhone (R-878 G5/G6, 3 Dec 2026): part 2 of 2, run by .github/workflows/ios.yml after ios-r878-camera.yaml once the
+# workflow has ALLOWED the camera (xcrun simctl privacy grant camera). The simulator has no camera, so the scanner's
+# camera cannot start (expo-camera's onMountError on iPhone) and the photo screens' "Take a photo" fails in the picker
+# ("Camera not available on simulator"). R-878: each says so calmly, nothing closes the app. TAG = which iPhone and
+# text size (in every picture name). Pictures only (the evidence is reading them); every wait is optional so one
+# missing screen keeps the others:
+#  ios-93-<TAG> the scanner with the camera allowed (expected: "Your phone camera is not working ... Type a gym code");
+#  ios-94-<TAG> the same after Home 90 s and back (G6 life event);
+#  ios-95-<TAG> after a swipe from the left edge (G6 life event: back to the Gym tab, the app still open);
+#  ios-96-<TAG> "Type a gym code" on the no-camera card: the Gym tab's code box open;
+#  ios-97-<TAG> Progress photos -> Add a photo -> Take a photo (expected: the no-camera line, "Choose from gallery");
+#  ios-98-<TAG> the profile photo's Take a photo (expected: the "No camera" notice).
+appId: com.mettleup.app
+---
+- launchApp
+# in-view: the app opens on its tabs; the tab bar is always on screen.
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 60000
+- runFlow: ios-sub-r878-open-scanner.yaml
+# in-view: the scanner fills the page under its title; its line is right there
+- extendedWaitUntil:
+    visible: "Your phone camera is not working.*"
+    timeout: 20000
+    optional: true
+- takeScreenshot: ios-93-${TAG}-scanner-no-camera
+# G6: Home 90 s and back (waitForAnimationToEnd returns at once on a still home screen, so wait for a text that never
+# appears).
+- pressKey: Home
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 90000
+    optional: true
+- launchApp:
+    stopApp: false
+# in-view: the title of the page left open
+- extendedWaitUntil:
+    visible: "^Scan the gym poster$"
+    timeout: 20000
+    optional: true
+- takeScreenshot: ios-94-${TAG}-after-home
+# G6: a swipe from the left edge (the iPhone's Back).
+- swipe:
+    start: "1%, 50%"
+    end: "85%, 50%"
+    duration: 500
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ios-95-${TAG}-after-edge-swipe
+# Back on the scanner (opened again from the Gym tab when the swipe closed it), then "Type a gym code".
+- runFlow:
+    when:
+      notVisible: "^Scan the gym poster$"
+    commands:
+      - runFlow: ios-sub-r878-open-scanner.yaml
+- scrollUntilVisible:
+    element: "^Type a gym code$"
+    centerElement: true
+    timeout: 10000
+    optional: true
+- tapOn:
+    text: "^Type a gym code$"
+    optional: true
+# in-view: back on the Gym tab's card, its code box open (focused, so it sits in view above the keyboard)
+- extendedWaitUntil:
+    visible: "Join with this code|^Next$"
+    timeout: 20000
+    optional: true
+- takeScreenshot: ios-96-${TAG}-code-box
+# ---------------------------------------------------------------- progress photos
+- openLink: "forgeai://photos"
+- tapOn:
+    text: "^Open$"
+    optional: true
+- scrollUntilVisible:
+    element: "Add a photo"
+    timeout: 20000
+    optional: true
+- tapOn:
+    text: "Add a photo"
+    optional: true
+- scrollUntilVisible:
+    element: "^Take a photo$"
+    timeout: 10000
+    optional: true
+- tapOn:
+    text: "^Take a photo$"
+    optional: true
+- scrollUntilVisible:
+    element: "Your phone does not have a working camera to take a photo\\..*"
+    timeout: 15000
+    optional: true
+- takeScreenshot: ios-97-${TAG}-photos-no-camera
+# ---------------------------------------------------------------- the profile photo
+- openLink: "forgeai://edit-profile"
+- tapOn:
+    text: "^Open$"
+    optional: true
+- scrollUntilVisible:
+    element: "^(Add a photo|Change your photo)$"
+    direction: UP
+    timeout: 20000
+    optional: true
+- tapOn:
+    text: "^(Add a photo|Change your photo)$"
+    optional: true
+- scrollUntilVisible:
+    element: "^Take a photo$"
+    timeout: 10000
+    optional: true
+- tapOn:
+    text: "^Take a photo$"
+    optional: true
+# in-view: a pop-up
+- extendedWaitUntil:
+    visible: "^No camera$"
+    timeout: 15000
+    optional: true
+- takeScreenshot: ios-98-${TAG}-profile-no-camera

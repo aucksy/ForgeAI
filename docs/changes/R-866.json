@@ -150,7 +150,7 @@
       "run": "47122703945",
       "flow": "ios-r866-new-person.yaml, ios-r866-verify.yaml",
       "fault": "test",
-      "why": "Maestro could not start its iPhone driver on the second (SE) simulator: 'iOS driver not ready in time, consider increasing timeout by configuring MAESTRO_DRIVER_STARTUP_TIMEOUT'. The SE took about 3 minutes in data migration on boot. No app screen was reached; continue-on-error hid it from the run's result. Fix: set MAESTRO_DRIVER_STARTUP_TIMEOUT (e.g. 300000) for this step, or wait for the SE's boot to settle, and rerun."
+      "why": "Maestro could not start its iPhone driver on the second (SE) simulator: 'iOS driver not ready in time, consider increasing timeout by configuring MAESTRO_DRIVER_STARTUP_TIMEOUT'. The SE took about 3 minutes in data migration on boot. No app screen was reached; continue-on-error hid it from the run's result. Fix: set MAESTRO_DRIVER_STARTUP_TIMEOUT (e.g. 300000) for this step, or wait for the SE's boot to settle, and rerun. | Root cause (3 Dec 2026): whole runs never set MAESTRO_DRIVER_STARTUP_TIMEOUT (only the trial install step did), and the big iPhone's Maestro driver left running by the R-862 life flows still held Maestro's driver port when the SE's driver started. Fixed in ios.yml: the limit (300 s) is set for the whole job; the step stops the old driver and shuts the big iPhone before booting the SE, opens the app once and waits 30 s; the step is now a trial name (ios-r866) whose failure fails the trial."
     }
   ]
 }

@@ -15,7 +15,7 @@ appId: com.mettleup.app
     timeout: 5000
 - takeScreenshot: ios-78-sheet-upright
 - tapOn:
-    text: "^QA look$|^Type here, or tap Speak$|^Your feedback$"
+    text: "^Your feedback.*"
     optional: true
 - waitForAnimationToEnd:
     timeout: 3000

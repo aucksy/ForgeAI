@@ -1,5 +1,5 @@
 # iPhone (R-862 G5 pictures, 3 Dec 2026, Apple review rules 5.1.2(i) and 1.2): photographed on the iPhone simulator
-# by .github/workflows/ios.yml after the gate QR flow, so the member is in "QA Check-in Gym". Pictures only (the
+# by .github/workflows/ios.yml, which first joins a fresh online gym ("QA Help Gym", CODE). Pictures only (the
 # evidence is reading them):
 #  ios-70 Settings -> "Help and feedback" with the AI line ("When you send, Claude, an AI from Anthropic (USA) ...");
 #  ios-71 the same page with the message box tapped (keyboard up, if the simulator shows its keyboard);
@@ -7,8 +7,9 @@
 #  ios-74 What my gym can see, scrolled to the gym mates switch and its caption ("Never your bio ...").
 # Nothing is sent: Send is never tapped. Each wait and tap is optional so one missing screen leaves the others.
 # 3 Dec 2026 (finding A): the AI line now sits right above Send on both help screens; ios-71 and ios-73 show it with
-# the keyboard up. The box is tapped by its words or its label "Your feedback" (the placeholder alone found nothing
-# on the iPhone in run 47054186176). The sheet is left open for ios-r862-life*.yaml (Home and back, then a turn).
+# the keyboard up. The box is tapped by "^Your feedback.*": on iPhone the box reads as ONE element, its label and
+# placeholder together ("Your feedback Type here, or tap Speak", run 47122703945's tree), so "^Your feedback$" missed.
+# The sheet is left open for ios-r862-life*.yaml (Home and back, then a turn).
 appId: com.mettleup.app
 ---
 - launchApp
@@ -16,6 +17,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Profile$"
     timeout: 60000
+# 3 Dec 2026 (run 47122703945, ios-74 was the Gym tab): the R-858 flows before this one start from a clean install, so
+# the member is in no gym here and "What my gym can see" goes to the Gym tab. The workflow makes a fresh online gym
+# (CODE) and the member joins it first.
+- runFlow:
+    file: ios-sub-join-gym.yaml
 - openLink: "forgeai://settings/feedback"
 # in-view: the help page opens at its top; the line sits right above Send, under the message box.
 - extendedWaitUntil:
@@ -24,7 +30,7 @@ appId: com.mettleup.app
     optional: true
 - takeScreenshot: ios-70-settings-help
 - tapOn:
-    text: "^QA look$|^Type here, or tap Speak$|^Your feedback$"
+    text: "^Your feedback.*"
     optional: true
 - inputText: "QA look"
 - waitForAnimationToEnd:
@@ -69,7 +75,7 @@ appId: com.mettleup.app
     optional: true
 - takeScreenshot: ios-72-sheet-help
 - tapOn:
-    text: "^QA look$|^Type here, or tap Speak$|^Your feedback$"
+    text: "^Your feedback.*"
     optional: true
 - inputText: "QA look"
 - waitForAnimationToEnd:

@@ -1,0 +1,65 @@
+# Sub-flow (called with runFlow; not a part of its own), iPhone: join the online test gym the workflow made, by its
+# Join link forgeai://j/<CODE>, from wherever the app is (fresh or not). CODE comes from the caller.
+# Same steps as ios-gate-qr.yaml's join (3 Dec 2026, R-862: the R-858 flows before it start from a clean install, so
+# the member is in no gym by the time the help flow runs, and "What my gym can see" sent the app to the Gym tab).
+# The 18+ box is read only by its words on iPhone (Maestro cannot read `checked` there): if the first Join tap did not
+# leave the page (box was already ticked, so the tap cleared it), the box is tapped again and Join pressed again.
+appId: com.mettleup.app
+---
+- openLink: "forgeai://j/${CODE}"
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the top of the Join page as it opens (the link can take ~40 s to reach the app: ios-gate-qr.yaml)
+- extendedWaitUntil:
+    visible: "Gym code .*|Your name|Joining as .*"
+    timeout: 90000
+- runFlow: sub-join-name-box.yaml
+- tapOn: "Your name"
+- eraseText: 70
+- inputText: "QA Member"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "I'm 18 or older.*"
+    centerElement: true
+    timeout: 15000
+- tapOn: "I'm 18 or older.*"
+- scrollUntilVisible:
+    element: "^Join this gym$"
+    centerElement: true
+    timeout: 15000
+- tapOn: "^Join this gym$"
+- extendedWaitUntil:
+    notVisible: "Your name|Joining as .*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: "^Join this gym$"
+    commands:
+      - scrollUntilVisible:
+          element: "I'm 18 or older.*"
+          centerElement: true
+          timeout: 15000
+      - tapOn: "I'm 18 or older.*"
+      - scrollUntilVisible:
+          element: "^Join this gym$"
+          centerElement: true
+          timeout: 15000
+      - tapOn: "^Join this gym$"
+- extendedWaitUntil:
+    notVisible: "Your name|Joining as .*"
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: "brand-opening"
+    timeout: 15000
+- runFlow:
+    when:
+      visible: "Put .* on your home screen"
+    commands:
+      - tapOn:
+          text: "^Not now$"
+          index: 0
+- waitForAnimationToEnd:
+    timeout: 3000

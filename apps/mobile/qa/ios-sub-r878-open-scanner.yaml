@@ -1,0 +1,23 @@
+# Sub-flow (called with runFlow; not a part of its own), iPhone R-878: from the tabs, open the Gym tab (no gym yet:
+# "Join your gym") and its "Scan the QR code at your gym", and wait for the scanner page's title.
+appId: com.mettleup.app
+---
+# Gym tab: the tab reads "Gym" (or "Gym, New" with a dot); the tab bar is pinned.
+- tapOn:
+    text: "^Gym(, New)?$"
+    index: 0
+# in-view: the top of the tab just opened
+- extendedWaitUntil:
+    visible: "Join your gym|Scan the QR code at your gym"
+    timeout: 20000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Scan the QR code at your gym$"
+- tapOn: "^Scan the QR code at your gym$"
+# in-view: the title of a page just opened
+- extendedWaitUntil:
+    visible: "^Scan the gym poster$"
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000

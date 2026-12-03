@@ -1,0 +1,78 @@
+# iPhone (R-878 G5/G6, 3 Dec 2026): the gym QR scanner on the iPhone simulator, part 1 of 2, camera NOT yet allowed.
+# Run by .github/workflows/ios.yml (TAG = which iPhone and text size, in every picture name). The iPhone simulator has
+# no camera at all, the iPhone twin of Android's no-camera emulator (uat-rel-r878-b-gym-tab.yaml).
+# A clean install, the welcome (no account), then the Gym tab's "Join your gym" -> "Scan the QR code at your gym":
+#  ios-90-<TAG> the scanner as it opens (before the iPhone's camera question);
+#  ios-91-<TAG> the iPhone's own camera question, if it comes;
+#  ios-92-<TAG> after "Don't Allow" (G6 life event): the scanner must say what to do, the app must not close.
+# Then the workflow allows the camera (simctl privacy) and runs ios-r878-camera-b.yaml.
+# Pictures only (the evidence is reading them); each wait after the welcome is optional so one missing screen keeps
+# the others.
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+# in-view: the first screen of a fresh install
+- extendedWaitUntil:
+    visible: "^Skip$|Get stronger every week"
+    timeout: 120000
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- runFlow: sub-other-ways.yaml
+- scrollUntilVisible:
+    element: "^Use without an account$"
+    timeout: 15000
+- tapOn: "^Use without an account$"
+- runFlow:
+    file: step-onboard-name.yaml
+    env:
+      NAME: "Asha"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Kilograms(, kg and km)?$"
+- tapOn: "^Kilograms(, kg and km)?$"
+- tapOn: "^Next$"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Build muscle$"
+- tapOn: "^Build muscle$"
+- scrollUntilVisible:
+    element: "^New to lifting$"
+    timeout: 10000
+    optional: true
+- tapOn:
+    text: "^New to lifting$"
+    optional: true
+- scrollUntilVisible:
+    element: "^Start training$"
+    timeout: 10000
+- tapOn: "^Start training$"
+# in-view: the top of the first page after the welcome
+- extendedWaitUntil:
+    visible: "Start empty workout|Up next: .*"
+    timeout: 60000
+- runFlow: ios-sub-r878-open-scanner.yaml
+- takeScreenshot: ios-90-${TAG}-scanner-opens
+- tapOn:
+    text: "^Allow camera$"
+    optional: true
+# in-view: the iPhone's own camera question is a pop-up over the app
+- extendedWaitUntil:
+    visible: "(?i).*would like to access the camera.*|(?i)^don.t allow$"
+    timeout: 10000
+    optional: true
+- takeScreenshot: ios-91-${TAG}-camera-question
+- tapOn:
+    text: "(?i)^don.t allow$"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+# in-view: the scanner's line sits right under its title, on the page just opened
+- extendedWaitUntil:
+    visible: "^Scan the gym poster$"
+    timeout: 10000
+    optional: true
+- takeScreenshot: ios-92-${TAG}-camera-refused

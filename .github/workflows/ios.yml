@@ -20,7 +20,7 @@ on:
     # whole run, unchanged. A trial never stands in for a whole run (its name says "iPhone trial").
     inputs:
       only:
-        description: "Trial: run only these flows, comma separated: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-gate-qr, ios-share-r858, ios-r783-cards (with ios-gate-qr), ios-r862-help. Empty = the whole run."
+        description: "Trial: run only these flows, comma separated: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-gate-qr, ios-share-r858, ios-r783-cards (with ios-gate-qr), ios-r862-help, ios-r878-camera, ios-r866. Empty = the whole run."
         required: false
         default: ''
 
@@ -42,6 +42,9 @@ jobs:
       OUT: ${{ github.workspace }}/ios-out
       TRIAL: ${{ inputs.only && '1' || '0' }}
       ONLY_RAW: ${{ inputs.only }}
+      # 3 Dec 2026 (run 47122703945): Maestro's iPhone driver can take minutes to start on a simulator still settling
+      # after boot (the R-866 small iPhone: "iOS driver not ready in time"). Whole runs had no limit set; trials did.
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -50,7 +53,7 @@ jobs:
       - name: Trial names (R-874)
         if: env.TRIAL == '1'
         run: |
-          TRIAL_NAMES="ios-first-screens ios-full-workout ios-save-to-gallery ios-rest-alert ios-gate-qr ios-share-r858 ios-r783-cards ios-r862-help"
+          TRIAL_NAMES="ios-first-screens ios-full-workout ios-save-to-gallery ios-rest-alert ios-gate-qr ios-share-r858 ios-r783-cards ios-r862-help ios-r878-camera ios-r866"
           only=$(printf '%s' "$ONLY_RAW" | tr -d ' ')
           bad=0
           [ -n "$only" ] || bad=1
@@ -686,6 +689,8 @@ jobs:
 
       # R-862 G5 (3 Dec 2026): the AI line right above Send on both help boxes (Settings -> Help and feedback, the round button's
       # sheet, each with the box tapped) and the gym mates switch caption. Nothing is sent. Pictures only (ios-7*.png).
+      # Run 47122703945: the R-858 flows before this start from a clean install, so the member was in no gym and the
+      # mates picture showed the Gym tab. Now a fresh online gym ("QA Help Gym", CODE) is made and joined first.
       - name: Help boxes on iPhone (Maestro, R-862)
         id: r862_help
         if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && (env.TRIAL != '1' || contains(env.ONLY, ',ios-r862-help,'))
@@ -694,8 +699,18 @@ jobs:
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
+          cfg="$GITHUB_WORKSPACE/apps/mobile/app.json"
+          url=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabaseUrl',''))" "$cfg")
+          key=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabasePublishableKey',''))" "$cfg")
+          g=$(curl -s -X POST "$url/rest/v1/rpc/gym_create_online" -H "apikey: $key" -H "Content-Type: application/json" \
+            -d '{"p_gym_name":"QA Help Gym","p_name":"QA Owner","p_phone":"9876500021"}')
+          sess=$(printf '%s' "$g" | python3 -c "import json,sys;print(json.load(sys.stdin).get('sessionKey',''))" 2>/dev/null || true)
+          [ -n "$sess" ] && echo "::add-mask::$sess"
+          code=$(printf '%s' "$g" | python3 -c "import json,sys;print(json.load(sys.stdin).get('joinCode',''))" 2>/dev/null || true)
+          [ -n "$code" ] || echo "::warning::could not make the help test gym: $(printf '%s' "$g" | head -c 120)"
+          export TREE_HIDE="$(printf '%s\n%s\n%s' "$code" "$sess" "$key")"
           set +e
-          maestro --device "$UDID" test "$GITHUB_WORKSPACE/apps/mobile/qa/ios-r862-help.yaml" \
+          maestro --device "$UDID" test -e CODE="$code" "$GITHUB_WORKSPACE/apps/mobile/qa/ios-r862-help.yaml" \
             --test-output-dir "$OUT/maestro-r862" --debug-output "$OUT/maestro-r862" > "$OUT/maestro-r862.log" 2>&1
           rc=$?
           . "$RUNNER_TEMP/save_tree.sh"; save_tree ios-r862-help $rc
@@ -714,6 +729,42 @@ jobs:
           [ "$TRIAL" = 1 ] && exit $rc
           exit 0
 
+      # R-878 G5/G6 (3 Dec 2026): the gym QR scanner and "Take a photo" on iPhone. The simulator has no camera (the twin of
+      # Android's no-camera emulator). ios-r878-camera.yaml: a clean install, the Gym tab's scanner, the iPhone's camera
+      # question answered "Don't Allow"; then the camera is allowed (simctl privacy) and ios-r878-camera-b.yaml: the
+      # no-camera card, Home 90 s and back, a left-edge swipe, "Type a gym code", Progress photos and the profile photo.
+      # b runs again at the largest text size. The small iPhone runs both in the R-866 step. Pictures ios-9*.png.
+      - name: Scanner and photos with no camera on iPhone (Maestro, R-878)
+        id: r878_camera
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && (env.TRIAL != '1' || contains(env.ONLY, ',ios-r878-camera,'))
+        continue-on-error: true
+        timeout-minutes: 30
+        working-directory: ${{ env.OUT }}/shots
+        run: |
+          export MAESTRO_CLI_NO_ANALYTICS=1
+          . "$RUNNER_TEMP/save_tree.sh"
+          bad=0
+          set +e
+          maestro --device "$UDID" test -e TAG=big "$GITHUB_WORKSPACE/apps/mobile/qa/ios-r878-camera.yaml" \
+            --test-output-dir "$OUT/maestro-r878" --debug-output "$OUT/maestro-r878" > "$OUT/maestro-r878-a-big.log" 2>&1
+          rc=$?; save_tree ios-r878-camera $rc; [ $rc -eq 0 ] || { echo "::error::ios-r878-camera (big) failed"; bad=1; }
+          tail -20 "$OUT/maestro-r878-a-big.log"
+          xcrun simctl privacy "$UDID" grant camera com.mettleup.app; echo "camera allowed: exit $?"
+          for size in big:large bigxl:accessibility-extra-extra-extra-large; do
+            tag=${size%%:*}; cs=${size#*:}
+            xcrun simctl ui "$UDID" content_size "$cs" || true
+            maestro --device "$UDID" test -e TAG="$tag" "$GITHUB_WORKSPACE/apps/mobile/qa/ios-r878-camera-b.yaml" \
+              --test-output-dir "$OUT/maestro-r878" --debug-output "$OUT/maestro-r878" > "$OUT/maestro-r878-b-$tag.log" 2>&1
+            rc=$?; save_tree "ios-r878-camera-b-$tag" $rc; [ $rc -eq 0 ] || { echo "::error::ios-r878-camera-b ($tag) failed"; bad=1; }
+            tail -20 "$OUT/maestro-r878-b-$tag.log"
+          done
+          xcrun simctl ui "$UDID" content_size large || true
+          set -e
+          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-r878" -name 'ios-9*.png' \
+            -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
+          ls -la "$OUT/shots" | grep "ios-9" || true
+          exit $bad
+
       # R-866 G5/G6 (3 Dec 2026): the gym invite on a SMALL iPhone, normal text size. A second simulator of its own (the
       # smallest iPhone this runner has: SE, 16e or mini) gets the same app. ios-r866-new-person.yaml: a clean install
       # opened by a fresh online test gym's invite link, the welcome, then "Join QA Invite Gym" and the join.
@@ -721,9 +772,9 @@ jobs:
       # app "Checking your number..." and, 20 s on, R-866's "make sure the message ... was sent". Pictures ios-8*.png.
       - name: Invite link and verify screens on a small iPhone (Maestro, R-866)
         id: r866
-        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && env.TRIAL != '1'
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && (env.TRIAL != '1' || contains(env.ONLY, ',ios-r866,'))
         continue-on-error: true
-        timeout-minutes: 25
+        timeout-minutes: 45
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
@@ -738,12 +789,21 @@ jobs:
             SMALL=""
           done
           [ -n "$SMALL" ] || { echo "::error::no small iPhone simulator could be made"; xcrun simctl list devicetypes; exit 1; }
+          # Run 47122703945: "iOS driver not ready in time" on the small iPhone. The big iPhone's Maestro driver (left by
+          # the R-862 life flows) still held Maestro's port, and the SE was still settling after boot. So: stop that
+          # driver and shut the big iPhone (nothing after this step drives it), open the app once and wait, then Maestro.
+          pkill -f "maestro-driver-ios" 2>/dev/null || true
+          xcrun simctl terminate "$UDID" dev.mobile.maestro-driver-iosUITests.xctrunner 2>/dev/null || true
+          xcrun simctl shutdown "$UDID" 2>/dev/null || true
           xcrun simctl boot "$SMALL"
           xcrun simctl bootstatus "$SMALL" -b
           xcrun simctl ui "$SMALL" appearance light || true
           xcrun simctl ui "$SMALL" content_size large || true
           xcrun simctl status_bar "$SMALL" override --time "9:41" --batteryState charged --batteryLevel 100 || true
           xcrun simctl install "$SMALL" "$APP"
+          xcrun simctl launch "$SMALL" com.mettleup.app || true
+          sleep 30
+          xcrun simctl terminate "$SMALL" com.mettleup.app || true
           cfg="$GITHUB_WORKSPACE/apps/mobile/app.json"
           url=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabaseUrl',''))" "$cfg")
           key=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabasePublishableKey',''))" "$cfg")
@@ -764,10 +824,20 @@ jobs:
             --test-output-dir "$OUT/maestro-r866" --debug-output "$OUT/maestro-r866" > "$OUT/maestro-r866-verify.log" 2>&1
           [ $? -eq 0 ] && echo "ok      ios-r866-verify" || { echo "::error::ios-r866-verify failed, see maestro-r866-verify.log"; bad=1; }
           tail -30 "$OUT/maestro-r866-verify.log"
+          # R-878 on the small iPhone (normal text): the scanner and photo screens with no camera (pictures ios-9*-small).
+          maestro --device "$SMALL" test -e TAG=small "$GITHUB_WORKSPACE/apps/mobile/qa/ios-r878-camera.yaml" \
+            --test-output-dir "$OUT/maestro-r878-small" --debug-output "$OUT/maestro-r878-small" > "$OUT/maestro-r878-a-small.log" 2>&1
+          [ $? -eq 0 ] && echo "ok      ios-r878-camera (small)" || { echo "::error::ios-r878-camera (small) failed"; bad=1; }
+          tail -15 "$OUT/maestro-r878-a-small.log"
+          xcrun simctl privacy "$SMALL" grant camera com.mettleup.app
+          maestro --device "$SMALL" test -e TAG=small "$GITHUB_WORKSPACE/apps/mobile/qa/ios-r878-camera-b.yaml" \
+            --test-output-dir "$OUT/maestro-r878-small" --debug-output "$OUT/maestro-r878-small" > "$OUT/maestro-r878-b-small.log" 2>&1
+          [ $? -eq 0 ] && echo "ok      ios-r878-camera-b (small)" || { echo "::error::ios-r878-camera-b (small) failed"; bad=1; }
+          tail -15 "$OUT/maestro-r878-b-small.log"
           set -e
-          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-r866" -name 'ios-8*.png' \
+          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-r866" "$OUT/maestro-r878-small" -name 'ios-[89]*.png' \
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
-          ls -la "$OUT/shots" | grep "ios-8" || true
+          ls -la "$OUT/shots" | grep "ios-[89]" || true
           xcrun simctl shutdown "$SMALL" || true
           exit $bad
 
@@ -835,11 +905,13 @@ jobs:
           O_SHARE: ${{ steps.share_r858.outcome }}
           O_R783: ${{ steps.r783_cards.outcome }}
           O_R862: ${{ steps.r862_help.outcome }}
+          O_R878: ${{ steps.r878_camera.outcome }}
+          O_R866: ${{ steps.r866.outcome }}
         run: |
           bad=0
           for pair in "ios-first-screens:$O_FIRST" "ios-full-workout:$O_WORKOUT" "ios-save-to-gallery:$O_GALLERY" \
                       "ios-rest-alert:$O_REST" "ios-gate-qr:$O_GATE" "ios-share-r858:$O_SHARE" \
-                      "ios-r783-cards:$O_R783" "ios-r862-help:$O_R862"; do
+                      "ios-r783-cards:$O_R783" "ios-r862-help:$O_R862" "ios-r878-camera:$O_R878" "ios-r866:$O_R866"; do
             n=${pair%%:*}; o=${pair#*:}
             case "${ONLY:-}" in
               *",$n,"*) if [ "$o" = success ]; then echo "ok      $n"; else echo "::error::$n: ${o:-did not run} (its log, and trees/ in the artifact)"; bad=1; fi ;;
