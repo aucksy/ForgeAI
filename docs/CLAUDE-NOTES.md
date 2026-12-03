@@ -7,6 +7,8 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+3 Dec 2026 ~15:00 IST: NEW HARD RULE (his words): "During the whole audit fix process, get my approval before you remove functionalities. What happened with bio fix should not happen again." Note ask-before-removing-anything.md; change-360 skill line added (removal stops at G0, card waiting until his yes names it). Checked 0.81.0: R-695 removal had his yes (27 Nov); R-715 hides a Google button that never worked on iPhone (bug fix, phone sign-in stays); R-858 keeps the share line but drops body weight from it (privacy fix). No other removal without his yes.
+
 3 Dec 2026 ~14:40 IST: HE CHOSE 'Hide now, back next' for gym-mate bios. R-868 (waiting, next release): Report + Block on a mate's page, then bios back on both phones. Design picture + his yes first.
 
 3 Dec 2026 ~14:30 IST (chat 7f322364). HE SET 0.81.0 notes (R-867, 03599cb33): card date+rest button; My orders paid; watch stays open; body-area search; Stability improvements. New global rule: he picks release notes (release-notes-top-5-he-reviews.md). BIO: he does not remember the R-862 bio change and asked why. Source: chat 939ae594 on 2 Dec proposed hiding bios on iPhone (Apple 1.2: text members write for others needs report + block; we have neither); his 'A' on 3 Dec made it both phones. Asked him: keep hidden + build report/block next release then bring bios back (my pick), or bios back on Android now. WAIT for his answer before any bio code.
