@@ -21,6 +21,7 @@ import {
   toggleQuick,
   type QuickActionId,
 } from '../../src/crm/logic/quickActions';
+import * as QA from '../../src/crm/logic/quickActions';
 
 const labels = (ids: readonly QuickActionId[]) => sheetRows(ids).map((r) => r.action.label);
 const CATALOGUE = QUICK_ACTIONS.map((a) => a.id);
@@ -86,6 +87,17 @@ describe('R-846 taps and the screen reader', () => {
     expect(acceptToggle({ id: 'expense', at: 1000 }, 'new-enquiry', 1200)).toBe(false);
     expect(acceptToggle({ id: 'expense', at: 1000 }, 'expense', 1200)).toBe(true);
     expect(acceptToggle({ id: 'expense', at: 1000 }, 'new-enquiry', 1500)).toBe(true);
+  });
+
+  // Code review (high), 3 Dec 2026: two quick taps on one arrow moved the row and then moved it back, because the
+  // second tap landed on the arrow of the row that slid under the finger. The second tap now moves the same row on.
+  it.fails('moveTarget: a quick second tap in the same direction moves the row that just moved', () => {
+    const moveTarget = (QA as unknown as { moveTarget: (l: { id: QuickActionId; dir: -1 | 1; at: number } | null, id: QuickActionId, dir: -1 | 1, now: number) => QuickActionId | null }).moveTarget;
+    expect(moveTarget(null, 'new-member', 1, 1000)).toBe('new-member');
+    expect(moveTarget({ id: 'new-member', dir: 1, at: 1000 }, 'dues', 1, 1200)).toBe('new-member');
+    expect(moveTarget({ id: 'new-member', dir: 1, at: 1000 }, 'dues', -1, 1200)).toBe(null);
+    expect(moveTarget({ id: 'new-member', dir: 1, at: 1000 }, 'dues', 1, 1600)).toBe('dues');
+    expect(moveTarget({ id: 'new-member', dir: 1, at: 1000 }, 'new-member', -1, 1200)).toBe('new-member');
   });
 
   it('N8 placeWords: the new place, or not on Today', () => {

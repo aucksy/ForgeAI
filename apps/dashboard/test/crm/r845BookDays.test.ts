@@ -116,6 +116,11 @@ describe('R-845 the line above the day grid', () => {
   it('today after the last time: no free time left', () => {
     expect(line(TODAY, 23 * 60)).toBe('Saturday: No bookings. No free times left today.');
   });
+  // Code review (high), 3 Dec 2026: a later half hour the trainer does not work ('off') still means none left today.
+  it.fails('today with only past and off times left: no free times left today', () => {
+    const rows: S.GridRow[] = [{ min: 1260, cells: [{ kind: 'past' }] }, { min: 1290, cells: [{ kind: 'off' }] }];
+    expect(S.dayLine(TODAY, 2, rows, TODAY)).toBe('Saturday: 2 bookings. No free times left today.');
+  });
   it('a day with free times keeps "Tap a free time to book."', () => {
     expect(line('2026-11-17')).toBe('Tuesday: No bookings. Tap a free time to book.');
   });
