@@ -88,7 +88,7 @@ export function shouldAskCamera(s: { cameraProblem: string | null; permission: C
 /** The photo screens' line when the phone has no camera. */
 export const CAMERA_MISSING_TEXT = 'This phone has no camera MettleUp can use. Choose a photo from the gallery instead.';
 
-const MISSING = /camera[- ]missing|camera (?:is )?(?:not|un)available|no activity found|ERR_MISSING_ACTIVITY|no camera/i;
+const MISSING = /camera[- ]missing|camera (?:is )?(?:not |un)available|no activity found|ERR_MISSING_ACTIVITY|no camera/i;
 
 /** Is this failure "this phone has no camera"? Ours ('camera-missing') or the picker's own. PURE; never throws. */
 export function isCameraMissing(e: unknown): boolean {
