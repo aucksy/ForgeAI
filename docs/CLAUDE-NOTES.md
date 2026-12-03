@@ -7,6 +7,8 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+3 Dec 2026 ~16:00 IST: HE ASKED: exercise pictures (none on 175 of 402; two styles) -> R-869 waiting, NEXT release. Incline search: he found Incline Barbell Press (search code ranks it #1; his list was scrolled).
+
 3 Dec 2026 ~15:30 IST: helper a033 DONE: R-788, R-845, R-846, R-789, R-724, R-756 at G7. FOR HIS NEXT TOP 10: body-area search ranking ('back' opens on Back Extension rows, 'legs' shows Deadlift above squats; rank by how common the exercise is). New helper aea7 on R-866 (invite promise check first), R-862 G4-G6, R-867 G5-G6.
 
 3 Dec 2026 ~15:00 IST: NEW HARD RULE (his words): "During the whole audit fix process, get my approval before you remove functionalities. What happened with bio fix should not happen again." Note ask-before-removing-anything.md; change-360 skill line added (removal stops at G0, card waiting until his yes names it). Checked 0.81.0: R-695 removal had his yes (27 Nov); R-715 hides a Google button that never worked on iPhone (bug fix, phone sign-in stays); R-858 keeps the share line but drops body weight from it (privacy fix). No other removal without his yes.

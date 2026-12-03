@@ -1,0 +1,64 @@
+{
+  "id": "R-869",
+  "framework": 3,
+  "title": "Exercise pictures: 175 of 402 library exercises show only a plain dumbbell icon, and the rest mix two picture styles (line drawings and our own colour pictures)",
+  "lane": "full",
+  "family": "Exercise pictures in every list and card (Add exercise, library, workout, routine, watch thumbnails)",
+  "touches": [
+    "screen"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "shared",
+    "why": "Shared assets and catalog code.",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "D:/Apps/_wt_rv",
+  "dark": false,
+  "file_boundary": [],
+  "gates": {
+    "G0_family": {
+      "done": false,
+      "evidence": ""
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "gate_log": [],
+  "owner_decision": "Owner, 3 Dec 2026 (screenshot of Add exercise, search 'Incline'): \"I see exercises with no or different display images\" ... \"look into the exercise images issue. Add to back log to be picked up in next release\".",
+  "facts": "Counted 3 Dec 2026 on main: library 402 exercises (catalogData.ts). Line-drawing set assets/exercises: 176 exercises. Our own colour set assets/exercise-pictures-own (orange tank top, ownPictures.ts, tools/exercise-anim): 81. In both: 30. With any picture: 227. With none (plain dumbbell icon): 175, e.g. ab_wheel_rollout, arnold_press, assisted_pull_up, barbell_21s.",
+  "waiting_for": "Next release (owner). Before any build: a Claude Design board of one picture style for all lists, and his yes. My view: one style everywhere: make the missing 175 and redraw the 146 line drawings in our own style (skill making-forgeai-exercise-clips), most-used exercises first. Cost and count of any paid image or video generation goes to him first. Not a removal: no picture is taken away without his yes (rule ask-before-removing-anything)."
+}
