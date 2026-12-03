@@ -135,14 +135,16 @@ describe('R-702 New exercise screen source (picks A, B, G)', () => {
   // (opened from a link): it opens the exercise instead of spinning for good.
   it('a saved exercise whose later step failed leaves even with nothing to go back to', () => {
     const body = onSaveBody();
-    const at = body.lastIndexOf('catch');
+    // The save's own catch (after the try), not the small one inside it around router.back().
+    const at = body.indexOf('} catch (err)');
+    expect(at).toBeGreaterThan(-1);
     expect(body.slice(at)).toContain('router.canGoBack()');
     expect(body.slice(at)).toMatch(/pathname: '\/exercise\/\[id\]'/);
   });
 
   it('the "Could not save" path logs the error', () => {
     const body = onSaveBody();
-    const at = body.lastIndexOf('catch');
+    const at = body.indexOf('} catch (err)');
     expect(body.slice(at)).toContain('Could not save');
     expect(body.slice(at)).toMatch(/console\.(warn|error)\(/);
   });
