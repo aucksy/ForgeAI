@@ -1,0 +1,64 @@
+{
+  "id": "R-864",
+  "framework": 3,
+  "title": "R-630 slice C (next release): desk 'No offers' mark, Add-member under-18 rule, gym terms version 2026-11-14, HQ terms column, data-agreement clause",
+  "lane": "full",
+  "family": "Slice C of R-630 was planned but never built; R-630 ships slices A and B in v0.81.0.",
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "shared",
+    "why": "Same React Native code base; set again at G0.",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [
+    "Split from R-630 on 3 Dec 2026 by the release chat: the helper found this part was never built."
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "waiting_for": "Next release (owner's scope rule, 3 Dec 2026: anything started after R-782 goes to the next release). Inherits the owner's approval recorded on R-630.",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [],
+  "gates": {
+    "G0_family": {
+      "done": false,
+      "evidence": ""
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

@@ -147,5 +147,8 @@
   "also_sessions": [
     "7f322364-2657-4ca7-84db-a8cb31e9b165"
   ],
-  "taken_over": "Owner, 3 Dec 2026: \"Yes, take them over\" (release manager chat 7f322364 finishes this card for v0.81.0; its code is already on main)."
+  "taken_over": "Owner, 3 Dec 2026: \"Yes, take them over\" (release manager chat 7f322364 finishes this card for v0.81.0; its code is already on main).",
+  "not_here": [
+    "Unbuilt slices moved to R-865 (next release), 3 Dec 2026."
+  ]
 }

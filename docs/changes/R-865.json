@@ -1,0 +1,64 @@
+{
+  "id": "R-865",
+  "framework": 3,
+  "title": "R-631 rest (next release): slice B remainder (data agreement, terms, delete-by-number page, websites, help articles, store draft, generated tables, 'We updated the privacy notice' message), slice C promise registry and proofs, slice D claims read from code and Data safety file",
+  "lane": "full",
+  "family": "Slices of R-631 planned but never built; R-631 ships the data-flows list, checks, notice rewrite, visit counter, fonts, Sarvam lock and 0111 in v0.81.0.",
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "shared",
+    "why": "Same React Native code base; set again at G0.",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [
+    "Split from R-631 on 3 Dec 2026 by the release chat: the helper found this part was never built."
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "waiting_for": "Next release (owner's scope rule, 3 Dec 2026: anything started after R-782 goes to the next release). Inherits the owner's approval recorded on R-631.",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [],
+  "gates": {
+    "G0_family": {
+      "done": false,
+      "evidence": ""
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
