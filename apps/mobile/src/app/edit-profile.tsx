@@ -313,6 +313,8 @@ export default function EditProfileScreen() {
       } else if (cameraMissingFor(how, e)) {
         // R-878: a phone fact, not an app failure. Only a camera pick can be "no camera" (G5 code review A).
         console.log('[ForgeInfo] profile photo: no camera on this phone', e);
+        // Nothing is saving while the sheet is up (rel-r878-c2 showed "Saving the photo…" behind it).
+        setPhotoBusy(false);
         thenGallery = await askConfirm({ title: 'No camera', body: CAMERA_MISSING_TEXT, confirmLabel: 'Choose from gallery', cancelLabel: 'Close' });
       } else if (how === 'gallery') {
         reportCaught('profile/photo-gallery', e);

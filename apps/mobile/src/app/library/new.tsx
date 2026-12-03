@@ -285,6 +285,8 @@ export default function NewExerciseScreen() {
       const missing = why !== 'camera-denied' && cameraMissingFor(from, e);
       if (missing) {
         console.log('[ForgeInfo] exercise media: no camera on this phone', e);
+        // Nothing is being added while the sheet is up (rel-r878-c2's profile twin).
+        setMediaBusy(false);
         thenGallery = await askConfirm({ title: 'No camera', body: CAMERA_MISSING_TEXT, confirmLabel: 'Choose from gallery', cancelLabel: 'Close' });
       } else {
         void tell(
