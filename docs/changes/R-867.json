@@ -55,7 +55,7 @@
     },
     "G6_proven": {
       "done": false,
-      "evidence": "Update pop-up and What's new card run started: Device QA 47072345262 (parts u336, u401, owner phone, on ed4c98962, holds 03599cb33). The pictures rel-r336-* and rel-r401-* must show the 4 lines + 'Stability improvements.'"
+      "evidence": "Update pop-up and What's new card run started: Device QA 47072345262 (parts u336, u401, owner phone, on ed4c98962, holds 03599cb33). The pictures rel-r336-* and rel-r401-* must show the 4 lines + 'Stability improvements.' READ 3 Dec 2026 (helper): 47072345262 passed 7/7 parts (u401, u402, u336 and their seeds), 17 pictures. They do NOT prove the 0.81.0 lines: the full-screen update is the QA build's made-up stand-in (the screen says 'Test build: a made-up update.'; rel-r336-01/02 and rel-r401-02 show 'Version 0.81.0 is ready' with stand-in lines 'See which muscles are ready to train today.', 'A quick workout for the time you have.', 'Invite a friend to your gym.', 'Your rest timer shows on the lock screen.', 'Share a finished workout as a picture.', then '6 Stability improvements.'), and the Workout card shows 'New in this version (0.80.0)' (rel-r401-01) because app.json is 0.80.0. Words checked instead: whatsNew.ts 0.81.0 holds the owner's 4 lines word for word in his order, stability: true. G6 stays open: no QA part draws the draft 0.81.0 entry before the version bump; a part that feeds the stand-in the real 0.81.0 entry (or a run on the bumped build) is owed."
     },
     "G7_delivered": {
       "done": false,
