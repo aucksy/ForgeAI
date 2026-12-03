@@ -47,11 +47,10 @@ describe('Send feedback (admin app)', () => {
     expect(String(f.calls[0].body.sender)).toMatch(/^[A-Za-z0-9-]{8,64}$/);
   });
 
-  it.fails('R-862: the help box says who writes the quick answer, and what it reads', () => {
-    const w = (FEEDBACK_WORDS as unknown as Record<string, string>).aiPrivacy;
-    expect(w).toMatch(/Claude/);
-    expect(w).toMatch(/Anthropic/);
-    expect(w).not.toMatch(/deleted|never stored|never kept/i);
+  it('R-862: the help box says who writes the quick answer, and what it reads', () => {
+    expect(FEEDBACK_WORDS.aiPrivacy).toMatch(/Claude/);
+    expect(FEEDBACK_WORDS.aiPrivacy).toMatch(/Anthropic/);
+    expect(FEEDBACK_WORDS.aiPrivacy).not.toMatch(/deleted|never stored|never kept/i);
   });
 
   it('an empty message is never sent', async () => {

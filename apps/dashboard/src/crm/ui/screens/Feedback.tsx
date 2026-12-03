@@ -73,6 +73,7 @@ export function FeedbackScreen() {
           }}
           multiline
         />
+        <p style={{ margin: 0, fontFamily: font.body, fontSize: 13, lineHeight: 1.5, color: color.inkMuted }}>{FEEDBACK_WORDS.aiPrivacy}</p>
         {note?.reply?.credits ? (
           // F209: the AI was not asked (no credit left, or today's AI questions used): the help pages' answer.
           <div role="status" style={{ marginTop: space.md, padding: space.md, borderRadius: 12, border: `1px solid ${color.border}`, background: color.surfaceSunken }}>

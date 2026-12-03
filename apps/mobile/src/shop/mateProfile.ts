@@ -1,7 +1,7 @@
 /**
  * Gym mate profiles (R-164, supabase/migrations/0040_gym_mate_profiles.sql). The PURE half:
  *  - what this phone shares while "Let my gym mates see my workouts" is on (`mateShareFrom`): the
- *    bio and up to 30 workouts of the last 60 days, each with its name, minutes, kg lifted (bar
+ *    (R-862: no bio) up to 30 workouts of the last 60 days, each with its name, minutes, kg lifted (bar
  *    weight only, `sharedKg`) and up to 8 exercises with their best set. No sets list,
  *    body weight, photo or note ever leaves the phone;
  *  - the gym's answers read defensively (`mateBoardFrom`, `mateProfileFrom`);
@@ -17,6 +17,12 @@ export const MATE_DAYS = 60;
 export const MATE_MAX_WORKOUTS = 30;
 export const MATE_MAX_EXERCISES = 8;
 export const MATE_BIO_MAX = 160;
+/**
+ * R-862 (owner, 3 Dec 2026: "A"): gym mates never see each other's bio until MettleUp has a way to report and
+ * block what other people write (App Store rule 1.2). The phone stops sending it and the mate page never reads
+ * one, even from an older phone or a row the server still holds. Report and block will turn this back on.
+ */
+export const MATE_BIO_SHARED = false;
 const NAME_MAX = 60;
 const EX_NAME_MAX = 40;
 
@@ -145,7 +151,7 @@ export function mateShareFrom(
       ex,
     });
   }
-  const b = clean(bio ?? '', MATE_BIO_MAX);
+  const b = MATE_BIO_SHARED ? clean(bio ?? '', MATE_BIO_MAX) : '';
   return { bio: b || null, workouts: out };
 }
 
@@ -232,7 +238,7 @@ function mateWorkout(raw: unknown): MateWorkout | null {
 export function mateProfileFrom(raw: unknown): MateProfile | null {
   const r = Array.isArray(raw) ? raw[0] : raw;
   if (!isObj(r) || r.ok !== true) return null;
-  const bio = str(r.bio).slice(0, MATE_BIO_MAX);
+  const bio = MATE_BIO_SHARED ? str(r.bio).slice(0, MATE_BIO_MAX) : '';
   return {
     name: str(r.name).slice(0, 40) || 'A member',
     bio: bio || null,
@@ -246,7 +252,7 @@ export const MATE_WORDS = {
   // Settings → Your gym → What my gym can see
   shareSwitch: 'Let my gym mates see my workouts',
   shareCaption:
-    'Members of your gym can tap your name on the leaderboard to see your bio and up to 30 workouts from the last 60 days: name, date, time, kg lifted and your best set of each exercise. Never photos, body weight, notes or your phone number. Turn it off and what you shared is deleted at once.',
+    'Members of your gym can tap your name on the leaderboard to see up to 30 workouts from the last 60 days: name, date, time, kg lifted and your best set of each exercise. Never your bio, photos, body weight, notes or your phone number. Turn it off and what you shared is deleted at once.',
   needsName: "Gym mates can open your workouts only while 'Show my name on my gym's leaderboard' is on.",
   // The leaderboard row
   openHint: 'Opens their workouts',

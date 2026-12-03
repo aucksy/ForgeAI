@@ -17,7 +17,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/ui';
-import { FEEDBACK_MAX } from '@/lib/feedback';
+import { FEEDBACK_MAX, FEEDBACK_WORDS } from '@/lib/feedback';
 import {
   CLIP_OPTIONS,
   MAX_CLIP_MS,
@@ -259,6 +259,7 @@ export function FeedbackComposer({ text, onText, onSpoke, placeholder, minHeight
         }}
       />
       <Text style={{ fontFamily: type.body, fontSize: type.size.caption, lineHeight: 16, color: color.inkMuted }}>{VOICE_WORDS.privacy}</Text>
+      <Text style={{ fontFamily: type.body, fontSize: type.size.caption, lineHeight: 16, color: color.inkMuted }}>{FEEDBACK_WORDS.aiPrivacy}</Text>
     </View>
   );
 }

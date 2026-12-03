@@ -6,7 +6,7 @@
  * joined: the Gym tab's join screen.
  *
  * R-164: a second, separate switch, "Let my gym mates see my workouts", off by default, shown only
- * once the gym's server can hold shared workouts (0040 live). On: the phone shares its bio and
+ * once the gym's server can hold shared workouts (0040 live). On: the phone shares (R-862: no bio) its
  * recent workouts at once (mateShare.ts); off: the gym deletes them at once (kept and sent again
  * with no signal). Gym mates can open them only while the name switch is on too.
  *

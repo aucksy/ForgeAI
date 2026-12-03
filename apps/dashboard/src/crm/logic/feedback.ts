@@ -30,6 +30,9 @@ export const FEEDBACK_WORDS = {
   thanksYes: 'Great! Glad it helped.',
   thanksNo: 'Got it. We reply as soon as we can.',
   aiNote: 'Answer written by AI from our help pages.',
+  /** R-862: the same truth the member app tells (deploy/panel/help.js lines 7-8). */
+  aiPrivacy:
+    'When you send, Claude, an AI from Anthropic (USA), may read your message and the page you are on, to write a quick answer. We never send it your name or phone number.',
   // F209: the owner's way to more AI credits when an answer came from the help pages for want of credits.
   getCredits: 'Open AI Assistant',
   empty: 'Write something first.',

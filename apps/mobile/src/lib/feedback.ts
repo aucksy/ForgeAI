@@ -43,6 +43,9 @@ export const FEEDBACK_WORDS = {
   thanksYes: 'Great! Glad it helped.',
   thanksNo: 'Got it. We reply as soon as we can.',
   aiNote: 'Answer written by AI from our help pages.',
+  /** R-862 (App Store rule 5.1.2(i)): under the message box of both help screens, before Send. Facts: deploy/panel/help.js lines 7-8. */
+  aiPrivacy:
+    'When you send, Claude, an AI from Anthropic (USA), may read your message and the screen you are on, to write a quick answer. We never send it your name or phone number.',
   empty: 'Write something first.',
   offline: "Couldn't send. Check your internet and try again. Your message is still here.",
 } as const;
