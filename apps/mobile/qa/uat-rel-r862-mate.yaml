@@ -1,0 +1,76 @@
+# R-862 G5 mate_no_bio (3 Dec 2026, Apple rule 1.2): the REAL gym mate page (Gym tab -> leaderboard -> a name) on a
+# QA build's made-up mate ('mateSample' stand-in, src/shop/mateQaSample.ts). Its answer carries a bio, photos, body
+# weight, workout notes and a phone number, each with a marker (QASECRET..., 83.7, 98765 08620, example.invalid), and
+# goes through the live parser; the page must show the name, "Workouts shared", the 60-day line and the three
+# workouts, and NONE of the markers, at the top, half way and at the very bottom. Any marker on screen = FAIL.
+# Run by part u862m (run-device-qa.sh) with the phone in the run's own shop gym, at the largest text (font 2.0).
+# Pictures rel-r862-m*.png. Nothing is sent: the page is read-only.
+appId: com.mettleup.app
+---
+- openLink: "mettleup://shop/mate/00000000-0000-4000-8000-00000000862a?name=Asha%20QA%20Mate"
+# in-view: the top of the page just opened (the count sits beside the initials)
+- extendedWaitUntil:
+    visible: "^Workouts shared$"
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+# in-view: the top of a page just opened (heading, initials, count, the 60-day line)
+- assertVisible: "^Asha QA Mate$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: ".*shares these workouts with members of your gym.*"
+- takeScreenshot: rel-r862-m1-mate-top
+# in-view: none of the private fields may be anywhere on the screen as it stands
+- assertNotVisible: ".*QASECRET.*"
+# in-view: body weight marker
+- assertNotVisible: ".*83[.,]7.*"
+# in-view: phone number marker
+- assertNotVisible: ".*98765.*"
+# in-view: photo address marker
+- assertNotVisible: ".*example\\.invalid.*"
+# Half way: the first workout's exercises (the notes sat on this workout and its bench press).
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: ".*Triceps Pushdown.*"
+- takeScreenshot: rel-r862-m2-mate-middle
+# in-view: same four markers half way down
+- assertNotVisible: ".*QASECRET.*"
+# in-view: body weight marker
+- assertNotVisible: ".*83[.,]7.*"
+# in-view: phone number marker
+- assertNotVisible: ".*98765.*"
+# in-view: photo address marker
+- assertNotVisible: ".*example\\.invalid.*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: ".*Leg Day QA.*"
+- takeScreenshot: rel-r862-m3-mate-second
+# in-view: same four markers on the second workout
+- assertNotVisible: ".*QASECRET.*"
+# in-view: body weight marker
+- assertNotVisible: ".*83[.,]7.*"
+# in-view: phone number marker
+- assertNotVisible: ".*98765.*"
+# The very bottom: the last workout's last exercise, then swipe on to the end of the page.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: ".*Seated Cable Row.*"
+- scroll
+- scroll
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: rel-r862-m4-mate-bottom
+# in-view: the end of the page, same four markers
+- assertNotVisible: ".*QASECRET.*"
+# in-view: body weight marker
+- assertNotVisible: ".*83[.,]7.*"
+# in-view: phone number marker
+- assertNotVisible: ".*98765.*"
+# in-view: photo address marker
+- assertNotVisible: ".*example\\.invalid.*"
+# in-view: the last workout is still on screen at the end, so the page really reached its bottom
+- assertVisible: ".*Seated Cable Row.*"

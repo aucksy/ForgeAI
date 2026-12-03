@@ -157,13 +157,14 @@ jobs:
       # R-587 (15 Nov 2026): 'watchIntro' lets mettleup://qa-intro?watch=missing|installed stand in for Wear OS on the first welcome screen (the cloud phone has no watch), so the watch screen can be photographed (qa/tour-first-run.yaml).
       # F239 (26 Nov 2026): 'gymAddedYou' lets mettleup://qa-gymadded?found=member|lapsed|trainer|two|other-gym|none answer "A gym added you" for one run without the gym server, said on the card (qa/uat-rel-f239-*.yaml). No link: no card, as in the store build.
       # R-634 (29 Nov 2026): 'readFail' lets mettleup://qa-fail?at=<place>[*n] make that one read fail on purpose, so the "Couldn't load ..." states and their Try again can be photographed (qa/uat-rel-r634-*.yaml). No link: every read works, as in the store build.
+      # R-862 (3 Dec 2026): 'mateSample' lets mettleup://shop/mate/00000000-0000-4000-8000-00000000862a open a made-up gym mate whose answer carries a bio, photos, body weight, notes and a phone number, read by the live parser, so the mate page can be photographed and checked for none of them (qa/uat-rel-r862-mate.yaml). Every other mate id still asks the server.
       - name: QA-only stand-ins in app.json
         run: |
           python3 - <<'PY'
           import json
           f = 'apps/mobile/app.json'
           j = json.load(open(f, encoding='utf-8'))
-          j['expo'].setdefault('extra', {})['qaStandIns'] = ['friendInvite', 'passMember', 'updateOffer', 'sleepSample', 'newDots', 'gymLook', 'helpReply', 'gymTalk', 'memberPlan', 'gymPush', 'phoneSignIn', 'watchIntro', 'gymAddedYou', 'readFail']
+          j['expo'].setdefault('extra', {})['qaStandIns'] = ['friendInvite', 'passMember', 'updateOffer', 'sleepSample', 'newDots', 'gymLook', 'helpReply', 'gymTalk', 'memberPlan', 'gymPush', 'phoneSignIn', 'watchIntro', 'gymAddedYou', 'readFail', 'mateSample']
           open(f, 'w', encoding='utf-8').write(json.dumps(j, indent=2, ensure_ascii=False) + chr(10))
           print('qaStandIns', j['expo']['extra']['qaStandIns'])
           PY

@@ -6,12 +6,15 @@
  * A server without 0040 (not live yet): sharing stops for this run, no name is tappable and the
  * Settings switch is not shown. No words, no error.
  */
+import Constants from 'expo-constants';
+
 import { todayISO, addDays } from '@/lib/date';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 
 import { apiMateBoard, apiMateProfile, apiMateShare, apiMateStop, type MateCall } from './gymApi';
 import { useGymShop } from './gymStore';
 import { MATE_DAYS, MATE_MAX_WORKOUTS, mateShareFrom, type MateBoard, type MateProfile } from './mateProfile';
+import { QA_MATE_ID, hasMateStandIn, qaMateProfile } from './mateQaSample';
 import { createMateSharer, type MateOutcome, type MateSendResult, type MateTrigger } from './mateShare';
 import type { GymLink } from './types';
 
@@ -130,6 +133,11 @@ export type MateRead = { kind: 'profile'; profile: MateProfile } | { kind: 'clos
 /** A gym mate's profile. `closed`: they no longer share (or the server cannot share yet). */
 export async function readMateProfile(link: GymLink, profile: string): Promise<MateRead> {
   try {
+    // R-862 QA builds only ('mateSample' stand-in): one made-up mate, read by the live parser, never the server.
+    if (profile === QA_MATE_ID && hasMateStandIn(Constants.expoConfig?.extra)) {
+      const qa = qaMateProfile();
+      if (qa) return { kind: 'profile', profile: qa };
+    }
     const r = await apiMateProfile(link.memberKey, profile);
     if (r.ok) return { kind: 'profile', profile: r.data };
     if ('notShared' in r || 'missing' in r) return { kind: 'closed' };

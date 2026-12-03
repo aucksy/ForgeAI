@@ -51,7 +51,11 @@
     "apps/mobile/qa/ios-r862-life-turn.yaml",
     "apps/mobile/qa/run-device-qa.sh",
     ".github/workflows/ios.yml",
-    "apps/dashboard/test/crm/feedback.test.ts"
+    "apps/dashboard/test/crm/feedback.test.ts",
+    "apps/mobile/src/shop/mateSync.ts",
+    "apps/mobile/src/shop/mateQaSample.ts",
+    "apps/mobile/qa/uat-rel-r862-mate.yaml",
+    ".github/workflows/qa-device.yml"
   ],
   "gates": {
     "G0_family": {
@@ -145,5 +149,6 @@
       "fault": "test",
       "why": "Tap on the Settings 'Help and feedback' row did not open the page (picture and tree: Settings list at its top); the same sub-flow opened it and found Send on ec49c70a0 in 47074730628. Proof run 47100900333."
     }
-  ]
+  ],
+  "file_boundary_why": "Widened 3 Dec 2026 (helper, mate_no_bio): a QA-only stand-in 'mateSample' (qa-device.yml writes it; store and GitHub release builds never carry it) lets mateSync.readMateProfile answer one fixed QA mate id from mateQaSample.ts through the real parser mateProfileFrom, so Device QA (uat-rel-r862-mate.yaml) can picture the real mate page with a bio, photos, body weight, notes and phone in the data."
 }

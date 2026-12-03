@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest';
 
 import { FEEDBACK_WORDS } from '@/lib/feedback';
 import { MATE_WORDS, mateProfileFrom, mateShareFrom } from '@/shop/mateProfile';
+import { QA_MATE_ANSWER, QA_MATE_ID, QA_MATE_SECRETS, hasMateStandIn, qaMateProfile } from '@/shop/mateQaSample';
 
 const TODAY = '2026-12-03';
 const src = (p: string): string => readFileSync(join(__dirname, '..', p), 'utf8');
@@ -30,6 +31,23 @@ describe('R-862 gym mates never see a bio', () => {
   it('the share caption no longer promises the bio, and says it stays private', () => {
     expect(MATE_WORDS.shareCaption).not.toMatch(/see your bio/i);
     expect(MATE_WORDS.shareCaption).toMatch(/Never your bio/);
+  });
+
+  it('the QA mate (device picture of the mate page) carries every private field, and none survives the live parser', () => {
+    const sent = JSON.stringify(QA_MATE_ANSWER);
+    for (const m of Object.values(QA_MATE_SECRETS)) expect(sent).toContain(m);
+    const shown = JSON.stringify(qaMateProfile());
+    expect(qaMateProfile()?.workouts).toHaveLength(3);
+    for (const m of Object.values(QA_MATE_SECRETS)) expect(shown).not.toContain(m);
+    expect(shown).not.toContain('example.invalid');
+  });
+
+  it('the QA mate answers only on a QA build with the stand-in, and only its own id', () => {
+    expect(hasMateStandIn({ qaStandIns: ['mateSample'] })).toBe(true);
+    expect(hasMateStandIn({ qaStandIns: ['gymTalk'] })).toBe(false);
+    expect(hasMateStandIn(undefined)).toBe(false);
+    expect(src('src/shop/mateSync.ts')).toMatch(/profile === QA_MATE_ID && hasMateStandIn\(/);
+    expect(QA_MATE_ID).toMatch(/^[0-9a-f-]{36}$/);
   });
 });
 
