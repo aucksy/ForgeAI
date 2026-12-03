@@ -46,4 +46,24 @@ describe('R-862 the help box says who writes the quick answer', () => {
     expect(src('src/app/settings/feedback.tsx')).toMatch(/FeedbackComposer/);
     expect(src('src/components/feedback/FeedbackButton.tsx')).toMatch(/FeedbackComposer/);
   });
+
+  // G5 finding A (3 Dec 2026): with the keyboard up, the round-button sheet showed only Speak, the box and
+  // Send, so a member could send without ever seeing the line. The line now sits right above Send on both
+  // help screens: in the sheet's pinned footer (stays above the keyboard with Send) and just over Send in
+  // Settings. The box itself no longer draws it, so it is never shown twice.
+  it('the line sits right above Send on both help screens, so it is on screen whenever Send is', () => {
+    const composer = src('src/components/feedback/FeedbackComposer.tsx');
+    expect(composer).toMatch(/export function AiPrivacyLine\b/);
+    const body = composer.slice(composer.indexOf('export function FeedbackComposer'), composer.indexOf('export function AiPrivacyLine'));
+    expect(body.length).toBeGreaterThan(0);
+    expect(body).not.toMatch(/FEEDBACK_WORDS\.aiPrivacy|<AiPrivacyLine/);
+
+    // The round-button sheet: the footer (pinned below the scroll, above the keyboard) holds the line, then Send.
+    const sheet = src('src/components/feedback/FeedbackButton.tsx');
+    expect(sheet).toMatch(/footer=\{\s*<View[^>]*>\s*<AiPrivacyLine \/>\s*<PrimaryButton label="Send"/);
+
+    // Settings: the line is the element straight above Send.
+    const settings = src('src/app/settings/feedback.tsx');
+    expect(settings).toMatch(/<AiPrivacyLine \/>\s*<PrimaryButton label="Send"/);
+  });
 });

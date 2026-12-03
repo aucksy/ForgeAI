@@ -21,7 +21,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, AppState, PanResponder, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { FeedbackComposer } from '@/components/feedback/FeedbackComposer';
+import { AiPrivacyLine, FeedbackComposer } from '@/components/feedback/FeedbackComposer';
 import { useWatchLog, WatchLogSwitch } from '@/components/feedback/WatchLogSwitch';
 import { sendWatchLog, WATCH_LOG_WORDS } from '@/lib/watchDiag';
 import { useKeyboardFrame } from '@/components/KeyboardRoom';
@@ -355,7 +355,12 @@ function FeedbackSheet({ screen, onClose }: { screen: string | null; onClose: ()
       visible={screen != null}
       title="Help and feedback"
       onClose={onClose}
-      footer={<PrimaryButton label="Send" icon="chat" loading={sending} disabled={!text.trim()} onPress={() => void send()} />}
+      footer={
+        <View style={{ gap: space.sm }}>
+          <AiPrivacyLine />
+          <PrimaryButton label="Send" icon="chat" loading={sending} disabled={!text.trim()} onPress={() => void send()} />
+        </View>
+      }
     >
       <View style={{ gap: space.md }}>
         <Text style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary }}>{FEEDBACK_BUTTON_WORDS.intro}</Text>

@@ -7,7 +7,7 @@ import Constants from 'expo-constants';
 import { useEffect, useRef, useState } from 'react';
 import { Text } from 'react-native';
 
-import { FeedbackComposer } from '@/components/feedback/FeedbackComposer';
+import { AiPrivacyLine, FeedbackComposer } from '@/components/feedback/FeedbackComposer';
 
 import { ToggleRow } from '@/components/settings/SettingRow';
 import { SettingsPage } from '@/components/settings/SettingsPage';
@@ -95,6 +95,8 @@ export default function FeedbackPage() {
           {note.words}
         </Text>
       ) : null}
+      {/* R-862: who writes the quick answer, right above Send so it is on screen whenever Send is. */}
+      <AiPrivacyLine />
       <PrimaryButton label="Send" icon="chat" loading={sending} disabled={!text.trim()} onPress={() => void send()} />
       <Card>
         <HelpQuestions />

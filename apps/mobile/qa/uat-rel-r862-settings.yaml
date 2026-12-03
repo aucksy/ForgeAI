@@ -1,0 +1,45 @@
+# R-862 (3 Dec 2026, Apple review rule 5.1.2(i)): Settings -> "Help and feedback" with the keyboard up. Runs after
+# uat-rel-r862-help.yaml and the sheet's life events, so it first closes the round-button sheet (the typed words go
+# with it). The page scrolls, so Send may sit under the keyboard: finding A's fix puts the AI line straight above Send,
+# so wherever Send is in view, the line is too (rel-r862-03 as the page stands with the keyboard up, rel-r862-03c at
+# Send). Nothing is sent: Send is never tapped.
+appId: com.mettleup.app
+---
+- hideKeyboard
+# Back only while the sheet is open: on the tabs, Back would send the app away (review, 3 Dec 2026).
+- runFlow:
+    when:
+      visible: '^Help and feedback$|^Type here, or tap Speak$|^QA look$'
+    commands:
+      - back
+- runFlow:
+    when:
+      visible: '^Type here, or tap Speak$|^QA look$'
+    commands:
+      - back
+# in-view: the Workout tab's own button is back once the sheet closed
+- extendedWaitUntil:
+    visible: "^Send feedback about this screen$"
+    timeout: 15000
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "Help and feedback"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Type here, or tap Speak$'
+- tapOn: "^Type here, or tap Speak$"
+- inputText: "QA look"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: rel-r862-03-settings-keyboard-up
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Send$'
+# in-view: the line is the element straight above Send, just brought into view
+- assertVisible: '.*When you send, Claude, an AI from Anthropic.*'
+- takeScreenshot: rel-r862-03c-settings-send-and-line
+- hideKeyboard
+- runFlow: sub-back-to-tabs.yaml

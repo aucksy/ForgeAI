@@ -3992,14 +3992,26 @@ part_u782() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
-# R-862 G5 (3 Dec 2026, Apple rule 5.1.2(i)): the AI line under both help boxes: the round button's sheet, then
-# with the keyboard up, then Settings -> "Help and feedback" with the keyboard up. Nothing is sent. Runs alone with
-# only=u862. Pictures rel-r862-*.png.
+# R-862 G5/G6 (3 Dec 2026, Apple rule 5.1.2(i)): the AI line on both help boxes, right above Send (finding A: with the
+# keyboard up the sheet used to show only Speak, the box and Send). The round button's sheet, then with the keyboard
+# up (the line and Send must both be on screen), then G6 life events with the sheet open: turned sideways and back,
+# Home 10 s and back (each time the sheet must still be open and, keyboard up again, show the line and Send), then
+# Settings -> "Help and feedback" with the keyboard up and at Send. Nothing is sent. Runs alone with only=u862.
+# Pictures rel-r862-*.png (sideways/upright as rel-r862-l-*.png).
 part_u862() {
-  local rc=0
+  local rc=0 f
   gate_flow u862_seed gate-demo.yaml || { status=1; return 1; }
-  uat_flow uatr862 uat-rel-r862-help.yaml || rc=1
-  mkdir -p "$OUT/uat-release"
+  mkdir -p "$OUT/uat-release" "$OUT/feel"
+  if uat_flow uatr862 uat-rel-r862-help.yaml; then
+    r78_turn r862-sheet
+    uat_flow uatr862c1 uat-rel-r862-still.yaml -e SHOT=rel-r862-c1-sheet-after-turn || rc=1
+    r78_home
+    uat_flow uatr862c2 uat-rel-r862-still.yaml -e SHOT=rel-r862-c2-sheet-after-home || rc=1
+  else
+    rc=1
+  fi
+  uat_flow uatr862s uat-rel-r862-settings.yaml || rc=1
+  for f in sheet-sideways sheet-upright; do cp "$OUT/feel/r862-$f.png" "$OUT/uat-release/rel-r862-l-$f.png" 2>/dev/null || true; done
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r862-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r862-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   log "UAT R862: $(find "$OUT/uat-release" -name 'rel-r862-*.png' | wc -l | tr -d ' ') pictures"
   [ "$rc" = 0 ] || status=1

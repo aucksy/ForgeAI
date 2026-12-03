@@ -259,7 +259,15 @@ export function FeedbackComposer({ text, onText, onSpoke, placeholder, minHeight
         }}
       />
       <Text style={{ fontFamily: type.body, fontSize: type.size.caption, lineHeight: 16, color: color.inkMuted }}>{VOICE_WORDS.privacy}</Text>
-      <Text style={{ fontFamily: type.body, fontSize: type.size.caption, lineHeight: 16, color: color.inkMuted }}>{FEEDBACK_WORDS.aiPrivacy}</Text>
     </View>
   );
+}
+
+/**
+ * R-862 (Apple rule 5.1.2(i)): who writes the quick answer. Each help screen draws it straight above its
+ * Send button, not under the box: with the keyboard up the box's lower lines scroll away, but Send (and so
+ * this line) stays on screen, so nobody can send without it in view (G5 finding A, 3 Dec 2026).
+ */
+export function AiPrivacyLine() {
+  return <Text style={{ fontFamily: type.body, fontSize: type.size.caption, lineHeight: 16, color: color.inkMuted }}>{FEEDBACK_WORDS.aiPrivacy}</Text>;
 }

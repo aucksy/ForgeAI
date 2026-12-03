@@ -43,6 +43,14 @@
     "apps/mobile/src/app/settings/gym-sees.tsx",
     "apps/mobile/src/components/feedback/FeedbackButton.tsx",
     "apps/mobile/src/app/settings/feedback.tsx",
+    "apps/mobile/qa/uat-rel-r862-help.yaml",
+    "apps/mobile/qa/uat-rel-r862-still.yaml",
+    "apps/mobile/qa/uat-rel-r862-settings.yaml",
+    "apps/mobile/qa/ios-r862-help.yaml",
+    "apps/mobile/qa/ios-r862-life.yaml",
+    "apps/mobile/qa/ios-r862-life-turn.yaml",
+    "apps/mobile/qa/run-device-qa.sh",
+    ".github/workflows/ios.yml",
     "apps/dashboard/test/crm/feedback.test.ts"
   ],
   "gates": {
@@ -81,13 +89,14 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": "PICTURES (read by me): Android owner phone: Device QA 47038609283 rel-130 (Settings help, AI line), rel-r551-01 (mates switch: 'Never your bio, photos, body weight, notes or your phone number'); Device QA 47054182856 (part u862, commit 85ead3837, success) rel-r862-01 (round-button sheet with the AI line), -02/-02b (keyboard up), -03/-03b (Settings, keyboard up). iPhone 47054186176: ios-70 (Settings help, full line), ios-72/73 (sheet, full line). Admin: CI 47046709377 r449-phone-help-full ('which page you are on'). KEYBOARD: the keyboard does NOT cover the AI line; the Android sheet REMOVES it while typing (keyboard up shows only Speak, the box and Send), so a member who types at once may tap Send without the line on screen; Settings keeps it just under the keyboard (scroll). Finding A for FeedbackComposer.tsx (main chat's files, not touched here). OPEN: mate page with no bio (no test gym makes a second sharing member; needs a live-server write or a QA stand-in), iPhone keyboard-up (tap found nothing) and iPhone mates caption (no gym on the simulator). FEEL: 1 fresh-eyes-screens (agent a361c6e7): 15 findings, 0 fixed: A line gone with keyboard up (sheet and Settings); about 75 words of privacy text before Send; iPhone sheet has 'To turn off this round button' line Android lacks in the picture; no word on whether Claude keeps the message; sheet subtitle cut to 'here.'; 10-line mates caption; B: may read, English only, faded Send unexplained, round button over a card corner, '10:00-10:00'. screen_facts by eye: 02b/03b repeat 02/03; no unlabelled numbers. words: not yet run (member-words).",
+      "evidence": "PICTURES (read by me): Android owner phone: Device QA 47038609283 rel-130 (Settings help, AI line), rel-r551-01 (mates switch: 'Never your bio, photos, body weight, notes or your phone number'); Device QA 47054182856 (part u862, commit 85ead3837, success) rel-r862-01 (round-button sheet with the AI line), -02/-02b (keyboard up), -03/-03b (Settings, keyboard up). iPhone 47054186176: ios-70 (Settings help, full line), ios-72/73 (sheet, full line). Admin: CI 47046709377 r449-phone-help-full ('which page you are on'). KEYBOARD: the keyboard does NOT cover the AI line; the Android sheet REMOVES it while typing (keyboard up shows only Speak, the box and Send), so a member who types at once may tap Send without the line on screen; Settings keeps it just under the keyboard (scroll). Finding A FIXED (helper, 3 Dec 2026): the AI line moved from under the box to right above Send on both help screens (sheet: in the pinned footer with Send; Settings: straight above Send); the box no longer draws it, so it shows once. Tests first: r862AppleReview.test.ts check 'the line sits right above Send'. Android flow uat-rel-r862-help.yaml now FAILS when the line is not on screen with the keyboard up. Code review (fresh helper a5c93847): no bugs; 3 QA gaps fixed (iPhone Home wait, Back on the tabs, stale comments); the app is locked upright, so a turn only checks the sheet survives. OPEN: mate page with no bio (no test gym makes a second sharing member; needs a live-server write or a QA stand-in), iPhone keyboard-up (tap found nothing) and iPhone mates caption (no gym on the simulator). FEEL: 1 fresh-eyes-screens (agent a361c6e7): 15 findings, 0 fixed: A line gone with keyboard up (sheet and Settings); about 75 words of privacy text before Send; iPhone sheet has 'To turn off this round button' line Android lacks in the picture; no word on whether Claude keeps the message; sheet subtitle cut to 'here.'; 10-line mates caption; B: may read, English only, faded Send unexplained, round button over a card corner, '10:00-10:00'. screen_facts by eye: 02b/03b repeat 02/03; no unlabelled numbers. words: member-words rules check by hand (no Gemini, as briefed): AI line passes (complete sentences, names Send, no promise beyond the code; 'may' is true: no AI answer without gym credits). Mates caption: B finding, 'Never your bio, photos, body weight, notes or your phone number.' has no verb (owner rule 5); suggested 'They never see your bio, photos, body weight, notes or phone number.' Left for the main chat: the test and two QA flows match 'Never your bio'.",
       "checks": {
         "pictures": "Android 47038609283 + 47054182856, iPhone 47054186176, panel 47046709377",
         "feel_review": "1 reviewer, 15 findings, 0 fixed",
         "screen_facts": "by eye",
-        "words": "",
-        "iphone_pictures": "47054186176: ios-70, ios-72, ios-73 (no keyboard), ios-74 (no gym)"
+        "words": "member-words by hand: help line passes; mates caption 1 B (sentence without a verb), handed to the main chat",
+        "iphone_pictures": "47054186176: ios-70, ios-72, ios-73 (no keyboard), ios-74 (no gym)",
+        "mate_no_bio": "Tried: no QA part makes a second gym member who shares (needs member_join + member_mate_share + a leaderboard row for a stand-in on the live server; none exists in run-device-qa.sh or qa_gyms.py). Closest real state: r862AppleReview.test.ts 'mate page never shows a bio even when the server holds one' (mateProfileFrom with bio 'Leg day lover' gives no bio) and the mates switch caption picture rel-r551-01."
       }
     },
     "G6_proven": {
