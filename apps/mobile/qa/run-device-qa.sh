@@ -207,7 +207,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p7 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u729 u731 u750 u781 u782 u788 u862 u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 utour feel"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u729 u731 u750 u781 u782 u782b u788 u862 u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 utour feel"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -3992,6 +3992,35 @@ part_u782() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# R-782 G6 (3 Dec 2026): the controls and answers part u782 does not drive. "Scan the QR code at your gym" opens the
+# scanner and its back arrow returns (h). After a join with the stand-in "not on the list": the pop-up's answer, Try
+# again, Skip; then the stand-in "found" answer and its Join button (i). Then the brand gym's link: the switch shows
+# the pop-up again and its close X closes it (j). Runs alone with only=u782b. Pictures rel-r782-h*, i*, j*.
+part_u782b() {
+  local rc=0
+  gate_flow u782b_seed gate-demo.yaml || { status=1; return 1; }
+  mkdir -p "$OUT/uat-release"
+  inv_open "mettleup://connect-gym"
+  uat_flow uatr782h uat-rel-r782-h-scan.yaml || rc=1
+  if qa_gym shop && qa_gym brand; then
+    inv_open "'mettleup://qa-plan?find=none'"
+    inv_open "https://forgeai.aakashpahuja.in/j/$TCODE"
+    if uat_flow uatr782bd uat-rel-r782-d-join.yaml; then
+      uat_flow uatr782i uat-rel-r782-i-results.yaml -e TCODE="$TCODE" || rc=1
+    else
+      rc=1
+    fi
+    inv_open "'mettleup://qa-plan?find=off'"
+    inv_open "https://forgeai.aakashpahuja.in/j/$BCODE"
+    uat_flow uatr782j uat-rel-r782-j-close-x.yaml -e BCODE="$BCODE" || rc=1
+  else
+    rc=1
+  fi
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r782-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r782-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  log "UAT R782b: $(find "$OUT/uat-release" -name 'rel-r782-[hij]*.png' | wc -l | tr -d ' ') pictures"
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # R-862 G5/G6 (3 Dec 2026, Apple rule 5.1.2(i)): the AI line on both help boxes, right above Send (finding A: with the
 # keyboard up the sheet used to show only Speak, the box and Send). The round button's sheet, then with the keyboard
 # up (the line and Send must both be on screen), then G6 life events with the sheet open: turned sideways and back,
@@ -4604,6 +4633,7 @@ qa_runs u731 && ! qa_runs uat && { log "gate part U731 begins"; part_u731; }
 qa_runs u750 && ! qa_runs uat && { log "gate part U750 begins"; part_u750; }
 qa_runs u781 && ! qa_runs uat && { log "gate part U781 begins"; part_u781; }
 qa_runs u782 && ! qa_runs uat && { log "gate part U782 begins"; part_u782; }
+qa_runs u782b && ! qa_runs uat && { log "gate part U782B begins"; part_u782b; }
 qa_runs u788 && ! qa_runs uat && { log "gate part U788 begins"; part_u788; }
 qa_runs u862 && ! qa_runs uat && { log "gate part U862 begins"; part_u862; }
 qa_runs u775 && ! qa_runs uat && { log "gate part U775 begins"; part_u775; }

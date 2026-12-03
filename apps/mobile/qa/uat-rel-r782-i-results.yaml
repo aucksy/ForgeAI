@@ -1,0 +1,147 @@
+# R-782 G6 untested_neighbours (3 Dec 2026): every answer line the verify pop-up can lead to in a QA build, and each
+# of their buttons. run-device-qa.sh set the QA stand-in answer "not on the list" (mettleup://qa-plan?find=none,
+# said on screen as made up) and joined the run's shop gym; the pop-up is up.
+#  1. "Verify with WhatsApp" -> "Not on your gym's list yet" with Try again and Skip.
+#  2. "Try again" -> the number form comes back; verify again -> the same answer; "Skip" leaves Find my gym.
+#  3. The stand-in answer "found" (findGym=QA Found Gym, findCode=TCODE): Find my gym opened from the pop-up's own
+#     link shows "You are a member of QA Found Gym" and "Join QA Found Gym"; that button opens the Join screen,
+#     which says the phone is already in the gym and offers no "Check in now" (R-782 review: from=find).
+# "This took too long" has no QA stand-in (it needs a real WhatsApp proof to expire): the owner's 2-minute check.
+appId: com.mettleup.app
+---
+# in-view: a pop-up sheet
+- extendedWaitUntil:
+    visible: '^Verify your gym membership$'
+    timeout: 15000
+- tapOn: '^Verify with WhatsApp$'
+# in-view: the number box is the first thing on Find my gym as it opens
+- extendedWaitUntil:
+    visible:
+      id: find-gym-phone
+    timeout: 30000
+- tapOn:
+    id: find-gym-phone
+- eraseText: 20
+- inputText: "9876500002"
+- tapOn:
+    id: find-gym-name
+- eraseText: 40
+- inputText: "Qa"
+- hideKeyboard
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Verify with WhatsApp$'
+- tapOn: '^Verify with WhatsApp$'
+# in-view: the answer card replaces the form at the top
+- extendedWaitUntil:
+    visible: "^Not on your gym's list yet$"
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Test build: no WhatsApp message\. This answer is made up\.'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Your gym does not have this number yet\. Ask the front desk to add it, then tap Try again\.'
+- assertNotVisible: '^We did not find your gym$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Skip$'
+- takeScreenshot: rel-r782-i1-not-on-list
+# 2. Try again: the form is back with the number still typed.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Try again$'
+- tapOn: '^Try again$'
+# in-view: the form replaces the answer card at the top
+- extendedWaitUntil:
+    visible:
+      id: find-gym-phone
+    timeout: 10000
+- assertNotVisible: "^Not on your gym's list yet$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Verify with WhatsApp$'
+- takeScreenshot: rel-r782-i2-try-again-form
+- hideKeyboard
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Verify with WhatsApp$'
+- tapOn: '^Verify with WhatsApp$'
+# in-view: the answer card replaces the form at the top
+- extendedWaitUntil:
+    visible: "^Not on your gym's list yet$"
+    timeout: 20000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Skip$'
+- tapOn: '^Skip$'
+# Skip leaves Find my gym: back on the Workout tab, no pop-up over it.
+# in-view: the top of the Workout tab a back step just showed
+- extendedWaitUntil:
+    visible: 'Up next: .*|Done: .*|Workout in progress|Start empty workout'
+    timeout: 20000
+- assertNotVisible: "^Not on your gym's list yet$"
+- assertNotVisible: '^Verify your gym membership$'
+- takeScreenshot: rel-r782-i3-after-skip
+# 3. The "found" answer, from the pop-up's own Find my gym link (verifyPath).
+- openLink: "mettleup://qa-plan?find=found&findGym=QA%20Found%20Gym&findCode=${TCODE}"
+- waitForAnimationToEnd:
+    timeout: 3000
+- openLink: "mettleup://find-gym?from=verify&gym=QA%20Found%20Gym"
+# in-view: the number box is the first thing on Find my gym as it opens
+- extendedWaitUntil:
+    visible:
+      id: find-gym-phone
+    timeout: 30000
+- tapOn:
+    id: find-gym-phone
+- eraseText: 20
+- inputText: "9876500002"
+- tapOn:
+    id: find-gym-name
+- eraseText: 40
+- inputText: "Qa"
+- hideKeyboard
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Verify with WhatsApp$'
+- tapOn: '^Verify with WhatsApp$'
+# in-view: the answer card replaces the form at the top
+- extendedWaitUntil:
+    visible: '^You are a member of QA Found Gym$'
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'QA Found Gym gives you every MettleUp feature free while your gym plan is active\. Join through your gym to get them\.'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Join QA Found Gym$'
+- assertNotVisible: "^Not on your gym's list yet$"
+- takeScreenshot: rel-r782-i4-found
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Join QA Found Gym$'
+- tapOn: '^Join QA Found Gym$'
+# in-view: the Join screen's card is at the top of a page just opened
+- extendedWaitUntil:
+    visible: "You're already in .*"
+    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Open your gym$'
+- assertNotVisible: '^Check in now$'
+- takeScreenshot: rel-r782-i5-found-join-already-in
+- tapOn: 'Go back'

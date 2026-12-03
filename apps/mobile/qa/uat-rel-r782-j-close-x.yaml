@@ -1,0 +1,64 @@
+# R-782 G6 regression_30d (3 Dec 2026): the verify pop-up's close X (top right of the sheet, read out as "Later"),
+# the one pop-up control not yet driven. run-device-qa.sh opened the run's brand gym's link while the phone is in the
+# run's shop gym, with no QA stand-in answer: "Switch to this gym" is a join too, so the pop-up comes again; the X
+# closes it, the app is on the Workout tab in the new gym, and nothing else opened (no Find my gym).
+appId: com.mettleup.app
+---
+# in-view: the Join screen's card is at the top of a page just opened
+- extendedWaitUntil:
+    visible: "Gym code ${BCODE}"
+    timeout: 30000
+- runFlow: sub-share-all.yaml
+- runFlow: sub-agree.yaml
+- scrollUntilVisible:
+    element: '^Switch to this gym$'
+    centerElement: true
+    timeout: 15000
+- tapOn: '^Switch to this gym$'
+- extendedWaitUntil:
+    visible:
+      id: "brand-opening"
+    timeout: 5000
+    optional: true
+- extendedWaitUntil:
+    notVisible:
+      id: "brand-opening"
+    timeout: 15000
+- extendedWaitUntil:
+    visible: "Put .* on your home screen"
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      visible: "Put .* on your home screen"
+    commands:
+      - tapOn:
+          text: "^Not now$"
+          index: 0
+      - extendedWaitUntil:
+          notVisible: "Put .* on your home screen"
+          timeout: 10000
+# in-view: a pop-up sheet
+- extendedWaitUntil:
+    visible: '^Verify your gym membership$'
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: rel-r782-j1-popup-after-switch
+# THE TEST: the X sits in the sheet's title row, right of the title (the "Later" button is below the text, and the
+# dark backdrop, also read out as "Later", starts at the left edge), so this tap can only be the X.
+- tapOn:
+    text: '^Later$'
+    rightOf:
+      text: '^Verify your gym membership$'
+- extendedWaitUntil:
+    notVisible: '^Verify your gym membership$'
+    timeout: 10000
+# in-view: the top of the Workout tab the closed sheet uncovered
+- extendedWaitUntil:
+    visible: 'Up next: .*|Done: .*|Workout in progress|Start empty workout'
+    timeout: 20000
+- assertNotVisible:
+    id: find-gym-phone
+- assertNotVisible: '^Find my gym$'
+- takeScreenshot: rel-r782-j2-closed-with-x
