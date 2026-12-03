@@ -58,8 +58,8 @@
       "evidence": "slice A, written before the build: apps/mobile/test/cloud/ageRule.test.ts, supabase/tests/0101_member_under18.sql. Slices B and C add theirs before their build. Slice B (3d re-ask + 0110): apps/mobile/test/shop/termsReask.test.ts and supabase/tests/0110_member_terms_tick.sql, pushed before the build (e6747182, f315b2d8); proofs: proof-r630-3d-before run 46234964999 fails only on the missing termsReask module, proof-r630-0110-before run 46234185087 fails only on 0110_member_terms_tick.sql and the new security.sql line."
     },
     "G4_build": {
-      "done": false,
-      "evidence": "slice A part 1 pushed (6b4b0389; CI: 0101 test PASS 17 checks; old version pins fixed in part 2). Part 2: delete calls (copyApi, gymApi), the kept delete job (cloud/under18Job.ts + test, under18Run.ts), the sheet in Settings -> Profile (under18Ask.ts, ProfileCard), the check at every open (root layout), the delete line in place of the backup card (Under18Status). Still to build: 'Sign in once' button that runs the delete then signs out, BAD_KEY handling of the gym part, About rows. Slice B pushed 29 Nov 2026: b036c8b0 (sheet app/terms-changed, termsReask, termsTickRun, sharing pause, ticks to 0110), 0f94582d (sheet words after a fresh reader), 978194c2 (scroll list), 93afb9b5 (help article, unreleased), 818a8f28 (backup list), 5e7112c9 (notice + data-flow row for the tick). CI: 0110 test PASS on main 12eb6c12 (run 46234181323); mobile unit tests 452/452 files green in 3 time zones on check tag run 46237836941 (main + other cards' typecheck/ratchet reds set aside; their reds are R-658, R-653, R-600)."
+      "done": true,
+      "evidence": "slice A part 1 pushed (6b4b0389; CI: 0101 test PASS 17 checks; old version pins fixed in part 2). Part 2: delete calls (copyApi, gymApi), the kept delete job (cloud/under18Job.ts + test, under18Run.ts), the sheet in Settings -> Profile (under18Ask.ts, ProfileCard), the check at every open (root layout), the delete line in place of the backup card (Under18Status). Still to build: 'Sign in once' button that runs the delete then signs out, BAD_KEY handling of the gym part, About rows. Slice B pushed 29 Nov 2026: b036c8b0 (sheet app/terms-changed, termsReask, termsTickRun, sharing pause, ticks to 0110), 0f94582d (sheet words after a fresh reader), 978194c2 (scroll list), 93afb9b5 (help article, unreleased), 818a8f28 (backup list), 5e7112c9 (notice + data-flow row for the tick). CI: 0110 test PASS on main 12eb6c12 (run 46234181323); mobile unit tests 452/452 files green in 3 time zones on check tag run 46237836941 (main + other cards' typecheck/ratchet reds set aside; their reds are R-658, R-653, R-600). | 3 Dec 2026 (release chat 7f322364): slice A and slice B code all on main (6b4b0389, 4961f4e0, 0987024f [About rows, sign in once to delete], b975cddf + dc97c37c [BAD_KEY, erase before the delete], d32d7359 [join box], b036c8b0..818a8f28 [slice B], 309cd486 + c28418e4 + af816b65 + 36c55e4d [review fixes]); newest R-630 code commit 36c55e4d. Green on a run that holds every one of them: CI 46930685856 on 7e3070a9 (2 Dec 2026), all 3 jobs green: database job 0101 RESULT PASS 17, 0110 PASS 18, 0111 PASS 20, 0112 PASS 9; check job typecheck mobile + dashboard green, mobile unit tests green in 3 time zones incl. test/cloud/ageRule (10), test/cloud/under18Job (17), test/shop/joinSharing (16), test/shop/termsReask (16); razorpay job green. NOT BUILT: slice C (desk 'No offers' mark, Add member under-18 rule, gym terms version '2026-11-14' (auth/terms.ts still '2026-11-10'), HQ terms column, data-agreement clause). This gate closes for slices A and B only; slice C goes to a new card (main chat moves it), it is not in v0.81.0."
     },
     "G5_review": {
       "done": true,
@@ -74,5 +74,9 @@
       "evidence": "NOT LIVE. Nothing applied live, no release. Go-live order: 0101, then 0110, then 0112, then the privacy page, then the app release (only on his 'release'), then 0111. Tracker stays 'not Live' until people have that version."
     }
   },
-  "escapes": []
+  "escapes": [],
+  "also_sessions": [
+    "7f322364-2657-4ca7-84db-a8cb31e9b165"
+  ],
+  "taken_over": "Owner, 3 Dec 2026: \"Yes, take them over\" (release manager chat 7f322364 finishes this card for v0.81.0; its code is already on main)."
 }
