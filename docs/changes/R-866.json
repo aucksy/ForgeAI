@@ -91,7 +91,7 @@
         "feel_review": "1 reviewer (fresh-eyes-screens aef64000), 12 findings, sorted 3 Dec 2026: 1 fixed, 6 moved to R-696, 4 to backlog card R-876, 1 kept. Fixed (A, this card): #6 the after pictures still said 'It is free:' (taken before the G2 A1 fix); proven by invite.test.ts and CI 47075346257 r866-iphone-se-2-message-card ('The app is free: track your workouts, check in with your phone and send feedback to the gym.', read 3 Dec 2026). Moved to R-696 (B, words; the lines R-696 owns by the split in docs/designs/R-866.md, its owner questions open; written on R-696's findings): #1 'We check that this number is yours' under 'Verify with WhatsApp', #2 'Number checked', #3 and #4 'Checking your number...' (phone and owner side), #5 Hindi 'jaanch' next to the Hindi verify button, #10 'We check it with a code on WhatsApp' on sign-up. This card's 'Verify' button makes the mix visible in 0.81.0 until R-696 ships. Backlog R-876 (pre-existing on the verify screens, not caused by this card): #8 (reviewer A) 'Verify with WhatsApp' and 'Open WhatsApp' both on screen, faint 'Waiting...' dot; #9 'Your number is verified' twice and a repeated why-line; #11 pop-up title 'Verify your gym membership' when the number is verified; #12 no fallback if the check is slow, empty space below. Kept (B): #7 poster 'Free: track every workout' next to the message's 'The app is free: ...': both true; the poster is the 2 Dec no-Shop poster.",
         "design_match": "n/a: no board",
         "words": "checked; G2 A1 fixed",
-        "iphone_pictures": "Panel at iPhone SE size (375 x 667, iPhone Safari user agent, drawn by Chromium), read: CI 47075346257 (success on 0f71dcf46): r866-iphone-se-1-top, -2-message-card, -3-message-copied, -4-poster, -5-join-card and r866-new-3-link-iphone-se (6 pictures): every control fits, message card whole, iPhone link page shows 'The iPhone app is coming soon' and the gym code QA0002. iPhone app on a small simulator: source is the whole iPhone run 47100274954 (ios.yml on aecb6ea69, step 'Invite link and verify screens on a small iPhone (Maestro, R-866)': ios-r866-new-person.yaml ios-80..84, ios-r866-verify.yaml ios-85..88); its pictures are read when that run ends. The Plan page 'Verify my number' card is never shown on iPhone (plan/memberPlan.ts), so it has no iPhone picture.",
+        "iphone_pictures": "Panel at iPhone SE size (375 x 667, iPhone Safari user agent, drawn by Chromium), read: CI 47075346257 (success on 0f71dcf46): r866-iphone-se-1-top, -2-message-card, -3-message-copied, -4-poster, -5-join-card and r866-new-3-link-iphone-se (6 pictures): every control fits, message card whole, iPhone link page shows 'The iPhone app is coming soon' and the gym code QA0002. iPhone app on a small simulator: source is the whole iPhone run 47100274954 (ios.yml on aecb6ea69, step 'Invite link and verify screens on a small iPhone (Maestro, R-866)': ios-r866-new-person.yaml ios-80..84, ios-r866-verify.yaml ios-85..88); its pictures are read when that run ends. The Plan page 'Verify my number' card is never shown on iPhone (plan/memberPlan.ts), so it has no iPhone picture. | 3 Dec 2026, whole iPhone run 47122703945 (ios.yml on 63a34cfb7, run success): its step 'Invite link and verify screens on a small iPhone (Maestro, R-866)' made an iPhone SE (3rd generation) iOS 26.5 simulator and the invite test gym 3410F6, then BOTH flows failed before any screen: maestro-r866-new-person.log and maestro-r866-verify.log (read by me) say 'iOS driver not ready in time' (IOSDriverTimeoutException). The step is continue-on-error, so the run is green anyway. No ios-8* picture is in artifact iphone-screens 15750281054. So the brand-new-iPhone-user invite check (clean install opened by the invite link, the welcome, 'Join QA Invite Gym', the join) has NO iPhone app picture from this run, and nothing in this run shows what a new iPhone user sees after tapping the invite (no App Store listing exists yet, so a real store install cannot be shown by any simulator run either). STILL OPEN: test fault (run_faults); rerun the R-866 step with a longer Maestro driver start time on the second simulator. The panel at iPhone SE size (CI 47075346257, above) is the only iPhone-size proof so far.",
         "approved_by": "Card check proven: CI 47073693855 on 49156ad0f (approved_by filled) passed 'No Gaps card check'; scripts/ci/card_check.py on 0f71dcf46 locally: 0 problems."
       }
     },
@@ -127,6 +127,14 @@
       "B": 7,
       "C": 4,
       "note": "feel review sorted: 1 A fixed (app is free, CI 47075346257), 6 B moved to R-696, 4 C to R-876 (1 reviewer-A pre-existing), 1 B kept; open: iPhone run 47100274954"
+    },
+    {
+      "time": "2026-12-03",
+      "gate": "G5",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "iPhone run 47122703945: the R-866 small-iPhone step failed on Maestro's driver start (test fault), 0 ios-8 pictures; iphone_pictures stays open"
     }
   ],
   "commits": [
@@ -136,5 +144,13 @@
     "0f71dcf46"
   ],
   "waiting_for": "Whole iPhone run 47100274954 (on aecb6ea69): read the R-866 small-iPhone step (ios-80..88 pictures) for G5 iphone_pictures and G6 new_person app leg; then G5, G6 and G7.",
-  "owner_decision": "Owner, 3 Dec 2026, asked about the invite message no longer naming the gym shop (A keep it out to match the 2 Dec no-Shop poster / B put the shop line back): \"Keep the shop out\"."
+  "owner_decision": "Owner, 3 Dec 2026, asked about the invite message no longer naming the gym shop (A keep it out to match the 2 Dec no-Shop poster / B put the shop line back): \"Keep the shop out\".",
+  "run_faults": [
+    {
+      "run": "47122703945",
+      "flow": "ios-r866-new-person.yaml, ios-r866-verify.yaml",
+      "fault": "test",
+      "why": "Maestro could not start its iPhone driver on the second (SE) simulator: 'iOS driver not ready in time, consider increasing timeout by configuring MAESTRO_DRIVER_STARTUP_TIMEOUT'. The SE took about 3 minutes in data migration on boot. No app screen was reached; continue-on-error hid it from the run's result. Fix: set MAESTRO_DRIVER_STARTUP_TIMEOUT (e.g. 300000) for this step, or wait for the SE's boot to settle, and rerun."
+    }
+  ]
 }
