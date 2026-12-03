@@ -42,8 +42,8 @@
       "evidence": ""
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Build 03599cb33 (whatsNew.ts 0.81.0: 4 owner lines, stability flag). CI 47046214966 on it failed only in r702-save-after-limit.test.ts (R-702's own test, fixed by its helper in 1558f9f9d); CI 47046709377 on 1558f9f9d (contains 03599cb33) GREEN, including r722ReleaseNotes.test.ts (5+1 rule, 120-letter lines). iPhone: same shared file, no platform branch."
     },
     "G5_review": {
       "done": false,
