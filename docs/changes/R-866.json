@@ -91,17 +91,18 @@
         "feel_review": "1 reviewer, 12 findings, 0 fixed (7 A belong to R-696 or are pre-existing)",
         "design_match": "n/a: no board",
         "words": "checked; G2 A1 fixed",
-        "iphone_pictures": "OWED: iPhone pictures of the invite and verify screens (small iPhone, normal text) on the R-866 commits; the main chat reopened this on 3 Dec 2026 because the commit check refused the earlier no-picture note."
+        "iphone_pictures": "RUN STARTED, result to read: panel Invite members at iPhone SE size (375 x 667, iPhone Safari user agent, drawn by Chromium) in CI 47075346257 (on 0f71dcf46, panel e2e r866-uat.spec.mjs): r866-iphone-se-1-top, -2-message-card, -3-message-copied, -4-poster, -5-join-card, r866-new-3-link-iphone-se. iPhone app: ios.yml step 'Invite link and verify screens on a small iPhone (Maestro, R-866)' on its own small simulator (SE, 16e or mini, normal text): ios-r866-new-person.yaml (ios-80..84) and ios-r866-verify.yaml (ios-85..88). The iPhone run is started by the next helper once R-862's iPhone run 47074737517 has left the queue (a new dispatch would cancel it). The Plan page 'Verify my number' card is never shown on iPhone (plan/memberPlan.ts: everything open on iPhone), so it has no iPhone picture.",
+        "approved_by": "Card check proven: CI 47073693855 on 49156ad0f (approved_by filled) passed 'No Gaps card check'; scripts/ci/card_check.py on 0f71dcf46 locally: 0 problems."
       }
     },
     "G6_proven": {
       "done": false,
       "evidence": "Driven runs on code holding 2c86a9ebb: panel e2e in CI 47046709377 (green): r658-uat (phone and computer verify, Hindi, life events), r448-uat (forgot PIN verify), f187 (sign-up verify), onelink-uat (Invite members screen, message card), journey-uat; phone Device QA 46903811633 (success): uatr658 (verify with WhatsApp, checking, slow, start again) and u782 (verify pop-up, not-on-list result, life events). Invite promise driven: Device QA 47038609283 rel-gt-02c (a member sends Feedback to 'Gym admin' of a fresh test gym, success) and poster-checkin-1..5 in CI 47046709377 (phone check-in by the poster). The A1 word fix: invite.test.ts R-866 case (it.fails in 4f16efb2b, plain it() in e019b3686). new_person [links]: the invite link itself is unchanged (onelink-4b in CI 47046709377). Device QA 47052513103 (u721,u203,u782 on e03e18008) failed in the APK build (Gradle plugin download, test fault), not used.",
       "checks": {
-        "life_events": "Partly driven: r658-uat life events in CI 47046709377 and u782 life events in Device QA 46903811633; the invite message card itself still owes turn and Home-and-back.",
-        "regression_30d": "OWED: drive every control on the Invite members screen once.",
-        "untested_neighbours": "OWED: one real run of each switched-on feature on the Invite members screen with no test.",
-        "new_person": "OWED: follow the invite link as a new person on a clean phone to the end; name what the cloud cannot do (real store install) as a 2-minute owner check."
+        "life_events": "Partly driven: r658-uat life events in CI 47046709377 and u782 in Device QA 46903811633. The invite message card: R866-2 in CI 47075346257 (on 0f71dcf46, panel e2e r866-uat.spec.mjs) turns the phone (667 x 375 and back) and goes Home and back (page hidden, another tab in front, shown again), same message, Copy message still works; pictures r866-life-1..3. Result to read.",
+        "regression_30d": "R866-1 in CI 47075346257 (on 0f71dcf46, panel e2e r866-uat.spec.mjs) taps every control on Invite members once: Send on WhatsApp (exact message), Copy link, Copy message (exact text), Print poster, Download picture (invite-poster-QA0002.png), Send join link on WhatsApp, Copy join link, Download join poster (join-online-poster-QA0002.png), Back to Settings; Make your web page is ONELINK-3 (onelink-uat). Result to read.",
+        "untested_neighbours": "Switched-on features on Invite members with no test before: Copy message, Print poster, Download picture, Copy join link, Download join poster, Back to Settings. Each gets one real run in R866-1, CI 47075346257 (on 0f71dcf46, panel e2e r866-uat.spec.mjs). Result to read.",
+        "new_person": "Web leg: R866-3 in CI 47075346257 (on 0f71dcf46, panel e2e r866-uat.spec.mjs): the invite link app.mettleup.fit/j/QA0002 on an Android phone (button opens the app on Join; no app: 'First, get the MettleUp app', Google Play with referrer gym=QA0002) and on a small iPhone (coming soon card, gym code). App leg on a clean iPhone: ios-r866-new-person.yaml (fresh install opened by the link, welcome, Join QA Invite Gym, joined, link again says already in). The cloud cannot do a real store install. OWNER CHECK, 2 minutes, an Android phone WITHOUT MettleUp: 1) Panel, Settings, Invite members, Send on WhatsApp to your own number. 2) On that phone tap the link in WhatsApp. 3) Tap 'Get it on Google Play', Install, Open. 4) After the short welcome the app should show 'Join <your gym>'. 5) Tap Join this gym: you are in your gym. Tell Claude anything that looked different."
       }
     },
     "G7_delivered": {
@@ -123,8 +124,9 @@
   "commits": [
     "2c86a9ebb",
     "4f16efb2b",
-    "e019b3686"
+    "e019b3686",
+    "0f71dcf46"
   ],
-  "waiting_for": "G4: CI on the card commit after e019b3686 must be green (4f16efb2b CI 47053018749 and e019b3686 CI 47053080479 stopped only at 'No Gaps card check': approved_by was empty, now filled). Then G7.",
+  "waiting_for": "Results of CI 47075346257 (on 0f71dcf46, panel e2e r866-uat.spec.mjs) (R866-1..3) and the iPhone run of the R-866 step (dispatch ios.yml on main once 47074737517 is out of the queue); then G4 (green CI on main) and G7.",
   "owner_decision": "Owner, 3 Dec 2026, asked about the invite message no longer naming the gym shop (A keep it out to match the 2 Dec no-Shop poster / B put the shop line back): \"Keep the shop out\"."
 }
