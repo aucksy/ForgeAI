@@ -125,7 +125,7 @@ describe('R-788 what must not change', () => {
 
   // R-788 G5 code review (3 Dec 2026): a one-letter typo of a SHORT area word added a whole area: "warm" (arm),
   // "hack" / "rack" / "jack" (back), "farm" (arm). A short word is a different word, not a typo of an area.
-  it.fails('a short word one letter from an area word adds no area ("warm", "hack", "farm", "rack", "jack")', () => {
+  it('a short word one letter from an area word adds no area ("warm", "hack", "farm", "rack", "jack")', () => {
     for (const q of ['warm', 'hack', 'farm', 'rack', 'jack']) expect(keys(q), q).toEqual(searchNoAreas(q).map((r) => r.key));
   });
 

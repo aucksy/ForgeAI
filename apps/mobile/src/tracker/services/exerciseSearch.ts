@@ -267,6 +267,9 @@ function areaWordsOf(m: Muscle): readonly string[] {
   return extraWords(`a:${m}`, (BODY_AREA[m] ?? []).join(' '));
 }
 
+/** R-788 G5: the shortest typed word that may be a typo of a body-area word. */
+const AREA_TYPO_MIN = 5;
+
 /**
  * One typed word against the body-area words: the whole word, or its first 3+ letters ("bac" →
  * back; "pe" and "le" add nothing). Typos only in the second pass ("sholders" → shoulder).
@@ -277,7 +280,9 @@ function areaHit(qy: Query | null, q: string, areas: readonly string[]): Hit | n
     if (w === q) return 0;
     if (q.length >= 3 && w.startsWith(q)) best = 1;
   }
-  if (best != null || !qy) return best;
+  // R-788 G5: typos only for typed words of 5+ letters ("sholders"). A short word one letter from an area word is
+  // a different word ("warm", "hack", "farm"), not a typo of "arm" or "back".
+  if (best != null || !qy || q.length < AREA_TYPO_MIN) return best;
   for (const w of areas) if (typoHitMemo(qy, q, w, false)) return 2;
   return null;
 }
@@ -719,7 +724,8 @@ export function filterExercises<T extends SearchableExercise>(
   // Second pass, typos: only when the plain levels found next to nothing (area-only finds don't count).
   let plain = 0;
   for (const r of ranked) if (!r.s.area) plain += 1;
-  if (plain < TYPO_PASS_BELOW) {
+  // R-788 G5: a search of only area words ("peeth", "core") is already answered by its area; no typo pass.
+  if (plain < TYPO_PASS_BELOW && !qy.areaOnly) {
     for (const ex of missed) {
       const s = typoBand(ex, qy);
       if (s) ranked.push({ ex, s, inArea: false });
