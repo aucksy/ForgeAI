@@ -18,7 +18,7 @@
   },
   "findings": [],
   "approved_by": "",
-  "status": "waiting",
+  "status": "skipped",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
   "project_path": "D:/Apps/_wt_rv",
@@ -61,5 +61,6 @@
   "escapes": [],
   "gate_log": [],
   "owner_decision": "Owner, 3 Dec 2026: \"Add a fix in the backlog. I removed a set on an exercise on the phone app, but the watch app still kept suggesting the next set that I removed.\" Next release.",
-  "waiting_for": "Next release. First: check which app version his phone and watch run (escape check: was it a build before R-636/R-723?). G0: list every phone edit that can change the next set and test each one in the item_kinds contract test (phone sends, watch reads). G6 'paired': a 2-minute check on his watch before release."
+  "waiting_for": "",
+  "skipped_by": "Owner, 3 Dec 2026: \"No scratch...not an issue\""
 }
