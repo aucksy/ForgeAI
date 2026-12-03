@@ -226,7 +226,7 @@ IOS_TRIAL = {
     "ios-gate-qr": ["ios-gate-qr.yaml"],
     "ios-share-r858": ["ios-share-r858-a.yaml", "ios-share-r858-b.yaml"],
     "ios-r783-cards": ["ios-r783-cards.yaml"],
-    "ios-r862-help": ["ios-r862-help.yaml"],
+    "ios-r862-help": ["ios-r862-help.yaml", "ios-r862-life.yaml", "ios-r862-life-turn.yaml"],
 }
 # A trial name that leans on another one (the R-783 cards read the member the gate QR flow made).
 IOS_NEEDS = {"ios-r783-cards": "ios-gate-qr"}

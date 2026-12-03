@@ -93,7 +93,8 @@ class AppKey(unittest.TestCase):
     def test_which_files_build_the_app(self):
         for p in ("apps/mobile/src/tracker/components/SetRow.tsx", "apps/mobile/app.json", "package-lock.json",
                   "package.json", "packages/theme/src/index.ts", "apps/mobile/plugins/x.js",
-                  ".github/actions/exercise-pictures/action.yml"):
+                  ".github/actions/exercise-pictures/action.yml", "scripts/patch-native.js",
+                  "docs/exercise-library/repdb-match.json"):
             self.assertTrue(K.app_input(p), p)
         for p in ("apps/mobile/qa/ios-gate-qr.yaml", "apps/mobile/test/a.test.ts", "docs/x.md",
                   "scripts/ci/x.py", "apps/dashboard/src/a.ts", ".github/workflows/ios.yml"):
@@ -121,6 +122,7 @@ class IphoneList(unittest.TestCase):
         self.assertEqual(F.ios_trial_name("ios-share-r858-a.yaml"), "ios-share-r858")
         self.assertEqual(F.ios_trial_name("ios-rest-alert-denied.yaml"), "ios-rest-alert")
         self.assertEqual(F.ios_trial_name("ios-gate-qr.yaml"), "ios-gate-qr")
+        self.assertEqual(F.ios_trial_name("ios-r862-life-turn.yaml"), "ios-r862-help")
         self.assertIsNone(F.ios_trial_name("ios-sub-r858-set.yaml"))
         self.assertIsNone(F.ios_trial_name("uat-rel-r858-a-dips.yaml"))
 

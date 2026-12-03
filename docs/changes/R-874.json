@@ -53,8 +53,8 @@
       "evidence": ""
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Code review at high, 3 Dec 2026, by a fresh helper that did not write it (by hand at high depth), on 94e78fc7e: 4 findings, a trial passes only when every named flow ran and passed (checked). Fixed: (1) cache key missed scripts/patch-native.js (root postinstall) and docs/exercise-library/repdb-match.json: added to ios_app_key.app_input with tests; (4) ios-r862-life and ios-r862-life-turn added under the ios-r862-help trial name. Kept: (3) First screens / One full workout now report their real Maestro result (continue-on-error, job result unchanged). (2) the R-866 small-iPhone step rode in 94e78fc7e from the R-866 helper's uncommitted edit; its flows came in 0f71dcf46; told the main chat; it is off in trials."
     },
     "G6_proven": {
       "done": false,
@@ -69,7 +69,11 @@
   "gate_log": [],
   "owner_decision": "Owner, 3 Dec 2026: \"It should go Next...you can start now if slots are available\". Release scope rule: anything started now ships in the NEXT release, so phase 1 touches only test scripts and CI; app code (hidden names) waits until v0.81.0 is tagged.",
   "facts": "3 Dec 2026: 2,745 tapOn steps, ~269 by id (~10%), 14 by point. R-781 iPhone flow fixed 3 times (a0e5f14bd, e396233b3, 13297e25d), all test faults. Proof helpers spent 2.9% of the Ultra week reading code and logs, mostly on broken tests.",
-  "waiting_for": "",
+  "waiting_for": "Read: CI run 47075120263 (G4, on 94e78fc7e: tap lint step + 33 tests) and iPhone trial run 47075173103 (G6, only=ios-gate-qr,ios-share-r858 on 94e78fc7e; first trial builds the app because no kept app exists yet). On a failed flow, read only its log tail and trees/<flow>-failed.json, then add a run_faults line.",
   "owner_priority": 1,
-  "run_faults": []
+  "run_faults": [],
+  "commits": [
+    "a825001ed",
+    "94e78fc7e"
+  ]
 }

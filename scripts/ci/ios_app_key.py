@@ -5,7 +5,7 @@ ios.yml keeps the built simulator app in the Actions cache so a trial run (`only
 file skips the ~40-minute build. The key must move whenever anything that builds the app moves, or a trial
 would test a stale app. It is a hash of:
   - every tracked file that builds the app (app_input below: apps/mobile except qa/ and test/, packages/,
-    the root package files, the exercise-pictures action);
+    the root package files and their postinstall script, the exercise-pictures action and its picture list);
   - the build steps of ios.yml itself (from "Set up Node" up to "Boot an iPhone simulator");
   - the runner image and Xcode version (given on the command line).
 
@@ -26,7 +26,10 @@ def app_input(path: str) -> bool:
     p = path.replace("\\", "/")
     if p.startswith("apps/mobile/"):
         return not p.startswith(("apps/mobile/qa/", "apps/mobile/test/"))
-    return p in ("package.json", "package-lock.json") or p.startswith(
+    # The root postinstall (scripts/patch-native.js) rewrites library code before the build; the picture list
+    # decides which exercise pictures go into the app (G5 review, 3 Dec 2026).
+    return p in ("package.json", "package-lock.json", "scripts/patch-native.js",
+                 "docs/exercise-library/repdb-match.json") or p.startswith(
         ("packages/", ".github/actions/exercise-pictures/"))
 
 
