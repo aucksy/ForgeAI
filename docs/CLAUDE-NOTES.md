@@ -154,7 +154,10 @@ STATE 19:05: usage 33% (5-hour) / 19% (weekly); next guard cron 7be750dc at 19:2
 - Helpers now: R-632, R-634, R-660, R-665, R-667 (D-01 release truth, agent a67308bbb676301f9) + feel-audit-pilot session = 6 of 6. Queue proposal = R-666 (waits for his yes).
 
 STATE 19:30 (resume here; chat compacts at 20% now; after it, read these notes before saying we never discussed or he never approved something):
-- Building R-668 fix queue (his yes, R-666). Plan steps: card docs/changes/R-668.json (Standard, session 939ae594) -> scripts/audit/fix_queue.py + a small python test -> writes docs/system-map/FIX-QUEUE.md (full list) and replaces the rows of the inbox's '## iPhone release blocker found 3 Dec 2026 (card-closing helper, facd41dd1)
+- Building R-668 fix queue (his yes, R-666). Plan steps: card docs/changes/R-668.json (Standard, session 939ae594) -> scripts/audit/fix_queue.py + a small python test -> writes docs/system-map/FIX-QUEUE.md (full list) and replaces the rows of the inbox's '## iPhone launch: everything open (owner, 3 Dec 2026 ~22:10 IST)
+- "Ok, let's launch the iPhone app with everything open." Supersedes "keep the plus features behind a gym membership" FOR THE LAUNCH. Gym lock returns later with Apple in-app purchase (later card). R-881 note updated.
+
+## iPhone release blocker found 3 Dec 2026 (card-closing helper, facd41dd1)
 - A shared workout picture on iPhone comes out 3x too big with the picture squeezed into the top-left corner (iPhone share flow pictures). Needs its own card BEFORE the iPhone App Store submit (with R-881). Android not affected.
 - 0.81.0 tag blockers left: R-862, R-866 (wait on full iPhone run 47122703945), R-878 (dead ends + gallery message + life events; fixer helper started).
 
