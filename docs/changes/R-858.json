@@ -189,7 +189,8 @@
       "flow": "ios-share-r858-b.yaml line 27 (CI check job, step 'Phone-test scroll lint')",
       "fault": "test",
       "why": "Test fault, not app: commit 488783de3 made the Start blank wait in flow b required but left it a bare extendedWaitUntil on the workout page, which scrolls. The scroll lint (R-874) is right and stopped every CI run on main from 488783de3 on, so the unit tests never ran. Fixed in the flow, not the lint: the check goes through sub-see.yaml (scrolls only when the button is out of view, then must be visible). Lint baseline unchanged. Session 7f322364-2657-4ca7-84db-a8cb31e9b165.",
-      "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165"
+      "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+      "rerun_ci": "47110831935 (CI on 3b738d9cc, started; not yet read)"
     }
   ]
 }
