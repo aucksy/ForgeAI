@@ -391,7 +391,7 @@ jobs:
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
 
       # R-874: after every flow, the screen it ended on as Maestro's view tree (ios-out/trees/<flow>-end.json, or
-      # <flow>-failed.json when it failed), so the next test is written from what is really on screen. 60 s limit
+      # <flow>-failed.json when it failed), so the next test is written from what is really on screen. 180 s limit
       # each. TREE_HIDE (one value a line) is blanked out first: gym codes, keys, test numbers.
       - name: Screen tree saver (R-874)
         if: steps.maestro.outcome == 'success'
@@ -402,7 +402,14 @@ jobs:
             local f
             f="$OUT/trees/$1-$([ "${2:-0}" = 0 ] && echo end || echo failed).json"
             mkdir -p "$OUT/trees"
-            timeout 60 maestro --device "$UDID" hierarchy > "$f" 2>/dev/null || true
+            timeout 180 maestro --device "$UDID" hierarchy > "$f" 2>/dev/null || true
+            # Trial 47101237583: a 60 s limit killed Maestro while it was still starting its iPhone driver (tree
+            # 0 bytes) and left that driver half-started, so the NEXT flow waited 5 min for its own and died ("iOS
+            # driver not ready in time"). After the tree, stop any leftover Maestro driver so the next flow starts
+            # clean (Maestro starts a fresh one for every session).
+            pkill -f "maestro-driver-ios" 2>/dev/null || true
+            xcrun simctl terminate "$UDID" dev.mobile.maestro-driver-iosUITests.xctrunner 2>/dev/null || true
+            sleep 3
             python3 - "$f" <<'PY' || true
           import os, sys
           p = sys.argv[1]

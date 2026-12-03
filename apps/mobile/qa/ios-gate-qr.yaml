@@ -78,9 +78,11 @@ appId: com.mettleup.app
     text: "^Open$"
     optional: true
 # in-view: the top of the Join page as it opens
+# 90 s, not 30: in trial 47101237583 the simulator handed the app this link 39 s after Maestro sent it (the app's
+# own log, UIOpenURLAction at 12:38:20), 5 s after a 30 s wait had ended; the app then opened the Join page.
 - extendedWaitUntil:
     visible: "Gym code .*|Your name|Joining as .*"
-    timeout: 30000
+    timeout: 90000
 - runFlow: sub-join-name-box.yaml
 - tapOn: "Your name"
 - eraseText: 70
