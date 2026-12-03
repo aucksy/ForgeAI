@@ -93,11 +93,11 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": "code review: 1 fresh reviewer, 11 findings (A 6, B 3, C 2); all 6 A fixed in b856b0ba1, each proven by apps/mobile/test/plan/r633-review.test.ts (no second round). words: member-words pass on the 5 Plus page lines, 2 changed ('checking', 'unclear'); Gemini not used (short lines; owner rule: only when he asks). feel_review and screen pictures NOT run: with both switches off no member sees a changed screen, and the Plus page's paid states cannot be reached on a cloud emulator without Play; logged as a release-UAT item (G7 waiting list)."
+      "evidence": "code review: 1 fresh reviewer, 11 findings (A 6, B 3, C 2); all 6 A fixed in b856b0ba1, each proven by apps/mobile/test/plan/r633-review.test.ts (no second round). words: member-words pass on the 5 Plus page lines, 2 changed ('checking', 'unclear'); Gemini not used (short lines; owner rule: only when he asks). feel_review and screen pictures NOT run: with both switches off no member sees a changed screen, and the Plus page's paid states cannot be reached on a cloud emulator without Play; logged as a release-UAT item (G7 waiting list). | 3 Dec 2026, second code review at high (release chat 7f322364, fresh reviewer; money: strict) of 9f2635b1, 1980d04b, 032dde81, 4f431226, 0c6c1f60, b856b0ba at HEAD: 7 findings, A 5, B 2, C 0. While PAY_LIVE and MEMBER_PLAN_GATE_ON are off nothing charges, unlocks or locks anyone; all 6 earlier fixes hold. OPEN A (bite only once a switch is on): A1 phone clock set forward before the free month starts gives free Plus for years (memberPlanStore.ts startTrialIfDue/noteBought stamp the raw phone day; theme memberPlan.ts trial math); A2 a signed-in payer is locked out when Google Play does not answer in 8 s (playBilling.ts: no tokens sent, server says none, noteBought(null)); A3 code differs from design A1: another account using the same purchase gets 'owns nothing' and the Plus page waits on 'checking' (plus-check/index.ts with playBilling.ts) - needs his call; A4 (less certain) a purchase saved with no account (RTDN first, gym-only phone, plan change) can be claimed by whoever checks its token first (ForgeBillingModule.kt, index.ts, 0124); A5 (low) a cancelled pending upgrade leaves the old subscription 'replaced' for good on other phones (0124). B: RTDN secret in the URL (use Pub/Sub signed push); plus-check has no rate limit. Gate stays OPEN until A1-A5 are fixed with tests (A3 after his call)."
     },
     "G6_proven": {
       "done": false,
-      "evidence": "CI run 46263237911: typecheck green, database job green (0124 SQL tests), all 5 r633 test files green (47 tests), iOS parity green; 3 unit failures left are R-632's (demoSandbox DS-13, eraseCoverage x2: its storage scan misses persist name: MEMBER_PLAN_STORAGE_KEY), failing before this commit too (run 46263210089). life_events / regression_30d / paired NOT run (switches off, no visible change); they belong to the UAT round before the switch is turned on (G7 waiting list)."
+      "evidence": "CI run 46263237911: typecheck green, database job green (0124 SQL tests), all 5 r633 test files green (47 tests), iOS parity green; 3 unit failures left are R-632's (demoSandbox DS-13, eraseCoverage x2: its storage scan misses persist name: MEMBER_PLAN_STORAGE_KEY), failing before this commit too (run 46263210089). life_events / regression_30d / paired NOT run (switches off, no visible change); they belong to the UAT round before the switch is turned on (G7 waiting list). | 3 Dec 2026: fully green main run 46930685856 (7e3070a9): database job 0124_plus_purchases RESULT PASS (15 checks); mobile unit tests green in 3 time zones incl. r633-plan (16), r633-billing (9), r633-verdict (10), r633-limits (5), r633-review (7); the R-632 reds named above are gone. Gate stays open: the 5 open G5 A points need their own failing-then-passing tests first."
     },
     "G7_delivered": {
       "done": false,
@@ -177,7 +177,7 @@
       "A": 6,
       "B": 3,
       "C": 2,
-      "note": "one code review round; A fixed and proven by test; B: 2 words fixed, 1 (sign-out clear) written down; C to not_here"
+      "note": "one code review round; A fixed and proven by test; B: 2 words fixed, 1 (sign-out clear) written down; C to not_here; 3 Dec 2026 second review at high: A 5, B 2, C 0, all open (switches off)"
     },
     "G6_proven": {
       "start": "2026-11-29 18:07 IST",
@@ -189,6 +189,7 @@
     }
   },
   "waiting_list": [
+    "Before PAY_LIVE or MEMBER_PLAN_GATE_ON: fix the 3 Dec 2026 code-review points A1-A5 (G5 evidence), each with a failing test first; A3 needs his call (design A1 vs code).",
     "Live database: apply supabase/migrations/0124_plus_purchases.sql (never applied by this chat).",
     "Deploy the plus-check Edge Function with verify_jwt off (it checks the sign-in itself).",
     "Play Console (simpleapps108 window only): a service account with the Android Publisher read right; its key as the GOOGLE_PLAY_SA secret (only he: a key).",
@@ -204,5 +205,8 @@
     "member_plan_day is read only while the plan switch is on.",
     "Vitest here has no it.failing (tsc error TS2339); G3 tests used it.fails, and each G4 part flipped them to it().",
     "G5 review fixes: only Plus's two products count; one purchase = one account (another account's purchase opens nothing; no sign-in = could not ask); a Google 400 or an unreadable state = could not ask; a check started before a purchase keeps nothing; an expired sign-in offline = could not tell; the Plus page follows a late answer."
+  ],
+  "also_sessions": [
+    "7f322364-2657-4ca7-84db-a8cb31e9b165"
   ]
 }
