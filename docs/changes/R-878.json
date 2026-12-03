@@ -136,5 +136,13 @@
     "A camera that passes the check but is busy or fails inside CameraX for another reason may still crash inside expo-camera's native code (cannot be caught from JS; would need a patch to expo-camera). Real-phone item.",
     "The no-camera card is a new state of an existing panel (existing Card + GhostButton). Owner sees picture rel-r878-a1-no-camera before release (design rule 10).",
     "Words review (member-words) of the 3 new lines not yet run (G5 words)."
+  ],
+  "run_faults": [
+    {
+      "run": "47116933243 (main, 99f188064)",
+      "flow": "Unit tests (mobile): test/shop/r878CameraGuard.test.ts > photo screens with no camera at all",
+      "fault": "app",
+      "why": "isCameraMissing's pattern read 'camera (not|un)available' with no space, so 'Camera not available on simulator' (the iPhone picker's own no-camera error) was not read as missing. Fixed in 812aa06ba ('not ' with a space); the test is unchanged. Same log's busy-reset '##[error] b.tsx::g::Saving' line is printed by the ratchet's own unit test fixture (test_busy_reset_ratchet.py), not by app code; the real ratchet passed (31 listed, 0 new). Rerun: see below."
+    }
   ]
 }
