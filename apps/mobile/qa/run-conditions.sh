@@ -538,6 +538,8 @@ if runs 2 || runs 3; then
     airplane enable
     step C2c 5 member "offline Leave, nothing open: left, the gym told later" -- member xc-2c-leave-offline GYM="$GYM"
     step C2c 6 server "the gym was not told yet: still 1 app member" -- server app-members 1
+    # R-764 G6: the app started again while still offline keeps saying the gym will be told (restored line).
+    step C2c 6b member "restarted offline: the left note is still on the Gym tab" -- member xc-2c-restart-offline
     online
     step C2c 7 member "the next start, online" -- member xc-2c-restart
     step C2c 8 server "the gym forgot the member (0 app members) within 90 s" -- server_wait 90 app-members 0

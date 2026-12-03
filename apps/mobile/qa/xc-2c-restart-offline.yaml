@@ -1,0 +1,20 @@
+# Phone conditions (UAT WP7), condition 2c, R-764 G6 (3 Dec 2026): the member left the gym with NO INTERNET
+# (xc-2c-leave-offline.yaml), then the app is started again while still offline. The Gym tab must still say the
+# gym will be told, in the restored words (LEAVE_RESTORED_TEXT: the gym's name is not kept, so it says "your gym") (R-764: the kept Leave restores its note after a restart). Before R-764 the note was gone after
+# a restart while the gym had not been told. The next step (xc-2c-restart.yaml) goes online and the note goes.
+appId: com.mettleup.app
+---
+- stopApp
+- launchApp
+- tapOn:
+    text: "Wait"
+    optional: true
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 90000
+- runFlow: xc-sub-gym-none.yaml
+- runFlow:
+    file: xc-sub-find.yaml
+    env:
+      FIND: 'You left your gym on this phone\. It couldn''t be reached, so it will be told the next time the app is online\.'
+- takeScreenshot: xc2c-04b-restarted-offline-note-kept

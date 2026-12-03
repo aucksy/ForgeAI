@@ -23,7 +23,9 @@
   "approved_by": "Full lane needs no owner yes (29 Nov 2026); fix queue D-46 from the owner's pre-sleep plan, 30 Nov 2026",
   "status": "active",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
-  "also_sessions": [],
+  "also_sessions": [
+    "7f322364-2657-4ca7-84db-a8cb31e9b165"
+  ],
   "project_path": "",
   "dark": false,
   "iphone": {
@@ -43,7 +45,8 @@
     "apps/mobile/src/shop/pendingLeave.ts, gymActions.ts, talkReplyAlerts.ts (new), noticeAlertsRun.ts (one call in runNoticeCheck; the gym-channel push branch hands the push to talkReplyAlerts)",
     "apps/mobile/src/tracker/services/gymBodySync.ts, gymPlansSync.ts, apps/mobile/src/backup/backupCoverage.ts",
     "apps/mobile/test/lib/d46Outbox.test.ts (new) and the existing tests these change",
-    "docs/designs/R-764.md, docs/changes/R-764.json, docs/OWNER-INBOX.md (T126 row)"
+    "docs/designs/R-764.md, docs/changes/R-764.json, docs/OWNER-INBOX.md (T126 row)",
+    "apps/mobile/qa/xc-2c-restart-offline.yaml (new, G6 phone proof) and one step in apps/mobile/qa/run-conditions.sh (C2c 6b)"
   ],
   "gates": {
     "G0_family": {
