@@ -126,16 +126,16 @@
       "evidence": "Per slice, before its build. D15 slice: apps/dashboard/test/crm/visitCounter.test.ts written and run green (3 tests) before the counter commit. Slices A-D: their tests (note section 9a-9h) are written first in each slice and named here as each slice starts. Member-summary slice: apps/mobile/test/cloud/noMemberSummaryUpload.test.ts (3) and the access matrix rows for member_summary turned to deny:PERM."
     },
     "G4_build": {
-      "done": false,
-      "evidence": "Slice A built 27 Nov 2026: docs/legal/data-flows.json (77 rows), data-flows-allow.json (empty), apps/dashboard/test/legal/dataFlows.test.ts (20 tests; 13 deliberate breaks each failed). D15 deployed (panel b7a8005d). Slices B, C, D to come. Member-summary slice: phone upload removed (cloud/outbox.ts, summary.ts deleted), 0102_stop_member_summary.sql, data-flows row set to off. Slice B1 (27 Nov 2026): privacy notice EN+HI rewritten from the list (7fe90c53), fresh legal review's 17 findings applied (6fb74426, 31b291bf); not deployed; product items P1-P5 in docs/CLAUDE-NOTES.md RESUME 27 Nov 19:45."
+      "done": true,
+      "evidence": "Slice A built 27 Nov 2026: docs/legal/data-flows.json (77 rows), data-flows-allow.json (empty), apps/dashboard/test/legal/dataFlows.test.ts (20 tests; 13 deliberate breaks each failed). D15 deployed (panel b7a8005d). Slices B, C, D to come. Member-summary slice: phone upload removed (cloud/outbox.ts, summary.ts deleted), 0102_stop_member_summary.sql, data-flows row set to off. Slice B1 (27 Nov 2026): privacy notice EN+HI rewritten from the list (7fe90c53), fresh legal review's 17 findings applied (6fb74426, 31b291bf); not deployed; product items P1-P5 in docs/CLAUDE-NOTES.md RESUME 27 Nov 19:45. | 3 Dec 2026 (release chat 7f322364): ON MAIN = slice A (5289aa44: data-flows.json + dataFlows.test.ts, 9a/9b-section/9h), member-summary slice (70de215e + 0102), D15 visit counter (6226d8ae, c29b8ca6), D2 self-hosted fonts (5c8bf5df, 8e491a73), Sarvam lock until the notice names it (1cff4f9f, 32f3ecf1), D7 door punches 13 months (9c55f964 + 0111, review fix 36c55e4d, 808ba5f1), slice B1 privacy notice EN+HI from the list (7fe90c53, 6fb74426, 31b291bf, 26b14080, 5e7112c9). Green: CI 46930685856 on 7e3070a9, all 3 jobs green; CI 47025489860 on 808ba5f1 database job green. NOT BUILT (to move to a new next-release card; main chat): slice B rest - the new shared data-agreement version, terms, delete-account page by number (D11), websites, help articles, store listing draft, the generated 'who gets it' and 'how long' tables, and the member change message 9f ('We updated the privacy notice', notice-seen marker, lowest-true-version line; none of it is in the code); slice C - the promise registry and its 31 proof tests (9c, 9d); slice D - claims read from code switches, A-12/C-74 fixes, generated Data safety file (9e, 9g). Remaining D-decisions not seen in code: D4 (HQ backup words), D6 (english.js), D8 (trainer sharing line), D9 (panel migrations), D11. This gate closes for what is on main only."
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "3 Dec 2026, code review at high by a fresh reviewer (release chat 7f322364, did not write it) of 70de215e, 5289aa44, 37526976, 1cff4f9f, 32f3ecf1, 8606b39b, 5c8bf5df, 6c249bd9, 8e491a73, 6c3799c6, 9c55f964, 36c55e4d, 5e7112c9, 6226d8ae, c29b8ca6 and the notice commits (checked against the list): 8 findings, A 1, B 7, C 0. Clean: summary upload gone and refused; Sarvam gets nothing until named; no Google Fonts on any page members or visitors open (incl. Hindi, CSP, offline cache); counter only on the two hosts; 0111 deletes the right rows per gym in India days, HQ-only; the data-flow readers are not blind. A1 FIXED: a deleted machine-visit marker kept '<memberId>:<day>' for ever, past the 13-month promise; tests first 9a280036 (0111 test step 7), fix 808ba5f1 (markers for a day past 13 months removed once 30 days old), proven RESULT PASS 22 checks in CI 47025489860. B written down (not fixed): B1 door clean-up skipped on a night the main HQ clean-up fails (deploy/hq/worker.js); B2 data-flows row assist-voice-sarvam still says 'first choice when set'; B3 notice says the terms tick is kept on the server while 0110 is not applied live (publish the notice with 0110); B4 two data-flow rows stay green on a comment ('NOT DEPLOYED') or an always-true check; B5 memoryStore.ts test stand-in lacks the 13-month refusal; B6 a door machine whose clock resets to an old year now loses punches silently; B7 legacy dashboard useGymData.ts still reads member_summary (not switched on). Earlier word reviews of the notice: fresh legal review 17 + 9 findings applied (6fb74426, 26b14080). Pictures: n/a for the code on main (no app screen changed; the notice page is web text checked by tests and the legal reviews)."
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "3 Dec 2026, real CI runs on main: CI 46930685856 on 7e3070a9 all 3 jobs green: dashboard test/legal/dataFlows (21 tests, incl. 9b notice sections and 9h under-18 rows = R-630's delete tables, and the Sarvam-named check), test/legal/selfHostFonts (13), test/crm/visitCounter (3), mobile test/cloud/noMemberSummaryUpload (3) in 3 time zones, Panel Worker tests (assist.test.mjs Sarvam lock) 422 pass 0 fail, HQ Worker tests 195 pass 0 fail (nightly door clean-up call); database job: 0111_door_punch_keep RESULT PASS 20 there, and RESULT PASS 22 on CI 47025489860 (808ba5f1) with the review fix's step 7 (old markers removed, fresh and near ones kept), plus the access matrix denying member_summary. Step 7 could not pass before 808ba5f1 (the clean-up had no 'markers' answer and kept the marker). Only what is on main is proven here; the not-built slices (G4) carry their own proof on their new card. CI 47025489860 check job: typecheck, mobile + dashboard unit tests (3 time zones), Panel and HQ Worker tests all green on 808ba5f1."
     },
     "G7_delivered": {
       "done": false,
@@ -143,5 +143,9 @@
     }
   },
   "escapes": [],
-  "batch": "FIX-PLAN B02, B03, B04 + web/panel siblings; owner 27 Nov 2026 'Okay, let's go with option A' (one note, one goldfish round, one yes per batch)"
+  "batch": "FIX-PLAN B02, B03, B04 + web/panel siblings; owner 27 Nov 2026 'Okay, let's go with option A' (one note, one goldfish round, one yes per batch)",
+  "also_sessions": [
+    "7f322364-2657-4ca7-84db-a8cb31e9b165"
+  ],
+  "taken_over": "Owner, 3 Dec 2026: \"Yes, take them over\" (release manager chat 7f322364 finishes this card for v0.81.0; its code is already on main)."
 }
