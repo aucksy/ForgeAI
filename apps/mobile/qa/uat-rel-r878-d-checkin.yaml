@@ -21,10 +21,17 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Gym$"
     index: 0
-- scrollUntilVisible:
-    element: "^Check in$"
-    centerElement: true
-    timeout: 30000
+# The run's gym has a shop, so the Gym tab opens on its Shop section; "Check in" lives under "My gym"
+# (gymTab.ts gymSections). Run 47123191486 failed here: it searched the Shop list (test fault).
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^My gym$'
+- tapOn: '^My gym$'
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Check in$'
 - tapOn: "^Check in$"
 # in-view: the title of a page just opened
 - extendedWaitUntil:
