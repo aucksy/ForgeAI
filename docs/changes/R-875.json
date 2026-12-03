@@ -53,15 +53,15 @@
     },
     "G4_build": {
       "done": false,
-      "evidence": "Code landed on main in f6e041154 (another chat's R-782 commit swept this card's staged files into it, message says R-782; content is this card's boundary only). CI on f6e041154 not read yet."
+      "evidence": "Code landed on main in f6e041154 (another chat's R-782 commit swept this card's staged files into it, message says R-782; content is this card's boundary only). CI on f6e041154 not read yet. | READ 3 Dec 2026 (helper): CI 47103590284 on f6e041154 FAILED before the unit tests ran: job check, step 'Phone-test scroll lint' flags ios-share-r858-b.yaml:27 (another card's iPhone flow, a bare extendedWaitUntil on a page that scrolls); every later step, Unit tests (mobile) with r875QaRealNews.test.ts included, was not reached. CI on main still fails the same way (47109655827 on 288b1ef48). G4 stays open until a green CI on a commit holding f6e041154."
     },
     "G5_review": {
       "done": false,
       "evidence": ""
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "Runs started 3 Dec 2026 on f6e041154, not read yet: Device QA 47103626282 (only=u401, owner phone 360 dp, env font=2.0 = largest text) and 47103630951 (only=u401, owner phone, font 1.3, backup in case an older u401 step fails at font 2.0). Owed: pictures rel-r867-01-real-lines-top and rel-r867-02-real-lines-bottom show 'Version 0.81.0 is ready', the 4 owner lines word for word, '5. Stability improvements.' and the kicker 'Test build: a made-up update with the real lines of the next version.'; no rel-r867-00-SKIPPED picture."
+      "done": true,
+      "evidence": "Runs started 3 Dec 2026 on f6e041154, not read yet: Device QA 47103626282 (only=u401, owner phone 360 dp, env font=2.0 = largest text) and 47103630951 (only=u401, owner phone, font 1.3, backup in case an older u401 step fails at font 2.0). Owed: pictures rel-r867-01-real-lines-top and rel-r867-02-real-lines-bottom show 'Version 0.81.0 is ready', the 4 owner lines word for word, '5. Stability improvements.' and the kicker 'Test build: a made-up update with the real lines of the next version.'; no rel-r867-00 picture. | PROVEN 3 Dec 2026 (helper): the qa-update real=1 link shows the real next What's new entry with its own kicker, no fall-back to made-up lines, no rel-r867-00 picture. Device QA 47103630951 (only=u401, owner phone 360 dp, font 1.3, commit f6e041154) passed: rel-r867-01-real-lines-top shows 'VERSION 0.81.0 IS READY', 'A new MettleUp is here', card 1 'Each exercise card now shows the date of your last workout on the left, and a button to change rest time on the right.' whole, and the kicker 'Test build: a made-up update with the real lines of the next version.'; rel-r867-02-real-lines-bottom shows cards 1 to 5 whole and word for word as whatsNew.ts 0.81.0: 1 the line above, 2 'My orders now shows if each order is paid, for example “Collected · Paid”.', 3 'On your watch, the workout now stays open while you log sets on your phone.', 4 'Search exercises by body area: type “back”, “legs” or “core”.', 5 'Stability improvements.'; no line 6, nothing cut off, the Update now button and the button under it below. No rel-r867-00 picture in either run. At font 2.0 (47103626282) the link also worked (kicker, 0.81.0, lines 2 to 4 pictured word for word); the lines 1 and 5 pictures at that size are R-867's words-on-screen check (flow fix 288b1ef48, rerun 47109653041)."
     },
     "G7_delivered": {
       "done": false,
