@@ -31,13 +31,12 @@ describe('the WhatsApp message', () => {
   });
   it('R-782: says the app is free and never mentions the shop', () => {
     const msg = inviteMessage('Iron Temple', 'IRON01');
-    expect(msg).toContain('It is free: track your workouts, check in with your phone and send feedback to the gym.');
+    expect(msg).toContain('The app is free: track your workouts, check in with your phone and send feedback to the gym.');
     expect(msg).not.toMatch(/shop/i);
   });
   // R-866 G2 (goldfish critic A1, 3 Dec 2026): "It is free" right after the gym's name reads as "the gym is free", so a
   // member could argue about fees at the desk. The line must say the APP is free, and never "It is free".
-  // Tests first: expected to fail until the build commit changes invite.ts (then it turns back into a plain it()).
-  it.fails('R-866: says the APP is free, never a bare "It is free" after the gym name', () => {
+  it('R-866: says the APP is free, never a bare "It is free" after the gym name', () => {
     const msg = inviteMessage('Iron Temple', 'IRON01');
     expect(msg).toContain(
       'Join Iron Temple in the MettleUp app. The app is free: track your workouts, check in with your phone and send feedback to the gym.',
