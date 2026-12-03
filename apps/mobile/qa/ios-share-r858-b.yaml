@@ -26,11 +26,7 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Add exercise"
     timeout: 30000
-- runFlow:
-    file: sub-uat-r439-add.yaml
-    env:
-      SEARCH: "dips"
-      EX: "Dips"
+- runFlow: ios-sub-r858-add.yaml
 - runFlow:
     file: ios-sub-r858-set.yaml
     env:

@@ -168,7 +168,11 @@ appId: com.mettleup.app
     visible: "Type the mobile number your gym has for you[.] The app asks only once[.]"
     timeout: 30000
 - takeScreenshot: ios-44-number-question
-- tapOn: "Your mobile number"
+# iPhone lists the label text "Your mobile number" AND the box (its accessibilityLabel); run 47025668340 tapped the
+# label, so the number went nowhere ("That isn't a 10-digit mobile number"). index 1 = the box, under its label.
+- tapOn:
+    text: "Your mobile number"
+    index: 1
 - inputText: "9876500002"
 - hideKeyboard
 - runFlow:

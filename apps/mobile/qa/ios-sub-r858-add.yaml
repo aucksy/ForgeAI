@@ -1,0 +1,38 @@
+# iPhone sub-flow (R-858, called by ios-share-r858-a/b.yaml): add ONE exercise, Dips, to the open workout. The
+# iPhone twin of sub-uat-r439-add.yaml. Run 47025668340: `hideKeyboard` could not close the iPhone keyboard after
+# the search, and the list showed Bench Dip picked too; so the search is closed with the keyboard's return key, and
+# any other pick is taken back before "Add 1".
+appId: com.mettleup.app
+---
+- scrollUntilVisible:
+    element:
+      text: "Add exercise"
+    timeout: 20000
+- tapOn: "Add exercise"
+# in-view: the picker opens with its search box at the top
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
+- tapOn: "Search exercises"
+- inputText: "dips"
+- pressKey: Enter
+- tapOn:
+    text: "^Select Dips$"
+    index: 0
+- repeat:
+    times: 3
+    commands:
+      - runFlow:
+          when:
+            visible: "^Unselect (?!Dips$).+$"
+          commands:
+            - tapOn: "^Unselect (?!Dips$).+$"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Add 1$"
+- tapOn: "^Add 1$"
+# in-view: the workout page opens on the exercise just added
+- extendedWaitUntil:
+    visible: "More for Dips"
+    timeout: 20000
