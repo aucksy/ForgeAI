@@ -49,8 +49,8 @@
       "evidence": "scripts/ci/test_r874_test_guards.py written from the G1 plan before the build: 33 tests (tap lint refuses new/changed point taps incl. longPress/doubleTap, keeps old lines, reports text taps, counts swipes, ratchet by command; app cache key inputs and build section; iPhone trial names and callers via shared steps, env filled into sub-flows; ios.yml only input, own group, trial names, whole-run gates on whole runs only, trees with a 60 s limit, cached app; step files literal words and the tick-took check; run_faults entries checked). Failing run on the old code, 3 Dec 2026, local python 1 worker: ModuleNotFoundError: No module named 'tap_lint'."
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "CI 47075120263 green on 94e78fc7e, 3 Dec 2026: step 'Phone-test tap lint (R-874)' ran 'python3 -m unittest discover -s scripts/ci -p test_r874_test_guards.py': Ran 33 tests, OK; then tap_lint.py: position taps 14 (baseline 14, may only go down), position swipes 40, 7 new word taps reported (the shared step-*.yaml files); 'Phone flows to check' named the iPhone trial only=ios-gate-qr,ios-share-r858. Every other CI step green. Local, 3 Dec 2026, after the trial warm-up fix: the same 33 tests pass (python, 1 worker)."
     },
     "G5_review": {
       "done": true,
@@ -69,11 +69,34 @@
   "gate_log": [],
   "owner_decision": "Owner, 3 Dec 2026: \"It should go Next...you can start now if slots are available\". Release scope rule: anything started now ships in the NEXT release, so phase 1 touches only test scripts and CI; app code (hidden names) waits until v0.81.0 is tagged.",
   "facts": "3 Dec 2026: 2,745 tapOn steps, ~269 by id (~10%), 14 by point. R-781 iPhone flow fixed 3 times (a0e5f14bd, e396233b3, 13297e25d), all test faults. Proof helpers spent 2.9% of the Ultra week reading code and logs, mostly on broken tests.",
-  "waiting_for": "Read: CI run 47075120263 (G4, on 94e78fc7e: tap lint step + 33 tests) and iPhone trial run 47075173103 (G6, only=ios-gate-qr,ios-share-r858 on 94e78fc7e; first trial builds the app because no kept app exists yet). On a failed flow, read only its log tail and trees/<flow>-failed.json, then add a run_faults line.",
+  "waiting_for": "Read: new iPhone trial (only=ios-gate-qr,ios-share-r858, after the warm-up fix) for G6 and the trial time with the kept app.",
   "owner_priority": 1,
-  "run_faults": [],
+  "run_faults": [
+    {
+      "run": "47075173103",
+      "flow": "ios-gate-qr.yaml",
+      "fault": "test",
+      "why": "Trial machinery, not the flow and not the app: Maestro's iPhone helper never started ('iOS driver not ready in time') before the first step; the trial went straight from install to Maestro on a slow-booting simulator (boot took 1 min 55 s), while a whole run opens the app with simctl first. Screen tree 0 bytes, no picture (the helper was down). Fixed in ios.yml 'Install (R-874 trial)': open the app once, 20 s, close it, and MAESTRO_DRIVER_STARTUP_TIMEOUT=300000."
+    },
+    {
+      "run": "47075173103",
+      "flow": "ios-share-r858-a.yaml",
+      "fault": "test",
+      "why": "Same trial-machinery fault as ios-gate-qr in the same run: 'iOS driver not ready in time' before the first step; tree 0 bytes, no picture. Same fix."
+    }
+  ],
   "commits": [
     "a825001ed",
     "94e78fc7e"
+  ],
+  "trials": [
+    {
+      "run": "47075173103",
+      "only": "ios-gate-qr,ios-share-r858",
+      "sha": "94e78fc7e",
+      "result": "failure (trial machinery)",
+      "minutes": 48,
+      "note": "no kept app yet, so it built the app (30 min); install to end 9 min"
+    }
   ]
 }

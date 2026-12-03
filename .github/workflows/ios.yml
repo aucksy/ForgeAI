@@ -369,11 +369,19 @@ jobs:
           fi
           xcrun simctl terminate "$UDID" com.mettleup.app || true
 
+      # Trial 47075173103: both flows died before their first tap with "iOS driver not ready in time" (Maestro's
+      # iPhone helper did not start; the simulator had needed 1 min 55 s just to boot). A whole run opens the app
+      # with simctl first (the step above), so the simulator has settled before Maestro starts; a trial skipped
+      # that. Now a trial opens the app once too, and Maestro gets 5 minutes to start its helper.
       - name: Install (R-874 trial)
         if: env.TRIAL == '1'
         run: |
           xcrun simctl install "$UDID" "$APP"
           ( xcrun simctl spawn "$UDID" log stream --level debug --style compact --predicate 'process == "MettleUp" OR subsystem == "com.facebook.react.log"' > "$OUT/simulator.log" 2>&1 & echo $! > "$RUNNER_TEMP/log.pid" )
+          xcrun simctl launch "$UDID" com.mettleup.app || true
+          sleep 20
+          xcrun simctl terminate "$UDID" com.mettleup.app || true
+          echo "MAESTRO_DRIVER_STARTUP_TIMEOUT=300000" >> "$GITHUB_ENV"
 
       - name: Install Maestro
         id: maestro
