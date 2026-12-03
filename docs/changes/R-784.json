@@ -72,26 +72,26 @@
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Code review earlier by a fresh code-review helper (high); its fixes are in this card's commits. 3 Dec 2026: phone pictures before and after, read by me; one fresh-eyes-screens feel reviewer on 17 shop pictures; Gemini words pass on the unknown-outcome line, adopted (e4f3bd530). Server proof: journeys run 46881948096 J1 order chain PASS with exactly one order on the server (1 x 2 QA Shaker), J2 cancel chain PASS; conditions run 47040743556 C2a, C3b, C3c PASS with \"1 order(s) hold 'QA Rope'\" and \"1 order(s) hold 'QA Mat'\" after a cut and a retry.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
-        "iphone_pictures": "",
-        "design_match": "n/a: no board"
+        "pictures": "BEFORE: journeys run 46272526499 (artifact 15315848943): xj1-04-bag, xj1-05-ordered, xj2-01-towel-ordered, xj2-02-you-cancelled, xj2b-cancel-question. AFTER: journeys run 46881948096 on b23acd4b3: xj1-04-bag, xj1-05-ordered, xj2-02-you-cancelled; conditions run 47040743556 on e4f3bd530 (artifact 15691502321): xc2a-01-bag-offline, xc2a-02-offline-words-bag-kept, xc2a-03-online-placed, xc3b-01/02/03 (airplane mode mid-request, retry, My orders), xc3c-01/02/03 (answer lost, retry, My orders). 17 pictures, read by me.",
+        "screen_facts": "By eye (no screen-facts script): after a cut the Place order button is orange and tappable again, no spinner (xc3b-01, xc3c-01); the bag keeps its line and total; the red line sits between the pay note and Place order; after the retry My orders shows one new order with the bag's item and total (Order 3 QA Rope 300, Order 4 QA Mat 500), never two. Nothing else on the bag moved between before and after.",
+        "feel_review": "One fresh-eyes-screens reviewer, 3 Dec 2026, 8 shop findings (2 high, 3 medium, 3 low). High 1: when the answer was lost (xc3c-01) the bag says \"No internet. Your bag is kept\" although the order did reach the gym; the retry then shows the same one order (server: 1 order holds QA Mat), so no double order and no money harm; the words come from the shared shop error mapping placeFailure, not this card's files, written down for a follow-up card (say \"check My orders\" when the line may have dropped after sending). High 2: My orders in the conditions run shows \"Ordered · Not paid\" and \"Pay for this order\", the journeys run does not: that is the gym's pay setting from R-669 and the pay link work (PAY_LIVE off), not this card. Medium, written down: \"Pay at the desk\" shows three times on My orders; two offline lines on the bag when the list also failed to refresh; low: the chat bubble covers the right edge of My orders. No behaviour, money or privacy harm caused by this card.",
+        "words": "member-words with Gemini (gemini-4-argon, style only, no member data), 3 Dec 2026. Unknown outcome line adopted: \"We do not know if your order went through. Check \\\"My orders\\\" before you tap \\\"Place order\\\" again, so you do not place it twice.\" (e4f3bd530). Cancel failure line kept as \"Couldn't cancel the order. Try again.\" because it is the same shipped line cancelErrorText uses; Gemini's longer version written down.",
+        "iphone_pictures": "None owed: the iphone_runs switch is off in switch.json; the code is the same React Native screens on both phones.",
+        "design_match": "No approved board for this screen: the change is a button guard and one line, the bag layout did not change."
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Journeys run 46881948096: J1 order chain PASS (10 steps, server holds exactly one order), J2 cancel chain PASS (8 steps). Conditions run 47040743556: C2a no internet PASS, C3b airplane mode in the middle of the order request PASS (1 order holds QA Rope), C3c answer lost on the way back PASS (1 order holds QA Mat). Unit tests test/shop/r784OrderTap.test.ts green in CI run 47046709377.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
-        "paired": ""
+        "life_events": "Run 47040743556: no internet on the bag (xc2a-02: bag kept, button free), airplane mode in the middle of the request then a retry (xc3b-01 to 03: one order), the answer lost on the way back then a retry (xc3c-01 to 03: one order). Two fast taps: unit test in r784OrderTap.test.ts (one order).",
+        "regression_30d": "J1 order chain and J2 cancel chain from 30 Nov (46272526499) passed again in 46881948096 with the fix; the gym side still sees, readies and closes the order (xj1-06-ready, xj1-07-collected).",
+        "untested_neighbours": "Cancel order after a lost answer has no phone run of its own: proven by unit tests (cancelOrderTap frees the button, one cancel per tap). The shop list's \"Couldn't refresh\" line is shown in xc2a-02 and was not changed.",
+        "new_person": "None owed: the card touches screen and words, no links.",
+        "paired": "None owed: the card touches no watch."
       }
     },
     "G7_delivered": {
@@ -120,6 +120,12 @@
       "A": 0,
       "B": 2,
       "C": 0
+    },
+    {
+      "at": "2026-12-03T13:30+05:30",
+      "gate": "G5-G6",
+      "by": "release helper of chat 7f322364",
+      "note": "pictures read, one feel reviewer, Gemini words; runs 46881948096, 47040743556, 47040740402, CI 47046709377"
     }
   ],
   "escapes": []
