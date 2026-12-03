@@ -5,6 +5,9 @@
 # off 20 s and on with the form open; uat-rel-r701-life-b.yaml saves it after.
 appId: com.mettleup.app
 ---
+# Run 47026057590: the phone was on its home screen when this part began, so the app is opened first.
+- launchApp:
+    stopApp: false
 - runFlow: sub-back-to-tabs.yaml
 - runFlow:
     file: sub-progress-row.yaml
