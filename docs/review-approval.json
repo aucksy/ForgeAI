@@ -1,6 +1,24 @@
 {
   "items": [
     {
+      "num": 58,
+      "group": "dec3",
+      "title": "Claude decided: WAITING FOR YOUR YES: the \"Plans and payments\" design board (R-859)",
+      "status": "Claude decided, 3 Dec 2026 · approve or comment",
+      "reviewed": false,
+      "ui": false,
+      "imgs": [],
+      "labels": [
+        "What",
+        "Why",
+        "Cost and how to undo"
+      ],
+      "before": "3 screens, light and dark: https://claude.ai/artifact/5inUQkp6Err2BoeTzCqzVP . (a) The desk takes one payment across two plans, with \"Oldest plan first\" picked. (b) \"Longer plan saves money\": you pick a real plan and its price and saving fill in. (c) The member's \"Renew my plan\" list on the phone. My 3 choices in it: (1) a payment on one plan cannot be more than what is due on it; (2) the saving is shown against the Monthly plan; (3) the Renew list has no pay button; a line says you pay at the desk.",
+      "problem": "Paying more than is due on a plan would leave money nobody can explain. Monthly is the plan members compare with. Online payment is off, so a pay button would lead nowhere.",
+      "fix": "Cost: no build starts until you say yes to this board. To undo: comment on any of the 3 choices and I redraw the board.",
+      "html": "<p>Decided 3 Dec 2026. Board: <a href=\"https://claude.ai/artifact/5inUQkp6Err2BoeTzCqzVP\" target=\"_blank\" rel=\"noopener\">open the design board</a>.</p>"
+    },
+    {
       "num": 57,
       "group": "dec3",
       "title": "Claude decided: WAITING FOR YOUR YES: the \"Verify gym membership\" design board (R-812)",
