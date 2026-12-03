@@ -129,7 +129,8 @@
       },
       "evidence_runs": [
         "Device QA 47131602699 (3 Dec 2026, d389fd782, api 34, -camera-back none): u878 green - check-in scanner, gym tab scanner, welcome code box, progress photos and profile photo all show the no-camera line, no crash, no camera question; 10 pictures rel-r878-b1..e3. Earlier part failure 47123191486 was a test fault (run_faults 3).",
-        "Device QA 47156379507 (u878, api 34, default profile, emulator with no back camera, on 880add91c holding fixes 6414b3170 and 880add91c; run success): u878 green, 8 pictures rel-r878-b1..e2 read by eye; r878-life.txt 16 of 16 OK (scan, photos, check-in and welcome no-camera lines each still on screen after open, sideways, upright and Home-and-back)."
+        "Device QA 47156379507 (u878, api 34, default profile, emulator with no back camera, on 880add91c holding fixes 6414b3170 and 880add91c; run success): u878 green, 8 pictures rel-r878-b1..e2 read by eye; r878-life.txt 16 of 16 OK (scan, photos, check-in and welcome no-camera lines each still on screen after open, sideways, upright and Home-and-back).",
+        "Device QA 47167051702 (u878, api 34, default profile, no back camera, on be33c3e22 holding fix 2c7877335; run success): 8 pictures rel-r878-b1..e2. Fix 2c7877335 proven by picture: rel-r878-c2 now shows \"Add photo\" (not \"Saving the photo...\") behind the profile \"No camera\" sheet, read by eye 3 Dec 2026. The exercise-media twin has no picture in any flow (no u878 step opens it); its proof is the source guard test in r878CameraGuard.test.ts, seen passing in CI 47164485470 on be33c3e22 (green)."
       ]
     },
     "G7_delivered": {
@@ -184,7 +185,7 @@
     "From the G5 feel review (C): after the camera fails, Connect your gym still leads with 'Scan the QR code at your gym'; a later card could lead with 'Type a gym code' on a phone whose camera check failed (owner design choice, R-782 board).",
     "G5 fix round (3 Dec 2026, fix helper): code review A (gallery failure read as no camera) and the 5 dead ends of feel review u878 (b1 join scanner has no 'Type a gym code', c1/c2 'choose from the gallery' with no gallery button, d1 check-in scanner says 'to join', e3 the welcome scan box comes back and fails again) fixed by family; tests first in r878CameraGuard.test.ts (it.fails), then the fix. Life events added to part u878 (r878_life: turn sideways and back, Home and back, on the scanner join and check-in cards, progress photos' no-camera line and the welcome card).",
     "G5 fix round proof started 3 Dec 2026 16:12Z, NOT yet read: CI 47146177909 on d877efd65 (tests first: the 7 new tests must pass as it.fails on the old code) and CI 47147758636 on 6414b3170 (fix: all pass as plain it); Device QA 47147774890 (only=u878, api 34, default) on 6414b3170: flows b-e on the new screens plus r878_life (turn and Home on the join scanner, Progress photos' line, the check-in scanner and the welcome card; r878-life.txt and pictures r878-*). Then a fresh feel review of the new pictures, record run_faults (run, flow, fault app|test, why) for any red part.",
-    "3 Dec 2026 (Android release-card helper): fix 2c7877335 (no \"Saving the photo...\" behind the No camera sheet) needs its CI run green (r878CameraGuard.test.ts) and, on the next u878 Device QA, a fresh rel-r878-c2 showing \"Add photo\" behind the sheet."
+    "3 Dec 2026 (Android release-card helper): fix 2c7877335 proven: CI 47164485470 green, picture rel-r878-c2 in Device QA 47167051702."
   ],
   "run_faults": [
     {
