@@ -88,7 +88,7 @@
       "done": false,
       "evidence": "Driven run: Android 47038609283 part uatr551 passed and its pictures show the solid cards; guard test solidGlassCards.test.ts green in CI 46863283152 and 47046709377 (fails if any GlassCard caller outside components/ui has no solid fill). OPEN: the Light-lane life events (turn the phone and back, background and back) were not driven on these pages.",
       "checks": {
-        "life_events": "",
+        "life_events": "Verdict on Device QA 47055231173 (br,uatc, owner phone, FAILURE): test fault, no app bug. The failing step was part UAT13 (uat-rel-13-help-questions.yaml: 'No visible element found: ^Send$'; uat13-failed.png shows the Settings list), a help-questions flow that does not open any R-783 page. In the uatc chain flows 1-13 are joined by &&, so that failure stopped the chain before part_uat_gym and its part_r783_life: the job log has no [r783] line and the artifact qa-out-partial holds no r783 file, so 0 of the 12 life-event pictures exist and none failed. Fix: no code change; part ugym runs the same gym chain (flow 1 seed, then part_uat_gym with part_r783_life) without flows 2-13. New run: Device QA 47076108049 (partial ugym, api 34, owner phone), started 3 Dec 2026 on main 3562e0e59; its result goes here when read.",
         "regression_30d": "Android 47038609283 (br, uatc chain on the owner phone) green: Settings, What my gym can see, gym check-in, plan and ask flows.",
         "untested_neighbours": "",
         "new_person": "not owed: touches has no links",
