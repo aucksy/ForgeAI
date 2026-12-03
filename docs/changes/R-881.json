@@ -1,0 +1,121 @@
+{
+  "id": "R-881",
+  "framework": 3,
+  "title": "The gym journey opens on iPhone: poster and invite links open the app, connect-gym, Find my gym and WhatsApp verify show, and Plus comes only through a gym membership (no price, no buying on iPhone)",
+  "lane": "full",
+  "family": "R-715/R-721 answered 'everything open' on iPhone and, with it, hid every screen that leads to a gym membership (plusPageOpen, connect-gym redirect, verify pop-up, Plus words) and the website sent iPhones to 'coming soon'; the owner only ever decided 'iPhone sells nothing'",
+  "touches": [
+    "screen",
+    "words",
+    "links"
+  ],
+  "iphone": {
+    "machine_tag": "check",
+    "tag": "iphone-only",
+    "why": "Every behaviour change sits behind the iPhone check (memberPlan.ts iphone branches, Platform.OS android-only gates in connect-gym.tsx, connectGym.ts, verifyPrompt.ts, VerifyPromptHost.tsx) or on the website's iPhone path (appLink.js, join.html); Android must not change, so the card also owes an Android run.",
+    "parity": "gym-connect-onboarding n-a -> done (install referrer n-a on iPhone; join page keeps the code + connect-gym); verified-links todo -> done after the AASA file is live and a real iPhone opens a link; member-plus-billing reason rewritten (Plus by gym on iPhone, nothing sold).",
+    "real_iphone": [
+      "Camera app scans a /j/CODE gym poster with MettleUp installed: the app opens on Join <gym> (2 min)",
+      "Tap a /j/CODE invite link in WhatsApp: the app opens, not Safari (1 min)",
+      "No app: scan the poster -> join page -> App Store -> install -> welcome -> 'Open in MettleUp' or type the code -> Join <gym> (5 min)",
+      "Verify with WhatsApp: send the message, stay in WhatsApp 60+ s, come back: 'You are a member of <gym>' (3 min)",
+      "Verified member: PLUS pill shows, Settings > Plan says Plus through the gym, a calculator opens (1 min)"
+    ]
+  },
+  "findings": [],
+  "approved_by": "Owner, 3 Dec 2026, in chat: \"the only thing that we need in version 81 is for the verified membership journey, like the bare minimum, which can let the user at least start tracking their workout. So let's please build that and put the app on the App Store\" and \"keep the plus features behind a gym membership. If someone is using the iPhone app without a gym membership, we will not have the plus features ... I'm not targeting individual users without the gym for now.\" (the second names the iPhone Plus removal for people with no gym)",
+  "status": "waiting",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "D:/Apps/_wt_rv",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/plan/memberPlan.ts, planWords.ts, locked.ts, PlusPageGate.tsx (comments only)",
+    "apps/mobile/src/app/connect-gym.tsx, plus.tsx, one-rep-max.tsx",
+    "apps/mobile/src/onboarding/connectGym.ts",
+    "apps/mobile/src/shop/verifyPrompt.ts, VerifyPromptHost.tsx",
+    "apps/mobile/src/components/settings/JoinGymCard.tsx",
+    "apps/mobile/test/plan/r881IphoneGym.test.ts (new); test/plan/plusPagesOpen.test.ts, test/lib/r715Iphone.test.ts, test/plan/r721GymOnlyPlus.test.ts, test/shop/settingsJoinGym.test.ts, test/plan/r721Keep.test.ts",
+    "apps/mobile/qa/ (iPhone and Android flows for these screens)",
+    "deploy/panel/appLink.js, appLink.test.mjs, worker.js (the /j/ redirect line only), helpArticles.js (two articles)",
+    "apps/dashboard/public/.well-known/apple-app-site-association (new), public/_headers, join.html, get-app.html, member-site/index.html, member-site/member.js, home/index.html ('coming soon' lines only)",
+    "docs/ios/PARITY.yaml, docs/ios/APP-STORE-LISTING.md, docs/designs/R-881.md, docs/changes/R-881.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/designs/R-881.md section 2: git grep on origin/main e9d31c908 for onIphone|isIphone|iphone|Platform.OS|Platform.select over apps/mobile/src + app.json (138 code lines read), every caller of memberPlan.ts iPhone rules, PlusPageGate, connectGymAfterWelcome, findGymCardShown; website/server grep for coming soon|iphone|APP_STORE_URL over deploy/panel and apps/dashboard; hosts.js .well-known on both hosts; helpArticles and APP-STORE-LISTING. 18 gym-journey siblings (16 app, 2 website) plus 6 same-cause word surfaces and 5 non-gym Android-only gym-push files (separate card, OQ4). Family guard: test/plan/r881IphoneGym.test.ts runs rows 1-14 as iPhone and Android and asserts equal answers."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-881.md sections 1-9 + plan + file boundary; group O answered in section 4; Apple rules 3.1.1 / 3.1.3(e) / 2.3.10 / 2.1 / A9 named in sections 4 and 8 with the review-notes answer and the IPHONE_PLUS_BY_GYM fallback switch; owner questions OQ1-OQ4.",
+      "checks": {
+        "moment": "New gym member at the front desk, standing, one hand, scanning the poster or tapping the gym's WhatsApp link, 30-60 s, staff watching; and between sets (60-90 s, one glance) when a lock appears.",
+        "picture": "Today's iPhone screens: run 46371494715 artifact iphone-screens (ios-05-gym-tab, ios-07-settings: no Plan row, no connect card); approved Android boards and screens reused: docs/designs/R-782-mock.svg (connect-gym), R-721 Plan page; the one new picture needed is the iPhone join web page board (owner item 1).",
+        "leader": "n/a: not a workout_flow change; Hevy has no gym-membership unlock."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "",
+        "platform_sides": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "gate_log": [
+    {
+      "time": "2026-12-03T14:55Z",
+      "gate": "G0+G1",
+      "A": 0,
+      "B": 0,
+      "C": 1,
+      "note": "C = iPhone gym notices by push (5 Android-only files) -> separate card (OQ4)."
+    }
+  ],
+  "owner_decision": "See approved_by. Open: OQ1 free month on iPhone; OQ2 submit with Plus behind the gym, fall back by switch only if Apple refuses; OQ3 a demo gym for Apple's reviewer (live data); OQ4 gym push on iPhone as the next card. Website deploy (AASA, join page, APP_STORE_URL, 'coming soon' lines) needs his yes at deploy time; the iPhone join page needs a Claude Design board and his yes first.",
+  "waiting_for": "G2 (main chat runs goldfish-critic + goldfish-promises); owner OQ1-OQ3; the v0.81.0 tag before any app code is pushed."
+}
