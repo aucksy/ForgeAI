@@ -1,0 +1,65 @@
+{
+  "id": "R-868",
+  "framework": 3,
+  "title": "Gym mates: Report and Block on a mate's page, then bios come back on both phones",
+  "lane": "full",
+  "family": "Text one member writes that other members read (bio) needs report + block (Apple 1.2, Google Play user-generated content policy)",
+  "touches": [
+    "screen",
+    "words",
+    "links"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "check",
+    "why": "Store-policy feature on both phones; Apple 1.2 is the reason bios were hidden (R-862).",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "D:/Apps/_wt_rv",
+  "dark": false,
+  "file_boundary": [],
+  "gates": {
+    "G0_family": {
+      "done": false,
+      "evidence": ""
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "gate_log": [],
+  "owner_decision": "Owner, 3 Dec 2026, asked whether to keep gym-mate bios hidden: \"Hide now, back next\". Bios stay hidden in 0.81.0 (R-862); the NEXT release builds Report and Block for gym mates, then turns bios back on (MATE_BIO_SHARED) on both phones.",
+  "waiting_for": "Next release. Before code: a Claude Design picture of the mate page with Report and Block and the owner's yes (rule he-approves-screen-designs). Includes: where reports go (admin panel or contact@mettleup.fit), what Block hides, the server side (0040 gym_mate_profiles still stores bios; old phones still send them: live server change needs his yes), and the website privacy notice words."
+}
