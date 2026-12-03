@@ -24,9 +24,12 @@ appId: com.mettleup.app
 # "Start blank", REQUIRED here: flow a's Dips are remembered, so the button must show and be tapped, or this day
 # would hold two Dips cards and never be the planned +1 rep day (run 47054787880, test fault: on iPhone the button
 # reads "Remove these exercises and start with none" to Maestro, its accessibility label, so either label matches).
-- extendedWaitUntil:
-    visible: "^Start blank$|^Remove these exercises and start with none$"
-    timeout: 15000
+# Through sub-see.yaml (scroll lint, CI 47110153229): the workout page scrolls; it looks for the button for up to
+# 15 s each way and scrolls only if the button is out of view, then it must be visible.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Start blank$|^Remove these exercises and start with none$"
 - tapOn: "^Start blank$|^Remove these exercises and start with none$"
 - extendedWaitUntil:
     notVisible: "^Start blank$|^Remove these exercises and start with none$"
