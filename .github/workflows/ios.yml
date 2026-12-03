@@ -33,7 +33,9 @@ concurrency:
 jobs:
   simulator:
     runs-on: macos-26
-    timeout-minutes: 120
+    # 200, not 120 (3 Dec 2026, R-874): with the R-858, R-862 and R-866 flows added the whole run passed 120 minutes
+    # and run 47100274954 was cut off at the R-866 step. Each step keeps its own limit; this is only the job's ceiling.
+    timeout-minutes: 200
     env:
       CI: 1
       EXPO_NO_TELEMETRY: 1
