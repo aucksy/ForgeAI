@@ -12,7 +12,8 @@
   "findings": [
     "F256",
     "F257",
-    "F258"
+    "F258",
+    "From R-866 G5 feel review (aef64000, 3 Dec 2026), lines this card owns that a first-time reader flagged next to R-866's 'Verify with WhatsApp' button: 'We check that this number is yours' (join-online.html verifyWhy, phone send-look), 'Number checked' and 'Number checked: {phone}' (WhatsAppVerify.tsx, join-online.html), 'Checking your number...' (WhatsAppVerify.tsx checkingTitle and checkingDesk, join-online.html waChecking, owner side too), Hindi 'ham jaanchte hain' (join-online.html verifyWhy hi) and 'We check it with a code on WhatsApp' (SignInForms.tsx sign-up line). Since 0.81.0 the button says Verify while these say check."
   ],
   "approved_by": "No lane asks first (change-360, 29 Nov 2026). His list, 27 Nov 2026 (O-15, O-16, O-17): every 'Check with WhatsApp' becomes 'Verify with WhatsApp' and the result says verified; one short line says why the app asks the name when someone signs up without a gym; sign-up asks first name and last name in two boxes, both must be filled. Privacy wording and release keep his yes.",
   "status": "waiting",

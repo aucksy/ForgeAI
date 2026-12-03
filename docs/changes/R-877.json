@@ -1,0 +1,64 @@
+{
+  "id": "R-877",
+  "framework": 3,
+  "lane": "light",
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "Owner panel only.",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "D:/Apps/_wt_rv",
+  "dark": false,
+  "file_boundary": [],
+  "escapes": [],
+  "gate_log": [],
+  "title": "Owner panel: a support-access window that opened and closed in the same minute reads '10:00-10:00'",
+  "family": "Time spans in the owner panel's support-access list (grantLine in apps/dashboard/src/crm/auth/hqAccess.ts) that show a zero-length span",
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "facts": "Seen 3 Dec 2026 by R-862's feel reviewer (a361c6e7) in CI 47046709377 r449-phone-help-full: 'Support access was open 17 Oct, 10:00-10:00', which reads as zero minutes. Pre-existing (grantLine builds start-end from two clock times; same minute gives the same time twice). Not caused by R-862.",
+  "waiting_for": "BACKLOG: competes in his next top 10.",
+  "gates": {
+    "G0_family": {
+      "done": false,
+      "evidence": ""
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  }
+}

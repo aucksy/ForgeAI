@@ -59,6 +59,6 @@
   "escapes": [],
   "gate_log": [],
   "owner_decision": "Owner, 3 Dec 2026, choosing A for R-782 (\"Ship as Built\"): the overlap ships in 0.81.0 and is fixed in a later release.",
-  "facts": "Seen 3 Dec 2026 in Device QA 46892192339 tour-22 (light) and tour-24 (dark): the round chat button floats over the text of the 'Is your gym not on MettleUp yet?' card. Pre-existing, not caused by R-782.",
+  "facts": "Seen 3 Dec 2026 in Device QA 46892192339 tour-22 (light) and tour-24 (dark): the round chat button floats over the text of the 'Is your gym not on MettleUp yet?' card. Pre-existing, not caused by R-782. Also seen 3 Dec 2026 by R-862's feel reviewer: the round button over a card corner on Settings, What my gym can see (Device QA 47038609283 rel-r551-01).",
   "waiting_for": "BACKLOG: competes in his next top 10. G0 must list every screen where the floating chat button can cover text or a button."
 }

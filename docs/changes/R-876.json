@@ -1,0 +1,64 @@
+{
+  "id": "R-876",
+  "framework": 3,
+  "lane": "standard",
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "shared",
+    "why": "Panel and Join online page: the same web pages on both phones.",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "D:/Apps/_wt_rv",
+  "dark": false,
+  "file_boundary": [],
+  "escapes": [],
+  "gate_log": [],
+  "title": "WhatsApp verify screens: two WhatsApp buttons at once, a faint waiting dot, repeated lines, no word when the check is slow",
+  "family": "Layout and repeated words on the WhatsApp number-verify screens (phone sign-up, Join online page, owner panel, the verify pop-up)",
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "facts": "Seen 3 Dec 2026 by R-866's feel reviewer (aef64000), pre-existing, not caused by R-866: (1) 'Verify with WhatsApp' and 'Open WhatsApp' on screen together for one action, and the 'Waiting...' dot is faint (CI 47046709377 r658-phone-1-send-look); (2) 'Your number is verified' twice in the notes under the button, 'We only use your number to find your gym' repeats the line under the title, 'is not kept for this' is vague (Device QA 46903811633 rel-r658-1-form); (3) pop-up title 'Verify your gym membership' when it is the phone number that is verified, with no why (rel-r782-d1-verify-popup); (4) 'This takes a few seconds' with no word if it takes longer, and a large empty area below (rel-r658-3-checking).",
+  "waiting_for": "BACKLOG: competes in his next top 10. Do it after or with R-696 (the verify/check words on the same screens).",
+  "gates": {
+    "G0_family": {
+      "done": false,
+      "evidence": ""
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  }
+}
