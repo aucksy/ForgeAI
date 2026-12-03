@@ -1,7 +1,7 @@
 {
   "id": "R-869",
   "framework": 3,
-  "title": "Exercise pictures: 175 of 402 library exercises show only a plain dumbbell icon, and the rest mix two picture styles (line drawings and our own colour pictures)",
+  "title": "Every library exercise gets a picture in one look, and the library holds every common gym exercise",
   "lane": "full",
   "family": "Exercise pictures in every list and card (Add exercise, library, workout, routine, watch thumbnails)",
   "touches": [
@@ -58,7 +58,7 @@
   },
   "escapes": [],
   "gate_log": [],
-  "owner_decision": "Owner, 3 Dec 2026 (screenshot of Add exercise, search 'Incline'): \"I see exercises with no or different display images\" ... \"look into the exercise images issue. Add to back log to be picked up in next release\".",
+  "owner_decision": "Owner, 3 Dec 2026 (screenshot of Add exercise, search 'Incline'): \"I see exercises with no or different display images\" ... \"look into the exercise images issue. Add to back log to be picked up in next release\". | Owner, 3 Dec 2026, after declining unlicensed animations: \"Lets just ensure all exercises we have have the planned images. And also ensure all exercises are there...\" Plan he accepted: free first (Everkinetic, CC BY-SA 4.0 with credit, plus our own pictures); buying the top 100 Gymvisual GIFs (~$90) only when he says so. Never unlicensed art (Gymvisual/ExerciseDB/openGym copies).",
   "facts": "Counted 3 Dec 2026 on main: library 402 exercises (catalogData.ts). Line-drawing set assets/exercises: 176 exercises. Our own colour set assets/exercise-pictures-own (orange tank top, ownPictures.ts, tools/exercise-anim): 81. In both: 30. With any picture: 227. With none (plain dumbbell icon): 175, e.g. ab_wheel_rollout, arnold_press, assisted_pull_up, barbell_21s.",
-  "waiting_for": "Next release (owner). Before any build: a Claude Design board of one picture style for all lists, and his yes. My view: one style everywhere: make the missing 175 and redraw the 146 line drawings in our own style (skill making-forgeai-exercise-clips), most-used exercises first. Cost and count of any paid image or video generation goes to him first. Not a removal: no picture is taken away without his yes (rule ask-before-removing-anything)."
+  "waiting_for": "Next release. Two goals, both proven by a test that fails when any exercise breaks them: (1) PICTURES: every one of the 402+ library exercises shows a real picture, no plain dumbbell icon; one look across lists. (2) COMPLETE LIBRARY: compare our exercise names with the common gym exercise lists (the leader Hevy's public list, Strong, Everkinetic's 269, Indian gym staples, his own routines and his gym's machines); list every common exercise we lack, add them with the right muscles, gear and aliases. Names only, never anyone's pictures or text. Before build: a Claude Design board (Everkinetic look vs our own look, same 6 exercises) and his yes; the missing-exercise list goes to him to confirm. Any paid generation: count and rupee cost to him first."
 }
