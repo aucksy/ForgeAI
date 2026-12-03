@@ -24,10 +24,15 @@
     "Q1 How the gym hears: A = amber bell notice + Dues row line (needs one new Supabase function applied live, your yes) or B = Dues row line only, no live database change. My view: A.",
     "Q2 Money not in the bank: A = desk 'Not in my bank' button that tells the member, or B = no new button now, the desk talks to the member. My view: B for now.",
     "Q3 Approve the new member and admin words in docs/designs/R-794.md section 3 ('I have paid'; 'You told the gym you paid on 2 Dec. They will check their bank, then save your receipt.'; the shop, refusal, closed and bell lines). My view: approve.",
-    "Q4 Approve the four promise wording changes in docs/designs/R-794.md section 10 (privacy notice test-mode lines, payment record deletion via a separate card, what Cloudflare keeps, the I-have-paid line in what goes to the gym). My view: approve all four."
+    "Q4 Approve the four promise wording changes in docs/designs/R-794.md section 10 (privacy notice test-mode lines, payment record deletion via a separate card, what Cloudflare keeps, the I-have-paid line in what goes to the gym). My view: approve all four.",
+    "Q5 Live server steps (payment-server database change 0018, deploy payment server and admin app, deploy HQ job, gym-server function 0126 if Q1 is A, SAY_PAID to 1 last): A = yes now, run in order only after every gate passes; B = build with SAY_PAID off and ask step by step on release day. My view: A.",
+    "Q6 Privacy item 4 (I have paid in what you send yourself): A = clarification, no re-tick; B = new notice version, every member ticks again. My view: A.",
+    "Design boards (Claude Design) for the member pay panel states, My orders card, admin bell/Today notice, Dues row, Collect sheet, CollectOnline and Shop order lines: docs/designs/R-794.md section 13. The SVG mock is not a board."
   ],
-  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
-  "also_sessions": [],
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [
+    "939ae594-17ee-4dc6-9ba6-f9f5273f9acf"
+  ],
   "dark": false,
   "file_boundary": [
     "apps/mobile/src/shop/memberPay.ts",
@@ -77,8 +82,8 @@
       }
     },
     "G2_goldfish": {
-      "done": true,
-      "evidence": "G2 round 1 (2 Dec 2026): 3 fresh reviewers, 43 findings, 41 real and fixed in docs/designs/R-794.md (desk save now closes a said-paid request as Paid, a new amount leaves it open, own alert kind said_paid, desk route /api/pay/said, SAY_PAID switch, told-at feed, promise words for the owner in section 10), 1 not real (data-flows.json is on main), 1 confirmed. Findings: g2_R-794_critic.md, g2_R-794_promises.md, g2_R-794_newcomer.md (session scratchpad)."
+      "done": false,
+      "evidence": "Round 1 (2 Dec 2026): 3 fresh reviewers, 43 findings, 41 fixed in docs/designs/R-794.md (list in its G2 round 1 section). Round 1 found money and privacy points, so round 2 is owed on the revised note: brief in docs/designs/R-794.md section 14."
     },
     "G3_tests_first": {
       "done": false,
@@ -111,6 +116,11 @@
       "at": "2026-12-02",
       "gate": "G2",
       "note": "three reviewers; note revised, cost recounted as L; still waiting for owner answers"
+    },
+    {
+      "at": "2026-12-03",
+      "gate": "G2",
+      "note": "round 2 owed (round 1 found money and privacy); G2 reopened; rechecked on 99f188064 (no boundary file changed, 0126 and 0018 free); Q5 live steps and Q6 re-tick added; boards and G3 forms listed"
     }
   ],
   "escapes": [],

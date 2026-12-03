@@ -26,8 +26,10 @@
   ],
   "approved_by": "",
   "status": "waiting",
-  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
-  "also_sessions": [],
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [
+    "939ae594-17ee-4dc6-9ba6-f9f5273f9acf"
+  ],
   "dark": false,
   "file_boundary": [
     "apps/mobile/src/shop/gymLink.ts (new: owedLink, the outbox sender, one PURE decision function)",
@@ -48,7 +50,7 @@
     },
     "G1_design": {
       "done": true,
-      "evidence": "docs/designs/R-812.md written 2 Dec 2026 (Full lane): section 0 moment and text mock (today, after, after-cannot-link Android, iPhone), section 1 what the member and the gym see today (4 cases incl. the R-782 hole), section 2 family table S1-S6 with not-siblings, section 3 plan (outbox item with no number or proof; sender order: gym still the same, membership read first, proof route, account route, else needs-verify; final vs retry answers), section 4 Sees / Must NOT see, section 5 [F] M1-M28 answers, section 6 lens sweep, section 7 pre-mortem, section 8 tests T1-T12 plus Maestro and life events, section 9 iPhone (tag check, no real-iPhone items), section 10 file boundary and clashes (R-782, R-781, R-801, R-764, R-633, R-721, R-696, R-784), section 11 five owner questions each with My view. No server or admin app change.",
+      "evidence": "docs/designs/R-812.md written 2 Dec 2026 (Full lane): section 0 moment and text mock (today, after, after-cannot-link Android, iPhone), section 1 what the member and the gym see today (4 cases incl. the R-782 hole), section 2 family table S1-S6 with not-siblings, section 3 plan (outbox item with no number or proof; sender order: gym still the same, membership read first, proof route, account route, else needs-verify; final vs retry answers), section 4 Sees / Must NOT see, section 5 [F] M1-M28 answers, section 6 lens sweep, section 7 pre-mortem, section 8 tests T1-T12 plus Maestro and life events, section 9 iPhone (tag check, no real-iPhone items), section 10 file boundary and clashes (R-782, R-781, R-801, R-764, R-633, R-721, R-696, R-784), section 11 five owner questions each with My view. No server or admin app change. 3 Dec: rechecked on origin/main 99f188064 (InviteScreen.tsx +2 lines, verifyPrompt.ts +2, gymApi.ts one comment; family and boundary hold); added Q6 privacy words, section 12 design boards, section 13 G3 test list T1-T16, section 14 G2 brief.",
       "checks": {
         "moment": "A gym member at the gym's entrance or front desk, phone in hand, has just joined the gym in the app (under 2 minutes, patchy gym Wi-Fi or mobile data); later at home they open the Gym tab expecting their plan. The desk sees the member only as a row on the admin app's list.",
         "picture": "docs/designs/R-812.md section 0 (text mock: today 'Check in once to link your membership' after a failed one-time link; after: plan shows with no tap once the internet is back; Android pop-up and Plan page card when the link cannot happen by itself; iPhone unchanged). Real before/after pictures owed at G5.",
@@ -95,6 +97,14 @@
       "A": 0,
       "B": 0,
       "C": 0
+    },
+    {
+      "time": "2026-12-03",
+      "gate": "G1 recheck",
+      "A": 1,
+      "B": 0,
+      "C": 0,
+      "note": "privacy line 102 does not cover Q1 (any join): Q6 for the owner; G2 brief and G3 list written; G2 not run (main chat runs the reviewers)"
     }
   ],
   "escapes": [],
@@ -103,7 +113,9 @@
     "Q2: Keep trying a failed link for up to 30 days (the outbox's normal limit) and stop at once on 'not on the list' or 'name does not match'. My view: yes. A network blip should fix itself, but a real 'not on the list' needs the desk and retrying it only wastes calls.",
     "Q3: The desk seeing 'in the app, number not linked yet' on the admin Members list goes to a later card after R-779 (which owns that list) is released. My view: yes, later. R-779 is in release testing now and this card fixes the phone side without touching the admin app.",
     "Q4: On Android, the 'Check in once to link your membership' card on the Gym tab and the diet page get a 'Verify my number' button; iPhone keeps the QR words. My view: yes. It is the same Find my gym route the Plan page already offers, so members of a gym that checks people in at the desk are not stuck waiting for a poster scan.",
-    "Q5: Build only after R-781 and R-782 are released, since they edit the same join and pop-up files. My view: yes. Building on top of two cards still in release testing would change what is being tested."
+    "Q5: Build only after R-781 and R-782 are released, since they edit the same join and pop-up files. My view: yes. Building on top of two cards still in release testing would change what is being tested. Update 3 Dec: A = build the day the v0.81.0 tag is out (the tag freezes what is tested), B = wait for 0.81.0 in Play production. My pick: A.",
+    "Q6 (privacy words, needed if Q1 is yes): privacy notice line 102 and its Hindi twin say the proved number goes with a join only through Find my gym or the added-you card. A = widen it to any join after phone sign-in (clarification, no re-tick), B = keep Q1 to the card only. My pick: A. Words in docs/designs/R-812.md section 11.",
+    "Design board (Claude Design) for the Android Check in once card with Verify my number, Gym tab and diet page, if Q4 is yes: docs/designs/R-812.md section 12."
   ],
   "owner_priority": "1 of 5. Owner, 3 Dec 2026: \"Lets pick these up next as and when slots are available 812, 794, 859, 795, 698\" (next release)."
 }
