@@ -1,0 +1,224 @@
+#!/usr/bin/env python3
+"""Phone-test tap lint (R-874, F311, 3 Dec 2026).
+
+Owner, 3 Dec 2026: test runs kept failing because the TEST was wrong (a tap by position or by words hit the
+wrong thing). This lint, on every push:
+
+  1. REFUSES a new or changed flow line that taps by position: `point:` under tapOn, longPressOn or
+     doubleTapOn (inline or in the block). Lines already there are not refused (only added lines count;
+     renames are found, so a renamed file does not count as new).
+  2. Ratchet: the number of position taps in apps/mobile/qa/*.yaml may only go down
+     (scripts/ci/tap-point-baseline.json). Position swipes are counted there too, not refused.
+  3. Lists the new or changed taps by visible words in the job summary (a report, never a failure, in
+     phase 1: most screens have no hidden test name yet).
+
+There is no comment that switches a line off.
+
+Usage: tap_lint.py [--base SHA] [--head SHA] [--summary FILE] [--write-baseline]
+A missing or all-zero base (new branch, force push) = the ratchet alone.
+"""
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+QA = ROOT / "apps" / "mobile" / "qa"
+BASELINE = Path(__file__).resolve().parent / "tap-point-baseline.json"
+TAPS = ("tapOn", "longPressOn", "doubleTapOn")
+CMD = re.compile(r"^(\s*)-\s+(\w+):(.*)$")
+KEY = re.compile(r"^(\s*)(\w+):(.*)$")
+
+
+def _command_of(lines: list[str], i: int) -> tuple[str | None, int]:
+    """(command name, its line index) that line i sits DIRECTLY under: the nearest line above with less
+    indent. A `- name:` there = that command; a plain key there (`below:`, `when:`) = not a command (None),
+    so a relation's `text:` is not read as the tap's own target."""
+    m = CMD.match(lines[i])
+    if m:
+        return m.group(2), i
+    ind = len(lines[i]) - len(lines[i].lstrip())
+    for j in range(i - 1, -1, -1):
+        s = lines[j]
+        if not s.strip() or s.lstrip().startswith("#"):
+            continue
+        if len(s) - len(s.lstrip()) < ind:
+            m = CMD.match(s)
+            return (m.group(2), j) if m else (None, j)
+    return None, -1
+
+
+def kind_of(lines: list[str], i: int) -> str | None:
+    """'point', 'swipe', 'word' or None for line i of a flow."""
+    s = lines[i]
+    if s.lstrip().startswith("#"):
+        return None
+    m = CMD.match(s)
+    if m:
+        name, rest = m.group(2), m.group(3).strip()
+        if name in TAPS:
+            if rest.startswith("{"):
+                return "point" if re.search(r"\bpoint\s*:", rest) else ("word" if re.search(r"\btext\s*:", rest) else None)
+            if rest and not rest.startswith("#"):
+                return "word"  # `- tapOn: "Next"`
+            return None
+        if name == "swipe":
+            if rest.startswith("{"):
+                return "swipe" if re.search(r"\bstart\s*:", rest) else None
+            return None
+        return None
+    k = KEY.match(s)
+    if not k:
+        return None
+    key = k.group(2)
+    name, _ = _command_of(lines, i)
+    if name in TAPS and key == "point":
+        return "point"
+    if name in TAPS and key == "text":
+        return "word"
+    if name == "swipe" and key == "start":
+        return "swipe"
+    return None
+
+
+def scan(text: str) -> list[tuple[int, str]]:
+    lines = text.splitlines()
+    out = []
+    for i in range(len(lines)):
+        k = kind_of(lines, i)
+        if k:
+            out.append((i, k))
+    return out
+
+
+def count(texts: list[str]) -> dict[str, int]:
+    c = {"point": 0, "swipe": 0}
+    for t in texts:
+        for _, k in scan(t):
+            if k in c:
+                c[k] += 1
+    return c
+
+
+def ratchet(base: dict, now: dict) -> list[str]:
+    """Problems: position taps may only go down. Swipes are counted, not refused."""
+    if now.get("point", 0) > base.get("point", 0):
+        return [f"position taps went UP: {base.get('point', 0)} -> {now['point']} (tap by text, or by id)"]
+    return []
+
+
+def load_baseline() -> dict:
+    return json.loads(BASELINE.read_text(encoding="utf-8"))
+
+
+def _files_of_diff(diff: str):
+    """(path, [added line texts], hunk text) per file of a unified diff."""
+    path, added, hunk = None, [], []
+    for ln in diff.splitlines():
+        if ln.startswith("diff --git"):
+            if path:
+                yield path, added, hunk
+            path, added, hunk = None, [], []
+            continue
+        if ln.startswith("+++ "):
+            p = ln[4:].strip()
+            path = p[2:] if p.startswith("b/") else None
+            continue
+        if ln.startswith("---") or ln.startswith("@@"):
+            continue
+        if ln.startswith("+"):
+            added.append(ln[1:])
+            hunk.append(ln[1:])
+        elif ln.startswith(" "):
+            hunk.append(ln[1:])
+    if path:
+        yield path, added, hunk
+
+
+def check_diff(diff: str, context: dict | None = None) -> tuple[list[str], list[str]]:
+    """(refused lines, new taps by words) of a diff. context: path -> the file's new text (default: the
+    hunk's own lines)."""
+    bad, words = [], []
+    for path, added, hunk in _files_of_diff(diff):
+        if not (path.startswith("apps/mobile/qa/") and path.endswith(".yaml")):
+            continue
+        new = (context or {}).get(path)
+        lines = new.splitlines() if new is not None else hunk
+        kinds = {i: k for i, k in scan("\n".join(lines))}
+        used: set[int] = set()
+        name = path.rsplit("/", 1)[-1]
+        for a in added:
+            idx = [i for i, l in enumerate(lines) if l == a and i not in used]
+            if not idx:
+                tmp = [a]
+                k = kind_of(tmp, 0)
+            else:
+                used.add(idx[0])
+                k = kinds.get(idx[0])
+            if k == "point":
+                bad.append(f"{name}: a new or changed tap by position: '{a.strip()}' (tap by text, or by id)")
+            elif k == "word":
+                words.append(f"{name}: {a.strip()}")
+    return bad, words
+
+
+def git(*args) -> str:
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
+                          errors="replace").stdout
+
+
+def main(argv) -> int:
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except Exception:  # quiet: an old Python prints as before
+        pass
+    args = argv[1:]
+
+    def opt(n, d=None):
+        return args[args.index(n) + 1] if n in args and args.index(n) + 1 < len(args) else d
+
+    now = count([p.read_text(encoding="utf-8") for p in sorted(QA.glob("*.yaml"))])
+    if "--write-baseline" in args:
+        BASELINE.write_text(json.dumps(now, indent=2) + "\n", encoding="utf-8")
+        print(f"baseline written: {now}")
+        return 0
+    base_count = load_baseline()
+    problems = ratchet(base_count, now)
+    if now["point"] < base_count.get("point", 0):
+        print(f"position taps went down to {now['point']}: lower scripts/ci/tap-point-baseline.json "
+              f"(tap_lint.py --write-baseline)")
+    head = git("rev-parse", opt("--head", "HEAD")).strip()
+    base = opt("--base", "")
+    bad, words = [], []
+    ok_base = base and set(base) != {"0"} and git("cat-file", "-t", base).strip() == "commit"
+    if ok_base:
+        mb = git("merge-base", base, head).strip() or base
+        diff = git("diff", "-M", "-U0", f"{mb}..{head}", "--", "apps/mobile/qa/*.yaml")
+        ctx = {}
+        for path, _, _ in _files_of_diff(diff):
+            ctx[path] = git("show", f"{head}:{path}")
+        bad, words = check_diff(diff, ctx)
+    else:
+        print("no usable base commit: the ratchet alone")
+    lines = [f"## Phone-test tap lint (R-874)", "",
+             f"Position taps in apps/mobile/qa: {now['point']} (may only go down; baseline {base_count.get('point')}). "
+             f"Position swipes: {now['swipe']}."]
+    if words:
+        lines += ["", f"New or changed taps by visible words: {len(words)} (a report; a hidden test name is safer "
+                      "where the screen has one):"] + [f"- `{w}`" for w in words[:60]]
+    for b in bad + problems:
+        print(f"::error::{b}")
+    md = "\n".join(lines) + "\n"
+    print(md)
+    s = opt("--summary")
+    if s:
+        with open(s, "a", encoding="utf-8") as f:
+            f.write(md)
+    return 1 if bad or problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

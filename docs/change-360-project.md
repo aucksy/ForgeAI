@@ -58,6 +58,11 @@ M16. Does any wording name another gym software? (Never.)
 M17. [F] Which Maestro UAT flows cover it (happy, negative, regression, settings, interruptions, edge, time,
      phone+watch, upgrade), on Android AND on iPhone? An Android-only flow names its iPhone twin, or says
      "Android only" and why. A red test must mean a real app bug.
+M17b. Every failed proof run named on the card gets one `run_faults` line (R-874): `{"run", "flow", "fault": "app"
+     or "test", "why"}`. "test" = the test script was wrong (a wrong tap, a missed step, a screen guessed), not the
+     app. card_check.py refuses an entry without all four. Before a whole run, run the changed flows alone first:
+     iPhone `ios.yml only=<names>` (flows_to_check.py `--ios` prints them), Android `qa-device.yml only=<parts>`.
+     Write flows from the screen trees in the run's artifact (iPhone `trees/`), with the shared `step-*.yaml` steps.
 M18. Admin panel change: an ADMIN_NEWS entry. App change: the What's new draft.
 M19. Which tracker rows (OWNER-INBOX backlog, Claude's tasks) change status?
 M20. Open testing first; production about 3 days later, only with his yes. On iPhone: TestFlight first, then the

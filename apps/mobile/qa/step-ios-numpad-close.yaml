@@ -1,0 +1,20 @@
+# Shared step (R-874, 3 Dec 2026; iPhone only; called with runFlow, not a part of its own): close the iPhone
+# number pad after typing in a number box. It has no return key and `hideKeyboard` fails on it (run
+# 47042792015, e396233b3), so the step taps AWAY (a plain, non-button line of text on the same screen) and then
+# brings NEXT (the button to press after the number) into view. If the pad is still open, NEXT cannot be
+# reached and the step fails here, with the screen tree, not three steps later.
+#   - runFlow:
+#       file: step-ios-numpad-close.yaml
+#       env:
+#         AWAY: "Type the mobile number your gym has for you[.] The app asks only once[.]"
+#         NEXT: "^Check in$"
+# No `env:` default (trap 22).
+appId: com.mettleup.app
+---
+- tapOn: "${AWAY}"
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "${NEXT}"

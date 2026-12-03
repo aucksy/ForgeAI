@@ -151,7 +151,7 @@ class Workflow(unittest.TestCase):
     wf = IOS_YML.read_text(encoding="utf-8")
 
     def test_only_input(self):
-        self.assertRegex(self.wf, r"workflow_dispatch:\s*\n\s+inputs:\s*\n\s+only:")
+        self.assertRegex(self.wf, r"workflow_dispatch:\s*\n(?:\s*#.*\n)*\s+inputs:\s*\n\s+only:")
 
     def test_trial_has_its_own_group_and_name(self):
         self.assertIn("ios-trial-", self.wf)
@@ -159,7 +159,7 @@ class Workflow(unittest.TestCase):
 
     def test_every_flow_step_runs_when_named(self):
         for name in TRIAL:
-            self.assertIn(f"'{name}'", self.wf, name)
+            self.assertIn(f"',{name},'", self.wf, name)
 
     def test_name_check_lists_exactly_the_trial_names(self):
         m = re.search(r"TRIAL_NAMES=\"([^\"]+)\"", self.wf)

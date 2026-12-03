@@ -1,0 +1,41 @@
+# Shared step (R-874, 3 Dec 2026; called with runFlow, not a part of its own): the first setup step after
+# "Use without an account": type NAME in the name box, press Next, and be on the units step.
+# iPhone: the first tap on Next can only close the keyboard (a0e5f14bd), so Next is pressed again only while
+# the name step is still showing. Ends with "Kilograms or pounds?" on screen, or fails right here.
+#   - runFlow:
+#       file: step-onboard-name.yaml
+#       env:
+#         NAME: "Asha"
+# No `env:` default (trap 22).
+appId: com.mettleup.app
+---
+# in-view: the name box is the top of the first setup step
+- extendedWaitUntil:
+    visible: "e.g. Rahul Sharma"
+    timeout: 20000
+- tapOn: "e.g. Rahul Sharma"
+- inputText: "${NAME}"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "^Next$"
+    centerElement: true
+    timeout: 20000
+- tapOn: "^Next$"
+# in-view: the top of the units step
+- extendedWaitUntil:
+    visible: "Kilograms or pounds[?]"
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      notVisible: "Kilograms or pounds[?]"
+    commands:
+      - scrollUntilVisible:
+          element: "^Next$"
+          centerElement: true
+          timeout: 20000
+      - tapOn: "^Next$"
+# in-view: the top of the units step
+- extendedWaitUntil:
+    visible: "Kilograms or pounds[?]"
+    timeout: 15000

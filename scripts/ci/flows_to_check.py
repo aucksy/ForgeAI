@@ -22,6 +22,7 @@ Usage:
                                                       of that profile (default|owner; needs GITHUB_TOKEN)
        --summary FILE                                 also write the report as Markdown (job summary)
        --parts                                        print only the `only` list (one line; empty = none)
+       --ios                                          print only the iPhone trial list (ios.yml `only`, R-874)
        --files a b c                                  use these changed files instead of git (tests)
 """
 from __future__ import annotations
@@ -215,6 +216,96 @@ def flow_strings(path: Path) -> list[str]:
     return out
 
 
+# R-874: the iPhone flows ios.yml can run alone (`only=` names) and the files each name runs.
+IOS_TRIAL = {
+    "ios-first-screens": ["ios-first-screens.yaml"],
+    "ios-full-workout": ["ios-full-workout.yaml"],
+    "ios-save-to-gallery": ["ios-save-to-gallery.yaml"],
+    "ios-rest-alert": ["ios-rest-alert.yaml", "ios-rest-alert-open.yaml", "ios-rest-alert-closed.yaml",
+                       "ios-rest-alert-denied.yaml"],
+    "ios-gate-qr": ["ios-gate-qr.yaml"],
+    "ios-share-r858": ["ios-share-r858-a.yaml", "ios-share-r858-b.yaml"],
+    "ios-r783-cards": ["ios-r783-cards.yaml"],
+    "ios-r862-help": ["ios-r862-help.yaml"],
+}
+# A trial name that leans on another one (the R-783 cards read the member the gate QR flow made).
+IOS_NEEDS = {"ios-r783-cards": "ios-gate-qr"}
+
+
+def ios_trial_name(flow: str) -> str | None:
+    for name, files in IOS_TRIAL.items():
+        if flow in files:
+            return name
+    return None
+
+
+def ios_list(hits) -> list[str]:
+    """The ios.yml `only=` names that run every hit flow (directly or through a sub-flow)."""
+    want = set()
+    for f in hits:
+        for g in [f, *sorted(callers_of(f))]:
+            n = ios_trial_name(g)
+            if n:
+                want.add(n)
+    for n in list(want):
+        if n in IOS_NEEDS:
+            want.add(IOS_NEEDS[n])
+    order = list(IOS_TRIAL)
+    return sorted(want, key=order.index)
+
+
+def expand_env(target: str, env: dict) -> str:
+    return re.sub(r"\$\{(\w+)\}", lambda m: str(env[m.group(1)]) if m.group(1) in env else m.group(0), target)
+
+
+_calls: dict[str, list] = {}
+
+
+def runflow_calls(path: Path) -> list[tuple[str, dict]]:
+    """(sub-flow file, env) of every runFlow in a flow."""
+    key = str(path)
+    if key in _calls:
+        return _calls[key]
+    import yaml
+    out = []
+    try:
+        docs = list(yaml.safe_load_all(path.read_text(encoding="utf-8")))
+    except Exception:  # quiet: an unparsable flow is the CI parse step's job
+        docs = []
+
+    def walk(x):
+        if isinstance(x, dict):
+            for k, v in x.items():
+                if k == "runFlow":
+                    if isinstance(v, str) and v.endswith(".yaml"):
+                        out.append((v, {}))
+                    elif isinstance(v, dict) and isinstance(v.get("file"), str):
+                        out.append((v["file"], {a: str(b) for a, b in (v.get("env") or {}).items()}))
+                walk(v)
+        elif isinstance(x, list):
+            for v in x:
+                walk(v)
+
+    for d in docs:
+        walk(d)
+    _calls[key] = out
+    return out
+
+
+def flow_strings_with_steps(path: Path, env: dict | None = None, depth: int = 0) -> list[str]:
+    """flow_strings of a flow and of every sub-flow it runs, with each caller's env values filled in, so a
+    word written in a shared step ("Mark ${EX} ${ROW} complete") is read as the caller's real word."""
+    env = env or {}
+    out = [expand_env(s, env) for s in flow_strings(path)]
+    if depth < 5:
+        for sub, call_env in runflow_calls(path):
+            sp = QA / sub
+            if sp.is_file() and sp != path:
+                merged = {**env, **{k: expand_env(v, env) for k, v in call_env.items()}}
+                out += flow_strings_with_steps(sp, merged, depth + 1)
+    return out
+
+
 def matches(target: str, words: set[str], lower: dict[str, str], loose: bool = False) -> str | None:
     """The app word a flow target stands for, or None (same rules as the scroll lint)."""
     if "${" in target:
@@ -246,7 +337,7 @@ def matches(target: str, words: set[str], lower: dict[str, str], loose: bool = F
 def report(base: str, head: str, files: list[str] | None = None) -> dict:
     files = files if files is not None else changed_files(base, head)
     flows = sorted(p for p in QA.glob("*.yaml") if p.name != L.SCREENS.name)
-    fstr = {p.name: flow_strings(p) for p in flows}
+    fstr = {p.name: flow_strings_with_steps(p) for p in flows}
     fraw = {p.name: p.read_text(encoding="utf-8", errors="replace") for p in flows}
     hits: dict[str, list[str]] = {}  # flow -> reasons
     broad: list[str] = []
@@ -317,7 +408,7 @@ def report(base: str, head: str, files: list[str] | None = None) -> dict:
     pmap = part_map()
     parts = pick_parts(hits, pmap)
     return {"base": base, "head": head, "files": seen_files, "flows": hits, "broad": broad, "specs": specs,
-            "parts": parts, "unmapped": sorted(f for f in hits if f not in pmap and not f.startswith(("xc-", "xj-")))}
+            "parts": parts, "ios": ios_list(hits), "unmapped": sorted(f for f in hits if f not in pmap and not f.startswith(("xc-", "xj-", "ios-")))}
 
 
 def pick_parts(hits: dict, pmap: dict[str, set[str]]) -> list[str]:
@@ -387,6 +478,9 @@ def markdown(rep: dict) -> str:
     if rep["parts"]:
         out.append("")
         out.append(f"Run these parts first (qa-device.yml, both profiles): `only={','.join(rep['parts'])}`")
+    if rep.get("ios"):
+        out.append("")
+        out.append(f"Run these iPhone flows first (ios.yml trial): `only={','.join(rep['ios'])}`")
     if rep["broad"]:
         out.append("")
         out.append("Changed files whose words are on most screens (run the whole round): " + "; ".join(rep["broad"]))
@@ -433,6 +527,9 @@ def main(argv):
     elif not base or set(base) == {"0"}:
         base = git("rev-parse", f"{head}~1").strip()
     rep = report(base, head, files)
+    if "--ios" in args:
+        print(",".join(rep["ios"]))
+        return 0
     if "--parts" in args:
         print(",".join(rep["parts"]))
         return 0

@@ -1,4 +1,5 @@
 name: iPhone build (simulator)
+run-name: ${{ inputs.only && format('iPhone trial only={0}', inputs.only) || 'iPhone build (simulator)' }}
 
 # R-339 (5 Nov 2026, docs/ios/RESEARCH.md plan step 3): build the iPhone app on GitHub's free Mac
 # runner (public repo = free standard runners), install it on an iPhone simulator, open it and
@@ -14,11 +15,19 @@ on:
   schedule:
     - cron: '17 3 * * *'
   workflow_dispatch:
+    # R-874 (owner, 3 Dec 2026: test runs kept failing because the test was wrong, ~100 min each): a TRIAL runs only
+    # the named flows, with the app kept from an earlier build of the same app files (about 10 min). Empty = the
+    # whole run, unchanged. A trial never stands in for a whole run (its name says "iPhone trial").
+    inputs:
+      only:
+        description: "Trial: run only these flows, comma separated: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-gate-qr, ios-share-r858, ios-r783-cards (with ios-gate-qr), ios-r862-help. Empty = the whole run."
+        required: false
+        default: ''
 
 # Other work pushes to main often: a running build always finishes (40 min of Mac time is not
 # thrown away); only the newest waiting one is kept.
 concurrency:
-  group: ios-${{ github.ref }}
+  group: ${{ inputs.only && format('ios-trial-{0}', github.run_id) || format('ios-{0}', github.ref) }}
   cancel-in-progress: false
 
 jobs:
@@ -29,11 +38,61 @@ jobs:
       CI: 1
       EXPO_NO_TELEMETRY: 1
       OUT: ${{ github.workspace }}/ios-out
+      TRIAL: ${{ inputs.only && '1' || '0' }}
+      ONLY_RAW: ${{ inputs.only }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # R-874: a trial checks its names first; ios-r783-cards reads the member ios-gate-qr makes.
+      - name: Trial names (R-874)
+        if: env.TRIAL == '1'
+        run: |
+          TRIAL_NAMES="ios-first-screens ios-full-workout ios-save-to-gallery ios-rest-alert ios-gate-qr ios-share-r858 ios-r783-cards ios-r862-help"
+          only=$(printf '%s' "$ONLY_RAW" | tr -d ' ')
+          bad=0
+          [ -n "$only" ] || bad=1
+          for n in $(printf '%s' "$only" | tr ',' ' '); do
+            case " $TRIAL_NAMES " in
+              *" $n "*) echo "ok      $n" ;;
+              *) echo "::error::'$n' is not a trial name. Trial names: $TRIAL_NAMES"; bad=1 ;;
+            esac
+          done
+          case ",$only," in *,ios-r783-cards,*)
+            case ",$only," in *,ios-gate-qr,*) ;; *) echo "::error::ios-r783-cards reads the member ios-gate-qr makes: name both"; bad=1 ;; esac ;;
+          esac
+          echo "ONLY=,$only," >> "$GITHUB_ENV"
+          exit $bad
+
+      # R-874: the built app is kept in the Actions cache under a key of everything that builds it
+      # (scripts/ci/ios_app_key.py: the app's files, the build steps below, the runner image and Xcode). Whole runs
+      # always build and keep the app; a trial with the same key skips the build.
+      - name: App key (R-874)
+        run: |
+          img="${ImageOS:-} ${ImageVersion:-} $(xcodebuild -version | tr '\n' ' ')"
+          key=$(python3 scripts/ci/ios_app_key.py "$img")
+          echo "APP_KEY=ios-app-$key" >> "$GITHUB_ENV"
+          echo "app key $key ($img)"
+
+      - name: Kept app (R-874, trials only)
+        id: kept_app
+        if: env.TRIAL == '1'
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/appcache
+          key: ${{ env.APP_KEY }}
+
+      - name: Use the kept app (R-874)
+        if: env.TRIAL == '1' && steps.kept_app.outputs.cache-hit == 'true'
+        run: |
+          APP=$(ls -d "$RUNNER_TEMP"/appcache/*.app | head -1)
+          [ -n "$APP" ] || { echo "::error::the kept app is empty"; exit 1; }
+          echo "APP=$APP" >> "$GITHUB_ENV"
+          echo "APP_CACHED=1" >> "$GITHUB_ENV"
+          echo "kept app $APP (built from the same app files): this trial does not build"
+
       - name: Set up Node
+        if: env.APP_CACHED != '1'
         uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -48,16 +107,20 @@ jobs:
           xcrun simctl list runtimes | grep -i ios || true
 
       - name: Install JS dependencies
+        if: env.APP_CACHED != '1'
         run: npm ci
 
       - name: Exercise pictures (RepDB, fetched at build time)
+        if: env.APP_CACHED != '1'
         uses: ./.github/actions/exercise-pictures
 
       - name: Make the iPhone project (expo prebuild, CI only)
+        if: env.APP_CACHED != '1'
         working-directory: apps/mobile
         run: npx expo prebuild --platform ios --clean --no-install
 
       - name: CocoaPods
+        if: env.APP_CACHED != '1'
         working-directory: apps/mobile/ios
         run: |
           set -o pipefail
@@ -67,6 +130,7 @@ jobs:
       # The run goes on to the pictures either way; "Apple basics and gallery save passed" at the end fails the job.
       - name: Privacy reasons of the libraries (R-716 scan)
         id: privacy_scan
+        if: env.TRIAL != '1'
         continue-on-error: true
         run: |
           set -o pipefail
@@ -75,6 +139,7 @@ jobs:
       # Release configuration: the JavaScript is bundled into the app, so it opens with no Metro
       # server. CODE_SIGNING_ALLOWED=NO: a simulator app needs no Apple signing.
       - name: Build for the iPhone simulator
+        if: env.APP_CACHED != '1'
         working-directory: apps/mobile/ios
         run: |
           set -o pipefail
@@ -97,8 +162,23 @@ jobs:
 
       # R-716: minimum iOS 18.0, the encryption answer, the final purpose lines (no default, no Face ID line), no
       # background audio once its remover is listed, the privacy manifest inside the app, and the applinks hosts.
+      - name: Keep the app for trials (R-874)
+        if: env.APP_CACHED != '1'
+        run: |
+          mkdir -p "$RUNNER_TEMP/appcache"
+          cp -R "$APP" "$RUNNER_TEMP/appcache/"
+
+      - name: Save the kept app (R-874)
+        if: env.APP_CACHED != '1'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/appcache
+          key: ${{ env.APP_KEY }}
+
       - name: Apple basics in the built app (R-716)
         id: apple_built
+        if: env.TRIAL != '1'
         continue-on-error: true
         run: |
           set -o pipefail
@@ -109,6 +189,7 @@ jobs:
       # The simulator build is unsigned, so this proves the entitlement is written, not that Apple grants it.
       - name: Rest alert parts in the built app (R-720)
         id: rest_alert_build
+        if: env.TRIAL != '1'
         continue-on-error: true
         run: |
           bad=0
@@ -159,11 +240,13 @@ jobs:
       # that filled the whole screen longest between the launch and the app's first screen; the step fails
       # if no frame in that stretch is plain (a logo or text would show as "other pixels in the middle").
       - name: Picture tools (Pillow, ffmpeg)
+        if: env.TRIAL != '1'
         run: |
           python3 -m pip install --quiet --break-system-packages pillow imageio-ffmpeg || python3 -m pip install --quiet pillow imageio-ffmpeg
           python3 -c "import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())"
 
       - name: Install, open and photograph (simctl)
+        if: env.TRIAL != '1'
         run: |
           xcrun simctl install "$UDID" "$APP"
           ( xcrun simctl spawn "$UDID" log stream --level debug --style compact --predicate 'process == "MettleUp" OR subsystem == "com.facebook.react.log"' > "$OUT/simulator.log" 2>&1 & echo $! > "$RUNNER_TEMP/log.pid" )
@@ -286,6 +369,12 @@ jobs:
           fi
           xcrun simctl terminate "$UDID" com.mettleup.app || true
 
+      - name: Install (R-874 trial)
+        if: env.TRIAL == '1'
+        run: |
+          xcrun simctl install "$UDID" "$APP"
+          ( xcrun simctl spawn "$UDID" log stream --level debug --style compact --predicate 'process == "MettleUp" OR subsystem == "com.facebook.react.log"' > "$OUT/simulator.log" 2>&1 & echo $! > "$RUNNER_TEMP/log.pid" )
+
       - name: Install Maestro
         id: maestro
         continue-on-error: true
@@ -293,8 +382,36 @@ jobs:
           curl -fsSL "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
 
+      # R-874: after every flow, the screen it ended on as Maestro's view tree (ios-out/trees/<flow>-end.json, or
+      # <flow>-failed.json when it failed), so the next test is written from what is really on screen. 60 s limit
+      # each. TREE_HIDE (one value a line) is blanked out first: gym codes, keys, test numbers.
+      - name: Screen tree saver (R-874)
+        if: steps.maestro.outcome == 'success'
+        run: |
+          cat > "$RUNNER_TEMP/save_tree.sh" <<'SH'
+          command -v timeout >/dev/null 2>&1 || timeout() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          save_tree() {
+            local f
+            f="$OUT/trees/$1-$([ "${2:-0}" = 0 ] && echo end || echo failed).json"
+            mkdir -p "$OUT/trees"
+            timeout 60 maestro --device "$UDID" hierarchy > "$f" 2>/dev/null || true
+            python3 - "$f" <<'PY' || true
+          import os, sys
+          p = sys.argv[1]
+          t = open(p, encoding="utf-8", errors="replace").read()
+          for s in os.environ.get("TREE_HIDE", "").splitlines():
+              if len(s.strip()) >= 4:
+                  t = t.replace(s.strip(), "<hidden>")
+          open(p, "w", encoding="utf-8").write(t)
+          PY
+            echo "screen tree: $f ($(wc -c < "$f") bytes)"
+          }
+          SH
+          echo "saver written"
+
       - name: First screens (Maestro)
-        if: steps.maestro.outcome == 'success' && env.CRASHED != '1'
+        id: first_screens
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && (env.TRIAL != '1' || contains(env.ONLY, ',ios-first-screens,'))
         continue-on-error: true
         timeout-minutes: 25
         working-directory: ${{ env.OUT }}/shots
@@ -302,15 +419,19 @@ jobs:
           export MAESTRO_CLI_NO_ANALYTICS=1
           maestro --device "$UDID" test "$GITHUB_WORKSPACE/apps/mobile/qa/ios-first-screens.yaml" \
             --test-output-dir "$OUT/maestro" --debug-output "$OUT/maestro" 2>&1 | tee "$OUT/maestro.log"
+          rc=${PIPESTATUS[0]}
+          . "$RUNNER_TEMP/save_tree.sh"; save_tree ios-first-screens $rc
           # Run 41974730387: the flow passed but its pictures were not in the working folder.
           # Gather them from wherever this Maestro version wrote them.
           find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro" -name 'ios-0*.png' \
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
           ls -la "$OUT/shots"
+          exit $rc
 
       # R-715 g: one whole workout (start, 2 sets, rest, an edge swipe that must not leave, finish, history).
       - name: One full workout (Maestro)
-        if: steps.maestro.outcome == 'success' && env.CRASHED != '1'
+        id: full_workout
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && (env.TRIAL != '1' || contains(env.ONLY, ',ios-full-workout,'))
         continue-on-error: true
         timeout-minutes: 25
         working-directory: ${{ env.OUT }}/shots
@@ -318,9 +439,12 @@ jobs:
           export MAESTRO_CLI_NO_ANALYTICS=1
           maestro --device "$UDID" test "$GITHUB_WORKSPACE/apps/mobile/qa/ios-full-workout.yaml" \
             --test-output-dir "$OUT/maestro-workout" --debug-output "$OUT/maestro-workout" 2>&1 | tee "$OUT/maestro-workout.log"
+          rc=${PIPESTATUS[0]}
+          . "$RUNNER_TEMP/save_tree.sh"; save_tree ios-full-workout $rc
           find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-workout" -name 'ios-1*.png' \
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
           ls -la "$OUT/shots"
+          exit $rc
 
       # R-716: "Save to phone gallery" on the iPhone (the share menu's "Save Image" asks to add to photos with
       # app.json's NSPhotoLibraryAddUsageDescription line). An undated sample picture goes into the simulator's
@@ -330,7 +454,7 @@ jobs:
       # iPhone Photos count rose by one, so a save that silently does nothing now turns the run red.
       - name: Save to phone gallery (Maestro)
         id: gallery
-        if: steps.maestro.outcome == 'success' && env.CRASHED != '1'
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && (env.TRIAL != '1' || contains(env.ONLY, ',ios-save-to-gallery,'))
         continue-on-error: true
         timeout-minutes: 20
         working-directory: ${{ env.OUT }}/shots
@@ -340,6 +464,7 @@ jobs:
           maestro --device "$UDID" test "$GITHUB_WORKSPACE/apps/mobile/qa/ios-save-to-gallery.yaml" \
             --test-output-dir "$OUT/maestro-gallery" --debug-output "$OUT/maestro-gallery" 2>&1 | tee "$OUT/maestro-gallery.log"
           rc=${PIPESTATUS[0]}
+          . "$RUNNER_TEMP/save_tree.sh"; save_tree ios-save-to-gallery $rc
           find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-gallery" \( -name 'ios-2*.png' -o -name 'ios-19*.png' \) \
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
           ls -la "$OUT/shots"
@@ -358,7 +483,7 @@ jobs:
       # 2 s; the last 45 pictures of each part (90 s, the rest's end) are kept, made small, in shots/rest-series/.
       - name: Rest alert outside the app (Maestro, R-720)
         id: rest_alert_flows
-        if: steps.maestro.outcome == 'success' && env.CRASHED != '1'
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && (env.TRIAL != '1' || contains(env.ONLY, ',ios-rest-alert,'))
         continue-on-error: true
         timeout-minutes: 30
         working-directory: ${{ env.OUT }}/shots
@@ -377,6 +502,7 @@ jobs:
             set -e
             sleep 10
             kill $shooter 2>/dev/null || true; wait $shooter 2>/dev/null || true
+            . "$RUNNER_TEMP/save_tree.sh"; save_tree "$part" $code
             tail -40 "$OUT/maestro-$part.log"
             if [ $code -eq 0 ]; then echo "ok      $part"; else echo "::error::$part failed (exit $code), see maestro-$part.log"; bad=1; fi
             for f in $(ls "$RUNNER_TEMP/series/$part"/*.png 2>/dev/null | tail -45); do
@@ -411,7 +537,7 @@ jobs:
       # Not judged by "Every picture is there" (a server hiccup must not hide the other pictures).
       - name: Gate QR on iPhone (Maestro, R-781/R-782)
         id: gate_qr
-        if: steps.maestro.outcome == 'success' && env.CRASHED != '1'
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && (env.TRIAL != '1' || contains(env.ONLY, ',ios-gate-qr,'))
         continue-on-error: true
         timeout-minutes: 20
         working-directory: ${{ env.OUT }}/shots
@@ -446,6 +572,8 @@ jobs:
             --test-output-dir "$OUT/maestro-gateqr" --debug-output "$OUT/maestro-gateqr" > "$OUT/maestro-gateqr.log" 2>&1
           rc=$?
           set -e
+          export TREE_HIDE="$(printf '%s\n%s\n%s\n%s\n%s' "$code" "$sess" "$key" "$gid" "9876500002")"
+          . "$RUNNER_TEMP/save_tree.sh"; save_tree ios-gate-qr $rc
           tail -40 "$OUT/maestro-gateqr.log"
           find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-gateqr" -name 'ios-4*.png' \
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
@@ -461,7 +589,7 @@ jobs:
       # Pictures ios-5*.png; the words are drawn in the picture, so the evidence is reading them.
       - name: Share picture on iPhone (Maestro, R-858)
         id: share_r858
-        if: steps.maestro.outcome == 'success' && env.CRASHED != '1'
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && (env.TRIAL != '1' || contains(env.ONLY, ',ios-share-r858,'))
         continue-on-error: true
         timeout-minutes: 25
         working-directory: ${{ env.OUT }}/shots
@@ -471,6 +599,7 @@ jobs:
           maestro --device "$UDID" test "$GITHUB_WORKSPACE/apps/mobile/qa/ios-share-r858-a.yaml" \
             --test-output-dir "$OUT/maestro-r858" --debug-output "$OUT/maestro-r858" > "$OUT/maestro-r858-a.log" 2>&1
           rc=$?
+          . "$RUNNER_TEMP/save_tree.sh"; save_tree ios-share-r858-a $rc
           tail -30 "$OUT/maestro-r858-a.log"
           if [ $rc -eq 0 ]; then
             echo "simulator clock before: $(xcrun simctl spawn "$UDID" date)"
@@ -480,6 +609,7 @@ jobs:
             maestro --device "$UDID" test "$GITHUB_WORKSPACE/apps/mobile/qa/ios-share-r858-b.yaml" \
               --test-output-dir "$OUT/maestro-r858" --debug-output "$OUT/maestro-r858" > "$OUT/maestro-r858-b.log" 2>&1
             rc=$?
+            save_tree ios-share-r858-b $rc
             tail -30 "$OUT/maestro-r858-b.log"
             sudo date -u "$(date -u -v-1d +%m%d%H%M%Y.%S)"
             sudo systemsetup -setusingnetworktime on >/dev/null 2>&1
@@ -495,7 +625,8 @@ jobs:
       # R-783 G5 (3 Dec 2026): pictures of the cards R-783 made solid white (Your gym, What my gym can see, this
       # month's report), with the member the gate QR flow put in a gym. Pictures only: it never fails the run.
       - name: Gym cards on iPhone (Maestro, R-783)
-        if: steps.maestro.outcome == 'success' && env.CRASHED != '1'
+        id: r783_cards
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && (env.TRIAL != '1' || contains(env.ONLY, ',ios-r783-cards,'))
         continue-on-error: true
         timeout-minutes: 10
         working-directory: ${{ env.OUT }}/shots
@@ -506,16 +637,20 @@ jobs:
             --test-output-dir "$OUT/maestro-r783" --debug-output "$OUT/maestro-r783" > "$OUT/maestro-r783.log" 2>&1
           rc=$?
           set -e
+          . "$RUNNER_TEMP/save_tree.sh"; save_tree ios-r783-cards $rc
           tail -30 "$OUT/maestro-r783.log"
           find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-r783" -name 'ios-6*.png' \
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
           ls -la "$OUT/shots" | grep "ios-6" || true
+          # Pictures only on a whole run; a trial sees the flow's own result (R-874).
+          [ "$TRIAL" = 1 ] && exit $rc
           exit 0
 
       # R-862 G5 (3 Dec 2026): the AI line right above Send on both help boxes (Settings -> Help and feedback, the round button's
       # sheet, each with the box tapped) and the gym mates switch caption. Nothing is sent. Pictures only (ios-7*.png).
       - name: Help boxes on iPhone (Maestro, R-862)
-        if: steps.maestro.outcome == 'success' && env.CRASHED != '1'
+        id: r862_help
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && (env.TRIAL != '1' || contains(env.ONLY, ',ios-r862-help,'))
         continue-on-error: true
         timeout-minutes: 15
         working-directory: ${{ env.OUT }}/shots
@@ -525,6 +660,7 @@ jobs:
           maestro --device "$UDID" test "$GITHUB_WORKSPACE/apps/mobile/qa/ios-r862-help.yaml" \
             --test-output-dir "$OUT/maestro-r862" --debug-output "$OUT/maestro-r862" > "$OUT/maestro-r862.log" 2>&1
           rc=$?
+          . "$RUNNER_TEMP/save_tree.sh"; save_tree ios-r862-help $rc
           tail -30 "$OUT/maestro-r862.log"
           # G6 (3 Dec 2026): the sheet that flow left open, through Home and back, then a turn (own file each, so a
           # Maestro that cannot turn the simulator keeps the other pictures).
@@ -537,7 +673,65 @@ jobs:
           find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT"/maestro-r862* -name 'ios-7*.png' \
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
           ls -la "$OUT/shots" | grep "ios-7" || true
+          [ "$TRIAL" = 1 ] && exit $rc
           exit 0
+
+      # R-866 G5/G6 (3 Dec 2026): the gym invite on a SMALL iPhone, normal text size. A second simulator of its own (the
+      # smallest iPhone this runner has: SE, 16e or mini) gets the same app. ios-r866-new-person.yaml: a clean install
+      # opened by a fresh online test gym's invite link, the welcome, then "Join QA Invite Gym" and the join.
+      # ios-r866-verify.yaml: "Verify with WhatsApp" (live server, a made-up number; wa.me opens in Safari), back in the
+      # app "Checking your number..." and, 20 s on, R-866's "make sure the message ... was sent". Pictures ios-8*.png.
+      - name: Invite link and verify screens on a small iPhone (Maestro, R-866)
+        id: r866
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && env.TRIAL != '1'
+        continue-on-error: true
+        timeout-minutes: 25
+        working-directory: ${{ env.OUT }}/shots
+        run: |
+          export MAESTRO_CLI_NO_ANALYTICS=1
+          rt=$(xcrun simctl list runtimes -j | python3 -c "
+          import json, sys
+          rs = [r for r in json.load(sys.stdin)['runtimes'] if r.get('isAvailable') and r['name'].startswith('iOS')]
+          rs.sort(key=lambda r: [int(x) for x in r['version'].split('.')])
+          print(rs[-1]['identifier'] if rs else '')")
+          SMALL=""
+          for t in "iPhone SE (3rd generation)" "iPhone 16e" "iPhone 13 mini" "iPhone SE (2nd generation)"; do
+            SMALL=$(xcrun simctl create "R866 small" "$t" "$rt" 2>/dev/null) && { echo "small iPhone: $t ($rt)"; break; }
+            SMALL=""
+          done
+          [ -n "$SMALL" ] || { echo "::error::no small iPhone simulator could be made"; xcrun simctl list devicetypes; exit 1; }
+          xcrun simctl boot "$SMALL"
+          xcrun simctl bootstatus "$SMALL" -b
+          xcrun simctl ui "$SMALL" appearance light || true
+          xcrun simctl ui "$SMALL" content_size large || true
+          xcrun simctl status_bar "$SMALL" override --time "9:41" --batteryState charged --batteryLevel 100 || true
+          xcrun simctl install "$SMALL" "$APP"
+          cfg="$GITHUB_WORKSPACE/apps/mobile/app.json"
+          url=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabaseUrl',''))" "$cfg")
+          key=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabasePublishableKey',''))" "$cfg")
+          g=$(curl -s -X POST "$url/rest/v1/rpc/gym_create_online" -H "apikey: $key" -H "Content-Type: application/json" \
+            -d '{"p_gym_name":"QA Invite Gym","p_name":"QA Owner","p_phone":"9876500011"}')
+          sess=$(printf '%s' "$g" | python3 -c "import json,sys;print(json.load(sys.stdin).get('sessionKey',''))" 2>/dev/null || true)
+          [ -n "$sess" ] && echo "::add-mask::$sess"
+          code=$(printf '%s' "$g" | python3 -c "import json,sys;print(json.load(sys.stdin).get('joinCode',''))" 2>/dev/null || true)
+          [ -n "$code" ] || { echo "::error::could not make the invite test gym: $(printf '%s' "$g" | head -c 120)"; exit 1; }
+          echo "invite test gym $code"
+          bad=0
+          set +e
+          maestro --device "$SMALL" test -e CODE="$code" "$GITHUB_WORKSPACE/apps/mobile/qa/ios-r866-new-person.yaml" \
+            --test-output-dir "$OUT/maestro-r866" --debug-output "$OUT/maestro-r866" > "$OUT/maestro-r866-new-person.log" 2>&1
+          [ $? -eq 0 ] && echo "ok      ios-r866-new-person" || { echo "::error::ios-r866-new-person failed, see maestro-r866-new-person.log"; bad=1; }
+          tail -30 "$OUT/maestro-r866-new-person.log"
+          maestro --device "$SMALL" test "$GITHUB_WORKSPACE/apps/mobile/qa/ios-r866-verify.yaml" \
+            --test-output-dir "$OUT/maestro-r866" --debug-output "$OUT/maestro-r866" > "$OUT/maestro-r866-verify.log" 2>&1
+          [ $? -eq 0 ] && echo "ok      ios-r866-verify" || { echo "::error::ios-r866-verify failed, see maestro-r866-verify.log"; bad=1; }
+          tail -30 "$OUT/maestro-r866-verify.log"
+          set -e
+          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-r866" -name 'ios-8*.png' \
+            -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
+          ls -la "$OUT/shots" | grep "ios-8" || true
+          xcrun simctl shutdown "$SMALL" || true
+          exit $bad
 
       - name: Crash reports and logs
         if: always()
@@ -564,7 +758,7 @@ jobs:
       # ios-first-screens.yaml takes a picture only when its screen's own words are showing, so a
       # wrong screen is never saved under a right name; a missing picture is reported here instead.
       - name: Every picture is there
-        if: always()
+        if: always() && env.TRIAL != '1'
         run: |
           missing=0
           for p in launch-light launch-dark ios-01-first-screen ios-02-welcome ios-03-workout-tab ios-04-progress-tab \
@@ -580,13 +774,38 @@ jobs:
           exit $missing
 
       - name: Apple basics and gallery save passed (R-716)
-        if: always()
+        if: always() && env.TRIAL != '1'
         run: |
           echo "privacy scan: ${{ steps.privacy_scan.outcome }}, built app: ${{ steps.apple_built.outcome }}, gallery save: ${{ steps.gallery.outcome }}"
           [ "${{ steps.privacy_scan.outcome }}" = "success" ] && [ "${{ steps.apple_built.outcome }}" = "success" ] && [ "${{ steps.gallery.outcome }}" = "success" ]
 
       - name: Rest alert passed (R-720)
-        if: always()
+        if: always() && env.TRIAL != '1'
         run: |
           echo "build parts: ${{ steps.rest_alert_build.outcome }}, flows: ${{ steps.rest_alert_flows.outcome }}"
           [ "${{ steps.rest_alert_build.outcome }}" = "success" ] && [ "${{ steps.rest_alert_flows.outcome }}" = "success" ]
+
+      # R-874: a trial passes only when every flow it named ran and passed (its tree is in trees/ when it failed).
+      - name: Trial flows passed (R-874)
+        if: always() && env.TRIAL == '1'
+        env:
+          O_FIRST: ${{ steps.first_screens.outcome }}
+          O_WORKOUT: ${{ steps.full_workout.outcome }}
+          O_GALLERY: ${{ steps.gallery.outcome }}
+          O_REST: ${{ steps.rest_alert_flows.outcome }}
+          O_GATE: ${{ steps.gate_qr.outcome }}
+          O_SHARE: ${{ steps.share_r858.outcome }}
+          O_R783: ${{ steps.r783_cards.outcome }}
+          O_R862: ${{ steps.r862_help.outcome }}
+        run: |
+          bad=0
+          for pair in "ios-first-screens:$O_FIRST" "ios-full-workout:$O_WORKOUT" "ios-save-to-gallery:$O_GALLERY" \
+                      "ios-rest-alert:$O_REST" "ios-gate-qr:$O_GATE" "ios-share-r858:$O_SHARE" \
+                      "ios-r783-cards:$O_R783" "ios-r862-help:$O_R862"; do
+            n=${pair%%:*}; o=${pair#*:}
+            case "${ONLY:-}" in
+              *",$n,"*) if [ "$o" = success ]; then echo "ok      $n"; else echo "::error::$n: ${o:-did not run} (its log, and trees/ in the artifact)"; bad=1; fi ;;
+            esac
+          done
+          [ "${CRASHED:-0}" = 1 ] && { echo "::error::MettleUp crashed (crash reports in the artifact)"; bad=1; }
+          exit $bad

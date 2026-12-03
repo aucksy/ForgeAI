@@ -23,36 +23,11 @@ appId: com.mettleup.app
     element: "^Use without an account$"
     timeout: 15000
 - tapOn: "^Use without an account$"
-# in-view: the name box is the top of the first setup step
-- extendedWaitUntil:
-    visible: "e.g. Rahul Sharma"
-    timeout: 20000
-- tapOn: "e.g. Rahul Sharma"
-- inputText: "Asha"
-- hideKeyboard
-- scrollUntilVisible:
-    element: "^Next$"
-    centerElement: true
-    timeout: 20000
-- tapOn: "^Next$"
-# iPhone: the first tap can only close the keyboard - tap Next again while the name step is still showing.
-- extendedWaitUntil:
-    visible: "Kilograms or pounds[?]"
-    timeout: 8000
-    optional: true
+# R-874: the name step and its Next (pressed twice on iPhone when the first tap only closed the keyboard).
 - runFlow:
-    when:
-      notVisible: "Kilograms or pounds[?]"
-    commands:
-      - scrollUntilVisible:
-          element: "^Next$"
-          centerElement: true
-          timeout: 20000
-      - tapOn: "^Next$"
-# in-view: the top of the units step
-- extendedWaitUntil:
-    visible: "Kilograms or pounds[?]"
-    timeout: 15000
+    file: step-onboard-name.yaml
+    env:
+      NAME: "Asha"
 # iPhone reads a radio row as ONE element, "Kilograms, kg and km" (RadioList's accessibilityLabel); Android
 # also shows the plain "Kilograms" text. Run 46920117181 stopped here on "^Kilograms$".
 - runFlow:
@@ -174,12 +149,13 @@ appId: com.mettleup.app
     text: "Your mobile number"
     index: 1
 - inputText: "9876500002"
-# The number pad has no return key and hideKeyboard fails on it (run 47042792015): tap the plain question text.
-- tapOn: "Type the mobile number your gym has for you[.] The app asks only once[.]"
+# The number pad has no return key and hideKeyboard fails on it (run 47042792015): the shared step taps the plain
+# question text and must then reach "Check in" (R-874).
 - runFlow:
-    file: sub-find.yaml
+    file: step-ios-numpad-close.yaml
     env:
-      FIND: "^Check in$"
+      AWAY: "Type the mobile number your gym has for you[.] The app asks only once[.]"
+      NEXT: "^Check in$"
 - tapOn: "^Check in$"
 # in-view: the answer replaces the top of the check-in page
 - extendedWaitUntil:

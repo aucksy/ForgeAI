@@ -54,6 +54,15 @@ def card_problems(card, root="."):
         out.append(f"{cid}: status must be one of {sorted(STATUSES)}, not {status!r}")
     if not str(card.get("family", "")).strip():
         out.append(f"{cid}: family (the cause) is empty")
+    # R-874: every failed proof run is marked "app" (the app was wrong) or "test" (the test script was wrong).
+    faults = card.get("run_faults", [])
+    if not isinstance(faults, list):
+        out.append(f"{cid}: run_faults must be a list")
+    else:
+        for n, f in enumerate(faults, 1):
+            if not isinstance(f, dict) or f.get("fault") not in ("app", "test") or any(
+                    not str(f.get(k, "")).strip() for k in ("run", "flow", "why")):
+                out.append(f"{cid}: run_faults entry {n} needs run, flow, fault (app or test) and why")
     gates = card.get("gates")
     if not isinstance(gates, dict) or any(not isinstance(gates.get(g), dict) for g in GATES):
         out.append(f"{cid}: gates must hold all of {', '.join(GATES)}")

@@ -44,6 +44,20 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_flow_tools.py'
           python3 scripts/ci/flow_scroll_lint.py
 
+      # R-874 (owner, 3 Dec 2026: test runs kept failing because the TEST was wrong): a new or changed flow line that
+      # taps by position fails here; the count of position taps may only go down (scripts/ci/tap-point-baseline.json);
+      # new taps by visible words are listed in the summary. Its tests (and the iPhone trial wiring's) run first.
+      - name: Phone-test tap lint (R-874)
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          python3 -m unittest discover -s scripts/ci -p 'test_r874_test_guards.py'
+          base="$BEFORE"
+          if [ -z "$base" ] || [ "$base" = 0000000000000000000000000000000000000000 ]; then base=""; fi
+          git fetch --quiet --depth=200 origin "${{ github.sha }}" || true
+          [ -z "$base" ] || git cat-file -e "$base^{commit}" 2>/dev/null || git fetch --quiet --depth=200 origin "$base" || true
+          python3 scripts/ci/tap_lint.py --base "$base" --head "${{ github.sha }}" --summary "$GITHUB_STEP_SUMMARY"
+
       # 12 Nov 2026: which phone flows use what this push changed (its words, screens, links and
       # sub-flows). A warning list in the run summary, never a failure; the release gate runs them first.
       - name: Phone flows to check

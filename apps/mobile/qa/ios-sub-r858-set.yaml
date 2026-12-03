@@ -1,7 +1,7 @@
 # iPhone sub-flow (R-858, called by ios-share-r858-a/b.yaml): type REPS into set N of EX (no weight: a
 # body-weight move) and tick it. The iPhone twin of sub-uat-r439-set.yaml: the tick itself closes the number
 # pad (it has no return key), the "In use" screen closes with "I'm back" (no `back` on iOS), then the rest
-# is skipped. EX, N, REPS.
+# is skipped (step-ios-tick-set.yaml, R-874). EX, N, REPS.
 appId: com.mettleup.app
 ---
 - runFlow:
@@ -22,32 +22,9 @@ appId: com.mettleup.app
       visible: "^Done$"
     commands:
       - tapOn: "^Done$"
+# R-874: the tick, its pop-ups and the "tick took" check are the shared step.
 - runFlow:
-    file: sub-find.yaml
+    file: step-ios-tick-set.yaml
     env:
-      FIND: "Mark ${EX} set ${N} complete"
-- swipe:
-    start: "50%, 45%"
-    end: "50%, 53%"
-    duration: 600
-- tapOn:
-    text: "Mark ${EX} set ${N} complete"
-    index: 0
-    waitToSettleTimeoutMs: 300
-- tapOn:
-    text: "Keep [0-9].*"
-    optional: true
-    waitToSettleTimeoutMs: 300
-- runFlow: sub-popup-gone.yaml
-- runFlow: sub-ios-inuse-close.yaml
-- extendedWaitUntil:
-    visible: "Skip rest"
-    timeout: 5000
-    optional: true
-- runFlow:
-    when:
-      visible: "Skip rest"
-    commands:
-      - tapOn:
-          text: "Skip rest"
-          waitToSettleTimeoutMs: 300
+      EX: "${EX}"
+      ROW: "set ${N}"
