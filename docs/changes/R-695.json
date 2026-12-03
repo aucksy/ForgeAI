@@ -13,7 +13,7 @@
     "F242"
   ],
   "approved_by": "Owner, 27 Nov 2026 ~20:00 IST: 'we need to remove that watch screen log switch. That was just for my one time assessment'",
-  "status": "active",
+  "status": "skipped",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [
     "7f322364-2657-4ca7-84db-a8cb31e9b165"
@@ -136,5 +136,7 @@
   ],
   "notes": [
     "3 Dec 2026 (chat 7f322364, release v0.81.0 gate pass): the build was never made. On main b37bee708 the switch (components/feedback/WatchLogSwitch.tsx) and lib/watchDiag.ts still exist, and r695NoWatchLog.test.ts still holds 12 it.fails checks. What is 'in this release' for this card is only its tests-first commits (9835c55cc, 62a572f61) and the unused watch stubs (2df2a9387). G4-G6 cannot close until the build lands; this helper may not edit components/feedback/* (the main chat holds work there). Decision for the owner/main chat: build it now, or keep it out of v0.81.0 with his words."
-  ]
+  ],
+  "skipped_by": "Owner, release scope for 0.81.0 (3 Dec 2026): \"anything that you had completed already until that point will go into the release. Anything that you're starting after that for the app will go into the next release.\" R-695 was never built (G4 open), so its removal of the watch screen-log switch moves to the NEXT release. Its code on main ships nothing a member sees: tests marked expected-to-fail (62a572f61, 9835c55cc) and two unused stub functions in the watch's AmbientDiag.kt that nothing calls (2df2a9387). The switch stays as it is in 0.81.0.",
+  "waiting_for": "NEXT RELEASE: set status back to active and build G4-G6 (removal approved by the owner 27 Nov 2026: 'we need to remove that watch screen log switch')."
 }
