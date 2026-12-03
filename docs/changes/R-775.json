@@ -22,7 +22,9 @@
   "approved_by": "Full lane needs no owner yes (29 Nov 2026); fix queue D-66 (tracker T125), every planned fix through No Gaps (owner, 30 Nov 2026)",
   "status": "active",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
-  "also_sessions": [],
+  "also_sessions": [
+    "7f322364-2657-4ca7-84db-a8cb31e9b165"
+  ],
   "project_path": "",
   "dark": false,
   "iphone": {
@@ -84,16 +86,16 @@
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Run 47026057590 (main 8148ab548, Android 14, owner profile, text 1.3x), part U775: all four life-event flows passed. Home and lock: 1 'Time's up' each while away, 0 left after the save. Turn: countdown running, phone forced sideways and back, 25 s in front: no 'Time's up' left (picture rel-r775-t3-after-zero read: Plank set 1 ticked at 20, rest 'Resting 0:29' running). Kill: Home, app killed, 30 s: 1 'Time's up' posted; reopened, the workout is kept (rel-r775-k2-reopened read: 'Workout in progress', 'Resume workout'). Earlier Android 46536815628 green. Wear 46525510937 green. iPhone 47018153593 (7e3070a94): ios-rest-alert, -open, -closed, -denied ok.",
       "checks": {
-        "life_events": "Android 46536815628: plank countdown with the app sent Home and with the screen off: 1 'Time's up' each while away, 0 after the save, set saved at 0:20, rest from the real end. Turn the phone and long list: not run (the sheet's layout is unchanged).",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
+        "life_events": "Run 47026057590 (main 8148ab548, Android 14, owner profile, text 1.3x): Home, lock, turn and kill flows passed (r775_turn, r775_kill); pictures rel-r775-t3-after-zero and rel-r775-k2-reopened read. Long list: the countdown is one set row, the page does not scroll.",
+        "regression_30d": "Same run 47026057590 (main 8148ab548, Android 14, owner profile, text 1.3x): the rest flows on the workout screen (part U637: uatr637, 637b, 637k, 637k2) and parts C and D passed. Part u731 failed on main (47026228906 owner, 47030055893 default): the shade card did not pause itself with the app killed. That is a test-machine fault belonging to R-731: it fails the same way on the 30 Nov code 7529177b9 (run 47034118212), before R-775's change; the in-app pause flow uatr731 passed.",
+        "untested_neighbours": "The iPhone hold-alert twin has no simulator flow: it is covered by the 2 real-iPhone checks in the iphone block. The lock-screen card (picture r775-lockscreen) is checked only by its count of 'Time's up' posts.",
+        "new_person": "Not owed: touches has no links.",
         "paired": "Wear 46525510937: RestOnTimeTest, BridgingTest, QuietInstallTest and 3 watch UAT jobs green.",
         "iphone_flows": "46549484883: ios-rest-alert, -open, -closed, -denied all ok (the shared alert code R-775 changed); hold-alert iPhone twin has no simulator flow: the 2 real-iPhone checks in the iphone block.",
-        "iphone_life_events": ""
+        "iphone_life_events": "Not owed: the iphone_runs switch is off. iPhone run 47018153593 (7e3070a94) passed ios-rest-alert, -open, -closed, -denied."
       }
     },
     "G7_delivered": {

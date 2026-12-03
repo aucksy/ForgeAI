@@ -62,8 +62,11 @@
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "Light lane owes life_events only. Proof so far: test r699SeeEachExercise.test.ts (fails on the old '(4)' words, passes now; CI green on main) and part w after-run 46339651870 (the link reads 'See each exercise', read in G5). Life events: the finish-screen part u673 (run 46345621600 on ca178e5f1, after R-699) turned the phone and back, went Home and back and turned the screen off and on, and its line moved 0 px. But its day has no comparison rows, so the link never shows there (picture rel-r673-l0-before). Still open: one life step in part w at the finish summary (w-43): turn and back, Home and back, then read 'See each exercise' again. That is a test-runner change outside this card's files."
+      "done": true,
+      "evidence": "Light lane owes life_events only. Run 47026057590 (main 8148ab548, Android 14, owner profile, text 1.3x), part W, step 'R699 LIFE': on the finish screen the link reads 'See each exercise' with no count and no 'Hide exercises', before (w43l0), after the phone was forced sideways and back upright (w43l1a, w43l1b) and after Home 10 s and back from the launcher (w43l2): all 4 checks passed. Picture read: w-43L-1-upright-again shows 'Workout complete', the Kg lifted card and the link 'See each exercise' under 'Previous: 4,408 kg'. Unit test r699SeeEachExercise.test.ts green in CI. The later Profile-chart step of that part (flow w4b) failed for a test reason (a scroll started on a chart point), after the R-699 checks; fixed in 89cb0e7fb.",
+      "checks": {
+        "life_events": "Run 47026057590 (main 8148ab548, Android 14, owner profile, text 1.3x), part W 'R699 LIFE': link 'See each exercise' (no count, no 'Hide exercises') before, after turn sideways and back, after Home 10 s and back: 4 of 4 checks passed; picture w-43L-1-upright-again read."
+      }
     },
     "G7_delivered": {
       "done": false,

@@ -68,8 +68,15 @@
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Run 47026057590 (main 8148ab548, Android 14, owner profile, text 1.3x), part U637: uatr700 (routine rest picker, routine row, default row and picker) and the life events uatr700la / uatr700lb passed, with u637's own rest flows (uatr637, 637b, 637k, 637k2) and parts C and D green in the same run. Pictures read: rel-700-l4-after-events (sheet 'Rest in this routine', Leg Extension, 'Now: 2:30, this exercise's usual', 2:30 marked Usual, still open after turn, Home and screen off) and rel-700-n1-workout-rest (the routine started: Leg Extension card shows 'Rest 2:00').",
+      "checks": {
+        "life_events": "Run 47026057590 (main 8148ab548, Android 14, owner profile, text 1.3x): the routine rest sheet open on Leg Extension, then the phone turned sideways and back, Home 10 s and back, screen off and on (feel pictures r700-l1 to l3); the sheet was still open with 'Now: 2:30, this exercise's usual' (rel-700-l4-after-events read); 2:00 picked, the row read 2:00 (rel-700-l5-row-2-00) and the started workout showed 'Rest 2:00' (rel-700-n1-workout-rest read).",
+        "regression_30d": "Same run 47026057590 (main 8148ab548, Android 14, owner profile, text 1.3x): the workout-screen rest flows that share the rest picker (part U637: uatr637, 637b, 637k, 637k2) and parts C and D passed. CI 47021885993 (cdaf3a3a5) green.",
+        "untested_neighbours": "The watch's rest count for a routine set has no test of its own: it uses the rest the phone's workout carries, which the phone shows as 'Rest 2:00' (rel-700-n1). Wear runs 46525510937 and 46824029168 green on the watch rest code.",
+        "new_person": "Not owed: touches has no links.",
+        "paired": "Not owed: touches has no watch."
+      }
     },
     "G7_delivered": {
       "done": false,
