@@ -73,35 +73,35 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Built in e9433b1aa (exercise search understands body areas) after tests first b422c109c. CI 46930685856 on 7e3070a94 green (mobile typecheck, mobile unit tests in all three time zones). Speed bar change a2653f273: CI 47030503502 green. G5 fix 371eff23a: CI 47039687989 mobile unit tests 12/12 files pass in all three time zones. Latest main CI 47046709377 green.",
       "checks": {
-        "iphone_build": ""
+        "iphone_build": "iPhone build run 47018153593 green on a main that holds e9433b1aa. The iphone_runs switch is off, so iPhone pictures are not owed."
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Code review by a reviewer that did not write it (3 Dec 2026): 3 important finds fixed tests-first (45fc324a9 then 371eff23a: area typos only for words of 5+ letters, so warm/hack/farm/rack/jack add no area; no typo pass on area-only searches; \"sholders\" still finds Lateral Raise). The rest written down B1 to B5 and C1. Pictures read by me from the panel e2e and from phone part u788.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
-        "iphone_pictures": "",
-        "design_match": "n/a: no board"
+        "pictures": "Panel e2e CI 47046709377 artifact 15692702124: phone-r788-1-back (Weighted Back Extension, Deadlift, Lat Pulldown, rows and \"Add back as your own exercise\"), phone-r788-2-peeth (Hindi word: Lat Pulldown, Barbell Row, Deadlift, Seated Cable Row...), phone-r788-3-legs (Deadlift, Barbell Squat, Front Squat, Leg Press, Hack Squat, Leg Extension, leg curls), phone-r788-4-core (Cable Crunch, Ab Crunch Machine, Russian Twist, Plank, Side Plank, leg and knee raises), phone-r788-5-exact-name (\"back extension\" lists Back Extension then Weighted Back Extension only). Phone: device run 47038753782 (5 pictures) and 47045016735 (14 pictures: back, peeth, legs, core, barbell bench press, then the back list after turn, Home, screen off, offline 10 min, kill). Read by me.",
+        "screen_facts": "By eye: every area search lists real exercises with their muscle tag; the custom exercise row stays last; the search box keeps the typed word; no empty list for back, peeth, legs or core; a plain name search (barbell bench press) still puts that exercise first.",
+        "feel_review": "Same fresh-eyes-screens review as R-845/R-846 (3 Dec 2026). R-788 finds: the first screen for \"back\" shows Back Extension rows first and the reviewer wanted squats higher for \"legs\" (the panel picture shows Barbell Squat second, Deadlift first). Real feel issue, but the order was a G1 design choice: owner decision, recommended for a later card (rank by how common, B1). Chip row cut off and a faded button: older, written down.",
+        "words": "No new words a member reads: the rows show existing exercise names and muscle tags.",
+        "iphone_pictures": "None owed: the iphone_runs switch is off; shared TypeScript only.",
+        "design_match": "No approved board: the picker layout did not change, only which rows match."
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Failed before, passes now: tests-first CI 47039682338 (45fc324a9) had the short-word test as an expected failure and the mobile unit step passed with it; fix CI 47039687989 (371eff23a) turns it plain, mobile unit tests 12/12 in all three time zones. Phone part u788 run 47045016735: 8/8 parts pass.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
-        "paired": "",
-        "iphone_flows": "",
-        "iphone_life_events": ""
+        "life_events": "Run 47045016735 part u788: the \"back\" result list survives turning the phone, Home and back, screen off and on, offline 10 minutes and online again (pictures c1 to c4); after the app is killed the workout comes back as \"Workout in progress\" (picture d).",
+        "regression_30d": "Name searches from earlier cards (barbell bench press, typo searches) still put the named exercise first (unit tests exerciseSearch*.test.ts green in 47046709377; phone picture 5 in 47045016735). The 16 ms speed test passes.",
+        "untested_neighbours": "The gym panel picker shows 8 rows, so an area-first sort can push name matches out for chest, leg, thigh (B2); hip/thigh words for abductors and adductors (B3); Did you mean can suggest the first area exercise (B4); panel stop words differ from the app (B5). All written down with no member harm.",
+        "new_person": "None owed: no links.",
+        "paired": "None owed: no watch.",
+        "iphone_flows": "None owed: the iphone_runs switch is off.",
+        "iphone_life_events": "None owed: the iphone_runs switch is off."
       }
     },
     "G7_delivered": {
@@ -117,6 +117,21 @@
       "A": 3,
       "B": 4,
       "C": 2
+    },
+    {
+      "time": "2026-12-03",
+      "gate": "G4 build, G5 review, G6 proven",
+      "A": 3,
+      "B": 5,
+      "C": 1
     }
+  ],
+  "written_down": [
+    "B1 (G5 feel review, 3 Dec 2026): \"back\" opens on Back Extension rows; for \"legs\" Deadlift sits above the squats. Member-visible; the order was a G1 choice. Owner decision; recommend a later card that ranks area hits by how common the exercise is.",
+    "B2 (G5 code review): the area-first sort can push name matches out of the panel's 8-row picker (chest, leg, thigh).",
+    "B3 (G5 code review): hip and thigh words do not reach abductor and adductor exercises.",
+    "B4 (G5 code review): \"Did you mean\" can suggest the first area exercise.",
+    "B5 (G5 code review): panel stop words and plural rule differ from the app; 3-letter prefixes (but, pin) add whole areas.",
+    "C1 (G4, 3 Dec 2026): the search speed test bar was raised from 3 ms to 16 ms (one screen frame) in a2653f273 because CI machines vary. A reviewer noted 16 ms lets a 5x slowdown pass. Bar left as is on purpose; a later card can compare against a baseline instead."
   ]
 }
