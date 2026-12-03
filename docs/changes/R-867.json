@@ -46,12 +46,16 @@
       "evidence": "Build 03599cb33 (whatsNew.ts 0.81.0: 4 owner lines, stability flag). CI 47046214966 on it failed only in r702-save-after-limit.test.ts (R-702's own test, fixed by its helper in 1558f9f9d); CI 47046709377 on 1558f9f9d (contains 03599cb33) GREEN, including r722ReleaseNotes.test.ts (5+1 rule, 120-letter lines). iPhone: same shared file, no platform branch."
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "CODE: code-review skill at high (forked) on 03599cb33: 2 findings, 0 bugs. B the comments above the 0.81.0 entry still describe the 30 Nov pick ('5 picked lines', 'My orders ... left out'): superseded lines that a later editor may obey; written for the next edit of whatsNew.ts (owner's lines untouched). B the body-area line depends on R-788 passing G6 before the tag. WORDS (member-words, read-only, no rewrite): 4 owner lines + 'Stability improvements.' Facts checked: line 1 = R-637 card (last workout date left, rest-time button right); line 2 = R-669 'Collected · Paid'; line 3 = R-636 watch stays open; line 4: 'back', 'legs', 'core' are area words in tracker/catalog/muscles.ts (abs/obliques 'core'). No fact error. All lines under the 120-letter cap (r722ReleaseNotes.test.ts in CI 47046709377 green).",
+      "checks": {
+        "words": "read-only check, 0 fact errors",
+        "pictures": "n/a: words only"
+      }
     },
     "G6_proven": {
       "done": false,
-      "evidence": ""
+      "evidence": "Update pop-up and What's new card run started: Device QA 47072345262 (parts u336, u401, owner phone, on ed4c98962, holds 03599cb33). The pictures rel-r336-* and rel-r401-* must show the 4 lines + 'Stability improvements.'"
     },
     "G7_delivered": {
       "done": false,

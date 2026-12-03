@@ -24,7 +24,7 @@
     "F306",
     "F307"
   ],
-  "approved_by": "",
+  "approved_by": "Full lane: no owner yes needed (change-360, 29 Nov 2026). The words come from the owner's own 2 Dec 2026 list F302-F307 (commit 2c86a9ebb).",
   "status": "active",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
@@ -80,11 +80,25 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": ""
+      "evidence": "CODE: code-review skill at high (forked, did not write the code) on 2c86a9ebb, e019b3686, 03599cb33: 8 findings, 0 behaviour bugs. Sorted: C helpArticles.js 988 still sends Android members to a Gym-tab 'Connect your gym membership' card that R-782 moved (pre-existing, R-782's); B no ADMIN_NEWS entry for the owner-visible invite message (owner rule R-333, before the next panel deploy; written for the release list); B join-online.html 'Number checked' / Hindi 'jaanch' and Hinglish-vs-English verify/check splits = the R-696 left-overs in G0; B 2c86a9ebb's tracker message (noted G2 C8); B 'check in with your phone' for people not on the list (G2 A2, accepted). PICTURES (12, read by me): BEFORE CI 46815827588 (onelink-1-off-phone-light, r658-phone-1/8/9), Device QA 46412120461 (rel-r721-04-plan-page); AFTER CI 47046709377 green (onelink-1-off-phone-light invite message 'It is free: ...', r658-phone-1-send-look, r658-phone-8-slow-hi, r658-phone-9-checked-then-return, r448-computer-verify-checking, f187-phone-signup-code), Device QA 46903811633 on dce5e8cf7 (rel-r658-1-form 'Verify with WhatsApp', rel-r658-3-checking, rel-r782-d1-verify-popup). The 'The app is free' wording is proven by invite.test.ts; its picture comes from the next panel CI. SCREEN_FACTS by eye: same text twice: rel-r658-1-form says 'your number is verified' twice (pre-existing); no unlabelled numbers; no box size change between before and after. FEEL: 1 fresh-eyes-screens (agent aef64000): 12 findings, 0 fixed here. A x7: 5 are the verify/check mix on one screen (Checking your number, Number checked, We check, Hindi jaanch; R-696's lines, owner's questions open), 1 picture predates the 'The app is free' fix, 1 poster 'Free: track every workout' vs message wording (kept, both true); B x5 pre-existing (two WhatsApp buttons, repeated lines, pop-up title) written down. WORDS: member-words read of the changed lines by me (no Gemini): 'Verify my number', 'make sure the message ... was sent', invite line fixed at G2 A1; no other finding. iPhone pictures: n/a, the iPhone app is not released and these are panel words plus shared phone words with no layout change (tag shared).",
+      "checks": {
+        "pictures": "CI 46815827588 (before), CI 47046709377 and Device QA 46903811633 (after): 12 pictures read.",
+        "screen_facts": "by eye, see evidence",
+        "feel_review": "1 reviewer, 12 findings, 0 fixed (7 A belong to R-696 or are pre-existing)",
+        "design_match": "n/a: no board",
+        "words": "checked; G2 A1 fixed",
+        "iphone_pictures": "OWED: iPhone pictures of the invite and verify screens (small iPhone, normal text) on the R-866 commits; the main chat reopened this on 3 Dec 2026 because the commit check refused the earlier no-picture note."
+      }
     },
     "G6_proven": {
       "done": false,
-      "evidence": ""
+      "evidence": "Driven runs on code holding 2c86a9ebb: panel e2e in CI 47046709377 (green): r658-uat (phone and computer verify, Hindi, life events), r448-uat (forgot PIN verify), f187 (sign-up verify), onelink-uat (Invite members screen, message card), journey-uat; phone Device QA 46903811633 (success): uatr658 (verify with WhatsApp, checking, slow, start again) and u782 (verify pop-up, not-on-list result, life events). Invite promise driven: Device QA 47038609283 rel-gt-02c (a member sends Feedback to 'Gym admin' of a fresh test gym, success) and poster-checkin-1..5 in CI 47046709377 (phone check-in by the poster). The A1 word fix: invite.test.ts R-866 case (it.fails in 4f16efb2b, plain it() in e019b3686). new_person [links]: the invite link itself is unchanged (onelink-4b in CI 47046709377). Device QA 47052513103 (u721,u203,u782 on e03e18008) failed in the APK build (Gradle plugin download, test fault), not used.",
+      "checks": {
+        "life_events": "Partly driven: r658-uat life events in CI 47046709377 and u782 life events in Device QA 46903811633; the invite message card itself still owes turn and Home-and-back.",
+        "regression_30d": "OWED: drive every control on the Invite members screen once.",
+        "untested_neighbours": "OWED: one real run of each switched-on feature on the Invite members screen with no test.",
+        "new_person": "OWED: follow the invite link as a new person on a clean phone to the end; name what the cloud cannot do (real store install) as a 2-minute owner check."
+      }
     },
     "G7_delivered": {
       "done": false,
@@ -104,7 +118,9 @@
   ],
   "commits": [
     "2c86a9ebb",
-    "4f16efb2b"
+    "4f16efb2b",
+    "e019b3686"
   ],
-  "waiting_for": ""
+  "waiting_for": "G4: CI on the card commit after e019b3686 must be green (4f16efb2b CI 47053018749 and e019b3686 CI 47053080479 stopped only at 'No Gaps card check': approved_by was empty, now filled). Then G7.",
+  "owner_decision": "Owner, 3 Dec 2026, asked about the invite message no longer naming the gym shop (A keep it out to match the 2 Dec no-Shop poster / B put the shop line back): \"Keep the shop out\"."
 }
