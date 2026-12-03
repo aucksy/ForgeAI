@@ -1,0 +1,22 @@
+# iPhone R-862 G6 life events (3 Dec 2026), run by .github/workflows/ios.yml after ios-r862-life.yaml (the help sheet
+# still open): the simulator turned sideways and back. Kept in its own file so that, if this Maestro cannot turn the
+# simulator, the other pictures stay. Pictures only:
+#  ios-77 sideways, ios-78 upright again, ios-79 upright with the box tapped (keyboard up: the line and Send).
+# The app is locked upright (app.json "orientation": "portrait"), so sideways the screen should stay upright: the
+# check is that the turn does not close the sheet or lose the typed words. Nothing is sent.
+appId: com.mettleup.app
+---
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ios-77-sheet-sideways
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ios-78-sheet-upright
+- tapOn:
+    text: "^QA look$|^Type here, or tap Speak$|^Your feedback$"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ios-79-sheet-upright-keyboard

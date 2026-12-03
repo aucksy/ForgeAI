@@ -1,0 +1,27 @@
+# iPhone R-862 G6 life events (3 Dec 2026), run by .github/workflows/ios.yml right after ios-r862-help.yaml, which
+# leaves the round-button help sheet open with "QA look" typed. Home 10 s and back: the sheet must still be open, and
+# with the keyboard up again the AI line and Send are both on screen (finding A). Pictures only:
+#  ios-75 back from Home (as it opens), ios-76 the same with the box tapped (keyboard up).
+# Each wait and tap is optional so one missing screen leaves the other picture. Nothing is sent.
+appId: com.mettleup.app
+---
+- pressKey: Home
+# 10 s away: wait for a text that never appears (waitForAnimationToEnd returns at once on a still home screen).
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 10000
+    optional: true
+- launchApp:
+    stopApp: false
+# in-view: the sheet's title sits at its top, pinned above its scroll
+- extendedWaitUntil:
+    visible: "^Help and feedback$"
+    timeout: 20000
+    optional: true
+- takeScreenshot: ios-75-sheet-after-home
+- tapOn:
+    text: "^QA look$|^Type here, or tap Speak$|^Your feedback$"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ios-76-sheet-after-home-keyboard

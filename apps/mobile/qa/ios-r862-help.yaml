@@ -6,6 +6,9 @@
 #  ios-72 the round feedback button's sheet on the Workout tab; ios-73 the same with the box tapped;
 #  ios-74 What my gym can see, scrolled to the gym mates switch and its caption ("Never your bio ...").
 # Nothing is sent: Send is never tapped. Each wait and tap is optional so one missing screen leaves the others.
+# 3 Dec 2026 (finding A): the AI line now sits right above Send on both help screens; ios-71 and ios-73 show it with
+# the keyboard up. The box is tapped by its words or its label "Your feedback" (the placeholder alone found nothing
+# on the iPhone in run 47054186176). The sheet is left open for ios-r862-life*.yaml (Home and back, then a turn).
 appId: com.mettleup.app
 ---
 - launchApp
@@ -14,14 +17,14 @@ appId: com.mettleup.app
     visible: "^Profile$"
     timeout: 60000
 - openLink: "forgeai://settings/feedback"
-# in-view: the help page opens at its top; the line sits under the message box, near the top.
+# in-view: the help page opens at its top; the line sits right above Send, under the message box.
 - extendedWaitUntil:
     visible: ".*When you send, Claude, an AI from Anthropic.*"
     timeout: 30000
     optional: true
 - takeScreenshot: ios-70-settings-help
 - tapOn:
-    text: "^Type here, or tap Speak$"
+    text: "^QA look$|^Type here, or tap Speak$|^Your feedback$"
     optional: true
 - inputText: "QA look"
 - waitForAnimationToEnd:
@@ -66,7 +69,7 @@ appId: com.mettleup.app
     optional: true
 - takeScreenshot: ios-72-sheet-help
 - tapOn:
-    text: "^Type here, or tap Speak$"
+    text: "^QA look$|^Type here, or tap Speak$|^Your feedback$"
     optional: true
 - inputText: "QA look"
 - waitForAnimationToEnd:

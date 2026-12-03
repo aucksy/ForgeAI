@@ -512,12 +512,12 @@ jobs:
           ls -la "$OUT/shots" | grep "ios-6" || true
           exit 0
 
-      # R-862 G5 (3 Dec 2026): the AI line under both help boxes (Settings -> Help and feedback, the round button's
+      # R-862 G5 (3 Dec 2026): the AI line right above Send on both help boxes (Settings -> Help and feedback, the round button's
       # sheet, each with the box tapped) and the gym mates switch caption. Nothing is sent. Pictures only (ios-7*.png).
       - name: Help boxes on iPhone (Maestro, R-862)
         if: steps.maestro.outcome == 'success' && env.CRASHED != '1'
         continue-on-error: true
-        timeout-minutes: 10
+        timeout-minutes: 15
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
@@ -525,9 +525,16 @@ jobs:
           maestro --device "$UDID" test "$GITHUB_WORKSPACE/apps/mobile/qa/ios-r862-help.yaml" \
             --test-output-dir "$OUT/maestro-r862" --debug-output "$OUT/maestro-r862" > "$OUT/maestro-r862.log" 2>&1
           rc=$?
-          set -e
           tail -30 "$OUT/maestro-r862.log"
-          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-r862" -name 'ios-7*.png' \
+          # G6 (3 Dec 2026): the sheet that flow left open, through Home and back, then a turn (own file each, so a
+          # Maestro that cannot turn the simulator keeps the other pictures).
+          for life in life life-turn; do
+            maestro --device "$UDID" test "$GITHUB_WORKSPACE/apps/mobile/qa/ios-r862-$life.yaml" \
+              --test-output-dir "$OUT/maestro-r862-$life" --debug-output "$OUT/maestro-r862-$life" > "$OUT/maestro-r862-$life.log" 2>&1
+            echo "ios-r862-$life.yaml exit $?"; tail -15 "$OUT/maestro-r862-$life.log"
+          done
+          set -e
+          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT"/maestro-r862* -name 'ios-7*.png' \
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
           ls -la "$OUT/shots" | grep "ios-7" || true
           exit 0
