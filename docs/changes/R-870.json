@@ -25,7 +25,7 @@
   ],
   "approved_by": "",
   "status": "waiting",
-  "waiting_for": "Next release, and all of it before MEMBER_PAYMENTS_LIVE is turned on. Owner question (finding 3): when two MettleUp accounts on one Google Play account share one Plus purchase, should (a) only the first account that used it get Plus and the second see 'This purchase belongs to another MettleUp account' with a way out, or (b) every MettleUp account signed in on that Google Play account get Plus? My view: (a), because it matches Google's one-purchase-one-user rule and stops one purchase unlocking a whole family; the fix is a clear message instead of the endless 'checking'.",
+  "waiting_for": "Next release, and all of it before MEMBER_PAYMENTS_LIVE is turned on. Owner question (finding 3): when two MettleUp accounts on one Google Play account share one Plus purchase, should (a) only the first account that used it get Plus and the second see 'This purchase belongs to another MettleUp account' with a way out, or (b) every MettleUp account signed in on that Google Play account get Plus? My view: (a), because it matches Google's one-purchase-one-user rule and stops one purchase unlocking a whole family; the fix is a clear message instead of the endless 'checking'. ALSO before PAY_LIVE (found 3 Dec 2026 by the R-702 helper, recorded on R-702 item 18b): four race bugs in the web server's payment-link code: (1) reopening an expired payment request can create a live link the app does not track; (2) a second tap waits only 4 s and can return no link; (3) one tap can delete another tap's hold; (4) insert errors are silently swallowed.",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
   "project_path": "",
