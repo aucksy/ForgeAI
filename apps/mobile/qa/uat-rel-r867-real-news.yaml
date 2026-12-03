@@ -1,0 +1,77 @@
+# R-875 for R-867 (3 Dec 2026): the full-screen update shows the OWNER'S REAL 0.81.0 What's new lines, word for word,
+# before the version bump. Called at the end of uat-rel-r401-whats-new.yaml (part u401), from its own fresh install.
+# QA link mettleup://qa-update?behind=1&real=1 (QA builds only): the made-up update one version ahead carries the
+# real lines of that version from apps/mobile/src/lib/whatsNew.ts, and the screen says so ("... with the real lines
+# of the next version."); a fall-back to the made-up lines fails here. The lines below are the same strings the
+# members' feed (scripts/ci/whats_new_json.py) and Play's notes read from that entry.
+# Strict only while the stand-in is 0.81.0 (app.json 0.80.0). After the bump this takes the picture
+# rel-r867-00-SKIPPED-app-is-not-0.80.0 instead: update these lines to the next draft entry, or remove this flow.
+# Pictures: rel-r867-01 (top of the list), rel-r867-02 (scrolled to the bottom: "5. Stability improvements.").
+appId: com.mettleup.app
+---
+- runFlow: gate-demo.yaml
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 60000
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- openLink: "mettleup://qa-update?behind=1&real=1"
+- extendedWaitUntil:
+    visible: "A new MettleUp is here"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'A new MettleUp is here'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "(?i)version 0\\.\\d+\\.0 is ready"
+- runFlow:
+    when:
+      notVisible: "(?i)version 0\\.81\\.0 is ready"
+    commands:
+      - takeScreenshot: rel-r867-00-SKIPPED-app-is-not-0.80.0
+- runFlow:
+    when:
+      visible: "(?i)version 0\\.81\\.0 is ready"
+    commands:
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "1\\. Each exercise card now shows the date of your last workout on the left, and a button to change rest time on the right\\."
+      - assertNotVisible: "1\\. See which muscles are ready to train today\\."
+      - takeScreenshot: rel-r867-01-real-lines-top
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "2\\. My orders now shows if each order is paid, for example .Collected . Paid.\\."
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "3\\. On your watch, the workout now stays open while you log sets on your phone\\."
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "4\\. Search exercises by body area: type .back., .legs. or .core.\\."
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "5\\. Stability improvements\\."
+      - assertNotVisible: "6\\. .*"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Test build: a made-up update with the real lines of the next version\.'
+      - takeScreenshot: rel-r867-02-real-lines-bottom
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Later$"
+- tapOn: "^Later$"
+- extendedWaitUntil:
+    notVisible: "A new MettleUp is here"
+    timeout: 10000
+- openLink: "mettleup://qa-update?behind=0"

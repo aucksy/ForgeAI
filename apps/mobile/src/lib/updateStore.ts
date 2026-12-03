@@ -30,7 +30,7 @@ import {
   standInVersion,
   type UpdateKind,
 } from '@/lib/updatePrompt';
-import { markWhatsNewPreviewed } from '@/lib/whatsNew';
+import { markWhatsNewPreviewed, WHATS_NEW } from '@/lib/whatsNew';
 import { phoneNative, type PlayUpdateStatus } from '@/tracker/phone/native';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 
@@ -55,6 +55,8 @@ export interface UpdateState {
   news: string[];
   /** QA builds only: a made-up update for the device UAT (the screen says so). */
   standIn: boolean;
+  /** R-875, QA builds only: the made-up update carries the REAL lines of its version (whatsNew.ts). */
+  standInReal: boolean;
   /** Play: where the download is. */
   playStatus: PlayUpdateStatus;
   /** The pop-up is wanted (the full screen, or the small restart sheet once Play's download is done). */
@@ -69,7 +71,7 @@ export interface UpdateState {
   /** The full screen is really on screen now: start counting launches (not when it was only due). */
   shown: () => void;
   /** QA builds only (mettleup://qa-update?behind=N): a made-up update, then a launch check. */
-  qaStandIn: (behind: number) => Promise<void>;
+  qaStandIn: (behind: number, real?: boolean) => Promise<void>;
 }
 
 // R-722: as many lines as a real release may carry (NEWS_MAX: 5 picked + "Stability improvements."), so the
@@ -83,20 +85,24 @@ export const QA_STAND_IN_NEWS = [
   'Stability improvements.',
 ];
 
-/** QA builds only: turn the made-up update on (behind >= 1) or off (0). */
-export async function setUpdateStandIn(behind: number): Promise<void> {
+/**
+ * QA builds only: turn the made-up update on (behind >= 1) or off (0). R-875: `real` makes it carry the real
+ * lines of its version from whatsNew.ts, when that version has an entry (the next release's draft).
+ */
+export async function setUpdateStandIn(behind: number, real = false): Promise<void> {
   if (!hasUpdateStandIn(Constants.expoConfig?.extra)) return;
-  await writeUpdateMeta(QA_KEY, behind >= 1 ? JSON.stringify({ behind: Math.min(9, Math.floor(behind)) }) : '');
+  await writeUpdateMeta(QA_KEY, behind >= 1 ? JSON.stringify({ behind: Math.min(9, Math.floor(behind)), real }) : '');
 }
 
-async function readStandIn(): Promise<number> {
-  if (!hasUpdateStandIn(Constants.expoConfig?.extra)) return 0;
+async function readStandIn(): Promise<{ behind: number; real: boolean }> {
+  const off = { behind: 0, real: false };
+  if (!hasUpdateStandIn(Constants.expoConfig?.extra)) return off;
   const raw = await readUpdateMeta(QA_KEY);
   try {
-    const v = raw ? (JSON.parse(raw) as { behind?: unknown }) : null;
-    return typeof v?.behind === 'number' && v.behind >= 1 ? v.behind : 0;
+    const v = raw ? (JSON.parse(raw) as { behind?: unknown; real?: unknown }) : null;
+    return typeof v?.behind === 'number' && v.behind >= 1 ? { behind: v.behind, real: v.real === true } : off;
   } catch {
-    return 0; // quiet: QA builds only; a broken value is the same as off
+    return off; // quiet: QA builds only; a broken value is the same as off
   }
 }
 
@@ -125,6 +131,7 @@ export const useAppUpdate = create<UpdateState>()((set, get) => ({
   behind: 1,
   news: [],
   standIn: false,
+  standInReal: false,
   playStatus: 'none',
   popup: false,
   busy: false,
@@ -136,7 +143,7 @@ export const useAppUpdate = create<UpdateState>()((set, get) => ({
         // R-339: an iPhone copy is never offered the Android APK or Google Play. Its App Store check
         // comes with the App Store release (docs/ios/PARITY.yaml app-updates); until then, no prompt.
         if (onIphone()) {
-          set({ key: null, kind: null, version: null, url: null, behind: 1, news: [], standIn: false, popup: false });
+          set({ key: null, kind: null, version: null, url: null, behind: 1, news: [], standIn: false, standInReal: false, popup: false });
           return;
         }
         const now = Date.now();
@@ -148,14 +155,16 @@ export const useAppUpdate = create<UpdateState>()((set, get) => ({
         let staleDays: number | null = null;
         let playStatus: PlayUpdateStatus = get().playStatus;
         let news: ReleaseNews | null = null;
-        const qaBehind = await readStandIn();
-        const qaVersion = qaBehind > 0 ? standInVersion(current, qaBehind) : null;
+        const qa = await readStandIn();
+        const qaVersion = qa.behind > 0 ? standInVersion(current, qa.behind) : null;
+        // R-875: the real lines of the stand-in version, when asked for and whatsNew.ts has that entry.
+        const qaReal = qaVersion && qa.real ? (WHATS_NEW[qaVersion] ?? null) : null;
         if (qaVersion) {
           key = qaVersion;
           kind = 'github';
           version = qaVersion;
           url = 'https://github.com/aucksy/ForgeAI/releases';
-          news = { version: qaVersion, lines: QA_STAND_IN_NEWS };
+          news = { version: qaVersion, lines: qaReal ? qaReal.map((l) => l.text) : QA_STAND_IN_NEWS };
         } else if (isPlayCopy()) {
           const info = await phoneNative()?.playUpdateCheck?.().catch((e: unknown) => {
             console.warn('[update] Play check failed', e);
@@ -177,7 +186,7 @@ export const useAppUpdate = create<UpdateState>()((set, get) => ({
           }
         }
         if (!key || !kind) {
-          set({ key: null, kind: null, version: null, url: null, behind: 1, news: [], standIn: false, popup: false });
+          set({ key: null, kind: null, version: null, url: null, behind: 1, news: [], standIn: false, standInReal: false, popup: false });
           return;
         }
         if (!qaVersion) news = await findReleaseNews(kind === 'github' ? version : null, now);
@@ -202,6 +211,7 @@ export const useAppUpdate = create<UpdateState>()((set, get) => ({
           behind: told.behind,
           news: told.lines,
           standIn: qaVersion != null,
+          standInReal: qaReal != null,
           playStatus,
           popup: get().popup || due,
         });
@@ -263,12 +273,12 @@ export const useAppUpdate = create<UpdateState>()((set, get) => ({
 
   laterPopup: () => set({ popup: false }),
 
-  qaStandIn: (behind) => {
+  qaStandIn: (behind, real = false) => {
     // UAT finding: one link can reach two listeners (two tab screens mounted at once); run it once.
     if (qaRun) return qaRun;
     qaRun = (async () => {
       if (!hasUpdateStandIn(Constants.expoConfig?.extra)) return;
-      await setUpdateStandIn(behind);
+      await setUpdateStandIn(behind, real);
       // A check already running read the phone before the stand-in: wait for it, then check afresh.
       while (checking) await checking;
       set({ popup: false });

@@ -180,6 +180,14 @@ export function qaOldNews(url: string | null | undefined): boolean {
   return /^(?:mettleup|forgeai):\/\/\/?qa-update\/?\?(?:.*&)?oldnews=1(?:&|$)/.test(url ?? '');
 }
 
+/**
+ * R-875 (QA builds only): mettleup://qa-update?behind=1&real=1 makes the made-up update carry the REAL lines of
+ * that version from whatsNew.ts (when it has an entry), so a picture can prove the next release's What's new. PURE.
+ */
+export function qaRealNews(url: string | null | undefined): boolean {
+  return /^(?:mettleup|forgeai):\/\/\/?qa-update\/?\?(?:.*&)?real=1(?:&|$)/.test(url ?? '');
+}
+
 export function qaStandInBehind(url: string | null | undefined): number | null {
   const m = /^(?:mettleup|forgeai):\/\/\/?qa-update\/?\?(?:.*&)?behind=(\d+)/.exec(url ?? '');
   return m ? Number(m[1]) : null;

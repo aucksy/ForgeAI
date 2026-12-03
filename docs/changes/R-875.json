@@ -1,0 +1,81 @@
+{
+  "id": "R-875",
+  "framework": 3,
+  "title": "QA builds only: a test link that shows the REAL next What's new lines on the update screen (proof for R-867)",
+  "lane": "light",
+  "family": "QA stand-in update shows only made-up lines, so no picture can prove a release's real What's new",
+  "touches": [
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "shared",
+    "why": "Shared lib/updateStore.ts, lib/updatePrompt.ts, components/UpdatePrompt.tsx; QA builds only, no platform branch.",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [],
+  "approved_by": "Light lane: no owner question owed (QA-build-only test path; members never see it). Asked for by the main chat to close R-867 G6.",
+  "status": "active",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "D:/Apps/_wt_rv",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/lib/updatePrompt.ts",
+    "apps/mobile/src/lib/updateStore.ts",
+    "apps/mobile/src/components/UpdatePrompt.tsx",
+    "apps/mobile/qa/uat-rel-r867-real-news.yaml",
+    "apps/mobile/qa/uat-rel-r401-whats-new.yaml",
+    "apps/mobile/test/lib/r875QaRealNews.test.ts"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: the QA stand-in (lib/updateStore.ts check(): news = QA_STAND_IN_NEWS when a stand-in is on) always shows 6 made-up lines, so the device UAT (uat-rel-r336-update.yaml, uat-rel-r401-whats-new.yaml) can never photograph the release's real lines before the version bump (R-867 G6, run 47072345262). Siblings searched (grep QA_STAND_IN_NEWS, qaStandIn, qa-update in apps/mobile/src and qa/): the only other What's new surface is the Workout tab card, which reads WHATS_NEW for the INSTALLED version (0.80.0); a 0.80.0 test build never shows the 0.81.0 card, so that card is proven only on the bumped build (release run), not by this link. Watch update pop-up (u438) reads the phone's lines over the bridge: not touched here. Guard for the family: a flow that asserts the real next entry's lines word for word, from whatsNew.ts, every time u401 runs."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "PLAN (Light, revised after review): new QA link option real=1: mettleup://qa-update?behind=1&real=1. (1) lib/updatePrompt.ts: pure qaRealNews(url) (same regex style as qaOldNews). (2) lib/updateStore.ts: the QA key stores {behind, real}; when real and whatsNew.ts has an entry for the stand-in version (0.80.0 + 1 = 0.81.0), news = that entry's line texts (WHATS_NEW, stability line included) and a new flag standInReal is set; otherwise the made-up lines as today. behind=N without real=1 is unchanged, so u336/u401 asserts stay as they are. Everything stays behind hasUpdateStandIn (qaStandIns 'updateOffer', QA builds only). (3) components/UpdatePrompt.tsx passes qaRealNews(url) and shows its own line 'Test build: a made-up update with the real lines of the next version.' when standInReal, so a fall-back to made-up lines is visible and fails the flow. (4) new flow qa/uat-rel-r867-real-news.yaml, called at the end of uat-rel-r401-whats-new.yaml (part u401), starting with its own fresh install (runFlow gate-demo.yaml, clearState), hard asserts (no skip): 'Version 0.81.0 is ready', the real-lines kicker, lines 1-4 of 0.81.0 word for word, '5. Stability improvements.', no '6.'; picture at top, scroll to the bottom, picture, Later, behind=0. The strict block runs while the stand-in says 'Version 0.81.0 is ready' (only true while app.json is 0.80.0, whatever the release is named; a renamed entry fails on the kicker); after the bump it takes a picture named rel-r867-00-SKIPPED-app-is-not-0.80.0 so the skip is visible. run-device-qa.sh is not touched (another chat has edits in it). (5) test: pure qaRealNews cases. Proof run: Device QA only=u401, profile owner (360 dp), env font=2.0 (largest text).",
+      "checks": {
+        "moment": "QA only: a reviewer reads the picture, not a member.",
+        "picture": "n/a: no new screen; the existing update screen with different lines",
+        "member_feed": "The members' feed (scripts/ci/whats_new_json.py whats_new_payload) and Play notes (play_upload.whats_new_lines/release_notes) read the same whatsNew.ts entry; run locally 3 Dec 2026 for 0.81.0: feed lines = the 4 owner lines + 'Stability improvements.' word for word, the same strings the flow asserts; Play notes 365 of 500 chars; release_notes_check.py 0.81.0: OK. No deviceFix line in 0.81.0, so provenLinesOnly removes nothing on the app side."
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic (fresh, medium) on the plan, 3 Dec 2026: A1 the app copy vs the members' feed file (fixed: feed payload computed and matched, see G1 member_feed); A2 a self-skipping flow looks like a pass (fixed: hard asserts; the runner gates it on app.json 0.80.0 and logs when it does not run); B3 silent fall-back to made-up lines (fixed: own kicker line, asserted); B4 'iPhone-aware' claim was moot (iPhone exits the check first; dropped); C5 Workout card is not covered by this link (G0 corrected). Store builds: checked safe (every path behind hasUpdateStandIn)."
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "gate_log": [
+    {
+      "time": "2026-12-03",
+      "gate": "G2",
+      "A": 2,
+      "B": 2,
+      "C": 1
+    }
+  ]
+}

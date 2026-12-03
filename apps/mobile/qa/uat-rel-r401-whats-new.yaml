@@ -104,3 +104,6 @@ appId: com.mettleup.app
     notVisible: "New in this version \\(.*"
     timeout: 10000
 - takeScreenshot: rel-r401-05-up-to-date-card-closed
+# ---------------------------------------------------------------- 5. R-875 / R-867: the REAL next What's new lines
+# (own fresh install; strict while app.json is 0.80.0). Pictures rel-r867-*.
+- runFlow: uat-rel-r867-real-news.yaml

@@ -18,7 +18,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import Svg, { Path } from 'react-native-svg';
 
 import { GhostButton, PrimaryButton, Sheet } from '@/components/ui';
-import { earlierLine, hasUpdateStandIn, kickerFor, qaOldNews, qaStandInBehind } from '@/lib/updatePrompt';
+import { earlierLine, hasUpdateStandIn, kickerFor, qaOldNews, qaRealNews, qaStandInBehind } from '@/lib/updatePrompt';
 import { armQuietInstall, useAppUpdate } from '@/lib/updateStore';
 import { qaForgetWhatsNew } from '@/lib/whatsNew';
 import { popupBarsFollowLook } from '@/theme/appearance';
@@ -36,6 +36,8 @@ export const UPDATE_WORDS = {
   updateNow: 'Update now',
   later: 'Later',
   standIn: 'Test build: a made-up update.',
+  // R-875: QA builds only, when the made-up update carries the real lines of its version (whatsNew.ts).
+  standInReal: 'Test build: a made-up update with the real lines of the next version.',
   restartTitle: 'The new version is ready to install',
   restart: 'Tap "Restart now" to open the new version. It takes a few seconds. Your workouts stay safe.',
   restartNow: 'Restart now',
@@ -97,7 +99,7 @@ export function UpdatePrompt() {
       // R-401 UAT: the Workout tab's "New in this version" card shows again after the next start.
       if (qaOldNews(url)) void qaForgetWhatsNew().catch((e: unknown) => console.warn('[update] QA old news failed', e));
       const n = qaStandInBehind(url);
-      if (n != null) void useAppUpdate.getState().qaStandIn(n).catch((e: unknown) => console.warn('[update] QA stand-in failed', e));
+      if (n != null) void useAppUpdate.getState().qaStandIn(n, qaRealNews(url)).catch((e: unknown) => console.warn('[update] QA stand-in failed', e));
     };
     Linking.getInitialURL()
       .then(onUrl)
@@ -154,6 +156,7 @@ export function UpdateFullScreen({ onLater }: { onLater: () => void }) {
   const news = useAppUpdate((s) => s.news);
   const busy = useAppUpdate((s) => s.busy);
   const standIn = useAppUpdate((s) => s.standIn);
+  const standInReal = useAppUpdate((s) => s.standInReal);
   const insets = useSafeAreaInsets();
   const earlier = earlierLine(behind);
   const kicker = kickerFor(behind, version);
@@ -258,7 +261,7 @@ export function UpdateFullScreen({ onLater }: { onLater: () => void }) {
           <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.inkMuted }}>{UPDATE_WORDS.later}</Text>
         </Pressable>
         {standIn ? (
-          <Text style={{ fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted, textAlign: 'center' }}>{UPDATE_WORDS.standIn}</Text>
+          <Text style={{ fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted, textAlign: 'center' }}>{standInReal ? UPDATE_WORDS.standInReal : UPDATE_WORDS.standIn}</Text>
         ) : null}
       </View>
     </View>
