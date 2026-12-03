@@ -23,7 +23,9 @@ test('R-788 exercise picker: back, peeth, legs and core find their exercises; an
   const rows = s.getByRole('button', { name: /^\+ (?!Add day$)/ });
   const shot = async (name) => {
     await page.waitForTimeout(300);
-    await box.scrollIntoViewIfNeeded();
+    // The results sit under the box, inside the sheet's scrolling body: bring the last row up so the box and
+    // its rows show together.
+    await rows.last().scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${DIR}/${name}.png` });
   };
 
