@@ -1,0 +1,37 @@
+# R-878 G6 (3 Dec 2026): the Gym tab's "Join your gym" card (no gym on this phone; the same card the Settings
+# "Your gym" row links to) opens the scanner on a phone with no back camera (QA emulator -camera-back none).
+# Before R-878 this crashed the app (CameraX). Now: the no-camera line, no camera question, and "Close the scanner"
+# returns to the Gym tab's "Join your gym". Pictures rel-r878-b*.
+appId: com.mettleup.app
+---
+- runFlow:
+    file: sub-gym-none.yaml
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Scan the QR code at your gym$'
+- tapOn: '^Scan the QR code at your gym$'
+# in-view: the title of a page just opened
+- extendedWaitUntil:
+    visible: '^Scan the gym poster$'
+    timeout: 20000
+# in-view: the scanner fills the page under its title; its line is right there
+- extendedWaitUntil:
+    visible: "This phone's camera isn't working, so scanning can't start\\..*"
+    timeout: 15000
+- assertNotVisible: '^Allow camera$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Close the scanner$'
+- takeScreenshot: rel-r878-b1-gym-tab-no-camera
+- tapOn: '^Close the scanner$'
+# in-view: the Gym tab's card, back where the member was
+- extendedWaitUntil:
+    visible: '^Join your gym$'
+    timeout: 20000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Type a gym code$'
+- takeScreenshot: rel-r878-b2-back-on-gym-tab

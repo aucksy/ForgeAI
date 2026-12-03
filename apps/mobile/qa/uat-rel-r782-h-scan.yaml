@@ -30,7 +30,7 @@ appId: com.mettleup.app
 # stays open and says the camera is not working, with a way back; the camera permission is never asked.
 # in-view: the scanner fills the page under its title; its line is right there
 - extendedWaitUntil:
-    visible: "This phone's camera isn't working, so the scanner can't start\\..*"
+    visible: "This phone's camera isn't working, so scanning can't start\\..*"
     timeout: 15000
 - assertNotVisible: '^Connect your gym$'
 - assertNotVisible: '^Allow camera$'

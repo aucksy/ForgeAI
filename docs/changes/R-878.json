@@ -47,7 +47,12 @@
     "apps/mobile/test/shop/r878CameraGuard.test.ts",
     "apps/mobile/test/onboarding/welcomeGym.test.ts",
     "apps/mobile/qa/uat-rel-r782-h-scan.yaml",
-    "apps/mobile/src/tracker/components/WorkoutPhotos.tsx"
+    "apps/mobile/src/tracker/components/WorkoutPhotos.tsx",
+    "apps/mobile/qa/run-device-qa.sh",
+    "apps/mobile/qa/uat-rel-r878-b-gym-tab.yaml",
+    "apps/mobile/qa/uat-rel-r878-c-photos.yaml",
+    "apps/mobile/qa/uat-rel-r878-d-checkin.yaml",
+    "apps/mobile/qa/uat-rel-r878-e-welcome.yaml"
   ],
   "gates": {
     "G0_family": {

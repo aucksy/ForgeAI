@@ -1,0 +1,50 @@
+# R-878 G6 (3 Dec 2026): the Gym tab's "Check in" row (a gym joined) opens the scanner on a phone with no back
+# camera (QA emulator -camera-back none). Before R-878 this crashed the app (CameraX). Now: the no-camera line
+# (ask the front desk to check you in), no camera question, and "Close the scanner" returns to the gym's home.
+# run-device-qa.sh made the run's shop gym (TCODE / TGYM) and switched the verify pop-up off (qa-plan find=off).
+# CODE and GYM are passed with -e; no `env:` default here (trap 22). Pictures rel-r878-d*.
+appId: com.mettleup.app
+---
+- runFlow:
+    file: sub-join-gym.yaml
+    env:
+      CODE: "${CODE}"
+      NAME: "QA Member"
+      GYM: "${GYM}"
+- runFlow:
+    when:
+      visible: '^Verify your gym membership$'
+    commands:
+      - back
+- runFlow:
+    file: sub-back-to-tabs.yaml
+- tapOn:
+    text: "^Gym$"
+    index: 0
+- scrollUntilVisible:
+    element: "^Check in$"
+    centerElement: true
+    timeout: 30000
+- tapOn: "^Check in$"
+# in-view: the title of a page just opened
+- extendedWaitUntil:
+    visible: '^Scan the gym poster$'
+    timeout: 20000
+# in-view: the scanner fills the page under its title; its line is right there
+- extendedWaitUntil:
+    visible: "This phone's camera isn't working, so scanning can't start\\. Ask the front desk to check you in.*"
+    timeout: 15000
+- assertNotVisible: '^Allow camera$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Close the scanner$'
+- takeScreenshot: rel-r878-d1-checkin-no-camera
+- tapOn: '^Close the scanner$'
+# in-view: back on the gym's home, its Check in row where the member left it
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Check in$'
+- assertNotVisible: '^Scan the gym poster$'
+- takeScreenshot: rel-r878-d2-back-on-gym-home

@@ -112,7 +112,7 @@ describe('R-878: photo screens with no camera at all', () => {
 describe('R-878: the words (member-words: plain, why, what to do)', () => {
   it('scanner: why it cannot start, the way forward that works for both check-in and join, and a close button', async () => {
     const { SCAN_WORDS } = await import('@/shop/scanPoster');
-    expect(SCAN_WORDS.noCamera).toBe("This phone's camera isn't working, so the scanner can't start. The front desk can check you in, or give you your gym's code to type.");
+    expect(SCAN_WORDS.noCamera).toBe("This phone's camera isn't working, so scanning can't start. Ask the front desk to check you in, or close the scanner and type your gym's code to join.");
     expect((SCAN_WORDS as Record<string, string>).close).toBe('Close the scanner');
   });
   it('welcome step: the same fact, and typing the code below', async () => {

@@ -1,0 +1,72 @@
+# R-878 G6 (3 Dec 2026): the welcome step's gym scanner on a phone with no back camera (the QA emulator runs
+# -camera-back none). A fresh install, "Join my gym", then "Scan the poster at your gym": before R-878 this crashed
+# the app (CameraX). Now the panel says the camera is not working and to type the code below; the "Gym code" box
+# and "Close the camera" stay there, and closing brings back the scan box. Pictures rel-r878-e*.
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- tapOn:
+    text: "Wait"
+    optional: true
+- extendedWaitUntil:
+    visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
+    timeout: 90000
+    optional: true
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- extendedWaitUntil:
+    visible: "Start fresh|Get stronger every week|Welcome to MettleUp|Restore from a backup|Load demo data instead"
+    timeout: 90000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Start fresh|Get stronger every week|Welcome to MettleUp|Restore from a backup|Load demo data instead'
+- runFlow: sub-other-ways.yaml
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Join my gym$"
+- tapOn: "^Join my gym$"
+# in-view: the title of a page just opened
+- extendedWaitUntil:
+    visible: "^Join your gym$"
+    timeout: 15000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Scan the poster( at your gym)?$"
+- tapOn: "^Scan the poster( at your gym)?$"
+- extendedWaitUntil:
+    visible: "The camera isn't working on this phone, so type your gym's code below instead\\."
+    timeout: 15000
+- assertNotVisible: '^Allow camera$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "The camera isn't working on this phone, so type your gym's code below instead\\."
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Close the camera$'
+- takeScreenshot: rel-r878-e1-welcome-no-camera
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Gym code"
+- takeScreenshot: rel-r878-e2-welcome-code-box
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Close the camera$'
+- tapOn: '^Close the camera$'
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Scan the poster( at your gym)?$"
+- assertNotVisible: "The camera isn't working on this phone.*"
+- takeScreenshot: rel-r878-e3-welcome-closed

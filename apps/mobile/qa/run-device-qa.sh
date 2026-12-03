@@ -207,7 +207,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p7 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u729 u731 u750 u781 u782 u782b u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 utour feel"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u729 u731 u750 u781 u782 u782b u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 utour feel"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -4021,6 +4021,33 @@ part_u782b() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# R-878 G6 (3 Dec 2026): the gym scanner's other doors and the photo screens on this emulator, which has NO camera
+# (-camera-back none, no front camera). (b) the Gym tab's "Join your gym" card -> scanner -> no-camera line -> Close
+# back to the card; (c) Progress photos and the profile photo, camera ALLOWED, "Take a photo" -> "This phone has no
+# camera MettleUp can use..." (never "try again"); (d) a gym joined (the run's shop gym, verify pop-up off) -> Gym
+# tab "Check in" -> no-camera line -> Close back; (e, last: it wipes the app) the welcome step's "Scan the poster" ->
+# its no-camera line with the code box. u782b covers the "Connect your gym" door. Runs alone with only=u878.
+# Pictures rel-r878-[bcde]*.png.
+part_u878() {
+  local rc=0
+  gate_flow u878_seed gate-demo.yaml || { status=1; return 1; }
+  mkdir -p "$OUT/uat-release"
+  uat_flow uatr878b uat-rel-r878-b-gym-tab.yaml || rc=1
+  inv_open "forgeai://photos"
+  uat_flow uatr878c uat-rel-r878-c-photos.yaml || rc=1
+  if qa_gym shop; then
+    inv_open "'mettleup://qa-plan?find=off'"
+    uat_flow uatr878d uat-rel-r878-d-checkin.yaml -e "CODE=$TCODE" -e "GYM=$TGYM" || rc=1
+  else
+    log "UAT R878: the shop gym could not be made, so the Check in door was not driven"
+    rc=1
+  fi
+  uat_flow uatr878e uat-rel-r878-e-welcome.yaml || rc=1
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r878-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r878-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  log "UAT R878: $(find "$OUT/uat-release" -name 'rel-r878-[bcde]*.png' | wc -l | tr -d ' ') pictures"
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # R-862 G5/G6 (3 Dec 2026, Apple rule 5.1.2(i)): the AI line on both help boxes, right above Send (finding A: with the
 # keyboard up the sheet used to show only Speak, the box and Send). The round button's sheet, then with the keyboard
 # up (the line and Send must both be on screen), then G6 life events with the sheet open: turned sideways and back,
@@ -4661,6 +4688,7 @@ qa_runs u750 && ! qa_runs uat && { log "gate part U750 begins"; part_u750; }
 qa_runs u781 && ! qa_runs uat && { log "gate part U781 begins"; part_u781; }
 qa_runs u782 && ! qa_runs uat && { log "gate part U782 begins"; part_u782; }
 qa_runs u782b && ! qa_runs uat && { log "gate part U782B begins"; part_u782b; }
+qa_runs u878 && ! qa_runs uat && { log "gate part U878 begins"; part_u878; }
 qa_runs u788 && ! qa_runs uat && { log "gate part U788 begins"; part_u788; }
 qa_runs u862 && ! qa_runs uat && { log "gate part U862 begins"; part_u862; }
 qa_runs u862m && { log "gate part U862M begins"; part_u862m; }
