@@ -69,7 +69,7 @@
     },
     "G3_tests_first": {
       "done": true,
-      "evidence": "apps/mobile/test/shop/r878CameraGuard.test.ts: 20 tests (camera facts, scanner decision, panel state order, photo no-camera, words, family source guard), written before any code and pushed first as it.fails (tests-first commit, CI proves each one fails on the old code); the fix commit turns each back into a plain it. Local run not possible (sparse worktree, no node_modules): proof is the cloud CI.",
+      "evidence": "apps/mobile/test/shop/r878CameraGuard.test.ts: 20 tests (camera facts, scanner decision, panel state order, photo no-camera, words, family source guard), written before any code and pushed first as it.fails (tests-first commit, CI proves each one fails on the old code); the fix commit turns each back into a plain it. Local run not possible (sparse worktree, no node_modules): proof is the cloud CI. Tests-first commit f283125bc: CI 47111640854 'check' job failed ONLY at 'Typecheck (mobile)' (TS2307: test imports @/lib/cameraCheck, not there yet; expected for tests first, a lesson: a tests-first file that imports a new module must be pushed together with a stub of that module). Fixed by the build commit a5768c25e, pushed next.",
       "checks": {
         "examples": "n/a: touches no numbers",
         "item_kinds": "n/a: touches no watch",
@@ -78,9 +78,9 @@
     },
     "G4_build": {
       "done": false,
-      "evidence": "",
+      "evidence": "Build commit a5768c25e (3 Dec 2026): forge-phone CameraFacts.kt + Function(\"cameraFacts\"); src/lib/cameraCheck.ts (pure guard); PosterScanner (check before mount, noCamera state + close, [ForgeInfo] for a missing camera, reportCaught('gym/scanner') for a failed start, no permission ask without a camera); ScanPosterScreen close; words in scanPoster.ts and welcomeGym.ts; the 4 photo services (camera-missing after the permission ask) and 5 photo screens (gallery line). Only files in file_boundary. Cloud proof started, NOT yet read: CI 47112363076 (push); Device QA 47112518325 (only=u782b,p0, default) and 47112522563 (only=u782b,p0, owner phone): u782b = uat-rel-r782-h-scan.yaml now expects the no-camera line, 'Close the scanner' and the back arrow on the no-back-camera emulator (pictures rel-r782-h1, rel-r878-a1-no-camera, rel-r782-h2, rel-r878-a2-back-arrow-on-connect); p0 = refused camera on Photos still says 'Camera not allowed' (the camera check comes after the permission ask). iPhone trial 47112527861 (only=ios-first-screens,ios-gate-qr): iPhone build + launch + Gym tab scan button and no connect screen.",
       "checks": {
-        "iphone_build": ""
+        "iphone_build": "iPhone trial 47112527861 on a5768c25e (started, not yet read)"
       }
     },
     "G5_review": {
@@ -129,5 +129,12 @@
       "B": 0,
       "C": 0
     }
+  ],
+  "open": [
+    "Runs above not yet read: a NEW helper reads CI 47112363076, Device QA 47112518325 + 47112522563, iPhone 47112527861 and fills G4-G6.",
+    "No flow opens the scanner from the Gym tab, Settings join or the welcome step; they share the same PosterScanner panel, proven through /scan by u782b. The welcome step has no close button inside the card (its own 'Close the camera' sits under it).",
+    "A camera that passes the check but is busy or fails inside CameraX for another reason may still crash inside expo-camera's native code (cannot be caught from JS; would need a patch to expo-camera). Real-phone item.",
+    "The no-camera card is a new state of an existing panel (existing Card + GhostButton). Owner sees picture rel-r878-a1-no-camera before release (design rule 10).",
+    "Words review (member-words) of the 3 new lines not yet run (G5 words)."
   ]
 }
