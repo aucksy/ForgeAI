@@ -43,6 +43,12 @@ appId: com.mettleup.app
           env:
             FIND: "1\\. Each exercise card now shows the date of your last workout on the left, and a button to change rest time on the right\\."
       - assertNotVisible: "1\\. See which muscles are ready to train today\\."
+      # At font 2.0 line 1 only peeked above the buttons (run 47103626282): bring the whole card into the picture.
+      - scrollUntilVisible:
+          element: "1\\. Each exercise card now shows the date of your last workout on the left, and a button to change rest time on the right\\."
+          direction: DOWN
+          timeout: 15000
+          centerElement: true
       - takeScreenshot: rel-r867-01-real-lines-top
       - runFlow:
           file: sub-find.yaml
@@ -60,6 +66,12 @@ appId: com.mettleup.app
           file: sub-find.yaml
           env:
             FIND: "5\\. Stability improvements\\."
+      # At font 2.0 the picture was taken while line 5 only peeked above the buttons (run 47103626282): centre it.
+      - scrollUntilVisible:
+          element: "5\\. Stability improvements\\."
+          direction: DOWN
+          timeout: 15000
+          centerElement: true
       - assertNotVisible: "6\\. .*"
       - runFlow:
           file: sub-see.yaml
