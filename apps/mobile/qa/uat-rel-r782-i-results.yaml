@@ -68,7 +68,8 @@ appId: com.mettleup.app
     env:
       FIND: '^Verify with WhatsApp$'
 - takeScreenshot: rel-r782-i2-try-again-form
-- hideKeyboard
+# No hideKeyboard here: Try again opens no keyboard, and hideKeyboard with none open presses Back, which left
+# Find my gym (runs 47103454806 / 47103459392 failed on the next "Verify with WhatsApp" for that reason).
 - runFlow:
     file: sub-find.yaml
     env:
