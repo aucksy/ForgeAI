@@ -133,7 +133,7 @@ describe('R-784 Place order: a failure never spins for good', () => {
   });
 
   it('the failure line is plain and complete', () => {
-    expect(ORDER_NOT_PLACED).toBe('Your order may not have gone through. Check My orders before you try again.');
+    expect(ORDER_NOT_PLACED).toBe('We do not know if your order went through. Check "My orders" before you tap "Place order" again, so you do not place it twice.');
   });
 });
 
