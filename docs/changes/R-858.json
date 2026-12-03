@@ -59,7 +59,10 @@
     "apps/mobile/qa/ios-share-r858-b.yaml",
     "apps/mobile/qa/ios-sub-r858-set.yaml",
     "apps/mobile/qa/ios-sub-r858-finish.yaml",
-    "apps/mobile/qa/ios-sub-r858-add.yaml"
+    "apps/mobile/qa/ios-sub-r858-add.yaml",
+    "apps/mobile/qa/ios-share-r858-life.yaml",
+    "apps/mobile/qa/ios-share-r858-life-lock.yaml",
+    "apps/mobile/qa/ios-share-r858-life-swipe.yaml"
   ],
   "overlaps": {
     "R-856": "R-856 keeps the leaderboard and kg challenges (row 20, Q5), their own body-weight guard, and its metric registry (whose 'Kg lifted (bar)' entry will be R-858's barSetKg); R-858 owns R-856 row 21 (share line) plus rows 2-3 and the guard tests for its own surfaces. Main chat to remove row 21 from R-856. Privacy: R-856 Q5 must be decided before the next release; Q5 B still lets gym mates and staff work out a pull-up-only member's body weight.",
@@ -173,5 +176,13 @@
       "C": 34
     }
   ],
-  "escapes": []
+  "escapes": [],
+  "run_faults": [
+    {
+      "run": "47054787880",
+      "flow": "ios-share-r858-b.yaml (through sub-start-blank.yaml)",
+      "fault": "test",
+      "why": "Test fault, not app: on iPhone the 'Start blank' button reads 'Remove these exercises and start with none' to Maestro (its accessibility label, emptyWorkoutMemory.ts START_BLANK_A11Y), so sub-start-blank.yaml's '^Start blank$' never matched. Flow b kept the remembered Dips card, added a second, and the typed 17 did not land in the ticked card: a same-reps day (39 vs 39), not the planned +1 rep day. Fixed: flows a and b match either label, and in b the tap is required (the run fails if the workout does not start blank)."
+    }
+  ]
 }
