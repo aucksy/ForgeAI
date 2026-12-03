@@ -111,7 +111,10 @@
         "paired": "",
         "iphone_flows": "",
         "iphone_life_events": ""
-      }
+      },
+      "evidence_runs": [
+        "Device QA 47131602699 (3 Dec 2026, d389fd782, api 34, -camera-back none): u878 green - check-in scanner, gym tab scanner, welcome code box, progress photos and profile photo all show the no-camera line, no crash, no camera question; 10 pictures rel-r878-b1..e3. Earlier part failure 47123191486 was a test fault (run_faults 3)."
+      ]
     },
     "G7_delivered": {
       "done": false,
@@ -177,5 +180,8 @@
       "result": "started 3 Dec 2026 13:53Z (replaces 47112527861, which got no Mac); a new helper reads it",
       "owes": "G4 iphone_build, G5 iphone_pictures, G6 iphone_flows"
     }
+  ],
+  "notes_later": [
+    "B (words, next release): on the check-in scanner a member who already joined still reads 'or close the scanner and type your gym's code to join'; the check-in variant should end at 'Ask the front desk to check you in.' (rel-r878-d1)."
   ]
 }
