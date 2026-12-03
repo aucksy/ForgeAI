@@ -27,7 +27,9 @@
   "approved_by": "Full lane: no owner yes needed (change-360, 29 Nov 2026). Owner goal 30 Nov 2026: \"The app need to make the sound even when it's not in foreground.\"",
   "status": "active",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
-  "also_sessions": [],
+  "also_sessions": [
+    "7f322364-2657-4ca7-84db-a8cb31e9b165"
+  ],
   "project_path": "",
   "dark": false,
   "file_boundary": [
@@ -71,34 +73,35 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "Commit 438eeef66 on main (CI run 46394037854, iPhone run 46394236296: results below once read). Apple side: Time Sensitive Notifications switched ON for App ID com.mettleup.app in the Apple Developer portal on 30 Nov 2026 by the coordinator with the owner's yes (only that capability; In-App Purchase was already on). Apple said the existing provisioning profiles for this App ID are now invalid; ios-release.yml signs automatically with -allowProvisioningUpdates, so the next iPhone release build makes fresh ones. No TestFlight upload, tag or release was made.",
+      "done": true,
+      "evidence": "Commits 438eeef66 (build), f513c28a3, 214625ad5, eb07292ae (review fixes), 124901a20, 4b8cb8ee4, 202a93091 (iPhone flows). CI 46418575981 green on 4b8cb8ee4, the first green after the last app-code commit eb07292ae (the following R-720 commits change only iPhone flow files); main CI 47033280472 green on 025e7ebe3 with all of it. Earlier reds on 438eeef66..eb07292ae and 202a93091 were other cards' steps or fixed by the next commit. Apple side: Time Sensitive Notifications ON for com.mettleup.app (30 Nov 2026, owner's yes); old provisioning profiles are remade by ios-release.yml automatic signing; no TestFlight upload, tag or release made.",
       "checks": {
-        "iphone_build": ""
+        "iphone_build": "iPhone run 47018153593 (7e3070a94, holds every R-720 commit; iPhone 17 Pro Max, iOS 26.5): build, 'Rest alert parts in the built app (R-720)', launch, first screens, full workout and 'Rest alert passed (R-720)' all success (all 26 steps green).",
+        "android_run": "Android emulator run 46404395538 (51a223268, holds 438eeef66..eb07292ae): parts A-F, H1-H3 (rest card and 'Rest is over' in the shade with the app open and closed), P1, P2, I, u461 and W (real workout) passed, crash scan clean; its only red, part G (Help button over the folder menu, R-704), passed in run 46428228247 (28800c416). Picture h-117-shade-rest-over: Android's alert unchanged ('Rest is over', 'Next: Barbell Bench Press, set 4', 'Complete set'). The following R-720 commits change no Android file."
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Code: code-review at high by a fresh helper (a19b9fb700af85091) on 438eeef66, see gate_log: A3 fixed in f513c28a3/214625ad5/eb07292ae, B2 (1 fixed, 1 kept), C2 (1 fixed, 1 separate card). Feel: one fresh-eyes-screens reviewer (aee2274200c5d42a2, 3 Dec 2026) on 5 iPhone and 2 Android pictures: 12 findings, 0 fixed in this card; none is an R-720 regression (see feel_review).",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
-        "iphone_pictures": ""
+        "pictures": "iPhone run 47018153593: ios-30-rest-short, ios-31-home-rest-over, ios-32-open-rest-end, ios-33-closed-rest-over, ios-34-rest-alerts-off (5, read 3 Dec 2026). Android run 46404395538: h-117-shade-rest-over and 08-first-set-ticked-rest-running for the side-by-side. Before: no in-app screen existed for this on iPhone (nothing rang).",
+        "screen_facts": "By eye (no screen-facts script yet): ios-31 and ios-33 banner 'Rest is over' / 'Next: Barbell Bench Press, set 2|4', same words as Android h-117; ios-32 shows no banner with the app open; ios-34 one iPhone line 'Notifications are off. You won't hear when rest is over once you leave MettleUp or lock your phone. Turn on', no Android 'Alerts off' words. Nothing in the status bar or home-bar strip; no Google Play words.",
+        "feel_review": "fresh-eyes-screens aee2274200c5d42a2: 12 findings (4 A, 5 B, 3 C as it graded them). Triage: iPhone alert has no 'Complete set' button = PARITY row 'Live workout card with Complete set' (open on iPhone, the Live Activity card), C. No on-screen 'rest over' when the app is open, alert without weight and reps, 'In use opens after each set' unclear, rest-bar fill reads oddly, two clocks, long target line, unlabelled medal: same on Android today, not from R-720, C (written down). iPhone only, separate card: in a ticked set row the 75 / 7 sit at the top of their boxes (ios-30, ios-34; centred on Android). R-720's own line: speaker icon for a notification line and a small 'Turn on' tap target (B, separate card).",
+        "words": "Banner words are Android's ('Rest is over', 'Next: <exercise>, set <n>'); the one new iPhone line is quoted under screen_facts; read by the feel reviewer (finding: 'Turn on' small, words clear).",
+        "iphone_pictures": "Run 47018153593, iPhone 17 Pro Max, normal text, dark look, the 5 pictures above with the Android pair. The small iPhone, largest text and light look are not in ios.yml yet (switch.json has no iphone_runs, so those runs are not owed yet)."
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "iPhone run 47018153593: 'Rest alert passed (R-720)' green, all four parts passed (background, open, closed by the system, notifications denied); r720IphoneRestAlert.test.ts (15 cases) green in CI 46418575981 and 47033280472; Android run 46404395538 + 46428228247 unchanged.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
-        "paired": "",
-        "iphone_flows": "",
-        "iphone_life_events": ""
+        "life_events": "iPhone 47018153593: Home during rest (part 1, ios-31), app closed by the system mid-rest (part 3, ios-33), app open at rest end (part 2, ios-32), Don't Allow (part 4, ios-34). Android 46404395538: parts H1-H3 rest card with the app open, in the shade and closed.",
+        "regression_30d": "iPhone 47018153593: first screens, one full workout (rest runs, edge swipe, finish, history), gallery save and gate QR flows all green. Android 46404395538 parts A-F, W (real workout) green; part G green in 46428228247.",
+        "untested_neighbours": "The Android rest card and its 'Complete set' button (h-117) still show in run 46404395538; the in-app rest bar with notifications denied (ios-34).",
+        "new_person": "not owed: touches has no links",
+        "paired": "not owed: touches has no watch",
+        "iphone_flows": "iPhone 47018153593: ios-rest-alert, ios-rest-alert-open, ios-rest-alert-closed, ios-rest-alert-denied: 4 of 4 passed (iPhone 17 Pro Max, normal text). Small iPhone and largest text are not in ios.yml yet (iphone_runs switch not set).",
+        "iphone_life_events": "Run 47018153593: Home and back during rest (part 1), notification while open (part 2: no banner, ios-32; the [ForgeRest] log line was missing, so the picture is the proof), app closed (part 3), Don't Allow on the pop-up (part 4). Lock and unlock, Focus and a real buzz are on the real_iphone list for the owner."
       }
     },
     "G7_delivered": {
@@ -154,6 +157,14 @@
       "B": 0,
       "C": 0,
       "note": "'Rest alert passed (R-720)' green; all 4 parts passed. Part 4 (denied): demo sheet 0.3 s after the tap (the 20 s in 46426617861 was a one-off slow runner); asserts 'Notifications are off' and '...Turn on' passed; picture ios-34-rest-alerts-off shows the rest bar with the one iPhone line 'Notifications are off. You won't hear when rest is over once you leave MettleUp or lock your phone. Turn on' and no Android 'Alerts off' words. The run's red is R-716's gallery step, not R-720."
+    },
+    {
+      "at": "2026-12-03T11:10+05:30",
+      "gate": "G4-G6 (chat 7f322364)",
+      "A": 0,
+      "B": 2,
+      "C": 10,
+      "note": "feel review aee2274200c5d42a2: 12 findings, none an R-720 regression; iPhone set-row number alignment and the 'Turn on' target go to a separate card"
     }
   ],
   "escapes": []
