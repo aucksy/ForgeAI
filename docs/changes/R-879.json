@@ -3,7 +3,7 @@
   "framework": 3,
   "title": "Admin app Members list: the desk sees 'In the app, number not linked yet' for a person who joined in the app but is not yet linked to their row on the gym's list",
   "lane": "full",
-  "family": "First guess: D-69 (gym link owed but not done), desk side; split from R-812 Q3. Neighbour: R-779 (owns the Members list 'Only in the app' tag).",
+  "family": "D-69 desk side. Cause: four admin-app rules for in/linked, none the server rule; siblings S1-S8 in docs/designs/R-879.md section 1. Neighbour R-779 (owns Members list) and R-812 (phone side).",
   "touches": [
     "screen",
     "words"
@@ -22,15 +22,31 @@
   "also_sessions": [],
   "project_path": "D:/Apps/_wt_rv",
   "dark": false,
-  "file_boundary": [],
+  "file_boundary": [
+    "apps/dashboard/src/crm/shop/logic.ts",
+    "apps/dashboard/src/crm/ui/screens/Members.tsx",
+    "apps/dashboard/src/crm/shop/AppMembers.tsx",
+    "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx",
+    "apps/dashboard/src/crm/ui/screens/Today.tsx",
+    "apps/dashboard/src/crm/shop/invite.ts",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/test/crm/appLinkState.test.ts",
+    "apps/dashboard/test/crm/appPresence.test.ts",
+    "apps/dashboard/e2e/app-only-members-uat.spec.mjs"
+  ],
   "gates": {
     "G0_family": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "docs/designs/R-879.md section 1. Cause: the admin app decides in/linked in four places with four rules (rosterIdFor+splitAppMembers, AppMembers tab, member.appUserId in MemberDetail/invite/Today), none the server rule (0103/0121, = logic/autoWish.ts autoWishIds), and has no words for in-the-app-but-not-linked. Siblings S1-S8: Members App column over-claims on shared/archived numbers; R-779 top rows call unconfirmed members Only in the app; Joined-in-the-app tab same rule; MemberDetail Using-the-app pill and WhatsApp words read appUserId (never written on real gyms); Today appInUse same; search/check-in/dues no change. Searched: rg apps/dashboard/src+test for appUserId, rosterIdFor, splitAppMembers, appLine, useAppMembers, owner_app_members, APP_MEMBER_WORDS, Only in the app, Using the app; git grep origin/main supabase/migrations owner_app_members (0002/0008/0121), roster_id, phone_checked_at. Data: buildable with today data for option A (owner_app_members gives roster_id + confirmed phone); naming the list row for an unconfirmed member needs a server read (Q1=B). Guard: test that no app-status read of appUserId/rosterIdFor exists outside shop/logic.ts."
     },
     "G1_design": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "docs/designs/R-879.md (sections 0-7): one pure appLinkState on the server rule; words Number not linked yet / In the app · number not linked yet / poster hint (18 words) pointing at Numbers to confirm; existing Pill tones only, no Claude Design board needed; owner Q1 (A no server change, pick A; B server hint needs migration + his yes). Ready for G2: goldfish-critic + goldfish-promises on the note path (not run by this helper).",
+      "checks": {
+        "moment": "Front-desk person at a busy counter, admin app on phone or desk computer, queue behind; a member says my plan is not showing; 2-3 second glance at Members, then one sentence to the member.",
+        "picture": "Text mock before/after in docs/designs/R-879.md section 0; real pictures owed at G5 from e2e/app-only-members-uat.spec.mjs."
+      }
     },
     "G2_goldfish": {
       "done": false,
@@ -58,8 +74,17 @@
     }
   },
   "escapes": [],
-  "gate_log": [],
+  "gate_log": [
+    {
+      "time": "2026-12-03",
+      "gate": "G0+G1",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "family S1-S8 found; note written; G2 not run (main chat spawns reviewers)"
+    }
+  ],
   "owner_decision": "Owner, 3 Dec 2026 (~14:20Z), R-812 Q3 changed: the desk seeing \"in the app, number not linked yet\" on the admin Members list is HIGH PRIORITY and should ship in the admin app SOONER, on its own, not waiting for the phone release.",
-  "waiting_for": "SHORT BACKLOG CARD (picked: owner priority 1 for the admin app). Seen: after an app join whose link to the gym list fails, the member gets no plan and the desk sees nothing; R-779 shows only 'Only in the app'. Lane first guess full (it may need a new server read of app members with no phone link; drop to standard at G0 if the admin app already holds that fact). G0 family search, G1 design note, Claude Design board of the Members list row and his yes, G2 run when the build starts. Build starts after the v0.81.0 tag (R-779 is in that release and owns the same list). Deploying the admin panel needs his yes at deploy time (panel deploys go out only with his word).",
+  "waiting_for": "Owner Q1 (docs/designs/R-879.md section 6): A = words on the app row, no server change (my pick); B = server hint so the words sit on the list person row (migration, his yes). Then G2 (goldfish-critic + goldfish-promises on the note), G3 tests pushed as it.fails, G4 build: all only AFTER the v0.81.0 tag. Admin panel deploy needs his yes at deploy time.",
   "owner_priority": "1 for the admin app. Owner, 3 Dec 2026: high priority, ship in the admin app sooner, on its own (split from R-812 Q3)."
 }
