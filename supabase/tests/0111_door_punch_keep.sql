@@ -149,6 +149,29 @@ begin
     fails := fails || ' 6 busy gym still not cleaned';
   end if;
 
+  -- 7. R-631 G5 code review (3 Dec 2026, finding 1): the deleted marker of a machine visit is named
+  -- "<memberId>:<day>", so it still said "this member came in on that day" for ever. Once the desks have had 30 days
+  -- to sync it away, a marker for a day past 13 months is removed too. A fresh marker stays (desks still need it), and
+  -- so does an old marker for a day inside 13 months, and every live visit.
+  insert into public.crm_records(gym_id, kind, id, data, version, deleted, updated_at) values
+    (gid, 'visit', 't111-gone:' || old_day, '{}'::jsonb, 1, true, now() - interval '40 days'),
+    (gid, 'visit', 't111-fresh:' || old_day, '{}'::jsonb, 1, true, now() - interval '2 days'),
+    (gid, 'visit', 't111-near:' || near_day, '{}'::jsonb, 1, true, now() - interval '40 days');
+  select crm_version into v1 from public.gyms where gym_id = gid;
+  r := public.hq_door_punch_purge();
+  checks := checks + 1;
+  if coalesce((r->>'markers')::int, -1) <> 1
+     or exists (select 1 from public.crm_records where gym_id = gid and kind = 'visit' and id = 't111-gone:' || old_day) then
+    fails := fails || ' 7 old marker kept:' || r::text;
+  end if;
+  checks := checks + 1;
+  if not exists (select 1 from public.crm_records where gym_id = gid and kind = 'visit' and id = 't111-fresh:' || old_day)
+     or not exists (select 1 from public.crm_records where gym_id = gid and kind = 'visit' and id = 't111-near:' || near_day)
+     or not exists (select 1 from public.crm_records where gym_id = gid and kind = 'visit' and id = 't111-desk:' || old_day and not deleted)
+     or (select crm_version from public.gyms where gym_id = gid) <> v1 then
+    fails := fails || ' 7 removed too much:' || r::text;
+  end if;
+
   -- 4. Only the HQ Worker (service_role) can run it.
   checks := checks + 1;
   if has_function_privilege('anon', 'public.hq_door_punch_purge()', 'execute')
