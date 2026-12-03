@@ -35,8 +35,8 @@
       "evidence": "CI run 45977785606 (13ece83f, holds 38c207af): every step green, attempt 1 and attempt 2."
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "3 Dec 2026, release chat 7f322364 (did not write 38c207af): code review at high of 38c207af (NeedsYou.tsx, router.tsx, e2e/support.mjs) and of the code as it is now. Findings 2, A 0 open: (1) A, ALREADY FIXED: the first counter read the address when each hashchange event ran, so a Money-and-back in the same browser task counted nothing; R-670 (0d3a28b5, addressChanges.ts) now counts from each event's own newURL as well, with test/crm/addressChanges.test.ts. (2) B, written down: closePhonesFromEarlierTests keys on testId, which a Playwright retry keeps, so a retry in the same worker would not close the failed attempt's extra phones (test helper only; Playwright starts a fresh worker after a failure, so no effect seen). Proof the screen behaves: e2e/alerts-uat.spec.mjs:394 green on CI 46930685856 (7e3070a9, 2 Dec 2026). Pictures: n/a, the admin screen does not change look (same news card, only which visit it counts as); feel review n/a for the same reason."
     },
     "G6_proven": {
       "done": true,
@@ -50,5 +50,12 @@
   "escapes": [
     "commit 38c207af carries the code; it went out before this card existed and named no id (CI run 45977349609 refused it at the card check)",
     "G5 fresh review not run yet: the card stays active until a fresh reviewer reads 38c207af."
+  ],
+  "also_sessions": [
+    "7f322364-2657-4ca7-84db-a8cb31e9b165"
+  ],
+  "taken_over": "Owner, 3 Dec 2026: \"Yes, take them over\" (release manager chat 7f322364 finishes this card for v0.81.0; its code is already on main).",
+  "commits": [
+    "38c207afb"
   ]
 }
