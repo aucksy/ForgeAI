@@ -83,6 +83,18 @@
       "flow": "ios-share-r858-a.yaml",
       "fault": "test",
       "why": "Same trial-machinery fault as ios-gate-qr in the same run: 'iOS driver not ready in time' before the first step; tree 0 bytes, no picture. Same fix."
+    },
+    {
+      "run": "47101237583",
+      "flow": "ios-gate-qr.yaml",
+      "fault": "test",
+      "why": "The warm-up worked: Maestro started and every step up to the join link passed (ios-40, ios-41). Then 'Gym code .*|Your name|Joining as .*' was not seen in 30 s. Not the app: Maestro sent forgeai://j/<code> at 12:37:36-41, but the simulator's log shows the app received it (UIOpenURLAction) only at 12:38:20, 5 s after the wait ended at 12:38:15 (both clocks agree: Maestro's view queries show in the app's log at the same seconds). The app then opened the Join page: the screen left on the simulator, read later by the r858 tree, is 'Join your gym', 'QA Check-in Gym', 'Gym code <code>', 'Joining as Asha'. The same step passed in run 47025668340. Fix: the flow waits up to 90 s for the Join page after the link."
+    },
+    {
+      "run": "47101237583",
+      "flow": "ios-share-r858-a.yaml",
+      "fault": "test",
+      "why": "'iOS driver not ready in time' again, before the first step, after waiting the full 5 min; its runner log shows the driver restarting after an unexpected exit. Cause: after ios-gate-qr failed, the screen tree saver ran 'timeout 60 maestro hierarchy', which needs to start a new driver; the 60 s timeout killed Maestro mid-start (tree ios-gate-qr-failed.json 0 bytes) and left the half-started driver behind, so the next session could not start its own. Fix in ios.yml save_tree: after the tree, stop any leftover Maestro driver (its xcodebuild and the runner app) so the next flow starts clean."
     }
   ],
   "commits": [
@@ -102,8 +114,8 @@
       "run": "47101237583",
       "only": "ios-gate-qr,ios-share-r858",
       "sha": "e49e6145c",
-      "result": "started 3 Dec 2026 after the warm-up fix; result to read",
-      "minutes": null,
+      "result": "failure (test faults: link delivered late to the app; driver left half-started by the tree saver); see run_faults",
+      "minutes": 48,
       "note": "first trial with the kept app from 47075173103, unless the app key changed"
     }
   ],

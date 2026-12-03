@@ -80,15 +80,15 @@
       "done": false,
       "evidence": "Build commit a5768c25e (3 Dec 2026): forge-phone CameraFacts.kt + Function(\"cameraFacts\"); src/lib/cameraCheck.ts (pure guard); PosterScanner (check before mount, noCamera state + close, [ForgeInfo] for a missing camera, reportCaught('gym/scanner') for a failed start, no permission ask without a camera); ScanPosterScreen close; words in scanPoster.ts and welcomeGym.ts; the 4 photo services (camera-missing after the permission ask) and 5 photo screens (gallery line). Only files in file_boundary. Cloud proof started, NOT yet read: CI 47112363076 (push); Device QA 47112518325 (only=u782b,p0, default) and 47112522563 (only=u782b,p0, owner phone): u782b = uat-rel-r782-h-scan.yaml now expects the no-camera line, 'Close the scanner' and the back arrow on the no-back-camera emulator (pictures rel-r782-h1, rel-r878-a1-no-camera, rel-r782-h2, rel-r878-a2-back-arrow-on-connect); p0 = refused camera on Photos still says 'Camera not allowed' (the camera check comes after the permission ask). iPhone trial 47112527861 (only=ios-first-screens,ios-gate-qr): iPhone build + launch + Gym tab scan button and no connect screen.",
       "checks": {
-        "iphone_build": "iPhone trial 47112527861 on a5768c25e (started, not yet read)"
+        "iphone_build": "iPhone trial 47112527861 (only=ios-first-screens,ios-gate-qr, on a5768c25e): no result. GitHub never gave it a Mac ('The job was not acquired by Runner of type hosted even after multiple attempts', macOS arm64 capacity), job cancelled after 15 min with no step run: a cloud fault, nothing about the app or the flows. New trial covering ios-first-screens, ios-gate-qr and ios-share-r858: see trials."
       }
     },
     "G5_review": {
       "done": false,
       "evidence": "",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
+        "pictures": "Read by eye 3 Dec 2026 (fresh helper). Device QA 47112518325 (default profile, 1080x2400, normal text) and 47112522563 (owner phone profile, 1080x2400, text 1.3), both on a5768c25e, parts u782b + p0, 7 of 7 parts passed in each, crash/ANR/JS-error scan clean in each. 12 AFTER pictures (6 per profile) + 2 BEFORE. BEFORE: uatr782h-failed (Device QA 47103454806 / 47103459392): the phone's home screen, the app had crashed on opening the scanner. AFTER, same flow on the same no-back-camera emulator: rel-r782-h1-scan-opened and rel-r878-a1-no-camera (both profiles): header 'Scan the gym poster' with its back arrow, one card 'This phone's camera isn't working, so the scanner can't start. The front desk can check you in, or give you your gym's code to type.' and a 'Close the scanner' button under it; no camera view, no permission pop-up (the flow's optional 'While using the app' tap found nothing to tap, step 11). At text 1.3 the title wraps to 2 lines and the card grows, nothing cut. rel-r782-h2-back-on-connect: 'Close the scanner' lands on 'Connect your gym' with all its controls. rel-r878-a2-back-arrow-on-connect: the header back arrow from the no-camera card lands on the same screen. Device log in both: '[ForgeInfo] gym scanner: no usable camera: no back camera' (twice: once per opening), no FATAL. Photos with the camera REFUSED (p0): p0-camera-permission-asked (Android's own 'Allow MettleUp to take pictures and record video?' over Progress photos) and p0-camera-denied-message (red line 'Camera not allowed. Allow the camera for MettleUp in your phone settings, or choose a photo from the gallery.' and 'Allow the camera in Settings'): the camera check comes after the permission ask, so refused still reads as refused, not as 'no camera'. Owner profile: same words, 'Allow the camera in Settings' wraps to 2 lines inside its button.",
+        "screen_facts": "By eye (no machine screen-facts script for these screens), on the 12 AFTER pictures above: no text twice on one screen; no repeated icon rows; no number or date without a label; the scanner card line is 27 words on an otherwise empty screen (not a busy screen); the card has no open/closed control; no box changed size between the two profiles beyond text wrapping (title 2 lines, card taller at 1.3). Nothing found to fix.",
         "feel_review": "",
         "words": "",
         "iphone_pictures": "",
@@ -100,8 +100,8 @@
       "evidence": "",
       "checks": {
         "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
+        "regression_30d": "Partly. Proven by Device QA 47112518325 (default profile, 1080x2400, normal text) and 47112522563 (owner phone profile, 1080x2400, text 1.3), both on a5768c25e, parts u782b + p0, 7 of 7 parts passed in each, crash/ANR/JS-error scan clean in each: /scan from Connect your gym opens without a crash on a phone with no back camera (rel-r878-a1-no-camera), 'Close the scanner' and the header back arrow both return to Connect your gym (rel-r782-h2, rel-r878-a2), the camera permission is never asked there; Progress photos with the camera refused still says 'Camera not allowed' with 'Allow the camera in Settings' (p0-camera-denied-message). Still open: /scan from the Gym tab check-in, from Settings join and the welcome gym-code step have no flow (same PosterScanner panel; see open), and reading a real poster needs a real camera (R-782 owner_phone_check).",
+        "untested_neighbours": "Partly. Proven by Device QA 47112518325 (default profile, 1080x2400, normal text) and 47112522563 (owner phone profile, 1080x2400, text 1.3), both on a5768c25e, parts u782b + p0, 7 of 7 parts passed in each, crash/ANR/JS-error scan clean in each: the refused-camera answer on Progress photos (p0) with real data. Still open: the photo screens with NO camera at all (edit profile photo, Progress photos, measures, workout photos, exercise media: 'no camera' line with the gallery offer) are driven by no device flow, since p0 refuses the permission and the picker never reaches its own no-camera error; covered only by r878CameraGuard.test.ts.",
         "new_person": "",
         "paired": "",
         "iphone_flows": "",
@@ -131,7 +131,7 @@
     }
   ],
   "open": [
-    "Runs above not yet read: a NEW helper reads CI 47112363076, Device QA 47112518325 + 47112522563, iPhone 47112527861 and fills G4-G6.",
+    "Read 3 Dec 2026: Device QA 47112518325 + 47112522563 passed and are recorded in G5 pictures and G6. iPhone 47112527861 got no Mac (cloud): iPhone build and iPhone pictures stay open until the new trial in trials is read. CI 47112363076 failed on the unit test fixed in 812aa06ba (see run_faults).",
     "No flow opens the scanner from the Gym tab, Settings join or the welcome step; they share the same PosterScanner panel, proven through /scan by u782b. The welcome step has no close button inside the card (its own 'Close the camera' sits under it).",
     "A camera that passes the check but is busy or fails inside CameraX for another reason may still crash inside expo-camera's native code (cannot be caught from JS; would need a patch to expo-camera). Real-phone item.",
     "The no-camera card is a new state of an existing panel (existing Card + GhostButton). Owner sees picture rel-r878-a1-no-camera before release (design rule 10).",
@@ -143,6 +143,12 @@
       "flow": "Unit tests (mobile): test/shop/r878CameraGuard.test.ts > photo screens with no camera at all",
       "fault": "app",
       "why": "isCameraMissing's pattern read 'camera (not|un)available' with no space, so 'Camera not available on simulator' (the iPhone picker's own no-camera error) was not read as missing. Fixed in 812aa06ba ('not ' with a space); the test is unchanged. Same log's busy-reset '##[error] b.tsx::g::Saving' line is printed by the ratchet's own unit test fixture (test_busy_reset_ratchet.py), not by app code; the real ratchet passed (31 listed, 0 new). Rerun: CI 47119165082 on 30e5d380c."
+    },
+    {
+      "run": "47112527861",
+      "flow": "iPhone trial only=ios-first-screens,ios-gate-qr",
+      "fault": "test",
+      "why": "Cloud, not the app and not the flows: the job never got a Mac runner ('not acquired by Runner of type hosted even after multiple attempts'; GitHub macOS arm64 capacity notice), cancelled after 15 min with no step, no log, no artifact. Rerun as one new trial with ios-share-r858 (R-874's fix to the trial machinery in the same push)."
     }
   ]
 }
