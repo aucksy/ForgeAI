@@ -1,0 +1,74 @@
+# iPhone (R-862 G5 pictures, 3 Dec 2026, Apple review rules 5.1.2(i) and 1.2): photographed on the iPhone simulator
+# by .github/workflows/ios.yml after the gate QR flow, so the member is in "QA Check-in Gym". Pictures only (the
+# evidence is reading them):
+#  ios-70 Settings -> "Help and feedback" with the AI line ("When you send, Claude, an AI from Anthropic (USA) ...");
+#  ios-71 the same page with the message box tapped (keyboard up, if the simulator shows its keyboard);
+#  ios-72 the round feedback button's sheet on the Workout tab; ios-73 the same with the box tapped;
+#  ios-74 What my gym can see, scrolled to the gym mates switch and its caption ("Never your bio ...").
+# Nothing is sent: Send is never tapped. Each wait and tap is optional so one missing screen leaves the others.
+appId: com.mettleup.app
+---
+- launchApp
+# in-view: the app opens on its tabs; the tab bar is always on screen.
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 60000
+- openLink: "forgeai://settings/feedback"
+# in-view: the help page opens at its top; the line sits under the message box, near the top.
+- extendedWaitUntil:
+    visible: ".*When you send, Claude, an AI from Anthropic.*"
+    timeout: 30000
+    optional: true
+- takeScreenshot: ios-70-settings-help
+- tapOn:
+    text: "^Type here, or tap Speak$"
+    optional: true
+- inputText: "QA look"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ios-71-settings-help-keyboard
+- openLink: "forgeai://settings/gym-sees"
+# in-view: the What my gym can see page opens at its top with its title.
+- extendedWaitUntil:
+    visible: "^What my gym can see$"
+    timeout: 30000
+    optional: true
+- scrollUntilVisible:
+    element: ".*Never your bio.*"
+    direction: DOWN
+    timeout: 15000
+    optional: true
+- takeScreenshot: ios-74-gym-sees-mates
+# Back on the tabs: an iPhone has no Back key, so the app is closed and opened again (the typed words go with it).
+- stopApp
+- launchApp
+# in-view: the app opens on its tabs; the tab bar is always on screen.
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 60000
+    optional: true
+- tapOn:
+    text: "^Workout$"
+    index: 0
+    optional: true
+# in-view: the round button floats over the page, pinned
+- extendedWaitUntil:
+    visible: "^Send feedback about this screen$"
+    timeout: 30000
+    optional: true
+- tapOn:
+    text: "^Send feedback about this screen$"
+    optional: true
+# in-view: the feedback sheet opens with its box at the top
+- extendedWaitUntil:
+    visible: ".*When you send, Claude, an AI from Anthropic.*"
+    timeout: 15000
+    optional: true
+- takeScreenshot: ios-72-sheet-help
+- tapOn:
+    text: "^Type here, or tap Speak$"
+    optional: true
+- inputText: "QA look"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ios-73-sheet-help-keyboard

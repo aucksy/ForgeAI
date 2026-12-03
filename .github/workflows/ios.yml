@@ -512,6 +512,26 @@ jobs:
           ls -la "$OUT/shots" | grep "ios-6" || true
           exit 0
 
+      # R-862 G5 (3 Dec 2026): the AI line under both help boxes (Settings -> Help and feedback, the round button's
+      # sheet, each with the box tapped) and the gym mates switch caption. Nothing is sent. Pictures only (ios-7*.png).
+      - name: Help boxes on iPhone (Maestro, R-862)
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1'
+        continue-on-error: true
+        timeout-minutes: 10
+        working-directory: ${{ env.OUT }}/shots
+        run: |
+          export MAESTRO_CLI_NO_ANALYTICS=1
+          set +e
+          maestro --device "$UDID" test "$GITHUB_WORKSPACE/apps/mobile/qa/ios-r862-help.yaml" \
+            --test-output-dir "$OUT/maestro-r862" --debug-output "$OUT/maestro-r862" > "$OUT/maestro-r862.log" 2>&1
+          rc=$?
+          set -e
+          tail -30 "$OUT/maestro-r862.log"
+          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-r862" -name 'ios-7*.png' \
+            -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
+          ls -la "$OUT/shots" | grep "ios-7" || true
+          exit 0
+
       - name: Crash reports and logs
         if: always()
         run: |

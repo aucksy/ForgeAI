@@ -207,7 +207,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p7 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u729 u731 u750 u781 u782 u788 u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 utour feel"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u729 u731 u750 u781 u782 u788 u862 u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 utour feel"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -3950,6 +3950,19 @@ part_u782() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# R-862 G5 (3 Dec 2026, Apple rule 5.1.2(i)): the AI line under both help boxes: the round button's sheet, then
+# with the keyboard up, then Settings -> "Help and feedback" with the keyboard up. Nothing is sent. Runs alone with
+# only=u862. Pictures rel-r862-*.png.
+part_u862() {
+  local rc=0
+  gate_flow u862_seed gate-demo.yaml || { status=1; return 1; }
+  uat_flow uatr862 uat-rel-r862-help.yaml || rc=1
+  mkdir -p "$OUT/uat-release"
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r862-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r862-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  log "UAT R862: $(find "$OUT/uat-release" -name 'rel-r862-*.png' | wc -l | tr -d ' ') pictures"
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # R-775 (D-66, tracker T125, 1 Dec 2026): a plank countdown rings "Time's up" at zero with MettleUp in the background,
 # and the set is saved with its full time on return. Flow a starts a 20 s countdown and goes Home; here the phone
 # waits past zero, Android's own notification list must hold "Time's up" (only the system alert can ring with the app
@@ -4538,6 +4551,7 @@ qa_runs u750 && ! qa_runs uat && { log "gate part U750 begins"; part_u750; }
 qa_runs u781 && ! qa_runs uat && { log "gate part U781 begins"; part_u781; }
 qa_runs u782 && ! qa_runs uat && { log "gate part U782 begins"; part_u782; }
 qa_runs u788 && ! qa_runs uat && { log "gate part U788 begins"; part_u788; }
+qa_runs u862 && ! qa_runs uat && { log "gate part U862 begins"; part_u862; }
 qa_runs u775 && ! qa_runs uat && { log "gate part U775 begins"; part_u775; }
 qa_runs u763 && ! qa_runs uat && { log "gate part U763 begins"; part_u763; }
 qa_runs u482 && ! qa_runs uat && { log "gate part U482 begins"; part_u482; }

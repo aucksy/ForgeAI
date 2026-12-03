@@ -1,0 +1,75 @@
+# R-862 G5 pictures (3 Dec 2026, Apple review rule 5.1.2(i)): both member help boxes show the AI line under the
+# message box, before Send: "When you send, Claude, an AI from Anthropic (USA), may read your message and which
+# screen you are on, to write a quick answer. We never send it your name or phone number."
+#  1. The round feedback button's sheet (Workout tab) with the line in view (rel-r862-01).
+#  2. The same sheet after a tap on the message box: the keyboard is up (rel-r862-02). Whether the line is still in
+#     view or under the keyboard is read off the picture; rel-r862-02b is taken only when the line is NOT in view.
+#  3. Settings -> "Help and feedback" with the keyboard up (rel-r862-03, rel-r862-03b the same way).
+# Nothing is sent: Send is never tapped, the typed words are cleared by leaving the sheet. Runs alone with only=u862.
+appId: com.mettleup.app
+---
+- runFlow: sub-back-to-tabs.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+# in-view: the round button floats over the page, pinned
+- extendedWaitUntil:
+    visible: "^Send feedback about this screen$"
+    timeout: 30000
+- tapOn: "^Send feedback about this screen$"
+# in-view: the feedback sheet opens with its box at the top
+- extendedWaitUntil:
+    visible: "^Type here, or tap Speak$"
+    timeout: 15000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^When you send, Claude, an AI from Anthropic \(USA\), may read your message and which screen you are on, to write a quick answer\. We never send it your name or phone number\.$'
+- takeScreenshot: rel-r862-01-sheet-ai-line
+# ---------------------------------------------------------------- the keyboard up
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Type here, or tap Speak$'
+- tapOn: "^Type here, or tap Speak$"
+- inputText: "QA look"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: rel-r862-02-sheet-keyboard-up
+- runFlow:
+    when:
+      notVisible: '.*When you send, Claude, an AI from Anthropic.*'
+    commands:
+      - takeScreenshot: rel-r862-02b-sheet-line-not-in-view
+- hideKeyboard
+- back
+- runFlow:
+    when:
+      visible: '^Type here, or tap Speak$|^QA look$'
+    commands:
+      - back
+# in-view: the Workout tab's own button is back once the sheet closed
+- extendedWaitUntil:
+    visible: "^Send feedback about this screen$"
+    timeout: 15000
+# ---------------------------------------------------------------- Settings -> Help and feedback, keyboard up
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "Help and feedback"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Type here, or tap Speak$'
+- tapOn: "^Type here, or tap Speak$"
+- inputText: "QA look"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: rel-r862-03-settings-keyboard-up
+- runFlow:
+    when:
+      notVisible: '.*When you send, Claude, an AI from Anthropic.*'
+    commands:
+      - takeScreenshot: rel-r862-03b-settings-line-not-in-view
+- hideKeyboard
+- runFlow: sub-back-to-tabs.yaml
