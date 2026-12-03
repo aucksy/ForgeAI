@@ -1,0 +1,88 @@
+{
+  "id": "R-866",
+  "framework": 3,
+  "title": "F302-F307 words (2 Dec list): 'check' becomes 'verify' on every WhatsApp verify screen (phone, panel, join page, Hinglish, help), and the gym invite message says the app is free and what it does",
+  "lane": "full",
+  "family": "Words for the WhatsApp number check and the invite message, changed in commit 2c86a9ebb without a card",
+  "touches": [
+    "screen",
+    "words",
+    "links"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "shared",
+    "why": "Words in shared phone code (waCheckPhase.ts, planWords.ts, InviteScreen.tsx).",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [
+    "F302",
+    "F303",
+    "F304",
+    "F305",
+    "F306",
+    "F307"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "D:/Apps/_wt_rv",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/journey-uat.spec.mjs",
+    "apps/dashboard/e2e/r448-uat.spec.mjs",
+    "apps/dashboard/e2e/r658-uat.spec.mjs",
+    "apps/dashboard/public/join-online.html",
+    "apps/dashboard/src/crm/auth/WhatsAppVerify.tsx",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/shop/invite.ts",
+    "apps/dashboard/test/crm/invite.test.ts",
+    "apps/mobile/qa/uat-r658-wa-check.yaml",
+    "apps/mobile/src/onboarding/waCheckPhase.ts",
+    "apps/mobile/src/plan/planWords.ts",
+    "apps/mobile/src/shop/InviteScreen.tsx",
+    "deploy/panel/helpArticles.js"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": false,
+      "evidence": ""
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "gate_log": [],
+  "commits": [
+    "2c86a9ebb"
+  ],
+  "waiting_for": "A free helper place (all 6 busy, 3 Dec 2026). Code is already on main in 2c86a9ebb and ships in 0.81.0, so the release check judges this card. Owed: G0 family (every 'check my number' line left anywhere), G1 note, G2 critic, G3 honest (invite.test.ts came with the change, not before), G5 pictures + member-words + promise check on the invite line ('check in with your phone' and 'send feedback' must be live for every gym), G6 driven runs of the verify and invite flows on phone and panel."
+}
