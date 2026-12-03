@@ -127,7 +127,7 @@ describe('R-702 New exercise screen source (picks A, B, G)', () => {
   });
 
   // G5 words (member-words with Gemini, 3 Dec 2026): the body says it is not in the workout yet and which button adds it.
-  it.fails('"Saved, but not added" from a workout says it is not in the workout yet', () => {
+  it('"Saved, but not added" from a workout says it is not in the workout yet', () => {
     expect(onSaveBody()).toContain('is in your library, but it is not in your workout yet. Tap "Add exercise" to add it.');
   });
 

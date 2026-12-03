@@ -436,7 +436,7 @@ export default function NewExerciseScreen() {
           console.warn('[exercise] could not leave after saving', navErr);
         }
       }
-      if (end.tellSavedNotAdded) void tell('Saved, but not added', `${trimmed} is in your library. Add it to the workout from "Add exercise".`);
+      if (end.tellSavedNotAdded) void tell('Saved, but not added', `${trimmed} is in your library, but it is not in your workout yet. Tap "Add exercise" to add it.`);
       if (end.clearBusy) {
         savingRef.current = false;
         setSaving(false);

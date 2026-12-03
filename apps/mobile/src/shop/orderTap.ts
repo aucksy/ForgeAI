@@ -10,7 +10,8 @@
 import { runGuarded, type GuardResult } from '@/lib/guardedAction';
 
 /** A throw can come after the gym wrote the order, so the line points to My orders before a retry. */
-export const ORDER_NOT_PLACED = 'Your order may not have gone through. Check My orders before you try again.';
+export const ORDER_NOT_PLACED =
+  'We do not know if your order went through. Check "My orders" before you tap "Place order" again, so you do not place it twice.';
 /** The same words cancelErrorText already uses for an unknown failure. */
 export const CANCEL_FAILED = "Couldn't cancel the order. Try again.";
 
