@@ -129,5 +129,6 @@
     }
   ],
   "escapes": [],
-  "waiting_for": "Owner answers (asked 2 Dec 2026): 1) where the photo-backup off switch goes: A row on Backup and restore only while it is on + 'Change' on the Photos page / B always on Android / C retire the feature (my view: A); 2) keep it hidden on iPhone (my view: yes); 3) the row's words 'This phone's photo backup' / 'On: your newest photos are in your phone's Google backup.' (my view: yes); 4) slice 2: show gym sharing switches that are ON even offline (my view: yes). Then G2 goldfish, G3 tests first."
+  "waiting_for": "Owner answers (asked 2 Dec 2026): 1) where the photo-backup off switch goes: A row on Backup and restore only while it is on + 'Change' on the Photos page / B always on Android / C retire the feature (my view: A); 2) keep it hidden on iPhone (my view: yes); 3) the row's words 'This phone's photo backup' / 'On: your newest photos are in your phone's Google backup.' (my view: yes); 4) slice 2: show gym sharing switches that are ON even offline (my view: yes). Then G2 goldfish, G3 tests first.",
+  "owner_decision": "Owner, 3 Dec 2026: \"We decided against keeping google Drive so back up my photos switch goes away\". This card becomes: remove the 'Include photos in my backup' switch and every word that promises photo backup."
 }

@@ -59,8 +59,8 @@
       "evidence": "grep of every tracked source in apps/, deploy/, supabase/, packages/, tools/, scripts/ for AI calls (messages.create, generateContent, systemInstruction, chat/completions, api.anthropic/openai/groq, openrouter, ai.run); 9 prompt builders found and read by hand, table in docs/designs/R-795.md section 2. Out of family, checked: voice.js transcription, dashboard aiImport.ts (posts to aiMatch), local coach, edge functions plus-check and phone-account, hqNews.js. No other card owns this family (grep of docs/changes for prompt/inject/fence)."
     },
     "G1_design": {
-      "done": true,
-      "evidence": "docs/designs/R-795.md written 2 Dec 2026 (family table, Sees/Must NOT see, caps, pre-mortem, tests T1-T5, file boundary, 2 owner questions)."
+      "done": false,
+      "evidence": "docs/designs/R-795.md written 2 Dec 2026 (family table, Sees/Must NOT see, caps, pre-mortem, tests T1-T5, file boundary, 2 owner questions). Reopened 3 Dec 2026: v3 checks 'moment' and 'picture' are missing. The new 'Delete this?' chat card needs a Claude Design picture and the owner's yes before code (rule he-approves-screen-designs)."
     },
     "G2_goldfish": {
       "done": true,
@@ -105,5 +105,6 @@
     }
   ],
   "escapes": [],
-  "waiting_for": "Full lane (personal data in AI prompts, many surfaces): stopped before code. Owner answers: Q1 keep the member's own coach chat unfenced (my view: yes, the member is the principal); Q2 may the Worker part be deployed after green CI and one real call per route (my view: yes, one deploy). Then G2 goldfish on the note, then G3 tests first."
+  "waiting_for": "Full lane (personal data in AI prompts, many surfaces): stopped before code. Owner answers: Q1 keep the member's own coach chat unfenced (my view: yes, the member is the principal); Q2 may the Worker part be deployed after green CI and one real call per route (my view: yes, one deploy). Then G2 goldfish on the note, then G3 tests first.",
+  "owner_priority": "4 of 5. Owner, 3 Dec 2026: \"Lets pick these up next as and when slots are available 812, 794, 859, 795, 698\" (next release)."
 }

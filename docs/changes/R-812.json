@@ -4,7 +4,9 @@
   "title": "Linking a member to the gym's list is kept and tried again until done (offline, app closed, slow join), a phone-account member is linked after any join, and a link that cannot happen by itself says so on Android",
   "lane": "full",
   "family": "D-69: every 'link this app member to the gym list' step runs once, from memory, when the gym link appears, and a failure is only logged; nothing durable remembers that a link is owed",
-  "sub_families": ["D-69"],
+  "sub_families": [
+    "D-69"
+  ],
   "touches": [
     "screen",
     "words",
@@ -53,16 +55,47 @@
         "leader": "n/a: does not touch workout_flow (Hevy has no gym membership linking; no workout step changes)"
       }
     },
-    "G2_goldfish": {"done": false, "evidence": ""},
-    "G3_tests_first": {"done": false, "evidence": ""},
-    "G4_build": {"done": false, "evidence": ""},
-    "G5_review": {"done": false, "evidence": ""},
-    "G6_proven": {"done": false, "evidence": ""},
-    "G7_delivered": {"done": false, "evidence": ""}
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
   },
   "gate_log": [
-    {"time": "2026-12-02", "gate": "G0", "A": 5, "B": 0, "C": 1, "note": "S1-S5 in (S4 and S5's button wait for owner Q1 and Q4); S6 already fixed on main by R-721, rechecked at G6; desk-side 'not linked' tag is a later card (Q3, after R-779)"},
-    {"time": "2026-12-02", "gate": "G1", "A": 0, "B": 0, "C": 0}
+    {
+      "time": "2026-12-02",
+      "gate": "G0",
+      "A": 5,
+      "B": 0,
+      "C": 1,
+      "note": "S1-S5 in (S4 and S5's button wait for owner Q1 and Q4); S6 already fixed on main by R-721, rechecked at G6; desk-side 'not linked' tag is a later card (Q3, after R-779)"
+    },
+    {
+      "time": "2026-12-02",
+      "gate": "G1",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    }
   ],
   "escapes": [],
   "waiting_for": [
@@ -71,5 +104,6 @@
     "Q3: The desk seeing 'in the app, number not linked yet' on the admin Members list goes to a later card after R-779 (which owns that list) is released. My view: yes, later. R-779 is in release testing now and this card fixes the phone side without touching the admin app.",
     "Q4: On Android, the 'Check in once to link your membership' card on the Gym tab and the diet page get a 'Verify my number' button; iPhone keeps the QR words. My view: yes. It is the same Find my gym route the Plan page already offers, so members of a gym that checks people in at the desk are not stuck waiting for a poster scan.",
     "Q5: Build only after R-781 and R-782 are released, since they edit the same join and pop-up files. My view: yes. Building on top of two cards still in release testing would change what is being tested."
-  ]
+  ],
+  "owner_priority": "1 of 5. Owner, 3 Dec 2026: \"Lets pick these up next as and when slots are available 812, 794, 859, 795, 698\" (next release)."
 }

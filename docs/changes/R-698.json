@@ -122,5 +122,7 @@
       "note": "round 2 folded: 92 findings (66 fixed, 6 to owner questions H1-H3, 19 later, 1 already covered); boundary adds active.tsx, livePlan.ts, restDone.ts, helpArticles.js (words only); G2 stays open for the owner's answers"
     }
   ],
-  "escapes": []
+  "escapes": [],
+  "owner_priority": "5 of 5. Owner, 3 Dec 2026: \"Lets pick these up next as and when slots are available 812, 794, 859, 795, 698\" (next release).",
+  "owner_note": "Owner, 3 Dec 2026: \"its crazy that have to keep fixing 698 so so many times\". Find the root cause and the whole family; every case he ever reported goes in the example pack and the tests."
 }
