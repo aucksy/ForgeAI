@@ -1,0 +1,75 @@
+# Part U788 (also alone: only=u788). R-788 (OWNER-INBOX F306: searching "back" showed no pulldowns) G5 pictures:
+# a new member types the body area into the workout's exercise search. From a fresh install with the demo (the
+# part runs gate-demo.yaml first): an empty workout -> "Add exercise" -> "Search exercises", then
+#   "back"  -> back exercises (pulldowns, rows) are listed;
+#   "peeth" -> (Hindi, back) the same kind of list, though no exercise name holds the word;
+#   "legs"  -> squats, leg press, lunges;
+#   "core"  -> planks, crunches;
+#   "bench press" -> an exact name stays the first row.
+# Pictures rel-r788-*.png (the keyboard closed, so the list shows).
+appId: com.mettleup.app
+---
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 60000
+- runFlow: sub-workout-fresh.yaml
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Start empty workout'
+- tapOn: "Start empty workout"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- scrollUntilVisible:
+    element:
+      text: "Add exercise"
+    timeout: 20000
+- tapOn: "Add exercise"
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
+# ---------------------------------------------------------------- back
+- tapOn: "Search exercises"
+- inputText: "back"
+- extendedWaitUntil:
+    visible: "Select .*(Pulldown|Row|Pull-Up|Shrug|Back Extension).*"
+    timeout: 10000
+- hideKeyboard
+- takeScreenshot: rel-r788-1-back
+# ---------------------------------------------------------------- peeth (Hindi: back)
+- tapOn: "Search exercises"
+- eraseText: 20
+- inputText: "peeth"
+- extendedWaitUntil:
+    visible: "Select .*(Pulldown|Row|Pull-Up|Shrug|Back Extension|Deadlift).*"
+    timeout: 10000
+- hideKeyboard
+- takeScreenshot: rel-r788-2-peeth
+# ---------------------------------------------------------------- legs
+- tapOn: "Search exercises"
+- eraseText: 20
+- inputText: "legs"
+- extendedWaitUntil:
+    visible: "Select .*(Squat|Leg Press|Lunge|Calf).*"
+    timeout: 10000
+- hideKeyboard
+- takeScreenshot: rel-r788-3-legs
+# ---------------------------------------------------------------- core
+- tapOn: "Search exercises"
+- eraseText: 20
+- inputText: "core"
+- extendedWaitUntil:
+    visible: "Select .*(Plank|Crunch|Twist|Sit-Up|Leg Raise).*"
+    timeout: 10000
+- hideKeyboard
+- takeScreenshot: rel-r788-4-core
+# ---------------------------------------------------------------- an exact name stays first
+- tapOn: "Search exercises"
+- eraseText: 20
+- inputText: "barbell bench press"
+- extendedWaitUntil:
+    visible: "Select Barbell Bench Press"
+    timeout: 10000
+- hideKeyboard
+- takeScreenshot: rel-r788-5-exact-name

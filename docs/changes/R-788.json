@@ -23,7 +23,9 @@
   "approved_by": "",
   "status": "active",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
-  "also_sessions": [],
+  "also_sessions": [
+    "7f322364-2657-4ca7-84db-a8cb31e9b165"
+  ],
   "project_path": "D:/Apps/_wt_h5",
   "dark": false,
   "file_boundary": [
@@ -35,7 +37,10 @@
     "apps/dashboard/src/crm/logic/bodyAreas.ts",
     "apps/dashboard/src/crm/logic/workoutPlans.ts",
     "apps/dashboard/test/crm/workoutPlans.test.ts",
-    "docs/changes/R-788.json"
+    "docs/changes/R-788.json",
+    "apps/dashboard/e2e/r788-search-uat.spec.mjs",
+    "apps/mobile/qa/uat-rel-r788-search.yaml",
+    "apps/mobile/qa/run-device-qa.sh (part u788 only)"
   ],
   "gates": {
     "G0_family": {

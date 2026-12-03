@@ -207,7 +207,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p7 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u729 u731 u750 u781 u782 u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 utour feel"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u729 u731 u750 u781 u782 u788 u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 utour feel"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -3867,6 +3867,19 @@ print(json.dumps({'p_key': key, 'p_base': 0, 'p_records': [{'k': 'member', 'id':
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# R-788 (OWNER-INBOX F306): a new member types the body area into the workout's exercise search ("back", the
+# Hindi "peeth", "legs", "core") and sees that area's exercises; an exact name stays first. Runs alone with
+# only=u788. Pictures rel-r788-*.png.
+part_u788() {
+  local rc=0
+  gate_flow u788_seed gate-demo.yaml || { status=1; return 1; }
+  mkdir -p "$OUT/uat-release"
+  uat_flow uatr788 uat-rel-r788-search.yaml || rc=1
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r788-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r788-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  log "UAT R788: $(find "$OUT/uat-release" -name 'rel-r788-*.png' | wc -l | tr -d ' ') pictures"
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # R-782 (gate QR to unlocked app): "Connect your gym" (opened by its link) with a code typed and the keyboard UP:
 # "Find this gym" must take the tap (picture tour-20d: the keyboard covered it). Then the screen through a turn,
 # Home and back, the screen off, 10 minutes offline, killed and reopened (a restart never shows it again). Then the
@@ -4505,6 +4518,7 @@ qa_runs u731 && ! qa_runs uat && { log "gate part U731 begins"; part_u731; }
 qa_runs u750 && ! qa_runs uat && { log "gate part U750 begins"; part_u750; }
 qa_runs u781 && ! qa_runs uat && { log "gate part U781 begins"; part_u781; }
 qa_runs u782 && ! qa_runs uat && { log "gate part U782 begins"; part_u782; }
+qa_runs u788 && ! qa_runs uat && { log "gate part U788 begins"; part_u788; }
 qa_runs u775 && ! qa_runs uat && { log "gate part U775 begins"; part_u775; }
 qa_runs u763 && ! qa_runs uat && { log "gate part U763 begins"; part_u763; }
 qa_runs u482 && ! qa_runs uat && { log "gate part U482 begins"; part_u482; }
