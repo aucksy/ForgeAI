@@ -164,9 +164,9 @@
     },
     {
       "run": "47123191486",
-      "part": "uatr878d",
-      "label": "test fault",
-      "what": "The flow searched the gym's Shop section for 'Check in'; the row lives under 'My gym'. Flow now taps 'My gym' first (3 Dec 2026)."
+      "flow": "uat-rel-r878-d-checkin.yaml",
+      "fault": "test",
+      "why": "The flow searched the gym's Shop section for 'Check in'; the row lives under 'My gym'. Flow now taps 'My gym' first (3 Dec 2026)."
     }
   ],
   "trials": [
