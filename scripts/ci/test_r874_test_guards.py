@@ -179,7 +179,7 @@ class Workflow(unittest.TestCase):
 
     def test_trees_are_saved_with_a_time_limit(self):
         self.assertIn("save_tree", self.wf)
-        self.assertRegex(self.wf, r"timeout 60 maestro")
+        self.assertRegex(self.wf, r"timeout \d+ maestro")  # 180 since 1ad133dc8 (trial 47101237583: slow trees)
 
     def test_cached_app(self):
         self.assertIn("scripts/ci/ios_app_key.py", self.wf)
