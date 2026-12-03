@@ -22,7 +22,9 @@
   "approved_by": "",
   "status": "active",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
-  "also_sessions": [],
+  "also_sessions": [
+    "7f322364-2657-4ca7-84db-a8cb31e9b165"
+  ],
   "project_path": "D:/Apps/_wt_rv",
   "dark": false,
   "file_boundary": [
@@ -62,27 +64,27 @@
       "evidence": "CI run 46868004834 success (2 Dec 2026): selfHostFonts test with the new kit address form passes; site build fetches fonts again. Device QA run 46864177094 success."
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Code review (code-review skill, high, 3 Dec 2026, a reviewer that did not write it) on 71d2a3bba: 0 A, 0 behaviour finds; 1 nit written down (B1 in written_down: the kit address is matched only in the order kit, skey, v with a lowercase skey; another order would stop the build again).",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
-        "iphone_pictures": "touches screen and iPhone tag is not none or redo: run id, picture count, devices and looks"
+        "pictures": "n/a: touches ['none']; the build step copies the same fonts, the screens are unchanged (the panel pictures of CI 47033280472, built with the self-hosted fonts, show the panel's own fonts)",
+        "screen_facts": "n/a: touches ['none'], nothing a person sees changes",
+        "feel_review": "n/a: touches ['none'], nothing a person sees changes",
+        "words": "n/a: touches ['none'], nothing a person sees changes",
+        "iphone_pictures": "n/a: iPhone tag none (dashboard build script only)"
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Failed before, passes now: CI run 46863225561 (71a8c58ef) job 143397701851 'Build (dashboard/CRM)' failed with 'self-hosted fonts: not a Google font file address: https://fonts.gstatic.com/l/font?kit=...&skey=c397ded15edc0853&v=v23'; CI run 46868004834 (71d2a3bba) green, selfHostFonts.test.ts (12 tests, the new kit form among them) passes and the build fetches the fonts. Every later main CI run builds (e.g. 47033280472 green).",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
-        "paired": "",
-        "iphone_flows": "iPhone tag check or iphone-only: the touched flows on the small and big iPhone, normal and largest text: run id and pass count",
-        "iphone_life_events": "iPhone tag check or iphone-only and touches screen: the iPhone life events (QUESTIONS.md L14-L22) on the changed screen: run id"
+        "life_events": "n/a: touches ['none'], nothing a person sees changes",
+        "regression_30d": "n/a: touches ['none'], nothing a person sees changes",
+        "untested_neighbours": "n/a: touches ['none'], nothing a person sees changes",
+        "new_person": "n/a: touches has no links",
+        "paired": "n/a: touches has no watch",
+        "iphone_flows": "n/a: iPhone tag none",
+        "iphone_life_events": "n/a: iPhone tag none"
       }
     },
     "G7_delivered": {
@@ -90,5 +92,11 @@
       "evidence": ""
     }
   },
-  "escapes": []
+  "escapes": [],
+  "written_down": [
+    "B1 (G5 code review, 3 Dec 2026): selfHostFonts.mjs accepts the kit address only as kit, skey, v in that order with a lowercase hex skey. If Google reorders the keys or sends an uppercase skey, the build stops again. Better: parse with URL/URLSearchParams, require host fonts.gstatic.com and path /l/font, the exact keys in any order. Later card."
+  ],
+  "gate_log": [
+    "2026-12-03 G5: code review high, 0 A / 1 B (written down) / 0 C; G6: red 46863225561 -> green 46868004834"
+  ]
 }

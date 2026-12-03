@@ -20,7 +20,9 @@
   "approved_by": "Owner, 30 Nov 2026: \"Yes build it\" (to: \"I build one cloud test that runs the 3 watch steps; you do nothing\"), relayed by the coordinator brief. Standard lane: no further yes needed.",
   "status": "active",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
-  "also_sessions": [],
+  "also_sessions": [
+    "7f322364-2657-4ca7-84db-a8cb31e9b165"
+  ],
   "project_path": "",
   "dark": false,
   "file_boundary": [
@@ -57,16 +59,21 @@
       "evidence": "Built and run in GitHub Actions (nothing on the laptop). watch-lock.yml run 46457322219 on 8209d0fa3 green: phone job 141983760640 (API 34 phone, real QA app, Maestro) 13 of 13 phone checks pass (free month workout sent; on Basic mid-workout no lock sent and set 3 sent after set 2 ticked; Finish saves lock words 'MettleUp Plus' / 'Your watch needs MettleUp Plus. It is free if your gym uses MettleUp.' with the closed item saved=true; next start sends 'watch next: locked' with no set lines; gym Plus logs 'watch lock changed: workout sent again' and 'watch next: Dumbbell Preacher Curl | Set 1 of 2' 42 ms after the plan change, lock words empty). Watch job 141992644144 (Wear OS API 34 round, watch app 0.80.0-wear.133) pictures and word checks: watchlock-1-basic-workout-goes-on PASS (Dumbbell Preacher Curl, Set 3 of 3); watchlock-2b-finished-idle PASS ('Start a workout on your phone', no lock); watchlock-2c-next-workout-locked PASS ('MettleUp Plus', 'Your watch needs MettleUp Plus...'); watchlock-3-gym-plus-open PASS (Dumbbell Preacher Curl, Set 1 of 2). watchlock-2a-finished-saved is a soft note: the 4 s 'Workout saved' flash had passed by the time the cold-started app was in front, so it was not seen. Push CI check for 528d0a300 (run 46450576410) success. Earlier red runs 46450598699 (emulator download), 46451549359 and 46454588460 (test script faults, fixed) changed no app file. Seen in the pictures, reported not fixed (test-only card): the locked screen shows a heart rate and cuts its message at 'It is free if your ...'."
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
-      "checks": {}
+      "done": true,
+      "evidence": "Code review (code-review skill, high, 3 Dec 2026, a reviewer that did not write it) on 528d0a300, e6f908f41, e06c53697, 8209d0fa3 (test-only: watch-lock.yml, scripts/ci/watch_lock_*, apps/mobile/qa/watchlock-*.yaml): 8 finds, none in the app. 4 about the test's own strength, written down as B2-B5 (P3 may tap the keyboard instead of the rest bar's button; P3 needs P2's 90 s rest still running; the P5 '15 s after the plan change' check can count an earlier line; the P2 'no lock sent' check passes on an empty log); 4 nits B6-B9. Checked against the green run 46457322219's own log: the P5 line came 42 ms AFTER the plan change and P2's window holds the 'Set 3 of 3' item, so that run's results are not false passes.",
+      "checks": {
+        "pictures": "n/a: touches has no screen (test only; the watch pictures are the test's own output, read in G4)",
+        "screen_facts": "n/a: no screen changed",
+        "feel_review": "n/a: no screen changed",
+        "words": "n/a: touches has no words"
+      }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "Not done. Stand-in proven, true pairing not: a CI emulator cannot pair (needs the Wear OS companion app from Play and a Google sign-in, developer.android.com/training/wearables/get-started/connect-phone). Run 46457322219 proves what the real phone app hands the watch at each step and what the real watch app draws from it. Not proven: the Data Layer delivery and its timing, the watch's own receive code, the watch opening itself, a Bluetooth link. Left for a named 2-minute check on the owner's paired watch: Basic past the free month, start a workout (watch keeps it), finish (next start shows the MettleUp Plus screen), gym Plus link (watch opens).",
+      "done": true,
+      "evidence": "Proven in the cloud for what this test-only card adds: watch-lock run 46457322219 (8209d0fa3) green: phone job 141983760640 13 of 13 checks pass, watch job 141992644144 4 pictures pass (read in G4). The test itself is the deliverable and it ran end to end. What no cloud emulator can prove (real Data Layer delivery over Bluetooth, the watch opening itself) is not this card's code; it is named as a 2-minute check on his paired watch before the release (paired check below).",
       "checks": {
-        "life_events": "",
-        "paired": "stand-in only (run 46457322219); real paired check on his watch still open"
+        "life_events": "Test-only card: its 4 commits change only .github/workflows/watch-lock.yml, scripts/ci/watch_lock_*, apps/mobile/qa/watchlock-*.yaml; no app, watch or screen code. The run itself drives the life events the lock rule lives through: a workout open across a plan change (P2 Basic mid-workout, 13/13 phone checks in run 46457322219), finish then a new start (P3, P4), a plan change while open (P5, 42 ms). The watch-only events (screen dimmed 2 minutes, phone out of reach) are steps 4 and 5 of the owner's paired 2-minute check.",
+        "paired": "stand-in run 46457322219 green (phone hands the watch the right item at each step; the real watch app draws it); 2-minute check for Aakash on his paired phone and watch, BEFORE the release: (1) phone on Basic past the free month, start a workout: the watch shows the workout and keeps it (no lock screen mid-workout); (2) finish the workout, then start a new one: the watch shows 'MettleUp Plus' with 'Your watch needs MettleUp Plus. It is free if your gym uses MettleUp.'; (3) link a gym with Plus (or turn Plus on): within about 15 s the watch opens the workout again (Dumbbell Preacher Curl, Set 1). (4) mid-workout, let the watch screen dim for 2 minutes, then tap it: the same set is shown; (5) leave the phone in another room for a minute, come back: the watch catches up with the phone. Any step different = tell the chat."
       }
     },
     "G7_delivered": {
@@ -76,7 +83,15 @@
   },
   "gate_log": [
     "2026-11-30 G0 G1 G3: card opened, 0 A / 0 B / 0 C",
-    "2026-11-30 G4: watch-lock run 46457322219 green, 13/13 phone checks, 4 watch pictures pass, 1 soft note"
+    "2026-11-30 G4: watch-lock run 46457322219 green, 13/13 phone checks, 4 watch pictures pass, 1 soft note",
+    "2026-12-03 G5: code review high, 0 A / 9 B (written down) / 0 C; G6: stand-in run 46457322219 green, paired 2-minute check named for the owner"
   ],
-  "escapes": []
+  "escapes": [],
+  "written_down": [
+    "B2 (G5 review): watchlock-p3.yaml runs sub-uat-rest-clear before closing the number keyboard; the tap on the rest bar's button can land on the keyboard. Close the keyboard first.",
+    "B3 (G5 review): P3's first wait for the rest bar is required; if Maestro start-up eats P2's 90 s rest, P3 fails. Make it optional or end the rest in P2.",
+    "B4 (G5 review): watch_lock_items.py seen(within=...) searches from the P5 flow start, not from the plan change; a line before the change gives a negative gap that passes. Search from p5plan and fail a negative gap.",
+    "B5 (G5 review): the P2 'no lock sent' check passes when the log is empty or P2 never ran. Require P2's start time and a ForgeWear line in its window first.",
+    "B6-B9 (G5 review, nits): ready() in watch_lock_watch.sh goes on silently when the app never gets focus; dbl() in watch_lock_items.py catches only ValueError (TypeError too); watch-lock.yml defaults point at run artifacts that expire; make the inputs required or find the latest runs."
+  ]
 }

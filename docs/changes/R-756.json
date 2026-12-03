@@ -4,7 +4,9 @@
   "title": "Database tests: the pass-members test's monthly plan is dated from today, so it never expires and the CI database step goes green again",
   "lane": "light",
   "family": "A database test whose plan dates are typed in (a fixed end date) and compared with today: once that day passes, the test fails though nothing changed",
-  "touches": ["none"],
+  "touches": [
+    "none"
+  ],
   "iphone": {
     "machine_tag": "",
     "tag": "none",
@@ -20,7 +22,9 @@
   "approved_by": "Owner, 30 Nov 2026: keep fixing planned issues while away",
   "status": "active",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
-  "also_sessions": [],
+  "also_sessions": [
+    "7f322364-2657-4ca7-84db-a8cb31e9b165"
+  ],
   "project_path": "D:/Apps/ForgeAI/Codebase",
   "dark": false,
   "file_boundary": [
@@ -62,24 +66,24 @@
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Code review (code-review skill, high, 3 Dec 2026, a reviewer that did not write it) on 4a4370bd2 (supabase/tests/0055_pass_members.sql): 0 findings. Light lane, test file only.",
       "checks": {
         "pictures": "not owed: touches nothing a person sees",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": ""
+        "screen_facts": "n/a: touches ['none'], nothing a person sees changes",
+        "feel_review": "n/a: touches ['none'], nothing a person sees changes",
+        "words": "n/a: touches ['none'], nothing a person sees changes"
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "A test that failed before and passes now: CI run 46485375235 (aa3ed8777, before) failed in the database job at 0055_pass_members check 4plan (the plan had expired); CI run 46494018186 (4a4370bd2) database job 142113918597 green, log 'ok supabase/tests/0055_pass_members.sql: RESULT PASS (20 checks)'. The plan is dated from today, so it cannot expire again.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
-        "paired": ""
+        "life_events": "n/a: touches ['none'], nothing a person sees changes",
+        "regression_30d": "n/a: touches ['none'], nothing a person sees changes",
+        "untested_neighbours": "n/a: touches ['none'], nothing a person sees changes",
+        "new_person": "n/a: touches has no links",
+        "paired": "n/a: touches has no watch"
       }
     },
     "G7_delivered": {
@@ -87,7 +91,9 @@
       "evidence": ""
     }
   },
-  "gate_log": [],
+  "gate_log": [
+    "2026-12-03 G5: code review high, 0 A / 0 B / 0 C; G6: red 46485375235 -> green 46494018186"
+  ],
   "escapes": [],
   "written_down": [
     "supabase/tests/0063_gym_checkout.sql section 13: from 1 Apr 2027 (India) the founding lifetime offer is closed by the migration, so checks 13c to 13f, which use today's time, will fail. Fix before then: pass a time before the deadline to every founding call, or retire section 13 when the offer ends."
