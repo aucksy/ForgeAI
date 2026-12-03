@@ -1,0 +1,83 @@
+{
+  "id": "R-870",
+  "framework": 3,
+  "title": "MettleUp Plus buying: four review points to fix before payments go live (split from R-633)",
+  "lane": "full",
+  "family": "R-633 second code review (3 Dec 2026, high): purchase checks with Google Play and plus-check that only run once MEMBER_PAYMENTS_LIVE is true. Not reachable in v0.81.0 (MEMBER_PLAN_GATE_ON = true, MEMBER_PAYMENTS_LIVE = false).",
+  "touches": [
+    "screen",
+    "words",
+    "numbers"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "check",
+    "why": "Purchases and sign-in are check topics; iPhone has no store module yet and answers 'everything open'. Set again at G0.",
+    "parity": "member-plus-billing",
+    "real_iphone": []
+  },
+  "findings": [
+    "Finding 2 (R-633 A2): a signed-in member who paid is locked out when Google Play does not answer within 8 seconds: no purchase tokens go to the server, the server says 'owns nothing', the phone drops its kept Plus (playBilling.ts runCheck).",
+    "Finding 3 (R-633 A3): a second MettleUp account using the same Google Play purchase is told it owns nothing, and the Plus page stays on 'checking' with no way forward (plus-check/index.ts with playBilling.ts). The code differs from design note R-633 A1. Needs the owner's call (waiting_for).",
+    "Finding 4 (R-633 A4, less certain): a purchase the server saved with no account (real-time notice first, a gym-only phone, a plan change) can be claimed by whichever account checks its token first (ForgeBillingModule.kt, plus-check/index.ts, 0124).",
+    "Finding 5 (R-633 A5, low): an upgrade that was never paid and then cancelled leaves the old paid subscription marked 'replaced' for good, so other phones stop seeing it (0124 plus_purchase_save).",
+    "B: the real-time notice secret travels in the URL (use Pub/Sub signed push); plus-check has no rate limit per account."
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "waiting_for": "Next release, and all of it before MEMBER_PAYMENTS_LIVE is turned on. Owner question (finding 3): when two MettleUp accounts on one Google Play account share one Plus purchase, should (a) only the first account that used it get Plus and the second see 'This purchase belongs to another MettleUp account' with a way out, or (b) every MettleUp account signed in on that Google Play account get Plus? My view: (a), because it matches Google's one-purchase-one-user rule and stops one purchase unlocking a whole family; the fix is a clear message instead of the endless 'checking'.",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/plan/playBilling.ts",
+    "apps/mobile/src/plan/plusServer.ts",
+    "apps/mobile/src/plan/memberPlanStore.ts",
+    "apps/mobile/src/plan/planWords.ts",
+    "apps/mobile/src/app/plus.tsx",
+    "apps/mobile/modules/forge-billing/android/src/main/java/com/forgeai/billing/ForgeBillingModule.kt",
+    "supabase/functions/plus-check/index.ts",
+    "supabase/functions/plus-check/verdict.ts",
+    "supabase/migrations/",
+    "supabase/tests/",
+    "apps/mobile/test/plan/r870-*.test.ts",
+    "docs/designs/R-870.md",
+    "docs/changes/R-870.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": false,
+      "evidence": ""
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
