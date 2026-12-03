@@ -25,7 +25,7 @@
     "F307"
   ],
   "approved_by": "",
-  "status": "waiting",
+  "status": "active",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
   "project_path": "D:/Apps/_wt_rv",
@@ -43,24 +43,36 @@
     "apps/mobile/src/onboarding/waCheckPhase.ts",
     "apps/mobile/src/plan/planWords.ts",
     "apps/mobile/src/shop/InviteScreen.tsx",
-    "deploy/panel/helpArticles.js"
+    "deploy/panel/helpArticles.js",
+    "docs/changes/R-866.json",
+    "docs/designs/R-866.md"
   ],
   "gates": {
     "G0_family": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "CAUSE: the owner's 2 Dec rule 'verify with WhatsApp, never check' (docs/designs/R-782.md top and section 8) was applied by hand, line by line, in 2c86a9ebb. SEARCHED (HEAD e03e18008, 3 Dec): git grep -i -E 'check (my|your) (number|phone)|check(ed)? with whatsapp|whatsapp (se )?check|check karo|number check|checking your number|number checked|whatsapp check' and a second pass for any quoted string holding check/checked/checking next to number/whatsapp/phone, over apps/mobile/src, apps/dashboard/src, apps/dashboard/public, deploy/panel, packages. FIXED BY 2c86a9ebb: 'Check my number' (planWords linkButton, linkBody), 'Check with WhatsApp' (helpArticles.js), 'WhatsApp se check karo' (hinglish.ts, 4 lines), 'your number is checked' (join-online.html waComputer), slow notes 'check that the message' (waCheckPhase, WhatsAppVerify, join-online, hinglish). No 'Check my number' or 'Check with WhatsApp' is left anywhere a person reads. LEFT OVER, SAME FAMILY, about 30 lines a person reads: phone waCheckPhase.ts checkingTitle 'Checking your number…' (seen right after 'Verify with WhatsApp', picture rel-r658-3-checking); panel WhatsAppVerify.tsx checkingTitle, checkingDesk, 'Number checked', 'Checking by WhatsApp is not working'; signin.ts CHECK_RAN_OUT, PHONE_CHECK_WORDS, line 514 'a WhatsApp check'; ForgotPin.tsx 270; SignInForms.tsx 313, 315; changeNumber.ts 21, 28; dashboard InviteScreen.tsx 241; JoinTrialCard.tsx 79; hinglish.ts 200, 202, 217, 231, 835, 1581 (+ keys); join-online.html 292, 300, 305 'Number checked: {phone}', 312, 316, 346 and their Hindi twins; helpArticles.js 531. ALL are R-696's owned lines (docs/changes/R-696.json file_boundary, design R-696.md 2a and H4; status waiting on owner questions H1-H10, W1-W5), so not touched here (sorted C: a different card). NOTE for R-696: 2c86a9ebb already changed some of its H4 Hinglish lines. NOT THE FAMILY (kept): 'Check in' (gym visits), 'Check your internet', findGym.ts intro 'We check your number against the member lists' (matching, R-631's line), checkIn.ts 170 (desk checks), phoneCode.ts 68, privacy.html 'number checks' (legal text, R-631, owner's). Old release notes in whatsNew.ts history stay as written. GUARD: apps/dashboard/test/crm/invite.test.ts (free line, no 'shop'); the phone and panel flows that pin 'Verify with WhatsApp' (uat-r658-wa-check.yaml, r658-uat.spec.mjs, r448-uat.spec.mjs, journey-uat.spec.mjs). R-696 adds the family guard r696Words.test.ts. iPhone twin: tag shared, the same shared words on iPhone; no platform branch."
     },
     "G1_design": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "docs/designs/R-866.md (sections 1-8): what changed, moment, promise check of the invite line (section 4), sees / must not see, left-overs, iPhone, risks.",
+      "checks": {
+        "moment": "A member reads the owner's WhatsApp invite in one glance before tapping the link; a new member at the gym door taps 'Verify with WhatsApp' one-handed, under 2 minutes (note section 3).",
+        "picture": "Section 2 quotes every before/after line; pictures at G5: panel onelink-1-off-phone-light (The message members get), r658 phone/computer verify, f187 sign-up, phone rel-r658 and rel-r782.",
+        "leader": "n/a: touches has no workout_flow."
+      }
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "3 Dec 2026, one round, 1 fresh goldfish-critic (agent a30a7f1c) on docs/designs/R-866.md: 9 findings, A 4, B 3, C 2. A1 'It is free' after the gym name reads as 'the gym is free' (fees argued at the desk): FIX, line becomes 'The app is free: ...', test first (invite.test.ts R-866 case). A2 phone check-in needs the member's number on the gym's Members list (helpArticles.js 445): ACCEPTED, the invite goes to the gym's own members; a refused number gets the existing 'ask the desk' line; written in the note section 4. A3 iPhone link shows 'coming soon' (appLink.js, join.html): unchanged from before; the first iPhone release brings the app; written down. A4 old invites outlive a gym's later state: rare, plan gate off; written down. B5 'Share app link' message (appLinkMessage) still says only 'track your workouts': kept, it is a different message to a member already on the list; written down for the owner. B6 'check in' in the invite is gym visits, not WhatsApp, on purpose. B7 more 'check' lines on the same screens: already in G0's left-over list (R-696). C8 2c86a9ebb's message told CI to stay away: CI on later commits holds it (G4). C9 'free' needs a second look when member payments go live: written down."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "HONEST: the words in 2c86a9ebb came before their tests (no tests-first). invite.test.ts's R-782 case (free line, no 'shop') came in the SAME commit as the words, and the pinned e2e and Maestro words were edited alongside. For the one fix this card makes (G2 A1), the test came first: apps/dashboard/test/crm/invite.test.ts 'R-866: says the APP is free' pushed as it.fails with invite.ts unchanged, then the build commit changes invite.ts and turns it into a plain it().",
+      "checks": {
+        "examples": "n/a: touches has no numbers.",
+        "item_kinds": "n/a: no watch data.",
+        "platform_sides": "No Platform. branch in any changed file (invite.ts, planWords.ts, waCheckPhase.ts are platform-free); tag shared."
+      }
     },
     "G4_build": {
       "done": false,
@@ -80,9 +92,18 @@
     }
   },
   "escapes": [],
-  "gate_log": [],
+  "gate_log": [
+    {
+      "time": "2026-12-03",
+      "gate": "G2",
+      "A": 4,
+      "B": 3,
+      "C": 2,
+      "note": "goldfish-critic; A1 fixed with a test first, A2-A4 accepted and written down"
+    }
+  ],
   "commits": [
     "2c86a9ebb"
   ],
-  "waiting_for": "A free helper place (all 6 busy, 3 Dec 2026). Code is already on main in 2c86a9ebb and ships in 0.81.0, so the release check judges this card. Owed: G0 family (every 'check my number' line left anywhere), G1 note, G2 critic, G3 honest (invite.test.ts came with the change, not before), G5 pictures + member-words + promise check on the invite line ('check in with your phone' and 'send feedback' must be live for every gym), G6 driven runs of the verify and invite flows on phone and panel."
+  "waiting_for": ""
 }
