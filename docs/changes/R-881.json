@@ -104,7 +104,8 @@
         "paired": "",
         "iphone_flows": "",
         "iphone_life_events": ""
-      }
+      },
+      "notes": "4 Dec 2026: the App Store submit waits on EVERY item in iphone_carried_from_0_81_0 (R-862, R-866, R-878 iPhone checks carried from Android 0.81.0 under the owner's 3 Dec decision: \"Okay I will go with your pick\" and \"I do not want to delay releasing 81\"). Each item needs its fix or proof and a read iPhone run before this gate can be done."
     },
     "G7_delivered": {
       "done": false,
@@ -123,5 +124,37 @@
     }
   ],
   "owner_decision": "See approved_by. Open: OQ1 free month on iPhone; OQ2 submit with Plus behind the gym, fall back by switch only if Apple refuses; OQ3 a demo gym for Apple's reviewer (live data); OQ4 gym push on iPhone as the next card. Website deploy (AASA, join page, APP_STORE_URL, 'coming soon' lines) needs his yes at deploy time; the iPhone join page needs a Claude Design board and his yes first.",
-  "waiting_for": "G2 (main chat runs goldfish-critic + goldfish-promises); owner OQ1-OQ3; the v0.81.0 tag before any app code is pushed."
+  "waiting_for": "G2 (main chat runs goldfish-critic + goldfish-promises); owner OQ1-OQ3; the v0.81.0 tag before any app code is pushed.",
+  "iphone_carried_from_0_81_0": [
+    {
+      "card": "R-862",
+      "item": "Settings -> Help and feedback: with the keyboard up the AI line shows but Send is hidden under the keyboard (the round-button sheet is fine).",
+      "run": "47185938595 (ios-71)",
+      "still_to_do": "Decide: scroll Send into view when the box is focused, or accept (the member closes the keyboard to send). Android has the same layout (Send under the keyboard, reached by scrolling, rel-r862-03/03c in 47074730628), so a fix changes Android too and needs an Android re-check as well as the iPhone picture."
+    },
+    {
+      "card": "R-866",
+      "item": "Invite link on a brand-new iPhone: join pictures ios-81..84 (welcome, 'Join QA Invite Gym', the join) never made; G6 new_person iPhone app leg not proven.",
+      "run": "47185938595 (also 47161235395)",
+      "still_to_do": "Fix the flow fault (on the small iPhone SE the keyboard covers Next at the name step; close the keyboard by tapping the units title area, then Next), rerun ios-r866, read ios-81..84."
+    },
+    {
+      "card": "R-878",
+      "item": "'Take a photo' on Progress photos and profile photo closes the app when the iPhone has no usable camera (expo-image-picker 'Source type 1 not available', uncaught NSException).",
+      "run": "47161235395 and 47185938595 (ios-97/98)",
+      "still_to_do": "Native fix: check the camera source is available before launchCameraAsync and show the no-camera line with 'Choose from gallery'; tests first; prove on the simulator (no crash, the line shows)."
+    },
+    {
+      "card": "R-878",
+      "item": "The no-camera card is never shown on the iPhone simulator: the scanner opens as an empty black live view with no 'Type a gym code' (simulator answers 'allowed' and expo-camera reports no error).",
+      "run": "47185938595 (ios-90/93)",
+      "still_to_do": "Make the iPhone scanner show the no-camera card when no picture arrives (or prove why it cannot happen on a real iPhone), then pictures plus life events on that card."
+    },
+    {
+      "card": "R-878",
+      "item": "Small iPhone (SE) and light mode for the scanner and photo flows not reached; 'Don't Allow' and lock/unlock not driven.",
+      "run": "47185938595",
+      "still_to_do": "Rerun ios-r878-camera on the small iPhone after the R-866 SE name-step fix; 'Don't Allow' and lock/unlock on a real iPhone (TestFlight) since the simulator cannot drive them."
+    }
+  ]
 }

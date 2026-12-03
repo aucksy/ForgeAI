@@ -1,6 +1,24 @@
 {
   "items": [
     {
+      "num": 59,
+      "group": "dec3",
+      "title": "Claude decided: 0.81.0 tagged with iPhone checks carried to 0.81.1 (R-881)",
+      "status": "Claude decided, 4 Dec 2026 · approve or comment",
+      "reviewed": false,
+      "ui": false,
+      "imgs": [],
+      "html": "<p>Decided 4 Dec 2026.</p>",
+      "labels": [
+        "What",
+        "Why",
+        "Cost and how to undo"
+      ],
+      "before": "Three changes in Android 0.81.0 (help page AI line, invite message, camera that cannot start) still had iPhone checks open. I moved those iPhone checks to the iPhone gym-journey version 0.81.1, so they no longer hold the Android release. Moved: on the iPhone help page in Settings, Send hides under the keyboard; the pictures of a brand-new iPhone user joining by invite link were never made (a test fault); on an iPhone with no working camera, 'Take a photo' closes the app, and the scanner shows a black box instead of the 'camera not working' card. The iPhone app does not go to the App Store until every one of these is fixed and proven. Not moved, because they are about Android: your look at the picture of the new 'camera not working' card, and your 2-minute invite test on an Android phone without MettleUp (tap the invite link, install from Google Play, join). The tag still waits on those two.",
+      "problem": "You said on 3 Dec \"I do not want to delay releasing 81\", and you picked \"Android 0.81.0 tags as is; the iPhone ships with the gym journey as 0.81.1\" (\"Okay I will go with your pick\"). These checks are about the iPhone only, and the iPhone is on TestFlight only until 0.81.1, so no member sees them in 0.81.0. Every real iPhone has a camera, so the photo crash only hits the test iPhone.",
+      "fix": "Cost: The iPhone App Store send needs these fixes first (part of the 0.81.1 work, about 10-12 Dec). To undo: Say \"hold 0.81.0 until the iPhone checks pass\" and the tag waits for them."
+    },
+    {
       "num": 58,
       "group": "dec3",
       "title": "Claude decided: WAITING FOR YOUR YES: the \"Plans and payments\" design board (R-859)",
