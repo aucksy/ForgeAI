@@ -1,0 +1,67 @@
+# Part UAT (inside part u637, after uat-rel-r700-routine-rest.yaml), R-700 G6 (3 Dec 2026), flow a of the life
+# events: Leg Extension still keeps 2:30 as its own rest (the flow before saved it). A new routine (My routines) +
+# Leg Extension; its rest row opens "Rest in this routine" with 2:30 marked "Usual" and the line "Now: 2:30, this
+# exercise's usual" (picture rel-700-l0-before). Part u637 then turns the phone sideways and back, goes Home 10 s and
+# back and turns the screen off 20 s and on, with the sheet open; uat-rel-r700-life-b.yaml checks it after.
+appId: com.mettleup.app
+---
+- runFlow: sub-back-to-tabs.yaml
+- runFlow: sub-workout-fresh.yaml
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^New routine$"
+- tapOn: "^New routine$"
+# in-view: either the folder picker sheet or the top of the editor just opened.
+- extendedWaitUntil:
+    visible: 'Where should the routine go\?|^Edit routine$'
+    timeout: 10000
+- runFlow:
+    when:
+      visible: 'Where should the routine go\?'
+    commands:
+      - tapOn:
+          text: "^My routines.*"
+          index: 0
+# in-view: the routine editor's title is the top of the page just opened.
+- extendedWaitUntil:
+    visible: "^Edit routine$"
+    timeout: 15000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Add exercise$"
+- tapOn: "^Add exercise$"
+# in-view: the search box is the top of the picker page just opened.
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
+- tapOn: "Search exercises"
+- inputText: " Leg Extension"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Add Leg Extension$"
+- tapOn:
+    text: "^Add Leg Extension$"
+    index: 0
+# in-view: the editor is back on top with the one exercise just added.
+- extendedWaitUntil:
+    visible: "^Edit routine$"
+    timeout: 15000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Rest for Leg Extension: .*"
+- tapOn:
+    text: "^Rest for Leg Extension: .*"
+    waitToSettleTimeoutMs: 300
+# in-view: the rest picker is a sheet over the editor, opened by the tap above.
+- extendedWaitUntil:
+    visible: "^Rest in this routine$"
+    timeout: 10000
+# in-view: the picker sheet shows its line and every time without scrolling.
+- assertVisible: "^Now: 2:30, this exercise's usual$"
+# in-view: the picker sheet shows its line and every time without scrolling.
+- assertVisible: '^Rest 2:30, usual$'
+- takeScreenshot: rel-700-l0-before

@@ -1,0 +1,16 @@
+# Part W, R-699 G6 (3 Dec 2026): one check of the finish summary's "See each exercise" link, run by
+# run-device-qa.sh (w_life699) before and after each life event, between real-workout-w4.yaml (the finish
+# summary, w-43) and real-workout-w4b.yaml (the rest of step 4).
+#   SHOT  the picture's name (w-43L-...; it lands in qa-out/real-workout/).
+# The link must read "See each exercise" with no count after it (before R-699 it read "See each exercise (4)"
+# after a finish sheet that said "3 exercises"), and the summary must still be the one on screen.
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '.*See each exercise.*'
+- assertNotVisible: '.*See each exercise \(\d+\).*'
+- assertNotVisible: '.*Hide exercises.*'
+- takeScreenshot: ${SHOT}

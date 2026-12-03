@@ -1,0 +1,18 @@
+# Part UAT, R-708 G6 (3 Dec 2026): one check of the own-exercise limit pop-up, run by part u702 between
+# uat-rel-r702-limit.yaml (the pop-up just came up on Save) and uat-rel-r702-limit-b.yaml ("Not now" ...), before
+# and after each life event (the phone turned sideways and back, Home 10 s and back). The pop-up must still be up
+# with its whole heading and the same words as the line above Name, and nothing saved behind it.
+#   SHOT  the picture's name (rel-r708-l*-...; it lands in qa-out/uat-release/).
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+# in-view: a pop-up sheet over the form, it does not scroll
+- extendedWaitUntil:
+    visible: "^You have 7 exercises of your own$"
+    timeout: 15000
+# in-view: a pop-up sheet over the form, it does not scroll
+- assertVisible: "^On Basic you can have 7, so this one is not saved\\. More are part of MettleUp Plus\\. \"Not now\" keeps what you typed\\..*"
+# in-view: a pop-up sheet over the form, its buttons do not scroll
+- assertVisible: "^See your plan$"
+- assertNotVisible: "No sets logged yet"
+- takeScreenshot: ${SHOT}

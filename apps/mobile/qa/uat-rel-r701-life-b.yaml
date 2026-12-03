@@ -1,0 +1,33 @@
+# Part u701, R-701 G6 (3 Dec 2026), flow b of the life events: after the turn, Home and back and the screen off and
+# on (part u701), Add measures still holds the 76.5 typed for today (picture rel-r701-l4-after-events). Save: no
+# "Keep it?" question (the save replaces today's 765, so it is never compared with it), and the list shows 76.5 kg
+# and no 765 kg (picture rel-r701-l5-saved).
+appId: com.mettleup.app
+---
+# in-view: the form is still open at its top, the body-weight box first
+- extendedWaitUntil:
+    visible: "Body weight in kg"
+    timeout: 15000
+# in-view: the form is still open at its top, the body-weight box first
+- assertVisible: '^\s*76\.5$'
+- takeScreenshot: rel-r701-l4-after-events
+- scrollUntilVisible:
+    element: "^Save$"
+    centerElement: true
+    timeout: 15000
+- tapOn: "^Save$"
+- extendedWaitUntil:
+    visible: '.*Keep it\?'
+    timeout: 4000
+    optional: true
+- extendedWaitUntil:
+    notVisible: "Body weight in kg"
+    timeout: 15000
+- assertNotVisible: '.*Keep it\?'
+- assertNotVisible: '.*far below your last.*'
+- scrollUntilVisible:
+    element: '.*, 76\.5 kg\. Fix or delete'
+    centerElement: true
+    timeout: 20000
+- assertNotVisible: '.*765 kg.*'
+- takeScreenshot: rel-r701-l5-saved

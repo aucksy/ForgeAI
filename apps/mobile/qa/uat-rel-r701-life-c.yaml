@@ -1,0 +1,25 @@
+# Part u701, R-701 G6 (3 Dec 2026), flow c: the app was stopped in the background and opened again (part u701).
+# Body still lists today's 76.5 kg and no 765 kg: the fix was saved, not only shown (picture rel-r701-l6-reopened).
+appId: com.mettleup.app
+---
+- launchApp:
+    stopApp: false
+- runFlow: sub-back-to-tabs.yaml
+- runFlow:
+    file: sub-progress-row.yaml
+    env:
+      ROW: "Body"
+- extendedWaitUntil:
+    visible: "Progress photos"
+    timeout: 20000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Progress photos'
+- scrollUntilVisible:
+    element: '.*, 76\.5 kg\. Fix or delete'
+    centerElement: true
+    timeout: 20000
+- assertNotVisible: '.*765 kg.*'
+- takeScreenshot: rel-r701-l6-reopened

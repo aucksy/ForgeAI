@@ -207,7 +207,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p7 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u729 u731 u750 u781 u782 u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 utour feel"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u729 u731 u750 u781 u782 u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 utour feel"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -2577,7 +2577,33 @@ part_u637() {
   fi
   uat_flow uatr637b uat-rel-r637-routine-row.yaml || rc=1
   # R-700 (C-83): the routine editor's rest picker marks the exercise's own rest "Usual" (pictures rel-700-*.png).
-  uat_flow uatr700 uat-rel-r700-routine-rest.yaml || rc=1
+  if uat_flow uatr700 uat-rel-r700-routine-rest.yaml; then
+    # R-700 G6 (3 Dec 2026): with "Rest in this routine" open on Leg Extension (2:30 marked "Usual"): turned
+    # sideways and back, Home 10 s and back, the screen off 20 s and on (pictures feel/r700-l*); flow b checks the
+    # sheet, picks 2:00, and starts the routine: its workout rests Leg Extension 2:00. Pictures rel-700-l*/-n*.png.
+    if uat_flow uatr700la uat-rel-r700-life-a.yaml; then
+      local rot
+      rot=$(adb shell settings get system accelerometer_rotation | tr -d '\r')
+      adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
+      adb shell wm set-fix-to-user-rotation enabled >/dev/null 2>&1 || true
+      adb shell settings put system user_rotation 1; sleep 5; feel_shot r700-l1-sideways
+      adb shell settings put system user_rotation 0; adb shell wm set-fix-to-user-rotation default >/dev/null 2>&1 || true
+      sleep 5; feel_shot r700-l1-upright
+      adb shell settings put system accelerometer_rotation "${rot:-1}" >/dev/null 2>&1 || true
+      adb shell input keyevent KEYCODE_HOME; sleep 10
+      adb exec-out screencap -p > "$OUT/feel/r700-l2-home.png" 2>/dev/null
+      adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+      sleep 3; feel_shot r700-l2-back
+      adb shell input keyevent KEYCODE_SLEEP; sleep 20
+      gate_wake; sleep 3; feel_shot r700-l3-wake
+      for f in l1-sideways l1-upright l2-home l2-back l3-wake; do cp "$OUT/feel/r700-$f.png" "$OUT/uat-release/rel-700-feel-$f.png" 2>/dev/null || true; done
+      uat_flow uatr700lb uat-rel-r700-life-b.yaml || rc=1
+    else
+      rc=1
+    fi
+  else
+    rc=1
+  fi
   # Round 4 (19d): the custom entry with the keyboard up, measured, then its button tapped as it stands. Always at
   # the largest text (review: the bug shows only there), whatever the run's own font; set back after.
   local kfont
@@ -3948,7 +3974,62 @@ part_u775() {
   adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
   r775_round home KEYCODE_HOME || rc=1
   r775_round lock KEYCODE_SLEEP || rc=1
+  r775_turn || rc=1
+  r775_kill || rc=1
   [ "$rc" = 0 ] || status=1
+  return $rc
+}
+# R-775 G6 (3 Dec 2026), the life events the first rounds left open. Round "turn": the countdown running, the phone
+# turned sideways and back with the app in front; it reaches zero in front of the member (pictures feel/r775-t*),
+# flow b sees the set saved at 0:20 and no "Time's up" may be left in Android's list. Round "kill": the countdown
+# running, Home, the app's process killed as Android does it; "Time's up" must still be posted (the alert is the
+# system's), and on reopen the app opens normally (design note: the hold itself is lost then, accepted); the open
+# workout is thrown away. Pictures rel-r775-t*/-k*.png, r775-notifications-kill.txt, r775-after-turn.txt.
+r775_turn() {
+  local rc=0 rot n
+  uat_flow uatr775aturn uat-rel-r775-hold-a.yaml || return 1
+  rot=$(adb shell settings get system accelerometer_rotation | tr -d '\r')
+  adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
+  adb shell wm set-fix-to-user-rotation enabled >/dev/null 2>&1 || true
+  adb shell settings put system user_rotation 1; sleep 3; feel_shot r775-t1-sideways
+  adb shell settings put system user_rotation 0; adb shell wm set-fix-to-user-rotation default >/dev/null 2>&1 || true
+  sleep 3; feel_shot r775-t2-upright
+  adb shell settings put system accelerometer_rotation "${rot:-1}" >/dev/null 2>&1 || true
+  sleep 25; feel_shot r775-t3-after-zero
+  uat_flow uatr775bturn uat-rel-r775-hold-b.yaml || rc=1
+  gate_dump "r775-after-turn.txt"
+  n=$(r775_count "r775-after-turn.txt")
+  if [ "${n:-0}" -eq 0 ]; then
+    log "UAT R775 (turn): the countdown reached zero in front of the member; no \"Time's up\" left in the list"
+  else
+    rc=1; log "UAT R775 FAILED (turn): \"Time's up\" left in the list after a countdown that ended in the app (r775-after-turn.txt)"
+  fi
+  for f in t1-sideways t2-upright t3-after-zero; do cp "$OUT/feel/r775-$f.png" "$OUT/uat-release/rel-r775-$f.png" 2>/dev/null || true; done
+  find "$OUT/part-uatr775bturn" -name "rel-r775-*.png" 2>/dev/null | while read -r f; do cp "$f" "$OUT/uat-release/$(basename "$f" .png)-turn.png" 2>/dev/null; done
+  return $rc
+}
+r775_kill() {
+  local rc=0 n
+  uat_flow uatr775akill uat-rel-r775-hold-a.yaml || return 1
+  adb shell input keyevent KEYCODE_HOME; sleep 3; adb shell am kill "$PKG"; sleep 2
+  log "UAT R775 (kill): app process after the kill: '$(adb shell pidof "$PKG" | tr -d '\r')' (empty = stopped)"
+  sleep 30
+  gate_dump "r775-notifications-kill.txt"
+  n=$(r775_count "r775-notifications-kill.txt")
+  if [ "${n:-0}" -ge 1 ]; then
+    log "UAT R775 (kill): \"Time's up\" posted with the app's process gone (${n} record(s))"
+  else
+    rc=1; log "UAT R775 FAILED (kill): no \"Time's up\" 30 s after the app's process was killed mid-hold (r775-notifications-kill.txt)"
+  fi
+  adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+  sleep 2; feel_shot r775-k1-shade
+  adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+  adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 10
+  feel_shot r775-k2-reopened
+  gate_dump "r775-after-kill.txt"
+  log "UAT R775 (kill): after reopening, \"Time's up\" records still showing: $(r775_count r775-after-kill.txt) (information)"
+  uat_flow uatr775kz sub-workout-fresh.yaml || rc=1
+  for f in k1-shade k2-reopened; do cp "$OUT/feel/r775-$f.png" "$OUT/uat-release/rel-r775-$f.png" 2>/dev/null || true; done
   return $rc
 }
 # R-731 (C-64, 30 Nov 2026): a workout left open with the APP CLOSED pauses itself. uat-a1.yaml ticks a set; then
@@ -4120,12 +4201,35 @@ part_u763() {
   return $rc
 }
 # Also runs alone with only=u702. Pictures rel-r702-*.png.
+# R-708 G6 (3 Dec 2026): the first flow stops with the limit pop-up up; with it up the phone is turned sideways and
+# back and goes Home 10 s and back (uat-rel-r708-life.yaml checks the pop-up's words after each, pictures
+# rel-r708-l*.png and feel/r708-*), then uat-rel-r702-limit-b.yaml goes on from the pop-up ("Not now" ...).
 part_u702() {
-  local rc=0
+  local rc=0 rot
   gate_flow u702_seed gate-demo.yaml || { status=1; return 1; }
-  uat_flow uatr702 uat-rel-r702-limit.yaml || rc=1
+  if uat_flow uatr702 uat-rel-r702-limit.yaml; then
+    mkdir -p "$OUT/feel"
+    rot=$(adb shell settings get system accelerometer_rotation | tr -d '\r')
+    adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
+    adb shell wm set-fix-to-user-rotation enabled >/dev/null 2>&1 || true
+    adb shell settings put system user_rotation 1; sleep 5; feel_shot r708-l1-sideways
+    uat_flow uatr708l1a uat-rel-r708-life.yaml -e SHOT=rel-r708-l1-sideways || rc=1
+    adb shell settings put system user_rotation 0; adb shell wm set-fix-to-user-rotation default >/dev/null 2>&1 || true
+    sleep 5; feel_shot r708-l1-upright
+    uat_flow uatr708l1b uat-rel-r708-life.yaml -e SHOT=rel-r708-l1-upright-again || rc=1
+    adb shell settings put system accelerometer_rotation "${rot:-1}" >/dev/null 2>&1 || true
+    adb shell input keyevent KEYCODE_HOME; sleep 10
+    adb exec-out screencap -p > "$OUT/feel/r708-l2-home.png" 2>/dev/null
+    adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+    sleep 2; feel_shot r708-l2-back-at-once
+    uat_flow uatr708l2 uat-rel-r708-life.yaml -e SHOT=rel-r708-l2-back-from-home || rc=1
+    uat_flow uatr702b uat-rel-r702-limit-b.yaml || rc=1
+  else
+    rc=1
+  fi
   mkdir -p "$OUT/uat-release"
-  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r702-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r702-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  { find "$OUT" -path "$OUT/uat-release" -prune -o \( -name "rel-r702-*.png" -o -name "rel-r708-*.png" \) -print 2>/dev/null; find "$PWD" -maxdepth 1 \( -name "rel-r702-*.png" -o -name "rel-r708-*.png" \) 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  for f in l1-sideways l1-upright l2-home l2-back-at-once; do cp "$OUT/feel/r708-$f.png" "$OUT/uat-release/rel-r708-feel-$f.png" 2>/dev/null || true; done
   [ "$rc" = 0 ] || status=1
   return $rc
 }
@@ -4310,6 +4414,48 @@ part_u355() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# R-701 G6 (3 Dec 2026): fixing today's weigh-in on Add measures through the life events. Leans on part D's body
+# weights (phase3-d.yaml), so it runs first of the gate parts, straight after the A..R chain: only=c,d,u701. Flow a
+# keeps a wrong 765 for today and types the right 76.5 on Add measures (not saved); with the form open the phone is
+# turned sideways and back, goes Home 10 s and back and the screen goes off 20 s and on (pictures feel/r701-l*);
+# flow b sees 76.5 still typed, saves with no "Keep it?" question and sees 76.5 kg listed; the app is stopped and
+# opened again and flow c sees 76.5 kg still listed. Pictures rel-r701-*.png in qa-out/uat-release/.
+part_u701() {
+  local rc=0 rot f
+  if ! qa_runs d; then log "PART U701 FAILED: it leans on part D's body weights; run only=c,d,u701"; status=1; return 1; fi
+  mkdir -p "$OUT/feel" "$OUT/uat-release"
+  if uat_flow uatr701a uat-rel-r701-life-a.yaml; then
+    rot=$(adb shell settings get system accelerometer_rotation | tr -d '\r')
+    adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
+    adb shell wm set-fix-to-user-rotation enabled >/dev/null 2>&1 || true
+    adb shell settings put system user_rotation 1; sleep 5; feel_shot r701-l1-sideways
+    adb shell settings put system user_rotation 0; adb shell wm set-fix-to-user-rotation default >/dev/null 2>&1 || true
+    sleep 5; feel_shot r701-l1-upright
+    adb shell settings put system accelerometer_rotation "${rot:-1}" >/dev/null 2>&1 || true
+    adb shell input keyevent KEYCODE_HOME; sleep 10
+    adb exec-out screencap -p > "$OUT/feel/r701-l2-home.png" 2>/dev/null
+    adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+    sleep 3; feel_shot r701-l2-back
+    adb shell input keyevent KEYCODE_SLEEP; sleep 20
+    gate_wake; sleep 3; feel_shot r701-l3-wake
+    if uat_flow uatr701b uat-rel-r701-life-b.yaml; then
+      adb shell input keyevent KEYCODE_HOME; sleep 2
+      adb shell am force-stop "$PKG"; sleep 3
+      adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 8
+      feel_shot r701-l6-reopened-tabs
+      uat_flow uatr701c uat-rel-r701-life-c.yaml || rc=1
+    else
+      rc=1
+    fi
+  else
+    rc=1
+  fi
+  for f in l1-sideways l1-upright l2-home l2-back l3-wake l6-reopened-tabs; do cp "$OUT/feel/r701-$f.png" "$OUT/uat-release/rel-r701-feel-$f.png" 2>/dev/null || true; done
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r701-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r701-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
+qa_runs u701 && ! qa_runs uat && { log "gate part U701 begins"; part_u701; }
 qa_runs uat && { log "gate part UAT begins"; part_uat; }
 qa_runs uatc && ! qa_runs uat && { log "gate part UATC begins"; part_uat_core; }
 qa_runs u355 && ! qa_runs uat && { log "gate part U355 begins"; part_u355; }
@@ -4512,6 +4658,45 @@ w_life688() {
   if [ "$rc" = 0 ]; then log "R688 LIFE: the line read '$words' after every life event"; else status=1; log "PART W R688 LIFE FAILED (w-r688-life.txt)"; fi
   return 0
 }
+# R-699 G6 (3 Dec 2026): the finish summary's "See each exercise" link (no count after it) through the light
+# lane's life events, at the end of real-workout-w4.yaml (the summary, w-43); real-workout-w4b.yaml goes on after.
+# real-workout-w4-link.yaml finds the link, checks it has no count and is not opened, and takes a picture
+# (w-43L-*.png in qa-out/real-workout/; at-once pictures and trees in qa-out/feel/r699-*). Events: L1 the phone
+# turned sideways and back (the app asks for upright); L2 Home 10 s and back from the launcher.
+w699_check() {  # $1 = check name (part-<name>), $2 = picture
+  free_maestro
+  log "part $1 start"
+  maestro test --format junit --output "$OUT/part-$1.xml" --test-output-dir "$OUT/part-$1" \
+    -e SHOT="$2" "$QA_DIR/real-workout-w4-link.yaml" > "$OUT/part-$1.log" 2>&1 && return 0
+  adb exec-out screencap -p > "$OUT/feel/$2-failed.png" 2>/dev/null
+  return 1
+}
+w_life699() {
+  local rc=0 rot t
+  mkdir -p "$OUT/feel"
+  rot=$(adb shell settings get system accelerometer_rotation | tr -d '\r')
+  w699_check w43l0 w-43L-0-before || rc=1
+  # L1: turned sideways and held there, then upright again.
+  adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
+  adb shell wm set-fix-to-user-rotation enabled >/dev/null 2>&1 || true
+  adb shell settings put system user_rotation 1; sleep 5; feel_shot r699-l1-sideways
+  w699_check w43l1a w-43L-1-sideways || rc=1
+  adb shell settings put system user_rotation 0; adb shell wm set-fix-to-user-rotation default >/dev/null 2>&1 || true
+  sleep 5; feel_shot r699-l1-upright
+  w699_check w43l1b w-43L-1-upright-again || rc=1
+  adb shell settings put system accelerometer_rotation "${rot:-1}" >/dev/null 2>&1 || true
+  # L2: Home, 10 s away, back from the launcher (a picture at once, then the check).
+  adb shell input keyevent KEYCODE_HOME; sleep 10
+  adb exec-out screencap -p > "$OUT/feel/r699-l2-home.png" 2>/dev/null
+  adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+  sleep 2; feel_shot r699-l2-back-at-once
+  w699_check w43l2 w-43L-2-back || rc=1
+  for t in W43L0 W43L1A W43L1B W43L2; do
+    printf '%s\t%s\n' "$t" 'our server address .* failed|Chain validation failed|SSLHandshakeException' >> "$OUT/expected-errors.txt"
+  done
+  if [ "$rc" = 0 ]; then log "R699 LIFE: the finish summary's link read 'See each exercise' (no count) after a turn and after Home"; else status=1; log "PART W R699 LIFE FAILED (part-w43l*)"; fi
+  return 0
+}
 part_w() {
   local ms
   # 1. The clock: Monday 1 March 2027, 10:00 in India (root on the google_apis image).
@@ -4530,7 +4715,7 @@ part_w() {
   # app's server calls fail and it logs that it moved to Supabase's own address. Made by this part's
   # clock, not the app (R-123/R-128: since the build carries a real Google client the account calls
   # run). qa_report.py excuses only those lines, only in these parts.
-  for wp in W1 W2 W3 W3B W4; do
+  for wp in W1 W2 W3 W3B W4 W4B; do
     printf '%s\t%s\n' "$wp" 'our server address .* failed|Chain validation failed|SSLHandshakeException' >> "$OUT/expected-errors.txt"
   done
   case "$W_DATE" in
@@ -4584,7 +4769,10 @@ part_w() {
   python3 "$QA_DIR/notif.py" alone "$OUT/w-notif-after-superset-rest.txt" >> "$OUT/timeline.txt" || status=1
   adb shell cmd statusbar expand-notifications
   sleep 2
-  w_part w4 real-workout-w4.yaml
+  w_part w4 real-workout-w4.yaml || { adb shell cmd statusbar collapse >/dev/null 2>&1; w_gather; return; }
+  # R-699 G6: the finish summary's "See each exercise" link through a turn and Home, then the rest of step 4.
+  w_life699
+  w_part w4b real-workout-w4b.yaml
   adb shell cmd statusbar collapse >/dev/null 2>&1 || true
   w_gather
 }

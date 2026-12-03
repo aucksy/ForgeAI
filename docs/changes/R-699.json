@@ -14,14 +14,21 @@
   "approved_by": "Light lane: no yes needed. Overnight 29 Nov ~22:17 IST: 'you keep implementing the fixes basis your best decisions'. Built on my pick - review. | Owner 30 Nov 2026 ~08:15 IST, Fix Approvals page v16, items 14-19: \"I am good with all items 14 to 19 ... Now I don't need to see them, I'm just relying on your decisions. And in the decision tracker, keep this decision as same, that I said yes because I'm trusting your decisions.\" TRUST YES: he approved Claude's picks without seeing pictures (item 19 had none). If a UI problem shows up later in these picks, it is Claude's decision, not a miss in his review. Covers item 17a.",
   "status": "active",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
-  "also_sessions": [],
+  "also_sessions": [
+    "7f322364-2657-4ca7-84db-a8cb31e9b165"
+  ],
   "project_path": "",
   "dark": false,
   "file_boundary": [
     "apps/mobile/src/tracker/components/KgHeroCard.tsx (the 'See each exercise' link words only)",
     "apps/mobile/src/tracker/components/CompareNote.tsx (the same link words only)",
     "apps/mobile/test/tracker/r699SeeEachExercise.test.ts (G5 review: locks the link words on both cards)",
-    "docs/changes/R-699.json"
+    "docs/changes/R-699.json",
+    "apps/mobile/qa/real-workout-w4.yaml (G6: split after the finish summary w-43, so the runner can turn the phone and go Home there)",
+    "apps/mobile/qa/real-workout-w4b.yaml (new, G6: the rest of the old w4, unchanged steps)",
+    "apps/mobile/qa/real-workout-w4-link.yaml (new, G6: the link reads 'See each exercise' with no count, a picture)",
+    "apps/mobile/qa/run-device-qa.sh (G6: part W's life step at the finish summary, w_life699)",
+    "scripts/ci/flow-scroll-baseline.json (G6: the bare-check count of real-workout-w4.yaml moves with its second half to real-workout-w4b.yaml, 5 = 1 + 4)"
   ],
   "gates": {
     "G0_family": {
@@ -38,7 +45,7 @@
     },
     "G3_tests_first": {
       "done": false,
-      "evidence": "Light lane: tests-first not required."
+      "evidence": "Light lane: tests-first is not owed (scripts/ci/card_check.py LANE_DONE light = G0, G4, G5, G6, G7), so this gate stays not done. Checked 3 Dec 2026: the test exists, apps/mobile/test/tracker/r699SeeEachExercise.test.ts (both links read 'See each exercise', no count), but it was NOT written first: it was added in 325a70ba9 (30 Nov 10:09 IST, the G5 review fixes), after the fix d29d55475 (30 Nov 06:38 IST). It fails on the old '(4)' words and passes on main (CI 46337148588 green)."
     },
     "G4_build": {
       "done": true,
