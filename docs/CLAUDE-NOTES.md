@@ -953,3 +953,14 @@ STATE 2 Dec 2026 ~13:15 IST (R-782): pushed dd8333291 (restored Google sign-in a
 
 ## 3 Dec 2026 ~14:30 IST: F311 / R-874 goes FIRST
 Owner: "It should go Next...you can start now if slots are available". Queue now: R-874 (F311), then R-812, R-794, R-859, R-795, R-698. Phase 1 = test scripts and CI only (no app code) until v0.81.0 is tagged; phase 2 = hidden names in app code after the tag.
+
+## 3 Dec 2026 ~16:00 IST SAVE (main chat 7f322364)
+**His newest instructions (3 Dec):**
+- Issues he shares go to the BACKLOG only; never start fixing them. Next picks come in 2 groups: audit top 10 + every open issue he shared (rule fixes-come-from-a-top-10-he-picks, hard).
+- F311 / R-874 (test-fault fix) goes FIRST, started now. Phase 1 = test scripts + CI only; phase 2 (hidden test names in app code + part 7 "new button must have a hidden name used by a test") after v0.81.0 is tagged.
+- Cost rules (change-360 SKILL.md "Same checks, less waste"): no helper waits on a cloud run; plain script watches; fresh helper reads results; backlog cards are short until picked; strictness unchanged. Measured: memory helpers-that-wait-on-ci-cost-a-third.
+- R-782: "Ship as Built" (all 10 design differences). R-866: "Keep the shop out" of the invite.
+- Backlog added: F309 watch Next exercise screen (R-873, his pick A/B pending), F310 pictures + full library (R-869), F311 (R-874), R-872 chat bubble overlap.
+**0.81.0 blockers:** R-781, R-858 (iPhone run 47054787880), R-783 (run 47055231173 FAILED; helper reading the failing step: app bug or test fault), R-862 (fix ec49c70a0 AI line above Send; runs CI 47074654220, Android 47074730628, iPhone 47074737517), R-866 (CI 47075346257; whole iPhone run auto-dispatched when 47074737517 starts), R-867 (Device QA 47072345262), R-782 G6 (owner phone checks after Play track).
+**Background:** watcher bwdaconc1 (runs 47054787880, 47074654220, 47074730628, 47072345262, 47075346257), dispatcher b691218r1; helpers: R-874 builder, R-783 failed-run reader. Watcher script: scratchpad watch_runs.ps1 (token via bash; a PowerShell pipe into git credential fill fails).
+**Next:** when runs end, a fresh helper reads pictures and closes cards; then card_check --release, quote his approval (2 Dec 2026 12:19Z "yes lets release including iPhone App"), ADMIN_NEWS for R-845/R-846, tag v0.81.0, watch Play + TestFlight, ASC review contact, submit. Then R-874 phase 2, then R-812, R-794, R-859, R-795, R-698.
