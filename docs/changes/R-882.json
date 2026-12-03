@@ -1,0 +1,91 @@
+{
+  "id": "R-882",
+  "framework": 3,
+  "title": "Both phones, same journeys: a machine check that every member or gym journey that differs on iPhone has the owner's yes by name",
+  "lane": "full",
+  "family": "iPhone hides written as onIphone()/'ios'/iphone-flag helpers/null native loaders are invisible to ios_parity.py (it sees only Android switches); PARITY.yaml has no journey or owner-decision field, so a money decision line absorbed four gym-journey hides; web UA branches (appLink.js, join.html) are unchecked.",
+  "touches": [
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "none",
+    "why": "CI scripts, PARITY.yaml, card check and the change-360 hook only; no phone-app file changes.",
+    "parity": "docs/ios/PARITY.yaml gets journey + owner_ok keys",
+    "real_iphone": []
+  },
+  "findings": [],
+  "approved_by": "Owner, 3 Dec 2026, in chat: \"make it some kind of proper framework, so that both apps share all functionality whenever possible. Whatever cannot be done, then you call it out to me.\"",
+  "status": "waiting",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "D:/Apps/_wt_rv",
+  "dark": false,
+  "file_boundary": [
+    "docs/ios/PARITY.yaml",
+    "scripts/ci/ios_parity.py",
+    "scripts/ci/test_ios_parity.py",
+    "scripts/ci/card_check.py",
+    "scripts/ci/test_card_check.py",
+    ".github/workflows/ci.yml",
+    ".github/workflows/release-apk.yml",
+    "scripts/owner_inbox_page.py",
+    "docs/changes/_TEMPLATE.json",
+    "~/.claude/hooks/change_360.py",
+    "~/.claude/change-360/test_change_360_v3.py",
+    "~/.claude/skills/change-360/SKILL.md",
+    "~/.claude/skills/change-360/CARD_TEMPLATE.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/designs/R-882.md section 2. Searched 3 Dec 2026 at e9d31c908: git grep Platform.OS|Platform.select|onIphone|iphone|isIos|googleHere over apps/mobile/src (168 lines, ~45 files, tests excluded); .ios./.android. files: 0; native loader callers: 16 files; web: apps/dashboard + deploy/panel iPhone UA branches. Compared with all 33 PARITY.yaml features. Result: 22 member/gym journeys differ on iPhone, 10 never decided by the owner, 6 without a line of their own, 3 marked n-a that he wants. Siblings: web coming-soon pages, store listing meta, watch. Family guard: ios_parity.py iPhone-branch + hide scan with journey/owner_ok keys."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-882.md (parts A-D, questions Q1-Q2, file boundary).",
+      "checks": {
+        "moment": "The owner, a PM, at the Saturday release review or in chat, reads one plain list in under a minute: what works differently on iPhone, decided or not, and says yes or build.",
+        "picture": "n/a: no screen; the owner list's text is mocked in docs/designs/R-882.md section 3.",
+        "leader": "n/a: no workout_flow touch."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "gate_log": [
+    {
+      "time": "2026-12-03",
+      "gate": "G0-G1",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "plan only; stopped after G1 as briefed"
+    }
+  ],
+  "owner_decision": "Owner, 3 Dec 2026: \"make it some kind of proper framework, so that both apps share all functionality whenever possible. Whatever cannot be done, then you call it out to me.\" and \"Both the apps should be same ... For all the user outcomes and user journeys, they're supposed to be same. Of course, the UI UX may be a bit different\".",
+  "waiting_for": "Code only after the v0.81.0 tag (another chat runs it). Then G2 goldfish on docs/designs/R-882.md, and Q1 to the owner (warn 14 days or fail from day one)."
+}
