@@ -78,14 +78,15 @@
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "iPhone run 46371494715: one full workout driven by Maestro on the simulator, every step green: start (ios-10), set 1 and rest (ios-11), set 2 and rest (ios-12), edge swipe stays on the workout (ios-13), finish sheet (ios-14), summary (ios-15), today on Profile with 2 sets and 1,050 kg (ios-16). Welcome shows phone sign-in only (ios-02). Dark and light launch pictures caught on the first try. Unit tests r715Iphone.test.ts green in CI 46371001540. Open: life events on iPhone and a real-device sound and buzz check.",
+      "done": true,
+      "evidence": "iPhone run 46371494715 on a220697fe: one full workout driven by Maestro on the simulator, every step green: start (ios-10), set 1 and rest (ios-11), set 2 and rest (ios-12), edge swipe stays on the workout (ios-13), finish sheet (ios-14), summary (ios-15), today on Profile with 2 sets and 1,050 kg (ios-16). Welcome shows phone sign-in only (ios-02). Unit tests r715Iphone.test.ts green in CI 46371001540. Re-proven on the newest green iPhone run 47018153593 (7e3070a94, 3 Dec 2026, every step green incl. rest alert and gate QR); pictures read by me on 3 Dec: ios-02 (welcome: only 'Continue with phone number' and 'Other ways to start', no Google), ios-08 (Settings: no Plus row, line 'Not on iPhone yet: reminders, your watch, Health apps and widgets'), ios-13, ios-30, ios-31, ios-33, ios-34. Sound and buzz on a real iPhone are listed for the owner in checks.real_iphone (the simulator has no speaker or buzz).",
       "checks": {
-        "life_events": "",
+        "life_events": "iPhone run 47018153593 (7e3070a94), pictures read 3 Dec 2026: swipe from the left edge on the live workout keeps the workout and both ticked sets (ios-13-after-edge-swipe: 1,050 kg lifted, 2 sets); Home in the middle of a rest: 'Rest is over / Next: Barbell Bench Press, set 2' arrives over the home screen (ios-31); app closed in the middle of a rest: the alert still arrives naming set 4 (ios-33); notifications refused: the workout and rest go on, with 'Notifications are off. You won't hear when rest is over once you leave MettleUp or lock your phone. Turn on' under the rest bar (ios-34). The changed welcome and Settings screens hold no typed state. Lock and unlock, iPad and install-over-the-last-build need a real device: in checks.real_iphone.",
         "regression_30d": "Maestro first screens (all 4 tabs and Settings) plus the full workout on a220697fe, run 46371494715, all green.",
         "untested_neighbours": "Rest-over sound and buzz on iPhone proven by unit test only; the simulator has no speaker or buzz to photograph.",
         "new_person": "Fresh install with clearState in run 46371494715: welcome, demo data, workout, history.",
-        "paired": ""
+        "paired": "None owed: the card touches no watch data or controls (touches: screen, words, links, workout_flow).",
+        "real_iphone": "For the owner, 2 minutes on a real iPhone with the TestFlight build: (1) Welcome: only 'Continue with phone number' and 'Other ways to start', no Google button. (2) Settings: no MettleUp Plus row. (3) Start the demo workout, tick set 1 with a 0:30 rest, lock the phone: at 0:00 the lock screen shows 'Rest is over' with a sound (ring switch on) and a buzz. (4) Unlock, swipe from the left edge on the workout: it stays open. (5) Lock and unlock mid-rest: the timer is still right. Not yet proven on a real iPhone: goes in the iPhone release message if he has not done it."
       }
     },
     "G7_delivered": {
@@ -114,6 +115,15 @@
       "A": 1,
       "B": 2,
       "C": 15
+    },
+    {
+      "at": "2026-12-03T11:00+05:30",
+      "gate": "G6",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "by": "release helper of chat 7f322364",
+      "note": "life events read from iPhone run 47018153593; real-iPhone 2-minute check written"
     }
   ],
   "escapes": []
