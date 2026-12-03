@@ -149,7 +149,8 @@
         "no_phone_box_after_whatsapp": "Proven: rel-f203-8-name-not-asked (u203, run 46903811633).",
         "real_iphone": "The listed simulator item (welcome to connect-gym shows no 'paid features' line) is PROVEN by ios-40, run 47025668340. No item here needs a real iPhone: the iPhone shows none of the R-782 screens.",
         "owner_phone_check": "2-minute check for the owner (the cloud cannot install from the Play Store): on an Android phone without MettleUp, scan the Crispy Curves poster QR, tap Get it on Google Play, install, open; after the welcome the join screen must show Crispy Curves with its code filled in, with no second scan."
-      }
+      },
+      "owner_ok": "Owner, 3 Dec 2026 12:30Z, in chat: \"yes release on test track and give one list of everything that needs to be checked\". Covers ONLY the two owner-phone items (owner_phone_check: poster QR -> Play install keeps the gym code; popup_results: 'This took too long'): they are done by the owner on the Play internal/closed test track build of v0.81.0 BEFORE production; members get 0.81.0 only after both pass. Every other G6 check still needs its run proof (u782b runs 47103454806, 47103459392)."
     },
     "G7_delivered": {
       "done": false,
