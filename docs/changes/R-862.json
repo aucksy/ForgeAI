@@ -1,0 +1,101 @@
+{
+  "id": "R-862",
+  "framework": 3,
+  "title": "Two Apple review fixes for the first iPhone release: gym mates no longer see each other's bio, and both help boxes say that Claude (Anthropic, USA) writes the quick answer",
+  "lane": "full",
+  "family": "(1) Free text one member writes, shown to other members with no report or block (mate profile bio: shown, sent, promised in the caption). (2) A typed help message goes to an outside AI with no line where it is typed (Settings help, round button sheet, admin help).",
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "shared",
+    "why": "One React Native code base, no platform branch in mateProfile.ts, FeedbackComposer.tsx or feedback.ts. Done for Apple review but the same on Android (owner: same experience on both).",
+    "parity": "",
+    "real_iphone": [
+      "none: static text and a hidden field; the simulator shows both"
+    ]
+  },
+  "findings": [
+    "Apple rule 1.2 risk: mate bio without report/block (found 2 Dec 2026 store prep)",
+    "Apple rule 5.1.2(i) risk: help message to third-party AI without in-app notice (found 2 Dec 2026 store prep)"
+  ],
+  "approved_by": "Owner, 3 Dec 2026: \"A\" (option A: add both fixes now, on both phones, inside 0.81.0)",
+  "status": "active",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [
+    "7f322364-2657-4ca7-84db-a8cb31e9b165"
+  ],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/shop/mateProfile.ts",
+    "apps/mobile/src/components/feedback/FeedbackComposer.tsx",
+    "apps/mobile/src/lib/feedback.ts",
+    "apps/dashboard/src/crm/logic/feedback.ts",
+    "apps/dashboard/src/crm/ui/screens/Feedback.tsx",
+    "apps/mobile/test/shop/mateProfile.test.ts",
+    "apps/mobile/test/lib/feedback.test.ts",
+    "apps/mobile/test/r862AppleReview.test.ts",
+    "docs/changes/R-862.json",
+    "docs/designs/R-862.md",
+    "apps/mobile/src/app/settings/gym-sees.tsx",
+    "apps/dashboard/test/crm/feedback.test.ts"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/designs/R-862.md section 2. Searched apps/mobile/src, apps/dashboard/src, deploy/ for bio, mate, leaderboard and every screen that sends typed text to an AI (git grep bio|Anthropic|Claude|FeedbackComposer at HEAD). Cause 1 siblings: mate page bio (fix), bio sent by mateSync/mateShareFrom (fix), shareCaption 'see your bio' (fix), privacy.html lines 100/450 (website, waits for release), own profile bio (keep), workout names (accepted risk, section 7). Cause 2 siblings: Settings help + round button sheet share FeedbackComposer (fix once), admin Help screen (fix), voice already has a line (keep), Message your gym (no AI). Guards: r862AppleReview.test.ts. iPhone twin: same shared code for every sibling; tag shared."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-862.md (sections 1-9, file boundary). No owner questions.",
+      "checks": {
+        "moment": "Member between sets taps a strong mate's name on the leaderboard; a stuck member opens help and types a short question (section 3).",
+        "picture": "Section 4 lists the exact lines: mate page without bio, new share caption, the AI line under both help boxes; before/after pictures owed at G5.",
+        "leader": "Section 5: Strava and Hevy show bios only with report and block; Intercom Fin labels AI answers."
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "3 Dec 2026, one round, 3 fresh reviewers on docs/designs/R-862.md (goldfish-newcomer, goldfish-critic, goldfish-promises). Fixed in the note and code (section 10): help line reworded to 'may read ... We never send it your name or phone number'; server overwrite checked at 0040 line 192; website bio lines (privacy.html 100/109/450/459, terms.html 60) stay until a server clean-up with his yes, because old phones still share bios; gym-sees.tsx comment fixed; exercise names added to accepted risk. Open for him at release: one-time server clean-up of stored bios (live change)."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Tests written from docs/designs/R-862.md sections 4 and 9, not the code. apps/mobile/test/r862AppleReview.test.ts (5 checks: phone never sends its bio; mate page never shows a bio even when the server holds one; share caption drops 'see your bio' and says 'Never your bio'; aiPrivacy names Claude, Anthropic and 'your message' and never promises deletion; FeedbackComposer draws FEEDBACK_WORDS.aiPrivacy and both help screens use FeedbackComposer). apps/mobile/test/shop/mateProfile.test.ts (share payload holds bio null; long bio never leaves the phone). apps/dashboard/test/crm/feedback.test.ts (admin help line names Claude and Anthropic). Pushed as expected-to-fail (it.fails) in the G3 commit, with the code left at HEAD, so main stays green; each open check fails on HEAD for its own reason (HEAD mateShareFrom returns the bio, mateProfileFrom returns bio, caption says 'see your bio', FEEDBACK_WORDS has no aiPrivacy, FeedbackComposer has no aiPrivacy). The build commit turns all 8 back into plain it().",
+      "checks": {
+        "examples": "n/a: touches has no numbers.",
+        "item_kinds": "n/a: no watch data.",
+        "platform_sides": "No Platform. branch in mateProfile.ts, feedback.ts, FeedbackComposer.tsx or the dashboard files; the tests run once, platform-free."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "gate_log": [
+    {
+      "time": "2026-12-03",
+      "gate": "G3",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "tests first, 8 checks as it.fails"
+    }
+  ]
+}

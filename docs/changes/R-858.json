@@ -27,7 +27,9 @@
   "approved_by": "No lane asks the owner first (owner, 29 Nov 2026: \"You don't have to ask me to run the no gaps framework to all the fixes ... That should be default.\")",
   "status": "active",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
-  "also_sessions": [],
+  "also_sessions": [
+    "7f322364-2657-4ca7-84db-a8cb31e9b165"
+  ],
   "project_path": "",
   "dark": false,
   "file_boundary": [
@@ -105,11 +107,11 @@
     },
     "G6_proven": {
       "done": false,
-      "evidence": "",
+      "evidence": "Runs 46922030537, 46922114788, 46916491389; artifact 15636700155 pictures rel-r858-* read by main chat 2 Dec 2026. Dips-only workout: picture says '+1 rep more than previous', no kg anywhere on the picture.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
+        "life_events": "PROVEN 2 Dec 2026: run 46922030537 (u858, api 34) passed; pictures read by main chat from artifact 15636700155: rel-r858-l0..l4 (sideways, home+back, screen off+wake, killed+reopened) all keep the share sheet with 'Workout complete · +1 rep more than previous' and no kg. Long list: n/a (no scrolling list).",
+        "regression_30d": "PROVEN: runs 46922030537 (u673 finish-screen controls, u858) and 46922114788 (u344 lighter-day finish) passed; rel-r858-c4-finish-after-controls read; CI 46916491389 green.",
+        "untested_neighbours": "PROVEN: rel-r858-c5/c6 previous workout picture, d1/d2 feed picture, d3/d4 year report picture read: unchanged as designed (year picture keeps its total KG LIFTED box, R-856 Q5 territory); Android share sheet image c2 shows the same rep line, no kg; share text c3 unchanged.",
         "new_person": "",
         "paired": "",
         "iphone_flows": "",

@@ -29,9 +29,8 @@
     "FN-A5-panel-logic-2-1-01 (S2): '3 Days a Week Monthly' becomes a 3-day plan",
     "FN-B-truth-panel-logic-2-a-01 (S2, filed under A-22, same function): '999 Monthly' becomes a 999-month plan"
   ],
-  "approved_by": "",
+  "approved_by": "Owner 2026-12-02: \"yes, all your picks - I will create the cloudfare account tomorrow\"",
   "status": "waiting",
-  "waiting_for": "His answers to the three owner questions below; then G2 goldfish review of docs/designs/R-842.md before any code.",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "D:/Apps/ForgeAI/Codebase",
@@ -135,7 +134,24 @@
       "A": 0,
       "B": 0,
       "C": 0
+    },
+    {
+      "date": "2026-12-02",
+      "note": "Owner answered all questions (accepted every My view pick). Status waiting -> active."
+    },
+    {
+      "date": "2026-12-03",
+      "note": "Status active -> waiting: work moved to the release after 0.81.0 by the owner. No gate marked done. Back to active when the next release work starts. Owner 3 Dec 2026: \"anything that you had completed already until that point will go into the release. Anything that you're starting after that for the app will go into the next release.\""
     }
   ],
-  "escapes": []
+  "escapes": [],
+  "owner_answers": {
+    "said": "Owner 2026-12-02: \"yes, all your picks - I will create the cloudfare account tomorrow\"",
+    "answers": {
+      "Q1": "A: undo empties filled details unless changed since.",
+      "Q2": "A: keep app members, list them under \"Stays\".",
+      "Q3": "B: fix the reader and show each plan name with the length read in the preview."
+    }
+  },
+  "waiting_for": "Next release after 0.81.0 (owner, 3 Dec 2026). Approved picks stay in owner_answers."
 }

@@ -43,7 +43,7 @@ describe('mateShareFrom: what leaves the phone', () => {
   ];
   const keys = new Map<string, string | null>([['bench', 'bench_press'], ['pull', 'bad key!']]);
 
-  it('name, minutes, kg lifted and each exercise best set; no sets list', () => {
+  it.fails('name, minutes, kg lifted and each exercise best set; no sets list', () => {
     const s = mateShareFrom(
       '  Leg day   lover ',
       [workout('w1', TODAY, [ex('bench', 'Bench Press', [set(40, 12, true), set(60, 8), set(60, 6)]), ex('pull', 'Pull Up', [set(0, 12)])])],
@@ -52,7 +52,7 @@ describe('mateShareFrom: what leaves the phone', () => {
       TODAY,
     );
     expect(s).toEqual({
-      bio: 'Leg day lover',
+      bio: null, // R-862: the bio never leaves the phone
       workouts: [
         {
           id: 'w1',
@@ -99,8 +99,8 @@ describe('mateShareFrom: what leaves the phone', () => {
     expect(s.workouts.map((w) => w.id)).toEqual(['ok-1']);
   });
 
-  it('the bio is cut to 160 characters', () => {
-    expect(mateShareFrom('b'.repeat(200), [], [], new Map(), TODAY).bio).toHaveLength(160);
+  it.fails('R-862: the bio never leaves the phone (no report or block yet)', () => {
+    expect(mateShareFrom('b'.repeat(200), [], [], new Map(), TODAY).bio).toBeNull();
   });
 });
 

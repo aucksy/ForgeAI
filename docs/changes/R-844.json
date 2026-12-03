@@ -27,9 +27,8 @@
     "FN-B-run-panel-screens-2-a-04",
     "FN-A5-server-database-2-3-01"
   ],
-  "approved_by": "",
+  "approved_by": "Owner 2026-12-02: \"yes, all your picks - I will create the cloudfare account tomorrow\"",
   "status": "waiting",
-  "waiting_for": "His answers to the three owner questions (where copies live, where the monthly restore check runs, Supabase Pro or not). No code until then; live steps (apply the migration, create the store, deploy HQ) wait for his yes as always.",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "D:/Apps/ForgeAI/Codebase",
@@ -129,7 +128,24 @@
       "A": 0,
       "B": 0,
       "C": 0
+    },
+    {
+      "date": "2026-12-02",
+      "note": "Owner answered all questions (accepted every My view pick). Status waiting -> active."
+    },
+    {
+      "date": "2026-12-03",
+      "note": "Status active -> waiting: work moved to the release after 0.81.0 by the owner. No gate marked done. Back to active when the next release work starts. Owner 3 Dec 2026: \"anything that you had completed already until that point will go into the release. Anything that you're starting after that for the app will go into the next release.\""
     }
   ],
-  "escapes": []
+  "escapes": [],
+  "owner_answers": {
+    "said": "Owner 2026-12-02: \"yes, all your picks - I will create the cloudfare account tomorrow\"",
+    "answers": {
+      "Q1": "B: R2 store in a second, separate free Cloudflare account. Owner creates the account on 3 Dec 2026; the key is saved by him. Build code now; live switch waits for the account.",
+      "Q2": "B: Claude runs the monthly restore on the staging Supabase project and wipes it; HQ shows \"restore check overdue\" after 35 days.",
+      "Q3": "A: no Supabase Pro now; revisit at the 60% line or 10 paying gyms."
+    }
+  },
+  "waiting_for": "Next release after 0.81.0 (owner, 3 Dec 2026). Approved picks stay in owner_answers."
 }

@@ -22,9 +22,8 @@
     "FIX-QUEUE C-14 (S2): Disconnecting the shop does not close it on the server.",
     "Audit FN-L14-panel-shop-01 (docs/system-map/AUDIT-REPORT.md 'After a gym disconnects its shop, members can still place orders'): proof by code read; not yet driven."
   ],
-  "approved_by": "",
+  "approved_by": "Owner 2026-12-02: \"yes, all your picks - I will create the cloudfare account tomorrow\"",
   "status": "waiting",
-  "waiting_for": "Design only. Owner answers to the questions below, a G2 goldfish round, and his yes before the migration is applied live.",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "D:/Apps/ForgeAI/Codebase",
@@ -118,7 +117,24 @@
       "A": 0,
       "B": 0,
       "C": 1
+    },
+    {
+      "date": "2026-12-02",
+      "note": "Owner answered all questions (accepted every My view pick). Status waiting -> active."
+    },
+    {
+      "date": "2026-12-03",
+      "note": "Status active -> waiting: work moved to the release after 0.81.0 by the owner. No gate marked done. Back to active when the next release work starts. Owner 3 Dec 2026: \"anything that you had completed already until that point will go into the release. Anything that you're starting after that for the app will go into the next release.\""
     }
   ],
-  "escapes": []
+  "escapes": [],
+  "owner_answers": {
+    "said": "Owner 2026-12-02: \"yes, all your picks - I will create the cloudfare account tomorrow\"",
+    "answers": {
+      "Q1": "A: Disconnect closes the whole gym in the member app.",
+      "Q2": "A: cancel open orders, tell each member, list online-paid orders to HQ for refund.",
+      "Q3": "A: no undo; new gym code if turned on again."
+    }
+  },
+  "waiting_for": "Next release after 0.81.0 (owner, 3 Dec 2026). Approved picks stay in owner_answers."
 }
