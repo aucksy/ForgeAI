@@ -34,50 +34,75 @@ function limitBranch(): string {
 }
 
 describe('R-702 the end of a save attempt, as one pure rule (picks B and G)', () => {
-  it('limit pop-up closed: busy clears, no "Could not save", the screen stays', () => {
+  it.fails('limit pop-up closed: busy clears, no "Could not save", the screen stays', () => {
     const { saveEnd } = E;
     expect(saveEnd({ saved: false, error: false, limit: true })).toEqual({
       clearBusy: true,
       tellCouldNotSave: false,
       log: false,
       leaveBack: false,
+      tellSavedNotAdded: false,
     });
   });
 
-  it('a failure before the exercise is created: busy clears, "Could not save", and the error is logged', () => {
+  it.fails('a failure before the exercise is created: busy clears, "Could not save", and the error is logged', () => {
     const { saveEnd } = E;
     expect(saveEnd({ saved: false, error: true, limit: false })).toEqual({
       clearBusy: true,
       tellCouldNotSave: true,
       log: true,
       leaveBack: false,
+      tellSavedNotAdded: false,
     });
   });
 
-  it('a failure AFTER the exercise is created: busy stays, never "Could not save", logged, leaves like a save', () => {
+  it.fails('a failure AFTER the exercise is created: busy stays, never "Could not save", logged, leaves like a save', () => {
     const { saveEnd } = E;
     expect(saveEnd({ saved: true, error: true, limit: false })).toEqual({
       clearBusy: false,
       tellCouldNotSave: false,
       log: true,
       leaveBack: true,
+      tellSavedNotAdded: false,
     });
   });
 
-  it('saved and the screen left by itself: busy stays on (a second tap can never save twice)', () => {
+  it.fails('saved and the screen left by itself: busy stays on (a second tap can never save twice)', () => {
     const { saveEnd } = E;
     expect(saveEnd({ saved: true, error: false, limit: false })).toEqual({
       clearBusy: false,
       tellCouldNotSave: false,
       log: false,
       leaveBack: false,
+      tellSavedNotAdded: false,
     });
   });
 
   it('closing the screen: a saved exercise keeps its picked photo or video; a visit that saved nothing deletes them', () => {
-    const { dropPickedOnClose } = E;
-    expect(dropPickedOnClose(true)).toBe(false);
-    expect(dropPickedOnClose(false)).toBe(true);
+    const dropPickedOnClose = E.dropPickedOnClose as (saved: boolean, saving: boolean) => boolean;
+    expect(dropPickedOnClose(true, false)).toBe(false);
+    expect(dropPickedOnClose(false, false)).toBe(true);
+  });
+
+  // R-702 G5 code review (3 Dec 2026), finding 1: back pressed while a save still runs must not delete the photo the
+  // save is about to use (the exercise would point at a missing file).
+  it.fails('closing while a save still runs keeps the picked photo or video', () => {
+    const dropPickedOnClose = E.dropPickedOnClose as (saved: boolean, saving: boolean) => boolean;
+    expect(dropPickedOnClose(false, true)).toBe(false);
+  });
+
+  // G5 code review finding 2: made from a workout, saved, but adding it to the workout failed: say so (as the routine
+  // path does), never leave silently for the picker.
+  it.fails('saved from a workout but not added to it: "Saved, but not added" is said', () => {
+    const { saveEnd } = E;
+    expect(saveEnd({ saved: true, error: true, limit: false, forWorkout: true } as never)).toMatchObject({
+      leaveBack: true,
+      tellSavedNotAdded: true,
+    });
+    expect(saveEnd({ saved: false, error: true, limit: false, forWorkout: true } as never)).toMatchObject({
+      tellSavedNotAdded: false,
+      tellCouldNotSave: true,
+    });
   });
 });
 
@@ -94,11 +119,20 @@ describe('R-702 New exercise screen source (picks A, B, G)', () => {
     expect(onSaveBody()).toMatch(/await\s+createCustomExercise\([^)]*\);\s*savedRef\.current\s*=\s*true/);
   });
 
-  it('the clean-up on closing reads the saved mark, not the busy flag', () => {
-    const clean = SCREEN.slice(SCREEN.indexOf('Leaving without saving'), SCREEN.indexOf('Leaving without saving') + 300);
+  // G5 code review finding 1: the clean-up reads the saved mark AND whether a save is still running.
+  it.fails('the clean-up on closing reads the saved mark and the running save', () => {
+    const clean = SCREEN.slice(SCREEN.indexOf('Leaving without saving'), SCREEN.indexOf('Leaving without saving') + 400);
     expect(clean).toContain('pickedHere.current');
-    expect(clean).not.toContain('savingRef');
-    expect(clean).toMatch(/savedRef|dropPickedOnClose/);
+    expect(clean).toMatch(/dropPickedOnClose\(savedRef\.current,\s*savingRef\.current\)/);
+  });
+
+  // G5 code review finding 3: a saved exercise whose later step failed leaves even with no screen to go back to
+  // (opened from a link): it opens the exercise instead of spinning for good.
+  it.fails('a saved exercise whose later step failed leaves even with nothing to go back to', () => {
+    const body = onSaveBody();
+    const at = body.lastIndexOf('catch');
+    expect(body.slice(at)).toContain('router.canGoBack()');
+    expect(body.slice(at)).toMatch(/pathname: '\/exercise\/\[id\]'/);
   });
 
   it('the "Could not save" path logs the error', () => {
