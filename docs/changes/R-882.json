@@ -84,8 +84,16 @@
       "B": 0,
       "C": 0,
       "note": "plan only; stopped after G1 as briefed"
+    },
+    {
+      "time": "2026-12-03",
+      "gate": "G2",
+      "A": 5,
+      "B": 4,
+      "C": 1,
+      "note": "goldfish critic: A1 not-Android hides, A2 passed-in OS word, A3 per-branch covers (item 15 already under PARITY.yaml:71-72), A4 verbatim dated quote, A5 look kind / created date / known_gaps warn-only / Android release unchanged; B fixed: done needs proof, website check (APP_STORE_URL, worker.js, home, member-site), whole-word journey words, at-least-22 golden, Asia/Kolkata dates. Decisions 5c+5d logged in the note for the owner."
     }
   ],
   "owner_decision": "Owner, 3 Dec 2026: \"make it some kind of proper framework, so that both apps share all functionality whenever possible. Whatever cannot be done, then you call it out to me.\" and \"Both the apps should be same ... For all the user outcomes and user journeys, they're supposed to be same. Of course, the UI UX may be a bit different\".",
-  "waiting_for": "Code only after the v0.81.0 tag (another chat runs it). Then G2 goldfish on docs/designs/R-882.md, and Q1 to the owner (warn 14 days or fail from day one)."
+  "waiting_for": "Code only after the v0.81.0 tag (another chat runs it). G2 goldfish fixes are in the note; Q1 decided for the owner (known gaps warn, only new gaps fail; Android release unchanged), see the note's decisions section."
 }
