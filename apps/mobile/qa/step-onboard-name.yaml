@@ -15,7 +15,10 @@ appId: com.mettleup.app
     timeout: 20000
 - tapOn: "e.g. Rahul Sharma"
 - inputText: "${NAME}"
-- hideKeyboard
+# Optional (3 Dec 2026, trial 47161235395): on the small iPhone (SE) hideKeyboard FAILED here; the Next taps below
+# close the keyboard anyway (the first tap may only close it, so Next is pressed again).
+- hideKeyboard:
+    optional: true
 - scrollUntilVisible:
     element: "^Next$"
     centerElement: true

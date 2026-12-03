@@ -13,6 +13,16 @@
 appId: com.mettleup.app
 ---
 - launchApp
+# Trial 47161235395: run alone (a trial), the app is a fresh install and opens on the welcome, not the tabs.
+# in-view: the first screen of a fresh install, or the tab bar (always on screen)
+- extendedWaitUntil:
+    visible: "^Skip$|Get stronger every week|^Profile$"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "^Skip$|Get stronger every week"
+    commands:
+      - runFlow: ios-sub-welcome.yaml
 # in-view: the app opens on its tabs; the tab bar is always on screen.
 - extendedWaitUntil:
     visible: "^Profile$"

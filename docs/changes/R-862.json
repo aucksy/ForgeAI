@@ -167,6 +167,12 @@
       "flow": "ios-r862-help.yaml, ios-r862-life.yaml, ios-r862-life-turn.yaml",
       "fault": "test",
       "why": "Tap on the box ('^QA look$|^Type here, or tap Speak$|^Your feedback$') WARNED on iPhone, so no keyboard opened: ios-71/73/76/79 are byte-identical to ios-70/72. 'Set orientation LANDSCAPE_LEFT' COMPLETED but ios-77 is the upright picture. forgeai://settings/gym-sees with no gym shows the Gym tab (ios-74). Fix in the flow: tap the box by its id and assert the keyboard; give the simulator a gym (as ios-gate-qr does) before the mates picture. | Root cause (3 Dec 2026, from the run's own tree trees/ios-r862-help-end.json): on iPhone the box is ONE element whose text is its label and placeholder together, 'Your feedback Type here, or tap Speak', so the anchored '^Your feedback$' matched nothing and the optional tap was skipped (no focus, no keyboard, nothing typed). ios-74: ios.yml runs the R-858 share flows (clean install, demo data) between ios-gate-qr and this flow, so the member was in no gym and gym-sees.tsx redirects to /shop. The sideways picture is NOT a fault: the app is locked upright (app.json orientation portrait), so ios-77 upright is the right result. Fixed in the flows: tap '^Your feedback.*' (help, life, life-turn); ios.yml makes a fresh online gym 'QA Help Gym' and ios-r862-help.yaml joins it first (ios-sub-join-gym.yaml)."
+    },
+    {
+      "run": "47161235395 (iPhone trial only=ios-r862-help,ios-r878-camera,ios-r866, e3d3d0d31)",
+      "flow": "ios-r862-help.yaml",
+      "fault": "test",
+      "why": "Run alone (a trial) the app is a fresh install and opens on the welcome, so the first wait for the tab bar ('^Profile$') failed and no ios-70..74 was taken; ios-75..79 are five copies of the welcome. Fixed: the flow runs the welcome first when it shows (new ios-sub-welcome.yaml). The earlier run 47158201947 got no Mac runner (GitHub macOS capacity), no step ran."
     }
   ],
   "file_boundary_why": "Widened 3 Dec 2026 (helper, mate_no_bio): a QA-only stand-in 'mateSample' (qa-device.yml writes it; store and GitHub release builds never carry it) lets mateSync.readMateProfile answer one fixed QA mate id from mateQaSample.ts through the real parser mateProfileFrom, so Device QA (uat-rel-r862-mate.yaml) can picture the real mate page with a bio, photos, body weight, notes and phone in the data."

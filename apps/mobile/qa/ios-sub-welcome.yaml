@@ -1,0 +1,43 @@
+# Sub-flow (called with runFlow; not a part of its own), iPhone: from the first screen of a fresh install, the welcome
+# with no account (name Asha, kilograms, Build muscle, New to lifting), ending on the Workout tab. The same steps as
+# ios-gate-qr.yaml and ios-r878-camera.yaml.
+appId: com.mettleup.app
+---
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- runFlow: sub-other-ways.yaml
+- scrollUntilVisible:
+    element: "^Use without an account$"
+    timeout: 15000
+- tapOn: "^Use without an account$"
+- runFlow:
+    file: step-onboard-name.yaml
+    env:
+      NAME: "Asha"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Kilograms(, kg and km)?$"
+- tapOn: "^Kilograms(, kg and km)?$"
+- tapOn: "^Next$"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Build muscle$"
+- tapOn: "^Build muscle$"
+- scrollUntilVisible:
+    element: "^New to lifting$"
+    timeout: 10000
+    optional: true
+- tapOn:
+    text: "^New to lifting$"
+    optional: true
+- scrollUntilVisible:
+    element: "^Start training$"
+    timeout: 10000
+- tapOn: "^Start training$"
+# in-view: the top of the first page after the welcome
+- extendedWaitUntil:
+    visible: "Start empty workout|Up next: .*"
+    timeout: 60000

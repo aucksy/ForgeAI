@@ -18,6 +18,21 @@ appId: com.mettleup.app
 # in-view: the title of a page just opened
 - extendedWaitUntil:
     visible: "^Scan the gym poster$"
+    timeout: 10000
+    optional: true
+# Trial 47161235395 (big iPhone, first open after the camera was allowed): the first tap left the Gym tab as it was.
+- runFlow:
+    when:
+      notVisible: "^Scan the gym poster$"
+    commands:
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^Scan the QR code at your gym$"
+      - tapOn: "^Scan the QR code at your gym$"
+# in-view: the title of a page just opened
+- extendedWaitUntil:
+    visible: "^Scan the gym poster$"
     timeout: 20000
 - waitForAnimationToEnd:
     timeout: 3000
