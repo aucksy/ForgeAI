@@ -30,10 +30,15 @@ appId: com.mettleup.app
 # stays open and says the camera is not working, with a way back; the camera permission is never asked.
 # in-view: the scanner fills the page under its title; its line is right there
 - extendedWaitUntil:
-    visible: "This phone's camera isn't working, so scanning can't start\\..*"
+    visible: 'Your phone camera is not working, so the scanner cannot start\..*'
     timeout: 15000
 - assertNotVisible: '^Connect your gym$'
 - assertNotVisible: '^Allow camera$'
+# R-878 G5: no gym yet, so this scanner was opened to join: the card offers "Type a gym code" above the close.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Type a gym code$'
 - runFlow:
     file: sub-see.yaml
     env:

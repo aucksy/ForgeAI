@@ -23,7 +23,7 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import * as ImagePicker from 'expo-image-picker';
 
-import { CAMERA_MISSING_TEXT, isCameraMissing, photoCameraProblem, readCameraFacts } from '@/lib/cameraCheck';
+import { CAMERA_MISSING_TEXT, GALLERY_FAILED_TEXT, cameraMissingFor, photoCameraProblem, readCameraFacts } from '@/lib/cameraCheck';
 import { launchFor, takePendingPick } from '@/lib/pendingPick';
 import { isPermissionRefusal } from '@/lib/permissionRefusal';
 import { uuid } from '@/lib/uuid';
@@ -64,14 +64,15 @@ export function workoutPhotoCountText(count: number): string {
 }
 
 /** What went wrong, in one word the screen can act on. PURE. */
-export type WorkoutPhotoProblem = 'camera-denied' | 'camera-missing' | 'limit' | 'gone' | 'other';
-export function workoutPhotoProblem(e: unknown): WorkoutPhotoProblem {
+export type WorkoutPhotoProblem = 'camera-denied' | 'camera-missing' | 'gallery' | 'limit' | 'gone' | 'other';
+/** `from`: which pick failed (R-878 G5: only a camera pick can be "no camera"; a failed gallery pick is 'gallery'). */
+export function workoutPhotoProblem(e: unknown, from: 'camera' | 'gallery' = 'camera'): WorkoutPhotoProblem {
   if (e instanceof WorkoutPhotoRefused) return e.why;
   // Our own 'camera-denied' AND the camera picker rejecting with "User rejected permissions".
   if (isPermissionRefusal(e)) return 'camera-denied';
   // R-878: no camera on this phone (ours, or the picker's own error).
-  if (isCameraMissing(e)) return 'camera-missing';
-  return 'other';
+  if (cameraMissingFor(from, e)) return 'camera-missing';
+  return from === 'gallery' ? 'gallery' : 'other';
 }
 
 /**
@@ -81,8 +82,9 @@ export function workoutPhotoProblem(e: unknown): WorkoutPhotoProblem {
 export function reportWorkoutPhotoProblem(
   e: unknown,
   log: { info: (...a: unknown[]) => void; warn: (...a: unknown[]) => void } = { info: console.log, warn: console.warn },
+  from: 'camera' | 'gallery' = 'camera',
 ): WorkoutPhotoProblem {
-  const problem = workoutPhotoProblem(e);
+  const problem = workoutPhotoProblem(e, from);
   if (problem === 'camera-denied') log.info('[ForgeInfo] workout photo: camera not allowed by the member');
   else if (problem === 'camera-missing') log.info('[ForgeInfo] workout photo: no camera on this phone', e);
   else log.warn('[ForgeErr] workout photo', e);
@@ -99,6 +101,8 @@ export function addPhotoErrorText(problem: WorkoutPhotoProblem): string {
       return CAMERA_DENIED_TEXT;
     case 'camera-missing':
       return CAMERA_MISSING_TEXT;
+    case 'gallery':
+      return GALLERY_FAILED_TEXT;
     case 'limit':
       return `This workout already has ${WORKOUT_PHOTO_LIMIT} photos. Remove one to add another.`;
     case 'gone':

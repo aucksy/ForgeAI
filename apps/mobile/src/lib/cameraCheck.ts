@@ -86,7 +86,7 @@ export function shouldAskCamera(s: { cameraProblem: string | null; permission: C
 }
 
 /** The photo screens' line when the phone has no camera. */
-export const CAMERA_MISSING_TEXT = 'This phone has no camera MettleUp can use. Choose a photo from the gallery instead.';
+export const CAMERA_MISSING_TEXT = 'Your phone does not have a working camera to take a photo. Tap "Choose from gallery" to pick a photo from your phone instead.';
 
 const MISSING = /camera[- ]missing|camera (?:is )?(?:not |un)available|no activity found|ERR_MISSING_ACTIVITY|no camera/i;
 
@@ -97,8 +97,15 @@ export function isCameraMissing(e: unknown): boolean {
   return MISSING.test(text);
 }
 
-/** R-878 G5 tests-first stub: today's behaviour (any pick reads the error). Replaced by the fix commit. */
-export function cameraMissingFor(_from: string, e: unknown): boolean {
-  return isCameraMissing(e);
+/**
+ * Is this failure "this phone has no camera", for THIS pick? Only a camera pick can be: a gallery pick that fails
+ * (Android's 'No Activity found', a file that would not copy) is a gallery failure, never "no camera" (R-878 G5
+ * code review A: the gallery path showed the no-camera line). `from`: 'gallery', or the camera ('camera', 'photo',
+ * 'video'). PURE; never throws.
+ */
+export function cameraMissingFor(from: string, e: unknown): boolean {
+  return from !== 'gallery' && isCameraMissing(e);
 }
-export const GALLERY_FAILED_TEXT = '';
+
+/** The photo screens' line when the gallery pick failed (its own words, never the camera's). */
+export const GALLERY_FAILED_TEXT = 'We could not open your phone gallery or add the photo you picked. Please try again.';

@@ -112,6 +112,10 @@ export function WelcomeGymCode({ gym, onJoin }: { gym: WaitingGym; onJoin: () =>
   const [checking, setChecking] = useState(false);
   // The poster scanner is open (in place of the poster box; the code box stays usable under it).
   const [scanning, setScanning] = useState(false);
+  // R-878 G5 (rel-r878-e3): the camera could not start. The no-camera card then stays in place of the poster box
+  // (no "Close the camera", no box that would fail again); the code box right under it is the way.
+  const [noCamera, setNoCamera] = useState(false);
+  const cameraGone = useCallback(() => setNoCamera(true), []);
   const checkRun = useRef(0);
   // One check at a time: Done, Join and the box losing focus can all ask in the same frame.
   const inFlight = useRef(false);
@@ -202,10 +206,10 @@ export function WelcomeGymCode({ gym, onJoin }: { gym: WaitingGym; onJoin: () =>
   return (
     <View style={{ gap: space.xl }}>
       {/* ---------------------------------------------------------------- the poster */}
-      {scanning ? (
+      {scanning || noCamera ? (
         <View style={{ gap: space.sm }}>
-          <PosterScanner onRead={onRead} words={WELCOME_SCAN_WORDS} />
-          <GhostButton label={WELCOME_SCAN_WORDS.close} onPress={() => setScanning(false)} />
+          <PosterScanner onRead={onRead} words={WELCOME_SCAN_WORDS} onNoCamera={cameraGone} />
+          {noCamera ? null : <GhostButton label={WELCOME_SCAN_WORDS.close} onPress={() => setScanning(false)} />}
         </View>
       ) : (
         <Pressable
@@ -237,11 +241,14 @@ export function WelcomeGymCode({ gym, onJoin }: { gym: WaitingGym; onJoin: () =>
       )}
 
       {/* ---------------------------------------------------------------- or type it */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-        <View style={{ flex: 1, height: 1, backgroundColor: color.border }} />
-        <Text style={{ fontFamily: type.body, fontSize: 14, color: color.inkFaint, flexShrink: 1, textAlign: 'center' }}>{START_WORDS.orType}</Text>
-        <View style={{ flex: 1, height: 1, backgroundColor: color.border }} />
-      </View>
+      {/* R-878 G5 (rel-r878-e1): the no-camera card already says to type the code below; no second "or type". */}
+      {noCamera ? null : (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          <View style={{ flex: 1, height: 1, backgroundColor: color.border }} />
+          <Text style={{ fontFamily: type.body, fontSize: 14, color: color.inkFaint, flexShrink: 1, textAlign: 'center' }}>{START_WORDS.orType}</Text>
+          <View style={{ flex: 1, height: 1, backgroundColor: color.border }} />
+        </View>
+      )}
 
       <View style={{ gap: 10 }}>
         {/* Tapping the label opens the box (phone tests tap "Gym code"). */}

@@ -1,11 +1,60 @@
 # R-878 G6 untested_neighbours (3 Dec 2026): the photo screens on a phone with NO camera at all (the QA emulator
 # runs -camera-back none and has no front camera), with the camera permission ALLOWED (gate-demo allows every
-# permission), so the app's own camera check answers, not Android's question. Progress photos -> Add a photo ->
-# Take a photo says "This phone has no camera MettleUp can use. Choose a photo from the gallery instead." (before
-# R-878: "Couldn't add the photo. Please try again."), then the profile photo's "Take a photo" says the same in a
-# "No camera" notice. run-device-qa.sh opened forgeai://photos first. Pictures rel-r878-c*.
+# permission), so the app's own camera check answers, not Android's question. The profile photo's "Take a photo"
+# says "Your phone does not have a working camera to take a photo. Tap "Choose from gallery"..." in a "No camera" notice;
+# then Progress photos -> Add a photo -> Take a photo says the same line (before R-878: "Couldn't add the photo.
+# Please try again.").
+# R-878 G5 (feel review rel-r878-c1 / c2): where the words say "choose from the gallery", that button is there: the
+# notice's own "Choose from gallery" (with Close), and a "Choose from gallery" button under the Progress photos line.
+# The flow ENDS on Progress photos with the line showing: run-device-qa.sh then turns the phone and sends it to the
+# background on it (r878_life photos). Pictures rel-r878-c*.
 appId: com.mettleup.app
 ---
+# ---------------------------------------------------------------- the profile photo
+- openLink: forgeai://edit-profile
+# in-view: the round photo button at the top of the page just opened
+- extendedWaitUntil:
+    visible: "^(Add a photo|Change your photo)$"
+    timeout: 20000
+- tapOn: "^(Add a photo|Change your photo)$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Take a photo$'
+- tapOn: "^Take a photo$"
+# Android's own camera question, if the grant at install did not cover it.
+- extendedWaitUntil:
+    visible: '(?i)while using the app|only this time|^allow$'
+    timeout: 5000
+    optional: true
+- tapOn:
+    text: '(?i)while using the app|^allow$'
+    optional: true
+# in-view: a pop-up
+- extendedWaitUntil:
+    visible: '^No camera$'
+    timeout: 15000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Your phone does not have a working camera to take a photo\..*'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Choose from gallery$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Close$'
+- assertNotVisible: "Couldn't change the photo"
+- takeScreenshot: rel-r878-c2-profile-photo-no-camera
+- tapOn: "^Close$"
+- extendedWaitUntil:
+    notVisible: '^No camera$'
+    timeout: 10000
+# ---------------------------------------------------------------- progress photos
+- openLink: forgeai://photos
+# in-view: the button of the page just opened
 - extendedWaitUntil:
     visible: "Add a photo"
     timeout: 20000
@@ -20,48 +69,18 @@ appId: com.mettleup.app
     env:
       FIND: 'Take a photo'
 - tapOn: "Take a photo"
-# Android's own camera question, if the grant at install did not cover it.
-- extendedWaitUntil:
-    visible: '(?i)while using the app|only this time|^allow$'
-    timeout: 5000
-    optional: true
-- tapOn:
-    text: '(?i)while using the app|^allow$'
-    optional: true
 # in-view: the note appears under the Add a photo button just tapped
 - extendedWaitUntil:
-    visible: 'This phone has no camera MettleUp can use\. Choose a photo from the gallery instead\.'
+    visible: 'Your phone does not have a working camera to take a photo\..*'
     timeout: 15000
-- assertNotVisible: "Couldn't add the photo\\..*"
+- assertNotVisible: "Couldn't add the photo.*"
 - assertNotVisible: 'Camera not allowed\..*'
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'This phone has no camera MettleUp can use\. Choose a photo from the gallery instead\.'
+      FIND: 'Your phone does not have a working camera to take a photo\..*'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Choose from gallery$'
 - takeScreenshot: rel-r878-c1-progress-photos-no-camera
-# ---------------------------------------------------------------- the profile photo
-- openLink: forgeai://edit-profile
-# in-view: the round photo button at the top of the page just opened
-- extendedWaitUntil:
-    visible: "^(Add a photo|Change your photo)$"
-    timeout: 20000
-- tapOn: "^(Add a photo|Change your photo)$"
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: '^Take a photo$'
-- tapOn: "^Take a photo$"
-# in-view: a pop-up
-- extendedWaitUntil:
-    visible: '^No camera$'
-    timeout: 15000
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: 'This phone has no camera MettleUp can use\. Choose a photo from the gallery instead\.'
-- assertNotVisible: "Couldn't change the photo"
-- takeScreenshot: rel-r878-c2-profile-photo-no-camera
-- tapOn: "^Close$"
-- extendedWaitUntil:
-    notVisible: '^No camera$'
-    timeout: 10000

@@ -39,9 +39,13 @@ appId: com.mettleup.app
     timeout: 20000
 # in-view: the scanner fills the page under its title; its line is right there
 - extendedWaitUntil:
-    visible: "This phone's camera isn't working, so scanning can't start\\. Ask the front desk to check you in.*"
+    visible: '^Your phone camera is not working, so the scanner cannot start\. Ask the front desk to check you in instead\.$'
     timeout: 15000
 - assertNotVisible: '^Allow camera$'
+# R-878 G5 (feel review rel-r878-d1): opened to CHECK IN by a member already in the gym, so the line ends at the
+# front desk: nothing about typing a code to join, and no "Type a gym code" button.
+- assertNotVisible: '.*to join.*'
+- assertNotVisible: '^Type a gym code$'
 - runFlow:
     file: sub-see.yaml
     env:

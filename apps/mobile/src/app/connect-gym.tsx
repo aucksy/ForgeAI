@@ -7,8 +7,8 @@
  * a thin line, then "Continue without gym membership". A typed code opens the gym's usual Join screen,
  * which asks first. iPhone never opens this screen (everything is open there; Apple 3.1.1).
  */
-import { Redirect, useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { Redirect, useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Rect } from 'react-native-svg';
@@ -18,6 +18,7 @@ import { Card, GhostButton, PrimaryButton, Screen } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { CONNECT_GYM, codeBoxScrollToEnd, connectGymLine, gymCodeFromTyped } from '@/onboarding/connectGym';
 import { useMemberAccess } from '@/plan/memberPlanStore';
+import { takeCodeBoxAsk } from '@/shop/scanPoster';
 import { color, radius, space, type } from '@/theme/tokens';
 
 /** The QR mark from the approved design (drawn here: the shared icon set is frozen). */
@@ -51,6 +52,12 @@ export default function ConnectGymScreen() {
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [typing, setTyping] = useState(false);
+  // R-878 G5: back from a scanner that could not start, via its "Type a gym code": the code box opens.
+  useFocusEffect(
+    useCallback(() => {
+      if (takeCodeBoxAsk()) setTyping(true);
+    }, []),
+  );
   const [code, setCode] = useState('');
   const [bad, setBad] = useState(false);
   // The buttons' measured height (first guess until the first layout), so the top part leaves exactly that room.

@@ -33,15 +33,33 @@ export const SCAN_WORDS = {
   camOff: 'Camera is off for MettleUp. Turn it on in Settings, or check in at the desk.',
   openSettings: 'Open Settings',
   // R-878: the camera is not there or did not start. Check-in is camera only (R-152), so the desk is the way.
-  noCamera: "This phone's camera isn't working, so scanning can't start. Ask the front desk to check you in, or close the scanner and type your gym's code to join.",
+  noCamera: 'Your phone camera is not working, so the scanner cannot start. Ask the front desk to check you in instead.',
+  // R-878 G5: no gym yet, so the scanner was opened to join: the code works without a camera.
+  noCameraJoin: 'Your phone camera is not working, so the scanner cannot start. Tap "Type a gym code" to enter your gym\'s join code instead. The front desk can give you this code.',
+  typeCode: 'Type a gym code',
   close: 'Close the scanner',
 } as const;
 
-/** R-878 G5 tests-first stub: today's behaviour (one line, no typing button). Replaced by the fix commit. */
-export function scannerNoCamera(_inGym: boolean): { line: string; typeCode: boolean } {
-  return { line: SCAN_WORDS.noCamera, typeCode: false };
+/**
+ * R-878 G5 (feel review, Device QA 47131602699 rel-r878-d1 / b1): what the scanner says when the camera cannot
+ * start. A member already in a gym opened it to CHECK IN: check-in is camera only (R-152), so the front desk is the
+ * way and nothing about joining. A member with no gym opened it to JOIN: the code works instead, and the card
+ * offers "Type a gym code". PURE.
+ */
+export function scannerNoCamera(inGym: boolean): { line: string; typeCode: boolean } {
+  return inGym ? { line: SCAN_WORDS.noCamera, typeCode: false } : { line: SCAN_WORDS.noCameraJoin, typeCode: true };
 }
-export function askForCodeBox(): void {}
+
+/**
+ * "Type a gym code" on the scanner's no-camera card closes the scanner and opens the code box on the screen it
+ * closes to (Connect your gym, or the Gym tab's Join your gym card). One ask, taken once.
+ */
+let codeBoxAsked = false;
+export function askForCodeBox(): void {
+  codeBoxAsked = true;
+}
 export function takeCodeBoxAsk(): boolean {
-  return false;
+  const asked = codeBoxAsked;
+  codeBoxAsked = false;
+  return asked;
 }

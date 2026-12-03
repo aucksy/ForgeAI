@@ -1,7 +1,9 @@
 # R-878 G6 (3 Dec 2026): the Gym tab's "Join your gym" card (no gym on this phone; the same card the Settings
 # "Your gym" row links to) opens the scanner on a phone with no back camera (QA emulator -camera-back none).
-# Before R-878 this crashed the app (CameraX). Now: the no-camera line, no camera question, and "Close the scanner"
-# returns to the Gym tab's "Join your gym". Pictures rel-r878-b*.
+# Before R-878 this crashed the app (CameraX). Now: the no-camera line, no camera question.
+# R-878 G5 (feel review rel-r878-b1): no gym yet, so the scanner was opened to JOIN: its card says the code works
+# instead and offers "Type a gym code" (above "Close the scanner"); that button closes the scanner and opens the
+# Gym tab's code box. Pictures rel-r878-b*.
 appId: com.mettleup.app
 ---
 - runFlow:
@@ -17,21 +19,28 @@ appId: com.mettleup.app
     timeout: 20000
 # in-view: the scanner fills the page under its title; its line is right there
 - extendedWaitUntil:
-    visible: "This phone's camera isn't working, so scanning can't start\\..*"
+    visible: 'Your phone camera is not working, so the scanner cannot start\. Tap "Type a gym code" to enter.*'
     timeout: 15000
 - assertNotVisible: '^Allow camera$'
+- assertNotVisible: '.*Ask the front desk to check you in.*'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Type a gym code$'
 - runFlow:
     file: sub-see.yaml
     env:
       FIND: '^Close the scanner$'
 - takeScreenshot: rel-r878-b1-gym-tab-no-camera
-- tapOn: '^Close the scanner$'
-# in-view: the Gym tab's card, back where the member was
+- tapOn: '^Type a gym code$'
+# in-view: back on the Gym tab's card, its code box open (focused, so it sits in view above the keyboard)
 - extendedWaitUntil:
     visible: '^Join your gym$'
     timeout: 20000
 - runFlow:
-    file: sub-find.yaml
+    file: sub-see.yaml
     env:
-      FIND: '^Type a gym code$'
-- takeScreenshot: rel-r878-b2-back-on-gym-tab
+      FIND: 'Join with this code|^Next$'
+- assertNotVisible: '^Scan the gym poster$'
+- takeScreenshot: rel-r878-b2-code-box-open
+- back

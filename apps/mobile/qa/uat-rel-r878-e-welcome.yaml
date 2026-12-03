@@ -1,7 +1,11 @@
 # R-878 G6 (3 Dec 2026): the welcome step's gym scanner on a phone with no back camera (the QA emulator runs
 # -camera-back none). A fresh install, "Join my gym", then "Scan the poster at your gym": before R-878 this crashed
 # the app (CameraX). Now the panel says the camera is not working and to type the code below; the "Gym code" box
-# and "Close the camera" stay there, and closing brings back the scan box. Pictures rel-r878-e*.
+# stays there.
+# R-878 G5 (feel review rel-r878-e1 / e3): once the camera failed, the no-camera card stays in place of the scan box
+# (no "Close the camera", and no scan box that would fail again), and no second "or type the gym code" line.
+# The flow ENDS on that card: run-device-qa.sh then turns the phone and sends it to the background on it
+# (r878_life welcome). Pictures rel-r878-e*.
 appId: com.mettleup.app
 ---
 - launchApp:
@@ -45,28 +49,17 @@ appId: com.mettleup.app
     visible: "The camera isn't working on this phone, so type your gym's code below instead\\."
     timeout: 15000
 - assertNotVisible: '^Allow camera$'
+- assertNotVisible: '^Close the camera$'
+- assertNotVisible: '^or type the gym code$'
 - runFlow:
     file: sub-see.yaml
     env:
       FIND: "The camera isn't working on this phone, so type your gym's code below instead\\."
-- runFlow:
-    file: sub-find.yaml
-    env:
-      FIND: '^Close the camera$'
 - takeScreenshot: rel-r878-e1-welcome-no-camera
 - runFlow:
     file: sub-find.yaml
     env:
       FIND: "Gym code"
+# the scan box never comes back on this phone
+- assertNotVisible: "^Scan the poster at your gym$"
 - takeScreenshot: rel-r878-e2-welcome-code-box
-- runFlow:
-    file: sub-find.yaml
-    env:
-      FIND: '^Close the camera$'
-- tapOn: '^Close the camera$'
-- runFlow:
-    file: sub-find.yaml
-    env:
-      FIND: "^Scan the poster( at your gym)?$"
-- assertNotVisible: "The camera isn't working on this phone.*"
-- takeScreenshot: rel-r878-e3-welcome-closed

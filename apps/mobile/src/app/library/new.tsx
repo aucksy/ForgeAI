@@ -59,7 +59,7 @@ import { useMemberAccess } from '@/plan/memberPlanStore';
 import { ownExercisesNow, ownLimitNoteNow } from '@/tracker/ownLimitNote';
 import { guessFromName, missingForSave } from '@/tracker/services/exerciseGuess';
 import { LOG_TYPE_LABEL, LOG_TYPES, type LogType } from '@/tracker/engine/logTypes';
-import { CAMERA_MISSING_TEXT, isCameraMissing } from '@/lib/cameraCheck';
+import { CAMERA_MISSING_TEXT, GALLERY_FAILED_TEXT, cameraMissingFor } from '@/lib/cameraCheck';
 import { tell } from '@/lib/tell';
 import { addExerciseToRoutine } from '@/tracker/db/routineRepo';
 import {
@@ -269,6 +269,8 @@ export default function NewExerciseScreen() {
   const addMedia = async (from: 'gallery' | 'photo' | 'video'): Promise<void> => {
     if (mediaBusy) return;
     setMediaBusy(true);
+    // R-878 G5: "No camera" says choose from the gallery, so its button opens the gallery.
+    let thenGallery = false;
     try {
       // EX-13: the pick is noted for THIS exercise ("new" for a new one).
       const target = editId ?? 'new';
@@ -279,23 +281,29 @@ export default function NewExerciseScreen() {
     } catch (e) {
       const why = e instanceof Error ? e.message : '';
       // R-878: no camera on this phone is a phone fact: an info line and the gallery way.
-      const missing = why !== 'camera-denied' && isCameraMissing(e);
-      if (missing) console.log('[ForgeInfo] exercise media: no camera on this phone', e);
-      void tell(
-        'Could not add it',
-        missing
-          ? CAMERA_MISSING_TEXT
-          : why === 'camera-denied'
+      // R-878 G5: only a camera pick can be "no camera"; a failed gallery pick has its own line.
+      const missing = why !== 'camera-denied' && cameraMissingFor(from, e);
+      if (missing) {
+        console.log('[ForgeInfo] exercise media: no camera on this phone', e);
+        thenGallery = await askConfirm({ title: 'No camera', body: CAMERA_MISSING_TEXT, confirmLabel: 'Choose from gallery', cancelLabel: 'Close' });
+      } else {
+        void tell(
+          'Could not add it',
+          why === 'camera-denied'
             ? 'MettleUp needs the camera for this. You can allow it in your phone settings, or choose from your gallery.'
             : why === 'video-too-long'
               ? `Pick a video of ${MAX_VIDEO_SEC} seconds or less — one or two reps is plenty.`
               : why === 'video-too-big'
                 ? 'That video is too large. Pick a shorter one.'
-                : 'Something went wrong. Please try again.',
-      );
+                : from === 'gallery'
+                  ? GALLERY_FAILED_TEXT
+                  : 'Something went wrong. Please try again.',
+        );
+      }
     } finally {
       setMediaBusy(false);
     }
+    if (thenGallery) void addMedia('gallery');
   };
 
   // R-572: the photo sheet slides away first; then the gallery or the camera opens (as Edit profile).

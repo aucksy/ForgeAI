@@ -105,14 +105,14 @@ describe('R-878: photo screens with no camera at all', () => {
   });
   it('the words say why and what to do', async () => {
     const m = await import('@/lib/cameraCheck');
-    expect(m.CAMERA_MISSING_TEXT).toBe("This phone has no camera MettleUp can use. Choose a photo from the gallery instead.");
+    expect(m.CAMERA_MISSING_TEXT).toBe('Your phone does not have a working camera to take a photo. Tap "Choose from gallery" to pick a photo from your phone instead.');
   });
 });
 
 describe('R-878: the words (member-words: plain, why, what to do)', () => {
-  it('scanner: why it cannot start, the way forward that works for both check-in and join, and a close button', async () => {
+  it('scanner: why it cannot start, the front desk for check-in (the join line is below, R-878 G5), and a close button', async () => {
     const { SCAN_WORDS } = await import('@/shop/scanPoster');
-    expect(SCAN_WORDS.noCamera).toBe("This phone's camera isn't working, so scanning can't start. Ask the front desk to check you in, or close the scanner and type your gym's code to join.");
+    expect(SCAN_WORDS.noCamera).toBe('Your phone camera is not working, so the scanner cannot start. Ask the front desk to check you in instead.');
     expect((SCAN_WORDS as Record<string, string>).close).toBe('Close the scanner');
   });
   it('welcome step: the same fact, and typing the code below', async () => {
@@ -148,7 +148,8 @@ describe('R-878 family guard: every camera entry uses the check', () => {
   });
   it('every photo screen says the no-camera line instead of "try again"', () => {
     for (const f of ['src/app/edit-profile.tsx', 'src/app/photos/index.tsx', 'src/app/measures/add.tsx', 'src/app/library/new.tsx', 'src/tracker/services/workoutPhotos.ts']) {
-      expect(src(f), f).toMatch(/isCameraMissing\(/);
+      // R-878 G5: through cameraMissingFor (isCameraMissing for a camera pick only).
+      expect(src(f), f).toMatch(/cameraMissingFor\(/);
     }
   });
 });
@@ -158,7 +159,7 @@ describe('R-878 family guard: every camera entry uses the check', () => {
  * feel review's dead ends on Device QA 47131602699 (rel-r878-b1, c1, c2, d1, e3).
  */
 describe('R-878 G5: a gallery failure is its own failure', () => {
-  it.fails('only a camera pick can be "no camera"; a gallery pick never is', async () => {
+  it('only a camera pick can be "no camera"; a gallery pick never is', async () => {
     const m = await import('@/lib/cameraCheck');
     const noActivity = new Error('No Activity found to handle Intent { act=android.intent.action.GET_CONTENT }');
     expect(m.cameraMissingFor('gallery', noActivity)).toBe(false);
@@ -168,9 +169,9 @@ describe('R-878 G5: a gallery failure is its own failure', () => {
     expect(m.cameraMissingFor('video', new Error('Camera not available on simulator'))).toBe(true);
     expect(m.cameraMissingFor('camera', new Error('camera-denied'))).toBe(false);
   });
-  it.fails('every photo screen decides "no camera" by the pick, and has its own gallery line', async () => {
+  it('every photo screen decides "no camera" by the pick, and has its own gallery line', async () => {
     const m = await import('@/lib/cameraCheck');
-    expect(m.GALLERY_FAILED_TEXT).toBe("Couldn't add the photo from your gallery. Please try again.");
+    expect(m.GALLERY_FAILED_TEXT).toBe('We could not open your phone gallery or add the photo you picked. Please try again.');
     for (const f of ['src/app/edit-profile.tsx', 'src/app/photos/index.tsx', 'src/app/measures/add.tsx', 'src/app/library/new.tsx', 'src/tracker/services/workoutPhotos.ts']) {
       expect(src(f), f).toMatch(/cameraMissingFor\(/);
       expect(src(f), f).toMatch(/GALLERY_FAILED_TEXT/);
@@ -181,7 +182,7 @@ describe('R-878 G5: a gallery failure is its own failure', () => {
 });
 
 describe('R-878 G5: no dead ends after "no camera"', () => {
-  it.fails('where the words say "choose from the gallery", that button is there', () => {
+  it('where the words say "choose from the gallery", that button is there', () => {
     // Sheets (profile photo, exercise media): the sheet's own button opens the gallery; Close stays.
     for (const f of ['src/app/edit-profile.tsx', 'src/app/library/new.tsx']) {
       expect(src(f), f).toMatch(/confirmLabel: 'Choose from gallery'/);
@@ -192,13 +193,13 @@ describe('R-878 G5: no dead ends after "no camera"', () => {
       expect(src(f), f).toMatch(/cameraMissing \? <GhostButton label="Choose from gallery"/);
     }
     // Progress photos' empty page stops saying "Take one" once the camera is known missing.
-    expect(src('src/app/photos/index.tsx')).toMatch(/cameraMissing\s*\?\s*'Add one from your gallery/);
+    expect(src('src/app/photos/index.tsx')).toMatch(/cameraMissing\s*\?\s*'Tap "Add a photo" and choose one from your gallery/);
   });
-  it.fails('check-in scanner ends at the front desk; a join scanner offers "Type a gym code"', async () => {
+  it('check-in scanner ends at the front desk; a join scanner offers "Type a gym code"', async () => {
     const s = await import('@/shop/scanPoster');
-    expect(s.scannerNoCamera(true)).toEqual({ line: "This phone's camera isn't working, so scanning can't start. Ask the front desk to check you in.", typeCode: false });
+    expect(s.scannerNoCamera(true)).toEqual({ line: 'Your phone camera is not working, so the scanner cannot start. Ask the front desk to check you in instead.', typeCode: false });
     expect(s.scannerNoCamera(false)).toEqual({
-      line: "This phone's camera isn't working, so scanning can't start. Type your gym's code instead. The front desk can give it to you.",
+      line: 'Your phone camera is not working, so the scanner cannot start. Tap "Type a gym code" to enter your gym\'s join code instead. The front desk can give you this code.',
       typeCode: true,
     });
     expect((s.SCAN_WORDS as Record<string, string>).typeCode).toBe('Type a gym code');
@@ -206,7 +207,7 @@ describe('R-878 G5: no dead ends after "no camera"', () => {
     expect(screen).toMatch(/scannerNoCamera\(inGym\)/);
     expect(screen).toMatch(/useGymShop\(/);
   });
-  it.fails('"Type a gym code" opens the code box on the screen the scanner closes to', async () => {
+  it('"Type a gym code" opens the code box on the screen the scanner closes to', async () => {
     const s = await import('@/shop/scanPoster');
     s.askForCodeBox();
     expect(s.takeCodeBoxAsk()).toBe(true);
@@ -214,13 +215,13 @@ describe('R-878 G5: no dead ends after "no camera"', () => {
     expect(src('src/shop/ScanPosterScreen.tsx')).toMatch(/askForCodeBox\(\)/);
     for (const f of ['src/app/connect-gym.tsx', 'src/components/settings/JoinGymCard.tsx']) expect(src(f), f).toMatch(/takeCodeBoxAsk\(\)/);
   });
-  it.fails('welcome step: once the camera failed, the scan box does not come back', () => {
+  it('welcome step: once the camera failed, the scan box does not come back', () => {
     expect(src('src/shop/PosterScanner.tsx')).toMatch(/onNoCamera\?\.\(\)/);
     const w = src('src/onboarding/components/WelcomeGymCode.tsx');
     expect(w).toMatch(/onNoCamera=\{/);
     expect(w).toMatch(/scanning \|\| noCamera/);
   });
-  it.fails('Device QA turns the phone and sends it to the background on every no-camera screen', () => {
+  it('Device QA turns the phone and sends it to the background on every no-camera screen', () => {
     const sh = src('qa/run-device-qa.sh');
     for (const pg of ['scan', 'checkin', 'photos', 'welcome']) expect(sh, pg).toMatch(new RegExp(`r878_life ${pg} `));
   });

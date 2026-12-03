@@ -6,18 +6,30 @@
  * scanPoster.ts (tested); this file only routes and lays out the screen.
  */
 import { useRouter } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import { Screen } from '@/components/ui';
 
-import { PosterScanner } from './PosterScanner';
-import { posterRoute, SCAN_WORDS } from './scanPoster';
+import { useGymShop } from './gymStore';
+import { PosterScanner, type ScannerWords } from './PosterScanner';
+import { askForCodeBox, posterRoute, SCAN_WORDS, scannerNoCamera } from './scanPoster';
 import { leave } from './ShopParts';
 import { BubbleRoom } from '@/components/BubbleRoom';
 
 export function ScanPosterScreen() {
   const router = useRouter();
   const close = useCallback(() => leave(router, '/shop'), [router]);
+  // R-878 G5: in a gym = the scanner was opened to check in (the desk is the way); no gym = to join (type the code).
+  const inGym = useGymShop((s) => s.link != null);
+  const noCamera = scannerNoCamera(inGym);
+  const words = useMemo<ScannerWords>(
+    () => ({ asking: SCAN_WORDS.asking, refused: SCAN_WORDS.asking, camOff: SCAN_WORDS.camOff, noCamera: noCamera.line }),
+    [noCamera.line],
+  );
+  const typeCode = useCallback(() => {
+    askForCodeBox();
+    leave(router, '/shop');
+  }, [router]);
 
   const onRead = useCallback(
     (data: string): boolean => {
@@ -31,7 +43,12 @@ export function ScanPosterScreen() {
 
   return (
     <Screen title={SCAN_WORDS.title} onBack={close}>
-      <PosterScanner onRead={onRead} onClose={close} />
+      <PosterScanner
+        onRead={onRead}
+        onClose={close}
+        words={words}
+        noCameraAction={noCamera.typeCode ? { label: SCAN_WORDS.typeCode, onPress: typeCode } : undefined}
+      />
       <BubbleRoom />
     </Screen>
   );

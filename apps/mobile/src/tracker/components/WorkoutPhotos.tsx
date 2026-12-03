@@ -53,6 +53,8 @@ export const WorkoutPhotos = memo(function WorkoutPhotos({ sessionId, onChanged 
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [denied, setDenied] = useState(false);
+  // R-878 G5: the camera pick found no camera; the line says "choose from the gallery", so that button shows.
+  const [cameraMissing, setCameraMissing] = useState(false);
   const [viewing, setViewing] = useState<WorkoutPhoto | null>(null);
   const alive = useRef(true);
   useEffect(
@@ -91,16 +93,19 @@ export const WorkoutPhotos = memo(function WorkoutPhotos({ sessionId, onChanged 
     setBusy(true);
     setNote(null);
     setDenied(false);
+    setCameraMissing(false);
     try {
       const photo = from === 'camera' ? await addWorkoutPhotoFromCamera(sessionId) : await addWorkoutPhotoFromGallery(sessionId);
       // null = the member cancelled the picker: nothing to say, nothing to log.
       if (photo) changed();
     } catch (e) {
       // A refused camera is logged as info, not [ForgeErr]; it still gets the words + "Open settings".
-      const problem = reportWorkoutPhotoProblem(e);
+      // R-878 G5: which pick failed, so a failed gallery pick is never "no camera".
+      const problem = reportWorkoutPhotoProblem(e, undefined, from);
       if (!alive.current) return;
       setNote(addPhotoErrorText(problem));
       setDenied(problem === 'camera-denied');
+      setCameraMissing(problem === 'camera-missing');
       if (problem === 'limit') void load();
     } finally {
       if (alive.current) setBusy(false);
@@ -222,6 +227,7 @@ export const WorkoutPhotos = memo(function WorkoutPhotos({ sessionId, onChanged 
         </Text>
       ) : null}
       {denied ? <GhostButton label="Open settings" icon="settings" onPress={openSettings} /> : null}
+      {note && cameraMissing ? <GhostButton label="Choose from gallery" onPress={() => void add('gallery')} /> : null}
 
       <TrackerSheet visible={adding} title="Add a photo to this workout" subtitle="Up to 4. Private: they stay on this phone." onClose={() => setAdding(false)}>
         <View style={{ gap: 2 }}>

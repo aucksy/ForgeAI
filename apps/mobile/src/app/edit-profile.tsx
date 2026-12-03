@@ -14,13 +14,13 @@ import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Pressable, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
-import { Card, GhostButton, Icon, LoadError, Screen } from '@/components/ui';
+import { Card, GhostButton, Icon, LoadError, Screen, askConfirm } from '@/components/ui';
 import { useAnnounce } from '@/components/ui/useAnnounce';
 import { ProfileCard, tellProfileChangeLost } from '@/components/settings/ProfileCard';
 import { AUTOSAVE_DELAY_MS, SAVED_SHOWN_MS } from '@/components/settings/profileAutosave';
 import { updateProfile } from '@/db/queuedWrites';
 import { getProfile } from '@/db/repos/userRepo';
-import { CAMERA_MISSING_TEXT, isCameraMissing } from '@/lib/cameraCheck';
+import { CAMERA_MISSING_TEXT, GALLERY_FAILED_TEXT, cameraMissingFor } from '@/lib/cameraCheck';
 import { qaRead } from '@/lib/qaFault';
 import { feedbackScreenName } from '@/lib/feedbackButton';
 import { useFeedbackButton } from '@/lib/feedbackButtonStore';
@@ -293,6 +293,8 @@ export default function EditProfileScreen() {
     setPhotoMenu(false);
     if (photoBusy) return;
     setPhotoBusy(true);
+    // R-878 G5 (rel-r878-c2): "No camera" says choose from the gallery, so its button opens the gallery.
+    let thenGallery = false;
     try {
       // Let the menu slide away before the camera or gallery opens.
       await new Promise((r) => setTimeout(r, 260));
@@ -308,10 +310,13 @@ export default function EditProfileScreen() {
     } catch (e) {
       if (e instanceof Error && e.message === 'camera-denied') {
         void tell('Camera not allowed', "Allow the camera for MettleUp in your phone's settings, or choose a photo instead.");
-      } else if (isCameraMissing(e)) {
-        // R-878: a phone fact, not an app failure.
+      } else if (cameraMissingFor(how, e)) {
+        // R-878: a phone fact, not an app failure. Only a camera pick can be "no camera" (G5 code review A).
         console.log('[ForgeInfo] profile photo: no camera on this phone', e);
-        void tell('No camera', CAMERA_MISSING_TEXT);
+        thenGallery = await askConfirm({ title: 'No camera', body: CAMERA_MISSING_TEXT, confirmLabel: 'Choose from gallery', cancelLabel: 'Close' });
+      } else if (how === 'gallery') {
+        reportCaught('profile/photo-gallery', e);
+        void tell("Couldn't change the photo", GALLERY_FAILED_TEXT);
       } else {
         reportCaught('profile/photo', e);
         void tell("Couldn't change the photo", 'Please try again.');
@@ -319,6 +324,7 @@ export default function EditProfileScreen() {
     } finally {
       setPhotoBusy(false);
     }
+    if (thenGallery) void onPhoto('gallery');
   };
 
   const error = (f: Field) =>

@@ -4028,21 +4028,63 @@ part_u782b() {
 # tab "Check in" -> no-camera line -> Close back; (e, last: it wipes the app) the welcome step's "Scan the poster" ->
 # its no-camera line with the code box. u782b covers the "Connect your gym" door. Runs alone with only=u878.
 # Pictures rel-r878-[bcde]*.png.
+# R-878 G6 life events (3 Dec 2026): on a no-camera screen, turn the phone sideways and back, then Home and back.
+# The line `$2` (a piece of it with no apostrophe: the screen tree writes those as entities) must still be on screen
+# after each event. Pictures qa-out/feel/r878-<name>-{open,sideways,upright,home-back}.png; checks in r878-life.txt.
+r878_life() {  # $1 = name, $2 = text that must stay on screen
+  local rc=0 rot s
+  mkdir -p "$OUT/feel"
+  rot=$(adb shell settings get system accelerometer_rotation 2>/dev/null | tr -d '\r')
+  adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
+  sleep 2; feel_shot "r878-$1-open"
+  adb shell wm set-ignore-orientation-request true >/dev/null 2>&1 || true
+  adb shell settings put system user_rotation 1; sleep 5; feel_shot "r878-$1-sideways"
+  adb shell settings put system user_rotation 0; adb shell wm set-ignore-orientation-request false >/dev/null 2>&1 || true
+  sleep 5; feel_shot "r878-$1-upright"
+  adb shell input keyevent 3 >/dev/null 2>&1; sleep 5
+  adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
+  sleep 6; feel_shot "r878-$1-home-back"
+  for s in open sideways upright home-back; do
+    if grep -qF "$2" "$(feel_tree "r878-$1-$s")" 2>/dev/null; then
+      echo "OK $1 $s: '$2' on screen" >> "$OUT/r878-life.txt"
+    else
+      echo "FAIL $1 $s: '$2' not on screen" >> "$OUT/r878-life.txt"; rc=1
+    fi
+  done
+  adb shell settings put system user_rotation 0 >/dev/null 2>&1 || true
+  adb shell settings put system accelerometer_rotation "${rot:-1}" >/dev/null 2>&1 || true
+  cp "$OUT/feel/r878-$1-"*.png "$OUT/uat-release/" 2>/dev/null || true
+  return $rc
+}
 part_u878() {
   local rc=0
   gate_flow u878_seed gate-demo.yaml || { status=1; return 1; }
   mkdir -p "$OUT/uat-release"
+  : > "$OUT/r878-life.txt"
   uat_flow uatr878b uat-rel-r878-b-gym-tab.yaml || rc=1
+  # The join scanner (no gym yet) by its link, then its life events; Back closes it.
+  inv_open "forgeai://scan"
+  r878_life scan "to enter your gym" || rc=1
+  adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
   inv_open "forgeai://photos"
   uat_flow uatr878c uat-rel-r878-c-photos.yaml || rc=1
+  # The flow ends on Progress photos with the no-camera line and its gallery button.
+  r878_life photos "does not have a working camera" || rc=1
   if qa_gym shop; then
     inv_open "'mettleup://qa-plan?find=off'"
     uat_flow uatr878d uat-rel-r878-d-checkin.yaml -e "CODE=$TCODE" -e "GYM=$TGYM" || rc=1
+    # The check-in scanner (a gym joined) by its link, then its life events; Back closes it.
+    inv_open "forgeai://scan"
+    r878_life checkin "Ask the front desk to check you in instead" || rc=1
+    adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
   else
     log "UAT R878: the shop gym could not be made, so the Check in door was not driven"
     rc=1
   fi
   uat_flow uatr878e uat-rel-r878-e-welcome.yaml || rc=1
+  # The flow ends on the welcome step's no-camera card.
+  r878_life welcome "so type your gym" || rc=1
+  sed 's/^/[r878] /' "$OUT/r878-life.txt" | tee -a "$OUT/timeline.txt"
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r878-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r878-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   log "UAT R878: $(find "$OUT/uat-release" -name 'rel-r878-[bcde]*.png' | wc -l | tr -d ' ') pictures"
   [ "$rc" = 0 ] || status=1

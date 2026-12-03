@@ -44,12 +44,18 @@ export function PosterScanner({
   words = GYM_TAB_WORDS,
   onClose,
   closeLabel = SCAN_WORDS.close,
+  noCameraAction,
+  onNoCamera,
 }: {
   onRead: (data: string) => boolean;
   words?: ScannerWords;
   /** R-878: a way back when the camera cannot be used (the welcome step has its own close button). */
   onClose?: () => void;
   closeLabel?: string;
+  /** R-878 G5: the way forward on the no-camera card, above the close (the join scanner: "Type a gym code"). */
+  noCameraAction?: { label: string; onPress: () => void };
+  /** R-878 G5: told once when the panel lands on the no-camera card (the welcome step then keeps it, no scan box). */
+  onNoCamera?: () => void;
 }) {
   const [permission, requestPermission, getPermission] = useCameraPermissions();
   const [notOurs, setNotOurs] = useState(false);
@@ -106,6 +112,12 @@ export function PosterScanner({
   );
 
   const view = scannerView({ cameraProblem, permission, mountFailed: failed });
+  const noCameraTold = useRef(false);
+  useEffect(() => {
+    if (view !== 'noCamera' || noCameraTold.current) return;
+    noCameraTold.current = true;
+    onNoCamera?.();
+  }, [view, onNoCamera]);
   if (view === 'wait') return null;
   if (view === 'noCamera') {
     return (
@@ -113,6 +125,7 @@ export function PosterScanner({
         <Text accessibilityLiveRegion="polite" style={said()}>
           {words.noCamera}
         </Text>
+        {noCameraAction ? <PrimaryButton label={noCameraAction.label} onPress={noCameraAction.onPress} /> : null}
         {onClose ? <GhostButton label={closeLabel} onPress={onClose} /> : null}
       </Card>
     );

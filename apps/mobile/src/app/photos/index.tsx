@@ -27,7 +27,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { askConfirm, EmptyState, GhostButton, Icon, IconButton, PrimaryButton, Screen, Skeleton } from '@/components/ui';
 import { dateWithYear, tinyDateWithYear } from '@/lib/date';
 import { goBack } from '@/lib/goBack';
-import { CAMERA_MISSING_TEXT, isCameraMissing } from '@/lib/cameraCheck';
+import { CAMERA_MISSING_TEXT, GALLERY_FAILED_TEXT, cameraMissingFor } from '@/lib/cameraCheck';
 import { qaRead } from '@/lib/qaFault';
 import { quietRetryLog, readWithRetry } from '@/lib/retryRead';
 import { reportCaught } from '@/lib/reportCaught';
@@ -116,6 +116,8 @@ export default function ProgressPhotosScreen() {
   const [note, setNote] = useState<string | null>(null);
   // UAT B-04 (30 Oct 2026): a blocked camera gets an "Allow the camera in Settings" button (opens the phone's settings for this app) under the message.
   const [cameraBlocked, setCameraBlocked] = useState(false);
+  // R-878 G5: the camera pick found no camera (kept: the empty page then says the gallery, not "Take one").
+  const [cameraMissing, setCameraMissing] = useState(false);
   // Review of 0.63.0: any other message drops the camera button, so it never sits under a delete error.
   const say = (n: string): void => {
     setCameraBlocked(false);
@@ -197,16 +199,20 @@ export default function ProgressPhotosScreen() {
     } catch (e) {
       const denied = e instanceof Error && e.message === 'camera-denied';
       // R-878: no camera on this phone is a phone fact: an info line and the gallery way.
-      const missing = !denied && isCameraMissing(e);
+      // R-878 G5: only a camera pick can be "no camera"; a failed gallery pick has its own line.
+      const missing = !denied && cameraMissingFor(from, e);
       if (missing) console.log('[ForgeInfo] progress photo: no camera on this phone', e);
-      else if (!denied) console.warn('progress photo not added', e);
+      else if (!denied) console.warn('progress photo not added', from, e);
       setCameraBlocked(denied);
+      if (missing) setCameraMissing(true);
       setNote(
         denied
           ? 'Camera not allowed. Allow the camera for MettleUp in your phone settings, or choose a photo from the gallery.'
           : missing
             ? CAMERA_MISSING_TEXT
-            : "Couldn't add the photo. Please try again.",
+            : from === 'gallery'
+              ? GALLERY_FAILED_TEXT
+              : "Couldn't add the photo. Please try again.",
       );
     } finally {
       setBusy(false);
@@ -375,6 +381,8 @@ export default function ProgressPhotosScreen() {
                 {note}
               </Text>
             ) : null}
+            {/* R-878 G5 (rel-r878-c1): the line says "choose a photo from the gallery", so the button is right here. */}
+            {note === CAMERA_MISSING_TEXT && cameraMissing ? <GhostButton label="Choose from gallery" onPress={() => void add('gallery')} /> : null}
             {note && cameraBlocked ? (
               <GhostButton
                 label="Allow the camera in Settings"
@@ -412,7 +420,11 @@ export default function ProgressPhotosScreen() {
             <EmptyState
               icon="camera"
               title="No photos yet"
-              body="Take one in the same spot and light every few weeks. Then compare any two side by side."
+              body={
+                cameraMissing
+                  ? 'Tap "Add a photo" and choose one from your gallery. Use photos taken in the same spot and light every few weeks, then compare any two side by side.'
+                  : 'Take one in the same spot and light every few weeks. Then compare any two side by side.'
+              }
             />
           )
         }

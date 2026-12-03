@@ -9,8 +9,8 @@
  * at your gym" (the same name as the connect-your-gym screen), and a "Type a gym code" link that opens
  * the code box. iPhone keeps a line with no "Plus" (everything is open there; Apple 3.1.1).
  */
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { GhostButton, GlassCard, Icon, PrimaryButton } from '@/components/ui';
@@ -18,6 +18,7 @@ import { InlineError } from '@/components/ui/InlineError';
 import { JOIN_CODE_LENGTH, joinCodeFromTyped, joinPathFromSettings } from '@/shop/gym';
 import { onIphone } from '@/lib/onIphone';
 import { CONNECT_GYM } from '@/onboarding/connectGym';
+import { takeCodeBoxAsk } from '@/shop/scanPoster';
 import { shopInputStyle } from '@/shop/ShopParts';
 import { color, space, type } from '@/theme/tokens';
 
@@ -34,6 +35,12 @@ export function JoinGymCard({ scan = false }: { scan?: boolean }) {
   const [error, setError] = useState<string | null>(null);
   // R-782: with `scan`, the code box opens from the "Type a gym code" link.
   const [typing, setTyping] = useState(!scan);
+  // R-878 G5: back from a scanner that could not start, via its "Type a gym code": the code box opens.
+  useFocusEffect(
+    useCallback(() => {
+      if (takeCodeBoxAsk()) setTyping(true);
+    }, []),
+  );
 
   const next = (): void => {
     const path = joinPathFromSettings(code);
