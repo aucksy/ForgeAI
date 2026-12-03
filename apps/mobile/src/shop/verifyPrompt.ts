@@ -14,6 +14,8 @@ export const VERIFY_PROMPT = {
   body: 'Use the phone number you gave your gym. It takes one WhatsApp message.',
   go: 'Verify with WhatsApp',
   later: 'Later',
+  // G5 feel review (3 Dec 2026): the member has just joined this gym, so the heading never says it was not found.
+  notOnListTitle: "Not on your gym's list yet",
   notOnList: 'Your gym does not have this number yet. Ask the front desk to add it, then tap Try again.',
   tryAgain: 'Try again',
 } as const;

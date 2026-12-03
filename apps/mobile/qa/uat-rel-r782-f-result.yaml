@@ -26,7 +26,7 @@ appId: com.mettleup.app
 - tapOn: '^Verify with WhatsApp$'
 # in-view: the answer card replaces the form at the top
 - extendedWaitUntil:
-    visible: '^We did not find your gym$'
+    visible: "^Not on your gym's list yet$"
     timeout: 20000
 - runFlow:
     file: sub-see.yaml

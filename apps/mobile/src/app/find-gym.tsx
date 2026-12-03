@@ -304,7 +304,7 @@ function FindGymScreen() {
         {step.kind === 'none' && from === 'verify' ? (
           <Card style={{ gap: space.sm }}>
             <Text accessibilityRole="header" style={heading}>
-              {FIND_GYM.notFoundTitle}
+              {VERIFY_PROMPT.notOnListTitle}
             </Text>
             <Text style={body}>{VERIFY_PROMPT.notOnList}</Text>
             <PrimaryButton label={VERIFY_PROMPT.tryAgain} onPress={restart} />

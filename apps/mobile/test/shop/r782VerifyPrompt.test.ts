@@ -69,6 +69,15 @@ describe('R-782 verify-membership pop-up: the words', () => {
     );
     expect(VERIFY_PROMPT.tryAgain).toBe('Try again');
   });
+  it('the not-on-list answer never says the gym was not found (the member just joined it)', () => {
+    // G5 feel review, 3 Dec 2026 (rel-r782-f1-not-on-list.png): the heading read "We did not find your gym" right
+    // after the member joined that gym; what is missing is their number on the gym's list.
+    expect(VERIFY_PROMPT.notOnListTitle).toBe("Not on your gym's list yet");
+    const find = readFileSync(join(__dirname, '../../src/app/find-gym.tsx'), 'utf8');
+    const verifyCard = find.slice(find.indexOf("step.kind === 'none' && from === 'verify'"), find.indexOf("step.kind === 'none' ? ("));
+    expect(verifyCard).toContain('VERIFY_PROMPT.notOnListTitle');
+    expect(verifyCard).not.toContain('FIND_GYM.notFoundTitle');
+  });
   it('a proof that ran out says "This took too long", never "check"', () => {
     expect(stateWords('expired')).toBe('This took too long. Tap Start again.');
     expect(findProblemWords('BAD_PROOF')).toBe('This took too long. Tap Start again.');
