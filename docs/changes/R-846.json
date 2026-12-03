@@ -27,7 +27,9 @@
   "status": "active",
   "waiting_for": "",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
-  "also_sessions": [],
+  "also_sessions": [
+    "7f322364-2657-4ca7-84db-a8cb31e9b165"
+  ],
   "project_path": "D:/Apps/ForgeAI/Codebase",
   "dark": false,
   "file_boundary": [
@@ -66,35 +68,35 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Built in d5b9b678e (chosen buttons first, in Today order) and 1140780ff (move, tick and focus handlers) with review fixes 9a1d56f5a; tests first 6a0a3ca39 / c37a89204. CI run 46930685856 on 7e3070a94 (holds them) green: dashboard typecheck, unit tests (r846SheetRows) and the panel e2e. G5 fix 6a829d6af (moveTarget): its own CI 47040229866 failed only on R-702's r702-save-after-limit test (another card, fixed by 1558f9f9d); CI 47046709377 on 1558f9f9d (holds every commit of this card) green.",
       "checks": {
-        "iphone_build": "n/a: iPhone tag none"
+        "iphone_build": "None owed: iPhone tag none, admin panel files only."
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Code review by a reviewer that did not write it (3 Dec 2026): 1 important find fixed tests-first (two quick taps on an arrow moved the row only one place: 4b357fb88 then 6a829d6af, moveTarget follows the row). Written down: B1 to B3. Pictures from the panel e2e (Playwright) in GitHub Actions, read by me.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
-        "iphone_pictures": "n/a: iPhone tag none",
-        "design_match": "n/a: no board"
+        "pictures": "CI 47046709377 artifact 15692702124, phone 375x812: phone-quick-r846-5-double-tap (after two quick taps on New member's up arrow the order is Shop orders, Collect dues, New member, Check in; ticked rows first, a divider, unticked below), phone-quick-r846-6-sideways (sheet turned 812x375, same order, Done visible), phone-quick-r846-7-after-reload (Today shows Shop orders, Collect dues, New member, Check in in that order). Earlier pictures in CI 47033280472. Read by me.",
+        "screen_facts": "By eye: the top row's up arrow and the last ticked row's down arrow are greyed; ticked rows sit above the divider in Today order; Done stays on screen sideways; the Today quick buttons match the sheet order after reload.",
+        "feel_review": "One fresh-eyes-screens reviewer, 3 Dec 2026, on 16 panel pictures of R-845, R-846 and R-788: 17 findings. Fixed on the card: the line above a day past day 31 said \"Tap a free time to book\" (now says why nothing can be booked, fc94b9479). Written down (B): the far-week sheet opens on Sat 17 Oct with no note; \"31 days\" shown twice; the far-day swatch looks empty; the Book button looks ready during a clash (already so before); the up/down arrows and the divider read faint; the chip row is cut at the edge; the chat bubble covers the \"+\" (a feedback component outside this card). C: member picked vs unpicked layout (older), test data names. One misread: the reviewer thought an unticked button came back; the test unticks it on purpose before reopening. No behaviour, money or privacy harm.",
+        "words": "Sheet line kept: \"Pick up to 6 buttons and put them in order. Staff see only the ones they may use.\" Arrow labels \"Move New member later/earlier\" read out for screen readers; English only (written down B2).",
+        "iphone_pictures": "None owed: iPhone tag none.",
+        "design_match": "No approved board for this change: same sheet, the rows are reordered and arrows added as in the G1 plan."
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Failed before, passes now: tests-first commits held the r846SheetRows tests and the moveTarget test as expected failures (6a0a3ca39, 4b357fb88); build and fix make them plain; CI 47046709377 green with quickactions.spec.mjs checking the double tap order, the turn and the reload.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "n/a: touches has no links",
-        "paired": "n/a: touches has no watch",
-        "iphone_flows": "n/a: iPhone tag none",
-        "iphone_life_events": "n/a: iPhone tag none"
+        "life_events": "CI 47046709377 panel e2e: sheet turned sideways (812x375) and back with the order kept (phone-quick-r846-6-sideways); Done, page reload, Today keeps the order (phone-quick-r846-7-after-reload).",
+        "regression_30d": "Older quick-button specs (pick up to 6, staff see only allowed buttons) and the Today page specs pass in the same panel e2e job of 47046709377.",
+        "untested_neighbours": "A staff login seeing a reordered set has no picture of its own; covered by the older unit test for allowed buttons. A fast deliberate second tick being dropped by acceptToggle is written down (B1).",
+        "new_person": "None owed: no links.",
+        "paired": "None owed: no watch.",
+        "iphone_flows": "None owed: iPhone tag none.",
+        "iphone_life_events": "None owed: iPhone tag none."
       }
     },
     "G7_delivered": {
@@ -124,7 +126,19 @@
       "A": 0,
       "B": 0,
       "C": 0
+    },
+    {
+      "at": "2026-12-03",
+      "gate": "G4 build, G5 review, G6 proven",
+      "A": 1,
+      "B": 3,
+      "C": 0
     }
   ],
-  "escapes": []
+  "escapes": [],
+  "written_down": [
+    "B1 (G5 code review, 3 Dec 2026): acceptToggle drops a fast deliberate second tick inside the settle time; the owner has to tap again.",
+    "B2 (G5 code review, 3 Dec 2026): the screen reader announcement for a move is English only.",
+    "B3 (G5 code review, 3 Dec 2026): d5b9b678e alone does not build (handlers came in 1140780ff); main was never red from it. Arrows and divider read faint (feel review)."
+  ]
 }
