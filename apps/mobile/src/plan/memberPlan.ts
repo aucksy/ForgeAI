@@ -276,6 +276,16 @@ export function planToday(b: PlanBlob, realToday: string, qaBuild: boolean): str
   return planClockToday(realToday, b.serverDay ?? null);
 }
 
+/**
+ * R-633 G5 (A1, 3 Dec 2026): the free month's first day after a look on `today` (the plan's day). Not started =
+ * today. A kept start LATER than today (the clock was set forward on day 1, then put back) moves back to today, so
+ * the month never runs "30 days left" until that future day. The earliest day ever seen counts, as the server keeps
+ * it (member_plan_day). PURE.
+ */
+export function trialStartAfter(prev: string | null, today: string): string {
+  return prev && prev <= today ? prev : today;
+}
+
 /** Which one-time pop-up is due now, if any (each free month shows each once). PURE. */
 export function duePopUp(a: MemberAccess, b: PlanBlob): { kind: 'soon'; lastDay: string; daysLeft: number } | { kind: 'ended'; lastDay: string } | null {
   if (a.why === 'trial' && a.daysLeft <= 5 && b.seenSoon !== a.lastDay) return { kind: 'soon', lastDay: a.lastDay, daysLeft: a.daysLeft };

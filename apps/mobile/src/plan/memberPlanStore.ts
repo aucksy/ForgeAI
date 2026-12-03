@@ -27,6 +27,7 @@ import {
   planToday,
   qaPlanFrom,
   staffAfterAnswer,
+  trialStartAfter,
   type PlanBlob,
 } from './memberPlan';
 
@@ -105,12 +106,17 @@ export function useMemberAccess(): MemberAccess {
   return accessOf(s, todayISO(), isQaPlanBuild(), undefined, onIphone());
 }
 
-/** Start the free month on its first day with the plan switched on. Never throws. */
+/**
+ * Start the free month on its first day with the plan switched on. R-633 G5 (A1): a kept start day later than the
+ * plan's day (clock set forward on day 1, then put back) moves back to it (trialStartAfter). Never throws.
+ */
 export function startTrialIfDue(): void {
   try {
     const a = memberAccessNow();
-    if (a.why === 'off' || blob().trialStartedOn) return;
-    useMemberPlan.getState().setBlob({ trialStartedOn: planTodayNow() });
+    if (a.why === 'off') return;
+    const prev = blob().trialStartedOn;
+    const next = trialStartAfter(prev, planTodayNow());
+    if (next !== prev) useMemberPlan.getState().setBlob({ trialStartedOn: next });
   } catch (e) {
     console.warn('[plan] the free month could not be started', e);
   }
