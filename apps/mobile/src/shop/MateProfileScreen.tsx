@@ -1,7 +1,7 @@
 /**
  * Gym tab → leaderboard → a gym mate's name (R-164): their profile, read-only, laid out like your own
  * Profile tab: initials (there is no photo on the server), the leaderboard name, Workouts in the last
- * 60 days, the bio, then one card per workout as the Profile feed draws it (the full date, the
+ * 60 days (never the bio: R-862), then one card per workout as the Profile feed draws it (the full date, the
  * workout's name, Time · Kg lifted, the exercises with their pictures), with each exercise's best
  * set. No share, no menu, nothing to open: the sets themselves never leave their phone.
  * Only with a gym joined (GymOnly). They stopped sharing (or hid their name, or left): one plain line.

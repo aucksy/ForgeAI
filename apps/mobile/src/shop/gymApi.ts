@@ -398,7 +398,7 @@ export async function apiAttachReport(key: string, requestId: string, file: { cs
 
 export type MateCall<T> = { ok: true; data: T } | { ok: false; missing: true } | { ok: false; notShared: true } | { ok: false; error: GymError };
 
-/** Share this member's bio and recent workouts (member_mate_share). `missing`: 0040 is not live yet. */
+/** Share this member's recent workouts (member_mate_share). Never the bio (R-862: MATE_BIO_SHARED = false). `missing`: 0040 is not live yet. */
 export async function apiMateShare(key: string, share: MateShare): Promise<MateCall<true>> {
   const r = await call('member_mate_share', { p_key: key, p_profile: share }, WRITE_MS);
   if (!r.ok) return r.noSuchFunction ? { ok: false, missing: true } : { ok: false, error: r.error };
