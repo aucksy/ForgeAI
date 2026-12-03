@@ -1,0 +1,87 @@
+{
+  "id": "R-863",
+  "framework": 3,
+  "title": "Release card check blocks only cards with code in this release that still owe a check before the store step",
+  "lane": "standard",
+  "family": "A release gate that needs a step which can only happen after the release (G7 store delivery), and judges cards that ship no code.",
+  "touches": [
+    "none"
+  ],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "none",
+    "why": "CI script only; no phone-app file.",
+    "parity": "",
+    "real_iphone": [
+      "none: no app change"
+    ]
+  },
+  "findings": [
+    "card_check.py --release can never pass: G7 needs the store, the store needs the release (found 3 Dec 2026)"
+  ],
+  "approved_by": "Owner, 3 Dec 2026: \"Fix the gate (A)\"",
+  "status": "active",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "scripts/ci/card_check.py",
+    "scripts/ci/test_card_check.py",
+    "docs/changes/R-863.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "git grep at HEAD for release_problems|--release|status.*waiting in scripts/ and .github/workflows: the release rule lives only in scripts/ci/card_check.py (called by release-apk.yml line 86). ios_gate/phone_gate do not read card status. Guard: the new release tests in test_card_check.py."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "PLAN. Today card_check.py --release refuses every active or waiting card that is not dark, and a card can be done only after G7 (store delivery), which happens after the release: the gate can never pass (3 Dec 2026: 64 active + 66 waiting refused). Fix: (1) new release_code_ids(commits): the ids named in the SUBJECT of each commit since the last v* tag that changes app files (apps/, deploy/, supabase/, packages/), the same subject-only rule the push check uses. (2) release_problems(cards, code_ids): a card that is dark, done or set aside never blocks; a card with code in the release blocks while any gate of its lane before G7 is not done; a WAITING card with code always blocks (built while waiting); an active or waiting card with no code in the release does not block. code_ids None (git or the tag cannot be read) keeps today's strict rule, so a broken lookup never opens the gate. (3) release_notes(cards, code_ids): plain lines for the step summary: cards in the release that wait only for store delivery (G7, checked after the release), and open cards not in this release. (4) main: base = last v* tag reachable from HEAD^ (git describe --tags --abbrev=0 --match 'v*' HEAD^); release-apk.yml already checks out with fetch-depth 0. --since overrides. Tests first in test_card_check.py as unittest.expectedFailure, then plain. Siblings (G0): ios.yml and phone_gate.py read cards? searched: only card_check.py has the release rule; the change-360 hook only checks commits. Owner's words: 'Fix the gate (A)' 3 Dec 2026, after: A blocks only cards with code in this release that still owe a check before the store step; waiting cards with no code pass and are listed. REVIEW (one fresh goldfish-critic on this plan, 3 Dec 2026: 6 A, 2 B, 1 C) and fixes: A1 no 300-commit trim: release_commits reads the whole range in one git log and returns None over 3000 (strict rule); A2 any git failure returns None (strict rule); A3 the release run also runs the every-app-commit-names-a-card check over the range, from the commit that started the rule (1b4943b52); A4 a card set aside (status set-aside) with code needs the owner-words field (skipped_by) (the owner's words); A5 a gate counts only when done AND has evidence, and G6 never by code reading; A6 accepted: release_notes lists every card that waits only for G7 on every release, so none is forgotten (a later card may make G7 block the next release); B7 a waiting card with code is judged like an active one; B8 accepted: a mention in a subject counts as code, which only blocks more, never ships more; C9 the last tag is found by version with release_notes_check.last_release_tag, not git describe.",
+      "checks": {
+        "moment": "n/a: no screen; the reader is Claude reading the release run summary.",
+        "picture": "n/a: no screen.",
+        "leader": "n/a: no workout flow."
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Standard lane: one fresh goldfish-critic on the G1 plan, 3 Dec 2026, 9 findings (6 A, 2 B, 1 C); all folded into the plan above before the build."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "scripts/ci/test_card_check.py class ReleaseOnlyJudgesWhatShips, 11 checks (3 added from the critic: a set-aside card with code needs his words, done without evidence or by code reading blocks, unreadable range gives None) written from the G1 plan: store-only wait passes; Standard needs no goldfish; open check before G7 blocks and names the gate; open cards with no code pass; waiting card with code blocks; code_ids None keeps the strict rule; release_code_ids reads subjects of app commits only; release_notes list store waits and cards not in the release. Pushed as unittest.expectedFailure. Local run 3 Dec 2026 (one file, 0.03 s): 25 tests OK, expected failures=11 (each fails on HEAD: release_problems takes no code_ids, release_code_ids and release_notes do not exist).",
+      "checks": {
+        "examples": "n/a: no numbers a person sees.",
+        "item_kinds": "n/a: no watch data.",
+        "platform_sides": "n/a: CI script, no phone platform."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "gate_log": [
+    {
+      "time": "2026-12-03",
+      "gate": "G2",
+      "A": 6,
+      "B": 2,
+      "C": 1
+    }
+  ]
+}
