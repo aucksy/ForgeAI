@@ -7,6 +7,8 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+3 Dec 2026 ~17:40 IST: R-869 (every exercise a picture + complete library, free plan: Everkinetic + our own) is BACKLOG, not urgent: put it in his next top 10, he decides. He accepted: no unlicensed animations.
+
 3 Dec 2026 ~17:15 IST: helper a8e8 DONE (R-702, R-715, R-764, R-784 at G7). Payment-link race bugs (4) added to R-870 (before PAY_LIVE). FOR HIS NEXT TOP 10: (a) R-702 at the own-exercise limit the member can fill the whole form and learns only at Save; (b) R-764 late-Done note vanishes after 6 s and the set stays unticked (helper view: keep the note until ticked); (c) R-784 lost reply shows 'No internet' though the order went through. Commit 8b3d60df6 (R-631) holds some R-764 test files; recorded on R-764.
 
 3 Dec 2026 ~16:45 IST: HE ASKED: backlog fix, watch keeps suggesting a set he removed on the phone -> R-871; then he said 'No scratch...not an issue': R-871 skipped.
