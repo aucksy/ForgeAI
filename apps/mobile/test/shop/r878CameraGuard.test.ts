@@ -152,3 +152,76 @@ describe('R-878 family guard: every camera entry uses the check', () => {
     }
   });
 });
+
+/**
+ * R-878 G5 fixes (3 Dec 2026): code review A (a GALLERY failure showed "this phone has no camera") and the second
+ * feel review's dead ends on Device QA 47131602699 (rel-r878-b1, c1, c2, d1, e3).
+ */
+describe('R-878 G5: a gallery failure is its own failure', () => {
+  it.fails('only a camera pick can be "no camera"; a gallery pick never is', async () => {
+    const m = await import('@/lib/cameraCheck');
+    const noActivity = new Error('No Activity found to handle Intent { act=android.intent.action.GET_CONTENT }');
+    expect(m.cameraMissingFor('gallery', noActivity)).toBe(false);
+    expect(m.cameraMissingFor('gallery', new Error('camera-missing'))).toBe(false);
+    expect(m.cameraMissingFor('camera', noActivity)).toBe(true);
+    expect(m.cameraMissingFor('photo', new Error('camera-missing'))).toBe(true);
+    expect(m.cameraMissingFor('video', new Error('Camera not available on simulator'))).toBe(true);
+    expect(m.cameraMissingFor('camera', new Error('camera-denied'))).toBe(false);
+  });
+  it.fails('every photo screen decides "no camera" by the pick, and has its own gallery line', async () => {
+    const m = await import('@/lib/cameraCheck');
+    expect(m.GALLERY_FAILED_TEXT).toBe("Couldn't add the photo from your gallery. Please try again.");
+    for (const f of ['src/app/edit-profile.tsx', 'src/app/photos/index.tsx', 'src/app/measures/add.tsx', 'src/app/library/new.tsx', 'src/tracker/services/workoutPhotos.ts']) {
+      expect(src(f), f).toMatch(/cameraMissingFor\(/);
+      expect(src(f), f).toMatch(/GALLERY_FAILED_TEXT/);
+      expect(src(f), f).not.toMatch(/isCameraMissing\(e\)/);
+    }
+    expect(src('src/tracker/components/WorkoutPhotos.tsx')).toMatch(/reportWorkoutPhotoProblem\(e, undefined, from\)/);
+  });
+});
+
+describe('R-878 G5: no dead ends after "no camera"', () => {
+  it.fails('where the words say "choose from the gallery", that button is there', () => {
+    // Sheets (profile photo, exercise media): the sheet's own button opens the gallery; Close stays.
+    for (const f of ['src/app/edit-profile.tsx', 'src/app/library/new.tsx']) {
+      expect(src(f), f).toMatch(/confirmLabel: 'Choose from gallery'/);
+      expect(src(f), f).toMatch(/cancelLabel: 'Close'/);
+    }
+    // Lines (progress photos, workout photos): a "Choose from gallery" button under the line.
+    for (const f of ['src/app/photos/index.tsx', 'src/tracker/components/WorkoutPhotos.tsx']) {
+      expect(src(f), f).toMatch(/cameraMissing \? <GhostButton label="Choose from gallery"/);
+    }
+    // Progress photos' empty page stops saying "Take one" once the camera is known missing.
+    expect(src('src/app/photos/index.tsx')).toMatch(/cameraMissing\s*\?\s*'Add one from your gallery/);
+  });
+  it.fails('check-in scanner ends at the front desk; a join scanner offers "Type a gym code"', async () => {
+    const s = await import('@/shop/scanPoster');
+    expect(s.scannerNoCamera(true)).toEqual({ line: "This phone's camera isn't working, so scanning can't start. Ask the front desk to check you in.", typeCode: false });
+    expect(s.scannerNoCamera(false)).toEqual({
+      line: "This phone's camera isn't working, so scanning can't start. Type your gym's code instead. The front desk can give it to you.",
+      typeCode: true,
+    });
+    expect((s.SCAN_WORDS as Record<string, string>).typeCode).toBe('Type a gym code');
+    const screen = src('src/shop/ScanPosterScreen.tsx');
+    expect(screen).toMatch(/scannerNoCamera\(inGym\)/);
+    expect(screen).toMatch(/useGymShop\(/);
+  });
+  it.fails('"Type a gym code" opens the code box on the screen the scanner closes to', async () => {
+    const s = await import('@/shop/scanPoster');
+    s.askForCodeBox();
+    expect(s.takeCodeBoxAsk()).toBe(true);
+    expect(s.takeCodeBoxAsk()).toBe(false);
+    expect(src('src/shop/ScanPosterScreen.tsx')).toMatch(/askForCodeBox\(\)/);
+    for (const f of ['src/app/connect-gym.tsx', 'src/components/settings/JoinGymCard.tsx']) expect(src(f), f).toMatch(/takeCodeBoxAsk\(\)/);
+  });
+  it.fails('welcome step: once the camera failed, the scan box does not come back', () => {
+    expect(src('src/shop/PosterScanner.tsx')).toMatch(/onNoCamera\?\.\(\)/);
+    const w = src('src/onboarding/components/WelcomeGymCode.tsx');
+    expect(w).toMatch(/onNoCamera=\{/);
+    expect(w).toMatch(/scanning \|\| noCamera/);
+  });
+  it.fails('Device QA turns the phone and sends it to the background on every no-camera screen', () => {
+    const sh = src('qa/run-device-qa.sh');
+    for (const pg of ['scan', 'checkin', 'photos', 'welcome']) expect(sh, pg).toMatch(new RegExp(`r878_life ${pg} `));
+  });
+});

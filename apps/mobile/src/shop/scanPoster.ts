@@ -36,3 +36,12 @@ export const SCAN_WORDS = {
   noCamera: "This phone's camera isn't working, so scanning can't start. Ask the front desk to check you in, or close the scanner and type your gym's code to join.",
   close: 'Close the scanner',
 } as const;
+
+/** R-878 G5 tests-first stub: today's behaviour (one line, no typing button). Replaced by the fix commit. */
+export function scannerNoCamera(_inGym: boolean): { line: string; typeCode: boolean } {
+  return { line: SCAN_WORDS.noCamera, typeCode: false };
+}
+export function askForCodeBox(): void {}
+export function takeCodeBoxAsk(): boolean {
+  return false;
+}

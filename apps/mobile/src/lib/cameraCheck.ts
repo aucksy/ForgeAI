@@ -96,3 +96,9 @@ export function isCameraMissing(e: unknown): boolean {
   const text = typeof e === 'string' ? e : e instanceof Error ? e.message : typeof (e as { message?: unknown }).message === 'string' ? (e as { message: string }).message : '';
   return MISSING.test(text);
 }
+
+/** R-878 G5 tests-first stub: today's behaviour (any pick reads the error). Replaced by the fix commit. */
+export function cameraMissingFor(_from: string, e: unknown): boolean {
+  return isCameraMissing(e);
+}
+export const GALLERY_FAILED_TEXT = '';

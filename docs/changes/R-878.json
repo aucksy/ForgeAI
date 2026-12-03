@@ -52,7 +52,10 @@
     "apps/mobile/qa/uat-rel-r878-b-gym-tab.yaml",
     "apps/mobile/qa/uat-rel-r878-c-photos.yaml",
     "apps/mobile/qa/uat-rel-r878-d-checkin.yaml",
-    "apps/mobile/qa/uat-rel-r878-e-welcome.yaml"
+    "apps/mobile/qa/uat-rel-r878-e-welcome.yaml",
+    "apps/mobile/src/app/connect-gym.tsx",
+    "apps/mobile/src/components/settings/JoinGymCard.tsx",
+    "apps/mobile/src/onboarding/components/WelcomeGymCode.tsx"
   ],
   "gates": {
     "G0_family": {
@@ -155,7 +158,8 @@
     "Read 3 Dec 2026: Device QA 47112518325 + 47112522563 passed and are recorded in G5 pictures and G6. iPhone 47112527861 got no Mac (cloud): iPhone build and iPhone pictures stay open until the new trial in trials is read. CI 47112363076 failed on the unit test fixed in 812aa06ba (see run_faults).",
     "A camera that passes the check but is busy or fails inside CameraX for another reason may still crash inside expo-camera's native code (cannot be caught from JS; would need a patch to expo-camera). Real-phone item.",
     "The no-camera card is a new state of an existing panel (existing Card + GhostButton). Owner sees picture rel-r878-a1-no-camera before release (design rule 10).",
-    "From the G5 feel review (C): after the camera fails, Connect your gym still leads with 'Scan the QR code at your gym'; a later card could lead with 'Type a gym code' on a phone whose camera check failed (owner design choice, R-782 board)."
+    "From the G5 feel review (C): after the camera fails, Connect your gym still leads with 'Scan the QR code at your gym'; a later card could lead with 'Type a gym code' on a phone whose camera check failed (owner design choice, R-782 board).",
+    "G5 fix round (3 Dec 2026, fix helper): code review A (gallery failure read as no camera) and the 5 dead ends of feel review u878 (b1 join scanner has no 'Type a gym code', c1/c2 'choose from the gallery' with no gallery button, d1 check-in scanner says 'to join', e3 the welcome scan box comes back and fails again) fixed by family; tests first in r878CameraGuard.test.ts (it.fails), then the fix. Life events added to part u878 (r878_life: turn sideways and back, Home and back, on the scanner join and check-in cards, progress photos' no-camera line and the welcome card)."
   ],
   "run_faults": [
     {
