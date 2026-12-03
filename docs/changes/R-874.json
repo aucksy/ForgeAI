@@ -15,8 +15,8 @@
     "real_iphone": []
   },
   "findings": [],
-  "approved_by": "",
-  "status": "waiting",
+  "approved_by": "Owner, 3 Dec 2026: \"It should go Next...you can start now if slots are available\"",
+  "status": "active",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
   "project_path": "D:/Apps/_wt_rv",
@@ -27,24 +27,26 @@
     "scripts/ci/**",
     "scripts/qa/**",
     "docs/changes/R-874.json",
-    "docs/designs/R-874.md"
+    "docs/designs/R-874.md",
+    "docs/change-360-project.md",
+    "docs/changes/_TEMPLATE.json"
   ],
   "gates": {
     "G0_family": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Searched all 423 apps/mobile/qa/*.yaml, ios.yml, run-device-qa.sh, qa-device.yml, scripts/ci (3 Dec 2026). Siblings: 14 position taps in 4 files (ios-save-to-gallery 6, uat-rel-r456-inuse-kit 5, uat-rel-15-inuse-journey 2, uat-rel-r517-b-logo 1); ~90% of 2,745 taps by visible words, ~269 by id; the onboarding name step + Next written by hand in ios-gate-qr and tour-first-run; the iPhone set tick written 6 ways in 6 files (ios-full-workout, ios-rest-alert x4, ios-sub-r858-set); the number pad close by hand in ios-gate-qr. Existing guards: flows_to_check.py maps changed app files to Android parts only (iPhone flows land in 'no part runs'); qa-device.yml has only= (Android trial exists); Android saves a hierarchy on failure; iPhone has no only, no tree, rebuilds every run. Table: docs/designs/R-874.md G0."
     },
     "G1_design": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "docs/designs/R-874.md: 7 parts (tap lint ratchet, shared step-*.yaml steps, iPhone trial only= with a cached app, screen trees, iPhone list in flows_to_check, run_faults field, part 7 new-button check planned for phase 2), the phase 2 plan and the must-not list."
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "One fresh goldfish-critic (effort medium, 3 Dec 2026) on docs/designs/R-874.md: 10 findings (trial names that need setup, whole-run gates red on a trial, shared concurrency group, ${...} words hidden from flows_to_check, warm-up rows, rename/zero-base diff, cache key gaps, secrets in trees, run_faults unchecked, ratchet by command). All 10 taken into the plan, section 'G2 critic'."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "scripts/ci/test_r874_test_guards.py written from the G1 plan before the build: 33 tests (tap lint refuses new/changed point taps incl. longPress/doubleTap, keeps old lines, reports text taps, counts swipes, ratchet by command; app cache key inputs and build section; iPhone trial names and callers via shared steps, env filled into sub-flows; ios.yml only input, own group, trial names, whole-run gates on whole runs only, trees with a 60 s limit, cached app; step files literal words and the tick-took check; run_faults entries checked). Failing run on the old code, 3 Dec 2026, local python 1 worker: ModuleNotFoundError: No module named 'tap_lint'."
     },
     "G4_build": {
       "done": false,
@@ -67,6 +69,7 @@
   "gate_log": [],
   "owner_decision": "Owner, 3 Dec 2026: \"It should go Next...you can start now if slots are available\". Release scope rule: anything started now ships in the NEXT release, so phase 1 touches only test scripts and CI; app code (hidden names) waits until v0.81.0 is tagged.",
   "facts": "3 Dec 2026: 2,745 tapOn steps, ~269 by id (~10%), 14 by point. R-781 iPhone flow fixed 3 times (a0e5f14bd, e396233b3, 13297e25d), all test faults. Proof helpers spent 2.9% of the Ultra week reading code and logs, mostly on broken tests.",
-  "waiting_for": "Helper picks it up now; it sets status active when it starts G0.",
-  "owner_priority": 1
+  "waiting_for": "",
+  "owner_priority": 1,
+  "run_faults": []
 }
