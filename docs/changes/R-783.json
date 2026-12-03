@@ -35,7 +35,8 @@
     "apps/mobile/test/ui/solidGlassCards.test.ts",
     "docs/changes/R-783.json",
     "apps/mobile/qa/ios-r783-cards.yaml (new: iPhone pictures of the changed cards)",
-    ".github/workflows/ios.yml (one picture-only step, never fails the run)"
+    ".github/workflows/ios.yml (one picture-only step, never fails the run)",
+    "docs/changes/R-782.json (one line in 71a8c58ef: R-782's card points at this family card)"
   ],
   "gates": {
     "G0_family": {
@@ -65,32 +66,32 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Commit 71a8c58ef (solid fill on 6 GlassCard callers + guard test solidGlassCards.test.ts), 9142784cc (iPhone picture step). CI 46863283152 green on f96356ee6 (71a8c58ef plus a notes line; solidGlassCards.test.ts passed, 537 test files). 71a8c58ef's own CI 46863225561 was red only in 'Build (dashboard/CRM)', which passed on the next commit with no code change. CI 47046709377 green on 1558f9f9d (holds both commits).",
       "checks": {
-        "iphone_build": "iPhone tag shared, check or iphone-only: the iPhone run id on this card's commit (build, launch check, touched flows)"
+        "iphone_build": "iPhone run 47018153593 (7e3070a94, holds 71a8c58ef): all 26 steps green (build, launch, first screens, full workout). iPhone run 47042792015 (99cf942d6): build and launch green, 'Gym cards on iPhone (R-783)' step ran."
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Code: code-review skill at high on 71a8c58ef (3 Dec 2026, chat 7f322364, did not write it): 0 A. B: dark look now uses the plain card colour (same as every other card; iPhone dark picture ios-63 reads right), kept; card boundary lacked R-782.json, added. C: guard regex can miss an arrow prop or a style variable; its folder exemption matches any path that merely contains components/ui; GlassCard's own see-through default stays (frozen component); approved_by empty (a colour fix in R-782's approved family). Feel: fresh-eyes-screens a8657ad26affc3e64 on 3 pairs: every AFTER card right, inner box gone; 12 findings, none from R-783 (the 'Never your bio' line is R-862/R-868's owner decision; bubble overlap is the R-704 family; long trainer caption, repeated counts, unlabelled time: separate cards).",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
-        "iphone_pictures": "touches screen and iPhone tag is not none or redo: run id, picture count, devices and looks"
+        "pictures": "8 pictures read. Android BEFORE: run 46299331783 rel-r551-01 and rel-r551-02 (darker box inside both What-my-gym-can-see cards), run 46815830297 rel-f199-08-report (box inside 'In short'). Android AFTER: run 47038609283 (br,uatc, owner phone 360 dp font 1.3, success) rel-r551-01, rel-r551-02 (solid white, no inner box), br-w04-settings-your-gym. iPhone AFTER: run 47042792015 ios-63-report (dark).",
+        "screen_facts": "By eye: the inner darker rectangle is gone on both What-my-gym-can-see cards and the report's In short card; card sizes and text unchanged by R-783; no text twice from this change.",
+        "feel_review": "fresh-eyes-screens a8657ad26affc3e64: 12 findings (1 A, 6 B, 5 C), 0 caused by R-783, 0 fixed here; the A (bio wording) is R-868's deliberate owner change.",
+        "words": "Not owed: R-783 changes no words (touches is screen only).",
+        "iphone_pictures": "Run 47042792015, iPhone 17 Pro Max, normal text, dark: ios-63 report with the solid In short card. Your gym and What my gym can see were not reached on iPhone: the member was in no gym at that step (ios-60 shows the Gym tab's 'Join your gym', the page's redirect). Small iPhone and largest text are not in ios.yml yet (switch.json has no iphone_runs)."
       }
     },
     "G6_proven": {
       "done": false,
-      "evidence": "",
+      "evidence": "Driven run: Android 47038609283 part uatr551 passed and its pictures show the solid cards; guard test solidGlassCards.test.ts green in CI 46863283152 and 47046709377 (fails if any GlassCard caller outside components/ui has no solid fill). OPEN: the Light-lane life events (turn the phone and back, background and back) were not driven on these pages.",
       "checks": {
         "life_events": "",
-        "regression_30d": "",
+        "regression_30d": "Android 47038609283 (br, uatc chain on the owner phone) green: Settings, What my gym can see, gym check-in, plan and ask flows.",
         "untested_neighbours": "",
-        "new_person": "",
-        "paired": "",
+        "new_person": "not owed: touches has no links",
+        "paired": "not owed: touches has no watch",
         "iphone_flows": "iPhone tag check or iphone-only: the touched flows on the small and big iPhone, normal and largest text: run id and pass count",
         "iphone_life_events": "iPhone tag check or iphone-only and touches screen: the iPhone life events (QUESTIONS.md L14-L22) on the changed screen: run id"
       }
@@ -100,5 +101,15 @@
       "evidence": ""
     }
   },
-  "escapes": []
+  "escapes": [],
+  "gate_log": [
+    {
+      "at": "2026-12-03T12:55+05:30",
+      "gate": "G4-G5 (chat 7f322364)",
+      "A": 0,
+      "B": 2,
+      "C": 4,
+      "note": "code review high + feel review a8657ad26affc3e64; G6 life events still owed"
+    }
+  ]
 }

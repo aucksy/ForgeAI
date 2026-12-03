@@ -71,32 +71,32 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "Commits 48fa022eb (build: app.json iPhone keys, permission words, lock sheet, import swipe, key rebuild, scans), 3e1ff38f2 (L01 test reads only the backup key), 5e931e06f (Save to phone gallery simulator check), 4540d23de (Google library's UserDefaults reason C56D.1), 67f708f19 (gallery check opens the Body row by swiping). CI 46385677236 on 3e1ff38f2: success (6523 tests); CI 46393210076 on 4540d23de: success. iPhone build 46393226788 on 4540d23de: build, privacy scan of every library and Apple basics in the built app all success (minimum iOS 18.0, no export-encryption question, privacy file inside the app, applinks for app.mettleup.fit and forgeai.aakashpahuja.in, 5 purpose lines match, no Face ID line); the run went red only on the gallery pictures (see G6). Earlier iPhone build 46384320377 found the missing C56D.1 reason, fixed in 4540d23de.",
+      "done": true,
+      "evidence": "Commits 48fa022eb (build), 3e1ff38f2, 5e931e06f, 4540d23de, 67f708f19, 7af855b02, fd58d915b, 75ad5dac9, e8f6cc60e, 339227605, c49d15b8e, af2f6801b, fca9c3db4, e4768c48d, and on 3 Dec 2db4533c1 (G5 fixes: import swipe off while busy or undoing; background-audio remover listed; gallery check closes the late Photos page) and 99cf942d6 (PARITY row for the remover). CI 46393210076 green on 4540d23de; CI 47046709377 green on 1558f9f9d, which holds 2db4533c1 and 99cf942d6 (CI 47041577656 on 99cf942d6 itself: r716AppleBasics.test.ts 28 tests and the parity check pass; its one red is R-702's own test, fixed by R-702 in 1558f9f9d).",
       "checks": {
-        "iphone_build": "iPhone runs 46393226788 (4540d23de), 46459442317 (331f957c9), 46475102279 (6443723aa) and 46500608711 (c49d15b8e): build, privacy scan of every library and Apple basics in the built app all success in each.",
-        "android_run": "Android emulator run 46404395538 on 51a223268: parts A-F, H1-H3, P1, P2, I, u461, W passed, crash scan clean. Part G failed there and in rerun 46423585796: the floating Help button covers the routine folder's menu, so Help and feedback opens. Known neighbour failure owned by R-704 (bubble over row ends); android_run closes on 46404395538 when R-704's part G run is green."
+        "iphone_build": "iPhone run 47042792015 on 99cf942d6 (iPhone 17 Pro Max, iOS 26.5): build, privacy scan of every library and 'Apple basics in the built app' success: MinimumOSVersion 18.0, ITSAppUsesNonExemptEncryption False, UIBackgroundModes ['fetch'] (audio gone), PrivacyInfo in the app, applinks for both hosts, 5 purpose lines match. Earlier: 46393226788, 47018153593 the same checks green with 'audio' still allowed.",
+        "android_run": "Android emulator run 46404395538 (51a223268, holds 48fa022eb..4540d23de): parts A-F, H1-H3, P1, P2, I, u461 and W passed, crash scan clean; its one red, part G (R-704's Help button over the folder menu), passed in run 46428228247 (28800c416, partial g, success). The 3 Dec changes touch only iPhone settings (Info.plist plugin) and gestureEnabled, which Android ignores."
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Code: code-review skill at high on 48fa022eb (3 Dec 2026, chat 7f322364, did not write it): 1 A fixed (import swipe while busy/undoing, 2db4533c1, tested), 1 B written down (iPhone gym-ended lock needs the free-month clock; Plus off today), 4 C nits written down (gate_log). Feel: fresh-eyes review a8d0ca180f67a9c53 on the gallery pictures; its findings are routed to a separate card (Save to Photos in one tap with a 'Saved to Photos' line).",
       "checks": {
-        "pictures": "Run 46393226788: ios-01..08 and ios-10..16 read by eye (no R-716 change visible; Plus off). Run 46459442317 and 46475102279: gallery pictures ios-19..27 read: Photos before (7 Photos), picker, undated-photo question, viewer, share list, the iPhone question with our line, after-save, photos page, iPhone Photos.",
+        "pictures": "Run 46393226788: ios-01..08 and ios-10..16 read by eye (no R-716 change visible; Plus off). Run 46459442317 and 46475102279: gallery pictures ios-19..27 read: Photos before (7 Photos), picker, undated-photo question, viewer, share list, the iPhone question with our line, after-save, photos page, iPhone Photos. 3 Dec: run 47018153593 ios-19 (Library 7 Photos) and ios-28 (8 Photos) read; run 47042792015 ios-24, ios-31, ios-63 read.",
         "screen_facts": "ios-24 (run 46475102279): iPhone question 'MettleUp would like to add to your Photos' with our line 'MettleUp adds a picture or video to your photos only when you choose \"Save Image\" or \"Save Video\" in the share menu.' ios-25 is byte-identical to ios-22 (160959 bytes): no confirmation after saving.",
-        "feel_review": "Fresh-eyes review (agent a8d0ca180f67a9c53) on ios-20..27: serious = no 'Saved' confirmation, share list instead of a direct save, (Photos count unchanged was the test's mis-tap, fixed). Also: the word 'gallery' is Android's, the share list shows the file's long id name. Routed by the owner's coordinator to a new card after R-716: on iPhone the button says 'Save to Photos', saves in one tap with no share list, and shows 'Saved to Photos'. Not built in R-716.",
+        "feel_review": "Fresh-eyes review (agent a8d0ca180f67a9c53) on ios-20..27: serious = no 'Saved' confirmation, share list instead of a direct save, (Photos count unchanged was the test's mis-tap, fixed). Also: the word 'gallery' is Android's, the share list shows the file's long id name. Routed by the owner's coordinator to a new card after R-716: on iPhone the button says 'Save to Photos', saves in one tap with no share list, and shows 'Saved to Photos'. That change belongs to the new card, outside R-716.",
         "words": "Permission words put in exactly as the coordinator wrote them (docs/designs/R-716-permission-facts.md), microphone line names Help and feedback in all 3 plugins; built app's 5 purpose lines checked by scripts/ci/apple_basics.py in run 46393226788."
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "iPhone run 47042792015 (99cf942d6): 'Apple basics and gallery save passed (R-716)' success with the Photos count check; iPhone run 47018153593: the same step success, Library 7 -> 8 Photos (ios-19, ios-28 read); r716AppleBasics.test.ts 28 tests green in CI 47041577656 and 47046709377; scripts/ci/test_apple_basics.py in CI.",
       "checks": {
-        "life_events": "Not run: R-716's own screen change (the iPhone lock sheet) cannot be reached while Plus is off; the rest are app settings and system questions.",
-        "regression_30d": "iPhone runs 46393226788 and 46459442317: first screens (all tabs and Settings) and one full workout by Maestro green. Later runs 46475102279 and 46500608711 failed in ios-first-screens / ios-full-workout steps owned by R-720/R-721 flow changes (welcome not seen after Skip; 'Skip rest' not visible after the in-use close), not R-716 files.",
-        "untested_neighbours": "Save to phone gallery on the iPhone simulator. Run 46459442317 went green but saved nothing (simulator log success=NO; the text tap missed Save Image): fixed in 75ad5dac9 (tap by place). Run 46475102279: saved (simulator log 'did complete activity ... SaveToCameraRoll (success=YES)'), the iPhone asked with our add-to-photos line (ios-24), app still running, no error line. The test now also requires the iPhone Photos count to rise by one (e8f6cc60e, af2f6801b, fca9c3db4), and ios.yml now fails the run when this flow fails (c49d15b8e; before that, run 46484165807 was green with the flow failed). Run 46500608711 was correctly red: Photos' welcome page hid the count (test fault, not app). Run 46519405234 (e37162c56): app fault, not R-716 and not the test. MettleUp crashed (SIGABRT, 3 crash reports, RCTExceptionsManager reportFatal) right after demo data loaded, in first screens, full workout and gallery alike: 'Invariant Violation: new NativeEventEmitter() requires a non-null argument'. Cause: R-764's fbcc78eea starts the outbox and catch-up job with await import('react-native'); the whole-module import reads every react-native getter, including PushNotificationIOS, which builds an event emitter with no iPhone native module and throws (iPhone only; Android skips that check). Routed to R-764 (fix: a plain import of AppState and Platform). Demo-sheet wait raised to 60 s (e4768c48d). Count proof waits for that fix. (Earlier note naming 46404098418 was wrong: that run was never the gallery proof.)",
-        "new_person": "Fresh install with clearState in run 46393226788: welcome, demo data, workout, history.",
-        "paired": ""
+        "life_events": "The one R-716 screen change (the iPhone lock sheet) is behind the Plus switch, which is off in store builds; both branches are proven by r716AppleBasics.test.ts. App-level life events on iPhone run 47042792015: Home during rest and back (rest part 1 ok), app open at rest end (part 2 ok), Don't Allow (part 4 ok); the gallery save leaves MettleUp running after the iPhone question. Part 3 (closed by the system) failed in that run before the app was closed: the flow's 'Mark complete' tap did not land (step-021 picture shows 2 sets ticked, no rest bar), a test-flow miss; part 3 passed in 47018153593.",
+        "regression_30d": "iPhone 47042792015: first screens, one full workout and the gallery save green; 47018153593: all 26 steps green. Android 46404395538 + 46428228247.",
+        "untested_neighbours": "Save to phone gallery on the iPhone simulator. Run 46459442317 went green but saved nothing (simulator log success=NO; the text tap missed Save Image): fixed in 75ad5dac9 (tap by place). Run 46475102279: saved (simulator log 'did complete activity ... SaveToCameraRoll (success=YES)'), the iPhone asked with our add-to-photos line (ios-24), app still running, no error line. The test now also requires the iPhone Photos count to rise by one (e8f6cc60e, af2f6801b, fca9c3db4), and ios.yml now fails the run when this flow fails (c49d15b8e; before that, run 46484165807 was green with the flow failed). Run 46500608711 was correctly red: Photos' welcome page hid the count (test fault, not app). Run 46519405234's crash (R-764's await import) is gone: 47018153593 and 47042792015 open, load the demo and run every flow. The count proof: 47018153593 Library 7 -> 8 Photos; 47042792015 count check green. Run 47025668340's red was Photos' late 'What's New' page hiding the step-0 count (ios-19 and ios-27 are that page), fixed in 2db4533c1.",
+        "new_person": "Fresh install with clearState in run 46393226788: welcome, demo data, workout, history. Join link on the simulator: run 47018153593 'Gate QR on iPhone' success (forgeai://j/<code> joins, ios-42). Real universal links (https) are on the real_iphone list.",
+        "paired": "not owed: touches has no watch"
       }
     },
     "G7_delivered": {
@@ -156,6 +156,14 @@
       "B": 1,
       "C": 4,
       "note": "A: on iPhone the edge swipe still left the import screen while Replace asked, made the safety copy, or Undo restored (phase stays preview/done): fixed, importSwipeAllowed(phase, busy || undoing), test in r716AppleBasics.test.ts. B (later card, Plus is off so nobody is locked today): an iPhone member whose gym plan ended before they installed never starts the free-month clock, so the iPhone gym-ended lock never comes; same code makes StaffDoorCard's Plus line show for that member on iPhone. C nits written down: apple_basics.py reads the first .entitlements glob (breaks once a widget target exists); a library manifest entry with no API type crashes the scan; asc_key.py relabels EC/RSA keys as PKCS#8."
+    },
+    {
+      "at": "2026-12-03T12:45+05:30",
+      "gate": "G4-G6 (chat 7f322364)",
+      "A": 0,
+      "B": 1,
+      "C": 1,
+      "note": "iPhone run 47042792015: audio mode gone, Apple basics and gallery green; rest part 3 flow tap missed (C, flow), gate QR and R-858 flows red (their cards)."
     }
   ],
   "escapes": [],
