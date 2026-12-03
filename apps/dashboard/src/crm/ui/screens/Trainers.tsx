@@ -27,7 +27,6 @@ import {
   bookDays,
   bookedWords,
   bookingStarted,
-  bookingsWords,
   canCancel,
   canEditProfile,
   checkBooking,
@@ -35,6 +34,7 @@ import {
   countsByDay,
   dayChip,
   dayGrid,
+  dayLine,
   dayName,
   formFromHours,
   hoursDifferByDay,
@@ -418,7 +418,7 @@ function WeekCalendar({ schedule, ownerKey, week, setWeek, reload, toast }: Week
           options={days.map((d, i) => ({ value: d, label: dayChip(d), count: counts[i] || undefined }))}
         />
       </div>
-      <p style={{ ...small, margin: `${space.sm}px 0` }}>{`${dayName(isoWeekday(day))}: ${bookingsWords(counts[days.indexOf(day)] ?? 0)}. Tap a free time to book.`}</p>
+      <p style={{ ...small, margin: `${space.sm}px 0` }}>{dayLine(day, counts[days.indexOf(day)] ?? 0, rows, today)}</p>
       <div data-testid="pt-grid" style={{ overflowX: 'auto', maxWidth: '100%', border: `1px solid ${color.border}`, borderRadius: 10 }}>
         <table style={{ borderCollapse: 'collapse', fontFamily: font.body, fontSize: 13, minWidth: 80 + schedule.trainers.length * 128 }}>
           <thead>

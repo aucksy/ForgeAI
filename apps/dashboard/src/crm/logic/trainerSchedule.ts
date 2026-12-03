@@ -510,6 +510,20 @@ export function bookingsWords(n: number): string {
   return n === 1 ? '1 booking' : `${n} bookings`;
 }
 
+/**
+ * R-845 G5: the line above the day grid. "Tap a free time to book." only when the grid has a free time; otherwise
+ * why nothing can be booked (past day 31, the day is over, or no free time left). PURE.
+ */
+export function dayLine(day: DateISO, bookings: number, rows: readonly GridRow[], today: DateISO): string {
+  const head = `${dayName(isoWeekday(day))}: ${bookingsWords(bookings)}.`;
+  const cells = rows.flatMap((r) => r.cells);
+  if (cells.length === 0 || cells.some((c) => c.kind === 'free')) return `${head} Tap a free time to book.`;
+  if (cells.some((c) => c.kind === 'far')) return `${dayName(isoWeekday(day))}: More than ${MAX_DAYS_AHEAD} days ahead. You can book up to ${MAX_DAYS_AHEAD} days ahead.`;
+  if (day < today) return `${head} This day is over.`;
+  if (day === today && cells.every((c) => c.kind === 'past' || c.kind === 'booked')) return `${head} No free times left today.`;
+  return `${head} No free times.`;
+}
+
 // ---------------------------------------------------------------- the screen's state
 
 export type ScheduleLoad =

@@ -363,6 +363,8 @@ test('R-845: booking from a past, next or far week offers bookable days and sees
   await expect(grid.getByRole('button')).toHaveCount(0);
   await expect(grid.getByLabel('Already over')).toHaveCount(0);
   await expect(main.getByTestId('pt-key')).toContainText('More than 31 days ahead');
+  // R-845 G5: the line above the grid says why nothing can be booked, never "Tap a free time to book."
+  await expect(main.getByText('Wednesday: More than 31 days ahead. You can book up to 31 days ahead.')).toBeVisible();
   await expectFitsPhone(page, 'on a day past 31 days');
   await shot(page, 'phone-trainers-r845-3-far-day');
   await main.getByTestId('pt-days').getByRole('button', { name: /^Tue 17 Nov/ }).tap();

@@ -106,19 +106,17 @@ describe('R-845 the week calendar past day 31', () => {
 // R-845 G5 feel review (3 Dec 2026): the line above the grid said "Tap a free time to book." on a day past day 31,
 // where no time can be tapped. The line now says why nothing can be booked: past day 31, over, or no free time.
 describe('R-845 the line above the day grid', () => {
-  const line = (day: string, nowMin = 600) =>
-    (S as unknown as { dayLine: (d: DateISO, n: number, rows: S.GridRow[]) => string }).dayLine(
-      day as DateISO, 0, S.dayGrid(day as DateISO, [rohit], [], TODAY, nowMin));
-  it.fails('a day past day 31 says when booking opens, never "Tap a free time"', () => {
+  const line = (day: string, nowMin = 600) => S.dayLine(day as DateISO, 0, S.dayGrid(day as DateISO, [rohit], [], TODAY, nowMin), TODAY);
+  it('a day past day 31 says when booking opens, never "Tap a free time"', () => {
     expect(line('2026-11-18')).toBe('Wednesday: More than 31 days ahead. You can book up to 31 days ahead.');
   });
-  it.fails('a day that is over says so', () => {
+  it('a day that is over says so', () => {
     expect(line('2026-10-16')).toBe('Friday: No bookings. This day is over.');
   });
-  it.fails('today after the last time: no free time left', () => {
+  it('today after the last time: no free time left', () => {
     expect(line(TODAY, 23 * 60)).toBe('Saturday: No bookings. No free times left today.');
   });
-  it.fails('a day with free times keeps "Tap a free time to book."', () => {
+  it('a day with free times keeps "Tap a free time to book."', () => {
     expect(line('2026-11-17')).toBe('Tuesday: No bookings. Tap a free time to book.');
   });
 });
