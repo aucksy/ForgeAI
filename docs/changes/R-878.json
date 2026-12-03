@@ -197,6 +197,12 @@
       "flow": "uat-rel-r878-d-checkin.yaml",
       "fault": "test",
       "why": "The flow searched the gym's Shop section for 'Check in'; the row lives under 'My gym'. Flow now taps 'My gym' first (3 Dec 2026)."
+    },
+    {
+      "run": "47147774890 (main, 6414b3170)",
+      "flow": "uat-rel-r878-d-checkin.yaml > sub-join-gym.yaml > sub-open-code-box.yaml",
+      "fault": "test",
+      "why": "Part uatr878b (same app session) tapped the no-camera scanner's new 'Type a gym code', which opened and kept the Gym tab's code box open, as designed. In part d sub-open-code-box searched only for the 'Type a gym code' link, scrolled past the open box to the page bottom, and sub-join-gym's scroll DOWN to 'Gym code' missed it. App unchanged: the card still has the 'Gym code' box and Next. sub-open-code-box now stops at the link or the open box's 'Join with this code' button; fixes all 8 callers (sub-join-gym and its 13 users, invite-d, phase7-bigtext, redesign-r, tour-first-run, uat-e, uat-rel-6-member)."
     }
   ],
   "trials": [

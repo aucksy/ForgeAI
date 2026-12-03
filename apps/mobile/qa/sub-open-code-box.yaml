@@ -2,10 +2,14 @@
 # "Join your gym" card shows "Scan the QR code at your gym" and a "Type a gym code" link; the "Gym code" box opens
 # from that link. Call this on the Gym tab's no-gym screen before scrolling to "Gym code". When the box is already
 # open there is no link, and this does nothing. No `env:` (trap 22).
+# R-878 (Device QA 47147774890, part uatr878d): the box can already be open when this runs (an earlier part asked
+# for it from the no-camera scanner's "Type a gym code", and the Gym tab keeps it open). Searching for the link
+# alone then scrolled past the box to the page's bottom, and every caller's scroll DOWN to "Gym code" missed it.
+# So stop at the link OR the open box's button ("Next", spoken "Join with this code", right under the box).
 appId: com.mettleup.app
 ---
 - scrollUntilVisible:
-    element: "^Type a gym code$"
+    element: "^(Type a gym code|Join with this code)$"
     centerElement: true
     timeout: 15000
     optional: true
