@@ -96,12 +96,13 @@
         "screen_facts": "by eye",
         "words": "member-words by hand: help line passes; mates caption 1 B (sentence without a verb), handed to the main chat",
         "iphone_pictures": "47054186176: ios-70, ios-72, ios-73 (no keyboard), ios-74 (no gym)",
-        "mate_no_bio": "Tried: no QA part makes a second gym member who shares (needs member_join + member_mate_share + a leaderboard row for a stand-in on the live server; none exists in run-device-qa.sh or qa_gyms.py). Closest real state: r862AppleReview.test.ts 'mate page never shows a bio even when the server holds one' (mateProfileFrom with bio 'Leg day lover' gives no bio) and the mates switch caption picture rel-r551-01."
+        "mate_no_bio": "Tried: no QA part makes a second gym member who shares (needs member_join + member_mate_share + a leaderboard row for a stand-in on the live server; none exists in run-device-qa.sh or qa_gyms.py). Closest real state: r862AppleReview.test.ts 'mate page never shows a bio even when the server holds one' (mateProfileFrom with bio 'Leg day lover' gives no bio) and the mates switch caption picture rel-r551-01.",
+        "finding_A_runs": "Runs started 3 Dec 2026 on ec49c70a0 (finding A fix + G6 flows), results to be read by a fresh helper: CI 47074654220 (unit tests incl. r862AppleReview.test.ts 'the line sits right above Send'); Device QA 47074730628 (only=u862, owner profile): rel-r862-01/02 sheet with keyboard up (flow fails if the line is not on screen), rel-r862-c1 after turn, rel-r862-c2 after Home and back, rel-r862-l-sheet-sideways/upright, rel-r862-03/03c Settings; iPhone 47074737517: ios-70..74 plus ios-75/76 (Home and back) and ios-77..79 (turn) on the open help sheet. BEFORE pictures of finding A: Device QA 47054182856 rel-r862-02/02b, iPhone 47054186176 ios-73."
       }
     },
     "G6_proven": {
       "done": false,
-      "evidence": ""
+      "evidence": "G6 life events on the round-button help sheet with the keyboard up: Android part u862 turns the phone and goes Home 10 s and back, each time checking the sheet is still open and the AI line and Send are both on screen; iPhone flows ios-r862-life.yaml (Home and back) and ios-r862-life-turn.yaml (sideways and back; the app is locked upright). Runs started 3 Dec 2026 on ec49c70a0 (finding A fix + G6 flows), results to be read by a fresh helper: CI 47074654220 (unit tests incl. r862AppleReview.test.ts 'the line sits right above Send'); Device QA 47074730628 (only=u862, owner profile): rel-r862-01/02 sheet with keyboard up (flow fails if the line is not on screen), rel-r862-c1 after turn, rel-r862-c2 after Home and back, rel-r862-l-sheet-sideways/upright, rel-r862-03/03c Settings; iPhone 47074737517: ios-70..74 plus ios-75/76 (Home and back) and ios-77..79 (turn) on the open help sheet. BEFORE pictures of finding A: Device QA 47054182856 rel-r862-02/02b, iPhone 47054186176 ios-73."
     },
     "G7_delivered": {
       "done": false,
