@@ -1,0 +1,114 @@
+# iPhone (R-866 G6 new_person, 3 Dec 2026): a new person taps the gym's invite link on a CLEAN iPhone and follows it to
+# the end. Run by .github/workflows/ios.yml on a SMALL iPhone simulator of its own (normal text size), with a fresh
+# ONLINE test gym the workflow made ("QA Invite Gym"): CODE.
+# The path: a fresh install (clearState), the app NOT running, then the invite link opens it (as tapping the link in
+# WhatsApp does once the app is installed). The welcome comes first (no account: "Use without an account"), and the
+# kept link then opens "Join QA Invite Gym"; the person joins. A real App Store install cannot be done in the cloud (the
+# iPhone app is not on the App Store yet): that part is the owner's 2-minute check on the R-866 card.
+# Pictures ios-80..84 (the evidence is reading them).
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+# in-view: the first screen of a fresh install
+- extendedWaitUntil:
+    visible: "^Skip$|Get stronger every week"
+    timeout: 120000
+- stopApp
+# The invite link opens the closed app (the iPhone may ask "Open in MettleUp?").
+- openLink: "forgeai://j/${CODE}"
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the first screen of a fresh install, opened by the link
+- extendedWaitUntil:
+    visible: "^Skip$|Get stronger every week"
+    timeout: 60000
+- takeScreenshot: ios-80-link-opens-fresh-app
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- runFlow: sub-other-ways.yaml
+- scrollUntilVisible:
+    element: "^Use without an account$"
+    timeout: 15000
+- tapOn: "^Use without an account$"
+- runFlow:
+    file: step-onboard-name.yaml
+    env:
+      NAME: "Neha"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Kilograms(, kg and km)?$"
+- tapOn: "^Kilograms(, kg and km)?$"
+- tapOn: "^Next$"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Build muscle$"
+- tapOn: "^Build muscle$"
+- scrollUntilVisible:
+    element: "^New to lifting$"
+    timeout: 10000
+    optional: true
+- tapOn:
+    text: "^New to lifting$"
+    optional: true
+- scrollUntilVisible:
+    element: "^Start training$"
+    timeout: 10000
+- tapOn: "^Start training$"
+# The kept invite link opens the gym's join page after the welcome.
+# in-view: the top of the Join page as it opens
+- extendedWaitUntil:
+    visible: "Gym code .*|Your name|Joining as .*"
+    timeout: 60000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^QA Invite Gym$"
+- takeScreenshot: ios-81-join-page-after-welcome
+- runFlow: sub-join-name-box.yaml
+- tapOn: "Your name"
+- eraseText: 70
+- inputText: "Neha QA"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "I'm 18 or older.*"
+    centerElement: true
+    timeout: 15000
+- tapOn: "I'm 18 or older.*"
+- scrollUntilVisible:
+    element: "^Join this gym$"
+    centerElement: true
+    timeout: 15000
+- takeScreenshot: ios-82-join-ready
+- tapOn: "^Join this gym$"
+- extendedWaitUntil:
+    notVisible: "Your name|Joining as .*"
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: "brand-opening"
+    timeout: 15000
+- runFlow:
+    when:
+      visible: "Put .* on your home screen"
+    commands:
+      - tapOn:
+          text: "^Not now$"
+          index: 0
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ios-83-joined
+# The same link again: the person is in the gym now.
+- openLink: "forgeai://j/${CODE}"
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the top of the Join page as it opens
+- extendedWaitUntil:
+    visible: "You're already in QA Invite Gym[.]"
+    timeout: 30000
+- takeScreenshot: ios-84-link-again-already-in

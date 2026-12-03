@@ -1,0 +1,78 @@
+# iPhone (R-866 G5 iphone_pictures, 3 Dec 2026): the WhatsApp verify screens on a SMALL iPhone simulator (normal text
+# size), run by .github/workflows/ios.yml after ios-r866-new-person.yaml. A real build (no QA stand-ins): "Verify with
+# WhatsApp" asks the live server for a code for a made-up number (+91 90000 08660) and opens wa.me, which the simulator
+# shows in Safari (no WhatsApp on it). Back in the app: "Checking your number…" at once, then after 20 seconds
+# "We have not got your message yet" with R-866's line "In WhatsApp, make sure the message to MettleUp was sent ...".
+# Pictures ios-85..88 (the evidence is reading them). Each wait is optional, so one missing screen leaves the others.
+# The Plan page's "Verify my number" card is never shown on iPhone (everything is open there, plan/memberPlan.ts).
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+# in-view: the first screen of a fresh install
+- extendedWaitUntil:
+    visible: "^Skip$|Get stronger every week"
+    timeout: 120000
+- tapOn:
+    text: "^Skip$"
+    optional: true
+# in-view: the welcome's first screen
+- extendedWaitUntil:
+    visible: "^Continue with phone number$"
+    timeout: 30000
+- tapOn: "^Continue with phone number$"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Your mobile number$"
+- tapOn:
+    id: "welcome-phone-number"
+- inputText: "9000008660"
+- runFlow:
+    file: step-ios-numpad-close.yaml
+    env:
+      AWAY: "^Your mobile number$"
+      NEXT: "^Your first name, as your gym has it$"
+- tapOn:
+    id: "welcome-phone-name"
+- inputText: "Riya"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "I'm 18 or older.*"
+    centerElement: true
+    timeout: 10000
+    optional: true
+- tapOn:
+    text: "I'm 18 or older.*"
+    optional: true
+- scrollUntilVisible:
+    element: "^Verify with WhatsApp$"
+    centerElement: true
+    timeout: 10000
+- takeScreenshot: ios-85-verify-form
+- tapOn: "^Verify with WhatsApp$"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ios-86-after-verify-tap
+# Back from "WhatsApp" (Safari): the app comes to the front again.
+- pressKey: Home
+- launchApp:
+    stopApp: false
+# in-view: the check's card sits where the phone form was (top of the welcome page)
+- extendedWaitUntil:
+    visible:
+      id: "wa-check-checking"
+    timeout: 15000
+    optional: true
+- takeScreenshot: ios-87-checking
+# in-view: the title replaces the spinner line in the same card, 20 s after the return
+- extendedWaitUntil:
+    visible:
+      id: "wa-check-slow"
+    timeout: 40000
+    optional: true
+- takeScreenshot: ios-88-slow
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^In WhatsApp, make sure the message to MettleUp was sent\\. If it was not, tap .Open WhatsApp again. and tap Send\\.$"
