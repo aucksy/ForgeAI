@@ -16,5 +16,5 @@ appId: com.mettleup.app
 - runFlow:
     file: xc-sub-find.yaml
     env:
-      FIND: 'You left your gym on this phone\. It couldn''t be reached, so it will be told the next time the app is online\.'
+      FIND: 'You left your gym\. The app could not tell your gym, so it will try again the next time you are online\. You do not need to do anything\.'
 - takeScreenshot: xc2c-04b-restarted-offline-note-kept

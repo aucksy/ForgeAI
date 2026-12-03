@@ -639,7 +639,7 @@ if runs 4; then
   # ---- C4e (R-764 G5/G6, 3 Dec 2026): a Done tap the phone could not save, read by the app 15 minutes later.
   # The app is killed mid-rest; the phone's clock moves on 62 minutes (root), so the live card is over an hour
   # old and the phone no longer ticks the set by itself: Done is kept for the app. The clock moves 15 more
-  # minutes and the app is opened: set 2 shows "This set wasn't saved from the notification. Tick it here."
+  # minutes and the app is opened: set 2 shows the late note (LATE_DONE_TEXT)
   # and stays unticked. The clock goes back to network time afterwards, whatever happened.
   clock_on() {  # clock_on <minutes>: the phone's clock that many minutes later (root), automatic time off
     local now

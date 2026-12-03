@@ -392,7 +392,7 @@ describe('row 6: the leave note comes back after a restart', () => {
   type Leave = { leaveNoteNow: (waiting: number, linked: boolean) => string | null; LEAVE_RESTORED_TEXT: string; leavePendingText: (g: string) => string };
   it('shown while a leave waits and no gym is linked; gone when none waits', async () => {
     const l = await load<Leave>('@/shop/pendingLeave');
-    expect(l.LEAVE_RESTORED_TEXT).toBe("You left your gym on this phone. It couldn't be reached, so it will be told the next time the app is online.");
+    expect(l.LEAVE_RESTORED_TEXT).toBe("You left your gym. The app could not tell your gym, so it will try again the next time you are online. You do not need to do anything.");
     expect(l.leaveNoteNow(1, false)).toBe(l.LEAVE_RESTORED_TEXT);
     expect(l.leaveNoteNow(0, false)).toBeNull();
     expect(l.leaveNoteNow(2, true)).toBeNull();

@@ -1,20 +1,20 @@
 # Phone conditions, condition 4e, R-764 G5/G6 (3 Dec 2026): the Done tap kept by xc-4e-late-tap.yaml is now 15
 # minutes old (the script moved the clock). The app is opened (not force-stopped, so the kept tap stays): the
-# workout opens on set 2 and, under it for 6 seconds, "This set wasn't saved from the notification. Tick it
-# here." Set 2 is NOT ticked (an old tap never saves by itself). Before R-764 the row was empty with no word.
+# workout opens on set 2 and, under it for 6 seconds, LATE_DONE_TEXT ("The app opened more than 10
+# minutes after you tapped Done, so this set was not saved. Tick it to save it.") Set 2 is NOT ticked (an old tap never saves by itself). Before R-764 the row was empty with no word.
 appId: com.mettleup.app
 ---
 - launchApp:
     stopApp: false
 # in-view: the app scrolls to the set itself and the note lasts only 6 s; a scroll here would miss it.
 - extendedWaitUntil:
-    visible: "This set wasn't saved from the notification\\. Tick it here\\."
+    visible: 'The app opened more than 10 minutes after you tapped .Done., so this set was not saved\. Tick it to save it\.'
     timeout: 45000
 - takeScreenshot: xc4e-03-late-note-under-set
 - assertVisible: 'Mark Barbell Bench Press set 2 complete'
 - assertNotVisible: 'Barbell Bench Press set 2 complete\. Tap to undo'
 # The note goes by itself after 6 seconds; the row stays unticked.
 - extendedWaitUntil:
-    notVisible: "This set wasn't saved from the notification\\. Tick it here\\."
+    notVisible: 'The app opened more than 10 minutes after you tapped .Done., so this set was not saved\. Tick it to save it\.'
     timeout: 20000
 - takeScreenshot: xc4e-04-note-gone-set-not-ticked

@@ -83,7 +83,7 @@ export function leavePendingText(gymName: string): string {
  * R-764 (D-46): the same line after the app was closed and opened again (the join card's line is not saved, and
  * only the member key is kept, never the gym's name, so the words do not name it).
  */
-export const LEAVE_RESTORED_TEXT = "You left your gym on this phone. It couldn't be reached, so it will be told the next time the app is online.";
+export const LEAVE_RESTORED_TEXT = "You left your gym. The app could not tell your gym, so it will try again the next time you are online. You do not need to do anything.";
 
 /** The line the join card should show now: while a leave waits and no gym is linked. PURE. */
 export function leaveNoteNow(waiting: number, linked: boolean): string | null {
