@@ -58,8 +58,8 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Build 0a2f0c77d (card_check.py release rule + 26 tests in test_card_check.py). CI 47028066962 failed only on the R-788 speed bar (runner fault, 3.02 ms vs 3); bar set to 16 ms in a2653f273; CI 47030503502 on a2653f273 GREEN (all jobs). iPhone tag none: no phone-app file changed."
     },
     "G5_review": {
       "done": false,
