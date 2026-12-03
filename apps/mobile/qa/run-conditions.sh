@@ -82,14 +82,14 @@ runs() { [ -z "$ONLY" ] && return 0; case " $ONLY " in *" $1 "*) return 0 ;; esa
 now_ms() { adb shell date +%s%3N | tr -d '\r'; }
 
 # ---------------------------------------------------------------- parts and their steps
-PARTS="C1 C2s C2a C2b C2c C2d C3a C3b C3c C4a C4b C4c C5 C6a C6b"
+PARTS="C1 C2s C2a C2b C2c C2d C3a C3b C3c C4a C4b C4c C4e C5 C6a C6b"
 declare -A PNAME=(
   [C1]="upgrade the previous MettleUp release -> this build over real data" [C2s]="no internet: join the gym (setup)"
   [C2a]="no internet: shop order" [C2b]="no internet: QR check-in" [C2c]="no internet: Leave"
   [C2d]="no internet: the workout loop" [C3a]="flaky network: order on GPRS/EDGE"
   [C3b]="flaky network: airplane mode in the middle of the order request"
   [C3c]="flaky network: the order's answer lost on the way back" [C4a]="process death mid-rest"
-  [C4b]="process death with the finish sheet open" [C4c]="process death mid-Hevy-import"
+  [C4b]="process death with the finish sheet open" [C4c]="process death mid-Hevy-import" [C4e]="a Done tap kept while the app was closed, read 15 min late (R-764)"
   [C5]="Doze + standby rare, 1:30 rest asleep" [C6a]="exact alarms denied (as after a restore)"
   [C6b]="background-restricted app"
 )
@@ -636,6 +636,34 @@ if runs 4; then
     return 1
   }
   step C4c 4 phone "no half import (nothing kept, or all of it)" -- c4c_verdict
+  # ---- C4e (R-764 G5/G6, 3 Dec 2026): a Done tap the phone could not save, read by the app 15 minutes later.
+  # The app is killed mid-rest; the phone's clock moves on 62 minutes (root), so the live card is over an hour
+  # old and the phone no longer ticks the set by itself: Done is kept for the app. The clock moves 15 more
+  # minutes and the app is opened: set 2 shows "This set wasn't saved from the notification. Tick it here."
+  # and stays unticked. The clock goes back to network time afterwards, whatever happened.
+  clock_on() {  # clock_on <minutes>: the phone's clock that many minutes later (root), automatic time off
+    local now
+    adb shell settings put global auto_time 0 >/dev/null 2>&1 || true
+    now=$(adb shell date +%s | tr -d '\r')
+    adb shell "su 0 toybox date @$(( now + $1 * 60 ))" >/dev/null 2>&1 || adb shell "su 0 date @$(( now + $1 * 60 ))" >/dev/null 2>&1
+    log "C4e: phone clock moved $1 min: was $now, now $(adb shell date +%s | tr -d '\r') ($(adb shell date | tr -d '\r'))"
+  }
+  step C4e 1 member "a bench workout, rest 3:00 running" -- member xc-open-rest REST="Rest 3:00" SHOT=4e
+  step C4e 2 phone "killed mid-rest" -- kill_app
+  if ok_so_far C4e; then
+    clock_on 62
+    sleep 5
+    dump c4e-before-tap-notifications.txt
+    step C4e 3 member "62 minutes on: Done tapped in the shade with the app closed" -- member xc-4e-late-tap
+    dump c4e-after-tap-notifications.txt
+    log "C4e: after the tap, 'Open MettleUp to' note in the list: $(grep -c 'Open MettleUp to' "$C_OUT/c4e-after-tap-notifications.txt" 2>/dev/null)"
+    clock_on 15
+    step C4e 4 member "15 minutes later the app is opened: the late note under set 2, set 2 not ticked" -- member xc-4e-late-note
+  fi
+  adb shell "su 0 toybox date @$(date +%s)" >/dev/null 2>&1 || adb shell "su 0 date @$(date +%s)" >/dev/null 2>&1 || true
+  adb shell settings put global auto_time 1 >/dev/null 2>&1 || true
+  sleep 5
+  log "C4e: clock set back to the runner's time, automatic time on: $(adb shell date | tr -d '\r')"
 fi
 
 # ================================================================ C5 Doze + standby rare

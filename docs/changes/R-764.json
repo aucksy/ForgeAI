@@ -46,7 +46,8 @@
     "apps/mobile/src/tracker/services/gymBodySync.ts, gymPlansSync.ts, apps/mobile/src/backup/backupCoverage.ts",
     "apps/mobile/test/lib/d46Outbox.test.ts (new) and the existing tests these change",
     "docs/designs/R-764.md, docs/changes/R-764.json, docs/OWNER-INBOX.md (T126 row)",
-    "apps/mobile/qa/xc-2c-restart-offline.yaml (new, G6 phone proof) and one step in apps/mobile/qa/run-conditions.sh (C2c 6b)"
+    "apps/mobile/qa/xc-2c-restart-offline.yaml (new, G6 phone proof) and one step in apps/mobile/qa/run-conditions.sh (C2c 6b)",
+    "apps/mobile/qa/xc-4e-late-tap.yaml, xc-4e-late-note.yaml (new, G5/G6 phone proof of the late Done note) and part C4e in apps/mobile/qa/run-conditions.sh"
   ],
   "gates": {
     "G0_family": {
@@ -164,5 +165,8 @@
       "proof": "iPhone run 46536563457 on 5b80d9702: first screens, one full workout and save-to-gallery all passed, no crash; R-716 gate step passed. CI 46536505953 green (guard test included)."
     }
   ],
-  "notes": ""
+  "notes": "",
+  "commits": [
+    "8b3d60df6"
+  ]
 }

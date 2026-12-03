@@ -1,0 +1,54 @@
+# Phone conditions, condition 4e, R-764 G5/G6 (3 Dec 2026): a Done tap the phone could not save. The app was
+# killed mid-rest and the phone's clock moved on 62 minutes, so the live card is over an hour old and the phone
+# no longer ticks the set by itself (OfflineTick STALE_MS): the tap is kept for the app, with the
+# "Open MettleUp to ..." note. Here the shade is opened and Done (on the rest card or "Rest is over"), or the
+# live card's "Complete set", is tapped. The script then moves the clock 15 more minutes and opens the app
+# (xc-4e-late-note.yaml).
+appId: com.mettleup.app
+---
+- swipe:
+    start: 50%, 1%
+    end: 50%, 75%
+    duration: 600
+- waitForAnimationToEnd:
+    timeout: 3000
+# The shade swipe sometimes lands on the launcher instead (run 38038041222): try twice more.
+- runFlow:
+    when:
+      notVisible: '.*(Rest is over|Rest [0-9]+:[0-9]+ · ends|Set [0-9]+ of [0-9]+).*'
+    commands:
+      - swipe:
+          start: 50%, 0%
+          end: 50%, 80%
+          duration: 800
+      - waitForAnimationToEnd:
+          timeout: 3000
+- runFlow:
+    when:
+      notVisible: '.*(Rest is over|Rest [0-9]+:[0-9]+ · ends|Set [0-9]+ of [0-9]+).*'
+    commands:
+      - swipe:
+          start: 50%, 0%
+          end: 50%, 80%
+          duration: 800
+- extendedWaitUntil:
+    visible: '.*(Rest is over|Rest [0-9]+:[0-9]+ · ends|Set [0-9]+ of [0-9]+).*'
+    timeout: 15000
+# A notification lower in the shade shows its buttons only when opened out.
+- runFlow:
+    when:
+      notVisible: '^(Done|Complete set)$'
+    commands:
+      - swipe:
+          from:
+            text: '.*(Rest is over|Rest [0-9]+:[0-9]+ · ends|Set [0-9]+ of [0-9]+).*'
+          direction: DOWN
+- takeScreenshot: xc4e-01-shade-before-late-tap
+- tapOn:
+    text: '^(Done|Complete set)$'
+    index: 0
+    waitToSettleTimeoutMs: 300
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: xc4e-02-shade-after-late-tap
+- pressKey: Back
