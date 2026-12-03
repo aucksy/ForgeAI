@@ -453,6 +453,45 @@ jobs:
           if [ $rc -ne 0 ]; then echo "::error::ios-gate-qr failed (exit $rc), see maestro-gateqr.log"; fi
           exit $rc
 
+      # R-858 G6 (3 Dec 2026): the share picture on iPhone never shows a kg number built from body weight.
+      # The twin of Android part u858: ios-share-r858-a.yaml (demo, Dips 16/15/8, finished), the Mac's clock (which
+      # the simulator uses) one day on, because "previous" reads only workouts before today, then
+      # ios-share-r858-b.yaml (Dips 17/15/8, finish, the share picture must say "+1 rep more than previous").
+      # The clock goes back afterwards whatever happens. Last on purpose: nothing after it reads the clock.
+      # Pictures ios-5*.png; the words are drawn in the picture, so the evidence is reading them.
+      - name: Share picture on iPhone (Maestro, R-858)
+        id: share_r858
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1'
+        continue-on-error: true
+        timeout-minutes: 25
+        working-directory: ${{ env.OUT }}/shots
+        run: |
+          export MAESTRO_CLI_NO_ANALYTICS=1
+          set +e
+          maestro --device "$UDID" test "$GITHUB_WORKSPACE/apps/mobile/qa/ios-share-r858-a.yaml" \
+            --test-output-dir "$OUT/maestro-r858" --debug-output "$OUT/maestro-r858" > "$OUT/maestro-r858-a.log" 2>&1
+          rc=$?
+          tail -30 "$OUT/maestro-r858-a.log"
+          if [ $rc -eq 0 ]; then
+            echo "simulator clock before: $(xcrun simctl spawn "$UDID" date)"
+            sudo systemsetup -setusingnetworktime off >/dev/null 2>&1
+            sudo date -u "$(date -u -v+1d +%m%d%H%M%Y.%S)"
+            echo "simulator clock one day on: $(xcrun simctl spawn "$UDID" date)"
+            maestro --device "$UDID" test "$GITHUB_WORKSPACE/apps/mobile/qa/ios-share-r858-b.yaml" \
+              --test-output-dir "$OUT/maestro-r858" --debug-output "$OUT/maestro-r858" > "$OUT/maestro-r858-b.log" 2>&1
+            rc=$?
+            tail -30 "$OUT/maestro-r858-b.log"
+            sudo date -u "$(date -u -v-1d +%m%d%H%M%Y.%S)"
+            sudo systemsetup -setusingnetworktime on >/dev/null 2>&1
+            echo "clock back: $(date -u)"
+          fi
+          set -e
+          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-r858" -name 'ios-5*.png' \
+            -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
+          ls -la "$OUT/shots" | grep "ios-5" || true
+          if [ $rc -ne 0 ]; then echo "::error::the R-858 share picture flows failed (exit $rc), see maestro-r858-*.log"; fi
+          exit $rc
+
       - name: Crash reports and logs
         if: always()
         run: |

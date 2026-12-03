@@ -1,0 +1,46 @@
+# iPhone sub-flow (R-858, called by ios-share-r858-a/b.yaml): finish the open workout and stay on the
+# finish screen ("Workout complete"). The iPhone twin of the finish half of sub-uat-r439-finish.yaml.
+# The finish screen's clock ticks: its taps do not wait for a still screen (maestro-tap-on-a-ticking-screen).
+appId: com.mettleup.app
+---
+- scrollUntilVisible:
+    element: "Finish workout"
+    direction: UP
+    timeout: 20000
+- tapOn:
+    text: "Finish workout"
+    index: 0
+    waitToSettleTimeoutMs: 300
+# in-view: the app's own finish sheet opens over the workout.
+- extendedWaitUntil:
+    visible: 'Finish workout\?'
+    timeout: 10000
+- tapOn:
+    text: "Leave them out"
+    optional: true
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    text: "Finish workout"
+    above:
+      text: "Keep going"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Update routine|Workout complete"
+    timeout: 30000
+    optional: true
+- runFlow:
+    when:
+      visible: "Update routine"
+    commands:
+      - tapOn:
+          text: "Keep original"
+          below:
+            text: "Update routine"
+- extendedWaitUntil:
+    visible: "Workout complete"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Workout complete'

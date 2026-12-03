@@ -53,11 +53,13 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Kilograms or pounds[?]"
     timeout: 15000
+# iPhone reads a radio row as ONE element, "Kilograms, kg and km" (RadioList's accessibilityLabel); Android
+# also shows the plain "Kilograms" text. Run 46920117181 stopped here on "^Kilograms$".
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Kilograms$"
-- tapOn: "^Kilograms$"
+      FIND: "^Kilograms(, kg and km)?$"
+- tapOn: "^Kilograms(, kg and km)?$"
 - tapOn: "^Next$"
 - runFlow:
     file: sub-find.yaml
@@ -109,8 +111,14 @@ appId: com.mettleup.app
 - eraseText: 70
 - inputText: "QA Member"
 - hideKeyboard
-- runFlow: sub-share-all.yaml
-- runFlow: sub-agree.yaml
+# Not sub-share-all / sub-agree: they read the box's `checked` state, which Maestro reads on Android only.
+# A fresh install starts with both boxes empty: the sharing box is optional and left empty here, the
+# 18+ box is ticked with one tap.
+- scrollUntilVisible:
+    element: "I'm 18 or older.*"
+    centerElement: true
+    timeout: 15000
+- tapOn: "I'm 18 or older.*"
 - scrollUntilVisible:
     element: "^Join this gym$"
     centerElement: true

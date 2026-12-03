@@ -1,0 +1,99 @@
+# iPhone only (R-858 G6 iphone_flows, 3 Dec 2026): the iPhone twin of Android part u858 flow b. Run by
+# .github/workflows/ios.yml right after ios-share-r858-a.yaml and a one-day move of the clock.
+# One day after flow a (Dips 16, 15, 8 = 39 reps), an empty workout with Dips 17, 15, 8 = 40 reps, every set
+# typed. The finish card says up (one more rep at the same body weight). The share picture's line must read
+# "+1 rep more than previous" and show no kg (before R-858: "+78 kg more than previous", one rep times the body
+# weight). The picture's words are drawn, not in the screen tree: the evidence is the pictures ios-53..57.
+appId: com.mettleup.app
+---
+- launchApp
+# in-view: the app opens on its tabs; the tab bar is always on screen.
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 60000
+- runFlow: sub-workout-fresh.yaml
+- tapOn: "Start empty workout"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- runFlow:
+    when:
+      visible: "^Done$"
+    commands:
+      - tapOn: "^Done$"
+- runFlow: sub-start-blank.yaml
+# in-view: an empty workout opens with its Add exercise button at the top.
+- extendedWaitUntil:
+    visible: "Add exercise"
+    timeout: 30000
+- runFlow:
+    file: sub-uat-r439-add.yaml
+    env:
+      SEARCH: "dips"
+      EX: "Dips"
+- runFlow:
+    file: ios-sub-r858-set.yaml
+    env:
+      EX: "Dips"
+      N: "1"
+      REPS: "17"
+- runFlow:
+    file: sub-uat-r454-row.yaml
+    env:
+      EX: "Dips"
+      PREV: "1"
+      N: "2"
+- runFlow:
+    file: ios-sub-r858-set.yaml
+    env:
+      EX: "Dips"
+      N: "2"
+      REPS: "15"
+- runFlow:
+    file: sub-uat-r454-row.yaml
+    env:
+      EX: "Dips"
+      PREV: "2"
+      N: "3"
+- runFlow:
+    file: ios-sub-r858-set.yaml
+    env:
+      EX: "Dips"
+      N: "3"
+      REPS: "8"
+- takeScreenshot: ios-53-dips-one-more-rep
+- runFlow: ios-sub-r858-finish.yaml
+- takeScreenshot: ios-54-finish
+# The finish card (private: it may count body weight) and its Previous line, pictured, not checked here.
+- scrollUntilVisible:
+    element: '^Previous: .*'
+    centerElement: true
+    timeout: 10000
+    optional: true
+- takeScreenshot: ios-55-finish-card
+# ---------------------------------------------------------------- the share picture
+# Android's button reads "Share as a picture"; the iPhone finish screen (ios-15) shows it as "Picture".
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Share as a picture$|^Picture$'
+- tapOn:
+    text: '^Share as a picture$|^Picture$'
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Send it to WhatsApp, Instagram or any app."
+    timeout: 15000
+    optional: true
+# The picture is drawn a moment after the sheet opens (a grey box first).
+- extendedWaitUntil:
+    visible: "^Share picture$"
+    timeout: 15000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ios-56-share-picture
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Send it to WhatsApp, Instagram or any app.'
+- takeScreenshot: ios-57-share-picture-settled

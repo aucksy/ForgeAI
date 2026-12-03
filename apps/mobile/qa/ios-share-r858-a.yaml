@@ -1,0 +1,105 @@
+# iPhone only (R-858 G6 iphone_flows, 3 Dec 2026): the iPhone twin of Android part u858 flow a. Run by
+# .github/workflows/ios.yml ("Share picture on iPhone"), never by the Android QA scripts.
+# Fresh install -> demo data (the demo member's body weight is about 77.6 kg, so a dip lifts the whole body)
+# -> an empty workout with Dips only, 16, 15, 8 = 39 reps, every set typed -> finished. The workflow then
+# moves the Mac's clock (the simulator's clock) one day on, because "previous" reads only workouts before
+# today, and runs ios-share-r858-b.yaml. Pictures ios-50..52.
+# iPhone differences from the Android flow: Maestro has no `back` on iOS (the "In use" screen is closed with
+# "I'm back", the tabs are reached with the finish screen's own Done), and the radio and checkbox rows are
+# never matched by an exact plain label.
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+# in-view: the first screen just opened; its own words sit at the top.
+- extendedWaitUntil:
+    visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
+    timeout: 120000
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- extendedWaitUntil:
+    visible: "Get stronger every week|Start fresh|Welcome to MettleUp|Load demo data instead"
+    timeout: 60000
+    optional: true
+- runFlow: sub-other-ways.yaml
+- scrollUntilVisible:
+    element: "Load demo data instead"
+    timeout: 30000
+- tapOn: "Load demo data instead"
+- extendedWaitUntil:
+    visible: "(?i)load demo"
+    timeout: 60000
+- tapOn: "(?i)^load demo$"
+# in-view: the Workout tab just opened at its top, where this button sits.
+- extendedWaitUntil:
+    visible: "Start empty workout"
+    timeout: 90000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Start empty workout"
+- tapOn: "Start empty workout"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- runFlow:
+    when:
+      visible: "^Done$"
+    commands:
+      - tapOn: "^Done$"
+- runFlow: sub-start-blank.yaml
+# in-view: an empty workout opens with its Add exercise button at the top.
+- extendedWaitUntil:
+    visible: "Add exercise"
+    timeout: 30000
+- runFlow:
+    file: sub-uat-r439-add.yaml
+    env:
+      SEARCH: "dips"
+      EX: "Dips"
+- runFlow:
+    file: ios-sub-r858-set.yaml
+    env:
+      EX: "Dips"
+      N: "1"
+      REPS: "16"
+- runFlow:
+    file: sub-uat-r454-row.yaml
+    env:
+      EX: "Dips"
+      PREV: "1"
+      N: "2"
+- runFlow:
+    file: ios-sub-r858-set.yaml
+    env:
+      EX: "Dips"
+      N: "2"
+      REPS: "15"
+- runFlow:
+    file: sub-uat-r454-row.yaml
+    env:
+      EX: "Dips"
+      PREV: "2"
+      N: "3"
+- runFlow:
+    file: ios-sub-r858-set.yaml
+    env:
+      EX: "Dips"
+      N: "3"
+      REPS: "8"
+- takeScreenshot: ios-50-dips-last-time
+- runFlow: ios-sub-r858-finish.yaml
+- takeScreenshot: ios-51-finish-last-time
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Done$"
+- tapOn:
+    text: "^Done$"
+    waitToSettleTimeoutMs: 300
+# in-view: the tabs are back; the tab bar is always on screen.
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 30000
+- takeScreenshot: ios-52-back-on-tabs
