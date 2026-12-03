@@ -195,6 +195,15 @@ describe('R-878 G5: no dead ends after "no camera"', () => {
     // Progress photos' empty page stops saying "Take one" once the camera is known missing.
     expect(src('src/app/photos/index.tsx')).toMatch(/cameraMissing\s*\?\s*'Tap "Add a photo" and choose one from your gallery/);
   });
+  it.fails('the "No camera" sheet never sits over a "Saving the photo…" that is not happening (rel-r878-c2, run 47156379507)', () => {
+    // The busy state clears BEFORE the sheet opens, on both sheet screens.
+    for (const [f, busy] of [['src/app/edit-profile.tsx', 'setPhotoBusy'], ['src/app/library/new.tsx', 'setMediaBusy']]) {
+      const s = src(f);
+      const sheet = s.indexOf("title: 'No camera'");
+      const before = s.slice(s.lastIndexOf('cameraMissingFor(', sheet), sheet);
+      expect(before, f).toContain(`${busy}(false)`);
+    }
+  });
   it('check-in scanner ends at the front desk; a join scanner offers "Type a gym code"', async () => {
     const s = await import('@/shop/scanPoster');
     expect(s.scannerNoCamera(true)).toEqual({ line: 'Your phone camera is not working, so the scanner cannot start. Ask the front desk to check you in instead.', typeCode: false });
