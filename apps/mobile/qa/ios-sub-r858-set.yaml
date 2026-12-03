@@ -8,6 +8,12 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: "${EX} set ${N} reps"
+# Centering can park the row under the header, where the round help button sits on top of the tick (run
+# 47042792015 flow b opened "Help and feedback" instead of ticking). Pull the page down a little first.
+- swipe:
+    start: "50%, 45%"
+    end: "50%, 53%"
+    duration: 600
 - tapOn: "${EX} set ${N} reps"
 - eraseText
 - inputText: "${REPS}"
@@ -20,6 +26,10 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: "Mark ${EX} set ${N} complete"
+- swipe:
+    start: "50%, 45%"
+    end: "50%, 53%"
+    duration: 600
 - tapOn:
     text: "Mark ${EX} set ${N} complete"
     index: 0
