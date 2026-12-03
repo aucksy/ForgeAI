@@ -142,7 +142,7 @@
       "run": "47116933243 (main, 99f188064)",
       "flow": "Unit tests (mobile): test/shop/r878CameraGuard.test.ts > photo screens with no camera at all",
       "fault": "app",
-      "why": "isCameraMissing's pattern read 'camera (not|un)available' with no space, so 'Camera not available on simulator' (the iPhone picker's own no-camera error) was not read as missing. Fixed in 812aa06ba ('not ' with a space); the test is unchanged. Same log's busy-reset '##[error] b.tsx::g::Saving' line is printed by the ratchet's own unit test fixture (test_busy_reset_ratchet.py), not by app code; the real ratchet passed (31 listed, 0 new). Rerun: see below."
+      "why": "isCameraMissing's pattern read 'camera (not|un)available' with no space, so 'Camera not available on simulator' (the iPhone picker's own no-camera error) was not read as missing. Fixed in 812aa06ba ('not ' with a space); the test is unchanged. Same log's busy-reset '##[error] b.tsx::g::Saving' line is printed by the ratchet's own unit test fixture (test_busy_reset_ratchet.py), not by app code; the real ratchet passed (31 listed, 0 new). Rerun: CI 47119165082 on 30e5d380c."
     }
   ]
 }
