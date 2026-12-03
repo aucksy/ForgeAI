@@ -22,7 +22,9 @@
   "approved_by": "",
   "status": "active",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
-  "also_sessions": [],
+  "also_sessions": [
+    "7f322364-2657-4ca7-84db-a8cb31e9b165"
+  ],
   "project_path": "D:/Apps/_wt_rv",
   "dark": false,
   "file_boundary": [
@@ -31,7 +33,9 @@
     "apps/mobile/src/app/settings/gym.tsx",
     "apps/mobile/src/components/settings/GymSettings.tsx",
     "apps/mobile/test/ui/solidGlassCards.test.ts",
-    "docs/changes/R-783.json"
+    "docs/changes/R-783.json",
+    "apps/mobile/qa/ios-r783-cards.yaml (new: iPhone pictures of the changed cards)",
+    ".github/workflows/ios.yml (one picture-only step, never fails the run)"
   ],
   "gates": {
     "G0_family": {

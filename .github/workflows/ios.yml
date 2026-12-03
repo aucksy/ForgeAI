@@ -492,6 +492,26 @@ jobs:
           if [ $rc -ne 0 ]; then echo "::error::the R-858 share picture flows failed (exit $rc), see maestro-r858-*.log"; fi
           exit $rc
 
+      # R-783 G5 (3 Dec 2026): pictures of the cards R-783 made solid white (Your gym, What my gym can see, this
+      # month's report), with the member the gate QR flow put in a gym. Pictures only: it never fails the run.
+      - name: Gym cards on iPhone (Maestro, R-783)
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1'
+        continue-on-error: true
+        timeout-minutes: 10
+        working-directory: ${{ env.OUT }}/shots
+        run: |
+          export MAESTRO_CLI_NO_ANALYTICS=1
+          set +e
+          maestro --device "$UDID" test "$GITHUB_WORKSPACE/apps/mobile/qa/ios-r783-cards.yaml" \
+            --test-output-dir "$OUT/maestro-r783" --debug-output "$OUT/maestro-r783" > "$OUT/maestro-r783.log" 2>&1
+          rc=$?
+          set -e
+          tail -30 "$OUT/maestro-r783.log"
+          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-r783" -name 'ios-6*.png' \
+            -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
+          ls -la "$OUT/shots" | grep "ios-6" || true
+          exit 0
+
       - name: Crash reports and logs
         if: always()
         run: |

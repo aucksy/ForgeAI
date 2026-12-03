@@ -1,0 +1,38 @@
+# iPhone only (R-783 G5 iphone_pictures, 3 Dec 2026): the cards R-783 made solid white, photographed on the iPhone
+# simulator. Run by .github/workflows/ios.yml after the gate QR and share picture flows, so the member is in the
+# "QA Check-in Gym" and has workouts. Pictures only (the evidence is reading them): Your gym (its gym card and the
+# gym messages and reminders switches), What my gym can see (its two switch cards) and this month's report (its
+# "In short" card). Each wait is optional so one missing screen still leaves the others photographed.
+appId: com.mettleup.app
+---
+- launchApp
+# in-view: the app opens on its tabs; the tab bar is always on screen.
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 60000
+- openLink: "forgeai://settings/gym"
+# in-view: the Your gym page opens at its top with its title.
+- extendedWaitUntil:
+    visible: "^Your gym$"
+    timeout: 30000
+    optional: true
+- takeScreenshot: ios-60-your-gym
+- swipe:
+    direction: UP
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ios-61-your-gym-lower
+- openLink: "forgeai://settings/gym-sees"
+# in-view: the What my gym can see page opens at its top with its title.
+- extendedWaitUntil:
+    visible: "^What my gym can see$"
+    timeout: 30000
+    optional: true
+- takeScreenshot: ios-62-gym-sees
+- openLink: "forgeai://report/this-month"
+# in-view: a period that is not a month or a year opens this month's report; its sections or its empty state show.
+- extendedWaitUntil:
+    visible: "(?i)days you trained.*|sets per muscle|most trained|no workouts.*|.*nothing.*"
+    timeout: 30000
+    optional: true
+- takeScreenshot: ios-63-report
