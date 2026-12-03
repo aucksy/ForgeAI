@@ -2040,6 +2040,46 @@ part_uat_r586() {
   [ $rc = 0 ] || status=1
   return $rc
 }
+# R-783 G6 life events (3 Dec 2026): the three pages whose cards R-783 made solid white (Your gym, What my gym can
+# see, this month's report), each turned sideways and back, then sent to the background (Home) and brought back.
+# Uma is in the run's "QA UAT Gym" here (flow 7). Each page must still be open after each event (its title in the
+# screen tree). Pictures qa-out/feel/r783-<page>-{open,sideways,upright,home-back}.png; checks in r783-life.txt.
+part_r783_life() {
+  local rc=0 rot pg link want s
+  mkdir -p "$OUT/feel"
+  : > "$OUT/r783-life.txt"
+  rot=$(adb shell settings get system accelerometer_rotation 2>/dev/null | tr -d '\r')
+  adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
+  for pg in gym:settings/gym:"Your gym" sees:settings/gym-sees:"What my gym can see" report:report/this-month:"Monthly report"; do
+    link=$(echo "$pg" | cut -d: -f2); want=$(echo "$pg" | cut -d: -f3); pg=$(echo "$pg" | cut -d: -f1)
+    adb shell am start -W -a android.intent.action.VIEW -d "forgeai://$link" com.mettleup.app >/dev/null 2>&1 || true
+    sleep 6; feel_shot "r783-$pg-open"
+    adb shell wm set-ignore-orientation-request true >/dev/null 2>&1 || true
+    adb shell settings put system user_rotation 1; sleep 5; feel_shot "r783-$pg-sideways"
+    adb shell settings put system user_rotation 0; adb shell wm set-ignore-orientation-request false >/dev/null 2>&1 || true
+    sleep 5; feel_shot "r783-$pg-upright"
+    adb shell input keyevent 3 >/dev/null 2>&1; sleep 5
+    adb shell monkey -p com.mettleup.app -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
+    sleep 6; feel_shot "r783-$pg-home-back"
+    for s in open sideways upright home-back; do
+      if grep -q "$want" "$(feel_tree "r783-$pg-$s")" 2>/dev/null; then
+        echo "OK $pg $s: '$want' on screen" >> "$OUT/r783-life.txt"
+      else
+        echo "FAIL $pg $s: '$want' not on screen" >> "$OUT/r783-life.txt"; rc=1
+      fi
+    done
+    grep -qi "IN SHORT" "$(feel_tree "r783-$pg-home-back")" 2>/dev/null && echo "INFO $pg: the In short card is on screen after Home and back" >> "$OUT/r783-life.txt"
+  done
+  adb shell settings put system user_rotation 0 >/dev/null 2>&1 || true
+  adb shell wm set-ignore-orientation-request false >/dev/null 2>&1 || true
+  adb shell settings put system accelerometer_rotation "${rot:-1}" >/dev/null 2>&1 || true
+  # The next flow (12b) taps the Gym tab: leave the phone on the Workout tab, whose tab bar shows.
+  adb shell am start -W -a android.intent.action.VIEW -d "forgeai://workout" com.mettleup.app >/dev/null 2>&1 || true
+  sleep 4
+  sed 's/^/[r783] /' "$OUT/r783-life.txt" | tee -a "$OUT/timeline.txt"
+  [ $rc = 0 ] || { log "PART R783 FAILED: a page did not stay open through a life event (r783-life.txt)"; status=1; }
+  return $rc
+}
 # Launch polish (3 Nov 2026), the gym half: a FRESH online test gym (qa/uat_gym.py on the xj/xc helpers,
 # as qa-journeys does every run; never FORGE1 / RAMS01) with "Uma Desk" (98765 00031) on its desk list
 # and a plan ending 4 days after the phone's today. Flow 7 joins it and checks in by its poster link;
@@ -2072,6 +2112,8 @@ part_uat_gym() {  # $1 = the phone's today (YYYY-MM-DD)
     uat_flow uat12 uat-rel-12-ask-trainer.yaml -e "GYM=QA UAT Gym" || rc=1
     # R-551 (0.78.0 round): Settings -> What my gym can see, the approved 12-month sharing caption (no flow opened it before).
     uat_flow uatr551 uat-rel-r551-gym-sees.yaml || rc=1
+    # R-783 G6: the solid-card pages turned sideways and back, and sent to Home and back.
+    part_r783_life || rc=1
     part_uat_r586 || rc=1
     # F147: "Bring a friend" on the Gym tab (a QA-build stand-in until 0056 is live; the flow checks either way).
     uat_flow uatf147 uat-rel-f147-bring-friend.yaml -e "GYM=QA UAT Gym" || rc=1

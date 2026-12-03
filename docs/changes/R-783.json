@@ -36,7 +36,8 @@
     "docs/changes/R-783.json",
     "apps/mobile/qa/ios-r783-cards.yaml (new: iPhone pictures of the changed cards)",
     ".github/workflows/ios.yml (one picture-only step, never fails the run)",
-    "docs/changes/R-782.json (one line in 71a8c58ef: R-782's card points at this family card)"
+    "docs/changes/R-782.json (one line in 71a8c58ef: R-782's card points at this family card)",
+    "apps/mobile/qa/run-device-qa.sh (part_r783_life only: G6 life events on the three pages, in the gym UAT chain)"
   ],
   "gates": {
     "G0_family": {
