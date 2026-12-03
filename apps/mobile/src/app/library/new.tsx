@@ -137,6 +137,10 @@ export default function NewExerciseScreen() {
   const savingRef = useRef(false);
   /** R-702: the exercise was created or updated in this visit (the clean-up keeps its files; busy never clears). */
   const savedRef = useRef(false);
+  // R-702 G5 review: the saved exercise's id (to open it when there is no screen to go back to), and whether the
+  // screen has closed while a save was still running.
+  const savedIdRef = useRef<string | null>(null);
+  const goneRef = useRef(false);
   /** Files picked during this visit — deleted again if the member leaves without saving. */
   const pickedHere = useRef<string[]>([]);
   /** A photo or video brought back after Android closed the app wins over the saved one. */
@@ -194,10 +198,12 @@ export default function NewExerciseScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [guessName, editId]);
 
-  // Leaving without saving: drop files copied in during this visit.
+  // Leaving without saving: drop files copied in during this visit (kept while a save still runs; that save's own
+  // end deletes them if it saves nothing, R-702 G5 review).
   useEffect(
     () => () => {
-      if (dropPickedOnClose(savedRef.current)) for (const uri of pickedHere.current) void deleteKeptMedia(uri);
+      goneRef.current = true;
+      if (dropPickedOnClose(savedRef.current, savingRef.current)) for (const uri of pickedHere.current) void deleteKeptMedia(uri);
     },
     [],
   );
@@ -313,6 +319,7 @@ export default function NewExerciseScreen() {
       if (existing && isLibrary) {
         await setExerciseMedia(existing.id, { uri: media?.uri ?? null, type: media?.type ?? null });
         savedRef.current = true;
+        savedIdRef.current = existing.id;
       } else {
         if (!trimmed || muscle === null || equipment === null) throw new Error('incomplete');
         // Exact (case/space-insensitive) name-collision guard only — NOT the fuzzy
@@ -365,6 +372,7 @@ export default function NewExerciseScreen() {
         if (existing) {
           await updateCustomExercise(existing.id, input, m, typeLocked);
           savedRef.current = true;
+          savedIdRef.current = existing.id;
         } else {
           // #43: the free plan's limit (switched off at launch; gym members never meet it).
           if (await reachedLimit('customExercises')) {
@@ -377,6 +385,7 @@ export default function NewExerciseScreen() {
           }
           const id = await createCustomExercise(input, m);
           savedRef.current = true;
+          savedIdRef.current = id;
           exercisesChanged();
           await dropUnused();
           if (forWorkout) {
@@ -416,18 +425,23 @@ export default function NewExerciseScreen() {
     } catch (err) {
       // R-702: once the exercise exists, a later step that fails (fetching it back, adding it to the workout) logs
       // and leaves like a normal save; "Could not save" only for a save that created nothing.
-      const end = saveEnd({ saved: savedRef.current, error: true, limit: false });
+      const end = saveEnd({ saved: savedRef.current, error: true, limit: false, forWorkout });
       if (end.log) console.warn('[exercise] save failed', savedRef.current ? 'after the exercise was created' : '', err);
       if (end.leaveBack) {
+        // R-702 G5 review: with no screen to go back to (opened from a link), open the saved exercise instead.
         try {
-          router.back();
+          if (router.canGoBack()) router.back();
+          else if (savedIdRef.current) router.replace({ pathname: '/exercise/[id]', params: { id: savedIdRef.current } });
         } catch (navErr) {
           console.warn('[exercise] could not leave after saving', navErr);
         }
       }
+      if (end.tellSavedNotAdded) void tell('Saved, but not added', `${trimmed} is in your library. Add it to the workout from "Add exercise".`);
       if (end.clearBusy) {
         savingRef.current = false;
         setSaving(false);
+        // The screen closed while this save ran and nothing was saved: its picked files go now.
+        if (goneRef.current) for (const uri of pickedHere.current) void deleteKeptMedia(uri);
       }
       if (end.tellCouldNotSave) void tell('Could not save', 'Something went wrong saving the exercise. Please try again.');
     }

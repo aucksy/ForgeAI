@@ -14,6 +14,8 @@ export type SaveEndState = {
   error: boolean;
   /** The own-exercise limit pop-up ended this attempt (it has closed). */
   limit: boolean;
+  /** Made from a workout's exercise picker (it is added to that workout after the save). */
+  forWorkout?: boolean;
 };
 
 export type SaveEnd = {
@@ -25,15 +27,23 @@ export type SaveEnd = {
   log: boolean;
   /** Close the screen with router.back(): it was saved but a later step failed. */
   leaveBack: boolean;
+  /** R-702 G5 review: saved from a workout, but a later step failed, so it is not in the workout: say so. */
+  tellSavedNotAdded: boolean;
 };
 
 export function saveEnd(s: SaveEndState): SaveEnd {
-  if (s.saved) return { clearBusy: false, tellCouldNotSave: false, log: s.error, leaveBack: s.error };
-  if (s.error) return { clearBusy: true, tellCouldNotSave: true, log: true, leaveBack: false };
-  return { clearBusy: s.limit, tellCouldNotSave: false, log: false, leaveBack: false };
+  if (s.saved) {
+    return { clearBusy: false, tellCouldNotSave: false, log: s.error, leaveBack: s.error, tellSavedNotAdded: s.error && !!s.forWorkout };
+  }
+  if (s.error) return { clearBusy: true, tellCouldNotSave: true, log: true, leaveBack: false, tellSavedNotAdded: false };
+  return { clearBusy: s.limit, tellCouldNotSave: false, log: false, leaveBack: false, tellSavedNotAdded: false };
 }
 
-/** When the screen closes: delete the photos and videos picked in this visit only when nothing was saved. */
-export function dropPickedOnClose(saved: boolean): boolean {
-  return !saved;
+/**
+ * When the screen closes: delete the photos and videos picked in this visit only when nothing was saved and no
+ * save is still running (R-702 G5 review: back pressed mid-save must not delete the file the save is about to use;
+ * a save that then fails without saving deletes them itself).
+ */
+export function dropPickedOnClose(saved: boolean, saving: boolean): boolean {
+  return !saved && !saving;
 }
