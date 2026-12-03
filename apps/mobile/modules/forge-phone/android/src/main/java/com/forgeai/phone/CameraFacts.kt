@@ -15,8 +15,8 @@ import android.hardware.camera2.CameraManager
 object CameraFacts {
   fun read(c: Context): Map<String, Any?> {
     val pm = c.packageManager
-    val saysBack = try { pm.hasSystemFeature(PackageManager.FEATURE_CAMERA) } catch (_: Throwable) { false }
-    val saysFront = try { pm.hasSystemFeature(PackageManager.FEATURE_CAMERA_FRONT) } catch (_: Throwable) { false }
+    val saysBack = try { pm.hasSystemFeature(PackageManager.FEATURE_CAMERA) } catch (e: Throwable) { android.util.Log.w("ForgeCamera", "back camera feature could not be read", e); false }
+    val saysFront = try { pm.hasSystemFeature(PackageManager.FEATURE_CAMERA_FRONT) } catch (e: Throwable) { android.util.Log.w("ForgeCamera", "front camera feature could not be read", e); false }
     var back = 0
     var front = 0
     var total = 0
@@ -30,7 +30,8 @@ object CameraFacts {
           total++
           val facing = try {
             cm.getCameraCharacteristics(id).get(CameraCharacteristics.LENS_FACING)
-          } catch (_: Throwable) {
+          } catch (e: Throwable) {
+            android.util.Log.w("ForgeCamera", "camera $id facing could not be read", e)
             null
           }
           when (facing) {
