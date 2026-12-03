@@ -1,0 +1,65 @@
+{
+  "id": "R-879",
+  "framework": 3,
+  "title": "Admin app Members list: the desk sees 'In the app, number not linked yet' for a person who joined in the app but is not yet linked to their row on the gym's list",
+  "lane": "full",
+  "family": "First guess: D-69 (gym link owed but not done), desk side; split from R-812 Q3. Neighbour: R-779 (owns the Members list 'Only in the app' tag).",
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "none",
+    "why": "Admin app only (apps/dashboard); no phone-app file changes.",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "D:/Apps/_wt_rv",
+  "dark": false,
+  "file_boundary": [],
+  "gates": {
+    "G0_family": {
+      "done": false,
+      "evidence": ""
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "gate_log": [],
+  "owner_decision": "Owner, 3 Dec 2026 (~14:20Z), R-812 Q3 changed: the desk seeing \"in the app, number not linked yet\" on the admin Members list is HIGH PRIORITY and should ship in the admin app SOONER, on its own, not waiting for the phone release.",
+  "waiting_for": "SHORT BACKLOG CARD (picked: owner priority 1 for the admin app). Seen: after an app join whose link to the gym list fails, the member gets no plan and the desk sees nothing; R-779 shows only 'Only in the app'. Lane first guess full (it may need a new server read of app members with no phone link; drop to standard at G0 if the admin app already holds that fact). G0 family search, G1 design note, Claude Design board of the Members list row and his yes, G2 run when the build starts. Build starts after the v0.81.0 tag (R-779 is in that release and owns the same list). Deploying the admin panel needs his yes at deploy time (panel deploys go out only with his word).",
+  "owner_priority": "1 for the admin app. Owner, 3 Dec 2026: high priority, ship in the admin app sooner, on its own (split from R-812 Q3)."
+}

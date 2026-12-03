@@ -38,7 +38,7 @@
     "apps/mobile/src/lib/outboxSenders.ts (one line: register gym-link) - R-764 file",
     "apps/mobile/src/plan/planSync.ts (join hook calls gymLink for every join, owner Q1)",
     "apps/mobile/src/shop/InviteScreen.tsx and apps/mobile/src/shop/VerifyPromptHost.tsx (pop-up skipped only while a link is being tried; offered when gymLink gives up) - R-781/R-782/R-801 files, after they close",
-    "apps/mobile/src/shop/MembershipCard.tsx and apps/mobile/src/shop/DietPlanScreen.tsx (owner Q4: Android 'Verify my number' button)",
+    "apps/mobile/src/shop/MembershipCard.tsx and apps/mobile/src/shop/DietPlanScreen.tsx (owner Q4: Android 'Verify gym membership' button and its one line; owner Q2: per-reason failure messages)",
     "apps/mobile/test/shop/r812GymLink.test.ts (new) and the pinned-source tests that move: test/plan/r721Keep.test.ts, test/shop/gymAddedYou.test.ts, test/shop/r782VerifyPrompt.test.ts, test/onboarding/phoneSignIn.test.ts",
     "apps/mobile/qa/gym-link-retry.yaml (new, Android and iPhone twin)",
     "docs/designs/R-812.md, docs/changes/R-812.json"
@@ -105,17 +105,23 @@
       "B": 0,
       "C": 0,
       "note": "privacy line 102 does not cover Q1 (any join): Q6 for the owner; G2 brief and G3 list written; G2 not run (main chat runs the reviewers)"
+    },
+    {
+      "time": "2026-12-03",
+      "gate": "owner answers",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "Q1 yes (+F312/R-880 backlog), Q2 changed (per-reason messages, section 3 step 2b), Q3 split to R-879, Q4 yes as 'Verify gym membership' + one line, Q5 answered (phone server parts live; invite page gym code waits for the panel/website deploy), Q6 yes"
     }
   ],
   "escapes": [],
   "waiting_for": [
-    "Q1: After ANY gym join (invite link, code, QR), link a member who signed in with their phone number through their phone account, with no second WhatsApp verify and no QR. My view: yes. They already proved the number at sign-in and the server links only when the gym's list has that number and the same first name, so most invite joiners get their plan the same minute, iPhone included.",
-    "Q2: Keep trying a failed link for up to 30 days (the outbox's normal limit) and stop at once on 'not on the list' or 'name does not match'. My view: yes. A network blip should fix itself, but a real 'not on the list' needs the desk and retrying it only wastes calls.",
-    "Q3: The desk seeing 'in the app, number not linked yet' on the admin Members list goes to a later card after R-779 (which owns that list) is released. My view: yes, later. R-779 is in release testing now and this card fixes the phone side without touching the admin app.",
-    "Q4: On Android, the 'Check in once to link your membership' card on the Gym tab and the diet page get a 'Verify my number' button; iPhone keeps the QR words. My view: yes. It is the same Find my gym route the Plan page already offers, so members of a gym that checks people in at the desk are not stuck waiting for a poster scan.",
-    "Q5: Build only after R-781 and R-782 are released, since they edit the same join and pop-up files. My view: yes. Building on top of two cards still in release testing would change what is being tested. Update 3 Dec: A = build the day the v0.81.0 tag is out (the tag freezes what is tested), B = wait for 0.81.0 in Play production. My pick: A.",
-    "Q6 (privacy words, needed if Q1 is yes): privacy notice line 102 and its Hindi twin say the proved number goes with a join only through Find my gym or the added-you card. A = widen it to any join after phone sign-in (clarification, no re-tick), B = keep Q1 to the card only. My pick: A. Words in docs/designs/R-812.md section 11.",
-    "Design board (Claude Design) for the Android Check in once card with Verify my number, Gym tab and diet page, if Q4 is yes: docs/designs/R-812.md section 12."
+    "Build starts the day the v0.81.0 tag exists (owner Q5, 3 Dec 2026).",
+    "Claude Design boards and his yes by name (docs/designs/R-812.md section 12): (1) Android 'Check in once' card on the Gym tab and the diet page with 'Verify gym membership' and its one line; (2) the membership card in each failure state of section 3 step 2b, Android and iPhone.",
+    "Words review of the step 2b failure messages and the Q4 line (member-words) before the board.",
+    "Then G2 goldfish round (brief in section 14) on the changed plan."
   ],
-  "owner_priority": "1 of 5. Owner, 3 Dec 2026: \"Lets pick these up next as and when slots are available 812, 794, 859, 795, 698\" (next release)."
+  "owner_priority": "1 of 5. Owner, 3 Dec 2026: \"Lets pick these up next as and when slots are available 812, 794, 859, 795, 698\" (next release).",
+  "owner_decision": "Owner, 3 Dec 2026 (~14:20Z), answers to Q1-Q6 (full text: docs/designs/R-812.md section 11, 'Owner answers'). Q1 YES; new backlog idea in his words: \"automatically detect a membership based on our gym database and offer them to connect the gym so they don't have to join using QR, link or code. This should be sent out via notification and the user does not need to open the app to get this offer. I know the notification approach is not built yet but let's put this in backlog.\" -> F312, card R-880 (not this card). Q2 CHANGED: \"Depends on why the link is failing - if it's some temporary unresolved / unidentified issue then we let them retry then and there or later - but if we know the clear reason then we act accordingly ... if we have a valid reason, for example the phone number is not even registered with the gym, we tell the user this number is not found with the gym you're trying to, with any gym that we have on the database. Please contact the front desk or try with another number that may be registered.\" -> design note section 3 step 2b: every known reason gets its own message and action; unknown failures get 'Try again' now plus the automatic retry later. Q3 CHANGED: the desk's 'in the app, number not linked yet' tag on the admin Members list is HIGH PRIORITY and ships in the admin app sooner, on its own -> split to card R-879 (owner priority 1 for the admin app); this card keeps no admin app change. Q4 YES with a change: button 'Verify gym membership' (not 'Verify my number'), with one line under it: 'WhatsApp opens once to prove this number is yours, then we match it with your gym's list.' Claude Design board owed before the build. Q5 asked back: \"how do I test the whole flow on release track if the back end is not ready? Everything required to test the Join gym flow should be ready alongside the 0.81.0 test release.\" Answer recorded in the note: the phone side's server parts are live (no migration in R-782/R-866; Device QA drives the live server), but the invite page's Play link with the gym code (R-782) and the panel/website words wait for the panel and website deploy (checked live 3 Dec: no referrer on app.mettleup.fit/j/<code>). R-812 builds the day the v0.81.0 tag exists. Q6 YES (A): privacy line 102 and its Hindi twin widen as a clarification, no re-tick."
 }

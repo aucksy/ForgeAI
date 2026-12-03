@@ -1,0 +1,65 @@
+{
+  "id": "R-880",
+  "framework": 3,
+  "title": "The app finds a person's membership in the gym lists by itself and offers, by notification, to connect their gym without a QR, link or code",
+  "lane": "full",
+  "family": "First guess: gym join and link (D-69 neighbour; F203 phone sign-in finds the gym); new notification path.",
+  "touches": [
+    "screen",
+    "words",
+    "links"
+  ],
+  "iphone": {
+    "machine_tag": "check",
+    "tag": "check",
+    "why": "Shared phone code plus a notification and a server-side match; notifications and links raise it to check.",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "D:/Apps/_wt_rv",
+  "dark": false,
+  "file_boundary": [],
+  "gates": {
+    "G0_family": {
+      "done": false,
+      "evidence": ""
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "gate_log": [],
+  "owner_decision": "Owner, 3 Dec 2026 (~14:20Z), with R-812 Q1: \"automatically detect a membership based on our gym database and offer them to connect the gym so they don't have to join using QR, link or code. This should be sent out via notification and the user does not need to open the app to get this offer. I know the notification approach is not built yet but let's put this in backlog.\"",
+  "waiting_for": "BACKLOG (not picked; backlog F312). Seen: a member whose number is already on a gym's list still has to join by QR, link or code. Needs a server-sent notification path first (not built). Privacy: the match may only use a number the person proved (WhatsApp or phone sign-in) and the offer goes only to that person. G0, G1, G2 run when he picks it."
+}

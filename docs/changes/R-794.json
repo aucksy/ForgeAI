@@ -25,8 +25,6 @@
     "Q2 Money not in the bank: A = desk 'Not in my bank' button that tells the member, or B = no new button now, the desk talks to the member. My view: B for now.",
     "Q3 Approve the new member and admin words in docs/designs/R-794.md section 3 ('I have paid'; 'You told the gym you paid on 2 Dec. They will check their bank, then save your receipt.'; the shop, refusal, closed and bell lines). My view: approve.",
     "Q4 Approve the four promise wording changes in docs/designs/R-794.md section 10 (privacy notice test-mode lines, payment record deletion via a separate card, what Cloudflare keeps, the I-have-paid line in what goes to the gym). My view: approve all four.",
-    "Q5 Live server steps (payment-server database change 0018, deploy payment server and admin app, deploy HQ job, gym-server function 0126 if Q1 is A, SAY_PAID to 1 last): A = yes now, run in order only after every gate passes; B = build with SAY_PAID off and ask step by step on release day. My view: A.",
-    "Q6 Privacy item 4 (I have paid in what you send yourself): A = clarification, no re-tick; B = new notice version, every member ticks again. My view: A.",
     "Design boards (Claude Design) for the member pay panel states, My orders card, admin bell/Today notice, Dues row, Collect sheet, CollectOnline and Shop order lines: docs/designs/R-794.md section 13. The SVG mock is not a board."
   ],
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
@@ -121,8 +119,17 @@
       "at": "2026-12-03",
       "gate": "G2",
       "note": "round 2 owed (round 1 found money and privacy); G2 reopened; rechecked on 99f188064 (no boundary file changed, 0126 and 0018 free); Q5 live steps and Q6 re-tick added; boards and G3 forms listed"
+    },
+    {
+      "time": "2026-12-03",
+      "gate": "owner answers",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "Q5 yes (A), Q6 yes (A); Q1-Q4 and boards open"
     }
   ],
   "escapes": [],
-  "owner_priority": "2 of 5. Owner, 3 Dec 2026: \"Lets pick these up next as and when slots are available 812, 794, 859, 795, 698\" (next release)."
+  "owner_priority": "2 of 5. Owner, 3 Dec 2026: \"Lets pick these up next as and when slots are available 812, 794, 859, 795, 698\" (next release).",
+  "owner_decision": "Owner, 3 Dec 2026 (~14:20Z): Q5 YES (A): the five live server steps run in order only after every gate passes, each checked live before the next, SAY_PAID last, PAY_LIVE stays off. Q6 YES (A): the privacy change (section 10 item 4) is a clarification, no re-tick. Q1-Q4 still open."
 }
