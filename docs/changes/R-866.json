@@ -103,8 +103,8 @@
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "Driven runs on code holding 2c86a9ebb: panel e2e in CI 47046709377 (green): r658-uat (phone and computer verify, Hindi, life events), r448-uat (forgot PIN verify), f187 (sign-up verify), onelink-uat (Invite members screen, message card), journey-uat; phone Device QA 46903811633 (success): uatr658 (verify with WhatsApp, checking, slow, start again) and u782 (verify pop-up, not-on-list result, life events). Invite promise driven: Device QA 47038609283 rel-gt-02c (a member sends Feedback to 'Gym admin' of a fresh test gym, success) and poster-checkin-1..5 in CI 47046709377 (phone check-in by the poster). The A1 word fix: invite.test.ts R-866 case (it.fails in 4f16efb2b, plain it() in e019b3686). new_person [links]: the invite link itself is unchanged (onelink-4b in CI 47046709377). Device QA 47052513103 (u721,u203,u782 on e03e18008) failed in the APK build (Gradle plugin download, test fault), not used.",
+      "done": true,
+      "evidence": "Driven runs on code holding 2c86a9ebb: panel e2e in CI 47046709377 (green): r658-uat (phone and computer verify, Hindi, life events), r448-uat (forgot PIN verify), f187 (sign-up verify), onelink-uat (Invite members screen, message card), journey-uat; phone Device QA 46903811633 (success): uatr658 (verify with WhatsApp, checking, slow, start again) and u782 (verify pop-up, not-on-list result, life events). Invite promise driven: Device QA 47038609283 rel-gt-02c (a member sends Feedback to 'Gym admin' of a fresh test gym, success) and poster-checkin-1..5 in CI 47046709377 (phone check-in by the poster). The A1 word fix: invite.test.ts R-866 case (it.fails in 4f16efb2b, plain it() in e019b3686). new_person [links]: the invite link itself is unchanged (onelink-4b in CI 47046709377). Device QA 47052513103 (u721,u203,u782 on e03e18008) failed in the APK build (Gradle plugin download, test fault), not used. | 4 Dec 2026: last Android item = owner check on the test track before production (owner_ok.test_track).",
       "checks": {
         "life_events": "PROVEN: r658-uat life events in CI 47046709377 and u782 in Device QA 46903811633 (verify screens); the invite message card: R866-2 passed in CI 47075346257 (on 0f71dcf46, 4.6 s): phone turned (667 x 375) and back, Home and back (page hidden, another tab in front, shown again), same message each time, Copy message still works. Pictures r866-life-1-turned, r866-life-2-upright-again, r866-life-3-home-and-back (read: same message text in all three).",
         "regression_30d": "PROVEN: R866-1 passed in CI 47075346257 (success on 0f71dcf46, panel e2e r866-uat.spec.mjs, 4.4 s): every control on Invite members tapped once: Send on WhatsApp (exact message), Copy link, Copy message (exact text), Print poster, Download picture (invite-poster-QA0002.png), Send join link on WhatsApp, Copy join link, Download join poster (join-online-poster-QA0002.png), Back to Settings; Make your web page is ONELINK-3 (onelink-uat, same run). Pictures r866-iphone-se-1..5.",
@@ -114,9 +114,11 @@
       "owner_ok": {
         "quotes": [
           "Owner, 3 Dec 2026, in chat, answering Claude's proposal \"Android 0.81.0 tags as is; R-881 is the first app code after the tag and ships as 0.81.1 to both stores; App Store submit only with R-881; iPhone goes to TestFlight only until then\": \"Okay I will go with your pick\".",
-          "Owner, 3 Dec 2026, in chat: \"I do not want to delay releasing 81\"."
+          "Owner, 3 Dec 2026, in chat: \"I do not want to delay releasing 81\".",
+          "Owner, 3 Dec 2026 12:30Z, in chat: \"yes release on test track and give one list of everything that needs to be checked\"."
         ],
-        "plain": "iPhone-only proof carried to R-881 (0.81.1); Android proof: CI 47046709377, 47075346257, Device QA 46903811633, 47038609283. Still open on Android: the owner's 2-minute Play-install invite check in new_person (not covered by this owner_ok)."
+        "plain": "iPhone-only proof carried to R-881 (0.81.1); Android proof: CI 47046709377, 47075346257, Device QA 46903811633, 47038609283. Still open on Android: the owner's 2-minute Play-install invite check in new_person (not covered by this owner_ok).",
+        "test_track": "Covers ONLY new_person's owner-phone item (the 2-minute invite check on an Android phone without MettleUp: open the invite, Play install, then Join keeps the gym): it is done by the owner on the Play internal/closed test track build of v0.81.0 BEFORE production; members get 0.81.0 only after it passes. It is on his test-track check list (tracker item 59). Every other G6 check is proven by the runs listed."
       }
     },
     "G7_delivered": {

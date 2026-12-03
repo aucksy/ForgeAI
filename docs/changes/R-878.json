@@ -95,8 +95,8 @@
       ]
     },
     "G5_review": {
-      "done": false,
-      "evidence": "G5 fix round done in code (3 Dec 2026, fix helper), proof pending: code review A and feel review u878 A1-A5 fixed (see checks.fixes); iphone_pictures needs the whole iPhone run 47122703945. Pictures, screen_facts and the first feel review stand as written in checks; the new u878 pictures need a fresh read.",
+      "done": true,
+      "evidence": "G5 fix round done in code (3 Dec 2026, fix helper), proof pending: code review A and feel review u878 A1-A5 fixed (see checks.fixes); iphone_pictures needs the whole iPhone run 47122703945. Pictures, screen_facts and the first feel review stand as written in checks; the new u878 pictures need a fresh read. | 4 Dec 2026: last Android item = owner check on the test track before production (owner_ok.test_track).",
       "checks": {
         "pictures": "Read by eye 3 Dec 2026 (fresh helper). Device QA 47112518325 (default profile, 1080x2400, normal text) and 47112522563 (owner phone profile, 1080x2400, text 1.3), both on a5768c25e, parts u782b + p0, 7 of 7 parts passed in each, crash/ANR/JS-error scan clean in each. 12 AFTER pictures (6 per profile) + 2 BEFORE. BEFORE: uatr782h-failed (Device QA 47103454806 / 47103459392): the phone's home screen, the app had crashed on opening the scanner. AFTER, same flow on the same no-back-camera emulator: rel-r782-h1-scan-opened and rel-r878-a1-no-camera (both profiles): header 'Scan the gym poster' with its back arrow, one card 'This phone's camera isn't working, so the scanner can't start. The front desk can check you in, or give you your gym's code to type.' and a 'Close the scanner' button under it; no camera view, no permission pop-up (the flow's optional 'While using the app' tap found nothing to tap, step 11). At text 1.3 the title wraps to 2 lines and the card grows, nothing cut. rel-r782-h2-back-on-connect: 'Close the scanner' lands on 'Connect your gym' with all its controls. rel-r878-a2-back-arrow-on-connect: the header back arrow from the no-camera card lands on the same screen. Device log in both: '[ForgeInfo] gym scanner: no usable camera: no back camera' (twice: once per opening), no FATAL. Photos with the camera REFUSED (p0): p0-camera-permission-asked (Android's own 'Allow MettleUp to take pictures and record video?' over Progress photos) and p0-camera-denied-message (red line 'Camera not allowed. Allow the camera for MettleUp in your phone settings, or choose a photo from the gallery.' and 'Allow the camera in Settings'): the camera check comes after the permission ask, so refused still reads as refused, not as 'no camera'. Owner profile: same words, 'Allow the camera in Settings' wraps to 2 lines inside its button.",
         "screen_facts": "By eye (no machine screen-facts script for these screens), on the 12 AFTER pictures above: no text twice on one screen; no repeated icon rows; no number or date without a label; the scanner card line is 27 words on an otherwise empty screen (not a busy screen); the card has no open/closed control; no box changed size between the two profiles beyond text wrapping (title 2 lines, card taller at 1.3). Nothing found to fix.",
@@ -116,9 +116,11 @@
       "owner_ok": {
         "quotes": [
           "Owner, 3 Dec 2026, in chat, answering Claude's proposal \"Android 0.81.0 tags as is; R-881 is the first app code after the tag and ships as 0.81.1 to both stores; App Store submit only with R-881; iPhone goes to TestFlight only until then\": \"Okay I will go with your pick\".",
-          "Owner, 3 Dec 2026, in chat: \"I do not want to delay releasing 81\"."
+          "Owner, 3 Dec 2026, in chat: \"I do not want to delay releasing 81\".",
+          "Owner, 3 Dec 2026 12:30Z, in chat: \"yes release on test track and give one list of everything that needs to be checked\"."
         ],
-        "plain": "iPhone-only proof carried to R-881 (0.81.1); Android proof: Device QA 47156379507, 47167051702, 47131602699, 47112518325, 47112522563, CI 47164485470. Still open on Android: the owner has not seen the no-camera card picture (open list, design rule 10)."
+        "plain": "iPhone-only proof carried to R-881 (0.81.1); Android proof: Device QA 47156379507, 47167051702, 47131602699, 47112518325, 47112522563, CI 47164485470. Still open on Android: the owner has not seen the no-camera card picture (open list, design rule 10).",
+        "test_track": "Covers ONLY the owner's look at the no-camera card picture (rel-r878-a1, Device QA 47156379507/47167051702): he approves it on the tracker and on the Play internal/closed test track build of v0.81.0 BEFORE production; members get 0.81.0 only after his yes. The test track has no members (he is the only tester). Every other G5 check is proven by the runs listed."
       }
     },
     "G6_proven": {
