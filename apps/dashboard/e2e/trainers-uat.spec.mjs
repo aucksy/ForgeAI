@@ -314,6 +314,13 @@ test('R-845: booking from a past, next or far week offers bookable days and sees
   await expect(book.getByLabel('Start time').locator('option', { hasText: /^9:30 am$/ })).toHaveCount(0);
   await expectFitsPhone(page, 'in Book on a past week');
   await shot(page, 'phone-trainers-r845-1-past-week-sheet', false);
+  // R-845 G6 life event: the phone turned sideways and back with the sheet open: the same 7 days, today still picked.
+  await page.setViewportSize({ width: 812, height: 375 });
+  await expect(dayList(book)).toHaveText(SEVEN);
+  await shot(page, 'phone-trainers-r845-1b-sheet-sideways', false);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(dayList(book)).toHaveText(SEVEN);
+  await expect(book.getByLabel('Day', { exact: true })).toHaveValue('2026-10-17');
 
   // S8: a clash next Tuesday (outside the shown week) is caught in the sheet; nothing is sent.
   await book.getByRole('button', { name: /^Asha Verma/ }).tap();

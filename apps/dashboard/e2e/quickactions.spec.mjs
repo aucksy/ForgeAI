@@ -87,4 +87,17 @@ test('R-846 quick buttons sheet: chosen first in order, moves are seen, double t
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect(rows).toHaveText(['Shop orders', 'Collect dues', 'New member', 'Check in', ...REST]);
   await shot('phone-quick-r846-5-double-tap');
+
+  // R-846 G6 life events: turned sideways and back with the sheet open (same order), then Done and the page
+  // reloaded (the panel killed and opened again): Today keeps the order.
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: size.height, height: size.width });
+  await expect(rows).toHaveText(['Shop orders', 'Collect dues', 'New member', 'Check in', ...REST]);
+  await shot('phone-quick-r846-6-sideways');
+  await page.setViewportSize(size);
+  await expect(rows).toHaveText(['Shop orders', 'Collect dues', 'New member', 'Check in', ...REST]);
+  await dlg.getByRole('button', { name: 'Done', exact: true }).tap();
+  await page.reload();
+  await expect(quick.getByRole('link')).toHaveText(['Shop orders', 'Collect dues', 'New member', 'Check in']);
+  await shot('phone-quick-r846-7-after-reload');
 });
