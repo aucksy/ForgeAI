@@ -284,6 +284,15 @@ features:
     covers:
       plugins: [expo-build-properties]
 
+  - id: ios-no-background-audio
+    name: No background audio mode on iPhone (R-716)
+    android: n-a
+    ios: done
+    reason: iPhone-only config plugin that takes 'audio' out of UIBackgroundModes after expo-audio adds it; the app never plays sound in the background and the rest-over sound is a scheduled notification (R-720). Android's manifest is untouched.
+    blocking: false
+    covers:
+      plugins: [./plugins/ios-no-background-audio/withNoBackgroundAudio.js]
+
   - id: shared-expo-plugins
     name: Expo plugins that work on both phones as they are
     android: done
