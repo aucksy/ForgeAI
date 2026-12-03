@@ -4,7 +4,7 @@
  * are shared with the admin app: packages/theme/src/memberPlan.ts. memberPlanStore.ts keeps the blob.
  * Shared code: Android and iPhone alike.
  */
-import { MEMBER_PLAN_GATE_ON, PLUS_OPTIONS, memberAccess, planClockToday, planDay, type GymUnlockFacts, type MemberAccess, type PlusOption } from '@forgeai/theme';
+import { MEMBER_PLAN_GATE_ON, PLUS_OPTIONS, memberAccess, planAddDays, planClockToday, planDay, type GymUnlockFacts, type MemberAccess, type PlusOption } from '@forgeai/theme';
 
 import type { MembershipAnswer, MembershipProblem } from '@/shop/membership';
 
@@ -277,13 +277,16 @@ export function planToday(b: PlanBlob, realToday: string, qaBuild: boolean): str
 }
 
 /**
- * R-633 G5 (A1, 3 Dec 2026): the free month's first day after a look on `today` (the plan's day). Not started =
- * today. A kept start LATER than today (the clock was set forward on day 1, then put back) moves back to today, so
- * the month never runs "30 days left" until that future day. The earliest day ever seen counts, as the server keeps
- * it (member_plan_day). PURE.
+ * R-633 G5 (A1, 3 Dec 2026): the free month's first day after a FRESH answer from our server (its India day,
+ * `serverDay`). A kept start more than a day after the server's day cannot be real (the clock was set forward on
+ * day 1): it moves back to the server's day, so the month never runs "30 days left" until that future day. One day
+ * of slack keeps a phone in a time zone ahead of India. Only the server's day moves it, never the phone's own
+ * clock (a clock reset to the past after a flat battery must not end a free month). PURE.
  */
-export function trialStartAfter(prev: string | null, today: string): string {
-  return prev && prev <= today ? prev : today;
+export function trialStartAfterServer(prev: string | null, serverDay: string): string | null {
+  const d = planDay(serverDay);
+  if (!prev || !d) return prev;
+  return prev > planAddDays(d, 1) ? d : prev;
 }
 
 /** Which one-time pop-up is due now, if any (each free month shows each once). PURE. */

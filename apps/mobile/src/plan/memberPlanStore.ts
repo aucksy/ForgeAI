@@ -27,7 +27,7 @@ import {
   planToday,
   qaPlanFrom,
   staffAfterAnswer,
-  trialStartAfter,
+  trialStartAfterServer,
   type PlanBlob,
 } from './memberPlan';
 
@@ -106,17 +106,12 @@ export function useMemberAccess(): MemberAccess {
   return accessOf(s, todayISO(), isQaPlanBuild(), undefined, onIphone());
 }
 
-/**
- * Start the free month on its first day with the plan switched on. R-633 G5 (A1): a kept start day later than the
- * plan's day (clock set forward on day 1, then put back) moves back to it (trialStartAfter). Never throws.
- */
+/** Start the free month on its first day with the plan switched on. Never throws. */
 export function startTrialIfDue(): void {
   try {
     const a = memberAccessNow();
-    if (a.why === 'off') return;
-    const prev = blob().trialStartedOn;
-    const next = trialStartAfter(prev, planTodayNow());
-    if (next !== prev) useMemberPlan.getState().setBlob({ trialStartedOn: next });
+    if (a.why === 'off' || blob().trialStartedOn) return;
+    useMemberPlan.getState().setBlob({ trialStartedOn: planTodayNow() });
   } catch (e) {
     console.warn('[plan] the free month could not be started', e);
   }
@@ -209,12 +204,20 @@ export function noteBought(option: PlusOption | null, info?: { known?: boolean; 
 
 /**
  * R-633 (A11): the server's India day from its last answer. The plan clock never runs more than a day behind the
- * newest one ever seen (an older answer never moves it back).
+ * newest one ever seen (an older answer never moves it back). Called only with a FRESH answer (plus-check,
+ * member_plan_day).
  */
 export function noteServerDay(day: string | null): void {
   const d = planDay(day);
   const prev = blob().serverDay;
   if (d && (!prev || d > prev)) useMemberPlan.getState().setBlob({ serverDay: d });
+  // R-633 G5 (A1): a fresh server day also moves back a free-month start day that lies in the future (clock set
+  // forward on day 1). The phone's own clock never moves it.
+  // A QA build's made-up day keeps the start it set (the device UAT counts days from it).
+  if (!d || (isQaPlanBuild() && blob().qaToday)) return;
+  const start = blob().trialStartedOn;
+  const next = trialStartAfterServer(start, prev && prev > d ? prev : d);
+  if (next !== start) useMemberPlan.getState().setBlob({ trialStartedOn: next });
 }
 
 /** R-633: the account's free-month first day as the server keeps it (the earliest one; a reinstall cannot restart it). */
