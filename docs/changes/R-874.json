@@ -69,7 +69,7 @@
   "gate_log": [],
   "owner_decision": "Owner, 3 Dec 2026: \"It should go Next...you can start now if slots are available\". Release scope rule: anything started now ships in the NEXT release, so phase 1 touches only test scripts and CI; app code (hidden names) waits until v0.81.0 is tagged.",
   "facts": "3 Dec 2026: 2,745 tapOn steps, ~269 by id (~10%), 14 by point. R-781 iPhone flow fixed 3 times (a0e5f14bd, e396233b3, 13297e25d), all test faults. Proof helpers spent 2.9% of the Ultra week reading code and logs, mostly on broken tests.",
-  "waiting_for": "Read: iPhone trial 47101237583 (only=ios-gate-qr,ios-share-r858, on e49e6145c, after the warm-up fix) for G6, and its total minutes.",
+  "waiting_for": "Read: iPhone trial 47120543049 (only=ios-first-screens,ios-gate-qr,ios-share-r858, on 1ad133dc8) for G6, and its total minutes.",
   "owner_priority": 1,
   "run_faults": [
     {
@@ -117,6 +117,14 @@
       "result": "failure (test faults: link delivered late to the app; driver left half-started by the tree saver); see run_faults",
       "minutes": 48,
       "note": "first trial with the kept app from 47075173103, unless the app key changed"
+    },
+    {
+      "run": "47120543049",
+      "only": "ios-first-screens,ios-gate-qr,ios-share-r858",
+      "sha": "1ad133dc8",
+      "result": "started 3 Dec 2026 13:53Z with the two fixes from 47101237583; a new helper reads it",
+      "minutes": null,
+      "note": "also the iPhone build/first screens/gate QR proof for R-878 (holds the camera fix a5768c25e and 812aa06ba)"
     }
   ],
   "phase_2": {

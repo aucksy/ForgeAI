@@ -150,5 +150,14 @@
       "fault": "test",
       "why": "Cloud, not the app and not the flows: the job never got a Mac runner ('not acquired by Runner of type hosted even after multiple attempts'; GitHub macOS arm64 capacity notice), cancelled after 15 min with no step, no log, no artifact. Rerun as one new trial with ios-share-r858 (R-874's fix to the trial machinery in the same push)."
     }
+  ],
+  "trials": [
+    {
+      "run": "47120543049",
+      "only": "ios-first-screens,ios-gate-qr,ios-share-r858",
+      "sha": "1ad133dc8",
+      "result": "started 3 Dec 2026 13:53Z (replaces 47112527861, which got no Mac); a new helper reads it",
+      "owes": "G4 iphone_build, G5 iphone_pictures, G6 iphone_flows"
+    }
   ]
 }
