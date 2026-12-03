@@ -124,8 +124,8 @@
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "Code: code-review skill at high, inline, 2 Dec 2026, on the R-782 source diff (28 files): 2 findings, both fixed in f18ae446b. 3 Dec 2026: the G5 feel fix 0c10a269c (one constant + one heading; test pins both) was written by this helper, so a fresh code review at high on it is still owed by another helper. Feel review done (see checks); design_match lists 10 differences for his yes.",
+      "done": true,
+      "evidence": "Code: code-review skill at high, inline, 2 Dec 2026, on the R-782 source diff (28 files): 2 findings, both fixed in f18ae446b. 3 Dec 2026: the G5 feel fix 0c10a269c (one constant + one heading; test pins both) was written by this helper; fresh code review at high by another helper (agent ad2dff3afe3214454, 3 Dec 2026): 5 findings, 0 behaviour bugs. (1) 'the heading is wrong when the first name or plan dates differ': checked and not true on the live server: migration 0103 (29 Nov) finds a proven number alone (the name only breaks a tie) and member_find_gyms (0068/0104) does not filter on plan dates (endsOn is shown, not required); the one other 'none' cause, a suspended gym, is rare and written down. (2) 'Try again' starts a fresh WhatsApp check each tap and can reach the daily try limit: pre-existing, written down. (3) the test reads the source text, not the drawn heading: the drawn heading is proven by Device QA 47026556774 picture rel-r782-f1-not-on-list. (4) words review: see words check. (5) words built before his yes: he approved 'Ship as Built' 3 Dec 2026 (66ee4c561). The plain find-gym none card still shows FIND_GYM.notFoundTitle (checked in find-gym.tsx). Feel review done (see checks); design_match: all 10 differences approved by him, 'Ship as Built', 3 Dec 2026 (66ee4c561).",
       "checks": {
         "pictures": "Read by eye 3 Dec 2026: Device QA 46903811633 (artifact 15626502398) 20 rel-r782-* pictures (a1 connect top, a2/a3 keyboard up and wrong code, b1-b4 life events, c1 after kill, d1 verify pop-up, e1-e3 pop-up life events, f1 not on list, g1 no pop-up after kill, l-* feel copies) + rel-f203-8 (no phone box after WhatsApp sign-in); Device QA 46892192339 (artifact 15612697753) tour-20b..24 incl. dark tour-23 connect screen and tour-24 Gym tab. Earlier: 46834962675 tour-20b/20c, 46841805707 inv-02/06b.",
         "design_match": "Board https://claude.ai/artifact/E2anxCCi6PSEDqVoHzd4Yo (MainLight/Main, VerifyLight/Verify, GymTabLight/GymTab), read 3 Dec 2026, against rel-r782-a1 (light) + tour-23 (dark) connect screen, rel-r782-d1 pop-up, tour-22 (light) + tour-24 (dark) Gym tab. Same: words, scan icon tile, no chat bubble on connect, hint, divider, link order, light/dark differ only in colours. Differences (10): CONNECT 1 button icon camera vs board scan frame (frozen Icon set); 2 gradient orange button with glow vs flat #FF7A3B (frozen PrimaryButton); 3 corner glow circle top right vs none (frozen Screen); 4 button group sits ~17% above the bottom edge (empty band under 'Continue without') vs board pinned at the bottom (a195cb996 moved it down, not to the edge). POP-UP 5 no shield icon tile vs board shield; 6 extra close X vs none; 7 'Later' is an outlined pill vs board plain text button (frozen GhostButton). GYM TAB 8 MettleUp logo top right vs none; 9 extra 'With your gym in the app' list and 'Is your gym not on MettleUp yet?' card below the card (pre-existing content, board shows only the card); 10 chat bubble floats over that card vs none. Fixed 0: 1-3, 7 come from the frozen shared look and need his yes or an unfreeze; 4-6, 8-10 listed for his yes by name. | OWNER YES, 3 Dec 2026 (shown the 3 built pictures rel-r782-a1, rel-r782-d1, tour-22 and all 10 differences by name; options A ship as built / B fix button position and chat-bubble overlap first): \"Ship as Built\". All 10 differences approved for 0.81.0. Difference 10 (chat bubble covers the 'Is your gym not on MettleUp yet?' card text) goes to backlog card R-872.",
@@ -177,6 +177,13 @@
       "A": 1,
       "B": 8,
       "C": 1
+    },
+    {
+      "time": "2026-12-03",
+      "gate": "G5 code review of 0c10a269c",
+      "A": 0,
+      "B": 3,
+      "C": 2
     }
   ],
   "owner_decision": "Owner, 3 Dec 2026: \"Ship as Built\" (connect-gym design differences, all 10)."
