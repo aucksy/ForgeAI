@@ -13,7 +13,7 @@
     "machine_tag": "check",
     "tag": "iphone-only",
     "why": "Every behaviour change sits behind the iPhone check (memberPlan.ts iphone branches, Platform.OS android-only gates in connect-gym.tsx, connectGym.ts, verifyPrompt.ts, VerifyPromptHost.tsx) or on the website's iPhone path (appLink.js, join.html); Android must not change, so the card also owes an Android run.",
-    "parity": "gym-connect-onboarding n-a -> done (install referrer n-a on iPhone; join page keeps the code + connect-gym); verified-links todo -> done after the AASA file is live and a real iPhone opens a link; member-plus-billing reason rewritten (Plus by gym on iPhone, nothing sold).",
+    "parity": "gym-connect-onboarding n-a -> done (install referrer n-a on iPhone; join page keeps the code + connect-gym); verified-links todo -> done after the AASA file is live and a real iPhone opens a link; member-plus-billing reason rewritten (Plus by gym on iPhone, nothing sold). New: gym-messages-offer ios todo until the gym push card (owner, 3 Dec 2026: \"Yes of course build all of them\").",
     "real_iphone": [
       "Camera app scans a /j/CODE gym poster with MettleUp installed: the app opens on Join <gym> (2 min)",
       "Tap a /j/CODE invite link in WhatsApp: the app opens, not Safari (1 min)",
@@ -33,13 +33,16 @@
     "apps/mobile/src/plan/memberPlan.ts, planWords.ts, locked.ts, PlusPageGate.tsx (comments only)",
     "apps/mobile/src/app/connect-gym.tsx, plus.tsx, one-rep-max.tsx",
     "apps/mobile/src/onboarding/connectGym.ts",
-    "apps/mobile/src/shop/verifyPrompt.ts, VerifyPromptHost.tsx",
+    "apps/mobile/src/shop/verifyPrompt.ts, VerifyPromptHost.tsx, findGym.ts",
     "apps/mobile/src/components/settings/JoinGymCard.tsx",
     "apps/mobile/test/plan/r881IphoneGym.test.ts (new); test/plan/plusPagesOpen.test.ts, test/lib/r715Iphone.test.ts, test/plan/r721GymOnlyPlus.test.ts, test/shop/settingsJoinGym.test.ts, test/plan/r721Keep.test.ts",
     "apps/mobile/qa/ (iPhone and Android flows for these screens)",
     "deploy/panel/appLink.js, appLink.test.mjs, worker.js (the /j/ redirect line only), helpArticles.js (two articles)",
     "apps/dashboard/public/.well-known/apple-app-site-association (new), public/_headers, join.html, get-app.html, member-site/index.html, member-site/member.js, home/index.html ('coming soon' lines only)",
-    "docs/ios/PARITY.yaml, docs/ios/APP-STORE-LISTING.md, docs/designs/R-881.md, docs/changes/R-881.json"
+    "docs/ios/PARITY.yaml, docs/ios/APP-STORE-LISTING.md, docs/designs/R-881.md, docs/changes/R-881.json",
+    "apps/mobile/test: a connect-gym keyboard test (new)",
+    "server phone-proof check: review-only number for the demo gym (owner item, live)",
+    "docs/legal/privacy.body.html, docs/legal/terms.body.html"
   ],
   "gates": {
     "G0_family": {
@@ -57,7 +60,10 @@
     },
     "G2_goldfish": {
       "done": false,
-      "evidence": ""
+      "evidence": "",
+      "gate_log": [
+        "3 Dec 2026: critic A5 B3 C1, promises A4 B3 C2; all A applied"
+      ]
     },
     "G3_tests_first": {
       "done": false,
