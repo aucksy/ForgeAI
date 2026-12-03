@@ -13,7 +13,9 @@
   "approved_by": "Full lane: no owner yes needed (change-360, 29 Nov 2026). Items 1-8 from the helper brief of 30 Nov 2026; permission texts final from the coordinator on 30 Nov 2026 (microphone line with \"Help and feedback\").",
   "status": "active",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
-  "also_sessions": [],
+  "also_sessions": [
+    "7f322364-2657-4ca7-84db-a8cb31e9b165"
+  ],
   "project_path": "",
   "dark": false,
   "iphone": {
@@ -28,6 +30,8 @@
   },
   "file_boundary": [
     "apps/mobile/app.json (iPhone keys and the permission texts only)",
+    "apps/mobile/plugins/ios-no-background-audio/withNoBackgroundAudio.js (new: iPhone-only remover of the 'audio' background mode, planned in the note's G2 outcome)",
+    "apps/mobile/qa/ios-save-to-gallery.yaml (iPhone simulator check)",
     "apps/mobile/src/plan/memberPlan.ts, locked.ts, planWords.ts (iPhone lock only)",
     "apps/mobile/src/app/one-rep-max.tsx and apps/mobile/src/tracker/components/ExerciseLogCard.tsx (the locked line and pop-up only)",
     "apps/mobile/src/lib/swipeBack.ts and apps/mobile/src/app/import/index.tsx (screen option only)",
@@ -144,6 +148,14 @@
       "B": 0,
       "C": 1,
       "note": "run 46519405234: app crash after demo load from R-764's await import('react-native') (fbcc78eea); routed to R-764"
+    },
+    {
+      "at": "2026-12-03T10:50+05:30",
+      "gate": "G5 code-review (high, code-review skill, chat 7f322364, did not write the code) on 48fa022eb",
+      "A": 1,
+      "B": 1,
+      "C": 4,
+      "note": "A: on iPhone the edge swipe still left the import screen while Replace asked, made the safety copy, or Undo restored (phase stays preview/done): fixed, importSwipeAllowed(phase, busy || undoing), test in r716AppleBasics.test.ts. B (later card, Plus is off so nobody is locked today): an iPhone member whose gym plan ended before they installed never starts the free-month clock, so the iPhone gym-ended lock never comes; same code makes StaffDoorCard's Plus line show for that member on iPhone. C nits written down: apple_basics.py reads the first .entitlements glob (breaks once a widget target exists); a library manifest entry with no API type crashes the scan; asc_key.py relabels EC/RSA keys as PKCS#8."
     }
   ],
   "escapes": [],
@@ -153,6 +165,7 @@
     "Coordinator, 30 Nov 2026: keep the iPhone background audio mode until the R-720 helper confirms its rest alert uses a scheduled notification sound (not background audio). Until then the remover plugin is not listed, its vitest check stays it.fails, and scripts/ci/apple_basics.py allows 'audio' (it prints a notice).",
     "Owed before the first App Store upload (coordinator's own check): the privacy notice names Apple, has the Groq voice row for iPhone, and \"Progress photos stay on this phone\" is still true with iCloud backup.",
     "The \"leave the gym to unlock\" question on iPhone stays with R-715 (Plus is off today, so nobody is locked).",
-    "background audio: covered by R-720"
+    "background audio: covered by R-720",
+    "3 Dec 2026 (chat 7f322364): the background-audio remover is now listed. Its condition (R-720's rest alert uses a scheduled notification, not background audio) is met: iPhone run 47018153593 passed all four rest-alert parts with the app away, closed and denied. apple_basics.py now fails the built app if 'audio' is still listed."
   ]
 }

@@ -73,6 +73,7 @@
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
+      "./plugins/ios-no-background-audio/withNoBackgroundAudio.js",
       "expo-router",
       [
         "expo-splash-screen",

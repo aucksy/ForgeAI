@@ -248,7 +248,7 @@ export default function ImportScreen() {
   // R-716: iPhone's edge swipe-back follows the step (lib/swipeBack.ts): off while the import writes and in the
   // routine steps, where Back above asks or steps back instead. Android has no edge swipe-back.
   const navigation = useNavigation();
-  const swipeOk = importSwipeAllowed(phase);
+  const swipeOk = importSwipeAllowed(phase, busy || undoing);
   useEffect(() => {
     navigation.setOptions({ gestureEnabled: swipeOk });
   }, [navigation, swipeOk]);

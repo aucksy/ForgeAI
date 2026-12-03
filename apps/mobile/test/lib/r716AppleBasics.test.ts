@@ -114,8 +114,9 @@ describe('R-716 permission lines say what the app really does', () => {
 });
 
 describe('R-716 no background audio mode on iPhone, Android unchanged', () => {
-  // Held until the R-720 rest alert is confirmed to use a scheduled notification sound (coordinator, 30 Nov 2026).
-  it.fails('the iPhone-only remover is the first plugin (config mods run last-listed first)', () => {
+  // Coordinator, 30 Nov 2026: on once the R-720 rest alert is confirmed to use a scheduled notification sound.
+  // Confirmed: iPhone run 47018153593 (3 Dec 2026), all four rest-alert parts green with the app away or closed.
+  it('the iPhone-only remover is the first plugin (config mods run last-listed first)', () => {
     expect(plugins[0]).toBe('./plugins/ios-no-background-audio/withNoBackgroundAudio.js');
     const src = readFileSync(join(MOBILE, 'plugins', 'ios-no-background-audio', 'withNoBackgroundAudio.js'), 'utf8');
     expect(src).toContain('withInfoPlist');
@@ -238,9 +239,19 @@ describe('R-716 edge swipe on the import screen', () => {
     for (const p of ['idle', 'preview', 'done', 'undone']) expect(importSwipeAllowed(p), p).toBe(true);
   });
 
+  // G5 code review (3 Dec 2026): Replace keeps the phase 'preview' while it asks and makes the safety copy, and
+  // Undo keeps 'done' while it restores. A swipe then left mid-write and the member never saw the result or Undo.
+  it('off while the screen is busy or undoing, whatever the phase', async () => {
+    const { importSwipeAllowed } = (await import('@/lib/swipeBack')) as unknown as {
+      importSwipeAllowed: (p: string, working?: boolean) => boolean;
+    };
+    for (const p of ['idle', 'preview', 'done', 'undone']) expect(importSwipeAllowed(p, true), p).toBe(false);
+    for (const p of ['idle', 'preview', 'done', 'undone']) expect(importSwipeAllowed(p, false), p).toBe(true);
+  });
+
   it('the import screen sets the swipe from its phase', () => {
     const src = read('app/import/index.tsx');
-    expect(src).toContain('importSwipeAllowed(phase)');
+    expect(src).toContain('importSwipeAllowed(phase, busy || undoing)');
     expect(src).toContain('gestureEnabled');
   });
 

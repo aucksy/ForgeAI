@@ -11,7 +11,9 @@ export const NO_SWIPE_BACK = ['session/active', 'plan/build', 'routines/first', 
  * Off while the import writes (leaving would hide the result and its Undo; no Back button shows then either)
  * and while the routine steps are open (a swipe would drop the routine picks). On while picking a file, on the
  * preview, on Done and after Undo. Android has no edge swipe-back. PURE.
+ * `working`: the screen is busy (reading a file, asking about Replace, making the safety copy) or undoing. The
+ * phase stays 'preview' or 'done' then, but leaving would still hide the result or a half-done Undo, so it is off.
  */
-export function importSwipeAllowed(phase: string): boolean {
-  return phase !== 'importing' && phase !== 'routines';
+export function importSwipeAllowed(phase: string, working = false): boolean {
+  return !working && phase !== 'importing' && phase !== 'routines';
 }
