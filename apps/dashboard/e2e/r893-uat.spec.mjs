@@ -173,7 +173,7 @@ test('R-893 pictures: lower price with a reason, a higher own price, receipts, m
   await shot(page, '18-phone-dues-pay-by-light');
   await page.setViewportSize(COMPUTER);
   await expect(page.getByTestId('dues-pay-by').first()).toHaveText('Tue, 20 Oct (in 3 days)');
-  await see(page.getByRole('columnheader', { name: 'Pay by' }));
+  await see(page.getByRole('cell', { name: 'Pay by', exact: true })); // the header row's cells are plain cells (CI 47367314123)
   await shot(page, '19-computer-dues-pay-by-light');
   await page.setViewportSize({ width: 390, height: 844 });
 

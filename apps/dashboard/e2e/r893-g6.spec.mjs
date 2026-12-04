@@ -74,7 +74,7 @@ test('R-893 G6: pay-by day changed online, Today line, Dues, collect the rest, r
   await see(pay);
   await expect(pay).toContainText('₹1,000 due in total');
   await pay.getByRole('button', { name: 'Save payment' }).tap();
-  await see(page.getByText('Payment saved. Receipt 2026-27/0002.'));
+  await see(page.getByText('Payment saved.', { exact: true })); // the Dues page's own words (Money.tsx onCollected)
   await open(page, 'Today');
   await see(page.getByRole('heading', { name: 'Today', exact: true }));
   await expect(page.getByTestId('fees-due-today')).toHaveCount(0);

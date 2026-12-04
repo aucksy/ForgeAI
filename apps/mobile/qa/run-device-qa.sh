@@ -3707,6 +3707,7 @@ part_u630() {
     # it is still whole and "Not now" still closes it. Pictures rel-r893-*.png.
     if uat_flow uatr893la uat-rel-r893-life-a.yaml; then
       local rot
+      mkdir -p "$OUT/feel" # run 47364148093: part u630 alone had no feel folder, so the mid-event pictures were lost
       rot=$(adb shell settings get system accelerometer_rotation | tr -d '\r')
       adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
       adb shell wm set-fix-to-user-rotation enabled >/dev/null 2>&1 || true
