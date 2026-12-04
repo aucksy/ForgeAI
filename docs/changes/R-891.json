@@ -34,7 +34,8 @@
     "apps/mobile/test/onboarding/r891PhoneConnect.test.ts",
     "apps/mobile/qa/uat-rel-r891-a-look.yaml",
     "apps/mobile/qa/uat-rel-r891-b-phone.yaml",
-    "apps/mobile/qa/run-device-qa.sh"
+    "apps/mobile/qa/run-device-qa.sh",
+    "apps/mobile/test/shop/r782VerifyPrompt.test.ts"
   ],
   "gates": {
     "G0_family": {
@@ -65,14 +66,14 @@
     },
     "G4_build": {
       "done": false,
-      "evidence": "",
+      "evidence": "Commits: 1e231dd14 tests first (CI 47264412173: r891PhoneConnect 9 tests green with 8 it.fails = each really failed first; that run's only red was r709SlowKeys from R-884, fixed by its owner in e939050f3). c52cce715 build (CI 47265020281: unit tests green incl. r891 9/9; red only on tap lint -> d36caeb59). 6a5ec05ef code-review fixes. d36caeb59 tap lint fix (CI 47268031827: red on 3 old R-782 source pins in r782VerifyPrompt.test.ts that read the old find-gym text -> updated to the new helpers, same guarantees). 5e85b4f68 QA flow fix (stand-in answer set after the restart). STATE 4 Dec: waiting on CI for the r782 pin fix and Device QA u891 47271478916 (default) + 47271482738 (owner) on 5e85b4f68.",
       "checks": {
-        "iphone_build": ""
+        "iphone_build": "iPhone trial 47265050887 (only=ios-gate-qr, on c52cce715): success - the connect screen still never shows on iPhone after a welcome and the connect-gym link goes nowhere. Pictures not yet read."
       }
     },
     "G5_review": {
       "done": false,
-      "evidence": "",
+      "evidence": "Code review at high by a fresh helper (agent afa38f500cc9f4209, 4 Dec): 0 bugs, 2 risks, 3 nits. Fixed: Back proof now has a positive check (app comes back on the Workout tab, c6); raw CR in tr -d -> '\r'. Kept: dismissAll then replace in one tick (same pattern as quick.tsx; Device QA c4/c6 prove the landing); stand-in gym name differs from the real gym (same as u782b); comment wording. Device QA 47265635214 (default, c52cce715): look part a passed in all 4 looks (light/dark x font 1.0/2.0, 12 pictures); part b failed: TEST FAULT, the flow's app restart dropped the in-memory QA stand-in, so Verify opened a real WhatsApp check (Chrome) - fixed 5e85b4f68.",
       "checks": {
         "pictures": "",
         "screen_facts": "",

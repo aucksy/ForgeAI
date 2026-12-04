@@ -10,6 +10,8 @@ import { join } from 'node:path';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { findNoneCard, joinPathFromFind } from '@/onboarding/connectGym';
+
 // The server calls are not used here; the real module loads the network client, which needs a phone.
 vi.mock('@/shop/gymApi', () => ({ apiClaimPhone: async () => null, apiFindGyms: async () => null }));
 vi.mock('@react-native-async-storage/async-storage', () => ({
@@ -74,7 +76,7 @@ describe('R-782 verify-membership pop-up: the words', () => {
     // after the member joined that gym; what is missing is their number on the gym's list.
     expect(VERIFY_PROMPT.notOnListTitle).toBe("Not on your gym's list yet");
     const find = readFileSync(join(__dirname, '../../src/app/find-gym.tsx'), 'utf8');
-    const verifyCard = find.slice(find.indexOf("step.kind === 'none' && from === 'verify'"), find.indexOf("step.kind === 'none' ? ("));
+    const verifyCard = find.slice(find.indexOf("step.kind === 'none' && findNoneCard(from) === 'list'"), find.indexOf("step.kind === 'none' ? ("));
     expect(verifyCard).toContain('VERIFY_PROMPT.notOnListTitle');
     expect(verifyCard).not.toContain('FIND_GYM.notFoundTitle');
   });
@@ -103,7 +105,9 @@ describe('R-782 verify-membership pop-up: wiring', () => {
     const invite = readFileSync(join(__dirname, '../../src/shop/InviteScreen.tsx'), 'utf8');
     expect(invite).toContain('offerVerifyAfterJoin(');
     const find = readFileSync(join(__dirname, '../../src/app/find-gym.tsx'), 'utf8');
-    expect(find).toContain("from === 'verify'");
+    // R-891: the list card is chosen by findNoneCard (verify and connect), pinned to 'list' for verify here.
+    expect(find).toContain("findNoneCard(from) === 'list'");
+    expect(findNoneCard('verify')).toBe('list');
     expect(find).toContain('VERIFY_PROMPT.notOnList');
     const host = readFileSync(join(__dirname, '../../src/shop/VerifyPromptHost.tsx'), 'utf8');
     expect(host).toMatch(/Platform\.OS !== 'android'/);
@@ -112,7 +116,9 @@ describe('R-782 verify-membership pop-up: wiring', () => {
     // Review finding: verify -> "Join <gym>" lands an already-joined member on the Join screen, whose big
     // "Check in now" (R-781) would log a visit from home. Find my gym marks its link; the screen hides the button.
     const find = readFileSync(join(__dirname, '../../src/app/find-gym.tsx'), 'utf8');
-    expect(find).toContain('router.push(`/j/${gym.joinCode}?from=find`)');
+    // R-891: the path is built by joinPathFromFind; from the verify pop-up it is still exactly ?from=find.
+    expect(find).toContain('router.push(joinPathFromFind(gym.joinCode, from)');
+    expect(joinPathFromFind('RAMS01', 'verify')).toBe('/j/RAMS01?from=find');
     expect(find).not.toMatch(/router\.push\(`\/j\/\$\{gym\.joinCode\}`\)/);
     const invite = readFileSync(join(__dirname, '../../src/shop/InviteScreen.tsx'), 'utf8');
     expect(invite).toMatch(/const fromFind = .*=== 'find'/);
