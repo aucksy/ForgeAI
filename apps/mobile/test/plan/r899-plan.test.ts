@@ -275,3 +275,15 @@ describe('R-899 iPhone with IPHONE_PAYMENTS_LIVE on answers as Android (R-899 G3
     }
   });
 });
+
+describe('R-899 an Apple paid-up end gets no extra grace days of ours (Google keeps 3)', () => {
+  const until = '2027-01-10';
+  it('Google: open for 3 days after the paid-up end, closed on the 4th', () => {
+    expect(Theme.boughtOpen({ option: 'monthly', until }, '2027-01-13')).toBe(true);
+    expect(Theme.boughtOpen({ option: 'monthly', until }, '2027-01-14')).toBe(false);
+  });
+  it('Apple: open through the paid-up end day, closed the day after', () => {
+    expect(Theme.boughtOpen({ option: 'monthly', until, store: 'apple' }, '2027-01-10')).toBe(true);
+    expect(Theme.boughtOpen({ option: 'monthly', until, store: 'apple' }, '2027-01-11')).toBe(false);
+  });
+});

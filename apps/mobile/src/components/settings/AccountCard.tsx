@@ -16,7 +16,7 @@ import { Text, View } from 'react-native';
 
 import { accountOffered } from '@/cloud/accountGate';
 import { googleSignInHere } from '@/cloud/googleHere';
-import { ACCOUNT_WORDS, copyStatusLine } from '@/cloud/accountWords';
+import { ACCOUNT_WORDS, copyStatusLine, deleteAccountBody } from '@/cloud/accountWords';
 import { PHONE_ACCOUNT_WORDS } from '@/cloud/phoneAccount';
 import { PhoneBackup } from '@/components/settings/PhoneBackup';
 import { Under18Status, useUnder18State } from '@/components/settings/Under18Status';
@@ -24,7 +24,11 @@ import { askConfirm, Card, GhostButton, PrimaryButton } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { clockTime, tinyDateWithYear, toISO } from '@/lib/date';
 import { success, warn } from '@/lib/haptics';
+import { onIphone } from '@/lib/onIphone';
 import { usePhoneSignInShown } from '@/onboarding/phoneSignInApi';
+import { onIphone } from '@/lib/onIphone';
+import { iphonePaymentsLiveHere } from '@/plan/memberPlan';
+import { useMemberPlan } from '@/plan/memberPlanStore';
 import { useGymShop } from '@/shop/gymStore';
 import { JoinAgreement } from '@/shop/JoinAgreement';
 import { useTermsAgreement } from '@/shop/useTermsAgreement';
@@ -80,7 +84,10 @@ export function AccountCard() {
     await useAccount.getState().signOut();
   };
   const remove = async (): Promise<void> => {
-    if (!(await askConfirm({ title: ACCOUNT_WORDS.deleteTitle, body: ACCOUNT_WORDS.deleteBody, confirmLabel: ACCOUNT_WORDS.deleteConfirm, destructive: true }))) return;
+    // R-899 (Apple 5.1.1(v)): with an Apple monthly or yearly plan on this iPhone, say that deleting does not stop it.
+    const bought = useMemberPlan.getState().bought;
+    const appleSubscription = onIphone() && iphonePaymentsLiveHere() && bought != null && bought.option !== 'lifetime';
+    if (!(await askConfirm({ title: ACCOUNT_WORDS.deleteTitle, body: deleteAccountBody(appleSubscription), confirmLabel: ACCOUNT_WORDS.deleteConfirm, destructive: true }))) return;
     await useAccount.getState().deleteAccount();
   };
 

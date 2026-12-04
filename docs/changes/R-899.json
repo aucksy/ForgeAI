@@ -66,7 +66,8 @@
     "docs/legal/about.body.html",
     "docs/legal/refund.body.html",
     "docs/legal/contact.body.html",
-    "docs/ios/APP-STORE-LISTING.md"
+    "docs/ios/APP-STORE-LISTING.md",
+    "apps/mobile/src/components/settings/AccountCard.tsx"
   ],
   "gates": {
     "G0_family": {

@@ -365,7 +365,7 @@ async function runCheck(): Promise<OwnedCheck> {
   if (store === 'apple' && play && (server !== null || play.purchased.length > 0)) finishApple(play.tokens);
 
   if (server && server !== 'none') {
-    noteBought(server.option, { known: server.known, until: server.until, by: userId ?? null });
+    noteBought(server.option, { known: server.known, until: server.until, by: userId ?? null, ...(store === 'apple' ? { store: 'apple' as const } : {}) });
     return 'owned';
   }
   if (server === 'none') {

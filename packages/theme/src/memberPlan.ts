@@ -176,7 +176,7 @@ export interface MemberPlanFacts {
    * type was not recognised (the words then leave out month/year). `until` = the paid-up end; `checkedOn` = the
    * last good check. Both bound how long the kept note counts without a new check ([boughtOpen]).
    */
-  bought: { option: PlusOption; known?: boolean; until?: string | null; checkedOn?: string | null } | null;
+  bought: { option: PlusOption; known?: boolean; until?: string | null; checkedOn?: string | null; store?: 'apple' | null } | null;
   /**
    * Owner or desk staff of a MettleUp gym (proved with the admin-app PIN, or by the gym's list for this phone
    * number); null = no. `checkedOn` = the day it was last proved: it counts for STAFF_RECHECK_DAYS ([staffOpen]).
@@ -244,9 +244,13 @@ export function planClockToday(phoneDay: string, serverDay: string | null): stri
  * check. No check day (a note from before R-633, filled in on load) = open. Each good check moves it on. PURE.
  * Restore rule: nothing here deletes the note; an ended note simply stops counting until a new check renews it.
  */
-export function boughtOpen(b: { option: PlusOption; until?: string | null; checkedOn?: string | null }, today: string): boolean {
+export function boughtOpen(
+  b: { option: PlusOption; until?: string | null; checkedOn?: string | null; store?: 'apple' | null },
+  today: string,
+): boolean {
   const until = planDay(b.until ?? null);
-  if (until) return today <= planAddDays(until, BOUGHT_PAID_UP_GRACE_DAYS);
+  // R-899: an Apple paid-up end already holds Apple's own billing grace, so no extra days of ours (Google keeps 3).
+  if (until) return today <= planAddDays(until, b.store === 'apple' ? 0 : BOUGHT_PAID_UP_GRACE_DAYS);
   const checked = planDay(b.checkedOn ?? null);
   if (!checked) return true;
   return today <= planAddDays(checked, b.option === 'lifetime' ? LIFETIME_RECHECK_DAYS : SUBSCRIPTION_RECHECK_DAYS);

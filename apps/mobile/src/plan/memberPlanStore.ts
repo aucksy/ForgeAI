@@ -204,7 +204,10 @@ export function noteStaffAnswer(
  * R-633 (A4, A9, A2): every good check writes its day (that is what keeps the note counting); `info` carries
  * whether the plan type is known, the paid-up end (server only) and the account the server checked it for.
  */
-export function noteBought(option: PlusOption | null, info?: { known?: boolean; until?: string | null; by?: string | null }): void {
+export function noteBought(
+  option: PlusOption | null,
+  info?: { known?: boolean; until?: string | null; by?: string | null; store?: 'apple' | null },
+): void {
   const bought = option
     ? {
         option,
@@ -212,6 +215,7 @@ export function noteBought(option: PlusOption | null, info?: { known?: boolean; 
         until: planDay(info?.until ?? null),
         checkedOn: todayISO(),
         by: info?.by ?? null,
+        ...(info?.store === 'apple' ? { store: 'apple' as const } : {}),
       }
     : null;
   if (JSON.stringify(bought) !== JSON.stringify(blob().bought)) useMemberPlan.getState().setBlob({ bought });

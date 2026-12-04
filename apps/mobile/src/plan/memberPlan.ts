@@ -41,6 +41,8 @@ export interface PlanBought {
   until: string | null;
   checkedOn: string | null;
   by: string | null;
+  /** R-899: 'apple' when the paid-up end came from an iPhone check (no extra grace days); absent = Google or unknown. */
+  store?: 'apple' | null;
 }
 
 export interface PlanStaff {
@@ -83,6 +85,7 @@ export function cleanPlan(raw: unknown, today?: string): PlanBlob {
       until: planDay(raw.bought.until),
       checkedOn: planDay(raw.bought.checkedOn) ?? fill,
       by: typeof raw.bought.by === 'string' && raw.bought.by ? raw.bought.by.slice(0, 64) : null,
+      ...(raw.bought.store === 'apple' ? { store: 'apple' as const } : {}),
     };
   }
   const staff: PlanStaff | null =
