@@ -107,7 +107,7 @@ export function FeeDueCard({ day }: { day: DateISO }) {
   const { snapshot, today, snoozeFeeDue } = useCrm();
   const taker = takerOf(useAuth().session);
   const [open, setOpen] = useState<string | null>(null);
-  const [pending, setPending] = useState<{ row: FeeDueRow; day: DateISO } | null>(null);
+  const [moved, setMoved] = useState<{ row: FeeDueRow; day: DateISO } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -115,19 +115,19 @@ export function FeeDueCard({ day }: { day: DateISO }) {
     () => feeDueRows({ members: snapshot.members, memberships: snapshot.memberships, payments: snapshot.payments, today, max: Number.POSITIVE_INFINITY }),
     [snapshot.members, snapshot.memberships, snapshot.payments, today],
   );
-  const rows = list.rows.filter((r) => r.membershipId !== pending?.row.membershipId).slice(0, 10);
-  const total = list.total - (pending && list.rows.some((r) => r.membershipId === pending.row.membershipId) ? 1 : 0);
+  const rows = list.rows.filter((r) => r.membershipId !== moved?.row.membershipId).slice(0, 10);
+  const total = list.total - (moved && list.rows.some((r) => r.membershipId === moved.row.membershipId) ? 1 : 0);
 
   const save = (p: { row: FeeDueRow; day: DateISO }) => {
     snoozeFeeDue(p.row.membershipId, p.day, { id: taker.id, name: taker.name }).catch(() => setError(t(W.failed)));
   };
   // Leaving the bell during the 5 seconds still saves the tap (the Undo was the only way back).
-  const pendingRef = useRef(pending);
-  pendingRef.current = pending;
+  const undoRef = useRef(moved);
+  undoRef.current = moved;
   useEffect(
     () => () => {
       if (timer.current) clearTimeout(timer.current);
-      if (pendingRef.current) save(pendingRef.current);
+      if (undoRef.current) save(undoRef.current);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
@@ -135,27 +135,27 @@ export function FeeDueCard({ day }: { day: DateISO }) {
 
   const pick = (row: FeeDueRow, d: DateISO) => {
     if (timer.current) clearTimeout(timer.current);
-    if (pending) save(pending); // last tap wins; the earlier one is kept
+    if (moved) save(moved); // last tap wins; the earlier one is kept
     const p = { row, day: d };
-    setPending(p);
+    setMoved(p);
     setOpen(null);
     setError(null);
     timer.current = setTimeout(() => {
       timer.current = null;
-      setPending(null);
+      setMoved(null);
       save(p);
     }, UNDO_MS);
   };
   const undo = () => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
-    setPending(null);
+    setMoved(null);
   };
 
   return (
     <li data-testid="fee-due-card" style={{ border: `1px solid ${color.border}`, borderLeft: `3px solid ${color.accent}`, borderRadius: radius.md, overflow: 'hidden', listStyle: 'none' }}>
       <div style={{ padding: `${space.sm}px ${space.md}px`, fontFamily: font.body, fontWeight: 700, fontSize: 15, color: color.ink }}>{feeDueTitle(day)}</div>
-      {rows.length === 0 && !pending ? (
+      {rows.length === 0 && !moved ? (
         <p style={{ margin: 0, padding: `0 ${space.md}px ${space.sm}px`, fontSize: 14, color: color.inkSecondary }}>{t(W.empty)}</p>
       ) : (
         <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
@@ -191,9 +191,9 @@ export function FeeDueCard({ day }: { day: DateISO }) {
           ))}
         </ul>
       )}
-      {pending ? (
+      {moved ? (
         <div role="status" style={{ display: 'flex', alignItems: 'center', gap: space.sm, padding: `${space.xs}px ${space.md}px`, borderTop: `1px solid ${color.border}`, background: color.surfaceRaised }}>
-          <span style={{ flex: '1 1 auto', fontSize: 13 }}>{t(W.moved, { name: pending.row.name, day: weekdayDay(pending.day) })}</span>
+          <span style={{ flex: '1 1 auto', fontSize: 13 }}>{t(W.moved, { name: moved.row.name, day: weekdayDay(moved.day) })}</span>
           <button type="button" data-testid="fee-due-undo" onClick={undo} style={{ minHeight: TOUCH, padding: `0 ${space.md}px`, border: 'none', background: 'transparent', color: color.accent, fontWeight: 700, cursor: 'pointer' }}>
             {t(W.undo)}
           </button>
