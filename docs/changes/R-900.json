@@ -1,0 +1,96 @@
+{
+  "id": "R-900",
+  "framework": 3,
+  "title": "The iPhone build reaches TestFlight from GitHub: the store build is signed for the App Store without needing a registered iPhone",
+  "lane": "standard",
+  "family": "iPhone store signing asks Apple for a DEVELOPMENT profile at archive time, which needs a registered device; the team has none (run 47331537292: 'Your team has no devices from which to generate a provisioning profile')",
+  "touches": [
+    "none"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "iphone-only",
+    "why": "Only the iPhone store-upload workflow (.github/workflows/ios-release.yml) changes; no app code, no Android file.",
+    "parity": "",
+    "real_iphone": [
+      "none: nothing on the phone changes; the proof is the build appearing in App Store Connect -> TestFlight (no tester device on the team)"
+    ]
+  },
+  "findings": [],
+  "approved_by": "",
+  "status": "waiting",
+  "waiting_reason": "In-progress cap (R-898 Fix B, 15 active): 84 cards were already active on 4 Dec 2026, so this card could not open as active. The one workflow edit is inside this chat's active card R-898 (its file_boundary holds .github/workflows/ios-release.yml); this card records the plan and proof and opens as active when a slot frees.",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-900.json",
+    ".github/workflows/ios-release.yml"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: 'xcodebuild archive' with automatic signing + -allowProvisioningUpdates signs the archive with an iOS App Development identity/profile (Xcode's default for Automatic), and Apple refuses to make a development profile for a team with no registered device. Siblings searched (grep xcodebuild in .github/workflows, scripts, .github/actions): ios.yml builds for the simulator with CODE_SIGNING_ALLOWED=NO (no Apple signing, not affected); ios-release.yml is the only device/store signing site. The export step in the same file already asks for app-store-connect distribution, which needs no device."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "PLAN (ios-release.yml only): (1) Archive step: sign the archive ad hoc instead of for development, the way Xcode Cloud archives (Apple forum thread 756119: the CI user's working fix after copying Xcode Cloud's settings): CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM=$TEAM_ID CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES; drop -allowProvisioningUpdates and the API key flags from the archive (it no longer talks to Apple). Ad hoc signing still embeds the app's entitlements (associated domains, push, time-sensitive notifications), which a fully unsigned archive (CODE_SIGNING_ALLOWED=NO) would lose. (2) A seconds-long check after the archive prints the archived app's entitlements and fails if the archive has no app or the entitlements are empty, so a bad archive never reaches the upload. (3) Export/upload step unchanged in kind: -exportArchive with method app-store-connect, destination upload, signingStyle automatic, -allowProvisioningUpdates and the API key: Xcode cloud signing makes the Apple Distribution certificate (cloud managed, no private key in secrets) and the App Store profile (no device needed) and uploads to App Store Connect. Never submits for review or releases. (4) If the export log says the key may not use cloud signing ('Cloud signing permission error' / 'not permitted'), print one plain ::error:: naming what the owner must change on the key, instead of only Apple's text. Not done: no dummy device, no certificate private key in secrets, no fastlane. Proof: a commit = v0.81.0 (ac340ae0b) + only this workflow change, tag rc-0.81.0-ios1, one ios-release.yml dispatch on it; success = the upload step ends with the export/upload succeeded line. PLAN FIXED AFTER G2: (5) a step after prebuild deletes aps-environment from the CI-made entitlements: the iPhone app never registers for remote push (pushToken.ts returns null off Android) and the App ID has no Push capability (docs/ios/APP-STORE-SETUP.md line 11), so the App Store profile could not carry it. (6) archive also passes PROVISIONING_PROFILE_SPECIFIER= (empty) and keeps its full log, printing errors on failure. (7) export runs with tee + PIPESTATUS so the plain error line never turns a failure green. (8) the entitlement check requires associated domains, not just a non-empty list.",
+      "checks": {
+        "moment": "n/a: CI workflow only, no screen",
+        "picture": "n/a: no screen",
+        "leader": "Xcode Cloud archive settings (ad hoc archive, cloud-signed export)"
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "One fresh goldfish-critic on the plan, 4 Dec 2026 (7 findings). 1 key role App Manager may not cloud sign (forum threads 698117, 810658 say Admin needed): cannot be fixed without the owner (Apple account change); the export now prints a plain error naming it, and the proof run will show it. 2 push not on the App ID: fixed by (5). 3 iPhone release gate may stop the run: checked: the range v0.81.0..rc has no app files, so no card is judged; card_check run locally on the proof commit before dispatch. 4 ad hoc archive may still want a profile: (6). 5 pipefail missing in export: (7). 6 entitlement check too weak: (8). 7 an external TestFlight group set to auto-add would send the build to Beta Review: workflow cannot see it; named for the owner, upload itself never submits."
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "",
+        "platform_sides": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": "n/a: no board"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
