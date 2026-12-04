@@ -51,12 +51,13 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          python3 -m unittest discover -s scripts/ci -p 'test_r874_test_guards.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_r874_*.py'
           base="$BEFORE"
           if [ -z "$base" ] || [ "$base" = 0000000000000000000000000000000000000000 ]; then base=""; fi
           git fetch --quiet --depth=200 origin "${{ github.sha }}" || true
           [ -z "$base" ] || git cat-file -e "$base^{commit}" 2>/dev/null || git fetch --quiet --depth=200 origin "$base" || true
           python3 scripts/ci/tap_lint.py --base "$base" --head "${{ github.sha }}" --summary "$GITHUB_STEP_SUMMARY"
+          python3 scripts/ci/button_names.py --base "$base" --head "${{ github.sha }}" --summary "$GITHUB_STEP_SUMMARY"
 
       # 12 Nov 2026: which phone flows use what this push changed (its words, screens, links and
       # sub-flows). A warning list in the run summary, never a failure; the release gate runs them first.

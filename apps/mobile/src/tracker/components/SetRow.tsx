@@ -454,6 +454,7 @@ export const SetRow = memo(function SetRow({
         multiline
         submitBehavior="blurAndSubmit"
         returnKeyType="done"
+        testID={`set-${p.field}-${exName}-${which}`}
         accessibilityLabel={p.a11y}
         accessibilityHint={p.value === '' && p.hint !== '—' ? `Empty. A tick saves ${p.hint}` : undefined}
         // A1 (13 Oct 2026 audit): the size already holds the phone's text scale, shrunk only so
@@ -694,6 +695,7 @@ export const SetRow = memo(function SetRow({
             }}
             hitSlop={{ top: 2, bottom: 2, left: touchSlop(L.checkW), right: touchSlop(L.checkW) }}
             accessibilityRole="button"
+            testID={`set-tick-${exName}-${which}`}
             accessibilityState={{ checked: done }}
             accessibilityLabel={done ? `${who} complete. Tap to undo` : `Mark ${who} complete`}
             style={{

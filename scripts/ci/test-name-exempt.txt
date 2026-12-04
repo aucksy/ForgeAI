@@ -1,0 +1,4 @@
+# Hidden test names no test uses yet (R-874 part 7, scripts/ci/button_names.py).
+# One per line: `name  # reason` (why no qa flow, Playwright spec, Robolectric or phone unit test uses it).
+# A name ending in * covers every name that starts so (names built at run time).
+# A line with no reason fails the check. Remove a line once a test uses the name.

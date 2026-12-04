@@ -9,8 +9,9 @@ wrong thing). This lint, on every push:
      renames are found, so a renamed file does not count as new).
   2. Ratchet: the number of position taps in apps/mobile/qa/*.yaml may only go down
      (scripts/ci/tap-point-baseline.json). Position swipes are counted there too, not refused.
-  3. Lists the new or changed taps by visible words in the job summary (a report, never a failure, in
-     phase 1: most screens have no hidden test name yet).
+  3. Lists the new or changed taps by visible words in the job summary. Phase 2 (4 Dec 2026): a new or changed
+     tap by words REFUSES when every phone control with those words carries a hidden test name (tap by its id
+     instead; button_names.named_labels()). Words built from ${...} values are only reported.
 
 There is no comment that switches a line off.
 
@@ -138,9 +139,38 @@ def _files_of_diff(diff: str):
         yield path, added, hunk
 
 
-def check_diff(diff: str, context: dict | None = None) -> tuple[list[str], list[str]]:
+TAP_TEXT = re.compile(r"^\s*(?:-\s+(?:tapOn|longPressOn|doubleTapOn)|text)\s*:\s*(\"[^\"]*\"|'[^']*'|[^#{]+?)\s*(?:#.*)?$")
+
+
+def named_hit(line: str, labels: dict | None) -> list[str]:
+    """The hidden names of the controls a tap-by-words line hits, when EVERY phone control with those words has
+    one (labels: button_names.named_labels()). [] = not refused."""
+    if not labels:
+        return []
+    m = TAP_TEXT.match(line)
+    if not m:
+        return []
+    t = m.group(1).strip().strip("\"'")
+    if not t or "${" in t:
+        return []
+    ids: set[str] = set()
+    for label, e in labels.items():
+        hit = t == label
+        if not hit:
+            try:
+                hit = re.fullmatch(t, label) is not None
+            except re.error:
+                hit = False
+        if hit:
+            if e["unnamed"] or not e["ids"]:
+                return []
+            ids |= set(e["ids"])
+    return sorted(ids)
+
+
+def check_diff(diff: str, context: dict | None = None, labels: dict | None = None) -> tuple[list[str], list[str]]:
     """(refused lines, new taps by words) of a diff. context: path -> the file's new text (default: the
-    hunk's own lines)."""
+    hunk's own lines). labels: words -> hidden names of the phone controls (refuses a tap by words there)."""
     bad, words = [], []
     for path, added, hunk in _files_of_diff(diff):
         if not (path.startswith("apps/mobile/qa/") and path.endswith(".yaml")):
@@ -161,7 +191,12 @@ def check_diff(diff: str, context: dict | None = None) -> tuple[list[str], list[
             if k == "point":
                 bad.append(f"{name}: a new or changed tap by position: '{a.strip()}' (tap by text, or by id)")
             elif k == "word":
-                words.append(f"{name}: {a.strip()}")
+                ids = named_hit(a, labels)
+                if ids:
+                    bad.append(f"{name}: '{a.strip()}' taps by words a control that has a hidden name: tap "
+                               f"`id: \"{ids[0]}\"` instead" + (f" (or {', '.join(ids[1:])})" if len(ids) > 1 else ""))
+                else:
+                    words.append(f"{name}: {a.strip()}")
     return bad, words
 
 
@@ -200,7 +235,14 @@ def main(argv) -> int:
         ctx = {}
         for path, _, _ in _files_of_diff(diff):
             ctx[path] = git("show", f"{head}:{path}")
-        bad, words = check_diff(diff, ctx)
+        try:
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            import button_names
+            labels = button_names.named_labels()
+        except Exception as e:  # the lint still runs; the reason is printed
+            print(f"::warning::could not read the hidden names of the phone controls: {e}")
+            labels = None
+        bad, words = check_diff(diff, ctx, labels)
     else:
         print("no usable base commit: the ratchet alone")
     lines = [f"## Phone-test tap lint (R-874)", "",

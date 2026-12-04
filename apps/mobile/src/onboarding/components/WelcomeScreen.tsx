@@ -876,7 +876,7 @@ export function WelcomeScreen() {
                   </Text>
                 ) : null}
 
-                <PrimaryButton label="Next" onPress={onNext} />
+                <PrimaryButton testID="onboard-next" label="Next" onPress={onNext} />
 
                 {/* R-131: a Hevy / Strong pick made on the start view; Back takes it back there. */}
                 {switchApp ? (
@@ -902,7 +902,7 @@ export function WelcomeScreen() {
                   />
                   <FieldError message={errFor('units')} />
                 </View>
-                <PrimaryButton label="Next" onPress={onNext} />
+                <PrimaryButton testID="onboard-next" label="Next" onPress={onNext} />
               </>
             ) : null}
 

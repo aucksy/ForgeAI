@@ -203,6 +203,7 @@ export function FinishSheet({
         <View style={{ gap: space.sm }} onLayout={(e) => setFootW(Math.round(e.nativeEvent.layout.width))}>
           <PrimaryButton
             label={buttonLabel(finishLong, footW, fontScale)}
+            testID="finish-save"
             accessibilityLabel={finishLong}
             icon="check"
             loading={saving}

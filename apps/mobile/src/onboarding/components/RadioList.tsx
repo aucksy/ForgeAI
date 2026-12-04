@@ -35,6 +35,7 @@ export function RadioList<T extends string>({
             key={o.id}
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}
+            testID={`option-${o.id}`}
             accessibilityLabel={o.caption ? `${o.label}, ${o.caption}` : o.label}
             onPress={() => {
               tap();

@@ -1026,6 +1026,7 @@ export default function ActiveWorkoutScreen() {
             <PrimaryButton
               // R-705 (19g): "Finish" when "Finish workout" cannot fit one line (a narrow window); the long words are spoken.
               label={buttonLabel(primaryLong, barW, fontScale)}
+              testID="finish-workout"
               accessibilityLabel={primaryLong}
               icon="check"
               loading={committing}

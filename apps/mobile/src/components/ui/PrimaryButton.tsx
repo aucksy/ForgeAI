@@ -15,6 +15,8 @@ export interface PrimaryButtonProps {
   icon?: IconName;
   /** Spoken name when the label alone is not enough (default: the label). */
   accessibilityLabel?: string;
+  /** Hidden test name (R-874): tests find the button by it, never by its words. */
+  testID?: string;
 }
 
 /** Ink color on the ember gradient — near-black for a forged, high-contrast look. */
@@ -25,10 +27,11 @@ const INK_ON_EMBER = '#1F0D05';
  * Phase 7 (SH-21): at least 54 dp tall and grows when the label wraps at large text — it used
  * to be a fixed 54 dp that cut "Start training" in half. Says "busy" while loading.
  */
-export function PrimaryButton({ label, onPress, loading, disabled, icon, accessibilityLabel }: PrimaryButtonProps) {
+export function PrimaryButton({ label, onPress, loading, disabled, icon, accessibilityLabel, testID }: PrimaryButtonProps) {
   const inactive = Boolean(disabled || loading);
   return (
     <PressScale
+      testID={testID}
       onPress={onPress}
       disabled={inactive}
       accessibilityLabel={accessibilityLabel}

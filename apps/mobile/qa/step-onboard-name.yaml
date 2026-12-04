@@ -23,7 +23,8 @@ appId: com.mettleup.app
     element: "^Next$"
     centerElement: true
     timeout: 20000
-- tapOn: "^Next$"
+- tapOn:
+    id: "onboard-next"
 # in-view: the top of the units step
 - extendedWaitUntil:
     visible: "Kilograms or pounds[?]"
@@ -37,7 +38,8 @@ appId: com.mettleup.app
           element: "^Next$"
           centerElement: true
           timeout: 20000
-      - tapOn: "^Next$"
+      - tapOn:
+          id: "onboard-next"
 # in-view: the top of the units step
 - extendedWaitUntil:
     visible: "Kilograms or pounds[?]"

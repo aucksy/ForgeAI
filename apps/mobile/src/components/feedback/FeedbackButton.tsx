@@ -204,6 +204,7 @@ function FloatingButton({
       <Pressable
         onPress={onTap}
         accessibilityRole="button"
+        testID="feedback-button"
         accessibilityLabel={buttonLabel(unread)}
         style={{
           // 48 dp = FEEDBACK_BUTTON_SIZE (written out so the touch-size lint can read it).
@@ -243,6 +244,7 @@ export function FeedbackHeaderButton({ screen }: { screen: string }) {
       onPress={() => useFeedbackButton.getState().open(screen)}
       hitSlop={6}
       accessibilityRole="button"
+      testID="feedback-button"
       accessibilityLabel={buttonLabel(unread)}
       style={{
         width: 42,

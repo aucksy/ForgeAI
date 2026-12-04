@@ -8,11 +8,11 @@
     "none"
   ],
   "iphone": {
-    "machine_tag": "none",
-    "tag": "none",
-    "why": "Phase 1 changes only test scripts and CI; no app code. Phase 2 (hidden names in app code) gets its own iPhone tag when it starts.",
-    "parity": "",
-    "real_iphone": []
+    "machine_tag": "shared",
+    "tag": "check",
+    "why": "Phase 1 changed only test scripts and CI (tag none then). Phase 2 (4 Dec 2026) puts testID on phone controls: React Native hands testID to the iPhone as the accessibility identifier, and a name inside an accessible parent is hidden from tests on iPhone only, so phase 2 is 'check' (button_names.py part c scans for it).",
+    "parity": "No parity item: the same code and the same ids on both phones.",
+    "real_iphone": "none: hidden test names change nothing a person sees, hears or feels; the simulator run on the commit proves the ids are visible to tests on iPhone."
   },
   "findings": [],
   "approved_by": "Owner, 3 Dec 2026: \"It should go Next...you can start now if slots are available\"",
@@ -29,7 +29,13 @@
     "docs/changes/R-874.json",
     "docs/designs/R-874.md",
     "docs/change-360-project.md",
-    "docs/changes/_TEMPLATE.json"
+    "docs/changes/_TEMPLATE.json",
+    "apps/mobile/src/components/ui/PrimaryButton.tsx (testID pass-through only)",
+    "apps/mobile/src/components/ui/IconButton.tsx (testID pass-through only)",
+    "apps/mobile/src/components/ui/PressScale.tsx (testID pass-through only: the touchable both shared buttons draw; without it their testID reaches nothing)",
+    "apps/mobile/src/** screen and component files: new testID props only (no words, styles or logic)",
+    "apps/mobile/test/r874HiddenNames.test.ts",
+    "apps/mobile/android/wear/src/** (testTag only)"
   ],
   "gates": {
     "G0_family": {
@@ -134,7 +140,7 @@
     }
   ],
   "phase_2": {
-    "status": "planned; build starts only after the main chat says v0.81.0 is tagged",
+    "status": "building (started 4 Dec 2026 after v0.81.0 was tagged; ships in 0.82)",
     "iphone_tag": "check (testID becomes the iPhone accessibility identifier; an accessible parent hides it on iPhone only)",
     "touches": [
       "screen"
@@ -156,6 +162,27 @@
       "scripts/ci/test_r874_button_names.py",
       "scripts/ci/test-name-exempt.txt"
     ],
-    "owner_questions": "none (no money, price, server or data change); no board (hidden names change nothing visible)"
+    "owner_questions": "none (no money, price, server or data change); no board (hidden names change nothing visible)",
+    "G3_tests_first": {
+      "python": "scripts/ci/test_r874_button_names.py: 31 tests (G3 1 part 7 fixtures: phone/admin/watch new and changed controls, later-line names, renames, test files, used names, exempt lines with and without reasons, run-time names; G3 5 iPhone accessible-parent scan with fixtures and the named controls' files; G3 6 tap lint phase 2: named, unnamed, shared step, by id). Local: 31 passed in 0.09 s.",
+      "phone": "apps/mobile/test/r874HiddenNames.test.ts (G3 2 shared buttons pass testID with no Platform branch, G3 3 set tick and set boxes per row kind, G3 4 the named controls' fixed ids, G3 7 spoken words unchanged). Runs in CI's phone unit lane (no local run: nothing heavy on the laptop).",
+      "expected_to_fail": "not pushed red first: the tests and the build go in one push, so main never turns red."
+    },
+    "named_controls": {
+      "set tick": "set-tick-<exercise>-<row> (SetRow.tsx; row = 'set 2', 'warm-up 1', 'drop set 3', ...)",
+      "set boxes": "set-<weight|reps|time|distance>-<exercise>-<row> (SetRow.tsx)",
+      "onboarding Next": "onboard-next (WelcomeScreen.tsx, both)",
+      "units rows": "option-metric / option-imperial (RadioList.tsx: every onboarding choice row is option-<id>)",
+      "Join this gym": "join-this-gym (CheckInScreen.tsx, InviteScreen.tsx)",
+      "Check in": "check-in (CheckInScreen.tsx, all 6)",
+      "number box": "checkin-phone (CheckInScreen.tsx, 'Your mobile number')",
+      "round help button": "feedback-button (FeedbackButton.tsx, floating and header)",
+      "Finish workout": "finish-workout (active.tsx bottom bar), finish-save (FinishSheet.tsx)"
+    },
+    "flows_moved_to_ids": [
+      "qa/step-ios-tick-set.yaml (tap by set-tick id)",
+      "qa/step-onboard-name.yaml (tap onboard-next)"
+    ],
+    "found": "button_names.py part c found 6 hidden names that the iPhone cannot see today (all in ExerciseLogCard.tsx: card-muscle-tag inside the exercise-name link; target-line/why/bar/progress/reason inside the Target box Pressable). Counted in the baseline (iphone_hidden 6, may only go down); any iPhone flow that looks for those ids by id would fail on iPhone only."
   }
 }

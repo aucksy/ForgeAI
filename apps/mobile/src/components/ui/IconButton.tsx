@@ -14,15 +14,18 @@ export interface IconButtonProps {
   /** Required: an icon alone says nothing to a screen reader ("Back", "Delete set 3"). */
   accessibilityLabel: string;
   disabled?: boolean;
+  /** Hidden test name (R-874): tests find the button by it, never by its icon or words. */
+  testID?: string;
 }
 
 /**
  * Round icon-only button. Phase 7: whatever its drawn size, the touch area is at least 48 dp
  * (with a little extra on the 42 dp default, so a sweaty thumb still lands).
  */
-export function IconButton({ icon, onPress, size = 42, tint, accessibilityLabel, disabled }: IconButtonProps) {
+export function IconButton({ icon, onPress, size = 42, tint, accessibilityLabel, disabled, testID }: IconButtonProps) {
   return (
     <PressScale
+      testID={testID}
       onPress={onPress}
       disabled={disabled}
       scaleTo={0.92}

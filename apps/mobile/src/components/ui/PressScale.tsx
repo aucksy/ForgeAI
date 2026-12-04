@@ -31,6 +31,8 @@ interface PressScaleProps {
   /** Default "button" when there is an onPress. */
   accessibilityRole?: AccessibilityRole;
   accessibilityState?: AccessibilityState;
+  /** Hidden test name (R-874): tests find it by this; the iPhone reads it as the accessibility identifier. */
+  testID?: string;
 }
 
 /**
@@ -50,6 +52,7 @@ export function PressScale({
   accessibilityHint,
   accessibilityRole,
   accessibilityState,
+  testID,
 }: PressScaleProps) {
   const reduced = useReduceMotion();
   const scale = useSharedValue(1);
@@ -57,6 +60,7 @@ export function PressScale({
 
   return (
     <Pressable
+      testID={testID}
       disabled={disabled}
       hitSlop={hitSlop}
       accessibilityRole={accessibilityRole ?? (onPress ? 'button' : undefined)}

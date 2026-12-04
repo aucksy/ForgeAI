@@ -225,7 +225,7 @@ export function CheckInScreen() {
             {view.state === 'unlinked' ? `${UNLINKED_TEXT} ` : ''}
             {notMemberText(standing === 'same' ? 'fresh' : (standing ?? 'fresh'), look.gym.gymName, standing === 'other' && link ? link.gymName : null)}
           </Text>
-          <PrimaryButton label="Join this gym" onPress={toJoin} />
+          <PrimaryButton testID="join-this-gym" label="Join this gym" onPress={toJoin} />
           <GhostButton label="Not now" onPress={done} />
         </Card>
       );
@@ -236,7 +236,7 @@ export function CheckInScreen() {
           {checkInTitle(gymName)}
         </Text>
         <Text style={bodyText()}>{READY_TEXT}</Text>
-        <PrimaryButton label="Check in" onPress={() => void run(null)} />
+        <PrimaryButton testID="check-in" label="Check in" onPress={() => void run(null)} />
         <GhostButton label="Not now" onPress={done} />
       </Card>
     );
@@ -286,12 +286,13 @@ export function CheckInScreen() {
             onSubmitEditing={sendPhone}
             placeholder="98290 12345"
             placeholderTextColor={color.inkFaint}
+            testID="checkin-phone"
             accessibilityLabel="Your mobile number"
             style={shopInputStyle()}
           />
         </View>
         <InlineError message={view.error} />
-        <PrimaryButton label="Check in" onPress={sendPhone} />
+        <PrimaryButton testID="check-in" label="Check in" onPress={sendPhone} />
       </Card>
     );
   } else if (view.state === 'problem') {
@@ -304,14 +305,14 @@ export function CheckInScreen() {
         <Text style={bodyText()}>{problemText(p, view.typed)}</Text>
         {p.problem === 'NOT_ON_ROSTER' ? (
           <>
-            <PrimaryButton label="Check in" onPress={() => void run(view.typed)} />
+            <PrimaryButton testID="check-in" label="Check in" onPress={() => void run(view.typed)} />
             <GhostButton label="Change my number" onPress={() => setView({ state: 'ask-phone', error: null })} />
           </>
         ) : p.problem === 'DESK_CHECK' ? (
           // The same number again: before the desk's yes it waits again; after it, it checks in.
-          <PrimaryButton label="Check in" onPress={() => void run(view.typed)} />
+          <PrimaryButton testID="check-in" label="Check in" onPress={() => void run(view.typed)} />
         ) : p.problem === 'TOO_MANY' ? (
-          <PrimaryButton label="Check in" onPress={() => void run(null)} />
+          <PrimaryButton testID="check-in" label="Check in" onPress={() => void run(null)} />
         ) : (
           <PrimaryButton label="Done" onPress={done} />
         )}
@@ -325,7 +326,7 @@ export function CheckInScreen() {
           {checkInTitle(gymName)}
         </Text>
         <InlineError message={view.state === 'failed' ? view.words : null} />
-        <PrimaryButton label="Check in" onPress={() => void run(null)} />
+        <PrimaryButton testID="check-in" label="Check in" onPress={() => void run(null)} />
       </Card>
     );
   }

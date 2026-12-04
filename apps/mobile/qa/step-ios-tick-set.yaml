@@ -23,7 +23,7 @@ appId: com.mettleup.app
     end: "50%, 53%"
     duration: 600
 - tapOn:
-    text: "Mark ${EX} ${ROW} complete"
+    id: "set-tick-${EX}-${ROW}"
     index: 0
     waitToSettleTimeoutMs: 300
 - tapOn:

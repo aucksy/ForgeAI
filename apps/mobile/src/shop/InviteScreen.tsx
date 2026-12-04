@@ -249,6 +249,7 @@ export function InviteScreen() {
               <JoinAgreement agreed={agreed} onChange={(v) => { setAgreed(v); setError(null); }} />
               <InlineError message={error ?? null} />
               <PrimaryButton
+                testID="join-this-gym"
                 label={standing === 'other' ? 'Switch to this gym' : 'Join this gym'}
                 onPress={() => void onJoin()}
                 loading={busy}
