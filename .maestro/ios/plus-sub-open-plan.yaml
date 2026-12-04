@@ -19,6 +19,25 @@ appId: com.mettleup.app
     file: ../../apps/mobile/qa/sub-see.yaml
     env:
       FIND: "^Get MettleUp Plus$"
+# Apple's sandbox sometimes sends no prices (iPhone trial 47423931437, plus-lifetime): the page then says so calmly
+# with "Try again". A member would tap it, so the test does too, at most twice.
+- extendedWaitUntil:
+    visible: "^[^0-9 ]{1,4} ?[0-9][0-9.,]* a month$|^Apple's prices did not load\\..*"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "^Apple's prices did not load\\..*"
+    commands:
+      - takeScreenshot: plus-${TAG}-02a-prices-not-loaded
+      - tapOn: "^Try again$"
+      - extendedWaitUntil:
+          visible: "^[^0-9 ]{1,4} ?[0-9][0-9.,]* a month$|^Apple's prices did not load\\..*"
+          timeout: 30000
+- runFlow:
+    when:
+      visible: "^Apple's prices did not load\\..*"
+    commands:
+      - tapOn: "^Try again$"
 - extendedWaitUntil:
     visible: "^[^0-9 ]{1,4} ?[0-9][0-9.,]* a month$"
     timeout: 30000
