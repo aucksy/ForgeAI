@@ -1655,6 +1655,46 @@
       }
     },
     {
+      "id": "apple-app-store-purchase",
+      "what": "Buying MettleUp Plus through the Apple App Store (Apple handles the payment)",
+      "from": "member app",
+      "to": "Apple App Store (StoreKit)",
+      "platform": "iPhone",
+      "who_sees": "Apple",
+      "why": "MettleUp Plus",
+      "keep_for": "unknown: set by Apple",
+      "how_deleted": "the member's Apple ID",
+      "switch": "IPHONE_PAYMENTS_LIVE (@forgeai/theme): off until the owner says iPhone payments live",
+      "live_or_test": "test",
+      "under18": "keep",
+      "notice_section_en": "none",
+      "notice_section_hi": "none",
+      "source_link": "https://www.apple.com/legal/privacy/",
+      "code": { "markers": [{ "file": "apps/mobile/modules/forge-billing/ios/ForgeBillingModule.swift", "has": "StoreKit" }] }
+    },
+    {
+      "id": "plus-purchases-apple",
+      "what": "Checking a MettleUp Plus purchase made on iPhone: our server checks Apple's signed purchase record and keeps the answer (which plan, until when, refunded or not, test or real, and the MettleUp account that first checked it); once the owner adds Apple's server key it also asks Apple again",
+      "from": "member app and Apple's server notices, then the MettleUp server (Edge Function plus-check)",
+      "to": "App Store Server API (the purchase id only), and the MettleUp server (Supabase: plus_purchases)",
+      "platform": "iPhone, server",
+      "who_sees": "MettleUp server and Apple; nobody in a gym, and not the member app directly",
+      "why": "MettleUp Plus",
+      "keep_for": "until the account is deleted; a purchase checked by nobody signed in stays with no account",
+      "how_deleted": "deleting the account (the same as plus-purchases)",
+      "switch": "IPHONE_PAYMENTS_LIVE (@forgeai/theme): off until the owner says iPhone payments live",
+      "live_or_test": "test",
+      "under18": "keep",
+      "notice_section_en": "none",
+      "notice_section_hi": "none",
+      "source_link": "supabase/functions/plus-check/index.ts",
+      "code": {
+        "tables": ["supabase:public.plus_purchases"],
+        "hosts": ["api.storekit.itunes.apple.com", "api.storekit-sandbox.itunes.apple.com"],
+        "in": ["supabase/functions/plus-check"]
+      }
+    },
+    {
       "id": "plus-free-month",
       "what": "The first day of the account's free month of MettleUp Plus (one date), so a reinstall or a phone clock set back cannot start a new one",
       "from": "member app (signed in only)",
