@@ -342,7 +342,7 @@ export function SellMembershipSheet({
           }}
           inputMode="decimal"
           placeholder={plan ? formatINR(plan.priceP) : ''}
-          hint="Leave blank for the plan price. A lower price counts as a discount and needs a reason."
+          hint="Leave this box blank to keep the plan price. If you type a lower price, it counts as a discount and you must pick a reason below."
         />
       )}
 

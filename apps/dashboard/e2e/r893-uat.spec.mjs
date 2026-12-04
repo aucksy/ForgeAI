@@ -6,7 +6,7 @@
 //     owed, so "Due amount reminder" asks for the pay-by day ("In 3 days").
 //  2. The member page: "₹300 discount · Paid upfront", and what is still due.
 //  3. The receipt of that sale: "Plan price ₹1,500, discount ₹300" (never the reason).
-//  4. Sell sheet: "Change price" to a HIGHER price plus a discount: the receipt says "Price ₹1,800, discount ₹300".
+//  4. Sell sheet: "Change price" to a HIGHER price plus a discount: the receipt says "Price before discount ₹1,800, discount ₹300".
 //  5. Three days later (the pay-by day): the owner's bell shows the "Due amount reminders" card with the member's name
 //     and number; the front desk's bell shows the same card (0127: every staff key, also one ticked as Trainer).
 //  6. The privacy notice, English and Hindi: the new "Fee reminders from your gym" line.
@@ -42,12 +42,13 @@ async function shot(page, name, fullPage = true) {
   await page.screenshot({ path: `${DIR}/r893-${name}.png`, fullPage });
 }
 
-/** The theme switch: behind "Screen and language" on a phone, in the side menu on a computer. */
+/** The theme switch (no sheet or panel open): behind "Screen and language" on a phone, in the side menu on a computer. */
 async function theme(page, name) {
+  const phone = (page.viewportSize()?.width ?? 390) <= 860;
   const menu = page.getByRole('button', { name: 'Screen and language' });
-  if ((page.viewportSize()?.width ?? 390) <= 860 && (await menu.count())) await menu.tap();
+  if (phone) await menu.tap();
   await page.getByRole('radio', { name }).first().click();
-  if ((page.viewportSize()?.width ?? 390) <= 860 && (await menu.count())) await page.keyboard.press('Escape');
+  if (phone) await menu.tap();
 }
 
 test('R-893 pictures: lower price with a reason, a higher own price, receipts, member page, the due card, privacy', async ({ page, browser }) => {
@@ -74,9 +75,6 @@ test('R-893 pictures: lower price with a reason, a higher own price, receipts, m
   await shot(page, '02-phone-sell-lower-price-reason-and-day');
   await page.setViewportSize(COMPUTER);
   await shot(page, '03-computer-sell-lower-price-dark');
-  await theme(page, 'Light');
-  await shot(page, '04-computer-sell-lower-price-light');
-  await theme(page, 'Dark');
   await page.setViewportSize({ width: 390, height: 844 });
   await s.getByRole('button', { name: 'Confirm' }).tap();
   await see(page.getByText('Membership saved. Receipt 2026-27/0001.'));
@@ -88,7 +86,8 @@ test('R-893 pictures: lower price with a reason, a higher own price, receipts, m
   await shot(page, '06-computer-member-page-reason');
   await page.setViewportSize({ width: 390, height: 844 });
 
-  // 4. A higher own price (Rs 1,800) and Rs 300 off it, paid in full.
+  // 4. A higher own price (Rs 1,800) and Rs 300 off it, paid in full; from here on the light theme.
+  await theme(page, 'Light');
   await addMember(page, { name: 'Farhan Ali', phone: '98290 66666' });
   await page.getByRole('button', { name: 'Sell membership' }).first().tap();
   await s.getByRole('button', { name: 'Change price' }).tap();
@@ -96,7 +95,10 @@ test('R-893 pictures: lower price with a reason, a higher own price, receipts, m
   await s.getByLabel('Discount (optional)').fill('300');
   await s.getByRole('button', { name: 'Festival offer' }).tap();
   await s.getByLabel('Received now').fill('2000');
-  await shot(page, '07-phone-sell-higher-price-discount');
+  await shot(page, '07-phone-sell-higher-price-discount-light');
+  await page.setViewportSize(COMPUTER);
+  await shot(page, '04-computer-sell-higher-price-light');
+  await page.setViewportSize({ width: 390, height: 844 });
   await s.getByRole('button', { name: 'Confirm' }).tap();
   const yes = s.getByRole('button', { name: 'Yes, save' });
   await see(yes.or(page.getByText('Membership saved. Receipt 2026-27/0002.')));
@@ -111,7 +113,7 @@ test('R-893 pictures: lower price with a reason, a higher own price, receipts, m
   await shot(page, '08-phone-receipt-plan-price');
   await page.goBack();
   await page.getByRole('main').getByRole('link', { name: '2026-27/0002' }).tap();
-  await see(page.getByText('Price ₹1,800, discount ₹300'));
+  await see(page.getByText('Price before discount ₹1,800, discount ₹300'));
   await expect(page.getByRole('main')).not.toContainText('Festival offer');
   await shot(page, '09-phone-receipt-own-price');
   await page.setViewportSize(COMPUTER);
@@ -136,6 +138,9 @@ test('R-893 pictures: lower price with a reason, a higher own price, receipts, m
   await shot(owner, '12-phone-owner-remind-later-calendar', false);
   await owner.setViewportSize(COMPUTER);
   await shot(owner, '13-computer-owner-due-card-dark', false);
+  await owner.keyboard.press('Escape');
+  await owner.keyboard.press('Escape');
+  if (await owner.getByRole('dialog', { name: 'Notifications' }).isVisible()) await owner.getByRole('button', { name: /^Notifications/ }).click();
   await theme(owner, 'Light');
   await owner.getByRole('button', { name: /^Notifications/ }).click();
   await see(owner.getByTestId('fee-due-card'));

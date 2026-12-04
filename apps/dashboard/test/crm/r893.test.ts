@@ -186,7 +186,7 @@ describe('R-893 the saved sale and the saved snooze', () => {
     const doc = buildReceiptDoc({ gym: makeGym(), payment: payment!, member: null, membership, memberPayments: [payment!], today: TODAY });
     // 2nd G5 review B1: the owner's raised price is not the plan's price.
     expect(membership.ownPrice).toBe(true);
-    expect(doc.particularLines).toContain('Price ₹5,000, discount ₹500');
+    expect(doc.particularLines).toContain('Price before discount ₹5,000, discount ₹500');
     expect(JSON.stringify(doc)).not.toContain('Plan price');
     expect(JSON.stringify(doc)).not.toContain('Festival offer');
   });
