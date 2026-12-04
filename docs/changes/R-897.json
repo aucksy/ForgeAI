@@ -15,7 +15,8 @@
     "real_iphone": []
   },
   "findings": [
-    "Release run 47277540071 attempt 3 (tag v0.81.0, 5e23c101d): build job step 'Watch unit tests (watch app + phone watch link)' failed: :wear:compileReleaseUnitTestKotlin, WatchNewsResourceTest.kt:29 and :36 Unresolved reference 'watch_news_probe'. The probe lives only in apps/mobile/android/wear/src/debug/res/values/watch_news_probe.xml (on purpose: 'debug builds only, never in a release'), added in 6a94c4bb1 (R-722/R-723, 30 Nov). wear-build.yml runs :wear:testDebugUnitTest only, so main stayed green."
+    "Release run 47277540071 attempt 3 (tag v0.81.0, 5e23c101d): build job step 'Watch unit tests (watch app + phone watch link)' failed: :wear:compileReleaseUnitTestKotlin, WatchNewsResourceTest.kt:29 and :36 Unresolved reference 'watch_news_probe'. The probe lives only in apps/mobile/android/wear/src/debug/res/values/watch_news_probe.xml (on purpose: 'debug builds only, never in a release'), added in 6a94c4bb1 (R-722/R-723, 30 Nov). wear-build.yml runs :wear:testDebugUnitTest only, so main stayed green.",
+    "Own slip, caught by ci.yml 47304049358 on the release copy: the data-flow privacy check (apps/dashboard/test/legal/dataFlowsScan.ts) skipped folders named test/androidTest but not Android's per-build test folders, so it read the moved testDebug file as app code (6 'new library' rows: junit, androidx.test). Fixed: any folder named test<Variant> or androidTest<Variant> is a test folder."
   ],
   "test_fault_gate": {
     "family_fix": "Unit tests that need debug-only files move to the debug-only test folder (src/testDebug), which the release test run never compiles; tests that must hold for the release stay in src/test.",
@@ -33,7 +34,8 @@
     "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchNewsLinesTest.kt",
     "apps/mobile/android/wear/src/testDebug/java/com/forgeai/wear/WatchNewsResourceTest.kt",
     ".github/workflows/wear-build.yml",
-    "docs/changes/R-897.json"
+    "docs/changes/R-897.json",
+    "apps/dashboard/test/legal/dataFlowsScan.ts"
   ],
   "gates": {
     "G0_family": {
