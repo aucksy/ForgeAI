@@ -54,11 +54,12 @@ appId: com.mettleup.app
     env:
       FIND: "^Restore purchases$"
 - takeScreenshot: plus-${TAG}-03-plan-buy-section
-# The gym card comes after the buy section.
+# The gym card comes after the buy section. A new member is in the free month, so it has the free-month title
+# (planWords connectCardWords; iPhone run 47389118766 looked for the gym-member title and failed).
 - runFlow:
     file: ../../apps/mobile/qa/sub-see.yaml
     env:
-      FIND: "^Get every feature free through your gym$"
+      FIND: "^Keep every feature after your free month$"
 # Negative (Apple 2.3.10): no other store's name, no Android restore button.
 - assertNotVisible: ".*Google.*"
 - assertNotVisible: ".*Play Store.*"
