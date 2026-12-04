@@ -139,8 +139,8 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Built 4 Dec 2026 in commits aa1329e27 (the build), 2c40aa860, 703495892, 6ff1518ef, 18dafbf35, 9853ad151, d8554fc47, 16cb9e22b (CI fixes). Cloud CI run 47292290275 on 16cb9e22b: success (scope, check incl. mobile + dashboard typecheck and unit tests, Admin journeys Playwright, database job with every supabase/tests SQL incl. 0126_fee_due_day.sql, 0019, uat_money, razorpay). Failed runs read and fixed, each named: 47277101936 tap lint (test fault, no data-testid), 47277476930 busy-reset lint + PARITY.yaml parse (test fault), 47277830452 phone autoReminders answer shape (app bug: extra null keys) + range rule (test fault), 47278880609 R-886 card (another card), 47279345865 dashboard typecheck (app bug: HANDLED_BY fee_due, import path), 47281135093 dashboard unit (test fault: on-count 7; app bug: assistant trainer row lost n=1 from R-894), 47283054750 Playwright J38/J80 (test fault: 7 of 12 on; R-894 plural words), 47287126927 Playwright J38 (test fault: fake server keys). G3 tests flipped from it.fails to it and green in 47292290275. Migration 0126_fee_due_day.sql is a file only, never applied to the live server.",
       "checks": {
         "iphone_build": "n/a: tag redo, no iPhone code changes"
       }
@@ -223,6 +223,14 @@
       "A": 0,
       "B": 0,
       "C": 0
+    },
+    {
+      "gate": "G4_build",
+      "at": "2026-12-04",
+      "A": 2,
+      "B": 0,
+      "C": 1,
+      "note": "A = app bugs found by CI (phone answer shape, assistant n=1); C = R-886 card on main (other card)."
     }
   ],
   "escapes": []
