@@ -3,48 +3,48 @@
   "package": "com.mettleup.app",
   "phone_live": "0.80.0",
   "phone_production_rollout": null,
-  "phone_production_waiting": null,
+  "phone_production_waiting": "0.81.0",
   "public_page": {
     "reason": null,
     "version": "0.80.0"
   },
-  "read_at": "2026-12-02T15:11:05Z",
+  "read_at": "2026-12-04T13:28:12Z",
   "schema": 1,
   "tracks": {
     "alpha": [
       {
-        "code": 80000,
+        "code": 81000,
         "stand_in_notes": false,
         "status": "completed",
         "user_fraction": null,
-        "version": "0.80.0"
+        "version": "0.81.0"
       }
     ],
     "beta": [
       {
-        "code": 80000,
+        "code": 81000,
         "stand_in_notes": false,
         "status": "completed",
         "user_fraction": null,
-        "version": "0.80.0"
+        "version": "0.81.0"
       }
     ],
     "internal": [
       {
-        "code": 80000,
+        "code": 81000,
         "stand_in_notes": false,
         "status": "completed",
         "user_fraction": null,
-        "version": "0.80.0"
+        "version": "0.81.0"
       }
     ],
     "production": [
       {
-        "code": 80000,
+        "code": 81000,
         "stand_in_notes": false,
         "status": "completed",
         "user_fraction": null,
-        "version": "0.80.0"
+        "version": "0.81.0"
       }
     ],
     "wear:Watch closed testing": [
@@ -67,14 +67,22 @@
     ],
     "wear:internal": [
       {
-        "code": 1000080000,
+        "code": 1000081000,
         "stand_in_notes": false,
         "status": "completed",
         "user_fraction": null,
-        "version": "0.80.0"
+        "version": "0.81.0"
       }
     ],
-    "wear:production": []
+    "wear:production": [
+      {
+        "code": 1000081000,
+        "stand_in_notes": false,
+        "status": "completed",
+        "user_fraction": null,
+        "version": "0.81.0"
+      }
+    ]
   },
-  "wear_production": null
+  "wear_production": "0.81.0"
 }
