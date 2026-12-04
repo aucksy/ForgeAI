@@ -102,8 +102,8 @@
       "evidence": ""
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Cloud: qa-autostart dry run 47260971421 on a803d4fb8: test_phone_gate 39/39 OK (incl. T13Gate on the real run 47228675128), test_qa_autostart 8/8 OK, decided 'full' for the 0.80.0 -> 0.81.0 bump and started nothing. Earlier dry runs 47255826746 (pre-flight, 12 parts) and 47255845066 (full). Live API read of run 47228675128 by the new code: pieces 1,2 cancelled, 3 failed, only failure uat-a2.yaml."
     },
     "G7_delivered": {
       "done": false,
