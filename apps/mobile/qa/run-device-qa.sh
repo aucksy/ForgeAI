@@ -23,6 +23,8 @@ log() {
 # FAILED line), and the evidence so far is uploaded. Checked where every part starts (its "part X start" line).
 qa_failfast() {
   [ "${QA_FAILFAST:-}" = 1 ] && [ "${status:-0}" != 0 ] || return 0
+  # R-884 (T-03): inside a u-part that may still run again whole (upart below), fail fast waits for its end.
+  [ -z "${UPART:-}" ] || return 0
   echo "[qa] FAIL FAST: a part failed (the FAILED line above); this emulator stops here, before the next part." | tee -a "$OUT/timeline.txt"
   if [ -n "${QA_SHARD_LIST:-}" ]; then
     printf 'parts=%s\nextra=%s\nstatus=%s\nstopped=fail-fast\n' "$QA_SHARD_LIST" "${QA_EXTRA_LIST:-}" "$status" > "$OUT/shard-done.txt"
@@ -95,8 +97,13 @@ push_fixture() {
 # fails and its junit report shows only that death, the driver is freed and the part runs once more.
 # A real failed step is never retried.
 maestro() {
-  local out="" prev="" a rc
-  for a in "$@"; do [ "$prev" = "--output" ] && out="$a"; prev="$a"; done
+  local out="" prev="" a rc tod="" flow=""
+  for a in "$@"; do
+    [ "$prev" = "--output" ] && out="$a"
+    [ "$prev" = "--test-output-dir" ] && tod="$a"
+    case "$a" in *.yaml) flow=$(basename "$a" .yaml) ;; esac
+    prev="$a"
+  done
   local said
   said=$(mktemp)
   exact_on
@@ -118,8 +125,80 @@ maestro() {
     free_maestro
     command maestro "$@"; rc=$?
   fi
+  # R-884 (T-01, T-02): a red flow says why, next to its FAILED line; a part that did not even start on the
+  # home tabs gets the app opened again and one more go (counted: START-STATE RESET).
+  if [ "$rc" -ne 0 ] && [ "$1" = test ] && [ -n "$tod" ]; then
+    qa_why "$tod" "${flow:-flow}" "$said"
+    if [ "$WHY_START" = 1 ] && [ "${QA_NO_RESET:-}" != 1 ]; then
+      RESETS=$((RESETS + 1))
+      log "START-STATE RESET $RESETS: ${flow:-flow} did not begin on the home tabs; the app is opened again and the flow runs once more"
+      mkdir -p "$OUT/try1"
+      mv "$tod" "$OUT/try1/$(basename "$tod")-reset$RESETS" 2>/dev/null || true
+      [ -n "$out" ] && mv "$out" "$OUT/try1/$(basename "$out" .xml)-reset$RESETS.xml" 2>/dev/null || true
+      adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+      adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
+      sleep 8
+      free_maestro
+      command maestro "$@" 2>&1 | tee "$said"; rc=${PIPESTATUS[0]}
+      if [ "$rc" -eq 0 ]; then
+        log "START-STATE RESET $RESETS: ${flow:-flow} passed after the app was opened again"
+      else
+        qa_why "$tod" "${flow:-flow}" "$said"
+      fi
+      if [ "$RESETS" -gt 2 ]; then
+        status=1
+        log "START-STATE RESETS FAILED: $RESETS resets on this emulator (more than 2): parts keep starting away from the home tabs"
+      fi
+    fi
+  fi
   rm -f "$said"
   return "$rc"
+}
+# ---------------------------------------------------------------- R-884: why a red flow failed (T-01, T-02)
+# The labeller (scripts/ci/qa_label.py) reads Maestro's own step record and the failing step's screen tree.
+# Android trees hold only what is drawn, so first the after-failure LOOK: our app's texts and ids while the
+# screen is swiped 3 screens down and 6 up (from the middle, never the top edge: the notification shade
+# can hold the same words), then back. A picture of the failure screen is taken BEFORE the look
+# (<test-output-dir>/at-failure.png). Then one line: "[qa] WHY <flow>: <LABEL>: <proof>".
+QA_LABEL="$QA_DIR/../../../scripts/ci/qa_label.py"
+WHY_LABEL=""; WHY_START=0; RESETS=0
+UPART=""; UPART_APPBUG=0; UPART_FLOWS=""
+qa_look() {  # $1 = test-output dir: writes $1/probe.txt (only when at least one screen could be read)
+  local d="$1" w h x ya yb n=0 step xmls=""
+  read -r w h < <(adb shell wm size 2>/dev/null | tr -d '\r' | sed -n 's/.*: \([0-9]*\)x\([0-9]*\).*/\1 \2/p' | tail -1)
+  [ -n "${h:-}" ] || { w=1080; h=2400; }
+  x=$((w / 2)); ya=$((h * 65 / 100)); yb=$((h * 35 / 100))
+  for step in here down down down up up up up up up; do
+    case "$step" in
+      down) adb shell input swipe "$x" "$ya" "$x" "$yb" 300 >/dev/null 2>&1 ;;
+      up) adb shell input swipe "$x" "$yb" "$x" "$ya" 300 >/dev/null 2>&1 ;;
+    esac
+    sleep 1
+    adb shell rm -f /sdcard/qa-look.xml >/dev/null 2>&1
+    if timeout 15 adb shell uiautomator dump /sdcard/qa-look.xml >/dev/null 2>&1 \
+      && adb pull /sdcard/qa-look.xml "$d/look-$n.xml" >/dev/null 2>&1 && [ -s "$d/look-$n.xml" ]; then
+      xmls="$xmls $d/look-$n.xml"
+    fi
+    n=$((n + 1))
+  done
+  for step in 1 2 3; do adb shell input swipe "$x" "$ya" "$x" "$yb" 300 >/dev/null 2>&1; done
+  # shellcheck disable=SC2086
+  [ -n "$xmls" ] && python3 "$QA_LABEL" probe "$d/probe.txt" "${QA_PROBE_PKG:-$PKG}" $xmls >/dev/null 2>&1
+  # shellcheck disable=SC2086
+  rm -f $xmls
+}
+qa_why() {  # $1 = test-output dir, $2 = flow name, $3 = Maestro's console words: sets WHY_LABEL, WHY_START
+  local d="$1" said
+  mkdir -p "$d"
+  adb exec-out screencap -p > "$d/at-failure.png" 2>/dev/null || true
+  [ "${QA_NO_LOOK:-}" = 1 ] || qa_look "$d"
+  said=$(python3 "$QA_LABEL" flow "$d" --console "$3" 2>/dev/null | tail -1)
+  WHY_LABEL=$(printf '%s' "$said" | cut -f1)
+  WHY_START=$(printf '%s' "$said" | cut -f3)
+  [ -n "$WHY_LABEL" ] || { WHY_LABEL="UNKNOWN"; said="UNKNOWN	the labeller did not answer	0"; }
+  log "WHY $2: $WHY_LABEL: $(printf '%s' "$said" | cut -f2)"
+  [ "$WHY_LABEL" = "APP BUG" ] && UPART_APPBUG=1
+  return 0
 }
 # Print how many media-store rows (content://media/external/$4) have $1 in their name, waiting
 # up to $3 s for at least $2 of them. Replaces a fixed sleep before the picker steps.
@@ -207,7 +286,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p7 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u729 u731 u750 u781 u782 u782b u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 utour feel"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u729 u731 u750 u781 u782 u782b u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 utour feel lbl"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -1569,6 +1648,11 @@ GATE_RAN=""
 gate_flow() {  # $1 = part name, $2 = flow file, then extra maestro args (-e NAME=value ...)
   local name="$1" flow="$2"
   shift 2
+  if [ -n "$UPART" ] && [ "$status" != 0 ]; then
+    log "skip $name: part $UPART already failed on this try (it runs again whole)"
+    return 1
+  fi
+  [ -n "$UPART" ] && UPART_FLOWS="$UPART_FLOWS $name"
   free_maestro
   log "part $name start"
   maestro test "$@" --format junit --output "$OUT/part-$name.xml" --test-output-dir "$OUT/part-$name" "$QA_DIR/$flow" \
@@ -1910,6 +1994,11 @@ part_clip() {
 uat_flow() {  # $1 = name, $2 = flow file, then -e NAME=value pairs
   local n=$1 f=$2
   shift 2
+  if [ -n "$UPART" ] && [ "$status" != 0 ]; then
+    log "skip $n: part $UPART already failed on this try (it runs again whole)"
+    return 1
+  fi
+  [ -n "$UPART" ] && UPART_FLOWS="$UPART_FLOWS $n"
   free_maestro
   log "part $n start"
   if ! maestro test --format junit --output "$OUT/part-$n.xml" --test-output-dir "$OUT/part-$n" "$@" "$QA_DIR/$f" \
@@ -4679,72 +4768,185 @@ part_u701() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
-qa_runs u701 && ! qa_runs uat && { log "gate part U701 begins"; part_u701; }
+# ---------------------------------------------------------------- R-884 (T-03): a red u-part runs once more
+# Owner, 4 Dec 2026 ("I just don't want time wasted in incorrect test cases"): a split u-part (each starts from a
+# fresh install + the demo, proven alone with `only`) that fails runs ONCE more, whole, from its own start,
+# after the phone is put back as it was before the first try (clock, the PHONE_KEYS settings, screen size and
+# density, dark mode, airplane mode, wifi and data). Pass on the second try = FLAKY: written to the timeline
+# and qa-out/flaky.jsonl, the round stays green, and the run's summary lists it (and the 7-day fix list,
+# scripts/ci/qa_label.py report). Red twice = red, as before. Never run again: a part whose first try showed
+# an APP BUG (a crash, a must-not-show text on screen), and the parts in NO_RETRY (they change the phone in a
+# way phone_restore cannot put back; scripts/ci/test_qa_label.py fails when a new such part is not listed).
+# The first try's evidence is kept under qa-out/try1/.
+NO_RETRY="u775"
+PHONE_KEYS="system/user_rotation system/accelerometer_rotation system/font_scale global/airplane_mode_on global/auto_time"
+PH_OFF=0; PH_VALS=""; PH_SIZE=""; PH_DENS=""; PH_NIGHT=""
+phone_snapshot() {
+  local k v
+  PH_OFF=$(( $(adb shell date +%s 2>/dev/null | tr -d '\r' || date +%s) - $(date +%s) ))
+  PH_VALS=""
+  for k in $PHONE_KEYS; do
+    v=$(adb shell settings get "${k%%/*}" "${k#*/}" 2>/dev/null | tr -d '\r')
+    PH_VALS="$PH_VALS $k=${v:-null}"
+  done
+  PH_SIZE=$(adb shell wm size 2>/dev/null | tr -d '\r' | sed -n 's/^Override size: //p')
+  PH_DENS=$(adb shell wm density 2>/dev/null | tr -d '\r' | sed -n 's/^Override density: //p')
+  PH_NIGHT=$(adb shell cmd uimode night 2>/dev/null | tr -d '\r' | sed -n 's/^Night mode: //p')
+}
+phone_restore() {
+  local kv k v
+  for kv in $PH_VALS; do
+    k=${kv%%=*}; v=${kv#*=}
+    if [ "$v" = null ]; then
+      adb shell settings delete "${k%%/*}" "${k#*/}" >/dev/null 2>&1 || true
+    else
+      adb shell settings put "${k%%/*}" "${k#*/}" "$v" >/dev/null 2>&1 || true
+    fi
+  done
+  case " $PH_VALS " in
+    *" global/airplane_mode_on=1 "*) adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 || true ;;
+    *) adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 || true
+       adb shell svc wifi enable >/dev/null 2>&1 || true
+       adb shell svc data enable >/dev/null 2>&1 || true ;;
+  esac
+  if [ -n "$PH_SIZE" ]; then adb shell wm size "$PH_SIZE" >/dev/null 2>&1; else adb shell wm size reset >/dev/null 2>&1; fi
+  if [ -n "$PH_DENS" ]; then adb shell wm density "$PH_DENS" >/dev/null 2>&1; else adb shell wm density reset >/dev/null 2>&1; fi
+  [ -n "$PH_NIGHT" ] && adb shell cmd uimode night "$PH_NIGHT" >/dev/null 2>&1
+  if type uat_clock_set >/dev/null 2>&1; then
+    uat_clock_set $(( $(date +%s) + PH_OFF )) >/dev/null 2>&1 || true
+  else
+    adb shell "su 0 date @$(( $(date +%s) + PH_OFF ))" >/dev/null 2>&1 || true
+  fi
+  log "phone put back for the second try: clock $(adb shell date 2>/dev/null | tr -d '\r'), settings$PH_VALS, size ${PH_SIZE:-default}, density ${PH_DENS:-default}, dark mode ${PH_NIGHT:-?}"
+}
+upart() {  # $1 = u-part name, $2 = its function (named on the line for flows_to_check.py): runs it, and once
+  # more whole when the first try is red (T-03)
+  local n="$1" fn="${2:-part_$1}" up prev first f
+  up=$(echo "$n" | tr '[:lower:]' '[:upper:]')
+  log "gate part $up begins"
+  case " $NO_RETRY " in *" $n "*) "$fn"; return ;; esac
+  prev=$status; status=0; UPART=$n; UPART_APPBUG=0; UPART_FLOWS=""
+  phone_snapshot
+  "$fn"
+  if [ "$status" = 0 ]; then UPART=""; status=$prev; return 0; fi
+  if [ "$UPART_APPBUG" = 1 ] || [ "${QA_RETRY:-1}" = 0 ]; then
+    [ "$UPART_APPBUG" = 1 ] && log "NO RETRY $up: the first try showed an APP BUG (the WHY line above)"
+    UPART=""; status=1; return 1
+  fi
+  first=$(grep "\[qa\] WHY " "$OUT/timeline.txt" 2>/dev/null | tail -1 | sed 's/^\[qa\] WHY //' | cut -c1-300)
+  log "RETRY $up: the part failed once (${first:-see the FAILED line above}); the phone is put back and the whole part runs once more from its own start"
+  mkdir -p "$OUT/try1"
+  for f in $UPART_FLOWS; do
+    mv "$OUT/part-$f" "$OUT/part-$f.xml" "$OUT/part-$f.log" "$OUT/$f-failed.png" "$OUT/$f-hierarchy.json" "$OUT/try1/" 2>/dev/null || true
+    # the summary reads "PART X FAILED" from the timeline: the first try's line is renamed, never deleted
+    sed -i "s/\[qa\] PART $(echo "$f" | tr '[:lower:]' '[:upper:]') FAILED/[qa] PART $(echo "$f" | tr '[:lower:]' '[:upper:]') (try 1) FAILED/" "$OUT/timeline.txt"
+  done
+  phone_restore
+  status=0; UPART_APPBUG=0; UPART_FLOWS=""
+  "$fn"
+  UPART=""
+  if [ "$status" = 0 ]; then
+    log "FLAKY $up: failed on the first try, passed when the whole part ran again; not a blocker (qa-out/flaky.jsonl)"
+    python3 -c 'import json,sys; print(json.dumps({"part": sys.argv[1], "first": sys.argv[2]}))' "$n" "${first:-}" >> "$OUT/flaky.jsonl"
+    status=$prev
+    return 0
+  fi
+  log "PART $up FAILED TWICE (the first try is kept in try1/)"
+  status=1
+  return 1
+}
+qa_runs u701 && ! qa_runs uat && { upart u701 part_u701; }
 qa_runs uat && { log "gate part UAT begins"; part_uat; }
 qa_runs uatc && ! qa_runs uat && { log "gate part UATC begins"; part_uat_core; }
-qa_runs u355 && ! qa_runs uat && { log "gate part U355 begins"; part_u355; }
+qa_runs u355 && ! qa_runs uat && { upart u355 part_u355; }
 qa_runs ugym && ! qa_runs uat && { log "gate part UGYM begins"; part_ugym || status=1; }
-qa_runs u344 && ! qa_runs uat && { log "gate part U344 begins"; part_u344; }
-qa_runs u358 && ! qa_runs uat && { log "gate part U358 begins"; part_u358; }
-qa_runs u366 && ! qa_runs uat && { log "gate part U366 begins"; part_u366; }
-qa_runs usel && ! qa_runs uat && { log "gate part USEL begins"; part_usel; }
-qa_runs u198 && ! qa_runs uat && { log "gate part U198 begins"; part_u198; }
-qa_runs u194 && ! qa_runs uat && { log "gate part U194 begins"; part_u194; }
-qa_runs u401 && ! qa_runs uat && { log "gate part U401 begins"; part_u401; }
-qa_runs u199 && ! qa_runs uat && { log "gate part U199 begins"; part_u199; }
-qa_runs u404 && ! qa_runs uat && { log "gate part U404 begins"; part_u404; }
-qa_runs upic && ! qa_runs uat && { log "gate part UPIC begins"; part_upic; }
-qa_runs u452 && ! qa_runs uat && { log "gate part U452 begins"; part_u452; }
-qa_runs u501 && ! qa_runs uat && { log "gate part U501 begins"; part_u501; }
-qa_runs u456 && ! qa_runs uat && { log "gate part U456 begins"; part_u456; }
-qa_runs u637 && ! qa_runs uat && { log "gate part U637 begins"; part_u637; }
-qa_runs u690 && ! qa_runs uat && { log "gate part U690 begins"; part_u690; }
-qa_runs u705 && ! qa_runs uat && { log "gate part U705 begins"; part_u705; }
-qa_runs u725 && ! qa_runs uat && { log "gate part U725 begins"; part_u725; }
-qa_runs u728 && ! qa_runs uat && { log "gate part U728 begins"; part_u728; }
-qa_runs u634 && ! qa_runs uat && { log "gate part U634 begins"; part_u634; }
-qa_runs u632 && ! qa_runs uat && { log "gate part U632 begins"; part_u632; }
-qa_runs u704 && ! qa_runs uat && { log "gate part U704 begins"; part_u704; }
-qa_runs u709 && ! qa_runs uat && { log "gate part U709 begins"; part_u709; }
-qa_runs u438 && ! qa_runs uat && { log "gate part U438 begins"; part_u438; }
-qa_runs u444 && ! qa_runs uat && { log "gate part U444 begins"; part_u444; }
-qa_runs u439 && ! qa_runs uat && { log "gate part U439 begins"; part_u439; }
-qa_runs u436 && ! qa_runs uat && { log "gate part U436 begins"; part_u436; }
-qa_runs u454 && ! qa_runs uat && { log "gate part U454 begins"; part_u454; }
-qa_runs u576 && ! qa_runs uat && { log "gate part U576 begins"; part_u576; }
-qa_runs u673 && ! qa_runs uat && { log "gate part U673 begins"; part_u673; }
-qa_runs u858 && ! qa_runs uat && { log "gate part U858 begins"; part_u858; }
-qa_runs u638 && ! qa_runs uat && { log "gate part U638 begins"; part_u638; }
-qa_runs u336 && ! qa_runs uat && { log "gate part U336 begins"; part_u336; }
-qa_runs u61 && ! qa_runs uat && { log "gate part U61 begins"; part_u61; }
-qa_runs ulook && ! qa_runs uat && { log "gate part ULOOK begins"; part_ulook; }
-qa_runs uage && ! qa_runs uat && { log "gate part UAGE begins"; part_uage; }
-qa_runs u458 && ! qa_runs uat && { log "gate part U458 begins"; part_u458; }
-qa_runs u461 && ! qa_runs uat && { log "gate part U461 begins"; part_u461; }
-qa_runs u702 && ! qa_runs uat && { log "gate part U702 begins"; part_u702; }
-qa_runs u721 && ! qa_runs uat && { log "gate part U721 begins"; part_u721; }
-qa_runs u727 && ! qa_runs uat && { log "gate part U727 begins"; part_u727; }
-qa_runs u729 && ! qa_runs uat && { log "gate part U729 begins"; part_u729; }
-qa_runs u731 && ! qa_runs uat && { log "gate part U731 begins"; part_u731; }
-qa_runs u750 && ! qa_runs uat && { log "gate part U750 begins"; part_u750; }
-qa_runs u781 && ! qa_runs uat && { log "gate part U781 begins"; part_u781; }
-qa_runs u782 && ! qa_runs uat && { log "gate part U782 begins"; part_u782; }
-qa_runs u782b && ! qa_runs uat && { log "gate part U782B begins"; part_u782b; }
-qa_runs u878 && ! qa_runs uat && { log "gate part U878 begins"; part_u878; }
-qa_runs u788 && ! qa_runs uat && { log "gate part U788 begins"; part_u788; }
-qa_runs u862 && ! qa_runs uat && { log "gate part U862 begins"; part_u862; }
+qa_runs u344 && ! qa_runs uat && { upart u344 part_u344; }
+qa_runs u358 && ! qa_runs uat && { upart u358 part_u358; }
+qa_runs u366 && ! qa_runs uat && { upart u366 part_u366; }
+qa_runs usel && ! qa_runs uat && { upart usel part_usel; }
+qa_runs u198 && ! qa_runs uat && { upart u198 part_u198; }
+qa_runs u194 && ! qa_runs uat && { upart u194 part_u194; }
+qa_runs u401 && ! qa_runs uat && { upart u401 part_u401; }
+qa_runs u199 && ! qa_runs uat && { upart u199 part_u199; }
+qa_runs u404 && ! qa_runs uat && { upart u404 part_u404; }
+qa_runs upic && ! qa_runs uat && { upart upic part_upic; }
+qa_runs u452 && ! qa_runs uat && { upart u452 part_u452; }
+qa_runs u501 && ! qa_runs uat && { upart u501 part_u501; }
+qa_runs u456 && ! qa_runs uat && { upart u456 part_u456; }
+qa_runs u637 && ! qa_runs uat && { upart u637 part_u637; }
+qa_runs u690 && ! qa_runs uat && { upart u690 part_u690; }
+qa_runs u705 && ! qa_runs uat && { upart u705 part_u705; }
+qa_runs u725 && ! qa_runs uat && { upart u725 part_u725; }
+qa_runs u728 && ! qa_runs uat && { upart u728 part_u728; }
+qa_runs u634 && ! qa_runs uat && { upart u634 part_u634; }
+qa_runs u632 && ! qa_runs uat && { upart u632 part_u632; }
+qa_runs u704 && ! qa_runs uat && { upart u704 part_u704; }
+qa_runs u709 && ! qa_runs uat && { upart u709 part_u709; }
+qa_runs u438 && ! qa_runs uat && { upart u438 part_u438; }
+qa_runs u444 && ! qa_runs uat && { upart u444 part_u444; }
+qa_runs u439 && ! qa_runs uat && { upart u439 part_u439; }
+qa_runs u436 && ! qa_runs uat && { upart u436 part_u436; }
+qa_runs u454 && ! qa_runs uat && { upart u454 part_u454; }
+qa_runs u576 && ! qa_runs uat && { upart u576 part_u576; }
+qa_runs u673 && ! qa_runs uat && { upart u673 part_u673; }
+qa_runs u858 && ! qa_runs uat && { upart u858 part_u858; }
+qa_runs u638 && ! qa_runs uat && { upart u638 part_u638; }
+qa_runs u336 && ! qa_runs uat && { upart u336 part_u336; }
+qa_runs u61 && ! qa_runs uat && { upart u61 part_u61; }
+qa_runs ulook && ! qa_runs uat && { upart ulook part_ulook; }
+qa_runs uage && ! qa_runs uat && { upart uage part_uage; }
+qa_runs u458 && ! qa_runs uat && { upart u458 part_u458; }
+qa_runs u461 && ! qa_runs uat && { upart u461 part_u461; }
+qa_runs u702 && ! qa_runs uat && { upart u702 part_u702; }
+qa_runs u721 && ! qa_runs uat && { upart u721 part_u721; }
+qa_runs u727 && ! qa_runs uat && { upart u727 part_u727; }
+qa_runs u729 && ! qa_runs uat && { upart u729 part_u729; }
+qa_runs u731 && ! qa_runs uat && { upart u731 part_u731; }
+qa_runs u750 && ! qa_runs uat && { upart u750 part_u750; }
+qa_runs u781 && ! qa_runs uat && { upart u781 part_u781; }
+qa_runs u782 && ! qa_runs uat && { upart u782 part_u782; }
+qa_runs u782b && ! qa_runs uat && { upart u782b part_u782b; }
+qa_runs u878 && ! qa_runs uat && { upart u878 part_u878; }
+qa_runs u788 && ! qa_runs uat && { upart u788 part_u788; }
+qa_runs u862 && ! qa_runs uat && { upart u862 part_u862; }
 qa_runs u862m && { log "gate part U862M begins"; part_u862m; }
-qa_runs u775 && ! qa_runs uat && { log "gate part U775 begins"; part_u775; }
-qa_runs u763 && ! qa_runs uat && { log "gate part U763 begins"; part_u763; }
-qa_runs u482 && ! qa_runs uat && { log "gate part U482 begins"; part_u482; }
-qa_runs u484 && ! qa_runs uat && { log "gate part U484 begins"; part_u484; }
-qa_runs u517 && ! qa_runs uat && { log "gate part U517 begins"; part_u517; }
-qa_runs u203 && ! qa_runs uat && { log "gate part U203 begins"; part_u203; }
-qa_runs u239 && ! qa_runs uat && { log "gate part U239 begins"; part_u239; }
-qa_runs u630 && ! qa_runs uat && { log "gate part U630 begins"; part_u630; }
+qa_runs u775 && ! qa_runs uat && { upart u775 part_u775; }
+qa_runs u763 && ! qa_runs uat && { upart u763 part_u763; }
+qa_runs u482 && ! qa_runs uat && { upart u482 part_u482; }
+qa_runs u484 && ! qa_runs uat && { upart u484 part_u484; }
+qa_runs u517 && ! qa_runs uat && { upart u517 part_u517; }
+qa_runs u203 && ! qa_runs uat && { upart u203 part_u203; }
+qa_runs u239 && ! qa_runs uat && { upart u239 part_u239; }
+qa_runs u630 && ! qa_runs uat && { upart u630 part_u630; }
 # Picture tour (owner, 14 Nov 2026): every first-launch screen of a fresh install, photographed in order (intro,
 # welcome, Join my gym, Bring workouts, Google without the 18+ tick, the 3 setup questions). Not a test; only=utour.
 qa_runs utour && { log "gate part UTOUR begins"; uat_flow utour tour-first-run.yaml || status=1; }
+# R-884: the labeller's own check on this emulator (only=lbl; never in a whole run). Two tiny flows on Android's
+# own Settings app (not our app; scripts/ci/qa_label_selftest/) fail ON PURPOSE: one waits, without scrolling,
+# for the last row of the Settings list (must be labelled WRONG TEST: found by the after-failure look or past
+# the screen edge), one for a line that exists nowhere (must be UNKNOWN). Green only when both labels are right.
+part_lbl() {
+  local pair name want rc=0
+  for pair in "offscreen=WRONG TEST" "missing=UNKNOWN"; do
+    name=${pair%%=*}; want=${pair#*=}
+    WHY_LABEL=""
+    free_maestro
+    log "part lbl-$name start"
+    if QA_PROBE_PKG=com.android.settings maestro test --format junit --output "$OUT/lbl-$name.xml" --test-output-dir "$OUT/lbl-$name" \
+      "$QA_DIR/../../../scripts/ci/qa_label_selftest/lbl-$name.yaml" > "$OUT/lbl-$name.log" 2>&1; then
+      log "LBL $name FAILED: the flow passed; it must fail on purpose"; rc=1; continue
+    fi
+    if [ "$WHY_LABEL" = "$want" ]; then
+      log "LBL $name: labelled $WHY_LABEL, as it must be"
+    else
+      log "LBL $name FAILED: labelled '${WHY_LABEL:-nothing}', must be '$want'"; rc=1
+    fi
+  done
+  adb shell am force-stop com.android.settings >/dev/null 2>&1 || true
+  printf '<testsuites><testsuite name="lbl" tests="2" failures="%s"></testsuite></testsuites>\n' "$rc" > "$OUT/part-lbl.xml"
+  [ "$rc" = 0 ] || status=1
+}
+qa_runs lbl && { log "gate part LBL begins"; part_lbl; }
 # R-359/R-345 (5 Nov 2026): the In use journey alone (pictures rel-345/357/359), with only=u15.
 qa_runs u15 && ! qa_runs uat && { log "gate part U15 begins"; uat_flow uat15 uat-rel-15-inuse-journey.yaml || status=1; }
 # T76 (owner's full test round, 5 Nov 2026): negative checks found by the round. Flow a: kg history,

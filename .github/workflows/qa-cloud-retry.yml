@@ -1,0 +1,50 @@
+name: Cloud-fault re-run (phone and iPhone tests)
+
+# R-884 (TEST-SYSTEM-REVIEW T-05, owner 4 Dec 2026: "I just don't want time wasted in incorrect test cases"):
+# when a phone or iPhone test run ends red ONLY because of the cloud machine (no runner picked a job, the
+# emulator did not boot, an SDK / system image / font download failed, "iOS driver not ready in time", a port
+# was refused), its failed jobs run once more by themselves, so a machine fault never counts against the app.
+# Green jobs and the app build are kept (GitHub's "re-run failed jobs"; cancelled pieces of a fail-fast round
+# run again too). Every red job is labelled from its own log by scripts/ci/qa_label.py; ANY red job that is
+# not the cloud machine (an app bug, a wrong test, or not proven) = no re-run, nothing hidden.
+# Never: a second attempt, a run that was cancelled, a run with a newer run of the same kind already started
+# (a re-run would join its concurrency group and cancel the newer round), a run from a fork or a pull request.
+# Runs started through workflow_call (release-apk.yml's phone gate) are recorded under the caller and are not
+# seen here (by design: the release run is never re-run behind anyone's back).
+on:
+  workflow_run:
+    workflows:
+      - "Device QA (Android emulator)"
+      - "Cross-role journeys (phone + admin app + server)"
+      - "iPhone build (simulator)"
+    types: [completed]
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: qa-cloud-retry-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  rerun:
+    if: >-
+      github.event.workflow_run.conclusion == 'failure'
+      && github.event.workflow_run.run_attempt == 1
+      && github.event.workflow_run.head_repository.full_name == github.repository
+      && contains(fromJSON('["workflow_dispatch", "schedule", "push"]'), github.event.workflow_run.event)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout (the labeller only)
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/ci
+          sparse-checkout-cone-mode: true
+
+      - name: Label every red job; re-run once when all of them are the cloud machine
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: python3 scripts/ci/qa_label.py cloud-retry

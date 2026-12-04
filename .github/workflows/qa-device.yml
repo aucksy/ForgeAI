@@ -106,6 +106,12 @@ jobs:
           python3 scripts/ci/flows_to_check.py --base "green:${{ inputs.profile || 'default' }}" --summary "$GITHUB_STEP_SUMMARY" > /dev/null || true
           python3 scripts/ci/flows_to_check.py --base "green:${{ inputs.profile || 'default' }}" --parts > affected.txt || true
           echo "affected parts: $(cat affected.txt)"
+      # R-884: the labeller that names every red flow of this run, and the shard split, test themselves first
+      # (seconds, stdlib only, real lines from past runs in scripts/ci/qa_label_fixtures/).
+      - name: Self-tests of the labeller and the shards
+        run: |
+          python3 -m unittest discover -s scripts/ci -p 'test_qa_label.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_qa_shards.py'
       - name: Plan the shards
         id: plan
         run: |
@@ -216,11 +222,13 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Get the APK built for this run
+        id: apk
         uses: actions/download-artifact@v4
         with:
           name: qa-apk
 
       - name: Same APK as every other shard
+        id: same_apk
         run: |
           got=$(sha256sum qa.apk | cut -d' ' -f1)
           echo "APK sha256 $got (built: ${{ needs.build.outputs.sha256 }})"
@@ -229,28 +237,55 @@ jobs:
           cp qa-build/permissions-check.txt qa-out/ 2>/dev/null || true
 
       - name: Enable KVM
+        id: kvm
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # R-884 (T-05): 3 tries with a pause, like the emulator below (a bad download is the cloud, not the app).
       - name: Install Maestro
+        id: maestro_install
         run: |
-          curl -Ls "https://get.maestro.mobile.dev" | bash
+          for i in 1 2 3; do
+            curl -fLs "https://get.maestro.mobile.dev" | bash && [ -x "$HOME/.maestro/bin/maestro" ] && break
+            echo "Maestro download failed (try $i); waiting 20 s"; sleep 20
+          done
+          [ -x "$HOME/.maestro/bin/maestro" ] || { echo "::error::CLOUD MACHINE: the Maestro download failed 3 times"; exit 1; }
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
 
       # R-375 (6 Nov 2026): the emulator runner downloads the emulator itself and gave up on one bad
       # download ("Error on ZipFile unknown archive", run 42099510423 shard 2-gym-backup). Install it here
       # first, up to 3 tries, so the runner finds it ready.
+      # R-884 (T-05): it never worked: `sdkmanager` is not on the runner's PATH ("sdkmanager: command not found"
+      # in every log read, run 47228679753), so only the runner's own single try ran, and a bad system image zip
+      # ("Error on ZipFile unknown archive", job 144689667176) failed the job. Now the real sdkmanager, and the
+      # system image too; 3 failed tries end the job as a CLOUD MACHINE fault (re-run by qa-cloud-retry.yml).
       - name: Install the Android emulator (3 tries)
+        id: emulator_install
         run: |
-          for i in 1 2 3; do
-            sdkmanager --install emulator --channel=0 > /dev/null && exit 0
-            echo "emulator download failed (try $i); waiting 20 s"; sleep 20
+          sdk=""
+          for c in "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" $(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null); do
+            [ -x "$c" ] && { sdk="$c"; break; }
           done
-          echo "::warning::emulator download failed 3 times; the runner will try once more"
+          [ -n "$sdk" ] || sdk=$(command -v sdkmanager || true)
+          [ -n "$sdk" ] || { echo "::warning::no sdkmanager on this runner; the emulator runner installs the emulator itself"; exit 0; }
+          echo "sdkmanager: $sdk"
+          img="system-images;android-${{ inputs.api || '34' }};google_apis;x86_64"
+          for pkg in emulator "$img"; do
+            ok=0
+            for i in 1 2 3; do
+              if "$sdk" --install "$pkg" --channel=0 > "$RUNNER_TEMP/sdk.log" 2>&1 && ! grep -q "Error on ZipFile\|An error occurred while preparing SDK package" "$RUNNER_TEMP/sdk.log"; then
+                ok=1; echo "installed $pkg (try $i)"; break
+              fi
+              tail -3 "$RUNNER_TEMP/sdk.log"
+              echo "download of $pkg failed (try $i); waiting 20 s"; sleep 20
+            done
+            [ "$ok" = 1 ] || { echo "::error::CLOUD MACHINE: the download of $pkg failed 3 times"; exit 1; }
+          done
 
       - name: Run the workout QA on an emulator
+        id: qa
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ inputs.api || '34' }}
@@ -260,6 +295,22 @@ jobs:
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: QA_FAILFAST="${{ (inputs.only == '' || inputs.only == null) && '1' || '' }}" QA_ONLY="${{ matrix.only }}" QA_SHARD="${{ matrix.parts }}" QA_EXTRA="${{ matrix.extra }}" QA_PROFILE="${{ inputs.profile || 'default' }}" QA_ENV="${{ inputs.env }}" bash apps/mobile/qa/run-device-qa.sh "$GITHUB_WORKSPACE/qa.apk"
+
+      # R-884 (T-01): every red flow of this piece labelled by the piece itself (APP BUG / WRONG TEST / CLOUD
+      # MACHINE / UNKNOWN, each with its proof line), at the top of its summary and in qa-out/labels.json
+      # (the report job merges them). Setup steps that failed before the test are the cloud machine.
+      - name: Why it failed
+        if: always()
+        run: |
+          mkdir -p qa-out
+          python3 scripts/ci/qa_label.py dir qa-out \
+            --step "Get the APK built for this run=${{ steps.apk.outcome }}" \
+            --step "Same APK as every other shard=${{ steps.same_apk.outcome }}" \
+            --step "Enable KVM=${{ steps.kvm.outcome }}" \
+            --step "Install Maestro=${{ steps.maestro_install.outcome }}" \
+            --step "Install the Android emulator=${{ steps.emulator_install.outcome }}" \
+            --step "test=${{ steps.qa.outcome }}" \
+            --summary "$GITHUB_STEP_SUMMARY" --json qa-out/labels.json || echo "::warning::the labeller failed (it never fails the phone test)"
 
       # Parts run / passed / failed, every skipped step, the crash / ANR / JS-error scan and the
       # rest-alert timing, on the run's summary page.
@@ -282,6 +333,10 @@ jobs:
     if: always() && needs.plan.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # R-884: reads this run's jobs (a shard that left no evidence) and the last 7 days' qa-labels (fix list).
+    permissions:
+      actions: read
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -299,6 +354,39 @@ jobs:
             [ -d "$d" ] && mv "$d" "qa-out/${d#qa-shards/qa-out-}"
           done
           ls qa-out
+
+      # R-884 (T-01, T-03, T-04): one table for the whole round: every red flow of every shard with its label
+      # and proof (shards that left no evidence are labelled from their job), the flaky parts of this round
+      # (failed once, passed when run again whole: not a blocker), and the fix list (a part flaky in 2 or more
+      # runs in the last 7 days). Saved as the small qa-labels artifact, which later runs read for the fix list.
+      - name: Why the round failed
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p qa-labels
+          python3 scripts/ci/qa_label.py report qa-out --summary "$GITHUB_STEP_SUMMARY" --json qa-labels/labels.json \
+            || echo "the labeller said: $?"
+
+      - name: Upload the labels
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-labels
+          path: qa-labels
+          retention-days: 14
+          if-no-files-found: ignore
+
+      # R-884 (T-02): a part that did not start on the home tabs is opened again once and counted; more than 2
+      # such resets in one round turns it red (the app may really not get back home).
+      - name: At most 2 start-state resets in the round
+        if: always()
+        run: |
+          [ -f qa-labels/labels.json ] || exit 0
+          n=$(python3 -c 'import json; print(json.load(open("qa-labels/labels.json")).get("resets", 0))')
+          echo "start-state resets in this round: $n"
+          [ "$n" -le 2 ] || { echo "::error::$n start-state resets in this round (more than 2): parts keep starting away from the home tabs"; exit 1; }
 
       - name: Every shard green, every part run
         run: |

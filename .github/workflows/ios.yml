@@ -854,6 +854,16 @@ jobs:
           fi
           [ "${CRASHED:-0}" = "1" ] && exit 1 || true
 
+      # R-884 (T-01): every red iPhone flow labelled by the run itself (APP BUG / WRONG TEST / CLOUD MACHINE /
+      # UNKNOWN, each with its proof line) from Maestro's step record, the failing step's screen tree (or
+      # trees/<flow>-failed.json), simulator.log and crashes/, at the top of the summary and in labels.json.
+      - name: Why it failed
+        if: always()
+        run: |
+          [ -d "$OUT" ] || exit 0
+          python3 scripts/ci/qa_label.py dir "$OUT" --platform ios --summary "$GITHUB_STEP_SUMMARY" --json "$OUT/labels.json" \
+            || echo "::warning::the labeller failed (it never fails the run)"
+
       - name: Upload screenshots and logs
         if: always()
         uses: actions/upload-artifact@v4

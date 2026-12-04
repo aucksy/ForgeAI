@@ -51,11 +51,34 @@ SHARDS = [
 # flow leans on the one before); every u-part starts from a fresh install + the demo (each proven alone with
 # `only`), so they split freely. The order inside a shard is the script's own.
 UAT_SPLIT = {
-    "4-workout": "uatc",                                          # + W ~16 min: ~76 min
+    # R-884 (T-11, 4 Dec 2026): re-packed by measured minutes (PART_MINUTES) so no shard runs much longer than
+    # the A..R chain of shard 1 (the floor, ~122 min). Was: shard 5 ~233 min (u725 alone is 62) and shard 6
+    # ~204, so a round waited ~3 h 50 min for them. Every u-part starts from a fresh install + the demo (each
+    # proven alone with `only`), so it may run in any shard, after that shard's own parts.
+    "2-gym-backup": "u709 ulook u194 u355 u452 u632 upic",            # 57 + 72 = ~129 min
+    "3-uat-a": "u638 u637 u366 u456 u239 u198 u401 u484",             # 66 + 65 = ~131 min
+    "4-workout": "uatc u358 u438 usel u517 u690 u404",                # W 16 + uatc 72 + 41 = ~129 min
     # u458 (staff sign-in card) is out of the chain while the card is hidden (owner R-493, 14 Nov 2026).
-    "5-uat-b": "u344 u355 u358 u366 usel u198 u194 upic u456 u637 u634 u632 u704 u709 u725 u728 u461 u517 u239 u630",  # + F239 (~10 min) + R-637 (~4 min) + R-630 join box and terms sheet (~8 min) + R-634 failure states (~6 min) + R-632 erase (~5 min) + R-704 erase later fixes (~6 min) + R-709 slow keys and life events (~10 min) + R-725 long-list drag (~12 min)  # ~77 min + the 12 Nov parts
-    "6-uat-c": "u401 u199 u404 u452 u501 u438 u444 u439 u436 u454 u576 u638 u690 u705 u482 u484 uage ulook u203",  # ~71 min + the 12 Nov parts + F203 (~6 min) + R-576 (~8 min) + R-638 drop set (~10 min) + R-690 boxes after a turn (~5 min) + R-705 narrow window (~6 min)
+    "5-uat-b": "u725 u344 u439 u461 u203 u728 u704 uage u501",        # ~131 min
+    "6-uat-c": "u454 u482 u576 u436 u634 u630 u705 u444 u199",        # ~129 min
 }
+# Minutes each piece takes on the emulator (R-884, T-11): from the "part X start" times of the green owner
+# round 45789912199 (26 Nov 2026), and for the parts added since, their own `only` runs (46251536156,
+# 46279839472, 46301749361, 46328633799, 46330902756, 46363711505, 46373258009, 46379674449, 46383396588,
+# 46481591385, 46508304439). SHARD_BASE = a shard's own whole-run parts. test_qa_shards.py keeps every shard
+# within SHARD_SLACK minutes of shard 1 (the A..R chain cannot be split). A new u-part needs its minutes here.
+PART_MINUTES = {
+    "uatc": 72.0,
+    "u355": 7.5, "u344": 19.8, "u358": 13.2, "u366": 9.9, "usel": 6.6, "u198": 4.6, "u194": 12.1, "upic": 4.4,
+    "u456": 6.8, "u461": 9.0, "u517": 4.8, "u239": 5.6, "u637": 13.7, "u634": 10.4, "u632": 4.7, "u704": 4.7,
+    "u709": 20.8, "u725": 62.5, "u728": 5.2, "u630": 7.1,
+    "u401": 4.0, "u199": 4.3, "u404": 3.3, "u452": 4.9, "u501": 2.5, "u438": 8.2, "u444": 4.8, "u439": 15.4,
+    "u436": 14.4, "u454": 35.0, "u576": 20.2, "ulook": 17.3, "uage": 4.2, "u482": 27.4, "u484": 2.4, "u203": 7.7,
+    "u638": 18.0, "u690": 4.6, "u705": 5.0,
+}
+SHARD_BASE = {"1-history-routines": 122.0, "2-gym-backup": 57.0, "3-uat-a": 66.0, "4-workout": 16.0,
+              "5-uat-b": 0.0, "6-uat-c": 0.0}
+SHARD_SLACK = 15.0
 # Every whole run starts a ~10-minute canary next to the shards (fresh install + demo, an empty workout, the
 # What's new card, the Profile chart: the screens most flows pass through). The matrix fails fast, so a red
 # canary stops every shard of the round after ~15 minutes instead of 2 h (owner, 11 Nov 2026).
@@ -124,6 +147,13 @@ def shard_extras(extra, shards=SHARDS):
             mine += UAT_SPLIT.get(name, "").split()
         out[name] = " ".join(mine)
     return out
+
+
+def shard_minutes(extra="uat", shards=SHARDS):
+    """Estimated minutes of each shard of a whole run with these extras (R-884, T-11)."""
+    ex = shard_extras(extra, shards)
+    return {name: SHARD_BASE.get(name, 0.0) + sum(PART_MINUTES.get(p, 0.0) for p in ex[name].split())
+            for name, _ in shards}
 
 
 def matrix(only, extra, shards=SHARDS, affected=""):

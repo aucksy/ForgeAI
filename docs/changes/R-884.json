@@ -1,0 +1,98 @@
+{
+  "id": "R-884",
+  "framework": 3,
+  "title": "Phone test runs label every red themselves (APP BUG / WRONG TEST / CLOUD MACHINE), retry a flaky flow once, rerun cloud faults, and even out the shards (TEST-SYSTEM-REVIEW T-01, T-02, T-03, T-04, T-05, T-11)",
+  "lane": "standard",
+  "family": "A red phone run says nothing about WHY: somebody reads a 350 MB evidence bundle (243 of 278 red phone jobs never labelled, docs/system-map/test-failures-summary.md). Same cause on every surface that runs Maestro: qa-device.yml (run-device-qa.sh), qa-journeys.yml (run-journeys.sh), ios.yml (iPhone flows). R-874's design table: 'Failed run marked app bug or test fault: nowhere'.",
+  "touches": [
+    "none"
+  ],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "shared",
+    "why": "ios.yml gets one more always-run step (the labeller over its evidence folder) and nothing else; no app file changes. Tagged shared because ios.yml changes, as the brief asks.",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [
+    "Owner, 4 Dec 2026: 'I just don't want time wasted in incorrect test cases ... whatever works to save time.' = yes for T-01, T-02, T-03, T-04, T-05, T-11 (T-03/T-04 were [needs Aakash]).",
+    "Run 47228675128 job 144697294210 (UA2, owner size): Maestro saved the failing step's screen tree (part-ua2/<time>/uat-a2/screen-hierarchy/step-003-...json) and commands.json with the error. The wanted 'Paused at ...' line is NOT in that tree (scrolled above the top edge; Android trees hold only what is drawn). Only a scroll-and-look after the failure can prove 'present but off-screen'.",
+    "Run 47228679753 job 144689667176 (Cross-role journeys): 'Install the Android emulator (3 tries)' printed 'sdkmanager: command not found' 3 times and passed (it never worked); the emulator runner then failed on 'Error on ZipFile unknown archive' for the system image. Cloud, not the app.",
+    "Shard minutes (14-18 green whole runs, Nov 2026): 1-history-routines 115 (the A..R chain floor), 2-gym-backup 62, 3-uat-a 70, 4-workout 86, 5-uat-b 101, 6-uat-c 173. Part minutes from run 45789912199 and the single-part runs of the parts added since: u725 alone is 62 min; with them shard 5 is about 233 min and shard 6 about 204."
+  ],
+  "approved_by": "Owner, 4 Dec 2026 (chat, relayed by the main session): 'I just don't want time wasted in incorrect test cases ... whatever works to save time.' Standard lane: no further yes needed.",
+  "status": "active",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "scripts/ci/qa_label.py",
+    "scripts/ci/test_qa_label.py",
+    "scripts/ci/qa_label_fixtures/",
+    "scripts/ci/qa_label_selftest/",
+    "scripts/ci/qa_shards.py",
+    "scripts/ci/test_qa_shards.py",
+    "apps/mobile/qa/run-device-qa.sh",
+    ".github/workflows/qa-device.yml",
+    ".github/workflows/qa-journeys.yml",
+    ".github/workflows/ios.yml",
+    ".github/workflows/qa-cloud-retry.yml",
+    "docs/changes/R-884.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: no step in any test run turns its own evidence into a label; the audit's labeller (docs/system-map/_tools/e2_label.py) is run by hand, after the fact, from downloaded logs. Siblings (searched: grep 'maestro test|android-emulator-runner|upload-artifact' over .github/workflows/*.yml): qa-device.yml (Android phone test, 6 shards + canary + affected), qa-journeys.yml (phone + admin app journeys, one emulator), ios.yml (iPhone flows, trees/<flow>-failed.json), qa-conditions.yml and test-lab.yml (other helpers / not in this brief: listed for a later card). Same family, cloud side: 'Install the Android emulator (3 tries)' calls sdkmanager, which is not on PATH (qa-device.yml and qa-journeys.yml; 'sdkmanager: command not found' in every log read), so the runner's own one-shot download is the only one. Guard for the family: one shared labeller (scripts/ci/qa_label.py) with a test file of real lines, called by every Maestro workflow in scope; a run that has a red flow and no label row is visible in the summary table."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "PLAN (Standard, short; reviewed by one goldfish-critic, fixes folded in below under 'After review').\n1) scripts/ci/qa_label.py (stdlib only). Modes: `flow <maestro-output-dir>` labels one failed flow; `retry-ok <dir> <flow.yaml>` says whether a rerun is safe; `dir <evidence-root>` labels every failed flow + flaky line + crash in a folder and writes labels.json and a markdown table; `log <job-log>` labels a whole job log; `report` merges shard labels, adds the 7-day flaky fix list (from the qa-labels artifacts of earlier runs, via the API) and job rows for shards that left no evidence; `cloud-retry --run ID` (used by the new workflow). Labels, in this order, each printed with its proof line (never a label without it): CLOUD MACHINE (driver died / not started, 'iOS driver not ready in time', port refused or busy, emulator did not boot, SDK / system image / font / package download failed, no runner picked the job, runner lost) -> APP BUG (our app crashed or froze: 'FATAL EXCEPTION' + com.mettleup.app, 'ANR in com.mettleup.app', iPhone 'Terminating app due to uncaught exception', a MettleUp crash report; a 'must NOT show' check failed and the saved screen shows that text; a unit test of the app failed) -> WRONG TEST (the wanted text or id IS on the saved screen tree: on screen = checked too early or tapped wrong; off the screen edge = the flow must scroll; found twice = the flow must say which; found by the after-failure scroll look = the flow did not scroll; the part's first wait for the home tabs failed with nothing done before it = start state) -> UNKNOWN (wanted text not on the screen, also not after scrolling: the line names what the screen did show, so one look at the picture decides). UNKNOWN stays a label on purpose (design risk: a wrong label is trusted).\n2) run-device-qa.sh: the existing maestro() wrapper (every `maestro test` passes through it) gets, after a failed flow: (a) the after-failure look: uiautomator dumps while swiping down 3 and up 6 screens, texts/ids saved as probe-<flow>.txt (about 30 s); (b) the label, printed as '[qa] WHY <flow>: <LABEL>: <proof>' in the timeline right before the part's FAILED line (T-02a); (c) T-03: one rerun when retry-ok says it is safe: the flow builds its own start (first command launchApp with clearState, or runFlow gate-demo.yaml) or nothing but checks ran before the failing step; never after APP BUG. The first try's evidence is kept (<dir>-try1, <xml>.try1). Pass on the rerun = '[qa] FLAKY <flow>: ...' + a line in qa-out/flaky.jsonl, and the part stays green. (d) T-02b: when the failure was the start state, the app is stopped and opened again before the rerun and a counted '[qa] START-STATE RESET' line is written; more than 2 resets in one shard turns it red. The existing driver-death retry stays as it is (first).\n3) qa-device.yml: T-05 the emulator install step uses the real sdkmanager path ($ANDROID_HOME/cmdline-tools/latest/bin) and installs the emulator AND the API's system image, 3 tries each, so a bad zip ('Error on ZipFile unknown archive') is retried before the runner starts; each device-qa job ends with an always-run 'Why it failed' step (labeller `dir` over qa-out, plus job rows for setup steps that failed, from step outcomes) written at the top of its summary and into qa-out/labels.json; the report job merges every shard's labels into one table (flow, label, proof, shard), prints the flaky flows of this round and the 7-day fix list (T-04: a flow flaky twice in 7 days), and uploads a small qa-labels artifact.\n4) New .github/workflows/qa-cloud-retry.yml (on workflow_run completed for Device QA, Cross-role journeys, iPhone build): reads every red job's log (and qa-labels when present); when EVERY red job is CLOUD MACHINE and it is the first attempt, it asks GitHub to re-run the failed jobs once (green jobs and the build are kept). Its summary says what it did and why. Any red that is not cloud = no rerun, nothing hidden.\n5) qa-journeys.yml: the same emulator install fix and the same 'Why it failed' step. ios.yml: one always-run step that labels its evidence folder (trees/<flow>-failed.json, commands.json, simulator.log, crashes/) into the summary, before the upload.\n6) T-11: scripts/ci/qa_shards.py gets PART_MINUTES (measured) and UAT_SPLIT re-packed so no shard is over about 131 minutes (was about 233 and 204), the A..R chain (122) stays the floor; test_qa_shards.py asserts every u-part has minutes and no shard estimate is over 135. No new shard (no more jobs at once).\n7) Self-test part 'lbl' (only, never in a whole run): two tiny flows under scripts/ci/qa_label_selftest/ on Android's own Settings app (not our app): one waits for a line that sits below the first screen without scrolling (must come out WRONG TEST, found after scrolling), one waits for a line that exists nowhere (must come out UNKNOWN). The part is green only when both labels come out right. Proves the probe and the labeller on a real emulator.\nTests first: scripts/ci/test_qa_label.py with the real lines: UA2 commands.json + its saved tree (without the probe: UNKNOWN; with the probe that the new run records: WRONG TEST, off-screen); job 144689667176's 'Error on ZipFile unknown archive' (CLOUD MACHINE); R-878's iPhone 'Terminating app due to uncaught exception ... Source type 1 not available' (APP BUG) and its unit test 'FAIL test/shop/r878CameraGuard.test.ts' (APP BUG); R-874's 'iOS driver not ready in time' (CLOUD MACHINE); R-862's 'not acquired by Runner' (CLOUD MACHINE); retry-ok for a clearState flow, a mid-chain flow and a start-state failure.\nNot touched: phone_gate.py, release-apk.yml, ci.yml, any flow .yaml in apps/mobile/qa, tap_lint.py, app code. Cost: no new jobs per round; about 30 s per failed flow (look) + one rerun of a failed self-contained flow.\nAfter review (goldfish-critic, 4 Dec): A1 the failure picture is taken BEFORE the look (at-failure.png) and the look keeps only com.mettleup.app rows, swipes from 35-65% of the height (never the shade); A2 matching is Maestro's: whole text or id, ignoring case (test: 'Save' does not match 'Save workout'); A3 the T-03 rerun moved OUT of the Maestro wrapper to the whole u-part (upart: the part's own shell setup runs again), after phone_restore puts back the clock, PHONE_KEYS settings, wm size/density, dark mode, airplane/wifi/data; parts with changes it cannot put back are in NO_RETRY (u775), enforced by test_qa_label.py RetryList reading the script; the wrapper only reruns a flow that failed at its first home-tab wait with nothing done (start state, after reopening the app); A4 APP BUG is decided before CLOUD MACHINE (test: iPhone crash line before 'iOS driver not ready' = APP BUG); A5 qa-cloud-retry only for conclusion failure, attempt 1, no newer run with the same title, own repo dispatch/schedule/push; cancelled jobs are ignored, at least one red job needed, the report job is not counted. B1 resets also counted per round in the report job (> 2 = red); B2 the round's flaky parts head the report table; B3 T-11 limit = shard 1 + 15 min (SHARD_SLACK) and every u-part needs PART_MINUTES; B4 sdkmanager path checked, image name from inputs.api, 3 failed tries = '::error::CLOUD MACHINE' and the job stops; B5 actions: write + contents: read only, own repository only; B6 each dump has a 15 s limit. C1-C4 written under notes_later."
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "One fresh goldfish-critic on the plan (agent aaadfd733465850ae, 4 Dec 2026): 5 A, 6 B, 4 C. Every A and B fixed in the plan above before the build (see 'After review'); C items in notes_later."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "scripts/ci/test_qa_label.py written before scripts/ci/qa_label.py (28 tests, real fixtures: UA2 commands.json + tree from run 47228675128 job 144697294210; job 144689667176 log lines; R-878/R-874/R-862 quoted lines). First run against the new labeller: 27 pass, RetryList failed (no NO_RETRY list in run-device-qa.sh yet), green once upart/NO_RETRY were built. test_qa_shards.py: new tests every u-part has minutes, no shard over shard 1 + 15 min (failed on the old split: shard 5 ~233, shard 6 ~204), green after the re-pack."
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "gate_log": [
+    {
+      "time": "2026-12-04",
+      "gate": "G2",
+      "A": 5,
+      "B": 6,
+      "C": 4
+    }
+  ],
+  "open": [],
+  "run_faults": [],
+  "trials": [],
+  "notes_later": [
+    "qa-conditions.yml and test-lab.yml run Maestro too: same labeller step later (not in this brief's files).",
+    "Browser journeys (Playwright retries, T-03 web side) are not in this card.",
+    "C1 (review): qa-cloud-retry does not see runs started through workflow_call (release-apk's phone gate): by design, a release run is never re-run behind anyone's back.",
+    "C2 (review): qa_report.py's skipped-steps list reads part-*/*/*/commands.json; first tries live under try1/ so they are not counted twice (qa_report.py itself unchanged).",
+    "C3 (review): an automatic re-run of the journeys writes to the live server a second time (test gyms, marked QA).",
+    "C4 (review): the lbl self-test reads Settings wording, which differs between API 34, 35 and 36: run it on API 34."
+  ]
+}

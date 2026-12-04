@@ -1,0 +1,89 @@
+2026-12-03T23:57:48.2303270Z ##[group]Run for i in 1 2 3; do
+2026-12-03T23:57:48.2303624Z [36;1mfor i in 1 2 3; do[0m
+2026-12-03T23:57:48.2304032Z [36;1m  sdkmanager --install emulator --channel=0 > /dev/null && exit 0[0m
+2026-12-03T23:57:48.2304599Z [36;1m  echo "emulator download failed (try $i); waiting 20 s"; sleep 20[0m
+2026-12-03T23:57:48.2305018Z [36;1mdone[0m
+2026-12-03T23:57:48.2305641Z [36;1mecho "::warning::emulator download failed 3 times; the runner will try once more"[0m
+2026-12-03T23:57:48.2347166Z shell: /usr/bin/bash -e {0}
+2026-12-03T23:57:48.2347453Z env:
+2026-12-03T23:57:48.2347665Z   QA_GYM_KEY: 
+2026-12-03T23:57:48.2348034Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-03T23:57:48.2348646Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-03T23:57:48.2349113Z ##[endgroup]
+2026-12-03T23:57:48.2413190Z /home/runner/work/_temp/b3dfc731-b9c2-4dd7-a376-6b37d9f9f563.sh: line 2: sdkmanager: command not found
+2026-12-03T23:57:48.2414737Z emulator download failed (try 1); waiting 20 s
+2026-12-03T23:58:08.2440722Z /home/runner/work/_temp/b3dfc731-b9c2-4dd7-a376-6b37d9f9f563.sh: line 2: sdkmanager: command not found
+2026-12-03T23:58:08.2441767Z emulator download failed (try 2); waiting 20 s
+2026-12-03T23:58:28.2462510Z /home/runner/work/_temp/b3dfc731-b9c2-4dd7-a376-6b37d9f9f563.sh: line 2: sdkmanager: command not found
+2026-12-03T23:58:28.2464131Z emulator download failed (try 3); waiting 20 s
+2026-12-03T23:58:48.2484201Z ##[warning]emulator download failed 3 times; the runner will try once more
+2026-12-03T23:58:48.2563728Z ##[group]Run reactivecircus/android-emulator-runner@v2
+2026-12-03T23:58:48.2564098Z with:
+2026-12-03T23:58:48.2564310Z   api-level: 34
+2026-12-03T23:58:48.2564541Z   target: google_apis
+2026-12-03T23:58:48.2564775Z   arch: x86_64
+2026-12-03T23:58:48.2564998Z   profile: pixel_6
+2026-12-03T23:58:48.2565243Z   disable-animations: true
+2026-12-03T23:58:48.2565951Z   emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+2026-12-03T23:58:48.2566598Z   script: bash apps/mobile/qa/run-journeys.sh "$GITHUB_WORKSPACE/qa.apk"
+2026-12-03T23:58:48.2566971Z   cores: 2
+2026-12-03T23:58:48.2567175Z   avd-name: test
+2026-12-03T23:58:48.2567409Z   force-avd-creation: true
+2026-12-03T23:58:48.2567674Z   emulator-boot-timeout: 600
+2026-12-03T23:58:48.2567938Z   emulator-port: 5554
+2026-12-03T23:58:48.2568190Z   disable-spellchecker: false
+2026-12-03T23:58:48.2568463Z   disable-linux-hw-accel: auto
+2026-12-03T23:58:48.2568761Z   enable-hw-keyboard: false
+2026-12-03T23:58:48.2569006Z   channel: stable
+2026-12-03T23:58:48.2569219Z env:
+2026-12-03T23:58:48.2569418Z   QA_GYM_KEY: 
+2026-12-03T23:58:48.2569736Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-03T23:58:48.2570235Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-03T23:58:48.2570635Z ##[endgroup]
+2026-12-03T23:58:48.3292819Z ##[group]Configure emulator
+2026-12-03T23:58:48.3295336Z API level: 34
+2026-12-03T23:58:48.3296031Z System image API level: 34
+2026-12-03T23:58:48.3296582Z target: google_apis
+2026-12-03T23:58:48.3297311Z CPU architecture: x86_64
+2026-12-03T23:58:48.3297879Z Hardware profile: pixel_6
+2026-12-03T23:58:48.3299158Z Cores: 2
+2026-12-03T23:58:48.3299771Z RAM size: 
+2026-12-03T23:58:48.3300613Z Heap size: 
+2026-12-03T23:58:48.3301092Z SD card path or size: 
+2026-12-03T23:58:48.3301575Z Disk size: 
+2026-12-03T23:58:48.3301996Z AVD name: test
+2026-12-03T23:58:48.3303425Z force avd creation: true
+2026-12-03T23:58:48.3304021Z Emulator boot timeout: 600
+2026-12-03T23:58:48.3304556Z emulator port: 5554
+2026-12-03T23:58:48.3305916Z emulator options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+2026-12-03T23:58:48.3307033Z disable animations: true
+2026-12-03T23:58:48.3307547Z disable spellchecker: false
+2026-12-03T23:58:48.3308152Z disable Linux hardware acceleration: false
+2026-12-03T23:58:48.3308838Z enable hardware keyboard: false
+2026-12-03T23:58:48.3309397Z Channel: 0 (stable)
+2026-12-03T23:58:48.3309829Z Script:
+2026-12-03T23:58:48.3310499Z bash apps/mobile/qa/run-journeys.sh "$GITHUB_WORKSPACE/qa.apk"
+2026-12-03T23:58:48.3311217Z Pre emulator launch script:
+2026-12-03T23:58:48.3312002Z ##[endgroup]
+2026-12-03T23:58:48.3312704Z ##[group]Install Android SDK
+2026-12-03T23:58:48.3365099Z [command]/usr/bin/sh -c \yes | sdkmanager --licenses > /dev/null
+2026-12-03T23:58:51.2550433Z Warning: This version only understands SDK XML versions up to 3 but an SDK XML file of version 4 was encountered. This can happen if you use versions of Android Studio and the command-line tools that were released at different times.
+2026-12-03T23:58:53.2762683Z Installing latest build tools, platform tools, and platform.
+2026-12-03T23:58:53.2778224Z [command]/usr/bin/sh -c \sdkmanager --install 'build-tools;37.0.0' platform-tools 'platforms;android-34'> /dev/null
+2026-12-03T23:58:53.8728218Z Warning: This version only understands SDK XML versions up to 3 but an SDK XML file of version 4 was encountered. This can happen if you use versions of Android Studio and the command-line tools that were released at different times.
+2026-12-03T23:58:55.0435937Z Installing latest emulator.
+2026-12-03T23:58:55.0454438Z [command]/usr/bin/sh -c \sdkmanager --install emulator --channel=0 > /dev/null
+2026-12-03T23:58:55.6098907Z Warning: This version only understands SDK XML versions up to 3 but an SDK XML file of version 4 was encountered. This can happen if you use versions of Android Studio and the command-line tools that were released at different times.
+2026-12-03T23:59:03.7547316Z Installing system images.
+2026-12-03T23:59:03.7564048Z [command]/usr/bin/sh -c \sdkmanager --install 'system-images;android-34;google_apis;x86_64' --channel=0 > /dev/null
+2026-12-03T23:59:04.3428600Z Warning: This version only understands SDK XML versions up to 3 but an SDK XML file of version 4 was encountered. This can happen if you use versions of Android Studio and the command-line tools that were released at different times.
+2026-12-03T23:59:16.4747914Z Warning: An error occurred while preparing SDK package Google APIs Intel x86_64 Atom System Image: Error on ZipFile unknown archive.
+2026-12-03T23:59:16.6204231Z ##[endgroup]
+2026-12-03T23:59:16.6205038Z ##[group]Terminate Emulator
+2026-12-03T23:59:16.6230587Z [command]/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 emu kill
+2026-12-03T23:59:16.8557609Z error: could not connect to TCP port 5554: Connection refused
+2026-12-03T23:59:16.8565960Z The process '/usr/local/lib/android/sdk/platform-tools/adb' failed with exit code 1
+2026-12-03T23:59:16.8567395Z ##[endgroup]
+2026-12-03T23:59:16.8574774Z ##[error]The process '/usr/bin/sh' failed with exit code 1
+2026-12-03T23:59:16.8689960Z ##[group]Run actions/upload-artifact@v4
+2026-12-03T23:59:16.8690285Z with:

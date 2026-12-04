@@ -1,0 +1,20 @@
+2026-12-04T00:28:42.8373535Z [qa] UAT UF: Finish refused under the lock: 'Could not save', the banner, the workout still open with both sets
+2026-12-04T00:28:43.9537755Z [qa] UAT UF: Finish on a full phone: flow started 00:28:43, filling from 20 s in (app uid 10192)
+2026-12-04T00:28:53.9811801Z [qa] part uf4 start
+2026-12-04T00:32:12.9651734Z [qa] UAT UF: the phone was full for the app (filled: 4684 MB by fallocate (4912463872 bytes), 0 bytes written after fill done at 00:29:04 )
+2026-12-04T00:32:12.9711099Z [qa] UAT UF: Finish on a full phone saved anyway (SQLite still had room in its own log file)
+2026-12-04T00:32:13.0774661Z [qa] UAT UF: space freed again (/dev/block/dm-40 6082144 1103908 4978236 19% /mnt/pass_through/0/emulated)
+2026-12-04T00:32:23.1568823Z [qa] part uf5 start
+2026-12-04T00:34:15.1028269Z [qa] UAT UF: after the retry exactly one workout was saved (Workouts: 71 -> 72) with both sets; no banner left
+2026-12-04T00:34:25.1958312Z [qa] part ua1 start
+2026-12-04T00:36:33.4609320Z [qa] UAT UA: the phone's clock moved 75 min on: Fri Dec  4 07:21:33 IST 2026 (was 00:36 UTC)
+2026-12-04T00:36:43.5285912Z [qa] part ua2 start
+2026-12-04T00:39:22.4081527Z [qa] PART UA2 FAILED (uat-a2.yaml: part-ua2.log, ua2-failed.png)
+2026-12-04T00:39:24.4607497Z [qa] UAT UA: the phone's clock is back: Fri Dec  4 06:09:24 IST 2026
+2026-12-04T00:39:34.4999252Z [qa] FAIL FAST: a part failed (the FAILED line above); this emulator stops here, before the next part.
+2026-12-04T00:39:41.2245826Z ##[error]The process '/usr/bin/sh' failed with exit code 1
+2026-12-04T00:39:41.2247377Z ##[group]Terminate Emulator
+2026-12-04T00:39:41.2252238Z [command]/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 emu kill
+2026-12-04T00:39:41.2278201Z OK: killing emulator, bye bye
+2026-12-04T00:39:41.2278621Z OK
+2026-12-04T00:39:41.2281866Z ##[endgroup]

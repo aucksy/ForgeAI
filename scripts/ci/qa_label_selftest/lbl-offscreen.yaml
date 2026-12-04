@@ -1,0 +1,14 @@
+# R-884 label self-test (only=lbl): FAILS ON PURPOSE. Android's own Settings app, not ours. Waits, without
+# scrolling, for the LAST row of the Settings list, which sits below the first screen. The labeller must call
+# this WRONG TEST (the row is found by the after-failure look, or in the saved tree past the screen edge).
+appId: com.android.settings
+---
+- launchApp:
+    appId: com.android.settings
+    stopApp: true
+- extendedWaitUntil:
+    visible: "Network & internet|Network and internet|Connected devices|Apps"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "About emulated device|About phone|About device|Tips & support"
+    timeout: 8000

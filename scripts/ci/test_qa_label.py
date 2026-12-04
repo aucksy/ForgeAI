@@ -1,0 +1,342 @@
+"""Tests for qa_label.py (R-884, TEST-SYSTEM-REVIEW T-01/T-02/T-03/T-05): every red phone flow gets a label
+(APP BUG / WRONG TEST / CLOUD MACHINE / UNKNOWN) with the line that proves it. The fixtures are real:
+  qa_label_fixtures/ua2/            run 47228675128 job 144697294210, part UA2 (owner size): Maestro's own
+                                    commands.json and the failing step's screen tree (slimmed to the
+                                    text/id/bounds attributes). The wanted 'Paused at ...' line was above the
+                                    top edge, so it is NOT in the tree (Android trees hold only drawn rows).
+  job-144689667176-zipfile.log      run 47228679753 (Cross-role journeys): the system image download broke.
+  job-144697294210-ua2.log          the same UA2 failure as the job log shows it.
+Other real lines are quoted from the cards: R-878 (iPhone 'Take a photo' crash; unit test), R-874 ('iOS
+driver not ready in time'), R-862 (no Mac runner).
+Run: python3 -m unittest discover -s scripts/ci -p 'test_qa_label.py'   (seconds, stdlib only)
+"""
+import json
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import qa_label  # noqa: E402
+
+FIX = os.path.join(HERE, "qa_label_fixtures")
+UA2 = os.path.join(FIX, "ua2", "part-ua2")
+ROOT = os.path.dirname(os.path.dirname(HERE))
+QA = os.path.join(ROOT, "apps", "mobile", "qa")
+
+
+def read(name):
+    with open(os.path.join(FIX, name), encoding="utf-8") as f:
+        return f.read()
+
+
+class Ua2(unittest.TestCase):
+    """The UA2 example: 'Paused at ...' off-screen = WRONG TEST, once the after-failure look saw it."""
+
+    def test_without_the_look_the_saved_tree_alone_cannot_prove_it(self):
+        got = qa_label.label_flow(UA2)
+        self.assertEqual(got["label"], qa_label.UNKNOWN)
+        self.assertEqual(got["flow"], "uat-a2")
+        self.assertIn("Paused at", got["wanted"])
+        # The proof line says what the screen DID show, so one look decides.
+        self.assertIn("not on the saved screen", got["why"])
+        self.assertIn("Paused", got["why"])
+
+    def test_with_the_after_failure_look_it_is_a_wrong_test(self):
+        tmp = tempfile.mkdtemp()
+        try:
+            dst = os.path.join(tmp, "part-ua2")
+            shutil.copytree(UA2, dst)
+            # What the run's after-failure look (swipe down 3, up 6) records: the line one swipe up.
+            with open(os.path.join(dst, qa_label.PROBE_NAME), "w", encoding="utf-8") as f:
+                f.write("text\tPaused\n"
+                        "text\tPaused at 7:22 AM: no sets for an hour. Tick a set to carry on, or finish the workout.\n"
+                        "text\tBarbell Bench Press\n")
+            got = qa_label.label_flow(dst)
+            self.assertEqual(got["label"], qa_label.WRONG_TEST)
+            self.assertIn("after scrolling", got["why"])
+        finally:
+            shutil.rmtree(tmp)
+
+    def test_the_job_log_shows_the_part_failed(self):
+        got = qa_label.label_log(read("job-144697294210-ua2.log"))
+        # No WHY line in a log from before R-884: the log alone is UNKNOWN, never a guess.
+        self.assertEqual(got["label"], qa_label.UNKNOWN)
+        self.assertIn("PART UA2 FAILED", got["why"])
+
+    def test_nothing_but_checks_ran_before_the_failing_step(self):
+        cmds, failed = qa_label.load_commands(UA2)
+        self.assertTrue(qa_label.nothing_done_before(cmds, failed))
+
+
+class CloudMachine(unittest.TestCase):
+    def test_bad_system_image_download_is_cloud(self):
+        got = qa_label.label_log(read("job-144689667176-zipfile.log"))
+        self.assertEqual(got["label"], qa_label.CLOUD)
+        self.assertIn("ZipFile unknown archive", got["why"])
+
+    def test_the_harmless_early_emulator_lines_are_not_a_label(self):
+        # 'emulator download failed (try 1)' and 'sdkmanager: command not found' are printed by a step
+        # that PASSED; only lines next to the failure count.
+        log = ("2026-12-03T23:58:08Z line 2: sdkmanager: command not found\n"
+               "2026-12-03T23:58:08Z emulator download failed (try 1); waiting 20 s\n" + "x\n" * 300 +
+               "2026-12-04T00:39:22Z [qa] PART UA2 FAILED (uat-a2.yaml: part-ua2.log, ua2-failed.png)\n"
+               "2026-12-04T00:39:41Z ##[error]The process '/usr/bin/sh' failed with exit code 1\n")
+        self.assertEqual(qa_label.label_log(log)["label"], qa_label.UNKNOWN)
+
+    def test_ios_driver_not_ready(self):
+        # R-874 run 47075173103: Maestro's iPhone helper never started before the first step.
+        log = ("Running on iPhone 17\n"
+               "[Failed] ios-gate-qr (5m 2s) (iOS driver not ready in time)\n"
+               "##[error]Process completed with exit code 1.\n")
+        got = qa_label.label_log(log)
+        self.assertEqual(got["label"], qa_label.CLOUD)
+        self.assertIn("iOS driver not ready in time", got["why"])
+
+    def test_no_runner_picked_the_job(self):
+        # R-862 run 47074737517 / R-878 run 47112527861: no Mac runner, no step ran.
+        got = qa_label.label_job({"name": "simulator", "conclusion": "failure", "steps": []}, log_text="")
+        self.assertEqual(got["label"], qa_label.CLOUD)
+        self.assertIn("no runner", got["why"])
+        log = "The job was not acquired by Runner of type hosted even after multiple attempts\n"
+        self.assertEqual(qa_label.label_log(log)["label"], qa_label.CLOUD)
+
+    def test_driver_death_in_a_flow_is_cloud(self):
+        tmp = tempfile.mkdtemp()
+        try:
+            flow = os.path.join(tmp, "part-x", "2026", "x")
+            os.makedirs(flow)
+            with open(os.path.join(flow, "commands.json"), "w", encoding="utf-8") as f:
+                json.dump([{"command": {"launchAppCommand": {"appId": "com.mettleup.app"}},
+                            "metadata": {"status": "FAILED", "error": {
+                                "message": "DeviceServerDiedException: device server died during 'deviceInfo'"}}}], f)
+            self.assertEqual(qa_label.label_flow(os.path.join(tmp, "part-x"))["label"], qa_label.CLOUD)
+        finally:
+            shutil.rmtree(tmp)
+
+    def test_port_refused(self):
+        log = "Failed to bind to address 0.0.0.0/0.0.0.0:7001\n##[error]Process completed with exit code 1.\n"
+        self.assertEqual(qa_label.label_log(log)["label"], qa_label.CLOUD)
+
+
+class AppBug(unittest.TestCase):
+    def test_iphone_take_a_photo_crash(self):
+        # R-878 run 47161235395: the app closed. A crash outranks any cloud line after it (review A4).
+        log = ("MettleUp[4242:1] *** Terminating app due to uncaught exception 'NSInvalidArgumentException', "
+               "reason: 'Source type 1 not available'\n"
+               "[Failed] ios-r878-camera-b (1m 2s) (iOS driver not ready in time)\n"
+               "##[error]Process completed with exit code 1.\n")
+        got = qa_label.label_log(log)
+        self.assertEqual(got["label"], qa_label.APP_BUG)
+        self.assertIn("Source type 1 not available", got["why"])
+
+    def test_android_crash_in_the_flows_device_log(self):
+        tmp = tempfile.mkdtemp()
+        try:
+            dst = os.path.join(tmp, "part-ua2")
+            shutil.copytree(UA2, dst)
+            logs = os.path.join(dst, "2026-12-04_003644", "uat-a2", "logs")
+            os.makedirs(logs)
+            with open(os.path.join(logs, "device-logcat.txt"), "w", encoding="utf-8") as f:
+                f.write("12-04 07:21:01.000  1234  1234 E AndroidRuntime: FATAL EXCEPTION: main\n"
+                        "12-04 07:21:01.000  1234  1234 E AndroidRuntime: Process: com.mettleup.app, PID: 1234\n"
+                        "12-04 07:21:01.000  1234  1234 E AndroidRuntime: java.lang.IllegalStateException: boom\n")
+            got = qa_label.label_flow(dst)
+            self.assertEqual(got["label"], qa_label.APP_BUG)
+            self.assertIn("FATAL EXCEPTION", got["why"])
+        finally:
+            shutil.rmtree(tmp)
+
+    def test_another_apps_crash_is_not_ours(self):
+        log = ("E AndroidRuntime: FATAL EXCEPTION: main\nE AndroidRuntime: Process: com.android.systemui, PID: 9\n"
+               "##[error]Process completed with exit code 1.\n")
+        self.assertNotEqual(qa_label.label_log(log)["label"], qa_label.APP_BUG)
+
+    def test_unit_test_of_the_app_failed(self):
+        # R-878 run 47116933243: the unit test caught a real app fault.
+        log = ("##[group]Run npm test --workspace apps/mobile\n"
+               " FAIL  test/shop/r878CameraGuard.test.ts > photo screens with no camera at all\n"
+               "AssertionError: expected false to be true\n"
+               "##[error]Process completed with exit code 1.\n")
+        got = qa_label.label_log(log, failed_step="Unit tests (mobile)")
+        self.assertEqual(got["label"], qa_label.APP_BUG)
+        self.assertIn("r878CameraGuard", got["why"])
+
+
+def tree(*nodes):
+    """A tiny Maestro screen tree: (text, bounds) pairs under one 1080x2400 root."""
+    return {"attributes": {"bounds": "[0,0][1080,2400]"},
+            "children": [{"attributes": dict(a, bounds=b)} for a, b in nodes]}
+
+
+def flow_dir(tmp, command, status_before=(), tree_json=None):
+    d = os.path.join(tmp, "part-t", "2026", "t")
+    os.makedirs(os.path.join(d, "screen-hierarchy"))
+    cmds = [{"command": c, "metadata": {"status": "COMPLETED"}} for c in status_before]
+    art = []
+    if tree_json is not None:
+        with open(os.path.join(d, "screen-hierarchy", "step.json"), "w", encoding="utf-8") as f:
+            json.dump(tree_json, f)
+        art = [{"type": "SCREEN_HIERARCHY", "path": "screen-hierarchy/step.json"}]
+    cmds.append({"command": command, "metadata": {"status": "FAILED", "artifacts": art,
+                                                  "error": {"message": "Assertion is false"}}})
+    with open(os.path.join(d, "commands.json"), "w", encoding="utf-8") as f:
+        json.dump(cmds, f)
+    return os.path.join(tmp, "part-t")
+
+
+def visible(regex):
+    return {"assertConditionCommand": {"condition": {"visible": {"textRegex": regex}}}}
+
+
+class WrongTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def test_present_but_below_the_edge(self):
+        d = flow_dir(self.tmp, visible("Save"), tree_json=tree(({"text": "Save"}, "[0,2600][1080,2700]")))
+        got = qa_label.label_flow(d)
+        self.assertEqual(got["label"], qa_label.WRONG_TEST)
+        self.assertIn("off the screen", got["why"])
+
+    def test_on_the_saved_screen(self):
+        d = flow_dir(self.tmp, visible("Save"), tree_json=tree(({"text": "Save"}, "[0,200][1080,300]")))
+        got = qa_label.label_flow(d)
+        self.assertEqual(got["label"], qa_label.WRONG_TEST)
+        self.assertIn("on the saved screen", got["why"])
+
+    def test_found_twice_for_a_tap(self):
+        tap = {"tapOnElement": {"selector": {"textRegex": "Done"}}}
+        d = flow_dir(self.tmp, tap, tree_json=tree(({"text": "Done"}, "[0,200][500,300]"),
+                                                   ({"text": "Done"}, "[0,900][500,1000]")))
+        got = qa_label.label_flow(d)
+        self.assertEqual(got["label"], qa_label.WRONG_TEST)
+        self.assertIn("2 times", got["why"])
+
+    def test_matching_is_whole_text_like_maestro(self):
+        # Review A2: 'Save' must not match 'Save workout' (Maestro needs the whole text): a changed
+        # wording is not proof of a wrong test.
+        d = flow_dir(self.tmp, visible("Save"), tree_json=tree(({"text": "Save workout"}, "[0,200][1080,300]")))
+        self.assertEqual(qa_label.label_flow(d)["label"], qa_label.UNKNOWN)
+
+    def test_id_selector(self):
+        cmd = {"assertConditionCommand": {"condition": {"visible": {"idRegex": "live-total"}}}}
+        d = flow_dir(self.tmp, cmd, tree_json=tree(({"resource-id": "live-total"}, "[0,-300][1080,-200]")))
+        self.assertEqual(qa_label.label_flow(d)["label"], qa_label.WRONG_TEST)
+
+    def test_must_not_show_and_it_shows_is_an_app_bug(self):
+        cmd = {"assertConditionCommand": {"condition": {"notVisible": {"textRegex": "New record"}}}}
+        d = flow_dir(self.tmp, cmd, tree_json=tree(({"text": "New record"}, "[0,200][1080,300]")))
+        got = qa_label.label_flow(d)
+        self.assertEqual(got["label"], qa_label.APP_BUG)
+        self.assertIn("must not show", got["why"])
+
+    def test_start_state(self):
+        # The part's first wait for the home tabs, nothing done before it: the part did not start home.
+        d = flow_dir(self.tmp, visible("^Profile$"),
+                     status_before=[{"defineVariablesCommand": {}}, {"applyConfigurationCommand": {}}],
+                     tree_json=tree(({"text": "Barbell Bench Press"}, "[0,200][1080,300]")))
+        got = qa_label.label_flow(d)
+        self.assertEqual(got["label"], qa_label.WRONG_TEST)
+        self.assertTrue(got["start_state"])
+        self.assertIn("start", got["why"])
+
+    def test_not_start_state_after_a_tap(self):
+        d = flow_dir(self.tmp, visible("^Profile$"),
+                     status_before=[{"tapOnElement": {"selector": {"textRegex": "Finish"}}}],
+                     tree_json=tree(({"text": "Barbell Bench Press"}, "[0,200][1080,300]")))
+        got = qa_label.label_flow(d)
+        self.assertFalse(got["start_state"])
+        self.assertEqual(got["label"], qa_label.UNKNOWN)
+
+
+class Probe(unittest.TestCase):
+    def test_probe_keeps_only_our_apps_rows(self):
+        # Review A1: the notification shade's workout card can carry the wanted words.
+        xml = ('<hierarchy><node text="Paused at 7:22" content-desc="" resource-id="" package="com.android.systemui"/>'
+               '<node text="Bench" content-desc="Open bench" resource-id="card" package="com.mettleup.app"/></hierarchy>')
+        tmp = tempfile.mkdtemp()
+        try:
+            p = os.path.join(tmp, "d.xml")
+            with open(p, "w", encoding="utf-8") as f:
+                f.write(xml)
+            rows = qa_label.probe_rows([p], "com.mettleup.app")
+            self.assertIn(("text", "Bench"), rows)
+            self.assertIn(("desc", "Open bench"), rows)
+            self.assertIn(("id", "card"), rows)
+            self.assertNotIn(("text", "Paused at 7:22"), rows)
+        finally:
+            shutil.rmtree(tmp)
+
+
+class DirAndReport(unittest.TestCase):
+    def test_dir_labels_every_failed_flow_and_reads_flaky_lines(self):
+        tmp = tempfile.mkdtemp()
+        try:
+            shutil.copytree(UA2, os.path.join(tmp, "part-ua2"))
+            # A first try kept under try1/ is not a second red row.
+            shutil.copytree(UA2, os.path.join(tmp, "try1", "part-ua2"))
+            with open(os.path.join(tmp, "flaky.jsonl"), "w", encoding="utf-8") as f:
+                f.write(json.dumps({"part": "u401", "first": "UNKNOWN: wanted 'x'"}) + "\n")
+            with open(os.path.join(tmp, "timeline.txt"), "w", encoding="utf-8") as f:
+                f.write("[qa] PART UA2 FAILED (uat-a2.yaml: part-ua2.log, ua2-failed.png)\n"
+                        "[qa] REST APP RING FAILED: no 'channel-rings' answer\n"
+                        "[qa] START-STATE RESET 1: part c\n")
+            res = qa_label.label_dir(tmp)
+            flows = [r for r in res["rows"] if r["flow"] == "uat-a2"]
+            self.assertEqual(len(flows), 1)
+            self.assertEqual(res["flaky"][0]["part"], "u401")
+            self.assertEqual(res["resets"], 1)
+            # A failed check that is not a Maestro flow still gets a row (never silently dropped).
+            self.assertTrue(any("REST APP RING FAILED" in r["why"] for r in res["rows"]))
+            md = qa_label.markdown(res)
+            self.assertIn("UNKNOWN", md)
+            self.assertIn("u401", md)
+        finally:
+            shutil.rmtree(tmp)
+
+    def test_setup_step_failed_before_the_test(self):
+        tmp = tempfile.mkdtemp()
+        try:
+            res = qa_label.label_dir(tmp, steps=["Install the Android emulator=failure"])
+            self.assertEqual(res["rows"][0]["label"], qa_label.CLOUD)
+        finally:
+            shutil.rmtree(tmp)
+
+    def test_fix_list_needs_two_flaky_runs_in_7_days(self):
+        runs = [{"run": 1, "flaky": [{"part": "u401"}]}, {"run": 2, "flaky": [{"part": "u401"}, {"part": "u439"}]},
+                {"run": 3, "flaky": [{"part": "u401"}]}]
+        self.assertEqual(qa_label.fix_list(runs), [("u401", 3)])
+
+    def test_rerun_decision(self):
+        C, A = qa_label.CLOUD, qa_label.APP_BUG
+        self.assertTrue(qa_label.should_rerun([C], attempt=1, conclusion="failure", newer=False))
+        self.assertFalse(qa_label.should_rerun([C, A], attempt=1, conclusion="failure", newer=False))
+        self.assertFalse(qa_label.should_rerun([C], attempt=2, conclusion="failure", newer=False))
+        # Review A5: a rerun of an older whole run would cancel the newer one (same concurrency group).
+        self.assertFalse(qa_label.should_rerun([C], attempt=1, conclusion="failure", newer=True))
+        self.assertFalse(qa_label.should_rerun([C], attempt=1, conclusion="cancelled", newer=False))
+        self.assertFalse(qa_label.should_rerun([], attempt=1, conclusion="failure", newer=False))
+
+
+class RetryList(unittest.TestCase):
+    """T-03 reruns a whole u-part once. A part that changes the phone outside the app in shell code
+    (clock, permissions, settings, disk, network) is never rerun: its setup may not be put back (review A3).
+    The list is read from run-device-qa.sh, so a new such part must be added to NO_RETRY by name."""
+
+    def test_every_part_that_changes_the_phone_is_on_the_no_retry_list(self):
+        text = open(os.path.join(QA, "run-device-qa.sh"), encoding="utf-8").read()
+        no_retry = qa_label.script_no_retry(text)
+        risky = qa_label.parts_that_change_the_phone(text)
+        self.assertTrue(risky, "the scan found no part at all: the scan is broken")
+        self.assertEqual(sorted(set(risky) - set(no_retry)), [],
+                         "these u-parts change the phone in shell code; add them to NO_RETRY in run-device-qa.sh")
+
+
+if __name__ == "__main__":
+    unittest.main()

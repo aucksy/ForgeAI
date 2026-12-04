@@ -51,10 +51,23 @@ class Shards(unittest.TestCase):
 
     def test_matrix_splits_the_uat_chain(self):
         m = {r["shard"]: r for r in qa_shards.matrix("", "uat,dnd")["include"]}
-        self.assertEqual(m["4-workout"]["extra"], "dnd uatc")
+        self.assertEqual(m["4-workout"]["extra"].split()[:2], ["dnd", "uatc"])
         self.assertEqual(m["5-uat-b"]["parts"], "none")
-        got = (m["5-uat-b"]["extra"] + " " + m["6-uat-c"]["extra"]).split()
+        # R-884 (T-11): the u-parts spread over shards 2-6 by their minutes; together exactly the chain's.
+        got = [p for r in m.values() for p in r["extra"].split() if p not in ("dnd", "uatc")]
         self.assertEqual(sorted(got), sorted(qa_shards.uat_parts()))
+
+    def test_every_u_part_has_its_minutes(self):
+        # R-884 (T-11): a new u-part must say how long it runs, or the shards drift apart again.
+        missing = sorted(set(qa_shards.uat_parts()) - set(qa_shards.PART_MINUTES))
+        self.assertEqual(missing, [], "add these to PART_MINUTES in qa_shards.py (minutes from its own only= run)")
+
+    def test_no_shard_runs_much_longer_than_the_chain(self):
+        # R-884 (T-11): was shard 5 ~233 min and shard 6 ~204 while shard 1 (the A..R chain, the floor) is ~122.
+        mins = qa_shards.shard_minutes("uat")
+        floor = mins["1-history-routines"]
+        long = {k: round(v) for k, v in mins.items() if v > floor + qa_shards.SHARD_SLACK}
+        self.assertEqual(long, {}, "re-pack UAT_SPLIT in qa_shards.py: these shards run over %d min" % (floor + qa_shards.SHARD_SLACK))
 
     def test_matrix_affected_piece(self):
         m = qa_shards.matrix("", "", affected="u401,u438,u336")["include"]

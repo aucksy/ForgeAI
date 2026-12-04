@@ -85,23 +85,48 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # R-884 (T-05): 3 tries with a pause (a bad download is the cloud, not the app).
       - name: Install Maestro
+        id: maestro_install
         run: |
-          curl -Ls "https://get.maestro.mobile.dev" | bash
+          for i in 1 2 3; do
+            curl -fLs "https://get.maestro.mobile.dev" | bash && [ -x "$HOME/.maestro/bin/maestro" ] && break
+            echo "Maestro download failed (try $i); waiting 20 s"; sleep 20
+          done
+          [ -x "$HOME/.maestro/bin/maestro" ] || { echo "::error::CLOUD MACHINE: the Maestro download failed 3 times"; exit 1; }
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
 
       # R-375 (6 Nov 2026): the emulator runner downloads the emulator itself and gave up on one bad
       # download ("Error on ZipFile unknown archive", run 42099510423 shard 2-gym-backup). Install it here
       # first, up to 3 tries, so the runner finds it ready.
+      # R-884 (T-05): it never worked here: `sdkmanager` is not on the runner's PATH ("sdkmanager: command not
+      # found", run 47228679753), and that run then died on the system image ("Error on ZipFile unknown
+      # archive", job 144689667176). Now the real sdkmanager and the system image too, 3 tries each; 3 failed
+      # tries end the job as a CLOUD MACHINE fault (re-run once by qa-cloud-retry.yml).
       - name: Install the Android emulator (3 tries)
+        id: emulator_install
         run: |
-          for i in 1 2 3; do
-            sdkmanager --install emulator --channel=0 > /dev/null && exit 0
-            echo "emulator download failed (try $i); waiting 20 s"; sleep 20
+          sdk=""
+          for c in "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" $(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null); do
+            [ -x "$c" ] && { sdk="$c"; break; }
           done
-          echo "::warning::emulator download failed 3 times; the runner will try once more"
+          [ -n "$sdk" ] || sdk=$(command -v sdkmanager || true)
+          [ -n "$sdk" ] || { echo "::warning::no sdkmanager on this runner; the emulator runner installs the emulator itself"; exit 0; }
+          echo "sdkmanager: $sdk"
+          for pkg in emulator "system-images;android-34;google_apis;x86_64"; do
+            ok=0
+            for i in 1 2 3; do
+              if "$sdk" --install "$pkg" --channel=0 > "$RUNNER_TEMP/sdk.log" 2>&1 && ! grep -q "Error on ZipFile\|An error occurred while preparing SDK package" "$RUNNER_TEMP/sdk.log"; then
+                ok=1; echo "installed $pkg (try $i)"; break
+              fi
+              tail -3 "$RUNNER_TEMP/sdk.log"
+              echo "download of $pkg failed (try $i); waiting 20 s"; sleep 20
+            done
+            [ "$ok" = 1 ] || { echo "::error::CLOUD MACHINE: the download of $pkg failed 3 times"; exit 1; }
+          done
 
       - name: Run the cross-role journeys
+        id: journeys
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -111,6 +136,17 @@ jobs:
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: bash apps/mobile/qa/run-journeys.sh "$GITHUB_WORKSPACE/qa.apk"
+
+      # R-884 (T-01): every red phone flow of the journeys labelled by the run itself (APP BUG / WRONG TEST /
+      # CLOUD MACHINE / UNKNOWN, each with its proof line), at the top of the summary and in qa-out/labels.json.
+      - name: Why it failed
+        if: always()
+        run: |
+          mkdir -p qa-out
+          python3 scripts/ci/qa_label.py dir qa-out \
+            --step "Install Maestro=${{ steps.maestro_install.outcome }}" \
+            --step "Install the Android emulator=${{ steps.emulator_install.outcome }}" \
+            --summary "$GITHUB_STEP_SUMMARY" --json qa-out/labels.json || echo "::warning::the labeller failed (it never fails the run)"
 
       - name: Upload the journey evidence
         if: always()

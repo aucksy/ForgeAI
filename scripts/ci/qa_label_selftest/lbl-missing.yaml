@@ -1,0 +1,13 @@
+# R-884 label self-test (only=lbl): FAILS ON PURPOSE. Android's own Settings app, not ours. Waits for a line
+# that exists nowhere. The labeller must call this UNKNOWN (not on the screen, nor after scrolling).
+appId: com.android.settings
+---
+- launchApp:
+    appId: com.android.settings
+    stopApp: true
+- extendedWaitUntil:
+    visible: "Network & internet|Network and internet|Connected devices|Apps"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "R-884 label self-test: this line is on no screen"
+    timeout: 8000
