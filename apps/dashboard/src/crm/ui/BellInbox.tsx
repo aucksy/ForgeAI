@@ -16,6 +16,8 @@ import { t } from '../lang/lang';
 import { cardRoute, historyLine, historyTag, historyWhen, INBOX_WORDS as W, type HistoryFacts, type InboxAlert } from '../logic/alertInbox';
 import { paymentTone } from '../logic/bellGroups';
 import { alertAge, alertShown, type AlertOrder } from '../logic/gymAlerts';
+import { todayISO } from '../logic/dates';
+import { FeeDueCard } from './FeeDueCard';
 import { GroupCount, GroupLabel, groupLabelText } from './GroupLabel';
 import { color, font, radius, space, TOUCH } from './kit';
 import { PaymentTag, paymentRowLook } from './PaymentTag';
@@ -182,9 +184,15 @@ export function BellInbox({
         </p>
       ) : (
         <ul data-testid="bell-gym-alerts" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: space.xs }}>
-          {items.map(({ alert, doneNow }) => (
-            <InboxCard key={alert.id} a={alert} isNew={fresh.has(`alert-${alert.id}`)} doneNow={doneNow} orders={orders} now={now} onGo={onGo} onRemove={onRemove} />
-          ))}
+          {items.map(({ alert, doneNow }) =>
+            // R-893: today's "Due amount reminders" is a live card (rows from the gym's data, "Remind me later"); an
+            // older one stays the plain line, so its rows are never another day's.
+            alert.kind === 'fee_due' && todayISO(new Date(alert.at)) === todayISO(new Date(now)) ? (
+              <FeeDueCard key={alert.id} day={todayISO(new Date(alert.at))} />
+            ) : (
+              <InboxCard key={alert.id} a={alert} isNew={fresh.has(`alert-${alert.id}`)} doneNow={doneNow} orders={orders} now={now} onGo={onGo} onRemove={onRemove} />
+            ),
+          )}
         </ul>
       )}
     </section>

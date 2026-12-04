@@ -33,21 +33,21 @@ const sale = (over: Record<string, unknown> = {}): SaleInput => {
 };
 
 describe('R-893 sell sheet: no desk discount limit, reason required, pay-by day', () => {
-  it.fails('the front desk may give more than 10% off (owner, 4 Dec 2026: no limit)', () => {
+  it('the front desk may give more than 10% off (owner, 4 Dec 2026: no limit)', () => {
     expect(validateSale(sale({ priceP: 300_000, collectNowP: 0, dueOn: '2026-12-11' }), [], TODAY, 'staff')).toBeNull();
     expect('STAFF_MAX_DISCOUNT_PCT' in selling).toBe(false);
     expect('staffLowestPrice' in selling).toBe(false);
   });
-  it.fails('a discount needs a reason', () => {
+  it('a discount needs a reason', () => {
     expect(validateSale(sale({ discountReason: null }), [], TODAY, 'staff')).toEqual({
       field: 'discountReason',
       message: 'Pick a reason for the discount.',
     });
   });
-  it.fails('a discount bigger than the plan price is refused', () => {
+  it('a discount bigger than the plan price is refused', () => {
     expect(validateSale(sale({ priceP: -1 }), [], TODAY, 'owner')?.message).toBe('The discount cannot be more than the plan price of ₹4,500.');
   });
-  it.fails('something still due needs a pay-by day, today or later, within 60 days', () => {
+  it('something still due needs a pay-by day, today or later, within 60 days', () => {
     expect(validateSale(sale({ dueOn: null }), [], TODAY, 'staff')).toEqual({
       field: 'dueOn',
       message: 'Pick the day the member will pay the remaining ₹2,000.',
@@ -65,18 +65,18 @@ describe('R-893 sell sheet: no desk discount limit, reason required, pay-by day'
 describe('R-893 dueState: the pay-by day decides late', () => {
   const ms = (over = {}) => makeMembership({ id: 'ms-riya', startsOn: TODAY, endsOn: '2027-03-03', priceP: 400_000, listPriceP: 450_000, joiningFeeP: 0, ...over });
   const paid = (amountP: number) => [makePayment({ membershipId: 'ms-riya', amountP })];
-  it.fails('coming before the day, today on it, late after it', () => {
+  it('coming before the day, today on it, late after it', () => {
     const m = { ...ms(), dueOn: '2026-12-11' } as never;
     expect(dueState(m, paid(200_000), '2026-12-10')).toMatchObject({ state: 'coming', unpaidP: 200_000, dueOn: '2026-12-11' });
     expect(dueState(m, paid(200_000), '2026-12-11')).toMatchObject({ state: 'today' });
     expect(dueState(m, paid(200_000), '2026-12-14')).toMatchObject({ state: 'late', lateDays: 3, lateFrom: '2026-12-11' });
   });
-  it.fails('paid in full is paid; an old sale with no day keeps the old rule', () => {
+  it('paid in full is paid; an old sale with no day keeps the old rule', () => {
     expect(dueState({ ...ms(), dueOn: '2026-12-11' } as never, paid(400_000), '2026-12-14').state).toBe('paid');
     expect(dueState(ms({ startsOn: '2026-12-10' }), paid(0), TODAY).state).toBe('not_started');
     expect(dueState(ms({ startsOn: '2026-12-01' }), paid(0), TODAY)).toMatchObject({ state: 'late', lateFrom: '2026-12-01' });
   });
-  it.fails('the pay-by day wins over "not started"', () => {
+  it('the pay-by day wins over "not started"', () => {
     expect(dueState({ ...ms({ startsOn: '2026-12-20' }), dueOn: '2026-12-11' } as never, paid(0), '2026-12-12').state).toBe('late');
   });
 });
@@ -88,7 +88,7 @@ describe('R-893 the "Due amount reminders" card', () => {
   const due = (id: string, memberId: string, over = {}) =>
     ({ ...makeMembership({ id, memberId, startsOn: '2026-12-01', endsOn: '2027-02-28', priceP: 400_000, joiningFeeP: 0 }), dueOn: '2026-12-11', ...over }) as never;
 
-  it.fails('one row per unpaid member due that day: name and phone; no number shows null; left and cancelled never show', () => {
+  it('one row per unpaid member due that day: name and phone; no number shows null; left and cancelled never show', () => {
     const list = feeDueRows({
       members: [riya, noPhone, gone],
       memberships: [due('a', 'm-riya'), due('b', 'm-amit'), due('c', 'm-left'), due('d', 'm-riya', { cancelled: true })],
@@ -101,21 +101,21 @@ describe('R-893 the "Due amount reminders" card', () => {
       ['Riya Sharma', '+919876543210'],
     ]);
   });
-  it.fails('a paid member and a snoozed member leave; the snoozed one comes back on its day', () => {
+  it('a paid member and a snoozed member leave; the snoozed one comes back on its day', () => {
     const snoozed = due('a', 'm-riya', { dueSnoozeUntil: '2026-12-15' });
     expect(feeDueRows({ members: [riya], memberships: [snoozed], payments: [], today: '2026-12-11' }).rows).toHaveLength(0);
     expect(feeDueRows({ members: [riya], memberships: [snoozed], payments: [], today: '2026-12-15' }).rows).toHaveLength(1);
     const paidUp = [makePayment({ membershipId: 'a', amountP: 400_000 })];
     expect(feeDueRows({ members: [riya], memberships: [due('a', 'm-riya')], payments: paidUp, today: '2026-12-11' }).rows).toHaveLength(0);
   });
-  it.fails('at most 10 rows, and the total for "See all N in Dues"', () => {
+  it('at most 10 rows, and the total for "See all N in Dues"', () => {
     const members = Array.from({ length: 12 }, (_, i) => makeMember({ id: `m${i}`, fullName: `Member ${String(i).padStart(2, '0')}` }));
     const memberships = members.map((m, i) => due(`ms${i}`, m.id));
     const list = feeDueRows({ members, memberships, payments: [], today: '2026-12-11' });
     expect(list.rows).toHaveLength(10);
     expect(list.total).toBe(12);
   });
-  it.fails('Remind me later: tomorrow up to 15 days ahead, never past the plan end; who snoozed is kept', () => {
+  it('Remind me later: tomorrow up to 15 days ahead, never past the plan end; who snoozed is kept', () => {
     expect(snoozeRange('2026-12-11', '2027-02-28')).toEqual({ from: '2026-12-12', to: '2026-12-26' });
     expect(snoozeRange('2026-12-11', '2026-12-15')).toEqual({ from: '2026-12-12', to: '2026-12-15' });
     expect(snoozeRange('2026-12-11', '2026-12-11')).toBeNull();
@@ -124,7 +124,7 @@ describe('R-893 the "Due amount reminders" card', () => {
     const m = applySnooze(due('a', 'm-riya'), '2026-12-15', { id: 's1', name: 'Ramesh' }, 1_000);
     expect(m).toMatchObject({ dueSnoozeUntil: '2026-12-15', dueSnoozedBy: 's1', dueSnoozedByName: 'Ramesh', dueSnoozedAt: 1_000 });
   });
-  it.fails('the title names the day; the push is always a count, even for one', () => {
+  it('the title names the day; the push is always a count, even for one', () => {
     expect(feeDueTitle('2026-12-11')).toBe('Due amount reminders - due on Fri, 11 Dec');
     expect(feeDuePushWords(1)).toBe('1 member has a fee due today.');
     expect(feeDuePushWords(3)).toBe('3 members have fees due today.');
@@ -133,10 +133,10 @@ describe('R-893 the "Due amount reminders" card', () => {
 
 describe('R-893 fee_due alert kind', () => {
   const raw = { ok: true, alerts: [{ id: 'a1', kind: 'fee_due', line: '3 members have fees due today.', route: '/money/dues', urgent: true, at: 1 }] };
-  it.fails('the admin app reads a fee_due alert', () => {
+  it('the admin app reads a fee_due alert', () => {
     expect(gymAlertsFrom(raw)?.map((a) => a.kind)).toEqual(['fee_due']);
   });
-  it.fails('a trainer never gets fee_due; the owner and the front desk do', () => {
+  it('a trainer never gets fee_due; the owner and the front desk do', () => {
     const list = [{ id: 'a1', kind: 'fee_due', line: 'x', route: '/', urgent: true, at: 1 }] as unknown as GymAlert[];
     const forRole = alertsFor as unknown as (l: GymAlert[], r: 'owner' | 'staff', o?: { trainer: boolean }) => GymAlert[];
     expect(forRole(list, 'staff', { trainer: true })).toHaveLength(0);

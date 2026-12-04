@@ -107,6 +107,9 @@ export interface SellMembershipInput {
   soldByName?: string | null;
   /** C7-1: one id per press of the sheet; the same press twice is saved once (types.ts Payment.requestId). */
   requestId?: string | null;
+  /** R-893: why a discount was given, and the day the rest is paid (the sell sheet; others leave them out). */
+  discountReason?: string | null;
+  dueOn?: DateISO | null;
 }
 
 export interface SellMembershipResult {
@@ -355,6 +358,11 @@ export interface CrmData {
   extendMembership(id: string, days: number, reason: string): Promise<Membership>;
   /** R-250: a plan that has not started yet starts on [newStart]; it keeps its length. */
   moveMembershipStart(id: string, newStart: DateISO): Promise<Membership>;
+  /**
+   * R-893 "Remind me later": the plan's due reminder comes back on [day] (tomorrow .. 15 days, never after the plan's
+   * last day), for the whole gym; [who] is the person who moved it (the server re-checks the day, 0126).
+   */
+  snoozeFeeDue(id: string, day: DateISO, who: { id: string | null; name: string | null }): Promise<Membership>;
 
   /**
    * PT (15 Oct 2026, logic/pt.ts): one session used on `day` on a PT pack. Refuses a day that is not

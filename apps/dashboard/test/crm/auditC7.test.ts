@@ -10,7 +10,7 @@ import { staffRightsWords, takerOf } from '../../src/crm/auth/permissions';
 import { buildLedger, filterLedger, ledgerTakers } from '../../src/crm/logic/collections';
 import { monthSummary } from '../../src/crm/logic/expenses';
 import { checkGymDetails } from '../../src/crm/logic/gst';
-import { hasPaidJoiningFee, saleDefaults, saleWarning, staffLowestPrice, validateSale } from '../../src/crm/logic/selling';
+import { hasPaidJoiningFee, saleDefaults, saleWarning, validateSale } from '../../src/crm/logic/selling';
 import { daysLeftTile } from '../../src/crm/logic/membership';
 import { DEFAULT_PAYMENT_METHOD } from '../../src/crm/logic/payments';
 import { formatINRShort } from '../../src/crm/logic/money';
@@ -214,14 +214,11 @@ describe('C7-12: every receipt says who took the money', () => {
   });
 });
 
-describe('C7-13: the front desk gives at most 10% off; the owner decides bigger discounts', () => {
+describe('C7-13, changed by R-893 (owner, 4 Dec 2026): no desk discount limit; the joining fee rule stays', () => {
   const sale = { planId: 'p1', startsOn: TODAY, priceP: 0, joiningFeeP: 0, collectNowP: 0, listPriceP: 120000, listJoiningFeeP: 50000 };
 
-  it('staff selling a ₹1,200 plan for ₹0 is refused, naming the lowest price', () => {
-    const p = validateSale({ ...sale, joiningFeeP: 50000 }, [], TODAY, 'staff');
-    expect(p?.field).toBe('priceP');
-    expect(p?.message).toContain('₹1,080');
-    expect(staffLowestPrice(120000)).toBe(108000);
+  it('staff may sell a ₹1,200 plan for ₹0 now (whatever is given is recorded)', () => {
+    expect(validateSale({ ...sale, joiningFeeP: 50000 }, [], TODAY, 'staff')).toBeNull();
   });
 
   it('staff may give 10% off; the owner may give it free', () => {
@@ -235,7 +232,8 @@ describe('C7-13: the front desk gives at most 10% off; the owner decides bigger 
   });
 
   it('the Staff rights words say what is enforced', () => {
-    expect(staffRightsWords()).toContain('10%');
+    expect(staffRightsWords()).not.toContain('10%');
+    expect(staffRightsWords()).toContain('any discount, with a reason');
   });
 });
 

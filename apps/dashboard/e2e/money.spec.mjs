@@ -72,7 +72,7 @@ test('J2 sell the plan three ways: full, part Rs 1,000, Rs 0 now', async ({ page
   await s.getByRole('button', { name: 'Confirm' }).tap();
   await expect(s).toContainText('Amount received is more than the total.');
   await s.getByLabel('Received now').fill('2000');
-  await expect(s).not.toContainText('Still due after this');
+  await expect(s).not.toContainText('Still due');
   await s.getByRole('button', { name: 'Confirm' }).tap();
   await expect(page.getByText('Membership saved. Receipt 2026-27/0001.')).toBeVisible();
   await expect(tile(page, 'Dues')).toContainText('Fully paid');
@@ -81,7 +81,8 @@ test('J2 sell the plan three ways: full, part Rs 1,000, Rs 0 now', async ({ page
   await addMember(page, MEMBERS.part);
   await page.getByRole('button', { name: 'Sell membership' }).first().tap();
   await s.getByLabel('Received now').fill('1000');
-  await expect(s).toContainText('Still due after this: ₹1,000');
+  await expect(s).toContainText('Still due₹1,000');
+  await expect(s).toContainText('Due amount reminder');
   await s.getByRole('button', { name: 'Confirm' }).tap();
   await expect(page.getByText('Membership saved. Receipt 2026-27/0002.')).toBeVisible();
   await expect(tile(page, 'Dues')).toContainText('₹1,000');

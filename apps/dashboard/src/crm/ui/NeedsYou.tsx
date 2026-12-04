@@ -55,6 +55,7 @@ import { getQuestionCount, getQuestions } from '../shop/questionsApi';
 import { useShop } from '../shop/ShopProvider';
 import { memberMessageCountFor, publishMemberMessageCount, subscribeMemberMessageCount } from './MemberMessageParts';
 import { publishQuestionCount, questionCountFor, subscribeQuestionCountChange } from './QuestionParts';
+import { useTrainerAccess } from './TrainerParts';
 import { navigate, useAddressChanges } from './router';
 import { Button, Card, color, font, radius, space } from './kit';
 import { PaymentTag, paymentRowLook } from './PaymentTag';
@@ -445,13 +446,15 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
     seenAlerts.current = null;
   }, [key]);
   // Only what this person may see (a complaint is the owner's alone; the server keeps it from the desk too).
-  const mine = useMemo(() => (alerts === null ? null : alertsFor(alerts, role)), [alerts, role]);
+  // R-893 (A2): a person ticked as Trainer never gets fee_due (the server's 0126 rule too).
+  const trainer = useTrainerAccess() === 'trainer';
+  const mine = useMemo(() => (alerts === null ? null : alertsFor(alerts, role, { trainer })), [alerts, role, trainer]);
   // R-604: the server already sends only what this person may see; the admin app's own check runs on its list too.
   const inboxMine = useMemo(() => {
     if (!inbox) return null;
-    const ok = new Set(alertsFor([...inbox.open, ...inbox.history], role).map((a) => a.id));
+    const ok = new Set(alertsFor([...inbox.open, ...inbox.history], role, { trainer }).map((a) => a.id));
     return recount({ ...inbox, open: inbox.open.filter((a) => ok.has(a.id)), history: inbox.history.filter((a) => ok.has(a.id)) });
-  }, [inbox, role]);
+  }, [inbox, role, trainer]);
   useEffect(() => {
     if (mine === null) return;
     const fresh = freshAlerts(seenAlerts.current, mine);

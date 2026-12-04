@@ -93,7 +93,11 @@
     "supabase/tests/0019_staff_discount_and_taker.sql",
     "supabase/tests/0018_staff_and_owner_rules.sql",
     "supabase/tests/uat_money.sql",
-    "apps/mobile/test/r893.feeDue.test.ts"
+    "apps/mobile/test/r893.feeDue.test.ts",
+    "apps/dashboard/src/crm/store.tsx",
+    "apps/dashboard/e2e/money.spec.mjs",
+    "apps/dashboard/test/crm/autoReminders.test.ts",
+    "apps/mobile/test/shop/autoReminders.test.ts"
   ],
   "design_board": "https://claude.ai/artifact/DSBEcMg5gFbheegBYBwHB8 (Claude Design, 4 Dec 2026; artboards: (a) Today: Renew membership sheet; (b) New sell sheet dark + light; (b2) other states and errors; (c) Money > Dues, member page, Today dark + light; (d) receipt, WhatsApp reminders, phone notifications, staff alert, owner setting dark + light). Approved by the owner 4 Dec 2026 (board version 1796362052-79f3).",
   "owner_questions": [

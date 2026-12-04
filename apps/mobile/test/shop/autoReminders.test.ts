@@ -75,7 +75,7 @@ function offer(me: Record<string, unknown> | null, over: Record<string, unknown>
 describe('the switches', () => {
   it('starts the common ones on and the touchy ones off', () => {
     const d = defaultAutoSettings();
-    expect(AUTO_CASES.filter((c) => d[c].on)).toEqual(['birthday', 'plan_ends_today', 'plan_ends_soon', 'plan_ended', 'offer_reward', 'welcome']);
+    expect(AUTO_CASES.filter((c) => d[c].on)).toEqual(['birthday', 'plan_ends_today', 'fee_due', 'plan_ends_soon', 'plan_ended', 'offer_reward', 'welcome']);
     expect(d.plan_ends_soon.days).toEqual([7, 3]);
     expect(d.plan_ended.days).toEqual([7, 1]);
     expect(d.miss_you).toEqual({ on: false, days: [14] });

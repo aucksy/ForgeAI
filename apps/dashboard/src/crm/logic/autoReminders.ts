@@ -10,6 +10,7 @@ export type ReminderCase =
   | 'plan_ends_soon'
   | 'plan_ends_today'
   | 'plan_ended'
+  | 'fee_due'
   | 'birthday'
   | 'welcome'
   | 'anniversary'
@@ -64,6 +65,15 @@ export const REMINDER_CASES: readonly ReminderCaseInfo[] = [
     example: 'Your plan ended on 30 Nov. Renew at the desk to keep your progress going.',
     defaultOn: true,
     numbers: { label: 'Days after the last day', default: [7, 1], min: 1, max: 60, most: 3 },
+  },
+  {
+    // R-893 (owner, 4 Dec 2026): the day only, never the amount (Q2 b). Server: 0126.
+    key: 'fee_due',
+    title: 'Unpaid fee reminders',
+    when: 'Around the "Pay the rest by" day picked at the desk, while something is still unpaid. Never shows the amount.',
+    example: 'Your gym fee is due on Fri, 11 Dec. Please pay at the front desk. If you have already paid, thank you.',
+    defaultOn: true,
+    numbers: { label: 'Days from the pay-by day (minus = before)', default: [7, 3, 0, -3], min: -7, max: 30, most: 4 },
   },
   {
     key: 'birthday',
@@ -204,7 +214,7 @@ export function parseDays(text: string, n: ReminderNumbers): { ok: true; days: n
   const rule = n.most === 1 ? `a whole number from ${n.min} to ${n.max}` : `whole numbers from ${n.min} to ${n.max}, up to ${n.most} (like ${daysText(n.default)})`;
   const error = `${n.label}: ${rule}.`;
   if (parts.length === 0 || parts.length > n.most) return { ok: false, error };
-  const nums = parts.map((p) => (/^\d{1,3}$/.test(p) ? Number(p) : NaN));
+  const nums = parts.map((p) => (/^-?\d{1,3}$/.test(p) ? Number(p) : NaN));
   if (nums.some((x) => !Number.isInteger(x) || x < n.min || x > n.max)) return { ok: false, error };
   return { ok: true, days: [...new Set(nums)].sort((a, b) => b - a) };
 }

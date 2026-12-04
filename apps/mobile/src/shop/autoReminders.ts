@@ -12,7 +12,8 @@
  *    haven't seen you") moves to the next free morning within a week, and is set only once;
  *  - a plan already paid after the current one (`next`) means no plan-ending reminders at all;
  *  - nothing for a member who left the gym or turned "Reminders from my gym" off (the caller);
- *  - member words never say "volume", "PR" or "session", and never money;
+ *  - member words never say "volume", "PR" or "session", and never money (R-893's fee reminder names the DAY a gym
+ *    fee is due, never the amount: owner's Q2 answer (b), 4 Dec 2026);
  *  - R-763 (D-24): a reminder that depends on the plan, the last visit or the offer is set only for a
  *    morning the last read of that copy can vouch for (lib/freshness FRESH.gymFacts, 48 hours); the
  *    background check reads the gym again (gymFactsNeedRefresh) so a desk renewal or check-in takes
@@ -28,6 +29,8 @@ import type { OffersAnswer } from './offer';
 export const AUTO_CASES = [
   'birthday',
   'plan_ends_today',
+  // R-893: the day a gym fee is due (the desk's "Pay the rest by" day), right after "plan ends today".
+  'fee_due',
   'plan_ends_soon',
   'plan_ended',
   'offer_reward',
@@ -51,6 +54,8 @@ export interface CaseNumbers {
 /** Cases with a number (days; for pt_low "left"). Same ranges as the server's check (0029). */
 export const CASE_NUMBERS: Partial<Record<AutoCase, CaseNumbers>> = {
   plan_ends_soon: { default: [7, 3], min: 1, max: 30, most: 3 },
+  // R-893: days from the pay-by day (minus = before): 3 before, on the day, 3 and 7 after (owner's Q1 yes).
+  fee_due: { default: [7, 3, 0, -3], min: -7, max: 30, most: 4 },
   plan_ended: { default: [7, 1], min: 1, max: 60, most: 3 },
   offer_ending: { default: [3], min: 1, max: 14, most: 1 },
   pt_low: { default: [2], min: 1, max: 5, most: 1 },
@@ -61,6 +66,7 @@ export const CASE_NUMBERS: Partial<Record<AutoCase, CaseNumbers>> = {
 export const DEFAULT_ON: Record<AutoCase, boolean> = {
   birthday: true,
   plan_ends_today: true,
+  fee_due: true,
   plan_ends_soon: true,
   plan_ended: true,
   offer_reward: true,
@@ -117,6 +123,10 @@ export interface MemberDates {
   birthday: string | null;
   joinedOn: string | null;
   lastVisitOn: string | null;
+  /** R-893: the pay-by day of the member's own unpaid plan (0126), never an amount; absent before 0126. */
+  feeDueOn?: string | null;
+  /** R-893: the gym has a UPI ID saved ("or on UPI" in the fee reminder). */
+  feeUpi?: boolean;
 }
 
 export interface AutoRemindersAnswer {
@@ -139,13 +149,23 @@ export function autoAnswerFromRow(raw: unknown): AutoRemindersAnswer | null {
       birthday: typeof r.birthday === 'string' && MM_DD.test(r.birthday) ? r.birthday : null,
       joinedOn: day(r.joinedOn),
       lastVisitOn: day(r.lastVisitOn),
+      feeDueOn: day(r.feeDueOn),
+      feeUpi: r.feeUpi === true,
     },
   };
 }
 
 /** Back in the server's shape, to keep on the phone (read back with autoAnswerFromRow). PURE. */
 export function autoAnswerToRow(a: AutoRemindersAnswer): Record<string, unknown> {
-  return { ok: true, settings: a.saved ? a.settings : null, birthday: a.dates.birthday, joinedOn: a.dates.joinedOn, lastVisitOn: a.dates.lastVisitOn };
+  return {
+    ok: true,
+    settings: a.saved ? a.settings : null,
+    birthday: a.dates.birthday,
+    joinedOn: a.dates.joinedOn,
+    lastVisitOn: a.dates.lastVisitOn,
+    feeDueOn: a.dates.feeDueOn ?? null,
+    feeUpi: a.dates.feeUpi === true,
+  };
 }
 
 /** The phone has no answer (server before 0029, or never asked): the defaults and no dates. PURE. */
@@ -176,9 +196,30 @@ export const AUTO_WORDS = {
     `${many(left, 'more workout', 'more workouts')} for your ${many(reward, 'extra day', 'extra days')}. Check in and train today.`,
   ptLow: (left: number, total: number): string => `Personal training: ${left} of ${total} left. Ask the desk to add more.`,
   missYou: (days: number, name: string): string => `We haven't seen you for ${days} days${name ? `, ${name}` : ''}. Come in when you can.`,
+  // R-893: the day only, never the amount; "or on UPI" only when the gym has a UPI ID.
+  feeDue: (when: 'before' | 'today' | 'after', dueOn: string, upi: boolean): string => {
+    const where = upi ? 'at the front desk or on UPI' : 'at the front desk';
+    const day = weekdayDay(dueOn);
+    if (when === 'before') return `Your gym fee is due on ${day}. Please pay ${where}. If you have already paid, thank you.`;
+    if (when === 'today') return `Your gym fee is due today, ${day}. Please pay ${where}. If you have already paid, thank you.`;
+    return `Your gym fee was due on ${day}. Please pay ${where} when you can. If you have already paid, thank you.`;
+  },
   anniversary: (years: number, gym: string): string =>
     `${years === 1 ? '1 year' : `${years} years`} with ${gym} today. Thank you for training with us!`,
 } as const;
+
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
+
+/** 'YYYY-MM-DD' -> "Fri, 11 Dec" (R-893). PURE. */
+export function weekdayDay(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
+  const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  return `${WEEKDAYS[wd]}, ${d} ${MONTHS[m - 1]}`;
+}
+
+/** R-893: a fee reminder is set only for a morning within 18 hours of the last good read of the gym's dates. */
+export const FEE_FRESH_MS = 18 * 3_600_000;
 
 /** Settings → Your gym, under "Reminders from my gym". PURE. */
 export function gymRemindersCaption(gym: string): string {
@@ -357,6 +398,14 @@ export function planGymReminders(o: PlanInput): PlanOutput {
     const ended = cur ? cur.endsOn : m.lastEndedOn;
     if (ended && on('plan_ended')) for (const n of s.plan_ended.days) fixed.push({ kase: 'plan_ended', day: addDays(ended, n), body: AUTO_WORDS.planEnded(ended, today) });
   }
+  // ---- R-893: the day a gym fee is due (the member's own plan; never an amount)
+  const feeDueOn = o.dates.feeDueOn;
+  if (feeDueOn && on('fee_due')) {
+    for (const n of s.fee_due.days) {
+      fixed.push({ kase: 'fee_due', day: addDays(feeDueOn, n), body: AUTO_WORDS.feeDue(n < 0 ? 'before' : n === 0 ? 'today' : 'after', feeDueOn, o.dates.feeUpi === true) });
+    }
+  }
+
   // ---- personal training running low (the plan running now)
   const cur = m?.current ?? null;
   if (cur && cur.ptSessions && on('pt_low')) {
@@ -421,6 +470,9 @@ export function planGymReminders(o: PlanInput): PlanOutput {
   // R-763: a morning the last read of every copy this case depends on can still vouch for.
   const readAt = o.readAt;
   const trusted = (c: AutoCase, d: string): boolean => {
+    // R-893: a fee reminder needs a read of the gym's dates within 18 hours of its morning (a payment at the desk
+    // takes it away at the next read).
+    if (c === 'fee_due') return !readAt || isFresh(readAt.dates, slotAt(d), FEE_FRESH_MS);
     const facts = FACTS_OF[c];
     if (!readAt || !facts) return true;
     const at = slotAt(d);

@@ -23,13 +23,16 @@ import {
 } from '../../src/crm/logic/autoReminders';
 
 const root = resolve(__dirname, '../../../..');
-const sql = readFileSync(resolve(root, 'supabase/migrations/0029_auto_reminders.sql'), 'utf8');
+// R-893: 0126 re-makes the server's check with fee_due.
+const sql =
+  readFileSync(resolve(root, 'supabase/migrations/0029_auto_reminders.sql'), 'utf8') +
+  readFileSync(resolve(root, 'supabase/migrations/0126_fee_due_day.sql'), 'utf8');
 const phone = readFileSync(resolve(root, 'apps/mobile/src/shop/autoReminders.ts'), 'utf8');
 
 describe('automatic reminders: the switches', () => {
   it('the common ones start on', () => {
     const d = defaultReminderSettings();
-    expect(REMINDER_CASES.filter((c) => d[c.key].on).map((c) => c.key)).toEqual(['plan_ends_soon', 'plan_ends_today', 'plan_ended', 'birthday', 'welcome', 'offer_reward']);
+    expect(REMINDER_CASES.filter((c) => d[c.key].on).map((c) => c.key)).toEqual(['plan_ends_soon', 'plan_ends_today', 'plan_ended', 'fee_due', 'birthday', 'welcome', 'offer_reward']);
     expect(d.plan_ends_soon.days).toEqual([7, 3]);
     expect(d.welcome.days).toEqual([]);
     expect(onCount(d)).toBe(6);

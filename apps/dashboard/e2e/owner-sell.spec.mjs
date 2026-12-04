@@ -1,5 +1,5 @@
 // UAT WP5b journey 24 (INVENTORY O-22): the owner sells with a discount, free, and above the list
-// price. The owner may give any discount (the front desk at most 10%, J11); a price ABOVE the plan's
+// price. Anyone may give any discount with a reason (R-893, owner 4 Dec 2026); a price ABOVE the plan's
 // is asked about once before it is saved (admin audit C7-30), and any change asks again.
 import { expect, test } from '@playwright/test';
 
@@ -17,8 +17,9 @@ test('J24 owner sells at a discount, free, and above the list price (asked first
   await addMember(page, { name: 'Asha Verma', phone: '98290 11111' });
   await page.getByRole('button', { name: 'Sell membership' }).first().tap();
   const s = sheet(page, 'Sell membership');
-  await expect(s).toContainText('Leave blank for the plan price. Type a lower number to give a discount.');
-  await s.getByLabel('Plan price').fill('1200');
+  await expect(s).toContainText('Type the discount in rupees, or tap % to type a percent.');
+  await s.getByLabel('Discount (optional)').fill('300');
+  await s.getByRole('button', { name: 'Festival offer' }).tap();
   await expect(s).toContainText('Total to pay₹1,700');
   await s.getByLabel('Received now').fill('1700');
   await s.getByRole('button', { name: 'Confirm' }).tap();
@@ -29,7 +30,8 @@ test('J24 owner sells at a discount, free, and above the list price (asked first
   // Free: no price, no joining fee (the owner may drop it), nothing to pay.
   await addMember(page, { name: 'Bharat Singh', phone: '98290 22222' });
   await page.getByRole('button', { name: 'Sell membership' }).first().tap();
-  await s.getByLabel('Plan price').fill('0');
+  await s.getByLabel('Discount (optional)').fill('1500');
+  await s.getByRole('button', { name: 'Friend or family' }).tap();
   await s.getByLabel('Joining fee').fill('0');
   await expect(s).toContainText('Total to pay₹0');
   await s.getByRole('button', { name: 'Confirm' }).tap();
@@ -41,6 +43,7 @@ test('J24 owner sells at a discount, free, and above the list price (asked first
   // Above the list price: asked first. Cancel saves nothing.
   await addMember(page, { name: 'Chetan Rao', phone: '98290 33333' });
   await page.getByRole('button', { name: 'Sell membership' }).first().tap();
+  await s.getByRole('button', { name: 'Change price' }).tap();
   await s.getByLabel('Plan price').fill('15000');
   await s.getByRole('button', { name: 'Confirm' }).tap();
   await expect(s.getByRole('alert')).toHaveText('The price ₹15,000 is more than the plan price, ₹1,500. Tap again to save it anyway.');
@@ -52,6 +55,7 @@ test('J24 owner sells at a discount, free, and above the list price (asked first
 
   // Again, mistyped then fixed: any change asks again, for the new price.
   await page.getByRole('button', { name: 'Sell membership' }).first().tap();
+  await s.getByRole('button', { name: 'Change price' }).tap();
   await s.getByLabel('Plan price').fill('15000');
   await s.getByRole('button', { name: 'Confirm' }).tap();
   await expect(s.getByRole('alert')).toContainText('₹15,000');

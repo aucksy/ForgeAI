@@ -206,7 +206,7 @@ features:
     name: Workout reminders, gym reminders, gym notices, background notice check, push, the pop-up for a help reply from the MettleUp team [2a Group A, R-452]
     android: done
     ios: todo
-    reason: These switch off on everything but Android today. Needs APNs (Firebase iOS SDK or APNs key), pushToken passing 'ios', and BGTaskScheduler. The help reply pop-up (helpReplyAlert.ts) only needs a local notification and a foreground handler on iPhone; until then iPhone shows the red dot on the feedback button and the reply in the sheet (shared code). R-590, ringIfMuted (the app rings a gym message when an OPPO phone took the channel's sound) is Android only; an iPhone plays the notification's own sound.
+    reason: These switch off on everything but Android today. Needs APNs (Firebase iOS SDK or APNs key), pushToken passing 'ios', and BGTaskScheduler. The help reply pop-up (helpReplyAlert.ts) only needs a local notification and a foreground handler on iPhone; until then iPhone shows the red dot on the feedback button and the reply in the sheet (shared code). R-590, ringIfMuted (the app rings a gym message when an OPPO phone took the channel's sound) is Android only; an iPhone plays the notification's own sound. R-893 (4 Dec 2026): the member's fee reminder (kind fee_due: the pay-by day only, never an amount; -3, 0, +3, +7 days at 9:30) is one more gym reminder in src/shop/autoReminders.ts, so it is NOT on iPhone either until gym reminders are; an iPhone member does not get it and pays at the desk as today. The staff alert is the admin panel's, not the phone app's.
     blocking: false
     covers:
       files: [src/tracker/phone/reminders.ts, src/shop/gymReminders.ts, src/shop/noticeAlertsRun.ts,

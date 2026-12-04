@@ -50,10 +50,12 @@ begin
             'cancelled', false, 'notes', null, 'soldBy', null, 'createdAt', 1, 'updatedAt', 1);
 
   -- ---------------------------------------------------------------- C7-13 the desk's discount limit
+  -- R-893 (0126, owner 4 Dec 2026): no desk discount limit any more; these two are accepted now (a renewal, so
+  -- the joining-fee rule below still has a first-time member to test).
   fails := fails || pg_temp.t19_is('1a desk sells at Rs 0', pg_temp.t19_push(ks,
-    jsonb_build_array(jsonb_build_object('k', 'membership', 'id', 'ms-zero', 'd', sale || '{"priceP":0}'))), 'OWNER_ONLY');
+    jsonb_build_array(jsonb_build_object('k', 'membership', 'id', 'ms-zero', 'd', sale || '{"memberId":"m-old","joiningFeeP":0,"priceP":0}'))), 'ok');
   fails := fails || pg_temp.t19_is('1b desk 1 paisa under 10% off', pg_temp.t19_push(ks,
-    jsonb_build_array(jsonb_build_object('k', 'membership', 'id', 'ms-under', 'd', sale || '{"priceP":89999}'))), 'OWNER_ONLY');
+    jsonb_build_array(jsonb_build_object('k', 'membership', 'id', 'ms-under', 'd', sale || '{"memberId":"m-old","joiningFeeP":0,"priceP":89999}'))), 'ok');
   fails := fails || pg_temp.t19_is('1c desk drops a new member''s joining fee', pg_temp.t19_push(ks,
     jsonb_build_array(jsonb_build_object('k', 'membership', 'id', 'ms-nofee', 'd', sale || '{"joiningFeeP":0}'))), 'OWNER_ONLY');
   fails := fails || pg_temp.t19_is('1d desk gives 10% off with the fee', pg_temp.t19_push(ks,

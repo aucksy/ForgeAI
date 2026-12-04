@@ -57,6 +57,7 @@ import {
   type Role,
 } from '../logic/receiptRules';
 import { findDuplicatePhone } from '../logic/members';
+import { applySnooze, FEE_DUE_WORDS, snoozeAllowed } from '../logic/feeDue';
 import { normalizeBatch } from '../logic/batches';
 import { passCompanyOf } from '../logic/passMembers';
 import { nextImportReceiptNo, nextReceiptNo } from '../logic/receipts';
@@ -468,6 +469,9 @@ export class LocalCrmData implements CrmData {
         soldBy: input.soldBy,
         soldByName: input.soldByName ?? null,
         ...(input.requestId ? { requestId: input.requestId } : {}),
+        // R-893: only when given, so a sale from anywhere else is exactly what it always was.
+        ...(input.discountReason ? { discountReason: input.discountReason.trim().slice(0, 60) } : {}),
+        ...(input.dueOn && input.priceP + input.joiningFeeP - input.collectNowP > 0 ? { dueOn: input.dueOn, dueSetBy: input.soldBy, dueSetByName: input.soldByName ?? null, dueSetAt: ts, dueMoves: 0 } : {}),
         // PT snapshot, like the name and price: editing the plan later never changes this pack.
         // A gym plan gets no PT fields at all, so its row is exactly what it always was.
         ...(isPtPlan(plan) ? { ptSessions: plan.ptSessions, trainer: cleanTrainer(plan.trainer), ptLog: [] } : {}),
@@ -1040,6 +1044,18 @@ export class LocalCrmData implements CrmData {
       membership.notes = appendNote(membership.notes, `Start moved: ${before} -> ${newStart}`);
       membership.updatedAt = this.now();
       return { ...membership };
+    });
+  }
+
+  async snoozeFeeDue(id: string, day: DateISO, who: { id: string | null; name: string | null }): Promise<Membership> {
+    return this.update((db) => {
+      const i = db.memberships.findIndex((m) => m.id === id);
+      const membership = i >= 0 ? db.memberships[i] : undefined;
+      if (!membership) throw new NotFoundError('That plan');
+      if (!snoozeAllowed(day, this.today(), membership.endsOn)) throw new Error(FEE_DUE_WORDS.badDay);
+      const next = applySnooze(membership, day, who, this.now());
+      db.memberships[i] = next;
+      return { ...next };
     });
   }
 

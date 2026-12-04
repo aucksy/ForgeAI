@@ -197,6 +197,23 @@ export interface Membership extends GymScoped {
    * as long as `cancelled` and `endsOn` stay the same, so the front desk can mark a session.
    */
   ptLog?: DateISO[];
+  /**
+   * R-893 (owner, 4 Dec 2026): why a discount was given (a chip word or up to 60 characters; never on a receipt or a
+   * member message), and the day the member will pay the rest (`dueOn`, only when something was left due). Absent on
+   * older sales, imports, approvals and assistant sales: they keep the old "late from the plan's start" rule
+   * (logic/feeDue.ts dueState). The server stamps who set or moved the day (dueSetBy...) and who moved the staff
+   * reminder ("Remind me later": dueSnoozeUntil...), supabase 0126.
+   */
+  discountReason?: string | null;
+  dueOn?: DateISO | null;
+  dueSetBy?: string | null;
+  dueSetByName?: string | null;
+  dueSetAt?: number | null;
+  dueMoves?: number | null;
+  dueSnoozeUntil?: DateISO | null;
+  dueSnoozedBy?: string | null;
+  dueSnoozedByName?: string | null;
+  dueSnoozedAt?: number | null;
   createdAt: number;
   updatedAt: number;
 }

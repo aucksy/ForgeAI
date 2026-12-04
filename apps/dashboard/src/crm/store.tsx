@@ -109,6 +109,8 @@ interface CrmContextValue {
   removeExpense: (id: string) => Promise<void>;
   extendMembership: (id: string, days: number, reason: string) => Promise<void>;
   moveMembershipStart: (id: string, newStart: string) => Promise<void>;
+  /** R-893: "Remind me later" on the Due amount reminders card. */
+  snoozeFeeDue: (id: string, day: DateISO, who: { id: string | null; name: string | null }) => Promise<void>;
   /** PT: one session used today (or on `day`). Owner and Staff. */
   markPtSession: (membershipId: string, day?: DateISO) => Promise<void>;
   /** PT: take back the session marked on `day`. */
@@ -450,6 +452,7 @@ export function CrmProvider({ data, children }: { data?: CrmBackend; children: R
         await mutate((a) => a.moveMembershipStart(id, newStart));
         noteAccessChange({ membershipId: id });
       },
+      snoozeFeeDue: async (id, day, who) => void (await mutate((a) => a.snoozeFeeDue(id, day, who))),
       markPtSession: async (membershipId, day) =>
         void (await mutate((a) => a.markPtSession(membershipId, day ?? today, today))),
       undoPtSession: async (membershipId, day) => void (await mutate((a) => a.undoPtSession(membershipId, day))),

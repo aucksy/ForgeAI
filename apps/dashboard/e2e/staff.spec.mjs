@@ -103,17 +103,16 @@ test('J11 front desk: what staff cannot see or do', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Load demo gym' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Erase and start fresh' })).toHaveCount(0);
 
-  // Selling: more than 10% off is refused; 10% is allowed.
+  // Selling (R-893, owner 4 Dec 2026): no desk discount limit; a discount needs a reason.
   await addMember(page, { name: 'Lata Rao', phone: '98290 60002' });
   await page.getByRole('button', { name: 'Sell membership' }).first().tap();
   const s = sheet(page, 'Sell membership');
-  await expect(s).toContainText('The front desk can give at most 10% off.');
-  await s.getByLabel('Plan price').fill('1300');
+  await expect(s).not.toContainText('at most 10% off');
+  await s.getByLabel('Discount (optional)').fill('150');
   await s.getByRole('button', { name: 'Confirm' }).tap();
-  await expect(s).toContainText('The front desk can give at most 10% off. The lowest price is ₹1,350. Ask the owner for a bigger discount.');
-  await expect(s).toBeVisible();
-  // Nor may the desk drop the joining fee.
-  await s.getByLabel('Plan price').fill('1350');
+  await expect(s).toContainText('Pick a reason for the discount.');
+  await s.getByRole('button', { name: 'Festival offer' }).tap();
+  // The desk may not drop the joining fee.
   await s.getByLabel('Joining fee').fill('0');
   await s.getByRole('button', { name: 'Confirm' }).tap();
   await expect(s).toContainText('The joining fee for a new member is ₹500. Only the owner can remove it.');

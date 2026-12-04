@@ -6,6 +6,11 @@
  * dates it produces, adjust the price if a discount was agreed, and take whatever
  * the member is actually paying today (which is often not the full amount).
  *
+ * R-893 (owner, 4 Dec 2026; design board approved the same day): the plan price is plain text (the owner has a
+ * "Change price" link), the discount has its own box (rupees or %) and a compulsory reason, a summary shows
+ * Plan price / Discount / Joining fee / Total / Received now / Still due, and when something is left due a
+ * "Due amount reminder" section asks the day the member will pay the rest (default 7 days). No desk limit.
+ *
  * Every default and every rule now comes from `logic/selling.ts` rather than
  * living in this file — review found two real bugs here that no test could see,
  * because form logic in JSX is untestable logic.
@@ -18,7 +23,7 @@ import { useAuth, useRole } from '../../auth/AuthProvider';
 import { takerOf } from '../../auth/permissions';
 import { addDays, formatDay, isValidDateISO } from '../../logic/dates';
 import { endDateForPlan } from '../../logic/membership';
-import { saleDefaults, saleWarning, validateSale, type SaleProblem } from '../../logic/selling';
+import { DISCOUNT_REASON_MAX, DISCOUNT_REASONS, DUE_MAX_DAYS, saleDefaults, saleWarning, validateSale, type SaleProblem } from '../../logic/selling';
 import { formatINR, parseRupeeInput } from '../../logic/money';
 import { DEFAULT_PAYMENT_METHOD, methodOptions } from '../../logic/payments';
 import type { MemberView, PaymentMethod, Plan } from '../../types';
@@ -27,9 +32,16 @@ import { newRequestId } from '../../data/local';
 import { nextReceiptNo } from '../../logic/receipts';
 import { CollectOnline } from '../../pay/CollectOnline';
 import { upiReceiptNote } from '../../pay/payWords';
-import { Button, ErrorBanner, Grid, Row, SelectField, Sheet, TextField, color, font, space } from '../kit';
+import { Button, ChipToggle, ErrorBanner, Grid, Row, SelectField, Sheet, TextField, color, font, space } from '../kit';
 import { isPtPlan, ptPlanLine } from '../../logic/pt';
 import { DayField } from '../DayField';
+
+/** R-893: the quick pay-by chips, each written out in full (the plural guard). */
+const QUICK_DUE: readonly (readonly [number, string])[] = [
+  [3, 'In 3 days'],
+  [7, 'In 7 days'],
+  [15, 'In 15 days'],
+];
 
 export function SellMembershipSheet({
   view,
@@ -86,6 +98,13 @@ export function SellMembershipSheet({
   const startsOn = startsOnOverride ?? defaults?.startsOn ?? today;
 
   const [priceText, setPriceText] = useState('');
+  // R-893: the owner's "Change price" opens the old price box; the desk never sees it.
+  const [priceOpen, setPriceOpen] = useState(false);
+  const [discountText, setDiscountText] = useState('');
+  const [percent, setPercent] = useState(false);
+  const [reasonChip, setReasonChip] = useState('');
+  const [otherReason, setOtherReason] = useState('');
+  const [dueOn, setDueOn] = useState(addDays(today, 7));
   const [joiningText, setJoiningText] = useState('');
   const [collectText, setCollectText] = useState('');
   // C7-28: the same start as the Collect sheet (Cash), so cash taken at a sale is never counted as UPI.
@@ -101,8 +120,18 @@ export function SellMembershipSheet({
   // C7-1: one id for this sheet's save, so a second press after "no internet" saves once.
   const [requestId] = useState(newRequestId);
 
-  // Blank means "use the default" — typing is only needed for a discount.
-  const priceP = priceText.trim() === '' ? (defaults?.priceP ?? null) : parseRupeeInput(priceText);
+  // Blank means "use the default". The owner may type another price (Change price); the discount comes off it.
+  const baseP = priceOpen && priceText.trim() !== '' ? parseRupeeInput(priceText) : (defaults?.priceP ?? null);
+  const typedDiscount = discountText.trim() === '' ? 0 : parseRupeeInput(discountText);
+  // Percent: rupees = floor(price x % / 100), whole rupees; the stored value is rupees.
+  const discountP =
+    typedDiscount === null || baseP === null
+      ? null
+      : percent
+        ? Math.floor((baseP * (typedDiscount / 100)) / 100 / 100) * 100
+        : typedDiscount;
+  const priceP = baseP !== null && discountP !== null ? baseP - discountP : null;
+  const reason = reasonChip === 'Other' ? otherReason.trim() : reasonChip;
   const joiningP =
     joiningText.trim() === '' ? (defaults?.joiningFeeP ?? null) : parseRupeeInput(joiningText);
   const collectP = collectText.trim() === '' ? 0 : parseRupeeInput(collectText);
@@ -110,6 +139,7 @@ export function SellMembershipSheet({
   const totalP = priceP !== null && joiningP !== null ? priceP + joiningP : null;
   const endsOn = plan && isValidDateISO(startsOn) ? endDateForPlan(startsOn, plan) : null;
   const balanceP = totalP !== null && collectP !== null ? Math.max(0, totalP - collectP) : null;
+  const dueNeeded = balanceP !== null && balanceP > 0;
 
   const errorFor = (field: SaleProblem['field']) =>
     problem?.field === field ? problem.message : null;
@@ -129,10 +159,12 @@ export function SellMembershipSheet({
         joiningFeeP: joiningP,
         collectNowP: collectP,
         pt: plan ? isPtPlan(plan) : false,
-        // C7-13: the desk's discount limits are checked against the listed price and the fee due.
-        listPriceP: plan?.priceP ?? null,
+        // R-893: the discount comes off this price (the plan's, or the owner's own); a reason for any discount.
+        listPriceP: baseP,
         listJoiningFeeP: defaults?.joiningFeeP ?? null,
         paidOn,
+        discountReason: discountP !== null && discountP > 0 ? reason || null : null,
+        dueOn: dueNeeded ? dueOn || null : null,
       },
       memberships,
       today,
@@ -165,6 +197,8 @@ export function SellMembershipSheet({
         soldBy: taker.id,
         soldByName: taker.name,
         requestId,
+        discountReason: discountP !== null && discountP > 0 ? reason : null,
+        dueOn: dueNeeded ? dueOn : null,
       });
       onSold?.(result);
       onClose();
@@ -223,6 +257,7 @@ export function SellMembershipSheet({
         onChange={(v) => {
           setPlanId(v);
           setPriceText('');
+          setDiscountText('');
           setJoiningText('');
           setCollectText('');
           setProblem(null);
@@ -271,7 +306,23 @@ export function SellMembershipSheet({
         </div>
       </Grid>
 
-      <Grid min={220}>
+      <div style={{ marginTop: space.md, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
+        {'Plan price '}
+        <strong style={{ fontFamily: font.mono, color: color.ink }}>{plan ? formatINR(plan.priceP) : '—'}</strong>
+        {role === 'owner' && !priceOpen && (
+          <>
+            {' · '}
+            <button
+              type="button"
+              onClick={() => setPriceOpen(true)}
+              style={{ background: 'none', border: 0, padding: 0, color: color.accentBright, fontFamily: font.body, fontSize: 14, cursor: 'pointer', textDecoration: 'underline' }}
+            >
+              Change price
+            </button>
+          </>
+        )}
+      </div>
+      {priceOpen && (
         <TextField
           label="Plan price"
           value={priceText}
@@ -281,13 +332,41 @@ export function SellMembershipSheet({
           }}
           inputMode="decimal"
           placeholder={plan ? formatINR(plan.priceP) : ''}
-          hint={
-            role === 'staff'
-              ? 'Leave blank for the plan price. The front desk can give at most 10% off.'
-              : 'Leave blank for the plan price. Type a lower number to give a discount.'
-          }
-          error={errorFor('priceP')}
+          hint="Leave blank for the plan price. Use the Discount box for a discount."
         />
+      )}
+
+      <Grid min={220}>
+        <div>
+          <TextField
+            label="Discount (optional)"
+            value={discountText}
+            onChange={(v) => {
+              setDiscountText(v);
+              changed();
+            }}
+            inputMode="decimal"
+            placeholder={percent ? '0 %' : '₹0'}
+            hint={
+              percent && discountP !== null && discountP > 0
+                ? `= ${formatINR(discountP)}`
+                : 'Type the discount in rupees, or tap % to type a percent.'
+            }
+            error={errorFor('priceP')}
+          />
+          <ChipToggle
+            label="Discount in"
+            value={percent ? 'pct' : 'rs'}
+            onChange={(v) => {
+              setPercent(v === 'pct');
+              changed();
+            }}
+            options={[
+              { value: 'rs', label: '₹' },
+              { value: 'pct', label: '%' },
+            ]}
+          />
+        </div>
         <TextField
           label="Joining fee"
           value={joiningText}
@@ -307,6 +386,38 @@ export function SellMembershipSheet({
         />
       </Grid>
 
+      {discountP !== null && discountP > 0 && (
+        <div style={{ marginTop: space.md }}>
+          <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkSecondary, marginBottom: 5 }}>Reason for discount</div>
+          <ChipToggle
+            label="Reason for discount"
+            wrap
+            value={reasonChip}
+            onChange={(v) => {
+              setReasonChip(v);
+              changed();
+            }}
+            options={[...DISCOUNT_REASONS, 'Other'].map((r) => ({ value: r, label: r }))}
+          />
+          {reasonChip === 'Other' && (
+            <TextField
+              label="Type the reason"
+              value={otherReason}
+              onChange={(v) => {
+                setOtherReason(v.slice(0, DISCOUNT_REASON_MAX));
+                changed();
+              }}
+              hint="For your gym only. It never goes on the receipt."
+            />
+          )}
+          {errorFor('discountReason') && (
+            <div role="alert" style={{ marginTop: 4, fontFamily: font.body, fontSize: 12, color: color.criticalText }}>
+              {errorFor('discountReason')}
+            </div>
+          )}
+        </div>
+      )}
+
       <div
         style={{
           marginTop: space.lg,
@@ -316,6 +427,16 @@ export function SellMembershipSheet({
           border: `1px solid ${color.border}`,
         }}
       >
+        {[
+          ['Plan price', baseP === null ? '—' : formatINR(baseP)],
+          ['Discount', discountP === null ? '—' : discountP > 0 ? `- ${formatINR(discountP)}` : formatINR(0)],
+          ['Joining fee', joiningP === null ? '—' : formatINR(joiningP)],
+        ].map(([k, v]) => (
+          <Row key={k}>
+            <span style={{ fontFamily: font.body, fontSize: 13, color: color.inkSecondary, flex: 1 }}>{k}</span>
+            <span style={{ fontFamily: font.mono, fontSize: 14, color: color.inkSecondary }}>{v}</span>
+          </Row>
+        ))}
         <Row>
           <span style={{ fontFamily: font.body, fontSize: 13, color: color.inkSecondary, flex: 1 }}>
             Total to pay
@@ -383,20 +504,46 @@ export function SellMembershipSheet({
           />
         )}
 
-        {balanceP !== null && balanceP > 0 && (
-          <div
-            style={{
-              marginTop: space.md,
-              fontFamily: font.body,
-              fontSize: 13,
-              color: color.warning,
-              fontWeight: 600,
-            }}
-          >
-            {`Still due after this: ${formatINR(balanceP)}`}
-          </div>
+        {dueNeeded && (
+          <Row>
+            <span style={{ fontFamily: font.body, fontSize: 13, color: color.warning, fontWeight: 700, flex: 1 }}>Still due</span>
+            <span style={{ fontFamily: font.mono, fontSize: 16, fontWeight: 700, color: color.warning }}>{formatINR(balanceP!)}</span>
+          </Row>
         )}
       </div>
+
+      {dueNeeded && (
+        <section aria-label="Due amount reminder" style={{ marginTop: space.lg }}>
+          <div style={{ fontFamily: font.body, fontSize: 15, fontWeight: 700, color: color.ink }}>Due amount reminder</div>
+          <div style={{ fontFamily: font.body, fontSize: 13, color: color.inkSecondary, marginTop: 2 }}>
+            Pick the day the member will pay the rest. Tap the calendar, or tap a quick choice.
+          </div>
+          <DayField
+            label="Pay the rest by"
+            value={dueOn}
+            min={today}
+            max={addDays(today, DUE_MAX_DAYS)}
+            onChange={(v) => {
+              setDueOn(v);
+              setProblem(null);
+            }}
+            error={errorFor('dueOn')}
+            hint={
+              'Who gets reminded: your staff get an alert in the admin app at 9:30 am on this day. The member shows in Money -> Dues under "Due today".' +
+              (view.member.appUserId ? ' If they use the MettleUp app on Android with gym reminders on, the app reminds them too.' : '')
+            }
+          />
+          <ChipToggle
+            label="Quick choice for the pay-by day"
+            value={[3, 7, 15].map((n) => addDays(today, n)).includes(dueOn) ? dueOn : ''}
+            onChange={(v) => {
+              setDueOn(v);
+              setProblem(null);
+            }}
+            options={QUICK_DUE.map(([n, label]) => ({ value: addDays(today, n), label }))}
+          />
+        </section>
+      )}
 
       <TextField label="Notes (optional)" value={notes} onChange={setNotes} multiline />
     </Sheet>

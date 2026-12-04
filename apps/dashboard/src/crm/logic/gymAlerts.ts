@@ -55,7 +55,10 @@ export type GymAlertKind =
   | 'ai_members_limit'
   // R-653 (supabase 0121): a person's PIN was reset with a WhatsApp code and all their sign-ins ended. Owners only,
   // urgent, so a reset by someone who got hold of the number is seen at once.
-  | 'pin_reset';
+  | 'pin_reset'
+  // R-893 (supabase 0126): members whose pay-by day is today, once at 9:30 am India time. Urgent. The stored line is a
+  // count ("3 members have fees due today."); the card lists names and numbers LIVE (logic/feeDue.ts). Never trainers.
+  | 'fee_due';
 
 export const GYM_ALERT_KINDS: readonly GymAlertKind[] = [
   'trainer_question',
@@ -74,6 +77,7 @@ export const GYM_ALERT_KINDS: readonly GymAlertKind[] = [
   'page_question',
   'ai_members_limit',
   'pin_reset',
+  'fee_due',
 ];
 
 export interface GymAlert {
@@ -120,6 +124,10 @@ export function freshAlerts(seen: ReadonlySet<string> | null, list: readonly Gym
 /** The browser notice's words for what just came in. PURE. */
 export function alertNotice(fresh: readonly GymAlert[]): { title: string; body: string; route: string } | null {
   if (fresh.length === 0) return null;
+  // R-893 (A3): fee_due's notice is always the server's count words, never a name (it can show on a locked screen).
+  if (fresh.length === 1 && fresh[0].kind === 'fee_due') {
+    return { title: ALERT_WORDS.noticeTitle, body: fresh[0].line, route: fresh[0].route };
+  }
   if (fresh.length === 1) {
     const shown = alertShown(fresh[0]);
     return { title: ALERT_WORDS.noticeTitle, body: shown.line, route: shown.route };
@@ -147,8 +155,10 @@ export function latestAlerts(list: readonly GymAlert[], now: number, max = 5): G
  * Fresh eyes (14 Nov 2026): complaints are the owner's alone (0069; 0075 audience 'owner'). The server already keeps
  * them from the desk and trainers; the admin app checks again, so a desk phone never shows or rings one. PURE.
  */
-export function alertsFor(list: readonly GymAlert[], role: 'owner' | 'staff'): GymAlert[] {
-  return role === 'owner' ? [...list] : list.filter((a) => a.kind !== 'member_complaint');
+export function alertsFor(list: readonly GymAlert[], role: 'owner' | 'staff', who: { trainer: boolean } = { trainer: false }): GymAlert[] {
+  if (role === 'owner') return [...list];
+  // R-893 (A2): fee_due goes to the owner and the front desk, never to a person ticked as Trainer (0126 does the same).
+  return list.filter((a) => a.kind !== 'member_complaint' && !(a.kind === 'fee_due' && who.trainer));
 }
 
 /** What an order is now, for its line on Today (shop/logic.ts Order: only what is needed). */

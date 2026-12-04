@@ -157,16 +157,17 @@ export const FAR_START_DAYS = 30;
 export const STAFF_BACKDATE_DAYS = DESK_BACKDATE_DAYS;
 
 /**
- * Admin audit C7-13 (16 Oct 2026), owner decision recorded in the audit file: the front desk may give
- * at most 10% off a plan's listed price; a bigger discount (or a free plan) is the owner's. The
- * server (0019_staff_discount_and_taker.sql) refuses the same, with the same rounding.
+ * R-893 (owner, 4 Dec 2026, replaces admin audit C7-13's 10% desk limit): "we are not limiting the amount of
+ * discount ... whatever they give, it's accurately recorded." Anyone may give a discount from Rs 0 up to the plan
+ * price; a reason is required (the sheet), and the sale keeps who sold it (soldBy/soldByName, server-stamped) and why
+ * (discountReason). The server lifts its own limit in supabase/migrations/0126_fee_due_day.sql.
  */
-export const STAFF_MAX_DISCOUNT_PCT = 10;
-
-/** The lowest price the front desk may sell at: the listed price less 10%, in whole paise. */
-export function staffLowestPrice(listP: Paise): Paise {
-  return listP - Math.floor(listP / STAFF_MAX_DISCOUNT_PCT);
-}
+/** The reason chips on the sell sheet ("Other" opens a text box). The reason is for the gym only, never a receipt. */
+export const DISCOUNT_REASONS = ['Festival offer', 'Friend or family', 'Paid upfront'] as const;
+/** The most a typed reason may be (0126's check too). */
+export const DISCOUNT_REASON_MAX = 60;
+/** The furthest a pay-by day may be from the sale's day (0126's check too). */
+export const DUE_MAX_DAYS = 60;
 
 export type SaleProblem =
   | { field: 'startsOn'; message: string }
@@ -174,7 +175,9 @@ export type SaleProblem =
   | { field: 'joiningFeeP'; message: string }
   | { field: 'collectNowP'; message: string }
   | { field: 'paidOn'; message: string }
-  | { field: 'plan'; message: string };
+  | { field: 'plan'; message: string }
+  | { field: 'discountReason'; message: string }
+  | { field: 'dueOn'; message: string };
 
 export interface SaleInput {
   planId: string | null;
@@ -188,9 +191,15 @@ export interface SaleInput {
   endsOn?: DateISO | null;
   /** C7-29: the day the money taken now was received (default today). */
   paidOn?: DateISO;
-  /** C7-13: the plan's listed price and the joining fee due (the sheet's defaults), for the desk's limits. */
+  /** The plan's listed price (the discount is list - price) and the joining fee due (the desk's joining-fee rule). */
   listPriceP?: Paise | null;
   listJoiningFeeP?: Paise | null;
+  /**
+   * R-893: why a discount was given, and the day the rest is paid. Checked only when the caller passes them (the sell
+   * sheet does; imports, approvals and the assistant do not, and the server never requires them).
+   */
+  discountReason?: string | null;
+  dueOn?: DateISO | null;
 }
 
 /**
@@ -225,13 +234,12 @@ export function validateSale(
     return { field: 'collectNowP', message: 'The amount received looks wrong. Type it again.' };
   }
 
-  // C7-13: the front desk's discount limits (the owner may give anything, a free plan too).
-  if (role === 'staff' && input.listPriceP != null && input.priceP < staffLowestPrice(input.listPriceP)) {
-    const lowest = staffLowestPrice(input.listPriceP);
-    return {
-      field: 'priceP',
-      message: `The front desk can give at most ${STAFF_MAX_DISCOUNT_PCT}% off. The lowest price is ${formatINR(lowest)}. Ask the owner for a bigger discount.`,
-    };
+  // R-893: no desk discount limit (owner, 4 Dec 2026); a discount is never more than the plan price.
+  if (input.listPriceP != null && input.priceP < 0) {
+    return { field: 'priceP', message: `The discount cannot be more than the plan price of ${formatINR(input.listPriceP)}.` };
+  }
+  if (input.discountReason !== undefined && input.listPriceP != null && input.priceP < input.listPriceP && !(input.discountReason ?? '').trim()) {
+    return { field: 'discountReason', message: 'Pick a reason for the discount.' };
   }
   // Only for someone with no plan here yet, exactly as the server (0019): a renewal may skip it.
   if (role === 'staff' && memberships.length === 0 && input.listJoiningFeeP != null && input.joiningFeeP < input.listJoiningFeeP) {
@@ -256,6 +264,19 @@ export function validateSale(
   if (priceWords) return { field: priceProblem(input.priceP, 'price') ? 'priceP' : 'joiningFeeP', message: priceWords };
   if (input.collectNowP > total) {
     return { field: 'collectNowP', message: 'Amount received is more than the total.' };
+  }
+  // R-893: something still due needs the day the member will pay the rest: today or later, within 60 days.
+  const stillDue = total - input.collectNowP;
+  if (input.dueOn !== undefined && stillDue > 0) {
+    if (!input.dueOn || !/^\d{4}-\d{2}-\d{2}$/.test(input.dueOn)) {
+      return { field: 'dueOn', message: `Pick the day the member will pay the remaining ${formatINR(stillDue)}.` };
+    }
+    if (input.dueOn < today) {
+      return { field: 'dueOn', message: 'The "Pay the rest by" day cannot be in the past. Pick today or a later day.' };
+    }
+    if (input.dueOn > addDays(today, DUE_MAX_DAYS)) {
+      return { field: 'dueOn', message: `Pick a day within ${DUE_MAX_DAYS} days.` };
+    }
   }
 
   // A PT pack may run alongside a gym plan; a gym plan may not overlap another gym plan.

@@ -227,10 +227,11 @@ begin
 
   -- ================================================================ 7. the desk's discount limit (0019)
   fails := fails || pg_temp.um_is('7a 10% off Rs 1,000 = Rs 900', pg_temp.um_push(kd, pg_temp.um_row('membership', 's-a', sale || '{"priceP":90000}')), 'ok');
-  fails := fails || pg_temp.um_is('7b 1 paisa below', pg_temp.um_push(kd, pg_temp.um_row('membership', 's-b', sale || '{"priceP":89999}')), 'OWNER_ONLY');
+  -- R-893 (0126, owner 4 Dec 2026): no desk discount limit any more: 7b and 7d are accepted.
+  fails := fails || pg_temp.um_is('7b 1 paisa below', pg_temp.um_push(kd, pg_temp.um_row('membership', 's-b', sale || '{"priceP":89999}')), 'ok');
   -- Rs 999.99: 10% rounds DOWN to Rs 99.99, so the lowest is exactly Rs 900.00.
   fails := fails || pg_temp.um_is('7c odd price, lowest', pg_temp.um_push(kd, pg_temp.um_row('membership', 's-c', sale || '{"planId":"pl-odd","priceP":90000,"listPriceP":99999}')), 'ok');
-  fails := fails || pg_temp.um_is('7d odd price, 1 paisa below', pg_temp.um_push(kd, pg_temp.um_row('membership', 's-d', sale || '{"planId":"pl-odd","priceP":89999,"listPriceP":99999}')), 'OWNER_ONLY');
+  fails := fails || pg_temp.um_is('7d odd price, 1 paisa below', pg_temp.um_push(kd, pg_temp.um_row('membership', 's-d', sale || '{"planId":"pl-odd","priceP":89999,"listPriceP":99999}')), 'ok');
   fails := fails || pg_temp.um_is('7e minus price', pg_temp.um_push(kd, pg_temp.um_row('membership', 's-e', sale || '{"priceP":-1}')), 'OWNER_ONLY');
   fails := fails || pg_temp.um_is('7f price as text', pg_temp.um_push(kd, pg_temp.um_row('membership', 's-f', sale || '{"priceP":"100000"}')), 'OWNER_ONLY');
   fails := fails || pg_temp.um_is('7g minus joining fee', pg_temp.um_push(kd, pg_temp.um_row('membership', 's-g', sale || '{"joiningFeeP":-1}')), 'OWNER_ONLY');

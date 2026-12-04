@@ -23,7 +23,7 @@ import { buildReceiptDoc } from '../../src/crm/logic/receiptDoc';
 import { financialYear, nextImportReceiptNo, nextReceiptNo, parseReceiptNo } from '../../src/crm/logic/receipts';
 import { DESK_BACKDATE_DAYS, fitsRule46, receiptDateProblem } from '../../src/crm/logic/receiptRules';
 import { receiptMessage } from '../../src/crm/logic/whatsapp';
-import { staffLowestPrice, validateSale } from '../../src/crm/logic/selling';
+import { validateSale } from '../../src/crm/logic/selling';
 import { rupeesInWords } from '../../src/crm/logic/words';
 import type { MemberDraft, Payment, PlanDraft } from '../../src/crm/types';
 import { makeGym, makeMember, makeMembership, makePayment, openTerm, VALID_GSTIN } from './fixtures';
@@ -157,10 +157,9 @@ describe('UAT money: paid + due = price, in whole paise', () => {
     expect(problem?.field).toBe('collectNowP');
   });
 
-  it('the desk discount floor matches the server (0019): 10% off, rounded in the gym’s favour', () => {
-    expect(staffLowestPrice(100_000)).toBe(90_000);
-    expect(staffLowestPrice(99_999)).toBe(90_000);
-    expect(staffLowestPrice(1)).toBe(1);
+  it('R-893: no desk discount floor any more (owner, 4 Dec 2026); the server lifts 0019 in 0126', () => {
+    const s = { planId: 'p', startsOn: '2026-07-01', priceP: 50_000, joiningFeeP: 0, collectNowP: 50_000, paidOn: '2026-07-01', listPriceP: 100_000, listJoiningFeeP: 0 };
+    expect(validateSale(s, [], '2026-07-01', 'staff')).toBeNull();
   });
 
   it('FIXED F-01: the store refuses a receipt bigger than what the membership still owes', async () => {
