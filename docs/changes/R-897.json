@@ -55,16 +55,16 @@
       "evidence": "The failing check is release run 47277540071 attempt 3 (compileReleaseUnitTestKotlin, Unresolved reference 'watch_news_probe')."
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Commits 4f3f24822 + 37875d7dc (main) / release copy 550ab3e46 + 6b5ce10b7 on 5e23c101d (tag rc-0.81.0-r897b). ci.yml 47307125112 and 47307123506 green on 6b5ce10b7 (dataFlows privacy test included). wear-build.yml 47304053626 green on 550ab3e46 (same wear files)."
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Fresh code review by a helper that did not write it (4 Dec 2026, 550ab3e46 + 6b5ce10b7): no A findings; no test lost coverage; WatchNewsLinesTest is a valid plain JUnit test (WatchNews has no Android imports); only testDebug matches the new dataFlowsScan folder rule across all tracked files. B: compile-only gate (already in notes_later); wear-build path filter (gap existed before)."
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "wear-build 47304053626 on 550ab3e46: 'Watch unit tests + watch screens (rendered)' green (the moved WatchNewsResourceTest runs in :wear:testDebugUnitTest) and the new step 'Release unit tests compile (what the release runs)' green: :wear:compileReleaseUnitTestSources compiles, the exact task that failed in release run 47277540071. ci.yml 47307125112 green: dataFlows test passes with the testDebug folder."
     },
     "G7_delivered": {
       "done": false,
@@ -78,10 +78,18 @@
       "A": 0,
       "B": 3,
       "C": 0
+    },
+    {
+      "time": "2026-12-04 16:05 IST",
+      "gate": "G5",
+      "A": 0,
+      "B": 2,
+      "C": 0
     }
   ],
   "escapes": [],
   "notes_later": [
-    "B2 from G2: wear-build.yml only COMPILES the release unit tests. A release-only RUN failure would still surface only at release. Running :wear:testReleaseUnitTest on main doubles the watch screen renders; decide when watch CI time is measured."
+    "B2 from G2: wear-build.yml only COMPILES the release unit tests. A release-only RUN failure would still surface only at release. Running :wear:testReleaseUnitTest on main doubles the watch screen renders; decide when watch CI time is measured.",
+    "B from G5: wear-build.yml path filter: a change outside the watch paths that breaks release test compile still reaches main unseen (gap existed before R-897)."
   ]
 }
