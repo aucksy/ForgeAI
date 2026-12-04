@@ -21,7 +21,7 @@ import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, Text, View } from 'react-native';
 
-import { Card, GhostButton, PrimaryButton, Screen, askConfirm } from '@/components/ui';
+import { Card, GhostButton, PrimaryButton, Screen, askConfirm, type GhostButtonProps } from '@/components/ui';
 import { goBack } from '@/lib/goBack';
 import { onIphone } from '@/lib/onIphone';
 import { tell } from '@/lib/tell';
@@ -94,6 +94,15 @@ function PlanCard({ title, lines, on, active, testID }: { title: string; lines: 
 }
 
 /** R-899: a text link (Terms of Use, Privacy policy) that opens the page in the browser. */
+/** R-899: GhostButton (a frozen file) takes no test name, so the name sits on a wrapper the test taps. */
+function NamedGhost({ testID, ...rest }: GhostButtonProps & { testID: string }) {
+  return (
+    <View testID={testID}>
+      <GhostButton {...rest} />
+    </View>
+  );
+}
+
 function LinkText({ label, url, testID }: { label: string; url: string; testID: string }) {
   return (
     <Text
@@ -240,7 +249,7 @@ function PlusScreen() {
             {W.cancelAppleLine}
           </Text>
         ) : null}
-        {way.button ? <GhostButton label={way.button} onPress={() => router.push('/find-gym')} /> : null}
+        {way.button ? <NamedGhost testID="plus-find-gym" label={way.button} onPress={() => router.push('/find-gym')} /> : null}
       </Card>
     </View>
   ) : null;
@@ -273,7 +282,7 @@ function PlusScreen() {
             <Text testID="plus-prices-failed" style={{ fontFamily: type.body, fontSize: type.size.body, color: color.ink, lineHeight: 22 }}>
               {W.pricesFailed}
             </Text>
-            <GhostButton label={W.tryAgain ?? 'Try again'} onPress={() => void loadPrices()} />
+            <NamedGhost testID="plus-prices-retry" label={W.tryAgain ?? 'Try again'} onPress={() => void loadPrices()} />
           </View>
         ) : appleReady ? (
           <>
@@ -302,7 +311,7 @@ function PlusScreen() {
             <LinkText label={W.privacyLink} url={PRIVACY_URL} testID="plus-privacy" />
           </View>
         ) : null}
-        <GhostButton label={W.restore} onPress={() => void onRestore()} />
+        <NamedGhost testID="plus-restore" label={W.restore} onPress={() => void onRestore()} />
       </View>
     ) : null;
 

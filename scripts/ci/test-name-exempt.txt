@@ -405,3 +405,19 @@ fee-due-day-*  # R-893 (4 Dec 2026): the Due amount reminders card shows only fo
 fee-due-calendar-close  # R-893 (4 Dec 2026): the Due amount reminders card shows only for a server fee_due alert (0126, not applied); the Playwright lane runs the local demo with no server alerts. Its rows and calendar rules are tested in apps/dashboard/test/crm/r893.test.ts and supabase/tests/0126_fee_due_day.sql
 fee-due-remind-later  # R-893 (4 Dec 2026): the Due amount reminders card shows only for a server fee_due alert (0126, not applied); the Playwright lane runs the local demo with no server alerts. Its rows and calendar rules are tested in apps/dashboard/test/crm/r893.test.ts and supabase/tests/0126_fee_due_day.sql
 fee-due-undo  # R-893 (4 Dec 2026): the Due amount reminders card shows only for a server fee_due alert (0126, not applied); the Playwright lane runs the local demo with no server alerts. Its rows and calendar rules are tested in apps/dashboard/test/crm/r893.test.ts and supabase/tests/0126_fee_due_day.sql
+# R-899 (4 Dec 2026, iPhone Plus screen): named for the iPhone Plus flows in .maestro/ios (not in this check's corpus) and the G6 iPhone run
+plus-find-gym  # R-899 (4 Dec 2026, iPhone Plus screen): named for the iPhone Plus flows in .maestro/ios (not in this check's corpus) and the G6 iPhone run
+plus-prices-retry  # R-899 (4 Dec 2026, iPhone Plus screen): named for the iPhone Plus flows in .maestro/ios (not in this check's corpus) and the G6 iPhone run
+plus-restore  # R-899 (4 Dec 2026, iPhone Plus screen): named for the iPhone Plus flows in .maestro/ios (not in this check's corpus) and the G6 iPhone run
+plus-gym-card  # R-899 (4 Dec 2026, iPhone Plus screen): named for the iPhone Plus flows in .maestro/ios (not in this check's corpus) and the G6 iPhone run
+plus-cancel-apple  # R-899 (4 Dec 2026, iPhone Plus screen): named for the iPhone Plus flows in .maestro/ios (not in this check's corpus) and the G6 iPhone run
+plus-test-build  # R-899 (4 Dec 2026, iPhone Plus screen): named for the iPhone Plus flows in .maestro/ios (not in this check's corpus) and the G6 iPhone run
+plus-checking  # R-899 (4 Dec 2026, iPhone Plus screen): named for the iPhone Plus flows in .maestro/ios (not in this check's corpus) and the G6 iPhone run
+plus-waiting  # R-899 (4 Dec 2026, iPhone Plus screen): named for the iPhone Plus flows in .maestro/ios (not in this check's corpus) and the G6 iPhone run
+plus-prices-loading  # R-899 (4 Dec 2026, iPhone Plus screen): named for the iPhone Plus flows in .maestro/ios (not in this check's corpus) and the G6 iPhone run
+plus-prices-failed  # R-899 (4 Dec 2026, iPhone Plus screen): named for the iPhone Plus flows in .maestro/ios (not in this check's corpus) and the G6 iPhone run
+plus-free-month-ends  # R-899 (4 Dec 2026, iPhone Plus screen): named for the iPhone Plus flows in .maestro/ios (not in this check's corpus) and the G6 iPhone run
+plus-terms  # R-899 (4 Dec 2026, iPhone Plus screen): named for the iPhone Plus flows in .maestro/ios (not in this check's corpus) and the G6 iPhone run
+plus-privacy  # R-899 (4 Dec 2026, iPhone Plus screen): named for the iPhone Plus flows in .maestro/ios (not in this check's corpus) and the G6 iPhone run
+plus-status  # R-899 (4 Dec 2026, iPhone Plus screen): named for the iPhone Plus flows in .maestro/ios (not in this check's corpus) and the G6 iPhone run
+plan-plus  # R-899 (4 Dec 2026, iPhone Plus screen): named for the iPhone Plus flows in .maestro/ios (not in this check's corpus) and the G6 iPhone run

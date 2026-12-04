@@ -34,6 +34,7 @@
   "file_boundary": [
     "packages/theme/src/memberPlan.ts",
     "apps/mobile/modules/forge-billing/expo-module.config.json",
+    "scripts/ci/test-name-exempt.txt",
     "apps/mobile/modules/forge-billing/ios/**",
     "apps/mobile/src/plan/playBilling.ts",
     "apps/mobile/src/plan/plusServer.ts",
