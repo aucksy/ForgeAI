@@ -276,10 +276,10 @@
       "why": "'# in-view: the same Target box as the line found just above' did not hold on the owner phone: the page had moved to the next card (Pec Deck Fly). Now sub-see; the same in-view claim in 4 more places (r454-b x2, r454-c, r576-b) converted too."
     },
     {
-      "run": "47260695427 / 47260701691",
+      "run": "47260695427 / 47260701691 / 47281418594",
       "flow": "gate-anim.yaml",
       "fault": "test",
-      "why": "open: 'New record.*' pop-up not seen within 5 s after a 300 kg x 7 set (both phones). R-886 changed only a comment there; part ANIM had not run in the last 300 runs. Re-run 47281418594 decides test or app."
+      "why": "stale since R-362 (5 Nov 2026: ONE record pop-up per exercise per workout). The flow waited for 'New record' after set 2 (300 kg), but set 1 (75 kg over the demo's 72.5 kg) is already a record and had the pop-up; set 2 rightly shows only the medal and 'Keep it?' (picture of run 47281418594). Fixed: the pop-up is checked after set 1, and set 2 checks medal-only (no 'New record') plus the question. Family: the other positive 'New record' waits (phase3-e, real-workout-w3, r358-c, t76-a, uat-rel-15, v0251-f) wait on an exercise's first record set; u15, u358 and w passed in R-886 runs."
     }
   ],
   "trials": [
@@ -310,6 +310,7 @@
     "needs gate: the flow lint flags a negative check (assertNotVisible / when notVisible) whose regex is just '.*<number>.*' (no words around the number) on a screen that also shows a computed total (workout header 'N kg lifted · N sets', charts, reports); it must name the words of the line it means (UATR358B, run 47260707437).",
     "needs gate: the scroll lint reads words built from templates (`Bag, ${count} item`) as pieces, so a check like 'Bag, 1 item' is never seen; a one-off count (scripts in R-886 gate_log) found 142 such bare checks on scrolling pages. Match template strings as regexes (each ${...} -> .*) against flow targets.",
     "needs gate: '# in-view' right after a sub-find of a NEIGHBOUR line is not proof (the page can move after it: uat-rel-4-workout, run 47260726836); the lint should refuse in-view whose reason is 'just above/next to the line found' and ask for the helper.",
-    "needs gate: blind swipe count before a check: the flow lint flags a fixed swipe (start/end or direction, duration under 1000 ms) that is repeated, or guarded by 'notVisible: <target>', toward a line in the middle of a scrolling page, unless the check after it is sub-see/sub-find or the swipe also runs back the other way (W4B, run 47260738605; v0290-l). Swipes that ARE the gesture under test (edge swipe, unlock, swipe-to-delete, notification shade) and swipes to the very top are out of scope."
+    "needs gate: blind swipe count before a check: the flow lint flags a fixed swipe (start/end or direction, duration under 1000 ms) that is repeated, or guarded by 'notVisible: <target>', toward a line in the middle of a scrolling page, unless the check after it is sub-see/sub-find or the swipe also runs back the other way (W4B, run 47260738605; v0290-l). Swipes that ARE the gesture under test (edge swipe, unlock, swipe-to-delete, notification shade) and swipes to the very top are out of scope.",
+    "needs gate: a flow that waits for the 'New record' pop-up after the same exercise already had a record set in that workout (R-362: one pop-up per exercise per workout); part ANIM waited after set 2 for weeks (gate-anim.yaml, run 47281418594). Also: a part that has not run in 300 runs (ANIM) should be flagged as unproven."
   ]
 }
