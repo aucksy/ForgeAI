@@ -13,6 +13,10 @@ import org.junit.runner.RunWith
  * resource (scripts/ci/watch_news.py escape_res: % becomes \%, so the resource compiler never reads a format
  * placeholder). This reads lines written the same way (src/debug/res/values/watch_news_probe.xml) back through the
  * real resource compiler and checks the watch shows them with no backslash.
+ *
+ * R-897 (4 Dec 2026): lives in src/testDebug because the probe is a debug-only resource. In src/test it broke the
+ * release unit-test compile (release run 47277540071) while main stayed green. The check that needs no probe stays in
+ * src/test/.../WatchNewsLinesTest.kt so the release run keeps it.
  */
 @RunWith(AndroidJUnit4::class)
 class WatchNewsResourceTest {
@@ -35,11 +39,5 @@ class WatchNewsResourceTest {
   fun theCardShowsThePercentSignPlain() {
     val lines = WatchNews.lines(ctx.resources.getStringArray(R.array.watch_news_probe).toList())
     assertEquals(shown.take(WatchNews.MAX_LINES), lines)
-  }
-
-  @Test
-  fun aLeftoverBackslashBeforeAPercentIsDropped() {
-    // Belt and braces: should a resource compiler ever keep the backslash, the card still shows a plain %.
-    assertEquals(listOf("Up to 10% more."), WatchNews.lines(listOf("Up to 10\\% more.")))
   }
 }

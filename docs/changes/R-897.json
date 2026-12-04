@@ -1,0 +1,85 @@
+{
+  "id": "R-897",
+  "framework": 3,
+  "title": "v0.81.0 release stopped: the watch's release unit tests do not compile (WatchNewsResourceTest reads a debug-only resource); main never compiled the release unit tests",
+  "lane": "light",
+  "family": "A unit test under src/test that needs something only the debug build has (src/debug). The everyday watch check (wear-build.yml) runs only the DEBUG unit tests; the release (release-apk.yml) runs the RELEASE unit tests. So such a test is green on main and breaks only at release time, after hours of other checks.",
+  "touches": [
+    "none"
+  ],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "none",
+    "why": "Files: apps/mobile/android/wear/src/testDebug/java/com/forgeai/wear/WatchNewsResourceTest.kt, apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchNewsLinesTest.kt and .github/workflows/wear-build.yml are Wear OS watch TEST files and a watch CI workflow. No app code changes on either phone; the watch app has no iPhone twin (Apple Watch is not built), so nothing to redo on iPhone.",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [
+    "Release run 47277540071 attempt 3 (tag v0.81.0, 5e23c101d): build job step 'Watch unit tests (watch app + phone watch link)' failed: :wear:compileReleaseUnitTestKotlin, WatchNewsResourceTest.kt:29 and :36 Unresolved reference 'watch_news_probe'. The probe lives only in apps/mobile/android/wear/src/debug/res/values/watch_news_probe.xml (on purpose: 'debug builds only, never in a release'), added in 6a94c4bb1 (R-722/R-723, 30 Nov). wear-build.yml runs :wear:testDebugUnitTest only, so main stayed green."
+  ],
+  "test_fault_gate": {
+    "family_fix": "Unit tests that need debug-only files move to the debug-only test folder (src/testDebug), which the release test run never compiles; tests that must hold for the release stay in src/test.",
+    "gate_file": ".github/workflows/wear-build.yml",
+    "gate_proof": "wear-build.yml now also compiles the RELEASE unit tests (:wear:compileReleaseUnitTestSources :forge-rest:compileReleaseUnitTestSources) on every push that touches the watch, so a test that only the debug build can compile fails on main within minutes, never at release time."
+  },
+  "approved_by": "Light lane: no yes needed (owner, 29 Nov 2026).",
+  "status": "active",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchNewsResourceTest.kt",
+    "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchNewsLinesTest.kt",
+    "apps/mobile/android/wear/src/testDebug/java/com/forgeai/wear/WatchNewsResourceTest.kt",
+    ".github/workflows/wear-build.yml",
+    "docs/changes/R-897.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "git ls-tree origin/main apps/mobile/android | grep /src/debug/: only app/src/debug/AndroidManifest.xml and wear/src/debug/res/values/watch_news_probe.xml. git grep watch_news_probe: only WatchNewsResourceTest.kt uses a debug-only resource. The phone app's release unit tests are not run by release-apk.yml (only :wear and :forge-rest). So the family today is this one test; the gate covers future ones."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Plan: (1) git mv WatchNewsResourceTest.kt from wear/src/test to wear/src/testDebug (AGP's debug-only unit-test source set): testDebugUnitTest still runs it with the debug probe; testReleaseUnitTest no longer compiles it; the probe stays out of the release APK. (2) wear-build.yml 'Watch unit tests' step also runs :wear:compileReleaseUnitTestKotlin :forge-rest:compileReleaseUnitTestKotlin (compile only, no extra test run, no signing). (3) Release: v0.81.0 moves to a commit with this fix (re-tag after the pre-check). After G2: only the two probe tests move to src/testDebug (WatchNewsResourceTest); the probe-free backslash check stays in src/test as WatchNewsLinesTest so the release run keeps it. Gate task: compileReleaseUnitTestSources (AGP aggregate, exists for every Android module)."
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Fresh goldfish-critic on the plan (4 Dec 2026): no A. B1 (keep the probe-free test in the release run) fixed: split into WatchNewsLinesTest. B2 (compile-only gate misses a release test that compiles but fails at run time) written to notes_later. B3 (skip-CI marker on the re-tagged commit) checked: no marker in the commit message."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "The failing check is release run 47277540071 attempt 3 (compileReleaseUnitTestKotlin, Unresolved reference 'watch_news_probe')."
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-04 15:20 IST",
+      "gate": "G2",
+      "A": 0,
+      "B": 3,
+      "C": 0
+    }
+  ],
+  "escapes": [],
+  "notes_later": [
+    "B2 from G2: wear-build.yml only COMPILES the release unit tests. A release-only RUN failure would still surface only at release. Running :wear:testReleaseUnitTest on main doubles the watch screen renders; decide when watch CI time is measured."
+  ]
+}
