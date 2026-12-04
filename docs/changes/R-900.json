@@ -16,10 +16,16 @@
       "none: nothing on the phone changes; the proof is the build appearing in App Store Connect -> TestFlight (no tester device on the team)"
     ]
   },
-  "findings": [],
+  "findings": [
+    {
+      "date": "2026-12-04",
+      "run": "https://github.com/aucksy/ForgeAI/actions/runs/47333628305",
+      "what": "Proof run on rc-0.81.0-ios1 (10599fea1 = v0.81.0 + this workflow change only). Fixed: ARCHIVE SUCCEEDED with no registered device; the archived app keeps associated-domains and time-sensitive entitlements; aps-environment removed. Still failing: export 'Cloud signing permission error' / 'No signing certificate \"iOS Distribution\" found' (exit 70): the App Store Connect key 'GitHub upload' has the App Manager role and Apple lets only an Admin-role key use cloud signing. Owner-only next step: make an Admin-role API key and replace ASC_KEY_ID, ASC_ISSUER_ID (same issuer) and ASC_KEY_P8; then one ios-release.yml dispatch on rc-0.81.0-ios1. No retry made: the same key fails the same way."
+    }
+  ],
   "approved_by": "",
   "status": "waiting",
-  "waiting_reason": "In-progress cap (R-898 Fix B, 15 active): 84 cards were already active on 4 Dec 2026, so this card could not open as active. The one workflow edit is inside this chat's active card R-898 (its file_boundary holds .github/workflows/ios-release.yml); this card records the plan and proof and opens as active when a slot frees.",
+  "waiting_reason": "In-progress cap (R-898 Fix B, 15 active): 84 cards were already active on 4 Dec 2026, so this card could not open as active. The one workflow edit is inside this chat's active card R-898 (its file_boundary holds .github/workflows/ios-release.yml); this card records the plan and proof and opens as active when a slot frees. Also waiting on the owner: an Admin-role App Store Connect API key (run 47333628305).",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
   "project_path": "D:/Apps/ForgeAI/Codebase",
@@ -57,7 +63,7 @@
     },
     "G4_build": {
       "done": false,
-      "evidence": "",
+      "evidence": "Run 47333628305 (rc-0.81.0-ios1): archive and entitlement check green; upload red on the key role (finding 1). Open until an Admin key run uploads.",
       "checks": {
         "iphone_build": ""
       }
