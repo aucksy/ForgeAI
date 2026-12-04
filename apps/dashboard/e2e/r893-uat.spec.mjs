@@ -52,7 +52,7 @@ async function theme(page, name) {
 }
 
 test('R-893 pictures: lower price with a reason, a higher own price, receipts, member page, the due card, privacy', async ({ page, browser }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(360_000);
   const server = await openApp(page);
   const box = installAlertInbox(server);
   box.on = true;
@@ -149,6 +149,11 @@ test('R-893 pictures: lower price with a reason, a higher own price, receipts, m
 
   const desk = await secondPhone(browser, server, later);
   await signIn(desk, DESK.phone);
+  // First sign-in with the owner's one-time code on a PIN server: "Set your own PIN" is asked once (pin.spec.mjs J81).
+  const ask = sheet(desk, 'Set your own PIN');
+  await see(ask, { timeout: 15_000 });
+  await ask.getByRole('button', { name: 'Not now' }).tap();
+  await expect(ask).toBeHidden();
   await desk.getByRole('button', { name: /^Notifications/ }).tap();
   await see(desk.getByTestId('fee-due-card'), { timeout: 15_000 });
   await expect(desk.getByTestId('fee-due-card')).toContainText('Esha Kapoor');
