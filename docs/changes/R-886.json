@@ -241,6 +241,12 @@
         "Discard workout?",
         "Cancel this order?"
       ]
+    },
+    {
+      "step": "family sweep for the UATR358B cause (owner rule 4 Dec)",
+      "cause": "a negative check whose regex is '.*<number>.*' also matches a correct line elsewhere on the screen (the workout's running total 'N kg lifted · N sets', R-688)",
+      "sweep": "grep of all apps/mobile/qa flows for assertNotVisible/notVisible '.*...<digit>....*': 34 lines. Phone-number and body-weight lines (uat-rel-f203, uat-rel-r862-mate) are broad on purpose (privacy: the number must show nowhere). The 10 kg-number negatives were read against what the screen totals at that moment: phase3-d 426/501 and r701-life-b/c '765 kg' (Body page, weigh-ins 76.5 kg, no total), uat-rel-3-goals/4-workout '\b38 kg', f194-b '52.5 kg', r454-b '1,760 kg' and r576-b '310 kg' (all checked at 0 kg done), r576-b '1,440 kg' (total then 380 kg). None can equal a correct number at that step; only uat-rel-r358-b-switch did (fixed, 9b3290339).",
+      "machine_check": "none today"
     }
   ],
   "open": [],
@@ -282,5 +288,7 @@
       "not_runnable_here": "43 journey flows (xc-/xj-) run in qa-journeys/qa-conditions (owner phone only); checkin-f2.yaml is run by no part"
     }
   ],
-  "notes_later": []
+  "notes_later": [
+    "needs gate: the flow lint flags a negative check (assertNotVisible / when notVisible) whose regex is just '.*<number>.*' (no words around the number) on a screen that also shows a computed total (workout header 'N kg lifted · N sets', charts, reports); it must name the words of the line it means (UATR358B, run 47260707437)."
+  ]
 }
