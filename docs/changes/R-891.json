@@ -1,0 +1,111 @@
+{
+  "id": "R-891",
+  "framework": 3,
+  "title": "Connect your gym: a second button 'Connect with my phone number' that opens Find my gym, for members who cannot scan the gym's QR",
+  "lane": "standard",
+  "family": "The connect-gym screen offers only ways that need the gym in front of you (scan the QR, type the desk's code); a member invited by WhatsApp link who installs the app at home has no way in by the number the gym already has",
+  "touches": [
+    "screen",
+    "words",
+    "links"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "check",
+    "why": "Changed files are shared JS (apps/mobile/src/app/connect-gym.tsx, apps/mobile/src/app/find-gym.tsx, apps/mobile/src/onboarding/connectGym.ts) but neither screen ever shows on iPhone: connect-gym.tsx redirects when Platform.OS is not android (R-782, Apple 3.1.1) and find-gym.tsx sits behind PlusPageGate, which never opens on iPhone (plusPageOpen iphone=false, R-715). The change touches links (a new route marker from=connect), so 'check' (not 'shared'). Proof: iPhone trial only=ios-gate-qr (connect-gym link goes nowhere, no connect screen after welcome) on this card's commit.",
+    "parity": "",
+    "real_iphone": [
+      "none: the iPhone shows neither the connect screen nor Find my gym; the simulator trial ios-gate-qr proves both stay closed"
+    ]
+  },
+  "findings": [],
+  "approved_by": "Owner, 4 Dec 2026, chat: \"Yes, build it\" (Claude Design board https://claude.ai/artifact/E2anxCCi6PSEDqVoHzd4Yo, version 1796356758-ca9f, artboards project/Main.dc.html dark and project/MainLight.dc.html light). His reason: a member the gym admin invites by a WhatsApp link may install the app away from the gym, so cannot scan the QR, and needs to connect by phone number.",
+  "status": "active",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-891.json",
+    "apps/mobile/src/onboarding/connectGym.ts",
+    "apps/mobile/src/app/connect-gym.tsx",
+    "apps/mobile/src/app/find-gym.tsx",
+    "apps/mobile/src/shop/InviteScreen.tsx",
+    "apps/mobile/test/onboarding/r891PhoneConnect.test.ts",
+    "apps/mobile/qa/uat-rel-r891-a-look.yaml",
+    "apps/mobile/qa/uat-rel-r891-b-phone.yaml",
+    "apps/mobile/qa/run-device-qa.sh",
+    ".github/workflows/qa-device.yml"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: every way in on Connect your gym needs the gym in front of the member (QR at the desk, code from the desk). Searched src/app/connect-gym.tsx, src/onboarding/connectGym.ts, src/app/find-gym.tsx, src/shop/verifyPrompt.ts (verifyPath), src/shop/InviteScreen.tsx (after-join path), src/shop/ScanPosterScreen.tsx (QR path: replace to /j/CODE), src/plan/PlusPageGate.tsx (Find my gym opens only while Plus pages are open), src/app/_layout.tsx:279 (connect is pushed over the tabs). Siblings with the same cause: (1) Connect your gym - this card. (2) Gym tab no-gym card and Settings JoinGymCard already offer Find my gym (R-458) - not the cause. (3) the welcome step's 'Scan the poster' already offers a code box - not a phone way, but the welcome's own phone sign-in (R-782 u203) already finds a gym by number. So only (1) lacks a phone way. Guard: the test r891PhoneConnect.test.ts pins that the connect screen offers the phone way whenever Find my gym can open, and that a match joined from the connect screen leaves nothing of connect/find under the Workout tab (pure helper findJoinClearsConnect). iPhone twin: none, neither screen shows on iPhone."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "PLAN v2 (fixed after the goldfish-critic, see G2). (A) Words in connectGym.ts: CONNECT_GYM.phone 'Connect with my phone number', CONNECT_GYM.phoneHint 'Use the number you gave your gym.' (board word for word). Pure helpers: phoneConnectPath() = '/find-gym?from=connect'; phoneButtonBorder(light) = accentTint(0.45) light / accentTint(0.55) dark (theme/tint.ts, live accent token); findNoneCard(from) = 'list' for verify and connect, 'tell' otherwise; joinPathFromFind(code, from) = '/j/CODE?from=find' plus '&after=connect' when from is connect; joinClearsConnect(after) = after === 'connect'. (B) connect-gym.tsx: under the QR hint, an outlined button built locally (ui is frozen): minHeight 56 (never a fixed height, so the largest text grows it), radius 16, borderWidth 1.5, transparent, a row with a phone outline SVG 20px in color.accent and a bold 16px label in color.ink that may wrap (flexShrink 1, centred), marginTop 6 (board), testID connect-gym-phone, accessibilityRole button; then its hint line (same style as the QR hint); then Type a gym code, divider, Continue without (unchanged). Tap -> router.push(phoneConnectPath()). No Plus-gate check on the button: the connect screen itself shows only while the plan gate is on (why trial/free), the same condition that opens Find my gym. (C) find-gym.tsx: from=connect shows the SAME 'Not on your gym's list yet' card as from=verify (VERIFY_PROMPT words unchanged: heading, body, Try again; plus Skip): an invited member's gym already uses MettleUp, so the plain 'Tell my gym' card (and its sales lead) is wrong for them. Skip and the back arrow keep today's leave() (back when there is a page behind, else the Gym tab), so they land on Connect your gym. On a match, Join pushes joinPathFromFind(code, from); nothing is cleared before the join, so Back from the Join screen (wrong gym, an error, changed mind) returns to the found card and then Connect your gym. (D) InviteScreen.tsx: only after a join succeeds and joinClearsConnect(after) and router.canDismiss(): router.dismissAll() then router.navigate('/workout') (instead of replace), so Connect your gym and Find my gym never sit under the Workout tab. Every other join keeps router.replace(afterJoinPath(...)) exactly as today. A gym with its own colours rebuilds the app on join anyway; the QA run joins the plain (unbranded) shop gym, the case where clearing matters. A real proof is remembered (rememberFound) so planSync's claimIfJoined links the gym list after the join (existing R-458 path; no verify pop-up since proofWaiting()). (E) Tests first, expected-to-fail on main: test/onboarding/r891PhoneConnect.test.ts - words equal the board; phoneConnectPath; phoneButtonBorder alphas; findNoneCard; joinPathFromFind; joinClearsConnect; source pins: connect-gym.tsx uses CONNECT_GYM.phone, testID connect-gym-phone, phoneConnectPath, minHeight 56 and no 'height: 56', placed after CONNECT_GYM.hint and before CONNECT_GYM.typeCode; find-gym.tsx uses findNoneCard and joinPathFromFind; InviteScreen dismissAll only under joinClearsConnect; VERIFY_PROMPT words unchanged. (F) QA part u891 (only=u891), run on profile default (411 dp) and owner (360 dp, font 1.3): a) connect screen pictures light/dark at font 1.0 and 2.0, top and bottom; b) stand-in find=none: tap the phone button -> Find my gym -> Verify -> Not on your gym's list yet -> Skip -> Connect your gym; phone button again -> back arrow -> Connect your gym; c) stand-in find=found (shop gym) -> Join QA Found Gym -> Back -> found card (nothing lost) -> Join -> join -> Workout tab (Later on the pop-up the QA stand-in proof brings) -> Back -> neither Connect your gym nor Find my gym. Written down, not fixed (B/C from G2): double tap could open Find my gym twice (scan button has the same gap); a find-gym link carrying from=connect opened elsewhere clears the stack only after a real join; a member the welcome's phone sign-in already did not find sees the same answer again; WhatsApp missing or the app killed in WhatsApp loses the step (pre-existing Find my gym, own card).",
+      "checks": {
+        "moment": "A new gym member at home (not at the gym) who got a WhatsApp invite from the gym admin, has just finished the welcome, phone in one hand, no QR in front of them, a minute of patience.",
+        "picture": "The approved board itself: https://claude.ai/artifact/E2anxCCi6PSEDqVoHzd4Yo project/Main.dc.html (dark) and project/MainLight.dc.html (light): the outlined phone button and its hint under the QR hint. Before pictures: rel-r782-a1-connect-top (light, run 46903811633) and tour-23 (dark, run 46892192339).",
+        "leader": "n/a: touches has no workout_flow"
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "1 fresh goldfish-critic (agent a85b263d6ff1829e8, effort medium, 4 Dec 2026) on plan v1: 12 findings (A 4, B 6, C 2). Fixed in plan v2: (1 A) from=connect not-found showed 'Tell my gym' to a member whose gym already uses MettleUp -> uses the 'Not on your gym's list yet' card with Try again, no lead; (2 A) clearing the stack before the Join lost connect and the found gym on Back -> clear only after a successful join (InviteScreen, added to the boundary); (3 A) Back proof on one gym kind -> QA joins the plain gym, where clearing matters (a branded gym rebuilds the app anyway); (4 A) fixed height clips at font 2.0 -> minHeight only, label wraps, pinned in the test; (6 B) note said router.back() -> keeps leave(); (8 B) small phone -> u891 runs on the owner profile (360 dp, 1.3) too; (10 B) brand colours never apply here and the Plus-gate check is redundant -> dropped, uses tint.ts accentTint. Written down: (5) repeat not-found after the welcome's phone sign-in, (7) a crafted link, (9) double tap, (11) WhatsApp missing, (12) app killed during WhatsApp - pre-existing or other causes."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Tests written from plan v2 before any code: apps/mobile/test/onboarding/r891PhoneConnect.test.ts, 9 tests. 8 fail today (CONNECT_GYM.phone/phoneHint, phoneConnectPath, phoneButtonBorder, findNoneCard, joinPathFromFind, joinClearsConnect and the source pins do not exist yet), pushed as vitest it.fails so main stays green (Lessons/tests-first-must-not-turn-main-red.md); the build commit turns each back into a plain it. The 9th (verify pop-up words unchanged) passes now and must keep passing. Failing-first proof = the CI run on the tests-first commit (it.fails green means each of the 8 really fails).",
+      "checks": {
+        "examples": "n/a: touches has no numbers",
+        "item_kinds": "n/a: touches has no watch",
+        "platform_sides": "No Platform.OS branch is added or changed. The existing iPhone side is pinned by r782ConnectGym.test.ts (showConnectGym platform 'ios' false) and plan/PlusPageGate (plusPageOpen iphone=false, Find my gym never opens on iPhone); the iPhone trial ios-gate-qr on the build commit proves the connect screen still never shows there."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-04",
+      "gate": "G2",
+      "A": 4,
+      "B": 6,
+      "C": 2
+    }
+  ],
+  "escapes": []
+}
