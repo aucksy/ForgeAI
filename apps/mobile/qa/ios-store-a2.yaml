@@ -29,9 +29,12 @@ appId: com.mettleup.app
     timeout: 300000
 - takeScreenshot: ios-s0-imported
 - scrollUntilVisible:
-    element: "Bring my routines in"
+    element:
+      id: "import-bring-my-routines-in(-2)?"
     timeout: 15000
-- tapOn: "Bring my routines in"
+- tapOn:
+    id: "import-bring-my-routines-in(-2)?"
+    index: 0
 # in-view: the routines sheet's title, at the top of the page just opened.
 - extendedWaitUntil:
     visible: "We found 3 routines in your Hevy workouts"
@@ -45,14 +48,17 @@ appId: com.mettleup.app
           visible: "[123] of 3"
           timeout: 20000
       - scrollUntilVisible:
-          element: "^Next$"
+          element:
+            id: "routine-import-steps-next"
           timeout: 15000
-      - tapOn: "^Next$"
+      - tapOn:
+          id: "routine-import-steps-next"
 # in-view: the question pop-up just opened.
 - extendedWaitUntil:
     visible: "Follow (this|these) as your plan\\?"
     timeout: 15000
-- tapOn: "^Follow (it|them)$"
+- tapOn:
+    id: "routine-import-steps-save-2"
 # in-view: the result line of the pop-up just answered.
 - extendedWaitUntil:
     visible: "3 routines in From Hevy"
@@ -60,7 +66,7 @@ appId: com.mettleup.app
 # The folder's name, as a member would call it (store-a.yaml: "PPL" keeps Up next's line on one line).
 # Optional: a missed rename costs only the shorter line, never the pictures.
 - tapOn:
-    text: "Open routines"
+    id: "routine-import-steps-open-routines"
     optional: true
 - scrollUntilVisible:
     element: "More for From Hevy"

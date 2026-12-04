@@ -46,9 +46,11 @@ appId: com.mettleup.app
 - inputText: "Arjun"
 - hideKeyboard
 - scrollUntilVisible:
-    element: "^Next$"
+    element:
+      id: "onboard-next"
     timeout: 20000
-- tapOn: "^Next$"
+- tapOn:
+    id: "onboard-next"
 # Backstop: if the name still did not land, the app shows "Your name, please." and puts the cursor in the
 # field (seen in try 2), so type it there and press Next again.
 - runFlow:
@@ -58,18 +60,22 @@ appId: com.mettleup.app
       - inputText: "Arjun"
       - hideKeyboard
       - scrollUntilVisible:
-          element: "^Next$"
+          element:
+            id: "onboard-next"
           timeout: 20000
-      - tapOn: "^Next$"
+      - tapOn:
+          id: "onboard-next"
 # in-view: step 2's question, at the top of the page just opened.
 - extendedWaitUntil:
     visible: "Kilograms or pounds\\?"
     timeout: 15000
 - tapOn: "(?s)(.*, )?Kilograms(, .*)?"
 - scrollUntilVisible:
-    element: "^Next$"
+    element:
+      id: "onboard-next"
     timeout: 20000
-- tapOn: "^Next$"
+- tapOn:
+    id: "onboard-next"
 # in-view: step 3's title, at the top of the page just opened.
 - extendedWaitUntil:
     visible: "Step 3 of 3"
