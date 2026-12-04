@@ -760,12 +760,13 @@ work (owner, 22 Oct). On the page: the "Feature backlog" tab, with a Comment box
 
 ## 104. Put the new Apple key into GitHub so the iPhone test build can upload — 4 Dec 2026
 **Chat:** Mettle Up
-**Status:** WAITING FOR YOU
+**Status:** DONE
 **Why you see this:** the iPhone test build now builds, but Apple refused to sign it for TestFlight. Apple wants a key with the Admin role, and the old key had the App Manager role. With your yes (4 Dec), I made the new key in App Store Connect: name "GitHub upload Admin", key ID 82XH9B2QZ9, role Admin. Its secret file can be downloaded only once, and only you handle secret keys.
 **What happens after:** I start one iPhone build again. It goes to TestFlight only, never to the App Store. No code change is needed. I checked: no TestFlight tester group exists, so nothing goes to Apple's beta review by itself.
 **Done by me (4 Dec):** I downloaded the key file. It is in your Downloads folder as AuthKey_82XH9B2QZ9.p8. I did not open it.
 **Your task:** In GitHub (aucksy/ForgeAI), open Settings, then Secrets and variables, then Actions. Update ASC_KEY_ID to 82XH9B2QZ9. Update ASC_KEY_P8 to the full text of the file AuthKey_82XH9B2QZ9.p8 in your Downloads folder. Leave ASC_ISSUER_ID as it is. Then tell me in chat "key done".
 **Your task:** After the iPhone upload works, you can delete the old key "GitHub upload" (App Manager) in App Store Connect, or tell me to do it.
+**TASK DONE (4 Dec 2026)** You updated both secrets at 18:54 IST. The iPhone build then uploaded: run 47343506797 passed every step, and TestFlight shows version 0.81.0 (build 1) as Processing at 19:20 IST.
 
 ## 103. Check the iPhone app on a real iPhone: 9 checks, about 30 minutes — 30 Nov 2026
 **Chat:** Mettle Up
