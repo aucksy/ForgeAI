@@ -25,6 +25,23 @@
     "Side note, not this card: Today page says 'Fees due: 1 members' (plural with 1)."
   ],
   "approved_by": "Owner, chat 7f322364, 4 Dec 2026: \"No, we are not limiting the amount of discount. No, it's up to them. It's just whatever they give, it's accurately recorded. And then, yeah, rest of it is all good. So go ahead.\" (board version 1796362052-79f3). Earlier the same day: staff alert once at 9:30, Remind me later with in-place calendar, names + phone numbers, section titled Due amount reminder.",
+  "owner_decisions": [
+    {
+      "date": "2026-12-04",
+      "words": "yes, put 0126 live",
+      "meaning": "Migration 0126_fee_due_day applied to the live MettleUp database on 4 Dec 2026 at 08:26 UTC (13:56 India time) in the Supabase SQL editor, text checked byte for byte against git (sha256 cff9f930...). Recorded as schema_migrations version 20261204082622. Proven read-only: fee_due_alerts_run, _fee_due_on, _gym_has_upi (and _fee_due_members) exist; cron job mettleup-fee-due-alerts is scheduled at 0 4 * * * (9:30 am India), active. The alerts job was not run by hand; no gym or member data written."
+    },
+    {
+      "date": "2026-12-04",
+      "words": "I'm okay with second and third also",
+      "meaning": "(2) A person ticked as BOTH front desk and trainer DOES get the due-amount alert. Recorded only, not built yet (0126 today hides 'dues' alerts from anyone ticked as Trainer)."
+    },
+    {
+      "date": "2026-12-04",
+      "words": "I'm okay with second and third also",
+      "meaning": "(3) Change the privacy notice now (English and Hindi), accepting that members tick the terms again. Recorded only, not built yet."
+    }
+  ],
   "status": "active",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
