@@ -147,7 +147,8 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: '^Join QA Found Gym$'
-- tapOn: '^Join QA Found Gym$'
+- tapOn:
+    id: find-gym-join
 # in-view: the Join screen's card is at the top of a page just opened
 - extendedWaitUntil:
     visible: 'Gym code .*'
@@ -164,7 +165,8 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: '^Join QA Found Gym$'
-- tapOn: '^Join QA Found Gym$'
+- tapOn:
+    id: find-gym-join
 # in-view: the Join screen's card is at the top of a page just opened
 - extendedWaitUntil:
     visible: 'Gym code .*'
@@ -177,10 +179,12 @@ appId: com.mettleup.app
 - runFlow: sub-share-all.yaml
 - runFlow: sub-agree.yaml
 - scrollUntilVisible:
-    element: '^Join this gym$'
+    element:
+      id: "join-this-gym"
     centerElement: true
     timeout: 15000
-- tapOn: '^Join this gym$'
+- tapOn:
+    id: "join-this-gym"
 - extendedWaitUntil:
     notVisible: 'Your name|Joining as .*'
     timeout: 30000
