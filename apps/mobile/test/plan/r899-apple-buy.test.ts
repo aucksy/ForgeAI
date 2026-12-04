@@ -8,7 +8,8 @@
  * the page, Apple's prices, Apple's window and a safe cancel; this file proves what a "bought", "cancelled",
  * "failed" or restored answer does on the phone.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import Module from 'node:module';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const fake = vi.hoisted(() => {
   // The simulator test build: the test switch is in the bundle and the launch argument is set (ForgeBilling).
@@ -31,6 +32,20 @@ vi.mock('@/plan/plusServer', () => ({ currentUserId: async () => null, askPlusCh
 
 import { buy, checkOwned, restore, storeKind } from '@/plan/playBilling';
 import { noteBought, useMemberPlan } from '@/plan/memberPlanStore';
+
+// playBilling and memberPlan load the native module with require() inside a function, which vi.mock does not
+// reach (CI run 47389097245: storeKind() was 'none'). Answer that require with the fake, for this file only.
+const loader = Module as unknown as { _load: (request: string, ...rest: unknown[]) => unknown };
+const realLoad = loader._load;
+loader._load = function (this: unknown, request: string, ...rest: unknown[]) {
+  if (request === 'expo-modules-core') {
+    return { requireOptionalNativeModule: (n: string) => (n === 'ForgeBilling' ? fake : null) };
+  }
+  return realLoad.call(this, request, ...rest);
+};
+afterAll(() => {
+  loader._load = realLoad;
+});
 
 /** One verified StoreKit entitlement, as ownedTokens gives it. */
 const token = (product: string, kind: 'subscription' | 'lifetime', transactionId: string): Record<string, unknown> => ({
