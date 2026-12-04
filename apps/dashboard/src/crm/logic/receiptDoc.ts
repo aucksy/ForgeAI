@@ -115,9 +115,11 @@ export function buildReceiptDoc(input: ReceiptDocInput): ReceiptDoc {
     if (membership.joiningFeeP > 0) {
       particularLines.push(`Includes a one-time joining fee of ${formatINR(membership.joiningFeeP)}`);
     }
-    // R-893 (owner, 4 Dec 2026): the plan price and the discount; the reason stays with the gym (never printed).
+    // R-893 (owner, 4 Dec 2026): the price before the discount and the discount; the reason stays with the gym (never
+    // printed). The owner's own higher price ("Change price") is not the plan's price, so it is just "Price".
     if (membership.listPriceP > membership.priceP) {
-      particularLines.push(`Plan price ${formatINR(membership.listPriceP)}, discount ${formatINR(membership.listPriceP - membership.priceP)}`);
+      const label = membership.ownPrice ? 'Price' : 'Plan price';
+      particularLines.push(`${label} ${formatINR(membership.listPriceP)}, discount ${formatINR(membership.listPriceP - membership.priceP)}`);
     }
   }
   if (payment.note) particularLines.push(payment.note);

@@ -12,6 +12,7 @@
 --    A first day sets dueMoves 0; moving an existing day adds 1; nothing else may change it. 0126's desk rule
 --    ("one move: refused when the stored dueMoves >= 1") now reads a number only the server writes, so a desk key
 --    can move a day once. The owner may move it again (the owner may change anything); dueMoves still counts it.
+--    A one-time clean-up fixes any odd dueMoves a device wrote before this file (_fee_due_moves_clean).
 -- 3. ONE RULE FOR HOW LATE A MEMBER IS REMINDED (G5 B5). The owner may pick reminder days up to 30 days after the
 --    pay-by day (0126's switch, -7..30). 0126 sent the member's phone the day only until 7 days after it, so a
 --    "14 days after" reminder never came. Now the phone gets the day until 30 days after it (the switch is unchanged,
@@ -82,7 +83,8 @@ begin
     if prev ? 'dueMoves' then d := d || jsonb_build_object('dueMoves', prev->'dueMoves'); end if;
   else
     d := d || jsonb_build_object('dueSetBy', who, 'dueSetByName', who_name, 'dueSetAt', at_ms,
-      'dueMoves', case when jsonb_typeof(prev->'dueMoves') = 'number' then (prev->>'dueMoves')::int else 0 end
+      'dueMoves', case when jsonb_typeof(prev->'dueMoves') = 'number'
+                       then greatest(0, least(floor((prev->>'dueMoves')::numeric), 1000))::int else 0 end
                   + case when old_due = 'null'::jsonb then 0 else 1 end);
   end if;
 
@@ -111,6 +113,31 @@ drop trigger if exists crm_records_fee_due_stamp on public.crm_records;
 create trigger crm_records_fee_due_stamp before insert or update on public.crm_records
   for each row when (new.kind = 'membership')
   execute function public._fee_due_stamp();
+
+-- Clean-up (2nd G5 review B3): between 0126 and this file, dueMoves came from the device. A value that is not a whole
+-- number of 0 or more becomes 0; above 1 becomes 1 (the most 0126 let the desk make; the device never counted).
+-- Then nothing odd can break a later save or give the desk extra moves. Returns how many plans it changed. Run ONCE,
+-- here (after this file the server keeps the count, and an owner's later moves may pass 1); p_gym is for the test.
+create or replace function public._fee_due_moves_clean(p_gym uuid default null) returns int
+  language sql security definer set search_path = public as $$
+  with u as (
+    update public.crm_records
+       set data = jsonb_set(data, '{dueMoves}', to_jsonb(case
+             when jsonb_typeof(data->'dueMoves') <> 'number' or (data->>'dueMoves')::numeric < 0
+               or (data->>'dueMoves')::numeric <> trunc((data->>'dueMoves')::numeric) then 0 else 1 end))
+     where kind = 'membership' and (p_gym is null or gym_id = p_gym) and coalesce(jsonb_typeof(data->'dueMoves'), 'null') <> 'null'
+       and (jsonb_typeof(data->'dueMoves') <> 'number' or (data->>'dueMoves')::numeric < 0
+            or (data->>'dueMoves')::numeric <> trunc((data->>'dueMoves')::numeric) or (data->>'dueMoves')::numeric > 1)
+    returning 1)
+  select count(*)::int from u
+$$;
+revoke all on function public._fee_due_moves_clean(uuid) from public, anon, authenticated;
+-- As an HQ action, so a paused gym's row or a plan gate does not stop it (0027, 0062); no person is stamped.
+do $$ begin
+  perform set_config('forgeai.hq', 'on', true);
+  perform public._fee_due_moves_clean();
+  perform set_config('forgeai.hq', '', true);
+end $$;
 
 -- ------------------------------------------------------------------ 3. the member's phone: up to 30 days after (G5 B5)
 -- 0126's _fee_due_on word for word, except "from 7 days ago" is now "from 30 days ago" (the switch's latest day).

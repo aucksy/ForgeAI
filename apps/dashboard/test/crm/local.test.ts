@@ -380,6 +380,7 @@ describe('selling a membership', () => {
       startsOn: TODAY,
       priceP: 280_000, // negotiated below list
       joiningFeeP: 50_000,
+      discountReason: 'Regular member', // R-893: a discount needs a reason
       notes: null,
       collectNowP: 0,
       method: 'cash',

@@ -452,6 +452,13 @@ export class LocalCrmData implements CrmData {
         failWith(overDueProblem(input.collectNowP, input.priceP + input.joiningFeeP));
       }
 
+      // R-893 G5 B4: the price the discount came off (the owner's higher price, else the plan's).
+      const ownPrice = input.listPriceP != null && input.listPriceP > plan.priceP;
+      const listPriceP = ownPrice ? input.listPriceP! : plan.priceP;
+      // R-893 (owner, 4 Dec 2026): a price below it is a discount and needs a reason, whoever sells and from
+      // wherever (the sell sheet asks first; this is the save path, 2nd G5 review C1).
+      if (input.priceP < listPriceP && !(input.discountReason ?? '').trim()) throw new Error('Pick a reason for the discount.');
+
       const ts = this.now();
       const membership: Membership = {
         id: newId(),
@@ -461,8 +468,8 @@ export class LocalCrmData implements CrmData {
         planName: plan.name,
         priceP: input.priceP,
         joiningFeeP: input.joiningFeeP,
-        // R-893 G5 B4: the price the discount came off (the owner's higher price, else the plan's).
-        listPriceP: input.listPriceP != null && input.listPriceP > plan.priceP ? input.listPriceP : plan.priceP,
+        listPriceP,
+        ...(ownPrice ? { ownPrice: true } : {}),
         startsOn: input.startsOn,
         endsOn: endDateForPlan(input.startsOn, plan),
         cancelled: false,

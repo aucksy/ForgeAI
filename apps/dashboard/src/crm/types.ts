@@ -205,6 +205,8 @@ export interface Membership extends GymScoped {
    * reminder ("Remind me later": dueSnoozeUntil...), supabase 0126.
    */
   discountReason?: string | null;
+  /** R-893 G5 (2nd review) B1: listPriceP is the owner's own higher price ("Change price"), not the plan's. */
+  ownPrice?: boolean | null;
   dueOn?: DateISO | null;
   dueSetBy?: string | null;
   dueSetByName?: string | null;

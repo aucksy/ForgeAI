@@ -184,8 +184,28 @@ describe('R-893 the saved sale and the saved snooze', () => {
     const { membership, payment } = await sell({ priceP: 450_000, collectNowP: 450_000, discountReason: 'Festival offer', listPriceP: 500_000 });
     expect(membership).toMatchObject({ priceP: 450_000, listPriceP: 500_000, discountReason: 'Festival offer' });
     const doc = buildReceiptDoc({ gym: makeGym(), payment: payment!, member: null, membership, memberPayments: [payment!], today: TODAY });
-    expect(JSON.stringify(doc)).toContain('Plan price ₹5,000, discount ₹500');
+    // 2nd G5 review B1: the owner's raised price is not the plan's price.
+    expect(membership.ownPrice).toBe(true);
+    expect(doc.particularLines).toContain('Price ₹5,000, discount ₹500');
+    expect(JSON.stringify(doc)).not.toContain('Plan price');
     expect(JSON.stringify(doc)).not.toContain('Festival offer');
+  });
+  it('a discount off the plan price prints "Plan price" on the receipt, never the reason', async () => {
+    const { sell } = await setup();
+    const { membership, payment } = await sell({ priceP: 400_000, collectNowP: 400_000, discountReason: 'Festival offer' });
+    expect(membership.ownPrice).toBeUndefined();
+    const doc = buildReceiptDoc({ gym: makeGym(), payment: payment!, member: null, membership, memberPayments: [payment!], today: TODAY });
+    expect(doc.particularLines).toContain('Plan price ₹4,500, discount ₹500');
+    expect(JSON.stringify(doc)).not.toContain('Festival offer');
+  });
+  // 2nd G5 review C1: the owner's rule holds on the save path too, not only in the sell sheet.
+  it('a price below the plan price with no reason is not saved', async () => {
+    const { db, sell } = await setup();
+    await expect(sell({ priceP: 400_000, collectNowP: 400_000 })).rejects.toThrow('Pick a reason for the discount.');
+    await expect(sell({ priceP: 400_000, collectNowP: 400_000, discountReason: '  ' })).rejects.toThrow('Pick a reason for the discount.');
+    expect((await db.load()).memberships).toHaveLength(0);
+    await expect(sell({ priceP: 450_000, collectNowP: 450_000 })).resolves.toBeTruthy();
+    await expect(sell({ priceP: 500_000, collectNowP: 500_000, listPriceP: 500_000 })).resolves.toBeTruthy();
   });
   it('snoozeFeeDue keeps the day and who on the SAVED plan (browser-only gym)', async () => {
     const { db, sell } = await setup();

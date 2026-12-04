@@ -129,7 +129,8 @@
     "apps/mobile/src/shop/termsReask.ts",
     "apps/mobile/test/shop/termsReask.test.ts",
     "apps/dashboard/public/privacy.html",
-    "supabase/tests/0126_fee_due_day.sql"
+    "supabase/tests/0126_fee_due_day.sql",
+    "apps/dashboard/test/crm/local.test.ts"
   ],
   "design_board": "https://claude.ai/artifact/DSBEcMg5gFbheegBYBwHB8 (Claude Design, 4 Dec 2026; artboards: (a) Today: Renew membership sheet; (b) New sell sheet dark + light; (b2) other states and errors; (c) Money > Dues, member page, Today dark + light; (d) receipt, WhatsApp reminders, phone notifications, staff alert, owner setting dark + light). Approved by the owner 4 Dec 2026 (board version 1796362052-79f3).",
   "owner_questions": [
@@ -266,6 +267,15 @@
       "B": 6,
       "C": 0,
       "note": "B1-B6 fixed (B4 treated as A): server stamps who/when and owns dueMoves (0127 trigger), one desk move, snooze moves every due plan of the member, Change price records the right list price, phone day up to 30 days after (one rule with the switch), tests renamed and added. 0127 NOT applied."
+    },
+    {
+      "at": "2026-12-04T21:00:00+05:30",
+      "gate": "G5",
+      "reviewer": "fresh code reviewer (G5, round 2)",
+      "A": 0,
+      "B": 3,
+      "C": 2,
+      "note": "B1 receipt says \"Price\" for the owner's raised price; B2 another-gym test hits the gym check with a control; B3 dueMoves clean-up in 0127 + tests; C1 reason enforced on the save path; C2 in notes_later."
     }
   ],
   "escapes": [],
@@ -281,5 +291,9 @@
     "family_fix": "Every R-893 test that says a value is kept or saved now reads the SAVED record: SQL section 6 (0127) re-reads the row after each push (6b, 6e, 6g, 6i, 6m, 6p) and sends made-up who/when/moves values the server must overwrite; unit tests read LocalCrmData.load() (sale numbers, snooze who). 2d renamed to what it does. Added: a successful move (6a), the second desk move refused (6c), the owner's move counted (6d/6e), a cancelled plan (6j/6k), another gym (6l-6n).",
     "gate_file": "supabase/tests/0126_fee_due_day.sql",
     "gate_proof": "Named tests that fail on the old mistake: '6b the server wrote who and moves', '6g the server wrote who snoozed' and '6p new sale stamped' fail on 0126 alone (it saved the device's 'Made Up' name and dueMoves 5); r893.test.ts 'snoozeFeeDue keeps the day and who on the SAVED plan (browser-only gym)'. The CI database job runs them on every push."
-  }
+  },
+  "notes_later": [
+    "2nd G5 review C2 (4 Dec 2026, a later card, not built): an owner saving a plan from an old open tab whose copy has no pay-by day (dueOn) silently wipes the day, because the owner's save replaces the whole record. Fix idea: on an owner save, keep the stored dueOn (and its stamps) when the device's copy has no dueOn key at all.",
+    "2nd G5 review C1, server part (not built): the reason for a discount is enforced in the panel's save path (local and online sales), not yet in crm_push. Adding it there would refuse older open tabs' discount sales with OWNER_ONLY and needs the older desk-discount SQL tests (0018, 0019, uat_money) given reasons; a later card."
+  ]
 }

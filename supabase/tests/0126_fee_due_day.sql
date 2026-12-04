@@ -29,7 +29,7 @@ end $$;
 
 do $$
 declare
-  gid uuid; gid2 uuid; s_owner uuid; s_staff uuid;
+  gid uuid; gid2 uuid; s_owner uuid; s_staff uuid; s_staff2 uuid; ks2 text := 't126-staff2-session';
   ks text := 't126-staff-session'; kop text := 't126-owner-session';
   td date := (now() at time zone 'Asia/Kolkata')::date;
   fails text := ''; checks int := 0;
@@ -156,9 +156,9 @@ begin
   -- Another gym with its own member due today.
   insert into public.gyms(name, join_code) values ('T126 Other Gym', 'T126OT') returning gym_id into gid2;
   insert into public.crm_records(gym_id, kind, id, data, version) values
-    (gid2, 'plan', 'pl-3m', '{"name":"3 Months","durationUnit":"month","durationCount":3,"priceP":450000,"joiningFeeP":0}', 1),
+    (gid2, 'plan', 'pl-o2', '{"name":"3 Months","durationUnit":"month","durationCount":3,"priceP":450000,"joiningFeeP":0}', 1),
     (gid2, 'member', 'm-o2', '{"fullName":"Other Gym Member","phone":"9811112607"}', 1),
-    (gid2, 'membership', 'ms-o2', jsonb_build_object('memberId', 'm-o2', 'planId', 'pl-3m', 'priceP', 400000, 'joiningFeeP', 0,
+    (gid2, 'membership', 'ms-o2', jsonb_build_object('memberId', 'm-o2', 'planId', 'pl-o2', 'priceP', 400000, 'joiningFeeP', 0,
        'startsOn', to_char(td - 7, 'YYYY-MM-DD'), 'endsOn', to_char(td + 80, 'YYYY-MM-DD'), 'cancelled', false,
        'dueOn', to_char(td, 'YYYY-MM-DD')), 1);
 
@@ -199,16 +199,21 @@ begin
     jsonb_build_object('k', 'membership', 'id', 'ms-can', 'd', d || jsonb_build_object('dueOn', to_char(td + 3, 'YYYY-MM-DD'))))), 'OWNER_ONLY');
   fails := fails || pg_temp.t126_is('6k cancelled plan: snooze refused', pg_temp.t126_push(ks, jsonb_build_array(
     jsonb_build_object('k', 'membership', 'id', 'ms-can', 'd', d || jsonb_build_object('dueSnoozeUntil', to_char(td + 3, 'YYYY-MM-DD'))))), 'OWNER_ONLY');
-  -- Another gym: this desk cannot snooze its plan (here it is a new sale, which may not come snoozed), the other gym's
-  -- plan is untouched, and neither gym's lists or phone days show the other's member.
+  -- Another gym (2nd G5 review B2): a desk key always writes in its OWN gym, so the other gym's plan is out of reach.
+  -- Its record, sent unchanged (no snooze, nothing else refused), is refused by the gym check alone: plan pl-o2 is not
+  -- one of this gym's plans. The same record on this gym's plan (control) is accepted, so the plan's gym is the reason.
   select data into d from public.crm_records where gym_id = gid2 and kind = 'membership' and id = 'ms-o2';
-  fails := fails || pg_temp.t126_is('6l another gym: snooze refused', pg_temp.t126_push(ks, jsonb_build_array(
-    jsonb_build_object('k', 'membership', 'id', 'ms-o2', 'd', d || jsonb_build_object('dueSnoozeUntil', to_char(td + 3, 'YYYY-MM-DD'))))), 'OWNER_ONLY');
+  fails := fails || pg_temp.t126_is('6l another gym: its plan is refused by the gym check', pg_temp.t126_push(ks, jsonb_build_array(
+    jsonb_build_object('k', 'membership', 'id', 'ms-o2', 'd', d - 'dueOn'))), 'OWNER_ONLY');
+  fails := fails || pg_temp.t126_is('6l2 control: the same record on this gym''s plan is accepted', pg_temp.t126_push(ks, jsonb_build_array(
+    jsonb_build_object('k', 'membership', 'id', 'ms-o2', 'd', (d - 'dueOn') || '{"planId":"pl-3m"}'))), 'ok');
   fails := fails || pg_temp.t126_is('6m another gym: its plan untouched', (select (data ? 'dueSnoozeUntil')::text
     from public.crm_records where gym_id = gid2 and kind = 'membership' and id = 'ms-o2'), 'false');
   fails := fails || pg_temp.t126_is('6n another gym: lists apart', concat_ws('/',
     (select string_agg(x, ',') from public._fee_due_members(gid2, td) x), coalesce(public._fee_due_on(gid, 'm-o2'), 'none'),
     (select (count(*) filter (where x = 'm-o2'))::text from public._fee_due_members(gid, td) x)), 'm-o2/none/0');
+  fails := fails || pg_temp.t126_is('6n2 another gym: its plan kept its own plan and day', (select concat_ws('/', data->>'planId', data->>'dueOn')
+    from public.crm_records where gym_id = gid2 and kind = 'membership' and id = 'ms-o2'), concat_ws('/', 'pl-o2', to_char(td, 'YYYY-MM-DD')));
   -- A new sale with made-up stamps: the server writes who and moves = 0.
   fails := fails || pg_temp.t126_is('6o new sale with made-up stamps', pg_temp.t126_push(ks, jsonb_build_array(
     jsonb_build_object('k', 'membership', 'id', 'ms-fake', 'd', sale || jsonb_build_object('dueOn', to_char(td + 7, 'YYYY-MM-DD'),
@@ -221,7 +226,37 @@ begin
   fails := fails || pg_temp.t126_is('6r phone day: 31 days late is not', public._fee_due_on(gid, 'm-old'), null);
   fails := fails || pg_temp.t126_is('6s the switch still takes 30 days after', pg_temp.t126_clean('{"fee_due":{"on":true,"days":[30]}}'),
     '{"fee_due": {"on": true, "days": [30]}}');
-  checks := checks + 19;
+  -- 2nd G5 review B3: odd dueMoves written by a device before 0127 (made with no signed-in person, as then), in the
+  -- other gym, which gets its own desk key for this.
+  insert into public.gym_staff(gym_id, name, phone, role) values (gid2, 'Desk Two', '9876512603', 'staff') returning staff_id into s_staff2;
+  insert into public.gym_sessions(staff_id, key_hash) values (s_staff2, public._hash_key(ks2));
+  perform set_config('forgeai.actor_name', '', true);
+  insert into public.crm_records(gym_id, kind, id, data, version) values
+    (gid2, 'membership', 'ms-odd1', jsonb_build_object('memberId', 'm-o2', 'planId', 'pl-o2', 'priceP', 400000, 'joiningFeeP', 0,
+       'startsOn', to_char(td - 7, 'YYYY-MM-DD'), 'endsOn', to_char(td + 80, 'YYYY-MM-DD'), 'cancelled', false,
+       'dueOn', to_char(td + 2, 'YYYY-MM-DD'), 'dueMoves', 'lots'), 1),
+    (gid2, 'membership', 'ms-odd2', jsonb_build_object('memberId', 'm-o2', 'planId', 'pl-o2', 'priceP', 400000, 'joiningFeeP', 0,
+       'startsOn', to_char(td - 7, 'YYYY-MM-DD'), 'endsOn', to_char(td + 80, 'YYYY-MM-DD'), 'cancelled', false,
+       'dueOn', to_char(td + 2, 'YYYY-MM-DD'), 'dueMoves', -3), 1),
+    (gid2, 'membership', 'ms-odd3', jsonb_build_object('memberId', 'm-o2', 'planId', 'pl-o2', 'priceP', 400000, 'joiningFeeP', 0,
+       'startsOn', to_char(td - 7, 'YYYY-MM-DD'), 'endsOn', to_char(td + 80, 'YYYY-MM-DD'), 'cancelled', false,
+       'dueOn', to_char(td + 2, 'YYYY-MM-DD'), 'dueMoves', 1.5), 1),
+    (gid2, 'membership', 'ms-odd4', jsonb_build_object('memberId', 'm-o2', 'planId', 'pl-o2', 'priceP', 400000, 'joiningFeeP', 0,
+       'startsOn', to_char(td - 7, 'YYYY-MM-DD'), 'endsOn', to_char(td + 80, 'YYYY-MM-DD'), 'cancelled', false,
+       'dueOn', to_char(td + 2, 'YYYY-MM-DD'), 'dueMoves', 9), 1);
+  fails := fails || pg_temp.t126_is('6t the clean-up changes the 4 odd plans', public._fee_due_moves_clean(gid2)::text, '4');
+  fails := fails || pg_temp.t126_is('6u odd moves cleaned', (select string_agg(data->>'dueMoves', ',' order by id) from public.crm_records
+    where gym_id = gid2 and kind = 'membership' and id like 'ms-odd%'), '0,0,0,1');
+  fails := fails || pg_temp.t126_is('6v a second run changes nothing', public._fee_due_moves_clean(gid2)::text, '0');
+  -- The cleaned plan from text: the desk can move its day once (counted 1), then no more.
+  select data into d from public.crm_records where gym_id = gid2 and kind = 'membership' and id = 'ms-odd1';
+  fails := fails || pg_temp.t126_is('6w a cleaned plan: one desk move', pg_temp.t126_push(ks2, jsonb_build_array(
+    jsonb_build_object('k', 'membership', 'id', 'ms-odd1', 'd', d || jsonb_build_object('dueOn', to_char(td + 4, 'YYYY-MM-DD'), 'dueMoves', -9)))), 'ok');
+  select data into d from public.crm_records where gym_id = gid2 and kind = 'membership' and id = 'ms-odd1';
+  fails := fails || pg_temp.t126_is('6x counted 1, the device''s -9 ignored', d->>'dueMoves', '1');
+  fails := fails || pg_temp.t126_is('6y no extra desk move', pg_temp.t126_push(ks2, jsonb_build_array(
+    jsonb_build_object('k', 'membership', 'id', 'ms-odd1', 'd', d || jsonb_build_object('dueOn', to_char(td + 5, 'YYYY-MM-DD'), 'dueMoves', -9)))), 'OWNER_ONLY');
+  checks := checks + 28;
 
   if fails = '' then raise exception 'RESULT PASS (% checks)', checks; end if;
   raise exception 'RESULT FAIL:%', fails;
