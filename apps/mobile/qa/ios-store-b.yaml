@@ -47,7 +47,7 @@ appId: com.mettleup.app
     timeout: 3000
     optional: true
 - tapOn:
-    text: 'Show after every set of this exercise'
+    text: '(?s)(.*, )?Show after every set of this exercise(, .*)?'
     optional: true
 - runFlow: sub-ios-inuse-close.yaml
 - runFlow: sub-popup-gone.yaml
