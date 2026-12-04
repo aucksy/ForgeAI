@@ -37,6 +37,13 @@ mkdirSync(DIR, { recursive: true });
 const COMPUTER = { width: 1280, height: 900 };
 const DAY = 24 * 60 * 60_000;
 
+/** The phone's largest text, as Chrome's text scaling at 150 % lays it out (the whole page grows; pictures only). */
+async function bigText(page, on) {
+  await page.evaluate((z) => {
+    document.documentElement.style.zoom = z;
+  }, on ? '1.5' : '');
+}
+
 async function shot(page, name, fullPage = true) {
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${DIR}/r893-${name}.png`, fullPage });
@@ -70,6 +77,12 @@ test('R-893 pictures: lower price with a reason, a higher own price, receipts, m
   await expect(s).toContainText('Discount- ₹300');
   await shot(page, '01-phone-sell-lower-price');
   await s.getByRole('button', { name: 'Paid upfront' }).tap();
+  await s.getByText('Reason for discount', { exact: true }).first().scrollIntoViewIfNeeded();
+  await shot(page, '01b-phone-sell-lower-price-reason', false);
+  await bigText(page, true);
+  await s.getByText('Reason for discount', { exact: true }).first().scrollIntoViewIfNeeded();
+  await shot(page, '01c-phone-sell-lower-price-reason-largest-text', false);
+  await bigText(page, false);
   await s.getByLabel('Received now').fill('1000');
   await s.getByRole('button', { name: 'In 3 days' }).tap();
   await see(s.getByText('Due amount reminder', { exact: true }));
@@ -137,7 +150,12 @@ test('R-893 pictures: lower price with a reason, a higher own price, receipts, m
   await shot(owner, '11-phone-owner-due-card', false);
   await owner.getByTestId('fee-due-remind-later').first().tap();
   await shot(owner, '12-phone-owner-remind-later-calendar', false);
+  await bigText(owner, true);
+  await shot(owner, '12b-phone-owner-due-card-largest-text', false);
+  await bigText(owner, false);
   await owner.setViewportSize(COMPUTER);
+  if (!(await owner.getByTestId('fee-due-card').isVisible())) await owner.getByRole('button', { name: /^Notifications/ }).click();
+  await see(owner.getByTestId('fee-due-card'));
   await shot(owner, '13-computer-owner-due-card-dark', false);
   await owner.keyboard.press('Escape');
   await owner.keyboard.press('Escape');
