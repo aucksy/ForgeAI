@@ -1,0 +1,78 @@
+{
+  "id": "R-883",
+  "framework": 3,
+  "title": "Phone test UA2 (owner size): wait for the paused header, then scroll to the 'Paused at' line",
+  "lane": "light",
+  "family": "A bare wait on a line inside the workout list: at owner text size the line sits above the top edge, so the wait fails with the app correct. Same family as the 0.79.0 'Count it' offer fix in the same flow.",
+  "touches": [
+    "none"
+  ],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "none",
+    "why": "Only an Android Maestro flow changes (apps/mobile/qa/uat-a2.yaml); nothing in the app.",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [
+    "Run 47228675128 job 144697294210 (v0.81.0, owner phone): PART UA2 FAILED. Screen tree shows the 'Paused' chip and 'Workout duration 2 minutes 1 second, paused' but the 'Paused at ...' line is above the top edge (bench card scrolled to the top)."
+  ],
+  "approved_by": "Light lane: no yes needed (owner, 29 Nov 2026).",
+  "status": "active",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/qa/uat-a2.yaml",
+    "scripts/ci/flow-scroll-baseline.json",
+    "docs/changes/R-883.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: extendedWaitUntil never scrolls (trap 7). Family guard already exists: scripts/ci/flow_scroll_lint.py with a count-only-goes-down baseline; uat-a2.yaml had 4 grandfathered bare checks. This fix removes one and lowers the baseline. Other flows: covered by the same ratchet; no new instance added since the lint."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Plan: wait on the pinned header label 'Workout duration ..., paused. Tap to resume.' (in-view: pinned top bar), then sub-see.yaml for the 'Paused at' line (scrolls up when above the edge). The check stays as strong: the same line must be visible."
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Light lane: plan is a test-only change; the check it guards is unchanged (same regex, still asserted visible)."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "The failing test is run 47228675128 (UA2 failed, app correct per screen tree)."
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "gate_log": [],
+  "open": [],
+  "run_faults": [
+    {
+      "run": "47228675128",
+      "flow": "uat-a2.yaml",
+      "fault": "test",
+      "why": "'Paused at' line above the top edge at owner text size; the app showed the paused state."
+    }
+  ],
+  "trials": [],
+  "notes_later": []
+}

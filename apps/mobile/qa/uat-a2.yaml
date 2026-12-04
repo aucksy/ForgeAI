@@ -12,9 +12,17 @@ appId: com.mettleup.app
 ---
 # ---------------------------------------------------------------- M-50: paused by itself
 # Checked once a minute while the app is open (src/tracker/services/idlePause.ts).
+# R-883 (0.81.0 tag run 47228675128, owner size): the "Paused at" line sits at the top of the list,
+# above the top edge once UA1 has scrolled to the bench card, so a bare wait on it failed with the app
+# right. Wait on the pinned top bar's paused label, then scroll to the line.
+# in-view: the duration label is in the top bar, pinned above the list
 - extendedWaitUntil:
-    visible: 'Paused at .*: no sets for an hour\. Tick a set to carry on, or finish the workout\.'
+    visible: '^Workout duration (\d+ minutes? )?\d+ seconds?, paused\. Tap to resume\.$'
     timeout: 150000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Paused at .*: no sets for an hour\. Tick a set to carry on, or finish the workout\.'
 - assertVisible: '^Workout duration (\d+ minutes? )?\d+ seconds?, paused\. Tap to resume\.$'
 - assertNotVisible: 'Workout duration .*hour.*'
 - takeScreenshot: ua-02-paused-by-itself
