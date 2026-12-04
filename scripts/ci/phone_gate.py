@@ -438,8 +438,19 @@ def ci_ok(sha):
         time.sleep(30)
 
 
+# R-897 (4 Dec 2026): never built into the APK or the admin app either: Android unit-test source folders of any
+# module (src/test, src/testDebug, src/testRelease, src/androidTest...), the admin app's own unit tests
+# (apps/dashboard/test), and CI workflows that neither build nor upload what ships. The v0.81.0 release
+# copy moved one watch unit test between test folders and the gate asked for a fresh 3-hour phone run.
+TEST_SOURCE_DIR = re.compile(r"^apps/mobile/(?:android|modules)/(?:.+/)?src/(?:test|androidTest)(?:[A-Z][A-Za-z]*)?/")
+SHIPPING_WORKFLOWS = {".github/workflows/release-apk.yml", ".github/workflows/play-upload.yml",
+                      ".github/workflows/ios-release.yml"}
+
+
 def is_paperwork_path(name):
-    return name in PAPERWORK_FILES or name.startswith(PAPERWORK_DIRS)
+    return (name in PAPERWORK_FILES or name.startswith(PAPERWORK_DIRS) or name.startswith("apps/dashboard/test/")
+            or bool(TEST_SOURCE_DIR.match(name))
+            or (name.startswith(".github/workflows/") and name not in SHIPPING_WORKFLOWS))
 
 
 def is_build_paperwork_path(name):
