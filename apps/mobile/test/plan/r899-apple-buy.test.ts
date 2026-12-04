@@ -27,6 +27,17 @@ const fake = vi.hoisted(() => {
 vi.mock('expo-constants', () => ({ default: { expoConfig: { extra: {} } } }));
 vi.mock('expo-modules-core', () => ({ requireOptionalNativeModule: () => fake }));
 vi.mock('@/lib/onIphone', () => ({ onIphone: () => true }));
+// The member's plan is saved on the phone (memberPlanStore persists it); an in-memory store stands in here.
+vi.mock('@react-native-async-storage/async-storage', () => {
+  const items = new Map<string, string>();
+  return {
+    default: {
+      getItem: async (k: string) => items.get(k) ?? null,
+      setItem: async (k: string, v: string) => void items.set(k, v),
+      removeItem: async (k: string) => void items.delete(k),
+    },
+  };
+});
 // The server does not answer here, so the phone keeps StoreKit's own verified answer (design section 6).
 vi.mock('@/plan/plusServer', () => ({ currentUserId: async () => null, askPlusCheck: fake.askPlusCheck }));
 
