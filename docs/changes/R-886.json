@@ -77,8 +77,8 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Pushed 2a964cae6 (4 Dec): 125 flows, sub-see-id.yaml, lint + tests; local lint 25 bare checks, test_flow_tools 13 OK, test_r874_test_guards 33 OK."
     },
     "G5_review": {
       "done": false,
@@ -244,7 +244,43 @@
     }
   ],
   "open": [],
-  "run_faults": [],
-  "trials": [],
+  "run_faults": [
+    {
+      "run": "47260707437 / 47260713564",
+      "flow": "uat-rel-r358-b-switch.yaml",
+      "fault": "test",
+      "why": "loose '.*1,020 kg.*' matched the correct running total header (R-688); now names the record words"
+    },
+    {
+      "run": "47260738605",
+      "flow": "real-workout-w4b.yaml",
+      "fault": "test (flaky, not this change)",
+      "why": "line 82, above every R-886 edit: blind swipes overshot to the top of Profile; same flow green on owner in 47257508301; re-run 47277739174"
+    }
+  ],
+  "trials": [
+    {
+      "commit": "2a964cae6",
+      "runs": {
+        "b1 main chain only=r,m,p7,br,dnd,anim": {
+          "default": "47260695427",
+          "owner": "47260701691"
+        },
+        "b2 only=u15..u444": {
+          "default": "47260707437",
+          "owner": "47260713564"
+        },
+        "b3 only=u454..usel": {
+          "default": "47260719520",
+          "owner": "47260726836"
+        },
+        "b4 only=ud..w": {
+          "default": "47260732340",
+          "owner": "47260738605"
+        }
+      },
+      "not_runnable_here": "43 journey flows (xc-/xj-) run in qa-journeys/qa-conditions (owner phone only); checkin-f2.yaml is run by no part"
+    }
+  ],
   "notes_later": []
 }

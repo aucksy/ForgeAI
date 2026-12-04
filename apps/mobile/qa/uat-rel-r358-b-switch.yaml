@@ -54,7 +54,9 @@ appId: com.mettleup.app
       KG: "10"
       REPS: "15"
 - assertNotVisible: "New record.*"
-- assertNotVisible: ".*1,020 kg.*"
+# R-886 (run 47260707437): the workout's running total at the top (R-688, "1,020 kg lifted · 3 sets") is right
+# and always shows; the NEGATIVE is about the RECORD ("Most lifted in one workout · 1,020 kg", toast or line).
+- assertNotVisible: ".*in one workout.*1,020 kg.*|.*1,020 kg.*in one workout.*"
 - takeScreenshot: rel-r358-b-1020-kg-no-record
 - runFlow: sub-uat-r358-finish.yaml
 # T76 (R-358 family): flow a's 270 kg was counted once, today's per-side sets twice, so the finish
