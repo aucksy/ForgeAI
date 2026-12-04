@@ -120,8 +120,12 @@ test('R-593 Today: a message he replied to or marked done leaves Today and the b
   await bell.click();
 
   // 5. Regression: after a reload it stays gone (the panel remembers what Member messages said; nothing waits).
+  // R-887: these "stays gone" checks prove something only once the panel has read the alerts again after the reload
+  // (before that, no card and a bell with no number are true of an empty page too).
+  const alertsRead = page.waitForResponse((r) => /\/rpc\/owner_alerts(\?|$)/.test(r.url()));
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
+  await alertsRead;
   await wait(page, 3_000);
   await expect(main.getByRole('heading', { name: 'Latest from your members' })).toHaveCount(0);
   await expect(bell).toHaveAccessibleName('Notifications');
@@ -133,6 +137,8 @@ test('R-593 Today: a message he replied to or marked done leaves Today and the b
   ravi.doneAt = null;
   ravi.doneBy = null;
   alerts.list.push({ id: 'ac2', kind: 'member_complaint', line: 'Ravi replied in Member messages. Open it to read the reply.', route: '/member-messages', urgent: true, at: t2 });
+  // R-887: wait() lets the page's own reads land before the clock jumps, so the 60-second refresh is armed and fires
+  // (it failed here in CI run 47206564886: the jump came while the first read after the reload was still on its way).
   await wait(page, 61_000);
   await expect(lines).toHaveCount(1, { timeout: 15_000 });
   await expect(lines.first()).toContainText('Ravi replied in Member messages.');

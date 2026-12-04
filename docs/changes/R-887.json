@@ -1,0 +1,103 @@
+{
+  "id": "R-887",
+  "framework": 3,
+  "title": "Test system T-14, T-06, T-08: no-code pushes skip the heavy build check; browser tests settle before the clock moves and scroll before they check",
+  "lane": "standard",
+  "family": "Machine time and red runs spent on tests, not on the app. (1) The build check runs in full on pushes that change no code (843 notes-only pushes = 13,753 machine minutes). (2) A browser test moves the page's clock while the page's first server reads are still on the way, so the page's 60-second refresh is armed AFTER the jump and never fires inside the check (today-handled-uat.spec.mjs:137, run 47206564886 attempt 2). (3) Content that loads only near the screen is checked without scrolling (T-06).",
+  "touches": [
+    "none"
+  ],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "none",
+    "why": "Only CI wiring (.github/workflows/ci.yml), a CI script and its test (scripts/ci/ci_scope.py, scripts/ci/e2e_lint.py) and the admin-panel browser tests (apps/dashboard/e2e/**) change. No phone-app file.",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [
+    "Run 47206564886 (v0.81.0 commit d292f966): attempt 1 failed in 'Build (dashboard/CRM)': the font download in vite build answered 'fetch failed' (a network fault, not the journey). Attempt 2 failed today-handled-uat.spec.mjs:137 (expected 1 line on Today, got 0 for 15 s). Attempt 3 passed.",
+    "Trace of attempt 2 (artifact 15777318752): after the step-5 reload the panel read owner_alerts once at 22:16:24.388; the test's wait(page, 61000) ran about 0.1 s later; no owner_alerts read followed before the check gave up at 22:16:40. The page snapshot shows '1 member message to reply to' (the count read did arrive) but no Latest card and a bell with no number.",
+    "Cause: visiblePoll.ts schedules the next read only after the current read finishes (a setTimeout chain). wait() = page.clock.fastForward: when it runs while the first read is still in flight, no timer exists to fire; the next one is set 60 s of fake time after the jump, i.e. 60 real seconds later, past the 15 s check. Step 5's own 'stays gone after reload' checks (heading count 0, bell 'Notifications') also pass before the data even loads, so they prove nothing (same family: checking before the page settled).",
+    "phone_gate.py ci_ok(sha) asks GitHub for ci.yml runs on the release commit with conclusion 'success'. A run whose heavy jobs are skipped by a job 'if' still concludes 'success', so the gate keeps working; release commits change apps/mobile/app.json (code), so they always get the full run."
+  ],
+  "approved_by": "Standard lane: no yes needed (owner, 29 Nov 2026). Owner brief 4 Dec 2026: 'I just don't want time wasted in incorrect test cases ... whatever works to save time.'",
+  "status": "active",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    ".github/workflows/ci.yml",
+    "scripts/ci/ci_scope.py",
+    "scripts/ci/test_ci_scope.py",
+    "scripts/ci/e2e_lint.py",
+    "scripts/ci/test_e2e_lint.py",
+    "apps/dashboard/e2e/**",
+    "docs/changes/R-887.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Searched: (a) every workflow and script that reads ci.yml results: git grep 'ci\\.yml|workflow_run' over .github, scripts, deploy, tools -> only scripts/ci/phone_gate.py (ci_ok, conclusion 'success' on the release commit). (b) every heavy-step code file that reads a docs/ or *.md path or an apps/mobile/qa file: git grep over apps, deploy, packages, supabase, scripts/watch, scripts/backup, scripts/ci/*.mjs, tools -> docs/legal/*, docs/diet-plans/SOURCES.md, docs/exercise-library/*, docs/ios/apple-app-site-association.json, and in apps/mobile/test: qa/fixtures/*, qa/uat-bk.yaml, qa/welcome-gym.yaml, qa/run-device-qa.sh, qa/qa_report.py, qa/r637_targets.py. These count as code; a guard test re-derives the list from the tree on every push so a new reader cannot slip past. (c) Clock family: every page.clock call in apps/dashboard/e2e: 32 outside support.mjs (launch-uat 2, newdots-uat 3, pay-uat 1, r653-life-uat 2, r658-life-uat 11, r658-uat 9, branches/hq-pay/hq-webpage 4 installs) plus 30 wait()/clockTo() calls in 12 files: all move the clock with no check that the page's reads have landed. (d) Scroll family: 997 bare toBeVisible() and 8 toBeInViewport() in 110 files; only content that loads near the screen (ProgressView IntersectionObserver, R-540 commit bf53a853) truly needs the scroll."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "PLAN v2 (after the goldfish review and a measurement: pushes come every 2.7 min (median) and a full run takes 29 min, so 'wait for the commit before' would have made a light run wait 27 min (median) and saved only ~16%). T-14: ci.yml gets two small jobs before the old ones. `scope` (seconds; scripts/ci/ci_scope.py) sorts a push by GitHub's compare of before...sha: light = only docs/**, top-level *.md, notes/** and phone flows no app test reads (READ_BY_CODE / QA_READ_BY_CODE lists, kept true by --guard on every push); full = anything else and every doubt (pull request, manual run, new branch, force-push, 300+ files, API error, a crash of the step). For a light push it finds the last FULL run on the branch (skipping light runs) and proves with a second compare that only paperwork changed since that run's commit. `inherit` (light only; concurrency group per branch, the running one is never cancelled, a newer push replaces a pending one) waits for that run (max 45 min), then copies its dashboard-dist so get_dist still finds a panel for this commit. Green: the heavy steps are skipped. Red, cancelled, timed out, no panel: ok=false and this run does the heavy steps itself. `check` keeps every cheap step on every push (cards, flow parse and lints, tap lint, ratchets, release-notes scripts, iPhone parity, help coverage, store claims, the two new R-887 lints) and runs the 18 heavy steps only when HEAVY; `database` and `razorpay-test-mode` run only when heavy. Job names are unchanged and the run ends success/failure/cancelled: phone_gate.ci_ok on a release commit sees 'wait' while a light run waits, success only when the code's own full run passed, and never success for a replaced (cancelled) one. T-08: support.mjs is the one clock door: fixClock(page, time = NOW) (installs the clock, tracks fetch/xhr), settle() (no read in flight + 300 ms quiet, max 5 s), wait/clockTo/runClock/setClock settle first. All 32 bare page.clock calls in 9 spec files now go through it (R-658's join page keeps real time and no settling: its pretend server stamps real times and its checks are timed to the second). today-handled step 5 waits for the owner_alerts read after the reload, so its 'stays gone' checks prove something. T-06: see(locator) in support.mjs scrolls into view, then checks visible (retried). scripts/ci/e2e_lint.py: no page.clock outside support.mjs; bare toBeVisible/toBeInViewport per file may only go down (apps/dashboard/e2e/scroll-baseline.json, 1,197 today; '// in-view' allowed). Not built here: a fixed test list of What's new updates (needs app code); release-apk.yml repeating ci checks and qa-journeys reusing the test build (files outside this card); phone_gate's own looser paperwork list (outside this card)."
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "One fresh goldfish-critic (agent aae46e8461f856f62) on plan v1: 4 A, 4 B, 2 C. Fixed: A1 a light run left no dashboard-dist for the deploy -> inherit copies it from the target run (and 'no copy' = heavy); A2 settle cannot see a read not yet started -> step 5 now waits for the owner_alerts response explicitly; settle covers the in-flight case that failed; A3 settle moves page time in second-timed tests -> fixClock(track:false) for R-658's join page; settle only on tracked panel pages; A4 guard missed .github/actions and joined paths -> SCAN_PATHS include .github/actions, ci.yml, tools, scripts (non-Python), packages, supabase; join('docs', ...) and join('qa', ...) forms and bare 'docs' parsed; the guard found 18 more readers, all added. B5 waiting ate the savings -> plan v2 waits once per branch on the last full run (measured above). B6 -> permissions actions:read on scope and inherit. B7 -> push runs only, newest run decides. B8 -> openApp calls fixClock (one install). C9 phone_gate's own paperwork list and C10 the font download in vite build: other causes, in notes_later."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "scripts/ci/test_ci_scope.py (17 tests: classify, guard parsing, run_kind, decide with a fake GitHub, inherit wait and timeout) and scripts/ci/test_e2e_lint.py (5 tests) pass locally in 0.01 s. The failing browser case is CI run 47206564886 attempt 2 (today-handled-uat.spec.mjs:137, trace read); its proof is the journeys step passing in the cloud on the R-887 commit. The tests were written alongside the script, not before it: new tooling with no older behaviour to pin."
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "gate_log": [
+    {
+      "at": "2026-12-04 08:40",
+      "gate": "G2",
+      "A": 4,
+      "B": 4,
+      "C": 2
+    }
+  ],
+  "open": [],
+  "run_faults": [
+    {
+      "run": "47206564886",
+      "flow": "attempt 1: Build (dashboard/CRM)",
+      "fault": "test",
+      "why": "Not the app and not a journey: the build machine could not download the self-hosted fonts during vite build (fetch failed). Labelled test because the card check knows only app or test; it is a runner fault, outside this card."
+    },
+    {
+      "run": "47206564886",
+      "flow": "attempt 2: e2e/today-handled-uat.spec.mjs:137",
+      "fault": "test",
+      "why": "The clock jumped 61 s while the page's first alert read was still in flight; the next read was armed after the jump, 60 real seconds away."
+    }
+  ],
+  "trials": [],
+  "notes_later": [
+    "phone_gate.py treats all of docs/ as paperwork (PAPERWORK_DIRS), including docs files code reads (docs/legal, docs/exercise-library, docs/ios): it could skip a phone run for a change that feeds the app. Use ci_scope.READ_BY_CODE there (file outside this card).",
+    "vite build fetches self-hosted fonts over the network ('fetch failed', run 47206564886 attempt 1): add a retry or keep the fonts in the repo/cache (app build config, outside this card).",
+    "T-08 rest: tests of dated things (What's new, new-feature dots) should read a fixed test list of updates, not the live one (needs an app-side test hook)."
+  ]
+}

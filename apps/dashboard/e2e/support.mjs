@@ -1232,7 +1232,7 @@ export async function openApp(page, { time = NOW, server: shared, ...serverOptio
   await closePhonesFromEarlierTests();
   const server = shared ?? new FakeServer(serverOptions);
   await server.attach(page.context());
-  await page.clock.install({ time });
+  await fixClock(page, time);
   await page.goto('./');
   await expect(page.getByRole('button', { name: 'Start demo' })).toBeVisible();
   await expectFitsPhone(page, 'on Welcome');
@@ -1602,19 +1602,96 @@ export async function signIn(page, phone, code = SIGN_IN_CODE) {
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible({ timeout: 15_000 });
 }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// R-887 (T-08): ONE door for the page's clock. Every browser test installs and moves the clock only through these
+// (scripts/ci/e2e_lint.py refuses page.clock anywhere else). Why: the panel's repeating reads (visiblePoll.ts) arm
+// their next timer only AFTER the current read has finished. A jump of the clock while a read is still on its way
+// fires nothing, and the next read is then a full period away in REAL time: today-handled-uat.spec.mjs:137 waited
+// 15 s for a read due 60 s later (CI run 47206564886, attempt 2, 3 Dec 2026). So before any jump the page settles:
+// no fetch in flight and a short quiet moment. `settle` tracks only pages whose clock came through fixClock.
+
+const tracked = new WeakMap();
+
+/** Fix the page's clock at `time` (the shared NOW unless the test is about another moment) and start tracking its
+ * server reads, before the first page loads. The clock then runs on from that moment in real time.
+ * `time` null: the real time now (only for a page whose pretend server stamps real times, R-658's join page).
+ * `track` false: no settling before jumps (a page timed to the second, with no repeating panel reads). */
+export async function fixClock(page, time = NOW, { track = true } = {}) {
+  if (track && !tracked.has(page)) {
+    const t = { inFlight: new Set(), lastAt: Date.now() };
+    const mine = (r) => ['fetch', 'xhr'].includes(r.resourceType());
+    const start = (r) => {
+      if (!mine(r)) return;
+      t.inFlight.add(r);
+      t.lastAt = Date.now();
+    };
+    const end = (r) => {
+      if (!t.inFlight.delete(r)) return;
+      t.lastAt = Date.now();
+    };
+    page.on('request', start);
+    page.on('requestfinished', end);
+    page.on('requestfailed', end);
+    tracked.set(page, t);
+  }
+  await page.clock.install(time === null ? undefined : { time });
+}
+
+/**
+ * Wait until the page has no server read on its way and has been quiet for `quietMs` (real time), so the app has
+ * handled the answers and armed its next timers. Gives up after `maxMs` without failing (a read the test holds on
+ * purpose, e.g. a slow or offline server, must not hang the test).
+ */
+export async function settle(page, { quietMs = 300, maxMs = 5_000 } = {}) {
+  const t = tracked.get(page);
+  if (!t) return;
+  const until = Date.now() + maxMs;
+  while (Date.now() < until) {
+    if (t.inFlight.size === 0 && Date.now() - t.lastAt >= quietMs) return;
+    await new Promise((r) => setTimeout(r, 50));
+  }
+}
+
 /**
  * Let the app's own timers run as if `ms` had passed (the 15-second refresh, the 60-second "is it
- * still today" check). Only the clock moves; nothing on the page is touched.
+ * still today" check). Only the clock moves; nothing on the page is touched. Settles first (R-887).
  */
 export async function wait(page, ms) {
+  await settle(page);
   await page.clock.fastForward(ms);
 }
 
-/** Move the page's clock forward to a moment (an ISO time with +05:30), firing due timers. */
+/** Move the page's clock forward to a moment (an ISO time with +05:30), firing due timers. Settles first. */
 export async function clockTo(page, iso) {
+  await settle(page);
   const now = await page.evaluate(() => Date.now());
   const target = new Date(iso).getTime();
   if (target > now) await page.clock.fastForward(target - now);
+}
+
+/** page.clock.runFor (every timer in between fires, one by one), after the page settles. */
+export async function runClock(page, ms) {
+  await settle(page);
+  await page.clock.runFor(ms);
+}
+
+/** page.clock.setSystemTime (the date jumps; no timer fires), after the page settles. */
+export async function setClock(page, time) {
+  await settle(page);
+  await page.clock.setSystemTime(time);
+}
+
+/**
+ * R-887 (T-06): scroll a thing into view, then check it is visible: the browser twin of the phone flows' sub-see.yaml.
+ * Use it for anything below the fold, and always for parts that load only when they come near the screen (Training
+ * progress, R-540). Retries the scroll until the check passes or `timeout` runs out (a card that renders late).
+ * A bare expect(...).toBeVisible() in a test file is counted by scripts/ci/e2e_lint.py; the count may only go down.
+ */
+export async function see(locator, { timeout = 8_000 } = {}) {
+  await expect(async () => {
+    await locator.first().scrollIntoViewIfNeeded({ timeout: 1_000 });
+    await expect(locator.first()).toBeVisible({ timeout: 1_000 }); // in-view
+  }).toPass({ timeout });
 }
 
 /** Members -> Import from Excel -> Choose file. Ends on the review ("Check the list"). */

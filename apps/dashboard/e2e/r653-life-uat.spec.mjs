@@ -10,7 +10,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { OWNER, expectFitsPhone, open, openApp, sheet, startOnlineGym, toast, typeSignIn } from './support.mjs';
+import { OWNER, expectFitsPhone, open, openApp, sheet, startOnlineGym, toast, typeSignIn, wait } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -94,7 +94,7 @@ test('R-653 life: "Which gym?" survives turning, leaving, a dropped network, 10 
   await expect(today(page)).toHaveCount(0);
 
   // Left open 10 minutes: still the list, nothing opened by itself.
-  await page.clock.fastForward('10:00');
+  await wait(page, '10:00');
   await expect(whichGym(page)).toBeVisible();
   await expect(today(page)).toHaveCount(0);
   expect(server.picked).toEqual([]);
@@ -185,7 +185,7 @@ test('R-653 life: Forgot PIN on an unused login stays refused through turning, l
 
   await turnAndBack(page, 'on the unused-login message');
   await leaveAndComeBack(page);
-  await page.clock.fastForward('10:00');
+  await wait(page, '10:00');
   await expect(refused).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save new PIN' })).toHaveCount(0);
   await expect(page.getByLabel('Choose a new 6-digit PIN')).toHaveCount(0);

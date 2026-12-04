@@ -17,6 +17,8 @@ import { extname } from 'node:path';
 
 import { expect, test } from '@playwright/test';
 
+import { fixClock } from './support.mjs';
+
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
 const HQ = 'http://hq.test';
@@ -134,7 +136,7 @@ test('T79 HQ: payments waiting, confirm (plan + paid until move on), not confirm
     asked.push(d.message());
     void d.accept();
   });
-  await page.clock.install({ time: NOW });
+  await fixClock(page, NOW);
   const main = page.locator('#main');
 
   // 1. Needs you.

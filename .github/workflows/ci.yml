@@ -14,9 +14,99 @@ on:
   workflow_dispatch:
 
 jobs:
+  # R-887 / T-14 (owner, 4 Dec 2026: "I just don't want time wasted in incorrect test cases ... whatever works to save
+  # time"): 843 notes-only pushes ran every heavy step below (13,753 machine minutes). `scope` (seconds) sorts the push:
+  # full (any code, any doubt) or light (only docs/**, top-level *.md, notes/**, and phone flows no app test reads; the
+  # list and its guard are in scripts/ci/ci_scope.py). A light push inherits the verdict of the last full run on this
+  # branch, whose code it is: `inherit` waits for that run (one waiter per branch) and copies its built panel. Only if
+  # that run passed are the heavy steps skipped; otherwise this run does them itself. The cheap checks (cards, phone
+  # flow parse and lints, ratchets, release-notes scripts, help coverage, store claims) run on every push.
+  # The release gate (scripts/ci/phone_gate.py) still reads this workflow's conclusion on the release commit.
+  scope:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      level: ${{ steps.scope.outputs.level }}
+      target: ${{ steps.scope.outputs.target }}
+    steps:
+      - name: Checkout (the scope script only)
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/ci/ci_scope.py
+          sparse-checkout-cone-mode: false
+      # A crash here must never skip a check: no output = level '' = the full check.
+      - name: Full or light
+        id: scope
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+        run: python3 scripts/ci/ci_scope.py
+
+  inherit:
+    needs: scope
+    if: needs.scope.outputs.level == 'light'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    # One waiting machine per branch: a newer light push replaces a pending one (that run ends "cancelled", never green).
+    concurrency:
+      group: ci-inherit-${{ github.ref }}
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      ok: ${{ steps.verdict.outputs.ok }}
+    steps:
+      - name: Checkout (the scope script only)
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/ci/ci_scope.py
+          sparse-checkout-cone-mode: false
+      - name: Wait for the last full run
+        id: wait
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci/ci_scope.py --inherit "${{ needs.scope.outputs.target }}"
+      - name: Take its built dashboard
+        id: dl
+        if: steps.wait.outputs.ok == 'true'
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: dashboard-dist
+          path: apps/dashboard/dist
+          run-id: ${{ needs.scope.outputs.target }}
+          github-token: ${{ github.token }}
+      - name: Keep the built dashboard for the deploy (carried over)
+        id: up
+        if: steps.dl.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: dashboard-dist
+          path: apps/dashboard/dist
+          retention-days: 3
+      - name: Verdict
+        id: verdict
+        run: |
+          ok=${{ steps.wait.outputs.ok == 'true' && steps.up.outcome == 'success' }}
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
+          echo "carried over: $ok (false = this run does the heavy checks itself)"
+
   check:
+    needs: [scope, inherit]
+    if: ${{ !cancelled() && (needs.scope.outputs.level != 'light' || needs.inherit.result == 'success') }}
     # Pinned 10 Nov 2026: ubuntu-latest moved to 26.04, where Playwright cannot install Chrome (panel crawl red).
     runs-on: ubuntu-24.04
+    env:
+      # R-887: 'false' only when the last full run, whose code this is, passed (see `scope` above).
+      HEAVY: ${{ needs.scope.outputs.level != 'light' || needs.inherit.outputs.ok != 'true' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -102,6 +192,20 @@ jobs:
           git cat-file -e "$base^{commit}" 2>/dev/null || git fetch --quiet --depth=200 origin "$base" || true
           python3 scripts/ci/card_check.py --base "$base" --head "${{ github.sha }}" --summary "$GITHUB_STEP_SUMMARY"
 
+      # R-887 (T-14): the full-or-light sorting's tests, and its guard: every docs/ or phone-test file that code a heavy
+      # step runs names must be on its read-by-code list, so a push changing it always gets the full check. Seconds.
+      - name: Build-check scope guard (R-887)
+        run: |
+          python3 -m unittest discover -s scripts/ci -p 'test_ci_scope.py'
+          python3 scripts/ci/ci_scope.py --guard
+
+      # R-887 (T-06, T-08): browser tests move the page clock only through support.mjs (it waits for the page's reads
+      # to land first), and the count of bare visible-checks per test file may only go down (use see()). Seconds.
+      - name: Browser test lint (R-887)
+        run: |
+          python3 -m unittest discover -s scripts/ci -p 'test_e2e_lint.py'
+          python3 scripts/ci/e2e_lint.py
+
       # R-716 (30 Nov 2026): the App Store key rebuild and the built-iPhone-app checks used by ios.yml and
       # ios-release.yml, on made-up inputs (never the real key). Seconds.
       - name: Apple basics scripts
@@ -141,21 +245,25 @@ jobs:
         run: node scripts/ci/help_coverage.mjs
 
       - name: Install JS dependencies
+        if: env.HEAVY == 'true'
         run: npm ci
 
       - name: Exercise pictures (RepDB, fetched at build time)
+        if: env.HEAVY == 'true'
         uses: ./.github/actions/exercise-pictures
 
       # Audit toolkit pick 4 (15 Oct 2026): type-aware ESLint for promise errors nobody sees
       # (never awaited, async handler whose rejection is dropped, empty catch). The count per
       # workspace may only go down (scripts/ci/promise_baseline.json).
       - name: Promise ratchet
+        if: env.HEAVY == 'true'
         run: node scripts/ci/promise_ratchet.mjs
 
       # Audit v2 B3 (16 Oct 2026): Expo's own project check (duplicate native modules, SDK
       # regressions, config drift). WARN only for now: it never fails the build; what it finds is
       # printed here and as warnings on the run page. The plan's next step makes it fail.
       - name: Expo doctor (mobile, warn only)
+        if: env.HEAVY == 'true'
         working-directory: apps/mobile
         continue-on-error: true
         timeout-minutes: 10
@@ -170,10 +278,12 @@ jobs:
           fi
 
       - name: Typecheck (mobile)
+        if: env.HEAVY == 'true'
         working-directory: apps/mobile
         run: npm run typecheck
 
       - name: Unit tests (mobile)
+        if: env.HEAVY == 'true'
         working-directory: apps/mobile
         run: npm test
 
@@ -182,28 +292,33 @@ jobs:
       # UTC nor IST can. Same suite, ~15 s each. A test red in only one of these is a real
       # date bug, not a flake.
       - name: Unit tests (mobile, TZ=Asia/Kolkata)
+        if: env.HEAVY == 'true'
         working-directory: apps/mobile
         env:
           TZ: Asia/Kolkata
         run: npm test
 
       - name: Unit tests (mobile, TZ=America/New_York)
+        if: env.HEAVY == 'true'
         working-directory: apps/mobile
         env:
           TZ: America/New_York
         run: npm test
 
       - name: Typecheck (dashboard/CRM)
+        if: env.HEAVY == 'true'
         working-directory: apps/dashboard
         run: npm run typecheck
 
       # Money maths, calendar maths, membership state and the storage adapter.
       - name: Unit tests (dashboard/CRM)
+        if: env.HEAVY == 'true'
         working-directory: apps/dashboard
         run: npm test
 
       # Launch H7 (21 Oct 2026): the panel Worker's own code ("Send feedback", deploy/panel).
       - name: Panel Worker tests
+        if: env.HEAVY == 'true'
         # Node 22 takes files, not a folder (a folder is run as a script and fails).
         # #34 alerts: the outage and crash watch scripts (.github/workflows/watch.yml) run with them.
         # Backup (3 Nov 2026): the restore file maker (scripts/backup); the real round trip is the database job.
@@ -211,17 +326,20 @@ jobs:
 
       # ForgeAI HQ (#51): the system owner's panel Worker (sign-in, API, clean-up) and its page logic.
       - name: HQ Worker and page tests
+        if: env.HEAVY == 'true'
         run: node --test deploy/hq/*.test.mjs apps/hq/test/*.test.mjs
 
       # A build failure here is a shipping failure — the CRM is served as static
       # files, so `vite build` succeeding IS the deployability check.
       - name: Build (dashboard/CRM)
+        if: env.HEAVY == 'true'
         working-directory: apps/dashboard
         run: npm run build
 
       # Owner rule (nothing heavy on his laptop): the deploy takes this built copy, so the laptop
       # only uploads it (deploy/panel: npx wrangler deploy). Small; kept 3 days.
       - name: Keep the built dashboard for the deploy
+        if: env.HEAVY == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: dashboard-dist
@@ -231,6 +349,7 @@ jobs:
       # Audit toolkit pick 9 (15 Oct 2026): every panel page of a demo gym at 390 px and 1280 px,
       # dark theme; fails on a page error, console error, sideways overflow or a critical axe finding.
       - name: Panel crawl (every page, phone + computer, dark theme)
+        if: env.HEAVY == 'true'
         working-directory: apps/dashboard
         run: |
           bash ../../scripts/ci/install_playwright.sh
@@ -242,11 +361,12 @@ jobs:
       # freeze, enquiries, expenses, check-in, import + undo, load demo / erase, staff limits,
       # receipt. The server is faked like the crawl (apps/dashboard/e2e/support.mjs).
       - name: Admin journeys (phone, real forms)
+        if: env.HEAVY == 'true'
         working-directory: apps/dashboard
         run: npx playwright test
 
       - name: Admin journeys - traces of a failure
-        if: failure()
+        if: failure() && env.HEAVY == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: admin-journeys-traces
@@ -259,7 +379,7 @@ jobs:
       # Owner rule R-314 (3 Nov 2026): UAT pictures of every changed owner screen, phone and computer,
       # for a person to read (e2e/launch-uat.spec.mjs writes them). Kept whether the run passed or not.
       - name: Admin journeys - UAT pictures
-        if: always()
+        if: always() && env.HEAVY == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: dashboard-uat-pictures
@@ -282,6 +402,8 @@ jobs:
   # Supabase. Then the security check (RLS on, fixed search paths, the exact list of functions
   # callable without signing in, gym A never reads gym B) and the feature tests must all pass.
   database:
+    needs: [scope, inherit]
+    if: ${{ !cancelled() && (needs.scope.outputs.level != 'light' || (needs.inherit.result == 'success' && needs.inherit.outputs.ok != 'true')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -316,7 +438,8 @@ jobs:
   # cancelled, read; a wrong key is "bad keys"). Push to main and by hand only; refuses anything but an rzp_test_ key;
   # no keys (a fork, a pull request) = it says so and passes. Never prints a key. Cashfree is not checked here yet.
   razorpay-test-mode:
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
+    needs: [scope, inherit]
+    if: ${{ !cancelled() && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch') && (needs.scope.outputs.level != 'light' || (needs.inherit.result == 'success' && needs.inherit.outputs.ok != 'true')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

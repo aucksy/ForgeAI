@@ -19,6 +19,8 @@ import { mkdirSync, readFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
+import { fixClock, wait } from './support.mjs';
+
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
 
@@ -112,7 +114,8 @@ async function servePage(page, { checks = ['waiting'] } = {}) {
 async function startCheck(page, { checks, hindi = false } = {}) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.clock.install();
+  // The join page and its pretend server both use the real time (the code's expiry is the server's Date.now()).
+  await fixClock(page, null, { track: false });
   await servePage(page, { checks });
   await page.goto('https://app.mettleup.fit/m/QA0002');
   await expect(page.locator('#title')).toHaveText('Shakti Gym');
@@ -155,13 +158,13 @@ test.describe('R658 join page, phone (390 px): back from WhatsApp', () => {
     await shot(page, 'phone-2-checking');
 
     // Negative: still checking at 15 s (no "not got it yet" early).
-    await page.clock.fastForward(15_000);
+    await wait(page, 15_000);
     await expect(page.locator('#wa-wait-line')).toHaveText(EN.checking);
     await expect(page.locator('#wa-open')).toBeHidden();
     await expect(page.getByText(EN.slowTitle)).toHaveCount(0);
 
     // 21 s after coming back, still no message: what to check, and "Open WhatsApp again".
-    await page.clock.fastForward(6_000);
+    await wait(page, 6_000);
     await expect(page.locator('#wa-how')).toBeVisible();
     await expect(page.locator('#wa-how strong')).toHaveText(EN.slowTitle);
     await expect(page.locator('#wa-how')).toContainText(EN.slowBody);
@@ -188,7 +191,7 @@ test.describe('R658 join page, phone (390 px): back from WhatsApp', () => {
   test('R658-2 a message from another number: the send look with its line, also after coming back', async ({ page }) => {
     const errors = await startCheck(page, { checks: ['waiting', 'wrong_number'] });
     // The next poll says the message came from another number.
-    await page.clock.fastForward(3_000);
+    await wait(page, 3_000);
     await expect(page.locator('#phone-err')).toHaveText(EN.wrong);
     await expect(page.locator('#wa-open')).toBeVisible();
     await expect(page.locator('#wa-open')).toHaveText(EN.openAgain);
@@ -208,7 +211,7 @@ test.describe('R658 join page, phone (390 px): back from WhatsApp', () => {
     await shot(page, 'phone-6-wrong-number-after-return');
 
     // Negative: 21 s later, still the problem's look, never "not got it yet".
-    await page.clock.fastForward(21_000);
+    await wait(page, 21_000);
     await expect(page.locator('#phone-err')).toHaveText(EN.wrong);
     await expect(page.getByText(EN.slowTitle)).toHaveCount(0);
     await expect(page.locator('#wa-open')).toBeVisible();
@@ -234,7 +237,7 @@ test.describe('R658 join page, phone (390 px): back from WhatsApp', () => {
     await expect(page.locator('#wa-open')).toBeHidden();
     await expect(page.locator('#wa')).not.toContainText('Checking your number');
 
-    await page.clock.fastForward(21_000);
+    await wait(page, 21_000);
     await expect(page.locator('#wa-how strong')).toHaveText(HI.slowTitle);
     await expect(page.locator('#wa-how')).toContainText(HI.slowBody);
     await expect(page.locator('#wa-wait-line')).toHaveText(HI.stillChecking);
@@ -248,12 +251,12 @@ test.describe('R658 join page, phone (390 px): back from WhatsApp', () => {
 
   test('R658-4 negative: once the number is checked, coming back never says "Checking your number…"', async ({ page }) => {
     const errors = await startCheck(page, { checks: ['waiting', 'verified'] });
-    await page.clock.fastForward(3_000);
+    await wait(page, 3_000);
     await expect(page.locator('#checked')).toBeVisible();
     await expect(page.locator('#wa')).toBeHidden();
     // Back from another app (a UPI app later, or WhatsApp again): the check is over, nothing comes back.
     await leaveAndComeBack(page);
-    await page.clock.fastForward(21_000);
+    await wait(page, 21_000);
     await expect(page.getByText('Checking your number', { exact: false })).toHaveCount(0);
     await expect(page.getByText(EN.slowTitle)).toHaveCount(0);
     await expect(page.locator('#wa')).toBeHidden();
@@ -287,7 +290,7 @@ test.describe('R658 join page, computer (1280 x 800): the QR code stays', () => 
     await expect(page.locator('#wa-qr')).toHaveAttribute('data-link', href);
     await shot(page, 'computer-2-checking');
 
-    await page.clock.fastForward(21_000);
+    await wait(page, 21_000);
     await expect(page.locator('#wa-how strong')).toHaveText(EN.slowTitle);
     // On a computer the note says to scan the code again with the phone, not to open WhatsApp here.
     await expect(page.locator('#wa-how')).toContainText(EN.slowBodyComputer);

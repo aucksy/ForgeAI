@@ -13,6 +13,8 @@ import { mkdirSync, readFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
+import { fixClock, runClock } from './support.mjs';
+
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
 
@@ -90,7 +92,8 @@ async function servePage(page, net) {
 async function startCheck(page) {
   const net = { offline: false, answer: 'waiting', asks: 0, errors: [] };
   page.on('pageerror', (e) => net.errors.push(e.message));
-  await page.clock.install();
+  // The join page and its pretend server both use the real time (the code's expiry is the server's Date.now()).
+  await fixClock(page, null, { track: false });
   await servePage(page, net);
   await page.goto('https://app.mettleup.fit/m/QA0002');
   await expect(page.locator('#title')).toHaveText('Shakti Gym');
@@ -122,10 +125,10 @@ test('L1 the page reloads while the person is in WhatsApp: "Checking your number
   await noSideways(page);
   await shot(page, 'phone-1-after-reload-checking');
   // Negative: still checking at 15 s.
-  await page.clock.runFor(15_000);
+  await runClock(page, 15_000);
   await expectChecking(page);
   // 21 s after the reload: "not got it yet" and "Open WhatsApp again".
-  await page.clock.runFor(6_000);
+  await runClock(page, 6_000);
   await expect(page.locator('#wa-how strong')).toHaveText(EN.slowTitle);
   await expect(page.locator('#wa-open')).toHaveText(EN.openAgain);
   await expect(page.locator('#wa-wait-line')).toHaveText(EN.stillChecking);
@@ -136,7 +139,7 @@ test('L1 the page reloads while the person is in WhatsApp: "Checking your number
 test('L1b negative: a reload after the number is checked never says "Checking" and shows no WhatsApp box', async ({ page }) => {
   const net = await startCheck(page);
   net.answer = 'verified';
-  await page.clock.runFor(3_000);
+  await runClock(page, 3_000);
   await expect(page.locator('#wa')).toBeHidden();
   await page.reload();
   await expect(page.locator('#title')).toHaveText('Shakti Gym');
@@ -150,18 +153,18 @@ test('L2 offline while checking: no red error, the normal 20-second look; back o
   net.offline = true;
   await leaveAndComeBack(page);
   await expectChecking(page);
-  await page.clock.runFor(10_000);
+  await runClock(page, 10_000);
   await expectChecking(page);
   await expect(page.locator('#phone-err')).toBeHidden();
   await shot(page, 'phone-3-offline-checking');
-  await page.clock.runFor(11_000);
+  await runClock(page, 11_000);
   await expect(page.locator('#wa-how strong')).toHaveText(EN.slowTitle);
   await expect(page.locator('#phone-err')).toBeHidden();
   await shot(page, 'phone-4-offline-slow');
   // Back online and the message has arrived: the next ask (every 2.5 s) checks the number.
   net.offline = false;
   net.answer = 'verified';
-  await page.clock.runFor(3_000);
+  await runClock(page, 3_000);
   await expect(page.locator('#wa')).toBeHidden();
   await expect(page.locator('#checked')).toBeVisible();
   // The slow line stays only inside the hidden box (the box redraws it before it shows again): nobody sees it.
@@ -183,7 +186,7 @@ test('L3 the phone turned sideways and back while checking: still checking, noth
   await page.setViewportSize({ width: 390, height: 844 });
   await expectChecking(page);
   await noSideways(page);
-  await page.clock.runFor(21_000);
+  await runClock(page, 21_000);
   await expect(page.locator('#wa-how strong')).toHaveText(EN.slowTitle);
   await shot(page, 'phone-7-turned-back-slow');
   expect(net.errors).toEqual([]);
@@ -193,18 +196,18 @@ test('L4 left open 10 minutes: one ask every 2.5 seconds, then "Time ran out"', 
   const net = await startCheck(page);
   await leaveAndComeBack(page);
   const before = net.asks;
-  await page.clock.runFor(60_000);
+  await runClock(page, 60_000);
   await expect.poll(() => net.asks - before).toBeGreaterThanOrEqual(23);
   // About 24 a minute; never a flood (each redraw asking again would show here).
   expect(net.asks - before).toBeLessThanOrEqual(26);
   await expect(page.locator('#wa-wait-line')).toHaveText(EN.stillChecking);
-  await page.clock.runFor(9 * 60_000 + 5_000);
+  await runClock(page, 9 * 60_000 + 5_000);
   await expect(page.locator('#phone-err')).toHaveText(EN.expired);
   await expect(page.locator('#wa')).toBeHidden();
   await expect(page.locator('#verify')).toBeVisible();
   // No asks after the code ran out.
   const atEnd = net.asks;
-  await page.clock.runFor(30_000);
+  await runClock(page, 30_000);
   expect(net.asks).toBe(atEnd);
   await shot(page, 'phone-8-ten-minutes-time-ran-out');
   expect(net.errors).toEqual([]);

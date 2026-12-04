@@ -13,6 +13,8 @@ import { extname } from 'node:path';
 
 import { expect, test } from '@playwright/test';
 
+import { fixClock } from './support.mjs';
+
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
 const HQ = 'http://hq.test';
@@ -107,7 +109,7 @@ for (const scheme of ['light', 'dark']) {
       asked.push(d.message());
       void d.accept();
     });
-    await page.clock.install({ time: NOW });
+    await fixClock(page, NOW);
     await page.goto(`${HQ}/#gym/${GYM_ID}`);
     const card = page.locator('#web-page-card');
     await expect(card.getByRole('heading', { name: 'Web page' })).toBeVisible();
@@ -146,7 +148,7 @@ for (const scheme of ['light', 'dark']) {
 test('R-563 HQ web page switch: once pages are open for every gym the line goes; before 0090 it says the update waits', async ({ page }) => {
   const open = new FakeHq({ pagesLive: true });
   await open.attach(page);
-  await page.clock.install({ time: NOW });
+  await fixClock(page, NOW);
   await page.goto(`${HQ}/#gym/${GYM_ID}`);
   const card = page.locator('#web-page-card');
   await expect(card).toContainText('On. Test Fitness can make its free web page');

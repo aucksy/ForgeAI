@@ -13,12 +13,25 @@ import { writeFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 import { BranchNetwork } from './branchNet.mjs';
-import { NOW, addMember, addPlan, chooseFile, expectFitsPhone, open, openMember, sell, sheet, startOnlineGym, tile } from './support.mjs';
+import {
+  NOW,
+  addMember,
+  addPlan,
+  chooseFile,
+  expectFitsPhone,
+  fixClock,
+  open,
+  openMember,
+  sell,
+  sheet,
+  startOnlineGym,
+  tile,
+} from './support.mjs';
 
 async function openBranchApp(page) {
   const net = new BranchNetwork();
   await net.attach(page.context());
-  await page.clock.install({ time: NOW });
+  await fixClock(page, NOW);
   await page.goto('./');
   await expect(page.getByRole('button', { name: 'Start demo' })).toBeVisible();
   await startOnlineGym(page, { gym: 'Shakti Gym' });

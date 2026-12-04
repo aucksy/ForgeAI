@@ -12,7 +12,20 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { DESK, PHONE, addDeskPerson, bottomBar, expectFitsPhone, open, openApp, secondPhone, signIn, startDemo, startOnlineGym } from './support.mjs';
+import {
+  DESK,
+  PHONE,
+  addDeskPerson,
+  bottomBar,
+  expectFitsPhone,
+  open,
+  openApp,
+  secondPhone,
+  setClock,
+  signIn,
+  startDemo,
+  startOnlineGym,
+} from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -177,7 +190,7 @@ test('F198 time: 5 Nov features end on 5 Dec, the 6 Nov ones on 6 Dec, Trainers 
   // Day 31 of the 6 Nov features, 00:00 India time. The 7 Nov Branding fix is still under 30 days: a fix lights nothing.
   // Of the old features only Trainers (a 7 Nov feature, day 30) is still lit. The 14 Nov alerts feature (Settings, day
   // 22) is lit too: Settings is its page. (The dots read the clock on each page change.)
-  await page.clock.setSystemTime(new Date('2026-12-06T00:00:30+05:30'));
+  await setClock(page, new Date('2026-12-06T00:00:30+05:30'));
   await barItem(page, 'More').tap();
   await expect(page.getByRole('heading', { name: 'More', exact: true })).toBeVisible();
   await expect(dot(moreRow(page, 'Trainers'))).toHaveCount(1);
@@ -196,7 +209,7 @@ test('F198 time: 5 Nov features end on 5 Dec, the 6 Nov ones on 6 Dec, Trainers 
   // 7 Dec 00:00 India time: day 31 of Trainers too, and the 14 Nov Settings feature was seen above, so nothing is lit
   // anywhere. Negative (9 Nov): the Questions feature is still live, but this gym has no Questions page, so it must
   // light nothing (not even More).
-  await page.clock.setSystemTime(new Date('2026-12-07T00:00:30+05:30'));
+  await setClock(page, new Date('2026-12-07T00:00:30+05:30'));
   await barItem(page, 'Today').tap();
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
   await expect(dot(page.locator('body'))).toHaveCount(0);
@@ -218,7 +231,7 @@ test('F198 before the day, the desk and the demo gym: no dots', async ({ page, b
   await shot(page, 'time-0-before-6-nov');
 
   // The front desk on its own phone, 7 Nov: the dots are for the owner's pages.
-  await page.clock.setSystemTime(NOV7);
+  await setClock(page, NOV7);
   await addDeskPerson(page);
   const desk = await secondPhone(browser, server, NOV7);
   await signIn(desk, DESK.phone);

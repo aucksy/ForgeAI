@@ -15,7 +15,17 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { OWNER, addMember, addPlan, expectFitsPhone, openApp, sell, sheet, startOnlineGym } from './support.mjs';
+import {
+  OWNER,
+  addMember,
+  addPlan,
+  expectFitsPhone,
+  openApp,
+  runClock,
+  sell,
+  sheet,
+  startOnlineGym,
+} from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -212,7 +222,7 @@ for (const size of ['phone', 'computer']) {
       await shot(page, `${size}-pay-5-link`, false);
 
       pay.paid = true;
-      await page.clock.runFor(5000);
+      await runClock(page, 5000);
       if (live) {
         await expect(c).toBeHidden({ timeout: 15_000 });
         await expect.poll(() => pay.recorded, { timeout: 15_000 }).toBeTruthy();

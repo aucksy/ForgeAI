@@ -14,14 +14,16 @@ import { mkdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 import {
+  MEMBERS,
   addMember,
   expectFitsPhone,
   gymWithMonthlyPlan,
-  MEMBERS,
   open,
   openApp,
   openSettings,
+  runClock,
   sell,
+  setClock,
   sheet,
   startDemo,
 } from './support.mjs';
@@ -142,8 +144,8 @@ test('U2 phone: UPI ID in Settings; fee, renewal and receipt messages carry the 
   await sell(page, { received: '2000' });
   // Jump the clock (setSystemTime: fastForward refused this jump in CI), then run the app's
   // one-minute check so Today becomes 26 Nov.
-  await page.clock.setSystemTime(new Date('2026-11-26T10:00:00+05:30'));
-  await page.clock.runFor(61_000);
+  await setClock(page, new Date('2026-11-26T10:00:00+05:30'));
+  await runClock(page, 61_000);
   await open(page, 'Visits');
   const search = page.getByLabel('Type a name or the last 4 digits of a mobile');
   for (const who of ['Asha', 'Bharat']) {
