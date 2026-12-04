@@ -66,7 +66,7 @@ test('J80 add a branch, sell there with its own receipt numbers, switch, and see
   expect(await sell(page, { received: '1500' })).toBe('Membership saved. Receipt 2026-27/0001.');
 
   const card = await addBranch(page, 'Shakti Gym, Vaishali');
-  await expect(card).toContainText('Shakti Gym, Vaishali is added. 1 plans were copied to it. Next: open it and add its front-desk staff.');
+  await expect(card).toContainText('Shakti Gym, Vaishali is added. 1 plan was copied to it. Next: open it and add its front-desk staff.');
   await expect(card).toContainText('receipts start B2/2026-27/0001');
   expect(net.servers).toHaveLength(2);
 

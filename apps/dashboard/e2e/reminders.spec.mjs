@@ -25,8 +25,9 @@ test('J38 automatic reminders: the owner switches them and sets the days; member
   // ---- The common ones start on; the touchy ones off.
   const main = page.getByRole('main');
   await expect(main).toContainText('Members with the MettleUp app get these on their phone at 9:30 am, never more than one a day.');
-  await expect(main).toContainText('6 of 11 on · the usual ones');
-  for (const on of ['Plan ends soon', 'Plan ends today', 'Plan ended', 'Birthday wish', 'Welcome', 'Workout offer: days added']) {
+  // R-893: "Unpaid fee reminders" (fee_due) is a 12th case and starts on.
+  await expect(main).toContainText('7 of 12 on · the usual ones');
+  for (const on of ['Plan ends soon', 'Plan ends today', 'Plan ended', 'Unpaid fee reminders', 'Birthday wish', 'Welcome', 'Workout offer: days added']) {
     await expect(row(page, on).getByRole('switch')).toBeChecked();
   }
   for (const off of ["We haven't seen you", 'One year with you', 'Workout offer: ending soon', 'Workout offer: almost there', 'Personal training running low']) {
@@ -48,7 +49,7 @@ test('J38 automatic reminders: the owner switches them and sets the days; member
   await row(page, "We haven't seen you").getByRole('switch').tap();
   await expect(row(page, "We haven't seen you").getByLabel('Days without a check-in')).toHaveValue('14');
   await row(page, 'Birthday wish').getByRole('switch').tap();
-  await expect(main).toContainText('6 of 11 on');
+  await expect(main).toContainText('7 of 12 on');
   await page.getByRole('button', { name: 'Save changes' }).tap();
   await expect(page.getByText("Saved. Members' phones pick this up the next time they open MettleUp.")).toBeVisible();
 
@@ -61,7 +62,7 @@ test('J38 automatic reminders: the owner switches them and sets the days; member
     birthday: { on: false },
     welcome: { on: true },
   });
-  expect(Object.keys(saved[0].args.p_settings)).toHaveLength(11);
+  expect(Object.keys(saved[0].args.p_settings)).toHaveLength(12);
   await expect(page.getByRole('button', { name: 'Save changes' })).toBeDisabled();
 
   // ---- Still there after a reload, with who changed it.
