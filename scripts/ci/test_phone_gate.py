@@ -225,6 +225,27 @@ def partial(only, kind="owner", extra=""):
     return f"Device QA (partial {only}, api 34, profile {kind}{extra})"
 
 
+class TestSourcesArePaperwork(unittest.TestCase):
+    """R-897: test-only files never change the installed app; what ships still needs the phone run."""
+
+    def test_android_unit_test_folders_of_any_variant_are_paperwork(self):
+        for p in ("apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchNewsLinesTest.kt",
+                  "apps/mobile/android/wear/src/testDebug/java/com/forgeai/wear/WatchNewsResourceTest.kt",
+                  "apps/mobile/android/app/src/androidTest/java/X.kt",
+                  "apps/mobile/modules/forge-rest/android/src/test/java/Y.kt",
+                  "apps/dashboard/test/legal/dataFlowsScan.ts", ".github/workflows/wear-build.yml"):
+            self.assertTrue(pg.is_paperwork_path(p), p)
+
+    def test_what_ships_is_never_paperwork(self):
+        for p in ("apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchNews.kt",
+                  "apps/mobile/android/wear/src/debug/res/values/watch_news_probe.xml",
+                  "apps/mobile/android/app/src/main/AndroidManifest.xml",
+                  "apps/mobile/android/app/src/testimonials/x.kt", "apps/mobile/src/lib/whatsNew.ts",
+                  "apps/dashboard/src/crm/logic/receiptDoc.ts", ".github/workflows/release-apk.yml",
+                  ".github/workflows/play-upload.yml", ".github/workflows/ios-release.yml"):
+            self.assertFalse(pg.is_paperwork_path(p), p)
+
+
 class T13Pure(unittest.TestCase):
     def test_matrix_is_read_from_the_plan_log(self):
         m = pg.matrix_from_plan_log("noise\n" + REAL_MATRIX_LINE + "\nmore noise\n")

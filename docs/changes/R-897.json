@@ -16,7 +16,8 @@
   },
   "findings": [
     "Release run 47277540071 attempt 3 (tag v0.81.0, 5e23c101d): build job step 'Watch unit tests (watch app + phone watch link)' failed: :wear:compileReleaseUnitTestKotlin, WatchNewsResourceTest.kt:29 and :36 Unresolved reference 'watch_news_probe'. The probe lives only in apps/mobile/android/wear/src/debug/res/values/watch_news_probe.xml (on purpose: 'debug builds only, never in a release'), added in 6a94c4bb1 (R-722/R-723, 30 Nov). wear-build.yml runs :wear:testDebugUnitTest only, so main stayed green.",
-    "Own slip, caught by ci.yml 47304049358 on the release copy: the data-flow privacy check (apps/dashboard/test/legal/dataFlowsScan.ts) skipped folders named test/androidTest but not Android's per-build test folders, so it read the moved testDebug file as app code (6 'new library' rows: junit, androidx.test). Fixed: any folder named test<Variant> or androidTest<Variant> is a test folder."
+    "Own slip, caught by ci.yml 47304049358 on the release copy: the data-flow privacy check (apps/dashboard/test/legal/dataFlowsScan.ts) skipped folders named test/androidTest but not Android's per-build test folders, so it read the moved testDebug file as app code (6 'new library' rows: junit, androidx.test). Fixed: any folder named test<Variant> or androidTest<Variant> is a test folder.",
+    "Release pre-check on c8b945740 (4 Dec 2026): phone_gate.py called the R-897 files 'NOT paperwork' (a watch unit test moved between test folders, a dashboard unit-test helper, wear-build.yml) and asked for a fresh 3-hour whole phone run. None of them is built into the APK or the admin app. Fixed in the same family: is_paperwork_path also accepts Android unit-test source folders of any variant (src/test, src/testDebug, src/androidTest...), apps/dashboard/test/, and CI workflows other than the three that build or upload what ships (release-apk, play-upload, ios-release). Tests: test_phone_gate.py TestSourcesArePaperwork (6 test paths are paperwork; 9 shipping paths, incl. src/main, src/debug resources, a 'testimonials' folder and the 3 shipping workflows, are not). 42 tests pass."
   ],
   "test_fault_gate": {
     "family_fix": "Unit tests that need debug-only files move to the debug-only test folder (src/testDebug), which the release test run never compiles; tests that must hold for the release stay in src/test.",
@@ -35,7 +36,9 @@
     "apps/mobile/android/wear/src/testDebug/java/com/forgeai/wear/WatchNewsResourceTest.kt",
     ".github/workflows/wear-build.yml",
     "docs/changes/R-897.json",
-    "apps/dashboard/test/legal/dataFlowsScan.ts"
+    "apps/dashboard/test/legal/dataFlowsScan.ts",
+    "scripts/ci/phone_gate.py",
+    "scripts/ci/test_phone_gate.py"
   ],
   "gates": {
     "G0_family": {
