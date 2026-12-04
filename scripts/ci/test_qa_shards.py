@@ -131,7 +131,11 @@ class Shards(unittest.TestCase):
     def test_the_workflow_builds_once_and_checks_every_shard(self):
         wf = open(os.path.join(qa_shards.ROOT, ".github", "workflows", "qa-device.yml"), encoding="utf-8").read()
         self.assertEqual(wf.count("./gradlew assembleRelease"), 1)
-        self.assertIn("fail-fast: true", wf)
+        # R-884: only a red canary stops the round; a red part elsewhere stops only its own piece.
+        self.assertIn("fail-fast: false", wf)
+        self.assertIn("if: failure() && matrix.shard == '0-canary'", wf)
+        self.assertIn("actions/runs/${{ github.run_id }}/cancel", wf)
+        self.assertNotIn("re-run the failed (and cancelled) jobs", wf)
         self.assertIn("cancel-in-progress: true", wf)
         self.assertIn("QA_FAILFAST=", wf)
         self.assertIn("needs.build.outputs.sha256", wf)

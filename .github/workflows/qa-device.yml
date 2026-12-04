@@ -22,11 +22,12 @@ name: Device QA (Android emulator)
 #   0-affected the parts that use what changed since the last green whole run of this phone
 #              (scripts/ci/flows_to_check.py; skipped when none, or more than AFFECTED_MAX);
 #   1..6       the shards (no shard over ~2 h; the opt-in "uat" chain is split over 4-6).
-# The matrix fails fast: the first red piece cancels every other piece of the round, and inside a
-# piece the emulator stops before its next part (QA_FAILFAST). A newer whole run on the same branch
-# and phone cancels an older one still running (concurrency below). To finish a red round after
-# fixing a phone-test file, re-run the failed (and cancelled) jobs of that run: the green shards keep
-# their evidence and job report checks all of them again (the release gate reads the run's result).
+# Fail fast (R-884, 4 Dec 2026): a red canary cancels the whole round; a red part anywhere else stops only
+# its own piece (the emulator stops before its next part, QA_FAILFAST) and the other shards run on.
+# A newer whole run on the same branch and phone cancels an older one still running (concurrency below).
+# After fixing a phone-test file, do NOT re-run the failed jobs: a re-run uses the OLD commit's test files.
+# Start a new partial run (input only=<the red parts>) on the new commit; the release gate decides
+# what that proves (scripts/ci/phone_gate.py, R-885).
 on:
   workflow_dispatch:
     inputs:
@@ -212,11 +213,16 @@ jobs:
     # opt-in "uat" chain (~3 h 25 min with 0.77.0's parts) and hit 240 inside W (run 43020416051): 330 now.
     timeout-minutes: 330
     strategy:
-      # 12 Nov 2026 (owner: "fail fast"): the first red piece cancels the rest of the round (each uploads
-      # what it has). Was false (every shard ran to its end: 4 h for a round that was red at 20 min).
-      fail-fast: true
+      # 12 Nov 2026 (owner: "fail fast"): the first red piece cancelled the rest of the round. R-884 (4 Dec 2026):
+      # now only a red canary does (its last step below); a red part stops only its own piece (QA_FAILFAST), so
+      # the green shards keep their evidence and a test-only fix reruns just the red pieces (R-885). Last night
+      # shards 1 and 2 were cancelled by ua2 in shard 3 and had to run again for nothing.
+      fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     name: device-qa (${{ matrix.shard }})
+    permissions:
+      actions: write
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -325,6 +331,22 @@ jobs:
           name: qa-out-${{ matrix.shard }}
           path: qa-out
           retention-days: 30
+
+      # R-884 (4 Dec 2026, main chat): only a red CANARY stops the round (its screens are on most flows' path,
+      # so the rest would fail too). A red part in any other piece stops only that piece (QA_FAILFAST); the
+      # other shards run on, so a test-only fix reruns just the red pieces (R-885). A canary that is red only
+      # from cloud-machine faults does not stop the round: qa-cloud-retry.yml reruns it instead.
+      - name: A red canary stops the round
+        if: failure() && matrix.shard == '0-canary'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if python3 -c "import json,sys; r=json.load(open('qa-out/labels.json')).get('rows',[]); sys.exit(0 if r and all(x.get('label')=='CLOUD MACHINE' for x in r) else 1)" 2>/dev/null; then
+            echo "The canary is red only from cloud-machine faults: the round runs on (qa-cloud-retry.yml reruns it)."; exit 0
+          fi
+          echo "The canary is red: stopping the rest of the round."
+          curl -sS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/cancel" || echo "::warning::could not stop the round"
 
   # A whole run is green only when every shard finished green AND, together, they ran every part
   # of the whole run (scripts/ci/qa_shards.py check). All the evidence in one download: qa-out/<shard>/.

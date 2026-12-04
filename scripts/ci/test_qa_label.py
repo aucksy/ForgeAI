@@ -300,6 +300,24 @@ class DirAndReport(unittest.TestCase):
         finally:
             shutil.rmtree(tmp)
 
+    def test_a_clean_crash_scan_is_no_app_bug(self):
+        # Run 47260622636 (lbl, default): "[qa] crash / ANR / JS-error scan: clean" was labelled APP BUG.
+        tmp = tempfile.mkdtemp()
+        try:
+            with open(os.path.join(tmp, "scan.txt"), "w", encoding="utf-8") as f:
+                f.write("[qa] device logs scanned: 3 (every part's log + the final logcat + dropbox)\n"
+                        "[qa] crash / ANR / JS-error scan: clean\n"
+                        "[qa] JS warnings (not failing): 1\n"
+                        "[qa]   JS ERROR something only warned\n")
+            self.assertEqual(qa_label.label_dir(tmp)["rows"], [])
+            with open(os.path.join(tmp, "scan.txt"), "w", encoding="utf-8") as f:
+                f.write("[qa] CRASH / ANR / JS-ERROR SCAN: 1 finding(s)\n"
+                        "[qa]   APP CRASH (part-u15.log): FATAL EXCEPTION in com.mettleup.app\n")
+            rows = qa_label.label_dir(tmp)["rows"]
+            self.assertEqual([r["label"] for r in rows], [qa_label.APP_BUG])
+        finally:
+            shutil.rmtree(tmp)
+
     def test_setup_step_failed_before_the_test(self):
         tmp = tempfile.mkdtemp()
         try:

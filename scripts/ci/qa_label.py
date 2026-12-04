@@ -508,9 +508,14 @@ def label_dir(root, steps=(), platform="android"):
         labelled.add(flow)
         labelled.add(rel.split("/")[0])
     # crashes the run's own scan found, the iPhone simulator log and crash reports
+    section = ""
     for l in read_text(os.path.join(root, "scan.txt")).splitlines():
-        m = SCAN_FIND.search(l)
-        if m and "JS warning" not in l and "not failing" not in l:
+        # only the finding lines under the FINDINGS header; "scan: clean" names ANR too (run 47260622636)
+        if not re.match(r"\[qa\]   \S", l):
+            section = l
+            continue
+        m = SCAN_FIND.search(l) if "CRASH / ANR / JS-ERROR SCAN" in section else None
+        if m:
             rows.append(row(APP_BUG, "crash scan", l.replace("[qa]", "").strip()))
     sim = read_text(os.path.join(root, "simulator.log"))
     for why, pat in CRASH_RULES[:1]:
@@ -700,7 +705,7 @@ def report(root, token=None, repo=None, run_id=None, workflow=None):
                 r["shard"] = m.group(1)
                 res["rows"].append(r)
             elif j.get("conclusion") == "cancelled":
-                res["rows"].append(row(UNKNOWN, m.group(1), "cancelled (another piece of the round failed first: fail fast)", shard=m.group(1)))
+                res["rows"].append(row(UNKNOWN, m.group(1), "cancelled (the canary was red, or a newer run replaced this one)", shard=m.group(1)))
         if workflow:
             runs = [{"run": run_id, "flaky": res["flaky"]}]
             try:
