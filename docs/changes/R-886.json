@@ -304,6 +304,35 @@
         }
       },
       "not_runnable_here": "43 journey flows (xc-/xj-) run in qa-journeys/qa-conditions (owner phone only); checkin-f2.yaml is run by no part"
+    },
+    {
+      "commit": "9b3290339 / 199e6bb1e / e5b426f48 / 299aa049b (fixes of the wrong tests the batch runs found)",
+      "runs": {
+        "u358 (UATR358B)": {
+          "default": "47278638653 success",
+          "owner": "47278644436 success"
+        },
+        "r,p7,br (bag button; its cascade)": {
+          "default": "47283384219 success (47282781694: build could not download a Gradle plugin)",
+          "owner": "47282787814 success"
+        },
+        "uatc,u454,u576 (Target line in view)": {
+          "default": "47282793672 success",
+          "owner": "47282799150 success"
+        },
+        "w,l (W4B slow swipes both ways; v0290-l)": {
+          "default": "47285460515 success",
+          "owner": "47285466322 success"
+        },
+        "anim (record pop-up on set 1)": {
+          "default": "47286253970 success",
+          "owner": "47286259657 success"
+        },
+        "b3 default (first read late)": {
+          "default": "47260719520 success"
+        }
+      },
+      "result": "every batch part green on both phone profiles; no app bug found"
     }
   ],
   "notes_later": [
