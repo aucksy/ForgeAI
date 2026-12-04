@@ -199,7 +199,7 @@ STATE 19:30 (resume here; chat compacts at 20% now; after it, read these notes b
 
 Context: Apple rejects apps where members see each other's text (gym mate bio) with no report/block. I proposed "Report" + "Hide this member" on the gym mate profile, both platforms, design first.
 His words: "Reporting a GYM member should only go to GYM owner with logs available with us... Does MettleUp team have to be involved?"
-My answer: owner handles reports day to day; MettleUp keeps the log and is only the backstop (alert if the owner has not acted in 24 h; a report about the owner himself, or a member with no gym owner, comes to us), because Apple holds the app maker responsible. Waiting for his yes on that backstop, then Claude Design board, then build.
+My answer: owner handles reports day to day; MettleUp keeps the log and is only the backstop (alert if the owner has not acted in 24 h; a report about the owner himself, or a member with no gym owner, comes to us), because Apple holds the app maker responsible. DECIDED 4 Dec 2026 ~22:10 IST, his words: "Yes, backstop only". Next: Claude Design board (helper), his yes, then build under a Full card.
 
 ## R-901. App Store words and iPhone in the privacy notice approved (owner, 4 Dec 2026 ~20:45 IST, chat 7f322364)
 
