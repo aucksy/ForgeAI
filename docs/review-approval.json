@@ -771,9 +771,9 @@
    "at": "1 Dec, 08:32 am"
   },
   "38": {
-   "comment": "I'll need to see the images before I'm able to approve.",
+   "comment": "I still dont see any pictures",
    "ok": false,
-   "at": "1 Dec, 08:31 am"
+   "at": "4 Dec, 09:19 am"
   },
   "39": {
    "comment": "I will want to see the images for this whenever it's ready - Then only I can approve for release",
@@ -782,8 +782,28 @@
   },
   "34": {
    "comment": "This quiet message that the server is sending to the app, I hope you are considering all the scenarios where the message cannot reach the app, internet is turned off, the phone is off, the app was temporarily uninstalled, and any other scenario that you might be able to think of. And then what is the remediation for the scene?",
+   "ok": true,
+   "at": "4 Dec, 09:19 am"
+  },
+  "21": {
+   "comment": "",
+   "ok": true,
+   "at": "4 Dec, 09:12 am"
+  },
+  "22": {
+   "comment": "",
+   "ok": true,
+   "at": "4 Dec, 09:16 am"
+  },
+  "23": {
+   "comment": "",
+   "ok": true,
+   "at": "4 Dec, 09:17 am"
+  },
+  "25": {
+   "comment": "",
    "ok": false,
-   "at": "2 Dec, 05:05 pm"
+   "at": "4 Dec, 09:18 am"
   }
  }
 }
