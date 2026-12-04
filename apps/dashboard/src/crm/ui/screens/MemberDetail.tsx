@@ -1266,6 +1266,7 @@ function MembershipRow({
   onRestore,
   onExtend,
   onMoveStart,
+  onChangeDueDay,
 }: {
   membership: Membership;
   payments: Payment[];
