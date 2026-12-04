@@ -1,0 +1,109 @@
+name: Phone tests start by themselves
+
+# R-885 (owner, 4 Dec 2026: "I just don't want time wasted in incorrect test cases ... whatever works to save time").
+# After a push to main, scripts/ci/qa_autostart.py decides what to start, through workflow_dispatch only:
+#   - full: the "version" in apps/mobile/app.json changed -> a whole phone round on BOTH phones (qa-device.yml,
+#     profile default and owner, API 34) and the cross-role journeys (qa-journeys.yml), so the runs the release
+#     gate (scripts/ci/phone_gate.py) needs exist before anyone tags. Started only while main still points at the
+#     pushed commit: workflow_dispatch can only name a branch, and a round on newer, unapproved code would not
+#     cover the approved version. The journeys are not started when a journeys run is already queued or running
+#     (both would make test gyms on the live server at once).
+#   - preflight: phone-test flows changed -> a partial run of the parts that run them (flows_to_check.py --parts)
+#     on BOTH phones, so a wrong test is found the same day, not in the release round. Over 12 parts: none.
+# Partial runs have their own concurrency group in qa-device.yml, so a pre-flight never cancels a whole round.
+# A whole run started here cancels an older whole run of the same phone still running on main (qa-device.yml's
+# own rule): only a version bump starts one, and a new version makes the older round stale.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/mobile/qa/**"
+      - "apps/mobile/app.json"
+  # A dry run by hand: prints what a push of before..after would start, and starts nothing.
+  workflow_dispatch:
+    inputs:
+      before:
+        description: "Commit before the push"
+        required: true
+      after:
+        description: "Commit after the push"
+        required: true
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: qa-autostart-${{ github.event_name }}-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Decide what to start
+        id: plan
+        env:
+          IN_BEFORE: ${{ inputs.before }}
+          IN_AFTER: ${{ inputs.after }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          python3 -m pip install --quiet pyyaml || true
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            python3 scripts/ci/qa_autostart.py --before "$IN_BEFORE" --after "$IN_AFTER" | tee plan.json
+            echo "Dry run (started by hand): $(cat plan.json)" >> "$GITHUB_STEP_SUMMARY"
+            grep -v '^mode=' "$GITHUB_OUTPUT" > o.tmp || true; cp o.tmp "$GITHUB_OUTPUT"; echo "mode=dry-run" >> "$GITHUB_OUTPUT"
+          else
+            python3 scripts/ci/qa_autostart.py --before "$PUSH_BEFORE" --after "$GITHUB_SHA" | tee plan.json
+          fi
+
+      - name: Start the whole round on both phones and the journeys
+        if: steps.plan.outputs.mode == 'full'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+          WHY: ${{ steps.plan.outputs.why }}
+        run: |
+          now=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ "$now" != "$SHA" ]; then
+            msg="main moved on to ${now:0:12} after this push (${SHA:0:12}, $WHY); no round started, because it would run on the newer code. Start qa-device.yml (profile default and owner) and qa-journeys.yml on the commit to be tagged by hand."
+            echo "::warning::$msg"; echo "$msg" >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          for profile in default owner; do
+            gh workflow run qa-device.yml --repo "$GITHUB_REPOSITORY" --ref main -f api=34 -f profile=$profile
+          done
+          busy=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow qa-journeys.yml --json status --jq '[.[] | select(.status != "completed")] | length')
+          if [ "${busy:-0}" = "0" ]; then
+            gh workflow run qa-journeys.yml --repo "$GITHUB_REPOSITORY" --ref main
+            journeys="and the cross-role journeys"
+          else
+            journeys="(journeys NOT started: $busy journeys run(s) already queued or running)"
+          fi
+          echo "Version change ($WHY) on ${SHA:0:12}: whole phone round started on profile default and owner, api 34, $journeys." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Start the pre-flight on both phones
+        if: steps.plan.outputs.mode == 'preflight'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+          PARTS: ${{ steps.plan.outputs.parts }}
+        run: |
+          now=$(git ls-remote origin refs/heads/main | cut -f1)
+          for profile in default owner; do
+            gh workflow run qa-device.yml --repo "$GITHUB_REPOSITORY" --ref main -f only="$PARTS" -f api=34 -f profile=$profile
+          done
+          note=""; [ "$now" != "$SHA" ] && note=" (main had already moved on to ${now:0:12}; the runs test that newer main, which holds this change)"
+          echo "Pre-flight of the changed phone-test flows: parts $PARTS on profile default and owner, api 34$note." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Nothing to start
+        if: steps.plan.outputs.mode != 'full' && steps.plan.outputs.mode != 'preflight'
+        env:
+          WHY: ${{ steps.plan.outputs.why }}
+        run: |
+          echo "Nothing started: $WHY" | tee -a "$GITHUB_STEP_SUMMARY"

@@ -28,6 +28,11 @@ Each phone passes when ONE of these is true:
      scripts, never in the APK) may change too, when a PARTIAL run on API 34 on the same phone passed on
      the release commit itself (the fixed parts, rerun). The journeys accept such a change only when no
      file they use changed (xj-*, run-journeys*, the shared sub-* flows).
+     T-13 (R-885, owner 4 Dec 2026: "I just don't want time wasted in incorrect test cases"): when no GREEN whole
+     run covers the commit, a FAILED whole run on such an ancestor counts too, when it failed ONLY on flows the
+     phone-test-only change after it fixed, and green partial runs on the release commit re-ran every red and
+     cancelled piece of it (one partial per piece, all its parts, same phone, API 34, no env row, no part skipped).
+     See t13_cover().
   3. A MANUAL run (workflow_dispatch) with the input skip_phone_gate=true. Tag pushes never skip.
 
 AND (14 Oct 2026) the build check (ci.yml: typecheck + unit tests + silent-catch ratchet) must have
@@ -83,6 +88,33 @@ def api(path):
         req.add_header("Authorization", "Bearer " + TOKEN)
     with urllib.request.urlopen(req, timeout=60) as r:
         return json.load(r)
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):  # noqa: D401 the log lives on another host: no token there
+        return None
+
+
+def api_text(path):
+    """A text answer (a job's log). GitHub answers with a redirect to a signed address; the token must NOT be
+    sent there, so the redirect is followed by hand without it."""
+    req = urllib.request.Request(API + path)
+    req.add_header("Accept", "application/vnd.github+json")
+    if TOKEN:
+        req.add_header("Authorization", "Bearer " + TOKEN)
+    try:
+        with urllib.request.build_opener(_NoRedirect).open(req, timeout=60) as r:
+            return r.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        if e.code not in (301, 302, 303, 307, 308) or not e.headers.get("Location"):
+            raise
+        with urllib.request.urlopen(e.headers["Location"], timeout=120) as r:
+            return r.read().decode("utf-8", "replace")
+
+
+def job_log(job_id):
+    """The whole log of one job of a run, as text."""
+    return api_text(f"/repos/{REPO}/actions/jobs/{job_id}/logs")
 
 
 def summary(ok, headline):
@@ -301,6 +333,201 @@ def is_paperwork_path(name):
     return name in PAPERWORK_FILES or name.startswith(PAPERWORK_DIRS)
 
 
+# ------------------------------------------------------------------ T-13 (R-885): finish a red round
+
+PIECE = re.compile(r"^device-qa \((.+)\)$")
+FAIL_FAST = "[qa] FAIL FAST"
+FAILED_WORD = re.compile(r"\bFAILED\b")
+YAML_REF = re.compile(r"([A-Za-z0-9_.-]+\.yaml)")
+SKIPPED_PART = re.compile(r"\[qa\] PART \S+ SKIPPED \(partial run\)")
+
+
+def matrix_from_plan_log(text):
+    """PURE. The pieces of a whole run ([{shard, parts, only, extra}, ...]) as its plan job printed them
+    (qa-device.yml 'Plan the shards': cat matrix.json), or None."""
+    for line in (text or "").splitlines():
+        i = line.find('{"include":')
+        if i < 0:
+            continue
+        try:
+            inc = json.loads(line[i:]).get("include")
+        except ValueError:
+            return None
+        return inc if isinstance(inc, list) and inc else None
+    return None
+
+
+def piece_parts(entry):
+    """PURE. Every part one piece of the matrix runs: its shard parts, its `only` list and its extras."""
+    out = set()
+    for key in ("parts", "only", "extra"):
+        out |= set(str(entry.get(key) or "").replace(",", " ").split())
+    out.discard("none")
+    return out
+
+
+def failed_lines(text):
+    """PURE. The phone test's failure lines in a job log ("[qa] PART UA2 FAILED (uat-a2.yaml: ...)"), without the
+    time stamp. The fail-fast line that follows every failure ("... (the FAILED line above)") is not one."""
+    out = []
+    for line in (text or "").splitlines():
+        i = line.find("[qa] ")
+        if i < 0:
+            continue
+        line = line[i:].rstrip()
+        if line.startswith(FAIL_FAST) or not FAILED_WORD.search(line):
+            continue
+        out.append(line)
+    return out
+
+
+def t13_pieces(jobs, matrix):
+    """PURE. (reason it cannot count or None, {shard: conclusion} of the pieces that did not pass) for the latest
+    attempt's jobs of a failed whole run. Strict: plan and build passed, every piece of the run's own matrix has a
+    job, each passed, failed or was cancelled (fail-fast), and at least one failed."""
+    if not matrix:
+        return "its plan job's log does not show the run's pieces", {}
+    by = {j.get("name"): j for j in jobs}
+    for name in ("plan", "build"):
+        if (by.get(name) or {}).get("conclusion") != "success":
+            return f"job {name} did not pass", {}
+    red = {}
+    for e in matrix:
+        shard = e.get("shard")
+        job = by.get(f"device-qa ({shard})")
+        if not job:
+            return f"piece {shard} has no job", {}
+        c = job.get("conclusion")
+        if c not in ("success", "failure", "cancelled"):
+            return f"piece {shard} ended '{c}'", {}
+        if c != "success":
+            red[shard] = c
+    if "failure" not in red.values():
+        return "no piece failed", {}
+    return None, red
+
+
+def t13_failures(red, logs, reached):
+    """PURE. Problems (empty = none) with the failures of the red pieces: every FAILED line, in failed AND
+    cancelled pieces, must name a flow the phone-test change reaches (the changed flow itself, or one that runs it
+    as a sub-flow), and a failed piece must have at least one such line (else it is a runner fault)."""
+    out = []
+    for shard, concl in sorted(red.items()):
+        if shard not in logs:
+            out.append(f"the log of piece {shard} could not be read")
+            continue
+        fl = failed_lines(logs[shard])
+        if concl == "failure" and not fl:
+            out.append(f"piece {shard} failed without a FAILED line (an emulator or runner fault)")
+        for line in fl:
+            m = YAML_REF.search(line)
+            if not m:
+                out.append(f"piece {shard}: '{line[:90]}' names no flow")
+            elif m.group(1) not in reached:
+                out.append(f"piece {shard}: {m.group(1)} failed but the phone-test change did not touch it")
+    return out
+
+
+def t13_ok_partial(run):
+    """PURE. A partial run that may stand in for a piece: same API 34 phone as named, no env row, no skipped part."""
+    t = run.get("display_title") or ""
+    return ", env " not in t and not run.get("skipped")
+
+
+def t13_left(need, partials):
+    """PURE. The pieces ({shard: parts}) that no ONE usable green partial run fully re-ran, sorted. One run per
+    piece, so its parts run in their own order on one emulator, as in the whole run."""
+    sets = [partial_parts(r.get("display_title")) for r in partials if t13_ok_partial(r)]
+    return sorted(shard for shard, parts in need.items() if not any(parts <= s for s in sets))
+
+
+def failed_whole_runs(sha, kind):
+    """Whole qa-device.yml runs of this phone on `sha` that FAILED, newest first."""
+    data = api(f"/repos/{REPO}/actions/workflows/{QA_WORKFLOW}/runs?head_sha={sha}&status=failure&per_page=50")
+    return [r for r in data.get("workflow_runs", []) if r.get("conclusion") == "failure" and r.get("head_sha") == sha
+            and not journey_run(r.get("display_title")) and run_kind(r.get("display_title")) == kind]
+
+
+def run_jobs(run_id):
+    return api(f"/repos/{REPO}/actions/runs/{run_id}/jobs?filter=latest&per_page=100").get("jobs", [])
+
+
+def t13_cover(cur, sha, kind, run):
+    """T-13 (R-885). (cur, run) when the FAILED whole run `run` on ancestor `cur` is finished by partial runs on
+    `sha`, else None (and PARTIAL_NEEDED says which runs to start, when only those are missing)."""
+    rid = run.get("id")
+    say(f"{kind}: whole run {rid} on {cur[:12]} failed; T-13: checking whether a phone-test fix explains it")
+    paper = only_paperwork(cur, sha)
+    if not isinstance(paper, list):
+        say(f"{kind}: T-13 does not apply: " + ("nothing in the phone test changed after it" if paper
+                                                 else "more than notes and phone-test files changed after it"))
+        return None
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import flows_to_check as ftc
+        reached = set(ftc.flows_reached(list(paper)))
+        jobs = run_jobs(rid)
+        plan = next((j for j in jobs if j.get("name") == "plan"), None)
+        matrix = matrix_from_plan_log(job_log(plan["id"])) if plan else None
+        bad, red = t13_pieces(jobs, matrix)
+        if bad:
+            say(f"{kind}: T-13 does not apply to run {rid}: {bad}")
+            return None
+        logs = {}
+        for j in jobs:
+            m = PIECE.match(j.get("name") or "")
+            if m and m.group(1) in red:
+                logs[m.group(1)] = job_log(j["id"])
+    except Exception as e:  # noqa: BLE001 strict: anything unreadable means the old rule (a whole run) applies
+        say(f"{kind}: T-13 could not read run {rid} ({e}); a whole run is needed")
+        return None
+    problems = t13_failures(red, logs, reached)
+    if problems:
+        say(f"{kind}: T-13 does not apply to run {rid}: " + "; ".join(problems[:5]))
+        return None
+    pieces = {e["shard"]: piece_parts(e) for e in matrix if e.get("shard") in red}
+    partials = green_partials(sha, kind)
+    for p in partials:
+        try:
+            text = "".join(job_log(j["id"]) for j in run_jobs(p["id"]) if (j.get("name") or "").startswith("device-qa"))
+        except Exception as e:  # noqa: BLE001 an unreadable partial proves nothing
+            say(f"{kind}: could not read partial run {p.get('id')} ({e}); it does not count")
+            text = None
+        p["skipped"] = text is None or bool(SKIPPED_PART.search(text))
+    usable = [p for p in partials if t13_ok_partial(p)]
+    left = t13_left(pieces, partials)
+    need = parts_needed(paper)
+    flows_left = unproven(need, usable) if need else []
+    if need is None:
+        say(f"{kind}: T-13 needs the map of changed flows to parts, which could not be read")
+        return None
+    if left or flows_left:
+        runs = [",".join(sorted(pieces[s], key=_part_order)) for s in left]
+        runs += sorted({min(need[f]) for f in flows_left})
+        PARTIAL_NEEDED[kind] = (f"T-13: the whole run {rid} on {cur[:12]} failed only on flows the phone-test fix changed "
+                                f"({', '.join(sorted(reached)[:5])}); finish it with green partial runs of '{QA_WORKFLOW}' on "
+                                f"{sha[:12]}, `profile` = {kind}, api 34, one run per line (they may run side by side): "
+                                + "; ".join(f"`only` = {r}" for r in runs))
+        say(f"{kind}: T-13: still to re-run on this commit: pieces {', '.join(left) or 'none'}; changed flows "
+            f"{', '.join(flows_left) or 'none'}")
+        return None
+    say(f"{kind}: T-13: whole run {rid} on {cur[:12]} failed only on flows the phone-test fix changed, and green "
+        f"partial runs on this commit re-ran its red and cancelled pieces ({', '.join(sorted(red))}) and the changed "
+        f"flows: it counts")
+    return cur, run
+
+
+def _part_order(p):
+    """The whole run's own order of parts, for the `only` lists the gate prints."""
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import flows_to_check as ftc
+        order = ftc.expected_order()
+    except Exception:  # noqa: BLE001 order is only cosmetic
+        order = []
+    return (order.index(p) if p in order else 999, p)
+
+
 def main():
     event = os.environ.get("GITHUB_EVENT_NAME", "")
     ref_type = os.environ.get("GITHUB_REF_TYPE", "")
@@ -346,7 +573,7 @@ def main():
                      f"on {sha[:12]} (or on the commit before a version-bump-only commit).")
     for k in phones:
         if k in PARTIAL_NEEDED:
-            parts.append(f"Or, quicker (R-375): {PARTIAL_NEEDED[k]}.")
+            parts.append(f"Or, quicker: {PARTIAL_NEEDED[k]}.")
     msg = " ".join(parts) + " Then re-run this release."
     print("::error::" + msg, flush=True)
     lines.append(msg)
@@ -374,6 +601,12 @@ def cover(sha, kind):
         prun = green_runs(cur, kind)
         if not prun:
             say(f"{kind}: no passing phone test on {cur[:12]} ({step} back)")
+            if kind in PHONES:
+                red = failed_whole_runs(cur, kind)
+                if red:
+                    found = t13_cover(cur, sha, kind, red[0])
+                    if found:
+                        return found
             continue
         r = prun[0]
         say(f"{kind}: phone test passed on {cur[:12]} ({step} back): run {r['id']} ({r['html_url']}); checking the diff")
@@ -394,7 +627,7 @@ def cover(sha, kind):
             need = parts_needed(paper) if parts else None
             left = unproven(need, parts) if need else []
             if left:
-                PARTIAL_NEEDED[kind] = (f"phone-test files changed after the whole run on {cur[:12]} ({', '.join(paper[:5])}), "
+                PARTIAL_NEEDED[kind] = (f"R-375: phone-test files changed after the whole run on {cur[:12]} ({', '.join(paper[:5])}), "
                                         f"and no passing partial run on {sha[:12]} ran {', '.join(left[:5])}: run "
                                         f"'{QA_WORKFLOW}' on {sha[:12]} with `only` = "
                                         + ",".join(sorted({min(need[f]) for f in left})) + f", `profile` = {kind}")
@@ -405,7 +638,7 @@ def cover(sha, kind):
                 say(f"{kind}: phone-test files changed after {cur[:12]} ({', '.join(paper[:5])}); the partial run "
                     f"{p['id']} ({p.get('display_title')}) passed on this commit, so the whole run on {cur[:12]} still counts")
                 return cur, r
-            PARTIAL_NEEDED[kind] = (f"phone-test files changed after the whole run on {cur[:12]} ({', '.join(paper[:5])}): "
+            PARTIAL_NEEDED[kind] = (f"R-375: phone-test files changed after the whole run on {cur[:12]} ({', '.join(paper[:5])}): "
                                     f"run '{QA_WORKFLOW}' on {sha[:12]} with `only` = the parts those files belong to, "
                                     f"`profile` = {kind}")
             say(f"{kind}: no passing partial run on this commit for the changed phone-test files")

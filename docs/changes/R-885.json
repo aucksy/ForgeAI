@@ -1,0 +1,128 @@
+{
+  "id": "R-885",
+  "framework": 3,
+  "title": "Release gate: a phone-test-only fix finishes a red round with a partial run; phone flows are tried the day they change; version bumps start the gate's runs by themselves",
+  "lane": "full",
+  "family": "The gate only trusts a GREEN whole run, so a red round caused by a wrong test (not the app) forces a 1-2 hour whole rerun of every phone; and wrong tests are found only at release, because nothing runs a changed flow until the release round (TEST-SYSTEM-REVIEW.md T-12, T-13; 0.81.0 owner run 47228675128).",
+  "touches": [
+    "none"
+  ],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "none",
+    "why": "Release-gate script, its tests and a new dispatcher workflow only; no phone-app file changes.",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [
+    "Run 47228675128 (Device QA (owner phone, api 34), d292f966): plan + build green; pieces 0-canary and 4-workout green; 3-uat-a failed with the only FAILED line 'PART UA2 FAILED (uat-a2.yaml: ...)'; 1-history-routines and 2-gym-backup cancelled by fail-fast. The plan job's log prints the run's matrix (shard -> parts). The fix (R-883) changed only apps/mobile/qa/uat-a2.yaml.",
+    "flows_to_check.part_map() maps uat-a2.yaml to part u731 only, not to ua (part ua builds its flow names in a loop the map cannot read). So the gate must take the failed flow from the run's own FAILED line, not from the map."
+  ],
+  "approved_by": "Owner, 4 Dec 2026, in chat (relayed by the main session): \"I just don't want time wasted in incorrect test cases ... whatever works to save time.\" (his yes for T-12, T-13, pre-flight and auto-start, including the [needs Aakash] items).",
+  "status": "active",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "D:/Apps/_wt_t885",
+  "dark": false,
+  "file_boundary": [
+    "scripts/ci/phone_gate.py",
+    "scripts/ci/test_phone_gate.py",
+    "scripts/ci/qa_autostart.py",
+    "scripts/ci/test_qa_autostart.py",
+    ".github/workflows/qa-autostart.yml",
+    "docs/changes/R-885.json"
+  ],
+  "plan": {
+    "T13_gate_rule": [
+      "Today: a phone passes only with a GREEN whole run (API 34, that profile) on the release commit, or on an ancestor up to 8 commits back with only paperwork after it (R-375: phone-test files may change too, when a green partial run on the release commit ran every changed flow).",
+      "New (T-13), only where today's rule finds no green whole run: a FAILED whole run of that phone on an ancestor X counts when ALL of these hold, else nothing changes:",
+      "  1. X -> release commit changes only paperwork AND at least one phone-test file (the same only_paperwork() check as R-375; an app, admin-panel or server change still blocks).",
+      "  2. The run's latest attempt: jobs plan and build succeeded; every piece of the run's own matrix (read from the plan job's log, the line {\"include\": ...}) has a job; each piece is success, failure or cancelled; at least one is failure. Anything else (timed out, skipped, missing piece, unreadable log or matrix) = not eligible.",
+      "  3. Every non-green piece's log (failed AND cancelled): every '[qa] ... FAILED' line names a flow file (*.yaml), and that flow is one the phone-test change reaches (the changed flow itself or a flow that runs it as a sub-flow). A failed piece with no such line (runner fault, APK mismatch, emulator) = not eligible.",
+      "  4. Green partial runs (qa-device.yml, API 34, same profile, no env row) on the release commit itself, together, ran every part of every non-green piece (its parts, only and extra lists from the matrix; 'none' ignored). Several partial runs may share the work (one per piece, side by side).",
+      "  5. The R-375 check still applies on top: every changed flow ran in one of those partial runs (its parts per flows_to_check).",
+      "Not changed: the journeys rule, the build-check wait, the 8-commit walk, partial runs alone never count, manual skip, API 34 only.",
+      "When blocked, the gate prints the exact partial runs to start (one `only` list per non-green piece + any changed flow's part, the profile)."
+    ],
+    "T12_smaller_gate": [
+      "Design: release gate = canary + parts the change touches (flows_to_check) + a fixed smoke set (one real workout W, backup and restore BR/M, sign-in, the Gym tab) on both phones, when a green whole run is at most 7 days old; the whole round weekly.",
+      "Built: the whole round now starts by itself on every version bump (item 4 below), which for a weekly release IS the weekly whole round, and lands before anyone tags.",
+      "NOT built, kept as today: the gate accepting smoke + affected instead of a whole round. It weakens what proves the app works (a part the map thinks untouched can break; the map already misses that part ua runs uat-a2.yaml). Listed for the owner; revisit with T-01 labels and two weeks of data.",
+      "Weekly timer not added: item 4 starts a whole round on every version bump, i.e. every weekly release; a second weekly round would only add machine time."
+    ],
+    "preflight": [
+      "New workflow qa-autostart.yml on push to main touching apps/mobile/qa/** or apps/mobile/app.json.",
+      "scripts/ci/qa_autostart.py decides (pure functions, unit tested): version changed (the 'version' value of app.json differs between before and after) -> full; else the parts flows_to_check.py --parts prints for before..after -> preflight; else nothing.",
+      "preflight: gh workflow run qa-device.yml --ref main, only=<parts>, api=34, profile=default and again profile=owner. Partial runs have their own concurrency group, so they never cancel a whole round.",
+      "full: qa-device.yml whole run on profile default and owner (api 34), and qa-journeys.yml, on main. Pre-flight is skipped then (the whole round covers it).",
+      "workflow_dispatch can only name a branch: if main moved on between the push and the dispatch, the runs land on the newer main; the job says which commit main was on so the tag goes there.",
+      "A whole run dispatched on main cancels an older whole run of the same phone on main still running (qa-device.yml concurrency, unchanged). Only a version bump starts one, and a new version makes the older round stale."
+    ],
+    "tests_first": [
+      "test_phone_gate.py: last night's real case from the API (matrix line, job list, the UA2 FAILED line, uat-a2.yaml changed): passes with partial runs of pieces 1, 2, 3 + u731 on the release commit; blocks and names the runs without them; blocks when a cancelled piece is not rerun; blocks when a failed line names a flow the fix did not touch; blocks on a failed piece with no FAILED line; blocks when an app file changed; blocks with an env partial; blocks when build failed; journeys untouched.",
+      "test_qa_autostart.py: version change detection (only the version value), the decision table (qa only -> preflight both profiles; version -> full both + journeys; nothing -> none; empty before sha)."
+    ],
+    "G2_fixes": [
+      "A1 fixed: the '[qa] FAIL FAST: ... (the FAILED line above)' line is not a failure line (it follows every failure under fail-fast); the test uses the real log lines of job 144697294210.",
+      "A2 fixed: a partial run counts for T-13 only when its log has no 'PART X SKIPPED (partial run)' line (a whole run fails such a part; a partial skips it).",
+      "B3 kept with reason: the failed flow must be the changed file itself or run a changed sub-flow; the partial then reruns the WHOLE piece on the same app, which is exactly what a whole rerun would do, so a lucky rerun is no likelier than today.",
+      "B4 fixed inside T-13: env partials never count there, for the piece runs and the changed-flow check alike (the R-375 path is left as it is, so the in-flight 0.81.0 is not affected).",
+      "B5 fixed: each non-green piece needs ONE green partial run whose parts include all of that piece's parts (the piece's order kept on one emulator), not a union across runs.",
+      "B11 fixed: a version bump dispatches the whole rounds only if main still points at the pushed commit; otherwise it says so and starts nothing (no round on unapproved newer code).",
+      "B12 fixed: the job installs pyyaml, fetches full history, has actions: write.",
+      "B13/B14 fixed: pre-flight skips when the parts list is over 12 (qa_shards.AFFECTED_MAX) and says the whole round will check it. No cancelling of older runs (could cancel someone's proof run); noted.",
+      "B15 fixed: journeys are not started when a qa-journeys run is already queued or running.",
+      "C6/C7/C9/C10/C16/C17 noted in the report. C18: release-apk.yml needs no change (the gate step already has actions: read and full history); dropped from the boundary. qa-device.yml lines 27-29 ('re-run the failed jobs') now contradict T-13; that file belongs to another helper, listed for it.",
+      "C19 tests added: fail-fast line, SKIPPED partial, attempt-2 jobs, extras-only piece, cancelled canary, main moved."
+    ]
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause family: the gate's proof is all-or-nothing per whole run, and flows are first run at release. Siblings checked: the journeys gate (single job, no pieces: a red journeys run needs the journeys again, unchanged), the default phone (same rule, both phones), R-375 partial rule (kept and reused). Gap found on the way: flows_to_check.part_map misses that part ua runs uat-a2.yaml (finding 2); the new rule reads the run's own FAILED lines instead."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "plan section of this card (T13_gate_rule, T12_smaller_gate, preflight, tests_first). No screen: picture/leader n/a."
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "One fresh goldfish-critic (4 Dec 2026): 2 A, 9 B, 8 C. All A fixed, B fixed or kept with reason (plan.G2_fixes)."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "scripts/ci/test_phone_gate.py classes T13Pure (7 tests) and T13Gate (12 tests) written first from the real run 47228675128 (matrix line, job list, the UA2 FAILED line + the fail-fast line); 19 errors before the build, then all 39 OK. test_qa_autostart.py (8 tests) written with the dispatcher (not before it)."
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "phone_gate.py: t13_cover + pure helpers (matrix_from_plan_log, piece_parts, failed_lines, t13_pieces, t13_failures, t13_left), api_text/job_log (redirect followed without the token), walk tries a failed run only when no green one. qa_autostart.py + .github/workflows/qa-autostart.yml (push to main on apps/mobile/qa/** or app.json; dry run by hand). release-apk.yml unchanged (the gate step already has actions: read)."
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "gate_log": [
+    {
+      "time": "2026-12-04",
+      "gate": "G2",
+      "A": 2,
+      "B": 9,
+      "C": 8,
+      "note": "goldfish critic; fixes in plan.G2_fixes"
+    }
+  ],
+  "open": [],
+  "run_faults": [],
+  "trials": [],
+  "notes_later": []
+}
