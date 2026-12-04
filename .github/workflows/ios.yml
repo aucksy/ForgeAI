@@ -27,6 +27,10 @@ on:
         description: "ios-store-shots only (R-902): minutes the open workout waits before it is finished (a real-length workout). 0 = no wait."
         required: false
         default: '48'
+      mac:
+        description: "R-902: the Mac to run on. Empty = macos-26 (as always). macos-15 = when GitHub has no macos-26 free (runs 47381682810, 47394581374 were never picked up); the newest Xcode 26 on it is selected."
+        required: false
+        default: ''
 
 # Other work pushes to main often: a running build always finishes (40 min of Mac time is not
 # thrown away); only the newest waiting one is kept.
@@ -36,7 +40,7 @@ concurrency:
 
 jobs:
   simulator:
-    runs-on: macos-26
+    runs-on: ${{ inputs.mac || 'macos-26' }}
     # 200, not 120 (3 Dec 2026, R-874): with the R-858, R-862 and R-866 flows added the whole run passed 120 minutes
     # and run 47100274954 was cut off at the R-866 step. Each step keeps its own limit; this is only the job's ceiling.
     timeout-minutes: 200
@@ -106,6 +110,16 @@ jobs:
         with:
           node-version: 22
           cache: npm
+
+      # R-902: on a macos-15 runner (input mac) the default Xcode is 16; select the newest Xcode 26 it carries, the
+      # same major as macos-26 and the TestFlight build. No Xcode 26 there = stop at once, nothing built.
+      - name: Xcode 26 on a macos-15 runner (R-902)
+        if: inputs.mac == 'macos-15'
+        run: |
+          x=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$x" ] || { echo "::error::no Xcode 26 on this macos-15 runner"; ls -d /Applications/Xcode*.app; exit 1; }
+          sudo xcode-select -s "$x/Contents/Developer"
+          xcodebuild -version
 
       - name: Tools on this runner
         run: |
