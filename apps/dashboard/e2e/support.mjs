@@ -86,8 +86,8 @@ const OFFER_FNS = ['owner_offers', 'owner_save_offer', 'owner_stop_offer', 'staf
 /** R-86 (0029): the calls only a server with automatic reminders answers. */
 const REMINDER_FNS = ['owner_auto_reminders', 'owner_save_auto_reminders'];
 /** 0029's check: the cases with a number, and their ranges [min, max, most]. */
-const REMINDER_NUMBERS = { plan_ends_soon: [1, 30, 3], plan_ended: [1, 60, 3], offer_ending: [1, 14, 1], pt_low: [1, 5, 1], miss_you: [5, 60, 1] };
-const REMINDER_KEYS = ['plan_ends_soon', 'plan_ends_today', 'plan_ended', 'birthday', 'welcome', 'offer_reward', 'offer_ending', 'offer_near', 'pt_low', 'miss_you', 'anniversary'];
+const REMINDER_NUMBERS = { plan_ends_soon: [1, 30, 3], plan_ended: [1, 60, 3], offer_ending: [1, 14, 1], pt_low: [1, 5, 1], miss_you: [5, 60, 1], fee_due: [-7, 30, 4] }; // R-893 (0126): fee_due counts from the pay-by day
+const REMINDER_KEYS = ['plan_ends_soon', 'plan_ends_today', 'plan_ended', 'fee_due', 'birthday', 'welcome', 'offer_reward', 'offer_ending', 'offer_near', 'pt_low', 'miss_you', 'anniversary'];
 
 /** 'YYYY-MM-DD' + n days. */
 function plusDays(day, n) {

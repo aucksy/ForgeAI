@@ -102,7 +102,8 @@
     "apps/dashboard/src/crm/logic/alertHandled.ts",
     "apps/dashboard/e2e/reminders.spec.mjs",
     "apps/dashboard/e2e/branches.spec.mjs",
-    "apps/dashboard/test/crm/assistant/answer.test.ts"
+    "apps/dashboard/test/crm/assistant/answer.test.ts",
+    "apps/dashboard/e2e/support.mjs"
   ],
   "design_board": "https://claude.ai/artifact/DSBEcMg5gFbheegBYBwHB8 (Claude Design, 4 Dec 2026; artboards: (a) Today: Renew membership sheet; (b) New sell sheet dark + light; (b2) other states and errors; (c) Money > Dues, member page, Today dark + light; (d) receipt, WhatsApp reminders, phone notifications, staff alert, owner setting dark + light). Approved by the owner 4 Dec 2026 (board version 1796362052-79f3).",
   "owner_questions": [
