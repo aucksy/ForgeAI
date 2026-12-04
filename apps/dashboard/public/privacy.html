@@ -79,6 +79,7 @@ blockquote{border-left:4px solid var(--line);margin:0;padding:4px 14px}
   Meals you log are not in it. This copy never holds your mobile number.</li>
 <li><strong>Why:</strong> so your workouts come back on a new phone, or after you reinstall the app.</li>
 <li><strong>Who can see it:</strong> Only you, in the app. Your gym and other members cannot. We look at it only to fix a fault, when you ask us to bring deleted data back, or when the law makes us.</li>
+<li><strong>MettleUp Plus:</strong> if you are signed in, we keep the first day of your free month, so reinstalling the app does not start a new one. If you buy MettleUp Plus, the app sends the store's proof of purchase to our server, and we check it with Apple (iPhone) or Google Play (Android). We keep which plan you bought, the store's purchase code, when it started and when it ends, whether it was cancelled or refunded, whether it was a test purchase, and the MettleUp account that first used it. Why: so MettleUp Plus works on all your phones, and stops if a purchase is refunded. We never get your card or bank details, or your Apple ID or Google password. We keep this until you delete your account. If you bought MettleUp Plus without signing in, the record has no name or number, only the store's purchase code; write to us to have it deleted.</li>
 </ul>
 
 <h3>B. If you join a gym</h3>
@@ -183,7 +184,8 @@ blockquote{border-left:4px solid var(--line);margin:0;padding:4px 14px}
 <tbody>
 <tr><td>Supabase</td><td>Our main database</td><td>Everything we keep on our server</td><td>Mumbai, India</td></tr>
 <tr><td>Cloudflare</td><td>Runs our websites and web server, and passes the apps' requests to the database. Keeps our small web database: feedback, help questions, crash reports, website forms and phone checks. Keeps a backup copy of our database each night, for 7 days, in its storage.</td><td>What passes through, and what it keeps</td><td>Many countries, including India. The nightly copy is kept in many countries</td></tr>
-<tr><td>Google</td><td>Sign-in with Google. Firebase carries pop-ups to your phone. Google Play delivers the app. Gemini helps with a gym's member-list import, and helps our team word replies to help questions. Google Drive is used only to bring back an old Drive backup.</td><td>Your Google email; the pop-up text; the member-list sample with personal details hidden; our reply, which can quote your message</td><td>Many countries, including the USA</td></tr>
+<tr><td>Google</td><td>Sign-in with Google. Firebase carries pop-ups to your phone. Google Play delivers the app, and checks MettleUp Plus purchases made on Android for us. Gemini helps with a gym's member-list import, and helps our team word replies to help questions. Google Drive is used only to bring back an old Drive backup.</td><td>Your Google email; the pop-up text; the member-list sample with personal details hidden; our reply, which can quote your message; the purchase code of a MettleUp Plus purchase</td><td>Many countries, including the USA</td></tr>
+<tr><td>Apple</td><td>Checks MettleUp Plus purchases made on iPhone for us</td><td>The purchase code of a MettleUp Plus purchase</td><td>Many countries, including the USA</td></tr>
 <tr><td>Anthropic (Claude)</td><td>Writes answers to help questions. Second choice for the member-list import. Understands AI Assistant requests, rewrites message drafts and writes workout plans from the gym's exercise list.</td><td>The help message; the member-list sample with personal details hidden; the owner's request with mobile numbers and emails hidden; the gym's plan, batch and trainer first names; for a workout plan, the goal, level, days and the owner's short notes, and the gym's exercise names</td><td>USA</td></tr>
 <tr><td>Groq</td><td>Turns spoken feedback and spoken AI Assistant requests into text</td><td>The recording. Groq says it keeps none by default; a log it keeps to fix a fault or look into misuse is kept for up to 30 days</td><td>USA</td></tr>
 <tr><td>Meta (WhatsApp)</td><td>Number checks for gym owners, staff and members who sign in with their number, and the one reply MettleUp's number may send after a check. Also carries the WhatsApp messages the desk sends from staff phones</td><td>The message and the number that sent it</td><td>Many countries</td></tr>
@@ -197,6 +199,7 @@ blockquote{border-left:4px solid var(--line);margin:0;padding:4px 14px}
 <tr><td>GitHub</td><td>When you open an exercise with a how-to clip, the app downloads the clip from GitHub. A copy of the app not installed from Google Play also checks GitHub for a new version.</td><td>Your phone's internet address, and which file it downloads</td></tr>
 <tr><td>Hevy</td><td>Only if you paste a Hevy share link to bring in a routine: the app opens that Hevy page in the background to read it. Nothing you logged is sent.</td><td>Your phone's internet address and device details</td></tr>
 <tr><td>Your browser's push service (gym staff only)</td><td>Carries admin-app alerts to a browser where you allowed notifications (section 4E)</td><td>Only scrambled bytes: the alert is encrypted for that browser</td></tr>
+<tr><td>Apple (App Store) or Google Play</td><td>When you buy MettleUp Plus: the store takes your payment under its own terms and privacy policy, then tells us which plan you bought (section 4A)</td><td>Your Apple ID or Google account and your payment details. We never see them</td></tr>
 <tr><td>Google (your phone's own backup)</td><td>If backup is on in Android settings, Android copies the app's data to your Google account (section 3)</td><td>Your workout database and settings; your newest progress photos if you turned that on</td></tr>
 </tbody></table></div>
 <p>We also share data when Indian law requires it, for example with a court or the police.</p>
@@ -206,6 +209,7 @@ blockquote{border-left:4px solid var(--line);margin:0;padding:4px 14px}
 <thead><tr><th>What</th><th>How long</th></tr></thead>
 <tbody>
 <tr><td>Your MettleUp account and saved copy</td><td>Until you delete your account. When you delete an item in the app, it is deleted on our server too. We keep only a note that the item was deleted, so another phone of yours does not bring it back. After "Delete my account", or "Delete and start fresh" when you sign in on a phone with no workouts on it, we keep a hidden copy of your saved data for 7 days, so we can bring it back if you write to us. Then it is deleted permanently.</td></tr>
+<tr><td>MettleUp Plus: your free month's first day, and the record of a purchase</td><td>Until you delete your account. A purchase made without signing in: until you ask us to delete it.</td></tr>
 <tr><td>Your phone's own Google backup (Android)</td><td>Set by Google, in your Google account. You manage or delete it in Android settings. MettleUp cannot delete it.</td></tr>
 <tr><td>Your link to a gym, and the gym's records about you</td><td>As long as your gym keeps them. When you leave, your mobile number is erased from your app's link to the gym; your gym decides about the rest. If the gym leaves MettleUp, we delete its records within 30 days of its request.</td></tr>
 <tr><td>Leaderboard numbers</td><td>62 days. All of them are deleted when you leave the gym.</td></tr>
@@ -333,6 +337,7 @@ blockquote{border-left:4px solid var(--line);margin:0;padding:4px 14px}
 <p>Last updated: 4 Dec 2026. What changed on 4 December 2026:</p>
 <ul>
 <li>Section 4B now says that the app reminds you of the day a gym fee is due, never the amount, and how to switch these reminders off.</li>
+<li>Sections 4A, 5 and 6 now say what we keep if you use the free month of MettleUp Plus or buy MettleUp Plus from Apple or Google Play, who checks the purchase, and how long we keep it.</li>
 </ul>
 <p>What changed on 29 November 2026:</p>
 <ul>
@@ -434,6 +439,7 @@ blockquote{border-left:4px solid var(--line);margin:0;padding:4px 14px}
   आपके लिखे खाने (meals) इसमें नहीं होते। इस कॉपी में आपका मोबाइल नंबर कभी नहीं होता।</li>
 <li><strong>क्यों:</strong> ताकि नए फोन पर, या ऐप दोबारा इंस्टॉल करने के बाद, आपके वर्कआउट वापस मिल जाएँ।</li>
 <li><strong>कौन देख सकता है:</strong> सिर्फ़ आप, ऐप में। आपका जिम और दूसरे मेंबर इसे नहीं देख सकते। हम इसे सिर्फ़ कोई खराबी ठीक करने के लिए देखते हैं, जब आप डिलीट किया गया डेटा वापस लाने को कहें, या जब कानून हमें ऐसा करने को मजबूर करे।</li>
+<li><strong>MettleUp Plus:</strong> अगर आप साइन इन हैं, तो हम आपके फ़्री महीने का पहला दिन रखते हैं, ताकि ऐप दोबारा इंस्टॉल करने से नया फ़्री महीना शुरू न हो। अगर आप MettleUp Plus ख़रीदते हैं, तो ऐप स्टोर की ख़रीद का सबूत हमारे सर्वर को भेजता है, और हम उसे Apple (iPhone) या Google Play (Android) से जाँचते हैं। हम रखते हैं: आपने कौन-सा प्लान लिया, स्टोर का ख़रीद कोड, वह कब शुरू हुआ और कब ख़त्म होगा, वह रद्द हुआ या उसका पैसा वापस हुआ, क्या वह टेस्ट ख़रीद थी, और वह MettleUp खाता जिसने उसे सबसे पहले इस्तेमाल किया। क्यों: ताकि MettleUp Plus आपके सभी फोन पर चले, और पैसा वापस होने पर बंद हो जाए। आपका कार्ड या बैंक की जानकारी, या आपका Apple ID या Google पासवर्ड हमें कभी नहीं मिलता। यह हम तब तक रखते हैं, जब तक आप अपना खाता नहीं मिटाते। अगर आपने साइन इन किए बिना MettleUp Plus ख़रीदा, तो उस रिकॉर्ड में कोई नाम या नंबर नहीं होता, सिर्फ़ स्टोर का ख़रीद कोड; उसे मिटवाने के लिए हमें लिखें।</li>
 </ul>
 
 <h3>B. अगर आप किसी जिम से जुड़ते हैं</h3>
@@ -538,7 +544,8 @@ blockquote{border-left:4px solid var(--line);margin:0;padding:4px 14px}
 <tbody>
 <tr><td>Supabase</td><td>हमारा मुख्य डेटाबेस</td><td>जो कुछ हम अपने सर्वर पर रखते हैं</td><td>मुंबई, भारत</td></tr>
 <tr><td>Cloudflare</td><td>हमारी वेबसाइटें और वेब सर्वर चलाता है, और ऐप की रिक्वेस्ट डेटाबेस तक पहुँचाता है। हमारा छोटा वेब डेटाबेस रखता है: फीडबैक, मदद के सवाल, क्रैश रिपोर्ट, वेबसाइट के फ़ॉर्म और फोन की जाँच। हर रात हमारे डेटाबेस की एक बैकअप कॉपी 7 दिन के लिए अपने स्टोरेज में रखता है।</td><td>जो उससे होकर गुज़रता है, और जो वह रखता है</td><td>कई देश, भारत समेत। हर रात की कॉपी कई देशों में रखी जाती है</td></tr>
-<tr><td>Google</td><td>Google से साइन इन। Firebase पॉप-अप आपके फोन तक पहुँचाता है। Google Play ऐप पहुँचाता है। Gemini जिम की मेंबर-सूची इम्पोर्ट में मदद करता है, और मदद के सवालों के हमारे जवाब के शब्द ठीक करने में हमारी टीम की मदद करता है। Google Drive सिर्फ़ पुराना Drive बैकअप वापस लाने के लिए इस्तेमाल होता है।</td><td>आपका Google ईमेल; पॉप-अप का टेक्स्ट; मेंबर-सूची का नमूना, निजी जानकारी छिपाकर; हमारा जवाब, जिसमें आपका संदेश हो सकता है</td><td>कई देश, अमेरिका (USA) समेत</td></tr>
+<tr><td>Google</td><td>Google से साइन इन। Firebase पॉप-अप आपके फोन तक पहुँचाता है। Google Play ऐप पहुँचाता है, और Android पर की गई MettleUp Plus की ख़रीद हमारे लिए जाँचता है। Gemini जिम की मेंबर-सूची इम्पोर्ट में मदद करता है, और मदद के सवालों के हमारे जवाब के शब्द ठीक करने में हमारी टीम की मदद करता है। Google Drive सिर्फ़ पुराना Drive बैकअप वापस लाने के लिए इस्तेमाल होता है।</td><td>आपका Google ईमेल; पॉप-अप का टेक्स्ट; मेंबर-सूची का नमूना, निजी जानकारी छिपाकर; हमारा जवाब, जिसमें आपका संदेश हो सकता है; MettleUp Plus की ख़रीद का कोड</td><td>कई देश, अमेरिका (USA) समेत</td></tr>
+<tr><td>Apple</td><td>iPhone पर की गई MettleUp Plus की ख़रीद हमारे लिए जाँचता है</td><td>MettleUp Plus की ख़रीद का कोड</td><td>कई देश, अमेरिका (USA) समेत</td></tr>
 <tr><td>Anthropic (Claude)</td><td>मदद के सवालों के जवाब लिखता है। मेंबर-सूची इम्पोर्ट के लिए दूसरा विकल्प। AI Assistant की रिक्वेस्ट समझता है, संदेशों के ड्राफ़्ट दोबारा लिखता है, और जिम की एक्सरसाइज़ की सूची से वर्कआउट प्लान लिखता है।</td><td>मदद का संदेश; मेंबर-सूची का नमूना, निजी जानकारी छिपाकर; मालिक की रिक्वेस्ट, मोबाइल नंबर और ईमेल छिपाकर; जिम के प्लान, बैच और ट्रेनरों के पहले नाम; वर्कआउट प्लान के लिए लक्ष्य, लेवल, दिन और मालिक के छोटे नोट, और जिम की एक्सरसाइज़ के नाम</td><td>अमेरिका</td></tr>
 <tr><td>Groq</td><td>बोलकर दिए गए फीडबैक और AI Assistant की बोली गई रिक्वेस्ट को टेक्स्ट में बदलता है</td><td>रिकॉर्डिंग। Groq कहता है कि वह डिफ़ॉल्ट रूप से कुछ नहीं रखता; खराबी ठीक करने या गलत इस्तेमाल की जाँच के लिए रखा गया लॉग ज़्यादा से ज़्यादा 30 दिन तक रहता है</td><td>अमेरिका</td></tr>
 <tr><td>Meta (WhatsApp)</td><td>जिम मालिकों, स्टाफ़ और अपने नंबर से साइन इन करने वाले सदस्यों के नंबर की जाँच, और जाँच के बाद MettleUp का नंबर जो एक जवाब भेज सकता है। डेस्क जो WhatsApp संदेश स्टाफ़ के फोन से भेजता है, उन्हें भी पहुँचाता है</td><td>संदेश, और वह नंबर जिससे वह भेजा गया</td><td>कई देश</td></tr>
@@ -552,6 +559,7 @@ blockquote{border-left:4px solid var(--line);margin:0;padding:4px 14px}
 <tr><td>GitHub</td><td>जब आप how-to क्लिप वाली कोई एक्सरसाइज़ खोलते हैं, तो ऐप वह क्लिप GitHub से डाउनलोड करता है। जो ऐप Google Play से इंस्टॉल नहीं हुआ, वह नए वर्ज़न के लिए भी GitHub देखता है।</td><td>आपके फोन का इंटरनेट पता, और कौन-सी फ़ाइल डाउनलोड हुई</td></tr>
 <tr><td>Hevy</td><td>सिर्फ़ तब, जब आप कोई रूटीन लाने के लिए Hevy का शेयर लिंक पेस्ट करें: उसे पढ़ने के लिए ऐप पीछे से वह Hevy पेज खोलता है। आपका लिखा कुछ भी नहीं भेजा जाता।</td><td>आपके फोन का इंटरनेट पता और डिवाइस की जानकारी</td></tr>
 <tr><td>आपके ब्राउज़र की push सेवा (सिर्फ़ जिम स्टाफ़ के लिए)</td><td>जिस ब्राउज़र में आपने नोटिफ़िकेशन की इजाज़त दी, वहाँ एडमिन ऐप के अलर्ट पहुँचाती है (सेक्शन 4E)</td><td>सिर्फ़ ऐसे बाइट जिन्हें पढ़ा नहीं जा सकता: अलर्ट उसी ब्राउज़र के लिए एन्क्रिप्ट होता है</td></tr>
+<tr><td>Apple (App Store) या Google Play</td><td>जब आप MettleUp Plus ख़रीदते हैं: स्टोर अपनी शर्तों और गोपनीयता नीति के तहत आपका भुगतान लेता है, फिर हमें बताता है कि आपने कौन-सा प्लान लिया (सेक्शन 4A)</td><td>आपका Apple ID या Google खाता और आपके भुगतान की जानकारी। ये हमें कभी नहीं दिखते</td></tr>
 <tr><td>Google (आपके फोन का अपना बैकअप)</td><td>अगर Android की सेटिंग में बैकअप चालू है, तो Android ऐप का डेटा आपके Google खाते में कॉपी करता है (सेक्शन 3)</td><td>आपका वर्कआउट डेटाबेस और सेटिंग; अगर आपने चालू किया हो, तो आपकी सबसे नई प्रोग्रेस फोटो</td></tr>
 </tbody></table></div>
 <p>जब भारतीय कानून ज़रूरी बनाए, तब भी हम डेटा देते हैं, जैसे किसी अदालत या पुलिस को।</p>
@@ -561,6 +569,7 @@ blockquote{border-left:4px solid var(--line);margin:0;padding:4px 14px}
 <thead><tr><th>क्या</th><th>कितने समय तक</th></tr></thead>
 <tbody>
 <tr><td>आपका MettleUp खाता और सेव की गई कॉपी</td><td>जब तक आप अपना खाता डिलीट न करें। ऐप में कोई चीज़ डिलीट करने पर वह हमारे सर्वर से भी डिलीट हो जाती है। हम सिर्फ़ एक नोट रखते हैं कि वह चीज़ डिलीट हो चुकी है, ताकि आपका कोई दूसरा फोन उसे वापस न ले आए। "Delete my account" के बाद, या ऐसे फोन पर साइन इन करते समय जिसमें कोई वर्कआउट नहीं है "Delete and start fresh" चुनने पर, हम आपके सेव किए गए डेटा की एक छिपी हुई कॉपी 7 दिन तक रखते हैं, ताकि आप हमें लिखें तो हम उसे वापस ला सकें। उसके बाद वह हमेशा के लिए डिलीट हो जाती है।</td></tr>
+<tr><td>MettleUp Plus: आपके फ़्री महीने का पहला दिन, और ख़रीद का रिकॉर्ड</td><td>जब तक आप अपना खाता नहीं मिटाते। साइन इन किए बिना की गई ख़रीद: जब तक आप हमें मिटाने को नहीं कहते।</td></tr>
 <tr><td>आपके फोन का अपना Google बैकअप (Android)</td><td>Google तय करता है, आपके Google खाते में। इसे आप Android की सेटिंग में संभालते या मिटाते हैं। MettleUp इसे नहीं मिटा सकता।</td></tr>
 <tr><td>जिम से आपका जुड़ाव, और आपके बारे में जिम के रिकॉर्ड</td><td>जब तक आपका जिम उन्हें रखे। जिम छोड़ने पर, आपके ऐप और जिम के बीच के जुड़ाव से आपका मोबाइल नंबर मिटा दिया जाता है; बाकी के बारे में आपका जिम तय करता है। अगर जिम MettleUp छोड़ दे, तो उसकी रिक्वेस्ट के 30 दिन के अंदर हम उसके रिकॉर्ड मिटा देते हैं।</td></tr>
 <tr><td>लीडरबोर्ड के नंबर</td><td>62 दिन। जिम छोड़ने पर सारे मिटा दिए जाते हैं।</td></tr>
@@ -632,6 +641,7 @@ blockquote{border-left:4px solid var(--line);margin:0;padding:4px 14px}
 <p>आखिरी बदलाव: 4 दिसंबर 2026। 4 दिसंबर 2026 को क्या बदला:</p>
 <ul>
 <li>सेक्शन 4B अब बताता है कि ऐप आपको जिम फ़ीस भरने का दिन याद दिलाता है, रकम कभी नहीं, और ये रिमाइंडर कैसे बंद करें।</li>
+<li>सेक्शन 4A, 5 और 6 अब बताते हैं कि अगर आप MettleUp Plus का फ़्री महीना इस्तेमाल करते हैं या Apple या Google Play से MettleUp Plus ख़रीदते हैं, तो हम क्या रखते हैं, ख़रीद कौन जाँचता है, और हम उसे कितने समय तक रखते हैं।</li>
 </ul>
 <p>29 नवंबर 2026 को क्या बदला:</p>
 <ul>

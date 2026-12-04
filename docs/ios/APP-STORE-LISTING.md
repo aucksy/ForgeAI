@@ -77,6 +77,23 @@ BETTER WITH YOUR GYM
 There are no ads. Download MettleUp and start your first workout today.
 ```
 
+**Description, from the first build that sells MettleUp Plus (IPHONE_PAYMENTS_LIVE on; R-899).**
+Apple 3.1.2 needs the Terms of Use link in the description (or a custom EULA in App Store
+Connect; we keep Apple's standard EULA). Replace the last line above with these lines, and not
+before: a build with the switch off sells nothing, and the listing must match the app.
+```
+METTLEUP PLUS (OPTIONAL)
+• The app is free. Gym members whose gym uses MettleUp get every feature free. Everyone else gets a free month with no card, then the free Basic plan.
+• MettleUp Plus adds the extra features. Buy it monthly or yearly, or once for life. The App Store shows the price in your local currency before you pay.
+• Payment is taken from your Apple ID. Monthly and yearly plans renew automatically unless you cancel at least 24 hours before the end of the current period. Manage or cancel in your Apple ID settings.
+
+There are no ads. Download MettleUp and start your first workout today.
+
+Terms of Use: https://mettleup.fit/terms.html
+Apple's standard licence (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Privacy policy: https://mettleup.fit/privacy
+```
+
 Left out on purpose (Android only today, per PARITY.yaml): live workout card in notifications,
 Apple Health, Apple Watch, widgets, workout reminders, Google sign-in, Google Drive backup, any
 price, "free" or Plus. Other apps are not named (guideline 2.3.7).
@@ -119,6 +136,12 @@ To delete an account, go to Settings > Your data > Backup and restore > Delete m
 MettleUp is for adults aged 18 and over. There are no in-app purchases on iPhone.
 ```
 
+From the first build that sells MettleUp Plus (IPHONE_PAYMENTS_LIVE on; R-899), replace the last
+line of the notes with this, and submit the three in-app purchases with that build:
+```
+MettleUp is for adults aged 18 and over. MettleUp Plus is optional: a monthly or yearly auto-renewable subscription, or a one-time purchase for life. In India the prices are Rs 149 a month, Rs 999 a year and Rs 2,499 once; Apple sets the price in other countries. To see it, open Settings > Plan. The buy buttons show during the free month too, so no waiting is needed. The page shows the price, the renewal terms, Restore purchases, and links to the Terms of Use and the privacy policy. Refunds are handled by Apple.
+```
+
 If a demo gym join code is created before submitting (website "Try the demo", RPC
 `demo_start_gym`), add one line to item 4: `To see the Gym tab, join with the code XXXXXX.`
 
@@ -140,7 +163,7 @@ Developer's Advertising, Analytics, Product Personalization or Other):
 | Health & Fitness > Health | Yes | Body weight and measurements in the cloud copy (profile age, height, goal travel with it) |
 | User Content > Customer Support | Yes | Help and feedback messages (`/api/help`, `/api/feedback`), kept 1 year |
 | User Content > Other User Content | Yes | Messages to the gym desk, questions to the trainer (`member_talk_send`, `member_ask_trainer`), and the optional gym-mates bio and workout summaries (`member_mate_share`) |
-| Purchases > Purchase History | Yes | Orders from a gym's shop (`member_place_order`); no App Store purchases |
+| Purchases > Purchase History | Yes | Orders from a gym's shop (`member_place_order`); no App Store purchases. From the first build that sells MettleUp Plus (R-899): also MettleUp Plus purchases (plan, dates, refunded or not, kept with the account; `plus-check`). Card and bank details stay with Apple, so Financial Info stays "not collected" |
 | Identifiers > User ID | Yes | Cloud account id and gym member id |
 | Identifiers > Device ID | Yes | Random install ID sent with help messages (not the advertising ID) |
 | Usage Data > Product Interaction | Yes | Last-opened time and machine use shown to the member's gym |
@@ -187,6 +210,11 @@ over, so the store rating matches them.
   UK. The privacy notice says MettleUp is being removed from those stores, and EU trader status is
   not done.
 - **Price:** Free tier (price is the owner's choice; it is already free).
+- **In-app purchases (R-899, only with the first build that sells them):** MettleUp Plus monthly
+  and yearly (auto-renewable, one subscription group) and lifetime (non-consumable). India base
+  prices Rs 149, Rs 999, Rs 2,499; Apple sets the other countries from India. Each product's
+  display name and description name what it gives and its length. Same country list as the app
+  (no EU, EEA or UK).
 - **iPad:** not offered (`supportsTablet: false`).
 - **Permission texts:** already in `app.json` and plugins (camera, photos, add to photos,
   microphone, speech recognition). Each names the feature and when it is asked. No change needed.
