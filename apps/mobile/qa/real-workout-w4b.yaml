@@ -37,14 +37,18 @@ appId: com.mettleup.app
 # Run 47026057590: a scroll that starts at the middle of the screen lands on a chart point and picks
 # that week, so the page is scrolled from its left side (outside the chart) instead. Run 47046329795: at 3% the
 # swipe sat in the phone's edge-gesture strip and did not scroll; 6% is the width uat-rel-r750-big-text uses.
+# R-886 (run 47260738605, owner phone): four fast swipes flung the page past this line to the top of
+# Profile, and the check failed. Root fix: slow, short swipes (no fling: the page stops where the finger
+# stops), each only while the line is still out of view; first up (after the workout it is above), then
+# down (if it was passed). Still on the left edge: a drag from the middle would pick a week on the chart.
 - runFlow:
     when:
       notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
     commands:
       - swipe:
           start: 6%, 30%
-          end: 6%, 75%
-          duration: 600
+          end: 6%, 60%
+          duration: 1500
       - waitForAnimationToEnd:
           timeout: 2000
 - runFlow:
@@ -53,8 +57,8 @@ appId: com.mettleup.app
     commands:
       - swipe:
           start: 6%, 30%
-          end: 6%, 75%
-          duration: 600
+          end: 6%, 60%
+          duration: 1500
       - waitForAnimationToEnd:
           timeout: 2000
 - runFlow:
@@ -63,8 +67,8 @@ appId: com.mettleup.app
     commands:
       - swipe:
           start: 6%, 30%
-          end: 6%, 75%
-          duration: 600
+          end: 6%, 60%
+          duration: 1500
       - waitForAnimationToEnd:
           timeout: 2000
 - runFlow:
@@ -73,11 +77,91 @@ appId: com.mettleup.app
     commands:
       - swipe:
           start: 6%, 30%
-          end: 6%, 75%
-          duration: 600
+          end: 6%, 60%
+          duration: 1500
       - waitForAnimationToEnd:
           timeout: 2000
-# in-view: the swipes above scrolled the page up to it; a scroll from the middle would pick a week.
+- runFlow:
+    when:
+      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+    commands:
+      - swipe:
+          start: 6%, 30%
+          end: 6%, 60%
+          duration: 1500
+      - waitForAnimationToEnd:
+          timeout: 2000
+- runFlow:
+    when:
+      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+    commands:
+      - swipe:
+          start: 6%, 30%
+          end: 6%, 60%
+          duration: 1500
+      - waitForAnimationToEnd:
+          timeout: 2000
+- runFlow:
+    when:
+      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+    commands:
+      - swipe:
+          start: 6%, 60%
+          end: 6%, 30%
+          duration: 1500
+      - waitForAnimationToEnd:
+          timeout: 2000
+- runFlow:
+    when:
+      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+    commands:
+      - swipe:
+          start: 6%, 60%
+          end: 6%, 30%
+          duration: 1500
+      - waitForAnimationToEnd:
+          timeout: 2000
+- runFlow:
+    when:
+      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+    commands:
+      - swipe:
+          start: 6%, 60%
+          end: 6%, 30%
+          duration: 1500
+      - waitForAnimationToEnd:
+          timeout: 2000
+- runFlow:
+    when:
+      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+    commands:
+      - swipe:
+          start: 6%, 60%
+          end: 6%, 30%
+          duration: 1500
+      - waitForAnimationToEnd:
+          timeout: 2000
+- runFlow:
+    when:
+      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+    commands:
+      - swipe:
+          start: 6%, 60%
+          end: 6%, 30%
+          duration: 1500
+      - waitForAnimationToEnd:
+          timeout: 2000
+- runFlow:
+    when:
+      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+    commands:
+      - swipe:
+          start: 6%, 60%
+          end: 6%, 30%
+          duration: 1500
+      - waitForAnimationToEnd:
+          timeout: 2000
+# in-view: the slow edge swipes above stop once it is in view; a scroll from the middle would pick a week.
 - extendedWaitUntil:
     visible: '(Kg|Lb) lifted in the last 3 months · .*'
     timeout: 5000
@@ -114,14 +198,18 @@ appId: com.mettleup.app
 # Run 47026057590: a scroll that starts at the middle of the screen lands on a chart point and picks
 # that week, so the page is scrolled from its left side (outside the chart) instead. Run 47046329795: at 3% the
 # swipe sat in the phone's edge-gesture strip and did not scroll; 6% is the width uat-rel-r750-big-text uses.
+# R-886 (run 47260738605, owner phone): four fast swipes flung the page past this line to the top of
+# Profile, and the check failed. Root fix: slow, short swipes (no fling: the page stops where the finger
+# stops), each only while the line is still out of view; first up (after the workout it is above), then
+# down (if it was passed). Still on the left edge: a drag from the middle would pick a week on the chart.
 - runFlow:
     when:
       notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
     commands:
       - swipe:
           start: 6%, 30%
-          end: 6%, 75%
-          duration: 600
+          end: 6%, 60%
+          duration: 1500
       - waitForAnimationToEnd:
           timeout: 2000
 - runFlow:
@@ -130,8 +218,8 @@ appId: com.mettleup.app
     commands:
       - swipe:
           start: 6%, 30%
-          end: 6%, 75%
-          duration: 600
+          end: 6%, 60%
+          duration: 1500
       - waitForAnimationToEnd:
           timeout: 2000
 - runFlow:
@@ -140,8 +228,8 @@ appId: com.mettleup.app
     commands:
       - swipe:
           start: 6%, 30%
-          end: 6%, 75%
-          duration: 600
+          end: 6%, 60%
+          duration: 1500
       - waitForAnimationToEnd:
           timeout: 2000
 - runFlow:
@@ -150,11 +238,91 @@ appId: com.mettleup.app
     commands:
       - swipe:
           start: 6%, 30%
-          end: 6%, 75%
-          duration: 600
+          end: 6%, 60%
+          duration: 1500
       - waitForAnimationToEnd:
           timeout: 2000
-# in-view: the swipes above scrolled the page up to it; a scroll from the middle would pick a week.
+- runFlow:
+    when:
+      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+    commands:
+      - swipe:
+          start: 6%, 30%
+          end: 6%, 60%
+          duration: 1500
+      - waitForAnimationToEnd:
+          timeout: 2000
+- runFlow:
+    when:
+      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+    commands:
+      - swipe:
+          start: 6%, 30%
+          end: 6%, 60%
+          duration: 1500
+      - waitForAnimationToEnd:
+          timeout: 2000
+- runFlow:
+    when:
+      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+    commands:
+      - swipe:
+          start: 6%, 60%
+          end: 6%, 30%
+          duration: 1500
+      - waitForAnimationToEnd:
+          timeout: 2000
+- runFlow:
+    when:
+      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+    commands:
+      - swipe:
+          start: 6%, 60%
+          end: 6%, 30%
+          duration: 1500
+      - waitForAnimationToEnd:
+          timeout: 2000
+- runFlow:
+    when:
+      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+    commands:
+      - swipe:
+          start: 6%, 60%
+          end: 6%, 30%
+          duration: 1500
+      - waitForAnimationToEnd:
+          timeout: 2000
+- runFlow:
+    when:
+      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+    commands:
+      - swipe:
+          start: 6%, 60%
+          end: 6%, 30%
+          duration: 1500
+      - waitForAnimationToEnd:
+          timeout: 2000
+- runFlow:
+    when:
+      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+    commands:
+      - swipe:
+          start: 6%, 60%
+          end: 6%, 30%
+          duration: 1500
+      - waitForAnimationToEnd:
+          timeout: 2000
+- runFlow:
+    when:
+      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+    commands:
+      - swipe:
+          start: 6%, 60%
+          end: 6%, 30%
+          duration: 1500
+      - waitForAnimationToEnd:
+          timeout: 2000
+# in-view: the slow edge swipes above stop once it is in view; a scroll from the middle would pick a week.
 - extendedWaitUntil:
     visible: '(Kg|Lb) lifted in the last 3 months · .*'
     timeout: 5000

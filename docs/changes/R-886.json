@@ -261,7 +261,7 @@
       "run": "47260738605",
       "flow": "real-workout-w4b.yaml",
       "fault": "test",
-      "why": "flaky, not this change: line 82, above every R-886 edit: blind swipes overshot to the top of Profile; same flow green on owner in 47257508301; re-run 47277739174"
+      "why": "blind swipes: four fast left-edge swipes (600 ms, 45% of the screen) flung the page past the 'lifted in the last 3 months' line to the top of Profile (line 82, above every R-886 edit). It passed on re-run 47277739174, but a pass is not a fix (owner rule, 4 Dec). Root fix: slow short swipes (1500 ms, 30%), each only while the line is out of view, up first, then down; both groups in the flow. Same cause fixed in v0290-l.yaml (12 fast one-way swipes, then a bare check)."
     },
     {
       "run": "47260701691",
@@ -309,6 +309,7 @@
   "notes_later": [
     "needs gate: the flow lint flags a negative check (assertNotVisible / when notVisible) whose regex is just '.*<number>.*' (no words around the number) on a screen that also shows a computed total (workout header 'N kg lifted · N sets', charts, reports); it must name the words of the line it means (UATR358B, run 47260707437).",
     "needs gate: the scroll lint reads words built from templates (`Bag, ${count} item`) as pieces, so a check like 'Bag, 1 item' is never seen; a one-off count (scripts in R-886 gate_log) found 142 such bare checks on scrolling pages. Match template strings as regexes (each ${...} -> .*) against flow targets.",
-    "needs gate: '# in-view' right after a sub-find of a NEIGHBOUR line is not proof (the page can move after it: uat-rel-4-workout, run 47260726836); the lint should refuse in-view whose reason is 'just above/next to the line found' and ask for the helper."
+    "needs gate: '# in-view' right after a sub-find of a NEIGHBOUR line is not proof (the page can move after it: uat-rel-4-workout, run 47260726836); the lint should refuse in-view whose reason is 'just above/next to the line found' and ask for the helper.",
+    "needs gate: blind swipe count before a check: the flow lint flags a fixed swipe (start/end or direction, duration under 1000 ms) that is repeated, or guarded by 'notVisible: <target>', toward a line in the middle of a scrolling page, unless the check after it is sub-see/sub-find or the swipe also runs back the other way (W4B, run 47260738605; v0290-l). Swipes that ARE the gesture under test (edge swipe, unlock, swipe-to-delete, notification shade) and swipes to the very top are out of scope."
   ]
 }

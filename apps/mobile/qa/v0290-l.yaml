@@ -323,15 +323,26 @@ appId: com.mettleup.app
     env:
       FIND: 'WORKOUT DURATION'
 # Swipe on the set numbers (left edge), not on the number boxes; repeat until it shows.
+# R-886 (same cause as W4B, run 47260738605): fast swipes fling past the row they look for. Slow, short swipes
+# stop where the finger stops; first down the page, then back up if the row was passed.
 - repeat:
-    times: 12
+    times: 16
     while:
       notVisible: "(26\\.5|12) × 11"
     commands:
       - swipe:
-          start: 12%, 75%
-          end: 12%, 35%
-          duration: 500
+          start: 12%, 70%
+          end: 12%, 40%
+          duration: 1500
+- repeat:
+    times: 8
+    while:
+      notVisible: "(26\\.5|12) × 11"
+    commands:
+      - swipe:
+          start: 12%, 40%
+          end: 12%, 70%
+          duration: 1500
 - assertVisible: "(26\\.5|12) × 11"
 - takeScreenshot: 179-push-1-previous-from-hevy
 # ---------------------------------------------------------------- after Push 1 comes Pull 1
