@@ -8,6 +8,13 @@ appId: com.mettleup.app
 ---
 - launchApp:
     clearState: true
+    # R-899: turns Apple buying on in this test build for this flow only (ForgeBilling storeKitTestLaunch).
+    arguments:
+      forgeStoreKitTest: true
+# A fresh install opens slowly: wait for the first page before the welcome steps (run 47325152822 tapped too early).
+- extendedWaitUntil:
+    visible: "^Skip$|^Other ways to start$|Get stronger every week"
+    timeout: 60000
 - runFlow: ../../apps/mobile/qa/ios-sub-welcome.yaml
 - openLink: "mettleup://plus"
 - tapOn:

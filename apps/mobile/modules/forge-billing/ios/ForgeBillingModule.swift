@@ -152,6 +152,15 @@ public class ForgeBillingModule: Module {
         return "failed"
       }
     }
+
+    // R-899 G4 (iPhone run 47325152822): the simulator test build turns Apple buying on ONLY for the Plus flows,
+    // which launch the app with the argument forgeStoreKitTest (Maestro launchApp arguments). Every other flow
+    // sees the app as before. JS asks this only when EXPO_PUBLIC_IPHONE_STOREKIT_TEST=1 (never in a store build).
+    Function("storeKitTestLaunch") { () -> Bool in
+      let args = ProcessInfo.processInfo.arguments
+      return args.contains("forgeStoreKitTest") || args.contains("-forgeStoreKitTest")
+        || UserDefaults.standard.bool(forKey: "forgeStoreKitTest")
+    }
   }
 
   // ---------------------------------------------------------------- purchase

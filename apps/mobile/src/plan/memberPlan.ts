@@ -201,10 +201,27 @@ export function plusPagesOpen(qaBuild: boolean, gateOn: boolean = MEMBER_PLAN_GA
 /**
  * R-899: the iPhone switch as this build reads it. IPHONE_PAYMENTS_LIVE, or (iPhone simulator test runs only) the
  * build setting EXPO_PUBLIC_IPHONE_STOREKIT_TEST=1 that only the iPhone test workflow sets, never a store build.
- * Never read on Android.
+ * Never read on Android. In that test build it is on only when the app was launched with the argument
+ * forgeStoreKitTest (the Plus flows do; every other iPhone flow sees the app as before; run 47325152822).
  */
 export function iphonePaymentsLiveHere(): boolean {
-  return IPHONE_PAYMENTS_LIVE || process.env.EXPO_PUBLIC_IPHONE_STOREKIT_TEST === '1';
+  return IPHONE_PAYMENTS_LIVE || (process.env.EXPO_PUBLIC_IPHONE_STOREKIT_TEST === '1' && storeKitTestLaunch());
+}
+
+let storeKitTestRun: boolean | null = null;
+/** The launch argument, read once from the iPhone module (false when it is missing or anything breaks). */
+function storeKitTestLaunch(): boolean {
+  if (storeKitTestRun !== null) return storeKitTestRun;
+  storeKitTestRun = false;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const core = require('expo-modules-core') as { requireOptionalNativeModule: (n: string) => unknown };
+    const m = core.requireOptionalNativeModule('ForgeBilling') as { storeKitTestLaunch?: () => boolean } | null;
+    storeKitTestRun = typeof m?.storeKitTestLaunch === 'function' && m.storeKitTestLaunch() === true;
+  } catch {
+    storeKitTestRun = false;
+  }
+  return storeKitTestRun;
 }
 
 /**
