@@ -909,6 +909,24 @@ jobs:
           set -e
           find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-r899" -name 'plus-*.png' \
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
+          # R-899 G5 design_match: the board is checked in light AND dark. The app follows the phone ("Same as
+          # phone"), so the monthly flow runs once more with the simulator in light mode; its pictures are kept
+          # as light-plus-monthly-*.png. Then the simulator goes back to dark for later steps.
+          mkdir -p "$OUT/r899-light"
+          find "$GITHUB_WORKSPACE" "$HOME/.maestro" -name 'plus-monthly-*.png' -not -path "$OUT/*" -delete 2>/dev/null || true
+          xcrun simctl ui "$UDID" appearance light || true
+          pkill -f "maestro-driver-ios" 2>/dev/null || true
+          xcrun simctl uninstall "$UDID" com.mettleup.app
+          xcrun simctl install "$UDID" "$APP"
+          set +e
+          maestro --device "$UDID" test "$GITHUB_WORKSPACE/.maestro/ios/plus-monthly.yaml" \n            --test-output-dir "$OUT/r899-light" --debug-output "$OUT/r899-light" > "$OUT/maestro-r899-light-plus-monthly.log" 2>&1
+          rc=$?
+          set -e
+          if [ $rc -eq 0 ]; then echo "ok      plus-monthly (light)"; else echo "::error::plus-monthly in light mode failed (exit $rc)"; bad=1; fi
+          for f in $(find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/r899-light" -name 'plus-monthly-*.png' -not -path "$OUT/shots/*" 2>/dev/null); do
+            cp "$f" "$OUT/shots/light-$(basename "$f")"
+          done
+          xcrun simctl ui "$UDID" appearance dark || true
           ls -la "$OUT/shots" | grep "plus-" || true
           exit $bad
 

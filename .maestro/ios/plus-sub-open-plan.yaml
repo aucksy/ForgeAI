@@ -59,7 +59,7 @@ appId: com.mettleup.app
 - runFlow:
     file: ../../apps/mobile/qa/sub-see.yaml
     env:
-      FIND: "^Payment is taken from your Apple ID\\. A monthly or yearly plan renews by itself until you cancel it in your Apple ID settings, at least 24 hours before the renewal day\\.$"
+      FIND: "^Payment is taken from your Apple Account\\. A monthly or yearly plan renews by itself until you cancel it in your Apple Account settings, at least 24 hours before the renewal day\\.$"
 - runFlow:
     file: ../../apps/mobile/qa/sub-see.yaml
     env:

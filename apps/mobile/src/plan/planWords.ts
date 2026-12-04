@@ -96,9 +96,9 @@ export const APPLE_PLUS_WORDS: Widen<typeof PLUS_WORDS> & AppleOnlyWords = {
   ...PLUS_WORDS,
   paid: PLUS_WORDS.paid.filter((t) => !/watch/i.test(t)),
   payNote:
-    'Payment is taken from your Apple ID. A monthly or yearly plan renews by itself until you cancel it in your Apple ID settings, at least 24 hours before the renewal day.',
+    'Payment is taken from your Apple Account. A monthly or yearly plan renews by itself until you cancel it in your Apple Account settings, at least 24 hours before the renewal day.',
   restore: 'Restore purchases',
-  restoreNone: `This Apple ID has no ${PLUS_NAME}.`,
+  restoreNone: `This Apple Account has no ${PLUS_NAME}. Paid with another one? Sign in to it in your iPhone's Settings, then tap Restore purchases again.`,
   pending: `Your payment is waiting. ${PLUS_NAME} opens when Apple confirms it.`,
   noStore: 'The App Store is not available right now. Try again later.',
   checking: `We are asking Apple if you already have ${PLUS_NAME}...`,
@@ -108,8 +108,8 @@ export const APPLE_PLUS_WORDS: Widen<typeof PLUS_WORDS> & AppleOnlyWords = {
   pricesFailed: "Apple's prices did not load. Check your internet and try again.",
   tryAgain: 'Try again',
   askToBuy: "Waiting for approval in Apple's Family Sharing. Plus starts when it is approved.",
-  cancelAppleLine: "If your gym gives you Plus, cancel your Apple plan in your Apple ID settings, so you don't pay twice.",
-  otherAccount: "This Apple ID's MettleUp Plus belongs to another MettleUp account. Sign in to that account, or write to us from Settings > Help.",
+  cancelAppleLine: "If your gym gives you Plus, cancel your Apple plan in your Apple Account settings, so you don't pay twice.",
+  otherAccount: "This Apple Account's MettleUp Plus belongs to another MettleUp account. Sign in to that account, or write to us from Settings > Help.",
   termsLink: 'Terms of Use',
   privacyLink: 'Privacy policy',
 };

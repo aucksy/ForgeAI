@@ -210,6 +210,9 @@ function PlusScreen() {
         askConfirm({ title: buyLabel(option, prices[option] ?? null), body: W.testBuild, confirmLabel: W.testBuyButton, cancelLabel: 'Cancel' }),
       );
       if (r === 'pending') setCheck('pending');
+      // R-899 G5 feel review: Apple's answer is in, so the button stops spinning before the note shows (a spinner
+      // behind "Nothing was charged" read as still paying). iPhone only: Android keeps its timing in R-899.
+      if (iphone) setBusy(null);
       if (r === 'bought') await tell(W.thanks);
       else if (r === 'owned') await tell(W.owned);
       else if (r === 'checking') await tell(W.unclear);

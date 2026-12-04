@@ -72,8 +72,8 @@ const KINDS: MemberAccess[] = [
 ];
 
 const RENEWAL =
-  'Payment is taken from your Apple ID. A monthly or yearly plan renews by itself until you cancel it in your Apple ID settings, at least 24 hours before the renewal day.';
-const DELETE_APPLE = 'Deleting your account does not stop your Apple subscription. Cancel it in your Apple ID settings, or Apple keeps charging you.';
+  'Payment is taken from your Apple Account. A monthly or yearly plan renews by itself until you cancel it in your Apple Account settings, at least 24 hours before the renewal day.';
+const DELETE_APPLE = 'Deleting your account does not stop your Apple subscription. Cancel it in your Apple Account settings, or Apple keeps charging you.';
 
 // ------------------------------------------------------------------ plain: shared lines, today
 
@@ -149,9 +149,9 @@ describe('R-899 iPhone Plan page words (R-899 G3: flip at build)', () => {
   it('apple: Ask to Buy, cancel-your-Apple-plan line on Bought, and a purchase that belongs to another account', () => {
     expect(pick(Words, 'plusWordsFor')('apple')).toMatchObject({
       askToBuy: "Waiting for approval in Apple's Family Sharing. Plus starts when it is approved.",
-      cancelAppleLine: "If your gym gives you Plus, cancel your Apple plan in your Apple ID settings, so you don't pay twice.",
+      cancelAppleLine: "If your gym gives you Plus, cancel your Apple plan in your Apple Account settings, so you don't pay twice.",
       otherAccount:
-        "This Apple ID's MettleUp Plus belongs to another MettleUp account. Sign in to that account, or write to us from Settings > Help.",
+        "This Apple Account's MettleUp Plus belongs to another MettleUp account. Sign in to that account, or write to us from Settings > Help.",
     });
   });
 
@@ -197,5 +197,29 @@ describe('R-899 delete account with an Apple subscription (Apple 5.1.1(v), R-899
     const account = await import('@/cloud/accountWords');
     const all = [...strings(Object.values(erase)), ...strings(Object.values(account))];
     expect(all).toContain(DELETE_APPLE);
+  });
+});
+
+describe('R-899 G5 feel review fixes (iPhone)', () => {
+  it('"Apple Account", Apple\'s own name since 2024, never "Apple ID", in every iPhone Plan line', () => {
+    const apple = JSON.stringify(Words.plusWordsFor('apple'));
+    expect(apple).not.toContain('Apple ID');
+    expect(apple).toContain('Apple Account');
+  });
+
+  it('the "no Plus on this Apple Account" note says what to do next', () => {
+    const none = Words.plusWordsFor('apple').restoreNone;
+    expect(none).toMatch(/^This Apple Account has no MettleUp Plus\./);
+    expect(none).toContain('Restore purchases again');
+    expect(none.split(/\s+/).length).toBeLessThanOrEqual(25);
+  });
+
+  it('on iPhone the tapped price stops spinning before the note shows (plus.tsx onBuy)', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync(new URL('../../src/app/plus.tsx', import.meta.url), 'utf8');
+    const onBuy = src.slice(src.indexOf('const onBuy'), src.indexOf('const onRestore'));
+    const stop = onBuy.indexOf('if (iphone) setBusy(null);');
+    expect(stop).toBeGreaterThan(-1);
+    expect(stop).toBeLessThan(onBuy.indexOf('await tell('));
   });
 });
