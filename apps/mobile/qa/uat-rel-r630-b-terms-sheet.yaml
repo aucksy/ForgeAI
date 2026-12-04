@@ -18,7 +18,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^They changed on 29 Nov 2026\\. Here is what is new:$"
+      FIND: "^They changed on 4 Dec 2026\\. Here is what is new:$"
 - takeScreenshot: rel-r630-b-${BIG}-1-top
 - runFlow:
     file: sub-see.yaml
