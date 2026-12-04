@@ -164,24 +164,32 @@ QA_LABEL="$QA_DIR/../../../scripts/ci/qa_label.py"
 WHY_LABEL=""; WHY_START=0; RESETS=0
 UPART=""; UPART_APPBUG=0; UPART_FLOWS=""
 qa_look() {  # $1 = test-output dir: writes $1/probe.txt (only when at least one screen could be read)
-  local d="$1" w h x ya yb n=0 step xmls=""
+  # Down until the list stops moving (at most 10 swipes: run 47260655676 on the owner phone, font 1.3,
+  # needed more than 3 to reach the end of Settings), up as far again plus 3 (rows above the start),
+  # then back down to where the failure was.
+  local d="$1" w h x ya yb n=0 downs=0 ups=0 i xmls="" last=""
   read -r w h < <(adb shell wm size 2>/dev/null | tr -d '\r' | sed -n 's/.*: \([0-9]*\)x\([0-9]*\).*/\1 \2/p' | tail -1)
   [ -n "${h:-}" ] || { w=1080; h=2400; }
   x=$((w / 2)); ya=$((h * 65 / 100)); yb=$((h * 35 / 100))
-  for step in here down down down up up up up up up; do
-    case "$step" in
-      down) adb shell input swipe "$x" "$ya" "$x" "$yb" 300 >/dev/null 2>&1 ;;
-      up) adb shell input swipe "$x" "$yb" "$x" "$ya" 300 >/dev/null 2>&1 ;;
-    esac
-    sleep 1
+  qa_look_dump() {  # 0 = read a new screen, 1 = could not read it, 2 = the same screen as the last one
     adb shell rm -f /sdcard/qa-look.xml >/dev/null 2>&1
-    if timeout 15 adb shell uiautomator dump /sdcard/qa-look.xml >/dev/null 2>&1 \
-      && adb pull /sdcard/qa-look.xml "$d/look-$n.xml" >/dev/null 2>&1 && [ -s "$d/look-$n.xml" ]; then
-      xmls="$xmls $d/look-$n.xml"
-    fi
-    n=$((n + 1))
+    timeout 15 adb shell uiautomator dump /sdcard/qa-look.xml >/dev/null 2>&1       && adb pull /sdcard/qa-look.xml "$d/look-$n.xml" >/dev/null 2>&1 && [ -s "$d/look-$n.xml" ] || return 1
+    if [ -n "$last" ] && cmp -s "$last" "$d/look-$n.xml"; then rm -f "$d/look-$n.xml"; return 2; fi
+    xmls="$xmls $d/look-$n.xml"; last="$d/look-$n.xml"; n=$((n + 1)); return 0
+  }
+  qa_look_dump || true
+  while [ "$downs" -lt 10 ]; do
+    adb shell input swipe "$x" "$ya" "$x" "$yb" 300 >/dev/null 2>&1; downs=$((downs + 1)); sleep 1
+    qa_look_dump; [ $? = 2 ] && break
   done
-  for step in 1 2 3; do adb shell input swipe "$x" "$ya" "$x" "$yb" 300 >/dev/null 2>&1; done
+  last=""
+  while [ "$ups" -lt $((downs + 3)) ]; do
+    adb shell input swipe "$x" "$yb" "$x" "$ya" 300 >/dev/null 2>&1; ups=$((ups + 1)); sleep 1
+    qa_look_dump; [ $? = 2 ] && [ "$ups" -gt "$downs" ] && break  # the top of the list
+  done
+  i=$((ups - downs)); while [ "$i" -gt 0 ]; do
+    adb shell input swipe "$x" "$ya" "$x" "$yb" 300 >/dev/null 2>&1; i=$((i - 1))
+  done
   # shellcheck disable=SC2086
   [ -n "$xmls" ] && python3 "$QA_LABEL" probe "$d/probe.txt" "${QA_PROBE_PKG:-$PKG}" $xmls >/dev/null 2>&1
   # shellcheck disable=SC2086

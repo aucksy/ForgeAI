@@ -59,7 +59,7 @@
     },
     "G4_build": {
       "done": false,
-      "evidence": "Commit 3c22fdef9 (4 Dec 2026, 16 files). Proof runs on it: 47260622636 (lbl, default), 47260655676 (lbl, owner), 47260914340 (ua,u15, default), 47260938695 (ua,u15, owner). Canary-only fail fast in the next commit."
+      "evidence": "Commits 3c22fdef9, b3655327f (canary-only fail fast, clean-scan fix), e939050f3 (r709 test read the old u-part line: main CI 47260608593 red, 47264709892 green), then the longer after-failure look. Proof runs: 47260622636 lbl default GREEN (offscreen = WRONG TEST found after scrolling, missing = UNKNOWN); 47260655676 lbl owner RED: at font 1.3 three swipes did not reach the end of Settings, so offscreen came out UNKNOWN (the look now scrolls until the list stops, at most 10); 47260914340 and 47260938695 ua,u15 default and owner GREEN (UA2 passed, so no label to show); 47264319295 lbl owner on b3655327f."
     },
     "G5_review": {
       "done": false,
