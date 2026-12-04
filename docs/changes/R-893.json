@@ -175,14 +175,14 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": "",
+      "evidence": "Pictures CI 47350685358; feel agent a41475980a28247ce; open findings listed in checks; G5 not closed until the owner answers the board gaps.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
+        "pictures": "CI 47350685358 (rc-r893, same commits as main 1d4068d9b), artifact dashboard-uat-pictures: 20 pictures r893-01..17 incl. 01b/01c/12b; phone 390 + computer 1280, dark + light, 150 % text on the sell sheet and the due card. Before pictures: none (old code not rendered); the approved board stands in.",
+        "screen_facts": "By eye, 20 pictures, 4 Dec 2026: sums right (1,500-300+500=1,700; 1,000 paid, 700 due; 1,800-300+500=2,000); reason not on either receipt; fixed: due-card number unspaced (+919829055555), calendar heading 'Remind me again on . October 2026' (commit 5877f21bd). Open: 'Plan price' shown twice (line + box label) on the sell sheet; at 150 % text the calendar's next-month arrow is cut at the card edge (12b).",
+        "feel_review": "fresh-eyes-screens agent a41475980a28247ce, 4 Dec 2026: 22 findings (14 real, 8 minor). Board decisions kept (card names no amount, no Collect button, title names the day, higher own price allowed). Open for the owner: pay-by day missing on member page and receipt (board has it); summary 'Discount - 300' while the Discount box says 0; sell hint does not say the member's phone also gets reminders; 'Paid upfront' chip on a sale with money still due. Fixed: number spacing, calendar heading.",
+        "words": "member-words (Gemini gemini-4-argon) on every new line, commit d19a07281: sell-sheet hint rewritten, receipt 'Price before discount'; 'Plan price' and 'Pick a reason for the discount.' kept (board + tests).",
         "iphone_pictures": "n/a: tag redo",
-        "design_match": ""
+        "design_match": "Board 1796362052-79f3 vs pictures, light + dark: matches = reason chips (4, same words), Due amount reminder section with In 3/7/15 days, staff card names + numbers + Remind me later + in-place calendar, privacy line EN+HI. Differs = not built: pay-by day on the member page ('Still due: Rs 2,000 by Fri, 11 Dec' + 'Change pay-by day'), on the receipt ('Pay the rest by'), Money > Dues PAY BY column and chips, Today 'Fees due today' box; not on screen: 'Only your gym sees the reason...' line; summary row lacks the reason name ('Discount . Festival offer'); card title 'due on Tue, 20 Oct' not 'due today'; no Rs icon on the card; calendar hint line missing. Not on board but built (owner answer): Change price lower = discount + reason, 'Your price' row for a higher own price."
       }
     },
     "G6_proven": {
