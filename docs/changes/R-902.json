@@ -42,6 +42,11 @@
       "date": "2026-12-04",
       "run": "(try 4, coordinator approved)",
       "what": "One change for try 4: (1) the picker pick is a ladder by text or id only (tap_lint refuses position taps): the file's whole tile (cell id 'store-hevy, csv'), then the name again after the list settles, then the picker's Search and the one result, each rung only while the picker is still open (pictures ios-s0-picker-still-open, -2); (2) fail-soft: C split into C (finish) and C2 (history, via View history or else the Profile tab); D split into D1 (body map), D2 (bench chart), D3 (Gym tab); ios.yml runs every part on its own and only skips C when B failed; every part also takes an unchecked '-any' picture of its screen. Text check of the later screens against the iPhone rules learned in tries 1-3 (one joined label per pressable row, case-insensitive matching): the tab names, Edit profile, Finish/Leave them out/Keep going/Update routine/Keep original/Workout complete/View history, More for, Up next and the Gym words are already used by passing iPhone flows; Summary/History are tabs with their own label; Add set, Bring my routines in, Check these 3, Follow them, Open routines, Rename folder, Save name are one-text buttons; Date range and Last 7 days are plain text. The bench chart id (a plain View's testID) may not be exposed on iPhone: the '-any' picture covers it."
+    },
+    {
+      "date": "2026-12-04",
+      "run": "https://github.com/aucksy/ForgeAI/actions/runs/47381682810 (attempt 3; attempts 1-2 never got a Mac: 'The job was not acquired by Runner')",
+      "what": "Try 4, test fault (timing, not a label): store-a stopped on step 3 at 'Scrolling DOWN until \"Start training\" is visible ... centering enabled ... FAILED' while the button is plainly on screen (step-036 picture). 'Start training' is PINNED at the bottom: a scroll can never centre it, so the step passes only when Maestro happens to accept it on its first look (try 3) and times out otherwise. Every later part then failed at once (no Profile/Gym tab: the app was still in onboarding), so the fail-soft split worked but had nothing to photograph. Same family in the store flows: scrollUntilVisible with centerElement on the pinned 'Next' (steps 1-3) and on pinned workout buttons."
     }
   ],
   "approved_by": "Owner, 4 Dec 2026: 'I approve the iphone listing images' (board https://claude.ai/artifact/5oTwxCBnW7T6j4GedvDmmx); store words: 'Yes, approve both' (~20:45 IST, notes R-901)",
@@ -137,5 +142,15 @@
       "B": 1,
       "C": 1
     }
-  ]
+  ],
+  "plan_next": {
+    "date": "2026-12-04",
+    "status": "proposed, not built; no try 5 until the coordinator says so",
+    "steps": [
+      "1. Flaky waits out for good: every pinned button (Next, Start training, Finish workout, Log a set to finish) is waited for by its text with extendedWaitUntil and a real timeout, never scrolled to; scrollUntilVisible stays only for rows inside a list, without centerElement unless the row must sit mid-screen; no fixed pauses except the one 48-minute workout clock.",
+      "2. Skip onboarding and the iPhone file picker entirely: a test-only switch built ONLY into the simulator test build (same pattern as R-899's EXPO_PUBLIC_IPHONE_STOREKIT_TEST=1 + launch argument): EXPO_PUBLIC_STORE_SAMPLE=1 bundles tools/make_store_hevy.py's CSV, and a launch argument (or a forgeai://qa/store-sample link accepted only when the flag is on) runs the app's real Hevy import on it, then the real routine import, and sets the profile (Arjun, kg, Build muscle, Intermediate, onboarding done). It writes real imported rows, never the demo flag, so no 'Demo data' bar. Store and TestFlight builds never carry the flag; a unit test proves the link does nothing without it.",
+      "3. Then one run: store-a becomes 'launch with the switch, wait for Up next', B to D3 unchanged (fail-soft kept).",
+      "Needs its own small app change (a new card, Standard lane, touches none of the member's screens); the store pictures stay on hold until then (App Review waits for the Report and Hide build anyway)."
+    ]
+  }
 }
