@@ -143,7 +143,7 @@
     }
   ],
   "phase_2": {
-    "status": "building (started 4 Dec 2026 after v0.81.0 was tagged; ships in 0.82)",
+    "status": "built and pushed 4 Dec 2026 (f6ff326ff core, batch 1 7cf717f54, batch 2 0e4d05737, watch + card 413ac54af); proof runs started on 413ac54af; ships in 0.82",
     "iphone_tag": "check (testID becomes the iPhone accessibility identifier; an accessible parent hides it on iPhone only)",
     "touches": [
       "screen"
@@ -186,6 +186,10 @@
       "qa/step-ios-tick-set.yaml (tap by set-tick id)",
       "qa/step-onboard-name.yaml (tap onboard-next)"
     ],
-    "found": "button_names.py part c found 6 hidden names that the iPhone cannot see today (all in ExerciseLogCard.tsx: card-muscle-tag inside the exercise-name link; target-line/why/bar/progress/reason inside the Target box Pressable). Counted in the baseline (iphone_hidden 6, may only go down); any iPhone flow that looks for those ids by id would fail on iPhone only."
+    "found": "button_names.py part c found 6 hidden names that the iPhone cannot see today (all in ExerciseLogCard.tsx: card-muscle-tag inside the exercise-name link; target-line/why/bar/progress/reason inside the Target box Pressable). Counted in the baseline (iphone_hidden 6, may only go down); any iPhone flow that looks for those ids by id would fail on iPhone only.",
+    "counts": "Measured by button_names.py on 0e9e4d578 (before) and 413ac54af (after). Phone: 888 tappable controls, named 14 -> 419 (unnamed 874 -> 469). Watch: 11 controls, unnamed 1 -> 0. Admin panel: 702 controls, 517 still unnamed (not named by data-testid nor by any Playwright spec); untouched in this round, held by the ratchet (may only go down). iPhone-hidden names: 6 (all pre-existing, ExerciseLogCard.tsx).",
+    "left": "Phone 469 unnamed: 181 GhostButton + other ui-kit controls (src/components/ui is frozen; GhostButton needs the same testID pass-through as PrimaryButton, an owner-approved exception), ~140 custom rows (SheetRow 59, Chip 41, LinkRow 21, MenuRow 10, ...) whose components do not pass testID through yet, controls inside an accessible parent (naming them would hide the name on iPhone), 1 close button pinned by a source test (r517GymHeader). Admin 517. 387 batch names wait in scripts/ci/test-name-exempt.txt until a flow taps them. Most flows still tap these controls by words; only the two iPhone shared steps moved to ids (another helper owns the flow files).",
+    "G4_build": "CI 47255576049 on f6ff326ff green: R-874 step ran 64 tests (33 guards + 31 button names) OK, tap_lint ratchet 14, button_names 'Unnamed controls: phone 901, admin 599, watch 12' (first scanner; baseline met), Typecheck (mobile) and Unit tests (mobile, 3 time zones) green with r874HiddenNames.test.ts 17 tests passing. CI 47257417004 on 413ac54af (all batches): R-874 step, Typecheck (mobile) and Unit tests (mobile x3) green (the 386 new testIDs compile and no source test broke).",
+    "G6_runs_started": "on 413ac54af: iPhone trial 47257498126 (only=ios-first-screens,ios-full-workout,ios-gate-qr; ios-full-workout uses the tick step now tapping set-tick ids, ios-first-screens the onboarding step tapping onboard-next); Android partial Device QA only=a,w,u781 default 47257503270 and owner 47257508301; Wear OS build 47257416983. Results to be read by a fresh helper and written here."
   }
 }
