@@ -4357,8 +4357,13 @@ part_u731() {
   gate_flow u731_a1 uat-a1.yaml || { status=1; return 1; }
   adb shell input keyevent KEYCODE_HOME
   sleep 3
+  # R-890: keep the app's alarms (the card's idle alarm is com.forgeai.rest.LIVE_IDLE) before the kill and after
+  # the clock jump, so a card that does not pause shows whether its alarm was ever set. Evidence only.
+  adb shell dumpsys alarm > "$OUT/u731-alarm-before.txt" 2>/dev/null || true
+  log "UAT R731: app alarms before the kill: $(grep -c "$PKG" "$OUT/u731-alarm-before.txt" 2>/dev/null) line(s) name the app; app process: $(adb shell pidof "$PKG" 2>/dev/null | tr -d '\r' || true)"
   adb shell am kill "$PKG" >/dev/null 2>&1 || true
   sleep 2
+  log "UAT R731: app process after am kill: '$(adb shell pidof "$PKG" 2>/dev/null | tr -d '\r' || true)' (empty = gone)"
   adb logcat -c 2>/dev/null || true
   auto=$(adb shell settings get global auto_time 2>/dev/null | tr -d '\r')
   adb shell settings put global auto_time 0 >/dev/null 2>&1 || true
@@ -4372,6 +4377,8 @@ part_u731() {
       sleep 10
     done
     log "UAT R731: $(cat "$OUT/u731-check.txt") (after ~$(( i * 10 )) s)"
+    adb shell dumpsys alarm > "$OUT/u731-alarm-after.txt" 2>/dev/null || true
+    log "UAT R731: app alarms after the jump: $(grep -c "$PKG" "$OUT/u731-alarm-after.txt" 2>/dev/null) line(s) name the app (u731-alarm-before/after.txt)"
     grep -q ': ok$' "$OUT/u731-check.txt" || { uat_fail U731 "the live card did not pause itself with the app closed (u731-notif.txt)"; rc=1; }
     adb shell cmd statusbar expand-notifications
     sleep 3
