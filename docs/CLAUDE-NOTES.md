@@ -185,7 +185,8 @@ STATE 19:30 (resume here; chat compacts at 20% now; after it, read these notes b
 - Building R-668 fix queue (his yes, R-666). Plan steps: card docs/changes/R-668.json (Standard, session 939ae594) -> scripts/audit/fix_queue.py + a small python test -> writes docs/system-map/FIX-QUEUE.md (full list) and replaces the rows of the inbox's '## iPhone launch: everything open (owner, 3 Dec 2026 ~22:10 IST)
 - "Ok, let's launch the iPhone app with everything open." Supersedes "keep the plus features behind a gym membership" FOR THE LAUNCH. Gym lock returns later with Apple in-app purchase (later card). R-881 note updated.
 
-## R-899. Apple payments for MettleUp Plus on iPhone (owner, 4 Dec 2026, chat 016f1a08)
+## R-899. Apple payments for MettleUp Plus on iPhone (owner, 4 Dec 2026, chat 016f1a08)
+- 4 Dec 2026: G2 done (35 finds, note v2, da5cbc1f4). Owner approved the board: "Yes, approve it" (board version 1796377397-1720). Card active; G1 done. Next: App Store products, then G3 tests first (the card commits with the G3 tests).
 - His words: "can you start the process of enabling payments on apple account so we can switch on the split in the app - do everything yourself and tell me when I am needed". "The split" = Plus/Basic (R-721).
 - His 5 rules (4 Dec): 1 card first, Full lane; 2 Claude Design picture approved before any build; 3 PAY_LIVE (MEMBER_PAYMENTS_LIVE) stays off, only Apple test payments; 4 Android not touched, 0.81.0 does not wait; 5 App Store Connect only in the simpleapps108 window, no keys or passwords.
 - Not EU (his words): no DSA trader status, never his address public.
