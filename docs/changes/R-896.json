@@ -1,0 +1,88 @@
+{
+  "id": "R-896",
+  "framework": 3,
+  "title": "Test gate: phone flows that wait on alarm-driven screens wait for the real thing within the alarm's allowed window, and a lint refuses a shorter fixed wait",
+  "lane": "standard",
+  "family": "A fixed short wait on UI an inexact Android alarm drives (u731: the shade card's auto-pause, 180 s, emulator fires the alarm late)",
+  "touches": [
+    "none"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "Only CI scripts, the CI workflow and phone-test runner/flow files change; no app code ships to any phone.",
+    "parity": "",
+    "real_iphone": [
+      "none: no app code changes"
+    ]
+  },
+  "findings": [],
+  "approved_by": "Owner rule 4 Dec 2026 (a-red-test-must-mean-a-real-bug.md): every test fault gets a family fix and a machine gate; brief from the main chat.",
+  "status": "active",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-896.json",
+    "apps/mobile/qa/run-device-qa.sh",
+    "apps/mobile/qa/run-conditions.sh",
+    "scripts/ci/alarm_wait_lint.py",
+    "scripts/ci/test_alarm_wait_lint.py",
+    ".github/workflows/ci.yml"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: part u731 looked for the shade card's self-pause for a fixed 180 s (18 x 10 s); the pause comes from an INEXACT alarm (WorkoutCard.armIdle, setAndAllowWhileIdle RTC_WAKEUP at the last set + IDLE_MS 60 min). AOSP AlarmManagerService lets an inexact alarm run up to 0.75 x (trigger - set time), capped at 1 h, after its trigger: 45 min here; the runner jumps the clock 75 min (trigger 15 min past), so up to 30 min after the jump. Green rerun paused at ~110 s, red runs not within 180 s: test fault. Siblings searched: every inexact alarm call in apps/mobile/modules/**/*.kt (4: WorkoutCard.armIdle, RestCard.arm fallback, Widgets.armMidnight setWindow 10 min, QuietInstall.book 15 min) and every runner look / Maestro wait on what they drive. Found: run-conditions.sh C6b ('the alert still comes (perhaps late)': ONE look 8 s after the rest's end) - fixed to the same 15 min poll as C6a (shared wait_alert). C6a already polls 900 s (passes). uat-a2 waits 150 s for the in-app once-a-minute check (passes, min 90 s). No test waits on the widget midnight redraw or the quiet install today."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "PLAN: (1) u731: poll the real condition (notif.py live-paused) every 10 s up to 186 x 10 = 1860 s (the 1800 s window + one minute), stopping as soon as the card is paused; put the app in the 'active' standby bucket before the kill, where a member who just ticked a set has it (removes an emulator-only deferral). The jump stays 75 min: uat-a2 after it asserts 'Workout duration 1 hour ...' and 'Open for 1h', so a bigger jump would break those. Worst case adds 30 min to that shard; typical about 2 min. (2) run-conditions.sh: wait_alert <name> (900 s, 30 s steps) used by C6a and C6b. (3) scripts/ci/alarm_wait_lint.py in ci.yml: code side - every inexact alarm call must be listed in ALARMS with the UI it drives (a new one fails); test side - each marker look (live-paused, over-any; Maestro 'no sets for an hour') must sit in a poll whose bound (for seq N x sleep S, or while ... -ge W) is at least the window; a single look or short timeout fails. Review: no fresh goldfish-critic (brief forbids helpers); self-review dropped the duration-label marker (it also shows after a pause by hand, p2-pause-b).",
+      "checks": {
+        "moment": "n/a: touches none",
+        "picture": "n/a: touches none",
+        "leader": "n/a: touches none"
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": "n/a: Standard lane"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "scripts/ci/test_alarm_wait_lint.py (9 tests, green locally in 0.2 s): Runner.test_the_old_u731_wait_fails (the 0.81.0 180 s loop -> 'waits 180 s for live-card-idle-pause'), test_the_new_u731_wait_passes, test_a_single_look_at_a_late_alert_fails (old C6b), test_a_while_loop_with_a_long_enough_cap_passes, Flows.test_a_short_maestro_wait_on_the_idle_pause_fails, Code.test_a_new_inexact_alarm_must_be_listed, Repo.test_the_repo_passes. Also run on the committed old runners: old run-device-qa.sh:4423 and old run-conditions.sh:768 both reported.",
+      "checks": {
+        "examples": "n/a: touches none",
+        "item_kinds": "n/a: touches none",
+        "platform_sides": "n/a: no app code"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-04",
+      "gate": "G1",
+      "A": 1,
+      "B": 0,
+      "C": 0
+    }
+  ],
+  "escapes": []
+}

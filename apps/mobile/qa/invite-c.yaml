@@ -5,7 +5,10 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Gym code ${BCODE}"
     timeout: 30000
-- assertVisible: 'You''re in .* now\. Switching .*'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'You''re in .* now\. Switching .*'
 - takeScreenshot: inv-04-switch
 - assertVisible: "^${BGYM}$"
 - runFlow: sub-share-all.yaml  # R-630 3e: the sharing box starts empty; tick it as joins did before

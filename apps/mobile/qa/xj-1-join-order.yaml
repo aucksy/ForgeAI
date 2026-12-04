@@ -99,6 +99,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: 'Order \d+ placed\. Pay at the desk when you collect it\.'
     timeout: 45000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Order \d+ placed\. Pay at the desk when you collect it\.'
 - runFlow:
     file: sub-see.yaml
     env:

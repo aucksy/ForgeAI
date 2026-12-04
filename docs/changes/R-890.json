@@ -81,5 +81,10 @@
   "trials": [],
   "notes_later": [
     "B1 from G5 review 4 Dec: xj-4 assertNotVisible 'see the desk' runs after scrolling up; at big text the line could be below the edge. Add a scroll-down pass before the negative check (later card, test-only)."
-  ]
+  ],
+  "test_fault_gate": {
+    "family_fix": "History sweep of every word removed from the app and admin app since 15 Sep against every positive flow check: no other flow expects words the app no longer says (6 candidates, all still produced by templates); journeys are now mapped to the admin-app screens their steps drive (R-895).",
+    "gate_file": "scripts/ci/flows_to_check.py",
+    "gate_proof": "scripts/ci/test_flows_gate.py Journeys.test_r687_fails_naming_j4_and_j5 (R-687's change set fails naming J4 and J5; flows_to_check.py --gate on 112cd5bea exits 1)"
+  }
 }

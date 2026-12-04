@@ -6,6 +6,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: 'Workout duration .*paused\. Tap to resume\.'
     timeout: 20000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Workout duration .*paused\. Tap to resume\.'
 - tapOn: 'Workout duration .*paused\. Tap to resume\.'
 - runFlow:
     file: sub-see.yaml
@@ -15,5 +20,8 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     notVisible: "^Paused$"
     timeout: 10000
-- assertVisible: 'Workout duration .*Tap to pause\.'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Workout duration .*Tap to pause\.'
 - takeScreenshot: p2-resumed

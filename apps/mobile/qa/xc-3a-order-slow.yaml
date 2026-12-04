@@ -20,4 +20,7 @@ appId: com.mettleup.app
     env:
       FIND: 'Order \d+ placed\. Pay at the desk when you collect it\.|No internet.*|The gym didn.t answer.*'
 - takeScreenshot: xc3a-01-slow-order-outcome
-- assertVisible: 'Order \d+ placed\. Pay at the desk when you collect it\.'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Order \d+ placed\. Pay at the desk when you collect it\.'

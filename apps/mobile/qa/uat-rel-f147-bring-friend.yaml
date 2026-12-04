@@ -40,7 +40,10 @@ appId: com.mettleup.app
     when:
       notVisible: "^Test build: made-up numbers.*"
     commands:
-      - assertVisible: "^Friends who joined: 0$"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Friends who joined: 0$'
       - assertNotVisible: "^When a friend joins, .*"
 # ---------------------------------------------------------------- the share menu with the ready message
 - runFlow:

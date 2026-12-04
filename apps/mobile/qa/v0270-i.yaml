@@ -399,6 +399,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: 'Next: .*\. None on a day you already trained or while a workout is open\.'
     timeout: 15000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Next: .*\. None on a day you already trained or while a workout is open\.'
 - runFlow:
     file: sub-find.yaml
     env:

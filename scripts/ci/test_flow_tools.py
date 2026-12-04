@@ -165,5 +165,35 @@ class Matching(unittest.TestCase):
         self.assertEqual(sorted(parts - known), [])
 
 
+R883_APP = "return `Paused at ${clockTime(pausedAt, now, use24Hour)}: no sets for an hour. Tick a set to carry on, or finish the workout.`;"
+R883_OLD_FLOW = """appId: com.mettleup.app
+---
+- extendedWaitUntil:
+    visible: 'Paused at .*: no sets for an hour\\. Tick a set to carry on, or finish the workout\\.'
+    timeout: 150000
+"""
+
+
+@unittest.skipUnless(HAS_YAML, "pyyaml is not installed")
+class R883TemplateLines(unittest.TestCase):
+    """R-895 gate 3 for R-883: the lint never saw the bare wait on 'Paused at .*: ...' (0.81.0 tag run 47228675128)
+    because the app builds that line from a template; it must see it now."""
+
+    def test_the_old_uat_a2_wait_is_found(self):
+        words = L.words_in(R883_APP) | L.templates_in(R883_APP)
+        lower = {w.lower(): w for w in words}
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "old-uat-a2.yaml"
+            p.write_text(R883_OLD_FLOW, encoding="utf-8", newline="\n")
+            found = [(f.line, f.cmd) for f in L.flow_findings(p, words, set(), lower, [])]
+            self.assertEqual(found, [(3, "extendedWaitUntil")])
+            # Without the template line (the lint before R-895) it was missed: the old blind spot, pinned.
+            pieces = L.words_in(R883_APP)
+            self.assertEqual(L.flow_findings(p, pieces, set(), {w.lower(): w for w in pieces}, []), [])
+
+    def test_template_lines_skip_code(self):
+        self.assertEqual(L.templates_in("const k = `${a}-${b}`; const u = `x=${y}`;"), set())
+
+
 if __name__ == "__main__":
     unittest.main()

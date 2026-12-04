@@ -116,7 +116,10 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: 'Update routine'
-- assertVisible: 'Update ".*"\?'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Update ".*"\?'
 - takeScreenshot: 14-update-routine-prompt
 # Audit Phase 5 (PG-04): the finish screen and its share picture name the workout after the
 # routine it was started from — the name this sheet asks about ('Update "Push 1"?' → "Push 1").

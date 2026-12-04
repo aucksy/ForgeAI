@@ -28,6 +28,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: 'Bio, up to \d+ characters'
     timeout: 15000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Bio, up to \d+ characters'
 # The box (spoken "Name") sits under its own "Name" label: the second match, top-down.
 - tapOn:
     text: "^Name$"

@@ -245,8 +245,14 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: 'Share this month as a picture'
-- assertVisible: '^Workouts: [\d,]+$'
-- assertVisible: '^Weeks in a row: [\d,]+$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Workouts: [\d,]+$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Weeks in a row: [\d,]+$'
 - assertVisible: '^Records: [\d,]+$'
 - takeScreenshot: r-06-profile-top
 # Owner profile (360 dp, font 1.3): the chart's range button is below the header stats.
@@ -750,6 +756,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: 'Bio, up to \d+ characters'
     timeout: 15000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Bio, up to \d+ characters'
 - runFlow:
     file: sub-see.yaml
     env:
@@ -908,6 +919,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: 'Order \d+ placed\. Pay at the desk when you collect it\.'
     timeout: 45000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Order \d+ placed\. Pay at the desk when you collect it\.'
 - runFlow:
     file: sub-see.yaml
     env:
@@ -1063,6 +1079,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: 'Order \d+ placed\. Pay at the desk when you collect it\.'
     timeout: 45000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Order \d+ placed\. Pay at the desk when you collect it\.'
 - extendedWaitUntil:
     visible: "^The gym is getting it ready$"
     timeout: 20000

@@ -18,4 +18,7 @@ appId: com.mettleup.app
       - tapOn:
           text: "15 seconds less"
           waitToSettleTimeoutMs: 300
-- assertVisible: 'Rest, [0-3]?[0-9] seconds left.*'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Rest, [0-3]?[0-9] seconds left.*'

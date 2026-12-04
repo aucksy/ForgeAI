@@ -298,6 +298,20 @@ wait_until_due() {
 }
 # A rest asleep: the rest is running (a flow just ticked it); dump during, sleep, wait past its end,
 # dump after. Sets DUE (the card's end) and TICK.
+# R-896: an alert Android may deliver late (an inexact or a background-restricted alarm): look every 30 s, the phone
+# still asleep, up to 900 s. Android holds an allow-while-idle alarm up to ~9 min in Doze; 15 min covers it with room.
+# scripts/ci/alarm_wait_lint.py refuses an over-any look on such an alert that waits less.
+wait_alert() {  # wait_alert <name>: after rest_asleep <name>
+  local name=$1 waited=0
+  while ! phone over-any "$C_OUT/$name-after.txt" "$DUE" >/dev/null 2>&1; do
+    [ "$waited" -ge 900 ] && break
+    sleep 30
+    waited=$((waited + 30))
+    dump "$name-after.txt"
+  done
+  phone over-any "$C_OUT/$name-after.txt" "$DUE"
+}
+
 rest_asleep() {  # rest_asleep <name> <extra-before-sleep-command...>
   local name=$1
   shift
@@ -718,17 +732,7 @@ if runs 6; then
   if ok_so_far C6a; then
     rest_asleep c6a true
     # Inexact now: Android may deliver it late. Wait for it (the phone still asleep), up to 15 min.
-    c6a_wait_alert() {
-      local waited=0
-      while ! phone over-any "$C_OUT/c6a-after.txt" "$DUE" >/dev/null 2>&1; do
-        [ "$waited" -ge 900 ] && break
-        sleep 30
-        waited=$((waited + 30))
-        dump c6a-after.txt
-      done
-      phone over-any "$C_OUT/c6a-after.txt" "$DUE"
-    }
-    step C6a 3 phone "the alert still comes (perhaps late, within 15 min)" -- c6a_wait_alert
+    step C6a 3 phone "the alert still comes (perhaps late, within 15 min)" -- wait_alert c6a
     C6A_LATE=$(phone late "$C_OUT/c6a-after.txt" "$DUE")
     wake_phone
     step C6a 4 member "Settings -> Rest timer and sounds: the rest alerts line" -- member xc-6-status SHOT=6a
@@ -765,7 +769,9 @@ if runs 6; then
   step C6b 3 member "a bench workout, rest 0:30 running" -- member xc-open-rest REST="Rest 0:30" SHOT=6b
   if [ "${PSTEPS[C6b]:-0}" = 3 ] && [ -z "${PFAIL[C6b]:-}" ]; then
     rest_asleep c6b true
-    step C6b 4 phone "the alert still comes (perhaps late)" -- phone over-any "$C_OUT/c6b-after.txt" "$DUE"
+    # R-896: "perhaps late" was one look 8 s after the rest's end; a restricted app's alert may come later. Wait
+    # for it like C6a, up to 15 min (scripts/ci/alarm_wait_lint.py).
+    step C6b 4 phone "the alert still comes (perhaps late, within 15 min)" -- wait_alert c6b
     wake_phone
   fi
   adb shell appops set "$PKG" RUN_ANY_IN_BACKGROUND allow >/dev/null 2>&1

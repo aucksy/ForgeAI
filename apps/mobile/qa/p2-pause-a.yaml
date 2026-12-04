@@ -43,6 +43,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: 'Workout duration .*Tap to pause\.'
     timeout: 20000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Workout duration .*Tap to pause\.'
 - tapOn: 'Workout duration .*Tap to pause\.'
 - extendedWaitUntil:
     visible: "Pause Workout Timer"

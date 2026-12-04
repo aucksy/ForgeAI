@@ -184,5 +184,67 @@ class LoadCards(unittest.TestCase):
         self.assertTrue(any("not valid JSON" in p for p in problems))
 
 
+TEST_FAULT = [{"run": "47246558967", "flow": "xj-4-checkin-done", "fault": "test", "why": "old words"}]
+GOOD_GATE = {"family_fix": "every journey flow re-read", "gate_file": "scripts/ci/card_check.py",
+             "gate_proof": "test_card_check.TestFaultGate"}
+
+
+class TestFaultGate(unittest.TestCase):
+    """R-895 gate 3: a test fault reaches G6 done only with a test_fault_gate block."""
+    ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
+
+    def g6(self, **kw):
+        return card("R-900", lane="standard", done=("G0_family", "G6_proven"), run_faults=TEST_FAULT, **kw)
+
+    def problems(self, c):
+        return [p for p in cc.card_problems(c, self.ROOT) if "TEST fault" in p]
+
+    def test_g6_done_with_test_fault_and_no_block_fails(self):
+        self.assertTrue(self.problems(self.g6()))
+
+    def test_complete_block_passes(self):
+        self.assertEqual(self.problems(self.g6(test_fault_gate=GOOD_GATE)), [])
+
+    def test_missing_gate_file_fails(self):
+        self.assertTrue(self.problems(self.g6(test_fault_gate={**GOOD_GATE, "gate_file": "scripts/ci/nope.py"})))
+
+    def test_empty_or_later_proof_fails(self):
+        for proof in ("", "later", "pending: runs after the push", "will run on CI"):
+            self.assertTrue(self.problems(self.g6(test_fault_gate={**GOOD_GATE, "gate_proof": proof})), proof)
+
+    def test_empty_family_fix_fails(self):
+        self.assertTrue(self.problems(self.g6(test_fault_gate={**GOOD_GATE, "family_fix": " "})))
+
+    def test_open_g6_or_app_fault_is_not_judged(self):
+        self.assertEqual(self.problems(card("R-900", run_faults=TEST_FAULT)), [])
+        app = [{**TEST_FAULT[0], "fault": "app"}]
+        self.assertEqual(self.problems(card("R-900", lane="standard", done=("G6_proven",), run_faults=app)), [])
+
+    def test_status_done_is_judged_too(self):
+        c = card("R-900", lane="standard", status="done", done=tuple(cc.GATES), run_faults=TEST_FAULT)
+        self.assertTrue(self.problems(c))
+
+    def test_release_names_open_cards_missing_the_block(self):
+        c = card("R-900", lane="standard", run_faults=TEST_FAULT)
+        out = cc.release_problems({"R-900": c}, {"R-900"}, self.ROOT)
+        self.assertTrue(any("TEST fault" in p for p in out))
+        c["test_fault_gate"] = GOOD_GATE
+        out = cc.release_problems({"R-900": c}, {"R-900"}, self.ROOT)
+        self.assertFalse(any("TEST fault" in p for p in out))
+
+    def test_grandfathered_list_only_shrinks(self):
+        # 4 Dec 2026: the cards whose G6 was done with a test fault before gate 3. Never add one; remove one when
+        # its test_fault_gate is filled.
+        allowed = {"R-782", "R-858", "R-862", "R-866", "R-874", "R-878"}
+        self.assertTrue(cc.TEST_FAULT_GRANDFATHERED <= allowed)
+        self.assertLessEqual(len(cc.TEST_FAULT_GRANDFATHERED), 6)
+        self.assertEqual(self.problems(card("R-782", lane="standard", done=("G6_proven",), run_faults=TEST_FAULT)),
+                         [])
+
+    def test_every_real_card_passes_today(self):
+        _cards, problems = cc.load_cards(self.ROOT)
+        self.assertEqual([p for p in problems if "TEST fault" in p], [])
+
+
 if __name__ == "__main__":
     unittest.main()

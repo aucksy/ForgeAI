@@ -4401,6 +4401,9 @@ part_u731() {
   sleep 3
   # R-890: keep the app's alarms (the card's idle alarm is com.forgeai.rest.LIVE_IDLE) before the kill and after
   # the clock jump, so a card that does not pause shows whether its alarm was ever set. Evidence only.
+  # R-896: a member who just ticked a set has the app in the "active" standby bucket; a fresh emulator install may
+  # sit lower, where Android holds alarms back past their window. Put it where a real member's app is.
+  adb shell am set-standby-bucket "$PKG" active >/dev/null 2>&1 || true
   adb shell dumpsys alarm > "$OUT/u731-alarm-before.txt" 2>/dev/null || true
   log "UAT R731: app alarms before the kill: $(grep -c "$PKG" "$OUT/u731-alarm-before.txt" 2>/dev/null) line(s) name the app; app process: $(adb shell pidof "$PKG" 2>/dev/null | tr -d '\r' || true)"
   adb shell am kill "$PKG" >/dev/null 2>&1 || true
@@ -4412,8 +4415,12 @@ part_u731() {
   t0=$(uat_clock_now); h0=$(date +%s); off=$(( t0 - h0 ))
   if uat_clock_set $(( t0 + 75 * 60 )); then
     log "UAT R731: app closed, the phone's clock moved 75 min on: $(adb shell date | tr -d '\r')"
-    # The card's alarm is inexact (setAndAllowWhileIdle): give it up to 3 minutes.
-    for i in $(seq 1 18); do
+    # The card's alarm is inexact (setAndAllowWhileIdle, WorkoutCard.armIdle). R-896: Android may deliver an inexact
+    # alarm up to 0.75 x (trigger - when set), at most 1 h, after its trigger. armIdle sets it at the last set for
+    # IDLE_MS (60 min) later, so up to 45 min late; the clock is 75 min on, the trigger 15 min past, so it may still
+    # come up to 30 min (1800 s) after the jump (the green rerun paused at ~110 s, red runs not within 180 s).
+    # Wait for the pause itself, checked every 10 s, up to 1860 s; scripts/ci/alarm_wait_lint.py refuses less.
+    for i in $(seq 1 186); do
       adb shell dumpsys notification --noredact > "$OUT/u731-notif.txt" 2>/dev/null
       python3 "$QA_DIR/notif.py" live-paused "$OUT/u731-notif.txt" "Paused · " "Complete set" > "$OUT/u731-check.txt" 2>&1 && break
       sleep 10

@@ -40,7 +40,10 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: 'Which muscles have rested enough to train'
-- assertVisible: "Body map of which muscles are ready, .* figure, front and back"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Body map of which muscles are ready, .* figure, front and back'
 - runFlow:
     file: sub-see.yaml
     env:
@@ -62,7 +65,10 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: "Worked out only from the workouts you logged in this app\\..*Sleep and soreness are not counted, so listen to your body too\\."
-- assertVisible: "Still resting: .*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Still resting: .*'
 - assertVisible: "Ready: .*"
 - takeScreenshot: rel-f59-03-ready-page-lists
 # ---------------------------------------------------------------- 3. Quick workout

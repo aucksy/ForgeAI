@@ -204,6 +204,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: 'Open the year in review for .*'
     timeout: 15000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Open the year in review for .*'
 - scrollUntilVisible:
     element: "See all records"
     direction: UP
@@ -689,6 +694,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: 'Progress photo, .*'
     timeout: 20000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Progress photo, .*'
 - runFlow:
     file: sub-see.yaml
     env:

@@ -298,6 +298,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Machine and cable steps, .*Change$"
     timeout: 15000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Machine and cable steps, .*Change$'
 - takeScreenshot: rel-f198-12-steps-page
 - back
 - extendedWaitUntil:

@@ -74,5 +74,10 @@
     }
   ],
   "trials": [],
-  "notes_later": []
+  "notes_later": [],
+  "test_fault_gate": {
+    "family_fix": "flow_scroll_lint.py now reads whole template lines (templates_in), so a regex wait over a templated line ('Paused at .*: no sets ...') counts as a check on a scrolling page; the 28 bare checks in 21 flows it then found were put through sub-see by the lint's --fix (R-895).",
+    "gate_file": "scripts/ci/flow_scroll_lint.py",
+    "gate_proof": "scripts/ci/test_flow_tools.py R883TemplateLines.test_the_old_uat_a2_wait_is_found (the pre-R-883 uat-a2 wait is found; the old lint missed it)"
+  }
 }

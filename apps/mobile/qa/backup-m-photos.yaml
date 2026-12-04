@@ -91,6 +91,11 @@ appId: com.mettleup.app
       - extendedWaitUntil:
           visible: 'Progress photo, .*'
           timeout: 20000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Progress photo, .*'
 - takeScreenshot: 181a-backup-prep-photo
 - runFlow: sub-back-to-tabs.yaml
 # R-320: Android's own backup (the workout count, "Include photos in my backup") left the Backup page,

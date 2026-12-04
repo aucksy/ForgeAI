@@ -134,6 +134,14 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_flow_tools.py'
           python3 scripts/ci/flow_scroll_lint.py
 
+      # R-896 (0.81.0: u731 looked 180 s for a card an inexact alarm pauses, which Android may run 30 min late):
+      # every inexact alarm the app sets is listed with its window, and every phone-test look at what it drives
+      # waits at least that long. A fixed short wait or a single look fails. Seconds.
+      - name: Phone-test alarm-wait lint
+        run: |
+          python3 -m unittest discover -s scripts/ci -p 'test_alarm_wait_lint.py'
+          python3 scripts/ci/alarm_wait_lint.py
+
       # R-874 (owner, 3 Dec 2026: test runs kept failing because the TEST was wrong): a new or changed flow line that
       # taps by position fails here; the count of position taps may only go down (scripts/ci/tap-point-baseline.json);
       # new taps by visible words are listed in the summary. Its tests (and the iPhone trial wiring's) run first.
@@ -161,6 +169,21 @@ jobs:
           git fetch --quiet --depth=200 origin "${{ github.sha }}" || true
           git cat-file -e "$base^{commit}" 2>/dev/null || git fetch --quiet --depth=200 origin "$base" || true
           python3 scripts/ci/flows_to_check.py --base "$base" --head "${{ github.sha }}" --summary "$GITHUB_STEP_SUMMARY"
+
+      # R-895 (owner rule 4 Dec 2026: a test fault gets a gate). R-687 changed what the desk's Yes does in the admin
+      # app; journeys J4/J5 drive that card and stayed red 30 Nov - 4 Dec because nobody updated or ran them. This
+      # FAILS a push that changes app or admin-app code a journey step uses without touching that journey (or naming
+      # it in "Journeys-checked: J4 run <id>"), and a push that removes words a phone flow or spec still expects.
+      - name: Flows and journeys that check what you changed (R-895)
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          python3 -m unittest discover -s scripts/ci -p 'test_flows_gate.py'
+          base="$BEFORE"
+          if [ -z "$base" ] || [ "$base" = 0000000000000000000000000000000000000000 ]; then base=HEAD~1; fi
+          git fetch --quiet --depth=200 origin "${{ github.sha }}" || true
+          git cat-file -e "$base^{commit}" 2>/dev/null || git fetch --quiet --depth=200 origin "$base" || true
+          python3 scripts/ci/flows_to_check.py --gate --base "$base" --head "${{ github.sha }}" --summary "$GITHUB_STEP_SUMMARY"
 
       - name: Silent-catch ratchet
         run: python3 scripts/ci/silent_catch_ratchet.py

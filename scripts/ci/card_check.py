@@ -14,6 +14,10 @@ This check refuses:
           delivery) can only happen after the release, so the summary lists those cards instead. Every app commit
           since the card rule began (1b4943b52) must name a card. If the commits cannot be read, every open card
           blocks, as before. A release never ships an unfinished change.
+  gate 3  (R-895, owner 4 Dec 2026): a card with a run_faults entry of fault "test" cannot have G6 done (or be
+          done) without a test_fault_gate block {family_fix, gate_file (exists in the repo), gate_proof (a run id
+          or test name showing the gate fails on the old mistake; never "later" or "pending")}. --release also
+          names every open card in the release that still lacks it.
 
 Run: python3 scripts/ci/card_check.py [--base SHA --head SHA] [--release] [--summary FILE]
 Self-test: python3 -m unittest discover -s scripts/ci -p 'test_card_check.py'
@@ -38,6 +42,40 @@ STATUSES = {"active", "waiting", "done", "skipped"}
 APP_PATH = re.compile(r"^(apps|deploy|supabase|packages)/")
 R_ID = re.compile(r"\bR-(\d{3,4})\b")
 READ_ONLY_PROOF = re.compile(r"^\s*(code[- ]?read|read (the )?code|by reading)", re.I)
+# R-895 gate 3 (owner rule 4 Dec 2026, a-red-test-must-mean-a-real-bug.md): a card whose proof runs failed because
+# the TEST was wrong (run_faults fault "test") reaches G6 done only with a test_fault_gate block naming the fix for
+# the whole family and the machine gate (lint / CI check / hook) that fails the next time, proven to fail on the
+# old mistake. A lesson note alone is not a gate.
+NOT_YET = re.compile(r"\b(later|pending|not run|not yet|will run|runs after|to ?do|tbd)\b", re.I)
+# Cards whose G6 was already done with a test fault when gate 3 began (4 Dec 2026). This list may only shrink:
+# fill a card's test_fault_gate and take it off (test_card_check.py pins the list and its size).
+TEST_FAULT_GRANDFATHERED = frozenset({"R-782", "R-858", "R-862", "R-866", "R-874", "R-878"})
+
+
+def has_test_fault(card):
+    faults = card.get("run_faults", []) if isinstance(card, dict) else []
+    return isinstance(faults, list) and any(isinstance(f, dict) and f.get("fault") == "test" for f in faults)
+
+
+def test_fault_gate_gaps(card, root="."):
+    """What a card's test_fault_gate block lacks (empty = complete, or the card has no test fault)."""
+    if not has_test_fault(card):
+        return []
+    b = card.get("test_fault_gate")
+    if not isinstance(b, dict):
+        return ["no test_fault_gate block (family_fix, gate_file, gate_proof)"]
+    out = []
+    if not str(b.get("family_fix", "")).strip():
+        out.append("test_fault_gate.family_fix is empty")
+    gf = str(b.get("gate_file", "")).strip()
+    if not gf:
+        out.append("test_fault_gate.gate_file is empty")
+    elif not os.path.isfile(os.path.join(root, gf)):
+        out.append(f"test_fault_gate.gate_file {gf} does not exist in the repo")
+    proof = str(b.get("gate_proof", "")).strip()
+    if not proof or NOT_YET.search(proof):
+        out.append("test_fault_gate.gate_proof needs a run id or test name showing the gate fails on the old mistake")
+    return out
 
 
 def card_problems(card, root="."):
@@ -78,6 +116,9 @@ def card_problems(card, root="."):
             out.append(f"{cid}: G6 proof is only code reading; it needs a test run, UAT run or real check")
         if lane == "full" and not os.path.isfile(os.path.join(root, "docs", "designs", cid + ".md")):
             out.append(f"{cid}: Full lane is done but docs/designs/{cid}.md does not exist")
+    if (gates["G6_proven"].get("done") or status == "done") and cid not in TEST_FAULT_GRANDFATHERED:
+        for gap in test_fault_gate_gaps(card, root):
+            out.append(f"{cid}: a proof run failed on a TEST fault, so G6 cannot be done: {gap}")
     return out
 
 
@@ -170,7 +211,7 @@ def release_code_ids(commits, cards=None):
     return ids
 
 
-def release_problems(cards, code_ids=None):
+def release_problems(cards, code_ids=None, root="."):
     """code_ids None (the release's commits could not be read): every open card that is not dark blocks, as before.
     Otherwise (R-863, owner 3 Dec 2026: "Fix the gate (A)") only cards with code in this release are judged:
     dark never blocks; done is already checked by card_problems; skipped needs the owner's words in skipped_by;
@@ -191,6 +232,11 @@ def release_problems(cards, code_ids=None):
             gaps = _open_before_store(c)
             if gaps:
                 out.append(f"{cid}: code is in this release but {', '.join(gaps)} not done with evidence")
+        # R-895 gate 3: an open card in the release is named too (a done G6 is already judged by card_problems).
+        g6 = (c.get("gates") or {}).get("G6_proven") or {}
+        if status in ("active", "waiting") and not g6.get("done") and cid not in TEST_FAULT_GRANDFATHERED:
+            for gap in test_fault_gate_gaps(c, root):
+                out.append(f"{cid}: code is in this release and a proof run failed on a TEST fault: {gap}")
     return out
 
 

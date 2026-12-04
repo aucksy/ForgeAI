@@ -1,0 +1,113 @@
+{
+  "id": "R-895",
+  "framework": 3,
+  "title": "Test gates: (1) CI fails a push whose app or admin-app change a cross-role journey or phone flow checks, until those are updated or named as checked; (3) a card with a test fault cannot reach G6 done without a named family fix and machine gate",
+  "lane": "standard",
+  "family": "Tests went stale after an app change: nothing tied a code change to the flows and journeys that check it (R-687 changed the desk's Yes; journeys J4/J5 stayed red 30 Nov - 4 Dec)",
+  "touches": [
+    "none"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "Only CI scripts, the CI workflow and phone-test runner/flow files change; no app code ships to any phone.",
+    "parity": "",
+    "real_iphone": [
+      "none: no app code changes"
+    ]
+  },
+  "findings": [],
+  "approved_by": "Owner rule 4 Dec 2026 (a-red-test-must-mean-a-real-bug.md): every test fault gets a family fix and a machine gate; brief from the main chat.",
+  "status": "active",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-895.json",
+    "docs/changes/R-883.json",
+    "docs/changes/R-890.json",
+    "scripts/ci/flows_to_check.py",
+    "scripts/ci/test_flows_gate.py",
+    "scripts/ci/card_check.py",
+    "scripts/ci/test_card_check.py",
+    "scripts/ci/flow_scroll_lint.py",
+    "scripts/ci/test_flow_tools.py",
+    ".github/workflows/ci.yml",
+    "apps/mobile/qa/backup-m-photos-check.yaml",
+    "apps/mobile/qa/backup-m-photos.yaml",
+    "apps/mobile/qa/backup-m-prep.yaml",
+    "apps/mobile/qa/invite-c.yaml",
+    "apps/mobile/qa/p2-pause-a.yaml",
+    "apps/mobile/qa/p2-pause-b.yaml",
+    "apps/mobile/qa/phase1-b.yaml",
+    "apps/mobile/qa/phase3-d.yaml",
+    "apps/mobile/qa/phase9-p.yaml",
+    "apps/mobile/qa/redesign-r.yaml",
+    "apps/mobile/qa/sub-ios-rest-short.yaml",
+    "apps/mobile/qa/sub-uat-f194-choose.yaml",
+    "apps/mobile/qa/uat-rel-f146-share-gym.yaml",
+    "apps/mobile/qa/uat-rel-f147-bring-friend.yaml",
+    "apps/mobile/qa/uat-rel-f198-dots.yaml",
+    "apps/mobile/qa/uat-rel-f59-ready.yaml",
+    "apps/mobile/qa/v0270-i.yaml",
+    "apps/mobile/qa/xc-2a-order-online.yaml",
+    "apps/mobile/qa/xc-3a-order-slow.yaml",
+    "apps/mobile/qa/xj-1-join-order.yaml",
+    "apps/mobile/qa/xj-sub-order.yaml"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause (R-890 test fault, J4/J5 red 30 Nov - 4 Dec): R-687 (112cd5bea) changed what the desk's Yes in 'Numbers to confirm' does (it now checks the member in) with NO new words; the journeys whose admin steps XJ4c/XJ5c drive that card were neither updated nor run. Nothing tied a code change to the journeys: flows_to_check.py was a warning only, read only *.ts specs (all 109 e2e specs and every e2e-live journey step are .mjs, so it matched none) and left xj-* flows unmapped. A string-only gate would NOT have caught R-687 (no string changed; the old J4 line 'Checked in at ... as Kiran' is still in the app), so the gate checks reach, not just words. Family searched: (a) journeys: every step of run-journeys.sh mapped to its member flows and admin spec steps; (b) stale words: a history sweep of every word removed from apps/mobile/src and apps/dashboard/src since 15 Sep (3399 lines gone) against every positive check in all 452 flows: 6 candidates, all false (the app still says them through a template, a ternary or a string split over two lines: phase2-c ASSIST KG, uat-e/uat-rel-10-r319/uat-rel-r632-erase erase text, v0270-i Health Connect line, v0371-h3b Set 4 of 4); no flow today checks words gone from the app besides J4/J5 (fixed in f89af2269). Gate 3 family: R-883 (bare wait on a templated line, flow_scroll_lint could not see templates) - the lint now reads whole template lines; it then found 28 more bare checks in 21 flows of the same family, all put through sub-see by the lint's own --fix (no check weakened). Cards with a test fault and G6 done: R-782, R-858, R-862, R-866, R-874, R-878 grandfathered (list may only shrink, pinned in the test); R-883 and R-890 filled; R-887 (open) will need its block before G6."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "PLAN: (1) flows_to_check.py --gate, a failing CI step 'Flows and journeys that check what you changed (R-895)': journeys reached = a changed admin-app screen (.tsx) whose words (8+ chars) or testIDs a journey's admin step uses (the test body plus the spec helpers it calls), or a member xj flow that checks a word/testID CHANGED in the diff or opens a changed page; pass when the push touches that journey's flow/spec files or a commit message says 'Journeys-checked: J4 J5 run <id>' or 'unaffected: <why 20+ chars>'. Words: a line of words removed from app/admin-app code and gone from every file at head fails while a flow (positive checks only, never assertNotVisible) or spec still expects it and nothing current matches. Specs are read as .ts and .mjs. Noise measured on the last 400 commits (52 app commits): 4 fire (8%); a screen-wide variant fired 12 of 19 and was dropped. (2) card_check.py gate 3 (coordinator, 4 Dec): run_faults fault test + G6 done or status done needs test_fault_gate {family_fix, gate_file existing, gate_proof not later/pending}; --release names open cards in the release missing it; grandfather list pinned. (3) flow_scroll_lint reads whole template lines (templates_in) so a regex over a templated line counts. Review: no fresh goldfish-critic - the coordinator's brief forbids starting helpers; self-review found and fixed: notVisible checks counted as stale (now positive only), screen-wide noise, a gate blind to .mjs.",
+      "checks": {
+        "moment": "n/a: touches none",
+        "picture": "n/a: touches none",
+        "leader": "n/a: touches none"
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": "n/a: Standard lane"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Proof that each gate fails on the old mistake: scripts/ci/test_flows_gate.py Journeys.test_r687_fails_naming_j4_and_j5 (R-687's 9 files and message -> J4 and J5 named, via XJ4c/XJ5c 'Numbers to confirm' in PhoneLinksCard.tsx), test_the_fix_commit_passes (f89af2269), Words.test_a_flow_that_still_expects_removed_words_fails (old J4 line). Real history run locally: flows_to_check.py --gate --base 112cd5bea~1 --head 112cd5bea exits 1 naming J4, J5; on f89af2269 exits 0. test_card_check.py TestFaultGate (10 tests: missing block, missing gate_file, later/pending proof, status done, release names open cards, grandfather list only shrinks, every real card passes). test_flow_tools.py R883TemplateLines.test_the_old_uat_a2_wait_is_found (the pre-R-883 uat-a2 wait is found now, and was missed before). Locally: 12 + 2 tests green (one small file each, seconds).",
+      "checks": {
+        "examples": "n/a: touches none",
+        "item_kinds": "n/a: touches none",
+        "platform_sides": "n/a: no app code"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-04",
+      "gate": "G1",
+      "A": 3,
+      "B": 0,
+      "C": 0
+    }
+  ],
+  "escapes": []
+}

@@ -12,6 +12,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Machine and cable steps, .*Change$"
     timeout: 15000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Machine and cable steps, .*Change$'
 - tapOn: "^Machine and cable steps, .*Change$"
 - extendedWaitUntil:
     visible: "How much the weight goes up on your gym.s machines and cables\\."

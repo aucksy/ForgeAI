@@ -24,6 +24,8 @@ Usage:
        --parts                                        print only the `only` list (one line; empty = none)
        --ios                                          print only the iPhone trial list (ios.yml `only`, R-874)
        --files a b c                                  use these changed files instead of git (tests)
+       --gate                                         R-895: FAIL when a journey or flow checks what changed and
+                                                      was not updated (or, for a journey, named as checked)
 """
 from __future__ import annotations
 
@@ -42,6 +44,9 @@ ROOT = L.ROOT
 QA = L.QA
 RUNNERS = [QA / "run-device-qa.sh", QA / "uat-wp4b.sh"]
 SPECS = [ROOT / "apps" / "dashboard" / "e2e", ROOT / "apps" / "dashboard" / "e2e-live"]
+SPEC_EXTS = ("*.ts", "*.mjs")
+JOURNEYS = QA / "run-journeys.sh"
+LIVE = ROOT / "apps" / "dashboard" / "e2e-live"
 APP_DIRS = ("apps/mobile/src/",)
 PANEL_DIRS = ("apps/dashboard/src/",)
 # A changed file whose words reach more than this share of all flows is "broad" (a shared word list, the
@@ -191,8 +196,12 @@ def route_of(path: str) -> str | None:
 
 # ------------------------------------------------------------------ which flows use them
 
-def flow_strings(path: Path) -> list[str]:
-    """Every selector text, FIND value and copyTextFrom target in a flow (and the raw text for ids/links)."""
+NEGATIVE_KEYS = ("notVisible", "assertNotVisible")
+
+
+def flow_strings(path: Path, positive: bool = False) -> list[str]:
+    """Every selector text, FIND value and copyTextFrom target in a flow (and the raw text for ids/links).
+    positive=True (R-895 words gate): only what the flow expects to SEE, never a 'must not show' check."""
     import yaml
     out = []
     try:
@@ -200,16 +209,18 @@ def flow_strings(path: Path) -> list[str]:
     except Exception:  # quiet: an unparsable flow is the CI parse step's job; its raw text is still searched
         return out
 
-    def walk(x):
+    def walk(x, neg=False):
         if isinstance(x, dict):
             for k, v in x.items():
+                n = neg or k in NEGATIVE_KEYS
                 if k in ("text", "visible", "notVisible", "element", "FIND", "assertVisible", "assertNotVisible",
                          "tapOn", "copyTextFrom", "longPressOn", "doubleTapOn") and isinstance(v, str):
-                    out.append(v)
-                walk(v)
+                    if not (positive and n):
+                        out.append(v)
+                walk(v, n)
         elif isinstance(x, list):
             for v in x:
-                walk(v)
+                walk(v, neg)
 
     for d in docs:
         walk(d)
@@ -292,17 +303,17 @@ def runflow_calls(path: Path) -> list[tuple[str, dict]]:
     return out
 
 
-def flow_strings_with_steps(path: Path, env: dict | None = None, depth: int = 0) -> list[str]:
+def flow_strings_with_steps(path: Path, env: dict | None = None, depth: int = 0, positive: bool = False) -> list[str]:
     """flow_strings of a flow and of every sub-flow it runs, with each caller's env values filled in, so a
     word written in a shared step ("Mark ${EX} ${ROW} complete") is read as the caller's real word."""
     env = env or {}
-    out = [expand_env(s, env) for s in flow_strings(path)]
+    out = [expand_env(s, env) for s in flow_strings(path, positive)]
     if depth < 5:
         for sub, call_env in runflow_calls(path):
             sp = QA / sub
             if sp.is_file() and sp != path:
                 merged = {**env, **{k: expand_env(v, env) for k, v in call_env.items()}}
-                out += flow_strings_with_steps(sp, merged, depth + 1)
+                out += flow_strings_with_steps(sp, merged, depth + 1, positive)
     return out
 
 
@@ -399,7 +410,9 @@ def report(base: str, head: str, files: list[str] | None = None) -> dict:
             panel_words |= {w for w in L.words_of(ROOT / path) if len(w) >= 6}
     if panel_words:
         for d in SPECS:
-            for p in sorted(d.rglob("*.ts")) if d.is_dir() else []:
+            # R-895: the specs are .mjs (109 of 109 in e2e/, every e2e-live journey step); reading only *.ts
+            # matched none of them, so no admin-app change ever named a spec or a journey.
+            for p in sorted(q for ext in SPEC_EXTS for q in d.rglob(ext)) if d.is_dir() else []:
                 t = p.read_text(encoding="utf-8", errors="replace")
                 for w in panel_words:
                     if w in t:
@@ -440,6 +453,227 @@ def expected_order() -> list[str]:
         if m:
             out += m.group(1).split()
     return out
+
+
+# ------------------------------------------------------------------ the gate (R-895, 4 Dec 2026)
+# Owner rule (a-red-test-must-mean-a-real-bug.md): a test fault gets a machine gate. 0.81.0: R-687 (112cd5bea, 30 Nov)
+# made the desk's Yes in "Numbers to confirm" check the member in, with no new words; journeys J4/J5 drive that card
+# (admin steps XJ4c / XJ5c) and then expect the member's words, and nobody updated or ran them: red 30 Nov - 4 Dec.
+# Two checks, both naming the flows:
+#   1. journeys: a push that changes app or admin-app code a journey step uses (its words, testIDs) must also change
+#      that journey's files, or say in a commit message "Journeys-checked: J4 J5 <run id | unaffected: why>";
+#   2. words: a push that removes a line of words from the app or admin app (gone from every file) fails while a
+#      phone flow or spec still checks it.
+
+STEP_LINE = re.compile(r"^step (J\d+) \d+ \w+ \"[^\"]*\" -- (.*)$")
+FLOW_TOKEN = re.compile(r"\b(xj-[A-Za-z0-9-]+)\b")
+CHECKED_LINE = re.compile(r"^Journeys-checked:\s*(.+)$", re.M | re.I)
+
+
+def journey_map(text: str | None = None) -> dict[str, dict[str, set[str]]]:
+    """journey -> {'flows': member flow files (with their sub-flows), 'admin': admin step ids}, from run-journeys.sh."""
+    if text is None:
+        text = JOURNEYS.read_text(encoding="utf-8", errors="replace") if JOURNEYS.is_file() else ""
+    out: dict[str, dict[str, set[str]]] = {}
+    cur = None
+    for ln in text.splitlines():
+        m = STEP_LINE.match(ln)
+        cmd = None
+        if m:
+            cur, cmd = m.group(1), m.group(2)
+        elif cur and re.match(r"^\s*(if\s+)?member\s+xj-", ln):
+            cmd = ln  # a member step run outside `step` (xj-5-switch, xj-5-leave): the journey above it
+        if not cur or cmd is None:
+            continue
+        j = out.setdefault(cur, {"flows": set(), "admin": set()})
+        j["admin"] |= set(re.findall(r"\badmin (XJ\w+)", cmd))
+        for name in FLOW_TOKEN.findall(cmd):
+            if (QA / f"{name}.yaml").is_file():
+                j["flows"].add(f"{name}.yaml")
+                j["flows"] |= {s for s in sub_flows(f"{name}.yaml") if s.startswith("xj-")}
+    return out
+
+
+def admin_steps(live_dir: Path | None = None) -> dict[str, tuple[str, str]]:
+    """admin step id -> (spec file, the step's own code plus the spec's helper functions it calls)."""
+    live_dir = live_dir or LIVE
+    out: dict[str, tuple[str, str]] = {}
+    for p in sorted(live_dir.glob("*.mjs")) if live_dir.is_dir() else []:
+        t = p.read_text(encoding="utf-8", errors="replace")
+        starts = [m.start() for m in re.finditer(r"^(?:test\(|(?:async )?function |const |export )", t, re.M)]
+        blocks = [t[a:b] for a, b in zip(starts, starts[1:] + [len(t)])]
+        helpers = {}
+        for b in blocks:
+            m = re.match(r"(?:async )?function (\w+)", b)
+            if m:
+                helpers[m.group(1)] = b
+        for b in blocks:
+            m = re.match(r"test\(\s*['\"`](XJ\w+)", b)
+            if not m:
+                continue
+            body = b + "".join(h for name, h in helpers.items() if re.search(r"\b%s\(" % name, b))
+            out[m.group(1)] = (L.rel(p), body)
+    return out
+
+
+def journeys_reached(files: list[str], hits: dict[str, list[str]], jmap=None, steps=None) -> dict[str, list[str]]:
+    """journey -> reasons, for the changed app files (through the journey's member flows, already in `hits`) and
+    the changed admin-app files (their words in the journey's admin steps)."""
+    jmap = journey_map() if jmap is None else jmap
+    steps = admin_steps() if steps is None else steps
+    out: dict[str, list[str]] = {}
+    for j, parts in sorted(jmap.items()):
+        for f in sorted(parts["flows"]):
+            for why in hits.get(f, []):
+                # Only words / testIDs this push changed, or the page the flow opens: a screen-wide word ('Type a
+                # gym code' on a screen the push touched elsewhere) fired on 12 of the last 19 app commits.
+                if not why.startswith(("changed ", "opens the page")):
+                    continue
+                out.setdefault(j, []).append(f"{f}: {why}")
+                break
+    for path in files:
+        # The admin app's screens (.tsx): a word list or the assistant's answers (.ts) share words with every step.
+        if not path.startswith(PANEL_DIRS) or not path.endswith(".tsx") or not (ROOT / path).is_file():
+            continue
+        words = {w for w in L.words_of(ROOT / path) if len(w) >= 8}
+        ids = L.ids_of(ROOT / path)
+        short = path.split("/src/", 1)[-1]
+        for j, parts in sorted(jmap.items()):
+            for sid in sorted(parts["admin"]):
+                spec, body = steps.get(sid, ("", ""))
+                lits = {s.lower() for s in L.words_in(body)}
+                w = next((w for w in sorted(words) if w.lower() in lits), None)
+                i = next((i for i in sorted(ids) if re.search(r"['\"]%s['\"]" % re.escape(i), body)), None)
+                if w or i:
+                    out.setdefault(j, []).append(f"admin step {sid} ({spec}) uses " +
+                                                 (f"'{w}'" if w else f"testID '{i}'") + f" from {short}")
+                    break
+    return out
+
+
+def journey_files(j: str, jmap, steps) -> set[str]:
+    """The phone-test files a journey is made of: its member flows, its admin steps' specs, the runner."""
+    out = {f"apps/mobile/qa/{f}" for f in jmap.get(j, {}).get("flows", set())}
+    out |= {steps[s][0] for s in jmap.get(j, {}).get("admin", set()) if s in steps}
+    out.add(L.rel(JOURNEYS))
+    return out
+
+
+def checked_journeys(messages: list[str]) -> set[str]:
+    """Journeys a commit message says were checked: 'Journeys-checked: J4 J5 run 47246558967' or
+    'Journeys-checked: J4 unaffected: <why, 20+ characters>'. A bare list says nothing and counts for nothing."""
+    out = set()
+    for msg in messages:
+        for m in CHECKED_LINE.finditer(msg or ""):
+            line = m.group(1)
+            why = re.split(r"(?i)unaffected:", line, maxsplit=1)
+            if re.search(r"\b\d{8,}\b", line) or (len(why) == 2 and len(why[1].strip()) >= 20):
+                out |= set(re.findall(r"\bJ\d+\b", line))
+    return out
+
+
+def diff_sides(diff: str) -> tuple[str, str]:
+    """(removed lines, added lines) of a -U0 diff."""
+    lines = diff.splitlines()
+    minus = [l[1:] for l in lines if l.startswith("-") and not l.startswith("---")]
+    plus = [l[1:] for l in lines if l.startswith("+") and not l.startswith("+++")]
+    return chr(10).join(minus), chr(10).join(plus)
+
+
+def app_words() -> set[str]:
+    """Every line of words in the app and the admin app at head: string pieces, JSX text and whole template lines."""
+    out = set()
+    for d in APP_DIRS + PANEL_DIRS:
+        for p in (ROOT / d).rglob("*"):
+            if p.suffix in (".ts", ".tsx") and p.is_file():
+                t = p.read_text(encoding="utf-8", errors="replace")
+                out |= L.words_in(t) | L.templates_in(t)
+    return out
+
+
+def removed_words(base: str, head: str, files: list[str], current: set[str] | None = None) -> dict[str, str]:
+    """word -> the file it left: lines of words removed from app / admin-app files in base..head and found in no
+    app or admin-app file at head (a word only moved to another file is not removed)."""
+    gone: dict[str, str] = {}
+    for path in files:
+        if not path.startswith(APP_DIRS + PANEL_DIRS) or not path.endswith((".ts", ".tsx")):
+            continue
+        diff = git("diff", "-U0", f"{base}..{head}", "--", path)
+        minus, plus = diff_sides(diff)
+        for w in L.words_in(minus) - L.words_in(plus):
+            if len(w) >= 8 and " " in w:
+                gone.setdefault(w, path.split("/src/", 1)[-1])
+    if not gone:
+        return gone
+    have = {w.lower() for w in (app_words() if current is None else current)}
+    return {w: f for w, f in gone.items() if w.lower() not in have}
+
+
+def stale_checks(gone: dict[str, str], fstr: dict[str, list[str]], spec_texts: dict[str, str],
+                 current: set[str]) -> list[str]:
+    """Lines 'flow: checks 'word' (removed from file)' for every flow or spec that still checks a removed word and
+    nothing the app says today (a regex that still matches a current line, such as a template, is fine). PURE."""
+    if not gone:
+        return []
+    words = set(gone)
+    lower = {w.lower(): w for w in words}
+    cur_lower = {w.lower(): w for w in current}
+    out = []
+    for name, targets in sorted(fstr.items()):
+        for t in targets:
+            w = matches(t, words, lower)
+            if w and not matches(t, current, cur_lower, loose=True):
+                out.append(f"{name}: checks '{w}' (removed from {gone[w]})")
+                break
+    for name, text in sorted(spec_texts.items()):
+        lits = {s.lower() for s in L.words_in(text)}
+        w = next((w for w in sorted(words) if w.lower() in lits and w.lower() not in cur_lower), None)
+        if w:
+            out.append(f"{name}: checks '{w}' (removed from {gone[w]})")
+    return out
+
+
+def gate(base: str, head: str, rep: dict, messages: list[str], all_files: list[str], jmap=None, steps=None,
+         gone=None, fstr=None, spec_texts=None) -> list[str]:
+    """Problems that fail the push (empty = pass)."""
+    jmap = journey_map() if jmap is None else jmap
+    steps = admin_steps() if steps is None else steps
+    problems = []
+    reached = journeys_reached(rep["files"], rep["flows"], jmap, steps)
+    said = checked_journeys(messages)
+    touched = set(all_files)
+    for j, why in sorted(reached.items()):
+        if j in said or touched & (journey_files(j, jmap, steps) - {L.rel(JOURNEYS)}):
+            continue
+        problems.append(f"journey {j} checks what you changed: {'; '.join(why[:3])}")
+    current = None
+    if gone is None:
+        current = app_words() if base else set()
+        gone = removed_words(base, head, all_files, current) if base else {}
+    if fstr is None and gone:
+        fstr = {p.name: flow_strings_with_steps(p, positive=True) for p in QA.glob("*.yaml")
+                if p.name != L.SCREENS.name}
+    if spec_texts is None and gone:
+        spec_texts = {L.rel(p): p.read_text(encoding="utf-8", errors="replace")
+                      for d in SPECS if d.is_dir() for ext in SPEC_EXTS for p in d.rglob(ext)}
+    if gone and current is None:
+        current = app_words()
+    for line in stale_checks(gone, fstr or {}, spec_texts or {}, current or set()):
+        problems.append(f"these flows check words you changed: {line}")
+    return problems
+
+
+def gate_text(problems: list[str], reached_js: list[str]) -> str:
+    out = ["## Flows and journeys that check what you changed (R-895)", ""]
+    if not problems:
+        out.append("Pass: no journey or flow checks code or words this push changed without being updated or named.")
+        return "\n".join(out) + "\n"
+    out += [f"- {p}" for p in problems]
+    out += ["", "Fix: update those flows / journey steps in this push. For a journey whose words did not change but "
+            "whose story might (the desk's Yes now checks the member in), run qa-journeys.yml on this commit and add "
+            "to the commit message: `Journeys-checked: " + " ".join(reached_js or ["J4"]) + " run <run id>`, or, "
+            "when it truly cannot change what the journey sees: `Journeys-checked: J4 unaffected: <why>`."]
+    return "\n".join(out) + "\n"
 
 
 # ------------------------------------------------------------------ base = the last green whole run
@@ -527,6 +761,20 @@ def main(argv):
     elif not base or set(base) == {"0"}:
         base = git("rev-parse", f"{head}~1").strip()
     rep = report(base, head, files)
+    if "--gate" in args:
+        all_files = files if files is not None else changed_files(base, head)
+        msgs = git("log", "--format=%B%x00", f"{base}..{head}").split("\x00") if base else []
+        problems = gate(base, head, rep, msgs, all_files)
+        reached_js = sorted({p.split()[1] for p in problems if p.startswith("journey ")})
+        txt = gate_text(problems, reached_js)
+        print(txt)
+        summ = opt("--summary")
+        if summ:
+            with open(summ, "a", encoding="utf-8") as f:
+                f.write(txt)
+        for p in problems:
+            print(f"::error::{p}")
+        return 1 if problems else 0
     if "--ios" in args:
         print(",".join(rep["ios"]))
         return 0

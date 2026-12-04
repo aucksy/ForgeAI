@@ -296,6 +296,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Options for .*"
     timeout: 15000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Options for .*'
 - runFlow:
     file: sub-find.yaml
     env:

@@ -241,9 +241,23 @@ def scrolling_words(conf: dict) -> tuple[set[str], set[str]]:
             continue
         depth = 1 if row["route"] in (conf.get("overlays") or []) else DEPTH
         for f in reached(p, depth):
-            words |= words_of(f)
+            words |= words_of(f) | templates_in(text_of(f))
             ids |= ids_of(f)
     return words, ids
+
+
+def templates_in(t: str) -> set[str]:
+    """R-895 gate 3 (R-883's escape): a template line whole, each ${...} filled with '0'. A flow's regex such as
+    'Paused at .*: no sets for an hour\\. ...' matches no single piece of `Paused at ${time}: no sets ...`, so the
+    bare wait on it in uat-a2.yaml (0.81.0 tag run 47228675128) was never seen; the filled line matches it."""
+    out = set()
+    for m in STR.finditer(t):
+        s = m.group(3)
+        if s and "${" in s and "\n" not in s:
+            filled = re.sub(r"\$\{[^}]*\}", "0", s).replace("\\'", "'").replace('\\"', '"').strip()
+            if looks_like_words(re.sub(r"\$\{[^}]*\}", "", s)) and not re.search(r"[{};=]|=>", filled):
+                out.add(filled)
+    return out
 
 
 # ------------------------------------------------------------------ the flow side
