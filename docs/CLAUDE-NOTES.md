@@ -195,6 +195,12 @@ STATE 19:30 (resume here; chat compacts at 20% now; after it, read these notes b
 - Building R-668 fix queue (his yes, R-666). Plan steps: card docs/changes/R-668.json (Standard, session 939ae594) -> scripts/audit/fix_queue.py + a small python test -> writes docs/system-map/FIX-QUEUE.md (full list) and replaces the rows of the inbox's '## iPhone launch: everything open (owner, 3 Dec 2026 ~22:10 IST)
 - "Ok, let's launch the iPhone app with everything open." Supersedes "keep the plus features behind a gym membership" FOR THE LAUNCH. Gym lock returns later with Apple in-app purchase (later card). R-881 note updated.
 
+## R-904. Report and hide a gym member (Apple guideline 1.2) — owner, 4 Dec 2026 ~22:00 IST, chat 7f322364
+
+Context: Apple rejects apps where members see each other's text (gym mate bio) with no report/block. I proposed "Report" + "Hide this member" on the gym mate profile, both platforms, design first.
+His words: "Reporting a GYM member should only go to GYM owner with logs available with us... Does MettleUp team have to be involved?"
+My answer: owner handles reports day to day; MettleUp keeps the log and is only the backstop (alert if the owner has not acted in 24 h; a report about the owner himself, or a member with no gym owner, comes to us), because Apple holds the app maker responsible. Waiting for his yes on that backstop, then Claude Design board, then build.
+
 ## R-901. App Store words and iPhone in the privacy notice approved (owner, 4 Dec 2026 ~20:45 IST, chat 7f322364)
 
 His words: "Yes, approve both" - answering "Do you approve the new App Store words and adding "iPhone" to the privacy notice?". Covers: (1) the keywords, promotional text and description opening in docs/ios/APP-STORE-LISTING-DRAFT.md (name and subtitle stay); (2) the privacy notice (mettleup.fit/privacy, English + Hindi) says MettleUp is on iPhone too, with true iPhone wording (backup, watch, reminders). Earlier the same evening: "I approve the iphone listing images". Plan: the screenshot helper enters the words in App Store Connect after its upload (one actor on the version page); a separate helper does the privacy notice under a Full card and deploys the page. No submission to App Review: that waits for his "release".
