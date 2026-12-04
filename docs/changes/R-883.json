@@ -46,16 +46,16 @@
       "evidence": "The failing test is run 47228675128 (UA2 failed, app correct per screen tree)."
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Commit f100bee7e (only apps/mobile/qa/uat-a2.yaml + scroll baseline lowered 1). CI 47246517796 green on f100bee7e."
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Fresh code review by a helper that did not write the code (4 Dec 2026, diff f100bee7e~1..33fedf562): verdict no A findings; checks are as strong as before; test_phone_gate.py 40 pass. B1 (xj-4 'see the desk' not-visible check does not scroll down at big text) and B2 (T-13 partial-rerun path, under owner's 4 Dec 'whatever works to save time' yes for T-01..T-15) written to notes_later."
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Driven runs: part UA2 failed before (run 47228675128, owner size, app correct) and passes now: Device QA partial ua,u15 default size 47260914340 green and owner size 47260938695 green; whole default Device QA 47246551183 green on f100bee7e."
     },
     "G7_delivered": {
       "done": false,
