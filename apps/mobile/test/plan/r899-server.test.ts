@@ -7,8 +7,8 @@
  * 1.2.840.113635.100.6.11.1 on the leaf).
  *
  * The server's Apple rules must be PURE like verdict.ts (no Deno APIs, WebCrypto only), so this vitest lane runs
- * them. Every test here is `it.fails` (R-899 G3: flip at build): the modules do not exist yet. At G4 flip each to
- * `it` and import the modules statically (as r633-verdict.test.ts did).
+ * them. G3 wrote every test here as `it.fails`; G4 (the server build) built apple.ts and stores.ts and flipped each to
+ * `it`. The imports stay dynamic so the app's typecheck does not take in the Deno-side files.
  *
  * THE CONTRACT the build implements (names may change at G4 only together with these tests):
  *  supabase/functions/plus-check/apple.ts
@@ -207,70 +207,70 @@ describe('R-899 server fixtures (plain: proves the test certificates are well fo
   });
 });
 
-// ------------------------------------------------------------------ it.fails: Apple's signed transaction
+// ------------------------------------------------------------------ Apple's signed transaction
 
-describe('R-899 Apple signed transaction: the chain and the signature (R-899 G3: flip at build)', () => {
-  it.fails('the default trusted root is Apple Root CA - G3, pinned by its SHA-256', async () => {
+describe('R-899 Apple signed transaction: the chain and the signature', () => {
+  it('the default trusted root is Apple Root CA - G3, pinned by its SHA-256', async () => {
     const A = await apple();
-    // Apple's published SHA-256 of AppleRootCA-G3.cer (apple.com/certificateauthority): check it again at build.
+    // SHA-256 of AppleRootCA-G3.cer as downloaded from apple.com/certificateauthority on 4 Dec 2026 (G4 checked it).
     expect(String(A.APPLE_ROOT_CA_G3_SHA256).toLowerCase().replace(/[^0-9a-f]/g, '')).toBe('63343abfb89a6a03ebb57e9b3f5fa7be7c4f5c756f3017b3a8c488c3653e9179');
   });
 
-  it.fails('a fixture root is not Apple: with no roots given, the test chain is refused', async () => {
+  it('a fixture root is not Apple: with no roots given, the test chain is refused', async () => {
     const A = await apple();
     expect(await A.verifyAppleJws(jws(tx()), { nowMs: NOW })).toMatchObject({ ok: false });
   });
 
-  it.fails('valid production transaction: accepted, payload read', async () => {
+  it('valid production transaction: accepted, payload read', async () => {
     const A = await apple();
     const r = await A.verifyAppleJws(jws(tx()), TRUST);
     expect(r).toMatchObject({ ok: true, payload: { bundleId: 'com.mettleup.app', productId: 'mettleup_plus_monthly' } });
   });
 
-  it.fails('forged: a payload changed after Apple signed it is refused', async () => {
+  it('forged: a payload changed after Apple signed it is refused', async () => {
     const A = await apple();
     const [h, , s] = jws(tx()).split('.');
     const forged = `${h}.${b64url(JSON.stringify(tx({ productId: 'mettleup_plus_lifetime' })))}.${s}`;
     expect(await A.verifyAppleJws(forged, TRUST)).toMatchObject({ ok: false });
   });
 
-  it.fails('forged: signed by a key that is not the leaf\'s', async () => {
+  it('forged: signed by a key that is not the leaf\'s', async () => {
     const A = await apple();
     expect(await A.verifyAppleJws(jws(tx(), [LEAF, INTER, ROOT], OTHER_LEAF), TRUST)).toMatchObject({ ok: false });
   });
 
-  it.fails('self-signed chain (one certificate, signs itself) is refused', async () => {
+  it('self-signed chain (one certificate, signs itself) is refused', async () => {
     const A = await apple();
     expect(await A.verifyAppleJws(jws(tx(), [SELF_LEAF]), TRUST)).toMatchObject({ ok: false });
     expect(await A.verifyAppleJws(jws(tx(), [SELF_LEAF, SELF_LEAF, SELF_LEAF]), TRUST)).toMatchObject({ ok: false });
   });
 
-  it.fails('a chain that does not end at the trusted root is refused (another root with Apple\'s marker codes)', async () => {
+  it('a chain that does not end at the trusted root is refused (another root with Apple\'s marker codes)', async () => {
     const A = await apple();
     expect(await A.verifyAppleJws(jws(tx(), [OTHER_LEAF, OTHER_INTER, OTHER_ROOT]), TRUST)).toMatchObject({ ok: false });
     // The trusted root sent in x5c but the intermediate not signed by it.
     expect(await A.verifyAppleJws(jws(tx(), [OTHER_LEAF, OTHER_INTER, ROOT]), TRUST)).toMatchObject({ ok: false });
   });
 
-  it.fails('a certificate without Apple\'s marker codes is refused (intermediate, then leaf)', async () => {
+  it('a certificate without Apple\'s marker codes is refused (intermediate, then leaf)', async () => {
     const A = await apple();
     expect(await A.verifyAppleJws(jws(tx(), [LEAF_UNDER_NO_MARK, INTER_NO_MARK, ROOT]), TRUST)).toMatchObject({ ok: false });
     expect(await A.verifyAppleJws(jws(tx(), [LEAF_NO_MARK, INTER, ROOT]), TRUST)).toMatchObject({ ok: false });
   });
 
-  it.fails('an expired certificate is refused', async () => {
+  it('an expired certificate is refused', async () => {
     const A = await apple();
     expect(await A.verifyAppleJws(jws(tx(), [LEAF_EXPIRED, INTER, ROOT]), TRUST)).toMatchObject({ ok: false });
   });
 
-  it.fails('the local StoreKit test store (Xcode) is never accepted by the server', async () => {
+  it('the local StoreKit test store (Xcode) is never accepted by the server', async () => {
     const A = await apple();
     expect(await A.verifyAppleJws(jws(tx({ environment: 'Xcode' }), [XCODE]), TRUST)).toMatchObject({ ok: false });
     // Even on a good chain, a transaction that says Xcode opens nothing.
     expect(A.appleVerdict(tx({ environment: 'Xcode' }), NOW)).toBeNull();
   });
 
-  it.fails('junk is refused, never thrown', async () => {
+  it('junk is refused, never thrown', async () => {
     const A = await apple();
     for (const j of ['', 'a.b', 'a.b.c', `${b64url('{"alg":"none"}')}.${b64url('{}')}.`, 'x'.repeat(20_000)]) {
       expect(await A.verifyAppleJws(j, TRUST)).toMatchObject({ ok: false });
@@ -278,13 +278,13 @@ describe('R-899 Apple signed transaction: the chain and the signature (R-899 G3:
   });
 });
 
-describe('R-899 Apple verdict: what one transaction opens (R-899 G3: flip at build)', () => {
-  it.fails('production monthly, paid up: Plus monthly, not a test', async () => {
+describe('R-899 Apple verdict: what one transaction opens', () => {
+  it('production monthly, paid up: Plus monthly, not a test', async () => {
     const A = await apple();
     expect(A.appleVerdict(tx(), NOW)).toMatchObject({ owned: 'monthly', known: true, state: 'active', test: false });
   });
 
-  it.fails('production yearly and lifetime', async () => {
+  it('production yearly and lifetime', async () => {
     const A = await apple();
     expect(A.appleVerdict(tx({ productId: 'mettleup_plus_yearly', expiresDate: NOW + 300 * DAY }), NOW)).toMatchObject({ owned: 'yearly', state: 'active' });
     expect(A.appleVerdict(tx({ productId: 'mettleup_plus_lifetime', type: 'Non-Consumable', expiresDate: undefined }), NOW)).toMatchObject({
@@ -294,21 +294,21 @@ describe('R-899 Apple verdict: what one transaction opens (R-899 G3: flip at bui
     });
   });
 
-  it.fails('sandbox (Apple\'s reviewer, TestFlight): Plus, saved as a test, never money', async () => {
+  it('sandbox (Apple\'s reviewer, TestFlight): Plus, saved as a test, never money', async () => {
     const A = await apple();
     const r = await A.verifyAppleJws(jws(tx({ environment: 'Sandbox' })), TRUST);
     expect(r.ok).toBe(true);
     expect(A.appleVerdict(r.payload, NOW)).toMatchObject({ owned: 'monthly', test: true });
   });
 
-  it.fails('wrong bundle id or a product that is not Plus: not ours', async () => {
+  it('wrong bundle id or a product that is not Plus: not ours', async () => {
     const A = await apple();
     expect(A.appleVerdict(tx({ bundleId: 'com.other.app' }), NOW)).toBeNull();
     expect(A.appleVerdict(tx({ productId: 'mettleup_plus' }), NOW)).toBeNull(); // the Google Play id is not an Apple product
     expect(A.appleVerdict(tx({ productId: 'something_else' }), NOW)).toBeNull();
   });
 
-  it.fails('expired: opens nothing; Apple\'s billing grace still ahead: stays open (no extra days of our own)', async () => {
+  it('expired: opens nothing; Apple\'s billing grace still ahead: stays open (no extra days of our own)', async () => {
     const A = await apple();
     const ended = tx({ expiresDate: NOW - DAY });
     expect(A.appleVerdict(ended, NOW)).toMatchObject({ owned: null, state: 'ended' });
@@ -316,7 +316,7 @@ describe('R-899 Apple verdict: what one transaction opens (R-899 G3: flip at bui
     expect(A.appleVerdict(ended, NOW, { gracePeriodExpiresDate: NOW - 1 })).toMatchObject({ owned: null });
   });
 
-  it.fails('revoked (refunded): opens nothing on any phone, for a subscription and for lifetime', async () => {
+  it('revoked (refunded): opens nothing on any phone, for a subscription and for lifetime', async () => {
     const A = await apple();
     expect(A.appleVerdict(tx({ revocationDate: NOW - DAY, revocationReason: 0 }), NOW)).toMatchObject({ owned: null, state: 'refunded' });
     expect(
@@ -325,7 +325,7 @@ describe('R-899 Apple verdict: what one transaction opens (R-899 G3: flip at bui
   });
 });
 
-// ------------------------------------------------------------------ it.fails: App Store Server Notifications V2
+// ------------------------------------------------------------------ App Store Server Notifications V2
 
 const notice = (type: string, subtype: string | undefined, t: Record<string, unknown>, renewal: Record<string, unknown> = {}, env = 'Production') => ({
   signedPayload: jws({
@@ -343,7 +343,7 @@ const notice = (type: string, subtype: string | undefined, t: Record<string, unk
   }),
 });
 
-describe('R-899 Apple notices (R-899 G3: flip at build)', () => {
+describe('R-899 Apple notices', () => {
   const cases: [string, string | undefined, Record<string, unknown>, Record<string, unknown>, Record<string, unknown>][] = [
     ['SUBSCRIBED', 'INITIAL_BUY', tx(), {}, { owned: 'monthly' }],
     ['DID_RENEW', undefined, tx({ expiresDate: NOW + 30 * DAY }), {}, { owned: 'monthly' }],
@@ -356,7 +356,7 @@ describe('R-899 Apple notices (R-899 G3: flip at build)', () => {
     ['REVOKE', undefined, tx({ revocationDate: NOW - 60_000 }), {}, { owned: null }],
   ];
   for (const [type, subtype, t, renewal, want] of cases) {
-    it.fails(`${type}: verified, answered 200, and its verdict is right`, async () => {
+    it(`${type}: verified, answered 200, and its verdict is right`, async () => {
       const A = await apple();
       const r = await A.readAppleNotice(notice(type, subtype, t, renewal), TRUST);
       expect(r).toMatchObject({ status: 200, type });
@@ -364,13 +364,13 @@ describe('R-899 Apple notices (R-899 G3: flip at build)', () => {
     });
   }
 
-  it.fails('a sandbox notice gives a test verdict', async () => {
+  it('a sandbox notice gives a test verdict', async () => {
     const A = await apple();
     const r = await A.readAppleNotice(notice('SUBSCRIBED', 'INITIAL_BUY', tx(), {}, 'Sandbox'), TRUST);
     expect(r).toMatchObject({ status: 200, verdict: { test: true } });
   });
 
-  it.fails('a notice it cannot verify gets 400 (Apple retries; nothing is lost in silence)', async () => {
+  it('a notice it cannot verify gets 400 (Apple retries; nothing is lost in silence)', async () => {
     const A = await apple();
     const good = notice('SUBSCRIBED', 'INITIAL_BUY', tx());
     const [h, p] = good.signedPayload.split('.');
@@ -384,7 +384,7 @@ describe('R-899 Apple notices (R-899 G3: flip at build)', () => {
     }
   });
 
-  it.fails('a verified notice whose transaction inside is forged gets 400', async () => {
+  it('a verified notice whose transaction inside is forged gets 400', async () => {
     const A = await apple();
     const body = {
       signedPayload: jws({
@@ -397,10 +397,10 @@ describe('R-899 Apple notices (R-899 G3: flip at build)', () => {
   });
 });
 
-// ------------------------------------------------------------------ it.fails: the door (stores.ts and index.ts)
+// ------------------------------------------------------------------ the door (stores.ts and index.ts)
 
-describe('R-899 plus-check per store (R-899 G3: flip at build)', () => {
-  it.fails('no Google key: Apple still works; Google answers not ready as before', async () => {
+describe('R-899 plus-check per store', () => {
+  it('no Google key: Apple still works; Google answers not ready as before', async () => {
     const S = await stores();
     expect(S.storeReady('apple', { googleKey: false, serverKey: true })).toBe(true);
     expect(S.storeReady('play', { googleKey: false, serverKey: true })).toBe(false);
@@ -408,7 +408,7 @@ describe('R-899 plus-check per store (R-899 G3: flip at build)', () => {
     expect(S.storeReady('apple', { googleKey: true, serverKey: false })).toBe(false);
   });
 
-  it.fails('an Apple token over 3,000 characters is accepted (up to 16,000); Play tokens keep their 400 limit', async () => {
+  it('an Apple token over 3,000 characters is accepted (up to 16,000); Play tokens keep their 400 limit', async () => {
     const S = await stores();
     const long = jws(tx({ note: 'p'.repeat(1500) }));
     expect(long.length).toBeGreaterThan(3000);
@@ -420,7 +420,7 @@ describe('R-899 plus-check per store (R-899 G3: flip at build)', () => {
     expect(S.readStoreAsks([{ kind: 'subscription', product: 'mettleup_plus', token: 'a'.repeat(400) }])).toMatchObject([{ store: 'play', token: 'a'.repeat(400) }]);
   });
 
-  it.fails('an Apple row is re-checked through Apple, never Google; older rows (no store) go to Google', async () => {
+  it('an Apple row is re-checked through Apple, never Google; older rows (no store) go to Google', async () => {
     const S = await stores();
     expect(S.recheckStore({ store: 'apple' })).toBe('apple');
     expect(S.recheckStore({ store: 'play' })).toBe('play');
@@ -428,7 +428,7 @@ describe('R-899 plus-check per store (R-899 G3: flip at build)', () => {
     expect(S.recheckStore({})).toBe('play');
   });
 
-  it.fails('index.ts uses the per-store rules and the Apple notice path', () => {
+  it('index.ts uses the per-store rules and the Apple notice path', () => {
     const src = readFileSync(join(__dirname, '../../../../supabase/functions/plus-check/index.ts'), 'utf8');
     expect(src).toMatch(/storeReady\(/);
     expect(src).toMatch(/readStoreAsks\(/);

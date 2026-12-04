@@ -24,7 +24,22 @@
 // PLAY_PACKAGE (default com.mettleup.app), RTDN_SECRET (the ?rtdn= value in the Pub/Sub push address).
 // No GOOGLE_PLAY_SA -> every check answers NOT_READY (status 200) and the app keeps Google Play's answer on the phone.
 // Logs carry counts and outcomes only: never a purchase token, an account id or a key.
+//
+// R-899 (design note docs/designs/R-899.md sections 6 and 12): MettleUp Plus bought on iPhone with Apple.
+//   The phone also sends Apple rows { store: 'apple', jws } (Apple's signed transaction, up to 16,000 characters).
+//   Each is checked by ./apple.ts (the chain must end at Apple Root CA - G3, Apple's marker codes, dates, bundle id,
+//   product, expiry, revocation; Sandbox = a test). Readiness is per store (./stores.ts): a missing Google key never
+//   blocks Apple. Kept rows are re-checked with the store that sold them (migration 0128 adds the store column).
+//   POST ?apple=<anything>  App Store Server Notifications V2 ({ signedPayload }) -> 200 | 400 (anything that cannot
+//   be verified, logged; Apple retries) | 503 (server key missing; Apple retries).
+//   App Store Server API (Apple's latest word, so a missed refund notice is still seen) is used ONLY when its key is
+//   set: APPLE_IAP_KEY (the .p8 text), APPLE_IAP_KEY_ID, APPLE_IAP_ISSUER_ID (the owner adds them at go-live). Without
+//   it the phone's own Apple-signed transaction and Apple's notices are what count.
+//   Google Play behaviour is unchanged: with no Apple row asked, no Google key still answers NOT_READY.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
+
+import { APPLE_BUNDLE_ID, appleOption, applePaidUpEnd, appleVerdict, readAppleNotice, verifyAppleJws } from './apple.ts';
+import { APPLE_JWS_MAX, PLAY_TOKEN_RE, PRODUCT_RE, readStoreAsks, recheckStore, storeReady, type StoreAsk } from './stores.ts';
 
 import {
   bestVerdict,
@@ -56,10 +71,8 @@ const SCOPE = 'https://www.googleapis.com/auth/androidpublisher';
 const LIFETIME_PRODUCT = 'mettleup_plus_lifetime'; // a voided-purchase notice does not name the product
 const OUTSIDE_MS = 8000; // every outside call gives up after 8 seconds
 const RECHECK_MS = 24 * 60 * 60 * 1000;
-const MAX_TOKENS = 5;
 // Purchase tokens and product ids go into Google's web address, so only their own characters are let through.
-const TOKEN_RE = /^[A-Za-z0-9._-]{1,400}$/;
-const PRODUCT_RE = /^[a-z0-9_.]{1,100}$/;
+const TOKEN_RE = PLAY_TOKEN_RE;
 
 type Kind = 'subscription' | 'lifetime';
 type Ask = { kind: Kind; product: string | null; token: string };
@@ -68,6 +81,9 @@ type Ask = { kind: Kind; product: string | null; token: string };
  * account the kept purchase is tied to (null = none yet, or not known).
  */
 type Checked = { verdict: Verdict | null; google: boolean; owner?: string | null };
+// (For an Apple row, `google` means the same for Apple: false = Apple could not be asked; appleRef = Apple's
+// originalTransactionId of the purchase checked.)
+type CheckedApple = Checked & { appleRef?: string | null };
 
 // ------------------------------------------------------------------ outside calls
 function outside(url: string, init: RequestInit = {}): Promise<Response> {
@@ -255,24 +271,11 @@ type AccountRow = {
   expires_at: string | null;
   last_checked: string;
   test: boolean;
+  /** 0128: 'google' | 'apple'; missing on a function not yet updated = Google. */
+  store?: string | null;
+  /** 0128: Apple's originalTransactionId. */
+  store_ref?: string | null;
 };
-
-function readAsks(raw: unknown): Ask[] {
-  const rows = Array.isArray(raw) ? raw : [];
-  const out: Ask[] = [];
-  for (const row of rows) {
-    if (out.length >= MAX_TOKENS) break;
-    if (typeof row !== 'object' || row === null) continue;
-    const r = row as Record<string, unknown>;
-    if (r.kind !== 'subscription' && r.kind !== 'lifetime') continue;
-    if (typeof r.token !== 'string' || !TOKEN_RE.test(r.token)) continue;
-    const product = typeof r.product === 'string' && PRODUCT_RE.test(r.product) ? r.product : null;
-    if (r.kind === 'lifetime' && !product) continue;
-    if (out.some((o) => o.token === r.token)) continue;
-    out.push({ kind: r.kind, product, token: r.token });
-  }
-  return out;
-}
 
 async function signedInUser(admin: Admin, req: Request): Promise<string | null> {
   const m = /^Bearer\s+(.+)$/i.exec(req.headers.get('authorization') ?? '');
@@ -345,6 +348,215 @@ async function handleNotice(sa: ServiceAccount | null, admin: Admin, a: Ask): Pr
   console.log('[plus-check] notice', ask.kind, c.google ? (c.verdict?.state ?? 'no purchase') : 'google not reached');
 }
 
+// ------------------------------------------------------------------ Apple (R-899)
+const APPLE_API_PROD = 'https://api.storekit.itunes.apple.com';
+const APPLE_API_SANDBOX = 'https://api.storekit-sandbox.itunes.apple.com';
+const APPLE_REF_RE = /^[0-9]{1,40}$/;
+
+type AppleKey = { pem: string; keyId: string; issuer: string };
+let cachedAppleJwt: { value: string; until: number } | null = null;
+let cachedAppleKey: { pem: string; key: CryptoKey } | null = null;
+
+/** The App Store Server API key, only when the owner has set all three secrets (never made or typed by us). */
+function readAppleKey(): AppleKey | null {
+  const pem = Deno.env.get('APPLE_IAP_KEY') ?? '';
+  const keyId = Deno.env.get('APPLE_IAP_KEY_ID') ?? '';
+  const issuer = Deno.env.get('APPLE_IAP_ISSUER_ID') ?? '';
+  return pem && keyId && issuer ? { pem, keyId, issuer } : null;
+}
+
+async function appleJwt(k: AppleKey): Promise<string | null> {
+  const now = Date.now();
+  if (cachedAppleJwt && cachedAppleJwt.until > now + 60_000) return cachedAppleJwt.value;
+  try {
+    if (!cachedAppleKey || cachedAppleKey.pem !== k.pem) {
+      const body = k.pem.replace(/-----(BEGIN|END) PRIVATE KEY-----/g, '').replace(/\\n/g, '').replace(/\s+/g, '');
+      const der = Uint8Array.from(atob(body), (c) => c.charCodeAt(0));
+      const key = await crypto.subtle.importKey('pkcs8', der, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+      cachedAppleKey = { pem: k.pem, key };
+    }
+    const enc = new TextEncoder();
+    const iat = Math.floor(now / 1000);
+    const head = b64url(enc.encode(JSON.stringify({ alg: 'ES256', kid: k.keyId, typ: 'JWT' })));
+    const claims = b64url(enc.encode(JSON.stringify({ iss: k.issuer, iat, exp: iat + 1200, aud: 'appstoreconnect-v1', bid: APPLE_BUNDLE_ID })));
+    // WebCrypto's ECDSA signature is already the raw r||s a JWS wants.
+    const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, cachedAppleKey.key, enc.encode(`${head}.${claims}`));
+    cachedAppleJwt = { value: `${head}.${claims}.${b64url(new Uint8Array(sig))}`, until: now + 1200 * 1000 };
+    return cachedAppleJwt.value;
+  } catch (e) {
+    console.error('[plus-check] apple key unusable', e instanceof Error ? e.name : 'error');
+    return null;
+  }
+}
+
+/** GET one App Store Server API answer. null body + apple true = Apple has no such purchase. */
+async function appleGet(k: AppleKey, test: boolean, path: string): Promise<{ body: unknown; apple: boolean }> {
+  const t = await appleJwt(k);
+  if (!t) return { body: null, apple: false };
+  try {
+    const r = await outside(`${test ? APPLE_API_SANDBOX : APPLE_API_PROD}${path}`, { headers: { Authorization: `Bearer ${t}` } });
+    if (r.ok) return { body: await r.json(), apple: true };
+    if (r.status === 404) return { body: null, apple: true };
+    if (r.status === 401) cachedAppleJwt = null;
+    console.error('[plus-check] apple answered', r.status);
+    return { body: null, apple: false };
+  } catch (e) {
+    console.error('[plus-check] apple not reached', e instanceof Error ? e.name : 'error');
+    return { body: null, apple: false };
+  }
+}
+
+type AppleSigned = { jws: string; tx: Record<string, unknown>; renewal: Record<string, unknown> | null };
+
+/** Apple's own latest signed word on one purchase (App Store Server API), verified like any other Apple JWS. */
+async function appleLatest(k: AppleKey, ref: string, test: boolean, lifetime: boolean): Promise<{ got: AppleSigned | null; apple: boolean }> {
+  const trust = { nowMs: Date.now() };
+  const pick = (o: unknown, key: string): unknown => (typeof o === 'object' && o !== null ? (o as Record<string, unknown>)[key] : undefined);
+  let txJws: unknown;
+  let renewalJws: unknown;
+  if (lifetime) {
+    const g = await appleGet(k, test, `/inApps/v1/transactions/${ref}`);
+    if (!g.apple || g.body === null) return { got: null, apple: g.apple };
+    txJws = pick(g.body, 'signedTransactionInfo');
+  } else {
+    const g = await appleGet(k, test, `/inApps/v1/subscriptions/${ref}`);
+    if (!g.apple || g.body === null) return { got: null, apple: g.apple };
+    const groups = pick(g.body, 'data');
+    for (const grp of Array.isArray(groups) ? groups : []) {
+      const last = pick(grp, 'lastTransactions');
+      for (const lt of Array.isArray(last) ? last : []) {
+        if (String(pick(lt, 'originalTransactionId')) !== ref) continue;
+        txJws = pick(lt, 'signedTransactionInfo');
+        renewalJws = pick(lt, 'signedRenewalInfo');
+      }
+    }
+    if (txJws === undefined) return { got: null, apple: true };
+  }
+  const t = await verifyAppleJws(txJws, trust);
+  if (!t.ok) {
+    console.error('[plus-check] apple answer not verified', t.reason);
+    return { got: null, apple: false };
+  }
+  let renewal: Record<string, unknown> | null = null;
+  if (typeof renewalJws === 'string') {
+    const r = await verifyAppleJws(renewalJws, trust);
+    if (r.ok) renewal = r.payload;
+  }
+  return { got: { jws: txJws as string, tx: t.payload, renewal }, apple: true };
+}
+
+const appleRef = (tx: Record<string, unknown>): string | null => {
+  const ref = String(tx.originalTransactionId ?? '');
+  return APPLE_REF_RE.test(ref) ? ref : null;
+};
+
+/** Keep one verified Apple transaction (one row per original transaction id; migration 0128). */
+async function saveApple(admin: Admin, s: AppleSigned, verdict: Verdict, user: string | null): Promise<CheckedApple> {
+  const ref = appleRef(s.tx);
+  if (!ref || verdict.state === 'unknown') return { verdict, google: true, appleRef: ref };
+  if (s.jws.length > APPLE_JWS_MAX) {
+    console.error('[plus-check] apple transaction too long to keep');
+    return { verdict, google: true, appleRef: ref };
+  }
+  const option = appleOption(s.tx.productId);
+  const end = applePaidUpEnd(s.tx, s.renewal);
+  const signed = typeof s.tx.signedDate === 'number' ? new Date(s.tx.signedDate).toISOString() : null;
+  const { data: saved, error } = await admin.rpc('plus_purchase_save', {
+    p_token: s.jws,
+    p_kind: option === 'lifetime' ? 'lifetime' : 'subscription',
+    p_product: typeof s.tx.productId === 'string' ? s.tx.productId : null,
+    p_base_plan: option === 'lifetime' ? null : option,
+    p_state: verdict.state,
+    p_expires_at: option !== 'lifetime' && end !== null ? new Date(end).toISOString() : null,
+    p_acknowledged: true, // Apple needs no acknowledgement from us (StoreKit's finish() is the phone's)
+    p_test: verdict.test,
+    p_user: user,
+    p_replaces: null,
+    p_store: 'apple',
+    p_store_ref: ref,
+    p_signed_at: signed,
+  });
+  if (error) console.error('[plus-check] apple save failed', error.code ?? 'error');
+  const row = (saved ?? null) as { user_id?: unknown; state?: unknown; newer?: unknown } | null;
+  const owner = typeof row?.user_id === 'string' ? row.user_id : null;
+  // A later signed transaction is already kept (a refund notice, then a phone's older copy): the kept state stands.
+  if (row?.newer === true && row.state !== 'active') {
+    const kept = (['pending', 'ended', 'refunded'] as const).find((x) => x === row.state) ?? 'ended';
+    return { verdict: { ...verdict, owned: null, known: false, state: kept }, google: true, owner, appleRef: ref };
+  }
+  return { verdict, google: true, owner, appleRef: ref };
+}
+
+/** A phone's Apple row: Apple's signed transaction checked here; with the API key, Apple's latest word wins. */
+async function checkApple(admin: Admin, jws: string, user: string | null): Promise<CheckedApple> {
+  const v = await verifyAppleJws(jws, { nowMs: Date.now() });
+  if (!v.ok) {
+    console.log('[plus-check] apple transaction refused', v.reason);
+    return { verdict: null, google: true }; // like a made-up Google token: owns nothing
+  }
+  let signed: AppleSigned = { jws, tx: v.payload, renewal: null };
+  let verdict = appleVerdict(signed.tx, Date.now());
+  const ref = appleRef(signed.tx);
+  if (!verdict) return { verdict: null, google: true, appleRef: ref }; // not ours (another app, not Plus, Xcode's test store)
+  const k = readAppleKey();
+  if (k && ref) {
+    const latest = await appleLatest(k, ref, verdict.test, verdict.owned === 'lifetime' || appleOption(signed.tx.productId) === 'lifetime');
+    if (latest.got) {
+      const lv = appleVerdict(latest.got.tx, Date.now(), latest.got.renewal);
+      if (lv) {
+        signed = latest.got;
+        verdict = lv;
+      }
+    }
+    // Apple not reached: the phone's own Apple-signed transaction still counts (it is Apple's word, only older).
+  }
+  return saveApple(admin, signed, verdict, user);
+}
+
+/** A kept Apple row asked about again: Apple's latest word with the key; without it, the kept signed transaction. */
+async function recheckApple(admin: Admin, r: AccountRow, user: string | null): Promise<Checked> {
+  const k = readAppleKey();
+  const ref = r.store_ref && APPLE_REF_RE.test(r.store_ref) ? r.store_ref : null;
+  if (k && ref) {
+    const latest = await appleLatest(k, ref, r.test, r.kind === 'lifetime');
+    if (!latest.apple) return { verdict: null, google: false };
+    if (!latest.got) return { verdict: null, google: true };
+    const lv = appleVerdict(latest.got.tx, Date.now(), latest.got.renewal);
+    return lv ? saveApple(admin, latest.got, lv, user) : { verdict: null, google: true };
+  }
+  const v = await verifyAppleJws(r.token, { nowMs: Date.now() });
+  if (!v.ok) return { verdict: null, google: false }; // could not re-read it: the kept row keeps counting while paid up
+  const verdict = appleVerdict(v.payload, Date.now());
+  return verdict ? saveApple(admin, { jws: r.token, tx: v.payload, renewal: null }, verdict, user) : { verdict: null, google: true };
+}
+
+/** App Store Server Notifications V2: verified by ./apple.ts, then kept (the account stays whoever checked it first). */
+async function appleNotice(req: Request, url: string, key: string): Promise<Response> {
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    console.error('[plus-check] apple notice refused: not JSON');
+    return answer({ error: 'BAD_REQUEST' }, 400);
+  }
+  const n = await readAppleNotice(body, { nowMs: Date.now() });
+  if (n.status !== 200) {
+    console.error('[plus-check] apple notice refused:', n.reason ?? 'unverified');
+    return answer({ error: 'BAD_REQUEST' }, 400);
+  }
+  if (!url || !key) {
+    console.error('[plus-check] apple notice not kept: no server key');
+    return answer({ error: 'NOT_READY' }, 503); // Apple retries
+  }
+  if (n.verdict && n.transaction && n.verdict.state !== 'unknown') {
+    const admin = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+    // The notice's own signed transaction is what is kept (it is Apple's word, checked above).
+    if (n.transactionJws) await saveApple(admin, { jws: n.transactionJws, tx: n.transaction, renewal: n.renewal ?? null }, n.verdict, null);
+  }
+  console.log('[plus-check] apple notice', n.type ?? '?', n.subtype ?? '', '->', n.verdict ? n.verdict.state : 'nothing to keep');
+  return answer({ ok: true });
+}
+
 // ------------------------------------------------------------------ the door
 Deno.serve(async (req: Request): Promise<Response> => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
@@ -378,17 +590,23 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return answer({ ok: true });
   }
 
+  // R-899: App Store Server Notifications V2 (the address set in App Store Connect carries ?apple=).
+  if (new URL(req.url).searchParams.has('apple')) return appleNotice(req, url, key);
+
   // A phone asking.
-  let asks: Ask[];
+  let asks: StoreAsk[];
   try {
     const b = (await req.json()) as { tokens?: unknown };
-    asks = readAsks(b?.tokens);
+    asks = readStoreAsks(b?.tokens);
   } catch {
     return answer({ error: 'BAD_REQUEST' }, 400);
   }
 
+  // Readiness per store: no Google key never blocks Apple. With no Apple row asked, Google's rules are unchanged.
   const sa = readServiceAccount();
-  if (!sa || !url || !key) {
+  const keys = { googleKey: !!sa, serverKey: !!(url && key) };
+  const askedApple = asks.some((a) => a.store === 'apple');
+  if (!storeReady(askedApple ? 'apple' : 'play', keys)) {
     console.log('[plus-check] not ready (no Play key or no server key)');
     return answer({ error: 'NOT_READY' });
   }
@@ -397,8 +615,18 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   const verdicts: (Verdict | null)[] = [];
   let googleTrouble = false;
+  const appleRefsChecked = new Set<string>();
   for (const a of asks) {
-    const c = await checkOne(sa, admin, a, user);
+    let c: Checked;
+    if (a.store === 'apple') {
+      const ca = await checkApple(admin, a.jws, user);
+      if (ca.appleRef) appleRefsChecked.add(ca.appleRef);
+      c = ca;
+    } else if (sa && storeReady('play', keys)) {
+      c = await checkOne(sa, admin, a, user);
+    } else {
+      c = { verdict: null, google: false }; // a Play row with no Google key: "could not ask"
+    }
     if (!c.google || isUnclear(c.verdict)) googleTrouble = true;
     const whose = purchaseFor(c.owner ?? null, user);
     if (whose === 'unclear') googleTrouble = true;
@@ -417,8 +645,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const rows = (Array.isArray(data) ? data : []) as AccountRow[];
     accountRows = rows.length;
     for (const r of rows) {
-      if (asks.some((a) => a.token === r.token)) continue; // checked with Google just now
-      if (!TOKEN_RE.test(r.token)) continue;
+      const isApple = recheckStore(r) === 'apple';
+      if (isApple ? appleRefsChecked.has(String(r.store_ref)) : asks.some((a) => a.store === 'play' && a.token === r.token)) continue; // checked just now
+      if (!isApple && !TOKEN_RE.test(r.token)) continue;
       const checked = Date.parse(r.last_checked);
       const ended = r.kind === 'subscription' && !(r.expires_at && Date.parse(r.expires_at) > Date.now());
       const stale = !Number.isFinite(checked) || Date.now() - checked > RECHECK_MS || ended;
@@ -426,11 +655,18 @@ Deno.serve(async (req: Request): Promise<Response> => {
         verdicts.push(rowVerdict(r));
         continue;
       }
-      const product = r.product && PRODUCT_RE.test(r.product) ? r.product : r.kind === 'lifetime' ? LIFETIME_PRODUCT : null;
-      const c = await checkOne(sa, admin, { kind: r.kind, product, token: r.token }, user);
+      let c: Checked;
+      if (isApple) {
+        c = await recheckApple(admin, r, user); // an Apple row is re-checked through Apple, never Google
+      } else if (sa) {
+        const product = r.product && PRODUCT_RE.test(r.product) ? r.product : r.kind === 'lifetime' ? LIFETIME_PRODUCT : null;
+        c = await checkOne(sa, admin, { kind: r.kind, product, token: r.token }, user);
+      } else {
+        c = { verdict: null, google: false }; // no Google key (only reachable when an Apple row was asked)
+      }
       if (!c.google || isUnclear(c.verdict)) {
         googleTrouble = true;
-        verdicts.push(ended ? null : rowVerdict(r)); // Google away: a still-paid-up row keeps counting
+        verdicts.push(ended ? null : rowVerdict(r)); // store away: a still-paid-up row keeps counting
       } else {
         verdicts.push(c.verdict);
       }
@@ -438,8 +674,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   const best = bestVerdict(verdicts);
-  console.log('[plus-check] checked', asks.length, 'phone +', accountRows, 'account ->', best?.owned ?? 'none', googleTrouble ? '(google trouble)' : '');
-  if (!best && googleTrouble) return answer({ error: 'UNCLEAR' }); // the phone keeps Google Play's own answer
+  console.log('[plus-check] checked', asks.length, 'phone +', accountRows, 'account ->', best?.owned ?? 'none', googleTrouble ? '(store trouble)' : '');
+  if (!best && googleTrouble) return answer({ error: 'UNCLEAR' }); // the phone keeps its store's own answer
   return answer({
     ok: true,
     owned: best?.owned ?? null,
