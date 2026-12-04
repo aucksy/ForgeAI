@@ -1,0 +1,163 @@
+{
+  "id": "R-893",
+  "framework": 3,
+  "title": "Sell membership: the desk types the discount with a reason and picks the day the rest is paid; that day drives the Dues list, a staff alert and a reminder on the member's phone",
+  "lane": "full",
+  "family": "D-893: a sale keeps no discount reason and no pay-by day, so late dues are guessed from the plan's start day and nobody is reminded on the day the member promised to pay",
+  "touches": [
+    "screen",
+    "numbers",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "redo",
+    "why": "Panel part is web only. The phone part (apps/mobile/src/shop/autoReminders.ts, gymReminders.ts) schedules notifications, and gymReminders.ts switches off on everything but Android (Platform.OS !== 'android'), so iPhone members get no gym reminders at all today.",
+    "parity": "docs/ios/PARITY.yaml reminders-and-gym-notices (ios: todo, not blocking): not on iPhone until that item is built; this card adds fee_due to its list so the iPhone build of gym reminders includes it.",
+    "real_iphone": [
+      "none: no iPhone behaviour changes; iPhone members get no gym reminders until the parity item is built"
+    ]
+  },
+  "findings": [
+    "Owner 4 Dec 2026 (front desk, onboarding a real gym): \"while collecting the payment on the sell membership screen, there should be an option to also log the discount that we have given ... if there is a due amount, they need to select the date that by when it is due ... This is for admin panel.\"",
+    "Owner 4 Dec 2026: \"The remaining amount due is actually a due amount reminder functionality. So whatever the date is, we're gonna give notifications about it.\"",
+    "Seen on the live panel (Crispy Curves test gym, view only, 4 Dec 2026): discount only by overwriting 'Plan price'; part payment works; no pay-by day; Dues aged from plan start.",
+    "Side note, not this card: Today page says 'Fees due: 1 members' (plural with 1)."
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": true,
+  "file_boundary": [
+    "docs/changes/R-893.json",
+    "docs/designs/R-893.md",
+    "apps/dashboard/src/crm/ui/forms/SellMembershipSheet.tsx",
+    "apps/dashboard/src/crm/ui/forms/CollectPaymentSheet.tsx",
+    "apps/dashboard/src/crm/ui/forms/DueDaySheet.tsx",
+    "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx",
+    "apps/dashboard/src/crm/ui/screens/Money.tsx",
+    "apps/dashboard/src/crm/ui/screens/Today.tsx",
+    "apps/dashboard/src/crm/shop/AutoRemindersSection.tsx",
+    "apps/dashboard/src/crm/logic/selling.ts",
+    "apps/dashboard/src/crm/logic/membership.ts",
+    "apps/dashboard/src/crm/logic/collections.ts",
+    "apps/dashboard/src/crm/logic/homeTiles.ts",
+    "apps/dashboard/src/crm/logic/ownerNumbers.ts",
+    "apps/dashboard/src/crm/logic/receiptDoc.ts",
+    "apps/dashboard/src/crm/logic/whatsapp.ts",
+    "apps/dashboard/src/crm/logic/gymExport.ts",
+    "apps/dashboard/src/crm/logic/autoReminders.ts",
+    "apps/dashboard/src/crm/logic/sendQueue.ts",
+    "apps/dashboard/src/crm/logic/gymAlerts.ts",
+    "apps/dashboard/src/crm/logic/bellGroups.ts",
+    "apps/dashboard/src/crm/logic/alertInbox.ts",
+    "apps/dashboard/src/crm/branches/logic.ts",
+    "apps/dashboard/src/crm/assistant/answer.ts",
+    "apps/dashboard/src/crm/assistant/suggestions.ts",
+    "apps/dashboard/src/crm/types.ts",
+    "apps/dashboard/src/crm/data/adapter.ts",
+    "apps/dashboard/src/crm/data/local.ts",
+    "apps/dashboard/src/crm/data/cloud.ts",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "deploy/panel/helpArticles.js",
+    "apps/dashboard/test/crm/r893*.test.ts",
+    "apps/dashboard/test/crm/r692.test.ts",
+    "apps/dashboard/e2e/owner-sell.spec.mjs",
+    "apps/dashboard/e2e/dues.spec.mjs",
+    "apps/dashboard/e2e/receipt.spec.mjs",
+    "supabase/migrations/*_fee_due_day.sql",
+    "supabase/tests/*_fee_due_day.sql",
+    "apps/mobile/src/shop/autoReminders.ts",
+    "apps/mobile/src/shop/gymReminders.ts",
+    "apps/mobile/src/shop/pushToken.ts",
+    "apps/mobile/test/r893*.test.ts",
+    "deploy/hq/panelPush.js",
+    "deploy/hq/push.js",
+    "deploy/hq/worker.js",
+    "deploy/hq/panelPush.test.mjs",
+    "deploy/hq/push.test.mjs",
+    "docs/legal/privacy.body.html",
+    "docs/legal/privacy-hi.body.html",
+    "docs/legal/data-flows.json",
+    "docs/ios/PARITY.yaml"
+  ],
+  "design_board": "https://claude.ai/artifact/DSBEcMg5gFbheegBYBwHB8 (Claude Design, 4 Dec 2026; artboards: (a) Today: Renew membership sheet; (b) New sell sheet dark + light; (b2) other states and errors; (c) Money > Dues, member page, Today dark + light; (d) receipt, WhatsApp reminders, phone notifications, staff alert, owner setting dark + light). Waiting for the owner's yes.",
+  "owner_questions": [
+    "Q1 reminder schedule: 3 days before, on the day, 3 and 7 days after, 9:30 am, then stop; owner can change days. Recommended: yes.",
+    "Q2 phone notification shows the amount? (a) amount, (b) day only, (c) no phone reminder. Recommended: (b); a and b need one privacy-notice line (EN + HI).",
+    "Q3 keep the desk's 10% limit and make a reason compulsory for every discount. Recommended: yes to both."
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/designs/R-893.md section 2: 26 surfaces (sell, collect, member page, Dues, badge/branches, Today, assistant card + suggestion, printed + WhatsApp receipt, desk WhatsApp reminder, Excel, Hinglish, phone reminders, owner reminder settings, staff alerts + bell, server desk rules, offline queue, import, member app money screens, HQ, join approval, renew-request approval, assistant sell actions, online part payments, r692 source test, privacy notice). Searched with grep over apps/dashboard/src, apps/mobile/src, deploy/panel, deploy/hq and supabase migrations via git show (unpaidForMembership, outstandingForMember, duesLedger, duesByMember, lateMembers, lateMemberCount, listPriceP, discount, collectNowP, fees reminders, gym_alerts, auto reminders, push, privacy). Cause: no stored pay-by day or discount reason. Guard: one dueState() read by every reader + a family test; the server alert's SQL twin runs the same example pack. iPhone twin of each phone sibling: gym reminders (autoReminders.ts/gymReminders.ts, the only phone siblings) do not run on iPhone at all (gymReminders.ts returns no notification module off Android; PARITY reminders-and-gym-notices ios todo), so an iPhone member sees no fee reminder; the desk hint names Android and the Dues list covers iPhone members; every panel sibling is web and the same on an iPhone browser."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-893.md v2 (after G2), from DESIGN_TEMPLATE.md; planned migration supabase/migrations/0126_fee_due_day.sql (not written, not applied).",
+      "checks": {
+        "moment": "Front-desk staff at an Indian gym, member waiting at the counter with cash or a UPI phone, whole sale in about 30 seconds, desktop or phone browser, English often a second language; the member reads one notification glance at 9:30 am.",
+        "picture": "https://claude.ai/artifact/DSBEcMg5gFbheegBYBwHB8 (today's sheet from the live panel screenshot of 4 Dec 2026, view only, plus every new screen and message, light and dark)",
+        "leader": "n/a: not workout_flow"
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "One round, 4 Dec 2026: goldfish-critic 18 findings (A 14, B 4, C 0); goldfish-promises 13 findings (A 10, B 2, C 1). All A and B fixed in the note v2 (section 14). C written down: under-18 members receive desk WhatsApp at the typed number, as today (a separate card if the owner wants a parent number). No second round owed: the money/privacy findings are fixed by design changes that tests will prove (Q2 recommendation removes the amount from the phone). The owner answers Q1-Q3 with the design yes."
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "n/a: no watch",
+        "platform_sides": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": "n/a: tag redo, no iPhone code changes"
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "n/a: tag redo",
+        "design_match": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "n/a: no watch",
+        "iphone_flows": "n/a: tag redo",
+        "iphone_life_events": "n/a: tag redo"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {"at": "2026-12-04T05:10:00+05:30", "gate": "G0", "note": "26 surfaces listed", "A": 0, "B": 0, "C": 0},
+    {"at": "2026-12-04T10:20:00+05:30", "gate": "G2", "reviewer": "goldfish-critic", "A": 14, "B": 4, "C": 0},
+    {"at": "2026-12-04T10:20:00+05:30", "gate": "G2", "reviewer": "goldfish-promises", "A": 10, "B": 2, "C": 1},
+    {"at": "2026-12-04T10:30:00+05:30", "gate": "G1", "note": "note v2 written with every A and B fixed; design board published", "A": 0, "B": 0, "C": 0}
+  ],
+  "escapes": []
+}
