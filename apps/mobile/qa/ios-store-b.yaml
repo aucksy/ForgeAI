@@ -1,0 +1,115 @@
+# iPhone only (R-902, 4 Dec 2026): App Store pictures, step B. The twin of store-b.yaml's first half (Android,
+# R-126), on the Hevy history ios-store-a.yaml imported (no demo data). Start today's Push Day from Up next, tick
+# the bench's two warm-ups, then its first working set: the suggestion beats the history's best (80 kg x 8), so
+# "New record" shows (picture ios-s2-record, taken at once: the message fades by itself after about 4 s). Then
+# the bench card with last time beside each set and its "Previous:" line (picture ios-s1-logging).
+# The workout stays OPEN: ios.yml then waits (a real-length workout, counted by the app's own clock) and
+# ios-store-c.yaml finishes it. Run only by ios.yml's "App Store pictures (R-902)" step.
+appId: com.mettleup.app
+---
+- launchApp:
+    stopApp: false
+# in-view: the Workout tab at its top, where Up next sits (ios-store-a.yaml left it there).
+- extendedWaitUntil:
+    visible: 'Up next: Push Day.*|Start empty workout'
+    timeout: 60000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Start$"
+- tapOn: "^Start$"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+# R-720 (ios-full-workout.yaml): an "Allow" tap can pass through to a set box and open the number pad.
+- runFlow:
+    when:
+      visible: "^Done$"
+    commands:
+      - tapOn: "^Done$"
+# in-view: the workout screen's pinned bottom button.
+- extendedWaitUntil:
+    visible: "Log a set to finish|Finish workout"
+    timeout: 30000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Mark .*Bench Press warm-up 1 complete'
+- tapOn:
+    text: 'Mark .*Bench Press warm-up 1 complete'
+    index: 0
+    waitToSettleTimeoutMs: 300
+# R-424: the "In use" screen covers the workout after a bench tick. Untick "Show after every set of this
+# exercise" once, so it stays away for the record picture, then close it with its own "I'm back".
+# in-view: the In use screen, a full-screen page just opened.
+- extendedWaitUntil:
+    visible: '.*[Ii]n use\. .*Back in .*'
+    timeout: 3000
+    optional: true
+- tapOn:
+    text: 'Show after every set of this exercise'
+    optional: true
+- runFlow: sub-ios-inuse-close.yaml
+- runFlow: sub-popup-gone.yaml
+- tapOn:
+    text: "Skip rest"
+    optional: true
+    waitToSettleTimeoutMs: 300
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Mark .*Bench Press warm-up 2 complete'
+- tapOn:
+    text: 'Mark .*Bench Press warm-up 2 complete'
+    index: 0
+    waitToSettleTimeoutMs: 300
+- runFlow: sub-ios-inuse-close.yaml
+- runFlow: sub-popup-gone.yaml
+- tapOn:
+    text: "Skip rest"
+    optional: true
+    waitToSettleTimeoutMs: 300
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Mark .*Bench Press set 1 complete'
+- tapOn:
+    text: 'Mark .*Bench Press set 1 complete'
+    index: 0
+    waitToSettleTimeoutMs: 300
+# The record message fades after about 4 s: the picture first, the check after (ios.yml keeps both pictures).
+- takeScreenshot: ios-s2-record-raw
+- runFlow:
+    when:
+      visible: "New record.*"
+    commands:
+      # in-view: the record message floats over the top of the workout screen.
+      - assertVisible: "New record.*"
+      - takeScreenshot: ios-s2-record
+# in-view: the message fading by itself.
+- extendedWaitUntil:
+    notVisible: "New record.*"
+    timeout: 12000
+    optional: true
+- runFlow: sub-ios-inuse-close.yaml
+- scrollUntilVisible:
+    # R-637: always the full "Previous: <day> - <workout>".
+    element: 'Previous: .*'
+    direction: UP
+    timeout: 15000
+    optional: true
+- swipe:
+    start: 50%, 30%
+    end: 50%, 80%
+    duration: 800
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    when:
+      visible: 'Previous: .*'
+    commands:
+      # in-view: the bench card's top line, scrolled into view just above.
+      - assertVisible: 'Previous: .*'
+      # in-view: no strip above the tabs; the workout screen has none either.
+      - assertNotVisible: "Demo data"
+      - takeScreenshot: ios-s1-logging

@@ -1,0 +1,111 @@
+{
+  "id": "R-902",
+  "framework": 3,
+  "title": "App Store iPhone pictures: 8 real iPhone captures with no Demo data bar (record message, lift chart and muscle map added to the iPhone run), the approved board's 8 frames uploaded, and the approved store words saved",
+  "lane": "standard",
+  "family": "The iPhone run only ever loads the demo data (ios-first-screens, ios-full-workout), so every iPhone picture carries the 'Demo data - Remove' strip (TrackerTabBar DemoStrip, shown while onboarding.demo is true), the finish screen shows a 2-minute workout (sets ticked seconds apart), and the record message, lift chart and muscle map were never captured on iPhone (only the Android store run, qa/run-store-shots.sh, imports a real-looking Hevy history and visits them).",
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "iphone-only",
+    "why": "Only the iPhone test workflow (.github/workflows/ios.yml, a trial-only step) and new iPhone-only Maestro flows (apps/mobile/qa/ios-store-*.yaml) change, plus a picture-composing script; no app code, no Android flow.",
+    "parity": "",
+    "real_iphone": [
+      "none: no app behaviour changes; the proof is the simulator pictures and the App Store Connect page showing the 8 uploads"
+    ]
+  },
+  "findings": [],
+  "approved_by": "Owner, 4 Dec 2026: 'I approve the iphone listing images' (board https://claude.ai/artifact/5oTwxCBnW7T6j4GedvDmmx); store words: 'Yes, approve both' (~20:45 IST, notes R-901)",
+  "status": "waiting",
+  "waiting_reason": "In-progress cap: 84 cards already active on 4 Dec 2026, so this card cannot open as active. The edits (.github/workflows/ios.yml and new files under apps/mobile/qa/) sit inside this chat's active card R-782, whose file_boundary holds '.github/workflows/ios.yml' and 'apps/mobile/qa/'. This card records the plan, review and proof.",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": true,
+  "file_boundary": [
+    "docs/changes/R-902.json",
+    ".github/workflows/ios.yml",
+    "apps/mobile/qa/ios-store-a.yaml",
+    "apps/mobile/qa/ios-store-b.yaml",
+    "apps/mobile/qa/ios-store-c.yaml",
+    "apps/mobile/qa/ios-store-d.yaml",
+    "apps/mobile/qa/tools/compose_app_store_shots.py"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: the iPhone run has one way to fill the app, 'Load demo data instead', and the strip shows on every tab while onboarding.demo is true (grep 'Demo data' in apps/mobile/src: TrackerTabBar.tsx DemoStrip, DataCard badge). Siblings searched: grep 'Load demo data instead' in apps/mobile/qa/ios-*.yaml = ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert*, ios-share-r858-a (all demo; all their pictures carry the strip; they are test pictures, not store pictures, so they stay). The Android twin solved it already: run-store-shots.sh + store-a..d.yaml import tools/make_store_hevy.py's 49-workout Push/Pull/Legs history through the welcome's 'From Hevy' (no demo, no strip). The 2-minute finish: every flow ticks sets seconds apart (ios-full-workout, store-b). Fix of the family: one iPhone store-pictures path that imports the same Hevy history through the iPhone's own document picker, so no store picture ever comes from demo data again."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "PLAN. (1) ios.yml: new trial-only step 'App Store pictures (R-902)', run only when a trial names ios-store-shots (never in the daily whole run, it waits ~48 min on purpose); add the name to the trial list and the 'Trial flows passed' table. The step writes make_store_hevy.py's CSV (today = the Mac's date), copies it into the simulator's Files 'On My iPhone' (the LocalStorage file-provider group from simctl get_app_container com.apple.DocumentsApp groups; Files opened once first if the group is missing), then runs: ios-store-a (clean install, notifications allowed; Skip, Other ways, Bring workouts, From Hevy, name Arjun, Kilograms, Build muscle, Intermediate, Start training, Choose Hevy file, the iPhone picker (the file, else Browse > On My iPhone, else Search), Import, Bring my routines in, Check these 3, Follow them; cold restart of the app instead of Android's Back; dismiss the Up next muscle tips; picture ios-s6-up-next); ios-store-b (Start today's Push Day; bench warm-ups; untick 'Show after every set' on the In use screen, close with I'm back; tick set 1: picture ios-s2-record while 'New record' shows; after it fades, scroll to 'Previous:': picture ios-s1-logging); then the shell sleeps 48 min with the workout open (a real-length workout, nothing faked: the app's own clock counts it); ios-store-c (add a bench set, tick every other set, Finish, Keep original, picture ios-s4-finish; View history, picture ios-s7-history); ios-store-d (cold restart; Profile > Charts 'Last 7 days': ios-s5-muscles; Exercises > Barbell Bench Press > History: ios-s3-chart; Gym tab: ios-s8-gym). Each picture is taken only when its own words are on screen (runFlow when + assertVisible), and never while 'Demo data' is visible (assertNotVisible). Dark look, 9:41 status bar from the existing boot step, Pro Max simulator (1320x2868 native). (2) apps/mobile/qa/tools/compose_app_store_shots.py: the board's frame at 4x (1320x2868; padding 160/104, headline Space Grotesk 700 124 px line 1.08 #1B1F26 + #C9481A second line, sub Inter 56 px #4A505A, phone at x136 y784 w1048 h2240 with a 28 px #1B1F26 border, 152 px corners, the capture fitted to width from the top, bleeding off the bottom; backgrounds warm #F7F3EE on odd frames, cool #F1F2F4 on even; words exactly as approved), run once locally with PIL (8 small images). (3) Upload in App Store Connect (simpleapps108 window, own tab): delete the 8 old 6.9-inch pictures, upload the 8 new in order, Save; then the approved keywords, promotional text and description opening (length checked: 100/170/4000), Save, read back. No other field, no build, no review contact, no submit.",
+      "checks": {
+        "moment": "A visitor scrolling App Store search results on an iPhone, glancing for 1-2 seconds at the first three pictures.",
+        "picture": "The approved board https://claude.ai/artifact/5oTwxCBnW7T6j4GedvDmmx (8 frames); only the phone screen inside each frame changes.",
+        "leader": "Hevy on the App Store: one promise per frame, real screen under a 3-6 word headline (docs/ios/APP-STORE-LISTING-DRAFT.md section 2)."
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "One fresh goldfish-critic on the G1 plan, 4 Dec 2026 (agent ae4d890d6911c32d6), 10 findings: A8 B1 C1. A1 the picker may be out of reach / file must sit in the group's 'File Provider Storage' subfolder: fixed (copied there; picker steps try the file, Browse > On My iPhone, then Search; pictures ios-s0-picker* and the tree show what the picker drew if it fails). A2 no back on iOS in store-d: fixed (cold restart before each of the 3 parts). A3 rename to PPL kept: fixed (optional rename steps before the restart). A4 store-c must not relaunch: fixed (no launchApp in ios-store-c). A5 the record message fades: picture taken unconditionally right after the tick (ios-s2-record-raw) plus the checked one; the history's best is 80 kg x 8 and Android's same history suggested 82.5 (board frame 2). A6 the step only on a named trial (env.TRIAL == '1' && ios-store-shots), placed before the share and R-866 steps, its own 110 min limit. A7 composer: static Space Grotesk 700 TTF from @expo-google-fonts (no variable axis), Inter 400 from the system fonts, RGB PNG, size checked. A8 the Allow pass-through guard copied into ios-store-b. B9 trial name in all 3 places + store_wait_min input: done. C10 version editable (Prepare for Submission, read 4 Dec) and the run starts ~15:50 UTC, far from UTC midnight."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "This change IS test code (four iPhone Maestro flows + one trial step + a picture composer); no app code changes, so no app test is owed. Laptop checks on the new files: pyyaml parses ios.yml and ios-store-a..d.yaml; flow_scroll_lint --list: 0 gated bare checks in ios-store-* (19 bare-tap warnings only); tap_lint ratchet unchanged (14 position taps); precommit_fast clean (cards, flows). Composer proven locally on 8 placeholder inputs: 8 RGB PNGs at 1320x2868, the long small line wraps like the board.",
+      "checks": {
+        "examples": "0 numbers worked out by this change: it adds test flows and a picture composer; the numbers on the pictures come from the app (read on each final picture at G5).",
+        "item_kinds": "0 watch items: no phone-watch data or control touched (no file under apps/mobile/android/wear or modules).",
+        "platform_sides": "0 platform branches touched: grep 'Platform.OS|Platform.select|.ios.|.android.' over the 7 changed files finds none in app code (the diff holds no file under apps/mobile/src or apps/mobile/android). Android side: no Android flow, runner or store-shots file changed (git diff --cached --stat: ios.yml, ios-store-a..d.yaml, compose_app_store_shots.py, this card), so store-a..d.yaml and run-store-shots.sh run exactly as before. iPhone side: the trial run on this commit."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "gate_log": [
+    {
+      "time": "2026-12-04",
+      "gate": "G2",
+      "A": 8,
+      "B": 1,
+      "C": 1
+    }
+  ]
+}

@@ -20,9 +20,13 @@ on:
     # whole run, unchanged. A trial never stands in for a whole run (its name says "iPhone trial").
     inputs:
       only:
-        description: "Trial: run only these flows, comma separated: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-gate-qr, ios-share-r858, ios-r783-cards (with ios-gate-qr), ios-r862-help, ios-r878-camera, ios-r866. Empty = the whole run."
+        description: "Trial: run only these flows, comma separated: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-gate-qr, ios-share-r858, ios-r783-cards (with ios-gate-qr), ios-r862-help, ios-r878-camera, ios-r866, ios-store-shots (R-902 App Store pictures, about 75 min). Empty = the whole run."
         required: false
         default: ''
+      store_wait_min:
+        description: "ios-store-shots only (R-902): minutes the open workout waits before it is finished (a real-length workout). 0 = no wait."
+        required: false
+        default: '48'
 
 # Other work pushes to main often: a running build always finishes (40 min of Mac time is not
 # thrown away); only the newest waiting one is kept.
@@ -53,7 +57,7 @@ jobs:
       - name: Trial names (R-874)
         if: env.TRIAL == '1'
         run: |
-          TRIAL_NAMES="ios-first-screens ios-full-workout ios-save-to-gallery ios-rest-alert ios-gate-qr ios-share-r858 ios-r783-cards ios-r862-help ios-r878-camera ios-r866"
+          TRIAL_NAMES="ios-first-screens ios-full-workout ios-save-to-gallery ios-rest-alert ios-gate-qr ios-share-r858 ios-r783-cards ios-r862-help ios-r878-camera ios-r866 ios-store-shots"
           only=$(printf '%s' "$ONLY_RAW" | tr -d ' ')
           bad=0
           [ -n "$only" ] || bad=1
@@ -487,6 +491,88 @@ jobs:
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
           ls -la "$OUT/shots"
           exit $rc
+
+      # R-902 (owner, 4 Dec 2026: "I approve the iphone listing images"): the App Store pictures' app screens, real
+      # captures on this Pro Max simulator (1320x2868, dark, 9:41), with NO demo data: the twin of the Android store
+      # run (qa/run-store-shots.sh). tools/make_store_hevy.py's 49-workout Push/Pull/Legs history goes into Files
+      # (On My iPhone) and ios-store-a.yaml imports it through the welcome's "From Hevy" and the iPhone's own file
+      # picker. ios-store-b.yaml starts today's Push Day (record message, the bench with last time); then this step
+      # WAITS with the workout open (STORE_WAIT_MIN, default 48: a real-length workout, counted by the app's own
+      # clock); ios-store-c.yaml finishes it (finish screen, history); ios-store-d.yaml takes the body map, the bench
+      # chart and the Gym tab. Pictures ios-s*.png. Trial only (name ios-store-shots): never in the daily whole run.
+      - name: App Store pictures (R-902)
+        id: store_shots
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && env.TRIAL == '1' && contains(env.ONLY, ',ios-store-shots,')
+        continue-on-error: true
+        timeout-minutes: 110
+        working-directory: ${{ env.OUT }}/shots
+        env:
+          STORE_WAIT_MIN: ${{ inputs.store_wait_min || '48' }}
+        run: |
+          export MAESTRO_CLI_NO_ANALYTICS=1
+          . "$RUNNER_TEMP/save_tree.sh"
+          python3 "$GITHUB_WORKSPACE/apps/mobile/qa/tools/make_store_hevy.py" "$OUT/store-hevy.csv" --today "$(date +%F)"
+          # Files' "On My iPhone" = the LocalStorage file-provider group's "File Provider Storage" folder.
+          find_local() {
+            python3 - "$UDID" <<'PY'
+          import glob, os, plistlib, subprocess, sys, urllib.parse
+          udid = sys.argv[1]
+          out = subprocess.run(["xcrun", "simctl", "get_app_container", udid, "com.apple.DocumentsApp", "groups"],
+                               capture_output=True, text=True).stdout
+          for line in out.splitlines():
+              if "FileProvider.LocalStorage" in line:
+                  p = line.split(None, 1)[1].strip()
+                  print(urllib.parse.unquote(p[len("file://"):] if p.startswith("file://") else p).rstrip("/"))
+                  sys.exit(0)
+          base = os.path.expanduser(f"~/Library/Developer/CoreSimulator/Devices/{udid}/data/Containers/Shared/AppGroup")
+          for m in glob.glob(os.path.join(base, "*", ".com.apple.mobile_container_manager.metadata.plist")):
+              try:
+                  if "FileProvider.LocalStorage" in plistlib.load(open(m, "rb")).get("MCMMetadataIdentifier", ""):
+                      print(os.path.dirname(m)); sys.exit(0)
+              except Exception:
+                  pass
+          PY
+          }
+          grp=$(find_local)
+          if [ -z "$grp" ]; then
+            echo "no LocalStorage group yet: opening Files once"
+            xcrun simctl launch "$UDID" com.apple.DocumentsApp || true
+            sleep 15
+            xcrun simctl terminate "$UDID" com.apple.DocumentsApp || true
+            grp=$(find_local)
+          fi
+          [ -n "$grp" ] || { echo "::error::no On My iPhone folder found on the simulator"; exit 1; }
+          mkdir -p "$grp/File Provider Storage"
+          cp "$OUT/store-hevy.csv" "$grp/File Provider Storage/store-hevy.csv"
+          ls -la "$grp/File Provider Storage"
+          # Files once more, so the file is listed before the app's picker opens.
+          xcrun simctl launch "$UDID" com.apple.DocumentsApp || true
+          sleep 10
+          xcrun simctl terminate "$UDID" com.apple.DocumentsApp || true
+          run() {
+            maestro --device "$UDID" test "$GITHUB_WORKSPACE/apps/mobile/qa/$1.yaml" \
+              --test-output-dir "$OUT/maestro-store" --debug-output "$OUT/maestro-store" > "$OUT/maestro-$1.log" 2>&1
+            local rc=$?
+            save_tree "$1" $rc
+            tail -30 "$OUT/maestro-$1.log"
+            if [ $rc -eq 0 ]; then echo "ok      $1"; else echo "::error::$1 failed (exit $rc), see maestro-$1.log"; fi
+            return $rc
+          }
+          bad=0
+          if run ios-store-a && run ios-store-b; then
+            echo "workout open at $(date -u +%H:%M) UTC: waiting $STORE_WAIT_MIN min (a real-length workout)"
+            sleep $(( STORE_WAIT_MIN * 60 ))
+            run ios-store-c || bad=1
+            run ios-store-d || bad=1
+          else
+            bad=1
+          fi
+          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-store" -name 'ios-s*.png' \
+            -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
+          for p in ios-s1-logging ios-s2-record ios-s3-chart ios-s4-finish ios-s5-muscles ios-s6-up-next ios-s7-history ios-s8-gym; do
+            if [ -f "$OUT/shots/$p.png" ]; then echo "ok      $p ($(python3 -c "import struct,sys;d=open(sys.argv[1],'rb').read(24);print('%dx%d'%struct.unpack('>II',d[16:24]))" "$OUT/shots/$p.png"))"; else echo "::error::missing picture $p"; bad=1; fi
+          done
+          exit $bad
 
       # R-716: "Save to phone gallery" on the iPhone (the share menu's "Save Image" asks to add to photos with
       # app.json's NSPhotoLibraryAddUsageDescription line). An undated sample picture goes into the simulator's
@@ -977,11 +1063,13 @@ jobs:
           O_R862: ${{ steps.r862_help.outcome }}
           O_R878: ${{ steps.r878_camera.outcome }}
           O_R866: ${{ steps.r866.outcome }}
+          O_STORE: ${{ steps.store_shots.outcome }}
         run: |
           bad=0
           for pair in "ios-first-screens:$O_FIRST" "ios-full-workout:$O_WORKOUT" "ios-save-to-gallery:$O_GALLERY" \
                       "ios-rest-alert:$O_REST" "ios-gate-qr:$O_GATE" "ios-share-r858:$O_SHARE" \
-                      "ios-r783-cards:$O_R783" "ios-r862-help:$O_R862" "ios-r878-camera:$O_R878" "ios-r866:$O_R866"; do
+                      "ios-r783-cards:$O_R783" "ios-r862-help:$O_R862" "ios-r878-camera:$O_R878" "ios-r866:$O_R866" \
+                      "ios-store-shots:$O_STORE"; do
             n=${pair%%:*}; o=${pair#*:}
             case "${ONLY:-}" in
               *",$n,"*) if [ "$o" = success ]; then echo "ok      $n"; else echo "::error::$n: ${o:-did not run} (its log, and trees/ in the artifact)"; bad=1; fi ;;

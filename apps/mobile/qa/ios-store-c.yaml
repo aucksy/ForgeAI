@@ -1,0 +1,121 @@
+# iPhone only (R-902, 4 Dec 2026): App Store pictures, step C. The twin of store-b.yaml's second half (Android,
+# R-126). The workout ios-store-b.yaml started is still open, about 50 minutes later (ios.yml waited with it open):
+# one more bench set than last time (the finish screen then compares upward, as a good day does), every other set
+# ticked top to bottom, Finish -> "Workout complete" with a real length (picture ios-s4-finish) -> View history ->
+# today's workout on top of Profile's list (picture ios-s7-history).
+# No launchApp: a relaunch could close or reopen the open workout. Run only by ios.yml's "App Store pictures" step.
+appId: com.mettleup.app
+---
+- runFlow: sub-ios-inuse-close.yaml
+# in-view: the workout screen's pinned bottom button.
+- extendedWaitUntil:
+    visible: "Log a set to finish|Finish workout"
+    timeout: 30000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Mark .*Bench Press set 3 complete'
+- tapOn:
+    text: "Add set"
+    index: 0
+# Every other set, top to bottom.
+- repeat:
+    times: 24
+    commands:
+      - scrollUntilVisible:
+          element: 'Mark .* complete'
+          centerElement: true
+          timeout: 8000
+          optional: true
+      - tapOn:
+          text: 'Mark .* complete'
+          index: 0
+          optional: true
+          waitToSettleTimeoutMs: 300
+      - runFlow: sub-ios-inuse-close.yaml
+      - tapOn:
+          text: "Skip rest"
+          optional: true
+          waitToSettleTimeoutMs: 300
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Finish workout$"
+- tapOn:
+    text: "^Finish workout$"
+    index: 0
+# in-view: the finish sheet's title, at the top of a pop-up just opened.
+- extendedWaitUntil:
+    visible: 'Finish workout\?'
+    timeout: 10000
+- tapOn:
+    text: "Leave them out"
+    optional: true
+- tapOn:
+    text: "^Finish workout$"
+    above:
+      text: "Keep going"
+# in-view: the top of a pop-up or page just opened.
+- extendedWaitUntil:
+    visible: "Update routine|Workout complete"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "Update routine"
+    commands:
+      - tapOn:
+          text: "Keep original"
+          below:
+            text: "Update routine"
+# in-view: the finish screen's title, at the top of the page just opened.
+- extendedWaitUntil:
+    visible: "Workout complete"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    when:
+      visible: "Workout complete"
+    commands:
+      # in-view: the same title, nothing scrolled since.
+      - assertVisible: "Workout complete"
+      - takeScreenshot: ios-s4-finish
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^View history$'
+- tapOn:
+    text: '^View history$'
+    waitToSettleTimeoutMs: 300
+# in-view: Profile's header button, at the top of the page just opened.
+- extendedWaitUntil:
+    visible: "Edit profile"
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    when:
+      visible: "Edit profile"
+    commands:
+      # in-view: the same header, nothing scrolled since.
+      - assertVisible: "Edit profile"
+      # in-view: the strip would sit right above the tab bar, always on screen.
+      - assertNotVisible: "Demo data"
+      - takeScreenshot: ios-s7-history-top
+# Today's card (as ios-full-workout.yaml's ios-16-history): the newest card names today's date.
+- evalScript: "${output.today = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date().getDay()] + ', ' + new Date().getDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][new Date().getMonth()] + ' ' + new Date().getFullYear()}"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '.*${output.today}.*'
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    when:
+      visible: '.*${output.today}.*'
+    commands:
+      # in-view: today's card, scrolled into view just above.
+      - assertVisible: '.*${output.today}.*'
+      # in-view: the strip would sit right above the tab bar, always on screen.
+      - assertNotVisible: "Demo data"
+      - takeScreenshot: ios-s7-history
