@@ -100,6 +100,7 @@ export default function HiddenExercisesScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={`Show ${item.name} again`}
                 style={{ minWidth: 72, minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.md }}
+                testID="hidden-show"
               >
                 <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>Show</Text>
               </Pressable>

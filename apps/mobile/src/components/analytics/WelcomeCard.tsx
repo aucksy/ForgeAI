@@ -19,7 +19,7 @@ export function WelcomeCard({ onStart }: { onStart: () => void }) {
         <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, textAlign: 'center', lineHeight: 19 }}>
           Your lifts, records and the muscles you train show here.
         </Text>
-        <PrimaryButton label="Start a workout" icon="dumbbell" onPress={onStart} />
+        <PrimaryButton label="Start a workout" icon="dumbbell" onPress={onStart} testID="welcome-card-start-a-workout" />
       </Card>
     </Animated.View>
   );

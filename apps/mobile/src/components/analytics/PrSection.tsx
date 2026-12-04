@@ -45,6 +45,7 @@ export function PrSection({ events, allCount, rangeDays, index, onSeeAll, onOpen
       accessibilityRole="button"
       accessibilityLabel={link.scope === 'range' ? `See all ${events.length} records from the last ${rangeDays} days` : 'See all records'}
       style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs, minHeight: 48 }}
+      testID="pr-section-see-all"
     >
       <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>{link.label}</Text>
       <Icon name="chevron-right" size={16} color={color.accent} />
@@ -74,6 +75,7 @@ export function PrSection({ events, allCount, rangeDays, index, onSeeAll, onOpen
               accessibilityRole="button"
               accessibilityLabel={`${r.exerciseName}, ${RECORD_LABEL[r.kind]}, ${recordValueText(r, r.info)}, ${tinyDateWithYear(r.dateISO)}`}
               style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}
+              testID="pr-section-open-exercise"
             >
               <View
                 style={{

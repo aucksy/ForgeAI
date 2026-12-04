@@ -413,6 +413,7 @@ export function DataCard() {
           onLongPress={() => void onHiddenDemo()}
           delayLongPress={DEMO_SWITCH_HOLD_MS}
           accessible={false}
+          testID="data-card-your-training-is-stored-on-this-phone"
         >
           <Text style={caption()}>Your training is stored on this phone.</Text>
         </Pressable>

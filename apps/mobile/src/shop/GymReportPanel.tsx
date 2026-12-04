@@ -152,7 +152,7 @@ export function GymReportPanel({ link }: { link: GymLink }) {
       <Text style={small}>{reportAskLine(link.gymName, ask.fromDay, answer.day)}</Text>
       {busy === 'yes' ? <Text style={small}>{W.sending}</Text> : null}
       {problem ? <Text style={{ ...small, color: color.criticalText }}>{problem}</Text> : null}
-      <PrimaryButton label={ask.agreed ? W.tryAgain : W.yes} onPress={() => void yes()} loading={busy === 'yes'} disabled={busy != null} />
+      <PrimaryButton label={ask.agreed ? W.tryAgain : W.yes} onPress={() => void yes()} loading={busy === 'yes'} disabled={busy != null} testID="gym-report-panel-yes" />
       {/* The busy guard inside no() keeps a second tap from doing anything while a reply is on its way. */}
       <GhostButton label={W.no} onPress={() => void no()} />
       <Text style={{ ...small, fontSize: type.size.caption, color: color.inkMuted }}>{W.ownCopy}</Text>

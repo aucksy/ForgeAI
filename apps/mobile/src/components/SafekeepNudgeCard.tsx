@@ -57,10 +57,10 @@ export function SafekeepNudgeCard({ hidden = false, onWant, onDone }: NoticeSlot
     <Card style={{ gap: space.xs }}>
       <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, lineHeight: 20, color: color.ink }}>{SAFEKEEP_WORDS.body}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl }}>
-        <Pressable onPress={open} accessibilityRole="button" style={link}>
+        <Pressable onPress={open} accessibilityRole="button" style={link} testID="safekeep-nudge-card-open">
           <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>{SAFEKEEP_WORDS.button}</Text>
         </Pressable>
-        <Pressable onPress={hide} accessibilityRole="button" style={link}>
+        <Pressable onPress={hide} accessibilityRole="button" style={link} testID="safekeep-nudge-card-hide">
           <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.inkSecondary }}>{SAFEKEEP_WORDS.hide}</Text>
         </Pressable>
       </View>

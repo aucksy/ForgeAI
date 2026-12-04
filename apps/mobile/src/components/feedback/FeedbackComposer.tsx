@@ -178,6 +178,7 @@ export function FeedbackComposer({ text, onText, onSpoke, placeholder, minHeight
             backgroundColor: recording ? color.critical : color.accent,
             opacity: writing ? 0.5 : 1,
           }}
+          testID="feedback-composer-button"
         >
           {writing ? (
             <ActivityIndicator color={color.onAccent} />
@@ -207,6 +208,7 @@ export function FeedbackComposer({ text, onText, onSpoke, placeholder, minHeight
             accessibilityLabel={VOICE_WORDS.cancel}
             hitSlop={6}
             style={{ minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' }}
+            testID="feedback-composer-finish"
           >
             <Icon name="close" size={22} color={color.inkSecondary} />
           </Pressable>
@@ -226,6 +228,7 @@ export function FeedbackComposer({ text, onText, onSpoke, placeholder, minHeight
               onPress={() => void Linking.openSettings().catch((e: unknown) => console.warn('[feedback-voice] app settings did not open', e))}
               accessibilityRole="button"
               style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}
+              testID="feedback-composer-button-2"
             >
               <Text style={{ fontFamily: type.bodyBold, fontSize: type.size.sub, color: color.accent }}>{VOICE_WORDS.openSettings}</Text>
             </Pressable>

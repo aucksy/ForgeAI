@@ -78,7 +78,7 @@ export function SessionHistory({
         return (
           <Card key={h.sessionId} style={{ gap: space.xs }}>
             {onOpen ? (
-              <Pressable onPress={() => onOpen(h.sessionId)} accessibilityRole="button" accessibilityLabel={`${name ? `${name}, ` : ''}${when}. Open the workout`}>
+              <Pressable onPress={() => onOpen(h.sessionId)} accessibilityRole="button" accessibilityLabel={`${name ? `${name}, ` : ''}${when}. Open the workout`} testID="session-history-name">
                 {head}
               </Pressable>
             ) : (
@@ -117,6 +117,7 @@ export function SessionHistory({
           accessibilityRole="button"
           accessibilityLabel={`Show ${Math.min(left, maxSessions)} more workouts, ${left} left`}
           style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center' }}
+          testID="session-history-show-more-workouts-left"
         >
           <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>
             Show {Math.min(left, maxSessions)} more · {left} left

@@ -125,7 +125,7 @@ export function PosterScanner({
         <Text accessibilityLiveRegion="polite" style={said()}>
           {words.noCamera}
         </Text>
-        {noCameraAction ? <PrimaryButton label={noCameraAction.label} onPress={noCameraAction.onPress} /> : null}
+        {noCameraAction ? <PrimaryButton label={noCameraAction.label} onPress={noCameraAction.onPress} testID="poster-scanner-button" /> : null}
         {onClose ? <GhostButton label={closeLabel} onPress={onClose} /> : null}
       </Card>
     );
@@ -144,6 +144,7 @@ export function PosterScanner({
             if (settings) Linking.openSettings().catch((e: unknown) => console.warn('[gym] app settings did not open', e));
             else requestPermission().catch((e: unknown) => console.warn('[gym] camera permission ask failed', e));
           }}
+          testID="poster-scanner-button-2"
         />
       </Card>
     );

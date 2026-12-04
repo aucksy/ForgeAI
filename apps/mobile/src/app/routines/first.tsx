@@ -158,6 +158,7 @@ export default function FirstRoutineScreen() {
       disabled={!ok || saving}
       loading={saving}
       onPress={onNext}
+      testID="first-next"
     />
   );
 
@@ -173,6 +174,7 @@ export default function FirstRoutineScreen() {
           accessibilityRole="button"
           accessibilityLabel="Skip making a routine now"
           style={{ minHeight: 48, minWidth: 56, alignItems: 'center', justifyContent: 'center' }}
+          testID="first-skip-making-a-routine-now"
         >
           <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.inkSecondary }}>Skip</Text>
         </Pressable>

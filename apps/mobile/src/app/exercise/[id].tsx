@@ -106,6 +106,7 @@ function VersionLink({ label, name, onPress }: { label: string; name: string; on
       accessibilityRole={onPress ? 'link' : 'text'}
       accessibilityLabel={`${label} ${name}`}
       style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48 }}
+      testID="exercise-button"
     >
       <Glyph name="swap" size={16} color={color.accent} />
       <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary }}>{label}</Text>
@@ -381,7 +382,7 @@ export default function ExerciseScreen() {
           entering={FadeInDown.duration(motion.slow)}
           style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.md, marginBottom: space.lg }}
         >
-          <IconButton icon="chevron-left" onPress={() => goBack(router, '/profile')} accessibilityLabel="Go back" />
+          <IconButton icon="chevron-left" onPress={() => goBack(router, '/profile')} accessibilityLabel="Go back" testID="exercise-go-back" />
           <View style={{ flex: 1, paddingTop: 2 }}>
             {ex ? (
               <>
@@ -412,6 +413,7 @@ export default function ExerciseScreen() {
               accessibilityRole="button"
               accessibilityLabel={`Options for ${ex.name}`}
               style={({ pressed }) => ({ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+              testID="exercise-options-for"
             >
               <Glyph name="more" size={24} color={color.inkSecondary} />
             </Pressable>
@@ -447,6 +449,7 @@ export default function ExerciseScreen() {
                       accessibilityRole="button"
                       accessibilityLabel={`Previous · ${relativeDay(last.dateISO)}. Open the workout`}
                       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48, opacity: pressed ? 0.7 : 1 })}
+                      testID="exercise-previous-open-the-workout"
                     >
                       <Text style={[sectionLabel(), { flex: 1 }]}>Previous · {relativeDay(last.dateISO)}</Text>
                       <Icon name="chevron-right" size={18} color={color.inkMuted} />
@@ -498,6 +501,7 @@ export default function ExerciseScreen() {
                         accessibilityRole="link"
                         accessibilityLabel={`Open the 1-rep max and percent calculator for ${ex.name}`} // member-words
                         style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48, opacity: pressed ? 0.6 : 1 })}
+                        testID="exercise-open-the-1-rep-max-and-percent-calculato"
                       >
                         <Icon name="dumbbell" size={16} color={color.accent} />
                         <Text style={{ flex: 1, fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>
@@ -565,6 +569,7 @@ export default function ExerciseScreen() {
                             accessibilityRole="button"
                             accessibilityLabel={stillPhoto ? `See your photo of ${ex.name}` : `Watch how to do ${ex.name}`}
                             style={{ minHeight: 48, justifyContent: 'center' }}
+                            testID="exercise-set-demo"
                           >
                             <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>
                               {stillPhoto ? 'Tap to see your photo' : 'Tap to watch the movement'}
@@ -668,6 +673,7 @@ function RecordsSinceLine({ from, hasBest, onCountAll }: { from: string; hasBest
         accessibilityLabel={`Count all records again, including workouts before ${day}`}
         hitSlop={{ top: 8, bottom: 8 }}
         style={{ minHeight: 48, justifyContent: 'center' }}
+        testID="exercise-count-all-again"
       >
         <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.accent }}>Count all again</Text>
       </Pressable>
@@ -702,7 +708,7 @@ function MergePicker({
               Pick the exercise to keep. Only ones logged the same way are listed.
             </Text>
           </View>
-          <IconButton icon="close" onPress={onClose} accessibilityLabel="Close" />
+          <IconButton icon="close" onPress={onClose} accessibilityLabel="Close" testID="exercise-close" />
         </View>
         {visible ? <ExercisePickerList onSelect={onPick} only={only} actionLabel="Merge into" trailing="chevron-right" recentIds={[]} /> : null}
       </View>

@@ -46,7 +46,7 @@ export default function LeaveOutScreen() {
         <Text style={{ fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted }}>
           The plan picks another exercise for the same muscles.
         </Text>
-        <PrimaryButton label="Done" icon="check" onPress={() => router.back()} />
+        <PrimaryButton label="Done" icon="check" onPress={() => router.back()} testID="avoid-done" />
       </View>
     </Screen>
   );

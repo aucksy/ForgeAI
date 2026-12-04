@@ -59,10 +59,10 @@ export function BackupMovedCard({ hidden = false, onWant, onDone }: NoticeSlotPr
     <Card style={{ gap: space.xs }}>
       <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, lineHeight: 20, color: color.ink }}>{BACKUP_MOVED_WORDS.body}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl }}>
-        <Pressable onPress={signIn} accessibilityRole="button" style={link}>
+        <Pressable onPress={signIn} accessibilityRole="button" style={link} testID="backup-moved-card-sign-in">
           <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>{BACKUP_MOVED_WORDS.button}</Text>
         </Pressable>
-        <Pressable onPress={close} accessibilityRole="button" style={link}>
+        <Pressable onPress={close} accessibilityRole="button" style={link} testID="backup-moved-card-close">
           <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.inkSecondary }}>{BACKUP_MOVED_WORDS.close}</Text>
         </Pressable>
       </View>

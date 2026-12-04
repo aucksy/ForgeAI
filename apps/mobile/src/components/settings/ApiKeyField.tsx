@@ -111,6 +111,7 @@ export function ApiKeyField({ label, placeholder, load, save, divider }: ApiKeyF
               borderRadius: radius.pill,
               backgroundColor: color.accentSoft,
             }}
+            testID="api-key-field-edit"
           >
             <Text
               style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}

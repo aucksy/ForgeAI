@@ -68,6 +68,7 @@ export function HelpReply({ reply, rated: ratedBefore = null }: { reply: Reply; 
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
+              testID="help-reply-button"
             >
               <Text style={{ fontFamily: type.bodyBold, fontSize: type.size.sub, color: color.ink }}>{h === 'yes' ? FEEDBACK_WORDS.yes : FEEDBACK_WORDS.no}</Text>
             </Pressable>

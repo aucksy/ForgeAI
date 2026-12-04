@@ -69,7 +69,7 @@ export default function TermsChangedScreen() {
           }}
         />
         <InlineError message={error} />
-        <PrimaryButton label={REASK_WORDS.agree} onPress={() => void onAgree()} loading={busy} />
+        <PrimaryButton label={REASK_WORDS.agree} onPress={() => void onAgree()} loading={busy} testID="terms-changed-agree" />
         <GhostButton label={REASK_WORDS.later} onPress={() => leave(router, '/')} />
         <Text style={quiet()}>{REASK_WORDS.laterNote}</Text>
       </Card>

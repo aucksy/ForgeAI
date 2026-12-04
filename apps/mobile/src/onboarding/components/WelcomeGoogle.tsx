@@ -281,6 +281,7 @@ export function WelcomeGoogle({
             loading={restoring}
             disabled={restoring}
             onPress={() => onRestore(phase.file)}
+            testID="welcome-google-restore"
           />
           {phase.kind === 'found' ? <GhostButton label={START_WORDS.notNow} onPress={() => setPhase({ kind: 'declined', file: phase.file })} /> : null}
         </>

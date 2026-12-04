@@ -364,6 +364,7 @@ function GymShop({ link }: { link: GymLink }) {
                       accessibilityRole="button"
                       accessibilityLabel="Got it. Hide this note"
                       style={{ minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' }}
+                      testID="shop-screen-got-it-hide-this-note"
                     >
                       <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>Got it</Text>
                     </Pressable>

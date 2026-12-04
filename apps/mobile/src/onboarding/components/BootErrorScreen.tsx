@@ -88,7 +88,7 @@ export function BootErrorScreen() {
         </Text>
 
         <View style={{ marginTop: space.lg, gap: space.sm }}>
-          <PrimaryButton label="Try again" loading={retrying} onPress={() => void onRetry()} />
+          <PrimaryButton label="Try again" loading={retrying} onPress={() => void onRetry()} testID="boot-error-screen-try-again" />
           <GhostButton label={saving ? 'Preparing your file…' : 'Save my data file'} onPress={() => void onSave()} />
         </View>
         {saveNote ? <Text style={{ ...muted, marginTop: space.sm, lineHeight: 18 }}>{saveNote}</Text> : null}
@@ -99,6 +99,7 @@ export function BootErrorScreen() {
           accessibilityState={{ expanded: showDetails }}
           hitSlop={8}
           style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, marginTop: space.lg, minHeight: 48 }}
+          testID="boot-error-screen-details"
         >
           <Text style={{ ...muted, fontFamily: type.bodySemi }}>Details</Text>
           <View style={{ transform: [{ rotate: showDetails ? '90deg' : '0deg' }] }}>

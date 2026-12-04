@@ -183,6 +183,7 @@ export default function QuickWorkoutScreen() {
           loading={starting}
           disabled={!quick || quick.exercises.length === 0}
           onPress={() => void onStart()}
+          testID="quick-start-this-workout"
         />
       </View>
       <BubbleRoom />

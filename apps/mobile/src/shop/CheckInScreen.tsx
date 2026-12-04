@@ -212,7 +212,7 @@ export function CheckInScreen() {
       ) : look.state === 'failed' ? (
         <Card style={{ gap: space.md }}>
           <InlineError message={look.words} />
-          <PrimaryButton label="Try again" onPress={() => void ask()} />
+          <PrimaryButton label="Try again" onPress={() => void ask()} testID="check-in-screen-try-again" />
         </Card>
       ) : look.state === 'none' ? (
         <NotAGymLink code={code} onShop={done} />
@@ -253,10 +253,10 @@ export function CheckInScreen() {
         {next.kind === 'program' ? <Text style={[bodyText(), { textAlign: 'center' }]}>{next.line}</Text> : null}
         <View style={{ alignSelf: 'stretch', gap: space.sm }}>
           {next.kind === 'none' ? (
-            <PrimaryButton label="Done" onPress={done} />
+            <PrimaryButton label="Done" onPress={done} testID="check-in-screen-done" />
           ) : (
             <>
-              <PrimaryButton label={next.label} icon={next.kind === 'program' ? undefined : 'dumbbell'} onPress={() => void goNext()} />
+              <PrimaryButton label={next.label} icon={next.kind === 'program' ? undefined : 'dumbbell'} onPress={() => void goNext()} testID="check-in-screen-go-next" />
               <GhostButton label="Done" onPress={done} />
             </>
           )}
@@ -314,7 +314,7 @@ export function CheckInScreen() {
         ) : p.problem === 'TOO_MANY' ? (
           <PrimaryButton testID="check-in" label="Check in" onPress={() => void run(null)} />
         ) : (
-          <PrimaryButton label="Done" onPress={done} />
+          <PrimaryButton label="Done" onPress={done} testID="check-in-screen-done-2" />
         )}
       </Card>
     );

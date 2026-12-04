@@ -104,6 +104,7 @@ export default function RecordsScreen() {
                   borderWidth: 1,
                   borderColor: color.border,
                 }}
+                testID="records-button"
               >
                 <View style={{ flex: 1, gap: 4 }}>
                   <Text numberOfLines={2} style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>

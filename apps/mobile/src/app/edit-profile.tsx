@@ -347,6 +347,7 @@ export default function EditProfileScreen() {
               accessibilityRole="button"
               accessibilityLabel={photo ? 'Change your photo' : 'Add a photo'}
               style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', paddingHorizontal: space.md, opacity: pressed || photoBusy ? 0.6 : 1 })}
+              testID="edit-profile-set-photo-menu"
             >
               <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.accent }}>
                 {photoBusy ? 'Saving the photo…' : photo ? 'Change photo' : 'Add photo'}

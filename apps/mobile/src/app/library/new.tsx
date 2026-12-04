@@ -467,7 +467,7 @@ export default function NewExerciseScreen() {
 
   if (editId && editLoad !== 'ready') {
     return (
-      <Screen title={title} right={<IconButton icon="close" onPress={() => router.back()} accessibilityLabel="Close" />}>
+      <Screen title={title} right={<IconButton icon="close" onPress={() => router.back()} accessibilityLabel="Close" testID="new-close" />}>
         {editLoad === 'failed' ? (
           <LoadError what="this exercise" onRetry={() => setEditAttempt((n) => n + 1)} />
         ) : (
@@ -533,7 +533,7 @@ export default function NewExerciseScreen() {
   ];
 
   return (
-    <Screen scroll={false} title={title} right={<IconButton icon="close" onPress={() => router.back()} accessibilityLabel="Close" />}>
+    <Screen scroll={false} title={title} right={<IconButton icon="close" onPress={() => router.back()} accessibilityLabel="Close" testID="new-close-2" />}>
       <ScrollView
         style={{ flex: 1, marginHorizontal: -space.screenX }}
         contentContainerStyle={{ paddingHorizontal: space.screenX, paddingBottom: space.xl, gap: space.xl }}
@@ -621,6 +621,7 @@ export default function NewExerciseScreen() {
           loading={saving}
           disabled={!canSave}
           onPress={() => void onSave()}
+          testID="new-save"
         />
       </View>
 

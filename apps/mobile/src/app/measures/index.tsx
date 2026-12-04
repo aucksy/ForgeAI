@@ -338,7 +338,7 @@ export default function MeasuresScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen title="Body" onBack={() => leavePage(router, '/profile')} right={<IconButton icon="plus" onPress={add} accessibilityLabel="Add measures" />}>
+      <Screen title="Body" onBack={() => leavePage(router, '/profile')} right={<IconButton icon="plus" onPress={add} accessibilityLabel="Add measures" testID="measures-add-measures" />}>
         {/* Progress photos */}
         <StatHeading
           title="Progress photos"
@@ -357,6 +357,7 @@ export default function MeasuresScreen() {
               accessibilityState={{ busy: photosRetrying, disabled: photosRetrying }}
               accessibilityLabel="Try loading your progress photos again"
               style={{ minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: tint(color.warning, 0.08), borderWidth: 1, borderColor: tint(color.warning, 0.35) }}
+              testID="measures-try-loading-your-progress-photos-again"
             >
               <Glyph name="info" size={20} color={color.warning} />
               <Text style={{ flex: 1, fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.ink }}>
@@ -375,6 +376,7 @@ export default function MeasuresScreen() {
             accessibilityRole="button"
             accessibilityLabel="Add a progress photo"
             style={{ minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: color.surface, borderWidth: 1, borderColor: color.border }}
+            testID="measures-add-a-progress-photo"
           >
             <Icon name="camera" size={20} color={color.accent} />
             <Text style={{ flex: 1, fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary }}>
@@ -390,6 +392,7 @@ export default function MeasuresScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={`Progress photo, ${dateWithYear(p.dateISO)}`}
                 style={{ width: 84, gap: 4 }}
+                testID="measures-progress-photo"
               >
                 <View style={{ width: 84, height: 112, borderRadius: radius.md, overflow: 'hidden', backgroundColor: color.surfaceRaised }}>
                   <Image source={{ uri: p.uri }} style={{ width: '100%', height: '100%' }} contentFit="cover" cachePolicy="memory" />
@@ -513,6 +516,7 @@ export default function MeasuresScreen() {
                     borderWidth: 1,
                     borderColor: color.border,
                   })}
+                  testID="measures-from-hc-r"
                 >
                   <View style={{ flexShrink: 1, gap: 2 }}>
                     <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.body, color: color.inkSecondary }}>{dateWithYear(r.dateISO)}</Text>

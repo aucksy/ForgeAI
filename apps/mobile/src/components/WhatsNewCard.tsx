@@ -77,6 +77,7 @@ export function WhatsNewCard({ hidden = false, onWant, onDone }: NoticeSlotProps
           accessibilityRole="button"
           accessibilityLabel="Got it. Hide what's new"
           style={{ minHeight: 48, minWidth: 48, justifyContent: 'center' }}
+          testID="whats-new-card-got-it-hide-what-s-new"
         >
           <Text
             style={{
@@ -95,6 +96,7 @@ export function WhatsNewCard({ hidden = false, onWant, onDone }: NoticeSlotProps
             accessibilityState={{ expanded: open }}
             accessibilityLabel={open ? 'Hide earlier updates' : `See the ${earlier.length} earlier updates`}
             style={{ minHeight: 48, minWidth: 48, justifyContent: 'center' }}
+            testID="whats-new-card-button"
           >
             <Text
               style={{

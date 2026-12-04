@@ -233,6 +233,7 @@ export function WelcomeGymCode({ gym, onJoin }: { gym: WaitingGym; onJoin: () =>
             padding: space.lg,
             opacity: pressed ? 0.7 : 1,
           })}
+          testID="welcome-gym-code-button"
         >
           <QrMark size={44} />
           <Text style={{ fontFamily: type.bodyBold, fontSize: 17, color: color.ink, textAlign: 'center' }}>{START_WORDS.scanTitle}</Text>

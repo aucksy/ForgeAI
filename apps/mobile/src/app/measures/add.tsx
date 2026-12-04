@@ -317,6 +317,7 @@ export default function AddMeasuresScreen() {
             router.back();
           }}
           accessibilityLabel="Close"
+          testID="add-close"
         />
       }
     >
@@ -359,7 +360,7 @@ export default function AddMeasuresScreen() {
           <FormNote text={note} tone="error" />
         </Card>
 
-        <PrimaryButton label="Save" icon="check" loading={saving} onPress={() => void onSave()} />
+        <PrimaryButton label="Save" icon="check" loading={saving} onPress={() => void onSave()} testID="add-save" />
       </View>
       <DatePickerSheet
         visible={pickingDay}

@@ -126,6 +126,7 @@ export function CloudCard() {
             loading={busy}
             disabled={busy}
             onPress={() => void onReauth()}
+            testID="cloud-card-reauth"
           />
           <GhostButton label="Disconnect" onPress={() => void disconnect()} />
         </View>
@@ -234,6 +235,7 @@ export function CloudCard() {
                 borderWidth: 1,
                 borderColor: on ? color.accent : color.border,
               }}
+              testID="cloud-card-button"
             >
               <Text
                 style={{
@@ -260,6 +262,7 @@ export function CloudCard() {
           setConsent((c) => !c);
         }}
         style={{ flexDirection: 'row', gap: space.sm, marginTop: space.lg, alignItems: 'flex-start' }}
+        testID="cloud-card-button-2"
       >
         <View
           style={{
@@ -309,6 +312,7 @@ export function CloudCard() {
           loading={busy}
           disabled={busy}
           onPress={() => void onConnect()}
+          testID="cloud-card-connect"
         />
       </View>
     </Card>

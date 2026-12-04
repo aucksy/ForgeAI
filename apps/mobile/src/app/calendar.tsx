@@ -215,6 +215,7 @@ export default function CalendarScreen() {
           icon={searching ? 'close' : 'search'}
           onPress={() => setSearching((s) => !s)}
           accessibilityLabel={searching ? 'Close search' : 'Search workouts'}
+          testID="calendar-set-searching"
         />
       }
       scroll={false}
@@ -313,6 +314,7 @@ function Toggle({ mode, onMode }: { mode: View_; onMode: (m: View_) => void }) {
               borderWidth: on ? 1 : 0,
               borderColor: color.borderStrong,
             }}
+            testID="calendar-mode"
           >
             <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: on ? color.ink : color.inkSecondary }}>{m === 'month' ? 'Month' : 'Year'}</Text>
           </Pressable>
@@ -377,6 +379,7 @@ function MonthBlock({ ym, days, today, onDay }: { ym: string; days: Record<strin
                 accessibilityRole="button"
                 accessibilityLabel={`${DAY_NAMES[c]} ${d} ${monthName(ym)}, ${workoutsLine(n).toLowerCase()}`}
                 style={{ flex: 1, height: 48, alignItems: 'center', justifyContent: 'center' }}
+                testID="calendar-day"
               >
                 {circle}
               </Pressable>
@@ -399,14 +402,14 @@ function YearView({ year, years, days, today, onYear, onMonth }: { year: number;
   return (
     <View style={{ paddingHorizontal: space.screenX, gap: space.md }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-        <IconButton icon="chevron-left" onPress={() => older && onYear(year - 1)} disabled={!older} accessibilityLabel={`Show ${year - 1}`} />
+        <IconButton icon="chevron-left" onPress={() => older && onYear(year - 1)} disabled={!older} accessibilityLabel={`Show ${year - 1}`} testID="calendar-show" />
         <View style={{ flex: 1, alignItems: 'center' }}>
           <Text accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: type.size.h2, color: color.ink }}>
             {year}
           </Text>
           <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkMuted }}>{workoutsLine(yearTotal(days, year))}</Text>
         </View>
-        <IconButton icon="chevron-right" onPress={() => newer && onYear(year + 1)} disabled={!newer} accessibilityLabel={`Show ${year + 1}`} />
+        <IconButton icon="chevron-right" onPress={() => newer && onYear(year + 1)} disabled={!newer} accessibilityLabel={`Show ${year + 1}`} testID="calendar-show-2" />
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
         {Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, '0')}`).map((ym) => {
@@ -420,6 +423,7 @@ function YearView({ year, years, days, today, onYear, onMonth }: { year: number;
               accessibilityRole="button"
               accessibilityLabel={`${monthTitle(ym)}, ${workoutsLine(n).toLowerCase()}`}
               style={{ flexGrow: 1, flexBasis: '28%', minWidth: 96, padding: space.sm, borderRadius: radius.md, backgroundColor: color.surface, borderWidth: 1, borderColor: color.border, opacity: future ? 0.5 : 1 }}
+              testID="calendar-button"
             >
               <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.ink, marginBottom: 4 }}>{monthName(ym).slice(0, 3)}</Text>
               {monthWeeks(ym).map((week, r) => (
@@ -523,7 +527,7 @@ function SearchPanel({ onOpen }: { onOpen: (id: string) => void }) {
               style={{ flex: 1, fontFamily: type.bodyMedium, fontSize: type.size.body, color: color.ink, paddingVertical: space.sm }}
             />
             {text ? (
-              <Pressable onPress={() => setText('')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Clear search" style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+              <Pressable onPress={() => setText('')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Clear search" style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }} testID="calendar-clear-search">
                 <Icon name="close" size={16} color={color.inkMuted} />
               </Pressable>
             ) : null}

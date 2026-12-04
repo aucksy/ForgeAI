@@ -72,7 +72,7 @@ export default function AskAiPage() {
         <EmptyState icon="dumbbell" title="No workouts in the last 4 weeks" body="Log a workout, then come back here to ask an AI about it." />
       ) : (
         <>
-          <PrimaryButton label="Share to an AI app" icon="send" onPress={() => void onShare()} />
+          <PrimaryButton label="Share to an AI app" icon="send" onPress={() => void onShare()} testID="ask-ai-share-to-an-ai-app" />
           <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.ink }}>The text you will share</Text>
           <Card>
             <Text selectable style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 19 }}>

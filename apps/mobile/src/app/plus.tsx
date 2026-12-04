@@ -205,7 +205,7 @@ function PlusScreen() {
             ) : (
               <>
                 {PLUS_OPTIONS.map((o) => (
-                  <PrimaryButton key={o} label={buyLabel(o, prices[o] ?? null)} loading={busy === o} disabled={busy != null && busy !== o} onPress={() => void onBuy(o)} />
+                  <PrimaryButton key={o} label={buyLabel(o, prices[o] ?? null)} loading={busy === o} disabled={busy != null && busy !== o} onPress={() => void onBuy(o)} testID="plus-buy" />
                 ))}
                 <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 20 }}>{PLUS_WORDS.payNote}</Text>
               </>

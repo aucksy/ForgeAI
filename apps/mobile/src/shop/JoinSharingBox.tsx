@@ -36,6 +36,7 @@ export function JoinSharingBox({
           accessibilityState={{ checked: state === 'some' ? 'mixed' : ticked }}
           accessibilityLabel={SHARING_WORDS.box}
           style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48 }}
+          testID="join-sharing-box-change"
         >
           <View
             style={{
@@ -62,6 +63,7 @@ export function JoinSharingBox({
           accessibilityState={{ expanded: infoOpen }}
           hitSlop={8}
           style={{ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}
+          testID="join-sharing-box-set-info-open"
         >
           <View
             style={{
@@ -93,6 +95,7 @@ export function JoinSharingBox({
         accessibilityRole="button"
         accessibilityState={{ expanded: oneByOne }}
         style={{ minHeight: 48, justifyContent: 'center', paddingLeft: 24 + space.sm }}
+        testID="join-sharing-box-set-one-by-one"
       >
         <Text style={linkStyle}>
           {SHARING_WORDS.oneByOne} {oneByOne ? '▴' : '▾'}

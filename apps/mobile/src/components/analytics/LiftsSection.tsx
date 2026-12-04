@@ -151,6 +151,7 @@ export function LiftsSection({ lifts, rangeDays, focusKey, index }: LiftsSection
                 borderRadius: radius.md,
                 backgroundColor: on ? color.accentSoft : pressed ? color.surfaceRaised : 'transparent',
               })}
+              testID="lifts-section-choose"
             >
               <View style={{ flex: 1 }}>
                 <Text numberOfLines={1} style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: on ? color.accent : color.ink }}>
@@ -180,6 +181,7 @@ export function LiftsSection({ lifts, rangeDays, focusKey, index }: LiftsSection
             borderRadius: radius.md,
             backgroundColor: pressed ? color.surfaceRaised : 'transparent',
           })}
+          testID="lifts-section-any-exercise-choose-one-to-see-its-trend"
         >
           <Icon name="plus" size={18} color={color.accent} />
           <Text style={{ flex: 1, fontFamily: type.bodySemi, fontSize: type.size.body, color: color.accent }}>Any exercise</Text>

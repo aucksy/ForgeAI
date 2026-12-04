@@ -167,7 +167,7 @@ export function OfferCard({ link }: { link: GymLink }) {
         onClose={() => setConsentOpen(false)}
         footer={
           <View style={{ gap: space.sm }}>
-            <PrimaryButton label={consent.join} onPress={() => void onJoin()} loading={joining} disabled={joining} />
+            <PrimaryButton label={consent.join} onPress={() => void onJoin()} loading={joining} disabled={joining} testID="offer-card-join" />
             <GhostButton label={consent.notNow} onPress={() => setConsentOpen(false)} />
           </View>
         }

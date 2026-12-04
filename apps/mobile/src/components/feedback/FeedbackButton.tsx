@@ -337,7 +337,7 @@ function FeedbackSheet({ screen, onClose }: { screen: string | null; onClose: ()
         visible={screen != null}
         title={talk.fresh ? HELP_HISTORY_WORDS.newRepliesTitle : HELP_HISTORY_WORDS.title}
         onClose={onClose}
-        footer={<PrimaryButton label={HELP_HISTORY_WORDS.askNew} icon="chat" onPress={() => setTalk(null)} />}
+        footer={<PrimaryButton label={HELP_HISTORY_WORDS.askNew} icon="chat" onPress={() => setTalk(null)} testID="feedback-button-set-talk" />}
       >
         <View style={{ gap: space.sm }}>
           {shown.length === 0 ? (
@@ -360,7 +360,7 @@ function FeedbackSheet({ screen, onClose }: { screen: string | null; onClose: ()
       footer={
         <View style={{ gap: space.sm }}>
           <AiPrivacyLine />
-          <PrimaryButton label="Send" icon="chat" loading={sending} disabled={!text.trim()} onPress={() => void send()} />
+          <PrimaryButton label="Send" icon="chat" loading={sending} disabled={!text.trim()} onPress={() => void send()} testID="feedback-button-send" />
         </View>
       }
     >

@@ -225,6 +225,7 @@ function BringRow({
         paddingVertical: 14,
         opacity: pressed ? 0.7 : 1,
       })}
+      testID="welcome-screen-press"
     >
       <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: tileBg, alignItems: 'center', justifyContent: 'center' }}>
         {tile === 'backup' ? (
@@ -774,6 +775,7 @@ export function WelcomeScreen() {
                   if (prev == null) backToStart();
                   else goTo(prev);
                 }}
+                testID="welcome-screen-back"
               />
               <View style={{ flex: 1 }} />
               <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.inkMuted }}>{stepLabel(step, skipName)}</Text>
@@ -942,6 +944,7 @@ export function WelcomeScreen() {
                   icon="dumbbell"
                   loading={busy}
                   onPress={() => void onStart()}
+                  testID="welcome-screen-start"
                 />
                 <View style={{ marginTop: space.md }}>
                   <InlineError message={saveProblem} />

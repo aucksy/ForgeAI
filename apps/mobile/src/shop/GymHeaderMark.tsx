@@ -63,6 +63,7 @@ export function GymHeaderMark({ tagline }: { tagline: string }) {
             borderColor: color.borderStrong,
             overflow: 'hidden',
           }}
+          testID="gym-header-mark-button"
         >
           <Image
             source={{ uri: pictureUrl(logo) }}
@@ -146,6 +147,7 @@ function BigLogo({
           accessible={false}
           onPress={onClose}
           style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, paddingTop: insets.top, paddingBottom: insets.bottom }}
+          testID="gym-header-mark-close"
         >
           <Image
             source={{ uri }}

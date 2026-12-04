@@ -415,6 +415,7 @@ export default function WorkoutScreen() {
               accessibilityRole="button"
               accessibilityLabel={`${linkNotice} Dismiss`}
               accessibilityLiveRegion="polite"
+              testID="workout-dismiss"
             >
               <Card>
                 <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary }}>{linkNotice}</Text>

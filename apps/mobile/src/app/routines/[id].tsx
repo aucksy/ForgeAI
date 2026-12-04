@@ -487,6 +487,7 @@ export default function RoutineEditorScreen() {
                 borderWidth: 1,
                 borderColor: color.border,
               }}
+              testID="routines-more-for-this-routine"
             >
               <Glyph name="more" size={20} color={color.inkSecondary} />
             </Pressable>
@@ -612,6 +613,7 @@ export default function RoutineEditorScreen() {
                         accessibilityRole="button"
                         accessibilityLabel={`Swap ${pe.exercise.name}`}
                         style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}
+                        testID="routines-swap"
                       >
                         <Glyph name="swap" size={18} color={color.accent} />
                       </Pressable>
@@ -622,6 +624,7 @@ export default function RoutineEditorScreen() {
                       tint={color.inkMuted}
                       onPress={() => onRemove(pe.id, pe.exercise.name)}
                       accessibilityLabel={`Remove ${pe.exercise.name}`}
+                      testID="routines-remove"
                     />
                   </View>
 
@@ -699,6 +702,7 @@ export default function RoutineEditorScreen() {
                       accessibilityRole="button"
                       accessibilityLabel={`Rest for ${pe.exercise.name}: ${pe.restSec != null ? fmtRest(pe.restSec) : rowRestSpoken(pe.exerciseId)}`}
                       style={{ flex: 1, gap: 4 }}
+                      testID="routines-rest"
                     >
                       <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.inkMuted, letterSpacing: 0.4 }}>REST</Text>
                       <View
@@ -773,6 +777,7 @@ export default function RoutineEditorScreen() {
               icon="dumbbell"
               disabled={routine.exercises.length === 0}
               onPress={() => void onStart()}
+              testID="routines-start-routine"
             />
             <InlineError message={startError} />
           </View>
@@ -858,6 +863,7 @@ function MoveBtn({ dir, disabled, onPress }: { dir: 'up' | 'down'; disabled: boo
       accessibilityRole="button"
       accessibilityLabel={dir === 'up' ? 'Move up' : 'Move down'}
       style={{ width: 44, height: 48, alignItems: 'center', justifyContent: 'center' }}
+      testID="routines-button"
     >
       <View style={{ transform: [{ rotate: dir === 'up' ? '-90deg' : '90deg' }] }}>
         <Icon name="chevron-right" size={20} color={disabled ? color.inkDisabled : color.inkMuted} />
@@ -928,6 +934,7 @@ function StepBtn({
       accessibilityRole="button"
       accessibilityLabel={label}
       style={{ width: 30, height: 30, alignItems: 'center', justifyContent: 'center' }}
+      testID="routines-button-2"
     >
       <Text
         style={{

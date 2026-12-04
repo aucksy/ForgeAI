@@ -165,7 +165,7 @@ export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
         }}
       />
       <InlineError message={error} />
-      <PrimaryButton label={PHONE_ACCOUNT_WORDS.phoneButton} icon="person" loading={starting || busy} onPress={() => void go()} />
+      <PrimaryButton label={PHONE_ACCOUNT_WORDS.phoneButton} icon="person" loading={starting || busy} onPress={() => void go()} testID="phone-backup-go" />
       <Text style={small}>{PHONE_ACCOUNT_WORDS.how}</Text>
     </View>
   );

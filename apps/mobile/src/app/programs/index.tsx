@@ -43,6 +43,7 @@ function Row({ title, sub, icon, first, onPress }: { title: string; sub?: string
         borderTopWidth: first ? 0 : 1,
         borderTopColor: color.border,
       }}
+      testID="programs-press"
     >
       {icon ? <Icon name={icon} size={20} color={color.accent} /> : null}
       <View style={{ flex: 1 }}>

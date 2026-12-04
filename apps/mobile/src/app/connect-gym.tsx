@@ -133,7 +133,7 @@ export default function ConnectGymScreen() {
           </View>
 
           <View style={{ gap: space.md }} onLayout={(e) => setLow(Math.ceil(e.nativeEvent.layout.height))}>
-            <PrimaryButton label={CONNECT_GYM.scan} icon="camera" onPress={() => router.push('/scan')} />
+            <PrimaryButton label={CONNECT_GYM.scan} icon="camera" onPress={() => router.push('/scan')} testID="connect-gym-button" />
             <Text
               style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 18, color: color.inkMuted, textAlign: 'center' }}
             >
@@ -179,6 +179,7 @@ export default function ConnectGymScreen() {
                 onPress={() => setTyping(true)}
                 hitSlop={8}
                 style={{ minHeight: 48, justifyContent: 'center' }}
+                testID="connect-gym-set-typing"
               >
                 <Text style={link}>{CONNECT_GYM.typeCode}</Text>
               </Pressable>
@@ -190,6 +191,7 @@ export default function ConnectGymScreen() {
               onPress={leave}
               hitSlop={8}
               style={{ minHeight: 48, justifyContent: 'center' }}
+              testID="connect-gym-leave"
             >
               <Text style={{ ...link, color: color.inkMuted }}>{CONNECT_GYM.skip}</Text>
             </Pressable>

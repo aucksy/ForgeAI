@@ -164,6 +164,7 @@ export function InputBar({
               }}
               accessibilityRole="button"
               style={{ minHeight: 44, justifyContent: 'center' }}
+              testID="input-bar-allow-microphone"
             >
               <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.accent }}>Allow microphone</Text>
             </Pressable>
@@ -211,6 +212,7 @@ export function InputBar({
             hitSlop={hitSlopFor(15)}
             accessibilityRole="button"
             accessibilityLabel="Remove photo"
+            testID="input-bar-remove-photo"
           >
             <Icon name="close" size={15} color={color.inkMuted} />
           </Pressable>
@@ -224,6 +226,7 @@ export function InputBar({
           size={44}
           tint={color.inkSecondary}
           accessibilityLabel="Attach a meal photo"
+          testID="input-bar-attach-a-meal-photo"
         />
 
         <View
@@ -264,6 +267,7 @@ export function InputBar({
             hitSlop={4}
             accessibilityRole="button"
             accessibilityLabel="Hold to talk to your coach"
+            testID="input-bar-hold-to-talk-to-your-coach"
           >
             <Animated.View
               style={[
@@ -291,6 +295,7 @@ export function InputBar({
           hitSlop={4}
           accessibilityRole="button"
           accessibilityLabel="Send message"
+          testID="input-bar-send-message"
         >
           <LinearGradient
             colors={gradients.ember}

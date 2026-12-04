@@ -17,7 +17,7 @@ export default function AboutPage() {
   return (
     <SettingsPage title="About">
       <Card style={{ paddingVertical: space.xs }}>
-        <Pressable onPress={() => router.push('/credits')} accessibilityRole="button" accessibilityLabel="Credits" style={{ minHeight: 48 }}>
+        <Pressable onPress={() => router.push('/credits')} accessibilityRole="button" accessibilityLabel="Credits" style={{ minHeight: 48 }} testID="about-credits">
           <SettingRow title="Credits" right={<Icon name="chevron-right" size={16} color={color.inkMuted} />} />
         </Pressable>
         {/* F20: the RepDB licence asks for this visible link, in its own words (lib/credits.ts) */}
@@ -26,6 +26,7 @@ export default function AboutPage() {
           accessibilityRole="link"
           accessibilityLabel={REPDB_CREDIT}
           style={{ minHeight: 48 }}
+          testID="about-button"
         >
           <SettingRow title={REPDB_CREDIT} right={<Icon name="chevron-right" size={16} color={color.inkMuted} />} divider />
         </Pressable>
@@ -42,6 +43,7 @@ export default function AboutPage() {
             accessibilityRole="link"
             accessibilityLabel={title}
             style={{ minHeight: 48 }}
+            testID="about-button-2"
           >
             <SettingRow title={title} right={<Icon name="chevron-right" size={16} color={color.inkMuted} />} divider />
           </Pressable>

@@ -350,7 +350,7 @@ export function WelcomePhone({
             />
           ) : null}
           <InlineError message={error} />
-          <PrimaryButton label={SIGN_IN.go} loading={busy} onPress={() => void go()} />
+          <PrimaryButton label={SIGN_IN.go} loading={busy} onPress={() => void go()} testID="welcome-phone-go" />
           <Text style={small}>{SIGN_IN.how}</Text>
           <Text style={small}>{SIGN_IN.privacy}</Text>
           <GhostButton label={SIGN_IN.skip} onPress={onSkip} />
@@ -413,7 +413,7 @@ export function WelcomePhone({
                 <Text style={body}>{foundBody(m)}</Text>
                 {plan ? <Text style={small}>{plan}</Text> : null}
                 {plus ? <Text style={small}>{plus}</Text> : null}
-                <PrimaryButton label={SIGN_IN.join(m.gymName)} onPress={() => pick(m, step.proof)} />
+                <PrimaryButton label={SIGN_IN.join(m.gymName)} onPress={() => pick(m, step.proof)} testID="welcome-phone-pick" />
               </Card>
             );
           })}
@@ -427,7 +427,7 @@ export function WelcomePhone({
             {SIGN_IN.notFoundTitle}
           </Text>
           <Text style={body}>{SIGN_IN.notFoundBody}</Text>
-          <PrimaryButton label={SIGN_IN.setUp} onPress={() => void setUp()} />
+          <PrimaryButton label={SIGN_IN.setUp} onPress={() => void setUp()} testID="welcome-phone-set-up" />
           <GhostButton label={SIGN_IN.tryAgain} onPress={restart} />
         </Card>
       ) : null}

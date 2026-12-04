@@ -129,7 +129,7 @@ export function UpdatePrompt() {
         closeLabel="Later"
         footer={
           <View style={{ gap: space.sm }}>
-            <PrimaryButton label={UPDATE_WORDS.restartNow} loading={busy} onPress={() => void useAppUpdate.getState().update()} />
+            <PrimaryButton label={UPDATE_WORDS.restartNow} loading={busy} onPress={() => void useAppUpdate.getState().update()} testID="update-prompt-button" />
             <GhostButton label={UPDATE_WORDS.later} onPress={close} />
           </View>
         }
@@ -251,12 +251,13 @@ export function UpdateFullScreen({ onLater }: { onLater: () => void }) {
           backgroundColor: color.bg,
         }}
       >
-        <PrimaryButton label={UPDATE_WORDS.updateNow} loading={busy} onPress={() => void useAppUpdate.getState().update()} />
+        <PrimaryButton label={UPDATE_WORDS.updateNow} loading={busy} onPress={() => void useAppUpdate.getState().update()} testID="update-prompt-button-2" />
         <Pressable
           onPress={onLater}
           accessibilityRole="button"
           accessibilityLabel={UPDATE_WORDS.later}
           style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center' }}
+          testID="update-prompt-later"
         >
           <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.inkMuted }}>{UPDATE_WORDS.later}</Text>
         </Pressable>

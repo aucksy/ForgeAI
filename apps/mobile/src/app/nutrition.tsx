@@ -252,6 +252,7 @@ function NutritionScreen() {
               icon="plus"
               onPress={() => void onAdd()}
               disabled={saving}
+              testID="nutrition-add"
             />
           </View>
         </Card>
@@ -307,6 +308,7 @@ function NutritionScreen() {
                   tint={color.inkMuted}
                   onPress={() => onDelete(m)}
                   accessibilityLabel={`Delete ${m.description}`}
+                  testID="nutrition-delete"
                 />
               </View>
             ))}

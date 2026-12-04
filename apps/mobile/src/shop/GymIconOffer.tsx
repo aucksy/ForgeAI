@@ -178,12 +178,12 @@ export function GymIconOfferHost() {
       footer={
         step === 'add' ? (
           <View style={{ gap: space.sm }}>
-            <PrimaryButton label={W.add} loading={busy} onPress={() => void add()} />
+            <PrimaryButton label={W.add} loading={busy} onPress={() => void add()} testID="gym-icon-offer-add" />
             {busy ? null : <GhostButton label={W.notNow} onPress={close} />}
           </View>
         ) : step === 'confirm' ? (
           <View style={{ gap: space.sm }}>
-            <PrimaryButton label={W.checkAgain} onPress={() => void check(shown)} />
+            <PrimaryButton label={W.checkAgain} onPress={() => void check(shown)} testID="gym-icon-offer-check" />
             <GhostButton label={W.notNow} onPress={close} />
           </View>
         ) : step === 'blocked' ? (
@@ -191,11 +191,12 @@ export function GymIconOfferHost() {
             <PrimaryButton
               label={W.openSettings}
               onPress={() => void Linking.openSettings().catch((e) => console.warn('[ForgeErr] gym icon: open settings', e))}
+              testID="gym-icon-offer-button"
             />
             {busy ? null : <GhostButton label={W.tryAgain} onPress={() => void add()} />}
           </View>
         ) : (
-          <PrimaryButton label={step === 'remove' ? W.done : W.close} onPress={close} />
+          <PrimaryButton label={step === 'remove' ? W.done : W.close} onPress={close} testID="gym-icon-offer-close" />
         )
       }
     >

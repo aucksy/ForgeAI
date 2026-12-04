@@ -48,10 +48,10 @@ export function StraightInNoteCard({ hidden = false, onWant, onDone }: NoticeSlo
     <Card style={{ gap: space.xs }}>
       <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, lineHeight: 20, color: color.ink }}>{STRAIGHT_IN_NOTE.body}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl }}>
-        <Pressable onPress={open} accessibilityRole="button" style={link}>
+        <Pressable onPress={open} accessibilityRole="button" style={link} testID="straight-in-note-card-open">
           <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>{STRAIGHT_IN_NOTE.open}</Text>
         </Pressable>
-        <Pressable onPress={close} accessibilityRole="button" style={link}>
+        <Pressable onPress={close} accessibilityRole="button" style={link} testID="straight-in-note-card-close">
           <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.inkSecondary }}>{STRAIGHT_IN_NOTE.close}</Text>
         </Pressable>
       </View>

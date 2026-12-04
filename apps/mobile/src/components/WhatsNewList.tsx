@@ -44,6 +44,7 @@ export function WhatsNewLines({ lines, onGo, here }: LinesProps) {
                   accessibilityLabel={go.label}
                   hitSlop={4}
                   style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' }}
+                  testID="whats-new-list-button"
                 >
                   <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>{`${go.label} ›`}</Text>
                 </Pressable>

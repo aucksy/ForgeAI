@@ -71,7 +71,7 @@ export function ScreenCrashFallback({ onRetry, onLeave, noNavigation }: ScreenCr
           {SCREEN_CRASH_BODY}
         </Text>
         <View style={{ marginTop: space.lg, gap: space.sm }}>
-          <PrimaryButton label="Try again" onPress={onRetry} />
+          <PrimaryButton label="Try again" onPress={onRetry} testID="screen-error-boundary-try-again" />
           {back ? <GhostButton label="Go back" onPress={leave(() => router.back())} /> : null}
           {noNavigation ? null : <GhostButton label="Go to Workout" onPress={leave(() => router.replace('/workout'))} />}
         </View>

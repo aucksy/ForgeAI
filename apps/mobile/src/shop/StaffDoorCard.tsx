@@ -108,7 +108,7 @@ export function StaffDoorCard() {
           />
           <Text style={small}>{STAFF_DOOR.pinHint}</Text>
           <InlineError message={error} />
-          <PrimaryButton label={STAFF_DOOR.go} loading={busy} onPress={() => void go()} />
+          <PrimaryButton label={STAFF_DOOR.go} loading={busy} onPress={() => void go()} testID="staff-door-card-go" />
           <GhostButton label={STAFF_DOOR.close} onPress={close} />
           <Text style={small}>{STAFF_DOOR.kept}</Text>
           <Text style={small}>{STAFF_DOOR.forgot}</Text>

@@ -153,6 +153,7 @@ export function IntroSlides({ onDone }: { onDone: () => void }) {
             onPress={onDone}
             accessibilityRole="button"
             style={({ pressed }) => ({ minHeight: 48, minWidth: 48, paddingHorizontal: 14, justifyContent: 'center', alignItems: 'center', opacity: pressed ? 0.6 : 1 })}
+            testID="intro-slides-done"
           >
             <Text style={{ fontFamily: type.bodyBold, fontSize: 15, color: color.inkSecondary }}>{INTRO_WORDS.skip}</Text>
           </Pressable>
@@ -287,6 +288,7 @@ function BigButton({ label, icon, onPress, busy, done }: { label: string; icon?:
         paddingHorizontal: space.lg,
         opacity: busy ? 0.7 : pressed ? 0.85 : 1,
       })}
+      testID="intro-slides-button"
     >
       {icon}
       <Text style={{ fontFamily: type.display, fontSize: 17, color: done ? color.accent : color.onAccent, textAlign: 'center', flexShrink: 1 }}>{label}</Text>
@@ -314,6 +316,7 @@ function OutlineButton({ label, icon, onPress }: { label: string; icon?: ReactNo
         paddingVertical: space.sm,
         opacity: pressed ? 0.7 : 1,
       })}
+      testID="intro-slides-press"
     >
       {icon}
       <Text style={{ fontFamily: type.bodyBold, fontSize: 15, color: color.ink, textAlign: 'center', flexShrink: 1 }}>{label}</Text>

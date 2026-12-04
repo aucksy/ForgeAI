@@ -55,6 +55,7 @@ export function UpdateLine() {
       accessibilityState={{ expanded: open }}
       accessibilityLabel={open ? UPDATE_LINE_NEWS.hide : UPDATE_LINE_NEWS.show}
       style={{ minHeight: 28, justifyContent: 'center' }}
+      testID="update-line-button"
     >
       <Text style={{ fontFamily: type.bodyBold, fontSize: 14, lineHeight: 19, color: color.accentBright, textDecorationLine: 'underline' }}>
         {open ? UPDATE_LINE_NEWS.hide : UPDATE_LINE_NEWS.show}
@@ -104,6 +105,7 @@ export function UpdateLine() {
         disabled={busy}
         accessible={false}
         style={({ pressed }) => [ROW, pressed ? { opacity: 0.8 } : null]}
+        testID="update-line-button-2"
       >
         {words}
         <Pressable
@@ -113,6 +115,7 @@ export function UpdateLine() {
           accessibilityRole="button"
           accessibilityState={{ busy }}
           accessibilityLabel={`${line.text}. ${line.action}`}
+          testID="update-line-button-3"
         >
           <Text style={{ fontFamily: type.bodyBold, fontSize: 14, color: color.accentBright }}>{line.action}</Text>
         </Pressable>

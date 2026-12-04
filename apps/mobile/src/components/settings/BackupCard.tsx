@@ -341,6 +341,7 @@ export function DriveRestoreCard() {
           loading={busy}
           disabled={busy}
           onPress={() => void onRestore()}
+          testID="backup-card-restore"
         />
         <InlineError message={notAgreed} />
         {canUndoRestore ? (

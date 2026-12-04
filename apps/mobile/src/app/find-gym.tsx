@@ -264,7 +264,7 @@ function FindGymScreen() {
               style={inputStyle()}
             />
             <InlineError message={error} />
-            <PrimaryButton label={FIND_GYM.go} loading={busy} onPress={() => void go()} />
+            <PrimaryButton label={FIND_GYM.go} loading={busy} onPress={() => void go()} testID="find-gym-go" />
             <Text style={small}>{FIND_GYM.how}</Text>
             <Text style={small}>{FIND_GYM.privacy}</Text>
           </Card>
@@ -296,7 +296,7 @@ function FindGymScreen() {
                 </Text>
                 <Text style={body}>{FIND_GYM.foundBody(g.gymName)}</Text>
                 <Text style={small}>{g.pass ? FIND_GYM.foundPass : g.endsOn ? FIND_GYM.foundEnds(tinyDateWithYear(g.endsOn, todayISO())) : ''}</Text>
-                <PrimaryButton label={FIND_GYM.join(g.gymName)} onPress={() => join(step.proof, g)} />
+                <PrimaryButton label={FIND_GYM.join(g.gymName)} onPress={() => join(step.proof, g)} testID="find-gym-join" />
               </Card>
             ))
           : null}
@@ -307,7 +307,7 @@ function FindGymScreen() {
               {VERIFY_PROMPT.notOnListTitle}
             </Text>
             <Text style={body}>{VERIFY_PROMPT.notOnList}</Text>
-            <PrimaryButton label={VERIFY_PROMPT.tryAgain} onPress={restart} />
+            <PrimaryButton label={VERIFY_PROMPT.tryAgain} onPress={restart} testID="find-gym-restart" />
             <GhostButton label={FIND_GYM.skip} onPress={leave} />
           </Card>
         ) : step.kind === 'none' ? (
@@ -338,7 +338,7 @@ function FindGymScreen() {
               style={inputStyle()}
             />
             <Text style={small}>{FIND_GYM.leadNote}</Text>
-            <PrimaryButton label={FIND_GYM.tell} onPress={tell} />
+            <PrimaryButton label={FIND_GYM.tell} onPress={tell} testID="find-gym-tell" />
             <GhostButton label={FIND_GYM.skip} onPress={leave} />
           </Card>
         ) : null}

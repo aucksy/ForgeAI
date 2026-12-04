@@ -49,7 +49,7 @@ export function GymAddedYouCard({ hidden = false, onWant, onDone }: NoticeSlotPr
             {addedTitle(m)}
           </Text>
           <Text style={bodyStyle()}>{addedBody(m, currentGym)}</Text>
-          <PrimaryButton label={addedButton(m, inGym)} onPress={() => open(m)} />
+          <PrimaryButton label={addedButton(m, inGym)} onPress={() => open(m)} testID="gym-added-you-card-open" />
         </View>
       ))}
       <GhostButton label={GYM_ADDED.notNow} onPress={later} />

@@ -34,7 +34,7 @@ export default function RoutineAddExerciseScreen() {
     return (
       <Screen
         title="Add exercise"
-        right={<IconButton icon="close" onPress={() => router.back()} accessibilityLabel="Close" />}
+        right={<IconButton icon="close" onPress={() => router.back()} accessibilityLabel="Close" testID="add-exercise-close" />}
       >
         <EmptyState icon="dumbbell" title="No routine" body="Open a routine, then add exercises." />
         <BubbleRoom />
@@ -53,7 +53,7 @@ export default function RoutineAddExerciseScreen() {
       right={
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
           <HeaderCreateButton onPress={() => create(typed)} />
-          <IconButton icon="close" onPress={() => router.back()} accessibilityLabel="Close" />
+          <IconButton icon="close" onPress={() => router.back()} accessibilityLabel="Close" testID="add-exercise-close-2" />
         </View>
       }
     >

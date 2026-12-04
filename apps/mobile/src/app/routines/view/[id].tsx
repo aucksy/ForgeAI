@@ -210,7 +210,7 @@ export default function RoutinePreviewScreen() {
       </ScrollView>
       {/* the main button, pinned above the gesture bar */}
       <View style={{ gap: space.sm, paddingTop: space.sm, paddingBottom: space.md }}>
-        <PrimaryButton label="Start routine" icon="dumbbell" disabled={routine.exercises.length === 0} onPress={() => void onStart()} />
+        <PrimaryButton label="Start routine" icon="dumbbell" disabled={routine.exercises.length === 0} onPress={() => void onStart()} testID="view-start-routine" />
         <InlineError message={startError} />
       </View>
     </Screen>

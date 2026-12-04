@@ -167,6 +167,7 @@ export default function TodayScreen() {
               icon="dumbbell"
               loading={starting}
               onPress={() => void onStart()}
+              testID="today-start"
             />
             <InlineError message={startError} />
             <GhostButton label="Change this routine" icon="settings" onPress={() => router.push(`/routines/${today.planDayId}`)} />

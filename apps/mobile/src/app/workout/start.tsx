@@ -162,7 +162,7 @@ export default function WidgetStart() {
       <Screen title={`Start ${ask.name}?`}>
         <View style={{ gap: space.md }}>
           <InlineError message={failed} />
-          <PrimaryButton label={failed ? 'Try again' : `Start ${ask.name}`} onPress={onStart} loading={starting} />
+          <PrimaryButton label={failed ? 'Try again' : `Start ${ask.name}`} onPress={onStart} loading={starting} testID="start-start" />
           <GhostButton label="Not now" onPress={() => router.replace('/workout')} />
         </View>
         <BubbleRoom />

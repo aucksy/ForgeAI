@@ -600,6 +600,7 @@ export function ProfileCard({
             accessibilityRole="button"
             accessibilityLabel="Try saving again"
             style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', paddingHorizontal: space.sm, opacity: pressed ? 0.6 : 1 })}
+            testID="profile-card-try-saving-again"
           >
             <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>Try again</Text>
           </Pressable>
@@ -638,6 +639,7 @@ export function ProfileCard({
               accessibilityRole="button"
               accessibilityLabel="Remove mobile number"
               style={({ pressed }) => ({ minHeight: 48, minWidth: 48, justifyContent: 'center', paddingHorizontal: space.sm, opacity: pressed ? 0.6 : 1 })}
+              testID="profile-card-remove-mobile-number"
             >
               <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.criticalText }}>Remove</Text>
             </Pressable>
@@ -668,6 +670,7 @@ export function ProfileCard({
                 accessibilityRole="button"
                 accessibilityLabel="Try loading your mobile number again"
                 style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', paddingHorizontal: space.sm, opacity: pressed ? 0.6 : 1 })}
+                testID="profile-card-try-loading-your-mobile-number-again"
               >
                 <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>Try again</Text>
               </Pressable>

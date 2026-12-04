@@ -192,6 +192,7 @@ function ProductBody({ product, onBack, bagButton }: { product: Product; onBack:
           accessibilityLabel={stock > 0 ? `Add ${shownQty} to bag, ${rupees(price * shownQty)}` : 'Out of stock'}
           onPress={onAdd}
           disabled={stock <= 0 || room <= 0}
+          testID="product-screen-add"
         />
         {added != null ? (
           <View accessibilityLiveRegion="polite" style={{ gap: space.sm }}>

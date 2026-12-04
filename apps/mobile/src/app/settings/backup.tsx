@@ -42,7 +42,7 @@ export default function BackupPage() {
       ))}
       {/* R-715: the Drive restore needs Google sign-in, which is Android only. */}
       {isDriveConfigured() && googleSignInHere() ? (
-        <Pressable accessibilityRole="link" onPress={() => go('/settings/drive-restore')} style={{ minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start' }}>
+        <Pressable accessibilityRole="link" onPress={() => go('/settings/drive-restore')} style={{ minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start' }} testID="backup-go">
           <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary, textDecorationLine: 'underline' }}>
             {BACKUP_PAGE_WORDS.driveLink}
           </Text>

@@ -108,6 +108,7 @@ export function LeaderboardCard({ link, emptyText }: { link: GymLink; emptyText?
               borderRadius: radius.sm,
               backgroundColor: r.me ? color.accentSoft : 'transparent',
             }}
+            testID="leaderboard-card-button"
           >
             <Text style={{ width: 40, fontFamily: type.monoBold, fontSize: type.size.body, color: r.me ? color.accentBright : color.inkMuted }}>{rankText(r.rank)}</Text>
             <Text

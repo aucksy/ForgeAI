@@ -345,7 +345,7 @@ function GymMessages({ link, start }: { link: GymLink; start: MessageSide }) {
                   style={{ ...inputStyleOf(), minHeight: 120 }}
                 />
                 <Text style={{ ...smallStyle(), color: color.inkMuted, alignSelf: 'flex-end' }}>{TALK_WORDS.counter(text.length)}</Text>
-                <PrimaryButton label={TALK_WORDS.send} icon="send" loading={sending} disabled={!text.trim()} onPress={() => void send()} />
+                <PrimaryButton label={TALK_WORDS.send} icon="send" loading={sending} disabled={!text.trim()} onPress={() => void send()} testID="gym-talk-screen-send" />
               </>
             ) : open ? (
               <>
@@ -381,7 +381,7 @@ function GymMessages({ link, start }: { link: GymLink; start: MessageSide }) {
                   style={{ ...inputStyleOf(), minHeight: 120 }}
                 />
                 <Text style={{ ...smallStyle(), color: color.inkMuted, alignSelf: 'flex-end' }}>{ASK_WORDS.counter(text.length)}</Text>
-                <PrimaryButton label={ASK_WORDS.send} icon="send" loading={sending} disabled={!text.trim()} onPress={() => void send()} />
+                <PrimaryButton label={ASK_WORDS.send} icon="send" loading={sending} disabled={!text.trim()} onPress={() => void send()} testID="gym-talk-screen-send-2" />
               </>
             ) : null}
           </Card>
@@ -530,7 +530,7 @@ function ThreadCard({ t, now, link, onChanged }: { t: TalkThread; now: number; l
               textAlignVertical="top"
               style={{ ...inputStyleOf(), minHeight: 80 }}
             />
-            <PrimaryButton label={TALK_WORDS.sendReply} icon="send" loading={sending} disabled={!reply.trim()} onPress={() => void send()} />
+            <PrimaryButton label={TALK_WORDS.sendReply} icon="send" loading={sending} disabled={!reply.trim()} onPress={() => void send()} testID="gym-talk-screen-send-3" />
           </View>
         ) : (
           <GhostButton label={TALK_WORDS.writeBack} onPress={() => setOpen(true)} />

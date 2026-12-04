@@ -142,7 +142,7 @@ export default function BuildPlanScreen() {
         key="plan"
         title={plan.name}
         subtitle={`${countWord(input.days, 'day')} a week · ${input.minutes} min · ${PLAN_EQUIPMENT_LABEL[input.equipment]}`}
-        right={<IconButton icon="close" onPress={() => router.back()} accessibilityLabel="Close" />}
+        right={<IconButton icon="close" onPress={() => router.back()} accessibilityLabel="Close" testID="build-close" />}
       >
         <View style={{ gap: space.lg }}>
           {plan.notes.length > 0 ? (
@@ -155,7 +155,7 @@ export default function BuildPlanScreen() {
             </Card>
           ) : null}
           <View style={{ gap: space.md }}>
-            <PrimaryButton label="Save and follow" icon="check" onPress={() => void onSave(true)} />
+            <PrimaryButton label="Save and follow" icon="check" onPress={() => void onSave(true)} testID="build-save-and-follow" />
             <GhostButton label="Save" icon="plus" onPress={() => void onSave(false)} />
             <Text style={{ fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted, textAlign: 'center' }}>
               Save keeps it in your routines without changing your plan.
@@ -198,6 +198,7 @@ export default function BuildPlanScreen() {
                       accessibilityRole="button"
                       accessibilityLabel={`Swap ${x.name}`}
                       style={{ width: 40, height: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: color.surfaceRaised }}
+                      testID="build-swap"
                     >
                       <Glyph name="swap" size={18} color={color.accent} />
                     </Pressable>
@@ -214,6 +215,7 @@ export default function BuildPlanScreen() {
               accessibilityRole="button"
               accessibilityState={{ expanded: weeklyOpen }}
               style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.sm }}
+              testID="build-set-weekly-open"
             >
               <View style={{ transform: [{ rotate: weeklyOpen ? '90deg' : '0deg' }] }}>
                 <Icon name="chevron-right" size={16} color={color.inkMuted} />
@@ -258,7 +260,7 @@ export default function BuildPlanScreen() {
       key={`answers-${step}`}
       title="Build a plan"
       subtitle={`Step ${step + 1} of ${BUILDER_STEPS}`}
-      right={<IconButton icon="close" onPress={() => router.back()} accessibilityLabel="Close" />}
+      right={<IconButton icon="close" onPress={() => router.back()} accessibilityLabel="Close" testID="build-close-2" />}
     >
       <View style={{ gap: space.xl }}>
         {step === 0 ? (
@@ -323,7 +325,7 @@ export default function BuildPlanScreen() {
         ) : null}
 
         <View style={{ gap: space.md }}>
-          {last ? <PrimaryButton label="Build my plan" icon="list" onPress={() => s.build()} /> : <PrimaryButton label="Next" icon="chevron-right" onPress={() => s.next()} />}
+          {last ? <PrimaryButton label="Build my plan" icon="list" onPress={() => s.build()} testID="build-build-my-plan" /> : <PrimaryButton label="Next" icon="chevron-right" onPress={() => s.next()} testID="build-next" />}
           {step > 0 ? <GhostButton label="Back" icon="chevron-left" onPress={() => s.goBack()} /> : null}
         </View>
       </View>

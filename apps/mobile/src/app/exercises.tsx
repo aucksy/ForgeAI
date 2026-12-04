@@ -43,6 +43,7 @@ export default function ExercisesScreen() {
             borderRadius: radius.pill,
             opacity: pressed ? 0.6 : 1,
           })}
+          testID="exercises-create-an-exercise"
         >
           <Icon name="plus" size={18} color={color.accent} />
           <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.accent }}>Create</Text>

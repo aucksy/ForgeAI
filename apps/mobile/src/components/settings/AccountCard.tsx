@@ -119,7 +119,7 @@ export function AccountCard() {
             ) : googleSignInHere() ? (
               <>
                 {tickBox}
-                <PrimaryButton label={ACCOUNT_WORDS.signIn} icon="person" loading={busy} onPress={() => void signIn()} />
+                <PrimaryButton label={ACCOUNT_WORDS.signIn} icon="person" loading={busy} onPress={() => void signIn()} testID="account-card-sign-in" />
                 <InlineError message={notAgreed} />
               </>
             ) : (
@@ -146,7 +146,7 @@ export function AccountCard() {
             </>
           ) : googleSignInHere() ? (
             <>
-              <PrimaryButton label={ACCOUNT_WORDS.signIn} icon="person" loading={busy} onPress={() => void signIn()} />
+              <PrimaryButton label={ACCOUNT_WORDS.signIn} icon="person" loading={busy} onPress={() => void signIn()} testID="account-card-sign-in-2" />
               <InlineError message={notAgreed} />
             </>
           ) : (

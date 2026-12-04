@@ -76,6 +76,7 @@ export default function ComparePhotosScreen() {
                       borderWidth: 1,
                       borderColor: color.border,
                     }}
+                    testID="compare-open-to-zoom"
                   >
                     <Image source={{ uri: p.uri }} style={{ width: '100%', height: '100%' }} contentFit="contain" cachePolicy="memory" />
                   </Pressable>
@@ -102,7 +103,7 @@ export default function ComparePhotosScreen() {
               <Text style={{ flex: 1, fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
                 {zoomed ? `${zoomed.label} · ${dateWithYear(zoomed.photo.dateISO)}` : ''}
               </Text>
-              <IconButton icon="close" onPress={() => setZoomed(null)} accessibilityLabel="Close photo" />
+              <IconButton icon="close" onPress={() => setZoomed(null)} accessibilityLabel="Close photo" testID="compare-close-photo" />
             </View>
             {zoomed ? <ZoomImage key={zoomed.photo.id} uri={zoomed.photo.uri} style={{ marginTop: space.md }} accessibilityLabel={`${zoomed.label} photo`} /> : null}
           </View>

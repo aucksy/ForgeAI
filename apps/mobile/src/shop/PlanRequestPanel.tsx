@@ -181,7 +181,7 @@ export function PlanRequestPanel({ link, hasCurrentPlan }: { link: GymLink; hasC
       {pending.map((r) => (
         <View key={r.id} style={{ gap: space.xs }}>
           <Text style={small}>{requestLine(r, today)}</Text>
-          <Pressable accessibilityRole="button" onPress={() => void takeBack(r.id)} hitSlop={8}>
+          <Pressable accessibilityRole="button" onPress={() => void takeBack(r.id)} hitSlop={8} testID="plan-request-panel-take-back">
             <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.inkMuted }}>{W.takeBack}</Text>
           </Pressable>
         </View>
@@ -194,16 +194,16 @@ export function PlanRequestPanel({ link, hasCurrentPlan }: { link: GymLink; hasC
         title={W.pauseTitle}
         subtitle={W.pauseHelp}
         onClose={close}
-        footer={<PrimaryButton label={W.send} onPress={() => void send()} loading={sending} disabled={!from || !to} />}
+        footer={<PrimaryButton label={W.send} onPress={() => void send()} loading={sending} disabled={!from || !to} testID="plan-request-panel-send" />}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Pressable onPress={() => !atFirstMonth && step(-1)} disabled={atFirstMonth} hitSlop={10} accessibilityRole="button" accessibilityLabel="Previous month" style={{ padding: space.sm }}>
+          <Pressable onPress={() => !atFirstMonth && step(-1)} disabled={atFirstMonth} hitSlop={10} accessibilityRole="button" accessibilityLabel="Previous month" style={{ padding: space.sm }} testID="plan-request-panel-previous-month">
             <Icon name="chevron-left" size={20} color={atFirstMonth ? color.inkFaint : color.ink} />
           </Pressable>
           <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>
             {cursor ? monthTitle(`${cursor.y}-${String(cursor.m + 1).padStart(2, '0')}`) : ''}
           </Text>
-          <Pressable onPress={() => step(1)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Next month" style={{ padding: space.sm }}>
+          <Pressable onPress={() => step(1)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Next month" style={{ padding: space.sm }} testID="plan-request-panel-next-month">
             <Icon name="chevron-right" size={20} color={color.ink} />
           </Pressable>
         </View>
@@ -244,6 +244,7 @@ export function PlanRequestPanel({ link, hasCurrentPlan }: { link: GymLink; hasC
                     borderWidth: iso === today && !ends ? 1 : 0,
                     borderColor: color.borderStrong,
                   }}
+                  testID="plan-request-panel-button"
                 >
                   <Text style={{ fontFamily: ends ? type.bodyBold : type.bodyMedium, fontSize: type.size.sub, color: ends ? color.onAccent : disabled ? color.inkFaint : color.ink }}>
                     {Number(iso.slice(8, 10))}
@@ -266,7 +267,7 @@ export function PlanRequestPanel({ link, hasCurrentPlan }: { link: GymLink; hasC
         title={W.renewTitle}
         subtitle={W.renewHelp}
         onClose={close}
-        footer={answer.plans.length > 0 ? <PrimaryButton label={W.send} onPress={() => void send()} loading={sending} disabled={!plan} /> : undefined}
+        footer={answer.plans.length > 0 ? <PrimaryButton label={W.send} onPress={() => void send()} loading={sending} disabled={!plan} testID="plan-request-panel-send-2" /> : undefined}
       >
         {answer.plans.length === 0 ? <Text style={small}>{W.noPlans}</Text> : null}
         {answer.plans.map((p) => (

@@ -107,12 +107,12 @@ export default function ProgramScreen() {
             <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary }}>
               {already.following ? `You follow this program ("${already.name}").` : `Already in your routines ("${already.name}").`}
             </Text>
-            {!already.following ? <PrimaryButton label="Follow it" icon="check" onPress={() => void add(true, 'update')} /> : null}
+            {!already.following ? <PrimaryButton label="Follow it" icon="check" onPress={() => void add(true, 'update')} testID="programs-follow-it" /> : null}
             <GhostButton label="Add a copy" icon="plus" onPress={() => void add(false, 'copy')} />
           </View>
         ) : (
           <View style={{ gap: space.md }}>
-            <PrimaryButton label="Follow this plan" icon="check" onPress={() => void add(true)} />
+            <PrimaryButton label="Follow this plan" icon="check" onPress={() => void add(true)} testID="programs-follow-this-plan" />
             <GhostButton label="Add to my routines" icon="plus" onPress={() => void add(false)} />
           </View>
         )}

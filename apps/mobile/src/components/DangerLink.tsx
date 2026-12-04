@@ -38,6 +38,7 @@ function TextLinkButton({ label, onPress, accessibilityLabel, disabled, ink }: D
         paddingHorizontal: space.lg,
         opacity: disabled ? 0.5 : pressed ? 0.7 : 1,
       })}
+      testID="danger-link-button"
     >
       <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: ink, textAlign: 'center' }}>{label}</Text>
     </Pressable>

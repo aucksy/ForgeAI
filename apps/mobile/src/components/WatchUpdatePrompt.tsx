@@ -362,7 +362,7 @@ export function WatchUpdateScreen({ version, news, step, busy, onUpdate, onLater
                 {after.body}
               </Text>
               <View style={{ marginTop: space.lg + 2, gap: space.xs }}>
-                <PrimaryButton label={W.gotIt} onPress={onLater} />
+                <PrimaryButton label={W.gotIt} onPress={onLater} testID="watch-update-prompt-later" />
                 {after.again ? <TextButton label={after.again} onPress={onUpdate} busy={busy} /> : null}
               </View>
             </>
@@ -415,7 +415,7 @@ export function WatchUpdateScreen({ version, news, step, busy, onUpdate, onLater
                 </Text>
               )}
               <View style={{ marginTop: space.lg + 2, gap: space.xs }}>
-                <PrimaryButton label={W.updateOnWatch} loading={busy} onPress={onUpdate} />
+                <PrimaryButton label={W.updateOnWatch} loading={busy} onPress={onUpdate} testID="watch-update-prompt-update" />
                 <TextButton label={W.later} onPress={onLater} />
               </View>
             </>
@@ -435,6 +435,7 @@ function TextButton({ label, onPress, busy = false }: { label: string; onPress: 
       accessibilityLabel={label}
       accessibilityState={{ busy }}
       style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.5 : 1 }}
+      testID="watch-update-prompt-press"
     >
       <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.inkMuted, textAlign: 'center' }}>{label}</Text>
     </Pressable>

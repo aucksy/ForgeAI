@@ -87,6 +87,7 @@ function HeaderButton({ glyph, icon, label, onPress }: { glyph?: GlyphName; icon
       accessibilityRole="button"
       accessibilityLabel={label}
       style={({ pressed }) => ({ width: 48, height: 48, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+      testID="profile-button"
     >
       {glyph ? <Glyph name={glyph} size={24} color={color.ink} /> : <Icon name={icon ?? 'settings'} size={24} color={color.ink} />}
     </Pressable>
@@ -427,6 +428,7 @@ export default function ProfileScreen() {
               accessibilityRole="link"
               accessibilityLabel={`Open ${linkLabel(header.link)}`}
               style={{ minHeight: 44, justifyContent: 'center' }}
+              testID="profile-open"
             >
               <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.body, color: color.accent }}>{linkLabel(header.link)}</Text>
             </Pressable>
@@ -455,6 +457,7 @@ export default function ProfileScreen() {
               accessibilityRole="button"
               accessibilityLabel="Got it. Hide this note"
               style={{ minHeight: 48, minWidth: 48, justifyContent: 'center' }}
+              testID="profile-got-it-hide-this-note"
             >
               <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.inkSecondary }}>Got it</Text>
             </Pressable>
@@ -528,6 +531,7 @@ export default function ProfileScreen() {
           borderWidth: 1,
           borderColor: color.border,
         })}
+        testID="profile-calendar"
       >
         <Icon name="calendar" size={22} color={color.ink} />
         <Text numberOfLines={1} style={{ flex: 1, fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>

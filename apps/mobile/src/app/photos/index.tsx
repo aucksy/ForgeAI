@@ -78,6 +78,7 @@ function ViewerAction({ label, icon, onPress, danger }: { label: string; icon: R
         borderRadius: radius.md,
         backgroundColor: pressed ? inkTint(0.08) : 'transparent',
       })}
+      testID="photos-press"
     >
       {icon}
       <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: danger ? color.criticalText : color.ink, textAlign: 'center' }}>{label}</Text>
@@ -289,6 +290,7 @@ export default function ProgressPhotosScreen() {
         accessibilityRole="button"
         accessibilityLabel={`Progress photo, ${dateWithYear(p.dateISO)}${picking ? (order >= 0 ? ', picked' : ', tap to pick') : ''}`}
         style={{ width: tile, gap: 4 }}
+        testID="photos-progress-photo"
       >
         <View
           style={{
@@ -357,6 +359,7 @@ export default function ProgressPhotosScreen() {
                   }}
                   accessibilityRole="button"
                   hitSlop={8}
+                  testID="photos-cancel"
                 >
                   <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.accent }}>Cancel</Text>
                 </Pressable>
@@ -365,7 +368,7 @@ export default function ProgressPhotosScreen() {
               <View style={{ gap: space.md }}>
                 {/* R-691 G5 10: no "Add a photo" while the photos cannot be read (a new one would look like the only one). */}
                 {photos === null && failed ? null : (
-                  <PrimaryButton label="Add a photo" icon="camera" loading={busy} onPress={() => setAdding(true)} />
+                  <PrimaryButton label="Add a photo" icon="camera" loading={busy} onPress={() => setAdding(true)} testID="photos-add-a-photo" />
                 )}
                 {photos && photos.length >= 2 ? (
                   <GhostButton label="Compare two photos" icon="camera" onPress={() => setPicking(true)} />
@@ -403,6 +406,7 @@ export default function ProgressPhotosScreen() {
               accessibilityState={{ busy: retrying, disabled: retrying }}
               accessibilityLabel="Try loading your progress photos again"
               style={{ minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: tint(color.warning, 0.08), borderWidth: 1, borderColor: tint(color.warning, 0.35) }}
+              testID="photos-try-loading-your-progress-photos-again"
             >
               <Glyph name="info" size={20} color={color.warning} />
               <Text style={{ flex: 1, fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.ink }}>
@@ -451,7 +455,7 @@ export default function ProgressPhotosScreen() {
               <Text style={{ flex: 1, fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
                 {viewing ? dateWithYear(viewing.dateISO) : ''}
               </Text>
-              <IconButton icon="close" onPress={() => setViewing(null)} accessibilityLabel="Close photo" />
+              <IconButton icon="close" onPress={() => setViewing(null)} accessibilityLabel="Close photo" testID="photos-close-photo" />
             </View>
             {viewing ? <ZoomImage key={viewing.id} uri={viewing.uri} style={{ marginVertical: space.md }} accessibilityLabel={`Progress photo, ${dateWithYear(viewing.dateISO)}`} /> : null}
             {viewing ? (

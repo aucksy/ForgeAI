@@ -121,7 +121,7 @@ export default function ImportRoutinesScreen() {
               Hevy’s page did not finish loading. Trying again usually gets them all. You can also copy the {phase.folder.routines.length} that came through.
             </Text>
           </Card>
-          <PrimaryButton label="Try again" icon="chevron-right" onPress={() => setPhase({ kind: 'reading', link: phase.link })} />
+          <PrimaryButton label="Try again" icon="chevron-right" onPress={() => setPhase({ kind: 'reading', link: phase.link })} testID="routines-try-again" />
           <GhostButton
             label={`Use these ${phase.folder.routines.length}`}
             icon="check"
@@ -173,7 +173,7 @@ export default function ImportRoutinesScreen() {
             />
           </View>
           {problem ? <Text style={{ ...CAPTION(), color: color.criticalText }}>{problem}</Text> : null}
-          <PrimaryButton label="Read link" icon="chevron-right" disabled={text.trim() === ''} onPress={onRead} />
+          <PrimaryButton label="Read link" icon="chevron-right" disabled={text.trim() === ''} onPress={onRead} testID="routines-read-link" />
           <Card style={{ gap: space.sm }}>
             <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.inkSecondary }}>How to get the link in Hevy</Text>
             <Text style={CAPTION()}>A folder: Workout tab → ⋯ on the folder → Share Folder → Copy Link.</Text>

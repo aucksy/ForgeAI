@@ -112,7 +112,7 @@ export function WaCheckWaiting({ phase, start, title, body, error, openLabel, st
         ) : null}
         <Text style={small}>{`To ${showWaNumber(start.waNumber)}: MettleUp code ${start.code}`}</Text>
         <InlineError message={error} />
-        <PrimaryButton label={phase === 'slow' ? WA_CHECK_WORDS.openAgain : openLabel} onPress={onOpen} />
+        <PrimaryButton label={phase === 'slow' ? WA_CHECK_WORDS.openAgain : openLabel} onPress={onOpen} testID="wa-check-waiting-open" />
         <GhostButton label={startAgainLabel} onPress={onStartAgain} />
       </>
     );

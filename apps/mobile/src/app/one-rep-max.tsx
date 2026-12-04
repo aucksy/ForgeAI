@@ -186,6 +186,7 @@ export default function OneRepMaxScreen() {
             accessibilityRole="link"
             accessibilityLabel="Change plates and bars" // member-words
             style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start', opacity: pressed ? 0.6 : 1 })}
+            testID="one-rep-max-change-plates-and-bars"
           >
             <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent, textDecorationLine: 'underline' }}>
               {'Change plates' /* member-words */}

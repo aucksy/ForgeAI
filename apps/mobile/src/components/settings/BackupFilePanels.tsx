@@ -140,7 +140,7 @@ export function SaveBackupPanel() {
       <View style={{ gap: space.md }}>
         <Body>{SAVE_ABOUT}</Body>
         <Note>{SAVE_NEVER}</Note>
-        <PrimaryButton label={busy ? progress ?? 'Saving…' : 'Save the backup file'} icon="send" loading={busy} disabled={busy} onPress={() => void onSave()} />
+        <PrimaryButton label={busy ? progress ?? 'Saving…' : 'Save the backup file'} icon="send" loading={busy} disabled={busy} onPress={() => void onSave()} testID="backup-file-panels-save" />
         {note ? <Note tone={note.tone}>{note.text}</Note> : null}
       </View>
     </Card>
@@ -308,16 +308,16 @@ export function RestoreBackupPanel({
             <Body>{opened.summary}.</Body>
           </View>
         ) : null}
-        {phase === 'pick' ? <PrimaryButton label="Choose backup file" icon="import" onPress={() => void onPick()} /> : null}
+        {phase === 'pick' ? <PrimaryButton label="Choose backup file" icon="import" onPress={() => void onPick()} testID="backup-file-panels-choose-backup-file" /> : null}
         {phase === 'chosen' && opened ? (
           <>
             {!oneChoice ? <Note>{choiceHelp(phone.workouts)}</Note> : demo ? <Note>The sample member’s made-up workouts go first.</Note> : <Note>{choiceHelp(0)}</Note>}
-            <PrimaryButton label={oneChoice ? 'Restore' : REPLACE_LABEL} icon="check" onPress={() => void onReplace()} />
+            <PrimaryButton label={oneChoice ? 'Restore' : REPLACE_LABEL} icon="check" onPress={() => void onReplace()} testID="backup-file-panels-replace" />
             {!oneChoice ? <GhostButton label={ADD_LABEL} icon="plus" onPress={() => void restore('add')} /> : null}
             <GhostButton label="Choose another file" icon="import" onPress={() => void onPick()} />
           </>
         ) : null}
-        {working ? <PrimaryButton label={progress ?? 'Working…'} loading disabled onPress={() => undefined} /> : null}
+        {working ? <PrimaryButton label={progress ?? 'Working…'} loading disabled onPress={() => undefined} testID="backup-file-panels-undefined" /> : null}
         {note ? <Note tone={note.tone}>{note.text}</Note> : null}
         {phase === 'done' && undo ? <GhostButton label="Undo restore" icon="clock" onPress={() => void onUndo()} /> : null}
       </View>

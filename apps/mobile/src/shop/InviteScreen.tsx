@@ -173,7 +173,7 @@ export function InviteScreen() {
       ) : look.state === 'failed' ? (
         <Card style={{ gap: space.md }}>
           <InlineError message={look.words} />
-          <PrimaryButton label="Try again" onPress={() => void ask()} />
+          <PrimaryButton label="Try again" onPress={() => void ask()} testID="invite-screen-try-again" />
         </Card>
       ) : look.state === 'none' ? (
         <GymNotFoundCard code={code} onClose={toCodeBox} />
@@ -192,6 +192,7 @@ export function InviteScreen() {
                     armCheckInNow(code);
                     router.replace(checkInNowPath(code));
                   }}
+                  testID="invite-screen-button"
                 />
               ) : null}
               <GhostButton label="Open your gym" onPress={toShop} />
@@ -217,6 +218,7 @@ export function InviteScreen() {
                     accessibilityHint={JOIN_NAME.changeHint}
                     hitSlop={12}
                     style={{ minHeight: 48, justifyContent: 'center' }}
+                    testID="invite-screen-name"
                   >
                     <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>
                       {JOIN_NAME.change}

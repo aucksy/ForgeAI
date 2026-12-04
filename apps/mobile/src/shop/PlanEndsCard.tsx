@@ -72,7 +72,7 @@ export function PlanEndsCard({ hidden = false, onWant }: NoticeSlotProps = {}) {
   useReportWant(shows, onWant);
   if (!shows || hidden) return null;
   return (
-    <Pressable onPress={() => router.push('/shop')} accessibilityRole="button" accessibilityHint="Opens your gym's page with your plan">
+    <Pressable onPress={() => router.push('/shop')} accessibilityRole="button" accessibilityHint="Opens your gym's page with your plan" testID="plan-ends-card-button">
       <Card style={{ gap: space.xs, borderLeftWidth: 3, borderLeftColor: color.warning }}>
         <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, lineHeight: 20, color: color.ink }}>{words.text}</Text>
       </Card>

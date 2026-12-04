@@ -132,6 +132,7 @@ function BagPage() {
             onPress={onPlace}
             loading={busy}
             disabled={priced.count === 0}
+            testID="bag-screen-place"
           />
           <GhostButton label="My orders" onPress={() => router.push('/shop/orders')} />
         </View>
@@ -159,7 +160,7 @@ function BagRow({ line, onQty, onRemove }: { line: PricedLine; onQty: (q: number
       <View style={{ flex: 1, gap: space.xs }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm }}>
           <Text style={{ flex: 1, fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>{displayName(line.name)}</Text>
-          <IconButton icon="trash" size={36} onPress={onRemove} accessibilityLabel={`Remove ${line.name} from bag`} tint={color.inkSecondary} />
+          <IconButton icon="trash" size={36} onPress={onRemove} accessibilityLabel={`Remove ${line.name} from bag`} tint={color.inkSecondary} testID="bag-screen-remove-from-bag" />
         </View>
         {line.available ? (
           <>

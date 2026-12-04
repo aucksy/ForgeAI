@@ -19,7 +19,7 @@ function open(url: string): void {
 
 function LinkLine({ label, url }: { label: string; url: string }) {
   return (
-    <Pressable onPress={() => open(url)} accessibilityRole="link" accessibilityLabel={label} hitSlop={6} style={{ minHeight: 32, justifyContent: 'center' }}>
+    <Pressable onPress={() => open(url)} accessibilityRole="link" accessibilityLabel={label} hitSlop={6} style={{ minHeight: 32, justifyContent: 'center' }} testID="credits-open">
       <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>{label}</Text>
     </Pressable>
   );
@@ -45,6 +45,7 @@ function CreditCard({ c }: { c: Credit }) {
             accessibilityState={{ expanded: full }}
             hitSlop={6}
             style={{ minHeight: 32, justifyContent: 'center' }}
+            testID="credits-set-full"
           >
             <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>
               {full ? 'Hide the licence text' : 'Show the licence text'}

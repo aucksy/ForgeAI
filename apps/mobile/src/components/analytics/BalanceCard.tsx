@@ -81,7 +81,7 @@ export function BalanceCard({ stamp }: BalanceCardProps) {
         {error ? <Text style={{ ...body, color: color.criticalText }}>{error}</Text> : null}
         {due ? (
           <View style={{ gap: space.sm, marginTop: space.xs }}>
-            <PrimaryButton label="Keep it" loading={busy} onPress={() => void run(keepBlock, 'Could not save. Please try again.')} />
+            <PrimaryButton label="Keep it" loading={busy} onPress={() => void run(keepBlock, 'Could not save. Please try again.')} testID="balance-card-keep-it" />
             <GhostButton label="Go back" onPress={() => void run(() => undoBlock(), 'Could not change the routine. Please try again.')} />
           </View>
         ) : (

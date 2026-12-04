@@ -199,6 +199,7 @@ function CoachScreen() {
           size={38}
           tint={color.inkSecondary}
           accessibilityLabel="Clear chat history"
+          testID="coach-clear-chat-history"
         />
       }
     >

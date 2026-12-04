@@ -22,6 +22,7 @@ export function JoinAgreement({ agreed, onChange }: { agreed: boolean; onChange:
         accessibilityState={{ checked: agreed }}
         accessibilityLabel={AGREE_LABEL}
         style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48 }}
+        testID="join-agreement-change"
       >
         <View
           style={{
@@ -40,10 +41,10 @@ export function JoinAgreement({ agreed, onChange }: { agreed: boolean; onChange:
         <Text style={{ flex: 1, fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 20 }}>{AGREE_LABEL}</Text>
       </Pressable>
       <View style={{ flexDirection: 'row', gap: space.lg, paddingLeft: 24 + space.sm }}>
-        <Pressable onPress={() => open(TERMS_URL)} accessibilityRole="link" accessibilityLabel="Read the terms" style={{ minHeight: 48, justifyContent: 'center' }}>
+        <Pressable onPress={() => open(TERMS_URL)} accessibilityRole="link" accessibilityLabel="Read the terms" style={{ minHeight: 48, justifyContent: 'center' }} testID="join-agreement-read-the-terms">
           <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>Terms</Text>
         </Pressable>
-        <Pressable onPress={() => open(PRIVACY_URL)} accessibilityRole="link" accessibilityLabel="Read the privacy notice" style={{ minHeight: 48, justifyContent: 'center' }}>
+        <Pressable onPress={() => open(PRIVACY_URL)} accessibilityRole="link" accessibilityLabel="Read the privacy notice" style={{ minHeight: 48, justifyContent: 'center' }} testID="join-agreement-read-the-privacy-notice">
           <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>Privacy notice</Text>
         </Pressable>
       </View>

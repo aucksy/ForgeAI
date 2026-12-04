@@ -69,7 +69,7 @@ export function PayRequestView({ r, onOpened }: { r: MemberPayRequest; onOpened?
           <Text style={small()}>{W.scan}</Text>
         </View>
       ) : null}
-      {upi ? <PrimaryButton label={W.upiApp} onPress={() => void open(upi, W.noUpiApp)} /> : null}
+      {upi ? <PrimaryButton label={W.upiApp} onPress={() => void open(upi, W.noUpiApp)} testID="pay-panel-open" /> : null}
       {upi && r.upiId ? (
         <View style={{ alignItems: 'center' }}>
           <Text selectable style={{ fontFamily: type.mono, fontSize: type.size.body, color: color.ink }}>

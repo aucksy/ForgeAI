@@ -39,6 +39,7 @@ function LinkRow({ icon, title, sub, onPress }: { icon: IconName; title: string;
       accessibilityRole="button"
       accessibilityLabel={`${title}. ${sub}`}
       style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm, minHeight: 48 }}
+      testID="body-weight-section-press"
     >
       <Icon name={icon} size={18} color={color.accent} />
       <Text style={{ flex: 1, fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>{title}</Text>

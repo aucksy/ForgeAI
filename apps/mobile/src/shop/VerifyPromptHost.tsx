@@ -84,7 +84,7 @@ export function VerifyPromptHost() {
       closeLabel={VERIFY_PROMPT.later}
       footer={
         <View style={{ gap: space.sm }}>
-          <PrimaryButton label={VERIFY_PROMPT.go} onPress={go} />
+          <PrimaryButton label={VERIFY_PROMPT.go} onPress={go} testID="verify-prompt-host-go" />
           <GhostButton label={VERIFY_PROMPT.later} onPress={later} />
         </View>
       }

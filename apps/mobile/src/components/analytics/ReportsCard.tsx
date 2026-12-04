@@ -34,6 +34,7 @@ function Row({ title, sub, onPress, label }: { title: string; sub: string; onPre
       accessibilityRole="button"
       accessibilityLabel={label}
       style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm, minHeight: 56 }}
+      testID="reports-card-press"
     >
       <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: color.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
         <Icon name="calendar" size={18} color={color.accentBright} />
@@ -99,6 +100,7 @@ export function ReportsCard(p: ReportsCardProps) {
                 accessibilityRole="button"
                 accessibilityLabel={`Open the ${r.title} report`}
                 style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: space.lg }}
+                testID="reports-card-open-the-report"
               >
                 <Text style={{ flex: 1, fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>{r.title}</Text>
                 <Icon name="chevron-right" size={16} color={color.inkMuted} />

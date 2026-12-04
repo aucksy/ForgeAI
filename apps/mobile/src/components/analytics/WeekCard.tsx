@@ -67,6 +67,7 @@ export function WeekCard({ week, onOpenExercise }: WeekCardProps) {
               borderTopColor: color.border,
               opacity: pressed ? 0.7 : 1,
             })}
+            testID="week-card-up-most"
           >
             <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: color.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
               <Icon name="trend" size={18} color={color.accentBright} />

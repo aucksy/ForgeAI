@@ -59,7 +59,7 @@ export function RestoreChoiceHost() {
     return (
       <Sheet visible={open && ready} title={RESTORE_WORDS.askTitle} onClose={once(s.toConfirm)} closeLabel={RESTORE_WORDS.fresh}>
         <Text style={bodyStyle()}>{RESTORE_WORDS.askBody(n)}</Text>
-        <PrimaryButton label={RESTORE_WORDS.restore} onPress={once(() => s.answer('restore'))} />
+        <PrimaryButton label={RESTORE_WORDS.restore} onPress={once(() => s.answer('restore'))} testID="restore-choice-host-once" />
         <GhostButton label={RESTORE_WORDS.fresh} onPress={once(s.toConfirm)} />
       </Sheet>
     );
@@ -83,6 +83,7 @@ export function RestoreChoiceHost() {
           paddingVertical: space.sm,
           marginTop: space.sm,
         })}
+        testID="restore-choice-host-once-2"
       >
         <Text style={{ fontFamily: type.bodyBold, fontSize: 16, color: color.criticalText, textAlign: 'center' }}>{RESTORE_WORDS.confirm}</Text>
       </Pressable>

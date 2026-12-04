@@ -119,6 +119,7 @@ function ModeOption({
         opacity: pressed ? 0.7 : 1,
         gap: 4,
       })}
+      testID="import-press"
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
         <Icon
@@ -632,6 +633,7 @@ export default function ImportScreen() {
             icon="chart"
             loading={busy}
             onPress={() => void onPick()}
+            testID="import-pick"
           />
           {/* R-319 item 4: a Hevy share link is a second way, inside the Hevy branch only. */}
           {!strong ? (
@@ -818,9 +820,9 @@ export default function ImportScreen() {
           <View style={{ gap: space.md }}>
             {allHereText(preview) && mode === 'merge' ? (
               routineCount > 0 ? (
-                <PrimaryButton label="Bring my routines in" icon="chevron-right" onPress={() => setPhase('routines')} />
+                <PrimaryButton label="Bring my routines in" icon="chevron-right" onPress={() => setPhase('routines')} testID="import-bring-my-routines-in" />
               ) : (
-                <PrimaryButton label="Done" icon="check" onPress={close} />
+                <PrimaryButton label="Done" icon="check" onPress={close} testID="import-done" />
               )
             ) : (
               <PrimaryButton
@@ -836,6 +838,7 @@ export default function ImportScreen() {
                 icon="check"
                 disabled={rereading || needsUnits || needsDate}
                 onPress={() => void onImport()}
+                testID="import-import"
               />
             )}
             <GhostButton label="Choose a different file" icon="import" onPress={() => void onPick()} />
@@ -927,12 +930,12 @@ export default function ImportScreen() {
               <Text style={{ ...CAPTION(), color: color.inkSecondary }}>
                 {routinesOfferText(strong ? 'strong' : 'hevy', routineCount)}
               </Text>
-              <PrimaryButton label="Bring my routines in" icon="chevron-right" onPress={() => setPhase('routines')} />
+              <PrimaryButton label="Bring my routines in" icon="chevron-right" onPress={() => setPhase('routines')} testID="import-bring-my-routines-in-2" />
               <GhostButton label="Not now" icon="close" onPress={close} />
             </View>
           ) : (
             <View style={{ gap: space.md }}>
-              <PrimaryButton label="See your workouts" icon="calendar" onPress={() => router.dismissTo('/profile')} />
+              <PrimaryButton label="See your workouts" icon="calendar" onPress={() => router.dismissTo('/profile')} testID="import-see-your-workouts" />
               <GhostButton label="Done" icon="check" onPress={close} />
             </View>
           )}

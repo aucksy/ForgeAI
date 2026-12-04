@@ -97,7 +97,7 @@ export default function FeedbackPage() {
       ) : null}
       {/* R-862: who writes the quick answer, right above Send so it is on screen whenever Send is. */}
       <AiPrivacyLine />
-      <PrimaryButton label="Send" icon="chat" loading={sending} disabled={!text.trim()} onPress={() => void send()} />
+      <PrimaryButton label="Send" icon="chat" loading={sending} disabled={!text.trim()} onPress={() => void send()} testID="feedback-send" />
       <Card>
         <HelpQuestions />
       </Card>

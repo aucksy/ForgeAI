@@ -135,6 +135,7 @@ export function TextLink({ label, onPress, faint }: { label: string; onPress: ()
       accessibilityRole="button"
       accessibilityLabel={label}
       style={({ pressed }) => ({ minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.md, opacity: pressed ? 0.6 : 1 })}
+      testID="welcome-parts-press"
     >
       <Text
         style={{
@@ -168,6 +169,7 @@ export function BackRow({ onPress }: { onPress: () => void }) {
         gap: 6,
         opacity: pressed ? 0.6 : 1,
       })}
+      testID="welcome-parts-back"
     >
       <Icon name="chevron-left" size={20} color={color.inkMuted} />
       <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.inkMuted }}>Back</Text>

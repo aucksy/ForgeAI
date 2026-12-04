@@ -247,6 +247,7 @@ function MonthBody({
                 accessibilityRole="button"
                 accessibilityLabel={`${rec.exerciseName}, ${RECORD_LABEL[rec.kind]}, ${recordValueText(rec, rec.info)}`}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48 }}
+                testID="report-open-exercise"
               >
                 <View style={{ flex: 1, gap: 4 }}>
                   <Text numberOfLines={2} style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>
@@ -266,6 +267,7 @@ function MonthBody({
               accessibilityRole="button"
               accessibilityLabel={`See all ${data.records.length} records of ${monthTitle(r.month)}`}
               style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs, minHeight: 48 }}
+              testID="report-see-all-records-of"
             >
               <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>See all {data.records.length}</Text>
               <Icon name="chevron-right" size={16} color={color.accent} />
@@ -410,7 +412,7 @@ export default function ReportScreen() {
       title={title}
       subtitle={isYear ? 'Year in review' : 'Monthly report'}
       onBack={() => goBack(router, '/profile')}
-      right={scene ? <IconButton icon="send" onPress={() => setSharing(true)} accessibilityLabel="Share as a picture" /> : undefined}
+      right={scene ? <IconButton icon="send" onPress={() => setSharing(true)} accessibilityLabel="Share as a picture" testID="report-share-as-a-picture" /> : undefined}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.lg }}>
         <Pressable
@@ -419,6 +421,7 @@ export default function ReportScreen() {
           accessibilityRole="button"
           accessibilityLabel={isYear ? `Previous year, ${prev}` : `Previous month, ${monthTitle(prev)}`}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 4, opacity: canPrev ? 1 : 0.3, padding: space.xs }}
+          testID="report-button"
         >
           <Icon name="chevron-left" size={18} color={color.accent} />
           <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>{isYear ? prev : monthName(prev)}</Text>
@@ -429,6 +432,7 @@ export default function ReportScreen() {
           accessibilityRole="button"
           accessibilityLabel={isYear ? `Next year, ${next}` : `Next month, ${monthTitle(next)}`}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 4, opacity: canNext ? 1 : 0.3, padding: space.xs }}
+          testID="report-button-2"
         >
           <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>{isYear ? next : monthName(next)}</Text>
           <Icon name="chevron-right" size={18} color={color.accent} />

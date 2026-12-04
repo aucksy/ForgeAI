@@ -79,7 +79,7 @@ export function JoinGymCard({ scan = false }: { scan?: boolean }) {
       {scan ? (
         <GhostButton label="Next" accessibilityLabel="Join with this code" onPress={next} />
       ) : (
-        <PrimaryButton label="Next" accessibilityLabel="Join with this code" onPress={next} />
+        <PrimaryButton label="Next" accessibilityLabel="Join with this code" onPress={next} testID="join-gym-card-join-with-this-code" />
       )}
     </>
   );
@@ -120,11 +120,11 @@ export function JoinGymCard({ scan = false }: { scan?: boolean }) {
       <Text style={{ fontFamily: type.body, fontSize: type.size.body, color: color.inkSecondary, lineHeight: 22 }}>
         {joinGymLine(onIphone())}
       </Text>
-      <PrimaryButton label={CONNECT_GYM.scan} icon="camera" onPress={() => router.push('/scan')} />
+      <PrimaryButton label={CONNECT_GYM.scan} icon="camera" onPress={() => router.push('/scan')} testID="join-gym-card-button" />
       {typing ? (
         codeBox
       ) : (
-        <Pressable accessibilityRole="button" onPress={() => setTyping(true)} hitSlop={8} style={{ minHeight: 44, justifyContent: 'center' }}>
+        <Pressable accessibilityRole="button" onPress={() => setTyping(true)} hitSlop={8} style={{ minHeight: 44, justifyContent: 'center' }} testID="join-gym-card-set-typing">
           <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.accent, textAlign: 'center' }}>
             {CONNECT_GYM.typeCode}
           </Text>
