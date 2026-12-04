@@ -13,7 +13,7 @@
   "iphone": {
     "machine_tag": "check",
     "tag": "check",
-    "why": "Shared plan code changes and a new iPhone StoreKit module; purchases, store and links are on the check list.",
+    "why": "Card-wide tag, not per commit: shared plan code changes (packages/theme/src/memberPlan.ts, apps/mobile/src/plan/memberPlan.ts, apps/mobile/src/app/plus.tsx) and a new iPhone StoreKit module (ForgeBillingModule.swift); purchases, store and links are on the check list.",
     "parity": "docs/ios/PARITY.yaml member-plus-billing: ios todo -> done behind MEMBER_PAYMENTS_LIVE",
     "real_iphone": [
       "A sandbox purchase on a TestFlight install with Face ID, then Restore after reinstall (2 min). Nobody on the team has an iPhone: listed in the release message as not yet proven on a real iPhone."

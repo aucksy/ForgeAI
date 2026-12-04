@@ -80,7 +80,7 @@ public class ForgeBillingModule: Module {
 
     AsyncFunction("ownedTokens") { () async -> String in
       var out: [[String: Any]] = []
-      for await r in Transaction.currentEntitlements {
+      for await r in StoreKit.Transaction.currentEntitlements {
         guard case .verified(let t) = r else {
           if case .unverified(let t, let why) = r {
             NSLog("[ForgeBilling] unverified entitlement refused: \(t.productID) \(why)")
@@ -114,7 +114,7 @@ public class ForgeBillingModule: Module {
     // The Android twin's older check, kept for parity: JSON ["lifetime"] / ["subscription"] / [] (verified only).
     AsyncFunction("owned") { () async -> String in
       var kinds: [String] = []
-      for await r in Transaction.currentEntitlements {
+      for await r in StoreKit.Transaction.currentEntitlements {
         guard case .verified(let t) = r, t.revocationDate == nil else { continue }
         if t.productType == .autoRenewable, !kinds.contains("subscription") { kinds.append("subscription") }
         if t.productType == .nonConsumable, !kinds.contains("lifetime") { kinds.append("lifetime") }
@@ -124,8 +124,8 @@ public class ForgeBillingModule: Module {
 
     AsyncFunction("finish") { (transactionId: String) async -> String in
       guard let id = UInt64(transactionId) else { return "notFound" }
-      for await r in Transaction.unfinished {
-        let t: Transaction
+      for await r in StoreKit.Transaction.unfinished {
+        let t: StoreKit.Transaction
         switch r {
         case .verified(let v): t = v
         case .unverified(let v, _): t = v
@@ -163,7 +163,7 @@ public class ForgeBillingModule: Module {
       return "unavailable"
     }
     // Already has this very product (verified): never a second payment sheet.
-    for await r in Transaction.currentEntitlements {
+    for await r in StoreKit.Transaction.currentEntitlements {
       if case .verified(let t) = r, t.productID == productId, t.revocationDate == nil { return "owned" }
     }
     do {
@@ -219,7 +219,7 @@ public class ForgeBillingModule: Module {
   private func listenForUpdates() {
     updatesTask?.cancel()
     updatesTask = Task.detached(priority: .background) { [weak self] in
-      for await r in Transaction.updates {
+      for await r in StoreKit.Transaction.updates {
         guard let self = self else { return }
         switch r {
         case .verified(let t):
