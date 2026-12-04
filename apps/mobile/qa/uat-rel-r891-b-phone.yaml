@@ -228,7 +228,8 @@ appId: com.mettleup.app
 - assertNotVisible: '^Connect your gym$'
 - assertNotVisible: '^Find my gym$'
 - takeScreenshot: rel-r891-c4-workout-after-join
-# THE TEST: Back from the Workout tab never shows Connect your gym or Find my gym again.
+# THE TEST: Back from the Workout tab never shows Connect your gym or Find my gym again. With nothing under the
+# Workout tab, Back closes the app to the phone's home screen, so picture c5 is expected to show the launcher.
 - back
 - waitForAnimationToEnd:
     timeout: 3000
@@ -238,3 +239,13 @@ appId: com.mettleup.app
 - assertNotVisible:
     id: find-gym-screen
 - takeScreenshot: rel-r891-c5-after-back
+# Positive check: brought back without a restart, the app is still on the Workout tab (not on either page).
+- launchApp:
+    stopApp: false
+# in-view: the top of the Workout tab the app comes back to
+- extendedWaitUntil:
+    visible: 'Up next: .*|Done: .*|Workout in progress|Start empty workout'
+    timeout: 30000
+- assertNotVisible: '^Connect your gym$'
+- assertNotVisible: '^Find my gym$'
+- takeScreenshot: rel-r891-c6-back-in-app

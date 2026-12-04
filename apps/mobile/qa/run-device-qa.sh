@@ -4119,14 +4119,14 @@ part_u891() {
   local rc=0 was font look size
   gate_flow u891_seed gate-demo.yaml || { status=1; return 1; }
   mkdir -p "$OUT/uat-release"
-  was=$(adb shell cmd uimode night 2>/dev/null | tr -d '' | sed 's/.*: //')
-  font=$(adb shell settings get system font_scale | tr -d '')
+  was=$(adb shell cmd uimode night 2>/dev/null | tr -d '\r' | sed 's/.*: //')
+  font=$(adb shell settings get system font_scale | tr -d '\r')
   for size in 1.0 2.0; do
     adb shell settings put system font_scale "$size" >/dev/null 2>&1 || true
     for look in light dark; do
       if [ "$look" = dark ]; then adb shell cmd uimode night yes >/dev/null 2>&1 || true; else adb shell cmd uimode night no >/dev/null 2>&1 || true; fi
       sleep 3
-      log "UAT R891 a: look $look, font scale $(adb shell settings get system font_scale | tr -d '')"
+      log "UAT R891 a: look $look, font scale $(adb shell settings get system font_scale | tr -d '\r')"
       uat_flow "uatr891a_${look}_${size%.*}" uat-rel-r891-a-look.yaml -e SHOT="rel-r891-a-$look-font${size%.*}" || rc=1
     done
   done
