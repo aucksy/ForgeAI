@@ -44,6 +44,21 @@ async function bigText(page, on) {
   }, on ? '1.5' : '');
 }
 
+/** Close the bell (the calendar first, then the panel); the theme switch and other taps are blocked while it is open. */
+async function closeBell(page) {
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  if (await page.getByRole('dialog', { name: 'Notifications' }).isVisible()) await page.getByRole('button', { name: /^Notifications/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Notifications' })).toBeHidden();
+}
+
+/** Open the bell afresh and wait for the Due amount reminders card in view. */
+async function reopenBell(page) {
+  await closeBell(page);
+  await page.getByRole('button', { name: /^Notifications/ }).click();
+  await see(page.getByTestId('fee-due-card'));
+}
+
 async function shot(page, name, fullPage = true) {
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${DIR}/r893-${name}.png`, fullPage });
@@ -156,15 +171,11 @@ test('R-893 pictures: lower price with a reason, a higher own price, receipts, m
   await shot(owner, '12b-phone-owner-due-card-largest-text', false);
   await bigText(owner, false);
   await owner.setViewportSize(COMPUTER);
-  if (!(await owner.getByTestId('fee-due-card').isVisible())) await owner.getByRole('button', { name: /^Notifications/ }).click();
-  await see(owner.getByTestId('fee-due-card'));
+  await reopenBell(owner); // the phone's bell panel does not carry over to the computer layout (CI 47339682747 shot 13)
   await shot(owner, '13-computer-owner-due-card-dark', false);
-  await owner.keyboard.press('Escape');
-  await owner.keyboard.press('Escape');
-  if (await owner.getByRole('dialog', { name: 'Notifications' }).isVisible()) await owner.getByRole('button', { name: /^Notifications/ }).click();
+  await closeBell(owner);
   await theme(owner, 'Light');
-  await owner.getByRole('button', { name: /^Notifications/ }).click();
-  await see(owner.getByTestId('fee-due-card'));
+  await reopenBell(owner);
   await shot(owner, '14-computer-owner-due-card-light', false);
 
   const desk = await secondPhone(browser, server, later);
