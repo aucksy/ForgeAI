@@ -29,7 +29,7 @@ export function agreementWords(agreed: boolean): string | null {
  */
 // R-630 slice B (29 Nov 2026): raised to the new privacy notice (its "Last updated" date; a test ties the two), so
 // every member with a gym or an account is asked once more (shop/termsReask.ts).
-export const TERMS_AGREED_VERSION = '2026-11-29';
+export const TERMS_AGREED_VERSION = '2026-12-04';
 
 /**
  * The `meta` key that remembers the tick on this phone. In `meta` on purpose: "Erase all data" and

@@ -1349,7 +1349,9 @@ function MembershipRow({
           )}
           {membership.listPriceP > membership.priceP && (
             <span style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted }}>
+              {/* R-893: the reason the desk or the owner picked (never on the receipt or a member message). */}
               {`${formatINR(membership.listPriceP - membership.priceP)} discount`}
+              {membership.discountReason ? ` · ${membership.discountReason}` : ''}
             </span>
           )}
         </div>

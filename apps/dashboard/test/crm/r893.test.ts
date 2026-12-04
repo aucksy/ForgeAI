@@ -136,11 +136,10 @@ describe('R-893 fee_due alert kind', () => {
   it('the admin app reads a fee_due alert', () => {
     expect(gymAlertsFrom(raw)?.map((a) => a.kind)).toEqual(['fee_due']);
   });
-  it('a trainer never gets fee_due; the owner and the front desk do', () => {
+  // R-893 (owner, 4 Dec 2026, "I'm okay with second"): a person who is front desk AND ticked as Trainer gets it too.
+  it('the owner and every staff key get fee_due, also one ticked as Trainer', () => {
     const list = [{ id: 'a1', kind: 'fee_due', line: 'x', route: '/', urgent: true, at: 1 }] as unknown as GymAlert[];
-    const forRole = alertsFor as unknown as (l: GymAlert[], r: 'owner' | 'staff', o?: { trainer: boolean }) => GymAlert[];
-    expect(forRole(list, 'staff', { trainer: true })).toHaveLength(0);
-    expect(forRole(list, 'staff', { trainer: false })).toHaveLength(1);
-    expect(forRole(list, 'owner', { trainer: true })).toHaveLength(1);
+    expect(alertsFor(list, 'staff')).toHaveLength(1);
+    expect(alertsFor(list, 'owner')).toHaveLength(1);
   });
 });

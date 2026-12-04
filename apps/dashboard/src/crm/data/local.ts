@@ -461,7 +461,8 @@ export class LocalCrmData implements CrmData {
         planName: plan.name,
         priceP: input.priceP,
         joiningFeeP: input.joiningFeeP,
-        listPriceP: plan.priceP,
+        // R-893 G5 B4: the price the discount came off (the owner's higher price, else the plan's).
+        listPriceP: input.listPriceP != null && input.listPriceP > plan.priceP ? input.listPriceP : plan.priceP,
         startsOn: input.startsOn,
         endsOn: endDateForPlan(input.startsOn, plan),
         cancelled: false,

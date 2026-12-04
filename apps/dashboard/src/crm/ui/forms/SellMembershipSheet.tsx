@@ -131,6 +131,15 @@ export function SellMembershipSheet({
         ? Math.floor((baseP * (typedDiscount / 100)) / 100 / 100) * 100
         : typedDiscount;
   const priceP = baseP !== null && discountP !== null ? baseP - discountP : null;
+  // R-893 (owner, 4 Dec 2026, "Yes"): the owner's "Change price" BELOW the plan's price is a discount too: the gap
+  // shows as the discount and needs a reason, like the Discount box. A price ABOVE the plan's needs none.
+  const listP = defaults?.priceP ?? null;
+  const ownLower = baseP !== null && listP !== null && baseP < listP;
+  const ownHigher = baseP !== null && listP !== null && baseP > listP;
+  // Everything off the plan's price (a price set lower, then the Discount box), or the box alone off a higher price.
+  const shownDiscountP =
+    priceP === null || discountP === null ? null : ownHigher ? discountP : listP !== null ? Math.max(0, listP - priceP) : discountP;
+  const needsReason = (discountP !== null && discountP > 0) || ownLower;
   const reason = reasonChip === 'Other' ? otherReason.trim() : reasonChip;
   const joiningP =
     joiningText.trim() === '' ? (defaults?.joiningFeeP ?? null) : parseRupeeInput(joiningText);
@@ -159,11 +168,11 @@ export function SellMembershipSheet({
         joiningFeeP: joiningP,
         collectNowP: collectP,
         pt: plan ? isPtPlan(plan) : false,
-        // R-893: the discount comes off this price (the plan's, or the owner's own); a reason for any discount.
-        listPriceP: baseP,
+        // R-893: a reason for any discount: the Discount box, or the owner's price set below the plan's.
+        listPriceP: ownLower ? listP : baseP,
         listJoiningFeeP: defaults?.joiningFeeP ?? null,
         paidOn,
-        discountReason: discountP !== null && discountP > 0 ? reason || null : null,
+        discountReason: needsReason ? reason || null : null,
         dueOn: dueNeeded ? dueOn || null : null,
       },
       memberships,
@@ -197,8 +206,9 @@ export function SellMembershipSheet({
         soldBy: taker.id,
         soldByName: taker.name,
         requestId,
-        discountReason: discountP !== null && discountP > 0 ? reason : null,
+        discountReason: needsReason ? reason : null,
         dueOn: dueNeeded ? dueOn : null,
+        listPriceP: ownHigher ? baseP : null,
       });
       onSold?.(result);
       onClose();
@@ -332,7 +342,7 @@ export function SellMembershipSheet({
           }}
           inputMode="decimal"
           placeholder={plan ? formatINR(plan.priceP) : ''}
-          hint="Leave blank for the plan price. Use the Discount box for a discount."
+          hint="Leave blank for the plan price. A lower price counts as a discount and needs a reason."
         />
       )}
 
@@ -386,7 +396,7 @@ export function SellMembershipSheet({
         />
       </Grid>
 
-      {discountP !== null && discountP > 0 && (
+      {needsReason && (
         <div style={{ marginTop: space.md }}>
           <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkSecondary, marginBottom: 5 }}>Reason for discount</div>
           <ChipToggle
@@ -428,8 +438,9 @@ export function SellMembershipSheet({
         }}
       >
         {[
-          ['Plan price', baseP === null ? '—' : formatINR(baseP)],
-          ['Discount', discountP === null ? '—' : discountP > 0 ? `- ${formatINR(discountP)}` : formatINR(0)],
+          ['Plan price', (listP ?? baseP) === null ? '—' : formatINR((listP ?? baseP)!)],
+          ...(ownHigher && baseP !== null ? [['Your price', formatINR(baseP)]] : []),
+          ['Discount', shownDiscountP === null ? '—' : shownDiscountP > 0 ? `- ${formatINR(shownDiscountP)}` : formatINR(0)],
           ['Joining fee', joiningP === null ? '—' : formatINR(joiningP)],
         ].map(([k, v]) => (
           <Row key={k}>

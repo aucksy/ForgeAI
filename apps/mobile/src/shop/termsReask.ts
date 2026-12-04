@@ -99,8 +99,10 @@ export function tickPartsToSend(p: PendingTick, now: { memberId: string | null; 
 
 export const REASK_WORDS = {
   title: 'Our terms and privacy notice changed',
-  when: 'They changed on 29 Nov 2026. Here is what is new:',
+  when: 'They changed on 4 Dec 2026. Here is what is new:',
   changed: [
+    // R-893 (owner, 4 Dec 2026): the fee reminder; worded with member-words (Gemini style pass).
+    'Your gym now sends the app the day you will pay the rest of a fee, never the amount, so the app can remind you.',
     'You now choose what the app shares with your gym.',
     'If you sign in with your phone number, the notice says which details we keep.',
     'The notice now lists every company that handles your data, and how long each thing is kept.',

@@ -32,8 +32,9 @@ describe('R-630 3d: the tick version is the notice date', () => {
     expect(m, 'the English notice has a "Last updated" line').not.toBeNull();
     const iso = `${m![3]}-${String(MONTHS.indexOf(m![2]) + 1).padStart(2, '0')}-${m![1].padStart(2, '0')}`;
     expect(TERMS_AGREED_VERSION).toBe(iso);
-    expect(TERMS_AGREED_VERSION).toBe('2026-11-29');
-    expect(repo('docs/legal/privacy-hi.body.html')).toContain('आखिरी बदलाव: 29 नवंबर 2026।');
+    // R-893 (owner, 4 Dec 2026): the fee reminder line; members are asked to tick again.
+    expect(TERMS_AGREED_VERSION).toBe('2026-12-04');
+    expect(repo('docs/legal/privacy-hi.body.html')).toContain('आखिरी बदलाव: 4 दिसंबर 2026।');
   });
 
   it('a tick for the old version no longer counts', () => {
@@ -142,7 +143,7 @@ describe('R-630 3d: the tick is resent until the server keeps it', () => {
 describe('R-630 3d: the sheet', () => {
   it('says what changed, that check-ins keep working, and asks for the same tick and the sharing box', () => {
     expect(REASK_WORDS.title).toBe('Our terms and privacy notice changed');
-    expect(REASK_WORDS.when).toContain('29 Nov 2026');
+    expect(REASK_WORDS.when).toContain('4 Dec 2026');
     expect(REASK_WORDS.changed.length).toBeGreaterThanOrEqual(3);
     expect(REASK_WORDS.until).toMatch(/check-ins/i);
     // G5 code review: the leaderboard keeps going while paused (the notice: "Always"), so the line says so.

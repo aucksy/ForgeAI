@@ -115,6 +115,10 @@ export function buildReceiptDoc(input: ReceiptDocInput): ReceiptDoc {
     if (membership.joiningFeeP > 0) {
       particularLines.push(`Includes a one-time joining fee of ${formatINR(membership.joiningFeeP)}`);
     }
+    // R-893 (owner, 4 Dec 2026): the plan price and the discount; the reason stays with the gym (never printed).
+    if (membership.listPriceP > membership.priceP) {
+      particularLines.push(`Plan price ${formatINR(membership.listPriceP)}, discount ${formatINR(membership.listPriceP - membership.priceP)}`);
+    }
   }
   if (payment.note) particularLines.push(payment.note);
 

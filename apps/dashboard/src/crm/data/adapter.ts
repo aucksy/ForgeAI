@@ -110,6 +110,11 @@ export interface SellMembershipInput {
   /** R-893: why a discount was given, and the day the rest is paid (the sell sheet; others leave them out). */
   discountReason?: string | null;
   dueOn?: DateISO | null;
+  /**
+   * R-893 G5 B4: the owner's own price ABOVE the plan's ("Change price"), so a discount off it is recorded as that
+   * discount. Lower or absent: the plan's price is kept (a lower price is a discount off the plan's, with a reason).
+   */
+  listPriceP?: Paise | null;
 }
 
 export interface SellMembershipResult {

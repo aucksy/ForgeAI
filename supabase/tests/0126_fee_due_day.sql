@@ -117,8 +117,9 @@ begin
   fails := fails || pg_temp.t126_is('4d count words for one', a.line, '1 member has a fee due today.');
   fails := fails || pg_temp.t126_is('4e urgent', a.urgent::text, 'true');
   fails := fails || pg_temp.t126_is('4f dues audience', a.audience, 'dues');
-  fails := fails || pg_temp.t126_is('4g a trainer never sees it', public._alert_visible(
-    jsonb_build_object('gym', gid, 'staff', s_staff, 'owner', false, 'trainer', true), a)::text, 'false');
+  -- 0127 (owner, 4 Dec 2026): a person ticked as Trainer sees it too.
+  fails := fails || pg_temp.t126_is('4g a trainer sees it too (0127)', public._alert_visible(
+    jsonb_build_object('gym', gid, 'staff', s_staff, 'owner', false, 'trainer', true), a)::text, 'true');
   fails := fails || pg_temp.t126_is('4h the desk sees it', public._alert_visible(
     jsonb_build_object('gym', gid, 'staff', s_staff, 'owner', false, 'trainer', false), a)::text, 'true');
   fails := fails || pg_temp.t126_is('4i the owner sees it', public._alert_visible(

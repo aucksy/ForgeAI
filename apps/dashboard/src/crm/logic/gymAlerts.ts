@@ -57,7 +57,7 @@ export type GymAlertKind =
   // urgent, so a reset by someone who got hold of the number is seen at once.
   | 'pin_reset'
   // R-893 (supabase 0126): members whose pay-by day is today, once at 9:30 am India time. Urgent. The stored line is a
-  // count ("3 members have fees due today."); the card lists names and numbers LIVE (logic/feeDue.ts). Never trainers.
+  // count ("3 members have fees due today."); the card lists names and numbers LIVE (logic/feeDue.ts). Every staff key (0127).
   | 'fee_due';
 
 export const GYM_ALERT_KINDS: readonly GymAlertKind[] = [
@@ -155,10 +155,11 @@ export function latestAlerts(list: readonly GymAlert[], now: number, max = 5): G
  * Fresh eyes (14 Nov 2026): complaints are the owner's alone (0069; 0075 audience 'owner'). The server already keeps
  * them from the desk and trainers; the admin app checks again, so a desk phone never shows or rings one. PURE.
  */
-export function alertsFor(list: readonly GymAlert[], role: 'owner' | 'staff', who: { trainer: boolean } = { trainer: false }): GymAlert[] {
+export function alertsFor(list: readonly GymAlert[], role: 'owner' | 'staff'): GymAlert[] {
   if (role === 'owner') return [...list];
-  // R-893 (A2): fee_due goes to the owner and the front desk, never to a person ticked as Trainer (0126 does the same).
-  return list.filter((a) => a.kind !== 'member_complaint' && !(a.kind === 'fee_due' && who.trainer));
+  // R-893 (owner, 4 Dec 2026, "I'm okay with second"): fee_due goes to every staff key, also one ticked as Trainer
+  // (a trainer here is always front-desk staff too; 0127 does the same on the server).
+  return list.filter((a) => a.kind !== 'member_complaint');
 }
 
 /** What an order is now, for its line on Today (shop/logic.ts Order: only what is needed). */

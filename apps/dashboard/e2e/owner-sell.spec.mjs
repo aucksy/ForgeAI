@@ -3,7 +3,7 @@
 // is asked about once before it is saved (admin audit C7-30), and any change asks again.
 import { expect, test } from '@playwright/test';
 
-import { addMember, expectFitsPhone, gymWithMonthlyPlan, open, sheet, tile } from './support.mjs';
+import { addMember, expectFitsPhone, gymWithMonthlyPlan, open, see, sheet, tile } from './support.mjs';
 
 /** One membership row on a member's page. */
 function membershipRow(page) {
@@ -88,4 +88,25 @@ test('J24 owner sells at a discount, free, and above the list price (asked first
   await expect(tile(page, 'Total due')).toContainText('2 members');
   await expect(page.getByRole('main').getByRole('link', { name: 'Bharat Singh' })).toHaveCount(0);
   await expect(page.getByRole('main').getByRole('link', { name: 'Asha Verma' })).toHaveCount(0);
+});
+
+// R-893 (owner, 4 Dec 2026, "Yes"): a price set BELOW the plan's with "Change price" is a discount: the gap shows as
+// the discount, a reason is required (the same chips), and the member page keeps the reason.
+test('J24b owner sets a lower price: it counts as a discount and needs a reason', async ({ page }) => {
+  await gymWithMonthlyPlan(page); // Monthly Rs 1,500 + Rs 500 joining fee
+  await addMember(page, { name: 'Esha Kapoor', phone: '98290 55555' });
+  await page.getByRole('button', { name: 'Sell membership' }).first().tap();
+  const s = sheet(page, 'Sell membership');
+  await s.getByRole('button', { name: 'Change price' }).tap();
+  await s.getByLabel('Plan price').fill('1200');
+  await expect(s).toContainText('Discount- ₹300');
+  await expect(s).toContainText('Total to pay₹1,700');
+  await s.getByRole('button', { name: 'Confirm' }).tap();
+  await expect(s.getByRole('alert')).toHaveText('Pick a reason for the discount.');
+  await s.getByRole('button', { name: 'Paid upfront' }).tap();
+  await s.getByLabel('Received now').fill('1700');
+  await s.getByRole('button', { name: 'Confirm' }).tap();
+  await see(page.getByText('Membership saved. Receipt 2026-27/0001.'));
+  await expect(membershipRow(page)).toContainText('₹300 discount · Paid upfront');
+  await expectFitsPhone(page, 'after a lower price with a reason');
 });

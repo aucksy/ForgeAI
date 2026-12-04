@@ -120,7 +120,15 @@
     "apps/dashboard/e2e/reminders.spec.mjs",
     "apps/dashboard/e2e/branches.spec.mjs",
     "apps/dashboard/test/crm/assistant/answer.test.ts",
-    "apps/dashboard/e2e/support.mjs"
+    "apps/dashboard/e2e/support.mjs",
+    "apps/dashboard/test/crm/receiptDoc.test.ts",
+    "apps/dashboard/test/crm/gymExport.test.ts",
+    "supabase/migrations/0127_fee_due_desk_trainers.sql",
+    "apps/dashboard/test/crm/gymAlerts.test.ts",
+    "apps/mobile/src/shop/joinTerms.ts",
+    "apps/mobile/src/shop/termsReask.ts",
+    "apps/mobile/test/shop/termsReask.test.ts",
+    "apps/dashboard/public/privacy.html"
   ],
   "design_board": "https://claude.ai/artifact/DSBEcMg5gFbheegBYBwHB8 (Claude Design, 4 Dec 2026; artboards: (a) Today: Renew membership sheet; (b) New sell sheet dark + light; (b2) other states and errors; (c) Money > Dues, member page, Today dark + light; (d) receipt, WhatsApp reminders, phone notifications, staff alert, owner setting dark + light). Approved by the owner 4 Dec 2026 (board version 1796362052-79f3).",
   "owner_questions": [
