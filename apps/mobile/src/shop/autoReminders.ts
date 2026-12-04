@@ -149,8 +149,9 @@ export function autoAnswerFromRow(raw: unknown): AutoRemindersAnswer | null {
       birthday: typeof r.birthday === 'string' && MM_DD.test(r.birthday) ? r.birthday : null,
       joinedOn: day(r.joinedOn),
       lastVisitOn: day(r.lastVisitOn),
-      feeDueOn: day(r.feeDueOn),
-      feeUpi: r.feeUpi === true,
+      // R-893: only when the server sent a pay-by day, so an answer without one is exactly what it always was.
+      ...(day(r.feeDueOn) ? { feeDueOn: day(r.feeDueOn) } : {}),
+      ...(r.feeUpi === true ? { feeUpi: true } : {}),
     },
   };
 }
@@ -163,8 +164,8 @@ export function autoAnswerToRow(a: AutoRemindersAnswer): Record<string, unknown>
     birthday: a.dates.birthday,
     joinedOn: a.dates.joinedOn,
     lastVisitOn: a.dates.lastVisitOn,
-    feeDueOn: a.dates.feeDueOn ?? null,
-    feeUpi: a.dates.feeUpi === true,
+    ...(a.dates.feeDueOn ? { feeDueOn: a.dates.feeDueOn } : {}),
+    ...(a.dates.feeUpi === true ? { feeUpi: true } : {}),
   };
 }
 

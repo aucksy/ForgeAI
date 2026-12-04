@@ -113,7 +113,8 @@ describe('the switches', () => {
 
   it('every case with a number has a sensible range', () => {
     for (const [c, n] of Object.entries(CASE_NUMBERS)) {
-      expect(n!.min, c).toBeGreaterThanOrEqual(1);
+      // R-893: the fee reminder counts from the pay-by day, so it may start up to 7 days BEFORE it (minus).
+      expect(n!.min, c).toBeGreaterThanOrEqual(c === 'fee_due' ? -7 : 1);
       expect(n!.default.every((d) => d >= n!.min && d <= n!.max), c).toBe(true);
       expect(n!.default.length, c).toBeLessThanOrEqual(n!.most);
     }
