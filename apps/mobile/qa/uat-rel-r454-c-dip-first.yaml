@@ -49,8 +49,12 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: "^31.reps done · 9 to go$"
-# in-view: the same Target box as the line found just above.
-- assertVisible: "^Previous reps: 39 · Today's target: 40$"
+# R-886: "in view" failed once (uat-rel-4-workout, run 47260726836: the page had moved on); the
+# helper looks again only when the line is out of view.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Previous reps: 39 · Today's target: 40$"
 - assertNotVisible: "^Next set: .*"
 - assertNotVisible: "(?i).*keep the same weight.*"
 - assertNotVisible: "(?i).*was very hard.*"

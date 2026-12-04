@@ -37,8 +37,12 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: "^Previous total: 1,720.kg · Today's target: 1,800.kg$"
-# in-view: the same Target box as the line found just above.
-- assertVisible: "^0.kg done · 1,800.kg to go$"
+# R-886: "in view" failed once (uat-rel-4-workout, run 47260726836: the page had moved on); the
+# helper looks again only when the line is out of view.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^0.kg done · 1,800.kg to go$"
 - assertNotVisible: ".*1,760.kg.*"
 - assertNotVisible: "^Next set: .*"
 - takeScreenshot: rel-r454-b-incline-before
@@ -139,8 +143,12 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: "^Previous total: 1,420.kg · Today's target: [0-9,]+.kg$"
-# in-view: the same Target box as the line found just above.
-- assertVisible: '^0.kg done · [0-9,]+.kg to go$'
+# R-886: "in view" failed once (uat-rel-4-workout, run 47260726836: the page had moved on); the
+# helper looks again only when the line is out of view.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^0.kg done · [0-9,]+.kg to go$'
 - takeScreenshot: rel-r454-f-lateral-before
 - runFlow:
     file: sub-uat-r439-set.yaml

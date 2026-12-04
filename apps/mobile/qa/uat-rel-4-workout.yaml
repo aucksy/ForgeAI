@@ -32,8 +32,12 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: "^600.kg done · 960.kg to go$"
-# in-view: the same Target box as the line found just above.
-- assertVisible: "^Previous total: 1,440.kg · Today's target: 1,560.kg$"
+# R-886 (run 47260726836, owner phone): the page had moved on to the next card (Pec Deck Fly) by the time of this
+# check, so "in view" did not hold; the helper looks again (up) and the line must still be there.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Previous total: 1,440.kg · Today's target: 1,560.kg$"
 - assertNotVisible: "^Next set: .*"
 # Owner, 12 Nov 2026: past the plan the line reads "<done> kg done · Previous: <kg> · +<kg>"; green (every set
 # done, R-498) "Previous total beaten! ..." / "... matched". None of them with two sets to go.

@@ -883,7 +883,12 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Added 1 to your bag"
     timeout: 10000
-- assertVisible: "Bag, 1 item"
+# R-886 (run 47260701691, owner phone): the bag button sits in the product page's header, which scrolls away
+# after "Add to bag" at bigger text; the lint could not see it (the label is built from a template).
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Bag, 1 item'
 - takeScreenshot: r-22b-added-to-bag
 # "Go to bag" appears under the "Added 1 to your bag" line, at the page's end, so it opens below
 # the screen's edge (trap 23; run 38144864717 failed "Element not found: Go to bag" here).

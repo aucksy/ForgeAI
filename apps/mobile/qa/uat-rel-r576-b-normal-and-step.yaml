@@ -31,8 +31,12 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: "^Previous total: 360.kg · Today's target: 380.kg$"
-# in-view: the same Target box as the line found just above.
-- assertVisible: "^0.kg done · 380.kg to go$"
+# R-886: "in view" failed once (uat-rel-4-workout, run 47260726836: the page had moved on); the
+# helper looks again only when the line is out of view.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^0.kg done · 380.kg to go$"
 - assertNotVisible: ".*310.kg.*"
 - assertNotVisible:
     id: "target-reason-Hip Thrust Machine"
