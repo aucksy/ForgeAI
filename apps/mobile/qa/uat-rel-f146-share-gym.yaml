@@ -140,6 +140,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Share picture$"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Share picture$'
 - back
 - runFlow: sub-back-to-tabs.yaml
 # ---------------------------------------------------------------- 3. before and after
@@ -321,6 +326,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Share picture$"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Share picture$'
 # The Story size too (its PNG is pulled as well).
 - scrollUntilVisible:
     element: "^Story$"
@@ -344,6 +354,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Share picture$"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Share picture$'
 - runFlow:
     file: sub-see.yaml
     env:

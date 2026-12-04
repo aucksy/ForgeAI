@@ -123,6 +123,10 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: '^Backing up (your 1 photo|all \d+ photos|your newest \d+ photos) \(.+\)\..*'
     timeout: 60000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Include photos in my backup'
 - assertVisible:
     text: "Include photos in my backup"
     checked: true

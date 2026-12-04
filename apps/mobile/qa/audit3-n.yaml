@@ -147,6 +147,7 @@ appId: com.mettleup.app
     env:
       FIND: 'More'
 - tapOn: "More"
+# in-view: the workout's menu sheet opens over the page
 - extendedWaitUntil:
     visible: "Edit workout"
     timeout: 10000
@@ -174,6 +175,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Editing a saved workout"
     timeout: 20000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Editing a saved workout'
 # The date reads with its year; the start time can be edited (HI-15).
 - assertVisible: "Date, Fri, 15 Mar 2024. Change"
 - runFlow:
@@ -187,6 +193,7 @@ appId: com.mettleup.app
 - takeScreenshot: 195-edit-old-workout
 # HI-07: Android Back on the editor asks first; it never leaves the edit open behind.
 - back
+# in-view: a confirm pop-up over the page; it does not scroll
 - extendedWaitUntil:
     visible: 'Discard changes\?'
     timeout: 10000
@@ -274,12 +281,18 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Logging a past workout"
     timeout: 20000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Logging a past workout'
 - runFlow:
     file: sub-see.yaml
     env:
       FIND: 'PAST WORKOUT'
 - takeScreenshot: 199-past-workout-editor
 - back
+# in-view: a confirm pop-up over the page; it does not scroll
 - extendedWaitUntil:
     visible: 'Discard this workout\?'
     timeout: 10000

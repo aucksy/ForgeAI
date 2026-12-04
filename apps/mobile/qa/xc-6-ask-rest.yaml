@@ -46,10 +46,12 @@ appId: com.mettleup.app
     text: "Keep [0-9].*"
     optional: true
     waitToSettleTimeoutMs: 300
+# in-view: the rest-alert question opens over the workout as a pop-up; it does not scroll
 - extendedWaitUntil:
     visible: 'Hear "Rest is over" on time'
     timeout: 15000
 - assertVisible: '.*turn on "Alarms & reminders".*'
+# in-view: the button of the rest-alert pop-up just checked above; it does not scroll
 - assertVisible: "^Allow$"
 - takeScreenshot: xc6-ask-shown-${SHOT}
 - tapOn: "^Not now$"

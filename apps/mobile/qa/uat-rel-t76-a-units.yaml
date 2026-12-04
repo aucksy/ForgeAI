@@ -63,6 +63,7 @@ appId: com.mettleup.app
       N: "2"
       KG: "27.6"
       REPS: "13"
+# in-view: a short note that floats over the page and goes in seconds; no time to scroll
 - extendedWaitUntil:
     visible: "New record.*"
     timeout: 6000

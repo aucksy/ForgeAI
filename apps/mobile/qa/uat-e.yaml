@@ -28,6 +28,7 @@ appId: com.mettleup.app
     env:
       FIND: "^Erase all data$"
 - tapOn: "^Erase all data$"
+# in-view: a confirm pop-up over the page; it does not scroll
 - extendedWaitUntil:
     visible: 'Erase all data\?'
     timeout: 10000
@@ -213,6 +214,7 @@ appId: com.mettleup.app
     env:
       FIND: "^Erase all data$"
 - tapOn: "^Erase all data$"
+# in-view: a confirm pop-up over the page; it does not scroll
 - extendedWaitUntil:
     visible: 'Erase all data\?'
     timeout: 10000

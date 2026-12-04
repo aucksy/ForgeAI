@@ -12,6 +12,7 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Finish workout$"
     index: 0
+# in-view: the finish sheet opens over the workout; it does not scroll
 - extendedWaitUntil:
     visible: 'Finish workout\?'
     timeout: 10000
@@ -25,6 +26,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Update routine|Workout complete"
     timeout: 30000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Update routine|Workout complete'
 - runFlow:
     when:
       visible: "Update routine"
@@ -36,6 +42,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Workout complete"
     timeout: 30000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Workout complete'
 - runFlow:
     file: xc-sub-find.yaml
     env:

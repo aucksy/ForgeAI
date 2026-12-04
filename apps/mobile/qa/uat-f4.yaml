@@ -31,6 +31,7 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Finish workout$"
     index: 0
+# in-view: the finish sheet opens over the workout; it does not scroll
 - extendedWaitUntil:
     visible: 'Finish workout\?'
     timeout: 10000
@@ -65,6 +66,7 @@ appId: com.mettleup.app
       - tapOn:
           text: "^Keep going$"
           optional: true
+      # in-view: the save-problem banner floats over every screen at the top (SaveProblemBanner)
       - extendedWaitUntil:
           visible: 'Couldn.t finish your workout — your phone.s storage may be full\. It.s still open: free some space, then tap Finish again\.'
           timeout: 10000

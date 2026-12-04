@@ -563,6 +563,7 @@ appId: com.mettleup.app
 - tapOn:
     text: "Finish workout"
     index: 0
+# in-view: the finish sheet opens over the workout; it does not scroll
 - extendedWaitUntil:
     visible: 'Finish workout\?'
     timeout: 10000
@@ -601,6 +602,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Add a photo to this workout"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Add a photo to this workout'
 - runFlow:
     file: sub-see.yaml
     env:

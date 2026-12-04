@@ -14,6 +14,7 @@ appId: com.mettleup.app
 - tapOn:
     text: "Finish workout"
     index: 0
+# in-view: the finish sheet opens over the workout; it does not scroll
 - extendedWaitUntil:
     visible: 'Finish workout\?'
     timeout: 10000
@@ -97,6 +98,7 @@ appId: com.mettleup.app
     env:
       FIND: 'Heaviest weight'
 - tapOn: "Heaviest weight"
+# in-view: a sheet opens over the page; its own lines do not scroll with the page
 - extendedWaitUntil:
     visible: "Chart shows"
     timeout: 5000
@@ -110,6 +112,12 @@ appId: com.mettleup.app
       id: "chart-range-total"
       text: 'Total, (last 3 months|last 12 months|all time): [0-9,]+ kg in [0-9]+ workouts?'
     timeout: 5000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Total, (last 3 months|last 12 months|all time): [0-9,]+ kg in [0-9]+ workouts?'
+- assertVisible: {id: 'chart-range-total', text: 'Total, (last 3 months|last 12 months|all time): [0-9,]+ kg in [0-9]+ workouts?'}
 - takeScreenshot: rel-398a-range-total
 - runFlow:
     file: sub-see.yaml
@@ -121,6 +129,12 @@ appId: com.mettleup.app
       id: "chart-range-total"
       text: 'Total, all time: [0-9,]+ kg in [0-9]+ workouts?'
     timeout: 5000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Total, all time: [0-9,]+ kg in [0-9]+ workouts?'
+- assertVisible: {id: 'chart-range-total', text: 'Total, all time: [0-9,]+ kg in [0-9]+ workouts?'}
 - takeScreenshot: rel-398b-range-total-all-time
 - tapOn:
     id: "date-line-chart"
@@ -137,6 +151,10 @@ appId: com.mettleup.app
 - assertVisible:
     id: "chart-readout"
     text: "${output.picked}"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: 'chart-open-workout'
 - assertVisible:
     id: "chart-open-workout"
 - takeScreenshot: rel-53-chart-point-stays
@@ -145,5 +163,10 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Share$"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Share$'
 - assertVisible: '[A-Z][a-z]+day, \d{1,2} [A-Z][a-z]{2} \d{4} · \d\d:\d\d.*'
 - takeScreenshot: rel-54-chart-opened-workout

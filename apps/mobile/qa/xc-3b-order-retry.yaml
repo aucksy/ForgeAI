@@ -10,6 +10,11 @@ appId: com.mettleup.app
       - extendedWaitUntil:
           visible: 'Order \d+ placed\. Pay at the desk when you collect it\.|No internet.*|The gym didn.t answer.*'
           timeout: 120000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Order \d+ placed\. Pay at the desk when you collect it\.|No internet.*|The gym didn.t answer.*'
       - takeScreenshot: xc${SHOT}-02-retry-outcome
 - runFlow:
     when:
@@ -23,6 +28,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^My orders$"
     timeout: 30000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^My orders$'
 - runFlow:
     file: xc-sub-find.yaml
     env:

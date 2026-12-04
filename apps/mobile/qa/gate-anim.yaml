@@ -59,6 +59,7 @@ appId: com.mettleup.app
     text: 'Mark .* set 2 complete'
     index: 0
     waitToSettleTimeoutMs: 300
+# in-view: a short note that floats over the page and goes in seconds; no time to scroll
 - extendedWaitUntil:
     visible: "New record.*"
     timeout: 5000

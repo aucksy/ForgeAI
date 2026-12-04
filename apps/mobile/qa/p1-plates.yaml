@@ -27,6 +27,10 @@ appId: com.mettleup.app
 - tapOn:
     text: '^2\.5 kg$'
     checked: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^2\.5 kg$'
 - assertVisible:
     text: '^2\.5 kg$'
     checked: false

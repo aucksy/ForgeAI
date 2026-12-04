@@ -10,6 +10,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Profile$|Finish workout|Log a set to finish|Skip rest"
     timeout: 120000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Profile$|Finish workout|Log a set to finish|Skip rest'
 - runFlow:
     when:
       notVisible: "Finish workout|Log a set to finish"
@@ -37,3 +42,8 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Finish workout|Log a set to finish"
     timeout: 30000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Finish workout|Log a set to finish'

@@ -6,6 +6,14 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^The gym cancelled this order$"
     timeout: 60000
-- assertVisible: "^You cancelled this order$"
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^The gym cancelled this order$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^You cancelled this order$'
 - assertNotVisible: "Cancel order"
 - takeScreenshot: xj2-04-gym-cancelled

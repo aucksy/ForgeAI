@@ -9,6 +9,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Add measures"
     timeout: 30000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Add measures'
 # 12 Nov 2026 (run 43106098012): the new app screen once opened the PREVIOUS link (the spent Start
 # link of step 4) and showed "Start Push Day A?". Never the old link's question here.
 - assertNotVisible: 'Start .+\?'
@@ -21,5 +26,10 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Body weight in kg"
     timeout: 15000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Body weight in kg'
 - takeScreenshot: uk-09-body-weight-form
 - back

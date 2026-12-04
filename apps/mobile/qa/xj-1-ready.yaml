@@ -6,10 +6,21 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Collect it at the desk$"
     timeout: 60000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Collect it at the desk$'
 # R-669: "Ready · Not paid" when the phone reached the payment server, plain "Ready" when it did not.
-- assertVisible: "^Ready([ ·,]+([Nn]ot )?[Pp]aid)?$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Ready([ ·,]+([Nn]ot )?[Pp]aid)?$'
 - assertVisible: '2 × QA Shaker'
-- assertVisible: '(Pay when you collect it|Not paid yet\? Pay at the desk when you collect it)\.'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '(Pay when you collect it|Not paid yet\? Pay at the desk when you collect it)\.'
 - assertNotVisible: "Cancel order"
 - assertNotVisible: "^The gym is getting it ready$"
 - takeScreenshot: xj1-06-ready

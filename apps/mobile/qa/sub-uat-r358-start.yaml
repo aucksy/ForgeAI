@@ -56,6 +56,7 @@ appId: com.mettleup.app
           env:
             FIND: 'Counting'
       - tapOn: "Counting"
+      # in-view: a sheet opens over the page; its own lines do not scroll with the page
       - extendedWaitUntil:
           visible: ".*Past workouts keep theirs.*"
           timeout: 10000

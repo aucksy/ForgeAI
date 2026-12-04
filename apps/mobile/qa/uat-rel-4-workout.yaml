@@ -84,6 +84,7 @@ appId: com.mettleup.app
 - tapOn:
     text: "Add RPE for .*Pec Deck Fly set 1"
     index: 0
+# in-view: a sheet opens over the page; its own lines do not scroll with the page
 - extendedWaitUntil:
     visible: "How hard was it\\? \\(RPE\\)"
     timeout: 10000

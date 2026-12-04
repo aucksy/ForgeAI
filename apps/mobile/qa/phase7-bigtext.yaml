@@ -37,6 +37,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Up next: .*|Done: .*|Workout in progress|Start empty workout"
     timeout: 30000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Up next: .*|Done: .*|Workout in progress|Start empty workout'
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: p7-big-${NAV}-01-workout-top
@@ -158,6 +163,7 @@ appId: com.mettleup.app
           env:
             FIND: 'Discard workout'
       - tapOn: "Discard workout"
+      # in-view: a confirm pop-up over the page; it does not scroll
       - extendedWaitUntil:
           visible: 'Discard workout\?'
           timeout: 10000

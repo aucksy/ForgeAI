@@ -5,4 +5,9 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: 'Order \d+ placed\. Pay at the desk when you collect it\.|No internet.*|The gym didn.t answer.*|Couldn.t place the order.*'
     timeout: 120000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Order \d+ placed\. Pay at the desk when you collect it\.|No internet.*|The gym didn.t answer.*|Couldn.t place the order.*'
 - takeScreenshot: xc${SHOT}-01-cut-outcome

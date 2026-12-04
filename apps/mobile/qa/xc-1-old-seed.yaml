@@ -22,6 +22,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Skip$|Use without an account|Step 1 of 3|Your name|^Next$|Restore from a backup|Load demo data instead"
     timeout: 180000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Skip$|Use without an account|Step 1 of 3|Your name|^Next$|Restore from a backup|Load demo data instead'
 - tapOn:
     text: "^Skip$"
     optional: true
@@ -122,6 +127,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Build a plan"
     timeout: 20000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Build a plan'
 - runFlow:
     file: xc-sub-find.yaml
     env:
@@ -130,10 +140,20 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Follow this plan"
     timeout: 20000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Follow this plan'
 - tapOn: "Follow this plan"
 - extendedWaitUntil:
     visible: "Up next: Full Body [AB].*"
     timeout: 30000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Up next: Full Body [AB].*'
 - takeScreenshot: xc1-02-old-routine
 # ---------------------------------------------------------------- a measurement
 # 0.70.0 (the released side now): measures live under Progress -> Body (R2), not a Profile tile.
@@ -144,10 +164,20 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Add measures"
     timeout: 20000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Add measures'
 - tapOn: "Add measures"
 - extendedWaitUntil:
     visible: "Fill in any you like."
     timeout: 15000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Fill in any you like.'
 - runFlow:
     file: xc-sub-type.yaml
     env:
@@ -161,6 +191,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Body$|^Measures$"
     timeout: 15000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Body$|^Measures$'
 - takeScreenshot: xc1-03-old-measure
 - runFlow: xc-sub-back-to-tabs.yaml
 # ---------------------------------------------------------------- units lb, Ring through DND on
@@ -199,6 +234,10 @@ appId: com.mettleup.app
       - tapOn:
           text: "Ring through Do Not Disturb"
           index: 1
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Ring through Do Not Disturb'
 - assertVisible:
     text: "Ring through Do Not Disturb"
     checked: true

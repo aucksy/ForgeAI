@@ -217,6 +217,10 @@ appId: com.mettleup.app
       - tapOn:
           text: "Rate how hard each set felt"
           checked: false
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Rate how hard each set felt'
 - assertVisible:
     text: "Rate how hard each set felt"
     checked: true

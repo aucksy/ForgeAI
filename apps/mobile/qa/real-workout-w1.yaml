@@ -239,6 +239,10 @@ appId: com.mettleup.app
       - tapOn:
           text: "Rate how hard each set felt"
           checked: false
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Rate how hard each set felt'
 - assertVisible:
     text: "Rate how hard each set felt"
     checked: true
@@ -312,6 +316,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Show$"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Show$'
 - runFlow:
     file: sub-see.yaml
     env:
@@ -325,6 +334,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Show$"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Show$'
 - runFlow:
     file: sub-see.yaml
     env:
@@ -338,6 +352,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Show$"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Show$'
 - tapOn:
     text: "^Last 3 months$"
     below:

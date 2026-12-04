@@ -65,12 +65,39 @@ class Lint(unittest.TestCase):
         self.assertTrue(text.startswith("appId: com.mettleup.app\n---\n- runFlow:\n    file: sub-see.yaml\n"
                                         "    env:\n      FIND: 'Share to an AI app'\n"))
         # A long wait keeps its wait, optional now, and the helper proves the thing is there after it.
-        self.assertIn("    timeout: 20000\n    optional: true\n- runFlow:\n    file: sub-see.yaml", text)
+        self.assertIn("    timeout: 20000\n    optional: true  # then sub-see\n- runFlow:\n    file: sub-see.yaml", text)
         # A message that goes away again ("Saving ...") stays a plain wait.
         self.assertIn('    visible: "Saving your workout"\n    timeout: 20000\n- tapOn', text)
         self.assertEqual([c for _, c, _ in self.found()], ["extendedWaitUntil", "tapOn"])
         self.assertEqual(L.fix_flow(self.path, L.flow_findings(self.path, WORDS, set(), LOWER, []), ("tapOn",)), 1)
         self.assertIn("      FIND: 'Ask an AI'\n- tapOn: \"Ask an AI\"", self.path.read_text(encoding="utf-8"))
+
+    def test_r886_a_wait_made_optional_must_be_followed_by_its_helper(self):
+        # R-886: the scroll fix makes a wait optional; dropping the helper after it would drop the check.
+        self.path.write_text("appId: x\n---\n- extendedWaitUntil:\n    visible: \"Ask an AI\"\n    timeout: 20000\n"
+                             "    optional: true  # then sub-see\n- tapOn: \"Later\"\n"
+                             "- extendedWaitUntil:\n    visible: \"Ask an AI\"\n    timeout: 20000\n"
+                             "    optional: true  # then sub-see\n- runFlow:\n    file: sub-see.yaml\n    env:\n"
+                             "      FIND: \"Ask an AI\"\n"
+                             "- extendedWaitUntil:\n    visible: \"Ask an AI\"\n    timeout: 3000\n    optional: true\n",
+                             encoding="utf-8", newline="\n")
+        got = self.found()
+        self.assertEqual([(ln, t) for ln, _, t in got], [(3, "Ask an AI")])  # a plain soft wait is not a check
+        self.assertTrue(got[0][1].startswith(L.GATED))
+
+    def test_r886_in_view_needs_a_reason_and_ids_have_their_helper(self):
+        self.path.write_text("appId: x\n---\n# in-view:\n- assertVisible: \"Ask an AI\"\n"
+                             "# in-view: pinned\n- assertVisible: \"Ask an AI\"\n"
+                             "# in-view: the pop-up opens at the top\n- assertVisible: \"Ask an AI\"\n"
+                             "- runFlow:\n    file: sub-see-id.yaml\n    env:\n      FIND: \"ai-box\"\n"
+                             "- assertVisible:\n    id: \"ai-box\"\n"
+                             "- runFlow:\n    file: my-sub-see.yaml\n    env:\n      FIND: \"Ask an AI\"\n"
+                             "- assertVisible: \"Ask an AI\"\n", encoding="utf-8", newline="\n")
+        got = [(f.line, f.target) for f in L.flow_findings(self.path, WORDS, {"ai-box"}, LOWER, [])]
+        self.assertEqual(got, [(4, "Ask an AI"), (6, "Ask an AI"), (19, "Ask an AI")])
+        text = (L.QA / "sub-see-id.yaml").read_text(encoding="utf-8")
+        self.assertTrue(text.rstrip().endswith('- assertVisible:\n    id: "${FIND}"'))
+        self.assertNotIn("env:", text.split("---", 1)[1])
 
     def test_a_flow_that_does_not_parse_is_named(self):
         # Run 43205679411: one "\." in a double-quoted line failed a whole 73-minute piece ("Parsing Failed").

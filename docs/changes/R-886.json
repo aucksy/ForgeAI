@@ -1,0 +1,250 @@
+{
+  "id": "R-886",
+  "framework": 3,
+  "title": "Phone tests: every check on a scrolling page scrolls first (bare-check baseline 353 -> 0), and the lint then refuses any bare check",
+  "lane": "standard",
+  "family": "A Maestro assertVisible / extendedWaitUntil never scrolls (trap 7): on a page that scrolls, a check of text just above or below the screen edge fails while the app is right. Bigger text (owner profile) hits it most. One cause, 353 grandfathered instances in 130 flows (scripts/ci/flow-scroll-baseline.json).",
+  "touches": [
+    "none"
+  ],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "none",
+    "why": "Only Android Maestro flows (apps/mobile/qa/*.yaml), one new sub-flow and the lint script change; no app file.",
+    "parity": "",
+    "real_iphone": [
+      "none: no app code changes"
+    ]
+  },
+  "findings": [
+    "4 Dec 2026, v0.81.0 owner-phone gate (run 47228675128): UA2 failed on a bare wait for a line above the top edge; app correct (fixed in R-883, f100bee7e).",
+    "Before: flow_scroll_lint.py --list = 353 bare checks (295 waits, 58 asserts) in 130 flows; 495 bare taps (warning only, not in scope: R-874 phase 2 owns taps)."
+  ],
+  "approved_by": "Standard lane: no yes needed (owner, 29 Nov 2026). Asked for by the owner 4 Dec 2026: 'I just don't want time wasted in incorrect test cases ... whatever works to save time.'",
+  "status": "active",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/qa/*.yaml (flows named in the lint's --list; never uat-a2.yaml, never run-device-qa.sh)",
+    "apps/mobile/qa/sub-see-id.yaml (new)",
+    "scripts/ci/flow_scroll_lint.py",
+    "scripts/ci/flow-scroll-baseline.json (deleted at the end)",
+    "scripts/ci/test_flow_tools.py",
+    "docs/changes/R-886.json",
+    "scripts/ci/r886_scroll_convert.py",
+    "scripts/ci/r886_inview_extra.json"
+  ],
+  "plan": {
+    "classify": "Each bare check's target is looked up in the app code. (a) Pinned by the app, so scrolling cannot hide it: an Alert/dialog title or button, a toast or snackbar, a modal sheet's header, the top bar, a button pinned to the bottom. These get a comment line '# in-view: <what pins it>' right above the check; the check itself is unchanged. (b) Everything else (content of a scrolling page) goes through the scroll helper.",
+    "assert": "assertVisible '<t>' (one line) -> runFlow sub-see.yaml FIND '<t>' (the helper scrolls down, then up, only when the thing is out of view, then runs the same assertVisible). A non-plain assert (index, id, enabled...) keeps its line and gets the helper right before it.",
+    "wait": "extendedWaitUntil visible '<t>' timeout N -> the same wait with optional: true, then sub-see.yaml FIND '<t>'. Same thing must be visible; the only difference is a scroll before the final look. A wait for a TRANSIENT message (Saving, Copied, Set removed, New record) is never re-checked after a scroll: if it is a toast or banner pinned by the app it gets '# in-view'; if it sits inside the scrolling page it is decided by hand (see 'transient').",
+    "transient": "A transient line inside a scrolling list: keep the wait as is and put '# in-view: <why it must show where the user is>' only when the app shows it at the top of what the user is looking at (e.g. right where the tap happened); otherwise convert. Every such case is listed in gate_log with its reason.",
+    "ids": "A check by id (date-line-chart, chart-open-workout, chart-see-workouts ...) uses a new sub-flow sub-see-id.yaml (same as sub-see but element: {id: FIND}); the lint learns it as a helper.",
+    "regex_alternations": "A wait for one of several states ('Skip rest|All sets done|Finish workout') goes through sub-see with the same regex: scrollUntilVisible matches any of them, then assertVisible of the same regex.",
+    "never_weaker": "No check is deleted, loosened (regex), or made optional without a following assert of the same target. Taps are not changed except where a helper is the command before (no new taps). uat-a2.yaml is out of bounds (its 4 grandfathered checks: see 'leftover').",
+    "lint_end_state": "When the --list count of gated checks is 0 (outside uat-a2.yaml, which this card may not touch), the lint fails on ANY bare assert/wait; flow-scroll-baseline.json and --update are removed; test_flow_tools.py gets a test that one bare check fails the lint. The ci.yml comment that names the baseline is out of bounds (.github/workflows) and is reported for the owner's session.",
+    "proof": "Batches of about 20 flows. Each batch: local lint (seconds) shows its count drop; push; partial qa-device.yml run with only=<parts from flows_to_check.py --parts> on profile default AND profile owner. A failed part: read its failure picture + hierarchy; flow wrong -> fix the flow; app wrong -> stop and report as an app bug.",
+    "leftover": "uat-a2.yaml (out of bounds for this card) keeps its 4 bare checks as ONE named exception in the lint (file + count, may only go down), built BEFORE the baseline is removed so test_the_repo_passes stays green; reported for the owner's session.",
+    "after_critic": "Goldfish critic (4 Dec): (1) an optional wait with no check after it would slip past the lint -> the lint now counts an optional extendedWaitUntil of a scrolling-page target as bare unless the very next command is the helper (or a scrollUntilVisible/assert) of the same target; (2) '# in-view' with no reason -> the lint requires a reason of at least 3 words; every in-view this card adds is listed by target and app file in gate_log; (4) slower runs: the optional wait only waits its full time when the thing is OFF screen, which today is a failed run, so a passing flow is not slower; (5) the helper list gets sub-see-id.yaml by exact name, and helper matching becomes exact file name, not 'ends with'; (6) uat-a2 exception is built before the baseline goes; (7,8) short waits for pop-ups/toasts are classified pinned (in-view), and the transient word list is a hint only, every case read by hand; (9) states on a ticking screen (Skip rest ...) are read in the app: a pinned rest bar gets in-view, content gets the helper (sub-see does not wait for a still screen: scrollUntilVisible checks first); (10) an index check keeps its index; the helper does not scroll when the thing is in view, so a passing flow sees the same row; (11) taps after a check are out of scope (R-874 phase 2); a later notVisible check is left as is; (3,12) 'zero' means zero by the lint's matching (run-time ${} targets and loose .* regexes are not counted), said so in the report; ci.yml comment reported."
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: Maestro checks never scroll (trap 7). Family = every bare gated check the lint lists (353 in 130 flows). Guard already exists (flow_scroll_lint.py ratchet); this card takes it to 0 and makes it absolute."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Plan above (plan.*).",
+      "checks": {
+        "moment": "A release gate run on the owner's bigger-text phone: a test must fail only when the app is wrong.",
+        "picture": "n/a: no screen changes.",
+        "leader": "n/a: test tooling."
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "One fresh goldfish-critic (agent a11113eaac378ac04, 4 Dec 2026) read the plan: 12 points; every one answered in plan.after_critic (lint now catches an optional wait with no check after it, in-view needs a reason, exact helper names, uat-a2 exception before the baseline goes)."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "The failing test came first: run 47228675128 (v0.81.0 owner phone, UA2 failed on a bare wait, app right). Lint tests written for the new rules and run locally (scripts/ci/test_flow_tools.py: test_r886_a_wait_made_optional_must_be_followed_by_its_helper, test_r886_in_view_needs_a_reason_and_ids_have_their_helper; 13 tests OK, plus test_r874_test_guards 33 OK). The lint itself is the family test: flow_scroll_lint.py --list 353 -> 25 bare checks.",
+      "checks": {
+        "examples": "n/a: no numbers; the 4 lint fixtures in the two new tests are the examples (a dropped helper, a soft optional wait, in-view with and without a reason, an id helper, a look-alike helper name)",
+        "item_kinds": "checks by text, by regex alternation, by id, with index/checked/below/rightOf, waits short and long, waits inside runFlow when-blocks",
+        "platform_sides": "iPhone tag none: no app code; the iPhone/store flows (store-a/b/c, ios-first-screens) are NOT changed by this commit"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "gate_log": [
+    {
+      "step": "batches 1-4 converted (4 Dec)",
+      "flows": {
+        "b1 main chain": [
+          "phase1-a.yaml",
+          "phase1-b.yaml",
+          "phase2-c.yaml",
+          "phase3-d.yaml",
+          "phase3-e.yaml",
+          "v0251-f.yaml",
+          "v0260-g.yaml",
+          "sub-workout-fresh.yaml",
+          "v0261-h.yaml",
+          "v0270-i.yaml",
+          "sub-settings-open.yaml",
+          "sub-settings-page.yaml",
+          "v0280-j.yaml",
+          "v0290-l.yaml",
+          "audit3-n.yaml",
+          "sub-profile-tile.yaml",
+          "p1-plates.yaml",
+          "p2-pause-a.yaml",
+          "phase9-p.yaml",
+          "redesign-r.yaml",
+          "j3-end.yaml",
+          "backup-m-photos.yaml",
+          "phase7-bigtext.yaml",
+          "brand-theme.yaml",
+          "gate-rest.yaml",
+          "gate-anim.yaml",
+          "sub-gym-none.yaml",
+          "sub-after-join.yaml"
+        ],
+        "b2 u-parts": [
+          "uat-rel-15-inuse-journey.yaml",
+          "sub-uat-f194-choose.yaml",
+          "uat-rel-f194-a-history.yaml",
+          "uat-rel-f199-profile-progress.yaml",
+          "sub-uat-r344-bench.yaml",
+          "uat-rel-r344-a-switch.yaml",
+          "uat-rel-r344-c-states.yaml",
+          "uat-rel-r355-a-last-set.yaml",
+          "uat-rel-r355-b-final-set.yaml",
+          "uat-rel-r358-c-real.yaml",
+          "uat-rel-r366-reps.yaml",
+          "uat-rel-r402-profile-chart.yaml",
+          "uat-rel-r404-bar-charts.yaml",
+          "sub-uat-r439-finish.yaml",
+          "uat-rel-r436-a-memory.yaml",
+          "sub-uat-r439-rpe.yaml",
+          "uat-rel-r439-a-history.yaml",
+          "sub-uat-r358-finish.yaml"
+        ],
+        "b3 u-parts": [
+          "uat-rel-r454-a-history.yaml",
+          "uat-rel-r456-inuse-kit.yaml",
+          "xc-sub-reopened.yaml",
+          "uat-rel-t76-a-units.yaml",
+          "uat-rel-1-seed.yaml",
+          "uat-rel-7-gym-checkin.yaml",
+          "uat-rel-8-gym-plan.yaml",
+          "uat-rel-d7-age-tick.yaml",
+          "uat-rel-10-r319.yaml",
+          "uat-rel-4-workout.yaml",
+          "uat-rel-5-finish.yaml",
+          "uat-rel-9-demo-first.yaml",
+          "uat-rel-f146-share-gym.yaml",
+          "sub-uat-r358-set.yaml",
+          "sub-uat-r358-start.yaml",
+          "sub-uat-rest-clear.yaml",
+          "uat-rel-usel-tap-selects.yaml"
+        ],
+        "b4 wp4b+w+br": [
+          "uat-d.yaml",
+          "uat-e.yaml",
+          "uat-h.yaml",
+          "uat-r.yaml",
+          "uat-bk.yaml",
+          "uat-f3.yaml",
+          "uat-f4.yaml",
+          "uat-f5.yaml",
+          "uat-g.yaml",
+          "uat-k1.yaml",
+          "uat-k4.yaml",
+          "uat-k5.yaml",
+          "uat-v.yaml",
+          "real-workout-w1.yaml",
+          "real-workout-w3.yaml",
+          "real-workout-w4.yaml",
+          "real-workout-w4b.yaml",
+          "brand-welcome.yaml",
+          "checkin-f2.yaml"
+        ]
+      },
+      "baseline": "353 -> 110",
+      "in_view_added (count, target)": [
+        "21 'Finish workout\\\\?'",
+        "5 'New record.*'",
+        "5 'Edit workout'",
+        "4 'Saved as a routine'",
+        "4 'Remove set'",
+        "3 'How hard was it\\\\? \\\\(RPE\\\\)'",
+        "3 'Discard workout\\\\?'",
+        "2 'Set removed'",
+        "2 'Load demo data\\\\?'",
+        "2 'Erase all data\\\\?'",
+        "2 'Discard changes\\\\?'",
+        "2 '.*Past workouts keep theirs.*'",
+        "1 'Where should the routine go\\\\?'",
+        "1 'Start records fresh\\\\?'",
+        "1 'Send as text'",
+        "1 'Send as a file'",
+        "1 'Save name'",
+        "1 'Routines added'",
+        "1 'Rename folder'",
+        "1 'Removed\\\\. MettleUp can no longer use Health Connect\\\\..*'",
+        "1 'Remove the demo\\\\?'",
+        "1 'Photo date'",
+        "1 'Fix this weigh-in'",
+        "1 'Fix this waist entry'",
+        "1 'Discard this workout\\\\?'",
+        "1 'Delete this workout\\\\?'",
+        "1 'Count all records again\\\\?'",
+        "1 'Couldn.t finish your workout\\\\. It.s still open — tap Finish again\\\\.'",
+        "1 'Couldn.t finish your workout — your phone.s storage may be full\\\\. It.s still open: free some space, then tap Finish again\\\\.'",
+        "1 'Copied to 1 set below'",
+        "1 'Chart shows'",
+        "1 'Cancel this order\\\\?'",
+        "1 '(Copy|Nearby|Sharing text|Here is my workout from MettleUp.*)'",
+        "1 '(?i)^(nearby share|quick share|bluetooth|print|copy)$|(?i).*sharing.*'",
+        "1 '(?i).*(add to home screen|add automatically|^add$).*'",
+        "1 \"Remove MettleUp's access to Health Connect\\\\?\""
+      ],
+      "in_view_app_evidence": "confirm pop-ups = Alert/confirm titles (useWorkoutActions.ts, OrdersScreen.tsx, exercise/[id].tsx, healthConnect.ts, demoRemoval.ts, eraseWords.ts, DataCard.tsx, programs/index.tsx tell()); sheets = TrackerSheet/Sheet titles and rows (FinishSheet, SetTypeSheet, RpeSheet, NameSheet, BodyEntrySheet, ShareRoutineSheet, DatePickerSheet, ExerciseMetricChart sheet, session/[id].tsx menu); toasts = RecordToast (fades ~4.2 s), UndoBarSpot (Set removed, Copied to n sets below); banner = SaveProblemBanner (absolute, top); system = Android share sheet / launcher pin dialog."
+    },
+    {
+      "step": "batch 5 converted (4 Dec): journeys xc-/xj- (43 flows)",
+      "baseline": "110 -> 25 (left: store-a 9, ios-first-screens 7, store-b 3, store-c 2 = iPhone/store flows; uat-a2 4 = out of bounds)",
+      "in_view_added": [
+        "Leave question pop-up (open orders)",
+        "Your order isn't cancelled yet",
+        "Keep going / Finish workout? (finish sheet)",
+        "rest-alert pop-up title and its Allow button",
+        "Discard workout?",
+        "Cancel this order?"
+      ]
+    }
+  ],
+  "open": [],
+  "run_faults": [],
+  "trials": [],
+  "notes_later": []
+}

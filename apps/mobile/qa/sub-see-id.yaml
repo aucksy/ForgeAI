@@ -1,0 +1,27 @@
+# Sub-flow (called with runFlow; not a part of its own): the element with the testID FIND must be on the
+# screen. sub-see.yaml for a check by id (R-886): when it is already in view NOTHING moves
+# (scrollUntilVisible looks before it swipes); below the bottom edge, look down; above the top edge, look
+# up. Then it must be visible: a scroll before a check, never a weaker check.
+#   - runFlow:
+#       file: sub-see-id.yaml
+#       env:
+#         FIND: "chart-open-workout"
+# No `env:` default (trap 22).
+appId: com.mettleup.app
+---
+- scrollUntilVisible:
+    element:
+      id: "${FIND}"
+    direction: DOWN
+    timeout: 15000
+    visibilityPercentage: 10
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: "${FIND}"
+    direction: UP
+    timeout: 20000
+    visibilityPercentage: 10
+    optional: true
+- assertVisible:
+    id: "${FIND}"

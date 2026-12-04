@@ -17,6 +17,10 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: 'When a workout is lighter than the previous one, MettleUp can check how long you slept last night, from your watch or sleep app through Health Connect\. Your sleep stays on this phone\.'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Sleep and workouts'
 - assertVisible:
     text: "Sleep and workouts"
     checked: false
@@ -41,6 +45,15 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: 'On\. After a lighter workout, MettleUp checks last night''s sleep\. Your sleep stays on this phone and is never sent anywhere\.|Health Connect isn''t letting MettleUp read your sleep yet\..*'
     timeout: 20000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'On\. After a lighter workout, MettleUp checks last night''s sleep\. Your sleep stays on this phone and is never sent anywhere\.|Health Connect isn''t letting MettleUp read your sleep yet\..*'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Sleep and workouts'
 - assertVisible:
     text: "Sleep and workouts"
     checked: true

@@ -19,6 +19,15 @@ appId: com.mettleup.app
     visible:
       id: "chart-open-workout"
     timeout: 5000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: 'chart-open-workout'
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: 'chart-see-workouts'
 - assertVisible:
     id: "chart-see-workouts"
 - takeScreenshot: rel-r402-02-week-picked-box
@@ -29,6 +38,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Your workouts$|^Share$"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Your workouts$|^Share$'
 - runFlow:
     when:
       visible: "^Your workouts$"
@@ -44,6 +58,11 @@ appId: com.mettleup.app
     visible:
       id: "date-line-chart"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: 'date-line-chart'
 # The week may still be picked (a second tap on the same week would clear it): tap only when it is not.
 - runFlow:
     when:
@@ -56,10 +75,20 @@ appId: com.mettleup.app
     visible:
       id: "chart-see-workouts"
     timeout: 5000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: 'chart-see-workouts'
 - tapOn:
     id: "chart-see-workouts"
 - extendedWaitUntil:
     visible: "^Your workouts$"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Your workouts$'
 - takeScreenshot: rel-r402-04-see-these-workouts
 - back

@@ -32,6 +32,10 @@ appId: com.mettleup.app
             - tapOn:
                 text: "Ring through Do Not Disturb"
                 index: 1
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Ring through Do Not Disturb'
       - assertVisible:
           text: "Ring through Do Not Disturb"
           checked: true

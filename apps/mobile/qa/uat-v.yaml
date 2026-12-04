@@ -104,6 +104,7 @@ appId: com.mettleup.app
     centerElement: true
     timeout: 15000
 - tapOn: "^More$"
+# in-view: the workout's menu sheet opens over the page
 - extendedWaitUntil:
     visible: "Edit workout"
     timeout: 10000
@@ -182,6 +183,7 @@ appId: com.mettleup.app
     centerElement: true
     timeout: 15000
 - tapOn: "^More$"
+# in-view: the workout's menu sheet opens over the page
 - extendedWaitUntil:
     visible: "Edit workout"
     timeout: 10000
@@ -206,8 +208,14 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Editing a saved workout"
     timeout: 20000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Editing a saved workout'
 - takeScreenshot: uv-04-editing-the-past-one
 - tapOn: "Go back"
+# in-view: a confirm pop-up over the page; it does not scroll
 - extendedWaitUntil:
     visible: 'Discard changes\?'
     timeout: 10000

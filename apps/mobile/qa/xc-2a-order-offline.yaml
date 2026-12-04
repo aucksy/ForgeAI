@@ -16,7 +16,15 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: 'No internet\. Your bag is kept — try again when you''re online\.'
     timeout: 60000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'No internet\. Your bag is kept — try again when you''re online\.'
 - assertVisible: "Remove QA Bottle from bag"
-- assertVisible: "^Place order$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Place order$'
 - assertNotVisible: 'Order \d+ placed.*'
 - takeScreenshot: xc2a-02-offline-words-bag-kept

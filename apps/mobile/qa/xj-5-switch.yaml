@@ -21,6 +21,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Up next: .*|Done: .*|Workout in progress|Start empty workout"
     timeout: 20000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Up next: .*|Done: .*|Workout in progress|Start empty workout'
 - takeScreenshot: xj6-00-workout-forgeai-look
 # ---------------------------------------------------------------- leave gym A
 - tapOn:
@@ -39,6 +44,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Join your gym$"
     timeout: 30000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Join your gym$'
 - runFlow: sub-gym-none.yaml
 # ---------------------------------------------------------------- join gym B (branded)
 - runFlow:

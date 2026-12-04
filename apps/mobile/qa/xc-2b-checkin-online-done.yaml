@@ -6,6 +6,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: '(You''re checked in.*|First check-in: go to the front desk and ask them to confirm your mobile number\. When they say it is done, tap Check in below\. You do this only once\.)'
     timeout: 60000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '(You''re checked in.*|First check-in: go to the front desk and ask them to confirm your mobile number\. When they say it is done, tap Check in below\. You do this only once\.)'
 - runFlow:
     when:
       visible: 'First check-in: go to the front desk and ask them to confirm your mobile number\. When they say it is done, tap Check in below\. You do this only once\.'
@@ -14,6 +19,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: 'You''re checked in.*'
     timeout: 60000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'You''re checked in.*'
 - assertVisible: 'Checked in at ${GYM} as Asha\. Have a good workout\.'
 - takeScreenshot: xc2b-02-checkin-online
 - tapOn: "^Done$"

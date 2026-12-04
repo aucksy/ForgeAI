@@ -148,6 +148,11 @@ appId: com.mettleup.app
       - extendedWaitUntil:
           visible: '^Records$'
           timeout: 15000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Records$'
       - assertVisible: '[\d,]+ lifts? beat (its|their) best in .* · [\d,]+ records?, newest first'
       - takeScreenshot: 43b-month-all-records
       - back
@@ -213,6 +218,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: '^Records$'
     timeout: 15000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Records$'
 - assertVisible: '[\d,]+ lifts? beat (its|their) best · [\d,]+ records?, newest first'
 - takeScreenshot: 48-all-records
 - back
@@ -339,6 +349,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Body weight in kg"
     timeout: 15000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Body weight in kg'
 - assertVisible: 'Date: Today\. Change the day'
 - tapOn: "Body weight in kg"
 - inputText: " 765"
@@ -351,6 +366,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: '765 kg — that.s .*× your last\. Keep it\?'
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '765 kg — that.s .*× your last\. Keep it\?'
 - runFlow:
     file: sub-see.yaml
     env:
@@ -375,6 +395,7 @@ appId: com.mettleup.app
     timeout: 20000
 - takeScreenshot: 47e-weight-765-kept
 - tapOn: '.*, 765 kg\. Fix or delete'
+# in-view: a sheet opens over the page; its own lines do not scroll with the page
 - extendedWaitUntil:
     visible: "Fix this weigh-in"
     timeout: 10000
@@ -558,6 +579,7 @@ appId: com.mettleup.app
     centerElement: true
     timeout: 15000
 - tapOn: '.*, 80\.2 cm\. Fix or delete'
+# in-view: a sheet opens over the page; its own lines do not scroll with the page
 - extendedWaitUntil:
     visible: "Fix this waist entry"
     timeout: 10000
@@ -730,6 +752,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Delete photo"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Delete photo'
 - runFlow:
     file: sub-see.yaml
     env:
@@ -746,6 +773,7 @@ appId: com.mettleup.app
     env:
       FIND: 'Change date'
 - tapOn: "Change date"
+# in-view: a sheet opens over the page; its own lines do not scroll with the page
 - extendedWaitUntil:
     visible: "Photo date"
     timeout: 10000
@@ -753,6 +781,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Change date"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Change date'
 - assertVisible: '[A-Z][a-z]{2}, 8 [A-Z][a-z]{2}( \d{4})?'
 - takeScreenshot: 57b-photo-date-changed
 # Save to phone gallery hands the photo to Android's share list (the app has no gallery
@@ -770,6 +803,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Close photo"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Close photo'
 - runFlow:
     file: sub-see.yaml
     env:
@@ -778,6 +816,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Compare two photos"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Compare two photos'
 - assertNotVisible: "This phone has no share list.*"
 - assertNotVisible: "Couldn.t hand the photo over.*"
 # PG-18: compare shows each photo WHOLE (sample 1 is tall 600x800, sample 2 wide 800x600 with

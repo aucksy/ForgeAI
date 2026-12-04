@@ -40,6 +40,10 @@ appId: com.mettleup.app
           env:
             FIND: 'Fewer workouts a week'
       - tapOn: "Fewer workouts a week"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Off$'
 - assertVisible:
     text: "^Off$"
     below:
@@ -155,6 +159,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Copy to sets below"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Copy to sets below'
 - takeScreenshot: p9-03-entry-bar
 - tapOn: "\\+ (2\\.5|5)"
 - extendedWaitUntil:
@@ -173,6 +182,7 @@ appId: com.mettleup.app
     when:
       notVisible: ".* set 3 weight, (kilograms|pounds)"
     commands:
+      # in-view: a short note that floats over the page and goes in seconds; no time to scroll
       - extendedWaitUntil:
           visible: "Copied to 1 set below"
           timeout: 5000
@@ -222,6 +232,7 @@ appId: com.mettleup.app
 - tapOn:
     text: "Finish workout"
     index: 0
+# in-view: the finish sheet opens over the workout; it does not scroll
 - extendedWaitUntil:
     visible: 'Finish workout\?'
     timeout: 10000
@@ -252,6 +263,7 @@ appId: com.mettleup.app
       FIND: 'Share as text'
 - tapOn: "Share as text"
 # Android's share menu (only the SYSTEM chooser has these).
+# in-view: Android's own share sheet or dialog, not the app's page
 - extendedWaitUntil:
     visible: '(Copy|Nearby|Sharing text|Here is my workout from MettleUp.*)'
     timeout: 20000
@@ -299,6 +311,7 @@ appId: com.mettleup.app
     env:
       FIND: 'Start records fresh.*'
 - tapOn: "Start records fresh.*"
+# in-view: a confirm pop-up over the page; it does not scroll
 - extendedWaitUntil:
     visible: 'Start records fresh\?'
     timeout: 10000
@@ -324,6 +337,7 @@ appId: com.mettleup.app
     env:
       FIND: 'Count all records again'
 - tapOn: "Count all records again"
+# in-view: a confirm pop-up over the page; it does not scroll
 - extendedWaitUntil:
     visible: 'Count all records again\?'
     timeout: 10000
@@ -357,6 +371,10 @@ appId: com.mettleup.app
           env:
             FIND: 'Fewer workouts a week'
       - tapOn: "Fewer workouts a week"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Off$'
 - assertVisible:
     text: "^Off$"
     below:

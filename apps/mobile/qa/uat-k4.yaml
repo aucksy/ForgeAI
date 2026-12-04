@@ -10,7 +10,10 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: 'Start ${ROUTINE}\?'
     timeout: 30000
-- assertVisible: "^Not now$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Not now$'
 - assertNotVisible: "Log a set to finish|Finish workout"
 - takeScreenshot: uk-07-spent-link-asks-first
 - tapOn: "^Not now$"

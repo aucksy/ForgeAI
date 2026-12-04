@@ -61,7 +61,9 @@ APP = SRC / "app"
 SCREENS = QA / "scrollable-screens.yaml"
 BASELINE = Path(__file__).with_name("flow-scroll-baseline.json")
 
-HELPERS = ("sub-see.yaml", "sub-find.yaml", "xc-sub-find.yaml", "xj-sub-find.yaml")
+# Matched by exact file name (R-886: "ends with" let any "*sub-see.yaml" count). sub-see-id.yaml is sub-see for
+# a check by id (element: {id: FIND}).
+HELPERS = ("sub-see.yaml", "sub-see-id.yaml", "sub-find.yaml", "xc-sub-find.yaml", "xj-sub-find.yaml")
 CHECKS = ("assertVisible", "tapOn", "extendedWaitUntil", "doubleTapOn", "longPressOn")
 GATED = ("assertVisible", "extendedWaitUntil")
 SCROLLS = re.compile(r"\b(ScrollView|FlatList|SectionList|FlashList|KeyboardAwareScrollView)\b")
@@ -328,12 +330,14 @@ def scroll_target(cmd_name: str, val):
             return el
         if isinstance(el, dict):
             return el.get("text") or el.get("id")
-    if cmd_name == "runFlow" and isinstance(val, dict) and str(val.get("file", "")).endswith(HELPERS):
+    if cmd_name == "runFlow" and isinstance(val, dict) and os.path.basename(str(val.get("file", ""))) in HELPERS:
         env = val.get("env") or {}
         return env.get("FIND")
     return None
 
 
+IN_VIEW = re.compile(r"# in-view:(.*)")
+SEE_AFTER = "# then sub-see"
 BROKEN: dict[str, str] = {}  # flow -> why it does not parse (filled by flow_findings)
 
 
@@ -354,13 +358,18 @@ def flow_findings(path: Path, words, ids, lower, pinned) -> list[Finding]:
         return out
     commands = docs[-1]
 
+    def reasoned(s: str) -> bool:
+        # R-886: '# in-view' must say WHY the thing cannot scroll away (at least two words after the colon).
+        m = IN_VIEW.search(s)
+        return bool(m) and len(m.group(1).split()) >= 2
+
     def marked(line_no: int) -> bool:
         i = line_no - 1
-        if "# in-view" in lines[i]:
+        if reasoned(lines[i]):
             return True
         j = i - 1
         while j >= 0 and lines[j].strip().startswith("#"):
-            if lines[j].strip().startswith("# in-view"):
+            if lines[j].strip().startswith("# in-view") and reasoned(lines[j]):
                 return True
             j -= 1
         return False
@@ -369,6 +378,7 @@ def flow_findings(path: Path, words, ids, lower, pinned) -> list[Finding]:
         if not isinstance(seq, yaml.SequenceNode):
             return
         prev = None
+        hanging = None  # (Finding) an optional wait whose next command must be the helper (or a check) of its target
         for item in seq.value:
             if not isinstance(item, yaml.MappingNode) and not isinstance(item, yaml.ScalarNode):
                 prev = None
@@ -385,6 +395,24 @@ def flow_findings(path: Path, words, ids, lower, pinned) -> list[Finding]:
                             walk(vv)
                 # An optional wait proves nothing by itself (the check after it does; --fix writes it so).
                 optional = isinstance(val, dict) and val.get("optional") is True and name == "extendedWaitUntil"
+                if hanging is not None:
+                    nxt = scroll_target(name, val)
+                    tg2 = target_of(name, val) if name in GATED else None
+                    if nxt != hanging.target and not (tg2 and tg2[1] == hanging.target):
+                        out.append(hanging)
+                    hanging = None
+                block = "".join(lines[item.start_mark.line:item.end_mark.line + 1])
+                if optional and name == "extendedWaitUntil" and SEE_AFTER in block:
+                    tg = target_of(name, val)
+                    if tg:
+                        kind, t, plain = tg
+                        line = item.start_mark.line + 1
+                        if True:
+                            # R-886: a wait made optional by the scroll fix ('optional: true  # then sub-see') proves
+                            # nothing by itself: the command right after it must be the helper (or a check) of the
+                            # same target, or a check was dropped. Other optional waits are soft waits by design.
+                            hanging = Finding(path.name, line, "extendedWaitUntil(optional, nothing after)", t,
+                                              False, item.end_mark.line, item.start_mark.column)
                 if name in CHECKS and not optional:
                     tg = target_of(name, val)
                     if tg:
@@ -395,8 +423,8 @@ def flow_findings(path: Path, words, ids, lower, pinned) -> list[Finding]:
                             out.append(Finding(path.name, line, name, t, plain and kind == "text",
                                                item.end_mark.line, item.start_mark.column))
                 prev = scroll_target(name, val)
-                if name in ("takeScreenshot",):
-                    pass
+        if hanging is not None:
+            out.append(hanging)
 
     walk(commands)
     return out
@@ -454,7 +482,7 @@ def fix_flow(path: Path, findings: list[Finding], kinds=("assertVisible", "exten
             if not m or int(m.group(1)) < 15000 or TRANSIENT.search(f.target):
                 continue
             sub = " " * (f.indent + 2)
-            lines[i:end] = block + [f"{sub}optional: true{eol}"] + helper
+            lines[i:end] = block + [f"{sub}optional: true  {SEE_AFTER}{eol}"] + helper
         elif f.cmd == "tapOn" and len(block) == 1:
             lines[i:i] = helper
         else:
@@ -506,8 +534,8 @@ def main(argv):
     base = json.loads(BASELINE.read_text(encoding="utf-8")) if BASELINE.is_file() else {}
     # Only checks (assert / wait) are held to the count. A bare tap is listed as a warning: a tap of a button
     # in a pop-up is normal, and a tap that misses fails at once on the tap itself (trap 9).
-    checks = {k: [f for f in v if f.cmd in GATED] for k, v in per.items()}
-    taps = sum(1 for v in per.values() for f in v if f.cmd not in GATED)
+    checks = {k: [f for f in v if f.cmd.startswith(GATED)] for k, v in per.items()}
+    taps = sum(1 for v in per.values() for f in v if not f.cmd.startswith(GATED))
     counts = {k: len(v) for k, v in checks.items() if v}
     if "--update" in argv:
         new = {k: v if "--force" in argv else min(v, base.get(k, v)) for k, v in counts.items()}

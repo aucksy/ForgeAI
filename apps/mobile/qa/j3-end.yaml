@@ -9,6 +9,7 @@ appId: com.mettleup.app
 # Maestro kept scrolling for 20 s with it in plain view (run 41098827956, owner).
     timeout: 20000
 - tapOn: "Discard workout"
+# in-view: a confirm pop-up over the page; it does not scroll
 - extendedWaitUntil:
     visible: 'Discard workout\?'
     timeout: 10000

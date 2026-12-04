@@ -339,6 +339,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "In this routine from now on. Your sets and reps stay."
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'In this routine from now on. Your sets and reps stay.'
 - takeScreenshot: 92-routine-swap-sheet
 - tapOn:
     text: "Swap to .*"
@@ -355,12 +360,18 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Share routine"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Share routine'
 - takeScreenshot: 94-routine-menu
 - runFlow:
     file: sub-see.yaml
     env:
       FIND: 'Share routine'
 - tapOn: "Share routine"
+# in-view: a sheet opens over the page; its own lines do not scroll with the page
 - extendedWaitUntil:
     visible: "Send as text"
     timeout: 10000
@@ -432,6 +443,7 @@ appId: com.mettleup.app
     env:
       FIND: 'Share folder'
 - tapOn: "Share folder"
+# in-view: a sheet opens over the page; its own lines do not scroll with the page
 - extendedWaitUntil:
     visible: "Send as a file"
     timeout: 10000
@@ -490,6 +502,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Take an easy week now"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Take an easy week now'
 - assertVisible: "Easy week every 6 weeks, On"
 - takeScreenshot: 98-folder-menu
 - runFlow:
@@ -593,6 +610,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "For this workout only. Your routine stays."
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'For this workout only. Your routine stays.'
 - takeScreenshot: 102-swap-today-sheet
 - tapOn:
     text: "Swap to .*"
@@ -608,6 +630,7 @@ appId: com.mettleup.app
 - tapOn:
     text: "Finish workout"
     index: 0
+# in-view: the finish sheet opens over the workout; it does not scroll
 - extendedWaitUntil:
     visible: 'Finish workout\?'
     timeout: 10000
@@ -682,6 +705,7 @@ appId: com.mettleup.app
           optional: true
 - takeScreenshot: 106-file-picker
 - tapOn: "qa-shared.*"
+# in-view: a confirm pop-up over the page; it does not scroll
 - extendedWaitUntil:
     visible: "Routines added"
     timeout: 20000
@@ -714,6 +738,7 @@ appId: com.mettleup.app
     env:
       FIND: "New routine"
 - tapOn: "New routine"
+# in-view: a sheet opens over the page; its own lines do not scroll with the page
 - extendedWaitUntil:
     visible: 'Where should the routine go\?'
     timeout: 10000
@@ -739,6 +764,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Move down"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Move down'
 - assertNotVisible: "Move up"
 - runFlow:
     file: sub-see.yaml

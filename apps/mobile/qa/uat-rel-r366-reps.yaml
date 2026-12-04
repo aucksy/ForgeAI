@@ -57,6 +57,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Save as routine"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Save as routine'
 - runFlow:
     file: sub-see.yaml
     env:
@@ -65,9 +70,15 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Your plan only changes if you pick it."
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Your plan only changes if you pick it.'
 - tapOn:
     text: "^My routines.*"
     index: 0
+# in-view: a confirm pop-up over the page; it does not scroll
 - extendedWaitUntil:
     visible: "Saved as a routine"
     timeout: 15000

@@ -30,6 +30,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Bag$"
     timeout: 15000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Bag$'
 - scrollUntilVisible:
     element: "^Place order$"
     centerElement: true
@@ -41,3 +46,8 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^The gym is getting it ready$"
     timeout: 20000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^The gym is getting it ready$'

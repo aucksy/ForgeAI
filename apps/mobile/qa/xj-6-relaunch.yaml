@@ -28,6 +28,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Up next: .*|Done: .*|Workout in progress|Start empty workout"
     timeout: 20000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Up next: .*|Done: .*|Workout in progress|Start empty workout'
 - scrollUntilVisible:
     element: "Your gym: ${GYM_B}"
     direction: UP

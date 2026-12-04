@@ -143,6 +143,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "2 of 2"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '2 of 2'
 - runFlow:
     file: sub-see.yaml
     env:
@@ -157,6 +162,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Follow (this|these) as your plan\\?"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Follow (this|these) as your plan\?'
 - assertVisible: ".*in the order you do them: Push A, Pull A.*"
 - takeScreenshot: 145-follow-question
 - runFlow:
@@ -306,6 +316,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Follow (this|these) as your plan\\?"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Follow (this|these) as your plan\?'
 - runFlow:
     file: sub-see.yaml
     env:

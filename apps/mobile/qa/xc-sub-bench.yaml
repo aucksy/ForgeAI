@@ -13,6 +13,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Add exercise$"
     timeout: 30000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Add exercise$'
 - tapOn: "^Add exercise$"
 - extendedWaitUntil:
     visible: "Search exercises"

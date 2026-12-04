@@ -14,5 +14,10 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: 'Order \d+ placed\. Pay at the desk when you collect it\.|No internet.*|The gym didn.t answer.*'
     timeout: 120000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Order \d+ placed\. Pay at the desk when you collect it\.|No internet.*|The gym didn.t answer.*'
 - takeScreenshot: xc3a-01-slow-order-outcome
 - assertVisible: 'Order \d+ placed\. Pay at the desk when you collect it\.'

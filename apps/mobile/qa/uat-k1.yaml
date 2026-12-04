@@ -19,6 +19,7 @@ appId: com.mettleup.app
     centerElement: true
     timeout: 15000
 - tapOn: "Add Next workout"
+# in-view: Android's own share sheet or dialog, not the app's page
 - extendedWaitUntil:
     visible: '(?i).*(add to home screen|add automatically|^add$).*'
     timeout: 15000
@@ -27,6 +28,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: '^WORKOUT$'
     timeout: 15000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^WORKOUT$'
 # Back into the app once: it writes what the widget shows whenever it comes to the front.
 - launchApp:
     stopApp: false
@@ -36,6 +42,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Home-screen widgets|^Profile$"
     timeout: 30000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Home-screen widgets|^Profile$'
 # 0.72.0 (R-320): the Today widget shows what to beat on the routine's first lifts, so it is spoken
 # "Workout: Push Day A. 6 exercises. Barbell Bench Press: previous 72.5 kg × 8 · next 75 × 5. Overhead
 # Press: previous 40 kg × 8 · next 42.5 × 5. Start" (Widgets.kt); the demo has a last time for them.

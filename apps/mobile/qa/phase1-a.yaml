@@ -55,6 +55,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Bring your workouts$"
     timeout: 15000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Bring your workouts$'
 - runFlow:
     file: sub-find.yaml
     env:

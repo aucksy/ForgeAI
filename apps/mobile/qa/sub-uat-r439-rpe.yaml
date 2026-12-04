@@ -8,6 +8,7 @@ appId: com.mettleup.app
     env:
       FIND: "${BUTTON}"
 - tapOn: "${BUTTON}"
+# in-view: a sheet opens over the page; its own lines do not scroll with the page
 - extendedWaitUntil:
     visible: 'How hard was it\? \(RPE\)'
     timeout: 10000

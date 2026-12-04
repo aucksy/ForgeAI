@@ -76,6 +76,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Logging a past workout"
     timeout: 20000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Logging a past workout'
 - runFlow:
     file: sub-find.yaml
     env:
@@ -106,6 +111,7 @@ appId: com.mettleup.app
             visible: 'Barbell Bench Press set 3(, RPE [\d.]+)?\. Change set type'
           commands:
             - tapOn: 'Barbell Bench Press set 3(, RPE [\d.]+)?\. Change set type'
+            # in-view: a sheet opens over the page; its own lines do not scroll with the page
             - extendedWaitUntil:
                 visible: "Remove set"
                 timeout: 10000
@@ -253,6 +259,7 @@ appId: com.mettleup.app
     env:
       FIND: 'More'
 - tapOn: "More"
+# in-view: the workout's menu sheet opens over the page
 - extendedWaitUntil:
     visible: "Edit workout"
     timeout: 10000
@@ -264,6 +271,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Editing a saved workout"
     timeout: 20000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Editing a saved workout'
 - runFlow:
     file: sub-type.yaml
     env:
@@ -375,11 +387,17 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Delete workout"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Delete workout'
 - runFlow:
     file: sub-see.yaml
     env:
       FIND: 'Delete workout'
 - tapOn: "Delete workout"
+# in-view: a confirm pop-up over the page; it does not scroll
 - extendedWaitUntil:
     visible: 'Delete this workout\?'
     timeout: 10000

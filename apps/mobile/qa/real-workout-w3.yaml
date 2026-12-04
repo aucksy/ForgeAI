@@ -53,6 +53,7 @@ appId: com.mettleup.app
 - tapOn:
     text: 'Add RPE for .*Bench Press set 1'
     index: 0
+# in-view: a sheet opens over the page; its own lines do not scroll with the page
 - extendedWaitUntil:
     visible: "How hard was it\\? \\(RPE\\)"
     timeout: 10000
@@ -92,6 +93,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Drop set$"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Drop set$'
 # 15 Oct 2026: the set-type sheet is set type only — a tap applies and closes it (no ✓ "Done").
 - runFlow:
     file: sub-see.yaml
@@ -198,6 +204,7 @@ appId: com.mettleup.app
     text: 'Mark .*Bench Press set 3 complete'
     index: 0
     waitToSettleTimeoutMs: 300
+# in-view: a short note that floats over the page and goes in seconds; no time to scroll
 - extendedWaitUntil:
     visible: "New record.*"
     timeout: 4000

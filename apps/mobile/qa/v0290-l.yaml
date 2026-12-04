@@ -234,6 +234,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Follow (this|these) as your plan\\?"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Follow (this|these) as your plan\?'
 - assertVisible: ".*in the order you do them: Push 1, Pull 1, Legs 1, Push 2, Pull 2, Leg 2\\..*"
 - takeScreenshot: 175-link-follow
 - runFlow:
@@ -343,6 +348,7 @@ appId: com.mettleup.app
 - tapOn:
     text: "Finish workout"
     index: 0
+# in-view: the finish sheet opens over the workout; it does not scroll
 - extendedWaitUntil:
     visible: 'Finish workout\?'
     timeout: 10000

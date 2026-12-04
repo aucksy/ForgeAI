@@ -18,6 +18,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Join your gym$"
     timeout: 30000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Join your gym$'
 # The "gym will be told" words show on the Gym tab's "Join your gym" screen (Release A).
 - runFlow: xc-sub-gym-none.yaml
 - runFlow:

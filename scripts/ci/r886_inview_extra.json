@@ -1,0 +1,5 @@
+{
+  ".*You have \\d+ open orders? .*Leaving cancels (it|them)\\..*": "the Leave question is a confirm pop-up over the page; it does not scroll",
+  "Hear \"Rest is over\" on time": "the rest-alert question opens over the workout as a pop-up; it does not scroll",
+  "^Allow$": "the button of the rest-alert pop-up just checked above; it does not scroll"
+}

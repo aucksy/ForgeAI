@@ -25,6 +25,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Choose Hevy file"
     timeout: 15000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Choose Hevy file'
 - tapOn: "Choose Hevy file"
 - extendedWaitUntil:
     visible: '(?i).*(recent|downloads|files|qa-hevy).*'
@@ -43,6 +48,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Date range$"
     timeout: 180000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Date range$'
 - tapOn:
     text: "^Merge$"
     optional: true

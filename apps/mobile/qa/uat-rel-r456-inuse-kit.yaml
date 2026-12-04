@@ -226,6 +226,10 @@ appId: com.mettleup.app
       - tapOn:
           text: "Show after every set of this exercise"
           waitToSettleTimeoutMs: 300
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Show after every set of this exercise'
 - assertVisible:
     text: "Show after every set of this exercise"
     checked: false

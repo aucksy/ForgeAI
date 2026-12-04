@@ -17,6 +17,7 @@ appId: com.mettleup.app
     centerElement: true
     timeout: 15000
 - tapOn: "Cancel order"
+# in-view: a confirm pop-up over the page; it does not scroll
 - extendedWaitUntil:
     visible: 'Cancel this order\?'
     timeout: 10000
@@ -27,6 +28,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^You cancelled this order$"
     timeout: 45000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^You cancelled this order$'
 - extendedWaitUntil:
     notVisible: "Cancel order"
     timeout: 10000

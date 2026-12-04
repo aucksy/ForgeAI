@@ -39,6 +39,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Up next: .*|Done: .*|Workout in progress"
     timeout: 30000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Up next: .*|Done: .*|Workout in progress'
 # A workout left open by an earlier part that failed (run 38870025551: "Workout in progress",
 # so no "Start empty workout") costs only that part: thrown away as a member would, then back to
 # the top of the tab.
@@ -103,6 +108,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Share routine"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Share routine'
 - runFlow:
     file: sub-see.yaml
     env:
@@ -143,6 +153,7 @@ appId: com.mettleup.app
 - waitForAnimationToEnd:
     timeout: 5000
 - tapOn: "More for Jaipur"
+# in-view: a sheet opens over the page; its own lines do not scroll with the page
 - extendedWaitUntil:
     visible: "Rename folder"
     timeout: 10000
@@ -209,6 +220,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Routines$|Up next: .*|Done: .*"
     timeout: 15000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Routines$|Up next: .*|Done: .*'
 # ---------------------------------------------------------------- 2. the Profile page
 - tapOn:
     text: "^Profile$"
@@ -300,6 +316,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Show$"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Show$'
 - runFlow:
     file: sub-see.yaml
     env:
@@ -324,6 +345,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Show$"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Show$'
 - runFlow:
     file: sub-see.yaml
     env:
@@ -348,6 +374,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Show$"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Show$'
 - tapOn:
     text: "^Last 3 months$"
     below:
@@ -475,6 +506,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Save as routine"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Save as routine'
 - runFlow:
     file: sub-see.yaml
     env:
@@ -514,6 +550,7 @@ appId: com.mettleup.app
     env:
       FIND: 'More'
 - tapOn: "More"
+# in-view: the workout's menu sheet opens over the page
 - extendedWaitUntil:
     visible: "Edit workout"
     timeout: 10000
@@ -879,6 +916,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^The gym is getting it ready$"
     timeout: 20000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^The gym is getting it ready$'
 - assertNotVisible: 'Ordered — .*'
 - assertVisible: '\d+ × Shaker bottle 700.ml'
 - takeScreenshot: r-24-my-orders
@@ -889,6 +931,7 @@ appId: com.mettleup.app
     centerElement: true
     timeout: 15000
 - tapOn: "Cancel order"
+# in-view: a confirm pop-up over the page; it does not scroll
 - extendedWaitUntil:
     visible: 'Cancel this order\?'
     timeout: 10000
@@ -1023,6 +1066,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^The gym is getting it ready$"
     timeout: 20000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^The gym is getting it ready$'
 # Not cancelled here: back to the Gym tab, then Leave (Settings) with the order still open.
 - back
 - runFlow:

@@ -9,10 +9,20 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Messages from your gym$"
     timeout: 30000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Messages from your gym$'
 - tapOn: "^Messages from your gym$"
 - extendedWaitUntil:
     visible: "^No messages yet$"
     timeout: 30000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^No messages yet$'
 - assertNotVisible: "QA journeys: closed on Monday"
 - takeScreenshot: xj3-03-inbox-empty
 - back

@@ -27,7 +27,10 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^${GYM}$"
     timeout: 45000
-- assertVisible: "Pay at the desk"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Pay at the desk'
 # Release A: the Gym tab, membership and Check in first; its "Shop" part once the list arrives.
 - scrollUntilVisible:
     element: "QA Shaker, .*"
@@ -78,21 +81,40 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Bag$"
     timeout: 15000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Bag$'
 - scrollUntilVisible:
     element: "^Place order$"
     centerElement: true
     timeout: 15000
-- assertVisible: 'Pay at the desk when you collect it\. Nothing is charged in the app\.'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Pay at the desk when you collect it\. Nothing is charged in the app\.'
 - takeScreenshot: xj1-04-bag
 - tapOn: "^Place order$"
 - extendedWaitUntil:
     visible: 'Order \d+ placed\. Pay at the desk when you collect it\.'
     timeout: 45000
-- assertVisible: "^My orders$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^My orders$'
 - extendedWaitUntil:
     visible: "^The gym is getting it ready$"
     timeout: 20000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^The gym is getting it ready$'
 # R-669: "Ordered · Not paid" when the phone reached the payment server, plain "Ordered" when it did not.
-- assertVisible: "^Ordered([ ·,]+([Nn]ot )?[Pp]aid)?$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Ordered([ ·,]+([Nn]ot )?[Pp]aid)?$'
 - assertVisible: '2 × QA Shaker'
 - takeScreenshot: xj1-05-ordered

@@ -38,6 +38,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Drawing: Everkinetic.*"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Drawing: Everkinetic.*'
 - takeScreenshot: 22-demo-sheet
 - back
 # Audit Phase 4 (EX-01): search understands how people type — plurals and the muscle as a word
@@ -251,6 +256,7 @@ appId: com.mettleup.app
     env:
       FIND: 'Counting'
 - tapOn: "Counting"
+# in-view: a sheet opens over the page; its own lines do not scroll with the page
 - extendedWaitUntil:
     visible: ".*Past workouts keep theirs.*"
     timeout: 10000
@@ -294,6 +300,7 @@ appId: com.mettleup.app
 - tapOn:
     text: "Finish workout"
     index: 0
+# in-view: the finish sheet opens over the workout; it does not scroll
 - extendedWaitUntil:
     visible: 'Finish workout\?'
     timeout: 10000

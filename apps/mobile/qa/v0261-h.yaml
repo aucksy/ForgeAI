@@ -140,6 +140,10 @@ appId: com.mettleup.app
     text: '\+15 s'
     rightOf:
       text: '^Done$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Skip$'
 - assertVisible:
     text: '^Skip$'
     rightOf:

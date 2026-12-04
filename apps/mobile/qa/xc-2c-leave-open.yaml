@@ -13,9 +13,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Leave ${GYM}\\?"
     timeout: 30000
+# in-view: the Leave question is a confirm pop-up over the page; it does not scroll
 - assertVisible: '.*You have \d+ open orders? .*Leaving cancels (it|them)\..*'
 - takeScreenshot: xc2c-01-leave-question-open-orders
 - tapOn: "Cancel orders? and leave"
+# in-view: a confirm pop-up over the page; it does not scroll
 - extendedWaitUntil:
     visible: "Your order isn't cancelled yet"
     timeout: 60000

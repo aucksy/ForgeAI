@@ -20,4 +20,9 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Messages from your gym$"
     timeout: 20000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Messages from your gym$'
 - assertNotVisible: "Messages from your gym, 1 new"

@@ -190,6 +190,10 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: '.*[Ii]n use\. .*Back in .*'
     timeout: 8000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Show after every set of this exercise'
 - assertVisible:
     text: "Show after every set of this exercise"
     checked: false
@@ -297,6 +301,10 @@ appId: com.mettleup.app
       - extendedWaitUntil:
           visible: '.*[Ii]n use\. .*Back in .*'
           timeout: 8000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Show after every set of this exercise'
 - assertVisible:
     text: "Show after every set of this exercise"
     checked: true
@@ -330,6 +338,10 @@ appId: com.mettleup.app
 - tapOn:
     text: "Show after every set of this exercise"
     waitToSettleTimeoutMs: 300
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Show after every set of this exercise'
 - assertVisible:
     text: "Show after every set of this exercise"
     checked: false
@@ -395,6 +407,10 @@ appId: com.mettleup.app
 - assertNotVisible:
     id: "set-popup"
 - takeScreenshot: rel-357-02-in-use-after-the-pop-up
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Show after every set of this exercise'
 - assertVisible:
     text: "Show after every set of this exercise"
     checked: true
@@ -510,6 +526,10 @@ appId: com.mettleup.app
     env:
       FIND: 'Single-Arm Overhead Cable Extension'
 - assertVisible: 'Cable in use\. .*Back in .*'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Show after every set of this exercise'
 - assertVisible:
     text: "Show after every set of this exercise"
     checked: true

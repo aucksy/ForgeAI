@@ -12,7 +12,10 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Leave ${GYM_B}\\?"
     timeout: 15000
-- assertVisible: ".*goes back to MettleUp's colours.*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '.*goes back to MettleUp''s colours.*'
 - tapOn: "^Leave gym$"
 - extendedWaitUntil:
     notVisible: "Your gym: ${GYM_B}"
@@ -23,5 +26,10 @@ appId: com.mettleup.app
     # is below the edge; "Your profile" (its first row) says we are there (run 40097554901).
     visible: "^Profile$|^Join your gym$|^Your profile$"
     timeout: 20000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Profile$|^Join your gym$|^Your profile$'
 - runFlow: sub-gym-none.yaml
 - takeScreenshot: xj6-05-left-forgeai-look

@@ -14,3 +14,8 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^My orders$"
     timeout: 20000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^My orders$'

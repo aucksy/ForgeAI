@@ -8,6 +8,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Collected[ ·,]+[Pp]aid$"
     timeout: 60000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Collected[ ·,]+[Pp]aid$'
 - assertVisible: '2 × QA Shaker'
 - assertNotVisible: "^Collect it at the desk$"
 - assertNotVisible: 'Pay when you collect it\.'

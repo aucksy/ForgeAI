@@ -27,6 +27,11 @@ appId: com.mettleup.app
       - extendedWaitUntil:
           visible: "^How the app picks your next weight$"
           timeout: 15000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^How the app picks your next weight$'
 - runFlow:
     when:
       true: ${PAGE == 'Download my data' || PAGE == 'Restore from a backup'}
@@ -39,6 +44,11 @@ appId: com.mettleup.app
       - extendedWaitUntil:
           visible: "^Restore from a backup$|^Download my data$"
           timeout: 15000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Restore from a backup$|^Download my data$'
 - scrollUntilVisible:
     element: "^${PAGE}$"
     centerElement: true

@@ -47,6 +47,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Pause Workout Timer"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Pause Workout Timer'
 - takeScreenshot: p2-timer-menu
 - runFlow:
     file: sub-see.yaml
@@ -56,6 +61,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: 'Workout paused\. Ticking a set resumes it\..*'
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Workout paused\. Ticking a set resumes it\..*'
 - runFlow:
     file: sub-see.yaml
     env:

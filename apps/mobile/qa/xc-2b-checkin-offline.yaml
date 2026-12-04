@@ -6,10 +6,21 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Check in at ${GYM}$"
     timeout: 45000
-- assertVisible: 'Tap Check in when you are at the gym\.'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Tap Check in when you are at the gym\.'
 - tapOn: "^Check in$"
 - extendedWaitUntil:
     visible: 'No internet\. Check in at the desk, or scan again when you''re online\.'
     timeout: 60000
-- assertVisible: "^Check in$"
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'No internet\. Check in at the desk, or scan again when you''re online\.'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Check in$'
 - takeScreenshot: xc2b-01-checkin-offline

@@ -26,6 +26,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Bag$"
     timeout: 20000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Bag$'
 - scrollUntilVisible:
     element: "^Place order$"
     centerElement: true

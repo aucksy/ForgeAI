@@ -89,6 +89,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Show 3-month total"
     timeout: 5000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Show 3-month total'
 - takeScreenshot: w-45-bar-tapped
 # One tap, it stays (owner, 13 Oct 2026): still shown seconds later, with no finger on it.
 - extendedWaitUntil:
@@ -178,6 +183,7 @@ appId: com.mettleup.app
     env:
       FIND: 'Rename workout'
 - tapOn: "Rename workout"
+# in-view: a sheet opens over the page; its own lines do not scroll with the page
 - extendedWaitUntil:
     visible: "Save name"
     timeout: 10000
@@ -237,12 +243,22 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Share$"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Share$'
 - takeScreenshot: w-50a-chart-opened-workout
 - back
 - extendedWaitUntil:
     visible:
       id: "date-line-chart"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: 'date-line-chart'
 - scrollUntilVisible:
     element: "(?i).*records.*"
     centerElement: true

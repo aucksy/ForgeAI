@@ -16,6 +16,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "How much the weight goes up on your gym.s machines and cables\\."
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'How much the weight goes up on your gym.s machines and cables\.'
 - assertVisible: "^Automatic, recommended\\. .*"
 - assertVisible: "^2\\.5 kg\\. Your gym.s machines and cables go up 2\\.5 kg at a time\\.$"
 - assertVisible: "^5 kg\\. Your gym.s machines and cables go up 5 kg at a time\\.$"

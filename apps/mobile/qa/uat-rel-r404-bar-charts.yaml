@@ -43,6 +43,11 @@ appId: com.mettleup.app
     visible:
       id: "chart-open-workout"
     timeout: 5000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: 'chart-open-workout'
 - runFlow:
     file: sub-see.yaml
     env:
@@ -54,6 +59,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Your workouts$|^Share$"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Your workouts$|^Share$'
 - runFlow:
     when:
       visible: "^Your workouts$"
@@ -104,6 +114,11 @@ appId: com.mettleup.app
     visible:
       id: "chart-open-workout"
     timeout: 5000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: 'chart-open-workout'
 - takeScreenshot: rel-r404-05-after-restart-box
 # ---------------------------------------------------------------- 3. Year in review: workouts each month
 - scrollUntilVisible:
@@ -140,6 +155,11 @@ appId: com.mettleup.app
           visible:
             id: "chart-picked"
           timeout: 5000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: 'chart-picked'
       - assertNotVisible:
           id: "chart-open-workout"
       - takeScreenshot: rel-r404-07-empty-month-no-open
@@ -161,6 +181,11 @@ appId: com.mettleup.app
     visible:
       id: "chart-open-workout"
     timeout: 5000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: 'chart-open-workout'
 - runFlow:
     file: sub-see.yaml
     env:
@@ -171,6 +196,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Your workouts$|^Share$"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Your workouts$|^Share$'
 - takeScreenshot: rel-r404-09-month-opened
 - back
 - extendedWaitUntil:

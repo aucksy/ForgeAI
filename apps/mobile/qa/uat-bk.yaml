@@ -217,6 +217,7 @@ appId: com.mettleup.app
       FIND: '^Save the backup file$'
 - tapOn: "^Save the backup file$"
 # Android's share sheet: only system words (our page has none of them).
+# in-view: Android's own share sheet or dialog, not the app's page
 - extendedWaitUntil:
     visible: '(?i)^(nearby share|quick share|bluetooth|print|copy)$|(?i).*sharing.*'
     timeout: 60000

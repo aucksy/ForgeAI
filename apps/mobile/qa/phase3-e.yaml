@@ -67,6 +67,7 @@ appId: com.mettleup.app
       - tapOn:
           text: "Finish workout"
           index: 0
+      # in-view: the finish sheet opens over the workout; it does not scroll
       - extendedWaitUntil:
           visible: 'Finish workout\?'
           timeout: 10000
@@ -128,6 +129,7 @@ appId: com.mettleup.app
     below:
       text: "More for Pull[- ][Uu]p"
     waitToSettleTimeoutMs: 300
+# in-view: a short note that floats over the page and goes in seconds; no time to scroll
 - extendedWaitUntil:
     visible: "New record.*"
     timeout: 3000
@@ -147,6 +149,7 @@ appId: com.mettleup.app
 - tapOn:
     text: "Finish workout"
     index: 0
+# in-view: the finish sheet opens over the workout; it does not scroll
 - extendedWaitUntil:
     visible: 'Finish workout\?'
     timeout: 10000

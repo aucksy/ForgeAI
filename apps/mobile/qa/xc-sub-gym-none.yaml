@@ -10,6 +10,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Join your gym$"
     timeout: 30000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Join your gym$'
 # The "You left <gym>" note on top pushes this line below the screen edge (run 41494369247, C2c):
 # scroll to it, then back to the top, as sub-gym-none.yaml does.
 - runFlow:

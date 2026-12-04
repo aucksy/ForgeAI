@@ -33,6 +33,7 @@ appId: com.mettleup.app
           centerElement: true
           timeout: 15000
       - tapOn: "^Discard workout$"
+      # in-view: a confirm pop-up over the page; it does not scroll
       - extendedWaitUntil:
           visible: 'Discard workout\?'
           timeout: 10000

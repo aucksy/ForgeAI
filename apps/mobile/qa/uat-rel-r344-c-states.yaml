@@ -24,6 +24,10 @@ appId: com.mettleup.app
 - tapOn:
     text: "Sleep and workouts"
     checked: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Sleep and workouts'
 - assertVisible:
     text: "Sleep and workouts"
     checked: false
@@ -83,6 +87,12 @@ appId: com.mettleup.app
       text: "Sleep and workouts"
       checked: true
     timeout: 15000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Sleep and workouts'
+- assertVisible: {text: 'Sleep and workouts', checked: true}
 - back
 - back
 - extendedWaitUntil:
@@ -125,6 +135,7 @@ appId: com.mettleup.app
     env:
       FIND: "Stop and remove MettleUp's access"
 - tapOn: "Stop and remove MettleUp's access"
+# in-view: a confirm pop-up over the page; it does not scroll
 - extendedWaitUntil:
     visible: "Remove MettleUp's access to Health Connect\\?"
     timeout: 10000
@@ -137,6 +148,7 @@ appId: com.mettleup.app
     env:
       FIND: '^Remove access$'
 - tapOn: "^Remove access$"
+# in-view: a confirm pop-up over the page; it does not scroll
 - extendedWaitUntil:
     visible: "Removed\\. MettleUp can no longer use Health Connect\\..*"
     timeout: 20000

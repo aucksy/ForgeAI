@@ -31,6 +31,10 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: "Tap a point to see one week"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: 'date-line-chart'
 - assertVisible:
     id: "date-line-chart"
 - takeScreenshot: rel-70-profile-line-chart
@@ -41,6 +45,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^See these workouts$"
     timeout: 5000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^See these workouts$'
 - runFlow:
     file: sub-see.yaml
     env:
@@ -68,6 +77,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Show 3-month total"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Show 3-month total'
 - runFlow:
     file: sub-see.yaml
     env:
@@ -85,6 +99,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Which app are you moving from\\?$"
     timeout: 15000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Which app are you moving from\?$'
 - runFlow:
     file: sub-see.yaml
     env:
@@ -115,6 +134,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Which app are you moving from\\?$"
     timeout: 15000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Which app are you moving from\?$'
 - tapOn:
     id: "import-from-hevy"
 - extendedWaitUntil:

@@ -178,6 +178,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Repeat workout"
     timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Repeat workout'
 - runFlow:
     file: sub-see.yaml
     env:

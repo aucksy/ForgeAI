@@ -98,6 +98,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: 'Skip rest|.*[Ii]n use\. .*Back in .*'
     timeout: 8000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Skip rest|.*[Ii]n use\. .*Back in .*'
 - tapOn:
     text: "Not now"
     optional: true
@@ -142,6 +147,11 @@ appId: com.mettleup.app
       - extendedWaitUntil:
           visible: 'Skip rest|All sets done|Finish workout|.*[Ii]n use\. .*Back in .*'
           timeout: 8000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Skip rest|All sets done|Finish workout|.*[Ii]n use\. .*Back in .*'
 # In use opens a moment after the tick (after any record toast, R-357): wait for it, then close it.
 - extendedWaitUntil:
     visible: '.*[Ii]n use\. .*Back in .*'
@@ -177,6 +187,11 @@ appId: com.mettleup.app
       - extendedWaitUntil:
           visible: 'Skip rest|All sets done|Finish workout|.*[Ii]n use\. .*Back in .*'
           timeout: 8000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Skip rest|All sets done|Finish workout|.*[Ii]n use\. .*Back in .*'
 # In use opens a moment after the tick (after any record toast, R-357): wait for it, then close it.
 - extendedWaitUntil:
     visible: '.*[Ii]n use\. .*Back in .*'
@@ -212,6 +227,11 @@ appId: com.mettleup.app
       - extendedWaitUntil:
           visible: 'Skip rest|All sets done|Finish workout|.*[Ii]n use\. .*Back in .*'
           timeout: 8000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Skip rest|All sets done|Finish workout|.*[Ii]n use\. .*Back in .*'
 # In use opens a moment after the tick (after any record toast, R-357): wait for it, then close it.
 - extendedWaitUntil:
     visible: '.*[Ii]n use\. .*Back in .*'
@@ -247,6 +267,11 @@ appId: com.mettleup.app
       - extendedWaitUntil:
           visible: 'Skip rest|All sets done|Finish workout|.*[Ii]n use\. .*Back in .*'
           timeout: 8000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Skip rest|All sets done|Finish workout|.*[Ii]n use\. .*Back in .*'
 # In use opens a moment after the tick (after any record toast, R-357): wait for it, then close it.
 - extendedWaitUntil:
     visible: '.*[Ii]n use\. .*Back in .*'
