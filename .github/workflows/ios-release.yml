@@ -80,25 +80,55 @@ jobs:
           python3 scripts/ci/asc_key.py "$KEY"
           echo "KEY_PATH=$KEY" >> "$GITHUB_ENV"
 
-      # Build number = this workflow's run number, so every upload is higher than the one before.
-      - name: Archive (signed for the App Store)
+      # R-900: the iPhone app never registers for remote push (pushToken.ts returns null off Android; reminders are
+      # local notifications), but expo-notifications writes aps-environment into the entitlements. The App ID has no
+      # Push capability (docs/ios/APP-STORE-SETUP.md), so the App Store profile could not carry it and the export
+      # would fail. Removed here, in the CI-made project only; add it back when iPhone push is built.
+      - name: Drop the unused push entitlement (R-900)
         if: env.HAS_KEY == 'true'
         working-directory: apps/mobile/ios
-        env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          for f in */*.entitlements; do
+            /usr/libexec/PlistBuddy -c "Delete :aps-environment" "$f" 2>/dev/null && echo "removed aps-environment from $f" || true
+            cat "$f"
+          done
+
+      # Build number = this workflow's run number, so every upload is higher than the one before.
+      # R-900 (run 47331537292: "Your team has no devices from which to generate a provisioning profile"): automatic
+      # signing at archive time wants a DEVELOPMENT profile, which needs a registered iPhone; the team has none. The
+      # archive is now signed ad hoc, the way Xcode Cloud archives (it keeps the app's entitlements and talks to
+      # nobody); the export below signs it for the App Store with Apple's cloud signing and the API key.
+      - name: Archive (ad hoc signed; App Store signing happens at upload)
+        if: env.HAS_KEY == 'true'
+        working-directory: apps/mobile/ios
         run: |
           set -o pipefail
           WS=$(ls -d *.xcworkspace | head -1)
           SCHEME="${WS%.xcworkspace}"
           xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/MettleUp.xcarchive" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES PROVISIONING_PROFILE_SPECIFIER= \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
-            archive | tail -40
+            archive > "$RUNNER_TEMP/archive.log" 2>&1 || {
+              grep -E "error:|warning: .*sign" "$RUNNER_TEMP/archive.log" | head -40
+              tail -40 "$RUNNER_TEMP/archive.log"; exit 1; }
+          tail -40 "$RUNNER_TEMP/archive.log"
 
+      # R-900: seconds. The archive must hold the app with its entitlements, or the upload would make a store build
+      # without associated domains (links that open the app).
+      - name: Check the archive kept the app's entitlements
+        if: env.HAS_KEY == 'true'
+        run: |
+          APP=$(ls -d "$RUNNER_TEMP"/MettleUp.xcarchive/Products/Applications/*.app 2>/dev/null | head -1)
+          [ -n "$APP" ] || { echo "::error::The archive holds no app."; exit 1; }
+          codesign -d --entitlements - --xml "$APP" > "$RUNNER_TEMP/ent.plist" 2>/dev/null \
+            || codesign -d --entitlements :- "$APP" > "$RUNNER_TEMP/ent.plist"
+          plutil -p "$RUNNER_TEMP/ent.plist" || cat "$RUNNER_TEMP/ent.plist"
+          grep -q "com.apple.developer.associated-domains" "$RUNNER_TEMP/ent.plist" \
+            || { echo "::error::The archived app lost its entitlements (no associated domains)."; exit 1; }
+
+      # Only uploads to App Store Connect (TestFlight). Never submits for App Review and never releases.
       - name: Upload to App Store Connect (TestFlight)
         if: env.HAS_KEY == 'true'
         env:
@@ -116,10 +146,21 @@ jobs:
             <key>manageAppVersionAndBuildNumber</key><false/>
           </dict></plist>
           PLIST
+          set +e
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/MettleUp.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" \
             -allowProvisioningUpdates \
-            -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+            -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            2>&1 | tee "$RUNNER_TEMP/export.log"
+          rc=${PIPESTATUS[0]}
+          set -e
+          if [ "$rc" -ne 0 ]; then
+            # R-900: Apple lets cloud signing make the App Store certificate only for an API key with the Admin role.
+            if grep -qiE "cloud signing permission|cloud.managed|not permitted|insufficient (privileges|permissions)" "$RUNNER_TEMP/export.log"; then
+              echo "::error::Apple refused to sign the store build with this App Store Connect key: cloud signing needs a key with the Admin role (the current key is App Manager)."
+            fi
+            exit "$rc"
+          fi
 
       - name: Remove the key file
         if: always() && env.HAS_KEY == 'true'
