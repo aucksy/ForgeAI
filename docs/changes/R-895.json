@@ -54,7 +54,9 @@
     "apps/mobile/qa/xc-2a-order-online.yaml",
     "apps/mobile/qa/xc-3a-order-slow.yaml",
     "apps/mobile/qa/xj-1-join-order.yaml",
-    "apps/mobile/qa/xj-sub-order.yaml"
+    "apps/mobile/qa/xj-sub-order.yaml",
+    "scripts/ci/release_preflight.py",
+    "scripts/ci/test_release_preflight.py"
   ],
   "gates": {
     "G0_family": {
@@ -63,7 +65,7 @@
     },
     "G1_design": {
       "done": true,
-      "evidence": "PLAN: (1) flows_to_check.py --gate, a failing CI step 'Flows and journeys that check what you changed (R-895)': journeys reached = a changed admin-app screen (.tsx) whose words (8+ chars) or testIDs a journey's admin step uses (the test body plus the spec helpers it calls), or a member xj flow that checks a word/testID CHANGED in the diff or opens a changed page; pass when the push touches that journey's flow/spec files or a commit message says 'Journeys-checked: J4 J5 run <id>' or 'unaffected: <why 20+ chars>'. Words: a line of words removed from app/admin-app code and gone from every file at head fails while a flow (positive checks only, never assertNotVisible) or spec still expects it and nothing current matches. Specs are read as .ts and .mjs. Noise measured on the last 400 commits (52 app commits): 4 fire (8%); a screen-wide variant fired 12 of 19 and was dropped. (2) card_check.py gate 3 (coordinator, 4 Dec): run_faults fault test + G6 done or status done needs test_fault_gate {family_fix, gate_file existing, gate_proof not later/pending}; --release names open cards in the release missing it; grandfather list pinned. (3) flow_scroll_lint reads whole template lines (templates_in) so a regex over a templated line counts. Review: no fresh goldfish-critic - the coordinator's brief forbids starting helpers; self-review found and fixed: notVisible checks counted as stale (now positive only), screen-wide noise, a gate blind to .mjs.",
+      "evidence": "PLAN: (1) flows_to_check.py --gate, a failing CI step 'Flows and journeys that check what you changed (R-895)': journeys reached = a changed admin-app screen (.tsx) whose words (8+ chars) or testIDs a journey's admin step uses (the test body plus the spec helpers it calls), or a member xj flow that checks a word/testID CHANGED in the diff or opens a changed page; pass when the push touches that journey's flow/spec files or a commit message says 'Journeys-checked: J4 J5 run <id>' or 'unaffected: <why 20+ chars>'. Words: a line of words removed from app/admin-app code and gone from every file at head fails while a flow (positive checks only, never assertNotVisible) or spec still expects it and nothing current matches. Specs are read as .ts and .mjs. Noise measured on the last 400 commits (52 app commits): 4 fire (8%); a screen-wide variant fired 12 of 19 and was dropped. (2) card_check.py gate 3 (coordinator, 4 Dec): run_faults fault test + G6 done or status done needs test_fault_gate {family_fix, gate_file existing, gate_proof not later/pending}; --release names open cards in the release missing it; grandfather list pinned. (3) flow_scroll_lint reads whole template lines (templates_in) so a regex over a templated line counts. Review: no fresh goldfish-critic - the coordinator's brief forbids starting helpers; self-review found and fixed: notVisible checks counted as stale (now positive only), screen-wide noise, a gate blind to .mjs. (5) Gate 5 (coordinator): scripts/ci/release_preflight.py runs card_check.py --release and phone_gate.py (read-only API, token from git credential fill, no waiting) for one commit and stamps a PASS for 30 min under the git folder; the tag-push block in ~/.claude/hooks/change_360.py (and gate 4, card check on staged cards in that hook) were NOT built: changing the chat-safety hook needs the owner in the chat, not a helper brief.",
       "checks": {
         "moment": "n/a: touches none",
         "picture": "n/a: touches none",

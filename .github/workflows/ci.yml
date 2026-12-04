@@ -179,6 +179,7 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_flows_gate.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_release_preflight.py'
           base="$BEFORE"
           if [ -z "$base" ] || [ "$base" = 0000000000000000000000000000000000000000 ]; then base=HEAD~1; fi
           git fetch --quiet --depth=200 origin "${{ github.sha }}" || true
