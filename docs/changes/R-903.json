@@ -4,7 +4,9 @@
   "title": "The privacy notice (mettleup.fit/privacy, English and Hindi) is true for the iPhone app too",
   "lane": "full",
   "family": "The privacy notice was written when MettleUp was Android only: every line about the phone's backup, sign-in, pop-ups, health apps and the watch spoke only of Android",
-  "touches": ["words"],
+  "touches": [
+    "words"
+  ],
   "iphone": {
     "machine_tag": "none",
     "tag": "none",
@@ -13,13 +15,41 @@
     "real_iphone": []
   },
   "findings": [
-    {"date": "2026-12-04", "kind": "C", "what": "Voice typing (mic button in text boxes, src/lib/voice.ts:79) uses the phone's own speech service with no on-device-only setting: on iPhone Apple's (now listed in section 5), on Android Google's (not listed). Later card: Android wording or requiresOnDeviceRecognition."},
-    {"date": "2026-12-04", "kind": "C", "what": "App words contradict iCloud Backup on iPhone: 'Progress photos stay on this phone' (cloud/accountWords.ts:18, photos/index.tsx:335, measures/add.tsx:356, measures/index.tsx:383), 'Your workouts are only on this phone' (lib/safekeepNudge.ts:31), APP-STORE-LISTING.md:60. Needs an app card and build."},
-    {"date": "2026-12-04", "kind": "C", "what": "iPhone join box and Settings still offer gym pop-ups/'news from my gym' (shop/joinSharing.ts:70,82; settings/notifications.tsx:17) though no push code is made on iPhone. App card."},
-    {"date": "2026-12-04", "kind": "C", "what": "Terms (docs/legal/terms.body.html:48,50) speak of Google sign-in only; iPhone has phone-number sign-in only. Terms wording needs the owner's yes."},
-    {"date": "2026-12-04", "kind": "C", "what": "Sections 4A and 5 say Apple checks MettleUp Plus purchases on iPhone (R-899 words) while iPhone sells nothing yet (IPHONE_PAYMENTS_LIVE off). R-899's own card."},
-    {"date": "2026-12-04", "kind": "C", "what": "Help articles (deploy/panel/helpArticles.js:932-933 'Continue with Google', :595 'Workout reminders') give Android-only steps to iPhone members. Help card."},
-    {"date": "2026-12-04", "kind": "owner", "what": "Same-day change keeps 'Last updated: 4 Dec 2026' (= TERMS_AGREED_VERSION 2026-12-04), so nobody is asked to tick again for the iPhone lines; nothing changed in what we collect or share. Owner may decide otherwise."}
+    {
+      "date": "2026-12-04",
+      "kind": "C",
+      "what": "Voice typing (mic button in text boxes, src/lib/voice.ts:79) uses the phone's own speech service with no on-device-only setting: on iPhone Apple's (now listed in section 5), on Android Google's (not listed). Later card: Android wording or requiresOnDeviceRecognition."
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "C",
+      "what": "App words contradict iCloud Backup on iPhone: 'Progress photos stay on this phone' (cloud/accountWords.ts:18, photos/index.tsx:335, measures/add.tsx:356, measures/index.tsx:383), 'Your workouts are only on this phone' (lib/safekeepNudge.ts:31), APP-STORE-LISTING.md:60. Needs an app card and build."
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "C",
+      "what": "iPhone join box and Settings still offer gym pop-ups/'news from my gym' (shop/joinSharing.ts:70,82; settings/notifications.tsx:17) though no push code is made on iPhone. App card."
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "C",
+      "what": "Terms (docs/legal/terms.body.html:48,50) speak of Google sign-in only; iPhone has phone-number sign-in only. Terms wording needs the owner's yes."
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "C",
+      "what": "Sections 4A and 5 say Apple checks MettleUp Plus purchases on iPhone (R-899 words) while iPhone sells nothing yet (IPHONE_PAYMENTS_LIVE off). R-899's own card."
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "C",
+      "what": "Help articles (deploy/panel/helpArticles.js:932-933 'Continue with Google', :595 'Workout reminders') give Android-only steps to iPhone members. Help card."
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "owner",
+      "what": "Same-day change keeps 'Last updated: 4 Dec 2026' (= TERMS_AGREED_VERSION 2026-12-04), so nobody is asked to tick again for the iPhone lines; nothing changed in what we collect or share. Owner may decide otherwise."
+    }
   ],
   "approved_by": "R-901 (docs/CLAUDE-NOTES.md): \"Yes, approve both\" - owner, 4 Dec 2026 ~20:45 IST, covers adding iPhone to the privacy notice at mettleup.fit/privacy (English + Hindi)",
   "status": "waiting",
@@ -37,17 +67,69 @@
     "apps/dashboard/test/crm/legalPages.test.ts"
   ],
   "gates": {
-    "G0_family": {"done": true, "evidence": "Cause: notice written for Android only. Searched every line of docs/legal/privacy.body.html and privacy-hi.body.html for Android|Google|Firebase|Health Connect|watch|backup|GitHub|this phone, and checked each against the iPhone code (docs/designs/R-903.md table F1-F9: grep ExcludedFromBackup = 0 hits, progressPhotos.ts:49 Documents, googleHere.ts, pushToken.ts:33/123, gymReminders.ts:80, no HealthKit code, PARITY watch-app/app-updates). Siblings fixed in this card: summary, sections 1, 3 (2 bullets + new iCloud bullet), 4A (2), 4B pop-up row, 4C, 4D watch log, 5 (Google row, GitHub row, 2 new Apple rows), 6 (new iCloud row), 7 item 5, 12 (consent rows, health data, rights), 13. Siblings outside the notice (app words, terms, help articles) are findings C for later cards. The guard for the family: test R-903 in apps/dashboard/test/crm/legalPages.test.ts."},
-    "G1_design": {"done": true, "evidence": "docs/designs/R-903.md (facts table with code evidence, every changed line, out-of-scope list).", "checks": {"moment": "A person deciding whether to install on an iPhone (or an Apple reviewer) reads mettleup.fit/privacy on a phone for under a minute and looks for what happens to their data on iPhone.", "picture": "n/a: words only, page layout unchanged", "leader": "n/a"}},
-    "G2_goldfish": {"done": true, "evidence": "goldfish-critic a67fe6b32d2f036d6: 3 A, 4 B, 3 C. goldfish-promises a6e7cb6a8354b0943: 4 A, 5 B, 2 C. Fixed in the notice: iCloud list now 'everything the app keeps' incl. all photos/videos and sign-in (critic A1); Apple speech recognition row in section 5 (critic A2); Google row sign-in and Drive marked Android (critic A3, promises B2); watch screen log marked Android with Wear OS (B4/B3); 'switch does not change it' dropped (B5); section 12 consent and watch-log rows marked Android (B7); 4A 'On iPhone, phone number only' (promises B1); section 12 iCloud line names body weight (promises B4). Not fixed here (different files, need app build or owner wording): promises A1-A4, C1-C2, critic C8 -> card findings C. Critic C9 (deploy ships more than the page) -> G7 plan: deploy only the live build plus the new page. Critic C10 / promises C2 (re-ask) -> finding 'owner'."},
-    "G3_tests_first": {"done": true, "evidence": "Test 'R-903: the privacy notice covers the iPhone app, in English and Hindi' added to apps/dashboard/test/crm/legalPages.test.ts (section 1 names iPhone and the old Android-only line is gone, section 3 iCloud bullet, 4C Android-only line, 13 history line + 'Nothing changed in what we collect or share', Hindi twins, published page holds both sources). Its 8 text checks run by a seconds-long script against git HEAD 80000293f: 0 of 8 pass (fails before); against the edited files: 8 of 8. The vitest run is CI's (no node_modules on this laptop).", "checks": {"examples": "n/a: no numbers", "item_kinds": "n/a: no watch data"}},
-    "G4_build": {"done": false, "evidence": "", "checks": {}},
-    "G5_review": {"done": false, "evidence": "", "checks": {"words": "member-words: brief + 10 changed lines through gemini_rewrite.py (gemini-4-argon). Kept from Gemini: summary split into short sentences, section 1 'Android phones, iPhones and Wear OS watches', iCloud bullet 'This copy includes...', 4A 'make an account and sign in only with your phone number', pop-up row without 'Android only:' fragment and without 'yet', 4C 'work on Android only ... Apple Health data', speech row, section 7 'you can turn off or delete', history line in 3 sentences. Rejected: quotes around iCloud Backup (the notice quotes only in-app button names), dropping 'and reminders' (fee reminders are Android only, F5). Hindi changed line for line to the same meaning.", "design_match": "n/a: no board"}},
-    "G6_proven": {"done": false, "evidence": "", "checks": {}},
-    "G7_delivered": {"done": false, "evidence": ""}
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: notice written for Android only. Searched every line of docs/legal/privacy.body.html and privacy-hi.body.html for Android|Google|Firebase|Health Connect|watch|backup|GitHub|this phone, and checked each against the iPhone code (docs/designs/R-903.md table F1-F9: grep ExcludedFromBackup = 0 hits, progressPhotos.ts:49 Documents, googleHere.ts, pushToken.ts:33/123, gymReminders.ts:80, no HealthKit code, PARITY watch-app/app-updates). Siblings fixed in this card: summary, sections 1, 3 (2 bullets + new iCloud bullet), 4A (2), 4B pop-up row, 4C, 4D watch log, 5 (Google row, GitHub row, 2 new Apple rows), 6 (new iCloud row), 7 item 5, 12 (consent rows, health data, rights), 13. Siblings outside the notice (app words, terms, help articles) are findings C for later cards. The guard for the family: test R-903 in apps/dashboard/test/crm/legalPages.test.ts."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-903.md (facts table with code evidence, every changed line, out-of-scope list).",
+      "checks": {
+        "moment": "A person deciding whether to install on an iPhone (or an Apple reviewer) reads mettleup.fit/privacy on a phone for under a minute and looks for what happens to their data on iPhone.",
+        "picture": "n/a: words only, page layout unchanged",
+        "leader": "n/a"
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic a67fe6b32d2f036d6: 3 A, 4 B, 3 C. goldfish-promises a6e7cb6a8354b0943: 4 A, 5 B, 2 C. Fixed in the notice: iCloud list now 'everything the app keeps' incl. all photos/videos and sign-in (critic A1); Apple speech recognition row in section 5 (critic A2); Google row sign-in and Drive marked Android (critic A3, promises B2); watch screen log marked Android with Wear OS (B4/B3); 'switch does not change it' dropped (B5); section 12 consent and watch-log rows marked Android (B7); 4A 'On iPhone, phone number only' (promises B1); section 12 iCloud line names body weight (promises B4). Not fixed here (different files, need app build or owner wording): promises A1-A4, C1-C2, critic C8 -> card findings C. Critic C9 (deploy ships more than the page) -> G7 plan: deploy only the live build plus the new page. Critic C10 / promises C2 (re-ask) -> finding 'owner'."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Test 'R-903: the privacy notice covers the iPhone app, in English and Hindi' added to apps/dashboard/test/crm/legalPages.test.ts (section 1 names iPhone and the old Android-only line is gone, section 3 iCloud bullet, 4C Android-only line, 13 history line + 'Nothing changed in what we collect or share', Hindi twins, published page holds both sources). Its 8 text checks run by a seconds-long script against git HEAD 80000293f: 0 of 8 pass (fails before); against the edited files: 8 of 8. The vitest run is CI's (no node_modules on this laptop).",
+      "checks": {
+        "examples": "n/a: no numbers",
+        "item_kinds": "n/a: no watch data"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "Commit f765118bf on main. CI 47362491847 red at 'Phone-test tap lint (R-874)': test_r874_test_guards expects the iPhone trial-name list without 'ios-store-shots', added by the other R-902 card's commit d980f88a8 (test fault, not this change; this card touches no workflow). The legalPages vitest did not run there because that step stopped the job; owed on the next green CI. Locally: scripts/legal_pages.py --check = all 7 pages same as source; the R-903 test's 8 text checks pass on the committed files.",
+      "checks": {}
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Words-only change: member-words pass with Gemini (checks.words); G2 reviewers' notice findings fixed. No code to review beyond one test (8 plain toContain checks).",
+      "checks": {
+        "words": "member-words: brief + 10 changed lines through gemini_rewrite.py (gemini-4-argon). Kept from Gemini: summary split into short sentences, section 1 'Android phones, iPhones and Wear OS watches', iCloud bullet 'This copy includes...', 4A 'make an account and sign in only with your phone number', pop-up row without 'Android only:' fragment and without 'yet', 4C 'work on Android only ... Apple Health data', speech row, section 7 'you can turn off or delete', history line in 3 sentences. Rejected: quotes around iCloud Backup (the notice quotes only in-app button names), dropping 'and reminders' (fee reminders are Android only, F5). Hindi changed line for line to the same meaning.",
+        "design_match": "n/a: no board"
+      }
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "Live page fetched after deploy (https://mettleup.fit/privacy, 4 Dec 2026 ~20:45Z+): byte-equal to the committed apps/dashboard/public/privacy.html; holds 'on Android phones, iPhones and Wear OS watches', 'On iPhone, your iPhone's own iCloud Backup', 'to cover the iPhone app too', the Hindi 'Android फोन, iPhone और Wear OS घड़ियों पर'. app.mettleup.fit index.html unchanged (byte-equal to the live build before the deploy).",
+      "checks": {}
+    },
+    "G7_delivered": {
+      "done": true,
+      "evidence": "Deployed 4 Dec 2026 ~20:50 IST as Worker version efd29c58-e3d5-407b-b446-a0daefd64582 (message 'R-903 privacy notice covers iPhone'). To ship ONLY the page: the live version 34795a6b was the CI build dashboard-dist of 0435de800 (run 47257391081; its index.html byte-equal to live), deployed with deploy/panel from 0435de800 plus the new privacy.html; main's undeployed panel changes (R-893, R-894, R-899) were not shipped. The same page also makes the 4 Dec R-893 (fee reminder day) and R-899 (MettleUp Plus purchases) privacy lines live; they were already in the approved source."
+    }
   },
   "gate_log": [
-    {"time": "2026-12-04T20:55+05:30", "gate": "G2", "A": 7, "B": 9, "C": 5}
+    {
+      "time": "2026-12-04T20:55+05:30",
+      "gate": "G2",
+      "A": 7,
+      "B": 9,
+      "C": 5
+    },
+    {
+      "time": "2026-12-04T21:20+05:30",
+      "gate": "G4-G7",
+      "A": 0,
+      "B": 0,
+      "C": 1
+    }
   ],
   "escapes": []
 }
