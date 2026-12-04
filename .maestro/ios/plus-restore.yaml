@@ -10,6 +10,8 @@ appId: com.mettleup.app
     # R-899: turns Apple buying on in this test build for this flow only (ForgeBilling storeKitTestLaunch).
     arguments:
       forgeStoreKitTest: true
+# A box Apple opened in an earlier flow stays over the app: close it first (trial 47435321055).
+- runFlow: apple-signin-close.yaml
 # A fresh install opens slowly: wait for the first page before the welcome steps (run 47325152822 tapped too early).
 - extendedWaitUntil:
     visible: "^Skip$|^Other ways to start$|Get stronger every week"
@@ -31,14 +33,19 @@ appId: com.mettleup.app
 - tapOn: "^Restore purchases$"
 # Apple may ask to sign in to the App Store for a real sync. Close it if it shows.
 - extendedWaitUntil:
-    visible: "^(Cancel|Not Now)$"
-    timeout: 20000
+    visible: "^(Cancel|Not Now|Sign in to Apple Account)$"
+    timeout: 60000
     optional: true
 - takeScreenshot: plus-restore-02-apple-window
+- runFlow: apple-signin-close.yaml
 - tapOn:
     text: "^(Cancel|Not Now)$"
     optional: true
-# in-view: the app's notice after the check
+# in-view: the app's notice after the check. Apple's sign-in box may open late: close it and wait again.
+- extendedWaitUntil:
+    visible: "^(This Apple ID has no MettleUp Plus\\.|The App Store is not available right now\\. Try again later\\.|Sign in to Apple Account)$"
+    timeout: 60000
+- runFlow: apple-signin-close.yaml
 - extendedWaitUntil:
     visible: "^(This Apple ID has no MettleUp Plus\\.|The App Store is not available right now\\. Try again later\\.)$"
     timeout: 60000

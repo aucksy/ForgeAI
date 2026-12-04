@@ -13,15 +13,22 @@ appId: com.mettleup.app
       FIND: "${BUTTON}"
 - tapOn: "${BUTTON}"
 # in-view: Apple's own window over the page (a sign-in request or the purchase sheet)
+# Apple's sandbox can take more than 30 seconds to open it (trial 47435321055), so wait up to 60.
 - extendedWaitUntil:
-    visible: "^(Cancel|Not Now|Sign In|Subscribe|Buy|Purchase)$"
-    timeout: 30000
+    visible: "^(Cancel|Not Now|Sign In|Subscribe|Buy|Purchase|Sign in to Apple Account)$"
+    timeout: 60000
     optional: true
 - takeScreenshot: plus-${TAG}-04-apple-window
+- runFlow: apple-signin-close.yaml
 - tapOn:
     text: "^(Cancel|Not Now)$"
     optional: true
 # in-view: the app's notice after Apple's window closed. Any calm answer is right; a "bought" answer is wrong here.
+# Apple's sign-in box may still open late: close it and wait again.
+- extendedWaitUntil:
+    visible: "^(You did not pay\\. Nothing was charged\\.|The payment did not go through\\. Nothing was charged\\. Try again\\.|The App Store is not available right now\\. Try again later\\.|Apple did not answer in time\\..*|Sign in to Apple Account)$"
+    timeout: 60000
+- runFlow: apple-signin-close.yaml
 - extendedWaitUntil:
     visible: "^(You did not pay\\. Nothing was charged\\.|The payment did not go through\\. Nothing was charged\\. Try again\\.|The App Store is not available right now\\. Try again later\\.|Apple did not answer in time\\..*)$"
     timeout: 60000

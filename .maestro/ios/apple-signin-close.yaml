@@ -1,0 +1,12 @@
+# Sub-flow (called with runFlow), iPhone, R-899: close Apple's own "Sign in to Apple Account" box if it is showing.
+# Why (iPhone trial 47435321055): Apple's sandbox opened this box late, after the buy flow had stopped waiting for
+# it. It belongs to the phone, not to MettleUp, so it stayed over every later flow (they could not see the app's
+# first screen). The cloud simulator has no Apple ID, so the box is always closed with Cancel, never filled in.
+appId: com.mettleup.app
+---
+- runFlow:
+    when:
+      visible: "^Sign in to Apple Account$"
+    commands:
+      - takeScreenshot: plus-apple-signin-box
+      - tapOn: "^Cancel$"
