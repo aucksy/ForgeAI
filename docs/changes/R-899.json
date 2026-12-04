@@ -38,7 +38,6 @@
     "apps/mobile/src/plan/PlusPageGate.tsx",
     "apps/mobile/src/plan/planSync.ts",
     "apps/mobile/src/app/plus.tsx",
-    "apps/mobile/ios/**",
     "apps/mobile/app.json",
     "apps/mobile/test/plan/r899-*.test.ts",
     "supabase/migrations/0128_plus_purchases_apple.sql",
@@ -51,7 +50,18 @@
     "docs/ios/PARITY.yaml",
     ".maestro/ios/plus-*.yaml",
     "docs/designs/R-899*",
-    "docs/changes/R-899.json"
+    "docs/changes/R-899.json",
+    "apps/mobile/src/plan/locked.ts",
+    "apps/mobile/src/tracker/components/ExerciseLogCard.tsx",
+    "apps/mobile/src/components/settings/JoinGymCard.tsx",
+    "apps/mobile/src/onboarding/eraseWords.ts",
+    "apps/mobile/src/cloud/accountWords.ts",
+    "apps/mobile/ios-storekit/**",
+    ".github/workflows/ios.yml",
+    "docs/legal/about.body.html",
+    "docs/legal/refund.body.html",
+    "docs/legal/contact.body.html",
+    "docs/ios/APP-STORE-LISTING.md"
   ],
   "gates": {
     "G0_family": {
@@ -68,8 +78,8 @@
       }
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Round 1, 4 Dec 2026: goldfish-promises (15 finds) + goldfish-critic (20 finds) on docs/designs/R-899.md v1 and the board. All 35 sorted: A 28 fixed in note v2 (separate IPHONE_PAYMENTS_LIVE switch; sandbox saved as test; plus-check per-store readiness, 16k tokens, Apple product ids, re-check by store, 400 on bad notices; App Store Server API re-check needed before go-live; full Apple chain tests; verified-only + finish(); no fallback prices; buy waits for prices and server; all Google words, lock pop-ups, ExerciseLogCard, JoinGymCard, delete-account words; legal, about/refund/contact, APP-STORE-LISTING; ios folder via config + ios.yml; free-month disclosure and switch-on day; Ask to Buy; notice types; buy section before gym card; cancel-Apple line on Bought), B 3 fixed (board words win, 30% until SBP approved, Apple grace instead of our 3 days), C 4 to later cards (move purchase to new account, upgrade in app, orphan rows after deletion, anonymous purchase erase). Round 2 owed? Round 1 found money and lock-out: the fixes are proven by G3 tests (server sandbox, refund, Android snapshot), per the anti-spiral rule. Board republished 1796377397-1720."
     },
     "G3_tests_first": {
       "done": false,
@@ -125,6 +135,13 @@
       "A": 0,
       "B": 0,
       "C": 0
+    },
+    {
+      "at": "2026-12-04",
+      "gate": "G2",
+      "A": 28,
+      "B": 3,
+      "C": 4
     }
   ]
 }
