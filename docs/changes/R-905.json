@@ -1,0 +1,182 @@
+{
+  "id": "R-905",
+  "framework": 3,
+  "title": "Members can report or hide a gym mate (profile and leaderboard); the gym owner sees and acts on reports in the admin panel; the bio comes back",
+  "lane": "full",
+  "family": "Members read words other members wrote (gym mate name and bio) with no way to report them or stop seeing that person, and nobody is told to act (Apple guideline 1.2)",
+  "touches": [
+    "screen",
+    "words",
+    "links"
+  ],
+  "iphone": {
+    "machine_tag": "check",
+    "tag": "check",
+    "why": "Shared React Native screens with a text box in a sheet (the keyboard) and a stored list on the phone; no platform branch is added.",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [
+    {
+      "date": "2026-12-04",
+      "kind": "owner",
+      "what": "Board lock line 'Your report goes only to your gym owner.' is not true (MettleUp keeps a copy, steps in after 24 h). Proposed: 'Your report goes to your gym owner. MettleUp keeps a copy to make sure it is handled. We do not tell Rahul who sent it.'"
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "owner",
+      "what": "Bio consent before the bio returns: A own switch 'Show my bio to gym mates' (off) on What my gym can see (recommended), B one-time question. Until then the bio stays off and the server stops saving it."
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "owner",
+      "what": "Not on the board: Remove-from-gym confirm (what the member loses in the app), the Sent line when a report goes to MettleUp, error lines (offline, too many, already reported)."
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "C",
+      "what": "Remove from gym does not stop a rejoin with the gym code (a new member row: hides and the bio hide do not follow). Needs a block by phone, his call."
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "C",
+      "what": "The owner gets no alert for a new report (only the menu count); an admin-panel push (deploy/hq/panelPush.js) would help the 24-hour promise."
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "C",
+      "what": "Owner tools for an offensive workout or exercise name short of Remove; help article steps for Report and Hide; self-typed join names allow pretending to be someone else."
+    }
+  ],
+  "approved_by": "R-904 (docs/CLAUDE-NOTES.md): \"Yes, backstop only\" (4 Dec 2026 ~22:10 IST) and \"Yes, approve it\" to the design board https://claude.ai/artifact/6YQFLYtFTfiyEoSAQdpYpQ with 'Remove from gym' leaving fees untouched (4 Dec 2026 ~22:30 IST)",
+  "status": "waiting",
+  "waiting_reason": "In-progress cap (owner 4 Dec 2026, at most 15 active): 84 cards were active on 4 Dec 2026 ~23:00 IST, so the hook refused this card as active. G0-G2 (notes only) are done under 'waiting'; no test or code edit until a slot frees and the card is set active.",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-905.json",
+    "docs/designs/R-905.md",
+    "supabase/migrations/0129_member_reports.sql",
+    "supabase/tests/0129_member_reports.sql",
+    "apps/mobile/src/shop/memberSafety.ts",
+    "apps/mobile/src/shop/hiddenMembers.ts",
+    "apps/mobile/src/shop/MemberMenu.tsx",
+    "apps/mobile/src/shop/MateProfileScreen.tsx",
+    "apps/mobile/src/shop/LeaderboardCard.tsx",
+    "apps/mobile/src/shop/mateProfile.ts",
+    "apps/mobile/src/shop/mateSync.ts",
+    "apps/mobile/src/shop/mateQaSample.ts",
+    "apps/mobile/src/shop/gymApi.ts",
+    "apps/mobile/src/app/settings/hidden-members.tsx",
+    "apps/mobile/src/app/settings/gym-sees.tsx",
+    "apps/mobile/src/components/settings/settingsLines.ts",
+    "apps/mobile/src/app/settings/index.tsx",
+    "apps/mobile/test/shop/memberSafety.test.ts",
+    "apps/mobile/test/shop/mateProfile.test.ts",
+    "apps/mobile/test/shop/r905Wiring.test.ts",
+    "apps/dashboard/src/crm/shop/reportsApi.ts",
+    "apps/dashboard/src/crm/logic/memberReports.ts",
+    "apps/dashboard/src/crm/ui/screens/Reports.tsx",
+    "apps/dashboard/src/crm/CrmApp.tsx",
+    "apps/dashboard/src/crm/auth/permissions.ts",
+    "apps/dashboard/test/crm/memberReports.test.ts",
+    "deploy/hq/reportBackstop.js",
+    "deploy/hq/reportBackstop.test.mjs",
+    "deploy/hq/worker.js",
+    "deploy/hq/wrangler.jsonc",
+    "docs/legal/privacy.body.html",
+    "docs/legal/privacy-hi.body.html",
+    "docs/legal/data-flows.json",
+    "apps/mobile/src/onboarding/eraseDevice.ts",
+    "apps/mobile/src/backup/backupCoverage.ts",
+    "deploy/hq/api.js",
+    "docs/legal/terms.body.html",
+    "docs/ios/APP-STORE-LISTING.md",
+    "supabase/migrations/0130_under18_forgets_reports.sql",
+    "supabase/tests/0130_under18_forgets_reports.sql",
+    "docs/legal/data-agreement.body.html"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: members read text other members wrote with no report, no hide and nobody told to act. Searched every call('member_...') in apps/mobile/src (57 server functions) and every server function returning another member's name (_board_name: only supabase/migrations/0037 and 0040). Siblings: (1) Gym tab leaderboard names (member_board, 0037); (2) gym mate profile: name, bio (off since R-862), workout names and own exercise names (member_mate_profile, 0040). Not siblings (checked): member messages 0069 (member to gym), trainer questions, workout offer, busy machines. One menu covers both; guard test r905Wiring (a leaderboard row or mate profile drawing another member's name without the menu fails). docs/designs/R-905.md section 2. iPhone twin: both siblings are the same shared React Native screens on iPhone (LeaderboardCard.tsx, MateProfileScreen.tsx; no Platform branch), so the iPhone member sees the same names and gets the same menu; the one platform-sensitive part is the note box's keyboard in the shared Sheet (iPhone KeyboardAvoidingView 'padding', Android keyboardRoom), proven by the iPhone run at G4/G6."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-905.md (sections 1-10, plan, file boundary).",
+      "checks": {
+        "moment": "A gym member on the Gym tab between sets or after training, one glance at the leaderboard, taps a name that upset them; 30-60 seconds to report or hide. The gym owner at the front desk or at home on the admin panel, once a day.",
+        "picture": "Approved board https://claude.ai/artifact/6YQFLYtFTfiyEoSAQdpYpQ (Main, Report, Sent, Hide, Hidden, Owner), described line by line in design note section 3.",
+        "leader": "Hevy: a user's profile has a three-dots menu with Report and Block (server-side, public social feed; source: Hevy app profile menu, not re-checked today). Us: Report goes to the gym owner, Hide is one-way and stays on the hider's phone (owner R-904: the hidden person is not told). Differences are by his R-904 decisions."
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Round 1: goldfish-critic a9bc1449e2b2e1fe6 (8 A, 9 B, 2 C) and goldfish-promises a8d022c4e8e0e852b (6 A, 4 B, 4 C). Privacy found, so round 2 on the fixed plan: critic ace12872104d612ff (2 A, 4 B, 2 C), promises ac1db6c453dbe4960 (2 A, 2 B, 1 C). All A and B fixed in the plan (design note section 10 lists each): bio stays off and is no longer saved or copied into reports (bio returns in its own card with consent); no id on 'A member' rows; rows matched by index, rank, name and value, before the hidden filter; offline name filter; backstop go-live order (Email Routing + test email before 0129) and HQ red line; Remove confirm says what the member loses in the app; member-delete trigger and a separate 0130 for the under-18 step (0112 is not applied); one keep time (1 year after the report); per-gym cap and per-pair rule; who-is-in-charge and bio promise lines drafted for his yes. Brought to him: lock line, Remove confirm, MettleUp-route Sent line, bio consent choice, notice/terms/data agreement lines. C: rejoin after Remove, owner alert for new reports, tools for offensive workout names, help article, self-typed join names."
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "",
+        "platform_sides": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-04T23:20+05:30",
+      "gate": "G2 round 1",
+      "A": 14,
+      "B": 13,
+      "C": 6
+    },
+    {
+      "time": "2026-12-04T23:45+05:30",
+      "gate": "G2 round 2",
+      "A": 4,
+      "B": 6,
+      "C": 3
+    }
+  ],
+  "escapes": []
+}
