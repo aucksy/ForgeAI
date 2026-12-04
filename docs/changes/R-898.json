@@ -66,16 +66,16 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "CI run 47304669655 on 3860e5236: every R-898 step green (test_release_speed.py 40 tests; card check 0 problems; release-ready line printed in the summary: '8 cards block the next release (code since v0.81.0): R-884, R-886, R-887, R-891, R-894, R-895, R-896, R-897. Newest release-ready commit: c027cb1e94ff'). The run is red only on 'Unit tests (dashboard/CRM)' test/legal/dataFlows.test.ts (a new outside library without a data-flow row), which was red the same way on the parent 4f3f24822 (run 47303998702): not this change. red-flows.yml run 47304704572 (workflow_dispatch) success: 'No phone flow has been red on main for more than 24 h', artifact red-flows uploaded and read back by red_flows.preflight_warning."
     },
     "G5_review": {
       "done": false,
-      "evidence": ""
+      "evidence": "Self-review only (the brief forbids starting helpers): a fresh code review of 3860e5236 is still owed."
     },
     "G6_proven": {
       "done": false,
-      "evidence": ""
+      "evidence": "Proven so far: release_preflight.py HEAD run locally on 3860e5236 printed 'Cards read from origin/main', 'STILL MISSING: build check (ci.yml): still running', 'STILL MISSING: phone run, profile default: a green whole run on API 34 covering this commit', 'STILL MISSING: cross-role journeys' and FAIL (correct: no phone runs on it). Not yet seen live: release-apk.yml starting ci.yml on a tag and waiting, and --dispatch starting runs (no phone run started, as the brief asked); the next release run proves them."
     },
     "G7_delivered": {
       "done": false,
@@ -91,5 +91,8 @@
       "C": 0
     }
   ],
-  "escapes": []
+  "escapes": [],
+  "commits": [
+    "3860e5236"
+  ]
 }
