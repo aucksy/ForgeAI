@@ -725,7 +725,7 @@ function gymNumbers(input: ToolInputs['gym_numbers'], d: AnswerData): AnswerResu
     }
     case 'trainers': {
       const packs = runningPtPacks(s.memberships, today);
-      const rows = countBy(packs, (p) => cleanTrainer(p.trainer)?.split(' ')[0] ?? '—').map((x) => plainRow(x.key, x.key, oneOrMany(x.n, line('1 member in personal training'), line('{n} members in personal training', { n: x.n }))));
+      const rows = countBy(packs, (p) => cleanTrainer(p.trainer)?.split(' ')[0] ?? '—').map((x) => plainRow(x.key, x.key, oneOrMany(x.n, line('1 member in personal training', { n: 1 }), line('{n} members in personal training', { n: x.n }))));
       return card('gym_numbers', line('Personal training running now, by trainer'), String(packs.length), rows, page('trainers'));
     }
     case 'without_app':

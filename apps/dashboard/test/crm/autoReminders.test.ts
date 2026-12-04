@@ -35,7 +35,7 @@ describe('automatic reminders: the switches', () => {
     expect(REMINDER_CASES.filter((c) => d[c.key].on).map((c) => c.key)).toEqual(['plan_ends_soon', 'plan_ends_today', 'plan_ended', 'fee_due', 'birthday', 'welcome', 'offer_reward']);
     expect(d.plan_ends_soon.days).toEqual([7, 3]);
     expect(d.welcome.days).toEqual([]);
-    expect(onCount(d)).toBe(6);
+    expect(onCount(d)).toBe(7); // R-893: fee_due starts on too
   });
 
   it('reads the saved switches over the defaults; nothing saved is the defaults', () => {
