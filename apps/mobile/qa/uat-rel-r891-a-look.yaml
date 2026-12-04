@@ -1,0 +1,37 @@
+# R-891 G5 (owner, 4 Dec 2026: "Yes, build it", board E2anxCCi6PSEDqVoHzd4Yo): Connect your gym with the new outlined
+# button "Connect with my phone number" and its hint, photographed in one look and text size (run-device-qa.sh sets
+# the phone's dark/light and font, then runs this once per pair with SHOT=rel-r891-a-<look>-<font>).
+# The app restarts on the Workout tab first, then the connect-gym link opens the screen over it.
+appId: com.mettleup.app
+---
+- launchApp
+# in-view: the top of the Workout tab a fresh start shows
+- extendedWaitUntil:
+    visible: 'Up next: .*|Done: .*|Workout in progress|Start empty workout'
+    timeout: 60000
+- openLink: "mettleup://connect-gym"
+# in-view: the title of a page just opened
+- extendedWaitUntil:
+    visible: '^Connect your gym$'
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-top
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Connect with my phone number$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Use the number you gave your gym\.$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^The QR code is at the front desk\.$'
+- takeScreenshot: ${SHOT}-button
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Continue without gym membership$'
+- takeScreenshot: ${SHOT}-bottom

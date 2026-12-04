@@ -6,6 +6,9 @@
  * "Scan the QR code at your gym", the hint "The QR code is at the front desk.", a "Type a gym code" link,
  * a thin line, then "Continue without gym membership". A typed code opens the gym's usual Join screen,
  * which asks first. iPhone never opens this screen (everything is open there; Apple 3.1.1).
+ * R-891 (owner, 4 Dec 2026: "Yes, build it", same board): under the QR hint, an outlined button "Connect with my
+ * phone number" and its hint "Use the number you gave your gym.", for a member invited by WhatsApp who installs the
+ * app away from the gym. It opens Find my gym (from=connect); Skip or Back there returns here.
  */
 import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
@@ -16,9 +19,17 @@ import Svg, { Path, Rect } from 'react-native-svg';
 import { BubbleRoom } from '@/components/BubbleRoom';
 import { Card, GhostButton, PrimaryButton, Screen } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
-import { CONNECT_GYM, codeBoxScrollToEnd, connectGymLine, gymCodeFromTyped } from '@/onboarding/connectGym';
+import {
+  CONNECT_GYM,
+  codeBoxScrollToEnd,
+  connectGymLine,
+  gymCodeFromTyped,
+  phoneButtonBorder,
+  phoneConnectPath,
+} from '@/onboarding/connectGym';
 import { useMemberAccess } from '@/plan/memberPlanStore';
 import { takeCodeBoxAsk } from '@/shop/scanPoster';
+import { isLightLook } from '@/theme/brandTokens';
 import { color, radius, space, type } from '@/theme/tokens';
 
 /** The QR mark from the approved design (drawn here: the shared icon set is frozen). */
@@ -43,6 +54,52 @@ function QrMark() {
         <Path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3" />
       </Svg>
     </View>
+  );
+}
+
+/** R-891: the phone outline from the approved board, in the accent. */
+function PhoneMark() {
+  return (
+    <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={color.accent} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <Rect x={6} y={2} width={12} height={20} rx={2.5} />
+      <Path d="M11 18h2" />
+    </Svg>
+  );
+}
+
+/**
+ * R-891: the board's outlined button (1.5 px accent outline, clear fill, radius 16, bold 16 px ink), built here
+ * because the shared buttons are frozen. minHeight, never a fixed height: at the largest text the label wraps and
+ * the button grows instead of cutting it.
+ */
+function OutlineButton({ label, onPress, testID }: { label: string; onPress: () => void; testID: string }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      testID={testID}
+      style={({ pressed }) => ({
+        minHeight: 56,
+        marginTop: 6,
+        borderRadius: 16,
+        borderWidth: 1.5,
+        borderColor: phoneButtonBorder(isLightLook()),
+        backgroundColor: 'transparent',
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 10,
+        paddingHorizontal: space.lg,
+        paddingVertical: space.sm,
+        opacity: pressed ? 0.7 : 1,
+      })}
+    >
+      <PhoneMark />
+      <Text style={{ flexShrink: 1, fontFamily: type.bodyBold, fontSize: 16, lineHeight: 22, color: color.ink, textAlign: 'center' }}>
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -138,6 +195,13 @@ export default function ConnectGymScreen() {
               style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 18, color: color.inkMuted, textAlign: 'center' }}
             >
               {CONNECT_GYM.hint}
+            </Text>
+
+            <OutlineButton label={CONNECT_GYM.phone} onPress={() => router.push(phoneConnectPath() as never)} testID="connect-gym-phone" />
+            <Text
+              style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 18, color: color.inkMuted, textAlign: 'center' }}
+            >
+              {CONNECT_GYM.phoneHint}
             </Text>
 
             {typing ? (

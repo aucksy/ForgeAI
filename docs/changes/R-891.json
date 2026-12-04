@@ -34,8 +34,7 @@
     "apps/mobile/test/onboarding/r891PhoneConnect.test.ts",
     "apps/mobile/qa/uat-rel-r891-a-look.yaml",
     "apps/mobile/qa/uat-rel-r891-b-phone.yaml",
-    "apps/mobile/qa/run-device-qa.sh",
-    ".github/workflows/qa-device.yml"
+    "apps/mobile/qa/run-device-qa.sh"
   ],
   "gates": {
     "G0_family": {

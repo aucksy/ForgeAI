@@ -286,7 +286,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p7 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u729 u731 u750 u781 u782 u782b u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 utour feel lbl"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u729 u731 u750 u781 u782 u782b u891 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 utour feel lbl"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -4110,6 +4110,41 @@ part_u782b() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# R-891 (owner, 4 Dec 2026: "Yes, build it", board E2anxCCi6PSEDqVoHzd4Yo): "Connect with my phone number" on
+# Connect your gym. (a) the screen photographed light and dark at font 1.0 and 2.0 (top, the new button, the
+# bottom); (b) the button opens Find my gym, back returns; "not on the list" shows "Not on your gym's list yet" and
+# Skip returns; a found gym's Join, Back keeps the answer, the join lands on the Workout tab and Back from it never
+# shows Connect your gym or Find my gym again. Runs alone with only=u891. Pictures rel-r891-*.png.
+part_u891() {
+  local rc=0 was font look size
+  gate_flow u891_seed gate-demo.yaml || { status=1; return 1; }
+  mkdir -p "$OUT/uat-release"
+  was=$(adb shell cmd uimode night 2>/dev/null | tr -d '' | sed 's/.*: //')
+  font=$(adb shell settings get system font_scale | tr -d '')
+  for size in 1.0 2.0; do
+    adb shell settings put system font_scale "$size" >/dev/null 2>&1 || true
+    for look in light dark; do
+      if [ "$look" = dark ]; then adb shell cmd uimode night yes >/dev/null 2>&1 || true; else adb shell cmd uimode night no >/dev/null 2>&1 || true; fi
+      sleep 3
+      log "UAT R891 a: look $look, font scale $(adb shell settings get system font_scale | tr -d '')"
+      uat_flow "uatr891a_${look}_${size%.*}" uat-rel-r891-a-look.yaml -e SHOT="rel-r891-a-$look-font${size%.*}" || rc=1
+    done
+  done
+  adb shell settings put system font_scale "${font:-1.0}" >/dev/null 2>&1 || true
+  adb shell cmd uimode night "${was:-no}" >/dev/null 2>&1 || true
+  sleep 3
+  if qa_gym shop; then
+    inv_open "'mettleup://qa-plan?find=none'"
+    uat_flow uatr891b uat-rel-r891-b-phone.yaml -e TCODE="$TCODE" || rc=1
+    inv_open "'mettleup://qa-plan?find=off'"
+  else
+    rc=1
+  fi
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r891-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r891-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  log "UAT R891: $(find "$OUT/uat-release" -name 'rel-r891-*.png' | wc -l | tr -d ' ') pictures"
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # R-878 G6 (3 Dec 2026): the gym scanner's other doors and the photo screens on this emulator, which has NO camera
 # (-camera-back none, no front camera). (b) the Gym tab's "Join your gym" card -> scanner -> no-camera line -> Close
 # back to the card; (c) Progress photos and the profile photo, camera ALLOWED, "Take a photo" -> "This phone has no
@@ -4913,6 +4948,7 @@ qa_runs u750 && ! qa_runs uat && { upart u750 part_u750; }
 qa_runs u781 && ! qa_runs uat && { upart u781 part_u781; }
 qa_runs u782 && ! qa_runs uat && { upart u782 part_u782; }
 qa_runs u782b && ! qa_runs uat && { upart u782b part_u782b; }
+qa_runs u891 && ! qa_runs uat && { upart u891 part_u891; }
 qa_runs u878 && ! qa_runs uat && { upart u878 part_u878; }
 qa_runs u788 && ! qa_runs uat && { upart u788 part_u788; }
 qa_runs u862 && ! qa_runs uat && { upart u862 part_u862; }

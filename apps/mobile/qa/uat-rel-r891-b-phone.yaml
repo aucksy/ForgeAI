@@ -1,0 +1,240 @@
+# R-891 G6 (owner, 4 Dec 2026: "Yes, build it"): "Connect with my phone number" on Connect your gym, end to end in
+# a QA build. run-device-qa.sh made the run's plain (unbranded) shop gym (TCODE) and set the stand-in answer "not on
+# the list" (mettleup://qa-plan?find=none, said on screen as made up).
+#  1. The button opens Find my gym; its back arrow returns to Connect your gym.
+#  2. Not on the list: "Not on your gym's list yet" (the verify pop-up's own card, never "Tell my gym"); Skip returns
+#     to Connect your gym.
+#  3. Found (stand-in findCode=TCODE): Join QA Found Gym -> the Join screen; Back there keeps the found answer; join
+#     -> the Workout tab; Back from it shows neither Connect your gym nor Find my gym (they were cleared after the join;
+#     an unbranded gym does not rebuild the app, so this is the case where clearing matters).
+appId: com.mettleup.app
+---
+- launchApp
+# in-view: the top of the Workout tab a fresh start shows
+- extendedWaitUntil:
+    visible: 'Up next: .*|Done: .*|Workout in progress|Start empty workout'
+    timeout: 60000
+- openLink: "mettleup://connect-gym"
+# in-view: the title of a page just opened
+- extendedWaitUntil:
+    visible: '^Connect your gym$'
+    timeout: 30000
+# 1. The button opens Find my gym; back returns.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Connect with my phone number$'
+- tapOn:
+    id: connect-gym-phone
+# in-view: the number box is the first thing on Find my gym as it opens
+- extendedWaitUntil:
+    visible:
+      id: find-gym-phone
+    timeout: 30000
+# in-view: the title of a page just opened
+- assertVisible: '^Find my gym$'
+- takeScreenshot: rel-r891-b1-find-my-gym-from-connect
+- tapOn: 'Go back'
+# in-view: the title of a page just opened
+- extendedWaitUntil:
+    visible: '^Connect your gym$'
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Connect with my phone number$'
+- takeScreenshot: rel-r891-b2-back-on-connect
+# 2. Not on the list.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Connect with my phone number$'
+- tapOn:
+    id: connect-gym-phone
+# in-view: the number box is the first thing on Find my gym as it opens
+- extendedWaitUntil:
+    visible:
+      id: find-gym-phone
+    timeout: 30000
+- tapOn:
+    id: find-gym-phone
+- eraseText: 20
+- inputText: "9876500002"
+- tapOn:
+    id: find-gym-name
+- eraseText: 40
+- inputText: "Qa"
+- hideKeyboard
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Verify with WhatsApp$'
+- tapOn: '^Verify with WhatsApp$'
+# in-view: the answer card replaces the form at the top
+- extendedWaitUntil:
+    visible: "^Not on your gym's list yet$"
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Test build: no WhatsApp message\. This answer is made up\.'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Your gym does not have this number yet\. Ask the front desk to add it, then tap Try again\.'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Try again$'
+- assertNotVisible: '^We did not find your gym$'
+- assertNotVisible: '^Tell my gym$'
+- takeScreenshot: rel-r891-b3-not-on-list
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Skip$'
+- tapOn: '^Skip$'
+# in-view: the title of a page just opened
+- extendedWaitUntil:
+    visible: '^Connect your gym$'
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Connect with my phone number$'
+- takeScreenshot: rel-r891-b4-skip-back-on-connect
+# 3. Found: the stand-in answer is the run's shop gym (the qa-plan link goes back to Connect your gym by itself).
+- openLink: "mettleup://qa-plan?find=found&findGym=QA%20Found%20Gym&findCode=${TCODE}"
+# in-view: the title of the page the link went back to
+- extendedWaitUntil:
+    visible: '^Connect your gym$'
+    timeout: 20000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Connect with my phone number$'
+- tapOn:
+    id: connect-gym-phone
+# in-view: the number box is the first thing on Find my gym as it opens
+- extendedWaitUntil:
+    visible:
+      id: find-gym-phone
+    timeout: 30000
+- tapOn:
+    id: find-gym-phone
+- eraseText: 20
+- inputText: "9876500002"
+- tapOn:
+    id: find-gym-name
+- eraseText: 40
+- inputText: "Qa"
+- hideKeyboard
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Verify with WhatsApp$'
+- tapOn: '^Verify with WhatsApp$'
+# in-view: the answer card replaces the form at the top
+- extendedWaitUntil:
+    visible: '^You are a member of QA Found Gym$'
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Join QA Found Gym$'
+- takeScreenshot: rel-r891-c1-found
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Join QA Found Gym$'
+- tapOn: '^Join QA Found Gym$'
+# in-view: the Join screen's card is at the top of a page just opened
+- extendedWaitUntil:
+    visible: 'Gym code .*'
+    timeout: 30000
+- takeScreenshot: rel-r891-c2-join-screen
+# Back BEFORE joining keeps the found answer (nothing is cleared until the join went through).
+- tapOn: 'Go back'
+# in-view: the answer card at the top of the page Back returned to
+- extendedWaitUntil:
+    visible: '^You are a member of QA Found Gym$'
+    timeout: 20000
+- takeScreenshot: rel-r891-c3-back-keeps-found
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Join QA Found Gym$'
+- tapOn: '^Join QA Found Gym$'
+# in-view: the Join screen's card is at the top of a page just opened
+- extendedWaitUntil:
+    visible: 'Gym code .*'
+    timeout: 30000
+- runFlow: sub-join-name-box.yaml
+- tapOn: 'Your name'
+- eraseText: 70
+- inputText: 'QA Member'
+- hideKeyboard
+- runFlow: sub-share-all.yaml
+- runFlow: sub-agree.yaml
+- scrollUntilVisible:
+    element: '^Join this gym$'
+    centerElement: true
+    timeout: 15000
+- tapOn: '^Join this gym$'
+- extendedWaitUntil:
+    notVisible: 'Your name|Joining as .*'
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: "brand-opening"
+    timeout: 3000
+    optional: true
+- extendedWaitUntil:
+    notVisible:
+      id: "brand-opening"
+    timeout: 15000
+- extendedWaitUntil:
+    visible: "Put .* on your home screen"
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      visible: "Put .* on your home screen"
+    commands:
+      - tapOn:
+          text: "^Not now$"
+          index: 0
+      - extendedWaitUntil:
+          notVisible: "Put .* on your home screen"
+          timeout: 10000
+# The QA stand-in proof is not a real one, so the verify pop-up may follow the join (a real proof links the gym
+# list itself and shows none). Later closes it.
+- extendedWaitUntil:
+    visible: '^Verify your gym membership$'
+    timeout: 10000
+    optional: true
+- runFlow:
+    when:
+      visible: '^Verify your gym membership$'
+    commands:
+      - tapOn: '^Later$'
+      - extendedWaitUntil:
+          notVisible: '^Verify your gym membership$'
+          timeout: 10000
+# in-view: the top of the Workout tab the join lands on
+- extendedWaitUntil:
+    visible: 'Up next: .*|Done: .*|Workout in progress|Start empty workout'
+    timeout: 30000
+- assertNotVisible: '^Connect your gym$'
+- assertNotVisible: '^Find my gym$'
+- takeScreenshot: rel-r891-c4-workout-after-join
+# THE TEST: Back from the Workout tab never shows Connect your gym or Find my gym again.
+- back
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertNotVisible: '^Connect your gym$'
+- assertNotVisible: '^Find my gym$'
+- assertNotVisible: '^You are a member of QA Found Gym$'
+- assertNotVisible:
+    id: find-gym-screen
+- takeScreenshot: rel-r891-c5-after-back

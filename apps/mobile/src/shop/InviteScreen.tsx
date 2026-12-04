@@ -47,12 +47,18 @@ import { leave, shopInputStyle } from './ShopParts';
 import { useGymHydrated } from './shopSource';
 import { armCheckInNow, CHECK_IN_NOW, checkInNowPath } from './checkInNow';
 import { BubbleRoom } from '@/components/BubbleRoom';
+import { joinClearsConnect } from '@/onboarding/connectGym';
 
 type Look = { state: 'loading' } | { state: 'found'; gym: GymPreview } | { state: 'none' } | { state: 'failed'; words: string };
 
 export function InviteScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ code?: string | string[]; then?: string | string[]; from?: string | string[] }>();
+  const params = useLocalSearchParams<{
+    code?: string | string[];
+    then?: string | string[];
+    from?: string | string[];
+    after?: string | string[];
+  }>();
   const code = codeFromInvite(params.code);
   // R-782 review: opened from Find my gym (often at home), not the gate QR: no "Check in now" there.
   const fromFind = (Array.isArray(params.from) ? params.from[0] : params.from) === 'find';
@@ -149,6 +155,14 @@ export function InviteScreen() {
     if (sharing.messages) {
       // Chosen by the member: the one moment the app may ask for notifications for the gym's messages.
       void ensureAlertPermission().catch((e: unknown) => console.warn('[ForgeErr] gym notices: asking for notifications', e));
+    }
+    // R-891: started on Connect your gym (phone number -> Find my gym -> here): those pages go, so Back from the
+    // Workout tab never shows them again. Only now, after the join: Back from this screen before it still returns.
+    if (joinClearsConnect(params.after) && router.canDismiss()) {
+      router.dismissAll();
+      // replace, not navigate: if Connect your gym was the first page (the app opened on it), it goes too.
+      router.replace('/workout');
+      return;
     }
     // C6-16: opened from the check-in poster → straight back to the check-in, not the Shop.
     router.replace(afterJoinPath(code, params.then));

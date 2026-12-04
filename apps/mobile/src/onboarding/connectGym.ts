@@ -3,6 +3,8 @@
  * connect their gym membership. Owner: "Say Plus features" - never "paid features". iPhone never sees it
  * (everything is open there; Apple 3.1.1). A kept gym code (Play install, invite link) skips it.
  */
+import { accentTint } from '@/theme/tint';
+
 export const CONNECT_GYM = {
   scan: 'Scan the QR code at your gym',
   typeCode: 'Type a gym code',
@@ -13,6 +15,10 @@ export const CONNECT_GYM = {
   codeLabel: 'Gym code, like RAMS01',
   codeGo: 'Find this gym',
   codeBad: 'A gym code has 6 letters or numbers. Ask the front desk for it.',
+  // R-891 (owner, 4 Dec 2026: "Yes, build it", board E2anxCCi6PSEDqVoHzd4Yo): for a member invited by a WhatsApp
+  // link who installs the app away from the gym, with no QR in front of them.
+  phone: 'Connect with my phone number',
+  phoneHint: 'Use the number you gave your gym.',
 } as const;
 
 /** The one line under the title: "Keep" during the free month, "Get" after it. PURE. (Owner approved the design, 2 Dec 2026.) */
@@ -31,6 +37,40 @@ export function showConnectGym(o: { platform: string; inGym: boolean; keptCode: 
 export function gymCodeFromTyped(text: string): string | null {
   const t = text.replace(/[\s-]/g, '').toUpperCase();
   return /^[A-Z0-9]{6}$/.test(t) ? t : null;
+}
+
+/** R-891: the phone button opens the existing Find my gym page, marked as opened from this screen. PURE. */
+export function phoneConnectPath(): string {
+  return '/find-gym?from=connect';
+}
+
+/** R-891: the phone button's outline, the live accent at 55% (dark look) or 45% (light look), as on the board. */
+export function phoneButtonBorder(light: boolean): string {
+  return accentTint(light ? 0.45 : 0.55);
+}
+
+/**
+ * R-891: Find my gym found no gym for the number. Opened from the verify pop-up or from Connect your gym, the member's
+ * gym already uses MettleUp, so the answer is "Not on your gym's list yet" with Try again ('list'); a plain Find my gym
+ * offers "Tell my gym" ('tell'). PURE.
+ */
+export function findNoneCard(from: string | undefined): 'list' | 'tell' {
+  return from === 'verify' || from === 'connect' ? 'list' : 'tell';
+}
+
+/** R-891: the Join screen for a gym Find my gym found; from Connect your gym it also says so (after=connect). PURE. */
+export function joinPathFromFind(joinCode: string, from: string | undefined): string {
+  return `/j/${joinCode}?from=find${from === 'connect' ? '&after=connect' : ''}`;
+}
+
+/**
+ * R-891: a join that started on Connect your gym (phone number -> Find my gym -> Join) clears those pages once the
+ * join went through, so Back from the Workout tab never shows them again. Only after the join: Back from the Join
+ * screen itself still returns to the found gym and Connect your gym. PURE.
+ */
+export function joinClearsConnect(after: unknown): boolean {
+  const a = Array.isArray(after) ? after[0] : after;
+  return a === 'connect';
 }
 
 /**

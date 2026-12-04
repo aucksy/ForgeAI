@@ -10,6 +10,9 @@
  * Opened from the Gym tab's no-gym screen and from MettleUp Plus -> "Find my gym". QA builds with the 'memberPlan'
  * stand-in can answer without WhatsApp (mettleup://qa-plan?find=found|none, said on screen).
  * Shared code: Android and iPhone alike (WhatsApp opens the same way on both).
+ * R-891 (4 Dec 2026): also opened from Connect your gym's "Connect with my phone number" (from=connect). That member's
+ * gym already uses MettleUp, so no match shows "Not on your gym's list yet" (as from the verify pop-up), and a match's
+ * Join tells the Join screen to clear Connect your gym and this page once the join went through.
  */
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -42,6 +45,7 @@ import { checkStatus, findGyms, qaFindAnswer, rememberFound, sendGymLead, startC
 import { color, radius, space, type } from '@/theme/tokens';
 import { BubbleRoom } from '@/components/BubbleRoom';
 import { VERIFY_PROMPT } from '@/shop/verifyPrompt';
+import { findNoneCard, joinPathFromFind } from '@/onboarding/connectGym';
 
 type Step = { kind: 'form' } | { kind: 'waiting'; start: CheckStart } | { kind: 'checking' } | { kind: 'found'; gyms: FoundGym[]; proof: string } | { kind: 'none' };
 
@@ -74,6 +78,7 @@ export default function FindGymScreenRoute() {
 function FindGymScreen() {
   const router = useRouter();
   // R-782: opened from the verify pop-up after a join (the member already joined; the gym must have the number).
+  // R-891: or from Connect your gym's phone button (from=connect).
   const { from } = useLocalSearchParams<{ from?: string }>();
   // A Gym-tab page: back, or (opened alone, from a link) the Gym tab itself.
   const leave = (): void => {
@@ -206,7 +211,8 @@ function FindGymScreen() {
     if (proof !== 'qa') rememberFound(proof, gym);
     // R-782 review: `from=find` tells the Join screen this came from Find my gym, not the gate QR, so a member
     // already in this gym (the verify pop-up's usual case) is not offered "Check in now" from home.
-    router.push(`/j/${gym.joinCode}?from=find`);
+    // R-891: from Connect your gym, the Join screen also clears that screen and this page after the join.
+    router.push(joinPathFromFind(gym.joinCode, from) as never);
   };
 
   const tell = (): void => {
@@ -301,7 +307,7 @@ function FindGymScreen() {
             ))
           : null}
 
-        {step.kind === 'none' && from === 'verify' ? (
+        {step.kind === 'none' && findNoneCard(from) === 'list' ? (
           <Card style={{ gap: space.sm }}>
             <Text accessibilityRole="header" style={heading}>
               {VERIFY_PROMPT.notOnListTitle}

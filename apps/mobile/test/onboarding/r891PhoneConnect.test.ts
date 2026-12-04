@@ -23,20 +23,17 @@ const fn = <T extends (...a: never[]) => unknown>(name: string): T => cg[name] a
 const src = (p: string) => readFileSync(join(__dirname, '../../src', p), 'utf8');
 
 describe('R-891 Connect with my phone number', () => {
-  // R-891 tests first: expected to fail until the build commit turns each back into a plain test.
-  it.fails('words match the approved board', () => {
+  it('words match the approved board', () => {
     expect(words.phone).toBe('Connect with my phone number');
     expect(words.phoneHint).toBe('Use the number you gave your gym.');
     expect(`${words.phone} ${words.phoneHint}`).not.toMatch(/paid|check/i);
   });
 
-  // R-891 tests first: expected to fail until the build commit turns each back into a plain test.
-  it.fails('opens Find my gym marked as from the connect screen', () => {
+  it('opens Find my gym marked as from the connect screen', () => {
     expect(fn<() => string>('phoneConnectPath')()).toBe('/find-gym?from=connect');
   });
 
-  // R-891 tests first: expected to fail until the build commit turns each back into a plain test.
-  it.fails('outline is the accent at 55% (dark) and 45% (light), from the live token', () => {
+  it('outline is the accent at 55% (dark) and 45% (light), from the live token', () => {
     const border = fn<(light: boolean) => string>('phoneButtonBorder');
     expect(border(false)).toBe('rgba(255, 122, 59, 0.55)');
     setTokenScheme?.('light');
@@ -47,8 +44,7 @@ describe('R-891 Connect with my phone number', () => {
     }
   });
 
-  // R-891 tests first: expected to fail until the build commit turns each back into a plain test.
-  it.fails('not on the list: from connect and from verify get the list card, a plain Find my gym the Tell-my-gym card', () => {
+  it('not on the list: from connect and from verify get the list card, a plain Find my gym the Tell-my-gym card', () => {
     const card = fn<(from: string | undefined) => string>('findNoneCard');
     expect(card('connect')).toBe('list');
     expect(card('verify')).toBe('list');
@@ -56,8 +52,7 @@ describe('R-891 Connect with my phone number', () => {
     expect(card('anything')).toBe('tell');
   });
 
-  // R-891 tests first: expected to fail until the build commit turns each back into a plain test.
-  it.fails('a match joined from the connect screen clears connect and Find my gym only after the join', () => {
+  it('a match joined from the connect screen clears connect and Find my gym only after the join', () => {
     const path = fn<(code: string, from: string | undefined) => string>('joinPathFromFind');
     expect(path('RAMS01', 'connect')).toBe('/j/RAMS01?from=find&after=connect');
     expect(path('RAMS01', 'verify')).toBe('/j/RAMS01?from=find');
@@ -69,8 +64,7 @@ describe('R-891 Connect with my phone number', () => {
     expect(clears('find')).toBe(false);
   });
 
-  // R-891 tests first: expected to fail until the build commit turns each back into a plain test.
-  it.fails('connect screen: the outlined phone button sits between the QR hint and "Type a gym code"', () => {
+  it('connect screen: the outlined phone button sits between the QR hint and "Type a gym code"', () => {
     const s = src('app/connect-gym.tsx');
     const hint = s.indexOf('{CONNECT_GYM.hint}');
     const phone = s.indexOf('{CONNECT_GYM.phone}');
@@ -88,15 +82,13 @@ describe('R-891 Connect with my phone number', () => {
     expect(s).not.toMatch(/[^n]height: 56/i);
   });
 
-  // R-891 tests first: expected to fail until the build commit turns each back into a plain test.
-  it.fails('Find my gym uses the list card for connect and joins through joinPathFromFind', () => {
+  it('Find my gym uses the list card for connect and joins through joinPathFromFind', () => {
     const s = src('app/find-gym.tsx');
     expect(s).toContain('findNoneCard(from)');
     expect(s).toContain('joinPathFromFind(');
   });
 
-  // R-891 tests first: expected to fail until the build commit turns each back into a plain test.
-  it.fails('the Join screen clears the stack only for a join that came from the connect screen', () => {
+  it('the Join screen clears the stack only for a join that came from the connect screen', () => {
     const s = src('shop/InviteScreen.tsx');
     expect(s).toContain('joinClearsConnect(params.after)');
     expect(s).toMatch(/joinClearsConnect\(params\.after\)\s*&&\s*router\.canDismiss\(\)/);
