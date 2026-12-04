@@ -47,6 +47,13 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Seconds: the gate's own tests (T-13 on the real 0.81.0 run) and this file's decision table.
+      - name: Self-tests (release gate + this dispatcher)
+        run: |
+          python3 -m pip install --quiet pyyaml || true
+          python3 -m unittest discover -s scripts/ci -p 'test_phone_gate.py' -v
+          python3 -m unittest discover -s scripts/ci -p 'test_qa_autostart.py' -v
+
       - name: Decide what to start
         id: plan
         env:
