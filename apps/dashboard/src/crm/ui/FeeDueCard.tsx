@@ -51,13 +51,13 @@ function MonthPicker({ today, endsOn, name, onPick, onClose }: { today: DateISO;
   return (
     <div data-testid="fee-due-calendar" role="group" aria-label={`${t(W.pickDay)} - ${name}`} style={{ display: 'grid', gap: space.xs, padding: space.sm, borderTop: `1px solid ${color.border}` }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: space.sm }}>
-        <button type="button" aria-label={t(W.prevMonth)} disabled={!canPrev} onClick={() => step(-1)} style={{ ...navBtn, opacity: canPrev ? 1 : 0.4 }}>
+        <button type="button" data-testid="fee-due-prev-month" aria-label={t(W.prevMonth)} disabled={!canPrev} onClick={() => step(-1)} style={{ ...navBtn, opacity: canPrev ? 1 : 0.4 }}>
           ‹
         </button>
         <strong style={{ fontFamily: font.body, fontSize: 14 }}>
           {t(W.pickDay)} · {MONTHS[ym.m - 1]} {ym.y}
         </strong>
-        <button type="button" aria-label={t(W.nextMonth)} disabled={!canNext} onClick={() => step(1)} style={{ ...navBtn, opacity: canNext ? 1 : 0.4 }}>
+        <button type="button" data-testid="fee-due-next-month" aria-label={t(W.nextMonth)} disabled={!canNext} onClick={() => step(1)} style={{ ...navBtn, opacity: canNext ? 1 : 0.4 }}>
           ›
         </button>
       </div>
@@ -74,6 +74,7 @@ function MonthPicker({ today, endsOn, name, onPick, onClose }: { today: DateISO;
             <button
               key={d}
               type="button"
+              data-testid={`fee-due-day-${d}`}
               data-day={d}
               disabled={!ok}
               aria-label={weekdayDay(d)}
@@ -94,7 +95,7 @@ function MonthPicker({ today, endsOn, name, onPick, onClose }: { today: DateISO;
           );
         })}
       </div>
-      <button type="button" onClick={onClose} style={{ ...navBtn, justifySelf: 'end', padding: `0 ${space.md}px` }}>
+      <button type="button" data-testid="fee-due-calendar-close" onClick={onClose} style={{ ...navBtn, justifySelf: 'end', padding: `0 ${space.md}px` }}>
         {t(W.close)}
       </button>
     </div>
@@ -176,6 +177,7 @@ export function FeeDueCard({ day }: { day: DateISO }) {
                 {snoozeRange(today, r.endsOn) ? (
                   <button
                     type="button"
+                    data-testid="fee-due-remind-later"
                     aria-expanded={open === r.membershipId}
                     onClick={() => setOpen(open === r.membershipId ? null : r.membershipId)}
                     style={{ minHeight: TOUCH, padding: `0 ${space.md}px`, border: `1px solid ${color.border}`, borderRadius: radius.pill, background: 'transparent', color: color.ink, cursor: 'pointer', fontFamily: font.body }}
@@ -192,7 +194,7 @@ export function FeeDueCard({ day }: { day: DateISO }) {
       {pending ? (
         <div role="status" style={{ display: 'flex', alignItems: 'center', gap: space.sm, padding: `${space.xs}px ${space.md}px`, borderTop: `1px solid ${color.border}`, background: color.surfaceRaised }}>
           <span style={{ flex: '1 1 auto', fontSize: 13 }}>{t(W.moved, { name: pending.row.name, day: weekdayDay(pending.day) })}</span>
-          <button type="button" onClick={undo} style={{ minHeight: TOUCH, padding: `0 ${space.md}px`, border: 'none', background: 'transparent', color: color.accent, fontWeight: 700, cursor: 'pointer' }}>
+          <button type="button" data-testid="fee-due-undo" onClick={undo} style={{ minHeight: TOUCH, padding: `0 ${space.md}px`, border: 'none', background: 'transparent', color: color.accent, fontWeight: 700, cursor: 'pointer' }}>
             {t(W.undo)}
           </button>
         </div>
