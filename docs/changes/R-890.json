@@ -51,16 +51,16 @@
       "evidence": "The failing tests are run 47246558967 J4 step 5 / J5 step 6 (app correct per pictures)."
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Commit 33fedf562 (xj-4/xj-5 flows, phone_gate.py, test_phone_gate.py). CI 47267080515 green on 33fedf562; test_phone_gate.py 40 tests pass."
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Fresh code review by a helper that did not write the code (4 Dec 2026, diff f100bee7e~1..33fedf562): verdict no A findings; checks are as strong as before; test_phone_gate.py 40 pass. B1 (xj-4 'see the desk' not-visible check does not scroll down at big text) and B2 (T-13 partial-rerun path, under owner's 4 Dec 'whatever works to save time' yes for T-01..T-15) written to notes_later."
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Driven runs on 33fedf562: J4/J5 failed before (run 47246558967, app correct per pictures) and pass now: cross-role journeys 47267113254 green; Device QA partial u444,u401 47267117175 green; whole default Device QA 47246551183 green (app code same as f100bee7e)."
     },
     "G7_delivered": {
       "done": false,
@@ -79,5 +79,7 @@
     }
   ],
   "trials": [],
-  "notes_later": []
+  "notes_later": [
+    "B1 from G5 review 4 Dec: xj-4 assertNotVisible 'see the desk' runs after scrolling up; at big text the line could be below the edge. Add a scroll-down pass before the negative check (later card, test-only)."
+  ]
 }
