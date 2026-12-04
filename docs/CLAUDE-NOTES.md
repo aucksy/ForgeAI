@@ -185,6 +185,14 @@ STATE 19:30 (resume here; chat compacts at 20% now; after it, read these notes b
 - Building R-668 fix queue (his yes, R-666). Plan steps: card docs/changes/R-668.json (Standard, session 939ae594) -> scripts/audit/fix_queue.py + a small python test -> writes docs/system-map/FIX-QUEUE.md (full list) and replaces the rows of the inbox's '## iPhone launch: everything open (owner, 3 Dec 2026 ~22:10 IST)
 - "Ok, let's launch the iPhone app with everything open." Supersedes "keep the plus features behind a gym membership" FOR THE LAUNCH. Gym lock returns later with Apple in-app purchase (later card). R-881 note updated.
 
+## R-899. Apple payments for MettleUp Plus on iPhone (owner, 4 Dec 2026, chat 016f1a08)
+- His words: "can you start the process of enabling payments on apple account so we can switch on the split in the app - do everything yourself and tell me when I am needed". "The split" = Plus/Basic (R-721).
+- His 5 rules (4 Dec): 1 card first, Full lane; 2 Claude Design picture approved before any build; 3 PAY_LIVE (MEMBER_PAYMENTS_LIVE) stays off, only Apple test payments; 4 Android not touched, 0.81.0 does not wait; 5 App Store Connect only in the simpleapps108 window, no keys or passwords.
+- Not EU (his words): no DSA trader status, never his address public.
+- App Store Connect done 4 Dec: legal entity confirmed; Paid Apps Agreement Active (he agreed); IDFC bank Active; W-8BEN Active (line 9 India treaty ticked; PAN line 6a shows empty: only US-storefront sales affected); Small Business Program enrolment sent on his yes (Apple emails the answer).
+- Apple 3.1.1: an iPhone lock needs an iPhone buy button, so the iPhone split goes on together with payments live (both phones, his yes at go-live).
+- Card docs/changes/R-899.json (status waiting), note docs/designs/R-899.md, board https://claude.ai/artifact/91fNBHCJdGhSFeJ71UKbXH (scratch copy: scratchpad/r899board). G2 goldfish critic + promises running. Next: fix note from G2, create the 3 App Store products (mettleup_plus_monthly, _yearly in group "MettleUp Plus"; mettleup_plus_lifetime; Rs 149/999/2,499), then show him the board. No code before his yes on the board. An API-created product was refused by the safety check once: use the App Store Connect pages.
+
 ## iPhone release blocker found 3 Dec 2026 (card-closing helper, facd41dd1)
 - A shared workout picture on iPhone comes out 3x too big with the picture squeezed into the top-left corner (iPhone share flow pictures). Needs its own card BEFORE the iPhone App Store submit (with R-881). Android not affected.
 - 0.81.0 tag blockers left: R-862, R-866 (wait on full iPhone run 47122703945), R-878 (dead ends + gallery message + life events; fixer helper started).
