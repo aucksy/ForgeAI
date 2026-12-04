@@ -101,6 +101,26 @@ describe('R-76: the join screen’s legal links open real pages, never the admin
     }
   });
 
+  // R-903 (owner, 4 Dec 2026, R-901: "Yes, approve both"): the notice covers the iPhone app. Section 1 names iPhone,
+  // section 3 names the iPhone's own iCloud Backup, the watch is Android only, and the change line says nothing
+  // changed in what we collect or share; in the English, the Hindi and the published page.
+  it('R-903: the privacy notice covers the iPhone app, in English and Hindi', () => {
+    const en = src('privacy.body.html');
+    const hi = src('privacy-hi.body.html');
+    const page = readFileSync(pub('privacy.html'), 'utf8').replace(/\r\n/g, '\n');
+    const section = (body: string, from: string, to: string) => body.slice(body.indexOf(from), body.indexOf(to));
+    expect(section(en, 'id="who"', 'id="charge"')).toContain('on Android phones, iPhones and Wear OS watches. The watch app works only with the Android phone app.');
+    expect(en).not.toContain('on Android phones and Wear OS watches.');
+    expect(section(en, 'id="phone"', 'id="collect"')).toContain("<strong>On iPhone, your iPhone's own iCloud Backup:</strong>");
+    expect(en).toContain('Health Connect and the Wear OS watch app work on Android only.');
+    expect(section(en, 'id="changes"', 'What changed on 29 November')).toContain('to cover the iPhone app too.');
+    expect(section(en, 'id="changes"', 'What changed on 29 November')).toContain('Nothing changed in what we collect or share.');
+    expect(section(hi, 'id="hi-who"', 'id="hi-charge"')).toContain('Android फोन, iPhone और Wear OS घड़ियों पर');
+    expect(hi).toContain('iPhone पर, आपके iPhone का अपना iCloud Backup:');
+    expect(hi).toContain('हमने यह सूचना iPhone ऐप के लिए भी अपडेट की।');
+    for (const body of [en, hi]) expect(page).toContain(body.trimEnd());
+  });
+
   // R-480 (owner, 13 Nov 2026: "privacy and policy wording are approved"): the 4 policy pages payment companies
   // look for are live, built from docs/legal like the others, with no draft line or blank slot left on them.
   it('R-480: refunds, shipping and delivery, contact and about are published from their approved source', () => {
