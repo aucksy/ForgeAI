@@ -27,6 +27,7 @@ import { methodLabel } from './payments';
 import { financialYear } from './receipts';
 import { formatPhone } from './members';
 import { rupeesInWords } from './words';
+import { dueOnOf, weekdayDay } from './feeDue';
 
 export interface ReceiptDocInput {
   gym: GymRecord;
@@ -90,6 +91,18 @@ export interface ReceiptDoc {
   balanceP: Paise | null;
   balanceAsOn: DateISO;
   termTotalP: Paise | null;
+  /**
+   * R-893 G5 (approved board): "Pay the rest by Fri, 11 Dec 2026" when something is still due on the term and the
+   * sale has a pay-by day; null otherwise. Dated like the balance: true as on `balanceAsOn`.
+   */
+  payByLine: string | null;
+}
+
+/** R-893 G5: "Pay the rest by Fri, 11 Dec 2026", only with money still due and a pay-by day on the sale. PURE. */
+function payByLineOf(membership: Membership | null, balanceP: Paise | null): string | null {
+  if (!membership || balanceP === null || balanceP <= 0) return null;
+  const day = dueOnOf(membership);
+  return day ? `Pay the rest by ${weekdayDay(day)} ${day.slice(0, 4)}` : null;
 }
 
 export function buildReceiptDoc(input: ReceiptDocInput): ReceiptDoc {
@@ -165,6 +178,7 @@ export function buildReceiptDoc(input: ReceiptDocInput): ReceiptDoc {
     balanceP,
     balanceAsOn: today,
     termTotalP: membership ? membership.priceP + membership.joiningFeeP : null,
+    payByLine: payByLineOf(membership, balanceP),
   };
 }
 

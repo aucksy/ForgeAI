@@ -1451,6 +1451,9 @@ export class CloudCrmData implements CrmData {
   snoozeFeeDue(id: string, day: DateISO, who: { id: string | null; name: string | null }) {
     return this.run((d) => d.snoozeFeeDue(id, day, who));
   }
+  setDueOn(id: string, day: DateISO, who: { id: string | null; name: string | null }, owner: boolean) {
+    return this.run((d) => d.setDueOn(id, day, who, owner));
+  }
   markPtSession(membershipId: string, day: string, today: string) {
     return this.run((d) => d.markPtSession(membershipId, day, today));
   }

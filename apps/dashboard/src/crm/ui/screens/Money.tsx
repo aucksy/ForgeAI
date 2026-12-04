@@ -76,6 +76,8 @@ import { useLandOnFound } from '../landOn';
 import { foundExactly } from '../../logic/alertInbox';
 import { WaitingPill } from '../offline';
 import { DayField } from '../DayField';
+import type { DueRow } from '../../logic/collections';
+import { dueState, payByWords } from '../../logic/feeDue';
 
 /** R-687 G5: a "paid online" bell card's day and person, from /money/paid/<day>/<name>. */
 type PaidFocus = { day: string; name?: string };
@@ -856,6 +858,10 @@ function Dues({ onToast }: { onToast: (msg: string) => void }) {
                       {/* R-693: the phone row has no 'Due for' header, so the words say it ('due for 70 days'). */}
                       <span style={{ whiteSpace: 'nowrap' }}>{dueForWords(p.oldestAgeDays)}</span>
                     </div>
+                    {/* R-893 G5: the pay-by day, with its label (the phone row has no column header). */}
+                    <div data-testid="dues-pay-by" style={{ fontFamily: font.body, fontSize: 12, color: payByOf(p.terms, snapshot.payments, today).late ? color.criticalText : color.inkSecondary }}>
+                      {`Pay by: ${payByOf(p.terms, snapshot.payments, today).words}`}
+                    </div>
                     <Row gap={space.xs}>
                       <Pill tone={BUCKET_TONE[p.bucket]}>{AGING_LABEL[p.bucket]}</Pill>
                       {p.member.archived && <Pill tone="muted">Archived</Pill>}
@@ -875,7 +881,7 @@ function Dues({ onToast }: { onToast: (msg: string) => void }) {
           </div>
         ) : (
           <ScrollX>
-            <table style={{ marginTop: space.md, minWidth: 720 }}>
+            <table style={{ marginTop: space.md, minWidth: 860 }}>
               <thead>
                 <tr>
                   <Th>Member</Th>
@@ -883,6 +889,7 @@ function Dues({ onToast }: { onToast: (msg: string) => void }) {
                   {/* R-450 (fresh eyes): the column shows "711 days", a length of time, not a date. */}
                   <Th>Due for</Th>
                   <Th>Age</Th>
+                  <Th>Pay by</Th>
                   <Th align="right">Due</Th>
                   <Th align="right">Actions</Th>
                 </tr>
@@ -904,6 +911,11 @@ function Dues({ onToast }: { onToast: (msg: string) => void }) {
                     <Td>{ageLabel(p.oldestAgeDays)}</Td>
                     <Td>
                       <Pill tone={BUCKET_TONE[p.bucket]}>{AGING_LABEL[p.bucket]}</Pill>
+                    </Td>
+                    <Td>
+                      <span data-testid="dues-pay-by" style={{ color: payByOf(p.terms, snapshot.payments, today).late ? color.criticalText : color.inkSecondary }}>
+                        {payByOf(p.terms, snapshot.payments, today).words}
+                      </span>
                     </Td>
                     <Td align="right" mono>
                       <span style={{ color: color.warning, fontWeight: 700 }}>{formatINR(p.totalP)}</span>
@@ -942,6 +954,18 @@ const tapTarget: React.CSSProperties = {
   minHeight: 44,
   fontFamily: font.body,
 };
+
+/**
+ * R-893 G5 (approved board, Money > Dues "Pay by"): the member's pay-by words, from the plan due first ("Fri, 11 Dec
+ * (in 7 days)" / "Today" / "3 days late (due on Fri, 11 Dec)" / "No day set" for a sale with no day).
+ */
+function payByOf(terms: readonly DueRow[], payments: readonly Payment[], today: string): { words: string; late: boolean } {
+  const states = terms.map((r) => dueState(r.membership, payments, today));
+  const withDay = states.filter((s) => s.dueOn).sort((a, b) => (a.dueOn! < b.dueOn! ? -1 : a.dueOn! > b.dueOn! ? 1 : 0));
+  const first = withDay[0] ?? states[0];
+  if (!first) return { words: 'No day set', late: false };
+  return { words: payByWords(first, today), late: Boolean(first.dueOn) && first.state === 'late' };
+}
 
 /** How long the money has been owed, in the plainest words available. */
 function ageLabel(ageDays: number): string {

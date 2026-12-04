@@ -103,8 +103,14 @@ test('J24b owner sets a lower price: it counts as a discount and needs a reason'
   await expect(s).toContainText('Total to pay₹1,700');
   await s.getByRole('button', { name: 'Confirm' }).tap();
   await expect(s.getByRole('alert')).toHaveText('Pick a reason for the discount.');
-  await s.getByRole('button', { name: 'Paid upfront' }).tap();
+  // R-893 G5: the Discount box shows the same gap as the summary, read-only.
+  await expect(s.getByTestId('discount-from-price')).toHaveText('₹300');
+  // R-893 G5: "Paid upfront" shows only once the whole amount is paid now.
+  await s.getByLabel('Received now').fill('1000');
+  await expect(s.getByRole('button', { name: 'Paid upfront' })).toHaveCount(0);
+  await see(s.getByText('"Paid upfront" shows only when the member pays the full amount now.'));
   await s.getByLabel('Received now').fill('1700');
+  await s.getByRole('button', { name: 'Paid upfront' }).tap();
   await s.getByRole('button', { name: 'Confirm' }).tap();
   await see(page.getByText('Membership saved. Receipt 2026-27/0001.'));
   await expect(membershipRow(page)).toContainText('₹300 discount · Paid upfront');

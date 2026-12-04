@@ -196,3 +196,67 @@ export const FEE_DUE_WORDS = {
   badDay: 'Pick a day from tomorrow, within 15 days and before the plan ends.',
   failed: 'Could not move the reminder. Check the internet and try again.',
 } as const;
+
+// ---------------------------------------------------------------- R-893 G5: the pay-by day on the screens
+
+/** The furthest a pay-by day may be set from today (the sale's 60-day rule; logic/selling.ts DUE_MAX_DAYS). */
+export const PAY_BY_MAX_DAYS = 60;
+/** The front desk may move a set day once, by at most this many days (supabase 0126 _staff_write_ok). */
+export const DESK_MOVE_MAX_DAYS = 15;
+
+const daysWord = (n: number): string => (n === 1 ? '1 day' : `${n} days`);
+
+/** Money > Dues "Pay by" words for one plan: "Fri, 11 Dec (in 7 days)" / "Today" / "3 days late (due on Fri, 11 Dec)" / "No day set". PURE. */
+export function payByWords(st: DueState, today: DateISO): string {
+  if (!st.dueOn) return 'No day set';
+  if (st.state === 'today') return 'Today';
+  if (st.state === 'late') return `${daysWord(st.lateDays)} late (due on ${weekdayDay(st.dueOn)})`;
+  return `${weekdayDay(st.dueOn)} (in ${daysWord(diffDays(today, st.dueOn))})`;
+}
+
+/** The member page line under a plan with money still due, or null when nothing is due. PURE. */
+export function stillDueLine(st: DueState, amount: string): string | null {
+  if (st.unpaidP <= 0) return null;
+  if (!st.dueOn) return `Still due: ${amount} · no pay-by day`;
+  if (st.state === 'late') return `Still due: ${amount} · ${daysWord(st.lateDays)} late (due on ${weekdayDay(st.dueOn)})`;
+  if (st.state === 'today') return `Still due: ${amount} by today, ${weekdayDay(st.dueOn)}`;
+  return `Still due: ${amount} by ${weekdayDay(st.dueOn)}`;
+}
+
+/** The rule line on "Change pay-by day" (the approved board's words). */
+export const DESK_MOVE_RULE = 'The front desk can move a pay-by day once, by up to 15 days. After that, only the owner can.';
+
+/**
+ * Why this pay-by day cannot be saved, or null. Everyone: a real day, today or later, within 60 days, a plan not
+ * cancelled. The front desk (the server's own rule, 0126): a first day only on a plan that has not started; a set day
+ * moved once, by at most 15 days. PURE.
+ */
+export function dueDayProblem(m: Membership, day: DateISO, today: DateISO, owner: boolean): string | null {
+  if (!isValidDateISO(day)) return 'Pick the day the member will pay the rest.';
+  if (m.cancelled) return 'This plan was cancelled.';
+  if (day < today) return 'The "Pay the rest by" day cannot be in the past. Pick today or a later day.';
+  if (day > addDays(today, PAY_BY_MAX_DAYS)) return `Pick a day within ${PAY_BY_MAX_DAYS} days.`;
+  if (owner) return null;
+  const old = dueOnOf(m);
+  if (!old) return m.startsOn <= today ? 'Only the owner can set a pay-by day on a plan that has already started.' : null;
+  if (day === old) return null;
+  const moves = fields(m).dueMoves;
+  if (typeof moves === 'number' && moves >= 1) return 'This pay-by day was already moved once. Only the owner can move it again.';
+  if (day > addDays(old, DESK_MOVE_MAX_DAYS)) {
+    return `The front desk can move it by up to ${DESK_MOVE_MAX_DAYS} days, to ${weekdayDay(addDays(old, DESK_MOVE_MAX_DAYS))} at the latest.`;
+  }
+  return null;
+}
+
+/** The plan with a new pay-by day: a move adds one to dueMoves (a first day sets 0), and any snooze ends. PURE. */
+export function withMovedDueOn(m: Membership, day: DateISO, who: { id: string | null; name: string | null }, now: number): Membership {
+  const old = dueOnOf(m);
+  const prev = fields(m).dueMoves;
+  const moves = old ? (typeof prev === 'number' && prev >= 0 ? Math.floor(prev) : 0) + (old === day ? 0 : 1) : 0;
+  const next = withNewDueOn(m, day, now) as Membership & DueFields;
+  next.dueMoves = moves;
+  next.dueSetBy = who.id;
+  next.dueSetByName = who.name;
+  next.dueSetAt = now;
+  return next;
+}

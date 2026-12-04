@@ -23,7 +23,7 @@ import { useAuth, useRole } from '../../auth/AuthProvider';
 import { takerOf } from '../../auth/permissions';
 import { addDays, formatDay, isValidDateISO } from '../../logic/dates';
 import { endDateForPlan } from '../../logic/membership';
-import { DISCOUNT_REASON_MAX, DISCOUNT_REASONS, DUE_MAX_DAYS, saleDefaults, saleWarning, validateSale, type SaleProblem } from '../../logic/selling';
+import { DISCOUNT_REASON_MAX, DISCOUNT_REASONS, DUE_MAX_DAYS, PAID_UPFRONT,saleDefaults, saleWarning, validateSale, type SaleProblem } from '../../logic/selling';
 import { formatINR, parseRupeeInput } from '../../logic/money';
 import { DEFAULT_PAYMENT_METHOD, methodOptions } from '../../logic/payments';
 import type { MemberView, PaymentMethod, Plan } from '../../types';
@@ -122,7 +122,14 @@ export function SellMembershipSheet({
 
   // Blank means "use the default". The owner may type another price (Change price); the discount comes off it.
   const baseP = priceOpen && priceText.trim() !== '' ? parseRupeeInput(priceText) : (defaults?.priceP ?? null);
-  const typedDiscount = discountText.trim() === '' ? 0 : parseRupeeInput(discountText);
+  // R-893 (owner, 4 Dec 2026, "Yes"): the owner's "Change price" BELOW the plan's price is a discount too: the gap
+  // shows as the discount and needs a reason, like the Discount box. A price ABOVE the plan's needs none.
+  const listP = defaults?.priceP ?? null;
+  const ownLower = baseP !== null && listP !== null && baseP < listP;
+  const ownHigher = baseP !== null && listP !== null && baseP > listP;
+  // R-893 G5 (feel review, 4 Dec 2026): a lower price IS the discount, so the Discount box shows that gap and takes
+  // nothing more (never two different discount numbers on one sheet); clearing the price box gives the box back.
+  const typedDiscount = ownLower || discountText.trim() === '' ? 0 : parseRupeeInput(discountText);
   // Percent: rupees = floor(price x % / 100), whole rupees; the stored value is rupees.
   const discountP =
     typedDiscount === null || baseP === null
@@ -131,16 +138,10 @@ export function SellMembershipSheet({
         ? Math.floor((baseP * (typedDiscount / 100)) / 100 / 100) * 100
         : typedDiscount;
   const priceP = baseP !== null && discountP !== null ? baseP - discountP : null;
-  // R-893 (owner, 4 Dec 2026, "Yes"): the owner's "Change price" BELOW the plan's price is a discount too: the gap
-  // shows as the discount and needs a reason, like the Discount box. A price ABOVE the plan's needs none.
-  const listP = defaults?.priceP ?? null;
-  const ownLower = baseP !== null && listP !== null && baseP < listP;
-  const ownHigher = baseP !== null && listP !== null && baseP > listP;
   // Everything off the plan's price (a price set lower, then the Discount box), or the box alone off a higher price.
   const shownDiscountP =
     priceP === null || discountP === null ? null : ownHigher ? discountP : listP !== null ? Math.max(0, listP - priceP) : discountP;
   const needsReason = (discountP !== null && discountP > 0) || ownLower;
-  const reason = reasonChip === 'Other' ? otherReason.trim() : reasonChip;
   const joiningP =
     joiningText.trim() === '' ? (defaults?.joiningFeeP ?? null) : parseRupeeInput(joiningText);
   const collectP = collectText.trim() === '' ? 0 : parseRupeeInput(collectText);
@@ -149,6 +150,10 @@ export function SellMembershipSheet({
   const endsOn = plan && isValidDateISO(startsOn) ? endDateForPlan(startsOn, plan) : null;
   const balanceP = totalP !== null && collectP !== null ? Math.max(0, totalP - collectP) : null;
   const dueNeeded = balanceP !== null && balanceP > 0;
+  // R-893 G5: "Paid upfront" only for a sale paid in full now; with money still due it is not offered (and not kept).
+  const reasonOptions: readonly string[] = dueNeeded ? DISCOUNT_REASONS.filter((r) => r !== PAID_UPFRONT) : DISCOUNT_REASONS;
+  const pickedChip = dueNeeded && reasonChip === PAID_UPFRONT ? '' : reasonChip;
+  const reason = pickedChip === 'Other' ? otherReason.trim() : pickedChip;
 
   const errorFor = (field: SaleProblem['field']) =>
     problem?.field === field ? problem.message : null;
@@ -347,6 +352,17 @@ export function SellMembershipSheet({
       )}
 
       <Grid min={220}>
+        {ownLower ? (
+          <div style={{ marginTop: space.md }}>
+            <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkSecondary, marginBottom: 5 }}>Discount</div>
+            <div data-testid="discount-from-price" style={{ minHeight: 44, display: 'flex', alignItems: 'center', fontFamily: font.mono, fontSize: 15, color: color.ink }}>
+              {shownDiscountP === null ? '—' : formatINR(shownDiscountP)}
+            </div>
+            <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted }}>
+              From the lower price you typed above. To type a discount here instead, clear that box.
+            </div>
+          </div>
+        ) : (
         <div>
           <TextField
             label="Discount (optional)"
@@ -377,6 +393,7 @@ export function SellMembershipSheet({
             ]}
           />
         </div>
+        )}
         <TextField
           label="Joining fee"
           value={joiningText}
@@ -402,14 +419,23 @@ export function SellMembershipSheet({
           <ChipToggle
             label="Reason for discount"
             wrap
-            value={reasonChip}
+            value={pickedChip}
             onChange={(v) => {
               setReasonChip(v);
               changed();
             }}
-            options={[...DISCOUNT_REASONS, 'Other'].map((r) => ({ value: r, label: r }))}
+            options={[...reasonOptions, 'Other'].map((r) => ({ value: r, label: r }))}
           />
-          {reasonChip === 'Other' && (
+          {dueNeeded && (
+            <div style={{ marginTop: 4, fontFamily: font.body, fontSize: 12, color: color.inkMuted }}>
+              {`"${PAID_UPFRONT}" shows only when the member pays the full amount now.`}
+            </div>
+          )}
+          {/* R-893 G5 (approved board): the reason stays in the gym's records; the receipt and the member app never show it. */}
+          <div data-testid="reason-private-line" style={{ marginTop: 4, fontFamily: font.body, fontSize: 12, color: color.inkMuted }}>
+            Only your gym sees the reason. It is not printed on the receipt.
+          </div>
+          {pickedChip === 'Other' && (
             <TextField
               label="Type the reason"
               value={otherReason}

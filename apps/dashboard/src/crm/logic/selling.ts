@@ -164,6 +164,8 @@ export const STAFF_BACKDATE_DAYS = DESK_BACKDATE_DAYS;
  */
 /** The reason chips on the sell sheet ("Other" opens a text box). The reason is for the gym only, never a receipt. */
 export const DISCOUNT_REASONS = ['Festival offer', 'Friend or family', 'Paid upfront'] as const;
+/** R-893 G5: the one reason that only fits a sale paid in full now (never offered while money is still due). */
+export const PAID_UPFRONT = 'Paid upfront';
 /** The most a typed reason may be (0126's check too). */
 export const DISCOUNT_REASON_MAX = 60;
 /** The furthest a pay-by day may be from the sale's day (0126's check too). */
@@ -267,6 +269,9 @@ export function validateSale(
   }
   // R-893: something still due needs the day the member will pay the rest: today or later, within 60 days.
   const stillDue = total - input.collectNowP;
+  if (stillDue > 0 && (input.discountReason ?? '').trim() === PAID_UPFRONT) {
+    return { field: 'discountReason', message: `"${PAID_UPFRONT}" is only for a sale paid in full now. Pick another reason.` };
+  }
   if (input.dueOn !== undefined && stillDue > 0) {
     if (!input.dueOn || !/^\d{4}-\d{2}-\d{2}$/.test(input.dueOn)) {
       return { field: 'dueOn', message: `Pick the day the member will pay the remaining ${formatINR(stillDue)}.` };

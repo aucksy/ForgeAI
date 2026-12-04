@@ -90,15 +90,20 @@ test('R-893 pictures: lower price with a reason, a higher own price, receipts, m
   await s.getByRole('button', { name: 'Change price' }).tap();
   await s.getByLabel('Plan price').fill('1200');
   await expect(s).toContainText('Discount- ₹300');
+  await expect(s.getByTestId('discount-from-price')).toHaveText('₹300'); // the same gap as the summary
   await shot(page, '01-phone-sell-lower-price');
-  await s.getByRole('button', { name: 'Paid upfront' }).tap();
+  // Rs 1,000 now of Rs 1,700: "Paid upfront" is not offered while money is still due.
+  await s.getByLabel('Received now').fill('1000');
+  await expect(s.getByRole('button', { name: 'Paid upfront' })).toHaveCount(0);
+  await see(s.getByText('"Paid upfront" shows only when the member pays the full amount now.'));
+  await expect(s.getByTestId('reason-private-line')).toHaveText('Only your gym sees the reason. It is not printed on the receipt.');
+  await s.getByRole('button', { name: 'Friend or family' }).tap();
   await s.getByText('Reason for discount', { exact: true }).first().scrollIntoViewIfNeeded();
   await shot(page, '01b-phone-sell-lower-price-reason', false);
   await bigText(page, true);
   await s.getByText('Reason for discount', { exact: true }).first().scrollIntoViewIfNeeded();
   await shot(page, '01c-phone-sell-lower-price-reason-largest-text', false);
   await bigText(page, false);
-  await s.getByLabel('Received now').fill('1000');
   await s.getByRole('button', { name: 'In 3 days' }).tap();
   await see(s.getByText('Due amount reminder', { exact: true }));
   await shot(page, '02-phone-sell-lower-price-reason-and-day');
@@ -108,12 +113,23 @@ test('R-893 pictures: lower price with a reason, a higher own price, receipts, m
   await s.getByRole('button', { name: 'Confirm' }).tap();
   await see(page.getByText('Membership saved. Receipt 2026-27/0001.'));
 
-  // 2. The member page keeps the reason.
-  await see(page.getByRole('main').getByText('₹300 discount · Paid upfront'));
+  // 2. The member page keeps the reason, says what is still due and by when, and can change the day.
+  await see(page.getByRole('main').getByText('₹300 discount · Friend or family'));
+  await expect(page.getByTestId('still-due-line')).toHaveText('Still due: ₹700 by Tue, 20 Oct');
   await shot(page, '05-phone-member-page-reason');
   await page.setViewportSize(COMPUTER);
   await shot(page, '06-computer-member-page-reason');
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('main').getByRole('button', { name: 'Change pay-by day' }).tap();
+  const move = sheet(page, 'Change pay-by day');
+  await expect(move).toContainText('Monthly: ₹700 still due, now by Tue, 20 Oct.');
+  await expect(move.getByLabel('Pay the rest by')).toHaveCount(1);
+  await shot(page, '05b-phone-change-pay-by-day', false);
+  await bigText(page, true);
+  await shot(page, '05c-phone-change-pay-by-day-largest-text', false);
+  await bigText(page, false);
+  await move.getByRole('button', { name: 'Cancel' }).tap(); // the day stays Tue, 20 Oct for step 5
+  await expect(move).toBeHidden();
 
   // 4. A higher own price (Rs 1,800) and Rs 300 off it, paid in full; from here on the light theme.
   await theme(page, 'Light');
@@ -138,7 +154,8 @@ test('R-893 pictures: lower price with a reason, a higher own price, receipts, m
   await open(page, 'Money');
   await page.getByRole('main').getByRole('link', { name: '2026-27/0001' }).tap();
   await see(page.getByText('Plan price ₹1,500, discount ₹300'));
-  await expect(page.getByRole('main')).not.toContainText('Paid upfront');
+  await see(page.getByText('Pay the rest by Tue, 20 Oct 2026', { exact: true }));
+  await expect(page.getByRole('main')).not.toContainText('Friend or family');
   await shot(page, '08-phone-receipt-plan-price');
   await page.goBack();
   await page.getByRole('main').getByRole('link', { name: '2026-27/0002' }).tap();
@@ -149,6 +166,17 @@ test('R-893 pictures: lower price with a reason, a higher own price, receipts, m
   await shot(page, '10-computer-receipt-own-price');
   await page.setViewportSize({ width: 390, height: 844 });
 
+  // Money > Dues: the pay-by day for each person who owes (phone row and computer column).
+  await page.goBack();
+  await page.getByRole('group', { name: 'Money view' }).getByRole('button', { name: /^Dues/ }).tap();
+  await expect(page.getByTestId('dues-pay-by').first()).toHaveText('Pay by: Tue, 20 Oct (in 3 days)');
+  await shot(page, '18-phone-dues-pay-by-light');
+  await page.setViewportSize(COMPUTER);
+  await expect(page.getByTestId('dues-pay-by').first()).toHaveText('Tue, 20 Oct (in 3 days)');
+  await see(page.getByRole('columnheader', { name: 'Pay by' }));
+  await shot(page, '19-computer-dues-pay-by-light');
+  await page.setViewportSize({ width: 390, height: 844 });
+
   // 5. Three days later, 9:30 am: the server's fee_due alert (count only); names and numbers come from the gym's list.
   const later = new Date(NOW.getTime() + 3 * DAY);
   const at = later.getTime() - 30 * 60_000;
@@ -157,6 +185,12 @@ test('R-893 pictures: lower price with a reason, a higher own price, receipts, m
   const owner = await secondPhone(browser, server, later);
   await typeSignIn(owner, OWNER.phone, OWNER.pin);
   await see(owner.getByRole('heading', { name: 'Today', exact: true }), { timeout: 15_000 });
+  // Today: one line for the fees due today, and the way to the list.
+  const dueToday = owner.getByTestId('fees-due-today');
+  await see(dueToday, { timeout: 15_000 });
+  await expect(dueToday).toContainText('Fees due today: 1 member');
+  await see(dueToday.getByRole('button', { name: 'See who' }));
+  await shot(owner, '20-phone-owner-today-fees-due', false);
   await owner.getByRole('button', { name: /^Notifications/ }).tap();
   const card = owner.getByTestId('fee-due-card');
   await see(card, { timeout: 15_000 });

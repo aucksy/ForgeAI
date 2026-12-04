@@ -48,6 +48,8 @@ import {
 import type { Membership, Payment, WorkoutPlan, WorkoutPlanDraft } from '../../types';
 import { CollectPaymentSheet } from '../forms/CollectPaymentSheet';
 import { ChangeStartSheet } from '../forms/ChangeStartSheet';
+import { DueDaySheet } from '../forms/DueDaySheet';
+import { dueState, stillDueLine, weekdayDay } from '../../logic/feeDue';
 import { ExtendMembershipSheet } from '../forms/ExtendMembershipSheet';
 import { useAuth, useCan } from '../../auth/AuthProvider';
 import { MemberFormSheet } from '../forms/MemberFormSheet';
@@ -146,6 +148,8 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
   const [extending, setExtending] = useState<Membership | null>(null);
   /** R-250: the not-started plan whose start date is being changed. */
   const [movingStart, setMovingStart] = useState<Membership | null>(null);
+  /** R-893 G5: the plan whose pay-by day is being set or moved. */
+  const [movingDue, setMovingDue] = useState<Membership | null>(null);
   // #49 step 1: the workout offer's claim code, and a reward given from it (opens on Gift, 3 days).
   const [checkingCode, setCheckingCode] = useState(false);
   const [rewardDays, setRewardDays] = useState<number | undefined>(undefined);
@@ -620,6 +624,8 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
                 onExtend={canExtendRow(m) ? () => setExtending(m) : undefined}
                 // R-250: owners only (the server refuses a Staff change to a plan), a plan not started yet.
                 onMoveStart={canFreeze && !m.cancelled && m.startsOn > today ? () => setMovingStart(m) : undefined}
+                // R-893 G5: owner and front desk (the desk's one move of up to 15 days: DueDaySheet).
+                onChangeDueDay={!m.cancelled ? () => setMovingDue(m) : undefined}
                 onRestore={
                   canCancel && !restoreBusy
                     ? () => {
@@ -821,6 +827,14 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
             setCancelling(null);
             flash('Membership cancelled.');
           }}
+        />
+      )}
+      {movingDue && (
+        <DueDaySheet
+          membership={movingDue}
+          unpaidP={unpaidForMembership(movingDue, payments)}
+          onClose={() => setMovingDue(null)}
+          onSaved={(day) => flash(`Pay-by day set to ${weekdayDay(day)}.`)}
         />
       )}
       {movingStart && (
@@ -1263,10 +1277,15 @@ function MembershipRow({
   onExtend?: () => void;
   /** R-250: only on a plan that has not started yet: opens Change start date. */
   onMoveStart?: () => void;
+  /** R-893 G5: a plan with money still due: opens "Change pay-by day" / "Set pay-by day". */
+  onChangeDueDay?: () => void;
 }) {
   const view = toMembershipView(membership, today);
   const unpaid = unpaidForMembership(membership, payments);
   const chased = isChased(membership);
+  // R-893 G5 (approved board): the pay-by day under the figures, "Still due: Rs 700 by Tue, 20 Oct".
+  const due = chased ? dueState(membership, payments, today) : null;
+  const dueLine = due ? stillDueLine(due, formatINR(due.unpaidP)) : null;
 
   return (
     <div
@@ -1367,6 +1386,18 @@ function MembershipRow({
               </Button>
             )}
       </Row>
+      {dueLine && (
+        <div data-testid="still-due-line" style={{ fontFamily: font.body, fontSize: 13, fontWeight: 700, color: due?.state === 'late' ? color.criticalText : color.warning, marginTop: 4 }}>
+          {dueLine}
+        </div>
+      )}
+      {dueLine && onChangeDueDay && (
+        <div style={{ marginTop: space.sm }}>
+          <Button variant="ghost" full needsInternet onClick={onChangeDueDay}>
+            Change pay-by day
+          </Button>
+        </div>
+      )}
       {onMoveStart && (
         <div style={{ marginTop: space.sm }}>
           <Button variant="ghost" full needsInternet onClick={onMoveStart}>

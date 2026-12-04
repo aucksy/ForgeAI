@@ -57,8 +57,9 @@ import {
   type Role,
 } from '../logic/receiptRules';
 import { findDuplicatePhone } from '../logic/members';
-import { applySnooze, FEE_DUE_WORDS, snoozeAllowed } from '../logic/feeDue';
+import { applySnooze, dueDayProblem, FEE_DUE_WORDS, snoozeAllowed, withMovedDueOn } from '../logic/feeDue';
 import { normalizeBatch } from '../logic/batches';
+import { PAID_UPFRONT } from '../logic/selling';
 import { passCompanyOf } from '../logic/passMembers';
 import { nextImportReceiptNo, nextReceiptNo } from '../logic/receipts';
 import { cleanTrainer, isPtMembership, isPtPlan, PT_MAX_SESSIONS, ptDays, ptTotal } from '../logic/pt';
@@ -458,6 +459,10 @@ export class LocalCrmData implements CrmData {
       // R-893 (owner, 4 Dec 2026): a price below it is a discount and needs a reason, whoever sells and from
       // wherever (the sell sheet asks first; this is the save path, 2nd G5 review C1).
       if (input.priceP < listPriceP && !(input.discountReason ?? '').trim()) throw new Error('Pick a reason for the discount.');
+      // R-893 G5 (coordinator, 4 Dec 2026): "Paid upfront" is only for a sale paid in full now (the sheet hides it).
+      if ((input.discountReason ?? '').trim() === PAID_UPFRONT && input.priceP + input.joiningFeeP - input.collectNowP > 0) {
+        throw new Error(`"${PAID_UPFRONT}" is only for a sale paid in full now. Pick another reason.`);
+      }
 
       const ts = this.now();
       const membership: Membership = {
@@ -1062,6 +1067,19 @@ export class LocalCrmData implements CrmData {
       if (!membership) throw new NotFoundError('That plan');
       if (!snoozeAllowed(day, this.today(), membership.endsOn)) throw new Error(FEE_DUE_WORDS.badDay);
       const next = applySnooze(membership, day, who, this.now());
+      db.memberships[i] = next;
+      return { ...next };
+    });
+  }
+
+  async setDueOn(id: string, day: DateISO, who: { id: string | null; name: string | null }, owner: boolean): Promise<Membership> {
+    return this.update((db) => {
+      const i = db.memberships.findIndex((m) => m.id === id);
+      const membership = i >= 0 ? db.memberships[i] : undefined;
+      if (!membership) throw new NotFoundError('That plan');
+      const problem = dueDayProblem(membership, day, this.today(), owner);
+      if (problem) throw new Error(problem);
+      const next = withMovedDueOn(membership, day, who, this.now());
       db.memberships[i] = next;
       return { ...next };
     });

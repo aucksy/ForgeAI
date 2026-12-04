@@ -56,7 +56,7 @@ function MonthPicker({ today, endsOn, name, onPick, onClose }: { today: DateISO;
         <button type="button" data-testid="fee-due-prev-month" aria-label={t(W.prevMonth)} disabled={!canPrev} onClick={() => step(-1)} style={{ ...navBtn, opacity: canPrev ? 1 : 0.4 }}>
           ‹
         </button>
-        <strong style={{ fontFamily: font.body, fontSize: 14 }}>
+        <strong style={{ fontFamily: font.body, fontSize: 14, flex: 1, minWidth: 0, textAlign: 'center', overflowWrap: 'anywhere' }}>
           {MONTHS[ym.m - 1]} {ym.y}
         </strong>
         <button type="button" data-testid="fee-due-next-month" aria-label={t(W.nextMonth)} disabled={!canNext} onClick={() => step(1)} style={{ ...navBtn, opacity: canNext ? 1 : 0.4 }}>

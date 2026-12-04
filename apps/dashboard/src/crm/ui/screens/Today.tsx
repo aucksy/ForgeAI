@@ -68,6 +68,33 @@ import { useHasFeature } from '../../plan/GymPackProvider';
 import { ProNote } from '../../plan/ProNote';
 import { Link, navigate } from '../router';
 import { PaidOnlineCard } from '../../pay/PaidOnline';
+import { feeDueRows } from '../../logic/feeDue';
+
+/**
+ * R-893 G5 (approved board, Today): "Fees due today: 2 members" and "See who" (Money > Dues). The same rows as the
+ * staff "Due amount reminders" card (logic/feeDue.ts feeDueRows), so the two never disagree. Hidden when nobody's
+ * pay-by day is today. A count of people, never money, so the front desk sees it too.
+ */
+function FeesDueTodayLine() {
+  const { snapshot, today } = useCrm();
+  const total = useMemo(
+    () => feeDueRows({ members: snapshot.members, memberships: snapshot.memberships, payments: snapshot.payments, today }).total,
+    [snapshot.members, snapshot.memberships, snapshot.payments, today],
+  );
+  if (total === 0) return null;
+  return (
+    <Card>
+      <div data-testid="fees-due-today" style={{ display: 'flex', alignItems: 'center', gap: space.md, flexWrap: 'wrap' }}>
+        <div style={{ flex: '1 1 180px', minWidth: 0, fontFamily: font.body, fontSize: 15, fontWeight: 600, color: color.ink }}>
+          {`Fees due today: ${total === 1 ? '1 member' : `${total} members`}`}
+        </div>
+        <Button variant="ghost" onClick={() => navigate('/money/dues')}>
+          See who
+        </Button>
+      </div>
+    </Card>
+  );
+}
 
 export function TodayScreen() {
   const { snapshot, memberViews, allMemberViews, today, desk } = useCrm();
@@ -164,6 +191,9 @@ export function TodayScreen() {
 
       {/* F201: the AI Assistant's box and today's ideas (owner only; hidden until the gym's server has 0071). */}
       <TodayAiCard />
+
+      {/* R-893 G5 (approved board): members whose pay-by day is today, one line and a way to the list (hidden when none). */}
+      <FeesDueTodayLine />
 
       {/* Billing step 1: when the plan has run out, that line replaces the trial line. */}
       {lapse ? <LapseBanner words={lapse} /> : renew ? <RenewReminder text={renew} /> : <TrialBanner />}

@@ -368,6 +368,11 @@ export interface CrmData {
    * last day), for the whole gym; [who] is the person who moved it (the server re-checks the day, 0126).
    */
   snoozeFeeDue(id: string, day: DateISO, who: { id: string | null; name: string | null }): Promise<Membership>;
+  /**
+   * R-893 G5 "Change pay-by day" / "Set pay-by day": the plan's pay-by day becomes [day] (logic/feeDue.ts
+   * dueDayProblem: the desk's one move of up to 15 days; the server re-checks it, 0126); any snooze ends.
+   */
+  setDueOn(id: string, day: DateISO, who: { id: string | null; name: string | null }, owner: boolean): Promise<Membership>;
 
   /**
    * PT (15 Oct 2026, logic/pt.ts): one session used on `day` on a PT pack. Refuses a day that is not

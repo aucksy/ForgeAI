@@ -349,6 +349,7 @@ function Footer({ doc }: { doc: ReceiptDoc }) {
             <span style={{ color: PAPER.inkSoft }}> of {formatINR(doc.termTotalP)}</span>
           </div>
         )}
+        {doc.payByLine && <div style={{ fontWeight: 700 }}>{doc.payByLine}</div>}
 
         {doc.taxNote && <div style={{ color: PAPER.inkSoft }}>{doc.taxNote}</div>}
       </div>
