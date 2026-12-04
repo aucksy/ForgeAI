@@ -32,6 +32,11 @@
       "date": "2026-12-04",
       "run": "https://github.com/aucksy/ForgeAI/actions/runs/47373089574",
       "what": "Try 2 of 3, test fault: the Hevy row now matched and step 1 opened, but tapOn 'Your name' hit the label above the field ('YOUR NAME', matched without case), so the name stayed empty and the app said 'Your name, please.' (step-027 picture, trees/ios-store-a-failed.json). Family fix: the store flow taps the field by its own placeholder, and types the name again if the app asks for it. Other iPhone flows that tap 'Your name' use the join and invite forms, where the label is not a separate match, and pass."
+    },
+    {
+      "date": "2026-12-04",
+      "run": "https://github.com/aucksy/ForgeAI/actions/runs/47376508305",
+      "what": "Try 3 of 3, test fault (not fixed yet; stopped as the brief says): the name, units, goal and level steps passed, the iPhone file picker opened and showed store-hevy.csv under On My iPhone, but the tap landed on the file's NAME line (77,319), which does not choose the file; the picker stayed open and 'Date range' never came (step-059 picture, screen-hierarchy step-058). Proposed one-change fix: tap the file's icon (its cell), then tap again once if the picker is still open. The parts after the import (store-b, c, d) have not run on an iPhone yet."
     }
   ],
   "approved_by": "Owner, 4 Dec 2026: 'I approve the iphone listing images' (board https://claude.ai/artifact/5oTwxCBnW7T6j4GedvDmmx); store words: 'Yes, approve both' (~20:45 IST, notes R-901)",
