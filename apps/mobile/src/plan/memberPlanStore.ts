@@ -23,6 +23,7 @@ import {
   cleanPlan,
   EMPTY_PLAN,
   gymAfterAnswer,
+  iphonePaymentsLiveHere,
   MEMBER_PLAN_STORAGE_KEY,
   planToday,
   qaPlanFrom,

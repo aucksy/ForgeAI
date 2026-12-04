@@ -21,11 +21,13 @@ import UIKit
  * if the app dies in between (an unfinished transaction comes back through Transaction.updates).
  *
  * JS functions (all async, all answer a string):
- *  - prices(productIds: string[]) -> JSON {"<productId>": "<Apple's own price words>"}; "" when Apple was not reached.
- *  - buy(productId) -> "bought" | "pending" (Ask to Buy: a parent must approve) | "cancelled" | "owned" |
+ *  Calls take the same arguments as the Android twin (playBilling.ts NativeBilling; R-899 G5: the shapes must match).
+ *  - prices(sub, monthlyId, yearlyId, lifetimeId) -> JSON {"monthly"|"yearly"|"lifetime": "<Apple's own price words>"}
+ *    (sub is unused on iPhone); "" when Apple was not reached.
+ *  - buy(option, sub, productId, lifetimeId) -> "bought" | "pending" (Ask to Buy: a parent must approve) | "cancelled" | "owned" |
  *    "unclear" (the connection broke while paying: money may have moved, JS checks again) | "unverified" |
  *    "unavailable" | "failed".
- *  - ownedTokens() -> JSON [{kind: "subscription"|"lifetime", product, token: <signed transaction, JWS>,
+ *  - ownedTokens(sub, lifetimeId) -> JSON [{kind: "subscription"|"lifetime", product, token: <signed transaction, JWS>,
  *    state: "purchased", transactionId, originalTransactionId, expires: <ms>|null, test: bool}] from
  *    Transaction.currentEntitlements, verified and not revoked only; "" when StoreKit could not be read.
  *  - owned() -> JSON ["lifetime"] / ["subscription"] / [] (the Android twin's older check; verified only).
@@ -53,12 +55,13 @@ public class ForgeBillingModule: Module {
       self.updatesTask = nil
     }
 
-    AsyncFunction("prices") { (productIds: [String]) async -> String in
+    AsyncFunction("prices") { (_: String, monthly: String, yearly: String, lifetime: String) async -> String in
       do {
-        let products = try await Product.products(for: productIds)
+        let option = [monthly: "monthly", yearly: "yearly", lifetime: "lifetime"]
+        let products = try await Product.products(for: [monthly, yearly, lifetime].filter { !$0.isEmpty })
         var out: [String: String] = [:]
         for p in products {
-          out[p.id] = p.displayPrice
+          if let o = option[p.id] { out[o] = p.displayPrice }
         }
         return Self.json(out) ?? ""
       } catch {
@@ -67,7 +70,7 @@ public class ForgeBillingModule: Module {
       }
     }
 
-    AsyncFunction("buy") { (productId: String) async -> String in
+    AsyncFunction("buy") { (_: String, _: String, productId: String, _: String) async -> String in
       let busy: Bool = self.lock.withLock {
         if self.buying { return true }
         self.buying = true
@@ -78,7 +81,7 @@ public class ForgeBillingModule: Module {
       return await self.purchase(productId)
     }
 
-    AsyncFunction("ownedTokens") { () async -> String in
+    AsyncFunction("ownedTokens") { (_: String, _: String) async -> String in
       var out: [[String: Any]] = []
       for await r in StoreKit.Transaction.currentEntitlements {
         guard case .verified(let t) = r else {

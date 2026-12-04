@@ -26,7 +26,6 @@ import { clockTime, tinyDateWithYear, toISO } from '@/lib/date';
 import { success, warn } from '@/lib/haptics';
 import { onIphone } from '@/lib/onIphone';
 import { usePhoneSignInShown } from '@/onboarding/phoneSignInApi';
-import { onIphone } from '@/lib/onIphone';
 import { iphonePaymentsLiveHere } from '@/plan/memberPlan';
 import { useMemberPlan } from '@/plan/memberPlanStore';
 import { useGymShop } from '@/shop/gymStore';

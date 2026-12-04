@@ -63,7 +63,7 @@ interface NativeBilling {
   /** R-633: a late purchase answer (a slow payment approved later). */
   addListener?(event: 'onPurchase', cb: (e: { state?: string }) => void): { remove: () => void };
   /** R-899 (iPhone): mark a transaction done once it is recorded, so StoreKit does not replay it at every launch. */
-  finish?(token: string): Promise<unknown>;
+  finish?(transactionId: string): Promise<unknown>;
   /** R-899 (iPhone): "Restore purchases" asks Apple again (AppStore.sync). */
   restore?(): Promise<unknown>;
 }
@@ -161,6 +161,8 @@ export interface PlayToken {
   product: string;
   token: string;
   state: 'purchased' | 'pending';
+  /** R-899 (iPhone only): StoreKit's transaction number, used to finish it. Never sent to the server. */
+  transactionId?: string;
 }
 
 export interface PlayOwned {
@@ -199,7 +201,9 @@ export function playOwned(raw: string, store: 'play' | 'apple' = 'play'): PlayOw
     if (typeof o.product !== 'string' || !o.product || o.product.length > 200) continue;
     const state = apple && o.state === undefined ? 'purchased' : o.state;
     if (state !== 'purchased' && state !== 'pending') continue;
-    tokens.push({ kind: o.kind, product: o.product, token: o.token, state });
+    // R-899 G5: keep Apple's transaction number (digits only) so finish() can name the transaction.
+    const tid = apple && typeof o.transactionId === 'string' && /^\d{1,20}$/.test(o.transactionId) ? o.transactionId : null;
+    tokens.push({ kind: o.kind, product: o.product, token: o.token, state, ...(tid ? { transactionId: tid } : {}) });
   }
   const purchased = [...new Set(tokens.filter((t) => t.state === 'purchased').map((t) => t.kind))];
   return { tokens, purchased, pending: tokens.some((t) => t.state === 'pending') };
@@ -316,8 +320,8 @@ function finishApple(tokens: readonly PlayToken[]): void {
   const n = N();
   if (!n?.finish) return;
   for (const t of tokens) {
-    if (t.state !== 'purchased') continue;
-    void n.finish(t.token).catch((e: unknown) => console.warn('[plan] an Apple transaction was not finished', e));
+    if (t.state !== 'purchased' || !t.transactionId) continue;
+    void n.finish(t.transactionId).catch((e: unknown) => console.warn('[plan] an Apple transaction was not finished', e));
   }
 }
 
