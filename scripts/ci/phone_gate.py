@@ -3,8 +3,9 @@
 
 Called by .github/workflows/release-apk.yml before the Gradle build (audit QA-03).
 
-Audit v2 (16 Oct 2026): the phone test must have passed on BOTH phones (PHONES), each a WHOLE
-run on API 34 (qa-device.yml run names, see run_kind):
+R-890 (owner, 4 Dec 2026, "Yes to both. Go ahead"): ONE whole phone run on API 34 (RELEASE_PHONES: the
+default profile; the owner-phone profile folds into it) plus the cross-role journeys. Before that, audit v2
+(16 Oct 2026) asked for a WHOLE run on BOTH phones (PHONES). The two kinds (qa-device.yml run names, see run_kind):
   - "default": the emulator as it boots (411 dp, font 1.0, UTC), the phone every release was
     proven on until now ("Device QA (Android emulator ...)");
   - "owner": the owner's own phone (360 dp, font 1.3, Asia/Kolkata), where the old flows used to
@@ -155,8 +156,13 @@ PHONE_WORDS = {
     "owner": "the owner's phone (profile owner: 360 dp, font 1.3)",
     "journeys": "the cross-role journeys (qa-journeys.yml)",
 }
-# Everything a release needs: both phones, then the cross-role journeys (UAT WP6).
-REQUIRED = PHONES + ("journeys",)
+# R-890. Owner, 4 Dec 2026, "Yes to both. Go ahead": ONE full phone run per release on the release build (the
+# owner-phone profile folds into it, so no separate owner full run), plus the cross-role journeys once. Until then
+# (audit v2, 16 Oct 2026) the owner phone's whole run was required too. Owner runs still count as runs of their own
+# kind (run_kind), they just no longer stand in for, or add to, the release's phone run.
+RELEASE_PHONES = ("default",)
+# Everything a release needs: the release phone, then the cross-role journeys (UAT WP6).
+REQUIRED = RELEASE_PHONES + ("journeys",)
 
 
 def workflow_of(kind):
@@ -554,9 +560,9 @@ def main():
     missing = [k for k in REQUIRED if k not in covered]
     if not missing:
         if not ci_ok(sha):
-            summary(False, "**Blocked.** The phone test passed on both phones, but the build check (typecheck + unit tests) did not pass on this commit.")
+            summary(False, "**Blocked.** The phone test passed, but the build check (typecheck + unit tests) did not pass on this commit.")
             return 1
-        summary(True, "Phone test **passed** on both phones and the cross-role journeys: " + "; ".join(
+        summary(True, "Phone test **passed** (one whole run) and the cross-role journeys: " + "; ".join(
             f"{PHONE_WORDS[k]}: [run {r['id']}]({r['html_url']}) on `{c[:12]}`" for k, (c, r) in covered.items())
             + ". Build check passed too.")
         return 0

@@ -1,7 +1,7 @@
 {
   "id": "R-890",
   "framework": 3,
-  "title": "v0.81.0 red phone tests: journeys J4/J5 expect the desk's Yes to have checked the member in already; part u731 keeps alarm evidence",
+  "title": "v0.81.0 red phone tests: journeys J4/J5 expect the desk's Yes to have checked the member in already; part u731 keeps alarm evidence; release gate needs one whole phone run (default) plus the journeys, no separate owner run",
   "lane": "light",
   "family": "A test written before a behaviour change keeps asserting the old screen: since R-687 19f (30 Nov, 112cd5bea) the desk's 'Yes, it's theirs' in Numbers to confirm also checks the member in for today, so the member's own tap afterwards says 'You were already checked in at <gym> today. Nothing more to do.' The journey flows still demanded the fresh 'Checked in at <gym> as <name>' line.",
   "touches": [
@@ -16,7 +16,8 @@
   },
   "findings": [
     "Run 47246558967 (journeys, f100bee7e): J4 step 5 and J5 step 6 failed. Pictures J4-step5-failed.png / J5-step6-failed.png show 'You're checked in at 7:52 am' / 'You were already checked in at QA Journey Gym A today. Nothing more to do.' (J5: Gym B, with 'Please see the desk'). Step 3 picture xj4-01b-desk-check.png shows the app waiting for the desk; the desk said Yes at 7:52 (XJ4c); the visit was written then (R-687 19f, admin What's new 4 Dec: 'when you tap Yes, the member is also checked in for today'). App right, test wrong.",
-    "Part u731 (runs 47246554890, 47034118212 on the 30 Nov code, 47026228906): the shade card never paused after the 75-minute clock jump; 0 'paused itself' log lines. The one pass (46471351027) crossed midnight. The app's process was cold-started at TIME_SET only for TodayWidget; no idle-alarm delivery logged. Cause not yet proven: the runner now keeps the alarm table before the kill and after the jump."
+    "Part u731 (runs 47246554890, 47034118212 on the 30 Nov code, 47026228906): the shade card never paused after the 75-minute clock jump; 0 'paused itself' log lines. The one pass (46471351027) crossed midnight. The app's process was cold-started at TIME_SET only for TodayWidget; no idle-alarm delivery logged. Cause not yet proven: the runner now keeps the alarm table before the kill and after the jump.",
+    "Owner, 4 Dec 2026, 'Yes to both. Go ahead' (D:/Brain/How I Like Things/release-gate-one-full-run.md, relayed by the release chat): one full phone run per release, the owner-phone profile folds into it; journeys once before release. phone_gate.py: REQUIRED = RELEASE_PHONES ('default',) + journeys. Tests first: test_one_whole_phone_run_is_required and test_a_whole_owner_run_does_not_stand_in_for_the_default failed on the old gate (5 red), then 40/40 green; T-13 tests now run on the default phone with the same real fixture. Not changed: qa-autostart.yml still starts an owner whole run on a version bump (cost only, not the gate)."
   ],
   "approved_by": "Light lane: no yes needed (owner, 29 Nov 2026).",
   "status": "active",
@@ -28,7 +29,9 @@
     "apps/mobile/qa/xj-4-checkin-done.yaml",
     "apps/mobile/qa/xj-5-checkin-done.yaml",
     "apps/mobile/qa/run-device-qa.sh",
-    "docs/changes/R-890.json"
+    "docs/changes/R-890.json",
+    "scripts/ci/phone_gate.py",
+    "scripts/ci/test_phone_gate.py"
   ],
   "gates": {
     "G0_family": {

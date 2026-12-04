@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Self-tests for the release's phone-test gate (phone_gate.py): which runs count, and that BOTH
-phones (the default emulator and the owner's phone) must have passed.
+"""Self-tests for the release's phone-test gate (phone_gate.py): which runs count, and that ONE whole
+phone run (the default emulator) and the cross-role journeys must have passed. Owner, 4 Dec 2026, "Yes to
+both. Go ahead" (R-890): one full phone run per release; the owner-phone profile folds into it.
 
 Run: python3 -m unittest discover -s scripts/ci -p 'test_*.py'   (release-apk.yml runs it)
 
@@ -82,11 +83,21 @@ class Gate(unittest.TestCase):
         self.runs = {"B": [DEFAULT, OWNER, JOURNEYS]}
         self.assertEqual(pg.main(), 0)
 
-    def test_the_owner_phone_is_required(self):
-        self.assertEqual(pg.PHONES, ("default", "owner"))
+    # R-890. Owner, 4 Dec 2026, "Yes to both. Go ahead": ONE full phone run per release on the release build
+    # (the owner-phone profile folds into it, so no separate owner full run), plus the journeys once.
+    # Until then (16 Oct 2026, audit v2) the owner phone's whole run was required as well.
+    def test_one_whole_phone_run_is_required(self):
+        self.assertEqual(pg.RELEASE_PHONES, ("default",))
+        self.runs = {"B": [DEFAULT, JOURNEYS]}
+        self.assertEqual(pg.main(), 0, pg.lines)
+
+    def test_a_whole_owner_run_does_not_stand_in_for_the_default(self):
+        self.runs = {"B": [OWNER, JOURNEYS]}
+        self.assertEqual(pg.main(), 1)
+        self.assertTrue(any("profile` = default" in l for l in pg.lines))
 
     def test_the_journeys_are_required(self):
-        self.assertEqual(pg.REQUIRED, ("default", "owner", "journeys"))
+        self.assertEqual(pg.REQUIRED, ("default", "journeys"))
         self.runs = {"B": [DEFAULT, OWNER]}
         self.assertEqual(pg.main(), 1)
         self.assertTrue(any(pg.JOURNEY_WORKFLOW in l for l in pg.lines))
@@ -95,16 +106,16 @@ class Gate(unittest.TestCase):
     def test_a_journeys_run_never_counts_as_a_phone(self):
         self.assertTrue(pg.journey_run(JOURNEYS))
         self.assertFalse(pg.journey_run(OWNER))
-        self.runs = {"B": [DEFAULT, JOURNEYS]}
+        self.runs = {"B": [OWNER, JOURNEYS]}
         self.assertEqual(pg.main(), 1)
-        self.assertTrue(any("profile` = owner" in l for l in pg.lines))
+        self.assertTrue(any("profile` = default" in l for l in pg.lines))
 
     def test_the_journeys_may_be_covered_by_a_paperwork_parent(self):
-        self.runs = {"B": [DEFAULT, OWNER], "A": [JOURNEYS]}
+        self.runs = {"B": [DEFAULT], "A": [JOURNEYS]}
         self.assertEqual(pg.main(), 0)
 
     def test_a_missing_required_phone_blocks(self):
-        for kind in pg.PHONES:
+        for kind in pg.RELEASE_PHONES:
             others = [self.TITLE[k] for k in pg.PHONES if k != kind] + [JOURNEYS]
             self.runs = {"B": others}
             pg.lines.clear()
@@ -116,7 +127,7 @@ class Gate(unittest.TestCase):
         self.assertEqual(pg.main(), 1)
 
     def test_each_phone_may_be_covered_by_a_paperwork_parent(self):
-        self.runs = {"B": [DEFAULT, JOURNEYS], "A": [OWNER]}
+        self.runs = {"B": [JOURNEYS], "A": [DEFAULT]}
         self.assertEqual(pg.main(), 0)
 
     def test_parent_pass_does_not_cover_an_app_change(self):
@@ -125,7 +136,7 @@ class Gate(unittest.TestCase):
         self.assertEqual(pg.main(), 1)
 
     # R-375 (owner, 6 Nov 2026, option A): a fix to a phone-test file after a whole run needs only a
-    # partial run of the fixed parts on the release commit, on each phone.
+    # partial run of the fixed parts on the release commit, on the release phone (R-890: the default).
     FLOW = ["apps/mobile/qa/real-workout-w1.yaml"]
     P_OWNER = "Device QA (partial w, api 34, profile owner)"
     P_DEFAULT = "Device QA (partial w, api 34, profile default)"
@@ -143,10 +154,10 @@ class Gate(unittest.TestCase):
 
     def test_a_test_fix_without_its_partial_run_blocks_and_says_how(self):
         pg.PARTIAL_NEEDED.clear()
-        self.runs = {"A": [DEFAULT, OWNER, JOURNEYS], "B": [self.P_DEFAULT]}
+        self.runs = {"A": [DEFAULT, OWNER, JOURNEYS], "B": [self.P_OWNER]}
         self.paper = self.FLOW
         self.assertEqual(pg.main(), 1)
-        self.assertTrue(any("R-375" in l and "profile` = owner" in l for l in pg.lines))
+        self.assertTrue(any("R-375" in l and "profile` = default" in l for l in pg.lines))
 
     def test_a_shared_sub_flow_change_needs_the_journeys_again(self):
         self.runs = {"A": [DEFAULT, OWNER, JOURNEYS], "B": [self.P_OWNER, self.P_DEFAULT]}
@@ -181,7 +192,8 @@ class Gate(unittest.TestCase):
 
 # T-13 (R-885, owner 4 Dec 2026: "I just don't want time wasted in incorrect test cases"): a whole run that failed
 # ONLY on flows a phone-test-only fix then changed is finished by partial runs of its red and cancelled pieces on
-# the release commit. The fixture is the real 0.81.0 owner run 47228675128 on d292f966 (read from the API).
+# the release commit. The fixture is the real 0.81.0 owner run 47228675128 on d292f966 (read from the API); since
+# R-890 only the default phone is required, so the fixture's failed whole run is named as the default phone's.
 REAL_MATRIX_LINE = ('2026-12-03T23:35:40.8743264Z {"include": [{"shard": "0-canary", "parts": "", "only": "u444 u401", '
                     '"extra": ""}, {"shard": "1-history-routines", "parts": "a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n '
                     'p9 r", "only": "", "extra": ""}, {"shard": "2-gym-backup", "parts": "br inv invf p7 p0 m uh ur", "only": '
@@ -277,8 +289,8 @@ class T13Gate(unittest.TestCase):
     """main() on the real 0.81.0 case: tested commit A (owner run 47228675128 red) <- B (release, uat-a2 fixed)."""
 
     def setUp(self):
-        self.green = {"A": [DEFAULT, JOURNEYS]}   # sha -> titles of passing runs
-        self.red = {"A": [(47228675128, OWNER)]}  # sha -> (id, title) of failed whole runs
+        self.green = {"A": [OWNER, JOURNEYS]}       # sha -> titles of passing runs
+        self.red = {"A": [(47228675128, DEFAULT)]}  # sha -> (id, title) of failed whole runs
         self.jobs = list(REAL_JOBS)
         self.logs = {144689648970: REAL_MATRIX_LINE, 144697294210: REAL_FAILED_LOG,
                      144697294199: REAL_CANCELLED_LOG, 144697294070: REAL_CANCELLED_LOG}
@@ -332,8 +344,8 @@ class T13Gate(unittest.TestCase):
                 os.environ[k] = v
 
     def finish(self, *onlys):
-        """Green owner partial runs on B, plus the default phone's R-375 partial for the fixed flow."""
-        self.green["B"] = [partial(o) for o in onlys] + [partial("u731", "default")]
+        """Green default-phone partial runs on B (an owner one for the fixed flow too, which must not count)."""
+        self.green["B"] = [partial(o, "default") for o in onlys] + [partial("u731", "owner")]
 
     def test_last_nights_round_is_finished_by_partial_runs(self):
         self.finish(SHARD1, SHARD2, SHARD3, "u731")
@@ -343,7 +355,7 @@ class T13Gate(unittest.TestCase):
     def test_without_the_partial_runs_it_blocks_and_names_them(self):
         self.finish()
         self.assertEqual(pg.main(), 1)
-        msg = pg.PARTIAL_NEEDED["owner"]
+        msg = pg.PARTIAL_NEEDED["default"]
         for piece in (SHARD1, SHARD2, SHARD3):
             self.assertIn("`only` = " + piece.replace(" ", ","), msg)
         self.assertIn("u731", msg)
@@ -352,12 +364,12 @@ class T13Gate(unittest.TestCase):
     def test_a_cancelled_piece_must_run_again(self):
         self.finish(SHARD1, SHARD3, "u731")
         self.assertEqual(pg.main(), 1)
-        self.assertIn(SHARD2.replace(" ", ","), pg.PARTIAL_NEEDED["owner"])
+        self.assertIn(SHARD2.replace(" ", ","), pg.PARTIAL_NEEDED["default"])
 
     def test_the_changed_flow_must_run_too(self):
         self.finish(SHARD1, SHARD2, SHARD3)
         self.assertEqual(pg.main(), 1)
-        self.assertIn("u731", pg.PARTIAL_NEEDED["owner"])
+        self.assertIn("u731", pg.PARTIAL_NEEDED["default"])
 
     def test_a_rerun_attempt_that_went_green_needs_only_the_red_piece(self):
         self.jobs = [dict(j, conclusion="success") if j["name"].startswith("device-qa (1") or j["name"].startswith("device-qa (2")
@@ -395,11 +407,11 @@ class T13Gate(unittest.TestCase):
 
     def test_a_green_whole_run_still_wins(self):
         self.green = {"A": [DEFAULT, JOURNEYS, OWNER]}
-        self.green["B"] = [partial("u731"), partial("u731", "default")]
+        self.green["B"] = [partial("u731", "default"), partial("u731", "owner")]
         self.assertEqual(pg.main(), 0)
 
     def test_the_journeys_rule_is_unchanged(self):
-        self.green["A"] = [DEFAULT]
+        self.green["A"] = [OWNER]
         self.finish(SHARD1, SHARD2, SHARD3, "u731")
         self.assertEqual(pg.main(), 1)
 
