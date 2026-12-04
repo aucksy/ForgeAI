@@ -20,8 +20,13 @@
     ]
   },
   "findings": [],
-  "approved_by": "Owner, 4 Dec 2026: \"can you start the process of enabling payments on apple account so we can switch on the split in the app - do everything yourself\"; and his 5 rules the same day (card first, board approved before build, PAY_LIVE off with Apple test payments only, Android untouched, App Store Connect only in the simpleapps108 window). Build waits for his yes on the board.",
-  "status": "waiting",
+  "approved_by": {
+    "who": "owner",
+    "words": "Yes, approve it",
+    "date": "2026-12-04",
+    "what": "R-899 iPhone Plan page board v3 (1796377397-1720): Basic can buy, Plus bought, Plus from a gym; dark and light"
+  },
+  "status": "active",
   "session_id": "016f1a08-d676-4f60-a558-b83d4d7edc67",
   "also_sessions": [],
   "project_path": "D:/Apps/ForgeAI/Codebase",
@@ -69,8 +74,8 @@
       "evidence": "docs/designs/R-899.md section 2: 11 places that answer 'iPhone has no store', found with git grep R-715|iphone|onIphone|storeKind|PLAY_PLUS|Google Play over apps/mobile/src/plan, app/plus.tsx, shop, packages/theme memberPlan.ts and PARITY.yaml. Family check: one pure planOnThisPhone() read by every place."
     },
     "G1_design": {
-      "done": false,
-      "evidence": "docs/designs/R-899.md",
+      "done": true,
+      "evidence": "docs/designs/R-899.md v2 (da5cbc1f4); board 1796377397-1720 approved by the owner 4 Dec 2026 (\"Yes, approve it\")",
       "checks": {
         "moment": "iPhone member at home or after a session, 1-2 minutes, deciding to pay; gym member: one glance (note section 3)",
         "picture": "Claude Design board https://claude.ai/artifact/91fNBHCJdGhSFeJ71UKbXH (3 screens: Basic can buy, Plus bought, Plus from a gym; dark and light)",
@@ -82,12 +87,12 @@
       "evidence": "Round 1, 4 Dec 2026: goldfish-promises (15 finds) + goldfish-critic (20 finds) on docs/designs/R-899.md v1 and the board. All 35 sorted: A 28 fixed in note v2 (separate IPHONE_PAYMENTS_LIVE switch; sandbox saved as test; plus-check per-store readiness, 16k tokens, Apple product ids, re-check by store, 400 on bad notices; App Store Server API re-check needed before go-live; full Apple chain tests; verified-only + finish(); no fallback prices; buy waits for prices and server; all Google words, lock pop-ups, ExerciseLogCard, JoinGymCard, delete-account words; legal, about/refund/contact, APP-STORE-LISTING; ios folder via config + ios.yml; free-month disclosure and switch-on day; Ask to Buy; notice types; buy section before gym card; cancel-Apple line on Bought), B 3 fixed (board words win, 30% until SBP approved, Apple grace instead of our 3 days), C 4 to later cards (move purchase to new account, upgrade in app, orphan rows after deletion, anonymous purchase erase). Round 2 owed? Round 1 found money and lock-out: the fixes are proven by G3 tests (server sandbox, refund, Android snapshot), per the anti-spiral rule. Board republished 1796377397-1720."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Tests first, 4 Dec 2026: 72 tests in 3 files, 59 expected-to-fail (it.fails, 'R-899 G3: flip at build') + 13 plain. apps/mobile/test/plan/r899-plan.test.ts (22: 15 it.fails, 7 plain): planOnThisPhone 32-row table, IPHONE_PAYMENTS_LIVE off, Apple product ids, iPhone-live accessOf/plusPageOpen/plusRowShown/planLabelShown/connectCardShown/lockedSheet ('See MettleUp Plus')/suggestion line, family check (5 places read planOnThisPhone); plain: Android snapshot of today (9 member kinds x gate on/off x 6 places), iPhone with the switch off = today. apps/mobile/test/plan/r899-words.test.ts (15: 11 it.fails, 4 plain): no Google/Play Store/I already paid on iPhone, renewal line, Restore purchases, Terms/Privacy links, prices loading/failed/Try again, Ask to Buy, cancel-Apple line, other-account line, free-month line, no ₹ fallback on iPhone (buyLabel, shownPrices), delete-account Apple line; plain: shared lines carry no Google words, Android words unchanged. apps/mobile/test/plan/r899-server.test.ts (35: 33 it.fails, 2 plain): Apple JWS with fixture certificates built in the test (P-384 root/intermediate, P-256 leaf, Apple marker OIDs): valid production, sandbox saved as test, wrong bundle, wrong product, expired, revoked, forged payload, wrong signing key, self-signed, other root, missing marker (intermediate, leaf), expired certificate, Xcode local StoreKit refused, junk, pinned Apple Root CA G3 SHA-256; every notice type (9) + sandbox notice, unverifiable notice 400, forged inner transaction 400; per-store readiness (no Google key, Apple works), Apple token >3000 chars (<=16000), Apple row re-checked through Apple. Server tests run in the vitest lane (plus-check has no Deno test runner; new apple.ts/stores.ts must be pure like verdict.ts). Local: plan and server files checked with a transpile harness (all 57 pass as intended); vitest itself not runnable locally (main checkout's esbuild binary missing), cloud CI checks.",
       "checks": {
-        "examples": "",
-        "item_kinds": "",
-        "platform_sides": "iPhone tag check, redo or iphone-only: the test names that run each touched platform branch as iPhone and as Android"
+        "examples": "No workout numbers; the numbers this card touches are prices and plan days, each with its expected answer in a test: Apple price words '₹149' -> '₹149 a month', '₹999' -> '₹999 a year', '₹2,499' -> '₹2,499 once, for life', no Apple price -> no button (r899-words 'a buy button shows Apple's price, and no button (null) when Apple gave none'); only some Apple prices -> no buttons, Android with none -> ₹149/₹999/₹2,499 (shownPrices tests); free month last day 2027-01-03 -> 'Your free month ends on 3 January.'; new iPhone member with the switch on -> 30 days left (r899-plan); Apple subscription 1 day past its end -> ended, with Apple's billing grace 5 days ahead -> still Plus, grace passed -> ended (no extra 3 days of our own) (r899-server 'expired: opens nothing...').",
+        "item_kinds": "n/a: no watch",
+        "platform_sides": "iPhone: 'iphone: every member kind answers \"everything open\" (no lock while the switch is off)', 'iphone: no Plan page, no Find my gym, no Settings row, no PLUS pill, no connect card', 'iphone live: accessOf gives the Android answer for every member kind', 'iphone live: the locked pop-up names MettleUp Plus and has \"See MettleUp Plus\", never only Close', 'iphone: MEMBER_PAYMENTS_LIVE (the Android switch) is never read', 'apple: no \"Google\", \"Play Store\" or \"I already paid\" in any line the iPhone Plan page can show'. Android: 'android: every member kind, gate on and off, every place', 'android: an extra iPhone-switch argument changes nothing (passed on today, ignored)', 'android: the iPhone switch and Apple prices are never read', 'android: Google Play lines and our own ₹ fallback stay as they are', 'play: today's fallback to the approved prices stays on Android'. Both: 'table: platform x gate x paymentsLive x iphonePaymentsLive x applePricesLoaded (32 rows)'."
       }
     },
     "G4_build": {
@@ -142,6 +147,13 @@
       "A": 28,
       "B": 3,
       "C": 4
+    },
+    {
+      "at": "2026-12-04",
+      "gate": "G3",
+      "A": 0,
+      "B": 0,
+      "C": 0
     }
   ]
 }
