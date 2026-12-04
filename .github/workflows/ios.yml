@@ -143,14 +143,36 @@ jobs:
 
       # Release configuration: the JavaScript is bundled into the app, so it opens with no Metro
       # server. CODE_SIGNING_ALLOWED=NO: a simulator app needs no Apple signing.
+      # R-899 (slice C): this simulator TEST build only. EXPO_PUBLIC_IPHONE_STOREKIT_TEST=1 is bundled into the JS and
+      # turns the iPhone Plus/Basic split on in this build (memberPlan.ts iphonePaymentsLiveHere); store builds
+      # (ios-release.yml) never set it. The local StoreKit test store (apps/mobile/ios-storekit/MettleUp.storekit: no
+      # Apple ID, no money) is copied next to the generated project and named in the scheme's Run action. Apple applies
+      # a scheme's StoreKit file when Xcode launches the app; the plus-*.yaml flows prove whether it also answers here.
       - name: Build for the iPhone simulator
         if: env.APP_CACHED != '1'
         working-directory: apps/mobile/ios
+        env:
+          EXPO_PUBLIC_IPHONE_STOREKIT_TEST: '1'
         run: |
           set -o pipefail
           WS=$(ls -d *.xcworkspace | head -1)
           SCHEME="${WS%.xcworkspace}"
           echo "workspace $WS, scheme $SCHEME"
+          cp ../ios-storekit/MettleUp.storekit ./MettleUp.storekit
+          python3 - "$SCHEME.xcodeproj/xcshareddata/xcschemes/$SCHEME.xcscheme" <<'PY'
+          import sys
+          p = sys.argv[1]
+          s = open(p, encoding="utf-8").read()
+          ref = ('      <StoreKitConfigurationFileReference\n'
+                 '         identifier = "../MettleUp.storekit">\n'
+                 '      </StoreKitConfigurationFileReference>\n')
+          if "StoreKitConfigurationFileReference" not in s:
+              if "</LaunchAction>" not in s:
+                  sys.exit("no LaunchAction in " + p)
+              s = s.replace("</LaunchAction>", ref.lstrip() + "   </LaunchAction>", 1)
+              open(p, "w", encoding="utf-8").write(s)
+          print("StoreKit test store in the scheme:", "StoreKitConfigurationFileReference" in s)
+          PY
           if ! xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release \
                -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
                -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
@@ -763,6 +785,44 @@ jobs:
           find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-r878" -name 'ios-9*.png' \
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
           ls -la "$OUT/shots" | grep "ios-9" || true
+          exit $bad
+
+      # R-899 slice C (4 Dec 2026): MettleUp Plus bought with Apple's LOCAL StoreKit test store (no Apple ID, no money),
+      # on this simulator build only (EXPO_PUBLIC_IPHONE_STOREKIT_TEST=1). .maestro/ios/plus-monthly, plus-yearly and
+      # plus-lifetime each start from a fresh install (uninstall + install, so the test store holds no earlier
+      # purchase), check the Plan page words of design section 4, buy one plan and check the bought page;
+      # plus-restore then wipes only the app's data (no reinstall) and taps "Restore purchases". Pictures plus-*.png.
+      # Runs before R-866, which shuts this simulator down. Whole runs only (a trial name needs ios-plus added to
+      # scripts/ci/test_r874_test_guards.py TRIAL first). Its own result shows in the step; it never stops later steps.
+      - name: MettleUp Plus with Apple's test store (Maestro, R-899)
+        id: r899_plus
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && env.TRIAL != '1'
+        continue-on-error: true
+        timeout-minutes: 40
+        working-directory: ${{ env.OUT }}/shots
+        run: |
+          export MAESTRO_CLI_NO_ANALYTICS=1
+          xcrun simctl ui "$UDID" content_size large || true
+          bad=0
+          set +e
+          for f in plus-monthly plus-yearly plus-lifetime plus-restore; do
+            if [ "$f" != plus-restore ]; then
+              pkill -f "maestro-driver-ios" 2>/dev/null || true
+              xcrun simctl terminate "$UDID" dev.mobile.maestro-driver-iosUITests.xctrunner 2>/dev/null || true
+              xcrun simctl uninstall "$UDID" com.mettleup.app
+              xcrun simctl install "$UDID" "$APP"
+            fi
+            maestro --device "$UDID" test "$GITHUB_WORKSPACE/.maestro/ios/$f.yaml" \
+              --test-output-dir "$OUT/maestro-r899" --debug-output "$OUT/maestro-r899" > "$OUT/maestro-r899-$f.log" 2>&1
+            rc=$?
+            . "$RUNNER_TEMP/save_tree.sh"; save_tree "ios-$f" $rc
+            if [ $rc -eq 0 ]; then echo "ok      $f"; else echo "::error::$f failed (exit $rc), see maestro-r899-$f.log"; bad=1; fi
+            tail -30 "$OUT/maestro-r899-$f.log"
+          done
+          set -e
+          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-r899" -name 'plus-*.png' \
+            -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
+          ls -la "$OUT/shots" | grep "plus-" || true
           exit $bad
 
       # R-866 G5/G6 (3 Dec 2026): the gym invite on a SMALL iPhone, normal text size. A second simulator of its own (the

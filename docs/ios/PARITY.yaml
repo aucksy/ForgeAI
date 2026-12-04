@@ -192,6 +192,8 @@ features:
     covers:
       functions: [forge-billing.prices, forge-billing.buy, forge-billing.owned, forge-billing.ownedTokens, forge-billing.onPurchase]
       gradle: [com.android.billingclient:billing]
+      # R-899: the iPhone app's In-App Purchase capability (prebuild makes ios/ fresh, so it comes from app config).
+      plugins: [./modules/forge-billing/ios/withInAppPurchase.js]
 
   - id: shared-file-import
     name: A Hevy/Strong export shared to the app from the share menu [1a]

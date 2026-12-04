@@ -1,0 +1,108 @@
+{
+  "identifier" : "8F3C2A71",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "2499.0",
+      "familyShareable" : false,
+      "internalID" : "6758990003",
+      "localizations" : [
+        {
+          "description" : "Every MettleUp Plus feature, paid once, for life.",
+          "displayName" : "MettleUp Plus for life",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "mettleup_plus_lifetime",
+      "referenceName" : "MettleUp Plus for life",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_askToBuyEnabled" : false,
+    "_billingGracePeriodEnabled" : false,
+    "_billingIssuesEnabled" : false,
+    "_disableDialogs" : false,
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_IN",
+    "_renewalBillingIssuesEnabled" : false,
+    "_storefront" : "IND",
+    "_storeKitErrors" : [
+
+    ],
+    "_timeRate" : 0
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "21588001",
+      "localizations" : [
+
+      ],
+      "name" : "MettleUp Plus",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "999.0",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6758990002",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Every MettleUp Plus feature, paid every year.",
+              "displayName" : "MettleUp Plus yearly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "mettleup_plus_yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "MettleUp Plus yearly",
+          "subscriptionGroupID" : "21588001",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "149.0",
+          "familyShareable" : false,
+          "groupNumber" : 2,
+          "internalID" : "6758990001",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Every MettleUp Plus feature, paid every month.",
+              "displayName" : "MettleUp Plus monthly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "mettleup_plus_monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "MettleUp Plus monthly",
+          "subscriptionGroupID" : "21588001",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

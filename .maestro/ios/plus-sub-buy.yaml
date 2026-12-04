@@ -1,0 +1,28 @@
+# Sub-flow (called with runFlow; not a part of its own), iPhone, R-899: tap one Apple-priced buy button (BUTTON, a
+# regex) on the Plan page and confirm Apple's purchase sheet from the LOCAL StoreKit test store (no Apple ID, no
+# money, no Face ID on the simulator). The sheet is Apple's own, so its words are matched loosely; every tap on it is
+# optional and the calling flow checks the Plan page's answer. TAG names the pictures.
+appId: com.mettleup.app
+---
+- runFlow:
+    file: ../../apps/mobile/qa/sub-find.yaml
+    env:
+      FIND: "${BUTTON}"
+- tapOn: "${BUTTON}"
+# in-view: Apple's purchase sheet over the page
+- extendedWaitUntil:
+    visible: "^(Subscribe|Buy|Purchase|Confirm)$"
+    timeout: 30000
+    optional: true
+- takeScreenshot: plus-${TAG}-04-apple-sheet
+- tapOn:
+    text: "^(Subscribe|Buy|Purchase|Confirm)$"
+    optional: true
+# Apple's "You're all set" (or the test store's own confirmation), when it shows.
+- extendedWaitUntil:
+    visible: "^(OK|Done)$"
+    timeout: 20000
+    optional: true
+- tapOn:
+    text: "^(OK|Done)$"
+    optional: true

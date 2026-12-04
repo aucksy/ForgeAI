@@ -1,0 +1,65 @@
+# Sub-flow (called with runFlow; not a part of its own), iPhone, R-899: open the Plan page (mettleup://plus) for a
+# member with no account in the free month, wait for Apple's own prices from the LOCAL StoreKit test store
+# (apps/mobile/ios-storekit/MettleUp.storekit, no Apple ID, no money) and check the words of design section 4.
+# Only the iPhone simulator test build has the split on (EXPO_PUBLIC_IPHONE_STOREKIT_TEST=1, .github/workflows/ios.yml).
+# TAG names the pictures (plus-<TAG>-*.png).
+appId: com.mettleup.app
+---
+- openLink: "mettleup://plus"
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the top of the page just opened
+- extendedWaitUntil:
+    visible: "^MettleUp Plus$|^Get MettleUp Plus$|Loading prices from Apple.*"
+    timeout: 30000
+- takeScreenshot: plus-${TAG}-01-plan-top
+# Apple's prices come from the local test store; never our own numbers on iPhone (section 4).
+- runFlow:
+    file: ../../apps/mobile/qa/sub-see.yaml
+    env:
+      FIND: "^Get MettleUp Plus$"
+- extendedWaitUntil:
+    visible: "^₹ ?149(\\.00)? a month$"
+    timeout: 30000
+- takeScreenshot: plus-${TAG}-02-apple-prices
+- runFlow:
+    file: ../../apps/mobile/qa/sub-see.yaml
+    env:
+      FIND: "^₹ ?999(\\.00)? a year$"
+- runFlow:
+    file: ../../apps/mobile/qa/sub-see.yaml
+    env:
+      FIND: "^₹ ?2,499(\\.00)? once, for life$"
+# Free-month disclosure above the buttons (Apple 3.1.1).
+- runFlow:
+    file: ../../apps/mobile/qa/sub-see.yaml
+    env:
+      FIND: "^Your free month ends on .*\\.$"
+# The renewal line, Terms of Use, Privacy policy and Restore purchases (Apple 3.1.2).
+- runFlow:
+    file: ../../apps/mobile/qa/sub-see.yaml
+    env:
+      FIND: "^Payment is taken from your Apple ID\\. A monthly or yearly plan renews by itself until you cancel it in your Apple ID settings, at least 24 hours before the renewal day\\.$"
+- runFlow:
+    file: ../../apps/mobile/qa/sub-see.yaml
+    env:
+      FIND: "^Terms of Use$"
+- runFlow:
+    file: ../../apps/mobile/qa/sub-see.yaml
+    env:
+      FIND: "^Privacy policy$"
+- runFlow:
+    file: ../../apps/mobile/qa/sub-see.yaml
+    env:
+      FIND: "^Restore purchases$"
+- takeScreenshot: plus-${TAG}-03-plan-buy-section
+# The gym card comes after the buy section.
+- runFlow:
+    file: ../../apps/mobile/qa/sub-see.yaml
+    env:
+      FIND: "^Get every feature free through your gym$"
+# Negative (Apple 2.3.10): no other store's name, no Android restore button.
+- assertNotVisible: ".*Google.*"
+- assertNotVisible: ".*Play Store.*"
+- assertNotVisible: "^I already paid$"

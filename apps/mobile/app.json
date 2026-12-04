@@ -74,6 +74,7 @@
     },
     "plugins": [
       "./plugins/ios-no-background-audio/withNoBackgroundAudio.js",
+      "./modules/forge-billing/ios/withInAppPurchase.js",
       "expo-router",
       [
         "expo-splash-screen",
