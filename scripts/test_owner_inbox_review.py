@@ -45,7 +45,7 @@ class ReviewTab(unittest.TestCase):
     def test_buttons_and_honest_words(self):
         html = self.page()
         for want in ("Approve: ready for release", "Save comment", "Take back approval", "It does not release anything",
-                     "Pictures not added yet", 'id="rvnote', "Ready for release", "Waiting for your review"):
+                     "Pictures not added yet", 'id="rvnote', "Approved", "Waiting for you"):
             self.assertIn(want, html, want)
 
     def test_old_page_styles_are_scoped(self):
@@ -74,11 +74,10 @@ class ReviewTab(unittest.TestCase):
         self.assertIn("function rvPending(it)", html)
         self.assertIn("!it.reviewed && !(DATA.approvals[it.num] || {}).ok", html)
         self.assertIn('(open ? " open" : "")', html)  # pending cards render open
-        self.assertIn('<details class="rvdone" id="rvdone">', html)  # reviewed + approved fold under one header
+        self.assertIn('<details class="rvdone" id="rvdone">', html)  # approved on the page fold under one header
         self.assertIn('class="rvjump"', html)  # number buttons at the top
         self.assertIn('data-act="rvjump"', html)
-        self.assertIn("Not reviewed yet:", html)
-        self.assertIn("reviewed · tap to see the numbers", html)
+        self.assertIn("wait.map(btn)", html)  # R-889: only waiting or commented cards get a number
         self.assertIn('if (act === "rvjump") { rvJump(n); return; }', html)
         self.assertIn("DATA.review.filter(rvPending).length", html)  # tab count = pending only
 
@@ -99,6 +98,37 @@ class ReviewTab(unittest.TestCase):
         for want in ("Before", "The problem", "The fix", "Details and proof", 'class="rvbpf"', "it.before", "it.problem", "it.fix"):
             self.assertIn(want, html, want)
 
+    def test_card_parts_in_the_owners_order(self):
+        # R-889, owner 4 Dec 2026: one card = one problem: Before / The problem / The fix / Pictures / Decisions I made /
+        # Serious things the checks found / Needs your yes. A decision is never a card of its own (no it.labels).
+        html = self.page()
+        js = html[html.rindex("function reviewCard(it)"):html.rindex("function rvPending(it)")]
+        order = ['part("Before"', 'part("The problem"', 'part("The fix"', 'part("Pictures"', 'part("Decisions I made"',
+                 'part("Serious things the checks found"', 'part("Needs your yes"']
+        at = [js.index(o) for o in order]
+        self.assertEqual(at, sorted(at))
+        self.assertNotIn("it.labels", html)
+        for k in ("esc(x.text)", "esc(x)", "esc(it.needs_yes)", "esc(it.title)"):  # new parts are plain text
+            self.assertIn(k, js)
+
+    def test_nothing_above_the_jump_row(self):
+        # R-889, owner 4 Dec 2026: "you started adding stuff on top of the table that is supposed to be on the top".
+        html = self.page()
+        self.assertNotIn("reviewGroups", html)
+        self.assertNotIn("rvGroupHtml", html)
+        js = html[html.rindex("function reviewHtml()"):html.rindex("function fxListHtml(")]
+        nav = js.index("rvnav")
+        for later in ("fixStatusHtml()", "reviewCard", "DATA.reviewOrder", "DATA.reviewArchive.map"):
+            self.assertLess(nav, js.index(later), later)
+        self.assertEqual(js[:nav].count("out +="), 1)  # only the title, then the row itself
+
+    def test_archive_is_listed_closed_at_the_bottom(self):
+        json.dump({"items": [{"num": 3, "title": "Old <b>one</b>", "archived": "4 Dec 2026, you reviewed it"}]},
+                  open(os.path.join(self.dir, "review-approval-archive.json"), "w", encoding="utf-8"))
+        data = oip.page_data(self.page())
+        self.assertEqual(data["reviewArchive"], [{"num": 3, "title": "Old <b>one</b>", "why": "4 Dec 2026, you reviewed it"}])
+        self.assertIn('id="rvarch"', self.page())
+
     def test_real_review_file_has_all_three_parts(self):
         # The family check: no item in the real file may lack a part, so later chats keep the same shape.
         real = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "review-approval.json")
@@ -108,11 +138,28 @@ class ReviewTab(unittest.TestCase):
             for k in ("before", "problem", "fix"):
                 self.assertTrue(str(it.get(k, "")).strip(), "item %s has no %s" % (it["num"], k))
 
+    def test_real_review_file_is_one_card_per_problem(self):
+        # R-889: no groups block, no bare-decision card, nothing he already reviewed; the archive keeps the history.
+        here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs")
+        real, arch = os.path.join(here, "review-approval.json"), os.path.join(here, "review-approval-archive.json")
+        if not os.path.exists(real):
+            self.skipTest("review file not in this checkout")
+        rv = json.load(open(real, encoding="utf-8"))
+        self.assertNotIn("groups", rv)
+        for it in rv["items"]:
+            self.assertFalse(it.get("reviewed"), it["num"])
+            self.assertNotIn("labels", it)
+            self.assertFalse(re.match(r"(Claude decided|You decided|DECISION)", it["title"]), it["title"])
+        if os.path.exists(arch):
+            old = json.load(open(arch, encoding="utf-8"))["items"]
+            self.assertTrue(all(a.get("archived") for a in old))
+            self.assertFalse({a["num"] for a in old} & {it["num"] for it in rv["items"]})
+
     def test_jump_buttons_show_his_state(self):
         # R-778: approved = plain, commented = a different colour, not touched = orange.
         html = self.page()
         self.assertIn(".rvjump button.said", html)
-        self.assertIn('.comment ? "said" : "wait"', html)
+        self.assertIn('.comment ? "said" : "wait"', html)  # one number per card still waiting or commented
         self.assertIn(".rvjump button.ok { color: var(--muted)", html)
         self.assertIn("Blue = you commented", html)
         self.assertNotIn("Green = reviewed", html)
@@ -190,7 +237,7 @@ class FixStatus(unittest.TestCase):
         self.assertEqual(oip.page_data(html)["fixStatus"]["fam"]["fixed"], 1)
         self.assertIn("Overall fix status", html)
         js = html[html.index("function reviewHtml()"):]
-        self.assertLess(js.index("fixStatusHtml()"), js.index("rvnav"))
+        self.assertLess(js.index("rvnav"), js.index("fixStatusHtml()"))  # R-889: the jump row comes first
 
     def test_by_part_and_by_seriousness(self):
         # Owner, 1 Dec 2026: "the category of the issues whether it's phone, watch app, admin panel, website,

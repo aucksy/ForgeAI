@@ -450,6 +450,19 @@ def load_review(path=REVIEW):
         return {"items": [], "order_html": "", "approvals": {}}
 
 
+ARCHIVE = os.path.join(os.path.dirname(REVIEW), "review-approval-archive.json")
+
+
+def load_archive(path=ARCHIVE):
+    """R-889 (owner, 4 Dec 2026): seen, approved and decided cards leave the tab but stay in history. Number, title, why."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            items = json.load(f).get("items") or []
+    except FileNotFoundError:
+        return []
+    return [{"num": a.get("num"), "title": a.get("title", ""), "why": a.get("archived", "")} for a in items]
+
+
 def absorb_review(data, path=REVIEW):
     """Write the page's approvals (comment, ok, at) into docs/review-approval.json; return the ones that changed."""
     page = data.get("approvals") or {}
@@ -591,7 +604,7 @@ def build(md_path=INBOX, review_path=REVIEW, fix_root=ROOT):
     rv = load_review(review_path)
     data["review"] = rv.get("items") or []
     data["reviewOrder"] = rv.get("order_html") or ""
-    data["reviewGroups"] = rv.get("groups") or []  # owner, 3 Dec 2026: "decisions made for you on <day>" on top
+    data["reviewArchive"] = load_archive(os.path.join(os.path.dirname(os.path.abspath(review_path)), "review-approval-archive.json"))
     data["approvals"] = rv.get("approvals") or {}
     data["fixStatus"] = fix_status(fix_root, md_path)
     return fill(TEMPLATE, data)
@@ -767,8 +780,6 @@ h1 span { color: var(--accent); }
 .findmsg { margin: 6px 0 0; font-size: 0.88rem; color: var(--wait); }
 .findmsg:empty { display: none; }
 .updtop { margin: 2px 0 0; font-size: 0.82rem; opacity: 0.8; }
-.rvgroup { border: 2px solid var(--wait); border-radius: 12px; padding: 4px 12px 10px; margin: 14px 0; }
-.rvgroup > .rvintro { margin: 6px 0; }
 .tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 6px; }
 .tab .l { overflow-wrap: anywhere; }
 .tab { font: inherit; background: none; border: 0; border-bottom: 3px solid transparent; color: var(--muted); cursor: pointer; min-height: 54px; padding: 4px 2px 5px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1px; text-align: center; font-size: 0.74rem; line-height: 1.15; }
@@ -844,6 +855,10 @@ article.is-open { border-color: var(--line-strong); }
 .rvbody dl.rvbpf { margin: 0; display: flex; flex-direction: column; gap: 10px; }
 .rvbody .rvbpf dt { font-weight: 800; font-size: 0.85rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
 .rvbody .rvbpf dd { margin: 2px 0 0; }
+.rvbody .rvbpf dd ul.rvul, ul.rvul { margin: 4px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.rvbody .rvbpf .rvser dt { color: var(--wait); }
+.rvbody .rvbpf .rvyes { border-left: 4px solid var(--wait); padding-left: 10px; }
+.rvbody .rvbpf .rvyes dt { color: var(--wait); }
 .rvmore > summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; color: var(--accent); }
 .rvreply { margin: 0; padding: 10px 12px; border-radius: 10px; border-left: 4px solid var(--built); background: var(--built-bg); font-size: 0.95rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .rvwas { font-size: 0.85rem; color: var(--muted); }
@@ -1107,7 +1122,7 @@ DATA.mine = DATA.mine || [];
 DATA.done = DATA.done || {}; // R-31: num -> when he tapped "I've done it", or false for "Not done yet" (moved into the .md by --absorb)
 DATA.chatNames = DATA.chatNames || {}; // R-28: chat as in the .md -> the owner's new name (written into the .md by --absorb)
 DATA.review = DATA.review || []; DATA.reviewOrder = DATA.reviewOrder || "";
-DATA.reviewGroups = DATA.reviewGroups || [];
+DATA.reviewArchive = DATA.reviewArchive || [];
 // Owner, 3 Dec 2026: the page says at the top when it was last updated, in India time.
 { const u = document.getElementById("updtop"); if (u) u.textContent = "Last updated: " + (DATA.updatedIst || DATA.updated || ""); }
 DATA.approvals = DATA.approvals || {}; // item num -> {comment, ok, at}: his Review approval taps (written into docs/review-approval.json by --absorb)
@@ -1785,7 +1800,7 @@ function renderTabs() {
   set("backlog", toBuild, false, "Feature backlog: " + toBuild + " not built yet");
   set("mine", open, false, "Claude's tasks: " + open + " open");
   const rvWait = DATA.review.filter(rvPending).length;
-  set("review", rvWait, rvWait > 0, "Release approval: " + rvWait + " not reviewed yet");
+  set("review", rvWait, rvWait > 0, "Release approval: " + rvWait + " waiting for you");
   document.querySelectorAll(".tab").forEach((b) => b.setAttribute("aria-pressed", String(!query && b.dataset.f === filter)));
 }
 // R-182 (owner, 29 Oct 2026): "it cancels my response and refreshes the whole page". When Claude publishes a new
@@ -1840,15 +1855,24 @@ function reviewCard(it) {
   const a = DATA.approvals[it.num] || {};
   const ok = Boolean(a.ok);
   const said = a.comment ? '<p class="rvsaid"><b>Your comment' + (a.at ? " (" + esc(a.at) + ")" : "") + ":</b> " + esc(a.comment) + "</p>" : "";
-  // R-778 (owner, 1 Dec 2026): every item reads the same way: Before, The problem, The fix. Proof sits under them.
-  // Owner, 3 Dec 2026: a decision item reads What / Why / Cost and how to undo (it.labels) instead.
-  const L = it.labels || ["Before", "The problem", "The fix"];
-  const bpf = it.before ? '<dl class="rvbpf"><div><dt>' + esc(L[0]) + "</dt><dd>" + esc(it.before) + "</dd></div>" +
-    "<div><dt>" + esc(L[1]) + "</dt><dd>" + esc(it.problem) + "</dd></div><div><dt>" + esc(L[2]) + "</dt><dd>" + esc(it.fix) + "</dd></div></dl>" : "";
-  const reply = a.comment && it.reply && it.reply.text ? '<p class="rvreply"><b>' + "Claude's reply" + (it.reply.at ? " (" + esc(it.reply.at) + ")" : "") +
+  // R-778 (owner, 1 Dec 2026) and R-889 (owner, 4 Dec 2026): one card = one problem, always in this order:
+  // Before / The problem / The fix / Pictures / Decisions I made / Serious things the checks found / Needs your yes.
+  // A part shows only when it has something. Every part is plain text (escaped). Proof sits under them, closed.
+  const part = (label, body, cls) => (body ? '<div class="rvpart' + (cls ? " " + cls : "") + '"><dt>' + label + "</dt><dd>" + body + "</dd></div>" : "");
+  const list = (xs) => (xs.length ? '<ul class="rvul">' + xs.join("") + "</ul>" : "");
+  const links = (it.links || []).map((l) => /^https:\/\//.test(l.href || "")
+    ? '<li><a href="' + esc(l.href) + '" target="_blank" rel="noopener">' + esc(l.text || l.href) + "</a></li>" : "").join("");
+  const pics = (it.imgs || []).length && !String(it.html || "").includes("<img")
+    ? it.imgs.map((s) => '<figure><img src="' + esc(s) + '" alt="" loading="lazy"></figure>').join("") : "";
+  const nopic = it.ui && !links && !(it.imgs || []).length ? "Pictures not added yet. Claude adds the Today and After pictures from the next test run." : "";
+  const pictures = links ? '<ul class="rvul">' + links + "</ul>" + pics : pics ? pics + "" : nopic ? '<span class="rvnopic">' + nopic + "</span>" : "";
+  const dec = list((it.decisions || []).map((x) => "<li><b>" + esc(x.date) + ":</b> " + esc(x.text) + "</li>"));
+  const ser = list((it.serious || []).map((x) => "<li>" + esc(x) + "</li>"));
+  const body = '<dl class="rvbpf">' + part("Before", esc(it.before)) + part("The problem", esc(it.problem)) + part("The fix", esc(it.fix)) +
+    part("Pictures", pictures) + part("Decisions I made", dec) + part("Serious things the checks found", ser, "rvser") +
+    part("Needs your yes", it.needs_yes ? esc(it.needs_yes) : "", "rvyes") + "</dl>";
+  const reply = it.reply && it.reply.text && (a.comment || a.at) ? '<p class="rvreply"><b>' + "Claude's reply" + (it.reply.at ? " (" + esc(it.reply.at) + ")" : "") +
     ":</b> " + esc(it.reply.text) + "</p>" : "";
-  const nopic = it.ui && !(it.imgs || []).length
-    ? '<p class="rvnopic">Pictures not added yet. Claude adds the Today and After pictures from the next test run.</p>' : "";
   const form = '<div class="rvform">' + said + reply +
     '<label for="rvnote' + it.num + '">' + (a.comment ? "Change your comment" : "Your comment (optional)") + "</label>" +
     '<textarea id="rvnote' + it.num + '" rows="2" placeholder="e.g. Good, but make the button bigger"></textarea>' +
@@ -1860,12 +1884,12 @@ function reviewCard(it) {
     '<p class="hint">Approve marks this change ready for the next release. It does not release anything.</p></div>';
   const open = rvPending(it);
   return '<details class="rv" id="rv' + it.num + '"' + (open ? " open" : "") + "><summary>" +
-    '<span class="num">' + it.num + '</span><span class="t"><h3>' + it.title + "</h3>" +
-    '<span class="rvtag' + (ok ? " ok" : a.comment ? " said" : "") + '">' + (ok ? "Ready for release" + (a.at ? " · " + esc(a.at) : "")
-      : a.comment ? (reply ? "You commented · Claude replied" : "You commented · Claude is answering") : "Waiting for your review") + "</span>" +
+    '<span class="num">' + it.num + '</span><span class="t"><h3>' + esc(it.title) + "</h3>" +
+    '<span class="rvtag' + (ok ? " ok" : a.comment ? " said" : "") + '">' + (ok ? "Approved" + (a.at ? " · " + esc(a.at) : "")
+      : a.comment ? (reply ? "You commented · Claude replied" : "You commented · Claude is answering") : "Waiting for you") + "</span>" +
     '<span class="rvwas">' + esc(it.status) + "</span></span>" + CHEV + "</summary>" +
-    '<div class="rvbody">' + bpf + (bpf ? '<details class="rvmore"><summary>Details and proof</summary><div class="rvbody">' + nopic + it.html + "</div></details>"
-      : nopic + it.html) + "</div>" + form + "</details>";
+    '<div class="rvbody">' + body + (it.html ? '<details class="rvmore"><summary>Details and proof</summary><div class="rvbody">' + it.html + "</div></details>" : "") +
+    "</div>" + form + "</details>";
 }
 // Owner, 30 Nov 2026: "Whatever was already reviewed and approved is collapsed and whatever is pending is not and
 // I have buttons at the top to go through it." Same as the old Fix Approvals page.
@@ -1903,37 +1927,31 @@ function fixStatusHtml() {
 const FX_PARTS = [["phone", "Phone app"], ["watch", "Watch app"], ["admin", "Gym admin panel"], ["hq", "Headquarters (HQ)"], ["web", "Website"], ["server", "Server (behind the scenes)"]];
 const FX_GRADES = [["S1", "S1 most dangerous"], ["S2", "S2 serious"], ["S3", "S3 medium"], ["S4", "S4 small"], ["none", "Not graded (your finds)"]];
 const FX_STATE = { fixed: "Fixed", doing: "Being fixed", waiting: "Waits for you", todo: "Not started" };
-// Owner, 3 Dec 2026: "keep the project tracker updated under the release review section so I can see what decisions
-// you made and in the morning I can probably approve that or leave a comment". A group (review json "groups") shows
-// on top with its own intro (for example the release status); its items stay inside it, approved or not.
-function rvGroupHtml(g) {
-  const its = DATA.review.filter((it) => it.group === g.id).sort((a, b) => a.num - b.num);
-  const wait = its.filter(rvPending).length;
-  return '<section class="rvgroup" id="rvg-' + esc(g.id) + '"><h3 class="rvsec">' + esc(g.title) +
-    " (" + (wait ? wait + " waiting for you" : "all reviewed") + ")</h3>" +
-    (g.intro_html ? '<div class="rvintro">' + g.intro_html + "</div>" : "") +
-    '<div class="rvlist">' + its.map(reviewCard).join("") + "</div></section>";
-}
+// R-889 (owner, 4 Dec 2026): "we had this system where you had these numbers I could tap on and the ones that are
+// already done goes away ... you started adding stuff on top of the table that is supposed to be on the top".
+// The jump-number row is the first thing under the title: nothing above it. A card he approves on this page leaves
+// the row and the list at once (render() runs again) and waits in a closed "Approved" part until the next rebuild
+// moves it to the archive file. Archived cards are listed, closed, at the very bottom.
 function reviewHtml() {
-  const grouped = new Set(DATA.reviewGroups.map((g) => g.id));
-  const loose = DATA.review.filter((it) => !grouped.has(it.group));
-  const wait = loose.filter(rvPending);
-  const done = loose.filter((it) => !rvPending(it));
-  let out = '<div class="tabhead"><h2>Release approval</h2></div>' + DATA.reviewGroups.map(rvGroupHtml).join("") + fixStatusHtml() +
-    '<p class="hint">Changes Claude decided. Tap a number to jump to it. Orange = waits for you. Blue = you commented: read the reply from Claude. Grey = approved or done. Leave a comment, or tap Approve when it is good to go out in the next release.</p>';
-  if (!DATA.review.length) return out + '<p class="hint">Nothing to review.</p>' + fxListHtml("");
-  const btn = (it, cls) => '<button class="' + cls + '" data-act="rvjump" data-n="' + it.num + '" aria-label="Item ' + it.num + '">' + it.num + "</button>";
-  out += '<nav class="rvnav" aria-label="Jump to an item">' +
-    (wait.length ? '<p class="hint">Not reviewed yet:</p><div class="rvjump">' + wait.map((it) => btn(it, (DATA.approvals[it.num] || {}).comment ? "said" : "wait")).join("") + "</div>"
-                 : '<p class="hint">Not reviewed yet: none.</p>') +
-    (done.length ? '<details class="rvjumpdone"><summary>' + done.length + ' reviewed · tap to see the numbers</summary><div class="rvjump">' +
-      done.map((it) => btn(it, "ok")).join("") + "</div></details>" : "") + "</nav>";
-  out += '<h3 class="rvsec">Waiting for your review (' + wait.length + ")</h3>" +
-    (wait.length ? '<div class="rvlist">' + wait.map(reviewCard).join("") + "</div>" : '<p class="hint">All reviewed.</p>');
-  if (done.length) out += '<details class="rvdone" id="rvdone"><summary>Reviewed: ' + done.length + " items (tap to open)</summary>" +
+  const wait = DATA.review.filter(rvPending);
+  const done = DATA.review.filter((it) => !rvPending(it));
+  let out = '<div class="tabhead"><h2>Release approval</h2></div>';
+  const btn = (it) => '<button class="' + ((DATA.approvals[it.num] || {}).comment ? "said" : "wait") + '" data-act="rvjump" data-n="' + it.num +
+    '" aria-label="Card ' + it.num + '">' + it.num + "</button>";
+  out += '<nav class="rvnav" aria-label="Jump to a card">' +
+    (wait.length ? '<div class="rvjump">' + wait.map(btn).join("") + "</div>" : '<p class="hint">Nothing waits for you.</p>') + "</nav>" +
+    '<p class="hint">Tap a number to jump to its card. Orange = waits for you. Blue = you commented: read the reply from Claude. ' +
+    "Each card is one problem: before, the problem, the fix, then my decisions and anything serious the checks found.</p>";
+  if (wait.length) out += '<div class="rvlist">' + wait.map(reviewCard).join("") + "</div>";
+  if (done.length) out += '<details class="rvdone" id="rvdone"><summary>Approved: ' + done.length + " (tap to open; they leave at the next update)</summary>" +
     '<div class="rvlist">' + done.map(reviewCard).join("") + "</div></details>";
+  out += fixStatusHtml();
   if (DATA.reviewOrder) out += '<details class="rv" id="rvorder"><summary><span class="t"><h3>Fix order: what comes next</h3></span>' + CHEV +
     '</summary><div class="rvbody">' + DATA.reviewOrder + "</div></details>";
+  if (DATA.reviewArchive.length) out += '<details class="rvdone" id="rvarch"><summary>Archived: ' + DATA.reviewArchive.length +
+    " cards you already saw, approved or that were folded into a card (tap to open)</summary><ul class=\"rvul\">" +
+    DATA.reviewArchive.map((x) => "<li><b>" + esc(x.num) + ".</b> " + esc(String(x.title).replace(/<[^>]+>/g, "")) + ' <span class="rvwas">' + esc(x.why) + "</span></li>").join("") +
+    "</ul></details>";
   return out + fxListHtml("");
 }
 // R-776 (owner, 1 Dec 2026): "that number to be a hyperlink and then somewhere down that page a quick summary of all
