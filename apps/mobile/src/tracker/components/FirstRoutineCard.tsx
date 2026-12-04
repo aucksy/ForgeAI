@@ -67,13 +67,14 @@ export function FirstRoutineCard({ routineCount, onShows }: { routineCount: numb
         {CARD_WORDS.title}
       </Text>
       <Text style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 19, color: color.inkSecondary }}>{CARD_WORDS.line}</Text>
-      <PrimaryButton label={CARD_WORDS.go} icon="list" onPress={open} />
+      <PrimaryButton label={CARD_WORDS.go} icon="list" onPress={open} testID="first-routine-card-open" />
       <View style={{ alignItems: 'center' }}>
         <Pressable
           onPress={skip}
           accessibilityRole="button"
           accessibilityLabel="Skip making a routine now"
           style={{ minHeight: 48, minWidth: 96, alignItems: 'center', justifyContent: 'center' }}
+          testID="first-routine-card-skip-making-a-routine-now"
         >
           <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.inkSecondary }}>{CARD_WORDS.skip}</Text>
         </Pressable>

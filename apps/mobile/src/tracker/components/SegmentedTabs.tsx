@@ -34,6 +34,7 @@ export function SegmentedTabs<T extends string>({ tabs, value, onChange }: { tab
               borderBottomColor: on ? color.accent : 'transparent',
               marginBottom: -1,
             }}
+            testID="segmented-tabs-button"
           >
             <Text style={{ fontFamily: on ? type.bodySemi : type.bodyMedium, fontSize: type.size.body, color: on ? color.ink : color.inkMuted, textAlign: 'center' }}>
               {t.label}

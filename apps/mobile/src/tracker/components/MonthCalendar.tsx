@@ -49,6 +49,7 @@ export const MonthCalendar = memo(function MonthCalendar({ ym, onMonth, firstYm,
       accessibilityState={{ disabled: !enabled }}
       accessibilityLabel={dir < 0 ? 'Previous month' : 'Next month'}
       style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
+      testID="month-calendar-button"
     >
       <Icon name={dir < 0 ? 'chevron-left' : 'chevron-right'} size={20} color={enabled ? color.ink : color.inkDisabled} />
     </Pressable>
@@ -99,6 +100,7 @@ export const MonthCalendar = memo(function MonthCalendar({ ym, onMonth, firstYm,
                   borderWidth: iso === today && !isSel ? 1 : 0,
                   borderColor: color.borderStrong,
                 }}
+                testID="month-calendar-pick"
               >
                 <Text
                   style={{

@@ -118,7 +118,7 @@ export default function AddExerciseScreen() {
       right={
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
           {swapKey ? null : <HeaderCreateButton onPress={() => create(typed)} />}
-          <IconButton icon="close" onPress={() => router.back()} accessibilityLabel="Close" />
+          <IconButton icon="close" onPress={() => router.back()} accessibilityLabel="Close" testID="add-exercise-close" />
         </View>
       }
     >
@@ -144,6 +144,7 @@ export default function AddExerciseScreen() {
             icon="plus"
             disabled={n === 0}
             onPress={onAdd}
+            testID="add-exercise-add"
           />
         </View>
       )}

@@ -242,7 +242,7 @@ export function ShareSheet({
           />
         </View>
       ) : null}
-      <PrimaryButton label="Share picture" icon="send" loading={busy} disabled={preparing} onPress={() => void onShare()} />
+      <PrimaryButton label="Share picture" icon="send" loading={busy} disabled={preparing} onPress={() => void onShare()} testID="share-sheet-share-picture" />
       <Text style={{ fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted, textAlign: 'center' }}>
         {shareSheetNote({ clear: look === 'clear', gymShown: shownGym != null, photos })}
       </Text>

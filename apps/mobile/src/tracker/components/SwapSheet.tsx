@@ -71,6 +71,7 @@ export function SwapSheet({
                 borderRadius: radius.md,
                 backgroundColor: pressed ? color.surface : 'transparent',
               })}
+              testID="swap-sheet-swap-to"
             >
               <Glyph name="swap" size={18} color={color.accent} />
               <View style={{ flex: 1 }}>
@@ -99,6 +100,7 @@ export function SwapSheet({
             borderRadius: radius.md,
             backgroundColor: pressed ? color.surface : 'transparent',
           })}
+          testID="swap-sheet-choose-any-exercise"
         >
           <Glyph name="list" size={18} color={color.accent} />
           <Text style={{ flex: 1, fontFamily: type.bodySemi, fontSize: type.size.body, color: color.accent }}>

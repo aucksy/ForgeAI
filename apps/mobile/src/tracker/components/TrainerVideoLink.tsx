@@ -62,6 +62,7 @@ export function TrainerVideoLink({ catalogKey, name, marginBottom = 0 }: { catal
         backgroundColor: color.surface,
         opacity: pressed ? 0.7 : 1,
       })}
+      testID="trainer-video-link-watch-your-trainer-do-opens-you-tube"
     >
       <Icon name="video" size={22} color={color.accent} />
       <View style={{ flex: 1, gap: 2 }}>

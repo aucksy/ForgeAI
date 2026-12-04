@@ -86,6 +86,7 @@ export function BadgeShelfRow() {
         borderWidth: 1,
         borderColor: color.border,
       })}
+      testID="badge-shelf-button"
     >
       <Icon name="trophy" size={22} color={color.ink} />
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>

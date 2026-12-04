@@ -80,6 +80,7 @@ function TickRow({ label, sub, ticked, onPress }: { label: string; sub: string; 
         paddingVertical: space.sm + 2,
         opacity: pressed ? 0.7 : 1,
       })}
+      testID="routine-import-steps-press"
     >
       <View
         style={{
@@ -401,6 +402,7 @@ function useStepsBody({ app, workouts, link, onClose, backRef }: StepsProps, out
                 onPress={() => setShowOlder((v) => !v)}
                 accessibilityRole="button"
                 style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.sm + 2 }}
+                testID="routine-import-steps-set-show-older"
               >
                 <Icon name="chevron-right" size={16} color={color.inkMuted} />
                 <Text style={{ ...CAPTION(), color: color.inkSecondary }}>
@@ -423,6 +425,7 @@ function useStepsBody({ app, workouts, link, onClose, backRef }: StepsProps, out
                 setChecking(false);
                 void afterChecks();
               }}
+              testID="routine-import-steps-button"
             />
             {kept.length > 0 ? (
               <GhostButton
@@ -443,6 +446,7 @@ function useStepsBody({ app, workouts, link, onClose, backRef }: StepsProps, out
               icon="chevron-right"
               disabled={kept.length === 0}
               onPress={() => setStep({ kind: 'check', i: 0 })}
+              testID="routine-import-steps-set-step"
             />
             <GhostButton label="Skip routines" icon="close" onPress={onClose} />
           </View>
@@ -506,6 +510,7 @@ function useStepsBody({ app, workouts, link, onClose, backRef }: StepsProps, out
             label="Next"
             icon="chevron-right"
             onPress={() => (lastOne ? void afterChecks() : setStep({ kind: 'check', i: step.i + 1 }))}
+            testID="routine-import-steps-next"
           />
           <GhostButton label="Back" icon="chevron-left" onPress={() => setStep(step.i === 0 ? { kind: 'list' } : { kind: 'check', i: step.i - 1 })} />
         </View>
@@ -576,6 +581,7 @@ function useStepsBody({ app, workouts, link, onClose, backRef }: StepsProps, out
             label={adding === 0 ? 'Leave them out' : 'Next'}
             icon="chevron-right"
             onPress={() => void toLastQuestion()}
+            testID="routine-import-steps-to-last-question"
           />
           <GhostButton label="Back" icon="chevron-left" onPress={() => setStep(beforeQuestions())} />
         </View>
@@ -601,6 +607,7 @@ function useStepsBody({ app, workouts, link, onClose, backRef }: StepsProps, out
               accessibilityRole="button"
               accessibilityLabel={`${c.label}, ${c.value}`}
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 52, paddingVertical: space.sm, opacity: pressed ? 0.7 : 1 })}
+              testID="routine-import-steps-save"
             >
               <Icon name={c.following ? 'check' : 'list'} size={18} color={color.accent} />
               <View style={{ flex: 1, gap: 2 }}>
@@ -652,7 +659,7 @@ function useStepsBody({ app, workouts, link, onClose, backRef }: StepsProps, out
         </Card>
         {saveProblem ? <Text style={{ ...CAPTION(), color: color.criticalText }}>{saveProblem}</Text> : null}
         <View style={{ gap: space.md }}>
-          <PrimaryButton label={busy ? 'Saving…' : shown.length === 1 ? 'Follow it' : 'Follow them'} icon="check" loading={busy} onPress={() => void save(true)} />
+          <PrimaryButton label={busy ? 'Saving…' : shown.length === 1 ? 'Follow it' : 'Follow them'} icon="check" loading={busy} onPress={() => void save(true)} testID="routine-import-steps-save-2" />
           <GhostButton
             label={question?.followingName ? `Keep “${question.followingName}”` : 'Save without following'}
             onPress={() => void save(false)}
@@ -679,7 +686,7 @@ function useStepsBody({ app, workouts, link, onClose, backRef }: StepsProps, out
         </Text>
       </Card>
       <View style={{ gap: space.md }}>
-        <PrimaryButton label="Open routines" icon="list" onPress={() => router.dismissTo('/workout')} />
+        <PrimaryButton label="Open routines" icon="list" onPress={() => router.dismissTo('/workout')} testID="routine-import-steps-open-routines" />
         <GhostButton label="Done" icon="check" onPress={onClose} />
       </View>
     </View>

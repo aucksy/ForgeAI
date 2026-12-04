@@ -58,6 +58,7 @@ export function RpeSheet({
                 borderColor: selected ? rpeColor(v) : 'transparent',
                 backgroundColor: selected ? color.accentSoft : pressed ? color.surface : 'transparent',
               })}
+              testID="rpe-sheet-rpe"
             >
               <Text style={{ minWidth: 40, fontFamily: type.monoBold, fontSize: type.size.body, color: rpeColor(v) }}>
                 {trimNum(v)}
@@ -80,6 +81,7 @@ export function RpeSheet({
               borderRadius: radius.sm,
               backgroundColor: pressed ? color.surface : 'transparent',
             })}
+            testID="rpe-sheet-clear-rpe"
           >
             <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.inkSecondary }}>Clear RPE</Text>
           </Pressable>

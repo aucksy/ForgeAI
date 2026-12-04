@@ -187,6 +187,7 @@ export function ExerciseDemoSheet({
         onPress={onClose}
         accessibilityRole="button"
         accessibilityLabel="Close"
+        testID="exercise-demo-sheet-close"
       />
       <View
         style={{
@@ -217,6 +218,7 @@ export function ExerciseDemoSheet({
             accessibilityRole="button"
             accessibilityLabel="Close"
             style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', marginRight: -space.sm }}
+            testID="exercise-demo-sheet-close-2"
           >
             <Icon name="close" size={22} color={color.inkMuted} />
           </Pressable>

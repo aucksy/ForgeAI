@@ -29,6 +29,7 @@ export function EasyWeekNote({ until }: { until?: string | null } = {}) {
         accessibilityLabel={`Easy week: half the sets, the same weights.${end} More information`}
         accessibilityState={{ expanded: open }}
         style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.sm }}
+        testID="easy-week-note-easy-week-half-the-sets-the-same-weights"
       >
         <Icon name="heart" size={16} color={color.accentBright} />
         <Text style={{ flex: 1, fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accentBright }}>

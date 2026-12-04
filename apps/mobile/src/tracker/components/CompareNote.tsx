@@ -59,6 +59,7 @@ export function CompareNote({
       accessibilityLabel="See the workout this is compared with" // member-words
       hitSlop={4}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44, opacity: pressed ? 0.6 : 1 })}
+      testID="compare-note-see-the-workout-this-is-compared-with"
     >
       <Text style={{ flex: 1, fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>{'See that workout' /* member-words */}</Text>
       <Icon name="chevron-right" size={20} color={color.inkMuted} />
@@ -80,6 +81,7 @@ export function CompareNote({
         accessibilityLabel={`${text} ${open ? 'Hide' : 'See'} each exercise.`}
         hitSlop={8}
         style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}
+        testID="compare-note-each-exercise"
       >
         <View style={{ flex: 1 }}>
           {line}

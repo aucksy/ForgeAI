@@ -64,6 +64,7 @@ export function ShareTextRow({
         backgroundColor: pressed ? color.surface : 'transparent',
         alignSelf: inSheet ? 'stretch' : 'center',
       })}
+      testID="share-text-row-press"
     >
       <View style={{ width: 24, alignItems: 'center' }}>
         <Glyph name="list" size={20} color={color.accent} />

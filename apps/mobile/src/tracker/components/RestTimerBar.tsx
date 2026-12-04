@@ -88,6 +88,7 @@ function TimerBtn({ label, onPress, a11y }: { label: string; onPress: () => void
         borderColor: color.border,
         opacity: pressed ? 0.7 : 1,
       })}
+      testID="rest-timer-bar-button"
     >
       <Text
         numberOfLines={1}
@@ -282,6 +283,7 @@ export function RestTimerBar() {
       accessibilityLabel={`Rest, ${remaining} seconds left. Show machine in use`}
       accessibilityHint={inUseClockHint(autoInUse, kit)}
       style={stacked ? { minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.sm } : { flex: 1, minWidth: 0, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}
+      testID="rest-timer-bar-rest-seconds-left-show-machine-in-use"
     >
       <Text
         accessible={false}
@@ -342,6 +344,7 @@ export function RestTimerBar() {
             onPress={openInUse}
             accessible={false}
             style={{ paddingHorizontal: space.md, paddingBottom: space.sm, marginTop: -space.xs }}
+            testID="rest-timer-bar-open-in-use"
           >
             <Text
               numberOfLines={2}
@@ -361,6 +364,7 @@ export function RestTimerBar() {
           accessibilityRole="button"
           accessibilityLabel={onIphone() ? `${IPHONE_ALERTS_OFF} Turn on notifications` : 'Rest alerts are off. Turn on notifications'}
           style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md }}
+          testID="rest-timer-bar-button-2"
         >
           <Icon name="volume" size={16} color={color.inkSecondary} />
           <Text style={{ flex: 1, fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary }}>

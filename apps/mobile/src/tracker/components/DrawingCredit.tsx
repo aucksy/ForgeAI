@@ -22,6 +22,7 @@ export function DrawingCredit({ beforeOpen }: { beforeOpen?: () => void }) {
       accessibilityLabel={`${MEDIA_CREDIT}. Open credits`}
       hitSlop={8}
       style={{ minHeight: 32, justifyContent: 'center' }}
+      testID="drawing-credit-open-credits"
     >
       <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary }}>
         {MEDIA_CREDIT} ·{' '}

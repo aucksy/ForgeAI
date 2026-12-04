@@ -71,6 +71,7 @@ export function EntryBar({ model }: { model: EntryBarModel }) {
         accessibilityLabel={spokenStep(dir)}
         accessibilityState={{ disabled: !enabled }}
         style={({ pressed }) => [stepStyle(), pressed && enabled ? { backgroundColor: color.accentSoft } : null, { opacity: enabled ? 1 : 0.4 }]}
+        testID="entry-bar-step"
       >
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={stepText()}>
           {dir > 0 ? steps.plus : steps.minus}
@@ -97,6 +98,7 @@ export function EntryBar({ model }: { model: EntryBarModel }) {
           accessibilityRole="button"
           accessibilityLabel={`Copy ${who} to the sets below`}
           style={({ pressed }) => [copyStyle(), pressed ? { backgroundColor: color.accentSoft } : null]}
+          testID="entry-bar-copy-to-sets-below"
         >
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={copyText()}>
             Copy to sets below

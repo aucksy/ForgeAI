@@ -597,6 +597,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
             accessibilityRole="link"
             accessibilityLabel={`${exercise.name}. Open its history and how-to`}
             style={{ alignSelf: 'flex-start', maxWidth: '100%', minHeight: 48, minWidth: 48, justifyContent: 'center' }}
+            testID="exercise-log-card-open-its-history-and-how-to"
           >
             <Text numberOfLines={2} style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
               {exercise.name}
@@ -625,6 +626,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
             borderWidth: 1,
             borderColor: color.border,
           }}
+          testID="exercise-log-card-more-for"
         >
           <Glyph name="more" size={20} color={color.inkSecondary} />
         </Pressable>
@@ -642,6 +644,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
             accessibilityLabel="Edit superset"
             // Round 3 (C5): the 23 dp chip sits in a 48 dp tall target of its own (no hitSlop past the row).
             style={{ flexShrink: 0, minHeight: 48, minWidth: 48, justifyContent: 'center' }}
+            testID="exercise-log-card-edit-superset"
           >
             <Badge label={`Superset ${supersetLabel(group)}`} tone="neutral" />
           </Pressable>
@@ -681,6 +684,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
           accessibilityLabel={restSpoken}
           // Round 3 (C5): a 48 dp tall target of its own holds the 32 dp pill; no hitSlop past the row.
           style={{ marginLeft: 'auto', flexShrink: 0, minHeight: 48, justifyContent: 'center' }}
+          testID="exercise-log-card-set-sheet"
         >
           <View
             style={{
@@ -771,6 +775,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
             paddingHorizontal: space.md,
             paddingVertical: 8,
           }}
+          testID="exercise-log-card-target-kg-line"
         >
           {/* TG-10: the whole Target, wrapping onto a second or third line at large text —
               never "42.5 kg each · aim f…". 13 Oct 2026 (owner: the pill sat low and the ⓘ high):
@@ -898,6 +903,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
               accessibilityRole="button"
               accessibilityLabel={ask.tryLabel}
               style={{ paddingHorizontal: space.md, minHeight: 34, justifyContent: 'center', borderRadius: radius.pill, backgroundColor: color.accentSoft }}
+              testID="exercise-log-card-button"
             >
               <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>{ask.tryLabel}</Text>
             </Pressable>
@@ -910,6 +916,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
               accessibilityRole="button"
               accessibilityLabel={ask.stayLabel}
               style={{ paddingHorizontal: space.md, minHeight: 34, justifyContent: 'center', borderRadius: radius.pill, borderWidth: 1, borderColor: color.border }}
+              testID="exercise-log-card-button-2"
             >
               <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.inkSecondary }}>{ask.stayLabel}</Text>
             </Pressable>
@@ -923,6 +930,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
           accessibilityLabel={suggestionLockedLine(onIphone())}
           hitSlop={8}
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 32, paddingHorizontal: space.xs, opacity: pressed ? 0.6 : 1 })}
+          testID="exercise-log-card-explain-locked"
         >
           <Icon name="target" size={14} color={color.inkMuted} />
           <Text style={{ flex: 1, fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkMuted }}>{suggestionLockedLine(onIphone())}</Text>
@@ -1290,6 +1298,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
                 borderRadius: radius.md,
                 backgroundColor: m === loadMode ? color.accentSoft : 'transparent',
               }}
+              testID="exercise-log-card-button-3"
             >
               <Text
                 style={{

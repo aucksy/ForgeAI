@@ -21,6 +21,7 @@ export function TodayGoalCard({ goal, mode, units, onOpen }: { goal: TodayGoal; 
       accessibilityLabel={`${goalTitle(goal)}. ${t.big} ${t.label}. ${t.line}${t.note ? ` ${t.note}` : ''}`}
       accessibilityHint="Opens the Workout tab"
       style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
+      testID="today-goal-card-t-note"
     >
       <Card style={{ gap: space.xs }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>

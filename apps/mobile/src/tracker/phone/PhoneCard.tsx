@@ -283,6 +283,7 @@ function HealthRow() {
                 setStopped(true);
               }}
               style={{ minHeight: TOUCH, minWidth: TOUCH, alignItems: 'center', justifyContent: 'center' }}
+              testID="phone-card-stop-sending-to-health-connect"
             >
               <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.inkMuted }}>Stop</Text>
             </Pressable>
@@ -519,6 +520,7 @@ function RemindersRow({ divider = true }: { divider?: boolean }) {
                   accessibilityState={{ checked: sel }}
                   accessibilityLabel={`Remind me on ${DAY_NAMES[i]}`}
                   style={{ flex: 1, height: TOUCH, alignItems: 'center', justifyContent: 'center' }}
+                  testID="phone-card-remind-me-on"
                 >
                   <View
                     style={{
@@ -557,6 +559,7 @@ function RemindersRow({ divider = true }: { divider?: boolean }) {
               borderWidth: 1,
               borderColor: color.border,
             }}
+            testID="phone-card-reminder-time-change"
           >
             <Text style={{ fontFamily: type.monoBold, fontSize: type.size.h3, color: color.ink }}>{fmtReminderTime(minutes)}</Text>
             <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>Change</Text>
@@ -601,7 +604,7 @@ function ReminderTimeSheet({
       title="Reminder time"
       subtitle={fmtReminderTime(m)}
       onClose={onClose}
-      footer={<PrimaryButton label="Set time" onPress={() => onDone(m)} />}
+      footer={<PrimaryButton label="Set time" onPress={() => onDone(m)} testID="phone-card-set-time" />}
     >
       <View style={{ gap: space.md, paddingVertical: space.sm }}>
         <TimeStepRow what="hour" value={hourLabel} onStep={(d) => setM((x) => stepReminderHour(x, d))} />
@@ -645,6 +648,7 @@ function TimeStep({ label, sign, onPress }: { label: string; sign: string; onPre
         borderWidth: 1,
         borderColor: color.border,
       }}
+      testID="phone-card-button"
     >
       <Text style={{ fontFamily: type.monoBold, fontSize: type.size.h3, color: color.ink }}>{sign}</Text>
     </Pressable>
@@ -834,6 +838,7 @@ function StopButton({ label, onPress }: { label: string; onPress: () => void }) 
       accessibilityLabel={label}
       onPress={onPress}
       style={{ minHeight: TOUCH, minWidth: TOUCH, alignItems: 'center', justifyContent: 'center' }}
+      testID="phone-card-stop"
     >
       <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.inkMuted }}>Stop</Text>
     </Pressable>

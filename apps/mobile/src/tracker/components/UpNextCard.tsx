@@ -90,6 +90,7 @@ export function UpNextCard({
               icon={live ? 'clock' : 'dumbbell'}
               loading={starting && primary.action === 'start'}
               onPress={() => onAction(primary.action)}
+              testID="up-next-card-action"
             />
           ) : null}
           {secondary ? (
@@ -105,6 +106,7 @@ export function UpNextCard({
                 gap: 2,
                 opacity: pressed ? 0.7 : 1,
               })}
+              testID="up-next-card-action-2"
             >
               <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>{secondary.label}</Text>
               <Icon name="chevron-right" size={14} color={color.accent} />

@@ -432,6 +432,7 @@ export const SetRow = memo(function SetRow({
       accessible={false}
       onPress={() => p.inputRef.current?.focus()}
       style={{ flex: 1, minHeight: SET_ROW.touch, justifyContent: 'center' }}
+      testID="set-row-button"
     >
       <TapSelectInput
         ref={p.inputRef}
@@ -492,6 +493,7 @@ export const SetRow = memo(function SetRow({
           }}
           accessibilityRole="button"
           accessibilityLabel={`Delete ${who}`}
+          testID="set-row-delete"
         >
           <Icon name="close" size={16} color="#FFFFFF" />
           <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: '#FFFFFF' }}>Delete</Text>
@@ -522,6 +524,7 @@ export const SetRow = memo(function SetRow({
             style={{ width: L.setW, height: SET_ROW.height, alignItems: 'center', justifyContent: 'center' }}
             accessibilityRole="button"
             accessibilityLabel={`${who}${rpeSpoken}. Change set type`}
+            testID="set-row-change-set-type"
           >
             <Text style={{ fontFamily: type.monoBold, fontSize: type.size.sub, color: setGlyphColor }}>{setGlyph}</Text>
             {record ? (
@@ -663,6 +666,7 @@ export const SetRow = memo(function SetRow({
                 borderColor: color.border,
                 opacity: done ? 0.4 : 1,
               }}
+              testID="set-row-start-the-timer-for"
             >
               <Glyph name="timer" size={18} color={color.accent} />
             </Pressable>
@@ -677,6 +681,7 @@ export const SetRow = memo(function SetRow({
               accessibilityRole="button"
               accessibilityLabel={set.rpe != null ? `${who} RPE ${trimNum(set.rpe)}. Change` : `Add RPE for ${who}`}
               style={{ width: L.rpeW, height: SET_ROW.height, alignItems: 'center', justifyContent: 'center' }}
+              testID="set-row-button-2"
             >
               <Text key={L.rpeW} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontFamily: type.monoBold, fontSize: type.size.sub, color: rpeColor(set.rpe) }}>
                 {set.isWarmup ? '' : set.rpe != null ? trimNum(set.rpe) : '—'}
@@ -751,6 +756,7 @@ export const SetRow = memo(function SetRow({
               accessibilityRole="button"
               accessibilityLabel={`Keep ${typo.text.split(' — ')[0]}`}
               style={typoButton()}
+              testID="set-row-keep"
             >
               <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.ink }}>Keep</Text>
             </Pressable>
@@ -759,6 +765,7 @@ export const SetRow = memo(function SetRow({
               accessibilityRole="button"
               accessibilityLabel={typo.kind === 'weight' ? `Fix the weight of ${who}` : `Fix the reps of ${who}`}
               style={[typoButton(), { borderColor: color.accent }]}
+              testID="set-row-fix"
             >
               <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>Fix</Text>
             </Pressable>

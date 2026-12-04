@@ -93,7 +93,7 @@ function MachineBox({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stored]);
   return (
-    <Pressable accessible={false} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 48 }}>
+    <Pressable accessible={false} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 48 }} testID="machine-details-row-button">
       <TapSelectInput
         value={text}
         onChangeText={(t) => {

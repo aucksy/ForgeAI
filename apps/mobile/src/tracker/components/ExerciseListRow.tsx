@@ -54,6 +54,7 @@ export const ExerciseListRow = memo(function ExerciseListRow({
         borderWidth: 1,
         borderColor: color.border,
       })}
+      testID="exercise-list-row-press"
     >
       <ExerciseThumb
         catalogKey={ex.catalogKey}

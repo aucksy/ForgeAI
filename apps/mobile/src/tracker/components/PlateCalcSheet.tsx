@@ -90,7 +90,7 @@ export function PlateCalcSheet({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' }} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
+      <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' }} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" testID="plate-calc-sheet-close" />
       <View
         style={{
           position: 'absolute',
@@ -113,7 +113,7 @@ export function PlateCalcSheet({
             <Text style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>Plate calculator</Text>
           </View>
           {/* UAT WP13: TalkBack said just "button" here, and 22 dp + 8 was a 38 dp target. */}
-          <Pressable onPress={onClose} hitSlop={hitSlopFor(22)} accessibilityRole="button" accessibilityLabel="Close the plate calculator">
+          <Pressable onPress={onClose} hitSlop={hitSlopFor(22)} accessibilityRole="button" accessibilityLabel="Close the plate calculator" testID="plate-calc-sheet-close-the-plate-calculator">
             <Icon name="close" size={22} color={color.inkMuted} />
           </Pressable>
         </View>
@@ -176,6 +176,7 @@ export function PlateCalcSheet({
                   borderWidth: 1,
                   borderColor: on ? accentTint(0.45) : color.border,
                 }}
+                testID="plate-calc-sheet-bar"
               >
                 <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: on ? color.accent : color.inkSecondary }}>
                   {showW(b, units)} {unit}
@@ -247,6 +248,7 @@ export function PlateCalcSheet({
             accessibilityRole="link"
             accessibilityLabel="Change plates and bars"
             style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+            testID="plate-calc-sheet-change-plates-and-bars"
           >
             <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent, textDecorationLine: 'underline' }}>
               Change plates
@@ -257,6 +259,7 @@ export function PlateCalcSheet({
             accessibilityRole="link"
             accessibilityLabel="Open the 1-rep max and percent calculator" // member-words
             style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+            testID="plate-calc-sheet-open-the-1-rep-max-and-percent-calculato"
           >
             <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent, textDecorationLine: 'underline' }}>
               {'1-rep max and %' /* member-words */}

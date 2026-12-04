@@ -756,7 +756,7 @@ export default function ActiveWorkoutScreen() {
         <View style={{ flexShrink: 0 }}>
           {isEditing ? (
             // Phase 7: one way to leave — the back arrow (it asks before throwing edits away); an × never deletes.
-            <IconButton icon="chevron-left" onPress={onDiscard} accessibilityLabel="Go back" />
+            <IconButton icon="chevron-left" onPress={onDiscard} accessibilityLabel="Go back" testID="active-go-back" />
           ) : (
             <Pressable
               onPress={() => goBack(router, '/workout')}
@@ -773,6 +773,7 @@ export default function ActiveWorkoutScreen() {
                 borderWidth: 1,
                 borderColor: color.border,
               }}
+              testID="active-minimise-workout-it-keeps-running"
             >
               <Glyph name="chevron-down" size={22} color={color.ink} />
             </Pressable>
@@ -995,7 +996,7 @@ export default function ActiveWorkoutScreen() {
               <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary }}>
                 Set removed
               </Text>
-              <Pressable onPress={() => undoDelete()} hitSlop={8}>
+              <Pressable onPress={() => undoDelete()} hitSlop={8} testID="active-undo">
                 <Text style={{ fontFamily: type.bodyBold, fontSize: type.size.sub, color: color.accent }}>Undo</Text>
               </Pressable>
             </View>

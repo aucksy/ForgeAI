@@ -60,6 +60,7 @@ function TopButton({ glyph, label, onPress }: { glyph: GlyphName; label: string;
         borderColor: color.border,
         opacity: pressed ? 0.7 : 1,
       })}
+      testID="session-press"
     >
       <Glyph name={glyph} size={20} color={color.inkSecondary} />
     </Pressable>

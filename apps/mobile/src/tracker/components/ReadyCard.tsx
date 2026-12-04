@@ -53,6 +53,7 @@ export function ReadyCard({ hidden, refreshKey }: { hidden: boolean; refreshKey:
           accessibilityRole="button"
           accessibilityLabel={`${s.title}. ${s.body} Opens the body map.`}
           style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}
+          testID="ready-card-opens-the-body-map"
         >
           <View style={{ flex: 1, gap: space.xs }}>
             <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>{s.title}</Text>

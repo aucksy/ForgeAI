@@ -77,6 +77,7 @@ export function DoneSheet({ visible, title, subtitle, subtitleBelow = false, onC
             onPress={onClose}
             accessibilityRole="button"
             accessibilityLabel="Close"
+            testID="done-sheet-close"
           />
           <View
             accessibilityViewIsModal
@@ -113,6 +114,7 @@ export function DoneSheet({ visible, title, subtitle, subtitleBelow = false, onC
                   accessibilityRole="button"
                   accessibilityLabel="Done"
                   style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
+                  testID="done-sheet-done"
                 >
                   {({ pressed }) => (
                     <View
@@ -138,6 +140,7 @@ export function DoneSheet({ visible, title, subtitle, subtitleBelow = false, onC
                 accessibilityRole="button"
                 accessibilityLabel="Close"
                 style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
+                testID="done-sheet-close-2"
               >
                 <Icon name="close" size={22} color={color.inkMuted} />
               </Pressable>

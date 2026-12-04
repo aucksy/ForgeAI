@@ -86,6 +86,7 @@ export function StrengthLevelLine({ catalogKey, best, exerciseLoadMode, onLogWei
         accessibilityRole="link"
         accessibilityLabel={`${line}. Open Body weight`}
         style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48, opacity: pressed ? 0.6 : 1 })}
+        testID="strength-level-line-open-body-weight"
       >
         <Icon name="scale" size={16} color={color.accent} />
         <Text style={{ flex: 1, fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>{line}</Text>
@@ -102,6 +103,7 @@ export function StrengthLevelLine({ catalogKey, best, exerciseLoadMode, onLogWei
         accessibilityRole="button"
         accessibilityLabel={`${line}. What this means`}
         style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48, opacity: pressed ? 0.6 : 1 })}
+        testID="strength-level-line-what-this-means"
       >
         <Icon name="trophy" size={16} color={color.accent} />
         <Text style={{ flex: 1, fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.ink }}>{line}</Text>

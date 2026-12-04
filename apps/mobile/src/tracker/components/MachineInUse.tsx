@@ -162,6 +162,7 @@ export function MachineInUse({
             alignItems: 'center',
             justifyContent: 'center',
           })}
+          testID="machine-in-use-close"
         >
           <Text maxFontSizeMultiplier={TEXT_MAX} style={{ fontFamily: type.bodySemi, fontSize: type.size.body + 2, color: color.ink }}>{IN_USE_WORDS.close}</Text>
         </Pressable>
@@ -222,6 +223,7 @@ function AutoTick({ exercise }: { exercise: InUseExercise }) {
       accessibilityState={{ checked: on }}
       accessibilityLabel={IN_USE_WORDS.auto}
       style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 56, paddingHorizontal: space.md }}
+      testID="machine-in-use-button"
     >
       <View
         style={{

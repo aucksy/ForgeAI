@@ -53,7 +53,7 @@ export function DatePickerSheet({
   return (
     <TrackerSheet visible={visible} title={title} subtitle={subtitle} onClose={onClose}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Pressable onPress={() => step(-1)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Previous month" style={{ padding: space.sm }}>
+        <Pressable onPress={() => step(-1)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Previous month" style={{ padding: space.sm }} testID="date-picker-sheet-previous-month">
           <Icon name="chevron-left" size={20} color={color.ink} />
         </Pressable>
         <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>
@@ -66,6 +66,7 @@ export function DatePickerSheet({
           accessibilityRole="button"
           accessibilityLabel="Next month"
           style={{ padding: space.sm }}
+          testID="date-picker-sheet-next-month"
         >
           <Icon name="chevron-right" size={20} color={atCurrentMonth ? color.inkFaint : color.ink} />
         </Pressable>
@@ -104,6 +105,7 @@ export function DatePickerSheet({
                   borderWidth: iso === today && !selected ? 1 : 0,
                   borderColor: color.borderStrong,
                 }}
+                testID="date-picker-sheet-choose"
               >
                 <Text
                   style={{

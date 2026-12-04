@@ -173,6 +173,7 @@ export const WorkoutPhotos = memo(function WorkoutPhotos({ sessionId, onChanged 
                 accessibilityRole="button"
                 accessibilityLabel={`Photo ${i + 1}. Open`}
                 style={{ width: SQUARE, height: SQUARE, borderRadius: radius.md, overflow: 'hidden', backgroundColor: color.surfaceRaised, borderWidth: 1, borderColor: color.border }}
+                testID="workout-photos-photo-open"
               >
                 <Image source={{ uri: p.uri }} style={{ width: '100%', height: '100%' }} contentFit="cover" cachePolicy="memory" />
               </Pressable>
@@ -193,6 +194,7 @@ export const WorkoutPhotos = memo(function WorkoutPhotos({ sessionId, onChanged 
                   justifyContent: 'center',
                   backgroundColor: 'rgba(0, 0, 0, 0.65)',
                 }}
+                testID="workout-photos-remove-photo"
               >
                 <Icon name="close" size={14} color="#fff" />
               </Pressable>
@@ -241,7 +243,7 @@ export const WorkoutPhotos = memo(function WorkoutPhotos({ sessionId, onChanged 
           <View style={{ flex: 1, backgroundColor: color.bg, paddingTop: insets.top + space.md, paddingBottom: insets.bottom + space.md }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.lg, gap: space.md }}>
               <Text style={{ flex: 1, fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>Workout photo</Text>
-              <IconButton icon="close" onPress={() => setViewing(null)} accessibilityLabel="Close photo" />
+              <IconButton icon="close" onPress={() => setViewing(null)} accessibilityLabel="Close photo" testID="workout-photos-close-photo" />
             </View>
             {viewing ? <ZoomImage key={viewing.id} uri={viewing.uri} style={{ marginVertical: space.md }} accessibilityLabel="Workout photo" /> : null}
             {viewing ? (
@@ -258,6 +260,7 @@ export const WorkoutPhotos = memo(function WorkoutPhotos({ sessionId, onChanged 
                   borderRadius: radius.md,
                   backgroundColor: pressed ? inkTint(0.08) : 'transparent',
                 })}
+                testID="workout-photos-remove"
               >
                 <Glyph name="trash" size={20} color={color.criticalText} />
                 <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.criticalText }}>Remove photo</Text>

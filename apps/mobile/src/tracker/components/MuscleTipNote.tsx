@@ -63,6 +63,7 @@ export function MuscleTipNote({
         accessibilityLabel={`${TIP_LABEL}. Why we suggest this`}
         accessibilityState={{ expanded: why }}
         style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.sm }}
+        testID="muscle-tip-note-why-we-suggest-this"
       >
         <Icon name="sparkle" size={14} color={color.accentBright} />
         <Text style={{ flex: 1, fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.accentBright }}>{TIP_LABEL}</Text>
@@ -83,6 +84,7 @@ export function MuscleTipNote({
           accessibilityRole="button"
           accessibilityLabel={lastNotNow ? "Not now. Don't suggest it again" : 'Not now. Ask again in 4 weeks'}
           style={{ minHeight: 48, paddingHorizontal: space.md, justifyContent: 'center' }}
+          testID="muscle-tip-note-not-now"
         >
           <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.inkSecondary }}>Not now</Text>
         </Pressable>
@@ -95,6 +97,7 @@ export function MuscleTipNote({
         accessibilityRole="button"
         accessibilityLabel={`${skipLabel}. Don't suggest it again`}
         style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}
+        testID="muscle-tip-note-don-t-suggest-it-again"
       >
         <Text style={{ fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted, textDecorationLine: 'underline' }}>{skipLabel}</Text>
       </Pressable>

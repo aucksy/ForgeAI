@@ -79,6 +79,7 @@ export function LibraryList({
             accessibilityRole="button"
             accessibilityLabel={`Hidden exercises, ${hiddenCount}`}
             style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48, marginTop: space.sm }}
+            testID="library-list-hidden-exercises"
           >
             <Text style={{ flex: 1, fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.inkSecondary }}>
               Hidden exercises · {hiddenCount}

@@ -204,7 +204,7 @@ export function MuscleSheet({
       visible={visible}
       title={title}
       onClose={onClose}
-      footer={multi ? <PrimaryButton label="Done" icon="check" onPress={onClose} /> : undefined}
+      footer={multi ? <PrimaryButton label="Done" icon="check" onPress={onClose} testID="detail-rows-done" /> : undefined}
     >
       <SheetLine text={line} />
       {groups.map((g) => (

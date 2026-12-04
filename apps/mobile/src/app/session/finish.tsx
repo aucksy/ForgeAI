@@ -87,6 +87,7 @@ function ShareButton({
         justifyContent: 'center',
         gap: space.sm,
       })}
+      testID="finish-press"
     >
       <Glyph name={glyph} size={18} color={color.accent} />
       <Text
@@ -363,7 +364,7 @@ export default function FinishScreen() {
               "Share as text" an off-centre link. The words stay short so the row never wraps;
               each says its whole name to a screen reader (and to the phone tests). */}
           <View style={{ gap: space.md, marginTop: space.sm }}>
-            <PrimaryButton label="Done" icon="check" onPress={() => router.dismissTo('/workout')} />
+            <PrimaryButton label="Done" icon="check" onPress={() => router.dismissTo('/workout')} testID="finish-done" />
             <View style={{ flexDirection: 'row', gap: space.md }}>
               <ShareButton
                 glyph="image"
@@ -397,7 +398,7 @@ export default function FinishScreen() {
             title="Summary unavailable"
             body="Your workout was saved — we just couldn't load its summary."
           />
-          <PrimaryButton label="Done" icon="check" onPress={() => router.dismissTo('/workout')} />
+          <PrimaryButton label="Done" icon="check" onPress={() => router.dismissTo('/workout')} testID="finish-done-2" />
         </View>
       )}
     </Screen>

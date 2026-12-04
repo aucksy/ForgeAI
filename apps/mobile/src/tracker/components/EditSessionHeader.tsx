@@ -141,6 +141,7 @@ export const EditSessionHeader = memo(function EditSessionHeader({
             accessibilityRole="button"
             accessibilityLabel={`Date, ${dateISO ? dateWithYear(dateISO) : 'not set'}. Change`}
             style={fieldBox()}
+            testID="edit-session-header-date-change"
           >
             <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>
               {dateISO ? dateWithYear(dateISO) : '—'}

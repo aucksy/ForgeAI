@@ -57,6 +57,7 @@ export function RestAlertsStatusRow({ divider }: { divider?: boolean }) {
       accessibilityRole="button"
       accessibilityLabel={`${words.title}. ${words.caption}`}
       style={{ minHeight: 48 }}
+      testID="rest-alerts-status-row-open-fix-for"
     >
       {row}
     </Pressable>

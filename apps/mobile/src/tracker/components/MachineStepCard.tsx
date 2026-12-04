@@ -26,7 +26,7 @@ export function MachineStepCard() {
   return (
     <>
       <Card style={{ paddingVertical: space.xs }}>
-        <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={`Machine and cable steps, ${label}. Change`}>
+        <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={`Machine and cable steps, ${label}. Change`} testID="machine-step-card-machine-and-cable-steps-change">
           <SettingRow
             icon="dumbbell"
             title="Machine and cable steps"

@@ -34,6 +34,7 @@ export function DayRow({ dateISO, onPress, label = 'Day' }: { dateISO: string; o
         borderWidth: 1,
         borderColor: color.border,
       })}
+      testID="body-entry-sheet-change-the-day"
     >
       <Icon name="calendar" size={16} color={color.inkMuted} />
       <Text style={{ flex: 1, fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary }}>{label}</Text>
@@ -142,7 +143,7 @@ export function BodyEntrySheet(p: BodyEntrySheetProps) {
         visible={p.visible && !picking}
         title={p.title}
         onClose={p.onClose}
-        footer={<PrimaryButton label="Save" icon="check" loading={p.saving} onPress={() => p.onSave(text, day)} />}
+        footer={<PrimaryButton label="Save" icon="check" loading={p.saving} onPress={() => p.onSave(text, day)} testID="body-entry-sheet-save" />}
       >
         <View style={{ gap: space.md }}>
           <NumberBox value={text} onChangeText={setText} unit={p.unit} accessibilityLabel={p.valueLabel} />
@@ -154,6 +155,7 @@ export function BodyEntrySheet(p: BodyEntrySheetProps) {
             accessibilityRole="button"
             accessibilityLabel="Delete this entry"
             style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, minHeight: 48 }}
+            testID="body-entry-sheet-delete-this-entry"
           >
             <Glyph name="trash" size={18} color={color.criticalText} />
             <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.criticalText }}>Delete</Text>

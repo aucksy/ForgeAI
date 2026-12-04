@@ -37,6 +37,7 @@ function TopButton({ glyph, label, onPress }: { glyph: 'share' | 'more'; label: 
       accessibilityRole="button"
       accessibilityLabel={label}
       style={({ pressed }) => ({ width: TOP_BUTTON, height: TOP_BUTTON, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+      testID="feed-card-press"
     >
       <Glyph name={glyph} size={22} color={color.inkSecondary} />
     </Pressable>
@@ -87,6 +88,7 @@ export const FeedCard = memo(function FeedCard({
         accessibilityRole="button"
         accessibilityLabel={`${f.label}. Open`}
         style={({ pressed }) => ({ gap: space.md, opacity: pressed ? 0.85 : 1 })}
+        testID="feed-card-open"
       >
         {/* Who and when. */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48, paddingRight: 2 * TOP_BUTTON - 8 }}>

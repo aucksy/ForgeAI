@@ -139,6 +139,7 @@ export function LogPastSheet({
             loading={busy}
             disabled={busy}
             onPress={() => void start()}
+            testID="log-past-sheet-start"
           />
         </View>
       }

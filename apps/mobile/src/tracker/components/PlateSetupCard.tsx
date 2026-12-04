@@ -105,6 +105,7 @@ function TypeRow({
           borderColor: color.accent,
           opacity: pressed ? 0.7 : 1,
         })}
+        testID="plate-setup-card-submit"
       >
         <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.accent }}>{button}</Text>
       </Pressable>
@@ -191,6 +192,7 @@ export function PlateSetupCard() {
                     justifyContent: 'center',
                     opacity: pressed ? 0.6 : 1,
                   })}
+                  testID="plate-setup-card-remove"
                 >
                   <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.criticalText }}>Remove</Text>
                 </Pressable>

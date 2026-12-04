@@ -61,6 +61,7 @@ export function PrefChoiceSheet<T extends string>({
                 borderColor: selected ? color.accent : color.border,
                 backgroundColor: selected ? color.accentSoft : pressed ? color.surfaceSunken : color.surface,
               })}
+              testID="pref-choice-sheet-button"
             >
               <View style={{ flex: 1, minWidth: 0 }}>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>

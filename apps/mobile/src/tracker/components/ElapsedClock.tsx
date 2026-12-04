@@ -72,6 +72,7 @@ export const ElapsedClock = memo(function ElapsedClock({
         borderRadius: radius.md,
         backgroundColor: pressed ? color.surfaceRaised : 'transparent',
       })}
+      testID="elapsed-clock-press"
     >
       {caption ? (
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ fontFamily: type.mono, fontSize: type.size.caption, color: color.inkMuted }}>

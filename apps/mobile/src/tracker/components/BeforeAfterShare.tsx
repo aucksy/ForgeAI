@@ -42,6 +42,7 @@ function SlotTile({ label, photo, active, onPress }: { label: string; photo: Pro
         borderColor: active ? color.accent : color.border,
         backgroundColor: color.surfaceRaised,
       }}
+      testID="before-after-share-tap-to-pick-another-photo"
     >
       <Image source={{ uri: photo.uri }} style={{ width: 42, height: 56, borderRadius: 6 }} contentFit="cover" cachePolicy="memory" />
       <View style={{ flex: 1, gap: 2 }}>
@@ -154,6 +155,7 @@ export function BeforeAfterShare({
                   accessibilityState={{ disabled: otherSlot != null }}
                   accessibilityLabel={otherSlot ? `Photo from ${photoDayText(p.dateISO)}, already ${otherSlot}` : `Photo from ${photoDayText(p.dateISO)}`}
                   style={{ gap: 4, alignItems: 'center', opacity: otherSlot ? 0.4 : 1 }}
+                  testID="before-after-share-button"
                 >
                   <Image
                     source={{ uri: p.uri }}

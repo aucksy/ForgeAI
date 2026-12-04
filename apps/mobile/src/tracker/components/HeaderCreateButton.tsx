@@ -23,6 +23,7 @@ export function HeaderCreateButton({ onPress }: { onPress: () => void }) {
         justifyContent: 'center',
         opacity: pressed ? 0.7 : 1,
       })}
+      testID="header-create-button-create-a-new-exercise"
     >
       <Text numberOfLines={1} style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.accent }}>
         Create

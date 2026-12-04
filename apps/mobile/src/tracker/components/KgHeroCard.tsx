@@ -58,6 +58,7 @@ export function KgHeroCard({
           accessibilityLabel={`${hero.lastLine}. Open that workout`} // member-words
           hitSlop={4}
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44, marginTop: -space.xs, opacity: pressed ? 0.6 : 1 })}
+          testID="kg-hero-card-open-that-workout"
         >
           <Text style={{ flex: 1, fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkMuted }}>{hero.lastLine}</Text>
           <Icon name="chevron-right" size={18} color={color.inkMuted} />
@@ -72,6 +73,7 @@ export function KgHeroCard({
             accessibilityLabel={`${open ? 'Hide' : 'See'} each exercise against the previous time`}
             hitSlop={8}
             style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 40 }}
+            testID="kg-hero-card-each-exercise-against-the-previous-time"
           >
             <Text style={{ flex: 1, fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>
               {open ? 'Hide exercises' : 'See each exercise' /* R-699: no count; it also counts exercises left out today */}

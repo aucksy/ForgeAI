@@ -84,6 +84,7 @@ export function ExerciseKgRow({ target: t, index, units }: { target: KgTarget; i
             : 'Shows the weight and reps of each set'
       }
       style={({ pressed }) => [rowStyle, { opacity: pressed ? 0.7 : 1 }]}
+      testID="exercise-kg-row-reason"
     >
       {body}
     </Pressable>

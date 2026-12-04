@@ -77,7 +77,7 @@ function RecordRow({ icon, label, value, sub, onPress }: { icon: IconName; label
     );
   }
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}, ${value}. Open the workout.`} style={row}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}, ${value}. Open the workout.`} style={row} testID="exercise-pr-rows-open-the-workout">
       {body}
     </Pressable>
   );

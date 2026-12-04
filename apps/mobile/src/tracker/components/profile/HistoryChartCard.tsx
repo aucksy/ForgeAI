@@ -186,6 +186,7 @@ export function HistoryChartCard({
             accessibilityLabel={`Range: ${rangeLabel}. Change`}
             hitSlop={4}
             style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 4, opacity: pressed ? 0.7 : 1 })}
+            testID="history-chart-card-range-change"
           >
             <Text numberOfLines={1} style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.accent }}>{rangeLabel}</Text>
             <Glyph name="chevron-down" size={18} color={color.accent} />
@@ -206,6 +207,7 @@ export function HistoryChartCard({
               accessibilityRole="button"
               hitSlop={4}
               style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4, opacity: pressed ? 0.7 : 1 })}
+              testID="history-chart-card-show-total"
             >
               <Glyph name="chevron-left" size={16} color={color.accent} />
               <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>{chartBackText(range)}</Text>
@@ -237,7 +239,7 @@ export function HistoryChartCard({
       {loading && !bars ? (
         <Skeleton width="100%" height={CHART_H} radius={radius.md} />
       ) : failed && !bars ? (
-        <Pressable onPress={onRetry} accessibilityRole="button" style={{ minHeight: CHART_H, justifyContent: 'center', alignItems: 'center', gap: space.xs }}>
+        <Pressable onPress={onRetry} accessibilityRole="button" style={{ minHeight: CHART_H, justifyContent: 'center', alignItems: 'center', gap: space.xs }} testID="history-chart-card-couldn-t-load-your-history">
           <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary }}>Couldn’t load your history.</Text>
           <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>Try again</Text>
         </Pressable>

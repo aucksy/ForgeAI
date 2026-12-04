@@ -123,7 +123,7 @@ export function ExerciseThumb({
 
   if (!tappable) return body;
   return (
-    <Pressable onPress={onPress} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Show how to do ${name}`}>
+    <Pressable onPress={onPress} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Show how to do ${name}`} testID="exercise-thumb-show-how-to-do">
       {body}
     </Pressable>
   );

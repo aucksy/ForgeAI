@@ -83,6 +83,7 @@ function StepButton({ sign, label, disabled, onPress }: { sign: '−' | '+'; lab
         borderColor: color.borderStrong,
         opacity: disabled ? 0.4 : pressed ? 0.7 : 1,
       })}
+      testID="workout-prefs-card-button"
     >
       {sign === '+' ? (
         <Icon name="plus" size={20} color={color.ink} />
@@ -199,6 +200,7 @@ export function RestPrefsCard() {
         onPress={() => setPicking(true)}
         accessibilityRole="button"
         accessibilityLabel={`Default rest, ${defaultSec > 0 ? fmtRest(defaultSec) : 'off'}. Change`}
+        testID="workout-prefs-card-default-rest-change"
       >
         <SettingRow
           icon="clock"
@@ -216,7 +218,7 @@ export function RestPrefsCard() {
         divider
       />
       {/* R-55 (owner backlog): which sound "Rest is over" plays, in the app and with the screen off. */}
-      <Pressable onPress={() => setChoosingSound(true)} accessibilityRole="button" accessibilityLabel={`Rest-over sound, ${restSoundLabel}. Change`}>
+      <Pressable onPress={() => setChoosingSound(true)} accessibilityRole="button" accessibilityLabel={`Rest-over sound, ${restSoundLabel}. Change`} testID="workout-prefs-card-rest-over-sound-change">
         <SettingRow
           icon="volume"
           title="Rest-over sound"
@@ -333,7 +335,7 @@ export function NextWeightCard() {
   return (
     <>
       <Card style={{ paddingVertical: space.xs }}>
-        <Pressable onPress={() => setChoosing('jump')} accessibilityRole="button" accessibilityLabel={`Weight step, ${jumpLabel}. Change`}>
+        <Pressable onPress={() => setChoosing('jump')} accessibilityRole="button" accessibilityLabel={`Weight step, ${jumpLabel}. Change`} testID="workout-prefs-card-weight-step-change">
           <SettingRow
             icon="trend"
             title="Weight step"
@@ -345,7 +347,7 @@ export function NextWeightCard() {
             }
           />
         </Pressable>
-        <Pressable onPress={() => setChoosing('range')} accessibilityRole="button" accessibilityLabel={`Reps to aim for, ${rangeLabel}. Change`}>
+        <Pressable onPress={() => setChoosing('range')} accessibilityRole="button" accessibilityLabel={`Reps to aim for, ${rangeLabel}. Change`} testID="workout-prefs-card-reps-to-aim-for-change">
           <SettingRow
             icon="target"
             title="Reps to aim for"
@@ -497,6 +499,7 @@ export function MuscleTipsCard() {
           }}
           accessibilityRole="button"
           accessibilityLabel={`Muscles you asked to skip: ${names}. Bring them back`}
+          testID="workout-prefs-card-muscles-you-asked-to-skip-bring-them-bac"
         >
           <SettingRow icon="sparkle" title="Muscles you asked to skip" caption={names} right={<Text style={ROW_VALUE()}>Bring back</Text>} divider />
         </Pressable>

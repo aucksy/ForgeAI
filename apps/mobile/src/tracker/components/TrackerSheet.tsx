@@ -54,6 +54,7 @@ export function MenuRow({ label, value, leading, danger, onPress, selected }: Sh
         borderRadius: radius.md,
         backgroundColor: selected ? color.accentSoft : pressed ? color.surface : 'transparent',
       })}
+      testID="tracker-sheet-press"
     >
       {leading ? <View style={{ width: 24, alignItems: 'center' }}>{leading}</View> : null}
       <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.md }}>

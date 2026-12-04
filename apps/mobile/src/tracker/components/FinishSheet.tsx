@@ -80,6 +80,7 @@ function Choice({ label, selected, onPress }: { label: string; selected: boolean
         borderRadius: radius.md,
         backgroundColor: selected ? color.accentSoft : pressed ? color.surface : 'transparent',
       })}
+      testID="finish-sheet-press"
     >
       <View
         style={{

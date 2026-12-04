@@ -175,11 +175,35 @@ def jsx_elements(text: str):
         attrs = text[m.end():end]
         selfc = attrs.rstrip().endswith("/")
         out.append({"tag": m.group(2), "start": m.start(), "end": end, "line": _line_of(starts, m.start()),
-                    "end_line": _line_of(starts, end), "attrs": attrs, "close": False, "self": selfc})
+                    "end_line": _line_of(starts, end), "attrs": attrs, "top": _top_attrs(attrs), "close": False,
+                    "self": selfc})
         i = m.end()
         if i >= n:
             break
     return out
+
+
+def _top_attrs(attrs: str) -> str:
+    """The tag's own attributes: a {...} value holding JSX (footer={<PrimaryButton onPress=... />}) is emptied,
+    so a child's onPress or testID is never read as the parent's."""
+    out = []
+    i, n = 0, len(attrs)
+    while i < n:
+        c = attrs[i]
+        if c == "{":
+            j = _skip_braces(attrs, i)
+            inner = attrs[i:j]
+            out.append("{}" if TAG.search(inner) else inner)
+            i = j
+            continue
+        if c in "'\"":
+            j = _skip_string(attrs, i)
+            out.append(attrs[i:j])
+            i = j
+            continue
+        out.append(c)
+        i += 1
+    return "".join(out)
 
 
 def _inner_words(text: str, el: dict) -> str | None:
@@ -193,7 +217,7 @@ def _inner_words(text: str, el: dict) -> str | None:
 
 
 def _accessible(el: dict) -> bool:
-    a = el["attrs"]
+    a = el["top"]
     if re.search(r"(?<![\w-])accessible\s*=\s*\{\s*false\s*\}", a):
         return False
     if re.search(r"(?<![\w-])accessible(?![\w-])(?!\s*=\s*\{\s*false)", a):
@@ -221,7 +245,7 @@ def controls(path: str, text: str) -> list[dict]:
                     del stack[k:]
                     break
             continue
-        a = el["attrs"]
+        a = el["top"]
         if app == "phone":
             tap = el["tag"] in PHONE_TAPS or re.search(r"(?<![\w.])onPress\s*=", a)
             key = "testID"
@@ -232,9 +256,10 @@ def controls(path: str, text: str) -> list[dict]:
         if tap:
             label = (_literal(a, "accessibilityLabel") or _literal(a, "aria-label") or _literal(a, "label")
                      or _literal(a, "title") or _inner_words(text, el))
-            hidden = app == "phone" and name is not None and any(_accessible(s) for s in stack)
+            inside = app == "phone" and any(_accessible(s) for s in stack)
             out.append({"app": app, "path": path, "line": el["line"], "end_line": el["end_line"], "tag": el["tag"],
-                        "name": name, "label": label, "ios_hidden": hidden})
+                        "name": name, "label": label, "ios_hidden": inside and name is not None,
+                        "inside_accessible": inside, "start": el["start"], "end": el["end"], "attrs": a})
         elif app == "phone" and name is not None and any(_accessible(s) for s in stack):
             out.append({"app": app, "path": path, "line": el["line"], "end_line": el["end_line"], "tag": el["tag"],
                         "name": name, "label": None, "ios_hidden": True, "not_a_control": True})

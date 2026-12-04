@@ -103,6 +103,7 @@ export function WorkoutDetail({ data, onOpenExercise }: { data: SessionSummaryDa
                 accessibilityRole="button"
                 accessibilityLabel={`${g.exercise.name}. Open the exercise`}
                 style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48, opacity: pressed ? 0.7 : 1 })}
+                testID="workout-detail-open-the-exercise"
               >
                 <View style={{ width: 40, height: 40, borderRadius: 20, overflow: 'hidden', backgroundColor: color.surfaceRaised }}>
                   <ExerciseThumb catalogKey={kind?.catalogKey ?? null} name={g.exercise.name} size={40} />

@@ -49,7 +49,7 @@ export function NameSheet({
       visible={visible}
       title={title}
       onClose={onClose}
-      footer={<PrimaryButton label={action} icon="check" disabled={!ok} onPress={save} />}
+      footer={<PrimaryButton label={action} icon="check" disabled={!ok} onPress={save} testID="name-sheet-save" />}
     >
       <TextInput
         value={name}

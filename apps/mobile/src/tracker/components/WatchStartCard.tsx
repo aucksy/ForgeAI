@@ -91,11 +91,11 @@ export function WatchStartCard({ startedAt, editing }: WatchStartCardProps) {
       </Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl }}>
         {note == null ? (
-          <Pressable onPress={install} disabled={busy} accessibilityRole="button" accessibilityState={{ busy }} style={link}>
+          <Pressable onPress={install} disabled={busy} accessibilityRole="button" accessibilityState={{ busy }} style={link} testID="watch-start-card-install">
             <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>{WATCH_WORDS.install}</Text>
           </Pressable>
         ) : null}
-        <Pressable onPress={close} accessibilityRole="button" style={link}>
+        <Pressable onPress={close} accessibilityRole="button" style={link} testID="watch-start-card-close">
           <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: note == null ? color.inkSecondary : color.accent }}>
             {note == null ? WATCH_WORDS.notNow : WATCH_WORDS.gotIt}
           </Text>

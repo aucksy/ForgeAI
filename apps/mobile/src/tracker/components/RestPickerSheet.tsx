@@ -80,6 +80,7 @@ function Chip({
         borderColor: selected ? color.accent : color.border,
         backgroundColor: selected ? color.accent : color.surface,
       }}
+      testID="rest-picker-sheet-press"
     >
       <Text style={{ fontFamily: type.monoBold, fontSize: type.size.sub, color: selected ? color.onAccent : color.ink }}>{label}</Text>
       {caption ? (
@@ -239,6 +240,7 @@ export function RestPickerSheet({
             justifyContent: 'center',
             backgroundColor: color.accent,
           }}
+          testID="rest-picker-sheet-use-this-rest"
         >
           <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.onAccent }}>
             {typed != null ? `Use ${fmtRest(typed)}` : 'Use'}
@@ -266,6 +268,7 @@ export function RestPickerSheet({
             }}
             accessibilityRole="button"
             style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center' }}
+            testID="rest-picker-sheet-back-to-the-list"
           >
             <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>Back to the list</Text>
           </Pressable>

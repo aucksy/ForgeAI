@@ -89,6 +89,7 @@ function TabItem({
       onPress={onPress}
       onLayout={onLayout}
       style={{ flex: 1, alignItems: 'center', gap: 3, minHeight: 48 }}
+      testID="tracker-tab-bar-press"
     >
       <View style={{ width: 54, height: PILL_H, alignItems: 'center', justifyContent: 'center' }}>
         <Animated.View style={lift}>
@@ -240,6 +241,7 @@ function DemoStrip() {
         accessibilityLabel="Remove demo data"
         hitSlop={8}
         style={{ minHeight: 36, justifyContent: 'center' }}
+        testID="tracker-tab-bar-remove-demo-data"
       >
         <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.accent }}>
           {busy ? 'Removing…' : 'Remove'}

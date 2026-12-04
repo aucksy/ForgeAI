@@ -64,6 +64,12 @@ class PhoneControls(unittest.TestCase):
         t = "<View>\n<Pressable onPress={go}>\n<Text>Go</Text>\n</Pressable>\n<Text>New words</Text>\n</View>"
         self.assertEqual(run(PHONE, t, added=[5]), [])
 
+    def test_a_child_in_an_attribute_is_not_the_parent(self):
+        t = '<Sheet title="Finish" footer={<PrimaryButton testID="finish" label="Save" onPress={save} />}>\n</Sheet>'
+        cs = B.controls(PHONE, t)
+        self.assertEqual([(c["tag"], c["name"]) for c in cs], [("PrimaryButton", "finish")])
+        self.assertEqual(run(PHONE, t, corpus="finish"), [])
+
     def test_comments_are_not_controls(self):
         t = "{/* <Pressable onPress={x}> was here */}\n// <PrimaryButton label=\"x\" onPress={y} />\n<View />"
         self.assertEqual(run(PHONE, t), [])

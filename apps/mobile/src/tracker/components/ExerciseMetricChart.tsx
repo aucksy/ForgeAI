@@ -149,6 +149,7 @@ export function ExerciseMetricChart({
             accessibilityHint="Changes what the chart shows"
             hitSlop={4}
             style={({ pressed }) => ({ alignSelf: 'flex-start', maxWidth: '100%', minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4, opacity: pressed ? 0.7 : 1 })}
+            testID="exercise-metric-chart-button"
           >
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ flexShrink: 1, fontFamily: type.bodySemi, fontSize: type.size.body, color: color.accent }}>
               {shownLabel}

@@ -145,6 +145,7 @@ function MoreButton({ label, onPress }: { label: string; onPress: () => void }) 
       accessibilityRole="button"
       accessibilityLabel={label}
       style={({ pressed }) => ({ width: 48, height: 48, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+      testID="workout-routines-press"
     >
       <Glyph name="more" size={22} color={color.inkSecondary} />
     </Pressable>
@@ -180,6 +181,7 @@ function RoutineCard({
           accessibilityLabel={routineA11y(r, tag)}
           accessibilityHint="Shows the routine"
           style={{ flex: 1, minHeight: 48, justifyContent: 'center', gap: 2 }}
+          testID="workout-routines-open"
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.sm }}>
             <Text style={{ flexShrink: 1, fontFamily: type.heading, fontSize: type.size.body, color: color.ink }}>{r.name}</Text>
@@ -206,6 +208,7 @@ function RoutineCard({
           borderWidth: 1,
           borderColor: empty ? color.borderStrong : color.accent,
         })}
+        testID="workout-routines-start"
       >
         <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: empty ? color.ink : color.accentBright, textAlign: 'center' }}>
           {empty ? 'Add exercises' : 'Start routine'}
@@ -517,6 +520,7 @@ export function WorkoutRoutines({
           accessibilityRole="button"
           accessibilityLabel="New folder"
           style={({ pressed }) => ({ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+          testID="workout-routines-new-folder"
         >
           <FolderPlus />
         </Pressable>
@@ -555,6 +559,7 @@ export function WorkoutRoutines({
                     accessibilityState={{ expanded: open }}
                     accessibilityLabel={folderA11y(f, open, tag)}
                     style={{ flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.sm }}
+                    testID="workout-routines-button"
                   >
                     <View style={{ transform: [{ rotate: open ? '90deg' : '0deg' }] }}>
                       <Icon name="chevron-right" size={18} color={color.inkSecondary} />
@@ -592,6 +597,7 @@ export function WorkoutRoutines({
                         opacity: pressed ? 0.7 : 1,
                         marginBottom: space.sm,
                       })}
+                      testID="workout-routines-add-new-routine-to"
                     >
                       <Icon name="plus" size={18} color={color.accent} />
                       <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>Add new routine</Text>

@@ -26,6 +26,7 @@ export function InfoHeading({ title, info }: { title: string; info: string }) {
         accessibilityLabel={`${title}, more information`}
         accessibilityState={{ expanded: open }}
         style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.sm }}
+        testID="info-heading-more-information"
       >
         <Text style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>{title}</Text>
         <WhyIcon state="plain" open={open} size={18} />

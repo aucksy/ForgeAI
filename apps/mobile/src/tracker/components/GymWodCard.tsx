@@ -64,7 +64,7 @@ export function GymWodCard({ hidden, startGuard, refreshKey }: { hidden: boolean
         <Text style={{ fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted }}>{wodSubLine(wod)}</Text>
       </View>
       {wod.note ? <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary }}>{wod.note}</Text> : null}
-      <PrimaryButton label="Start this workout" icon="dumbbell" onPress={onStart} loading={starting} accessibilityLabel={`Start ${wod.name}, today's workout at ${today.gymName}`} />
+      <PrimaryButton label="Start this workout" icon="dumbbell" onPress={onStart} loading={starting} accessibilityLabel={`Start ${wod.name}, today's workout at ${today.gymName}`} testID="gym-wod-card-start-this-workout" />
     </Card>
   );
 }

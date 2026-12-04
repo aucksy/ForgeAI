@@ -205,6 +205,7 @@ export function HoldTimerSheet({ visible, title, goalSec, onSave, onClose }: Hol
             borderWidth: 1,
             borderColor: running ? color.borderStrong : color.accent,
           }}
+          testID="hold-timer-sheet-timer"
         >
           <Glyph name={running ? 'pause' : 'play'} size={20} color={running ? color.ink : color.onAccent} />
           <Text style={{ fontFamily: type.bodyBold, fontSize: type.size.body, color: running ? color.ink : color.onAccent }}>
@@ -220,6 +221,7 @@ export function HoldTimerSheet({ visible, title, goalSec, onSave, onClose }: Hol
             accessibilityLabel={`Stop and save ${fmtDuration(Math.max(1, elapsedSec))}`}
             hitSlop={8}
             style={{ paddingVertical: space.sm, paddingHorizontal: space.lg }}
+            testID="hold-timer-sheet-stop-and-save"
           >
             <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: elapsedSec < 1 ? color.inkFaint : color.accent }}>
               Stop and save {fmtDuration(Math.max(1, elapsedSec))}
@@ -285,6 +287,7 @@ function HoldPanel({
             style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.55)' }}
             onPress={() => onClose('backdrop')}
             accessible={false}
+            testID="hold-timer-sheet-close"
           />
           <View
             accessibilityViewIsModal
@@ -318,6 +321,7 @@ function HoldPanel({
                 accessibilityRole="button"
                 accessibilityLabel="Close timer"
                 style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
+                testID="hold-timer-sheet-close-timer"
               >
                 <Icon name="close" size={22} color={color.inkMuted} />
               </Pressable>
@@ -352,6 +356,7 @@ function AskButton({ label, onPress, strong, danger }: { label: string; onPress:
         borderColor: strong ? color.accent : danger ? color.critical : color.border,
         backgroundColor: strong ? color.accent : pressed ? color.surfaceRaised : 'transparent',
       })}
+      testID="hold-timer-sheet-press"
     >
       <Text
         style={{
@@ -383,6 +388,7 @@ function SmallButton({ label, onPress }: { label: string; onPress: () => void })
         borderColor: color.border,
         backgroundColor: color.surface,
       }}
+      testID="hold-timer-sheet-press-2"
     >
       <Text style={{ fontFamily: type.monoBold, fontSize: type.size.sub, color: color.ink }}>{label}</Text>
     </Pressable>

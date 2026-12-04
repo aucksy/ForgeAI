@@ -215,6 +215,7 @@ export function ExercisePickerList({
           accessibilityRole="button"
           accessibilityLabel={`Did you mean ${suggestion.name}? ${actionLabel}`}
           style={({ pressed }) => [offerRow(), { borderStyle: 'solid', opacity: pressed ? 0.7 : 1 }]}
+          testID="exercise-picker-list-did-you-mean"
         >
           <Icon name="check" size={18} color={color.accent} />
           <Text style={offerText()} numberOfLines={2}>
@@ -227,6 +228,7 @@ export function ExercisePickerList({
         accessibilityRole="button"
         accessibilityLabel={`Create “${createName}”`}
         style={({ pressed }) => [offerRow(), { opacity: pressed ? 0.7 : 1 }]}
+        testID="exercise-picker-list-create"
       >
         <Icon name="plus" size={18} color={color.accent} />
         <Text numberOfLines={2} style={offerText()}>
@@ -337,6 +339,7 @@ export function ExercisePickerList({
           accessibilityRole="button"
           accessibilityLabel="Clear the search"
           style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
+          testID="exercise-picker-list-clear-the-search"
         >
           <Icon name="close" size={18} color={color.inkMuted} />
         </Pressable>

@@ -83,6 +83,7 @@ export function WorkoutMiniBar() {
         alignItems: 'center',
         gap: space.md,
       }}
+      testID="workout-mini-bar-editing"
     >
       <View
         style={{

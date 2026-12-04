@@ -160,6 +160,7 @@ function CloseX({ onPress }: { onPress: () => void }) {
       accessibilityLabel="Close"
       hitSlop={14}
       style={({ pressed }) => ({ marginLeft: space.xs, padding: 4, borderRadius: radius.pill, opacity: pressed ? 0.6 : 1 })}
+      testID="record-toast-close"
     >
       <Icon name="close" size={16} color={color.inkMuted} />
     </Pressable>
