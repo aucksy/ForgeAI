@@ -42,7 +42,9 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Step 1 of 3"
     timeout: 15000
-- tapOn: "Your name"
+# "Your name" also matches the field's label above it ("YOUR NAME"): try 2 (run 47373089574) tapped the label,
+# so the name stayed empty. The placeholder belongs to the field alone.
+- tapOn: "e\\.g\\. Rahul Sharma"
 - inputText: "Arjun"
 - hideKeyboard
 - scrollUntilVisible:
@@ -50,6 +52,19 @@ appId: com.mettleup.app
     centerElement: true
     timeout: 20000
 - tapOn: "^Next$"
+# Backstop: if the name still did not land, the app shows "Your name, please." and puts the cursor in the
+# field (seen in try 2), so type it there and press Next again.
+- runFlow:
+    when:
+      visible: "Your name, please\\."
+    commands:
+      - inputText: "Arjun"
+      - hideKeyboard
+      - scrollUntilVisible:
+          element: "^Next$"
+          centerElement: true
+          timeout: 20000
+      - tapOn: "^Next$"
 # in-view: step 2's question, at the top of the page just opened.
 - extendedWaitUntil:
     visible: "Kilograms or pounds\\?"

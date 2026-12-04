@@ -27,6 +27,11 @@
       "date": "2026-12-04",
       "run": "https://github.com/aucksy/ForgeAI/actions/runs/47362151770",
       "what": "Try 1 of 3, test fault: the CSV reached Files (On My iPhone, 63 KB) and the flow got to 'Bring your workouts', but on iPhone each row is ONE element ('H, From Hevy, Export a file in Hevy. Pick it after 3 quick questions'), so '^From Hevy$' never matched (trees/ios-store-a-failed.json). Family fix: every row with a second line or caption in the store flows (Hevy row, Kilograms, Build muscle, Intermediate, 'Show after every set') matched with (.*, )? ... (, .*)?."
+    },
+    {
+      "date": "2026-12-04",
+      "run": "https://github.com/aucksy/ForgeAI/actions/runs/47373089574",
+      "what": "Try 2 of 3, test fault: the Hevy row now matched and step 1 opened, but tapOn 'Your name' hit the label above the field ('YOUR NAME', matched without case), so the name stayed empty and the app said 'Your name, please.' (step-027 picture, trees/ios-store-a-failed.json). Family fix: the store flow taps the field by its own placeholder, and types the name again if the app asks for it. Other iPhone flows that tap 'Your name' use the join and invite forms, where the label is not a separate match, and pass."
     }
   ],
   "approved_by": "Owner, 4 Dec 2026: 'I approve the iphone listing images' (board https://claude.ai/artifact/5oTwxCBnW7T6j4GedvDmmx); store words: 'Yes, approve both' (~20:45 IST, notes R-901)",
