@@ -1,0 +1,56 @@
+# iPhone only (R-902, 4 Dec 2026): App Store pictures, step D2: Profile -> Exercises -> Barbell Bench Press -> History, its chart (picture ios-s3-chart).
+# Its own flow so one failed picture does not lose the others (fail-soft, try 4). Run only by ios.yml's
+# "App Store pictures (R-902)" step.
+appId: com.mettleup.app
+---
+# ---------------------------------------------------------------- 2. the bench chart
+- stopApp
+- launchApp:
+    stopApp: false
+# in-view: the tab bar, always on screen.
+- extendedWaitUntil:
+    visible: "^Profile(, New)?$"
+    timeout: 60000
+- tapOn:
+    text: "^Profile(, New)?$"
+    index: 0
+# in-view: Profile's header button, at the top of the tab just opened.
+- extendedWaitUntil:
+    visible: "Edit profile"
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: "progress-row-Exercises"
+    centerElement: true
+    timeout: 20000
+- tapOn:
+    id: "progress-row-Exercises"
+# in-view: the search box at the top of the page just opened.
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
+- scrollUntilVisible:
+    element: '.*Barbell Bench Press.*'
+    centerElement: true
+    timeout: 20000
+- tapOn:
+    text: '.*Barbell Bench Press.*'
+    index: 0
+# in-view: the exercise page's tabs, at its top.
+- extendedWaitUntil:
+    visible: "^Summary$"
+    timeout: 15000
+- tapOn: "^History$"
+- waitForAnimationToEnd:
+    timeout: 5000
+# Fail-soft (try 4): this screen's picture whatever it shows; the checked one below is preferred.
+- takeScreenshot: ios-s3-chart-any
+- runFlow:
+    when:
+      visible:
+        id: "date-line-chart"
+    commands:
+      # in-view: the chart card sits right under the tabs at the top of the History tab.
+      - assertVisible:
+          id: "date-line-chart"
+      - takeScreenshot: ios-s3-chart

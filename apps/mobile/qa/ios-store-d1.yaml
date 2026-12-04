@@ -1,0 +1,43 @@
+# iPhone only (R-902, 4 Dec 2026): App Store pictures, step D1: Profile -> Charts, the "Last 7 days" body map (picture ios-s5-muscles).
+# Its own flow so one failed picture does not lose the others (fail-soft, try 4). Run only by ios.yml's
+# "App Store pictures (R-902)" step.
+appId: com.mettleup.app
+---
+# ---------------------------------------------------------------- 1. the body map
+- stopApp
+- launchApp:
+    stopApp: false
+# in-view: the tab bar, always on screen.
+- extendedWaitUntil:
+    visible: "^Profile(, New)?$"
+    timeout: 60000
+- tapOn:
+    text: "^Profile(, New)?$"
+    index: 0
+# in-view: Profile's header button, at the top of the tab just opened.
+- extendedWaitUntil:
+    visible: "Edit profile"
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: "progress-row-Charts"
+    centerElement: true
+    timeout: 20000
+- tapOn:
+    id: "progress-row-Charts"
+# in-view: the Charts page's first section title, at its top.
+- extendedWaitUntil:
+    visible: "Last 7 days"
+    timeout: 30000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+# Fail-soft (try 4): this screen's picture whatever it shows; the checked one below is preferred.
+- takeScreenshot: ios-s5-muscles-any
+- runFlow:
+    when:
+      visible: "Last 7 days"
+    commands:
+      # in-view: the same title, nothing scrolled since.
+      - assertVisible: "Last 7 days"
+      - takeScreenshot: ios-s5-muscles

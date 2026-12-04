@@ -498,7 +498,7 @@ jobs:
       # (On My iPhone) and ios-store-a.yaml imports it through the welcome's "From Hevy" and the iPhone's own file
       # picker. ios-store-b.yaml starts today's Push Day (record message, the bench with last time); then this step
       # WAITS with the workout open (STORE_WAIT_MIN, default 48: a real-length workout, counted by the app's own
-      # clock); ios-store-c.yaml finishes it (finish screen, history); ios-store-d.yaml takes the body map, the bench
+      # clock); ios-store-c.yaml finishes it, ios-store-c2.yaml the history; ios-store-d1/d2/d3.yaml take the body map, the bench
       # chart and the Gym tab. Pictures ios-s*.png. Trial only (name ios-store-shots): never in the daily whole run.
       - name: App Store pictures (R-902)
         id: store_shots
@@ -559,19 +559,26 @@ jobs:
             return $rc
           }
           bad=0
-          if run ios-store-a && run ios-store-b; then
+          # Fail-soft (try 4): every picture part runs on its own and keeps its picture, or its failure screen
+          # and log, so one bad step never loses the others. Only the finish (C) needs B's open workout.
+          run ios-store-a || bad=1
+          if run ios-store-b; then
             echo "workout open at $(date -u +%H:%M) UTC: waiting $STORE_WAIT_MIN min (a real-length workout)"
             sleep $(( STORE_WAIT_MIN * 60 ))
             run ios-store-c || bad=1
-            run ios-store-d || bad=1
           else
             bad=1
+            echo "::error::ios-store-b failed: the finish picture (ios-store-c) is skipped, it needs B's open workout"
           fi
+          for part in ios-store-c2 ios-store-d1 ios-store-d2 ios-store-d3; do
+            run "$part" || bad=1
+          done
           find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-store" -name 'ios-s*.png' \
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
           for p in ios-s1-logging ios-s2-record ios-s3-chart ios-s4-finish ios-s5-muscles ios-s6-up-next ios-s7-history ios-s8-gym; do
             if [ -f "$OUT/shots/$p.png" ]; then echo "ok      $p ($(python3 -c "import struct,sys;d=open(sys.argv[1],'rb').read(24);print('%dx%d'%struct.unpack('>II',d[16:24]))" "$OUT/shots/$p.png"))"; else echo "::error::missing picture $p"; bad=1; fi
           done
+          ls -la "$OUT/shots/" | grep -E 'ios-s.*-any|still-open' || true
           exit $bad
 
       # R-716: "Save to phone gallery" on the iPhone (the share menu's "Save Image" asks to add to photos with

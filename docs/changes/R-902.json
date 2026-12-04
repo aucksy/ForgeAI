@@ -37,6 +37,11 @@
       "date": "2026-12-04",
       "run": "https://github.com/aucksy/ForgeAI/actions/runs/47376508305",
       "what": "Try 3 of 3, test fault (not fixed yet; stopped as the brief says): the name, units, goal and level steps passed, the iPhone file picker opened and showed store-hevy.csv under On My iPhone, but the tap landed on the file's NAME line (77,319), which does not choose the file; the picker stayed open and 'Date range' never came (step-059 picture, screen-hierarchy step-058). Proposed one-change fix: tap the file's icon (its cell), then tap again once if the picker is still open. The parts after the import (store-b, c, d) have not run on an iPhone yet."
+    },
+    {
+      "date": "2026-12-04",
+      "run": "(try 4, coordinator approved)",
+      "what": "One change for try 4: (1) the picker pick is a ladder by text or id only (tap_lint refuses position taps): the file's whole tile (cell id 'store-hevy, csv'), then the name again after the list settles, then the picker's Search and the one result, each rung only while the picker is still open (pictures ios-s0-picker-still-open, -2); (2) fail-soft: C split into C (finish) and C2 (history, via View history or else the Profile tab); D split into D1 (body map), D2 (bench chart), D3 (Gym tab); ios.yml runs every part on its own and only skips C when B failed; every part also takes an unchecked '-any' picture of its screen. Text check of the later screens against the iPhone rules learned in tries 1-3 (one joined label per pressable row, case-insensitive matching): the tab names, Edit profile, Finish/Leave them out/Keep going/Update routine/Keep original/Workout complete/View history, More for, Up next and the Gym words are already used by passing iPhone flows; Summary/History are tabs with their own label; Add set, Bring my routines in, Check these 3, Follow them, Open routines, Rename folder, Save name are one-text buttons; Date range and Last 7 days are plain text. The bench chart id (a plain View's testID) may not be exposed on iPhone: the '-any' picture covers it."
     }
   ],
   "approved_by": "Owner, 4 Dec 2026: 'I approve the iphone listing images' (board https://claude.ai/artifact/5oTwxCBnW7T6j4GedvDmmx); store words: 'Yes, approve both' (~20:45 IST, notes R-901)",
@@ -52,7 +57,10 @@
     "apps/mobile/qa/ios-store-a.yaml",
     "apps/mobile/qa/ios-store-b.yaml",
     "apps/mobile/qa/ios-store-c.yaml",
-    "apps/mobile/qa/ios-store-d.yaml",
+    "apps/mobile/qa/ios-store-c2.yaml",
+    "apps/mobile/qa/ios-store-d1.yaml",
+    "apps/mobile/qa/ios-store-d2.yaml",
+    "apps/mobile/qa/ios-store-d3.yaml",
     "apps/mobile/qa/tools/compose_app_store_shots.py",
     "scripts/ci/test_r874_test_guards.py"
   ],

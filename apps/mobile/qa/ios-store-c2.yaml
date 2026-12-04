@@ -1,0 +1,62 @@
+# iPhone only (R-902, 4 Dec 2026): App Store pictures, step C2: today's workout on top of Profile's list (pictures ios-s7-history-top, ios-s7-history).
+# Its own flow so one failed picture does not lose the others (fail-soft, try 4). Run only by ios.yml's
+# "App Store pictures (R-902)" step.
+appId: com.mettleup.app
+---
+# From the finish screen "View history" opens Profile; if that screen is not there (the finish part failed),
+# close the app, open it again and go to the Profile tab.
+- runFlow:
+    when:
+      visible: '^View history$'
+    commands:
+      - tapOn:
+          text: '^View history$'
+          waitToSettleTimeoutMs: 300
+- runFlow:
+    when:
+      notVisible: "Edit profile"
+    commands:
+      - stopApp
+      - launchApp:
+          stopApp: false
+      # in-view: the tab bar, always on screen.
+      - extendedWaitUntil:
+          visible: "^Profile(, New)?$"
+          timeout: 60000
+      - tapOn:
+          text: "^Profile(, New)?$"
+          index: 0
+# in-view: Profile's header button, at the top of the page just opened.
+- extendedWaitUntil:
+    visible: "Edit profile"
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    when:
+      visible: "Edit profile"
+    commands:
+      # in-view: the same header, nothing scrolled since.
+      - assertVisible: "Edit profile"
+      # in-view: the strip would sit right above the tab bar, always on screen.
+      - assertNotVisible: "Demo data"
+      - takeScreenshot: ios-s7-history-top
+# Today's card (as ios-full-workout.yaml's ios-16-history): the newest card names today's date.
+- evalScript: "${output.today = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date().getDay()] + ', ' + new Date().getDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][new Date().getMonth()] + ' ' + new Date().getFullYear()}"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '.*${output.today}.*'
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    when:
+      visible: '.*${output.today}.*'
+    commands:
+      # in-view: today's card, scrolled into view just above.
+      - assertVisible: '.*${output.today}.*'
+      # in-view: the strip would sit right above the tab bar, always on screen.
+      - assertNotVisible: "Demo data"
+      - takeScreenshot: ios-s7-history
+# Fail-soft (try 4): this screen's picture whatever it shows; the checked one below is preferred.
+- takeScreenshot: ios-s7-history-any

@@ -104,6 +104,8 @@ appId: com.mettleup.app
     duration: 800
 - waitForAnimationToEnd:
     timeout: 3000
+# Fail-soft (try 4): this screen's picture whatever it shows; the checked one below is preferred.
+- takeScreenshot: ios-s1-logging-any
 - runFlow:
     when:
       visible: 'Previous: .*'
