@@ -115,11 +115,12 @@ export function FeeDueCard({ day }: { day: DateISO }) {
     () => feeDueRows({ members: snapshot.members, memberships: snapshot.memberships, payments: snapshot.payments, today, max: Number.POSITIVE_INFINITY }),
     [snapshot.members, snapshot.memberships, snapshot.payments, today],
   );
-  const rows = list.rows.filter((r) => r.membershipId !== moved?.row.membershipId).slice(0, 10);
-  const total = list.total - (moved && list.rows.some((r) => r.membershipId === moved.row.membershipId) ? 1 : 0);
+  const rows = list.rows.filter((r) => r.memberId !== moved?.row.memberId).slice(0, 10);
+  const total = list.total - (moved && list.rows.some((r) => r.memberId === moved.row.memberId) ? 1 : 0);
 
+  // R-893 G5 B3: the row is the member, so the picked day moves EVERY due plan of theirs (the row leaves for good).
   const save = (p: { row: FeeDueRow; day: DateISO }) => {
-    snoozeFeeDue(p.row.membershipId, p.day, { id: taker.id, name: taker.name }).catch(() => setError(t(W.failed)));
+    Promise.all(p.row.membershipIds.map((id) => snoozeFeeDue(id, p.day, { id: taker.id, name: taker.name }))).catch(() => setError(t(W.failed)));
   };
   // Leaving the bell during the 5 seconds still saves the tap (the Undo was the only way back).
   const undoRef = useRef(moved);

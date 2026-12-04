@@ -70,10 +70,13 @@ export function snoozedOn(m: Membership, today: DateISO): boolean {
 
 export interface FeeDueRow {
   memberId: string;
+  /** The first due plan (the row's key). */
   membershipId: string;
+  /** R-893 G5 B3: EVERY plan of this member that puts them on the card today; "Remind me later" moves them all. */
+  membershipIds: string[];
   name: string;
   phone: string | null;
-  /** The plan's last day: the snooze calendar never goes past it. */
+  /** The earliest last day of those plans: the snooze calendar never goes past it. */
   endsOn: DateISO;
 }
 
@@ -110,9 +113,14 @@ export function feeDueRows(o: {
     const backToday = typeof snooze === 'string' && snooze === o.today && (st.state === 'today' || st.state === 'late');
     if (!(st.state === 'today' || backToday)) continue;
     if (snoozedOn(ms, o.today)) continue;
-    if (seen.has(who.id)) continue;
+    const had = seen.get(who.id);
+    if (had) {
+      had.membershipIds.push(ms.id);
+      if (ms.endsOn < had.endsOn) had.endsOn = ms.endsOn;
+      continue;
+    }
     const phone = typeof who.phone === 'string' && who.phone.trim() ? who.phone.trim() : null;
-    seen.set(who.id, { memberId: who.id, membershipId: ms.id, name: who.fullName, phone, endsOn: ms.endsOn });
+    seen.set(who.id, { memberId: who.id, membershipId: ms.id, membershipIds: [ms.id], name: who.fullName, phone, endsOn: ms.endsOn });
   }
   const all = [...seen.values()].sort((a, b) => a.name.localeCompare(b.name) || a.memberId.localeCompare(b.memberId));
   return { day: o.today, rows: all.slice(0, o.max ?? FEE_DUE_MAX_ROWS), total: all.length };
@@ -135,7 +143,10 @@ export function snoozeAllowed(day: DateISO, today: DateISO, endsOn: DateISO): bo
   return !!r && isValidDateISO(day) && day >= r.from && day <= r.to;
 }
 
-/** The plan with its reminder moved to `day`, and who did it (the server re-stamps who, 0126). PURE. */
+/**
+ * The plan with its reminder moved to `day`, and who did it. Kept as written only in a browser-only gym; online, the
+ * server stamps who and when from the signed-in person and ignores these values (0127, R-893 G5 B1). PURE.
+ */
 export function applySnooze(m: Membership, day: DateISO, who: { id: string | null; name: string | null }, now: number): Membership {
   return { ...m, dueSnoozeUntil: day, dueSnoozedBy: who.id, dueSnoozedByName: who.name, dueSnoozedAt: now, updatedAt: now } as Membership;
 }

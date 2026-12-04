@@ -9,7 +9,9 @@ import * as selling from '../../src/crm/logic/selling';
 import { validateSale, type SaleInput } from '../../src/crm/logic/selling';
 import { alertsFor, gymAlertsFrom, type GymAlert } from '../../src/crm/logic/gymAlerts';
 import { applySnooze, dueState, feeDuePushWords, feeDueRows, feeDueTitle, snoozeAllowed, snoozeRange } from '../../src/crm/logic/feeDue';
-import { makeMember, makeMembership, makePayment } from './fixtures';
+import { emptySnapshot, LocalCrmData, memoryStore } from '../../src/crm/data/local';
+import { buildReceiptDoc } from '../../src/crm/logic/receiptDoc';
+import { makeGym, makeMember, makeMembership, makePayment } from './fixtures';
 
 const TODAY = '2026-12-04';
 
@@ -115,7 +117,7 @@ describe('R-893 the "Due amount reminders" card', () => {
     expect(list.rows).toHaveLength(10);
     expect(list.total).toBe(12);
   });
-  it('Remind me later: tomorrow up to 15 days ahead, never past the plan end; who snoozed is kept', () => {
+  it('Remind me later: tomorrow up to 15 days ahead, never past the plan end; applySnooze writes who on this device', () => {
     expect(snoozeRange('2026-12-11', '2027-02-28')).toEqual({ from: '2026-12-12', to: '2026-12-26' });
     expect(snoozeRange('2026-12-11', '2026-12-15')).toEqual({ from: '2026-12-12', to: '2026-12-15' });
     expect(snoozeRange('2026-12-11', '2026-12-11')).toBeNull();
@@ -123,6 +125,19 @@ describe('R-893 the "Due amount reminders" card', () => {
     expect(snoozeAllowed('2026-12-27', '2026-12-11', '2027-02-28')).toBe(false);
     const m = applySnooze(due('a', 'm-riya'), '2026-12-15', { id: 's1', name: 'Ramesh' }, 1_000);
     expect(m).toMatchObject({ dueSnoozeUntil: '2026-12-15', dueSnoozedBy: 's1', dueSnoozedByName: 'Ramesh', dueSnoozedAt: 1_000 });
+  });
+  // R-893 G5 B3: the row is the member; picking a day must move every plan that put them on the card.
+  it('a member with two due plans is one row that carries both plans and the earlier last day', () => {
+    const list = feeDueRows({
+      members: [riya],
+      memberships: [due('a', 'm-riya'), due('b', 'm-riya', { endsOn: '2027-01-10' })],
+      payments: [],
+      today: '2026-12-11',
+    });
+    expect(list.rows).toHaveLength(1);
+    expect(list.rows[0]).toMatchObject({ membershipIds: ['a', 'b'], endsOn: '2027-01-10' });
+    const both = [due('a', 'm-riya', { dueSnoozeUntil: '2026-12-15' }), due('b', 'm-riya', { dueSnoozeUntil: '2026-12-15' })];
+    expect(feeDueRows({ members: [riya], memberships: both, payments: [], today: '2026-12-11' }).rows).toHaveLength(0);
   });
   it('the title names the day; the push is always a count, even for one', () => {
     expect(feeDueTitle('2026-12-11')).toBe('Due amount reminders - due on Fri, 11 Dec');
@@ -141,5 +156,42 @@ describe('R-893 fee_due alert kind', () => {
     const list = [{ id: 'a1', kind: 'fee_due', line: 'x', route: '/', urgent: true, at: 1 }] as unknown as GymAlert[];
     expect(alertsFor(list, 'staff')).toHaveLength(1);
     expect(alertsFor(list, 'owner')).toHaveLength(1);
+  });
+});
+
+// R-893 G5 B4/B6: the numbers and names as SAVED, not only what the sheet shows.
+describe('R-893 the saved sale and the saved snooze', () => {
+  const setup = async () => {
+    const db = new LocalCrmData({ store: memoryStore(), seed: () => emptySnapshot(0, 'Gym'), today: () => TODAY, now: () => 5_000 });
+    const m = await db.createMember({ fullName: 'Riya Sharma', phone: '+919876543210' } as never);
+    const plan = await db.createPlan({ name: '3 Months', durationUnit: 'month', durationCount: 3, priceP: 450_000, joiningFeeP: 0, description: null, active: true, sortOrder: 1 } as never);
+    const sell = (over: Record<string, unknown>) =>
+      db.sellMembership({ memberId: m.id, planId: plan.id, startsOn: TODAY, joiningFeeP: 0, notes: null, method: 'cash', reference: null, paidOn: TODAY, soldBy: 'st-2', soldByName: 'Sunita', ...over } as never);
+    return { db, sell };
+  };
+  it('Change price lower: the plan price stays the list price, the gap is the discount, the reason is saved', async () => {
+    const { sell } = await setup();
+    const { membership } = await sell({ priceP: 120_000, collectNowP: 120_000, discountReason: 'Friend or family', listPriceP: null });
+    expect(membership).toMatchObject({ priceP: 120_000, listPriceP: 450_000, discountReason: 'Friend or family' });
+  });
+  it('a typed LOWER list price is never saved as the list price (no discount hidden)', async () => {
+    const { sell } = await setup();
+    const { membership } = await sell({ priceP: 120_000, collectNowP: 120_000, discountReason: 'Other', listPriceP: 120_000 });
+    expect(membership.listPriceP).toBe(450_000);
+  });
+  it('Change price higher plus a discount: the higher price is the list price and the discount is off it', async () => {
+    const { sell } = await setup();
+    const { membership, payment } = await sell({ priceP: 450_000, collectNowP: 450_000, discountReason: 'Festival offer', listPriceP: 500_000 });
+    expect(membership).toMatchObject({ priceP: 450_000, listPriceP: 500_000, discountReason: 'Festival offer' });
+    const doc = buildReceiptDoc({ gym: makeGym(), payment: payment!, member: null, membership, memberPayments: [payment!], today: TODAY });
+    expect(JSON.stringify(doc)).toContain('Plan price ₹5,000, discount ₹500');
+    expect(JSON.stringify(doc)).not.toContain('Festival offer');
+  });
+  it('snoozeFeeDue keeps the day and who on the SAVED plan (browser-only gym)', async () => {
+    const { db, sell } = await setup();
+    const { membership } = await sell({ priceP: 450_000, collectNowP: 200_000, dueOn: '2026-12-11' });
+    await db.snoozeFeeDue(membership.id, '2026-12-08', { id: 'st-2', name: 'Sunita' });
+    const saved = (await db.load()).memberships.find((x) => x.id === membership.id);
+    expect(saved).toMatchObject({ dueSnoozeUntil: '2026-12-08', dueSnoozedBy: 'st-2', dueSnoozedByName: 'Sunita', dueSnoozedAt: 5_000 });
   });
 });
