@@ -50,7 +50,8 @@ function walk(rel: string, out: string[] = []): string[] {
     const childRel = posix(join(rel, name));
     const st = statSync(join(ROOT, childRel));
     if (st.isDirectory()) {
-      if (!SKIP_DIR.has(name)) walk(childRel, out);
+      // R-897: Android's per-build test folders (testDebug, testRelease, androidTestDebug ...) are tests too.
+      if (!SKIP_DIR.has(name) && !/^(test|androidTest)[A-Z]/.test(name)) walk(childRel, out);
     } else if (CODE_EXT.test(childRel) && !SKIP_FILE.test(name)) {
       out.push(childRel);
     }
