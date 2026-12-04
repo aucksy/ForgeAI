@@ -1,0 +1,133 @@
+# iPhone only (R-902, 4 Dec 2026): App Store pictures, step A2. The app is still on the import page A1 left
+# (no relaunch). "Choose Hevy file" reads the sample ios.yml copied into the app's Documents folder: the simulator
+# test build's sample switch (src/tracker/services/storeSample.ts), so the iPhone's file picker never opens; the
+# rest is the real import -> bring the 3 routines in and follow them -> name their folder "PPL" -> the Workout
+# tab's Up next (picture ios-s6-up-next). No `back` on iOS: the app is closed and opened again to reach the tabs.
+# Run only by ios.yml's "App Store pictures (R-902)" step (trial ios-store-shots). Never part of a release gate.
+appId: com.mettleup.app
+---
+# in-view: the import page's own button, where A1 stopped.
+- extendedWaitUntil:
+    visible: "Choose Hevy file"
+    timeout: 30000
+- tapOn: "Choose Hevy file"
+# ---------------------------------------------------------------- the import
+# in-view: the import preview's own line, at the top of the page just opened.
+- extendedWaitUntil:
+    visible: "^Date range$"
+    timeout: 120000
+- tapOn:
+    text: "^Merge$"
+    optional: true
+- scrollUntilVisible:
+    element: 'Import [\d,]+ workouts'
+    timeout: 30000
+- tapOn: 'Import [\d,]+ workouts'
+# in-view: the import's result line replaces the button where it was.
+- extendedWaitUntil:
+    visible: '[\d,]+ workouts imported'
+    timeout: 300000
+- takeScreenshot: ios-s0-imported
+- scrollUntilVisible:
+    element: "Bring my routines in"
+    timeout: 15000
+- tapOn: "Bring my routines in"
+# in-view: the routines sheet's title, at the top of the page just opened.
+- extendedWaitUntil:
+    visible: "We found 3 routines in your Hevy workouts"
+    timeout: 60000
+- tapOn: "Check these 3"
+- repeat:
+    times: 3
+    commands:
+      # in-view: the routine page's counter, at its top.
+      - extendedWaitUntil:
+          visible: "[123] of 3"
+          timeout: 20000
+      - scrollUntilVisible:
+          element: "^Next$"
+          timeout: 15000
+      - tapOn: "^Next$"
+# in-view: the question pop-up just opened.
+- extendedWaitUntil:
+    visible: "Follow (this|these) as your plan\\?"
+    timeout: 15000
+- tapOn: "^Follow (it|them)$"
+# in-view: the result line of the pop-up just answered.
+- extendedWaitUntil:
+    visible: "3 routines in From Hevy"
+    timeout: 20000
+# The folder's name, as a member would call it (store-a.yaml: "PPL" keeps Up next's line on one line).
+# Optional: a missed rename costs only the shorter line, never the pictures.
+- tapOn:
+    text: "Open routines"
+    optional: true
+- scrollUntilVisible:
+    element: "More for From Hevy"
+    timeout: 20000
+    optional: true
+- tapOn:
+    text: "More for From Hevy"
+    optional: true
+- tapOn:
+    text: "Rename folder"
+    optional: true
+- runFlow:
+    when:
+      visible: "Save name"
+    commands:
+      - eraseText: 40
+      - inputText: "PPL"
+      - tapOn: "Save name"
+      # in-view: the rename pop-up closing.
+      - extendedWaitUntil:
+          notVisible: "Save name"
+          timeout: 10000
+# Back to the tabs: close the app and open it again (no `back` on iOS). It opens on the Workout tab.
+- stopApp
+- launchApp:
+    stopApp: false
+# in-view: the Workout tab just opened at its top, where Up next sits.
+- extendedWaitUntil:
+    visible: 'Up next: Push Day.*|Start empty workout'
+    timeout: 90000
+# The Up next card's muscle tips (R-482) load a moment after the card, one muscle at a time: put each away,
+# as a member who trains them elsewhere would (store-a.yaml).
+- repeat:
+    times: 5
+    commands:
+      # in-view: the tip sits inside the Up next card at the top of the tab.
+      - extendedWaitUntil:
+          visible: "(None of your routines trains|Your .* sets? a week).*"
+          timeout: 6000
+          optional: true
+      - scrollUntilVisible:
+          element: "(I skip this on purpose|Keep as is).*"
+          timeout: 3000
+          optional: true
+      - tapOn:
+          text: "(I skip this on purpose|Keep as is).*"
+          optional: true
+- scrollUntilVisible:
+    element: 'Up next: Push Day.*'
+    direction: UP
+    timeout: 10000
+    optional: true
+- swipe:
+    start: 50%, 30%
+    end: 50%, 80%
+    duration: 800
+- waitForAnimationToEnd:
+    timeout: 5000
+# Fail-soft (try 4): this screen's picture whatever it shows; the checked one below is preferred.
+- takeScreenshot: ios-s6-up-next-any
+- runFlow:
+    when:
+      visible: 'Up next: Push Day.*'
+    commands:
+      # in-view: the top of the Workout tab, scrolled to its top just above.
+      - assertVisible: 'Up next: Push Day.*'
+      # in-view: the tab bar's strip would sit right above the tabs, always on screen.
+      - assertNotVisible: "Demo data"
+      - assertNotVisible: ".*MettleUp Plus.*"
+      - takeScreenshot: ios-s6-up-next

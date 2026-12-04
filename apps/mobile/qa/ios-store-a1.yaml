@@ -1,0 +1,91 @@
+# iPhone only (R-902, 4 Dec 2026): App Store pictures, step A1. The twin of store-a.yaml's start (Android, R-126):
+# a new member arrives from Hevy. Fresh install -> intro Skip -> Other ways -> Bring workouts -> From Hevy -> name,
+# kilograms, goal, level -> Start training -> the import page with "Choose Hevy file" on screen. Then ios.yml puts
+# tools/make_store_hevy.py's CSV in the app's own Documents folder and ios-store-a2.yaml imports it.
+# Pinned buttons (Next, Start training) are scrolled to WITHOUT centring: a pinned button can never be centred, so
+# a centred scroll passed only by luck (try 4, run 47381682810).
+# Run only by ios.yml's "App Store pictures (R-902)" step (trial ios-store-shots). Never part of a release gate.
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+    permissions:
+      notifications: allow
+# in-view: the first screen just opened; its own words sit at the top.
+- extendedWaitUntil:
+    visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
+    timeout: 120000
+- tapOn:
+    text: "^Skip$"
+    optional: true
+# in-view: the welcome just opened; its own words sit at the top.
+- extendedWaitUntil:
+    visible: "Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Your name|^Next$|Restore from a backup|Load demo data instead"
+    timeout: 60000
+- runFlow: sub-other-ways.yaml
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Bring workouts$"
+- tapOn: "^Bring workouts$"
+# Trial 47362151770: on iPhone each row is ONE element that reads "H, From Hevy, Export a file in Hevy. ..." (the
+# tile letter, the name and the hint joined), so "^From Hevy$" never matched. Every row with a second line or a
+# caption (the Hevy row, Kilograms, the goal and level rows) is matched with .* on both sides here.
+- scrollUntilVisible:
+    element: ".*From Hevy, .*"
+    centerElement: true
+    timeout: 30000
+- tapOn: ".*From Hevy, .*"
+# in-view: step 1's title, at the top of the page just opened.
+- extendedWaitUntil:
+    visible: "Step 1 of 3"
+    timeout: 15000
+# "Your name" also matches the field's label above it ("YOUR NAME"): try 2 (run 47373089574) tapped the label,
+# so the name stayed empty. The placeholder belongs to the field alone.
+- tapOn: "e\\.g\\. Rahul Sharma"
+- inputText: "Arjun"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "^Next$"
+    timeout: 20000
+- tapOn: "^Next$"
+# Backstop: if the name still did not land, the app shows "Your name, please." and puts the cursor in the
+# field (seen in try 2), so type it there and press Next again.
+- runFlow:
+    when:
+      visible: "Your name, please\\."
+    commands:
+      - inputText: "Arjun"
+      - hideKeyboard
+      - scrollUntilVisible:
+          element: "^Next$"
+          timeout: 20000
+      - tapOn: "^Next$"
+# in-view: step 2's question, at the top of the page just opened.
+- extendedWaitUntil:
+    visible: "Kilograms or pounds\\?"
+    timeout: 15000
+- tapOn: "(?s)(.*, )?Kilograms(, .*)?"
+- scrollUntilVisible:
+    element: "^Next$"
+    timeout: 20000
+- tapOn: "^Next$"
+# in-view: step 3's title, at the top of the page just opened.
+- extendedWaitUntil:
+    visible: "Step 3 of 3"
+    timeout: 15000
+- tapOn: "(?s)(.*, )?Build muscle(, .*)?"
+- scrollUntilVisible:
+    element: "(?s)(.*, )?Intermediate(, .*)?"
+    centerElement: true
+    timeout: 20000
+- tapOn: "(?s)(.*, )?Intermediate(, .*)?"
+- scrollUntilVisible:
+    element: "Start training"
+    timeout: 20000
+- tapOn: "Start training"
+- runFlow: sub-connect-skip.yaml
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Choose Hevy file"

@@ -158,6 +158,9 @@ jobs:
         working-directory: apps/mobile/ios
         env:
           EXPO_PUBLIC_IPHONE_STOREKIT_TEST: '1'
+          # R-902: the App Store pictures' sample switch (storeSample.ts), this test build only;
+          # scripts/ci/store_sample_guard.py fails CI and the TestFlight upload if anything else names it.
+          EXPO_PUBLIC_STORE_SAMPLE: '1'
         run: |
           set -o pipefail
           WS=$(ls -d *.xcworkspace | head -1)
@@ -495,9 +498,10 @@ jobs:
 
       # R-902 (owner, 4 Dec 2026: "I approve the iphone listing images"): the App Store pictures' app screens, real
       # captures on this Pro Max simulator (1320x2868, dark, 9:41), with NO demo data: the twin of the Android store
-      # run (qa/run-store-shots.sh). tools/make_store_hevy.py's 49-workout Push/Pull/Legs history goes into Files
-      # (On My iPhone) and ios-store-a.yaml imports it through the welcome's "From Hevy" and the iPhone's own file
-      # picker. ios-store-b.yaml starts today's Push Day (record message, the bench with last time); then this step
+      # run (qa/run-store-shots.sh). ios-store-a1.yaml does the real onboarding through the welcome's "From Hevy";
+      # tools/make_store_hevy.py's 49-workout Push/Pull/Legs history then goes into the app's Documents folder and
+      # ios-store-a2.yaml imports it with the real import (the test build's sample switch, storeSample.ts, stands in
+      # for the iPhone's file picker, which Maestro could not drive reliably). ios-store-b.yaml starts today's Push Day (record message, the bench with last time); then this step
       # WAITS with the workout open (STORE_WAIT_MIN, default 48: a real-length workout, counted by the app's own
       # clock); ios-store-c.yaml finishes it, ios-store-c2.yaml the history; ios-store-d1/d2/d3.yaml take the body map, the bench
       # chart and the Gym tab. Pictures ios-s*.png. Trial only (name ios-store-shots): never in the daily whole run.
@@ -513,43 +517,6 @@ jobs:
           export MAESTRO_CLI_NO_ANALYTICS=1
           . "$RUNNER_TEMP/save_tree.sh"
           python3 "$GITHUB_WORKSPACE/apps/mobile/qa/tools/make_store_hevy.py" "$OUT/store-hevy.csv" --today "$(date +%F)"
-          # Files' "On My iPhone" = the LocalStorage file-provider group's "File Provider Storage" folder.
-          find_local() {
-            python3 - "$UDID" <<'PY'
-          import glob, os, plistlib, subprocess, sys, urllib.parse
-          udid = sys.argv[1]
-          out = subprocess.run(["xcrun", "simctl", "get_app_container", udid, "com.apple.DocumentsApp", "groups"],
-                               capture_output=True, text=True).stdout
-          for line in out.splitlines():
-              if "FileProvider.LocalStorage" in line:
-                  p = line.split(None, 1)[1].strip()
-                  print(urllib.parse.unquote(p[len("file://"):] if p.startswith("file://") else p).rstrip("/"))
-                  sys.exit(0)
-          base = os.path.expanduser(f"~/Library/Developer/CoreSimulator/Devices/{udid}/data/Containers/Shared/AppGroup")
-          for m in glob.glob(os.path.join(base, "*", ".com.apple.mobile_container_manager.metadata.plist")):
-              try:
-                  if "FileProvider.LocalStorage" in plistlib.load(open(m, "rb")).get("MCMMetadataIdentifier", ""):
-                      print(os.path.dirname(m)); sys.exit(0)
-              except Exception:
-                  pass
-          PY
-          }
-          grp=$(find_local)
-          if [ -z "$grp" ]; then
-            echo "no LocalStorage group yet: opening Files once"
-            xcrun simctl launch "$UDID" com.apple.DocumentsApp || true
-            sleep 15
-            xcrun simctl terminate "$UDID" com.apple.DocumentsApp || true
-            grp=$(find_local)
-          fi
-          [ -n "$grp" ] || { echo "::error::no On My iPhone folder found on the simulator"; exit 1; }
-          mkdir -p "$grp/File Provider Storage"
-          cp "$OUT/store-hevy.csv" "$grp/File Provider Storage/store-hevy.csv"
-          ls -la "$grp/File Provider Storage"
-          # Files once more, so the file is listed before the app's picker opens.
-          xcrun simctl launch "$UDID" com.apple.DocumentsApp || true
-          sleep 10
-          xcrun simctl terminate "$UDID" com.apple.DocumentsApp || true
           run() {
             maestro --device "$UDID" test "$GITHUB_WORKSPACE/apps/mobile/qa/$1.yaml" \
               --test-output-dir "$OUT/maestro-store" --debug-output "$OUT/maestro-store" > "$OUT/maestro-$1.log" 2>&1
@@ -562,7 +529,18 @@ jobs:
           bad=0
           # Fail-soft (try 4): every picture part runs on its own and keeps its picture, or its failure screen
           # and log, so one bad step never loses the others. Only the finish (C) needs B's open workout.
-          run ios-store-a || bad=1
+          # R-902 try 5: no iPhone file picker. A1 does the real onboarding up to "Choose Hevy file"; the sample goes
+          # into the app's own Documents folder (A1's clean install would have wiped it); A2 picks it through the
+          # test build's sample switch and runs the real import.
+          if run ios-store-a1; then
+            data=$(xcrun simctl get_app_container "$UDID" com.mettleup.app data)
+            mkdir -p "$data/Documents"
+            cp "$OUT/store-hevy.csv" "$data/Documents/store-hevy.csv"
+            ls -la "$data/Documents/store-hevy.csv"
+            run ios-store-a2 || bad=1
+          else
+            bad=1
+          fi
           if run ios-store-b; then
             echo "workout open at $(date -u +%H:%M) UTC: waiting $STORE_WAIT_MIN min (a real-length workout)"
             sleep $(( STORE_WAIT_MIN * 60 ))

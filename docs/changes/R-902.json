@@ -47,6 +47,11 @@
       "date": "2026-12-04",
       "run": "https://github.com/aucksy/ForgeAI/actions/runs/47381682810 (attempt 3; attempts 1-2 never got a Mac: 'The job was not acquired by Runner')",
       "what": "Try 4, test fault (timing, not a label): store-a stopped on step 3 at 'Scrolling DOWN until \"Start training\" is visible ... centering enabled ... FAILED' while the button is plainly on screen (step-036 picture). 'Start training' is PINNED at the bottom: a scroll can never centre it, so the step passes only when Maestro happens to accept it on its first look (try 3) and times out otherwise. Every later part then failed at once (no Profile/Gym tab: the app was still in onboarding), so the fail-soft split worked but had nothing to photograph. Same family in the store flows: scrollUntilVisible with centerElement on the pinned 'Next' (steps 1-3) and on pinned workout buttons."
+    },
+    {
+      "date": "2026-12-04",
+      "run": "(try 5, one run, coordinator approved)",
+      "what": "Built plan steps 1+2 in one change. (1) Pinned or end-of-page buttons are scrolled to WITHOUT centring (store-a1: Next x3, Start training; store-a2: Import, Bring my routines in, the routine steps' Next); list rows keep it. (2) The iPhone file picker is gone from the run: storeSample.ts + one branch in the import page's pick: when the bundled EXPO_PUBLIC_STORE_SAMPLE is exactly '1' and Documents/store-hevy.csv exists, 'Choose Hevy file' reads it with the same readFile the picker result goes to, so the preview, Import, routines and follow steps are the real ones and no demo flag is set. Only ios.yml's simulator build step sets the flag; scripts/ci/store_sample_guard.py (7 tests, run locally, clean) fails ci.yml and the TestFlight upload (ios-release.yml, before anything builds) if any other workflow, the app config, an .env file or the environment names it. Onboarding stays real (A1); the shell copies the sample into the app's Documents between A1 and A2 (A1's clean install would wipe it). The Files/On My iPhone copy and its fixed pauses are removed."
     }
   ],
   "approved_by": "Owner, 4 Dec 2026: 'I approve the iphone listing images' (board https://claude.ai/artifact/5oTwxCBnW7T6j4GedvDmmx); store words: 'Yes, approve both' (~20:45 IST, notes R-901)",
@@ -59,7 +64,8 @@
   "file_boundary": [
     "docs/changes/R-902.json",
     ".github/workflows/ios.yml",
-    "apps/mobile/qa/ios-store-a.yaml",
+    "apps/mobile/qa/ios-store-a1.yaml",
+    "apps/mobile/qa/ios-store-a2.yaml",
     "apps/mobile/qa/ios-store-b.yaml",
     "apps/mobile/qa/ios-store-c.yaml",
     "apps/mobile/qa/ios-store-c2.yaml",
@@ -67,7 +73,14 @@
     "apps/mobile/qa/ios-store-d2.yaml",
     "apps/mobile/qa/ios-store-d3.yaml",
     "apps/mobile/qa/tools/compose_app_store_shots.py",
-    "scripts/ci/test_r874_test_guards.py"
+    "scripts/ci/test_r874_test_guards.py",
+    "apps/mobile/src/tracker/services/storeSample.ts",
+    "apps/mobile/src/app/import/index.tsx",
+    "apps/mobile/test/tracker/storeSample.test.ts",
+    "scripts/ci/store_sample_guard.py",
+    "scripts/ci/test_r902_store_sample_guard.py",
+    ".github/workflows/ci.yml",
+    ".github/workflows/ios-release.yml"
   ],
   "gates": {
     "G0_family": {
@@ -145,7 +158,7 @@
   ],
   "plan_next": {
     "date": "2026-12-04",
-    "status": "proposed, not built; no try 5 until the coordinator says so",
+    "status": "approved by the coordinator 4 Dec 2026 and built in one change (try 5, one run only)",
     "steps": [
       "1. Flaky waits out for good: every pinned button (Next, Start training, Finish workout, Log a set to finish) is waited for by its text with extendedWaitUntil and a real timeout, never scrolled to; scrollUntilVisible stays only for rows inside a list, without centerElement unless the row must sit mid-screen; no fixed pauses except the one 48-minute workout clock.",
       "2. Skip onboarding and the iPhone file picker entirely: a test-only switch built ONLY into the simulator test build (same pattern as R-899's EXPO_PUBLIC_IPHONE_STOREKIT_TEST=1 + launch argument): EXPO_PUBLIC_STORE_SAMPLE=1 bundles tools/make_store_hevy.py's CSV, and a launch argument (or a forgeai://qa/store-sample link accepted only when the flag is on) runs the app's real Hevy import on it, then the real routine import, and sets the profile (Arjun, kg, Build muscle, Intermediate, onboarding done). It writes real imported rows, never the demo flag, so no 'Demo data' bar. Store and TestFlight builds never carry the flag; a unit test proves the link does nothing without it.",

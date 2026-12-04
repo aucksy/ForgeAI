@@ -42,6 +42,12 @@ jobs:
         if: env.HAS_KEY == 'true'
         uses: actions/checkout@v4
 
+      # R-902: the App Store pictures' sample switch (storeSample.ts) must never reach this build: fail if any
+      # workflow step but the simulator test build, the app config or this environment names it. Seconds.
+      - name: Sample switch is not in this build (R-902)
+        if: env.HAS_KEY == 'true'
+        run: python3 scripts/ci/store_sample_guard.py
+
       # R-898 fix 8 (owner, 4 Dec 2026: "Yes, I agree that the Android release should not have to wait for iPhone
       # proof"): the Android release no longer waits for a card's iPhone checks, so the iPhone upload does: every
       # card with code since the last release tag has every lane gate before G7 done AND every iPhone check its tag

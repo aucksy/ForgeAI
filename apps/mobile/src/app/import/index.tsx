@@ -59,6 +59,7 @@ import { NewNamesCard, RenamedList } from '@/tracker/components/NewNamesCard';
 import { RoutineImportSteps } from '@/tracker/components/RoutineImportSteps';
 import { removeWorkoutFromHealth, sendWorkoutsToHealth } from '@/tracker/phone/healthConnect';
 import { shareProblemText, sharedFileKind } from '@/tracker/phone/sharedImport';
+import { STORE_SAMPLE_NAME, storeSampleOn, storeSampleUri } from '@/tracker/services/storeSample';
 
 type Phase = 'idle' | 'preview' | 'importing' | 'done' | 'routines' | 'undone';
 
@@ -340,6 +341,15 @@ export default function ImportScreen() {
     setBusy(true);
     setProblem(null);
     try {
+      // R-902: the iPhone simulator test build only (storeSample.ts): the cloud run's sample file, read by the real import.
+      if (storeSampleOn(process.env.EXPO_PUBLIC_STORE_SAMPLE)) {
+        const uri = storeSampleUri(FileSystem.documentDirectory);
+        const info = uri ? await FileSystem.getInfoAsync(uri).catch(() => null) : null;
+        if (uri && info?.exists) {
+          await readFile(uri, STORE_SAMPLE_NAME, null, sharedFileKind({ name: STORE_SAMPLE_NAME, type: 'text/csv' }));
+          return;
+        }
+      }
       const res = await DocumentPicker.getDocumentAsync({
         type: ['*/*'], // Hevy exports vary (.csv text or a mislabelled .xlsx); parser validates
         copyToCacheDirectory: true,

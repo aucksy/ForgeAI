@@ -150,6 +150,9 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_r874_*.py'
+          # R-902: the App Store pictures' sample switch stays in the iPhone simulator test build only.
+          python3 -m unittest discover -s scripts/ci -p 'test_r902_*.py'
+          python3 scripts/ci/store_sample_guard.py
           base="$BEFORE"
           if [ -z "$base" ] || [ "$base" = 0000000000000000000000000000000000000000 ]; then base=""; fi
           git fetch --quiet --depth=200 origin "${{ github.sha }}" || true

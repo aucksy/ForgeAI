@@ -1,5 +1,5 @@
 # iPhone only (R-902, 4 Dec 2026): App Store pictures, step B. The twin of store-b.yaml's first half (Android,
-# R-126), on the Hevy history ios-store-a.yaml imported (no demo data). Start today's Push Day from Up next, tick
+# R-126), on the Hevy history ios-store-a2.yaml imported (no demo data). Start today's Push Day from Up next, tick
 # the bench's two warm-ups, then its first working set: the suggestion beats the history's best (80 kg x 8), so
 # "New record" shows (picture ios-s2-record, taken at once: the message fades by itself after about 4 s). Then
 # the bench card with last time beside each set and its "Previous:" line (picture ios-s1-logging).
@@ -9,7 +9,7 @@ appId: com.mettleup.app
 ---
 - launchApp:
     stopApp: false
-# in-view: the Workout tab at its top, where Up next sits (ios-store-a.yaml left it there).
+# in-view: the Workout tab at its top, where Up next sits (ios-store-a2.yaml left it there).
 - extendedWaitUntil:
     visible: 'Up next: Push Day.*|Start empty workout'
     timeout: 60000
