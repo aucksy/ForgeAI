@@ -81,13 +81,25 @@
     "docs/legal/privacy.body.html",
     "docs/legal/privacy-hi.body.html",
     "docs/legal/data-flows.json",
-    "docs/ios/PARITY.yaml"
+    "docs/ios/PARITY.yaml",
+    "apps/dashboard/src/crm/logic/feeDue.ts",
+    "apps/dashboard/src/crm/ui/FeeDueCard.tsx",
+    "apps/dashboard/src/crm/ui/BellInbox.tsx",
+    "apps/dashboard/src/crm/ui/NeedsYou.tsx",
+    "apps/dashboard/src/crm/auth/permissions.ts",
+    "apps/dashboard/test/crm/auditC7.test.ts",
+    "apps/dashboard/test/crm/uatMoney.test.ts",
+    "apps/dashboard/e2e/staff.spec.mjs",
+    "supabase/tests/0019_staff_discount_and_taker.sql",
+    "supabase/tests/0018_staff_and_owner_rules.sql",
+    "supabase/tests/uat_money.sql",
+    "apps/mobile/test/r893.feeDue.test.ts"
   ],
-  "design_board": "https://claude.ai/artifact/DSBEcMg5gFbheegBYBwHB8 (Claude Design, 4 Dec 2026; artboards: (a) Today: Renew membership sheet; (b) New sell sheet dark + light; (b2) other states and errors; (c) Money > Dues, member page, Today dark + light; (d) receipt, WhatsApp reminders, phone notifications, staff alert, owner setting dark + light). Waiting for the owner's yes.",
+  "design_board": "https://claude.ai/artifact/DSBEcMg5gFbheegBYBwHB8 (Claude Design, 4 Dec 2026; artboards: (a) Today: Renew membership sheet; (b) New sell sheet dark + light; (b2) other states and errors; (c) Money > Dues, member page, Today dark + light; (d) receipt, WhatsApp reminders, phone notifications, staff alert, owner setting dark + light). Approved by the owner 4 Dec 2026 (board version 1796362052-79f3).",
   "owner_questions": [
-    "Q1 reminder schedule: 3 days before, on the day, 3 and 7 days after, 9:30 am, then stop; owner can change days. Recommended: yes.",
-    "Q2 phone notification shows the amount? (a) amount, (b) day only, (c) no phone reminder. Recommended: (b); a and b need one privacy-notice line (EN + HI).",
-    "Q3 keep the desk's 10% limit and make a reason compulsory for every discount. Recommended: yes to both."
+    "Q1 reminder schedule: answered 4 Dec 2026, yes to -3, 0, +3, +7 days at 9:30 am.",
+    "Q2 phone notification: answered 4 Dec 2026, option (b) the day only, with the privacy line EN + HI.",
+    "Q3 discount: answered 4 Dec 2026, no limit for anyone; reason compulsory; staff name and reason recorded (replaces C7-13)."
   ],
   "gates": {
     "G0_family": {
@@ -108,12 +120,12 @@
       "evidence": "One round, 4 Dec 2026: goldfish-critic 18 findings (A 14, B 4, C 0); goldfish-promises 13 findings (A 10, B 2, C 1). All A and B fixed in the note v2 (section 14). C written down: under-18 members receive desk WhatsApp at the typed number, as today (a separate card if the owner wants a parent number). No second round owed: the money/privacy findings are fixed by design changes that tests will prove (Q2 recommendation removes the amount from the phone). The owner answers Q1-Q3 with the design yes."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Tests written before the build, pushed as expected-to-fail (it.fails) so main stays green: apps/dashboard/test/crm/r893.test.ts (14 tests: sell sheet no desk limit, reason required, discount over plan price, pay-by day required/past/60 days, dueState coming/today/late/paid/old rule/day wins over not started, fee_due card rows name+phone, no number, left and cancelled hidden, paid and snoozed hidden, snooze comes back, 10 rows + total, snooze range tomorrow..15 days not past plan end, who snoozed stored, title names the day, push count words for 1 and many, fee_due kind read, trainers never get fee_due); apps/mobile/test/r893.feeDue.test.ts (6 tests: kind rank, -3/0/+3/+7 at 9:30, day-only words, UPI words only with a UPI ID, birthday morning gives way, 18-hour freshness). Note v3 written in the same commit. Server rules (0126) get supabase/tests/0126_fee_due_day.sql with the migration (a red SQL test cannot be marked expected-to-fail).",
       "checks": {
-        "examples": "",
+        "examples": "Example pack in r893.test.ts (Riya: plan Rs 4,500, Rs 500 off, Rs 2,000 paid, pay by 11 Dec; old sale with no day; renewal sold early; cancelled; left member; 12-member list) with 'compared with' = pay-by day, else plan start. numbers-coach read of the table is owed to the main chat (this helper may not start helpers).",
         "item_kinds": "n/a: no watch",
-        "platform_sides": ""
+        "platform_sides": "The only platform branch is gymReminders.ts (Platform.OS !== 'android' returns no module), unchanged by this card; the pure planner (autoReminders.ts) is platform-free and tested; iPhone recorded as not on iPhone in docs/ios/PARITY.yaml reminders-and-gym-notices."
       }
     },
     "G4_build": {
@@ -193,6 +205,14 @@
       "A": 7,
       "B": 6,
       "C": 2
+    },
+    {
+      "at": "2026-12-04T14:30:00+05:30",
+      "gate": "G3",
+      "note": "note v3 (owner yes + round-2 fixes); 20 tests first as it.fails",
+      "A": 0,
+      "B": 0,
+      "C": 0
     }
   ],
   "escapes": []
