@@ -111,16 +111,22 @@ class ReviewTab(unittest.TestCase):
         for k in ("esc(x.text)", "esc(x)", "esc(it.needs_yes)", "esc(it.title)"):  # new parts are plain text
             self.assertIn(k, js)
 
-    def test_nothing_above_the_jump_row(self):
-        # R-889, owner 4 Dec 2026: "you started adding stuff on top of the table that is supposed to be on the top".
+    def test_only_the_status_table_sits_above_the_jump_row(self):
+        # R-889, owner 4 Dec 2026: "you started adding stuff on top of the table that is supposed to be on the top",
+        # then "The overall fixed status table goes at the very top and then comes all those numbered buttons".
+        # Order: title, overall fix status table, jump-number row, cards. Nothing else above the row.
         html = self.page()
         self.assertNotIn("reviewGroups", html)
         self.assertNotIn("rvGroupHtml", html)
         js = html[html.rindex("function reviewHtml()"):html.rindex("function fxListHtml(")]
         nav = js.index("rvnav")
-        for later in ("fixStatusHtml()", "reviewCard", "DATA.reviewOrder", "DATA.reviewArchive.map"):
+        table = js.index("fixStatusHtml()")
+        self.assertLess(js.index("tabhead"), table)
+        self.assertLess(table, nav)
+        for later in ("reviewCard", "DATA.reviewOrder", "DATA.reviewArchive.map"):
             self.assertLess(nav, js.index(later), later)
-        self.assertEqual(js[:nav].count("out +="), 1)  # only the title, then the row itself
+        self.assertEqual(js[:nav].count("out +="), 2)  # the title, the table, then the row itself
+        self.assertEqual(js.count("fixStatusHtml()"), 1)  # the table shows once
 
     def test_archive_is_listed_closed_at_the_bottom(self):
         json.dump({"items": [{"num": 3, "title": "Old <b>one</b>", "archived": "4 Dec 2026, you reviewed it"}]},
@@ -237,7 +243,7 @@ class FixStatus(unittest.TestCase):
         self.assertEqual(oip.page_data(html)["fixStatus"]["fam"]["fixed"], 1)
         self.assertIn("Overall fix status", html)
         js = html[html.index("function reviewHtml()"):]
-        self.assertLess(js.index("rvnav"), js.index("fixStatusHtml()"))  # R-889: the jump row comes first
+        self.assertLess(js.index("fixStatusHtml()"), js.index("rvnav"))  # owner 4 Dec: table first, then the jump row
 
     def test_by_part_and_by_seriousness(self):
         # Owner, 1 Dec 2026: "the category of the issues whether it's phone, watch app, admin panel, website,

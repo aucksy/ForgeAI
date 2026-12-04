@@ -1929,13 +1929,15 @@ const FX_GRADES = [["S1", "S1 most dangerous"], ["S2", "S2 serious"], ["S3", "S3
 const FX_STATE = { fixed: "Fixed", doing: "Being fixed", waiting: "Waits for you", todo: "Not started" };
 // R-889 (owner, 4 Dec 2026): "we had this system where you had these numbers I could tap on and the ones that are
 // already done goes away ... you started adding stuff on top of the table that is supposed to be on the top".
-// The jump-number row is the first thing under the title: nothing above it. A card he approves on this page leaves
+// Then (owner, 4 Dec 2026): "The overall fixed status table goes at the very top and then comes all those numbered
+// buttons". Order: title, overall fix status table, jump-number row, cards. A card he approves on this page leaves
 // the row and the list at once (render() runs again) and waits in a closed "Approved" part until the next rebuild
 // moves it to the archive file. Archived cards are listed, closed, at the very bottom.
 function reviewHtml() {
   const wait = DATA.review.filter(rvPending);
   const done = DATA.review.filter((it) => !rvPending(it));
   let out = '<div class="tabhead"><h2>Release approval</h2></div>';
+  out += fixStatusHtml();
   const btn = (it) => '<button class="' + ((DATA.approvals[it.num] || {}).comment ? "said" : "wait") + '" data-act="rvjump" data-n="' + it.num +
     '" aria-label="Card ' + it.num + '">' + it.num + "</button>";
   out += '<nav class="rvnav" aria-label="Jump to a card">' +
@@ -1945,7 +1947,6 @@ function reviewHtml() {
   if (wait.length) out += '<div class="rvlist">' + wait.map(reviewCard).join("") + "</div>";
   if (done.length) out += '<details class="rvdone" id="rvdone"><summary>Approved: ' + done.length + " (tap to open; they leave at the next update)</summary>" +
     '<div class="rvlist">' + done.map(reviewCard).join("") + "</div></details>";
-  out += fixStatusHtml();
   if (DATA.reviewOrder) out += '<details class="rv" id="rvorder"><summary><span class="t"><h3>Fix order: what comes next</h3></span>' + CHEV +
     '</summary><div class="rvbody">' + DATA.reviewOrder + "</div></details>";
   if (DATA.reviewArchive.length) out += '<details class="rvdone" id="rvarch"><summary>Archived: ' + DATA.reviewArchive.length +

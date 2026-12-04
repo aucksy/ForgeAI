@@ -1,90 +1,99 @@
 {
- "id": "R-889",
- "framework": 3,
- "title": "Release approval tab: one card per problem, nothing above the jump numbers, seen and decided cards move to an archive",
- "lane": "standard",
- "family": "The page builder lets the data file put blocks above the jump-number row (groups intro, fix status) and lets an item be a bare decision (labels What/Why/Cost); seen and approved items never leave the data file.",
- "touches": [
-  "screen",
-  "words"
- ],
- "iphone": {
-  "machine_tag": "none",
-  "tag": "none",
-  "why": "Owner tracker page only (scripts/owner_inbox_page.py and its data); nothing in the phone apps.",
-  "parity": "",
-  "real_iphone": []
- },
- "findings": [
-  "Owner, 4 Dec 2026: the 3 Dec night groups block sat above the jump numbers and items 41-61 were decisions or status, not problems."
- ],
- "approved_by": "Standard lane: no yes needed before build (owner, 29 Nov 2026). Owner's words 4 Dec 2026 in the rule note approval-page-jump-to-item.md.",
- "status": "active",
- "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
- "also_sessions": [],
- "project_path": "D:/Apps/_wt_rv",
- "dark": false,
- "file_boundary": [
-  "scripts/owner_inbox_page.py",
-  "scripts/test_owner_inbox_review.py",
-  "docs/review-approval.json",
-  "docs/review-approval-archive.json",
-  "docs/designs/R-889.md",
-  "docs/changes/R-889.json"
- ],
- "gates": {
-  "G0_family": {
-   "done": true,
-   "evidence": "grep reviewGroups|rvGroupHtml|it.labels|fixStatusHtml in scripts/owner_inbox_page.py: two above-the-row blocks (rvGroupHtml, fixStatusHtml) and one bare-decision path (it.labels). All three handled in the plan (docs/designs/R-889.md)."
+  "id": "R-889",
+  "framework": 3,
+  "title": "Release approval tab: one card per problem, nothing above the jump numbers, seen and decided cards move to an archive",
+  "lane": "standard",
+  "family": "The page builder lets the data file put blocks above the jump-number row (groups intro, fix status) and lets an item be a bare decision (labels What/Why/Cost); seen and approved items never leave the data file.",
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "none",
+    "why": "Owner tracker page only (scripts/owner_inbox_page.py and its data); nothing in the phone apps.",
+    "parity": "",
+    "real_iphone": []
   },
-  "G1_design": {
-   "done": true,
-   "evidence": "docs/designs/R-889.md Plan 1-5.",
-   "checks": {
-    "moment": "The owner, a tired product manager, opens the Project Tracker on his phone in the morning for a few minutes. He wants only what is new for him: one card per problem, the number row first, nothing he already approved.",
-    "picture": "Today's Release approval tab (published version 1796348949-d228): a 'Decisions made for you on 3 Dec 2026' text block sits ABOVE the jump-number row, and items 41-61 are bare decisions, not problems. The rebuilt page's screenshots go in G5."
-   }
+  "findings": [
+    "Owner, 4 Dec 2026: the 3 Dec night groups block sat above the jump numbers and items 41-61 were decisions or status, not problems."
+  ],
+  "approved_by": "Standard lane: no yes needed before build (owner, 29 Nov 2026). Owner's words 4 Dec 2026 in the rule note approval-page-jump-to-item.md.",
+  "status": "active",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "D:/Apps/_wt_rv",
+  "dark": false,
+  "file_boundary": [
+    "scripts/owner_inbox_page.py",
+    "scripts/test_owner_inbox_review.py",
+    "docs/review-approval.json",
+    "docs/review-approval-archive.json",
+    "docs/designs/R-889.md",
+    "docs/changes/R-889.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "grep reviewGroups|rvGroupHtml|it.labels|fixStatusHtml in scripts/owner_inbox_page.py: two above-the-row blocks (rvGroupHtml, fixStatusHtml) and one bare-decision path (it.labels). All three handled in the plan (docs/designs/R-889.md)."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-889.md Plan 1-5.",
+      "checks": {
+        "moment": "The owner, a tired product manager, opens the Project Tracker on his phone in the morning for a few minutes. He wants only what is new for him: one card per problem, the number row first, nothing he already approved.",
+        "picture": "Today's Release approval tab (published version 1796348949-d228): a 'Decisions made for you on 3 Dec 2026' text block sits ABOVE the jump-number row, and items 41-61 are bare decisions, not problems. The rebuilt page's screenshots go in G5."
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic agent ae3befe45ecdd1e6f, 4 Dec 2026: 12 points. Taken: merged cards take new numbers 62-66 (stale approvals and saved drafts on old numbers cannot land on a new card); real-file test checks no reviewed item, not 'no approved item'; approved-on-page cards wait in a closed 'Approved' part with Take back; archived cards listed closed at the bottom; old tests rewritten; typed 'Pictures not added yet' lines removed from stored text; new parts are plain escaped text with a test; tab badge reads 'waiting for you'. Flagged to owner: Overall fix status moves below the jump row (item 40 approval said top). Not taken: auto-archive on absorb (later card)."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "scripts/test_owner_inbox_review.py: new test_card_parts_in_the_owners_order, test_nothing_above_the_jump_row, test_archive_is_listed_closed_at_the_bottom, test_real_review_file_is_one_card_per_problem; rewritten test_pending_open..., test_section_sits_above_the_review_list (jump row now first). Run locally (one small file, under 1 s): 21 tests OK."
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "owner_inbox_page.py: groups block, rvGroupHtml, reviewGroups and it.labels removed; reviewCard renders Before/The problem/The fix/Pictures/Decisions I made/Serious things the checks found/Needs your yes, then closed Details and proof; reviewHtml: title, jump row, hint, cards, closed Approved, fix status, fix order, closed Archived. Data: docs/review-approval.json 47 cards (one per problem), docs/review-approval-archive.json 45 cards with reasons."
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Built page opened in the built-in browser at 390 px (local preview server, page wrapped with charset and viewport as the artifact host does). Pictures: C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/shots/before-top.jpg (groups text block above the numbers), C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/shots/after-top.jpg (title, then 47 jump numbers, then the hint, then card 21), C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/shots/card62-top.jpg, C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/shots/card62-decisions-yes.jpg, C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/shots/card64-serious.jpg. Page check in the browser: 47 cards, every card's parts in the owner's order (0 out of order), 0 cards titled as a decision, numbers 34/38/39 blue, others orange.",
+      "checks": {
+        "pictures": "C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/shots/before-top.jpg, C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/shots/after-top.jpg, C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/shots/card62-top.jpg, C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/shots/card62-decisions-yes.jpg, C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/shots/card64-serious.jpg (390 px, built-in browser).",
+        "screen_facts": "Browser DOM check on the built page: first children of the tab = title, jump row (47 buttons: 44 orange, 3 blue: 34, 38, 39), hint, cards; 47 cards, 0 with parts out of order, 0 titled as a decision; page width 452 px at 390 (tab bar, unchanged from before).",
+        "feel_review": "fresh-eyes-screens agent a16eebf5c04d7784b, 25 findings. Fixed: the noise line in card 64's serious list removed (#22); cards 62 and 63 say Approve there means the board, not a release (#9, #17). Not taken, by the owner's 4 Dec rule: release status box above the numbers (#1, goes in chat now). Left for the owner: many cards wait (#2: 26 fixes in 0.81.0 had no card), bare numbers (#3, his own design of 29 Nov), pictures missing on built UI cards (#20, honest line shown).",
+        "words": "Plain English, short sentences, no file paths in card text; card ids stay only in titles in brackets as before. Every new part is escaped plain text (test_card_parts_in_the_owners_order)."
+      }
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "In the browser: approving card 71 on the page (DATA.approvals + render) removed 71 from the jump row and moved it into the closed 'Approved: 1' part; card 36 shows Claude's reply; Archived: 45 listed closed at the bottom. 21 page tests pass (scripts/test_owner_inbox_review.py). Known, not this card: the tracker's tab bar makes the page 452 px wide at a 390 px screen (it was so before).",
+      "checks": {
+        "life_events": "Page rebuilt from data twice; a page Approve (render after DATA.approvals change) moves the card out of the jump row into 'Approved'; reload keeps drafts by card number; merged cards use new numbers 62-66 so old drafts or approvals cannot land on them.",
+        "regression_30d": "21 tests in scripts/test_owner_inbox_review.py pass, including the old ones for Undo toast, scoped styles, absorb, fix status lists, reply escaping and node --check of the page script.",
+        "untested_neighbours": "Other tracker tabs (Home, Waiting, Questions, Backlog, Claude's tasks) share render() but not reviewHtml/reviewCard; their code is unchanged. The --absorb path writes approvals by number: unchanged, tested."
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": "Pushed to main; the main chat publishes the tracker artifact."
+    }
   },
-  "G2_goldfish": {
-   "done": true,
-   "evidence": "goldfish-critic agent ae3befe45ecdd1e6f, 4 Dec 2026: 12 points. Taken: merged cards take new numbers 62-66 (stale approvals and saved drafts on old numbers cannot land on a new card); real-file test checks no reviewed item, not 'no approved item'; approved-on-page cards wait in a closed 'Approved' part with Take back; archived cards listed closed at the bottom; old tests rewritten; typed 'Pictures not added yet' lines removed from stored text; new parts are plain escaped text with a test; tab badge reads 'waiting for you'. Flagged to owner: Overall fix status moves below the jump row (item 40 approval said top). Not taken: auto-archive on absorb (later card)."
-  },
-  "G3_tests_first": {
-   "done": true,
-   "evidence": "scripts/test_owner_inbox_review.py: new test_card_parts_in_the_owners_order, test_nothing_above_the_jump_row, test_archive_is_listed_closed_at_the_bottom, test_real_review_file_is_one_card_per_problem; rewritten test_pending_open..., test_section_sits_above_the_review_list (jump row now first). Run locally (one small file, under 1 s): 21 tests OK."
-  },
-  "G4_build": {
-   "done": true,
-   "evidence": "owner_inbox_page.py: groups block, rvGroupHtml, reviewGroups and it.labels removed; reviewCard renders Before/The problem/The fix/Pictures/Decisions I made/Serious things the checks found/Needs your yes, then closed Details and proof; reviewHtml: title, jump row, hint, cards, closed Approved, fix status, fix order, closed Archived. Data: docs/review-approval.json 47 cards (one per problem), docs/review-approval-archive.json 45 cards with reasons."
-  },
-  "G5_review": {
-   "done": true,
-   "evidence": "Built page opened in the built-in browser at 390 px (local preview server, page wrapped with charset and viewport as the artifact host does). Pictures: C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/shots/before-top.jpg (groups text block above the numbers), C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/shots/after-top.jpg (title, then 47 jump numbers, then the hint, then card 21), C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/shots/card62-top.jpg, C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/shots/card62-decisions-yes.jpg, C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/shots/card64-serious.jpg. Page check in the browser: 47 cards, every card's parts in the owner's order (0 out of order), 0 cards titled as a decision, numbers 34/38/39 blue, others orange.",
-   "checks": {
-    "pictures": "C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/shots/before-top.jpg, C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/shots/after-top.jpg, C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/shots/card62-top.jpg, C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/shots/card62-decisions-yes.jpg, C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/shots/card64-serious.jpg (390 px, built-in browser).",
-    "screen_facts": "Browser DOM check on the built page: first children of the tab = title, jump row (47 buttons: 44 orange, 3 blue: 34, 38, 39), hint, cards; 47 cards, 0 with parts out of order, 0 titled as a decision; page width 452 px at 390 (tab bar, unchanged from before).",
-    "feel_review": "fresh-eyes-screens agent a16eebf5c04d7784b, 25 findings. Fixed: the noise line in card 64's serious list removed (#22); cards 62 and 63 say Approve there means the board, not a release (#9, #17). Not taken, by the owner's 4 Dec rule: release status box above the numbers (#1, goes in chat now). Left for the owner: many cards wait (#2: 26 fixes in 0.81.0 had no card), bare numbers (#3, his own design of 29 Nov), pictures missing on built UI cards (#20, honest line shown).",
-    "words": "Plain English, short sentences, no file paths in card text; card ids stay only in titles in brackets as before. Every new part is escaped plain text (test_card_parts_in_the_owners_order)."
-   }
-  },
-  "G6_proven": {
-   "done": true,
-   "evidence": "In the browser: approving card 71 on the page (DATA.approvals + render) removed 71 from the jump row and moved it into the closed 'Approved: 1' part; card 36 shows Claude's reply; Archived: 45 listed closed at the bottom. 21 page tests pass (scripts/test_owner_inbox_review.py). Known, not this card: the tracker's tab bar makes the page 452 px wide at a 390 px screen (it was so before).",
-   "checks": {
-    "life_events": "Page rebuilt from data twice; a page Approve (render after DATA.approvals change) moves the card out of the jump row into 'Approved'; reload keeps drafts by card number; merged cards use new numbers 62-66 so old drafts or approvals cannot land on them.",
-    "regression_30d": "21 tests in scripts/test_owner_inbox_review.py pass, including the old ones for Undo toast, scoped styles, absorb, fix status lists, reply escaping and node --check of the page script.",
-    "untested_neighbours": "Other tracker tabs (Home, Waiting, Questions, Backlog, Claude's tasks) share render() but not reviewHtml/reviewCard; their code is unchanged. The --absorb path writes approvals by number: unchanged, tested."
-   }
-  },
-  "G7_delivered": {
-   "done": false,
-   "evidence": "Pushed to main; the main chat publishes the tracker artifact."
-  }
- },
- "escapes": [],
- "gate_log": [],
- "open": [],
- "run_faults": [],
- "trials": [],
- "notes_later": []
+  "escapes": [
+    {
+      "date": "2026-12-04",
+      "seen": "Owner: the Overall fix status table sat below the cards. His words: 'The overall fixed status table goes at the very top and then comes all those numbered buttons'. On 1 Dec (R-776) he had approved it at the top; R-889 read 'nothing above the jump row' too widely and moved it down.",
+      "gate": "G1_design",
+      "check": "G1 plan did not list earlier approved layout decisions for the same tab (R-776 'at the very top') before writing 'nothing above the row'.",
+      "fix": "reviewHtml(): title, then fixStatusHtml(), then the jump row, then the cards. Test test_only_the_status_table_sits_above_the_jump_row and test_section_sits_above_the_review_list now lock this order (both failed first). Rule note approval-page-jump-to-item.md rewritten to the same order.",
+      "feeds": "Rule note now names the full page order, so the next tracker change reads it from the note, not from memory."
+    }
+  ],
+  "gate_log": [],
+  "open": [],
+  "run_faults": [],
+  "trials": [],
+  "notes_later": []
 }
