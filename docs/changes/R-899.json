@@ -1,0 +1,130 @@
+{
+  "id": "R-899",
+  "framework": 3,
+  "title": "MettleUp Plus can be bought on iPhone with Apple's in-app purchase, so the Plus/Basic split can go on for iPhone (behind payments live)",
+  "lane": "full",
+  "family": "The iPhone build has no store for MettleUp Plus, so iPhone must keep every feature open (Apple 3.1.1)",
+  "touches": [
+    "screen",
+    "words",
+    "numbers",
+    "links"
+  ],
+  "iphone": {
+    "machine_tag": "check",
+    "tag": "check",
+    "why": "Shared plan code changes and a new iPhone StoreKit module; purchases, store and links are on the check list.",
+    "parity": "docs/ios/PARITY.yaml member-plus-billing: ios todo -> done behind MEMBER_PAYMENTS_LIVE",
+    "real_iphone": [
+      "A sandbox purchase on a TestFlight install with Face ID, then Restore after reinstall (2 min). Nobody on the team has an iPhone: listed in the release message as not yet proven on a real iPhone."
+    ]
+  },
+  "findings": [],
+  "approved_by": "Owner, 4 Dec 2026: \"can you start the process of enabling payments on apple account so we can switch on the split in the app - do everything yourself\"; and his 5 rules the same day (card first, board approved before build, PAY_LIVE off with Apple test payments only, Android untouched, App Store Connect only in the simpleapps108 window). Build waits for his yes on the board.",
+  "status": "waiting",
+  "session_id": "016f1a08-d676-4f60-a558-b83d4d7edc67",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "packages/theme/src/memberPlan.ts",
+    "apps/mobile/modules/forge-billing/expo-module.config.json",
+    "apps/mobile/modules/forge-billing/ios/**",
+    "apps/mobile/src/plan/playBilling.ts",
+    "apps/mobile/src/plan/plusServer.ts",
+    "apps/mobile/src/plan/memberPlan.ts",
+    "apps/mobile/src/plan/memberPlanStore.ts",
+    "apps/mobile/src/plan/planWords.ts",
+    "apps/mobile/src/plan/PlusPageGate.tsx",
+    "apps/mobile/src/plan/planSync.ts",
+    "apps/mobile/src/app/plus.tsx",
+    "apps/mobile/ios/**",
+    "apps/mobile/app.json",
+    "apps/mobile/test/plan/r899-*.test.ts",
+    "supabase/migrations/0128_plus_purchases_apple.sql",
+    "supabase/tests/0128_plus_purchases_apple.sql",
+    "supabase/functions/plus-check/**",
+    "docs/legal/privacy.body.html",
+    "docs/legal/privacy-hi.body.html",
+    "docs/legal/terms.body.html",
+    "docs/legal/data-flows.json",
+    "docs/ios/PARITY.yaml",
+    ".maestro/ios/plus-*.yaml",
+    "docs/designs/R-899*",
+    "docs/changes/R-899.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/designs/R-899.md section 2: 11 places that answer 'iPhone has no store', found with git grep R-715|iphone|onIphone|storeKind|PLAY_PLUS|Google Play over apps/mobile/src/plan, app/plus.tsx, shop, packages/theme memberPlan.ts and PARITY.yaml. Family check: one pure planOnThisPhone() read by every place."
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": "docs/designs/R-899.md",
+      "checks": {
+        "moment": "iPhone member at home or after a session, 1-2 minutes, deciding to pay; gym member: one glance (note section 3)",
+        "picture": "Claude Design board https://claude.ai/artifact/91fNBHCJdGhSFeJ71UKbXH (3 screens: Basic can buy, Plus bought, Plus from a gym; dark and light)",
+        "leader": "n/a: touches no workout_flow; Hevy note in section 5"
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "",
+        "platform_sides": "iPhone tag check, redo or iphone-only: the test names that run each touched platform branch as iPhone and as Android"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": "iPhone tag shared, check or iphone-only: the iPhone run id on this card's commit (build, launch check, touched flows)"
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "touches screen and iPhone tag is not none or redo: run id, picture count, devices and looks",
+        "design_match": "screen with an approved board: picture next to the board, light and dark; every difference listed; fixed or approved by name. Else 'n/a: no board'"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "iPhone tag check or iphone-only: the touched flows on the small and big iPhone, normal and largest text: run id and pass count",
+        "iphone_life_events": "iPhone tag check or iphone-only and touches screen: the iPhone life events (QUESTIONS.md L14-L22) on the changed screen: run id"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "gate_log": [
+    {
+      "at": "2026-12-04",
+      "gate": "G0",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    }
+  ]
+}
