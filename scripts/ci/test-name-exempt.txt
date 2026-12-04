@@ -392,3 +392,6 @@ whats-new-card-got-it-hide-what-s-new  # R-874 batch 2 (4 Dec 2026, other phone 
 whats-new-list-button  # R-874 batch 2 (4 Dec 2026, other phone screens): named ahead of the flow that will tap it
 workout-dismiss  # R-874 batch 2 (4 Dec 2026, other phone screens): named ahead of the flow that will tap it
 about-button  # R-874 batch 2 (4 Dec 2026, other phone screens): named ahead of the flow that will tap it
+
+# R-874 (4 Dec 2026, watch): the What's new screen's tap-anywhere close; no Robolectric test taps it yet
+newsScreen  # R-874 (4 Dec 2026, watch): named ahead of a Robolectric test that taps it

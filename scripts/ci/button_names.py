@@ -225,8 +225,10 @@ def _accessible(el: dict) -> bool:
     return el["tag"] in IOS_ACCESSIBLE
 
 
-def controls(path: str, text: str) -> list[dict]:
-    """Tappable controls of one app file: dict(app, path, line, end_line, tag, name, label, ios_hidden)."""
+def controls(path: str, text: str, platform: str = "ios") -> list[dict]:
+    """Tappable controls of one app file: dict(app, path, line, end_line, tag, name, label, ios_hidden).
+    platform: 'ios' (default: the strict side) marks a name inside an accessible parent as hidden; on 'android'
+    React Native keeps a child's id visible inside an accessible parent, so nothing is hidden there."""
     app = app_of(path)
     if app == "watch":
         return _watch_controls(path, text)
@@ -256,11 +258,11 @@ def controls(path: str, text: str) -> list[dict]:
         if tap:
             label = (_literal(a, "accessibilityLabel") or _literal(a, "aria-label") or _literal(a, "label")
                      or _literal(a, "title") or _inner_words(text, el))
-            inside = app == "phone" and any(_accessible(s) for s in stack)
+            inside = app == "phone" and platform == "ios" and any(_accessible(s) for s in stack)
             out.append({"app": app, "path": path, "line": el["line"], "end_line": el["end_line"], "tag": el["tag"],
                         "name": name, "label": label, "ios_hidden": inside and name is not None,
                         "inside_accessible": inside, "start": el["start"], "end": el["end"], "attrs": a})
-        elif app == "phone" and name is not None and any(_accessible(s) for s in stack):
+        elif app == "phone" and platform == "ios" and name is not None and any(_accessible(s) for s in stack):
             out.append({"app": app, "path": path, "line": el["line"], "end_line": el["end_line"], "tag": el["tag"],
                         "name": name, "label": None, "ios_hidden": True, "not_a_control": True})
         if not el["self"]:
@@ -305,9 +307,12 @@ def _enclosing_open(text: str, pos: int) -> int | None:
 def _watch_controls(path: str, text: str) -> list[dict]:
     starts = _line_starts(text)
     out = []
-    code = re.sub(r"//[^\n]*", lambda m: " " * len(m.group(0)), text)
+    code = re.sub(r"//[^\n]*|^[ \t]*import [^\n]*", lambda m: " " * len(m.group(0)), text, flags=re.M)
     for m in re.finditer(r"\.clickable\b", code):
         o = _enclosing_open(code, m.start())
+        # .then(if (ambient) Modifier else Modifier.clickable(...)): the chain's own call is further out
+        while o is not None and re.search(r"(?:\bthen|\bif|\bclickable)\s*$", code[max(0, o - 12):o]):
+            o = _enclosing_open(code, o)
         if o is not None:
             a, b = o, _paren_span(code, o)
         else:  # a modifier kept in a val: the statement's lines

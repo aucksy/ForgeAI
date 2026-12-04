@@ -953,6 +953,7 @@ internal fun WhatsNewScreen(lines: List<String>, ambient: Boolean, px: Px, onDon
     Modifier
       .fillMaxSize()
       .then(if (ambient) Modifier else Modifier.clickable(onClick = onDone))
+      .testTag("newsScreen")
       .padding(top = px.dp(10f), start = px.dp(64f), end = px.dp(64f)),
     verticalArrangement = Arrangement.spacedBy(px.dp(10f), Alignment.CenterVertically),
     horizontalAlignment = Alignment.CenterHorizontally,

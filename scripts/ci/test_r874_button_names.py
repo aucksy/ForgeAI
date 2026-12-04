@@ -137,6 +137,15 @@ class WatchAndAdmin(unittest.TestCase):
              'Chip(\n  onClick = { go() },\n  modifier = Modifier.testTag("chip"),\n  label = { Text("Go") }\n)\n')
         self.assertEqual(run(WATCH, t, corpus='onNodeWithTag("go") onNodeWithTag("chip")'), [])
 
+    def test_watch_clickable_inside_then_reads_the_whole_chain(self):
+        t = ("Box(\n  Modifier\n    .clip(shape)\n    .then(if (ambient) Modifier else Modifier.clickable(onClick = onOk))\n"
+             "    .testTag(\"ok\"),\n) {}\n")
+        self.assertEqual(run(WATCH, t, corpus='onNodeWithTag("ok")'), [])
+        self.assertEqual(len(run(WATCH, t.replace('    .testTag("ok"),\n', ""))), 1)
+
+    def test_watch_import_line_is_not_a_control(self):
+        self.assertEqual(run(WATCH, "import androidx.compose.foundation.clickable\nimport x.Chip\n"), [])
+
     def test_watch_chip_without_a_tag_fails(self):
         self.assertEqual(len(run(WATCH, 'Chip(\n  onClick = { go() },\n  label = { Text("Go") }\n)\n')), 1)
 
@@ -158,6 +167,20 @@ class IphoneHidden(unittest.TestCase):
         self.assertEqual(len(bad), 1, bad)
         self.assertIn("'tag'", bad[0])
         self.assertIn("iPhone", bad[0])
+
+    def test_platform_sides_iphone_hides_android_shows(self):
+        t = ('<Pressable onPress={open} testID="row">\n  <View testID="tag" accessible>\n'
+             '    <Text>Chest</Text>\n  </View>\n</Pressable>')
+        ios = [c["name"] for c in B.controls(PHONE, t, platform="ios") if c["ios_hidden"]]
+        android = [c["name"] for c in B.controls(PHONE, t, platform="android") if c["ios_hidden"]]
+        self.assertEqual(ios, ["tag"])
+        self.assertEqual(android, [])
+
+    def test_platform_sides_pass_through_names_the_same_on_both(self):
+        t = '<PrimaryButton testID="check-in" label="Check in" onPress={go} />'
+        for os_ in ("ios", "android"):
+            cs = B.controls(PHONE, t, platform=os_)
+            self.assertEqual([(c["name"], c["ios_hidden"]) for c in cs], [("check-in", False)], os_)
 
     def test_inside_an_accessible_view(self):
         t = '<View accessible>\n  <Pressable testID="inner" onPress={go} />\n</View>'
