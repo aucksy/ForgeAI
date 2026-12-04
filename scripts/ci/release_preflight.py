@@ -105,6 +105,12 @@ def main(argv: list[str]) -> int:
            "GITHUB_SHA": sha, "GITHUB_REF_TYPE": "branch", "GITHUB_REF_NAME": "preflight",
            "GITHUB_EVENT_NAME": "push", "SKIP_PHONE_GATE": "false", "CI_WAIT_SECONDS": "0"}
     env.pop("GITHUB_STEP_SUMMARY", None)
+    if not env.get("SSL_CERT_FILE"):
+        try:  # Windows Python often has no CA list of its own (CERTIFICATE_VERIFY_FAILED); certifi's works
+            import certifi
+            env["SSL_CERT_FILE"] = certifi.where()
+        except ImportError:  # quiet: Linux and macOS Pythons use the system list
+            pass
     if not env["GITHUB_TOKEN"]:
         print("FAIL: no GitHub token (GITHUB_TOKEN or git credential fill): the phone gate cannot read the runs")
         return 1
