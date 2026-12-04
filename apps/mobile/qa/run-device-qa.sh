@@ -4142,7 +4142,6 @@ part_u891() {
   adb shell cmd uimode night "${was:-no}" >/dev/null 2>&1 || true
   sleep 3
   if qa_gym shop; then
-    inv_open "'mettleup://qa-plan?find=none'"
     uat_flow uatr891b uat-rel-r891-b-phone.yaml -e TCODE="$TCODE" || rc=1
     inv_open "'mettleup://qa-plan?find=off'"
   else

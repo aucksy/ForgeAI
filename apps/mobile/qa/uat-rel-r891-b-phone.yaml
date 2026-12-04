@@ -1,6 +1,6 @@
 # R-891 G6 (owner, 4 Dec 2026: "Yes, build it"): "Connect with my phone number" on Connect your gym, end to end in
-# a QA build. run-device-qa.sh made the run's plain (unbranded) shop gym (TCODE) and set the stand-in answer "not on
-# the list" (mettleup://qa-plan?find=none, said on screen as made up).
+# a QA build. run-device-qa.sh made the run's plain (unbranded) shop gym (TCODE); the flow sets the stand-in answer
+# "not on the list" itself after its restart (mettleup://qa-plan?find=none, said on screen as made up).
 #  1. The button opens Find my gym; its back arrow returns to Connect your gym.
 #  2. Not on the list: "Not on your gym's list yet" (the verify pop-up's own card, never "Tell my gym"); Skip returns
 #     to Connect your gym.
@@ -14,6 +14,10 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: 'Up next: .*|Done: .*|Workout in progress|Start empty workout'
     timeout: 60000
+# The QA stand-in answer lives in memory only, so it is set after the restart above (not before the flow).
+- openLink: "mettleup://qa-plan?find=none"
+- waitForAnimationToEnd:
+    timeout: 3000
 - openLink: "mettleup://connect-gym"
 # in-view: the title of a page just opened
 - extendedWaitUntil:
