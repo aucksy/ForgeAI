@@ -249,6 +249,8 @@ describe('R-709: part u709', () => {
     expect(part).toContain('font_scale 2.0');
     expect(part.indexOf('uatr709n')).toBeLessThan(part.indexOf('font_scale 2.0'));
     expect(sh).toMatch(/^GATE_PARTS="[^"]* u709 [^"]*"$/m);
-    expect(sh).toContain('qa_runs u709 && ! qa_runs uat && { log "gate part U709 begins"; part_u709; }');
+    // R-884: a u-part is dispatched through upart (it logs "gate part U709 begins" and reruns once if red).
+    expect(sh).toContain('qa_runs u709 && ! qa_runs uat && { upart u709 part_u709; }');
+    expect(sh).toContain('log "gate part $up begins"');
   });
 });
