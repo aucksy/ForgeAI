@@ -56,6 +56,7 @@ test('R-893 pictures: lower price with a reason, a higher own price, receipts, m
   const server = await openApp(page);
   const box = installAlertInbox(server);
   box.on = true;
+  server.pinServer = true; // the owner signs in again on a second phone with his PIN (step 5)
   await startOnlineGym(page);
   await addPlan(page, { name: 'Monthly', price: '1500', joining: '500', months: '1' });
   await addDeskPerson(page);
