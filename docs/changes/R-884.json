@@ -58,8 +58,8 @@
       "evidence": "scripts/ci/test_qa_label.py written before scripts/ci/qa_label.py (28 tests, real fixtures: UA2 commands.json + tree from run 47228675128 job 144697294210; job 144689667176 log lines; R-878/R-874/R-862 quoted lines). First run against the new labeller: 27 pass, RetryList failed (no NO_RETRY list in run-device-qa.sh yet), green once upart/NO_RETRY were built. test_qa_shards.py: new tests every u-part has minutes, no shard over shard 1 + 15 min (failed on the old split: shard 5 ~233, shard 6 ~204), green after the re-pack."
     },
     "G4_build": {
-      "done": false,
-      "evidence": "Commits 3c22fdef9, b3655327f (canary-only fail fast, clean-scan fix), e939050f3 (r709 test read the old u-part line: main CI 47260608593 red, 47264709892 green), then the longer after-failure look. Proof runs: 47260622636 lbl default GREEN (offscreen = WRONG TEST found after scrolling, missing = UNKNOWN); 47260655676 lbl owner RED: at font 1.3 three swipes did not reach the end of Settings, so offscreen came out UNKNOWN (the look now scrolls until the list stops, at most 10); 47260914340 and 47260938695 ua,u15 default and owner GREEN (UA2 passed, so no label to show); 47264319295 lbl owner on b3655327f."
+      "done": true,
+      "evidence": "Commits 3c22fdef9, b3655327f (canary-only fail fast, clean-scan fix), e939050f3 (r709 test read the old u-part line: main CI 47260608593 red, 47264709892 green), then the longer after-failure look. Proof runs: 47260622636 lbl default GREEN (offscreen = WRONG TEST found after scrolling, missing = UNKNOWN); 47260655676 lbl owner RED: at font 1.3 three swipes did not reach the end of Settings, so offscreen came out UNKNOWN (the look now scrolls until the list stops, at most 10); 47260914340 and 47260938695 ua,u15 default and owner GREEN (UA2 passed, so no label to show); 47264319295 lbl owner on b3655327f. 47270610101 lbl owner on ce4e47360 GREEN: offscreen = WRONG TEST (found after scrolling), missing = UNKNOWN. Main CI on e939050f3: 47264709892 green. Canary-only fail fast is seen only in the next whole run."
     },
     "G5_review": {
       "done": false,
