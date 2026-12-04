@@ -1,21 +1,50 @@
 # Cross-role journey 4, member step 2 of 2 (after xj-4-checkin.yaml and the admin step XJ4c). The
-# check-in screen is still open. 0048: if it asked for the desk's yes, the desk has said it (XJ4c),
-# so Check in again goes in. Before 0048 is live the phone is already in. Either way: in as Kiran,
-# and NO "see the desk" line: the plan is active today.
+# check-in screen is still open. 0048: if it asked for the desk's yes, the desk has said it (XJ4c) in the
+# admin app, and that Yes already wrote today's visit (R-687 19f), so Check in again says "already
+# checked in". Without a desk step the phone is in as Kiran. Either way NO "see the desk" line: the plan
+# is active today. J4 step 6 (server) proves the visit is Kiran's, from the app.
 appId: com.mettleup.app
 ---
 - extendedWaitUntil:
     visible: '(You''re checked in at [0-9]{1,2}:[0-9]{2} [ap]m|First check-in: go to the front desk and ask them to confirm your mobile number\. When they say it is done, tap Check in below\. You do this only once\.)'
     timeout: 30000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '(You''re checked in at [0-9]{1,2}:[0-9]{2} [ap]m|First check-in: go to the front desk and ask them to confirm your mobile number\. When they say it is done, tap Check in below\. You do this only once\.)'
+# No desk step (the number matched at once): the phone is already in, a NEW check-in as Kiran.
+- runFlow:
+    when:
+      visible: 'You''re checked in at [0-9]{1,2}:[0-9]{2} [ap]m'
+    commands:
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Checked in at ${GYM} as Kiran\. Have a good workout\.'
+# The desk said Yes in the admin app: since R-687 19f (30 Nov) that Yes also checks the member in for
+# today, so this tap finds today's visit already there (R-890).
 - runFlow:
     when:
       visible: 'First check-in: go to the front desk and ask them to confirm your mobile number\. When they say it is done, tap Check in below\. You do this only once\.'
     commands:
       - tapOn: "^Check in$"
-- extendedWaitUntil:
-    visible: 'You''re checked in at [0-9]{1,2}:[0-9]{2} [ap]m'
-    timeout: 30000
-- assertVisible: 'Checked in at ${GYM} as Kiran\. Have a good workout\.'
+      - extendedWaitUntil:
+          visible: 'You''re checked in at [0-9]{1,2}:[0-9]{2} [ap]m'
+          timeout: 30000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'You''re checked in at [0-9]{1,2}:[0-9]{2} [ap]m'
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'You were already checked in at ${GYM} today\. Nothing more to do\.'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'You''re checked in at [0-9]{1,2}:[0-9]{2} [ap]m'
 - assertNotVisible: '.*[Ss]ee the desk.*'
 - takeScreenshot: xj4-02-checked-in-plan-active
 - tapOn: "^Done$"
