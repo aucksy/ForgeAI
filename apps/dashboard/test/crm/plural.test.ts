@@ -19,6 +19,26 @@ describe('countOf (U-A8: "1 members")', () => {
   });
 });
 
+// R-894: lines that go through t() or line() pick their singular or plural key with oneOrMany, so both keys stay
+// literal and the Hinglish checks see both.
+describe('oneOrMany (R-894: "Fees due: 1 members")', () => {
+  it.fails('picks the first for exactly one, the second for none and many', async () => {
+    const { oneOrMany } = (await import('../../src/crm/logic/plural')) as unknown as {
+      oneOrMany: <T>(n: number | string, one: T, many: T) => T;
+    };
+    expect(typeof oneOrMany).toBe('function');
+    expect(oneOrMany(1, 'Fees due: 1 member', 'Fees due: {n} members')).toBe('Fees due: 1 member');
+    expect(oneOrMany(0, 'a', 'b')).toBe('b');
+    expect(oneOrMany(2, { text: 'a' }, { text: 'b' })).toEqual({ text: 'b' });
+    expect(oneOrMany('1', 'a', 'b')).toBe('a');
+  });
+
+  it.fails('countOf takes a count that arrives as text (stored data) the same way', () => {
+    expect(countOf('1' as unknown as number, 'day')).toBe('1 day');
+    expect(countOf('3' as unknown as number, 'day')).toBe('3 days');
+  });
+});
+
 // R-449 (R-447 fresh eyes): "0 members · 0 memberships" read as two words for the same thing.
 describe('recordsLine (Settings → Sign-in & data, "Your gym’s records")', () => {
   it('says "memberships sold", so it never reads like a second count of members', () => {

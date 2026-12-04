@@ -1,0 +1,153 @@
+{
+  "id": "R-894",
+  "framework": 3,
+  "title": "Admin panel says '1 member', '1 day', '1 visit' (never '1 members'), and a member's renewal no longer adds a joining fee when they already had a plan",
+  "lane": "standard",
+  "family": "D-894a: counts on panel screens and in panel Worker words are written as '{n} <plural>' with no one-or-many rule. D-894b: the joining-fee default asks 'was a fee ever charged?' instead of 'is this the member's first plan?', so a member whose first plan carried no fee is charged it at renewal.",
+  "touches": [
+    "screen",
+    "words",
+    "numbers"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "Admin panel (apps/dashboard) and panel Worker (deploy/panel) only; no phone-app file changes.",
+    "parity": "",
+    "real_iphone": [
+      "none: no phone-app change"
+    ]
+  },
+  "findings": [
+    "Live panel, Crispy Curves test gym 7990a942-57f3-4154-bbaf-935bab0aa342, 4 Dec 2026 (main chat, view only): the Today page says 'Fees due: 1 members'.",
+    "Same gym, same day: the 'Renew membership' sheet for Sita Pahuja, who already has a plan, showed a Rs 500 joining fee.",
+    "Owner 2 Dec 2026 on R-827 Q5 (owner_answers in docs/changes/R-827.json): \"yes, all your picks\" = Q5 b: 'joining fee only on a member's first plan, as the published words say; the Sell sheet rule changes too (in this card's family or a card before it)'."
+  ],
+  "approved_by": "",
+  "status": "active",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-894.json",
+    "apps/dashboard/src/crm/logic/plural.ts",
+    "apps/dashboard/src/crm/logic/selling.ts",
+    "apps/dashboard/src/crm/ui/forms/SellMembershipSheet.tsx",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/assistant/answer.ts",
+    "apps/dashboard/src/crm/assistant/conversation.ts",
+    "apps/dashboard/src/crm/assistant/execute.ts",
+    "apps/dashboard/src/crm/assistant/suggestions.ts",
+    "apps/dashboard/src/crm/assistant/ui/Cards.tsx",
+    "apps/dashboard/src/crm/assistant/ui/CreditsSheet.tsx",
+    "apps/dashboard/src/crm/branches/AllBranches.tsx",
+    "apps/dashboard/src/crm/branches/BranchesCard.tsx",
+    "apps/dashboard/src/crm/logic/busyMachines.ts",
+    "apps/dashboard/src/crm/logic/challenges.ts",
+    "apps/dashboard/src/crm/logic/dietPlans.ts",
+    "apps/dashboard/src/crm/logic/importMembers.ts",
+    "apps/dashboard/src/crm/logic/membership.ts",
+    "apps/dashboard/src/crm/logic/pt.ts",
+    "apps/dashboard/src/crm/logic/workoutOffer.ts",
+    "apps/dashboard/src/crm/shop/OffersSection.tsx",
+    "apps/dashboard/src/crm/shop/ShopScreen.tsx",
+    "apps/dashboard/src/crm/ui/JoinedOnlineCard.tsx",
+    "apps/dashboard/src/crm/ui/ProgressView.tsx",
+    "apps/dashboard/src/crm/ui/forms/ExtendMembershipSheet.tsx",
+    "apps/dashboard/src/crm/ui/screens/BusyMachines.tsx",
+    "apps/dashboard/src/crm/ui/screens/ImportMembers.tsx",
+    "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx",
+    "apps/dashboard/src/crm/ui/screens/Money.tsx",
+    "apps/dashboard/src/crm/ui/screens/WebPage.tsx",
+    "apps/dashboard/test/crm/plural.test.ts",
+    "apps/dashboard/test/crm/pluralGuard.test.ts",
+    "apps/dashboard/test/crm/selling.test.ts",
+    "apps/dashboard/test/crm/planRequests.test.ts",
+    "deploy/panel/plural.js",
+    "deploy/panel/joinPay.js",
+    "deploy/panel/assist.js",
+    "deploy/panel/assistPlan.js",
+    "apps/dashboard/e2e/money.spec.mjs",
+    "deploy/panel/plural.test.mjs",
+    "apps/dashboard/test/crm/assistant/answer.test.ts",
+    "apps/dashboard/test/crm/assistant/todayApiVoice.test.ts",
+    "apps/dashboard/src/crm/auth/WhatsAppVerify.tsx",
+    "apps/dashboard/src/crm/logic/webPush.ts",
+    "apps/dashboard/src/crm/ui/AlertsCards.tsx"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "PLURALS. Cause: a count is pasted before a plural noun ('{n} members', `${n} days`) with no one-or-many choice. Search 4 Dec 2026 on origin/main: a scratch scan (R894_scan.py) of every .ts/.tsx/.js/.mjs under apps/dashboard/src, deploy/panel and deploy/hq (tests, comments and the Hinglish dictionary skipped) for '{var} <word>s' and '${expr} <word>s': 437 hits in the panel front end, 26 in the panel Worker, 2 in HQ. Each hit read with its 3 lines above. Already right (a '=== 1' branch within 3 lines, or countOf in logic/plural.ts): e.g. Today.tsx 284 tile, Members.tsx 97, Money.tsx 258/307/734/777, Attendance.tsx 795, MemberDetail.tsx 1003/1033, execute.ts 231, Cards.tsx 543/937/985, challenges.ts 376/389/392/413, membership.ts 364/393, shop/logic.ts 382/385, AppMembers.tsx 131. Never 1 (fixed constants or limits, or a count that is 2 or more by its meaning): RENEW_GRACE_DAYS, TREND_DAYS, CODE_MINUTES, WP_MAX_*, LIMITS.*, DIET_LIMITS.*, MAX_*, range.kind 7/30/90, dates.ts describeSpan (days 2-13, weeks 2+, months 2+), Cards.tsx 384 '{n} members are called {name}' (2+ by meaning), ProgressView 427 'Show all {n}' (only past the limit), verbs ('{name} opens'), logs (console, machine handler replies). BROKEN, can be 1 and a person reads it (fixed by this card): answer.ts 238, 290, 298, 315, 363, 389, 490, 493 ('Fees due: {n} members', the Today report), 530, 554, 575, 594, 644, 669, 727; conversation.ts 357, 362; execute.ts 177; suggestions.ts 140 (Today AI idea 'Fees due: {n} members, {amount}'), 157, 163; Cards.tsx 222; CreditsSheet.tsx 194, 270; AllBranches.tsx 115; BranchesCard.tsx 146; busyMachines.ts 156, 157; challenges.ts 411; dietPlans.ts 274; importMembers.ts 1551-1558; membership.ts 365; pt.ts 170; selling.ts 127; workoutOffer.ts 230; OffersSection.tsx 215, 449, 450; ShopScreen.tsx 491; JoinedOnlineCard.tsx 60; ProgressView.tsx 262; ExtendMembershipSheet.tsx 90; BusyMachines.tsx 215; ImportMembers.tsx 593, 822, 1401, 1512, 1513; MemberDetail.tsx 841, 1161, 1221; Money.tsx 778; WebPage.tsx 449. Panel Worker: joinPay.js 52 ('Trial, 1 days' on the pay page), assistPlan.js 325 ('{n} exercises' plan summary), assist.js 290 (plan list given to the AI: '1 months'). HQ: only a backup log line ('bytes'), not shared with the panel helper: out of scope. Shared helper: logic/plural.ts countOf already exists (UAT U-A8); this card adds oneOrMany there for lines that go through t()/line(), so both literal keys keep their Hinglish check. The Worker is plain JS in another runtime, so it gets deploy/panel/plural.js with the same countOf. Guard: test/crm/pluralGuard.test.ts scans panel front end and Worker for '{n} <count noun>' with no one-or-many rule; files with known never-1 lines carry a counted allowance with a reason; a new one fails CI, and an allowance that is no longer needed fails too. JOINING FEE. Cause: selling.ts saleDefaults (line 65) charges plan.joiningFeeP unless hasPaidJoiningFee() finds a fee charged earlier; a member whose earlier plan carried Rs 0 fee (zero-fee plan such as Annual, a plan sold with the fee typed as 0, or a plan added by hand) is charged again at renewal. selling.test.ts 80-90 locked the old rule in ('DOES charge it when the earlier term happened to carry a zero fee'). The owner reversed that rule on 2 Dec 2026 (R-827 Q5 b, 'joining fee only on a member's first plan, as the published words say; the Sell sheet rule changes too'), matching the published words (help 'charged once, on a member's first plan'; gym page '+ Rs 500 joining fee for new members'). Siblings (every caller of saleDefaults, git grep): SellMembershipSheet.tsx 79 (Sell and Renew sheet), planRequests.ts 168 (member's plan request from the phone, priced at approval), assistant plan.ts 356/389 (assistant add and renew cards; R-827 will follow). Server: self-join (deploy/panel/selfJoin.js, joinPay.js) is for new people only; supabase crm_push only insists on the fee for a member with no plan (R-827 note): no sibling there. Sheet hint SellMembershipSheet.tsx 301-303 'Already paid a joining fee before, so it is not charged again.' becomes untrue for a member who never paid one: sibling words. Not this card: the staff fee floor in validateSale (selling.ts 216, 'memberships.length === 0') lets the desk drop the fee for a member whose only plan was cancelled unpaid (C: later card). Other cards on these files: R-893 (waiting) and R-852 (waiting) touch the Sell sheet and selling.ts; R-827 (waiting) touches the assistant cards: this card changes only saleDefaults' fee line and the hint words, so it does not clash."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "PLAN v2 (fixed after the goldfish-critic, see G2). (1) plural.ts: keep countOf(n, one, many), now Number(n) first; add oneOrMany<T>(n, one: T, many: T): T (one when n is 1). Plain English lines use countOf. Lines that go through t() use oneOrMany(n, t('1 member ...'), t('{n} members ...', { n })); assistant lines use oneOrMany(n, line('...'), line('...', { n })) (never t() inside line()), so both keys stay literal and the Hinglish completeness tests (hinglish.test.ts 127, screenWords.test.ts 33) still check both. A singular Hinglish line is added beside each plural one; a plural key no longer used is removed (the dictionary refuses stale lines). (2) Fix each BROKEN spot in G0, words otherwise unchanged; also the assistant follow-up request text answer.ts 292/299 ('next 1 days'). Cards.tsx 222 '{days} days, {n} exercises.' becomes two counted parts using the existing '1 day'/'{n} days'/'1 exercise'/'{n} exercises' lines. Zero stays plural ('0 members'), as countOf does today. (3) Worker: deploy/panel/plural.js exports countOf (Number(n) first, so '1' from stored data says 1 day); joinPay.js 52 label, assistPlan.js 325 summary, assist.js 290 plan list; a node test file deploy/panel/plural.test.mjs. (4) Guard test test/crm/pluralGuard.test.ts over apps/dashboard/src and deploy/panel/*.js: a fixed list of count nouns (members, days, visits, sessions, payments, receipts, check-ins, weeks, months, years, plans, memberships, workouts, exercises, credits, questions, answers, minutes, hours, seconds, photos, rows, items, bookings, classes, rewards, orders, products, branches, meals, winners, people, messages, offers, ideas, devices, steps, birthdays, times); flagged: '{x} noun', '${expr} noun', and a typed '1 noun'. A hit passes when the line or the 3 lines above hold '=== 1', '!== 1', '== 1', countOf( or oneOrMany(, or the count is an UPPER_CASE constant (or X.UPPER / LIMITS-style constant) or a number other than 1. Anything else must be listed in ALLOWED by file AND exact matched text, each with a reason; a listed text that is gone fails too (no stale allowances, no swap hidden by a count). Matcher self-tests (each form caught, comments, logs and guarded lines skipped). Out of scope for the guard, said in the test header: singular used for many ('5 member'), counts joined with + (n + ' days'), a tag between number and word, nouns not on the list, and a guard about a different value inside the 3-line window. (5) Joining fee: saleDefaults charges plan.joiningFeeP only on a member's first plan. Fee 0 when hasPaidJoiningFee() (kept: a fee really paid, or an imported plan, C7-2) OR the member has an earlier gym plan (not a PT pack) of at least MIN_TERM_DAYS (7, the growth report's 'day passes and trials are visits, not memberships', businessGrowth.ts 53) that is not cancelled, or was cancelled after money was received against it (C7-27). So a day pass or 3-day trial before the first membership still pays the fee, as today, and a PT-only history still pays it, as today: the two edges the owner did not decide keep today's behaviour and go to him as questions. (6) SellMembershipSheet hint when the fee is left out: the owner's published words 'Charged once, on a member’s first plan.' (the Plans screen line, Hinglish already in hinglish.ts 575) in place of 'Already paid a joining fee before, so it is not charged again.'; 'Charged once, on joining.' for a first plan unchanged; e2e/money.spec.mjs 235 follows. selling.ts header lines 10-13 and line 33 rewritten to the new rule (not a banner). The staff fee floor (selling.ts 216) is NOT changed (C, later card). (7) Tests first: selling.test.ts 'DOES charge it when the earlier term carried a zero fee' turned round to the owner's rule (2 Dec 2026 Q5 b), plus rows: zero-fee monthly then renewal = 0; earlier Annual with no fee = 0; earlier day pass = fee; earlier 3-day trial = fee; earlier PT pack only = fee; cancelled unpaid only = fee; cancelled with money = 0; brand new = fee; planRequests renewal after a zero-fee plan = 0. plural.test.ts: oneOrMany and countOf('1'). (8) Ships with the next panel deploy the owner approves (with a release-note line about the joining fee); no deploy, no database change here.",
+      "checks": {
+        "moment": "Owner or front desk at the gym counter, member standing in front of them, reading the Today page between members or the Renew sheet while taking money; one glance, often on a phone. A wrong extra Rs 500 on a renewal is argued at the counter; '1 members' reads as a careless app.",
+        "picture": "Text mock, BEFORE -> AFTER. Today page report / AI idea: 'Fees due: 1 members' -> 'Fees due: 1 member' (2+ unchanged). Member page PT line: '1 sessions left' -> '1 session left'. Renew membership sheet for a member who already had a plan with no fee: Joining fee box placeholder 'Rs 500', hint 'Charged once, on joining.', Total = price + 500 -> placeholder 'Rs 0', hint 'Charged only on a member’s first plan.', Total = price. A brand-new member's sheet is unchanged (Rs 500, 'Charged once, on joining.'). Real pictures are owed at G5 from the panel UAT run in CI.",
+        "leader": "n/a: no workout_flow."
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "One fresh goldfish-critic (effort medium) on the card plan, 4 Dec 2026, 16 findings. A: (1) a day pass or trial before the first membership would make the real membership fee-free (demo.ts 110 Day pass, businessGrowth.ts 53): FIXED in plan (5), only gym plans of 7+ days count, day pass and PT-only keep today's behaviour and go to the owner as questions; (2) desk sells a cheap day pass first to skip the fee: closed by the same fix; (3) owners not told the rule changed: release-note line in plan (8) and in the report; (6) staff floor selling.ts 216 still 'memberships.length === 0': C, not changed (it limits staff only, a different rule; later card). C: (4) R-859 phone renew list must follow this rule: in the report for the main chat; (5) server SQL not in this repo (supabase/migrations holds 1 file): server only insists on the fee for a member with no plan (R-827 note), so a Rs 0 renewal is never refused; noted. B fixed: (7) e2e/money.spec.mjs 235 old hint and auditC7.test.ts import: spec added to the boundary, hasPaidJoiningFee keeps its name; (8) stale header words in selling.ts rewritten; (9) hint reuses the owner's published line; (10) a typed '1 days' is now flagged; (14) allowances by exact text, not a count; (15) assistant uses line() not t(); (16) Worker countOf converts to a number and gets its own test; (13) 'next 1 days' request text added. B written down: (11) a guard about another value in the 3-line window passes; (12) forms the guard cannot see; listed in the test header. R-827 design lines 316/319 'waits on Q5' belong to R-827 (not touched)."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Tests written before the code and pushed first as expected-to-fail (vitest it.fails), so main stays green: apps/dashboard/test/crm/selling.test.ts describe 'the joining fee is for the first plan only (R-894)': 3 it.fails (zero-fee first plan then renewal = 0; fee-free Annual then Monthly = 0; plan cancelled after money was taken counts) and 4 plain rows that hold today's behaviour (brand new pays; day pass / 3-day trial pays; PT pack alone pays; wrong plan cancelled unpaid pays, C7-27). The old row 'DOES charge it when the earlier term happened to carry a zero fee' is turned round by the owner's Q5 b answer (2 Dec 2026). planRequests.test.ts: it.fails 'a renewal after a first plan that carried no fee adds no joining fee'. plural.test.ts: it.fails oneOrMany rows and countOf('1'). pluralGuard.test.ts: the scan (it.fails before the fixes) plus matcher self-tests (plain). The build commit turns every it.fails into a plain test. The guard's matcher was also run once with node on the finished tree (scratch R894_runguard.mjs): 4 of 4 pass, and its Python twin (R894_guard.py) lists the same 44 allowances. Panel Worker: deploy/panel/plural.test.mjs (countOf, 'Trial, 1 day'), run once locally with node --test: 2 of 2 pass.",
+      "checks": {
+        "examples": "Joining fee table (Monthly plan, list fee Rs 500; history -> fee the sheet starts with): none -> Rs 500 | Monthly Jul with Rs 0 fee -> Rs 0 (was Rs 500) | Annual 2025-26 with Rs 0 fee -> Rs 0 (was Rs 500) | Monthly with Rs 500 fee -> Rs 0 | day pass 1 day -> Rs 500 | trial 3 days -> Rs 500 | PT 12 sessions only -> Rs 500 | wrong plan cancelled, nothing paid -> Rs 500 | plan cancelled after Rs 600 received -> Rs 0 (was Rs 500) | plan from the old register -> Rs 0 (C7-2) | plan request from the phone after a Rs 0-fee plan -> Rs 0 (was Rs 500). Settings touched: none (no gym setting changes the fee rule). The owner's own rule decides the changed rows (R-827 Q5 b); the two rows he did not decide (day pass or trial first, PT only) keep today's answer and go to him as questions.",
+        "item_kinds": "n/a: touches no watch",
+        "platform_sides": "n/a: iPhone tag none"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": "n/a: iPhone tag none"
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "n/a: iPhone tag none",
+        "design_match": "n/a: no board"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "n/a: touches no links",
+        "paired": "n/a: touches no watch",
+        "iphone_flows": "n/a: iPhone tag none",
+        "iphone_life_events": "n/a: iPhone tag none"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-04",
+      "gate": "G2",
+      "A": 4,
+      "B": 10,
+      "C": 2
+    }
+  ],
+  "escapes": []
+}
