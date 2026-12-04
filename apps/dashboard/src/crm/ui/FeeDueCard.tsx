@@ -10,8 +10,8 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { useAuth } from '../../auth/AuthProvider';
-import { takerOf } from '../../auth/permissions';
+import { useAuth } from '../auth/AuthProvider';
+import { takerOf } from '../auth/permissions';
 import { t } from '../lang/lang';
 import { addDays, partsOf, type DateISO } from '../logic/dates';
 import { feeDueRows, feeDueTitle, FEE_DUE_WORDS as W, snoozeRange, weekdayDay, type FeeDueRow } from '../logic/feeDue';

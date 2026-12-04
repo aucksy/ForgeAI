@@ -63,6 +63,8 @@ export const HANDLED_BY: Readonly<Record<GymAlertKind, HandledHow>> = {
   ai_credits_low: 'info',
   ai_members_limit: 'info',
   pin_reset: 'info',
+  // R-893: the Due amount reminders card is its own live list (rows leave when paid or moved); nothing else to match.
+  fee_due: 'info',
 };
 
 /** The rule for this alert: a friend who is already a member (0085: their member page) is news, not a call. */
