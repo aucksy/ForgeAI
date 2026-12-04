@@ -96,7 +96,7 @@
     },
     "G3_tests_first": {
       "done": true,
-      "evidence": "Tests written before the code and pushed first as expected-to-fail (vitest it.fails), so main stays green: apps/dashboard/test/crm/selling.test.ts describe 'the joining fee is for the first plan only (R-894)': 3 it.fails (zero-fee first plan then renewal = 0; fee-free Annual then Monthly = 0; plan cancelled after money was taken counts) and 4 plain rows that hold today's behaviour (brand new pays; day pass / 3-day trial pays; PT pack alone pays; wrong plan cancelled unpaid pays, C7-27). The old row 'DOES charge it when the earlier term happened to carry a zero fee' is turned round by the owner's Q5 b answer (2 Dec 2026). planRequests.test.ts: it.fails 'a renewal after a first plan that carried no fee adds no joining fee'. plural.test.ts: it.fails oneOrMany rows and countOf('1'). pluralGuard.test.ts: the scan (it.fails before the fixes) plus matcher self-tests (plain). The build commit turns every it.fails into a plain test. The guard's matcher was also run once with node on the finished tree (scratch R894_runguard.mjs): 4 of 4 pass, and its Python twin (R894_guard.py) lists the same 44 allowances. Panel Worker: deploy/panel/plural.test.mjs (countOf, 'Trial, 1 day'), run once locally with node --test: 2 of 2 pass.",
+      "evidence": "Tests written before the code and pushed first as expected-to-fail (vitest it.fails), so main stays green: apps/dashboard/test/crm/selling.test.ts describe 'the joining fee is for the first plan only (R-894)': 3 it.fails (zero-fee first plan then renewal = 0; fee-free Annual then Monthly = 0; plan cancelled after money was taken counts) and 4 plain rows that hold today's behaviour (brand new pays; day pass / 3-day trial pays; PT pack alone pays; wrong plan cancelled unpaid pays, C7-27). The old row 'DOES charge it when the earlier term happened to carry a zero fee' is turned round by the owner's Q5 b answer (2 Dec 2026). planRequests.test.ts: it.fails 'a renewal after a first plan that carried no fee adds no joining fee'. plural.test.ts: it.fails oneOrMany rows and countOf('1'). pluralGuard.test.ts: the scan (it.fails before the fixes) plus matcher self-tests (plain). The build commit turns every it.fails into a plain test. The guard's matcher was also run once with node on the finished tree (scratch R894_runguard.mjs): 4 of 4 pass, and its Python twin (R894_guard.py) lists the same 44 allowances. Panel Worker: deploy/panel/plural.test.mjs (countOf, 'Trial, 1 day'), run once locally with node --test: 2 of 2 pass. Tests-first commit 227b4b867 pushed to main 4 Dec 2026; its CI run is 47274330674.",
       "checks": {
         "examples": "Joining fee table (Monthly plan, list fee Rs 500; history -> fee the sheet starts with): none -> Rs 500 | Monthly Jul with Rs 0 fee -> Rs 0 (was Rs 500) | Annual 2025-26 with Rs 0 fee -> Rs 0 (was Rs 500) | Monthly with Rs 500 fee -> Rs 0 | day pass 1 day -> Rs 500 | trial 3 days -> Rs 500 | PT 12 sessions only -> Rs 500 | wrong plan cancelled, nothing paid -> Rs 500 | plan cancelled after Rs 600 received -> Rs 0 (was Rs 500) | plan from the old register -> Rs 0 (C7-2) | plan request from the phone after a Rs 0-fee plan -> Rs 0 (was Rs 500). Settings touched: none (no gym setting changes the fee rule). The owner's own rule decides the changed rows (R-827 Q5 b); the two rows he did not decide (day pass or trial first, PT only) keep today's answer and go to him as questions.",
         "item_kinds": "n/a: touches no watch",
@@ -105,7 +105,7 @@
     },
     "G4_build": {
       "done": false,
-      "evidence": "",
+      "evidence": "Build ready in worktree D:/Apps/_wt_t894 (41 files, +179/-85, plus deploy/panel/plural.js and plural.test.mjs; copy in the scratchpad as R894_build.patch). Its commit is held by the commit gate: card R-893 (active, G3 open) shares 8 files with this build (SellMembershipSheet.tsx, selling.ts, membership.ts, MemberDetail.tsx, Money.tsx, answer.ts, suggestions.ts, hinglish.ts). Commit once R-893 G3 is done.",
       "checks": {
         "iphone_build": "n/a: iPhone tag none"
       }
@@ -137,7 +137,7 @@
     },
     "G7_delivered": {
       "done": false,
-      "evidence": ""
+      "evidence": "Ships with the next admin panel deploy the owner approves (no deploy here). Release-note line owed: 'A member who already had a plan is no longer charged the joining fee again when they renew.'"
     }
   },
   "gate_log": [
