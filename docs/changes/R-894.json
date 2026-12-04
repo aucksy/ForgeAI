@@ -149,5 +149,12 @@
       "C": 2
     }
   ],
-  "escapes": []
+  "escapes": [],
+  "owner_decisions": [
+    {
+      "date": "2026-12-04",
+      "words": "Enabling and choosing a joining fee is upto the Gym ... If joining fee is enabled then yes to both",
+      "meaning": "The gym sets the joining fee per plan on Plans (0 = no fee; already built). When the plan has a fee: a member whose only earlier purchase is a day pass/short trial, or only a PT pack, still pays it. Matches the code as built; nothing new to build."
+    }
+  ]
 }
