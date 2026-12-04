@@ -4,6 +4,7 @@
  * tapped ("Send a renewal reminder to ..."); the owner still reads the draft and confirms it. A card with
  * nobody in it is never shown. PURE.
  */
+import { oneOrMany } from '../logic/plural';
 import { diffDays, isValidDateISO } from '../logic/dates';
 import { formatINR, sumPaise } from '../logic/money';
 import { owedListOn } from '../logic/ownerNumbers';
@@ -137,7 +138,11 @@ export function todaySuggestions(d: AnswerData): Suggestion[] {
     add(40, {
       id: 'dues',
       count: dues.length,
-      words: line('Fees due: {n} members, {amount}', { n: dues.length, amount: formatINR(sumPaise(dues.map((r) => r.totalP))) }),
+      words: oneOrMany(
+        dues.length,
+        line('Fees due: 1 member, {amount}', { amount: formatINR(sumPaise(dues.map((r) => r.totalP))) }),
+        line('Fees due: {n} members, {amount}', { n: dues.length, amount: formatINR(sumPaise(dues.map((r) => r.totalP))) }),
+      ),
       action: line('Write a fee reminder'),
       request: 'Send a fee reminder to members who owe money',
       who: [],
@@ -154,13 +159,13 @@ export function todaySuggestions(d: AnswerData): Suggestion[] {
     action: line('Write a we miss you message'),
     request: `Send a we miss you message to members who have not come for ${AWAY_DAYS} days`,
     who: whoLines(away, (v, name) => {
-      if (v.daysSinceVisit !== null) return line('{name}: no visit in {days} days', { name, days: v.daysSinceVisit });
+      if (v.daysSinceVisit !== null) return oneOrMany(v.daysSinceVisit, line('{name}: no visit in 1 day', { name }), line('{name}: no visit in {days} days', { name, days: v.daysSinceVisit }));
       // R-600 (fresh eyes, 16 Nov 2026): "joined N days ago" is counted from the real joining day. A member who rejoined
       // has a later plan run start (the counting rule, awayDays in membersInGroup, still needs both 10+ days old).
       const days = isValidDateISO(v.member.joinedOn)
         ? Math.max(0, diffDays(v.member.joinedOn, d.today))
         : (awayDays(v, terms?.get(v.member.id) ?? [], d.today) ?? AWAY_DAYS);
-      return line('{name}: joined {days} days ago, no visit yet', { name, days });
+      return oneOrMany(days, line('{name}: joined 1 day ago, no visit yet', { name }), line('{name}: joined {days} days ago, no visit yet', { name, days }));
     }),
     show: listOf('away', AWAY_DAYS),
   });

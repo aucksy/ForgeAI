@@ -4,6 +4,7 @@
  * missing with its count and the exercises done on it. Saved on the gym's server (0049). PURE: reading the
  * server's answer, the editor's draft, the list to save, and the words.
  */
+import { countOf } from './plural';
 import { MACHINE_UNITS_MAX, READY_MACHINES, machineCounts, readyMachine } from '@forgeai/theme';
 
 export interface MachineCheck {
@@ -153,8 +154,8 @@ export function machineStatusWords(m: SavedMachine, enabled: boolean): string {
   if (!enabled) return 'Busy machines are switched off.';
   const c = m.check;
   if (!c || c.weeksChecked === 0) return 'It is still learning. Members see nothing yet.';
-  if (c.proven) return `Members see tips. Its guess was right ${c.weeksRight} of the last ${c.weeksChecked} weeks.`;
-  return `It is still learning. Its guess was right ${c.weeksRight} of the last ${c.weeksChecked} weeks. Members see tips after 4 right weeks out of 6.`;
+  if (c.proven) return `Members see tips. Its guess was right ${c.weeksRight} of the last ${countOf(c.weeksChecked, 'week')}.`;
+  return `It is still learning. Its guess was right ${c.weeksRight} of the last ${countOf(c.weeksChecked, 'week')}. Members see tips after 4 right weeks out of 6.`;
 }
 
 /** Plain words for the server's refusals, or null when it is not one of them. PURE. */

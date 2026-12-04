@@ -14,6 +14,7 @@
  * Maths: logic/progressTrend.ts. Never body weight, photos, notes or food: the phone does not send them.
  */
 
+import { oneOrMany } from '../logic/plural';
 import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react';
 
 import { t } from '../lang/lang';
@@ -259,7 +260,11 @@ export function ProgressDetail({ p, today, onMemberPage }: { p: MemberProgress; 
     <div style={{ display: 'grid', gap: space.xs, minWidth: 0 }}>
       {range ? (
         <p style={small} data-testid="progress-range">
-          {t('Shared from the member’s app: {n} workouts, {from} to {to}.', { n: range.n, from: formatDay(range.from), to: formatDay(range.to) })}
+          {oneOrMany(
+            range.n,
+            t('Shared from the member’s app: 1 workout, {from} to {to}.', { from: formatDay(range.from), to: formatDay(range.to) }),
+            t('Shared from the member’s app: {n} workouts, {from} to {to}.', { n: range.n, from: formatDay(range.from), to: formatDay(range.to) }),
+          )}
           {range.capped ? ` ${t('An older MettleUp app shares at most 30 workouts, so older ones may not be here.')}` : ''}
         </p>
       ) : null}

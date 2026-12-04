@@ -5,6 +5,7 @@
  * (logic.ts). Nothing on this page changes anything: "Open" switches to that branch.
  */
 
+import { countOf } from '../logic/plural';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { usePanelRefresh } from '../ui/usePanelRefresh';
@@ -112,7 +113,7 @@ export function AllBranchesScreen() {
 
   return (
     <>
-      <PageHeader title="All branches" subtitle={`${groupName} · ${branches.length} branches`} />
+      <PageHeader title="All branches" subtitle={`${groupName} · ${countOf(branches.length, 'branch', 'branches')}`} />
 
       {openError && <ErrorBanner>{openError}</ErrorBanner>}
       {failed.map((f) => (

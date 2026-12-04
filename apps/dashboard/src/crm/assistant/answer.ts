@@ -20,6 +20,7 @@ import { busyHours, newMembers, owedListOn, stoppedComingOn } from '../logic/own
 import { isPassMember } from '../logic/passMembers';
 import { coverageStartsOn } from '../logic/membership';
 import { cleanTrainer, gymTerms, ptLeft, runningPtPacks } from '../logic/pt';
+import { countOf, oneOrMany } from '../logic/plural';
 import { lastWeek, weekNumbers } from '../logic/weekSummary';
 import type { MemberView, Membership } from '../types';
 import { line, pagePath, type Line, type Period, type ToolInputs, type ToolName } from './catalogue';
@@ -235,7 +236,7 @@ function endsDetail(v: MemberView, today: DateISO): Line | null {
 }
 
 function visitDetail(v: MemberView): Line {
-  return v.daysSinceVisit === null ? line('Never came') : line('Last came {days} days ago', { days: v.daysSinceVisit });
+  return v.daysSinceVisit === null ? line('Never came') : oneOrMany(v.daysSinceVisit, line('Last came 1 day ago'), line('Last came {days} days ago', { days: v.daysSinceVisit }));
 }
 
 /**
@@ -287,16 +288,16 @@ function listGroup(input: ListInput, d: AnswerData): Listed | AnswerResult {
     case 'ending': {
       const within = days || DEFAULT_DAYS.ending;
       group = views.filter((v) => endingSoon(v, within)).sort((a, b) => (a.coversUntil ?? '').localeCompare(b.coversUntil ?? ''));
-      headline = line('Plans ending in the next {days} days', { days: within });
+      headline = oneOrMany(within, line('Plans ending in the next 1 day'), line('Plans ending in the next {days} days', { days: within }));
       seeAll = page('renewals-due');
-      followUps = [{ label: line('Send them a renewal reminder'), request: `Send a renewal reminder to members whose plan ends in the next ${within} days` }];
+      followUps = [{ label: line('Send them a renewal reminder'), request: `Send a renewal reminder to members whose plan ends in the next ${countOf(within, 'day')}` }];
       break;
     }
     case 'ended': {
       const within = days || DEFAULT_DAYS.ended;
       group = views.filter((v) => endedRecently(v, within)).sort((a, b) => (b.coversUntil ?? '').localeCompare(a.coversUntil ?? ''));
-      headline = line('Plans that ended in the last {days} days', { days: within });
-      followUps = [{ label: line('Send them a come-back offer'), request: `Send a come-back offer to members whose plan ended in the last ${within} days` }];
+      headline = oneOrMany(within, line('Plans that ended in the last 1 day'), line('Plans that ended in the last {days} days', { days: within }));
+      followUps = [{ label: line('Send them a come-back offer'), request: `Send a come-back offer to members whose plan ended in the last ${countOf(within, 'day')}` }];
       break;
     }
     case 'away': {
@@ -312,7 +313,7 @@ function listGroup(input: ListInput, d: AnswerData): Listed | AnswerResult {
             return away !== null && away >= days;
           })
           .sort((a, b) => (awayDays(b, terms.get(b.member.id) ?? [], today) ?? 0) - (awayDays(a, terms.get(a.member.id) ?? [], today) ?? 0));
-        headline = line('Running plan, no visit in {days} days', { days });
+        headline = oneOrMany(days, line('Running plan, no visit in 1 day'), line('Running plan, no visit in {days} days', { days }));
       } else {
         // The same list as Visits -> Losing the habit.
         const ids = stoppedComingOn(s.members, s.memberships, s.visits, today).map((r) => r.member.id);
@@ -360,7 +361,7 @@ function listGroup(input: ListInput, d: AnswerData): Listed | AnswerResult {
       const ids = newMembers(s.members, { from: addDays(today, -(within - 1)), to: today }).map((m) => m.id);
       const byId = new Map(views.map((v) => [v.member.id, v]));
       group = ids.map((id) => byId.get(id)).filter((v): v is MemberView => v !== undefined);
-      headline = line('Joined in the last {days} days', { days: within });
+      headline = oneOrMany(within, line('Joined in the last 1 day'), line('Joined in the last {days} days', { days: within }));
       detail = (v) => line('Joined {day}', { day: formatDay(v.member.joinedOn) });
       seeAll = page('new-members');
       break;
@@ -386,7 +387,7 @@ function listGroup(input: ListInput, d: AnswerData): Listed | AnswerResult {
       headline = line('Training with {trainer} now', { trainer: input.trainer });
       detail = (v) => {
         const pack = runningPtPacks(byMember.get(v.member.id) ?? [], today).find((p) => sameTrainer(p.trainer, input.trainer));
-        return pack ? line('{n} sessions left', { n: ptLeft(pack) }) : null;
+        return pack ? oneOrMany(ptLeft(pack), line('1 session left'), line('{n} sessions left', { n: ptLeft(pack) })) : null;
       };
       seeAll = page('trainers');
       break;
@@ -487,10 +488,10 @@ function whoOwes(input: ToolInputs['who_owes'], d: AnswerData, chosenId?: string
     const rows = dues.map((r) => ({
       key: r.member.id,
       label: r.member.fullName,
-      detail: line('{amount} · owed for {days} days', { amount: formatINR(r.totalP), days: r.oldestAgeDays }),
+      detail: oneOrMany(r.oldestAgeDays, line('{amount} · owed for 1 day', { amount: formatINR(r.totalP) }), line('{amount} · owed for {days} days', { amount: formatINR(r.totalP), days: r.oldestAgeDays })),
       memberId: r.member.id,
     }));
-    return card('who_owes', line('Fees due: {n} members', { n: dues.length }), formatINR(total), rows, page('dues'), rows.length > 0
+    return card('who_owes', oneOrMany(dues.length, line('Fees due: 1 member'), line('Fees due: {n} members', { n: dues.length })), formatINR(total), rows, page('dues'), rows.length > 0
       ? [{ label: line('Send them a fee reminder'), request: 'Send a fee reminder to members who owe money' }]
       : []);
   }
@@ -527,7 +528,7 @@ function moneySummary(input: ToolInputs['money_summary'], d: AnswerData): Answer
       const rows = [...byPlan.entries()]
         .map(([name, list]) => ({ name, total: sumPaise(list), n: list.length }))
         .sort((a, b) => b.total - a.total)
-        .map((x) => plainRow(x.name, x.name, line('{amount} · {n} receipts', { amount: formatINR(x.total), n: x.n })));
+        .map((x) => plainRow(x.name, x.name, oneOrMany(x.n, line('{amount} · 1 receipt', { amount: formatINR(x.total) }), line('{amount} · {n} receipts', { amount: formatINR(x.total), n: x.n }))));
       return card('money_summary', line('Collected {when}, by plan', { when }), formatINR(sum.netP), rows, page('money'));
     }
     case 'expenses': {
@@ -551,7 +552,7 @@ function moneySummary(input: ToolInputs['money_summary'], d: AnswerData): Answer
     default: {
       const rows = sum.byMethod
         .filter((x) => x.amountP > 0)
-        .map((x) => plainRow(x.method, methodLabel(x.method), line('{amount} · {n} receipts', { amount: formatINR(x.amountP), n: x.countN })));
+        .map((x) => plainRow(x.method, methodLabel(x.method), oneOrMany(x.countN, line('{amount} · 1 receipt', { amount: formatINR(x.amountP) }), line('{amount} · {n} receipts', { amount: formatINR(x.amountP), n: x.countN }))));
       return card('money_summary', line('Collected {when}', { when }), formatINR(sum.netP), rows, page(r.from === today && r.to === today ? 'money-today' : 'money'));
     }
   }
@@ -572,7 +573,7 @@ function attendance(input: ToolInputs['attendance_summary'], d: AnswerData): Ans
       const rows = [...b.hours]
         .filter((h) => h.visitsN > 0)
         .sort((a, c) => c.visitsN - a.visitsN || a.hour - c.hour)
-        .map((h) => plainRow(String(h.hour), hourLabel(h.hour), line('{n} check-ins', { n: h.visitsN })));
+        .map((h) => plainRow(String(h.hour), hourLabel(h.hour), oneOrMany(h.visitsN, line('1 check-in'), line('{n} check-ins', { n: h.visitsN }))));
       return card('attendance_summary', line('Busiest hour {when}', { when }), b.busiest === null ? null : hourLabel(b.busiest), rows, page('busy-hours'));
     }
     case 'inside_now': {
@@ -591,7 +592,7 @@ function attendance(input: ToolInputs['attendance_summary'], d: AnswerData): Ans
         ? registerFor(s.visits, s.members, r.from).map((x) => ({ key: x.visit.id, label: x.member?.fullName ?? '—', detail: null, memberId: x.member?.id }))
         : [...byMember.entries()]
             .sort((a, b) => b[1] - a[1])
-            .map(([id, n]) => ({ key: id, label: people.get(id)?.fullName ?? '—', detail: line('{n} visits', { n }), memberId: id }));
+            .map(([id, n]) => ({ key: id, label: people.get(id)?.fullName ?? '—', detail: oneOrMany(n, line('1 visit'), line('{n} visits', { n })), memberId: id }));
       return card('attendance_summary', line('Members who came {when}', { when }), String(byMember.size), rows, page('visits'));
     }
     case 'count':
@@ -641,7 +642,7 @@ function memberLookup(input: ToolInputs['member_lookup'], d: AnswerData, chosenI
   if (d.seeTotals || v.outstandingP > 0) rows.push(plainRow('owes', 'Owes', line('{amount}', { amount: formatINR(v.outstandingP) })));
   rows.push(plainRow('visit', 'Visits', visitDetail(v)));
   const pack = runningPtPacks(s.memberships.filter((m) => m.memberId === v.member.id), today)[0];
-  if (pack) rows.push(plainRow('pt', 'Personal training', line('{n} sessions left', { n: ptLeft(pack) })));
+  if (pack) rows.push(plainRow('pt', 'Personal training', oneOrMany(ptLeft(pack), line('1 session left'), line('{n} sessions left', { n: ptLeft(pack) }))));
   const batch = listBatches([v.member])[0];
   if (batch) rows.push(plainRow('batch', 'Batch', line('{batch}', { batch: batch.name })));
   rows.push(plainRow('phone', 'Mobile', line('{phone}', { phone: v.member.phone })));
@@ -666,7 +667,7 @@ function weekSummary(input: ToolInputs['week_summary'], d: AnswerData): AnswerRe
     plainRow('enquiries', 'Enquiries', line('{n}', { n: n.enquiries })),
     plainRow('ending', 'Plans ending this week', line('{n}', { n: n.endingThisWeek })),
   ];
-  if (d.seeTotals) rows.splice(0, 0, plainRow('collected', 'Collected', line('{amount}', { amount: formatINR(n.collectedP) })), plainRow('dues', 'Fees due today', line('{amount} · {n} members', { amount: formatINR(n.duesP), n: n.duesPeople })));
+  if (d.seeTotals) rows.splice(0, 0, plainRow('collected', 'Collected', line('{amount}', { amount: formatINR(n.collectedP) })), plainRow('dues', 'Fees due today', oneOrMany(n.duesPeople, line('{amount} · 1 member', { amount: formatINR(n.duesP) }), line('{amount} · {n} members', { amount: formatINR(n.duesP), n: n.duesPeople }))));
   const headline = input.week === 'this_week' ? line('This week, {when}', { when: rangeWords(n) }) : line('Last week, {when}', { when: rangeWords(n) });
   return card('week_summary', headline, d.seeTotals ? formatINR(n.collectedP) : String(n.checkIns), rows, null, [
     { label: line('Send this to my WhatsApp'), request: 'Send me the week summary on WhatsApp' },
@@ -724,7 +725,7 @@ function gymNumbers(input: ToolInputs['gym_numbers'], d: AnswerData): AnswerResu
     }
     case 'trainers': {
       const packs = runningPtPacks(s.memberships, today);
-      const rows = countBy(packs, (p) => cleanTrainer(p.trainer)?.split(' ')[0] ?? '—').map((x) => plainRow(x.key, x.key, line('{n} members in personal training', { n: x.n })));
+      const rows = countBy(packs, (p) => cleanTrainer(p.trainer)?.split(' ')[0] ?? '—').map((x) => plainRow(x.key, x.key, oneOrMany(x.n, line('1 member in personal training'), line('{n} members in personal training', { n: x.n }))));
       return card('gym_numbers', line('Personal training running now, by trainer'), String(packs.length), rows, page('trainers'));
     }
     case 'without_app':

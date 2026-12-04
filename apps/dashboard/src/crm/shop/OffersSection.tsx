@@ -11,6 +11,7 @@
  * server with 0025; otherwise it says so in one plain line.
  */
 
+import { countOf } from '../logic/plural';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { useAuth, useCan } from '../auth/AuthProvider';
@@ -212,7 +213,7 @@ export function OffersSection() {
               const r = await api.giveReward(key, o.id, m.rosterId);
               const name = names.get(m.rosterId) ?? 'The member';
               const end = r.newEnd ? ` New last day: ${formatDay(r.newEnd)}.` : '';
-              return r.alreadyGiven ? `${name} already has the reward.${end}` : `${r.days} days added for ${name}.${end}`;
+              return r.alreadyGiven ? `${name} already has the reward.${end}` : `${countOf(r.days, 'day')} added for ${name}.${end}`;
             })
           }
           onTakeBack={(m) => {
@@ -446,8 +447,8 @@ function OfferCard({
                 {(canGive(m, owner) || (owner && m.givenAt !== null)) && (
                   <div style={{ marginTop: space.sm, display: 'flex', flexWrap: 'wrap', gap: space.sm }}>
                     {canGive(m, owner) && (
-                      <Button disabled={busy !== null} onClick={() => onGive(m)} ariaLabel={`Give ${offer.rewardDays} days to ${name ?? 'this member'}`}>
-                        {busy === `give:${m.rosterId}` ? 'Giving…' : `Give ${offer.rewardDays} days`}
+                      <Button disabled={busy !== null} onClick={() => onGive(m)} ariaLabel={`Give ${countOf(offer.rewardDays, 'day')} to ${name ?? 'this member'}`}>
+                        {busy === `give:${m.rosterId}` ? 'Giving…' : `Give ${countOf(offer.rewardDays, 'day')}`}
                       </Button>
                     )}
                     {owner && m.givenAt !== null && (

@@ -124,7 +124,7 @@ describe('approving a renewal: the sell tool with the sheet defaults, nothing co
   });
 
   // R-894 (owner, 2 Dec 2026, R-827 Q5 b): the joining fee is for a member's first plan only.
-  it.fails('a renewal after a first plan that carried no fee adds no joining fee', () => {
+  it('a renewal after a first plan that carried no fee adds no joining fee', () => {
     const noFeeFirst = makeMembership({ id: 'run0', startsOn: '2026-10-01', endsOn: '2026-11-15', joiningFeeP: 0 });
     const p = planRenewal(renewRow(), { ...data, memberships: [noFeeFirst], payments: [makePayment({ membershipId: 'run0' })] }, TODAY, 'staff', taker);
     expect(p.ok && !p.alreadyDone && p.input.joiningFeeP).toBe(0);

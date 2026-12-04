@@ -15,6 +15,7 @@
  * The owner edits; the front desk sees the address and whether it is published (the server lets only the owner save).
  * Saved on the gym's server (0080), photos in our own storage (0082), so it needs the gym online and the internet.
  */
+import { countOf } from '../../logic/plural';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
 import type { GymHours } from '@forgeai/theme';
@@ -446,7 +447,7 @@ function PageEditor({ ownerKey, saved, onSaved }: { ownerKey: string; saved: Sav
       <Card style={{ marginBottom: space.lg }}>
         <SectionTitle>Also on your page, from your other screens</SectionTitle>
         <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid' }}>
-          <FromRow what="Fees" from={`${snapshot.plans.filter((p) => p.active).length} plans from Plans`} to="/plans" open="Open Plans" />
+          <FromRow what="Fees" from={`${countOf(snapshot.plans.filter((p) => p.active).length, 'plan')} from Plans`} to="/plans" open="Open Plans" />
           <FromRow what="Timings" from="From Gym timings" to="/settings/timings" open="Open Gym timings" />
           <FromRow what="Name, logo and colours" from="From Branding" to="/settings/branding" open="Open Branding" />
           <FromRow what="Address" from={gym.address ? gym.address : 'Not added yet: Settings → Gym details'} to="/settings" open="Open Settings" />

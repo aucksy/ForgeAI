@@ -15,6 +15,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { getLang, t } from '../lang/lang';
+import { oneOrMany } from '../logic/plural';
 import { PayQr } from '../pay/PayQr';
 import { ErrorBanner, color, font, radius, space } from '../ui/kit';
 import {
@@ -96,7 +97,11 @@ export function inboundWords(err: unknown): string {
   if (err instanceof PhoneCodeFailure) {
     switch (err.code) {
       case 'TOO_SOON':
-        return t('You tapped "Verify with WhatsApp" a moment ago. Wait {n} seconds, then try again.', { n: err.retryAfter ?? 60 });
+        return oneOrMany(
+          err.retryAfter ?? 60,
+          t('You tapped "Verify with WhatsApp" a moment ago. Wait 1 second, then try again.'),
+          t('You tapped "Verify with WhatsApp" a moment ago. Wait {n} seconds, then try again.', { n: err.retryAfter ?? 60 }),
+        );
       case 'TOO_MANY':
         return t('Too many tries for this number. Wait an hour, then try again.');
       case 'NOT_AVAILABLE':

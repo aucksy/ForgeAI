@@ -14,6 +14,7 @@
 // no starting weights (the trainer adds those), under the server's 20 KB record cap.
 
 import { maskText } from './assist.js';
+import { countOf } from './plural.js';
 
 // ------------------------------------------------------------------ limits (workoutPlans.ts WP_*)
 
@@ -322,5 +323,5 @@ export function planSummary(plan, v) {
     return `${lvl} के लिए ${v.days} दिन का ${goal} प्लान: ${n} एक्सरसाइज़${v.minutes ? `, रोज़ लगभग ${v.minutes} मिनट` : ''}। ट्रेनर वज़न जोड़ें।`;
   }
   const lvl = LEVEL_NAME.en[v.level].toLowerCase();
-  return `A ${v.days}-day ${goal.toLowerCase()} plan for ${lvl === 'intermediate' || lvl === 'advanced' ? `an ${lvl}` : `a ${lvl}`}: ${n} exercises${v.minutes ? `, about ${v.minutes} minutes a day` : ''}. The trainer adds the weights.`;
+  return `A ${v.days}-day ${goal.toLowerCase()} plan for ${lvl === 'intermediate' || lvl === 'advanced' ? `an ${lvl}` : `a ${lvl}`}: ${countOf(n, 'exercise')}${v.minutes ? `, about ${countOf(v.minutes, 'minute')} a day` : ''}. The trainer adds the weights.`;
 }

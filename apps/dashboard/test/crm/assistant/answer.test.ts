@@ -125,7 +125,7 @@ describe('the ask tools', () => {
     const last = cardOf(answerAsk('week_summary', { week: 'last_week' }, d));
     expect(last.number).toBe('₹3,700');
     expect(last.rows.find((r) => r.key === 'sold')?.detail?.vars).toEqual({ n: 1 });
-    expect(last.rows.find((r) => r.key === 'dues')?.detail?.vars).toEqual({ amount: '₹2,000', n: 1 });
+    expect(last.rows.find((r) => r.key === 'dues')?.detail).toEqual({ text: '{amount} · 1 member', vars: { amount: '₹2,000' } }); // R-894: not "1 members"
     const now = cardOf(answerAsk('week_summary', { week: 'this_week' }, d));
     expect(now.headline.vars).toEqual({ when: '9 Nov 2026 – 12 Nov 2026' });
     expect(now.rows.find((r) => r.key === 'visits')?.detail?.vars).toEqual({ n: 3 });

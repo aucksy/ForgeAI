@@ -222,7 +222,7 @@ function TestAlertBox({ apiKey }: { apiKey: string }) {
         setAnswer({ on: true, wait: 60, serverNow: r.at, test: { id: r.id, at: r.at, sentAt: null, sentHow: null, shownAt: null } });
         setSkew(r.at - sentNow);
         setNow(sentNow);
-      } else if (r.error === 'TOO_SOON') setNote(testWords(TW.tooSoon, { n: r.wait || 60 }));
+      } else if (r.error === 'TOO_SOON') setNote(testWords((r.wait || 60) === 1 ? TW.tooSoonOne : TW.tooSoon, { n: r.wait || 60 }));
       else if (r.error === 'NOT_ON') setNote(TW.unreached);
       else setNote(TW.failed);
     } catch (e) {

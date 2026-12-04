@@ -143,7 +143,7 @@ export function BranchesCard() {
       {made && (
         <div role="status" style={{ marginTop: space.lg, display: 'grid', gap: space.sm }}>
           <p style={{ ...body, color: color.ink }}>
-            {`${made.name} is added.${made.plansCopied > 0 ? ` ${made.plansCopied} plans were copied to it.` : ''} Next: open it and add its front-desk staff.`}
+            {`${made.name} is added.${made.plansCopied > 0 ? ` ${made.plansCopied === 1 ? '1 plan was' : `${made.plansCopied} plans were`} copied to it.` : ''} Next: open it and add its front-desk staff.`}
           </p>
           <div>
             <Button needsInternet onClick={() => void openMade()}>{`Open ${made.name}`}</Button>

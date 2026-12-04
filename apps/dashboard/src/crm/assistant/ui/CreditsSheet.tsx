@@ -13,6 +13,7 @@
  * the credits (10 answers = 1 credit). "AI answers for members" holds the owner's switch, the monthly limit in credits
  * and what members used this month. Members never see any of this (their app says only "not on").
  */
+import { oneOrMany } from '../../logic/plural';
 import { useEffect, useState } from 'react';
 
 import { checkPagesOpen } from '../../gympage/pagesOpen';
@@ -191,7 +192,7 @@ export function CreditsSheet({ wallet, onClose, plansOn, assistKey }: { wallet: 
             {q.memberAi ? null : (
               <p style={{ ...quiet, color: color.inkSecondary, marginTop: 4 }}>
                 {q.credits === 1 ? t('These questions used 1 credit.') : t('These questions used {n} credits.', { n: q.credits })}{' '}
-                {t('Each member can ask the AI {n} questions a day.', { n: q.memberDay })}
+                {oneOrMany(q.memberDay, t('Each member can ask the AI 1 question a day.'), t('Each member can ask the AI {n} questions a day.', { n: q.memberDay }))}
               </p>
             )}
           </section>
@@ -267,7 +268,7 @@ function MemberAiSection({ start, memberDay, assistKey }: { start: MemberAi; mem
           setOn(v);
           setNote(null);
         }}
-        hint={on ? t('Each member can ask the AI {n} questions a day.', { n: memberDay }) : t('Members get help pages instead of AI answers.')}
+        hint={on ? oneOrMany(memberDay, t('Each member can ask the AI 1 question a day.'), t('Each member can ask the AI {n} questions a day.', { n: memberDay })) : t('Members get help pages instead of AI answers.')}
       >
         {t('Members can get AI answers')}
       </CheckField>

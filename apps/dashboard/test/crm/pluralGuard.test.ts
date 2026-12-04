@@ -126,7 +126,7 @@ describe('R-894: no "1 members" — every count picks one or many', () => {
     expect(sources.some((s) => s.file === 'deploy/panel/joinPay.js')).toBe(true);
   });
 
-  it.fails('every count in front of a plural word has a one-or-many choice, or a listed reason', () => {
+  it('every count in front of a plural word has a one-or-many choice, or a listed reason', () => {
     const found = sources.flatMap(({ file, p }) => unguarded(readFileSync(p, 'utf8')).map((t) => key(file, t))).sort();
     const allowed = ALLOWED.map(([file, text]) => key(file, text)).sort();
     // A new line here: use countOf / oneOrMany (logic/plural.ts). A line that left: take it out of ALLOWED.

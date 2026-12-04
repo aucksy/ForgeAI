@@ -20,6 +20,7 @@
  * creates a due the member never owed. They are kept, word for word, in the member's notes.
  */
 
+import { countOf } from './plural';
 import type { Gender, Member, MemberDraft } from '../types';
 import { csvDocument } from './csv';
 import { addDays, formatDay, isValidDateISO, toISO, type DateISO } from './dates';
@@ -1550,9 +1551,9 @@ export function importAction(
         ? 'Add 1 plan and payment'
         : `Add ${terms} plans and payments`
       : fills > 0 && adds === 0
-        ? `Update ${fills} members`
+        ? `Update ${countOf(fills, 'member')}`
         : fills > 0
-          ? `Add ${adds} members, update ${fills}`
+          ? `Add ${countOf(adds, 'member')}, update ${fills}`
           : adds === 1
             ? 'Add 1 member'
             : `Add ${adds} members`;

@@ -11,6 +11,7 @@
  * Owner and Staff may both import: adding members is front-desk work (auth/permissions.ts).
  */
 
+import { countOf } from '../../logic/plural';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 
 import { csvFilename } from '../../logic/csv';
@@ -590,7 +591,7 @@ export function ImportMembersScreen() {
                 onChange={(v) => openSheet({ ...file, auto: false }, Number(v))}
                 options={file.sheets.map((sh, i) => ({
                   value: String(i),
-                  label: `${sh.name} (${filledRows(sh.rows)} rows)${importedSheets.includes(i) ? ' · added' : ''}`,
+                  label: `${sh.name} (${countOf(filledRows(sh.rows), 'row')})${importedSheets.includes(i) ? ' · added' : ''}`,
                 }))}
               />
             )}
@@ -819,7 +820,7 @@ function Review({
     <Card style={{ marginBottom: space.lg }}>
       <SectionTitle>Check the list</SectionTitle>
       <p style={{ margin: 0, fontFamily: font.body, fontSize: 15, color: color.ink }}>
-        {`${rows.length} rows: ${counts.add} will be added, ${counts.duplicate} already members or repeated, ${counts.problem} with a problem.`}
+        {`${countOf(rows.length, 'row')}: ${counts.add} will be added, ${counts.duplicate} already members or repeated, ${counts.problem} with a problem.`}
       </p>
       {leftOut > 0 && (
         <p style={{ ...muted, color: color.warning, marginTop: space.sm }}>
@@ -1398,7 +1399,7 @@ function DoneCard({
             <ErrorBanner>
               {`Saving stopped halfway${multi ? ` in ${named(b.gymId)}` : ''}: ${b.stopped} `}
               {b.added > 0
-                ? `${b.added} members were saved (up to row ${b.lastSavedRow}). The rest may not be saved. `
+                ? `${b.added === 1 ? '1 member was' : `${b.added} members were`} saved (up to row ${b.lastSavedRow}). The rest may not be saved. `
                 : 'No new members were saved. '}
               When the internet is back, tap “Try again” below, or import the same file again. Members already added are skipped, so nobody is added twice.
             </ErrorBanner>
@@ -1509,8 +1510,8 @@ function TermsLine({ rows, owner, paidP }: { rows: readonly ImportRow[]; owner: 
       <SectionTitle>Plans and payments</SectionTitle>
       <p style={{ margin: 0, fontSize: 14, color: color.ink }}>
         {owner
-          ? `${count} members come with their plan and its dates (${names} plan names)${paid > 0 ? `, and ${formatINR(paid)} already paid as receipts` : ''}. Expiry reminders work for them from day one.`
-          : `${count} members have a plan in this file. Only the owner can add plans and payments. Members are added now. Plans are added when the owner imports the same file.`}
+          ? `${count === 1 ? '1 member comes' : `${count} members come`} with their plan and its dates (${countOf(names, 'plan name')})${paid > 0 ? `, and ${formatINR(paid)} already paid as receipts` : ''}. Expiry reminders work for them from day one.`
+          : `${count === 1 ? '1 member has' : `${count} members have`} a plan in this file. Only the owner can add plans and payments. Members are added now. Plans are added when the owner imports the same file.`}
       </p>
     </Card>
   );

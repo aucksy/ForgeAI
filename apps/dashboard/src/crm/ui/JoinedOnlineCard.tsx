@@ -12,6 +12,7 @@
  * logic/joinPay.ts. The join page's payments are asked every 2 minutes while Today is in view and a row is waiting.
  */
 
+import { oneOrMany } from '../logic/plural';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { usePanelRefresh } from './usePanelRefresh';
@@ -57,7 +58,9 @@ export function payLine(total: number, s: JoinPayState): { text: string; tone: '
 /** F210: the row's plan line for a free trial: its length and days. */
 export function trialDays(startsOn: string, trial: { days: number; endsOn: string }): string {
   if (trial.days === 1) return t('Free trial, 1 day · {from}', { from: formatDay(startsOn) });
-  return t('Free trial, {n} days · {from} to {to}', { n: trial.days, from: formatDayShort(startsOn), to: formatDay(trial.endsOn) });
+  const from = formatDayShort(startsOn);
+  const to = formatDay(trial.endsOn);
+  return oneOrMany(trial.days, t('Free trial, 1 day · {from} to {to}', { from, to }), t('Free trial, {n} days · {from} to {to}', { n: trial.days, from, to }));
 }
 
 /** F210: the row's second line for a free trial: until when the desk lets them in, or that it has ended. */

@@ -5,7 +5,17 @@
  * "1 payments" for a gym with one of them, which is the first thing a new owner sees.
  */
 export function countOf(n: number, one: string, many = `${one}s`): string {
-  return `${n} ${n === 1 ? one : many}`;
+  return `${n} ${Number(n) === 1 ? one : many}`;
+}
+
+/**
+ * R-894 ("Fees due: 1 members" on Today, 4 Dec 2026): the one-or-many choice for a line that goes through t() or the
+ * assistant's line(), where the words are a dictionary key and cannot be built from pieces. Write both keys in full so
+ * the Hinglish checks see both: `oneOrMany(n, t('1 member'), t('{n} members', { n }))`. PURE.
+ * test/crm/pluralGuard.test.ts fails on a new "{n} members" with no one-or-many choice.
+ */
+export function oneOrMany<T>(n: number | string, one: T, many: T): T {
+  return Number(n) === 1 ? one : many;
 }
 
 /**

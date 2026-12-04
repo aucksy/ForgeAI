@@ -15,6 +15,7 @@
  * supplements needed, no fasting, no medical claims; every plan says who should ask a doctor first.
  */
 
+import { countOf } from './plural';
 import type { DateISO, Membership } from '../types';
 
 export interface DietMeal {
@@ -271,7 +272,7 @@ function ready(aim: DietAim, food: DietFood, kcal: number, proteinG: number, dis
     goal: words.goal,
     kcal,
     proteinG,
-    summary: `${recipe.length} meals · ${dishes}`,
+    summary: `${countOf(recipe.length, 'meal')} · ${dishes}`,
     meals: recipe.map((m) => ({ name: m.name, time: m.time, items: m.lines.map((l) => l.text) })),
     recipe,
     notes: notes.join(' '),

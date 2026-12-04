@@ -12,6 +12,7 @@
  * judged by them, so they never read as "No membership".
  */
 
+import { countOf } from './plural';
 import { diffDays } from './dates';
 import type { DateISO, Membership, Plan } from '../types';
 
@@ -167,7 +168,7 @@ export function ptEndingMemberIds(memberships: readonly Membership[], today: Dat
 export function ptSummary(m: Pick<Membership, 'ptSessions' | 'ptLog' | 'trainer'>): string {
   const used = ptUsed(m);
   const total = ptTotal(m);
-  const head = `PT: ${used} of ${total} sessions used`;
+  const head = `PT: ${used} of ${countOf(total, 'session')} used`;
   const trainer = m.trainer?.trim();
   return trainer ? `${head} · Trainer ${trainer}` : head;
 }

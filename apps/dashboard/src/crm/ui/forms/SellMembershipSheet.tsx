@@ -299,7 +299,8 @@ export function SellMembershipSheet({
           placeholder={formatINR(defaults?.joiningFeeP ?? 0)}
           hint={
             defaults && defaults.joiningFeeP === 0 && (plan?.joiningFeeP ?? 0) > 0
-              ? 'Already paid a joining fee before, so it is not charged again.'
+              ? // R-894: the owner's rule (Plans screen words); true also when their first plan carried no fee.
+                'Charged once, on a member’s first plan.'
               : 'Charged once, on joining.'
           }
           error={errorFor('joiningFeeP')}

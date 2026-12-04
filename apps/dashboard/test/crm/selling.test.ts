@@ -83,18 +83,18 @@ describe('saleDefaults — joining fee', () => {
 // say". Seen 4 Dec 2026: the Renew sheet for a member who already had a plan added Rs 500. Before this, a first
 // plan that carried no fee (a fee-free Annual, a fee typed as 0) made every later plan charge it.
 describe('saleDefaults — the joining fee is for the first plan only (R-894)', () => {
-  it.fails('a member whose first plan carried no fee is not charged it at renewal', () => {
+  it('a member whose first plan carried no fee is not charged it at renewal', () => {
     const feeFreeFirstPlan = makeMembership({ joiningFeeP: 0, startsOn: '2026-07-01', endsOn: '2026-07-31' });
     expect(hasPaidJoiningFee([feeFreeFirstPlan])).toBe(false);
     expect(saleDefaults([feeFreeFirstPlan], monthly, TODAY).joiningFeeP).toBe(0);
   });
 
-  it.fails('a member who joined on a fee-free Annual is not charged it on a later Monthly', () => {
+  it('a member who joined on a fee-free Annual is not charged it on a later Monthly', () => {
     const annualTerm = makeMembership({ planName: 'Annual', joiningFeeP: 0, startsOn: '2025-07-01', endsOn: '2026-06-30' });
     expect(saleDefaults([annualTerm], monthly, TODAY).joiningFeeP).toBe(0);
   });
 
-  it.fails('a plan cancelled AFTER money was taken against it still counts as their first plan', () => {
+  it('a plan cancelled AFTER money was taken against it still counts as their first plan', () => {
     const cancelledPaid = makeMembership({ joiningFeeP: 0, cancelled: true, startsOn: '2026-06-01', endsOn: '2026-06-30' });
     const paid = makePayment({ membershipId: cancelledPaid.id, amountP: 60_000 });
     expect(saleDefaults([cancelledPaid], monthly, TODAY, [paid]).joiningFeeP).toBe(0);

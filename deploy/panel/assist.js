@@ -35,6 +35,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { MESSAGE_LANGS, PAGES, TOOL_KIND, aiPageIdsFor, toolsForClaude } from './assistCatalogue.js';
 import { MAX_PLAN_BODY, PLAN_TOOL, checkPlanAsk, cleanPlan, exerciseListText, planPrompt, planSystem } from './assistPlan.js';
 import { indiaDay, whoIsAsking } from './aiMatch.js';
+import { countOf } from './plural.js';
 import { SUPABASE } from './proxy.js';
 import { giveBack, takeQuestion } from './questionCredits.js';
 import { GROQ_MODEL, GROQ_URL, cleanText, takeClip } from './voice.js';
@@ -287,7 +288,7 @@ export function assistSystem(env) {
 export function assistPrompt(v) {
   const c = v.ctx;
   const plans = c.plans.length
-    ? c.plans.map((p) => `${p.name} (${p.months ? `${p.months} months` : `${p.days} days`}, Rs ${p.price})`).join('; ')
+    ? c.plans.map((p) => `${p.name} (${p.months ? countOf(p.months, 'month') : countOf(p.days, 'day')}, Rs ${p.price})`).join('; ')
     : 'none given';
   const lines = [
     'Gym facts:',

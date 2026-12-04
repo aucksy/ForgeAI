@@ -11,6 +11,7 @@
  * desk with one tap ("Ready for reward"). Either way it is free days, not a sale: no receipt, no GST.
  */
 
+import { countOf } from './plural';
 import { addDays, formatDay, isValidDateISO, type DateISO } from './dates';
 import { letterCount } from './messageWords';
 
@@ -227,7 +228,7 @@ export function canGive(m: OfferMember, owner: boolean): boolean {
 
 /** "6 of 10 workouts · desk 5 · app 1 · until 21 Nov 2026". PURE. */
 export function progressLine(m: OfferMember, o: Pick<WorkoutOffer, 'workouts'>): string {
-  const parts = [`${Math.min(m.counted, o.workouts)} of ${o.workouts} workouts`];
+  const parts = [`${Math.min(m.counted, o.workouts)} of ${countOf(o.workouts, 'workout')}`];
   if (m.counted > 0) parts.push(`desk ${m.deskDays}`, `app ${m.appDays}`);
   parts.push(`until ${formatDay(m.windowEndsOn)}`);
   return parts.join(' · ');

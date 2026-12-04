@@ -8,6 +8,7 @@
  * plainly whether that brings the member back into cover today.
  */
 
+import { countOf } from '../../logic/plural';
 import { useState } from 'react';
 
 import { useCrm } from '../../store';
@@ -87,7 +88,7 @@ export function ExtendMembershipSheet({
             {saving
               ? 'Saving…'
               : days !== null
-                ? `Add ${days} days`
+                ? `Add ${countOf(days, 'day')}`
                 : 'Add days'}
           </Button>
         </>

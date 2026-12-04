@@ -33,6 +33,7 @@ import { PROVIDERS, PayError } from './payProviders.js';
 import { ASK_MOST_CALLS, D1_MOST, checkWithCompany, cleanUpi, countedFetch, d1Meter, linkConnections, makeLink, newRequestId, payMode, remake, retireOtherMode, runBudget, runCache, settleOpen, tablesReady, turnOff } from './pay.js';
 import { hmacHex } from './phoneCode.js';
 import { markSaid, saidAt, switchesOf, switchesReady } from './paySwitches.js';
+import { countOf } from './plural.js';
 import { joinPayOpen } from './switches.js';
 
 const str = (v) => (typeof v === 'string' ? v : v == null ? '' : String(v));
@@ -49,7 +50,7 @@ const MAX_BODY = 600;
  */
 export function joinCharge({ totalP, planName }, trial = null) {
   if (trial && Number(trial.feeP) === 0) return null;
-  if (trial && Number(trial.feeP) > 0) return { amountP: Math.round(Number(trial.feeP)), label: `Trial, ${Number(trial.days) || 0} days`, trial: true };
+  if (trial && Number(trial.feeP) > 0) return { amountP: Math.round(Number(trial.feeP)), label: `Trial, ${countOf(Number(trial.days) || 0, 'day')}`, trial: true };
   const amountP = Math.round(Number(totalP));
   if (!Number.isSafeInteger(amountP) || amountP < 100) return null;
   return { amountP, label: str(planName).slice(0, 80) || 'Membership', trial: false };

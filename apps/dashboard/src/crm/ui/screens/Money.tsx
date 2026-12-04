@@ -40,7 +40,7 @@ import {
 } from '../../logic/collections';
 import { csvDocument, csvFilename } from '../../logic/csv';
 import { formatINR, paiseToRupees, sumPaise } from '../../logic/money';
-import { unpaidMemberships } from '../../logic/plural';
+import { countOf, unpaidMemberships } from '../../logic/plural';
 import { formatPhone, phoneForExport } from '../../logic/members';
 import { methodLabel, methodOptions } from '../../logic/payments';
 import type { MemberView, Payment, PaymentMethod } from '../../types';
@@ -775,7 +775,7 @@ function Dues({ onToast }: { onToast: (msg: string) => void }) {
                 ? allPeople.length === 1
                   ? `${allPeople.length} member`
                   : `${allPeople.length} members`
-                : `${people.length} of ${allPeople.length} members shown`
+                : `${people.length} of ${countOf(allPeople.length, 'member')} shown`
             }
           />
           {totals.map((t) => (

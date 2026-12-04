@@ -231,8 +231,8 @@ test('J5 renew early (queued), freeze 7 days, cancel the plan and undo the cance
   await expect(s).toContainText('valid till 16 Nov 2026');
   await expect(s.getByLabel('Starts on')).toHaveValue('2026-11-17');
   await expect(s).toContainText('16 Dec 2026');
-  // The joining fee was paid once already: not charged again. Rs 1,500 only.
-  await expect(s).toContainText('Already paid a joining fee before, so it is not charged again.');
+  // Not her first plan: no joining fee (R-894: charged once, on a member's first plan). Rs 1,500 only.
+  await expect(s).toContainText('Charged once, on a member’s first plan.');
   await expect(s).toContainText('Total to pay₹1,500');
   await s.getByLabel('Received now').fill('1500');
   await s.getByRole('button', { name: 'Confirm' }).tap();

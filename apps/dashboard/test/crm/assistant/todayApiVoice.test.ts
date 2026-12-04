@@ -69,7 +69,8 @@ describe('Today for you', () => {
   it('ranked, at most four, each with the sentence it puts in the box', () => {
     const s = todaySuggestions(answerData());
     expect(s.map((x) => [x.id, x.count])).toEqual([['birthdays', 1], ['ending', 1], ['dues', 1], ['away', 1]]);
-    expect(s[2].words).toEqual({ text: 'Fees due: {n} members, {amount}', vars: { n: 1, amount: '₹2,000' } });
+    // R-894: one person owes, so it says "1 member" (it said "Fees due: 1 members" on Today, 4 Dec 2026).
+    expect(s[2].words).toEqual({ text: 'Fees due: 1 member, {amount}', vars: { amount: '₹2,000' } });
     expect(s[1].request).toBe('Send a renewal reminder to members whose plan ends this week');
   });
 

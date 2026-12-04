@@ -6,6 +6,7 @@
  * below, because the person is usually in front of you.
  */
 
+import { countOf } from '../../logic/plural';
 import { WhatsAppSheet } from '../WhatsAppSheet';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
@@ -838,7 +839,7 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
             setExtending(null);
             setRewardDays(undefined);
           }}
-          onDone={(days) => flash(`Plan moved ${days} days later.`)}
+          onDone={(days) => flash(`Plan moved ${countOf(days, 'day')} later.`)}
         />
       )}
       {checkingCode && (
@@ -1158,7 +1159,7 @@ function PtCard({
           endsSoon &&
           lastEnd && (
             <div style={note}>
-              {`PT ends ${formatDay(lastEnd)} (${relativeDay(lastEnd, today)}) with ${leftAll} sessions left`}
+              {`PT ends ${formatDay(lastEnd)} (${relativeDay(lastEnd, today)}) with ${countOf(leftAll, 'session')} left`}
             </div>
           )
         ))}
@@ -1218,7 +1219,7 @@ function PtCard({
               {m.planName} ·{' '}
               {n === 1
                 ? `Ended on ${formatDay(m.endsOn)} with 1 session left`
-                : `Ended on ${formatDay(m.endsOn)} with ${n} sessions left`}
+                : `Ended on ${formatDay(m.endsOn)} with ${countOf(n, 'session')} left`}
               {!canExtend && (
                 <span style={{ display: 'block', fontWeight: 400, color: color.inkSecondary }}>
                   Only the owner can extend it.

@@ -212,7 +212,7 @@ function MachinesEditor({ ownerKey, saved, onSaved }: { ownerKey: string; saved:
         </CheckField>
         <p style={{ ...quiet, marginTop: space.md }}>{MACHINES_HOW}</p>
         {saved.enabled && saved.membersSending != null && (
-          <p style={{ ...small, marginTop: space.sm }}>{`${saved.membersSending} members’ phones sent workouts in the last 5 weeks.`}</p>
+          <p style={{ ...small, marginTop: space.sm }}>{saved.membersSending === 1 ? '1 member’s phone sent workouts in the last 5 weeks.' : `${saved.membersSending} members’ phones sent workouts in the last 5 weeks.`}</p>
         )}
         {saved.updatedAt && (
           <p style={{ ...small, marginTop: space.xs }}>

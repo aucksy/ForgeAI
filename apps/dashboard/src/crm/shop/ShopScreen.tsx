@@ -7,6 +7,7 @@
  * prices and stock true.
  */
 
+import { countOf } from '../logic/plural';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { formatINR } from '../logic/money';
@@ -488,7 +489,7 @@ function ProductsSection() {
       <Row gap={space.md}>
         <div style={{ flex: 1, minWidth: 200, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
           {products
-            ? `${products.length} products · ${shown} shown in the app`
+            ? `${countOf(products.length, 'product')} · ${shown} shown in the app`
             : 'Loading your products…'}
         </div>
         <Button onClick={() => setEditing('new')}>+ Add product</Button>

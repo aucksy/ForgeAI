@@ -7,10 +7,9 @@
  *  1. The start date defaulted from the term running TODAY rather than from the
  *     end of coverage, so selling a second renewal to someone who had already
  *     renewed started inside the term they had just bought — a year sold twice.
- *  2. The joining-fee guard asked "do they have a non-cancelled membership?" when
- *     the question is "have they ever been charged a joining fee?". That both
- *     double-charged a member whose only prior term was cancelled, and skipped the
- *     fee for someone whose first plan happened to have a zero fee.
+ *  2. The joining fee is for a member's FIRST plan only (owner, 2 Dec 2026, R-827 Q5 b; R-894): a member who
+ *     already had a real membership is not charged it again, even when that first plan carried no fee. A plan
+ *     cancelled with nothing paid, a day pass or short trial, and a PT pack on its own are not a first membership.
  *
  * Anything the form decides now lives here.
  */
@@ -20,6 +19,7 @@ import { addDays, diffDays, formatDay } from './dates';
 import { coverageEndsOn, endDateForPlan, nextTermStart } from './membership';
 import { formatINR } from './money';
 import { EARLIEST_DATE } from '../data/adapter';
+import { MIN_TERM_DAYS } from './businessGrowth';
 import { gymPlansOnly, isPtMembership, isPtPlan } from './pt';
 import { DESK_BACKDATE_DAYS, priceProblem, receiptDateProblem } from './receiptRules';
 
@@ -30,7 +30,7 @@ export interface SaleDefaults {
   endsOn: DateISO;
   /** Agreed price, defaulting to the plan's list price. */
   priceP: Paise;
-  /** Joining fee to charge — the plan's fee only if they have never paid one. */
+  /** Joining fee to charge — the plan's fee only on the member's first plan (firstPlanDone). */
   joiningFeeP: Paise;
   /** True when this is a renewal continuing existing cover. */
   isRenewal: boolean;
@@ -55,6 +55,27 @@ export function hasPaidJoiningFee(memberships: readonly Membership[], payments: 
   });
 }
 
+/**
+ * Has this member already had a first membership, so a joining fee is not charged again? (R-894)
+ *
+ * Owner, 2 Dec 2026 (R-827 Q5 b): "joining fee only on a member's first plan, as the published words say" (help:
+ * "Charged once, on a member's first plan"; gym page: "+ joining fee for new members"). Seen 4 Dec 2026: a member who
+ * already had a plan was asked for Rs 500 at renewal because her first plan carried no fee.
+ *  - a fee really charged, or a plan from the old register, counts (hasPaidJoiningFee: C7-2, C7-27);
+ *  - any gym plan of MIN_TERM_DAYS or more counts, fee or not, unless it was cancelled with nothing paid (C7-27:
+ *    a wrong plan cancelled the same minute is not their first plan; the right plan carries the fee);
+ *  - a day pass or a 3-day trial (shorter than MIN_TERM_DAYS, "visits, not memberships") and a PT pack on its own do
+ *    not count, so the first real membership after them still carries the fee, as before (owner not asked yet).
+ */
+export function firstPlanDone(memberships: readonly Membership[], payments: readonly Payment[] = []): boolean {
+  if (hasPaidJoiningFee(memberships, payments)) return true;
+  return gymPlansOnly(memberships).some((m) => {
+    if (diffDays(m.startsOn, m.endsOn) + 1 < MIN_TERM_DAYS) return false;
+    if (!m.cancelled) return true;
+    return payments.some((p) => p.membershipId === m.id && !p.voided && p.amountP > 0);
+  });
+}
+
 /** Everything the sell form should start with for this member and plan. */
 export function saleDefaults(
   memberships: readonly Membership[],
@@ -62,7 +83,7 @@ export function saleDefaults(
   today: DateISO,
   payments: readonly Payment[] = [],
 ): SaleDefaults {
-  const joiningFeeP = hasPaidJoiningFee(memberships, payments) ? 0 : plan.joiningFeeP;
+  const joiningFeeP = firstPlanDone(memberships, payments) ? 0 : plan.joiningFeeP;
   // A PT pack is an add-on (logic/pt.ts): it starts today, on top of whatever gym plan is running.
   if (isPtPlan(plan)) {
     return {

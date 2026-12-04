@@ -8,6 +8,7 @@
  * here (an in-flight and done list per task id), on the server (ALREADY_SPENT), and in each save (requestId).
  * A step that already saved is never saved again when the owner tries the task again.
  */
+import { oneOrMany } from '../logic/plural';
 import { enquiriesFindPath, validateEnquiry } from '../logic/enquiries';
 import { validateMember } from '../logic/members';
 import { dietPayload, type DietPayload } from '../logic/dietPlans';
@@ -174,7 +175,7 @@ async function runStep(dr: Draft, d: PlanData, deps: ExecuteDeps): Promise<StepR
     }
     case 'extend': {
       await once(`${dr.requestId}:extend`, async () => (await writer.extendMembership(dr.membershipId!, dr.days, dr.reason)).id);
-      return { tool: dr.tool, ok: true, words: line('Plan extended by {days} days.', { days: dr.days }), path: `/members/${encodeURIComponent(dr.memberId)}` };
+      return { tool: dr.tool, ok: true, words: oneOrMany(dr.days, line('Plan extended by 1 day.'), line('Plan extended by {days} days.', { days: dr.days })), path: `/members/${encodeURIComponent(dr.memberId)}` };
     }
     case 'add_enquiry': {
       const v = validateEnquiry(dr.form, today);

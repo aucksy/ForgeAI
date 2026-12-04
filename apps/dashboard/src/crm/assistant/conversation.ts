@@ -13,6 +13,7 @@
  * The cards are worked out here (PURE); the turns are kept in memory per panel key, so the side panel on a
  * computer and the full screen show the same conversation. History (past tasks) comes from the server.
  */
+import { oneOrMany } from '../logic/plural';
 import { useSyncExternalStore } from 'react';
 
 import { answerAction, isAskTool, pickMember, type AnswerResult, type AnswerRow } from './answer';
@@ -354,12 +355,12 @@ export function confirmWords(draft: Draft, appCount: number | null, balance: num
       ? line('Send on {when}', { when })
       : appCount === 1
         ? line('Send on {when} to 1 member', { when })
-        : line('Send on {when} to {n} members', { when, n: appCount })
+        : oneOrMany(appCount, line('Send on {when} to 1 member', { when }), line('Send on {when} to {n} members', { when, n: appCount }))
     : appCount === null
       ? line('Send now')
       : appCount === 1
         ? line('Send now to 1 member')
-        : line('Send now to {n} members', { n: appCount });
+        : oneOrMany(appCount, line('Send now to 1 member'), line('Send now to {n} members', { n: appCount }));
   return { action, credits: draft.credits, needCredits: false };
 }
 

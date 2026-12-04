@@ -10,6 +10,7 @@
  * The written plan opens in the Workout plans builder; its Save carries the 3-credit price. Diet plans are not
  * written yet: that card says so plainly and never mentions credits.
  */
+import { oneOrMany } from '../../logic/plural';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { dialMobileInput } from '@forgeai/theme';
 
@@ -153,6 +154,11 @@ export function planSaveWords(balance: number | null, credits: number = PLAN_CRE
   return { label: { text: 'Save plan · {credits} credits', vars: { credits } }, needCredits: false };
 }
 
+/** R-894: "1 day, 4 exercises." — never "1 days" (each part picks its own singular or plural). */
+function planSize(days: number, exercises: number): string {
+  return `${oneOrMany(days, t('1 day'), t('{n} days', { n: days }))}, ${oneOrMany(exercises, t('1 exercise'), t('{n} exercises', { n: exercises }))}.`;
+}
+
 function PlanWriterView({ turnId, card, data, ctl }: { turnId: string; card: WorkoutWriterCard; data: PlanData; ctl: CardControls }) {
   const title = t('Workout plan');
   const set = (patch: Partial<WorkoutWriterCard>) => updateCard(turnId, card.id, (c) => (c.kind === 'plan_writer' && c.what === 'workout' ? { ...c, ...patch } : c));
@@ -219,7 +225,7 @@ function PlanWriterView({ turnId, card, data, ctl }: { turnId: string; card: Wor
         {card.plan ? (
           <div style={{ display: 'grid', gap: 4, marginTop: space.sm, padding: 12, borderRadius: 12, background: color.surfaceSunken }}>
             <b style={{ fontFamily: font.body, fontSize: 15, color: color.ink, overflowWrap: 'anywhere' }}>{card.plan.name}</b>
-            <span style={quiet}>{card.summary || t('{days} days, {n} exercises.', { days: card.plan.routines.length, n: exerciseCount(card.plan) })}</span>
+            <span style={quiet}>{card.summary || planSize(card.plan.routines.length, exerciseCount(card.plan))}</span>
           </div>
         ) : null}
         {card.outcome ? (

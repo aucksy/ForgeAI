@@ -11,6 +11,7 @@
  * anniversary settles on the 28th — predictable, and never drifts forward.
  */
 
+import { countOf } from './plural';
 import type {
   Member,
   Membership,
@@ -362,7 +363,7 @@ export function historyLine(line: string): string {
   // a sale: "Extended free by 3 days (reward): 30 Nov → 3 Dec".
   if (ext && /^reward\b/i.test(ext.reason.trim()))
     return `Extended free by ${ext.days === 1 ? '1 day' : `${ext.days} days`} (reward): ${formatDay(ext.from)} → ${formatDay(ext.to)}`;
-  if (ext) return `+${ext.days} days (${ext.reason}): ${formatDay(ext.from)} → ${formatDay(ext.to)}`;
+  if (ext) return `+${countOf(ext.days, 'day')} (${ext.reason}): ${formatDay(ext.from)} → ${formatDay(ext.to)}`;
   const back = rewardTakenBackLine(line);
   if (back) return `Reward taken back: ${formatDay(back.from)} → ${formatDay(back.to)}`;
   const cancelled = /^Cancelled: (.*)$/.exec(line.trim());

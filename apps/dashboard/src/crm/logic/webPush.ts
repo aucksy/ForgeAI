@@ -247,6 +247,7 @@ export const TEST_WORDS = {
   notSent: 'The test alert has not left MettleUp yet. That is on our side, not your device. This line will change by itself.',
   unreached: 'We could not reach this device. Tap “Turn off on this device”, turn alerts on again, then send another test.',
   tooSoon: 'You just sent a test. You can send another in {n} seconds.',
+  tooSoonOne: 'You just sent a test. You can send another in 1 second.',
   failed: 'The test alert could not be sent. Check the internet and try again.',
 } as const;
 
