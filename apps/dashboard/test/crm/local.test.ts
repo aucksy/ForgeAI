@@ -943,6 +943,8 @@ describe('PT sessions (markPtSession / undoPtSession)', () => {
       startsOn,
       priceP,
       joiningFeeP: 0,
+      // R-893: a price below the plan's is a discount and needs a reason (these tests are about dates only).
+      discountReason: 'Other',
       notes: null,
       collectNowP: 0,
       method: 'cash',
