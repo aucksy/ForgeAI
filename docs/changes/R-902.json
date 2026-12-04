@@ -52,6 +52,11 @@
       "date": "2026-12-04",
       "run": "(try 5, one run, coordinator approved)",
       "what": "Built plan steps 1+2 in one change. (1) Pinned or end-of-page buttons are scrolled to WITHOUT centring (store-a1: Next x3, Start training; store-a2: Import, Bring my routines in, the routine steps' Next); list rows keep it. (2) The iPhone file picker is gone from the run: storeSample.ts + one branch in the import page's pick: when the bundled EXPO_PUBLIC_STORE_SAMPLE is exactly '1' and Documents/store-hevy.csv exists, 'Choose Hevy file' reads it with the same readFile the picker result goes to, so the preview, Import, routines and follow steps are the real ones and no demo flag is set. Only ios.yml's simulator build step sets the flag; scripts/ci/store_sample_guard.py (7 tests, run locally, clean) fails ci.yml and the TestFlight upload (ios-release.yml, before anything builds) if any other workflow, the app config, an .env file or the environment names it. Onboarding stays real (A1); the shell copies the sample into the app's Documents between A1 and A2 (A1's clean install would wipe it). The Files/On My iPhone copy and its fixed pauses are removed."
+    },
+    {
+      "date": "2026-12-05",
+      "run": "https://github.com/aucksy/ForgeAI/actions/runs/47398303573 (macos-15 + Xcode 26, iOS 26.2 iPhone 17 Pro Max; 47394581374 never got a macos-26 Mac)",
+      "what": "Try 5, cause not proven. A1 (real onboarding) PASSED: the pinned-button fix worked. The sample was in the app's Documents (63 KB, listed). A2 tapped 'Choose Hevy file' and for 2 minutes NOTHING happened: no file picker (so the sample branch was taken, or the tap was lost), no import preview, no error line (step-005 picture: the plain 'Import from Hevy' page). Everything after needs the import, so B, C, C2, D2 failed; D1 and D3 passed (ios-s8-gym is a usable real picture, no Demo data bar; ios-s5-muscles is empty without history). The flow and the logs cannot tell 'tap lost' from 'branch ran and stopped silently', because the sample branch writes no log line. Loop stopped by the coordinator after 5 runs with no App Store picture; no new run until he decides."
     }
   ],
   "approved_by": "Owner, 4 Dec 2026: 'I approve the iphone listing images' (board https://claude.ai/artifact/5oTwxCBnW7T6j4GedvDmmx); store words: 'Yes, approve both' (~20:45 IST, notes R-901)",
@@ -157,13 +162,13 @@
     }
   ],
   "plan_next": {
-    "date": "2026-12-04",
-    "status": "approved by the coordinator 4 Dec 2026 and built in one change (try 5, one run only)",
+    "date": "2026-12-05",
+    "status": "proposed; nothing run; the coordinator decides",
     "steps": [
-      "1. Flaky waits out for good: every pinned button (Next, Start training, Finish workout, Log a set to finish) is waited for by its text with extendedWaitUntil and a real timeout, never scrolled to; scrollUntilVisible stays only for rows inside a list, without centerElement unless the row must sit mid-screen; no fixed pauses except the one 48-minute workout clock.",
-      "2. Skip onboarding and the iPhone file picker entirely: a test-only switch built ONLY into the simulator test build (same pattern as R-899's EXPO_PUBLIC_IPHONE_STOREKIT_TEST=1 + launch argument): EXPO_PUBLIC_STORE_SAMPLE=1 bundles tools/make_store_hevy.py's CSV, and a launch argument (or a forgeai://qa/store-sample link accepted only when the flag is on) runs the app's real Hevy import on it, then the real routine import, and sets the profile (Arjun, kg, Build muscle, Intermediate, onboarding done). It writes real imported rows, never the demo flag, so no 'Demo data' bar. Store and TestFlight builds never carry the flag; a unit test proves the link does nothing without it.",
-      "3. Then one run: store-a becomes 'launch with the switch, wait for Up next', B to D3 unchanged (fail-soft kept).",
-      "Needs its own small app change (a new card, Standard lane, touches none of the member's screens); the store pictures stay on hold until then (App Review waits for the Report and Hide build anyway)."
+      "1. Make the sample branch say what it did: one console line per path ('store sample: found <bytes>', 'not found', 'read failed: <error>'), and the run saves the app's own log (xcrun simctl spawn <udid> log show --predicate 'process == \"MettleUp\"' --last 15m) next to the pictures. Then a failure says whether the tap arrived, the file was found, and where it stopped.",
+      "2. If the tap was lost (the button pressed before its handler was ready after A1 ended): A2 waits for the page to settle (waitForAnimationToEnd) and taps 'Choose Hevy file' again if neither the preview nor a problem line shows in 15 s.",
+      "3. Cheaper test of the import part alone: a new trial name ios-store-import that runs ONLY A1 + copy + A2 (no workout, no 48-minute wait, no C/D parts), with a takeScreenshot after every step of A2 and the app log saved. On the kept app it is about 15-20 minutes, not 75-100; only when it shows '49 workouts imported' and the routines followed does the full ios-store-shots run go again.",
+      "4. Keep: macos-15 + Xcode 26 as the fallback when no macos-26 Mac is free (input mac); fail-soft parts; tapping by test ids; no centring on pinned buttons."
     ]
   }
 }
