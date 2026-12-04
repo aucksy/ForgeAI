@@ -17,7 +17,13 @@
       "none: no app behaviour changes; the proof is the simulator pictures and the App Store Connect page showing the 8 uploads"
     ]
   },
-  "findings": [],
+  "findings": [
+    {
+      "date": "2026-12-04",
+      "run": "https://github.com/aucksy/ForgeAI/actions/runs/47362491847",
+      "what": "Test fault (mine): main CI 'Phone-test tap lint (R-874)' red: test_r874_test_guards.test_name_check_lists_exactly_the_trial_names lists the trial names and did not know ios-store-shots. Fixed by adding it to TRIAL; the file passes locally (33 tests OK)."
+    }
+  ],
   "approved_by": "Owner, 4 Dec 2026: 'I approve the iphone listing images' (board https://claude.ai/artifact/5oTwxCBnW7T6j4GedvDmmx); store words: 'Yes, approve both' (~20:45 IST, notes R-901)",
   "status": "waiting",
   "waiting_reason": "In-progress cap: 84 cards already active on 4 Dec 2026, so this card cannot open as active. The edits (.github/workflows/ios.yml and new files under apps/mobile/qa/) sit inside this chat's active card R-782, whose file_boundary holds '.github/workflows/ios.yml' and 'apps/mobile/qa/'. This card records the plan, review and proof.",
@@ -32,7 +38,8 @@
     "apps/mobile/qa/ios-store-b.yaml",
     "apps/mobile/qa/ios-store-c.yaml",
     "apps/mobile/qa/ios-store-d.yaml",
-    "apps/mobile/qa/tools/compose_app_store_shots.py"
+    "apps/mobile/qa/tools/compose_app_store_shots.py",
+    "scripts/ci/test_r874_test_guards.py"
   ],
   "gates": {
     "G0_family": {
