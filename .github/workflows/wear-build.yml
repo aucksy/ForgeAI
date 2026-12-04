@@ -100,6 +100,13 @@ jobs:
           chmod +x gradlew
           ./gradlew -PwithWear=true :wear:testDebugUnitTest :forge-rest:testDebugUnitTest :forge-phone:testDebugUnitTest --no-daemon --stacktrace
 
+      # R-897 (4 Dec 2026): release-apk.yml runs the RELEASE unit tests (:wear / :forge-rest testReleaseUnitTest). A
+      # test that only the debug build can compile (it read a src/debug resource) was green here for 4 days and stopped
+      # the v0.81.0 release after hours of other checks. Compile the release unit tests here too, so it fails on main.
+      - name: Release unit tests compile (what the release runs)
+        working-directory: apps/mobile/android
+        run: ./gradlew -PwithWear=true :wear:compileReleaseUnitTestSources :forge-rest:compileReleaseUnitTestSources --no-daemon --stacktrace
+
       # T74 (R-356): the gym's home-screen shortcut icon drawn through circle / squircle / rounded
       # square / teardrop masks, before (top row) and after (bottom row) the fix.
       - name: Upload the shortcut icons
