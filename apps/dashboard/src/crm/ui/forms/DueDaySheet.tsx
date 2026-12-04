@@ -95,6 +95,7 @@ export function DueDaySheet({
       />
       <ChipToggle
         label="Quick choice for the pay-by day"
+        wrap // picture r893-05c (largest text): "In 15 days" was cut off at the edge
         value={QUICK.map(([n]) => addDays(today, n)).includes(day) ? day : ''}
         onChange={(v) => {
           setDay(v);
