@@ -1,0 +1,157 @@
+{
+  "id": "R-906",
+  "framework": 3,
+  "title": "Plan page feel fixes found on iPhone that apply to both phones (free-month badge, what happens after the free month, repeated free-month lines, notes, price compare)",
+  "lane": "standard",
+  "family": "The shared Plan page (app/plus.tsx, planWords) explains the free month and the plans in ways a first-time member misreads; found by the R-899 G5 fresh-eyes review of iPhone trial 47444164416",
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "shared",
+    "why": "Shared Plan page words and layout; both phones.",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [
+    {
+      "date": "2026-12-05",
+      "kind": "review",
+      "what": "A: Plus card shows an orange 'Active' badge in the free month, right above 'Get MettleUp Plus' and its buy buttons: do I have Plus or not? (plus-monthly-01/02)"
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "review",
+      "what": "A: Nothing says what happens when the free month ends (charged, or back to Basic?). Biggest money worry (plus-monthly-03)."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "review",
+      "what": "B: Free month told three times: '30 more days', 'ends on 2 January', 'after your free month'."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "review",
+      "what": "B: Each note has both an X and a Close button; 'You did not pay. Nothing was charged.' says one thing twice."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "review",
+      "what": "B: The round feedback button sits over the right end of the first price button (one-handed mis-tap risk)."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "review",
+      "what": "B: No price compare: year per month, saving, best value."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "review",
+      "what": "B: Gym card: 'To verify your mobile number, you send us one WhatsApp message' reads oddly; free-month title sounds like the buy pitch."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "review",
+      "what": "B: Basic card ticks every row in the same green as Plus; nothing marks it as the plan you fall back to."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "review",
+      "what": "C: 'More than 7 exercises of your own' -> 'As many exercises of your own as you like'."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "review",
+      "what": "C: Large empty area under the gym card; buy buttons have no action word."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "review",
+      "what": "C: Android twin of the iPhone fix: the tapped price keeps spinning behind the note (fixed on iPhone only in R-899, 891ae43e9)."
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "review",
+      "what": "C: Design board differences from the shared look: Restore and Connect use the grey outline button (board: orange outline); buy buttons are gradient with glow (board: flat orange); the feedback bubble is not on the board."
+    }
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "waiting_reason": "Backlog card (short): not picked yet. G0 family search, G1 and G2 run when it is picked. Android words change, so it is not part of R-899 (Android not touched).",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/app/plus.tsx",
+    "apps/mobile/src/plan/planWords.ts"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": false,
+      "evidence": ""
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "moment": "",
+        "picture": "",
+        "leader": ""
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "",
+        "platform_sides": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [],
+  "escapes": []
+}
