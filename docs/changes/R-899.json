@@ -103,10 +103,10 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Commits 568c5f7fc..ebf62f0f3 on main, all inside the file boundary (card_check 0 problems each push). CI 47435320688 (8e2692ac7): Unit tests 7266 passed; the only red test is caughtGuard app/import/index.tsx:347, a file outside this card (another chat's import work; R-899 never touched it). R-899's own tests green: r899-apple-buy (10), r899-server (35), r899-plan (24), r899-words (15); R-874 trial-name and tap lint green.",
       "checks": {
-        "iphone_build": "iPhone tag shared, check or iphone-only: the iPhone run id on this card's commit (build, launch check, touched flows)"
+        "iphone_build": "Full iPhone run 47389118766 (f8319f211): simulator build, Apple basics, launch, first screens, full workout green; red flows there not R-899 (ios-rest-alert-closed, ios-r866, ios-r878, other chats). Plus-only trial 47444164416 (ebf62f0f3) GREEN: plus-monthly, plus-yearly, plus-lifetime, plus-restore all ok; pictures read: monthly-05 'You did not pay. Nothing was charged.', restore-03 'This Apple ID has no MettleUp Plus.', lifetime-06 buttons back with no spinner. Cloud limit: a real Apple buy cannot finish (StoreKit file only loads under Xcode; sandbox needs an Apple ID), so bought/restore-found are proven by test/plan/r899-apple-buy.test.ts. Test faults fixed on the way: wrong gym-card title, sandbox 'prices did not load' (Try again), late 'Sign in to Apple Account' box (apple-signin-close.yaml)."
       }
     },
     "G5_review": {
@@ -161,6 +161,14 @@
       "A": 0,
       "B": 0,
       "C": 0
+    },
+    {
+      "gate": "G4_build",
+      "time": "2026-12-05",
+      "A": 0,
+      "B": 1,
+      "C": 1,
+      "note": "B: spinner stays on the tapped button while the 'You did not pay' note is open (clears on Close) -> G5 feel review. C: full iPhone runs keep the Plus step continue-on-error (trial now gates it)."
     }
   ]
 }
