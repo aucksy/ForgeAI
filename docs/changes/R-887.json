@@ -53,8 +53,8 @@
       "evidence": "scripts/ci/test_ci_scope.py (17 tests: classify, guard parsing, run_kind, decide with a fake GitHub, inherit wait and timeout) and scripts/ci/test_e2e_lint.py (5 tests) pass locally in 0.01 s. The failing browser case is CI run 47206564886 attempt 2 (today-handled-uat.spec.mjs:137, trace read); its proof is the journeys step passing in the cloud on the R-887 commit. The tests were written alongside the script, not before it: new tooling with no older behaviour to pin."
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Commit 0435de800 (code push): ci.yml run 47257391081 green. scope said 'level=full: code: .github/workflows/ci.yml'; inherit skipped; check (all heavy steps incl. Admin journeys with the settle fix and today-handled-uat) success in 31 min; database and razorpay success. Light-path proof: the notes-only push of this card line (run id in G6)."
     },
     "G5_review": {
       "done": false,
