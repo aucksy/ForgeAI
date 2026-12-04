@@ -146,9 +146,11 @@ test('R-893 pictures: lower price with a reason, a higher own price, receipts, m
   const card = owner.getByTestId('fee-due-card');
   await see(card, { timeout: 15_000 });
   await expect(card).toContainText('Esha Kapoor');
+  await expect(card).toContainText('+91 98290 55555'); // spaced, so staff can read it back on a call
   await expect(card).toContainText('Due amount reminders - due on Tue, 20 Oct');
   await shot(owner, '11-phone-owner-due-card', false);
   await owner.getByTestId('fee-due-remind-later').first().tap();
+  await expect(owner.getByTestId('fee-due-calendar')).toContainText('Remind me again on');
   await shot(owner, '12-phone-owner-remind-later-calendar', false);
   await bigText(owner, true);
   await shot(owner, '12b-phone-owner-due-card-largest-text', false);

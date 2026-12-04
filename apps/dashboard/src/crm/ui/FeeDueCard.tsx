@@ -15,6 +15,7 @@ import { takerOf } from '../auth/permissions';
 import { t } from '../lang/lang';
 import { addDays, partsOf, type DateISO } from '../logic/dates';
 import { feeDueRows, feeDueTitle, FEE_DUE_WORDS as W, snoozeRange, weekdayDay, type FeeDueRow } from '../logic/feeDue';
+import { formatPhone } from '../logic/members';
 import { useCrm } from '../store';
 import { color, font, radius, space, TOUCH } from './kit';
 import { Link } from './router';
@@ -50,12 +51,13 @@ function MonthPicker({ today, endsOn, name, onPick, onClose }: { today: DateISO;
   const navBtn = { minWidth: TOUCH, minHeight: TOUCH, border: `1px solid ${color.border}`, borderRadius: radius.md, background: 'transparent', color: color.ink, cursor: 'pointer' } as const;
   return (
     <div data-testid="fee-due-calendar" role="group" aria-label={`${t(W.pickDay)} - ${name}`} style={{ display: 'grid', gap: space.xs, padding: space.sm, borderTop: `1px solid ${color.border}` }}>
+      <span style={{ fontSize: 13, color: color.inkSecondary }}>{t(W.pickDay)}</span>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: space.sm }}>
         <button type="button" data-testid="fee-due-prev-month" aria-label={t(W.prevMonth)} disabled={!canPrev} onClick={() => step(-1)} style={{ ...navBtn, opacity: canPrev ? 1 : 0.4 }}>
           ‹
         </button>
         <strong style={{ fontFamily: font.body, fontSize: 14 }}>
-          {t(W.pickDay)} · {MONTHS[ym.m - 1]} {ym.y}
+          {MONTHS[ym.m - 1]} {ym.y}
         </strong>
         <button type="button" data-testid="fee-due-next-month" aria-label={t(W.nextMonth)} disabled={!canNext} onClick={() => step(1)} style={{ ...navBtn, opacity: canNext ? 1 : 0.4 }}>
           ›
@@ -169,7 +171,7 @@ export function FeeDueCard({ day }: { day: DateISO }) {
                   </Link>
                   {r.phone ? (
                     <a href={`tel:${r.phone}`} style={{ fontSize: 13, color: color.accent }}>
-                      {r.phone}
+                      {formatPhone(r.phone)}
                     </a>
                   ) : (
                     <span style={{ fontSize: 13, color: color.inkSecondary }}>{t(W.noNumber)}</span>
