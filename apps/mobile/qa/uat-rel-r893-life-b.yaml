@@ -1,0 +1,24 @@
+# Part UAT u630, R-893 G6 (4 Dec 2026), flow b of the life events: after the turn, Home and back, and the screen off
+# and on (part u630), the terms sheet is still up with the fee reminder line and its choices whole (picture
+# rel-r893-l4-after-events); never a second copy of the sheet. "Not now" still closes it (rel-r893-l5-not-now), so
+# flow b of R-630 starts from the app as before.
+appId: com.mettleup.app
+---
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Your gym now sends the app the day you will pay the rest of a fee, never the amount, so the app can remind you\\.$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Our terms and privacy notice changed$"
+- takeScreenshot: rel-r893-l4-after-events
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Not now$"
+- tapOn: "^Not now$"
+- extendedWaitUntil:
+    notVisible: "^Our terms and privacy notice changed$"
+    timeout: 15000
+- takeScreenshot: rel-r893-l5-not-now

@@ -3702,6 +3702,30 @@ part_u630() {
     return 1
   fi
   if uat_flow uatr630a uat-rel-r630-a-join-box.yaml -e "CODE=$code"; then
+    # R-893 G6 (4 Dec 2026): life events on the changed terms sheet (its new fee reminder line): turned sideways and
+    # back, Home 10 s and back, the screen off 20 s and on, with the sheet open (pictures feel/r893-l*); flow b checks
+    # it is still whole and "Not now" still closes it. Pictures rel-r893-*.png.
+    if uat_flow uatr893la uat-rel-r893-life-a.yaml; then
+      local rot
+      rot=$(adb shell settings get system accelerometer_rotation | tr -d '\r')
+      adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
+      adb shell wm set-fix-to-user-rotation enabled >/dev/null 2>&1 || true
+      adb shell settings put system user_rotation 1; sleep 5; feel_shot r893-l1-sideways
+      adb shell settings put system user_rotation 0; adb shell wm set-fix-to-user-rotation default >/dev/null 2>&1 || true
+      sleep 5; feel_shot r893-l1-upright
+      adb shell settings put system accelerometer_rotation "${rot:-1}" >/dev/null 2>&1 || true
+      adb shell input keyevent KEYCODE_HOME; sleep 10
+      adb exec-out screencap -p > "$OUT/feel/r893-l2-home.png" 2>/dev/null
+      adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+      sleep 3; feel_shot r893-l2-back
+      adb shell input keyevent KEYCODE_SLEEP; sleep 20
+      gate_wake; sleep 3; feel_shot r893-l3-wake
+      mkdir -p "$OUT/uat-release"
+      for f in l1-sideways l1-upright l2-home l2-back l3-wake; do cp "$OUT/feel/r893-$f.png" "$OUT/uat-release/rel-r893-feel-$f.png" 2>/dev/null || true; done
+      uat_flow uatr893lb uat-rel-r893-life-b.yaml || rc=1
+    else
+      rc=1
+    fi
     uat_flow uatr630b uat-rel-r630-b-terms-sheet.yaml -e "BIG=base" || rc=1
     adb shell wm size 1080x1920 >/dev/null 2>&1 || true
     adb shell settings put system font_scale 2.0 >/dev/null 2>&1 || true
@@ -3716,7 +3740,7 @@ part_u630() {
   fi
   python3 "$QA_DIR/uat_gym.py" sign-out R 2>&1 | sed 's/^/[u630 gym] /' | tee -a "$OUT/timeline.txt"
   mkdir -p "$OUT/uat-release"
-  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r630-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r630-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  { find "$OUT" -path "$OUT/uat-release" -prune -o \( -name "rel-r630-*.png" -o -name "rel-r893-*.png" \) -print 2>/dev/null; find "$PWD" -maxdepth 1 \( -name "rel-r630-*.png" -o -name "rel-r893-*.png" \) 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   [ "$rc" = 0 ] || status=1
   return $rc
 }
