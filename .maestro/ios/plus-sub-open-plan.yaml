@@ -1,6 +1,6 @@
 # Sub-flow (called with runFlow; not a part of its own), iPhone, R-899: open the Plan page (mettleup://plus) for a
-# member with no account in the free month, wait for Apple's own prices from the LOCAL StoreKit test store
-# (apps/mobile/ios-storekit/MettleUp.storekit, no Apple ID, no money) and check the words of design section 4.
+# member with no account in the free month, wait for Apple's own prices (in the cloud they come from Apple's sandbox in the simulator's
+# country, so any money sign: run 47353585342 showed $0.99) and check the words of design section 4.
 # Only the iPhone simulator test build has the split on (EXPO_PUBLIC_IPHONE_STOREKIT_TEST=1, .github/workflows/ios.yml).
 # TAG names the pictures (plus-<TAG>-*.png).
 appId: com.mettleup.app
@@ -14,23 +14,23 @@ appId: com.mettleup.app
     visible: "^MettleUp Plus$|^Get MettleUp Plus$|Loading prices from Apple.*"
     timeout: 30000
 - takeScreenshot: plus-${TAG}-01-plan-top
-# Apple's prices come from the local test store; never our own numbers on iPhone (section 4).
+# Apple's own price words; never our own numbers on iPhone (section 4).
 - runFlow:
     file: ../../apps/mobile/qa/sub-see.yaml
     env:
       FIND: "^Get MettleUp Plus$"
 - extendedWaitUntil:
-    visible: "^₹ ?149(\\.00)? a month$"
+    visible: "^[^0-9 ]{1,4} ?[0-9][0-9.,]* a month$"
     timeout: 30000
 - takeScreenshot: plus-${TAG}-02-apple-prices
 - runFlow:
     file: ../../apps/mobile/qa/sub-see.yaml
     env:
-      FIND: "^₹ ?999(\\.00)? a year$"
+      FIND: "^[^0-9 ]{1,4} ?[0-9][0-9.,]* a year$"
 - runFlow:
     file: ../../apps/mobile/qa/sub-see.yaml
     env:
-      FIND: "^₹ ?2,499(\\.00)? once, for life$"
+      FIND: "^[^0-9 ]{1,4} ?[0-9][0-9.,]* once, for life$"
 # Free-month disclosure above the buttons (Apple 3.1.1).
 - runFlow:
     file: ../../apps/mobile/qa/sub-see.yaml

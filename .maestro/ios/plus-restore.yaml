@@ -1,9 +1,8 @@
-# iPhone, R-899 (design sections 4 and 11, "reinstall then Restore"): runs right after plus-lifetime.yaml on the same
-# simulator, with NO reinstall in between: the app's own data is wiped (clearState), while Apple's LOCAL StoreKit test
-# store still holds the lifetime purchase (as Apple keeps it on the Apple ID). A member with no account opens the Plan
-# page and taps "Restore purchases" (AppStore.sync, then the verified entitlements): MettleUp Plus for life is back.
-# If the app already found it on its own at start (StoreKit's current entitlements), the button may be gone; either
-# way the page must end on Plus for life. Pictures plus-restore-*.png.
+# iPhone, R-899 (design sections 4 and 11): a member with no account and nothing bought opens the Plan page and taps
+# "Restore purchases" (AppStore.sync, then the verified entitlements). Apple may ask to sign in; the test closes it.
+# The app must answer calmly that this Apple ID has no Plus (or that the App Store is not reachable), and must never
+# open Plus. In the cloud no purchase can be made first (see plus-sub-buy.yaml, run 47353585342), so the "found" answer
+# is proven by the playBilling unit tests. Pictures plus-restore-*.png.
 appId: com.mettleup.app
 ---
 - launchApp:
@@ -22,26 +21,30 @@ appId: com.mettleup.app
     optional: true
 # in-view: the top of the page just opened
 - extendedWaitUntil:
-    visible: "^MettleUp Plus$|^Get MettleUp Plus$|Loading prices from Apple.*|^You have MettleUp Plus.*"
+    visible: "^MettleUp Plus$|^Get MettleUp Plus$|Loading prices from Apple.*"
     timeout: 30000
-- takeScreenshot: plus-restore-01-plan-after-reinstall
-- scrollUntilVisible:
-    element: "^Restore purchases$"
-    centerElement: true
-    timeout: 15000
+- takeScreenshot: plus-restore-01-plan
+- runFlow:
+    file: ../../apps/mobile/qa/sub-find.yaml
+    env:
+      FIND: "^Restore purchases$"
+- tapOn: "^Restore purchases$"
+# Apple may ask to sign in to the App Store for a real sync. Close it if it shows.
+- extendedWaitUntil:
+    visible: "^(Cancel|Not Now)$"
+    timeout: 20000
     optional: true
+- takeScreenshot: plus-restore-02-apple-window
 - tapOn:
-    text: "^Restore purchases$"
+    text: "^(Cancel|Not Now)$"
     optional: true
-# Apple may ask to sign in to the App Store for a real sync; the local test store does not. Close it if it shows.
-- tapOn:
-    text: "^(OK|Done|Cancel)$"
-    optional: true
-- scrollUntilVisible:
-    element: "^You have MettleUp Plus(, paid once)?,? for life\\. Thank you!$"
-    direction: UP
+# in-view: the app's notice after the check
+- extendedWaitUntil:
+    visible: "^(This Apple ID has no MettleUp Plus\\.|The App Store is not available right now\\. Try again later\\.)$"
     timeout: 60000
-- assertVisible: "^You have MettleUp Plus(, paid once)?,? for life\\. Thank you!$"
-- takeScreenshot: plus-restore-02-restored
+- takeScreenshot: plus-restore-03-answer
+- assertNotVisible: "^We found your MettleUp Plus\\..*"
+- tapOn: "^Close$"
+- assertNotVisible: "^You have MettleUp Plus.*"
 - assertNotVisible: ".*Google.*"
 - assertNotVisible: "^I already paid$"

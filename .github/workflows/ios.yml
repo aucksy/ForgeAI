@@ -151,7 +151,8 @@ jobs:
       # turns the iPhone Plus/Basic split on in this build (memberPlan.ts iphonePaymentsLiveHere); store builds
       # (ios-release.yml) never set it. The local StoreKit test store (apps/mobile/ios-storekit/MettleUp.storekit: no
       # Apple ID, no money) is copied next to the generated project and named in the scheme's Run action. Apple applies
-      # a scheme's StoreKit file when Xcode launches the app; the plus-*.yaml flows prove whether it also answers here.
+      # a scheme's StoreKit file only when Xcode launches the app: run 47353585342 proved it does NOT answer here (the
+      # prices came from Apple's sandbox, in dollars). Kept for a later Xcode-run test; the Maestro flows never buy.
       - name: Build for the iPhone simulator
         if: env.APP_CACHED != '1'
         working-directory: apps/mobile/ios
@@ -880,11 +881,12 @@ jobs:
           ls -la "$OUT/shots" | grep "ios-9" || true
           exit $bad
 
-      # R-899 slice C (4 Dec 2026): MettleUp Plus bought with Apple's LOCAL StoreKit test store (no Apple ID, no money),
-      # on this simulator build only (EXPO_PUBLIC_IPHONE_STOREKIT_TEST=1). .maestro/ios/plus-monthly, plus-yearly and
-      # plus-lifetime each start from a fresh install (uninstall + install, so the test store holds no earlier
-      # purchase), check the Plan page words of design section 4, buy one plan and check the bought page;
-      # plus-restore then wipes only the app's data (no reinstall) and taps "Restore purchases". Pictures plus-*.png.
+      # R-899 slice C (4 Dec 2026): the iPhone Plan page with Apple buying on, on this simulator build only
+      # (EXPO_PUBLIC_IPHONE_STOREKIT_TEST=1 plus the forgeStoreKitTest launch argument). .maestro/ios/plus-monthly,
+      # plus-yearly and plus-lifetime each start from a fresh install, check the Plan page words of design section 4 and
+      # Apple's prices, tap one plan, see Apple's own window, close it and check nothing was charged; plus-restore taps
+      # "Restore purchases" and checks the calm "no Plus" answer. No purchase completes: StoreKit talks to Apple's
+      # sandbox here, which needs a signed-in Apple ID (run 47353585342). Pictures plus-*.png.
       # Runs before R-866, which shuts this simulator down. Whole runs only (a trial name needs ios-plus added to
       # scripts/ci/test_r874_test_guards.py TRIAL first). Its own result shows in the step; it never stops later steps.
       - name: MettleUp Plus with Apple's test store (Maestro, R-899)

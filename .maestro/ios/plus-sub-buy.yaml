@@ -1,7 +1,10 @@
 # Sub-flow (called with runFlow; not a part of its own), iPhone, R-899: tap one Apple-priced buy button (BUTTON, a
-# regex) on the Plan page and confirm Apple's purchase sheet from the LOCAL StoreKit test store (no Apple ID, no
-# money, no Face ID on the simulator). The sheet is Apple's own, so its words are matched loosely; every tap on it is
-# optional and the calling flow checks the Plan page's answer. TAG names the pictures.
+# regex) on the Plan page, see that Apple's own window opens, close it, and check the app stays calm and safe.
+# Why it never completes a purchase (iPhone run 47353585342, 4 Dec 2026): the local StoreKit test file is only used
+# when Xcode itself starts the app; Maestro starts it another way, so StoreKit talks to Apple's sandbox, which needs a
+# signed-in Apple ID the cloud simulator does not have (Apple forum thread 826971: the .storekit file is not loaded
+# from the command line on iOS 26.5). The bought path is proven by the playBilling/memberPlan unit tests instead.
+# Apple's window is Apple's own, so its words are matched loosely and every tap on it is optional. TAG names the pictures.
 appId: com.mettleup.app
 ---
 - runFlow:
@@ -9,20 +12,27 @@ appId: com.mettleup.app
     env:
       FIND: "${BUTTON}"
 - tapOn: "${BUTTON}"
-# in-view: Apple's purchase sheet over the page
+# in-view: Apple's own window over the page (a sign-in request or the purchase sheet)
 - extendedWaitUntil:
-    visible: "^(Subscribe|Buy|Purchase|Confirm)$"
+    visible: "^(Cancel|Not Now|Sign In|Subscribe|Buy|Purchase)$"
     timeout: 30000
     optional: true
-- takeScreenshot: plus-${TAG}-04-apple-sheet
+- takeScreenshot: plus-${TAG}-04-apple-window
 - tapOn:
-    text: "^(Subscribe|Buy|Purchase|Confirm)$"
+    text: "^(Cancel|Not Now)$"
     optional: true
-# Apple's "You're all set" (or the test store's own confirmation), when it shows.
+# in-view: the app's notice after Apple's window closed. Any calm answer is right; a "bought" answer is wrong here.
 - extendedWaitUntil:
-    visible: "^(OK|Done)$"
-    timeout: 20000
-    optional: true
-- tapOn:
-    text: "^(OK|Done)$"
-    optional: true
+    visible: "^(You did not pay\\. Nothing was charged\\.|The payment did not go through\\. Nothing was charged\\. Try again\\.|The App Store is not available right now\\. Try again later\\.|Apple did not answer in time\\..*)$"
+    timeout: 60000
+- takeScreenshot: plus-${TAG}-05-closed-calm
+- assertNotVisible: "^Thank you! MettleUp Plus is open\\.$"
+- tapOn: "^Close$"
+# Nothing was bought: the status line does not say Plus is paid, and the buy button is still there.
+- assertNotVisible: "^You have MettleUp Plus.*"
+- runFlow:
+    file: ../../apps/mobile/qa/sub-find.yaml
+    env:
+      FIND: "${BUTTON}"
+- takeScreenshot: plus-${TAG}-06-still-free
+- assertNotVisible: ".*Google.*"
