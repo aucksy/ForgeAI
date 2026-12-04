@@ -254,8 +254,8 @@
     {
       "run": "47260738605",
       "flow": "real-workout-w4b.yaml",
-      "fault": "test (flaky, not this change)",
-      "why": "line 82, above every R-886 edit: blind swipes overshot to the top of Profile; same flow green on owner in 47257508301; re-run 47277739174"
+      "fault": "test",
+      "why": "flaky, not this change: line 82, above every R-886 edit: blind swipes overshot to the top of Profile; same flow green on owner in 47257508301; re-run 47277739174"
     }
   ],
   "trials": [
