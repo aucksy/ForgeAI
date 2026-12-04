@@ -901,6 +901,16 @@
       "before": "A shop order card said only where the order was (\"Ordered\", \"Collected\"), not whether it was paid.",
       "problem": "A member who paid by UPI had no proof at the desk and could be asked to pay twice. A paid order still offered \"Cancel order\".",
       "fix": "The label says both, for example \"Ordered · Paid\", with a short line on what to do. A paid order has no Cancel button. Being built."
+    },
+    {
+      "num": 61,
+      "group": "dec3",
+      "title": "DECISION: the 0.81.0 tag moves to one newer commit (a phone-test fix only; the app is the same)",
+      "status": "Decided by me, 4 Dec 2026 07:30 IST (approve or comment)",
+      "reviewed": false,
+      "ui": false,
+      "imgs": [],
+      "html": "<p><b>What happened:</b> the release build stopped at its safety gate. The gate wants full phone tests on the release itself. I ran them. One test failed on the phone set up like yours (bigger text): it waited for the line \"Paused at ...: no sets for an hour\", but that line was above the top of the screen. The app was right: the screen showed \"Paused\" at the top. A second run failed when a download broke before any test started.</p><p><b>What I did:</b> I fixed the test (card R-883): it now waits for the \"Paused\" label at the top, then scrolls up to the line and checks it. The check is as strict as before. Only a test file changed. Nothing in the app changed.</p><p><b>My decision:</b> the version 0.81.0 label (the tag) moves from commit d292f9669 to the new commit with the test fix. Nothing was sent to Play from the old tag. Your approvals of 2 Dec and 3 Dec stay quoted in the tag.</p><p><b>Now:</b> the 3 full phone test runs run again on the fixed commit (about 1 to 2 hours). When they pass, I move the tag, the build runs, and it goes to the Play test track only. Production still waits for your checks and your yes on item 60.</p>"
     }
   ],
   "order_html": "<p>Claude ranked all 368 open problems by how often members meet them, on 30 Nov at 10:43. Phone first, then watch, then the rest. Rare problems come last.</p><p><b>Being fixed now (met every workout):</b></p><ol><li>The rest time button must look like a button.</li><li>Show the \"i\" only where it explains something.</li><li>Shorter text behind the \"i\".</li><li>Completed sets do not repeat the same line.</li><li>The \"i\" shows that it is open.</li></ol><p><b>Next:</b> drag an exercise and the list scrolls; a new exercise in a routine shows your last numbers; the suggestion box says each thing once; one clear line on the finish screen after a weak day; the same number gets the same answer on every screen.</p><p class=\"note\">iPhone: 264 fixes come free from shared code, 28 must be rebuilt, 76 need a check on the iPhone.</p>",
