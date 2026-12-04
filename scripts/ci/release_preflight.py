@@ -13,11 +13,21 @@ tag commit). This runs both against one commit, the same way release-apk.yml doe
 On PASS it writes a stamp (the commit and the time) under the git folder, never in the repo, for a tag-push guard
 to read: stamp_ok(sha) is true for 30 minutes.
 
-Run: python3 scripts/ci/release_preflight.py [<commit>]      (default HEAD; exit 0 = PASS)
+R-898 (owner 4 Dec 2026: "optimize everything"; every gate kept):
+  - the card check reads the newest cards on origin/main (card_check.py --cards-ref origin/main), as the release
+    run now does, so proof written on main after the tag counts;
+  - --dispatch --ref BRANCH: starts what is missing on BRANCH (its head must be the commit): the build check
+    (ci.yml), the phone run (the partial parts the gate names, else a whole run; through qa_dispatch.py, so a twin
+    already queued or running is never started twice) and the journeys; then prints exactly what is still missing.
+    Run it again when those runs end; PASS writes the stamp as before.
+  - prints the daily red-flow list (red_flows.py, flows red on main for more than 24 h) as a warning.
+
+Run: python3 scripts/ci/release_preflight.py [<commit>] [--dispatch --ref BRANCH]   (default HEAD; exit 0 = PASS)
 Self-test: python3 -m unittest discover -s scripts/ci -p 'test_release_preflight.py'
 """
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import re
@@ -81,12 +91,87 @@ def checkout_problems(sha: str, head: str, dirty_cards: str) -> list[str]:
     return out
 
 
+def cert_env(env) -> None:
+    if not env.get("SSL_CERT_FILE"):
+        try:  # Windows Python often has no CA list of its own (CERTIFICATE_VERIFY_FAILED); certifi's works
+            import certifi
+            env["SSL_CERT_FILE"] = certifi.where()
+        except ImportError:  # quiet: Linux and macOS Pythons use the system list
+            pass
+
+
+def dispatch_plan(report: dict) -> list[tuple]:
+    """R-898. PURE. What to start for a phone-gate report: ("ci",), ("qa", only, profile), ("journeys",)."""
+    out = []
+    if report.get("ci") == "none":
+        out.append(("ci",))
+    for kind in report.get("missing") or []:
+        if kind == "journeys":
+            out.append(("journeys",))
+        else:
+            out.append(("qa", (report.get("partial") or {}).get(kind, ""), kind))
+    return out
+
+
+def missing_lines(report: dict) -> list[str]:
+    """R-898. PURE. Exactly what still stops the release, one plain line each."""
+    out = []
+    ci = report.get("ci")
+    if ci == "none":
+        out.append("build check (ci.yml): no run on this commit and none covering it")
+    elif ci == "wait":
+        out.append("build check (ci.yml): still running")
+    elif ci == "fail":
+        out.append("build check (ci.yml): red on this commit (fix it; a red result never passes)")
+    for kind in report.get("missing") or []:
+        if kind == "journeys":
+            out.append("cross-role journeys (qa-journeys.yml): no green run covering this commit")
+        else:
+            parts = (report.get("partial") or {}).get(kind)
+            out.append(f"phone run, profile {kind}: " + (f"a green partial run with only={parts}" if parts else
+                                                          "a green whole run on API 34 covering this commit"))
+    return out
+
+
+def start(plan: list[tuple], ref: str, sha: str) -> list[str]:
+    """Start each planned run on `ref` (never a twin of one queued or running). Lines saying what happened."""
+    sys.path.insert(0, str(HERE))
+    import phone_gate as pg
+    import qa_dispatch as qd
+    out = []
+    for item in plan:
+        if item[0] == "ci":
+            pg.api_post(f"/repos/{pg.REPO}/actions/workflows/{pg.CI_WORKFLOW}/dispatches", {"ref": ref})
+            out.append(f"started the build check ({pg.CI_WORKFLOW}) on {ref}")
+        elif item[0] == "journeys":
+            busy = pg.running_runs(sha, "journeys")
+            if busy:
+                out.append(f"journeys run {busy[0]['id']} is already {busy[0].get('status')} on {sha[:12]}: not started again")
+                continue
+            pg.api_post(f"/repos/{pg.REPO}/actions/workflows/{pg.JOURNEY_WORKFLOW}/dispatches", {"ref": ref})
+            out.append(f"started the cross-role journeys ({pg.JOURNEY_WORKFLOW}) on {ref}")
+        else:
+            _, only, profile = item
+            rc = qd.main(["--ref", ref, "--sha", sha, "--only", only, "--profile", profile])
+            out.append(f"phone run only={only or '(whole run)'} profile={profile}: "
+                       + {0: "started", 3: "a twin is already queued or running (see above)"}.get(rc, "could not start"))
+    return out
+
+
 def main(argv: list[str]) -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8")
     except Exception:  # quiet: an old Python without reconfigure prints as before
         pass
-    sha = git("rev-parse", (argv[1] if len(argv) > 1 else "HEAD") + "^{commit}")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("commit", nargs="?", default="HEAD")
+    ap.add_argument("--dispatch", action="store_true", help="start the missing runs on --ref")
+    ap.add_argument("--ref", help="the branch (or tag) whose head is the commit; needed with --dispatch")
+    a = ap.parse_args(argv[1:])
+    if a.dispatch and not a.ref:
+        print("FAIL: --dispatch needs --ref BRANCH (the runs start on that branch's head, which must be the commit)")
+        return 1
+    sha = git("rev-parse", a.commit + "^{commit}")
     if not sha:
         print("FAIL: not a commit")
         return 1
@@ -97,20 +182,20 @@ def main(argv: list[str]) -> int:
         return 1
     print(f"Release preflight for {sha[:12]}")
     results = {}
-    cc = subprocess.run([sys.executable, str(HERE / "card_check.py"), "--release", "--head", sha], cwd=ROOT,
+    subprocess.run(["git", "fetch", "-q", "origin", "main"], cwd=ROOT, capture_output=True)
+    cc = subprocess.run([sys.executable, str(HERE / "card_check.py"), "--release", "--head", sha,
+                         "--cards-ref", "origin/main"], cwd=ROOT,
                         capture_output=True, text=True, encoding="utf-8", errors="replace")
     results["card check (card_check.py --release)"] = cc.returncode == 0
     print(cc.stdout.strip())
     env = {**os.environ, "GITHUB_TOKEN": token(), "GITHUB_REPOSITORY": repo_of(git("remote", "get-url", "origin")),
            "GITHUB_SHA": sha, "GITHUB_REF_TYPE": "branch", "GITHUB_REF_NAME": "preflight",
-           "GITHUB_EVENT_NAME": "push", "SKIP_PHONE_GATE": "false", "CI_WAIT_SECONDS": "0"}
+           "GITHUB_EVENT_NAME": "push", "SKIP_PHONE_GATE": "false", "CI_WAIT_SECONDS": "0",
+           "PHONE_WAIT_SECONDS": "0", "CI_DISPATCH_REF": ""}
     env.pop("GITHUB_STEP_SUMMARY", None)
-    if not env.get("SSL_CERT_FILE"):
-        try:  # Windows Python often has no CA list of its own (CERTIFICATE_VERIFY_FAILED); certifi's works
-            import certifi
-            env["SSL_CERT_FILE"] = certifi.where()
-        except ImportError:  # quiet: Linux and macOS Pythons use the system list
-            pass
+    cert_env(env)
+    report_file = stamp_path().with_name("phone-gate-report.json")
+    env["PHONE_GATE_REPORT"] = str(report_file)
     if not env["GITHUB_TOKEN"]:
         print("FAIL: no GitHub token (GITHUB_TOKEN or git credential fill): the phone gate cannot read the runs")
         return 1
@@ -120,6 +205,25 @@ def main(argv: list[str]) -> int:
     print(pg.stdout.strip())
     if pg.stderr.strip():
         print(pg.stderr.strip()[-2000:])
+    try:
+        report = json.loads(report_file.read_text(encoding="utf-8"))
+    except Exception:  # quiet: no report = the gate stopped before it; its own lines above say why
+        report = {}
+    if not results["phone gate (phone_gate.py)"] and report:
+        if a.dispatch:
+            os.environ.update({k: env[k] for k in ("GITHUB_TOKEN", "GITHUB_REPOSITORY") if env.get(k)})
+            cert_env(os.environ)
+            for line in start(dispatch_plan(report), a.ref, sha):
+                print(f"DISPATCH: {line}")
+        for line in missing_lines(report):
+            print(f"STILL MISSING: {line}")
+    try:
+        sys.path.insert(0, str(HERE))
+        import red_flows
+        for line in red_flows.preflight_warning(env["GITHUB_TOKEN"], env["GITHUB_REPOSITORY"]):
+            print(f"WARNING: {line}")
+    except Exception as e:  # noqa: BLE001 a warning only; never stops the preflight
+        print(f"WARNING: could not read the red-flow list ({str(e)[:120]})")
     ok = all(results.values())
     for name, good in results.items():
         print(f"{'PASS' if good else 'FAIL'}: {name}")

@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""One owner per phone run (R-898 fix 6, owner 4 Dec 2026: "optimize everything").
+
+Two helpers each started the same qa-device.yml run on the same commit, and both paid for a 1-2 hour emulator round.
+Every helper (and release_preflight.py --dispatch) starts a phone run ONLY through this script. It refuses (exit 3)
+when a qa-device.yml run with the same `only` parts and profile (and api, env) is already queued or running on the
+same commit, and names that run, so the helper writes ITS id on the card instead of starting another.
+
+    python scripts/ci/qa_dispatch.py --ref main --only u731,uat --profile default
+    python scripts/ci/qa_dispatch.py --ref main --check          (only says whether a twin is running; starts nothing)
+
+--ref is the branch (or tag) to run on; the commit is that ref's head on GitHub (a dispatch always runs a ref's
+head). --sha, when given, must equal it (so a helper never starts a run on a commit it did not mean). Empty --only =
+a whole run. Exit 0 = started (or, with --check, no twin), 3 = a twin is queued or running, 1 = error.
+Token: GITHUB_TOKEN, else `git credential fill`. Self-test: test_release_speed.py.
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import sys
+import time
+import urllib.parse
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+RUNNING = ("queued", "in_progress", "waiting", "requested", "pending")
+
+
+def run_key(title):
+    """PURE. (only parts as a frozenset (empty = whole), profile, api, env) of a qa-device.yml run name, or None for
+    a name this script cannot read. Mirrors qa-device.yml's run-name."""
+    t = title or ""
+    if not t.startswith("Device QA ("):
+        return None
+    if "(partial " in t:
+        m = re.search(r"\(partial (.*?), api (\d+), profile (\w+)(?:, \+ [^,)]*)?(?:, env ([^)]*))?\)", t)
+        if not m:
+            return None
+        only = m.group(1)
+        parts = frozenset() if only == "whole run" else frozenset(only.replace(",", " ").split())
+        return parts, m.group(3), m.group(2), (m.group(4) or "").strip()
+    if "(owner phone" in t:
+        return frozenset(), "owner", "34", ""
+    return frozenset(), "default", "34", ""
+
+
+def want_key(only, profile, api="34", env=""):
+    return frozenset((only or "").replace(",", " ").split()), profile or "default", str(api or "34"), env or ""
+
+
+def twins(runs, sha, key):
+    """PURE. Runs queued or running on `sha` whose key equals `key`."""
+    return [r for r in runs if r.get("head_sha") == sha and r.get("status") in RUNNING
+            and run_key(r.get("display_title")) == key]
+
+
+def main(argv=None):
+    import phone_gate as pg
+    import release_preflight as rp
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--ref", required=True)
+    ap.add_argument("--sha")
+    ap.add_argument("--only", default="")
+    ap.add_argument("--profile", default="default", choices=["default", "owner"])
+    ap.add_argument("--api", default="34")
+    ap.add_argument("--env", default="")
+    ap.add_argument("--extra", default="")
+    ap.add_argument("--check", action="store_true")
+    a = ap.parse_args(argv)
+    rp.cert_env(os.environ)
+    pg.TOKEN = pg.TOKEN or rp.token()
+    pg.REPO = pg.REPO or rp.repo_of(rp.git("remote", "get-url", "origin"))
+    if not pg.TOKEN or not pg.REPO:
+        print("ERROR: no GitHub token or repository")
+        return 1
+    head = pg.api(f"/repos/{pg.REPO}/commits/{urllib.parse.quote(a.ref, safe='')}")["sha"]
+    if a.sha and not head.startswith(a.sha):
+        print(f"ERROR: {a.ref} is at {head[:12]}, not {a.sha[:12]}: a dispatch runs the ref's head")
+        return 1
+    key = want_key(a.only, a.profile, a.api, a.env)
+    runs = pg.api(f"/repos/{pg.REPO}/actions/workflows/{pg.QA_WORKFLOW}/runs?head_sha={head}&per_page=100")
+    same = twins(runs.get("workflow_runs", []), head, key)
+    what = f"only={a.only or '(whole run)'} profile={a.profile} api={a.api}" + (f" env={a.env}" if a.env else "")
+    if same:
+        r = same[0]
+        print(f"REFUSED: run {r['id']} ({r.get('status')}) already runs {what} on {head[:12]}: {r.get('html_url')}. "
+              f"Write that run id on the card; do not start another.")
+        return 3
+    if a.check:
+        print(f"OK: no run with {what} is queued or running on {head[:12]}")
+        return 0
+    inputs = {"only": a.only, "profile": a.profile, "api": a.api}
+    if a.env:
+        inputs["env"] = a.env
+    if a.extra:
+        inputs["extra"] = a.extra
+    pg.api_post(f"/repos/{pg.REPO}/actions/workflows/{pg.QA_WORKFLOW}/dispatches", {"ref": a.ref, "inputs": inputs})
+    rid = ""
+    for _ in range(6):  # the new run shows up after a few seconds
+        time.sleep(5)
+        new = twins(pg.api(f"/repos/{pg.REPO}/actions/workflows/{pg.QA_WORKFLOW}/runs?head_sha={head}&per_page=20")
+                    .get("workflow_runs", []), head, key)
+        if new:
+            rid = new[0]["id"]
+            break
+    print(f"STARTED: {pg.QA_WORKFLOW} {what} on {a.ref} ({head[:12]})" + (f": run {rid}" if rid else ""))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

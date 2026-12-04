@@ -19,7 +19,17 @@ This check refuses:
           or test name showing the gate fails on the old mistake; never "later" or "pending")}. --release also
           names every open card in the release that still lacks it.
 
-Run: python3 scripts/ci/card_check.py [--base SHA --head SHA] [--release] [--summary FILE]
+  R-898 (owner 4 Dec 2026: "optimize everything", every gate kept):
+          --cards-ref REF reads the cards (and the files their checks name) from REF, a commit holding the release
+          commit, instead of this checkout: proof written on main after the tag counts, so the tag never moves for
+          card evidence (release-apk.yml passes origin/main). A card only in the checkout is kept.
+          Fix 8 (owner 4 Dec 2026: "Yes, I agree that the Android release should not have to wait for iPhone
+          proof"): the Android release (default --platform android) counts a G4-G6 gate whose evidence is written
+          and whose only open items are iPhone checks as done. --platform ios (ios-release.yml) stays strict: every
+          gate done, and every iPhone check the card's tag owes holds a run id.
+
+Run: python3 scripts/ci/card_check.py [--base SHA --head SHA] [--release] [--cards-ref REF] [--platform android|ios]
+     [--summary FILE]
 Self-test: python3 -m unittest discover -s scripts/ci -p 'test_card_check.py'
 """
 import argparse
@@ -57,7 +67,7 @@ def has_test_fault(card):
     return isinstance(faults, list) and any(isinstance(f, dict) and f.get("fault") == "test" for f in faults)
 
 
-def test_fault_gate_gaps(card, root="."):
+def test_fault_gate_gaps(card, root=".", files=None):
     """What a card's test_fault_gate block lacks (empty = complete, or the card has no test fault)."""
     if not has_test_fault(card):
         return []
@@ -70,7 +80,7 @@ def test_fault_gate_gaps(card, root="."):
     gf = str(b.get("gate_file", "")).strip()
     if not gf:
         out.append("test_fault_gate.gate_file is empty")
-    elif not os.path.isfile(os.path.join(root, gf)):
+    elif not _exists(root, gf, files):
         out.append(f"test_fault_gate.gate_file {gf} does not exist in the repo")
     proof = str(b.get("gate_proof", "")).strip()
     if not proof or NOT_YET.search(proof):
@@ -78,8 +88,14 @@ def test_fault_gate_gaps(card, root="."):
     return out
 
 
-def card_problems(card, root="."):
-    """Problems with one card, as plain lines. Empty list = good."""
+def _exists(root, rel, files=None):
+    """A repo file exists: in `files` (the paths of a git ref) when given, else on disk under root."""
+    rel = rel.replace("\\", "/")
+    return rel in files if files is not None else os.path.isfile(os.path.join(root, rel))
+
+
+def card_problems(card, root=".", files=None):
+    """Problems with one card, as plain lines. Empty list = good. files: the repo's paths at a git ref (R-898)."""
     out = []
     cid = card.get("id") if isinstance(card, dict) else None
     if not isinstance(card, dict) or not isinstance(cid, str) or not R_ID.fullmatch(cid):
@@ -114,29 +130,85 @@ def card_problems(card, root="."):
                 out.append(f"{cid}: marked done but {g} is not done with evidence")
         if READ_ONLY_PROOF.search(str(gates["G6_proven"].get("evidence", ""))):
             out.append(f"{cid}: G6 proof is only code reading; it needs a test run, UAT run or real check")
-        if lane == "full" and not os.path.isfile(os.path.join(root, "docs", "designs", cid + ".md")):
+        if lane == "full" and not _exists(root, f"docs/designs/{cid}.md", files):
             out.append(f"{cid}: Full lane is done but docs/designs/{cid}.md does not exist")
     if (gates["G6_proven"].get("done") or status == "done") and cid not in TEST_FAULT_GRANDFATHERED:
-        for gap in test_fault_gate_gaps(card, root):
+        for gap in test_fault_gate_gaps(card, root, files):
             out.append(f"{cid}: a proof run failed on a TEST fault, so G6 cannot be done: {gap}")
     return out
 
 
-def load_cards(root="."):
+CARD_FILE = re.compile(r"^docs/changes/(R-\d+)\.json$")
+
+
+def ref_texts(ref, root="."):
+    """R-898: ({card path: text}, set of every repo path) at git ref `ref`, or None when git cannot read it."""
+    ls = subprocess.run(["git", "ls-tree", "-r", "--name-only", ref], cwd=root, capture_output=True, text=True,
+                        encoding="utf-8", errors="replace")
+    if ls.returncode != 0:
+        return None
+    paths = [p for p in ls.stdout.splitlines() if p.strip()]
+    want = [p for p in paths if CARD_FILE.match(p)]
+    texts = {}
+    if want:
+        r = subprocess.run(["git", "cat-file", "--batch"], cwd=root, input="".join(f"{ref}:{p}\n" for p in want).encode(),
+                           capture_output=True)
+        if r.returncode != 0:
+            return None
+        buf, i = r.stdout, 0
+        for p in want:
+            nl = buf.index(b"\n", i)
+            head = buf[i:nl].split()
+            if len(head) < 3 or head[1] != b"blob":
+                return None
+            size = int(head[2])
+            texts[p] = buf[nl + 1:nl + 1 + size].decode("utf-8", "replace")
+            i = nl + 1 + size + 1
+    return texts, set(paths)
+
+
+def _read_cards(items, root=".", files=None):
+    """items: [(file name, text or an Exception)]. -> (cards, problems)."""
     cards, problems = {}, []
+    for fname, text in items:
+        try:
+            if isinstance(text, Exception):
+                raise text
+            c = json.loads(text)
+        except Exception as e:
+            problems.append(f"{fname}: not valid JSON ({e})")
+            continue
+        name = os.path.splitext(fname)[0]
+        if isinstance(c, dict) and c.get("id") != name:
+            problems.append(f"{name}.json: id inside is {c.get('id')!r}, must be {name!r}")
+        problems += card_problems(c, root, files)
+        cards[name] = c
+    return cards, problems
+
+
+def load_cards(root=".", ref=None):
+    """Every card and its problems: from this checkout, or (R-898) from git ref `ref` (None when unreadable)."""
+    if ref:
+        got = ref_texts(ref, root)
+        if got is None:
+            return None
+        texts, files = got
+        return _read_cards([(os.path.basename(p), t) for p, t in sorted(texts.items())], root, files)
+    items = []
     for p in sorted(glob.glob(os.path.join(root, "docs", "changes", "R-*.json"))):
         try:
             with open(p, encoding="utf-8") as f:
-                c = json.load(f)
-        except Exception as e:
-            problems.append(f"{os.path.basename(p)}: not valid JSON ({e})")
-            continue
-        name = os.path.splitext(os.path.basename(p))[0]
-        if isinstance(c, dict) and c.get("id") != name:
-            problems.append(f"{name}.json: id inside is {c.get('id')!r}, must be {name!r}")
-        problems += card_problems(c, root)
-        cards[name] = c
-    return cards, problems
+                items.append((os.path.basename(p), f.read()))
+        except Exception as e:  # noqa: BLE001 reported as a card problem
+            items.append((os.path.basename(p), e))
+    return _read_cards(items, root)
+
+
+def merge_cards(here, newer):
+    """R-898. PURE. The newer copy of each card wins; a card only in `here` is kept."""
+    out = dict(here)
+    out.update(newer)
+    return out
 
 
 def claimed_commits(cards):
@@ -184,8 +256,55 @@ RELEASE_COMMIT_CAP = 3000
 RULE_START_SHA = "1b4943b52"
 
 
-def _open_before_store(card):
-    """Gates of the card's lane before G7 that are not done with real evidence (G6 never by code reading)."""
+# Fix 8 (R-898): the iPhone run checks of a card (change-360 hook IPHONE_CHECKS) and what each tag owes.
+IPHONE_RUN_CHECKS = {"G4_build": ("iphone_build",), "G5_review": ("iphone_pictures",),
+                     "G6_proven": ("iphone_flows", "iphone_life_events")}
+IPHONE_OWED = {"iphone_build": ("shared", "check", "iphone-only"), "iphone_pictures": ("shared", "check", "iphone-only"),
+               "iphone_flows": ("check", "iphone-only"), "iphone_life_events": ("check", "iphone-only")}
+IPHONE_NEEDS_SCREEN = {"iphone_pictures", "iphone_life_events"}
+RUN_ID = re.compile(r"/actions/runs/\d+|(?<![\w.])\d{8,}(?![\w.])")
+PLATFORMS = ("android", "ios")
+
+
+def _filled(v):
+    return bool(str(v or "").strip()) and not NOT_YET.search(str(v))
+
+
+def _only_iphone_open(g, st):
+    """Fix 8. PURE. The gate is not marked done, but its evidence is written and every check in it that is open is
+    an iPhone check (at least one is): the Android part is done, only iPhone proof is missing."""
+    if g not in IPHONE_RUN_CHECKS or not _filled(st.get("evidence")):
+        return False
+    checks = st.get("checks") if isinstance(st.get("checks"), dict) else {}
+    open_ = [k for k, v in checks.items() if not _filled(v)]
+    return bool(open_) and all(k in IPHONE_RUN_CHECKS[g] for k in open_)
+
+
+def iphone_gaps(card):
+    """Fix 8. PURE. The iPhone proof the iPhone release needs from this card: each iPhone run check its tag owes
+    (by touches) must hold a run id; tag check or iphone-only needs real_iphone filled."""
+    ip = card.get("iphone") if isinstance(card.get("iphone"), dict) else {}
+    tag = str(ip.get("tag") or "none")
+    touches = card.get("touches") or []
+    gates = card.get("gates") if isinstance(card.get("gates"), dict) else {}
+    out = []
+    for g, names in IPHONE_RUN_CHECKS.items():
+        checks = (gates.get(g) or {}).get("checks") or {}
+        for k in names:
+            if tag not in IPHONE_OWED[k] or (k in IPHONE_NEEDS_SCREEN and "screen" not in touches):
+                continue
+            v = str(checks.get(k) or "")
+            if not RUN_ID.search(v) or NOT_YET.search(v):
+                out.append(f"{g}.{k}")
+    if tag in ("check", "iphone-only") and not [x for x in (ip.get("real_iphone") or []) if str(x).strip()]:
+        out.append("iphone.real_iphone")
+    return out
+
+
+def _open_before_store(card, platform="android"):
+    """Gates of the card's lane before G7 that are not done with real evidence (G6 never by code reading).
+    Fix 8: on android a gate whose only open items are iPhone checks counts as done; on ios the iPhone proof the
+    tag owes is listed too."""
     gates = card.get("gates") if isinstance(card.get("gates"), dict) else {}
     out = []
     for g in LANE_DONE.get(card.get("lane"), GATES):
@@ -193,8 +312,13 @@ def _open_before_store(card):
             continue
         st = gates.get(g) if isinstance(gates.get(g), dict) else {}
         ev = str(st.get("evidence", "")).strip()
-        if not st.get("done") or not ev or (g == "G6_proven" and READ_ONLY_PROOF.search(ev)):
+        if g == "G6_proven" and READ_ONLY_PROOF.search(ev):
             out.append(g)
+        elif not st.get("done") or not ev:
+            if not (platform == "android" and _only_iphone_open(g, st)):
+                out.append(g)
+    if platform == "ios":
+        out += iphone_gaps(card)
     return out
 
 
@@ -211,7 +335,7 @@ def release_code_ids(commits, cards=None):
     return ids
 
 
-def release_problems(cards, code_ids=None, root="."):
+def release_problems(cards, code_ids=None, root=".", platform="android", files=None):
     """code_ids None (the release's commits could not be read): every open card that is not dark blocks, as before.
     Otherwise (R-863, owner 3 Dec 2026: "Fix the gate (A)") only cards with code in this release are judged:
     dark never blocks; done is already checked by card_problems; skipped needs the owner's words in skipped_by;
@@ -229,25 +353,25 @@ def release_problems(cards, code_ids=None, root="."):
         if status == "skipped" and not str(c.get("skipped_by", "")).strip():
             out.append(f"{cid}: skipped but its code is in this release and skipped_by (the owner's words) is empty")
         elif status in ("active", "waiting"):
-            gaps = _open_before_store(c)
+            gaps = _open_before_store(c, platform)
             if gaps:
                 out.append(f"{cid}: code is in this release but {', '.join(gaps)} not done with evidence")
         # R-895 gate 3: an open card in the release is named too (a done G6 is already judged by card_problems).
         g6 = (c.get("gates") or {}).get("G6_proven") or {}
         if status in ("active", "waiting") and not g6.get("done") and cid not in TEST_FAULT_GRANDFATHERED:
-            for gap in test_fault_gate_gaps(c, root):
+            for gap in test_fault_gate_gaps(c, root, files):
                 out.append(f"{cid}: code is in this release and a proof run failed on a TEST fault: {gap}")
     return out
 
 
-def release_notes(cards, code_ids):
+def release_notes(cards, code_ids, platform="android"):
     """Plain lines for the release summary: cards that wait only for the store (G7, checked after the release),
     and open cards with no code in this release (they ship nothing)."""
     store, later = [], []
     for cid, c in sorted(cards.items()):
         if not isinstance(c, dict) or c.get("status") not in ("active", "waiting") or c.get("dark"):
             continue
-        if not _open_before_store(c):
+        if not _open_before_store(c, platform):
             store.append(cid)
         elif code_ids is not None and cid not in code_ids:
             later.append(cid)
@@ -259,11 +383,11 @@ def release_notes(cards, code_ids):
     return lines
 
 
-def last_release_tag_before_head():
+def last_release_tag_before_head(head="HEAD"):
     """The last plain vX.Y.Z tag below this release, by version (release_notes_check.last_release_tag), or None."""
     from release_notes_check import _key, last_release_tag
     tags = subprocess.run(["git", "tag", "--list", "v[0-9]*"], capture_output=True, text=True)
-    here = subprocess.run(["git", "tag", "--points-at", "HEAD"], capture_output=True, text=True)
+    here = subprocess.run(["git", "tag", "--points-at", head], capture_output=True, text=True)
     if tags.returncode != 0 or here.returncode != 0:
         return None
     plain_here = [t for t in here.stdout.split() if re.fullmatch(r"v\d+\.\d+\.\d+", t)]
@@ -308,13 +432,29 @@ def main(argv=None):
     ap.add_argument("--release", action="store_true")
     ap.add_argument("--since", help="release only: the last release tag (default: found by version)")
     ap.add_argument("--summary")
+    ap.add_argument("--cards-ref", help="R-898: read the cards from this git ref (e.g. origin/main) when it holds "
+                                        "--head; else this checkout's cards")
+    ap.add_argument("--platform", choices=PLATFORMS, default="android",
+                    help="release only: android (iPhone-only open checks never block) or ios (they do)")
     a = ap.parse_args(argv)
     cards, problems = load_cards(".")
+    notes = []
+    if a.cards_ref:
+        anc = subprocess.run(["git", "merge-base", "--is-ancestor", a.head, a.cards_ref], capture_output=True)
+        newer = load_cards(".", a.cards_ref) if anc.returncode == 0 else None
+        if newer is None:
+            notes.append(f"Cards read from this checkout: {a.cards_ref} could not be read or does not hold {a.head}.")
+        else:
+            ref_cards, ref_problems = newer
+            cards = merge_cards(cards, ref_cards)
+            names = set(ref_cards)
+            problems = [p for p in problems if not any(p.startswith(n + ":") or p.startswith(n + ".json") for n in names)]
+            problems += ref_problems
+            notes.append(f"Cards read from {a.cards_ref} (the newest proof; it holds {a.head}): {len(ref_cards)} card(s).")
     if a.base:
         problems += commits_needing_cards(git_commits(a.base, a.head), cards)
-    notes = []
     if a.release:
-        base = a.since or last_release_tag_before_head()
+        base = a.since or last_release_tag_before_head(a.head)
         commits = release_commits(base, a.head) if base else None
         code_ids = release_code_ids(commits, cards) if commits is not None else None
         if commits is not None and not a.base:
@@ -325,8 +465,10 @@ def main(argv=None):
             notes.append("Release commits could not be read: every open card blocks (strict rule).")
         else:
             notes.append(f"Release range {base}..{a.head}: {len(commits)} commit(s), code for {len(code_ids)} change id(s).")
-        problems += release_problems(cards, code_ids)
-        notes += release_notes(cards, code_ids)
+        problems += release_problems(cards, code_ids, platform=a.platform)
+        notes += release_notes(cards, code_ids, a.platform)
+        notes.append(f"Platform: {a.platform}" + (" (an open item that is only iPhone proof does not block)"
+                                                   if a.platform == "android" else " (iPhone proof the tag owes blocks)"))
     open_cards = [c for c in cards.values() if isinstance(c, dict) and c.get("status") in ("active", "waiting")]
     lines = [f"No Gaps card check: {len(cards)} card(s), {len(open_cards)} open, {len(problems)} problem(s)."]
     lines += [f"- {p}" for p in problems]

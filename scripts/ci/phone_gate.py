@@ -40,6 +40,17 @@ AND (14 Oct 2026) the build check (ci.yml: typecheck + unit tests + silent-catch
 passed on the commit under release; one still running is waited for (up to 25 minutes). v0.38.0
 and v0.39.0 went out while ci.yml was red on their commits, because nothing here looked at it.
 
+R-898 (owner, 4 Dec 2026: "I need the no gaps framework, but you need to optimize everything"): the release WAITS
+for its proof instead of failing (every gate kept):
+  - the build check: a green ci.yml on the nearest first-parent ancestor counts when everything after it is
+    docs/, PROGRESS.md, CONTEXT.md or the app.json version line (stricter than the phone rule: a unit-test or
+    CI-script change after it still needs its own build check). No run on the commit and none covering it: with
+    CI_DISPATCH_REF set (release-apk.yml: the tag) ci.yml is started on that ref and waited for (CI_WAIT_SECONDS,
+    default 60 min). Only a red result or the time limit fails.
+  - a required phone or journeys run (or a partial run of that phone) queued or running on the commit is waited for
+    (PHONE_WAIT_SECONDS, default 5 h, polled every PHONE_POLL_SECONDS).
+  - PHONE_GATE_REPORT=<file>: what is still missing, as JSON, for release_preflight.py --dispatch.
+
 Env: GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_SHA, GITHUB_REF, GITHUB_REF_TYPE, GITHUB_REF_NAME,
      GITHUB_EVENT_NAME, SKIP_PHONE_GATE ("true" to skip; honoured only for workflow_dispatch),
      QA_WORKFLOW (default qa-device.yml), GITHUB_STEP_SUMMARY (optional).
@@ -59,7 +70,13 @@ TOKEN = os.environ.get("GITHUB_TOKEN", "")
 QA_WORKFLOW = os.environ.get("QA_WORKFLOW", "qa-device.yml")
 JOURNEY_WORKFLOW = os.environ.get("JOURNEY_WORKFLOW", "qa-journeys.yml")
 CI_WORKFLOW = os.environ.get("CI_WORKFLOW", "ci.yml")
-CI_WAIT_SECONDS = int(os.environ.get("CI_WAIT_SECONDS", "1500"))
+CI_WAIT_SECONDS = int(os.environ.get("CI_WAIT_SECONDS", "3600"))
+CI_DISPATCH_REF = os.environ.get("CI_DISPATCH_REF", "")
+PHONE_WAIT_SECONDS = int(os.environ.get("PHONE_WAIT_SECONDS", str(5 * 3600)))
+PHONE_POLL_SECONDS = int(os.environ.get("PHONE_POLL_SECONDS", "120"))
+RUNNING = ("queued", "in_progress", "waiting", "requested", "pending")
+# R-898: what release_preflight.py --dispatch needs to start ({"missing": [...], "partial": {kind: only}, "ci": ...}).
+REPORT = {"missing": [], "partial": {}, "ci": ""}
 
 PAPERWORK_FILES = {"PROGRESS.md", "CONTEXT.md"}
 # None of these is built into the APK: notes, unit tests (vitest only), the CI check scripts and the
@@ -91,26 +108,43 @@ def api(path):
         return json.load(r)
 
 
+def api_post(path, body):
+    """POST (a workflow dispatch). Returns the HTTP status."""
+    req = urllib.request.Request(API + path, data=json.dumps(body).encode(), method="POST")
+    req.add_header("Accept", "application/vnd.github+json")
+    req.add_header("X-GitHub-Api-Version", "2022-11-28")
+    req.add_header("Content-Type", "application/json")
+    if TOKEN:
+        req.add_header("Authorization", "Bearer " + TOKEN)
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return r.status
+
+
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):  # noqa: D401 the log lives on another host: no token there
         return None
 
 
 def api_text(path):
-    """A text answer (a job's log). GitHub answers with a redirect to a signed address; the token must NOT be
-    sent there, so the redirect is followed by hand without it."""
+    """A text answer (a job's log)."""
+    return api_bytes(path).decode("utf-8", "replace")
+
+
+def api_bytes(path):
+    """A raw answer (a job's log, an artifact zip). GitHub answers with a redirect to a signed address; the token
+    must NOT be sent there, so the redirect is followed by hand without it."""
     req = urllib.request.Request(API + path)
     req.add_header("Accept", "application/vnd.github+json")
     if TOKEN:
         req.add_header("Authorization", "Bearer " + TOKEN)
     try:
         with urllib.request.build_opener(_NoRedirect).open(req, timeout=60) as r:
-            return r.read().decode("utf-8", "replace")
+            return r.read()
     except urllib.error.HTTPError as e:
         if e.code not in (301, 302, 303, 307, 308) or not e.headers.get("Location"):
             raise
         with urllib.request.urlopen(e.headers["Location"], timeout=120) as r:
-            return r.read().decode("utf-8", "replace")
+            return r.read()
 
 
 def job_log(job_id):
@@ -254,11 +288,14 @@ def is_journey_flow(name):
     return base.startswith(("xj", "run-journeys", "sub-"))
 
 
-def only_paperwork(base, head):
+def only_paperwork(base, head, build_check=False):
     """True when base...head changes only release paperwork. Strict: anything unclear is a no.
     R-375 (owner, 6 Nov 2026, option A): when the rest is paperwork and phone-test files (QA_DIR) changed
     too, the list of those files is returned instead of True; cover() then asks for a green partial run of
-    the fixed parts on the release commit itself."""
+    the fixed parts on the release commit itself.
+    R-898 build_check=True: the stricter list for the build check (is_build_paperwork_path; phone-test files,
+    unit tests and CI scripts are NOT paperwork there, because ci.yml checks them)."""
+    paperwork = is_build_paperwork_path if build_check else is_paperwork_path
     cmp = api(f"/repos/{REPO}/compare/{base}...{head}")
     if cmp.get("status") != "ahead" or not (1 <= (cmp.get("ahead_by") or 0) <= MAX_WALK):
         say(f"tested commit -> tag is not a short straight line (status {cmp.get('status')}, ahead_by {cmp.get('ahead_by')})")
@@ -271,15 +308,16 @@ def only_paperwork(base, head):
     flows = []
     for f in files:
         name, status = f.get("filename", ""), f.get("status", "")
-        if is_qa_flow_path(name) and (status != "renamed" or is_qa_flow_path(f.get("previous_filename") or "")):
+        if not build_check and is_qa_flow_path(name) and (
+                status != "renamed" or is_qa_flow_path(f.get("previous_filename") or "")):
             say(f"phone-test file: {name} ({status})")
             flows.append(name)
             continue
-        if status == "renamed" and f.get("previous_filename") and not is_paperwork_path(f["previous_filename"]):
+        if status == "renamed" and f.get("previous_filename") and not paperwork(f["previous_filename"]):
             say(f"NOT paperwork: {name} (renamed from {f['previous_filename']})")
             ok = False
             continue
-        if is_paperwork_path(name):
+        if paperwork(name):
             say(f"paperwork: {name} ({status})")
             continue
         if name == APP_JSON and status == "modified":
@@ -312,31 +350,124 @@ def ci_verdict(runs):
     return "fail"
 
 
+def ci_runs(sha):
+    data = api(f"/repos/{REPO}/actions/workflows/{CI_WORKFLOW}/runs?head_sha={sha}&per_page=20")
+    return [r for r in data.get("workflow_runs", []) if r.get("head_sha") == sha]
+
+
+_CI_ANCESTOR = {}
+
+
+def ci_ancestor(sha):
+    """R-898. (commit, run) of a green build check on the nearest first-parent ancestor that has one, when
+    everything after it is build paperwork (docs/, PROGRESS.md, CONTEXT.md, the app.json version line); else None.
+    A red or running build check on that ancestor stops the walk (it does not cover)."""
+    if sha in _CI_ANCESTOR:
+        return _CI_ANCESTOR[sha]
+    found, cur = None, sha
+    for step in range(1, MAX_WALK + 1):
+        parents = [p["sha"] for p in api(f"/repos/{REPO}/commits/{cur}").get("parents", [])]
+        if len(parents) != 1:
+            break
+        cur = parents[0]
+        runs = ci_runs(cur)
+        if not runs:
+            continue
+        if ci_verdict(runs) != "pass":
+            say(f"build check on {cur[:12]} ({step} back) is not green; it does not cover this commit")
+            break
+        if only_paperwork(cur, sha, build_check=True) is True:
+            r = next(r for r in runs if r.get("conclusion") == "success")
+            say(f"build check passed on {cur[:12]} ({step} back): run {r['id']} ({r['html_url']}); everything after "
+                f"it is notes, cards or the version line, so it covers this commit")
+            found = (cur, r)
+        else:
+            say(f"build check passed on {cur[:12]} ({step} back) but code, tests or scripts changed after it")
+        break
+    _CI_ANCESTOR[sha] = found
+    return found
+
+
+_CI_STARTED = set()
+
+
+def ci_dispatch(sha):
+    """R-898. Start ci.yml on CI_DISPATCH_REF (once). True when started."""
+    if not CI_DISPATCH_REF or sha in _CI_STARTED:
+        return False
+    _CI_STARTED.add(sha)
+    try:
+        st = api_post(f"/repos/{REPO}/actions/workflows/{CI_WORKFLOW}/dispatches", {"ref": CI_DISPATCH_REF})
+    except urllib.error.HTTPError as e:
+        say(f"::warning::could not start {CI_WORKFLOW} on {CI_DISPATCH_REF} ({e.code}); waiting for any run anyway")
+        return False
+    say(f"no build check on {sha[:12]} and none covering it: started {CI_WORKFLOW} on {CI_DISPATCH_REF} (HTTP {st})")
+    return True
+
+
 def ci_ok(sha):
-    """The build check passed on `sha` (waits for a run still going)."""
+    """The build check passed on `sha`, or (R-898) on a paperwork-only ancestor. Waits for a run still going and,
+    with CI_DISPATCH_REF, starts one when there is none (up to CI_WAIT_SECONDS). Fails on red or the time limit."""
     deadline = time.time() + CI_WAIT_SECONDS
     while True:
-        data = api(f"/repos/{REPO}/actions/workflows/{CI_WORKFLOW}/runs?head_sha={sha}&per_page=20")
-        runs = [r for r in data.get("workflow_runs", []) if r.get("head_sha") == sha]
-        verdict = ci_verdict(runs)
+        runs = ci_runs(sha)
+        verdict = ci_verdict(runs) if runs else "none"
         if verdict == "pass":
             r = next(r for r in runs if r.get("conclusion") == "success")
             say(f"build check passed on this commit: run {r['id']} ({r['html_url']})")
+            REPORT["ci"] = "pass"
             return True
         if verdict == "fail":
             say(f"::error::The build check ({CI_WORKFLOW}) did not pass on {sha[:12]}"
-                + (f" (run {runs[0]['id']}: {runs[0].get('conclusion')})" if runs else " (no run found)")
-                + ". Fix it before releasing.")
+                f" (run {runs[0]['id']}: {runs[0].get('conclusion')}). Fix it before releasing.")
+            REPORT["ci"] = "fail"
             return False
-        if time.time() > deadline:
-            say(f"::error::The build check on {sha[:12]} is still running after {CI_WAIT_SECONDS // 60} minutes.")
+        if verdict == "none":
+            if ci_ancestor(sha):
+                REPORT["ci"] = "pass"
+                return True
+            ci_dispatch(sha)
+        REPORT["ci"] = "wait" if verdict == "wait" or sha in _CI_STARTED else "none"
+        if time.time() >= deadline:
+            say(f"::error::The build check on {sha[:12]} "
+                + ("is still running" if verdict == "wait" else "has no run") + f" after {CI_WAIT_SECONDS // 60} "
+                f"minutes" + ("" if verdict == "wait" or CI_DISPATCH_REF else
+                              f": start {CI_WORKFLOW} on it (release_preflight.py --dispatch does)") + ".")
             return False
-        say("build check still running; waiting 30 s")
+        say(f"build check {'still running' if verdict == 'wait' else 'not started yet'}; waiting 30 s")
         time.sleep(30)
 
 
 def is_paperwork_path(name):
     return name in PAPERWORK_FILES or name.startswith(PAPERWORK_DIRS)
+
+
+def is_build_paperwork_path(name):
+    """R-898: what the build check (ci.yml) never needs to see again: notes and cards only."""
+    return name in PAPERWORK_FILES or name.startswith("docs/")
+
+
+def running_runs(sha, kind):
+    """R-898. Runs of this kind (a whole run, or a partial run of that phone; the journeys) queued or running on
+    `sha`: the release waits for them instead of failing."""
+    data = api(f"/repos/{REPO}/actions/workflows/{workflow_of(kind)}/runs?head_sha={sha}&per_page=50")
+    out = []
+    for r in data.get("workflow_runs", []):
+        if r.get("head_sha") != sha or r.get("status") not in RUNNING:
+            continue
+        t = r.get("display_title")
+        if kind == "journeys" and journey_run(t):
+            out.append(r)
+        elif kind != "journeys" and not journey_run(t) and (run_kind(t) == kind or partial_kind(t) == kind):
+            out.append(r)
+    return out
+
+
+def write_report(sha):
+    path = os.environ.get("PHONE_GATE_REPORT")
+    if path:
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump({"sha": sha, **REPORT}, f)
 
 
 # ------------------------------------------------------------------ T-13 (R-885): finish a red round
@@ -552,12 +683,35 @@ def main():
         sha = tag_commit(ref_name, sha)
     say(f"commit under release: {sha[:12]} ({ref_type} {ref_name})")
 
-    covered = {}
-    for kind in REQUIRED:
-        found = cover(sha, kind)
-        if found:
-            covered[kind] = found
-    missing = [k for k in REQUIRED if k not in covered]
+    rc = gate(sha)
+    write_report(sha)
+    return rc
+
+
+def gate(sha):
+    if not (ci_runs(sha) or ci_ancestor(sha)):
+        ci_dispatch(sha)  # R-898: start the build check now, so it runs while the phone runs are waited for
+    deadline = time.time() + PHONE_WAIT_SECONDS
+    while True:
+        PARTIAL_NEEDED.clear()
+        REPORT["partial"] = {}
+        covered = {}
+        for kind in REQUIRED:
+            found = cover(sha, kind)
+            if found:
+                covered[kind] = found
+        missing = [k for k in REQUIRED if k not in covered]
+        pending = {k: running_runs(sha, k) for k in missing}
+        pending = {k: v for k, v in pending.items() if v}
+        if not missing or not pending or time.time() >= deadline:
+            break
+        say("R-898: waiting for " + "; ".join(f"{k}: run {v[0]['id']} ({v[0].get('status')})" for k, v in pending.items())
+            + f" on {sha[:12]}; looking again in {PHONE_POLL_SECONDS} s")
+        time.sleep(PHONE_POLL_SECONDS)
+    REPORT["missing"] = missing
+    if pending:
+        lines.append("Still running on this commit when the wait ended: " + ", ".join(
+            f"{k} run {v[0]['id']}" for k, v in pending.items()))
     if not missing:
         if not ci_ok(sha):
             summary(False, "**Blocked.** The phone test passed, but the build check (typecheck + unit tests) did not pass on this commit.")
@@ -567,6 +721,10 @@ def main():
             + ". Build check passed too.")
         return 0
 
+    if not REPORT["ci"]:  # R-898: the report says the build check's state too (no waiting here)
+        runs = ci_runs(sha)
+        REPORT["ci"] = ({"pass": "pass", "fail": "fail", "wait": "wait"}[ci_verdict(runs)] if runs else
+                        "wait" if sha in _CI_STARTED else "pass" if ci_ancestor(sha) else "none")
     phones = [k for k in missing if k in PHONES]
     parts = []
     if phones:
@@ -633,6 +791,7 @@ def cover(sha, kind):
             need = parts_needed(paper) if parts else None
             left = unproven(need, parts) if need else []
             if left:
+                REPORT["partial"][kind] = ",".join(sorted({min(need[f]) for f in left}, key=_part_order))
                 PARTIAL_NEEDED[kind] = (f"R-375: phone-test files changed after the whole run on {cur[:12]} ({', '.join(paper[:5])}), "
                                         f"and no passing partial run on {sha[:12]} ran {', '.join(left[:5])}: run "
                                         f"'{QA_WORKFLOW}' on {sha[:12]} with `only` = "
@@ -644,6 +803,9 @@ def cover(sha, kind):
                 say(f"{kind}: phone-test files changed after {cur[:12]} ({', '.join(paper[:5])}); the partial run "
                     f"{p['id']} ({p.get('display_title')}) passed on this commit, so the whole run on {cur[:12]} still counts")
                 return cur, r
+            need = parts_needed(paper)
+            if need:
+                REPORT["partial"][kind] = ",".join(sorted({min(ps) for ps in need.values() if ps}, key=_part_order))
             PARTIAL_NEEDED[kind] = (f"R-375: phone-test files changed after the whole run on {cur[:12]} ({', '.join(paper[:5])}): "
                                     f"run '{QA_WORKFLOW}' on {sha[:12]} with `only` = the parts those files belong to, "
                                     f"`profile` = {kind}")

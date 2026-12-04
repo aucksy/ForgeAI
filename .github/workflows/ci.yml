@@ -216,6 +216,17 @@ jobs:
           git cat-file -e "$base^{commit}" 2>/dev/null || git fetch --quiet --depth=200 origin "$base" || true
           python3 scripts/ci/card_check.py --base "$base" --head "${{ github.sha }}" --summary "$GITHUB_STEP_SUMMARY"
 
+      # R-898 (owner, 4 Dec 2026: "optimize everything"): the release-speed scripts' tests, then on main the
+      # release-ready count: the release run's own card rules against main's cards ("N cards block the next release:
+      # R-..."). A summary line only; it never fails the push (the release run is still the gate). Seconds.
+      - name: Release-speed scripts and the release-ready count (R-898)
+        run: |
+          python3 -m unittest discover -s scripts/ci -p 'test_release_speed.py'
+          if [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            git fetch --quiet --filter=blob:none --unshallow --tags origin 2>/dev/null || git fetch --quiet --filter=blob:none --tags origin || true
+            python3 scripts/ci/release_ready.py --ref HEAD --no-fetch --summary "$GITHUB_STEP_SUMMARY" || true
+          fi
+
       # R-887 (T-14): the full-or-light sorting's tests, and its guard: every docs/ or phone-test file that code a heavy
       # step runs names must be on its read-by-code list, so a push changing it always gets the full check. Seconds.
       - name: Build-check scope guard (R-887)

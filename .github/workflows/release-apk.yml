@@ -62,8 +62,11 @@ permissions:
 jobs:
   phone-gate:
     runs-on: ubuntu-latest
+    # R-898: the gate waits for its proof (up to 60 min for the build check, 5 h for a phone run already going).
+    timeout-minutes: 360
     permissions:
-      actions: read
+      # R-898: write only to START ci.yml on the tag when it has no build check (ci.yml ignores v* pushes).
+      actions: write
       contents: read
     steps:
       - name: Checkout
@@ -72,20 +75,30 @@ jobs:
           # R-723: the release-notes check compares the watch app with the last release tag.
           fetch-depth: 0
 
+      # R-898 (owner, 4 Dec 2026: "optimize everything"; every gate kept): no build check on the tag commit and none
+      # on a paperwork-only parent -> ci.yml is started on the tag and waited for (60 min); a phone or journeys run
+      # queued or running on the commit is waited for (5 h). Only a red result or the time limit fails.
       - name: Require a passing phone test on this commit
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SKIP_PHONE_GATE: ${{ github.event_name == 'workflow_dispatch' && inputs.skip_phone_gate && 'true' || 'false' }}
+          CI_DISPATCH_REF: ${{ github.ref_name }}
         run: python3 scripts/ci/phone_gate.py
 
       # No Gaps framework (owner, 27 Nov 2026; R-863, 3 Dec 2026): a release never ships an unfinished change.
       # Only cards whose code is in this release (named in an app commit since the last release tag, or
       # claimed in a card's "commits" list) are judged; one with a gate before store delivery still open
       # stops the release here. Cards with no code in the release are listed as notes, not problems.
+      # R-898: the cards are read from origin/main (the newest proof; cards are paperwork) when main holds this
+      # commit, so evidence written after the tag counts and the tag never moves for it. Fix 8 (owner, 4 Dec 2026:
+      # "Yes, I agree that the Android release should not have to wait for iPhone proof"): an open item that is
+      # only iPhone proof does not block this Android release; ios-release.yml checks it (--platform ios).
       - name: No Gaps release gate (every change card finished)
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_card_check.py'
-          python3 scripts/ci/card_check.py --release --summary "$GITHUB_STEP_SUMMARY"
+          python3 -m unittest discover -s scripts/ci -p 'test_release_speed.py'
+          git fetch --quiet origin main || true
+          python3 scripts/ci/card_check.py --release --head HEAD --cards-ref origin/main --platform android --summary "$GITHUB_STEP_SUMMARY"
 
       # R-722 / R-723 (owner, 30 Nov 2026): this version's What's new fits every place that shows it (at most 5
       # picked lines plus "Stability improvements.", whole lines in Play's 500 characters, watch lines short enough

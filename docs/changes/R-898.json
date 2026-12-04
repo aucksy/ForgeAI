@@ -1,0 +1,95 @@
+{
+  "id": "R-898",
+  "framework": 3,
+  "title": "Release speed: the release waits for its proof instead of failing, card proof on main counts, and the fast checks run before each commit; every No Gaps gate stays",
+  "lane": "standard",
+  "family": "Release paperwork and proof found late: the release run stops on things a seconds-long check, a wait or main's newer cards could have settled (v0.81.0: 3 paperwork stops, 44.6 h from yes to Play; 29 of 34 red runs test faults; ~32% of red build checks lint or card-format mistakes)",
+  "touches": [
+    "none"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "Only CI scripts, CI workflows and this card change; no app code ships to any phone.",
+    "parity": "",
+    "real_iphone": [
+      "none: no app code changes"
+    ]
+  },
+  "findings": [],
+  "approved_by": "Owner, 4 Dec 2026: \"our time to market has gotten very, very, very slow after the no gaps framework. I need the no gaps framework, but you need to optimize everything\" (brief from the main chat, 7 fixes). Fix 8 (owner, 4 Dec 2026): \"Yes, I agree that the Android release should not have to wait for iPhone proof\". Fix B (owner, 4 Dec 2026): \"Yes\" to \"at most 15 changes in progress at one time, and nothing new joins Sunday's release after Saturday\".",
+  "status": "active",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-898.json",
+    "scripts/ci/card_check.py",
+    "scripts/ci/release_ready.py",
+    "scripts/ci/phone_gate.py",
+    "scripts/ci/release_preflight.py",
+    "scripts/ci/precommit_fast.py",
+    "scripts/ci/qa_dispatch.py",
+    "scripts/ci/red_flows.py",
+    "scripts/ci/test_release_speed.py",
+    ".github/workflows/ci.yml",
+    ".github/workflows/release-apk.yml",
+    ".github/workflows/ios-release.yml",
+    ".github/workflows/red-flows.yml"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: every release-blocking fact (card gaps, missing build check, missing or running phone run) is found only inside the release run, read from the tag's frozen copy, and answered with a failure instead of a wait. Siblings (searched scripts/ci/*.py, release-apk.yml, ci.yml, ~/.claude/hooks/release_tag_guard.py): (a) card_check.py --release reads the tag's cards; (b) phone_gate.ci_ok needs ci.yml on the tag commit itself, while the phone part already walks paperwork-only ancestors; (c) ci_ok fails at once when there is no ci.yml run (ci.yml ignores v* tags); (d) phone_gate fails when a needed phone run is still running; (e) release_preflight.py says FAIL but starts nothing; (f) nobody sees the release-ready count until the release; (g) lint/card mistakes are found only in cloud CI; (h) two helpers can start the same qa-device run; (i) a red flow on main can sit unnoticed for days. One fix per sibling (fixes 1-7)."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "PLAN (keeps every gate; only where proof is read and when the run waits changes): (1) scripts/ci/release_ready.py: card_check release rules on main (cards from the main ref) -> 'N cards block the next release: R-...'; ci.yml runs it on main, non-blocking, in the summary. (2) card_check.py --cards-ref REF: cards (and the files their checks name) read from REF; release-apk.yml passes origin/main when the tag commit is an ancestor of origin/main, else the tag's own copy; a card only on the tag is kept. phone_gate build check: a green ci.yml on the nearest first-parent ancestor counts when everything after it is docs/, PROGRESS.md, CONTEXT.md or the app.json version line (stricter than the phone rule: unit tests and CI scripts after it still need a fresh build check). (3) phone_gate: no ci.yml run on the tag commit -> dispatch ci.yml on the tag (actions: write in that one job) and poll up to 60 min; a required phone or journeys run queued or running on the commit -> poll up to 5 h; fail only on red or timeout. (4) release_preflight.py --dispatch --ref BRANCH: dispatch the missing build check, the partial phone run (parts the gate names) and the journeys on BRANCH (its head must be the commit), through qa_dispatch's duplicate check, and print exactly what is still missing; the PASS stamp is unchanged. (5) scripts/ci/precommit_fast.py: staged cards through card_problems, plus the fast pure-python lints for staged phone-test or app files; hook line proposed to the main chat. (6) scripts/ci/qa_dispatch.py: refuses a qa-device dispatch when a run with the same only parts and profile is queued or running on the same commit. (7) scripts/ci/red_flows.py + .github/workflows/red-flows.yml (daily, no phones): flows red on main for over 24 h, summary + artifact; release_preflight prints it as a warning. (8) owner, 4 Dec 2026: \"Yes, I agree that the Android release should not have to wait for iPhone proof\": card_check.py --release (Android, release-apk.yml) counts a G4-G6 gate whose evidence is written and whose only open items are iPhone checks (iphone_build, iphone_pictures, iphone_flows, iphone_life_events) as done; real_iphone never blocks Android. card_check.py --release --platform ios (added to ios-release.yml) stays strict: every lane gate done AND every iPhone check the tag owes holds a run id, real_iphone filled for check / iphone-only. Fix B (approved later the same day): (B1) the change_360 hook (~/.claude/hooks/change_360.py, edited as a copy, tested, swapped in one step; backup change_360.py.bak-2026-12-04-cap) refuses a Write/Edit that makes a card active while 15 or more cards in the same docs/changes (or home cards folder) are active, and names them oldest first; already-active cards stay editable; waiting/done/skipped never count. (B2) a release never ships unfinished code, so 'leave the unready card out' is done by WHERE the release is cut: release_ready.py prints the newest commit on main with no blocking card ('Newest release-ready commit: <sha>; waits for next Sunday: R-...'); the card gate still blocks a release that holds an unready card's code. Review: no fresh goldfish-critic (the brief forbids starting helpers); self-review moved the build-check ancestor rule to a stricter paperwork list than the phone rule. HOW HELPERS START A PHONE RUN (fix 6): never a raw dispatch; always `python scripts/ci/qa_dispatch.py --ref <branch> --sha <sha> --only <parts> --profile <default|owner>` (exit 3 = a twin is already queued or running: write ITS run id on the card). HOOK LINE PROPOSED for the main chat (fix 5, not installed here): a PreToolUse Bash hook that, when the command commits in this repo, runs `python scripts/ci/precommit_fast.py` there and denies on exit 1.",
+      "checks": {
+        "moment": "n/a: touches none",
+        "picture": "n/a: touches none",
+        "leader": "n/a: touches none"
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": "n/a: Standard lane"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "scripts/ci/test_release_speed.py (40 tests, 7 s locally): ReleaseReady, ReadyPoint (Fix B2), CardsFromMain (temp git repo: the tag's open card + proof on main), MergeCards, Waits (fake GitHub: ancestor build check, red parent, dispatch-and-wait, wait limit, running phone run waited for, red end blocks, report file), Preflight (dispatch plan, still-missing lines), Precommit, OneOwner, RedFlows, IphoneProof (fix 8: only-iPhone-open passes Android, the iPhone gate blocks it, a non-iPhone open item still blocks). Against origin/main's old scripts (only the new modules added): 22 tests error or fail (every CardsFromMain, MergeCards, Waits, Preflight and IphoneProof test). Hook: ~/.claude/hooks/test_change_360_cap.py 8 tests OK on the new hook, 8 errors on the old one; a smoke run on this repo refused R-999 as active (82 active cards) and let it through as waiting. test_phone_gate.py (40) and test_release_preflight.py (5) still pass.",
+      "checks": {
+        "examples": "n/a: touches none",
+        "item_kinds": "n/a: touches none",
+        "platform_sides": "n/a: no app code"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-04",
+      "gate": "G1",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    }
+  ],
+  "escapes": []
+}

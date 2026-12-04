@@ -42,6 +42,17 @@ jobs:
         if: env.HAS_KEY == 'true'
         uses: actions/checkout@v4
 
+      # R-898 fix 8 (owner, 4 Dec 2026: "Yes, I agree that the Android release should not have to wait for iPhone
+      # proof"): the Android release no longer waits for a card's iPhone checks, so the iPhone upload does: every
+      # card with code since the last release tag has every lane gate before G7 done AND every iPhone check its tag
+      # owes holds a run id (real_iphone filled for check / iphone-only). Seconds.
+      - name: No Gaps iPhone release gate (iPhone proof on every card)
+        if: env.HAS_KEY == 'true'
+        run: |
+          git fetch --quiet --filter=blob:none --unshallow --tags origin 2>/dev/null || git fetch --quiet --tags origin || true
+          git fetch --quiet origin main || true
+          python3 scripts/ci/card_check.py --release --head HEAD --cards-ref origin/main --platform ios --summary "$GITHUB_STEP_SUMMARY"
+
       - name: Set up Node
         if: env.HAS_KEY == 'true'
         uses: actions/setup-node@v4
