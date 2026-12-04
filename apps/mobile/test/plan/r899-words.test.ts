@@ -123,22 +123,22 @@ describe('R-899 Android words are unchanged (plain)', () => {
 // ------------------------------------------------------------------ it.fails: the iPhone words
 
 describe('R-899 iPhone Plan page words (R-899 G3: flip at build)', () => {
-  it.fails('apple: no "Google", "Play Store" or "I already paid" in any line the iPhone Plan page can show', () => {
+  it('apple: no "Google", "Play Store" or "I already paid" in any line the iPhone Plan page can show', () => {
     const apple = pick(Words, 'plusWordsFor')('apple');
     const all = strings(apple);
     expect(all.length).toBeGreaterThan(20);
     for (const l of all) expect(l).not.toMatch(NOT_ON_IPHONE);
   });
 
-  it.fails('apple: the renewal line under the buy buttons, word for word (Apple 3.1.2)', () => {
+  it('apple: the renewal line under the buy buttons, word for word (Apple 3.1.2)', () => {
     expect(pick(Words, 'plusWordsFor')('apple').payNote).toBe(RENEWAL);
   });
 
-  it.fails('apple: "Restore purchases", Terms of Use and Privacy policy links', () => {
+  it('apple: "Restore purchases", Terms of Use and Privacy policy links', () => {
     expect(pick(Words, 'plusWordsFor')('apple')).toMatchObject({ restore: 'Restore purchases', termsLink: 'Terms of Use', privacyLink: 'Privacy policy' });
   });
 
-  it.fails('apple: prices loading, prices failed with Try again (never our own numbers)', () => {
+  it('apple: prices loading, prices failed with Try again (never our own numbers)', () => {
     expect(pick(Words, 'plusWordsFor')('apple')).toMatchObject({
       pricesLoading: 'Loading prices from Apple...',
       pricesFailed: "Apple's prices did not load. Check your internet and try again.",
@@ -146,7 +146,7 @@ describe('R-899 iPhone Plan page words (R-899 G3: flip at build)', () => {
     });
   });
 
-  it.fails('apple: Ask to Buy, cancel-your-Apple-plan line on Bought, and a purchase that belongs to another account', () => {
+  it('apple: Ask to Buy, cancel-your-Apple-plan line on Bought, and a purchase that belongs to another account', () => {
     expect(pick(Words, 'plusWordsFor')('apple')).toMatchObject({
       askToBuy: "Waiting for approval in Apple's Family Sharing. Plus starts when it is approved.",
       cancelAppleLine: "If your gym gives you Plus, cancel your Apple plan in your Apple ID settings, so you don't pay twice.",
@@ -155,17 +155,17 @@ describe('R-899 iPhone Plan page words (R-899 G3: flip at build)', () => {
     });
   });
 
-  it.fails('play: plusWordsFor("play") is exactly today\'s Android words', () => {
+  it('play: plusWordsFor("play") is exactly today\'s Android words', () => {
     expect(pick(Words, 'plusWordsFor')('play')).toEqual(PLUS_WORDS);
   });
 
-  it.fails('apple: the free-month line above the buy buttons (Apple 3.1.1 free-month disclosure)', () => {
+  it('apple: the free-month line above the buy buttons (Apple 3.1.1 free-month disclosure)', () => {
     const f = pick(Words, 'freeMonthEndsLine');
     expect(f('2027-01-03')).toBe('Your free month ends on 3 January.');
     expect(f('2026-12-20')).toBe('Your free month ends on 20 December.');
   });
 
-  it.fails('apple: a buy button shows Apple\'s price, and no button (null) when Apple gave none', () => {
+  it('apple: a buy button shows Apple\'s price, and no button (null) when Apple gave none', () => {
     const label = buyLabel as Any;
     expect(label('monthly', '₹149', 'apple')).toBe('₹149 a month');
     expect(label('yearly', '₹999', 'apple')).toBe('₹999 a year');
@@ -177,14 +177,14 @@ describe('R-899 iPhone Plan page words (R-899 G3: flip at build)', () => {
 describe('R-899 no ₹ fallback price on iPhone (playBilling, R-899 G3: flip at build)', () => {
   const APPLE = { monthly: '₹149', yearly: '₹999', lifetime: '₹2,499' };
 
-  it.fails('apple: no prices, or only some, = no buttons (never a made-up price next to a real one)', () => {
+  it('apple: no prices, or only some, = no buttons (never a made-up price next to a real one)', () => {
     const shown = pick(PlayBilling, 'shownPrices');
     expect(shown('apple', {})).toBeNull();
     expect(shown('apple', { monthly: '₹149' })).toBeNull();
     expect(shown('apple', APPLE)).toEqual(APPLE);
   });
 
-  it.fails('play: today\'s fallback to the approved prices stays on Android', () => {
+  it('play: today\'s fallback to the approved prices stays on Android', () => {
     const shown = pick(PlayBilling, 'shownPrices');
     expect(shown('play', {})).toEqual({ monthly: '₹149', yearly: '₹999', lifetime: '₹2,499' });
     expect(shown('play', { monthly: '₹149.00' })).toMatchObject({ monthly: '₹149.00' });
@@ -192,7 +192,7 @@ describe('R-899 no ₹ fallback price on iPhone (playBilling, R-899 G3: flip at 
 });
 
 describe('R-899 delete account with an Apple subscription (Apple 5.1.1(v), R-899 G3: flip at build)', () => {
-  it.fails('the delete-account words carry the Apple subscription line', async () => {
+  it('the delete-account words carry the Apple subscription line', async () => {
     const erase = await import('@/onboarding/eraseWords');
     const account = await import('@/cloud/accountWords');
     const all = [...strings(Object.values(erase)), ...strings(Object.values(account))];

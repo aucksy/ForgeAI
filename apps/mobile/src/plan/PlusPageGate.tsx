@@ -9,19 +9,21 @@
  * R-721 (owner, 30 Nov 2026): the Plus page is now the Plan page (Settings, "Plan": Basic and MettleUp Plus). On
  * iPhone every feature is open and no Plus words show, so neither page ever opens there (plusPageOpen), whatever
  * the saved plan says: nothing to wait for.
+ * R-899: iPhone opens both pages only with IPHONE_PAYMENTS_LIVE on (plusPageOpen reads planOnThisPhone, the one
+ * family check), and then exactly as Android.
  */
 import { Redirect, useRouter } from 'expo-router';
 import { useEffect, type ReactNode } from 'react';
 
 import { onIphone } from '@/lib/onIphone';
 
-import { plusPageOpen } from './memberPlan';
+import { iphonePaymentsLiveHere, plusPageOpen } from './memberPlan';
 import { isQaPlanBuild, useMemberAccess } from './memberPlanStore';
 
 export function PlusPageGate({ page, kind, children }: { page: string; kind: 'plus' | 'find-gym'; children: ReactNode }) {
   const router = useRouter();
   const { why } = useMemberAccess();
-  const open = plusPageOpen({ page: kind, qaBuild: isQaPlanBuild(), iphone: onIphone(), why });
+  const open = plusPageOpen({ page: kind, qaBuild: isQaPlanBuild(), iphone: onIphone(), why, iphonePaymentsLive: iphonePaymentsLiveHere() });
   const behind = !open && router.canGoBack();
   useEffect(() => {
     if (open) return;

@@ -3,8 +3,11 @@
  * (MEMBER_PAYMENTS_LIVE, @forgeai/theme): until then no real purchase is ever started. A QA build uses a
  * stand-in store instead (the screen says no money is taken), so the cloud phone test can walk every step.
  *
- * Native: modules/forge-billing (Kotlin, Play Billing Library 8.0.0; Android only). On iPhone there is no
- * module yet (StoreKit, docs/ios/PARITY.yaml "member-plus-billing"): the store reads as "not available".
+ * Native: modules/forge-billing (Kotlin, Play Billing Library 8.0.0, Android; R-899: Swift, StoreKit 2, iPhone),
+ * the SAME native module name 'ForgeBilling' and the SAME function names on both phones.
+ * R-899: on iPhone the store is Apple ('apple'), only while IPHONE_PAYMENTS_LIVE (or the simulator test build) is
+ * on (planOnThisPhone); MEMBER_PAYMENTS_LIVE is never read there. No price of our own is ever shown on iPhone
+ * (shownPrices): no Apple price = no buy button.
  * Products (Play Console): subscription `mettleup_plus` (base plans monthly, yearly) and one-time
  * `mettleup_plus_lifetime`.
  *
@@ -14,8 +17,23 @@
  * A purchase answer that is unclear (connection broke while paying) or "already owned" is checked again,
  * never shown as "failed, nothing charged" (FN-L5-phone-native-01). A waiting payment hides the Buy buttons (A10).
  */
-import { MEMBER_PAYMENTS_LIVE, PLAY_PLUS_BASE_PLANS, PLAY_PLUS_LIFETIME, PLAY_PLUS_SUBSCRIPTION, PLUS_OPTIONS, planDay, type PlusOption } from '@forgeai/theme';
+import {
+  APPLE_PLUS_PRODUCTS,
+  MEMBER_PAYMENTS_LIVE,
+  MEMBER_PLAN_GATE_ON,
+  PLAY_PLUS_BASE_PLANS,
+  PLAY_PLUS_LIFETIME,
+  PLAY_PLUS_SUBSCRIPTION,
+  PLUS_OPTIONS,
+  PLUS_PRICES,
+  planDay,
+  planOnThisPhone,
+  type PlusOption,
+} from '@forgeai/theme';
 
+import { onIphone } from '@/lib/onIphone';
+
+import { iphonePaymentsLiveHere } from './memberPlan';
 import { isQaPlanBuild, noteBought, noteServerDay, useMemberPlan } from './memberPlanStore';
 
 /** 'owned' = this account already has Plus; 'checking' = the answer was not clear, the app is checking. */
@@ -24,6 +42,17 @@ export type BuyResult = 'bought' | 'owned' | 'checking' | 'cancelled' | 'pending
 /** What the "already owned" check found: Plus, a payment still waiting, nothing, or no answer at all. */
 export type OwnedCheck = 'owned' | 'pending' | 'none' | 'unknown';
 
+/**
+ * The native module. R-899 iPhone (StoreKit 2) takes the same calls with Apple's product ids:
+ *  - prices('', mettleup_plus_monthly, mettleup_plus_yearly, mettleup_plus_lifetime) -> the same JSON (Apple's
+ *    displayPrice per option), "" when the App Store is not reachable;
+ *  - buy(option, '', <the option's product id, '' for lifetime>, mettleup_plus_lifetime) -> the same answers;
+ *    'pending' = Ask to Buy (a parent must approve);
+ *  - ownedTokens('', mettleup_plus_lifetime) -> JSON [{kind, product, token}] where token = the verified signed
+ *    transaction (JWS, several thousand characters); only transactions StoreKit marks verified;
+ *  - onPurchase from Transaction.updates; finish(token) once the server or the phone recorded it;
+ *    restore() = AppStore.sync().
+ */
 interface NativeBilling {
   /** JSON {monthly?: "₹149.00", yearly?: ..., lifetime?: ...} or "" when Google Play is not reachable. */
   prices(sub: string, monthlyPlan: string, yearlyPlan: string, lifetime: string): Promise<string>;
@@ -33,6 +62,10 @@ interface NativeBilling {
   ownedTokens(sub: string, lifetime: string): Promise<string>;
   /** R-633: a late purchase answer (a slow payment approved later). */
   addListener?(event: 'onPurchase', cb: (e: { state?: string }) => void): { remove: () => void };
+  /** R-899 (iPhone): mark a transaction done once it is recorded, so StoreKit does not replay it at every launch. */
+  finish?(token: string): Promise<unknown>;
+  /** R-899 (iPhone): "Restore purchases" asks Apple again (AppStore.sync). */
+  restore?(): Promise<unknown>;
 }
 
 let mod: NativeBilling | null | undefined;
@@ -48,11 +81,50 @@ function N(): NativeBilling | null {
   return mod;
 }
 
-/** Which store this build talks to. */
-export function storeKind(): 'play' | 'standIn' | 'none' {
-  if (MEMBER_PAYMENTS_LIVE && N()) return 'play';
+/**
+ * R-899: may this phone sell Plus now (the one family check)? Android: MEMBER_PAYMENTS_LIVE, as before. iPhone:
+ * only the iPhone switch (planOnThisPhone's split; Apple prices are waited for on the page).
+ */
+export function buyingLiveHere(): boolean {
+  if (!onIphone()) return MEMBER_PAYMENTS_LIVE;
+  return planOnThisPhone('ios', MEMBER_PLAN_GATE_ON, MEMBER_PAYMENTS_LIVE, iphonePaymentsLiveHere(), true).split;
+}
+
+/** Which store this build talks to. R-899: 'apple' on iPhone; never 'play' there. */
+export function storeKind(): 'play' | 'apple' | 'standIn' | 'none' {
+  if (onIphone()) {
+    if (buyingLiveHere() && N()) return 'apple';
+  } else if (MEMBER_PAYMENTS_LIVE && N()) return 'play';
   if (isQaPlanBuild()) return 'standIn';
   return 'none';
+}
+
+const isStore = (k: string): k is 'play' | 'apple' => k === 'play' || k === 'apple';
+
+/**
+ * R-899: the price words the buy buttons show, or null = no buttons. Google Play: its own price per option, else
+ * our approved one (as before). Apple: only when Apple gave all three (never a made-up price next to a real one,
+ * never our own number). PURE.
+ */
+export function shownPrices(
+  store: 'apple' | 'play',
+  storePrices: Partial<Record<PlusOption, string>>,
+): Record<PlusOption, string> | null {
+  if (store === 'apple') {
+    if (!PLUS_OPTIONS.every((o) => typeof storePrices[o] === 'string' && storePrices[o])) return null;
+    return { monthly: storePrices.monthly as string, yearly: storePrices.yearly as string, lifetime: storePrices.lifetime as string };
+  }
+  const own = (o: PlusOption): string => `₹${PLUS_PRICES[o].toLocaleString('en-IN')}`;
+  return {
+    monthly: storePrices.monthly || own('monthly'),
+    yearly: storePrices.yearly || own('yearly'),
+    lifetime: storePrices.lifetime || own('lifetime'),
+  };
+}
+
+/** R-899: the Apple product id for one option ('' = lifetime goes in the last argument, as on Android). */
+function appleProduct(option: PlusOption): string {
+  return option === 'lifetime' ? '' : APPLE_PLUS_PRODUCTS[option];
 }
 
 const isOption = (v: unknown): v is PlusOption => (PLUS_OPTIONS as readonly unknown[]).includes(v);
@@ -99,8 +171,17 @@ export interface PlayOwned {
   pending: boolean;
 }
 
-/** Google Play's answer on the phone (ownedTokens). "" or anything unreadable is NO answer (null), never "owns nothing". PURE. */
-export function playOwned(raw: string): PlayOwned | null {
+/** R-899: Apple's signed transaction (JWS) is several thousand characters; the server takes up to 16,000. */
+export const APPLE_TOKEN_MAX = 16_000;
+
+/**
+ * Google Play's answer on the phone (ownedTokens). "" or anything unreadable is NO answer (null), never "owns nothing".
+ * R-899 `store` 'apple': the same rows from StoreKit (verified transactions only, so no state = purchased; a JWS up
+ * to APPLE_TOKEN_MAX characters). PURE.
+ */
+export function playOwned(raw: string, store: 'play' | 'apple' = 'play'): PlayOwned | null {
+  const apple = store === 'apple';
+  const max = apple ? APPLE_TOKEN_MAX : 4096;
   if (!raw) return null;
   let v: unknown;
   try {
@@ -114,10 +195,11 @@ export function playOwned(raw: string): PlayOwned | null {
     if (!r || typeof r !== 'object') continue;
     const o = r as Record<string, unknown>;
     if (o.kind !== 'subscription' && o.kind !== 'lifetime') continue;
-    if (typeof o.token !== 'string' || !o.token || o.token.length > 4096) continue;
+    if (typeof o.token !== 'string' || !o.token || o.token.length > max) continue;
     if (typeof o.product !== 'string' || !o.product || o.product.length > 200) continue;
-    if (o.state !== 'purchased' && o.state !== 'pending') continue;
-    tokens.push({ kind: o.kind, product: o.product, token: o.token, state: o.state });
+    const state = apple && o.state === undefined ? 'purchased' : o.state;
+    if (state !== 'purchased' && state !== 'pending') continue;
+    tokens.push({ kind: o.kind, product: o.product, token: o.token, state });
   }
   const purchased = [...new Set(tokens.filter((t) => t.state === 'purchased').map((t) => t.kind))];
   return { tokens, purchased, pending: tokens.some((t) => t.state === 'pending') };
@@ -175,12 +257,19 @@ export function withTimeout<T>(p: Promise<T>, ms: number, fallback: T): Promise<
 
 // ------------------------------------------------------------------ talking to Google Play and our server
 
-/** Google Play's own price words per option ({} when not known: the screen shows ours). */
+/**
+ * The store's own price words per option ({} when not known: Google Play's screen then shows ours; R-899 Apple's
+ * screen shows no button, see shownPrices).
+ */
 export async function playPrices(): Promise<Partial<Record<PlusOption, string>>> {
-  const n = storeKind() === 'play' ? N() : null;
+  const kind = storeKind();
+  const n = isStore(kind) ? N() : null;
   if (!n) return {};
   try {
-    const raw = await n.prices(PLAY_PLUS_SUBSCRIPTION, PLAY_PLUS_BASE_PLANS.monthly, PLAY_PLUS_BASE_PLANS.yearly, PLAY_PLUS_LIFETIME);
+    const raw =
+      kind === 'apple'
+        ? await n.prices('', APPLE_PLUS_PRODUCTS.monthly, APPLE_PLUS_PRODUCTS.yearly, APPLE_PLUS_PRODUCTS.lifetime)
+        : await n.prices(PLAY_PLUS_SUBSCRIPTION, PLAY_PLUS_BASE_PLANS.monthly, PLAY_PLUS_BASE_PLANS.yearly, PLAY_PLUS_LIFETIME);
     const v: unknown = raw ? JSON.parse(raw) : {};
     const out: Partial<Record<PlusOption, string>> = {};
     if (v && typeof v === 'object') {
@@ -193,11 +282,12 @@ export async function playPrices(): Promise<Partial<Record<PlusOption, string>>>
   }
 }
 
-async function readPlay(n: NativeBilling | null): Promise<PlayOwned | null> {
+async function readPlay(n: NativeBilling | null, store: 'play' | 'apple' = 'play'): Promise<PlayOwned | null> {
   if (!n) return null;
   try {
-    const raw = await withTimeout(n.ownedTokens(PLAY_PLUS_SUBSCRIPTION, PLAY_PLUS_LIFETIME), OWNED_LIMIT_MS, '');
-    const p = playOwned(raw);
+    const ask = store === 'apple' ? n.ownedTokens('', APPLE_PLUS_PRODUCTS.lifetime) : n.ownedTokens(PLAY_PLUS_SUBSCRIPTION, PLAY_PLUS_LIFETIME);
+    const raw = await withTimeout(ask, OWNED_LIMIT_MS, '');
+    const p = playOwned(raw, store);
     if (!p) console.warn('[plan] Google Play purchases not read (no answer in time, or not reachable)');
     return p;
   } catch (e) {
@@ -212,13 +302,34 @@ async function readPlay(n: NativeBilling | null): Promise<PlayOwned | null> {
  */
 let purchaseGen = 0;
 
+/** R-899: the best plan in StoreKit's verified transactions, read from Apple's product ids (null = none). PURE. */
+export function appleOwned(tokens: readonly PlayToken[]): PlusOption | null {
+  const bought = tokens.filter((t) => t.state === 'purchased').map((t) => t.product);
+  if (bought.includes(APPLE_PLUS_PRODUCTS.lifetime)) return 'lifetime';
+  if (bought.includes(APPLE_PLUS_PRODUCTS.yearly)) return 'yearly';
+  if (bought.includes(APPLE_PLUS_PRODUCTS.monthly)) return 'monthly';
+  return null;
+}
+
+/** R-899: finish each recorded Apple transaction (never throws, never waits). */
+function finishApple(tokens: readonly PlayToken[]): void {
+  const n = N();
+  if (!n?.finish) return;
+  for (const t of tokens) {
+    if (t.state !== 'purchased') continue;
+    void n.finish(t.token).catch((e: unknown) => console.warn('[plan] an Apple transaction was not finished', e));
+  }
+}
+
 async function runCheck(): Promise<OwnedCheck> {
   const gen = purchaseGen;
   const kind = storeKind();
   if (kind === 'standIn') return useMemberPlan.getState().bought ? 'owned' : 'none';
-  if (!MEMBER_PAYMENTS_LIVE) return 'unknown';
-  // iPhone (no module yet) still asks the server: a purchase on the account counts on any phone (A13).
-  const play = await readPlay(kind === 'play' ? N() : null);
+  // R-899: iPhone reads only its own switch (planOnThisPhone), Android only MEMBER_PAYMENTS_LIVE.
+  if (!buyingLiveHere()) return 'unknown';
+  // A phone with no store module still asks the server: a purchase on the account counts on any phone (A13).
+  const store: 'play' | 'apple' = kind === 'apple' ? 'apple' : 'play';
+  const play = await readPlay(isStore(kind) ? N() : null, store);
 
   let server: ServerOwned | 'none' | null = null;
   let userId: string | null | undefined;
@@ -232,7 +343,7 @@ async function runCheck(): Promise<OwnedCheck> {
       console.log('[plan] the kept Plus record belongs to another sign-in; checking again');
       noteBought(null);
     }
-    const tokens = (play?.tokens ?? []).map(({ kind: k, product, token }) => ({ kind: k, product, token }));
+    const tokens = (play?.tokens ?? []).map(({ kind: k, product, token }) => (store === 'apple' ? { store: 'apple' as const, kind: k, product, token } : { kind: k, product, token }));
     if (tokens.length > 0 || userId) {
       const a = await s.askPlusCheck(tokens);
       noteServerDay(serverDayOf(a));
@@ -249,6 +360,10 @@ async function runCheck(): Promise<OwnedCheck> {
   }
   if (gen !== purchaseGen) return 'unknown';
 
+  // R-899 (iPhone): once the server answered, or the phone keeps StoreKit's own answer below, each transaction is
+  // finished, so StoreKit does not replay it at every launch.
+  if (store === 'apple' && play && (server !== null || play.purchased.length > 0)) finishApple(play.tokens);
+
   if (server && server !== 'none') {
     noteBought(server.option, { known: server.known, until: server.until, by: userId ?? null });
     return 'owned';
@@ -260,6 +375,12 @@ async function runCheck(): Promise<OwnedCheck> {
   // The server gave no answer: Google Play's own answer on the phone counts (A4).
   if (play) {
     const had = useMemberPlan.getState().bought;
+    // R-899: Apple names the product, so the plan (month, year) is known from it, never guessed.
+    const appleOption = store === 'apple' ? appleOwned(play.tokens) : null;
+    if (appleOption) {
+      noteBought(appleOption, { known: true, until: null, by: null });
+      return 'owned';
+    }
     const best = bestOwned(play.purchased, had?.option ?? null);
     if (best) {
       noteBought(best, { known: best === 'lifetime' || (had?.option === best && had.known), until: null, by: null });
@@ -302,7 +423,8 @@ export async function refreshOwned(): Promise<boolean> {
 
 /** R-633: a late purchase answer from Google Play (planSync.ts listens). Returns the way to stop listening. */
 export function onLatePurchase(cb: (state: string) => void): (() => void) | null {
-  const n = storeKind() === 'play' ? N() : null;
+  // R-899: Apple's late answers too (Transaction.updates: Ask to Buy approved, a renewal, a refund).
+  const n = isStore(storeKind()) ? N() : null;
   if (!n?.addListener) return null;
   try {
     const sub = n.addListener('onPurchase', (e) => cb(typeof e?.state === 'string' ? e.state : 'other'));
@@ -324,16 +446,20 @@ export async function buy(option: PlusOption, askStandIn: () => Promise<boolean>
     noteBought(option);
     return 'bought';
   }
-  if (kind === 'none') return MEMBER_PAYMENTS_LIVE ? 'unavailable' : 'notLive';
+  if (kind === 'none') return buyingLiveHere() ? 'unavailable' : 'notLive';
   const n = N();
   if (!n) return 'unavailable';
   let r: string;
   try {
-    const plan = option === 'lifetime' ? '' : PLAY_PLUS_BASE_PLANS[option];
-    r = await n.buy(option, PLAY_PLUS_SUBSCRIPTION, plan, PLAY_PLUS_LIFETIME);
+    if (kind === 'apple') {
+      r = await n.buy(option, '', appleProduct(option), APPLE_PLUS_PRODUCTS.lifetime);
+    } else {
+      const plan = option === 'lifetime' ? '' : PLAY_PLUS_BASE_PLANS[option];
+      r = await n.buy(option, PLAY_PLUS_SUBSCRIPTION, plan, PLAY_PLUS_LIFETIME);
+    }
   } catch (e) {
     // The call itself broke: money may have moved, so check again like an unclear answer.
-    console.warn('[plan] Google Play purchase did not answer', e);
+    console.warn('[plan] store purchase did not answer', e);
     r = 'unclear';
   }
   if (r === 'bought' || r === 'owned' || r === 'unclear' || r === 'pending') purchaseGen += 1;
@@ -350,9 +476,20 @@ export async function buy(option: PlusOption, askStandIn: () => Promise<boolean>
   return buyOutcome(r, false);
 }
 
-/** "I already paid": ask Google Play (and our server) again. The stand-in store has nothing to find. */
+/**
+ * "I already paid" (Android) / "Restore purchases" (iPhone, R-899): ask the store (and our server) again. On iPhone
+ * Apple is asked first (AppStore.sync; it may ask for the Apple ID password). The stand-in store has nothing to find.
+ */
 export async function restore(): Promise<'found' | 'none' | 'unavailable'> {
-  if (storeKind() !== 'play') return 'none';
+  const kind = storeKind();
+  if (!isStore(kind)) return 'none';
+  if (kind === 'apple') {
+    try {
+      await N()?.restore?.();
+    } catch (e) {
+      console.warn('[plan] Apple restore did not answer; checking what the phone has', e);
+    }
+  }
   const c = await checkOwned(true);
   if (c === 'unknown') return 'unavailable';
   return c === 'owned' ? 'found' : 'none';

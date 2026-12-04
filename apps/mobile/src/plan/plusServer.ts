@@ -56,9 +56,21 @@ export async function currentUserId(): Promise<string | null | undefined> {
 }
 
 export interface PlusToken {
+  /** R-899: 'apple' = token is Apple's signed transaction (JWS); missing = Google Play (as before). */
+  store?: 'apple';
   kind: 'subscription' | 'lifetime';
   product: string;
   token: string;
+}
+
+/**
+ * R-899: one row as plus-check reads it. Google Play rows go as before ({kind, product, token}); Apple rows go as
+ * {store: 'apple', kind, product, token, jws} (the signed transaction under both names: plus-check's readStoreAsks
+ * reads jws). PURE.
+ */
+export function askRow(t: PlusToken): Record<string, string> {
+  if (t.store === 'apple') return { store: 'apple', kind: t.kind, product: t.product, token: t.token, jws: t.token };
+  return { kind: t.kind, product: t.product, token: t.token };
 }
 
 /** plus-check's raw answer (playBilling.serverOwned reads it), or null when it was not asked or did not answer. */
@@ -67,7 +79,7 @@ export async function askPlusCheck(tokens: readonly PlusToken[]): Promise<unknow
     if (!(await mayAsk())) return null;
     const { getSupabase } = await import('@/cloud/client');
     const call = getSupabase()
-      .functions.invoke('plus-check', { body: { tokens } })
+      .functions.invoke('plus-check', { body: { tokens: tokens.map(askRow) } })
       .then(({ data, error }) => {
         if (error) {
           console.warn('[plan] plus-check did not answer', error.message ?? error);

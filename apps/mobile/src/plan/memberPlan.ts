@@ -4,7 +4,7 @@
  * are shared with the admin app: packages/theme/src/memberPlan.ts. memberPlanStore.ts keeps the blob.
  * Shared code: Android and iPhone alike.
  */
-import { MEMBER_PLAN_GATE_ON, PLUS_OPTIONS, memberAccess, planAddDays, planClockToday, planDay, type GymUnlockFacts, type MemberAccess, type PlusOption } from '@forgeai/theme';
+import { IPHONE_PAYMENTS_LIVE, MEMBER_PAYMENTS_LIVE, MEMBER_PLAN_GATE_ON, PLUS_OPTIONS, memberAccess, planOnThisPhone, planAddDays, planClockToday, planDay, type GymUnlockFacts, type MemberAccess, type PlusOption } from '@forgeai/theme';
 
 import type { MembershipAnswer, MembershipProblem } from '@/shop/membership';
 
@@ -196,9 +196,27 @@ export function plusPagesOpen(qaBuild: boolean, gateOn: boolean = MEMBER_PLAN_GA
 }
 
 /**
- * R-715, R-721: which Plus page may open (the Plan page, Find my gym). Android: as plusPagesOpen. iPhone has no
- * App Store purchase, and Apple 3.1.1 makes a feature that only a gym membership opens a review risk, so on
- * iPhone neither page ever opens (everything is open there anyway). PURE.
+ * R-899: the iPhone switch as this build reads it. IPHONE_PAYMENTS_LIVE, or (iPhone simulator test runs only) the
+ * build setting EXPO_PUBLIC_IPHONE_STOREKIT_TEST=1 that only the iPhone test workflow sets, never a store build.
+ * Never read on Android.
+ */
+export function iphonePaymentsLiveHere(): boolean {
+  return IPHONE_PAYMENTS_LIVE || process.env.EXPO_PUBLIC_IPHONE_STOREKIT_TEST === '1';
+}
+
+/**
+ * R-899: is this phone an iPhone whose split is still off (so every place answers as before R-899: everything
+ * open, no Plan page, row, pill or card)? Reads planOnThisPhone, the one family check; the gate itself is checked
+ * by each place's Android rule, so iPhone with its switch on answers exactly as Android. PURE.
+ */
+function iphoneSplitOff(iphone: boolean, iphonePaymentsLive: boolean): boolean {
+  if (!iphone) return false;
+  return !planOnThisPhone('ios', true, MEMBER_PAYMENTS_LIVE, iphonePaymentsLive, false).split;
+}
+
+/**
+ * R-715, R-721, R-899: which Plus page may open (the Plan page, Find my gym). Android: as plusPagesOpen. iPhone:
+ * never while IPHONE_PAYMENTS_LIVE is off (no App Store purchase, Apple 3.1.1); with it on, as Android. PURE.
  */
 export function plusPageOpen(i: {
   page: 'plus' | 'find-gym';
@@ -206,30 +224,31 @@ export function plusPageOpen(i: {
   gateOn?: boolean;
   iphone: boolean;
   why: MemberAccess['why'];
+  iphonePaymentsLive?: boolean;
 }): boolean {
-  if (i.iphone) return false;
+  if (iphoneSplitOff(i.iphone, i.iphonePaymentsLive ?? iphonePaymentsLiveHere())) return false;
   return plusPagesOpen(i.qaBuild, i.gateOn ?? MEMBER_PLAN_GATE_ON);
 }
 
-/** R-715, R-721: is Settings' "Plan" row shown? Android: whenever the plan switch is on. iPhone: never. PURE. */
-export function plusRowShown(why: MemberAccess['why'], iphone: boolean): boolean {
-  if (iphone) return false;
+/** R-715, R-721, R-899: is Settings' "Plan" row shown? Whenever the plan switch is on (iPhone: only with its switch on). PURE. */
+export function plusRowShown(why: MemberAccess['why'], iphone: boolean, iphonePaymentsLive: boolean = iphonePaymentsLiveHere()): boolean {
+  if (iphoneSplitOff(iphone, iphonePaymentsLive)) return false;
   return why !== 'off';
 }
 
 /**
  * R-721: the PLUS pill in the Workout tab corner. Shown for Plus that is the member's own standing (a gym, its
  * grace week, a staff role, a purchase); never in the free month, so connecting a gym visibly changes the
- * corner. Never on iPhone. PURE.
+ * corner. iPhone: only with its switch on (R-899). PURE.
  */
-export function planLabelShown(a: MemberAccess, iphone: boolean): boolean {
-  if (iphone) return false;
+export function planLabelShown(a: MemberAccess, iphone: boolean, iphonePaymentsLive: boolean = iphonePaymentsLiveHere()): boolean {
+  if (iphoneSplitOff(iphone, iphonePaymentsLive)) return false;
   return a.why === 'gym' || a.why === 'staff' || a.why === 'bought';
 }
 
-/** R-721: the "Connect your gym membership" card on the Gym tab: every plan except gym or staff Plus. Never on iPhone. PURE. */
-export function connectCardShown(a: MemberAccess, iphone: boolean): boolean {
-  if (iphone) return false;
+/** R-721: the "Connect your gym membership" card on the Gym tab: every plan except gym or staff Plus. iPhone: only with its switch on (R-899). PURE. */
+export function connectCardShown(a: MemberAccess, iphone: boolean, iphonePaymentsLive: boolean = iphonePaymentsLiveHere()): boolean {
+  if (iphoneSplitOff(iphone, iphonePaymentsLive)) return false;
   return a.why === 'trial' || a.why === 'free' || a.why === 'bought';
 }
 
@@ -240,9 +259,9 @@ export function planCards(a: MemberAccess): { active: 'basic' | 'plus' } {
 
 /**
  * Who gets what, for this blob on `realToday` (a QA build's made-up today wins there). PURE.
- * R-715, R-721: on iPhone every case answers 'off' (everything open, no count-down, no pop-up, no Plus words),
- * until App Store buying exists. R-721 reverses R-716's iPhone gym-ended lock: with the switch on it would be a
- * live lock that only a gym membership opens, which Apple 3.1.1 makes a review risk.
+ * R-715, R-721: on iPhone every case answers 'off' (everything open, no count-down, no pop-up, no Plus words)
+ * while IPHONE_PAYMENTS_LIVE is off (R-899): a lock that only a gym membership opens is an Apple 3.1.1 review risk.
+ * With it on, Plus can be bought with Apple, so iPhone answers exactly as Android.
  */
 export function accessOf(
   b: PlanBlob,
@@ -250,8 +269,9 @@ export function accessOf(
   qaBuild: boolean,
   gateOn: boolean = MEMBER_PLAN_GATE_ON,
   iphone: boolean = false,
+  iphonePaymentsLive: boolean = iphonePaymentsLiveHere(),
 ): MemberAccess {
-  if (iphone) return { all: true, why: 'off' };
+  if (iphoneSplitOff(iphone, iphonePaymentsLive)) return { all: true, why: 'off' };
   return accessOnAndroid(b, realToday, qaBuild, gateOn);
 }
 

@@ -3,12 +3,15 @@
  * member-words skill, 12 Nov 2026: brief + Gemini 3.1 Pro pass on the longer lines (merged: "the watch app",
  * "suggested weight and reps", "if your gym uses MettleUp", "cancel ... there any time"; numbers kept as digits).
  * The rules behind them: packages/theme/src/memberPlan.ts.
+ * R-899: iPhone words for Apple's in-app purchase (plusWordsFor('apple')), shown only with IPHONE_PAYMENTS_LIVE on.
  * R-721 (owner, 30 Nov 2026): Plus comes only from a gym (nothing to buy, no price shown while payments are off);
  * the free part is called "Basic" and has up to 4 routines of your own; the Plus page is the Plan page.
  */
-import { FREE_CHART_MONTHS, FREE_OWN_EXERCISES, FREE_OWN_ROUTINES, PLUS_PRICES, type MemberAccess, type PaidFeature, type PlusOption } from '@forgeai/theme';
+import { FREE_CHART_MONTHS, FREE_OWN_EXERCISES, FREE_OWN_ROUTINES, PLUS_PRICES, planOnThisPhone, type MemberAccess, type PaidFeature, type PlusOption } from '@forgeai/theme';
 
 import { tinyDateWithYear } from '@/lib/date';
+
+import { iphonePaymentsLiveHere } from './memberPlan';
 
 export const PLUS_NAME = 'MettleUp Plus';
 export const BASIC_NAME = 'Basic';
@@ -66,9 +69,73 @@ export const PLUS_WORDS = {
   waiting: `Your payment is still waiting at Google Play. ${PLUS_NAME} opens when it goes through.`,
 } as const;
 
-/** The buy button's words, with the price Google Play shows (else ours). PURE. */
-export function buyLabel(option: PlusOption, playPrice: string | null): string {
-  const p = playPrice ?? rupees(PLUS_PRICES[option]);
+/** R-899: the Plan page words with every line a string (so the Apple words fit the same shape). */
+type Widen<T> = { readonly [K in keyof T]: T[K] extends string ? string : readonly string[] };
+
+/** R-899: the words only the iPhone Plan page has (Apple's in-app purchase). */
+export interface AppleOnlyWords {
+  pricesLoading: string;
+  pricesFailed: string;
+  tryAgain: string;
+  askToBuy: string;
+  cancelAppleLine: string;
+  otherAccount: string;
+  termsLink: string;
+  privacyLink: string;
+}
+
+export type PlusPageWords = Widen<typeof PLUS_WORDS> & Partial<AppleOnlyWords>;
+
+/**
+ * R-899: the iPhone Plan page words (Apple 2.3.10: no other store's name; 3.1.2: the renewal line, Restore
+ * purchases, Terms of Use and Privacy policy). The lines quoted in docs/designs/R-899.md section 4 are the
+ * owner-approved board's words, word for word; the other store lines are today's Android lines with "Google Play"
+ * swapped for Apple. The watch line is left out (no Apple Watch app).
+ */
+export const APPLE_PLUS_WORDS: Widen<typeof PLUS_WORDS> & AppleOnlyWords = {
+  ...PLUS_WORDS,
+  paid: PLUS_WORDS.paid.filter((t) => !/watch/i.test(t)),
+  payNote:
+    'Payment is taken from your Apple ID. A monthly or yearly plan renews by itself until you cancel it in your Apple ID settings, at least 24 hours before the renewal day.',
+  restore: 'Restore purchases',
+  restoreNone: `This Apple ID has no ${PLUS_NAME}.`,
+  pending: `Your payment is waiting. ${PLUS_NAME} opens when Apple confirms it.`,
+  noStore: 'The App Store is not available right now. Try again later.',
+  checking: `We are asking Apple if you already have ${PLUS_NAME}...`,
+  unclear: `Apple did not answer in time. We are checking your payment. If it went through, ${PLUS_NAME} opens by itself.`,
+  waiting: `Your payment is still waiting at Apple. ${PLUS_NAME} opens when it goes through.`,
+  pricesLoading: 'Loading prices from Apple...',
+  pricesFailed: "Apple's prices did not load. Check your internet and try again.",
+  tryAgain: 'Try again',
+  askToBuy: "Waiting for approval in Apple's Family Sharing. Plus starts when it is approved.",
+  cancelAppleLine: "If your gym gives you Plus, cancel your Apple plan in your Apple ID settings, so you don't pay twice.",
+  otherAccount: "This Apple ID's MettleUp Plus belongs to another MettleUp account. Sign in to that account, or write to us from Settings > Help.",
+  termsLink: 'Terms of Use',
+  privacyLink: 'Privacy policy',
+};
+
+/** R-899: the Plan page words for this phone's store: 'play' = Android, unchanged; 'apple' = iPhone. PURE. */
+export function plusWordsFor(store: 'apple' | 'play'): PlusPageWords {
+  return store === 'apple' ? APPLE_PLUS_WORDS : PLUS_WORDS;
+}
+
+const MONTH_WORDS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** R-899 (Apple 3.1.1 free-month disclosure): the line above the iPhone buy buttons, "Your free month ends on 3 January." PURE. */
+export function freeMonthEndsLine(lastDay: string): string {
+  const [, m, d] = lastDay.split('-').map(Number);
+  return `Your free month ends on ${d} ${MONTH_WORDS[(m || 1) - 1]}.`;
+}
+
+/**
+ * The buy button's words, with the price the store shows. Google Play: else our own approved price. R-899 Apple
+ * (`store` 'apple'): only Apple's own price; none = null (no button, never our own number). PURE.
+ */
+export function buyLabel(option: PlusOption, storePrice: string | null): string;
+export function buyLabel(option: PlusOption, storePrice: string | null, store: 'apple' | 'play'): string | null;
+export function buyLabel(option: PlusOption, storePrice: string | null, store: 'apple' | 'play' = 'play'): string | null {
+  if (store === 'apple' && !storePrice) return null;
+  const p = storePrice ?? rupees(PLUS_PRICES[option]);
   if (option === 'monthly') return `${p} a month`;
   if (option === 'yearly') return `${p} a year`;
   return `${p} once, for life`;
@@ -252,39 +319,45 @@ export function lockedBody(feature: PaidFeature): string {
 export const SEE_PLUS = 'See your plan';
 export const NOT_NOW = 'Not now';
 
+/** R-899: the iPhone locked pop-up's button (section 4: it names MettleUp Plus and opens the Plan page). */
+export const SEE_PLUS_IPHONE = `See ${PLUS_NAME}`;
+
 /**
- * R-716 (30 Nov 2026): the locked pop-up for one feature. Android: as before (title, body, "See MettleUp Plus").
- * iPhone has no App Store purchase, so the only lock there is a gym plan that ended at a gym that locks the
- * extras: the pop-up names the gym plan, says nothing was lost, and has one Close button (no Plus, no price, no
- * call to pay, no "free" promise). `gymName` null = "Your gym plan has ended." PURE.
+ * R-716 (30 Nov 2026): the locked pop-up for one feature. Android: as before (title, body, "See your plan").
+ * R-899: iPhone with IPHONE_PAYMENTS_LIVE on: the Android pop-up, with "See MettleUp Plus" (Plus can be bought
+ * with Apple). iPhone with it off (no App Store purchase): the only lock there would be a gym plan that ended, so
+ * the pop-up names the gym plan, says nothing was lost, and has one Close button (no Plus, no price, no call to
+ * pay, no "free" promise). `gymName` null = "Your gym plan has ended." PURE.
  */
 export function lockedSheet(
   feature: PaidFeature,
   iphone: boolean,
   gymName: string | null,
   have?: number | null,
-): { title: string; body: string; seePlus: boolean } {
+  iphonePaymentsLive: boolean = iphonePaymentsLiveHere(),
+): { title: string; body: string; seePlus: boolean; button?: string } {
+  // Android exactly as before (no button field: locked.ts says "See your plan").
   if (!iphone) return { title: lockedTitle(feature, have), body: lockedBody(feature), seePlus: true };
+  if (planOnThisPhone('ios', true, false, iphonePaymentsLive, false).split) {
+    return { title: lockedTitle(feature, have), body: lockedBody(feature), seePlus: true, button: SEE_PLUS_IPHONE };
+  }
   const name = gymName?.trim();
   const ended = `${name ? `Your plan at ${name} has ended.` : 'Your gym plan has ended.'} Everything you have logged stays in the app.`;
+  const shut = (title: string, body: string) => ({ title, body, seePlus: false, button: CLOSE });
   switch (feature) {
     case 'ownExercises':
-      return {
-        title: ownExercisesHeading(have),
-        body: `More than ${FREE_OWN_EXERCISES} came with your gym plan, so this one is not saved. "Close" keeps what you typed. ${ended}`,
-        seePlus: false,
-      };
+      return shut(ownExercisesHeading(have), `More than ${FREE_OWN_EXERCISES} came with your gym plan, so this one is not saved. "Close" keeps what you typed. ${ended}`);
     case 'watch':
-      return { title: 'MettleUp on your watch came with your gym plan', body: ended, seePlus: false };
+      return shut('MettleUp on your watch came with your gym plan', ended);
     case 'olderCharts':
-      return { title: `Charts older than ${FREE_CHART_MONTHS} months came with your gym plan`, body: ended, seePlus: false };
+      return shut(`Charts older than ${FREE_CHART_MONTHS} months came with your gym plan`, ended);
     case 'weightSuggestions':
-      return { title: 'Suggested weight and reps came with your gym plan', body: ended, seePlus: false };
+      return shut('Suggested weight and reps came with your gym plan', ended);
     case 'calculators':
-      return { title: 'The calculators came with your gym plan', body: ended, seePlus: false };
+      return shut('The calculators came with your gym plan', ended);
     case 'ownRoutines':
-      // R-721: never reached (iPhone answers everything open), kept so every feature has words.
-      return { title: ownRoutinesHeading(have), body: `More than ${FREE_OWN_ROUTINES} came with your gym plan. ${ended}`, seePlus: false };
+      // R-721: never reached (iPhone answers everything open while its switch is off), kept so every feature has words.
+      return shut(ownRoutinesHeading(have), `More than ${FREE_OWN_ROUTINES} came with your gym plan. ${ended}`);
   }
 }
 
@@ -308,9 +381,13 @@ export const STAFF_DOOR_PLUS = `Gym owners and desk staff also get every feature
 
 /** The small line on an exercise in a workout where the suggestion would be. */
 export const SUGGESTION_LOCKED_LINE = `Suggested weight and reps: ${PLUS_NAME}`;
-/** R-716: the same line on iPhone, where the only lock is a gym plan that ended (no Plus to buy there). PURE. */
-export function suggestionLockedLine(iphone: boolean): string {
-  return iphone ? 'Suggested weight and reps ended with your gym plan' : SUGGESTION_LOCKED_LINE;
+/**
+ * R-716: the same line on iPhone while IPHONE_PAYMENTS_LIVE is off, where the only lock is a gym plan that ended (no
+ * Plus to buy there). R-899: with it on, the Plus line, as on Android. PURE.
+ */
+export function suggestionLockedLine(iphone: boolean, iphonePaymentsLive: boolean = iphonePaymentsLiveHere()): string {
+  if (!iphone || planOnThisPhone('ios', true, false, iphonePaymentsLive, false).split) return SUGGESTION_LOCKED_LINE;
+  return 'Suggested weight and reps ended with your gym plan';
 }
 
 /** What the watch shows during a workout on the free part (tiny screen: short). */

@@ -20,7 +20,8 @@
  *   5. new people, for 30 days from the first day this phone runs the plan, with no card.
  * Everyone else has Basic. NOTHING is ever deleted or hidden from the member's own data (history, routines,
  * records): only the extras close, and a Basic member over 4 routines keeps them all but cannot add more.
- * iPhone: the member app answers "everything open" in every case until App Store buying exists (Apple 3.1.1).
+ * iPhone: the member app answers "everything open" in every case while IPHONE_PAYMENTS_LIVE is off (R-899);
+ * with it on, iPhone answers exactly as Android and Plus is sold with Apple's in-app purchase.
  */
 
 /**
@@ -35,6 +36,42 @@ export const MEMBER_PLAN_GATE_ON = true;
  * says on screen that no money is taken. Set to true only on the owner's "payments live" (R-461).
  */
 export const MEMBER_PAYMENTS_LIVE = false;
+
+/**
+ * R-899: THE iPHONE SWITCH. The only thing that turns the Plus/Basic split (and Apple's in-app purchase) on for
+ * iPhone. MEMBER_PAYMENTS_LIVE is never read on iPhone, and this one is never read on Android, so neither phone's
+ * go-live changes the other. While false an iPhone member sees exactly what they saw before R-899: everything open,
+ * no Plan page, no prices. The owner turns it on at go-live (after the App Store Server API key exists).
+ */
+export const IPHONE_PAYMENTS_LIVE = false;
+
+/** R-899: the App Store products (App Store Connect; ids are permanent). One subscription group "MettleUp Plus". */
+export const APPLE_PLUS_PRODUCTS: Readonly<Record<'monthly' | 'yearly' | 'lifetime', string>> = {
+  monthly: 'mettleup_plus_monthly',
+  yearly: 'mettleup_plus_yearly',
+  lifetime: 'mettleup_plus_lifetime',
+};
+
+/**
+ * R-899: THE family check. Does the Plus/Basic split apply on this phone, and may buy buttons show? Every place
+ * that used to say "if (iphone)" reads this instead. PURE.
+ *  - Android: split = gateOn; buyShown = gateOn && paymentsLive. The iPhone switch and Apple prices are never read.
+ *  - iPhone:  split = gateOn && iphonePaymentsLive; buyShown = split && applePricesLoaded (never our own price).
+ *    MEMBER_PAYMENTS_LIVE (paymentsLive) is never read.
+ */
+export function planOnThisPhone(
+  platform: string,
+  gateOn: boolean,
+  paymentsLive: boolean,
+  iphonePaymentsLive: boolean,
+  applePricesLoaded: boolean,
+): { split: boolean; buyShown: boolean } {
+  if (platform === 'ios') {
+    const split = gateOn && iphonePaymentsLive;
+    return { split, buyShown: split && applePricesLoaded };
+  }
+  return { split: gateOn, buyShown: gateOn && paymentsLive };
+}
 
 /** The free month: every feature, no card, counted by the app itself from its first day with the plan. */
 export const MEMBER_TRIAL_DAYS = 30;

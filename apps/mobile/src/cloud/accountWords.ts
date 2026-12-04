@@ -49,7 +49,14 @@ export const ACCOUNT_WORDS = {
   notOnIphone: 'Google sign-in is not on iPhone yet. It comes in a later update.',
   noPlayServices: 'Google sign-in needs Google Play services, and this phone does not have it.',
   couldNotSignIn: 'Could not sign in with Google. Check your internet and try again.',
+  /** R-899 (Apple 5.1.1(v)): delete account on an iPhone with an Apple subscription running. Owner-approved words. */
+  deleteAppleLine: 'Deleting your account does not stop your Apple subscription. Cancel it in your Apple ID settings, or Apple keeps charging you.',
 } as const;
+
+/** R-899: the delete-account question's body; with an Apple subscription running (iPhone), Apple's line after it. PURE. */
+export function deleteAccountBody(appleSubscription: boolean): string {
+  return appleSubscription ? `${ACCOUNT_WORDS.deleteBody} ${ACCOUNT_WORDS.deleteAppleLine}` : ACCOUNT_WORDS.deleteBody;
+}
 
 /** The line under "Signed in as…": what is waiting, or when the workouts were last saved. PURE. */
 export function copyStatusLine(

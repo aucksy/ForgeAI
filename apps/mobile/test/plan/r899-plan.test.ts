@@ -174,15 +174,15 @@ type Platform = 'ios' | 'android';
 const B = [false, true] as const;
 
 describe('R-899 planOnThisPhone: one answer for every place (R-899 G3: flip at build)', () => {
-  it.fails('the iPhone switch exists and is OFF', () => {
+  it('the iPhone switch exists and is OFF', () => {
     expect(pick('IPHONE_PAYMENTS_LIVE')).toBe(false);
   });
 
-  it.fails('the Apple product ids are fixed (App Store Connect, made 4 Dec 2026)', () => {
+  it('the Apple product ids are fixed (App Store Connect, made 4 Dec 2026)', () => {
     expect(pick('APPLE_PLUS_PRODUCTS')).toEqual({ monthly: 'mettleup_plus_monthly', yearly: 'mettleup_plus_yearly', lifetime: 'mettleup_plus_lifetime' });
   });
 
-  it.fails('table: platform x gate x paymentsLive x iphonePaymentsLive x applePricesLoaded (32 rows)', () => {
+  it('table: platform x gate x paymentsLive x iphonePaymentsLive x applePricesLoaded (32 rows)', () => {
     const f = pick('planOnThisPhone');
     let rows = 0;
     for (const platform of ['ios', 'android'] as Platform[]) {
@@ -200,23 +200,23 @@ describe('R-899 planOnThisPhone: one answer for every place (R-899 G3: flip at b
     expect(rows).toBe(32);
   });
 
-  it.fails('android: the iPhone switch and Apple prices are never read', () => {
+  it('android: the iPhone switch and Apple prices are never read', () => {
     const f = pick('planOnThisPhone');
     for (const gate of B) for (const pay of B) expect(f('android', gate, pay, true, true)).toEqual(f('android', gate, pay, false, false));
   });
 
-  it.fails('iphone: MEMBER_PAYMENTS_LIVE (the Android switch) is never read', () => {
+  it('iphone: MEMBER_PAYMENTS_LIVE (the Android switch) is never read', () => {
     const f = pick('planOnThisPhone');
     for (const gate of B) for (const ipay of B) for (const prices of B) expect(f('ios', gate, true, ipay, prices)).toEqual(f('ios', gate, false, ipay, prices));
   });
 
-  it.fails('iphone: no price and no Buy button while IPHONE_PAYMENTS_LIVE is off, even with Apple prices loaded', () => {
+  it('iphone: no price and no Buy button while IPHONE_PAYMENTS_LIVE is off, even with Apple prices loaded', () => {
     const f = pick('planOnThisPhone');
     expect(f('ios', true, true, false, true).buyShown).toBe(false);
     expect(f('ios', true, true, false, true).split).toBe(false);
   });
 
-  it.fails('iphone: no Buy button before Apple has given its prices', () => {
+  it('iphone: no Buy button before Apple has given its prices', () => {
     const f = pick('planOnThisPhone');
     expect(f('ios', true, false, true, false)).toMatchObject({ split: true, buyShown: false });
     expect(f('ios', true, false, true, true)).toMatchObject({ split: true, buyShown: true });
@@ -224,29 +224,29 @@ describe('R-899 planOnThisPhone: one answer for every place (R-899 G3: flip at b
 });
 
 describe('R-899 iPhone with IPHONE_PAYMENTS_LIVE on answers as Android (R-899 G3: flip at build)', () => {
-  it.fails('iphone live: accessOf gives the Android answer for every member kind', () => {
+  it('iphone live: accessOf gives the Android answer for every member kind', () => {
     for (const n of Object.keys(BLOBS)) {
       expect(access(BLOBS[n], TODAY, false, true, true, true), n).toEqual(accessOf(BLOBS[n], TODAY, false, true, false));
     }
   });
 
-  it.fails('iphone live: after the free month the member is on Basic (the split is on)', () => {
+  it('iphone live: after the free month the member is on Basic (the split is on)', () => {
     expect(access(BLOBS.trialEnded, TODAY, false, true, true, true)).toMatchObject({ all: false, why: 'free' });
   });
 
-  it.fails('iphone live: a new member starts a 30-day free month (nobody locked on day one)', () => {
+  it('iphone live: a new member starts a 30-day free month (nobody locked on day one)', () => {
     expect(access(BLOBS.new, TODAY, false, true, true, true)).toMatchObject({ all: true, why: 'trial', daysLeft: 30 });
   });
 
 
-  it.fails('iphone live: the Plan page and Find my gym open as on Android', () => {
+  it('iphone live: the Plan page and Find my gym open as on Android', () => {
     for (const page of ['plus', 'find-gym'] as const) {
       expect(pageOpen({ page, qaBuild: false, gateOn: true, iphone: true, why: 'free', iphonePaymentsLive: true })).toBe(true);
       expect(pageOpen({ page, qaBuild: false, gateOn: false, iphone: true, why: 'off', iphonePaymentsLive: true })).toBe(false);
     }
   });
 
-  it.fails('iphone live: Settings row, PLUS pill and connect card answer as on Android', () => {
+  it('iphone live: Settings row, PLUS pill and connect card answer as on Android', () => {
     for (const n of Object.keys(BLOBS)) {
       const a = accessOf(BLOBS[n], TODAY, false, true, false);
       expect(rowShown(a.why, true, true), n).toBe(plusRowShown(a.why, false));
@@ -255,7 +255,7 @@ describe('R-899 iPhone with IPHONE_PAYMENTS_LIVE on answers as Android (R-899 G3
     }
   });
 
-  it.fails('iphone live: the locked pop-up names MettleUp Plus and has "See MettleUp Plus", never only Close', () => {
+  it('iphone live: the locked pop-up names MettleUp Plus and has "See MettleUp Plus", never only Close', () => {
     for (const f of PAID_FEATURES) {
       const s = sheet(f, true, 'Iron Temple', 5, true);
       expect(s.seePlus, f).toBe(true);
@@ -265,11 +265,11 @@ describe('R-899 iPhone with IPHONE_PAYMENTS_LIVE on answers as Android (R-899 G3
     }
   });
 
-  it.fails('iphone live: the suggestion line in a workout is the Plus line, never "ended with your gym plan"', () => {
+  it('iphone live: the suggestion line in a workout is the Plus line, never "ended with your gym plan"', () => {
     expect(suggestion(true, true)).toBe(SUGGESTION_LOCKED_LINE);
   });
 
-  it.fails('family: every place reads planOnThisPhone instead of its own iPhone branch', () => {
+  it('family: every place reads planOnThisPhone instead of its own iPhone branch', () => {
     for (const f of ['plan/memberPlan.ts', 'plan/memberPlanStore.ts', 'plan/PlusPageGate.tsx', 'plan/locked.ts', 'plan/playBilling.ts']) {
       expect(read(f), f).toMatch(/planOnThisPhone/);
     }

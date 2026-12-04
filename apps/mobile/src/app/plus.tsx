@@ -8,12 +8,18 @@
  * Plus comes only from a gym: no price, Buy button or "I already paid" shows while payments are not live
  * (plusBuyShown(MEMBER_PAYMENTS_LIVE)), in every build. The buying code below stays for the day they are:
  * Google Play, R-633 (Buy only once the "already owned" check answered or after its 8 second limit, A5; never
- * while a payment waits, A10). Android only: on iPhone the page never opens (PlusPageGate).
+ * while a payment waits, A10).
+ * R-899 (iPhone, only with IPHONE_PAYMENTS_LIVE on; PlusPageGate keeps the page shut otherwise): Apple's in-app
+ * purchase, the owner-approved board's words (plusWordsFor('apple')). The buy section comes BEFORE the gym card;
+ * the buttons show only once Apple gave all three prices ("Loading prices from Apple...", then after 10 seconds
+ * "Apple's prices did not load" with "Try again"), never our own numbers, and for a signed-in member only after
+ * the server answered (8 second limit). Above them the free-month line in the free month; under them the renewal
+ * line, Terms of Use and Privacy policy, and "Restore purchases". Ask to Buy says it waits for approval.
  */
 import { MEMBER_PAYMENTS_LIVE, PLUS_OPTIONS, plusBuyShown, type PlusOption } from '@forgeai/theme';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Linking, Text, View } from 'react-native';
 
 import { Card, GhostButton, PrimaryButton, Screen, askConfirm } from '@/components/ui';
 import { goBack } from '@/lib/goBack';
@@ -22,14 +28,28 @@ import { tell } from '@/lib/tell';
 import { PlusPageGate } from '@/plan/PlusPageGate';
 import { planCards } from '@/plan/memberPlan';
 import { planTodayNow, useMemberAccess } from '@/plan/memberPlanStore';
-import { accessLine, buyLabel, connectCardWords, PLAN_PAGE, plusGymCard, plusPaidLines, PLUS_WORDS } from '@/plan/planWords';
-import { buy, checkOwned, OWNED_LIMIT_MS, playPrices, restore, storeKind, withTimeout, type OwnedCheck } from '@/plan/playBilling';
+import { accessLine, buyLabel, connectCardWords, freeMonthEndsLine, PLAN_PAGE, plusGymCard, plusPaidLines, plusWordsFor } from '@/plan/planWords';
+import {
+  buy,
+  buyingLiveHere,
+  checkOwned,
+  OWNED_LIMIT_MS,
+  playPrices,
+  restore,
+  shownPrices,
+  storeKind,
+  withTimeout,
+  type OwnedCheck,
+} from '@/plan/playBilling';
+import { PRIVACY_URL, TERMS_URL } from '@/shop/joinTerms';
 import { useGymShop } from '@/shop/gymStore';
 import { color, radius, space, type } from '@/theme/tokens';
 import { BubbleRoom } from '@/components/BubbleRoom';
 
-/** Buying shows only once payments are live (R-721: today Plus comes only from a gym). */
+/** Buying shows only once payments are live (R-721: today Plus comes only from a gym). Android. */
 const BUYING = plusBuyShown(MEMBER_PAYMENTS_LIVE);
+/** R-899: how long the iPhone waits for Apple's prices before saying they did not load. */
+const APPLE_PRICES_LIMIT_MS = 10_000;
 
 function Line({ text, on }: { text: string; on: boolean }) {
   return (
@@ -73,7 +93,23 @@ function PlanCard({ title, lines, on, active, testID }: { title: string; lines: 
   );
 }
 
-/** F217: opens only while MettleUp Plus is switched on, and never on iPhone (plan/PlusPageGate.tsx). */
+/** R-899: a text link (Terms of Use, Privacy policy) that opens the page in the browser. */
+function LinkText({ label, url, testID }: { label: string; url: string; testID: string }) {
+  return (
+    <Text
+      testID={testID}
+      accessibilityRole="link"
+      onPress={() => {
+        Linking.openURL(url).catch((e: unknown) => console.warn('[plan] link did not open', url, e));
+      }}
+      style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent, textDecorationLine: 'underline', paddingVertical: space.xs }}
+    >
+      {label}
+    </Text>
+  );
+}
+
+/** F217: opens only while MettleUp Plus is switched on (iPhone: only with IPHONE_PAYMENTS_LIVE on; plan/PlusPageGate.tsx). */
 export default function PlusScreenRoute() {
   return (
     <PlusPageGate page="The Plan page" kind="plus">
@@ -86,22 +122,47 @@ function PlusScreen() {
   const router = useRouter();
   const access = useMemberAccess();
   const today = planTodayNow();
+  const iphone = onIphone();
+  // R-899: the words for this phone's store; Android keeps today's words exactly.
+  const W = plusWordsFor(iphone ? 'apple' : 'play');
+  const buying = iphone ? buyingLiveHere() : BUYING;
   const [prices, setPrices] = useState<Partial<Record<PlusOption, string>>>({});
+  // R-899 (iPhone): Apple's prices 'loading' -> 'loaded' (all three) or 'failed' (none in 10 seconds).
+  const [applePrices, setApplePrices] = useState<'loading' | 'loaded' | 'failed'>('loading');
   const [busy, setBusy] = useState<PlusOption | 'restore' | null>(null);
   const store = storeKind();
-  // R-633: Google Play only: 'asking' until the "already owned" check answers or its time runs out.
-  const [check, setCheck] = useState<OwnedCheck | 'asking'>(() => (BUYING && store === 'play' ? 'asking' : 'unknown'));
+  // R-633: a real store only: 'asking' until the "already owned" check answers or its time runs out.
+  const [check, setCheck] = useState<OwnedCheck | 'asking'>(() => (buying && (store === 'play' || store === 'apple') ? 'asking' : 'unknown'));
   // The gym this phone joined with a code, if any: its membership may not be linked to the number yet.
   const gymName = useGymShop((s) => s.link?.gymName ?? null);
 
-  useEffect(() => {
-    // R-721: nothing is sold yet, so the page never asks Google Play anything.
-    if (!BUYING) return;
+  const loadPrices = useCallback((): (() => void) => {
     let live = true;
-    void playPrices().then((p) => {
-      if (live) setPrices(p);
-    });
-    if (store === 'play') {
+    if (iphone) {
+      setApplePrices('loading');
+      void withTimeout(playPrices(), APPLE_PRICES_LIMIT_MS, {}).then((p) => {
+        if (!live) return;
+        const shown = shownPrices('apple', p);
+        if (!shown) console.warn('[plan] Apple prices did not load (none, or not all three)');
+        setPrices(shown ?? {});
+        setApplePrices(shown ? 'loaded' : 'failed');
+      });
+    } else {
+      void playPrices().then((p) => {
+        if (live) setPrices(p);
+      });
+    }
+    return () => {
+      live = false;
+    };
+  }, [iphone]);
+
+  useEffect(() => {
+    // R-721: nothing is sold yet, so the page never asks the store anything.
+    if (!buying) return;
+    let live = true;
+    const stopPrices = loadPrices();
+    if (store === 'play' || store === 'apple') {
       const real = checkOwned();
       void withTimeout(real, OWNED_LIMIT_MS, 'unknown' as const).then((c) => {
         if (c === 'unknown') console.warn('[plan] the "already owned" check did not answer in time; showing the Buy buttons');
@@ -114,6 +175,7 @@ function PlusScreen() {
     }
     return () => {
       live = false;
+      stopPrices();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the page opens
   }, []);
@@ -136,17 +198,18 @@ function PlusScreen() {
     setBusy(option);
     try {
       const r = await buy(option, () =>
-        askConfirm({ title: buyLabel(option, prices[option] ?? null), body: PLUS_WORDS.testBuild, confirmLabel: PLUS_WORDS.testBuyButton, cancelLabel: 'Cancel' }),
+        askConfirm({ title: buyLabel(option, prices[option] ?? null), body: W.testBuild, confirmLabel: W.testBuyButton, cancelLabel: 'Cancel' }),
       );
       if (r === 'pending') setCheck('pending');
-      if (r === 'bought') await tell(PLUS_WORDS.thanks);
-      else if (r === 'owned') await tell(PLUS_WORDS.owned);
-      else if (r === 'checking') await tell(PLUS_WORDS.unclear);
-      else if (r === 'pending') await tell(PLUS_WORDS.pending);
-      else if (r === 'failed') await tell(PLUS_WORDS.failed);
-      else if (r === 'unavailable') await tell(PLUS_WORDS.noStore);
-      else if (r === 'notLive') await tell(PLUS_WORDS.notLive);
-      else await tell(PLUS_WORDS.cancelled);
+      if (r === 'bought') await tell(W.thanks);
+      else if (r === 'owned') await tell(W.owned);
+      else if (r === 'checking') await tell(W.unclear);
+      // R-899: on iPhone a waiting purchase is Ask to Buy (a parent approves in Family Sharing).
+      else if (r === 'pending') await tell(W.askToBuy ?? W.pending);
+      else if (r === 'failed') await tell(W.failed);
+      else if (r === 'unavailable') await tell(W.noStore);
+      else if (r === 'notLive') await tell(W.notLive);
+      else await tell(W.cancelled);
     } finally {
       setBusy(null);
     }
@@ -158,11 +221,90 @@ function PlusScreen() {
     try {
       const r = await restore();
       if (r !== 'unavailable') setCheck(r === 'found' ? 'owned' : 'none');
-      await tell(r === 'found' ? PLUS_WORDS.restoreFound : r === 'none' ? PLUS_WORDS.restoreNone : PLUS_WORDS.noStore);
+      await tell(r === 'found' ? W.restoreFound : r === 'none' ? W.restoreNone : W.noStore);
     } finally {
       setBusy(null);
     }
   };
+
+  const gymCard = way ? (
+    <View testID="plus-gym-card">
+      <Card style={{ gap: space.sm }}>
+        <Text accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
+          {way.title}
+        </Text>
+        <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 20 }}>{way.body}</Text>
+        {/* R-899: a member who pays Apple is told how not to pay twice once a gym gives Plus (a line is added, nothing removed). */}
+        {iphone && owned && W.cancelAppleLine ? (
+          <Text testID="plus-cancel-apple" style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 20 }}>
+            {W.cancelAppleLine}
+          </Text>
+        ) : null}
+        {way.button ? <GhostButton label={way.button} onPress={() => router.push('/find-gym')} /> : null}
+      </Card>
+    </View>
+  ) : null;
+
+  // Android: as before. iPhone: no button until Apple's prices are in (never our own number).
+  const appleReady = !iphone || applePrices === 'loaded';
+  const buySection =
+    buying && !owned && !gymOrStaff ? (
+      <View style={{ gap: space.sm }}>
+        <Text style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>{W.buyTitle}</Text>
+        {store === 'standIn' ? (
+          <Text testID="plus-test-build" style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>
+            {W.testBuild}
+          </Text>
+        ) : null}
+        {check === 'asking' ? (
+          <Text testID="plus-checking" style={{ fontFamily: type.body, fontSize: type.size.body, color: color.inkSecondary, lineHeight: 22 }}>
+            {W.checking}
+          </Text>
+        ) : check === 'pending' ? (
+          <Text testID="plus-waiting" style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink, lineHeight: 22 }}>
+            {iphone && W.askToBuy ? W.askToBuy : W.waiting}
+          </Text>
+        ) : iphone && applePrices === 'loading' ? (
+          <Text testID="plus-prices-loading" style={{ fontFamily: type.body, fontSize: type.size.body, color: color.inkSecondary, lineHeight: 22 }}>
+            {W.pricesLoading}
+          </Text>
+        ) : iphone && applePrices === 'failed' ? (
+          <View style={{ gap: space.sm }}>
+            <Text testID="plus-prices-failed" style={{ fontFamily: type.body, fontSize: type.size.body, color: color.ink, lineHeight: 22 }}>
+              {W.pricesFailed}
+            </Text>
+            <GhostButton label={W.tryAgain ?? 'Try again'} onPress={() => void loadPrices()} />
+          </View>
+        ) : appleReady ? (
+          <>
+            {/* R-899 (Apple 3.1.1): the free month's end, above the buy buttons. */}
+            {iphone && access.why === 'trial' ? (
+              <Text testID="plus-free-month-ends" style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink, lineHeight: 22 }}>
+                {freeMonthEndsLine(access.lastDay)}
+              </Text>
+            ) : null}
+            {PLUS_OPTIONS.map((o) => (
+              <PrimaryButton
+                key={o}
+                label={iphone ? (buyLabel(o, prices[o] ?? null, 'apple') ?? '') : buyLabel(o, prices[o] ?? null)}
+                loading={busy === o}
+                disabled={busy != null && busy !== o}
+                onPress={() => void onBuy(o)}
+                testID="plus-buy"
+              />
+            ))}
+            <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 20 }}>{W.payNote}</Text>
+          </>
+        ) : null}
+        {iphone && W.termsLink && W.privacyLink ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.lg }}>
+            <LinkText label={W.termsLink} url={TERMS_URL} testID="plus-terms" />
+            <LinkText label={W.privacyLink} url={PRIVACY_URL} testID="plus-privacy" />
+          </View>
+        ) : null}
+        <GhostButton label={W.restore} onPress={() => void onRestore()} />
+      </View>
+    ) : null;
 
   return (
     <Screen title={PLAN_PAGE.title} onBack={() => goBack(router, '/settings')}>
@@ -171,48 +313,21 @@ function PlusScreen() {
           {accessLine(access, today)}
         </Text>
 
-        <PlanCard title={PLUS_WORDS.freeTitle} lines={PLUS_WORDS.free} on active={active === 'basic'} testID="plan-basic" />
-        <PlanCard title={PLUS_WORDS.paidTitle} lines={plusPaidLines(onIphone())} on={access.all} active={active === 'plus'} testID="plan-plus" />
+        <PlanCard title={W.freeTitle} lines={W.free} on active={active === 'basic'} testID="plan-basic" />
+        <PlanCard title={W.paidTitle} lines={plusPaidLines(iphone)} on={access.all} active={active === 'plus'} testID="plan-plus" />
 
-        {way ? (
-          <View testID="plus-gym-card">
-            <Card style={{ gap: space.sm }}>
-              <Text accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
-                {way.title}
-              </Text>
-              <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 20 }}>{way.body}</Text>
-              {way.button ? <GhostButton label={way.button} onPress={() => router.push('/find-gym')} /> : null}
-            </Card>
-          </View>
-        ) : null}
-
-        {BUYING && !owned && !gymOrStaff ? (
-          <View style={{ gap: space.sm }}>
-            <Text style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>{PLUS_WORDS.buyTitle}</Text>
-            {store === 'standIn' ? (
-              <Text testID="plus-test-build" style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>
-                {PLUS_WORDS.testBuild}
-              </Text>
-            ) : null}
-            {check === 'asking' ? (
-              <Text testID="plus-checking" style={{ fontFamily: type.body, fontSize: type.size.body, color: color.inkSecondary, lineHeight: 22 }}>
-                {PLUS_WORDS.checking}
-              </Text>
-            ) : check === 'pending' ? (
-              <Text testID="plus-waiting" style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink, lineHeight: 22 }}>
-                {PLUS_WORDS.waiting}
-              </Text>
-            ) : (
-              <>
-                {PLUS_OPTIONS.map((o) => (
-                  <PrimaryButton key={o} label={buyLabel(o, prices[o] ?? null)} loading={busy === o} disabled={busy != null && busy !== o} onPress={() => void onBuy(o)} testID="plus-buy" />
-                ))}
-                <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 20 }}>{PLUS_WORDS.payNote}</Text>
-              </>
-            )}
-            <GhostButton label={PLUS_WORDS.restore} onPress={() => void onRestore()} />
-          </View>
-        ) : null}
+        {/* R-899: on iPhone the buy section comes first, so the gym card does not stand in front of Apple's purchase. */}
+        {iphone ? (
+          <>
+            {buySection}
+            {gymCard}
+          </>
+        ) : (
+          <>
+            {gymCard}
+            {buySection}
+          </>
+        )}
       </View>
       <BubbleRoom />
     </Screen>

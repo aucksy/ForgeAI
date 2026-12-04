@@ -17,6 +17,7 @@ import { MEMBER_PAYMENTS_LIVE } from '@forgeai/theme';
 import Constants from 'expo-constants';
 import { AppState } from 'react-native';
 
+import { onIphone } from '@/lib/onIphone';
 import { useGymShop } from '@/shop/gymStore';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 
@@ -118,10 +119,13 @@ const OWNED_EVERY_MS = 60 * 60 * 1000;
 let ownedAt = 0;
 let lateFollowed = false;
 async function followOwned(now: boolean): Promise<void> {
-  if (!MEMBER_PAYMENTS_LIVE || memberAccessNow().why === 'off') return;
+  // Android exactly as before: nothing is asked while MEMBER_PAYMENTS_LIVE is off.
+  if ((!onIphone() && !MEMBER_PAYMENTS_LIVE) || memberAccessNow().why === 'off') return;
+  const pb = await import('./playBilling');
+  // R-899: Android reads MEMBER_PAYMENTS_LIVE, iPhone only its own switch (planOnThisPhone), as before per phone.
+  if (!pb.buyingLiveHere()) return;
   if (!now && ownedAt > 0 && Date.now() - ownedAt < OWNED_EVERY_MS) return;
   ownedAt = Date.now();
-  const pb = await import('./playBilling');
   if (!lateFollowed) {
     lateFollowed = true;
     pb.onLatePurchase((state) => {

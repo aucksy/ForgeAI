@@ -16,15 +16,20 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import { GhostButton, GlassCard, Icon, PrimaryButton } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { JOIN_CODE_LENGTH, joinCodeFromTyped, joinPathFromSettings } from '@/shop/gym';
+import { planOnThisPhone } from '@forgeai/theme';
 import { onIphone } from '@/lib/onIphone';
+import { iphonePaymentsLiveHere } from '@/plan/memberPlan';
 import { CONNECT_GYM } from '@/onboarding/connectGym';
 import { takeCodeBoxAsk } from '@/shop/scanPoster';
 import { shopInputStyle } from '@/shop/ShopParts';
 import { color, space, type } from '@/theme/tokens';
 
-/** R-782: the line under "Join your gym". Android names Plus; iPhone never does (Apple 3.1.1). PURE. */
-export function joinGymLine(iphone: boolean): string {
-  return iphone
+/**
+ * R-782: the line under "Join your gym". Android names Plus; iPhone does not while IPHONE_PAYMENTS_LIVE is off (Apple
+ * 3.1.1). R-899: with it on (Plus can be bought with Apple), iPhone names Plus as Android does. PURE.
+ */
+export function joinGymLine(iphone: boolean, iphonePaymentsLive: boolean = iphonePaymentsLiveHere()): string {
+  return iphone && !planOnThisPhone('ios', true, false, iphonePaymentsLive, false).split
     ? 'Join to check in and order from its shop. Your workouts stay as they are.'
     : 'Get every MettleUp Plus feature through your gym membership.';
 }

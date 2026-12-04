@@ -12,7 +12,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import { canUse, planDay, type MemberAccess, type PaidFeature, type PlusOption } from '@forgeai/theme';
+import { MEMBER_PAYMENTS_LIVE, MEMBER_PLAN_GATE_ON, canUse, planDay, planOnThisPhone, type MemberAccess, type PaidFeature, type PlusOption } from '@forgeai/theme';
 
 import { todayISO } from '@/lib/date';
 import { onIphone } from '@/lib/onIphone';
@@ -79,7 +79,22 @@ function blob(): PlanBlob {
   return useMemberPlan.getState();
 }
 
-/** Who gets what right now. Never throws (anything odd = everything open). R-715: iPhone never counts a free month. */
+/**
+ * R-899: does the Plus/Basic split apply on THIS phone (the one family check, planOnThisPhone)? Android: the plan
+ * switch. iPhone: only with IPHONE_PAYMENTS_LIVE (or the simulator test build) on. Never throws.
+ */
+export function splitOnThisPhone(): boolean {
+  try {
+    return planOnThisPhone(onIphone() ? 'ios' : 'android', MEMBER_PLAN_GATE_ON || isQaPlanBuild(), MEMBER_PAYMENTS_LIVE, iphonePaymentsLiveHere(), false).split;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Who gets what right now. Never throws (anything odd = everything open). R-715, R-899: iPhone counts no free
+ * month while its switch is off, so the month starts the day IPHONE_PAYMENTS_LIVE first reaches the phone.
+ */
 export function memberAccessNow(): MemberAccess {
   try {
     return accessOf(blob(), todayISO(), isQaPlanBuild(), undefined, onIphone());
@@ -185,7 +200,7 @@ export function noteStaffAnswer(
 }
 
 /**
- * What Google Play, our server or the QA stand-in store says this account owns now; null = nothing.
+ * What Google Play, the App Store (iPhone, R-899), our server or the QA stand-in store says this account owns now; null = nothing.
  * R-633 (A4, A9, A2): every good check writes its day (that is what keeps the note counting); `info` carries
  * whether the plan type is known, the paid-up end (server only) and the account the server checked it for.
  */
