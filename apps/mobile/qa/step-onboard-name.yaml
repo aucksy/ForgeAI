@@ -19,6 +19,11 @@ appId: com.mettleup.app
 # close the keyboard anyway (the first tap may only close it, so Next is pressed again).
 - hideKeyboard:
     optional: true
+# R-899 run 47550851199 (small iPhone, normal text): focus moved to the mobile number box and its number pad,
+# which has no return key, covered Next. A member taps the keyboard's "Done"; so does the test.
+- tapOn:
+    text: "^Done$"
+    optional: true
 - scrollUntilVisible:
     element: "^Next$"
     centerElement: true
@@ -34,6 +39,9 @@ appId: com.mettleup.app
     when:
       notVisible: "Kilograms or pounds[?]"
     commands:
+      - tapOn:
+          text: "^Done$"
+          optional: true
       - scrollUntilVisible:
           element: "^Next$"
           centerElement: true

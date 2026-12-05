@@ -23,7 +23,8 @@ appId: com.mettleup.app
     optional: true
 # in-view: the top of the page just opened
 - extendedWaitUntil:
-    visible: "^MettleUp Plus$|^Get MettleUp Plus$|Loading prices from Apple.*"
+    # Run 47550851199: at the largest text the page top is "Your plan" and the Basic card (see plus-sub-open-plan.yaml).
+    visible: "^Your plan$|^MettleUp Plus$|^Get MettleUp Plus$|Loading prices from Apple.*"
     timeout: 30000
 - takeScreenshot: plus-restore-01-plan
 - runFlow:

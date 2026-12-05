@@ -79,7 +79,8 @@
     "docs/legal/refund.body.html",
     "docs/legal/contact.body.html",
     "docs/ios/APP-STORE-LISTING.md",
-    "apps/mobile/src/components/settings/AccountCard.tsx"
+    "apps/mobile/src/components/settings/AccountCard.tsx",
+    "apps/mobile/qa/step-onboard-name.yaml"
   ],
   "gates": {
     "G0_family": {
@@ -199,6 +200,14 @@
       "note": "iPhone sizes run 47485913177 red. xl plus-monthly and plus-restore: TEST FAULT (tree shows the Plan page open at the largest text; the Plus title reads 'MettleUp Plus, Active', the wait regex wanted '^MettleUp Plus$'; now also accepts the 'Your plan' header). small / smallxl onboarding Next: cause NOT yet known, the run kept no picture and save_tree read the big iPhone (test fault in the evidence); failures now take a picture of the device that ran and read its tree. Rerun owed.",
       "A": 0,
       "B": 0,
+      "C": 0
+    },
+    {
+      "time": "2026-12-06T09:30+05:30",
+      "gate": "G5",
+      "note": "iPhone sizes run 47550851199: plus-monthly xl PASS (big iPhone, largest text; 6 pictures read: no cut words, the 3 price buttons each on one line). Still red, all TEST FAULTS read from the new FAILED pictures: plus-restore xl/smallxl used its own old page-open wait (now takes 'Your plan'); smallxl plus-monthly: the month button was below the screen (the flow now scrolls to it); small plus-monthly: focus moved to the mobile-number box and its number pad (no return key) covered Next (the shared name step now taps the keyboard's Done, as a member would). Finding (B, shared look D4, to R-906): the round feedback button covers the right end of the '$0.99 a month' button on the big iPhone and covers words on the small iPhone at the largest text.",
+      "A": 0,
+      "B": 1,
       "C": 0
     }
   ]
