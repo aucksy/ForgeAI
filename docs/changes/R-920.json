@@ -1,0 +1,79 @@
+{
+  "id": "R-920",
+  "framework": 3,
+  "title": "The cloud check's local test database start tries again (up to 3 times) when a leftover container holds its port, so main stops going red with no code fault",
+  "lane": "standard",
+  "family": "The database job's one-shot 'supabase start' fails at random with 'failed to bind host port 0.0.0.0:54322/tcp: address already in use' (Docker port race on the runner); nothing retries it",
+  "touches": [
+    "none"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "CI workflow only, no app file",
+    "parity": "",
+    "real_iphone": [
+      "none: CI workflow only, no app file"
+    ]
+  },
+  "findings": [
+    "Coordinator, 6 Dec 2026: main went red twice tonight in the database job, step 'Start a local Supabase (applies every migration)', with 'failed to bind host port 0.0.0.0:54322/tcp: address already in use'; no code fault; blocks every other card's proof."
+  ],
+  "approved_by": "Standard lane: coordinator brief for the owner, 6 Dec 2026 (owner rule 6 Dec ~00:10 IST: 'Take best decisions')",
+  "status": "waiting",
+  "waiting_reason": "Opened 6 Dec 2026 as waiting: the 15-card in-progress cap is full (owner 'Yes', 4 Dec 2026). Becomes active when the coordinator frees a slot.",
+  "session_id": "",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-920.json",
+    ".github/workflows/ci.yml (database job, step 'Start a local Supabase' only: its run, shell and timeout-minutes)",
+    "scripts/ci/supabase_start_retry.sh (new: the retry loop, in a file so the dry run tests the exact script CI runs)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: the database job runs 'supabase start -x ...' once; on a GitHub runner the Postgres container's host port 54322 is sometimes still bound (a half-started container from the same start, or Docker's userland proxy not yet released), and the CLI exits 1. Siblings: grep -rn 'supabase start' over the whole repo (.github/workflows, scripts, apps, deploy; yml, yaml, sh) on origin/main 4ef1fb943 -> ONE hit only, .github/workflows/ci.yml line 458 (database job). No other workflow or script starts Supabase. Later steps (db lint, db_checks.sh, ci_drill.sh) reuse the started stack and do not start it again."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "PLAN (revised after G2): the step gets 'shell: bash' (-eo pipefail) and 'timeout-minutes: 14'. First 'sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329' so outgoing connections never take the stack's ports (G2 B4/C11; best effort, a failure only warns). Then try 1..3: 'timeout 300 supabase start -x <same list, byte-for-byte> 2>&1 | tee $log' inside 'if'; success = exit 0. A failure whose log does NOT contain 'address already in use' or 'failed to bind host port' fails at once with '::error::' (a real migration or SQL fault is never retried, G2 A2). A port failure prints '::warning::R-920: supabase start hit a busy port (try N of 3); cleaning up and trying again', shows who holds the ports (ss -ltnp, docker ps -a; G2 B5), runs 'timeout 60 supabase stop --no-backup', removes supabase containers, volumes and networks (docker ... --filter name=supabase | xargs -r ...; each failure warns, G2 A1/C9), then waits up to 30 s for 54321/54322 to be free (G2 B7). After try 3: '::error::R-920: supabase start failed 3 times' and exit 1. Proof: dry bash run of the loop with fake commands (pass first time; port fail twice then pass; port fail 3 times -> exit 1; a non-port failure -> exit 1 at once with no retry), seconds only; and this push's own CI run must pass the database step. BUILD NOTE: the loop lives in scripts/ci/supabase_start_retry.sh (called by the step) so the dry run exercises the exact script; per-try timeout 480 s (a normal start takes ~45-55 s: runs 47557037364, 47556932209, 47556644891), step timeout 16 min inside the job's 20.",
+      "checks": {
+        "moment": "n/a: touches none",
+        "picture": "n/a: touches none",
+        "leader": "n/a: touches none"
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Standard lane: one fresh goldfish-critic on the plan (agent ac0821c5234052b3c): 3 A, 5 B, 3 C. A1 volumes/networks left -> removed too. A2 retried every failure -> only a busy-port failure retries. A3 bash -e / tee exit code -> shell: bash (pipefail) + 'if' around the try. B4 ports in the outgoing range -> reserved by sysctl. B5 log the holder -> ss + docker ps. B6 timeout -> timeout 300 per try, step 14 min. B7 fixed sleep -> wait until the ports are free (30 s max). B8 retry path unexercised in CI -> covered by the dry run of the same loop; a forced busy port in CI would need a test-only switch in the main workflow, not added (kept small). C10 --no-backup on CLI 3.0.0 -> a failure only warns and the volume removal covers it. C9/C11 adopted."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Dry run 6 Dec 2026 (Git Bash, seconds): fake 'supabase' and 'docker' on PATH, the real scripts/ci/supabase_start_retry.sh, R920_SLEEP=0 R920_DRY=1. ok: exit 0, 1 try, 0 retry lines. port fails twice then starts: exit 0, 3 tries, 2 '::warning::R-920 ... (try N of 3); cleaning up and trying again' lines. port fails every time: exit 1, 3 tries, '::error::R-920: supabase start failed 3 times on a busy port'. migration error: exit 1 after 1 try, '::error:: ... other than a busy port ...; not retrying'. The output goes through tee under pipefail, so these exit codes also prove a failed start is not masked by tee. The real start (happy path) is proven by this push's own CI run.",
+      "checks": {
+        "examples": "n/a: touches none",
+        "item_kinds": "n/a: touches none",
+        "platform_sides": "n/a: CI only"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

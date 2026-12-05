@@ -454,8 +454,12 @@ jobs:
           # Pinned (4 Nov 2026): "latest" asks GitHub's API without a token and failed twice on its rate limit.
           version: 3.0.0
 
+      # R-920 (6 Dec 2026): tries again (3 tries in all) only when Docker reports a busy host port (54322 "address
+      # already in use" turned main red twice with no code fault); any other failure fails at once; 3 busy tries = red.
       - name: Start a local Supabase (applies every migration)
-        run: supabase start -x studio,imgproxy,mailpit,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
+        shell: bash
+        timeout-minutes: 16
+        run: bash scripts/ci/supabase_start_retry.sh -x studio,imgproxy,mailpit,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
 
       - name: plpgsql lint (broken function bodies)
         run: supabase db lint --level error --fail-on error
