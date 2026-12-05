@@ -18,7 +18,7 @@
   },
   "findings": [],
   "approved_by": "Owner, 4 Dec 2026: \"our time to market has gotten very, very, very slow after the no gaps framework. I need the no gaps framework, but you need to optimize everything\" (brief from the main chat, 7 fixes). Fix 8 (owner, 4 Dec 2026): \"Yes, I agree that the Android release should not have to wait for iPhone proof\". Fix B (owner, 4 Dec 2026): \"Yes\" to \"at most 15 changes in progress at one time, and nothing new joins Sunday's release after Saturday\".",
-  "status": "active",
+  "status": "waiting",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
   "project_path": "D:/Apps/ForgeAI/Codebase",
@@ -94,5 +94,6 @@
   "escapes": [],
   "commits": [
     "3860e5236"
-  ]
+  ],
+  "waiting_reason": "Parked 5 Dec 2026 to free an in-progress slot: built and proven; only G7 (delivered) is open, which waits for the next release or deploy. Set back to active when it ships."
 }

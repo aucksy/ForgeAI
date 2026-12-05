@@ -47,7 +47,7 @@
       "meaning": "(3) Change the privacy notice now (English and Hindi), accepting that members tick the terms again. Recorded only, not built yet."
     }
   ],
-  "status": "active",
+  "status": "waiting",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
   "project_path": "D:/Apps/ForgeAI/Codebase",
@@ -307,5 +307,6 @@
     "2nd G5 review C2 (4 Dec 2026, a later card, not built): an owner saving a plan from an old open tab whose copy has no pay-by day (dueOn) silently wipes the day, because the owner's save replaces the whole record. Fix idea: on an owner save, keep the stored dueOn (and its stamps) when the device's copy has no dueOn key at all.",
     "2nd G5 review C1, server part (not built): the reason for a discount is enforced in the panel's save path (local and online sales), not yet in crm_push. Adding it there would refuse older open tabs' discount sales with OWNER_ONLY and needs the older desk-discount SQL tests (0018, 0019, uat_money) given reasons; a later card.",
     "Older issue, not R-893 (seen in phone run 47316535017, part u630, 4 Dec 2026): on the 'Our terms and privacy notice changed' sheet at Android's largest text (font scale 2.0, 360x640 dp), the floating chat bubble covers words of the 'Here is what is new' list (rel-r630-b-big-1-top.png). A later card: keep the bubble off sheets, or give the list room for it."
-  ]
+  ],
+  "waiting_reason": "Parked 5 Dec 2026 to free an in-progress slot: built and proven; only G7 (delivered) is open, which waits for the next release or deploy. Set back to active when it ships."
 }
