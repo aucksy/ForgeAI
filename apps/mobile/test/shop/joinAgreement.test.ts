@@ -130,7 +130,8 @@ describe('D7: the saved tick on this phone (useTermsAgreement.ts)', () => {
     expect(await readTermsAgreed()).toBe(false);
     broken.read = false;
     broken.write = true;
-    await expect(saveTermsAgreed(true)).resolves.toBeUndefined();
+    // R-908 G5: it says the save failed (false) so the terms sheet can stay open and offer a retry.
+    await expect(saveTermsAgreed(true)).resolves.toBe(false);
     broken.write = false;
     expect(warn).toHaveBeenCalledTimes(2);
     warn.mockRestore();

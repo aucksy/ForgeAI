@@ -160,7 +160,7 @@ describe('R-630 3d / R-908: the sheet (short, owner board 5 Dec 2026)', () => {
       expect(l.split(/\s+/).length, l).toBeLessThanOrEqual(40);
     }
     const screen = src('app/terms-changed.tsx');
-    // No "Not now" button and no error line: Continue is dimmed until the box is ticked.
+    // No "Not now" button: Continue is dimmed until the box is ticked (the only error line is a failed save, G5).
     expect(screen).not.toContain('GhostButton');
     expect(screen).toContain('disabled={!agreed}');
     expect(screen).toContain('<AgreeBox');

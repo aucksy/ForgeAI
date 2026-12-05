@@ -139,13 +139,18 @@ export const REASK_WORDS = {
     'The notice now says what we keep if you use the free month of MettleUp Plus or buy it from Apple or Google Play. It also says who checks the purchase and how long we keep this record.',
     'The notice now also covers the iPhone app. Nothing has changed in what we collect or share.',
   ],
-  /** Under the list, for everyone. "Next time" = the next full restart of the app. */
+  /** Under the list, for everyone. "Next time" = the next start of the app, or its next return from the background (G5). */
   again: 'If you go back without agreeing, we ask you again next time you open the app.',
   /** Added after `again` for members in a gym: the leaderboard comes with the gym and keeps going (R-630 G5). */
   until: 'Until you agree, your gym sees only your leaderboard numbers.',
   more: 'Learn more',
   less: 'Show less',
   continue: 'Continue',
+  /**
+   * G5 (5 Dec 2026): the tick could not be saved on the phone; the sheet stays open and Continue tries again. The
+   * app's existing line (components/analytics/BalanceCard.tsx), no new words.
+   */
+  saveFailed: 'Could not save. Please try again.',
 } as const;
 
 /** The line under "What changed": the gym part only for members in a gym. PURE. */
@@ -154,10 +159,24 @@ export const reaskAfterList = (inGym: boolean): string => (inGym ? `${REASK_WORD
 /**
  * Which optional features the sheet shows (G2, 5 Dec 2026). Gym news pop-ups do not exist on iPhone (the notice: no
  * pop-ups on iPhone), and busy machines only when the member's gym has the feature on (machineBusySync answer.on,
- * as Settings -> What your gym sees). A hidden feature keeps its switch as it is. PURE.
+ * as Settings -> What your gym sees). A hidden feature is saved OFF when the member agrees (choiceToSave). PURE.
  */
 export function shownFeatures(f: { os: string; machinesOn: boolean }): Array<(typeof REASK_WORDS.features)[number]> {
   return REASK_WORDS.features.filter((x) => !(x.key === 'messages' && f.os === 'ios') && !(x.key === 'machines' && !f.machinesOn));
+}
+
+/**
+ * G5 review (5 Dec 2026): what Continue saves. A switch the member never saw on this sheet is saved OFF. Before, it
+ * kept its old value (machine use starts ON), so a "yes" the member was never asked for went out with the tick.
+ * The member can switch it on in Settings. PURE.
+ */
+export function choiceToSave(choice: SharingChoice, shown: ReadonlyArray<{ key: keyof SharingChoice }>): SharingChoice {
+  const seen = new Set(shown.map((f) => f.key));
+  return {
+    trainers: seen.has('trainers') && choice.trainers,
+    machines: seen.has('machines') && choice.machines,
+    messages: seen.has('messages') && choice.messages,
+  };
 }
 
 /** The full words of the required box (its TalkBack name). PURE. */

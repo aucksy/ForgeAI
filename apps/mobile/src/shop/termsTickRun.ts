@@ -155,6 +155,23 @@ export function startTermsCheck(): Promise<void> {
   return checkRun;
 }
 
+/**
+ * R-908 G5 (5 Dec 2026): the sheet says "we ask you again next time you open the app", but the check ran only at a
+ * full restart, and Android keeps the app alive for days. Now the app coming back from the background checks again:
+ * only after the start-up check of this open has finished, never while the sheet is showing (its own Terms link
+ * leaves the app and comes back), never while a check runs, and never over an open workout (the caller says).
+ * A return with a kept tick finds nothing to ask, so it can never loop. Never throws.
+ */
+export function recheckTermsOnReturn(): Promise<void> {
+  if (!startupClaimed || !checkedThisOpen || checkRun) return checkRun ?? Promise.resolve();
+  if (sheetsShowing > 0) return Promise.resolve();
+  console.warn('[terms] back from the background: checking the terms again');
+  checkRun = runTermsCheck().finally(() => {
+    checkRun = null;
+  });
+  return checkRun;
+}
+
 async function runTermsCheck(): Promise<void> {
   try {
     const { profileUnder18 } = await import('@/cloud/copySync');
@@ -199,18 +216,24 @@ async function runTermsCheck(): Promise<void> {
   }
 }
 
-/** "Continue" on the sheet: the tick, the sharing choice (in a gym), and the server copy. Never throws. */
-export async function agreeFromReask(choice: SharingChoice | null): Promise<void> {
+/**
+ * "Continue" on the sheet: the tick, the sharing choice (in a gym), and the server copy. Never throws.
+ * R-908 G5: true once the phone keeps the tick; false when it could not be saved, so the sheet stays open with a
+ * retry line (before, the error was swallowed and the sheet closed as if the member had agreed).
+ */
+export async function agreeFromReask(choice: SharingChoice | null): Promise<boolean> {
   try {
     // G5 code review: the member's choice first, so nothing they said no to goes out once the pause opens.
     if (choice) applyJoinSharing(choice, usePhonePrefs.getState());
     const { saveTermsAgreed } = await import('./useTermsAgreement');
-    await saveTermsAgreed(true, 'reask');
+    if (!(await saveTermsAgreed(true, 'reask'))) return false;
     resumeSharing();
     // G2 (5 Dec 2026): the sheet closes once the phone keeps the tick; the server copy goes in the background
     // (resent at every open until confirmed), never awaited on a weak signal.
     void sendPendingTick();
+    return true;
   } catch (e) {
     console.warn('[terms] saving the tick from the sheet failed', e);
+    return false;
   }
 }

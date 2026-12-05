@@ -179,6 +179,26 @@ export default function RootLayout() {
       .then((m) => m.startTermsCheck())
       .catch((e: unknown) => console.warn('[terms] could not start the terms check', e));
   }, [ready, status]);
+  // R-908 G5: back from the background, the terms are checked again (the sheet's words say "next time you open the
+  // app"); once per return, never over an open workout. termsTickRun.recheckTermsOnReturn keeps the loop guards.
+  useEffect(() => {
+    if (!(ready && status === 'ready')) return;
+    let away = false;
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'background') {
+        away = true;
+        return;
+      }
+      if (s !== 'active' || !away) return;
+      away = false;
+      const w = useActiveWorkout.getState();
+      if (w.active || !w.hydrated) return;
+      void import('@/shop/termsTickRun')
+        .then((m) => m.recheckTermsOnReturn())
+        .catch((e: unknown) => console.warn('[terms] could not check the terms on return', e));
+    });
+    return () => sub.remove();
+  }, [ready, status]);
   // R-908 G2: a new person on this phone (erase or "Delete and start fresh" lands on the welcome; or a sign-out) is
   // checked again by the start-up sheets.
   useEffect(() => {

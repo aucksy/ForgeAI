@@ -5,19 +5,23 @@
  * shares); the required box with the Terms and Privacy notice; Learn more with what changed; one "Continue",
  * dimmed until the box is ticked. The back arrow (and Android's back) is the way out: nothing new is shared with
  * the gym until the tick, and the sheet is shown again at the next open.
- * Opened once per app open by shop/termsTickRun.startTermsCheck (R-630 slice B). Closing it closes every copy.
- * Shared code: Android and iPhone alike.
+ * Opened once per app open by shop/termsTickRun.startTermsCheck (R-630 slice B), and again when the app comes back
+ * from the background without the tick (G5). Closing it closes every copy. Shared code: Android and iPhone alike.
+ * G5 review (5 Dec 2026): laid out as the board (a plain page, a small capitals label, a line between the parts, and
+ * Continue pinned at the bottom so it is always on screen, even at the largest text); a switch not shown is saved
+ * off; a failed save keeps the sheet open with the app's "Could not save" line.
  */
 import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BackHandler, Platform, Text, View } from 'react-native';
+import { BackHandler, Platform, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BubbleRoom } from '@/components/BubbleRoom';
-import { Card, PrimaryButton, Screen } from '@/components/ui';
+import { PrimaryButton, Screen } from '@/components/ui';
 import { useGymShop } from '@/shop/gymStore';
 import { withSwitch } from '@/shop/joinSharing';
 import { AgreeBox, Bullet, FeatureSwitch, LearnMore, sheetText } from '@/shop/TermsSheetParts';
-import { reaskAfterList, REASK_WORDS, sharingFromPrefs, shownFeatures } from '@/shop/termsReask';
+import { choiceToSave, reaskAfterList, REASK_WORDS, sharingFromPrefs, shownFeatures } from '@/shop/termsReask';
 import { agreeFromReask, closeTermsSheet, termsSheetShown, topSheetCopies } from '@/shop/termsTickRun';
 import { color, space, type } from '@/theme/tokens';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
@@ -33,6 +37,9 @@ export default function TermsChangedScreen() {
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const insets = useSafeAreaInsets();
+  const features = shownFeatures({ os: Platform.OS, machinesOn });
   // A ref, not state: two fast taps in one frame must not run the tick twice (R-908).
   const going = useRef(false);
 
@@ -81,9 +88,13 @@ export default function TermsChangedScreen() {
     if (going.current || !agreed) return;
     going.current = true;
     setBusy(true);
+    setSaveFailed(false);
     try {
-      await agreeFromReask(inGym ? choice : null);
-      close('continue');
+      // G5: a switch not shown on this sheet is saved off (never a "yes" the member was not asked for).
+      const ok = await agreeFromReask(inGym ? choiceToSave(choice, features) : null);
+      // G5: the sheet closes only once the phone kept the tick; otherwise it stays, and Continue tries again.
+      if (ok) close('continue');
+      else setSaveFailed(true);
     } finally {
       setBusy(false);
       going.current = false;
@@ -91,14 +102,18 @@ export default function TermsChangedScreen() {
   };
 
   return (
-    <Screen title={REASK_WORDS.title} subtitle={REASK_WORDS.sub} onBack={() => close('back')}>
-      <View style={{ gap: space.lg }}>
+    <Screen title={REASK_WORDS.title} subtitle={REASK_WORDS.sub} onBack={() => close('back')} scroll={false}>
+      {/* The scroll bar shows that more sits below at large text; Continue stays pinned under the list. */}
+      <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator persistentScrollbar contentContainerStyle={{ paddingBottom: space.lg }}>
         {inGym ? (
-          <Card style={{ gap: space.xs }}>
-            <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.inkMuted }}>
+          <View style={{ gap: space.xs, marginBottom: space.xl }}>
+            <Text
+              accessibilityRole="header"
+              style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.inkMuted, letterSpacing: 0.6, textTransform: 'uppercase' }}
+            >
               {REASK_WORDS.featuresLabel}
             </Text>
-            {shownFeatures({ os: Platform.OS, machinesOn }).map((f) => (
+            {features.map((f) => (
               <FeatureSwitch
                 key={f.key}
                 id={f.key}
@@ -111,10 +126,12 @@ export default function TermsChangedScreen() {
               />
             ))}
             <Text style={[sheetText(), { color: color.inkMuted }]}>{REASK_WORDS.stay}</Text>
-          </Card>
+            <View style={{ height: 1, backgroundColor: color.border, marginTop: space.xl }} />
+          </View>
         ) : null}
-        <Card style={{ gap: space.xs }}>
-          <AgreeBox agreed={agreed} onChange={setAgreed} />
+        <AgreeBox agreed={agreed} onChange={setAgreed} />
+        {/* Under the sentence, as the board: lined up with the words, not the box. */}
+        <View style={{ paddingLeft: 48 + space.xs }}>
           <LearnMore about="what changed" open={open === 'changed'} onToggle={() => toggle('changed')} testID="terms-changed-agree-more">
             <Text style={[sheetText(), { fontFamily: type.bodySemi }]}>{REASK_WORDS.changedTitle}</Text>
             {REASK_WORDS.changed.map((line) => (
@@ -122,10 +139,17 @@ export default function TermsChangedScreen() {
             ))}
             <Text style={sheetText()}>{reaskAfterList(inGym)}</Text>
           </LearnMore>
-        </Card>
+        </View>
+        <BubbleRoom />
+      </ScrollView>
+      <View style={{ paddingTop: space.md, paddingBottom: insets.bottom + space.lg, gap: space.sm }}>
+        {saveFailed ? (
+          <Text accessibilityLiveRegion="polite" style={[sheetText(), { color: color.criticalText }]} testID="terms-changed-save-failed">
+            {REASK_WORDS.saveFailed}
+          </Text>
+        ) : null}
         <PrimaryButton label={REASK_WORDS.continue} onPress={() => void onContinue()} disabled={!agreed} loading={busy} testID="terms-changed-continue" />
       </View>
-      <BubbleRoom />
     </Screen>
   );
 }

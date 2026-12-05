@@ -61,7 +61,7 @@ appId: com.mettleup.app
 - assertVisible:
     id: "terms-feature-messages"
     checked: false
-# in-view: the trainers switch sits just above the messages switch on the same card
+# in-view: the trainers switch sits just above the messages switch in the same list
 - assertVisible:
     id: "terms-feature-trainers"
     checked: true
@@ -169,6 +169,17 @@ appId: com.mettleup.app
     optional: true
 - assertNotVisible: "^We've updated our terms$"
 - takeScreenshot: rel-r630-b-${BIG}-7-agreed
+# R-908 G5: the app now checks the terms again when it comes back from the background. LOOP CHECK: after Continue,
+# Home and back must not bring the sheet back (the tick is kept).
+- pressKey: Home
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "^We've updated our terms$"
+    timeout: 10000
+    optional: true
+- assertNotVisible: "^We've updated our terms$"
+- takeScreenshot: rel-r630-b-${BIG}-7b-back-from-home
 # and after the app is closed and opened again (the start-up check sees the tick)
 - stopApp
 - launchApp

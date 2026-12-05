@@ -9,10 +9,12 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const meta = new Map<string, string>();
 const push = vi.fn();
+const db = { writeFails: false };
 
 vi.mock('@/db', () => ({
   getMeta: vi.fn(async (k: string) => meta.get(k) ?? null),
   setMeta: vi.fn(async (k: string, v: string) => {
+    if (db.writeFails) throw new Error('disk full');
     meta.set(k, v);
   }),
 }));
@@ -41,7 +43,7 @@ vi.mock('@/shop/gymStore', () => ({
 
 import { SHARING_NONE, withSwitch } from '@/shop/joinSharing';
 import { AGREED_KEY, agreementRecord } from '@/shop/joinTerms';
-import { REASK_WORDS, reaskAfterList, sharingFromPrefs, shownFeatures } from '@/shop/termsReask';
+import { choiceToSave, REASK_WORDS, reaskAfterList, setUnder18Hold, sharingFromPrefs, shownFeatures, termsPaused } from '@/shop/termsReask';
 import * as run from '@/shop/termsTickRun';
 
 const src = (p: string) => readFileSync(resolve(__dirname, '../../src', p), 'utf8');
@@ -60,6 +62,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   meta.clear();
+  db.writeFails = false;
   push.mockClear();
   run.resetTermsCheckForTests();
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -203,5 +206,103 @@ describe('R-908 G2 A4/A5: which features show', () => {
     expect(reaskAfterList(true)).toBe(
       'If you go back without agreeing, we ask you again next time you open the app. Until you agree, your gym sees only your leaderboard numbers.',
     );
+  });
+});
+
+describe('R-908 G5: a failed save keeps the sheet open', () => {
+  it('agree says true once the phone keeps the tick', async () => {
+    await expect(run.agreeFromReask({ trainers: true, machines: false, messages: true })).resolves.toBe(true);
+    expect(meta.get(AGREED_KEY)).toBeTruthy();
+  });
+  it('agree says false when the tick cannot be saved, and the sharing pause stays on', async () => {
+    setUnder18Hold(false);
+    db.writeFails = true;
+    await expect(run.agreeFromReask({ trainers: true, machines: true, messages: true })).resolves.toBe(false);
+    expect(meta.get(AGREED_KEY)).toBeUndefined();
+    expect(termsPaused()).toBe(true);
+  });
+  it('the sheet closes only after a kept tick; otherwise it shows the app line and Continue tries again', () => {
+    const screen = src('app/terms-changed.tsx');
+    expect(screen).toContain("if (ok) close('continue');");
+    expect(screen).toContain('else setSaveFailed(true);');
+    expect(screen).toContain('REASK_WORDS.saveFailed');
+    expect(REASK_WORDS.saveFailed).toBe('Could not save. Please try again.');
+    // the same words as the app's existing line (no new words)
+    expect(src('components/analytics/BalanceCard.tsx')).toContain(REASK_WORDS.saveFailed);
+  });
+});
+
+describe('R-908 G5: a switch hidden on this sheet is saved OFF', () => {
+  const all = { trainers: true, machines: true, messages: true };
+  it('busy machines off at the gym: machine use is saved off even though it starts on', () => {
+    expect(choiceToSave(all, shownFeatures({ os: 'android', machinesOn: false }))).toEqual({ trainers: true, machines: false, messages: true });
+  });
+  it('iPhone: gym news is saved off (no switch shown)', () => {
+    expect(choiceToSave(all, shownFeatures({ os: 'ios', machinesOn: true }))).toEqual({ trainers: true, machines: true, messages: false });
+  });
+  it('a shown switch keeps the member choice, on or off', () => {
+    const c = { trainers: false, machines: true, messages: false };
+    expect(choiceToSave(c, shownFeatures({ os: 'android', machinesOn: true }))).toEqual(c);
+  });
+  it('the sheet saves choiceToSave of the switches it shows', () => {
+    expect(src('app/terms-changed.tsx')).toContain('agreeFromReask(inGym ? choiceToSave(choice, features) : null)');
+  });
+});
+
+describe('R-908 G5: back from the background, the terms are checked again', () => {
+  const startOpen = async () => {
+    expect(run.claimStartupSheets()).toBe(true);
+    await run.startTermsCheck();
+  };
+  it('after Back without agreeing, a return from the background opens the sheet again', async () => {
+    await startOpen();
+    expect(push).toHaveBeenCalledTimes(1);
+    await run.recheckTermsOnReturn();
+    expect(push).toHaveBeenCalledTimes(2);
+  });
+  it('never before the start-up check of this open has run', async () => {
+    await run.recheckTermsOnReturn();
+    expect(run.claimStartupSheets()).toBe(true);
+    await run.recheckTermsOnReturn();
+    expect(push).not.toHaveBeenCalled();
+  });
+  it('never while the sheet is showing (its Terms link leaves the app and comes back)', async () => {
+    await startOpen();
+    run.termsSheetShown(true);
+    await run.recheckTermsOnReturn();
+    expect(push).toHaveBeenCalledTimes(1);
+    run.termsSheetShown(false);
+  });
+  it('LOOP CHECK: after Agree, returns open nothing', async () => {
+    await startOpen();
+    await run.agreeFromReask({ trainers: true, machines: true, messages: true });
+    push.mockClear();
+    await run.recheckTermsOnReturn();
+    await run.recheckTermsOnReturn();
+    expect(push).not.toHaveBeenCalled();
+  });
+  it('two returns at the same moment push once', async () => {
+    await startOpen();
+    push.mockClear();
+    await Promise.all([run.recheckTermsOnReturn(), run.recheckTermsOnReturn()]);
+    expect(push).toHaveBeenCalledTimes(1);
+  });
+  it('the layout checks on a real return from the background, never over an open workout', () => {
+    const layout = src('app/_layout.tsx');
+    expect(layout).toContain('m.recheckTermsOnReturn()');
+    const at = layout.indexOf('m.recheckTermsOnReturn()');
+    const block = layout.slice(layout.lastIndexOf("AppState.addEventListener('change'", at), at);
+    expect(block).toContain("s === 'background'");
+    expect(block).toContain('if (w.active || !w.hydrated) return;');
+  });
+});
+
+describe('R-908 G5: Continue is pinned at the bottom (always on screen at the largest text)', () => {
+  it('the page does not scroll as a whole; the list scrolls with its bar shown, Continue sits under it', () => {
+    const screen = src('app/terms-changed.tsx');
+    expect(screen).toContain('scroll={false}');
+    expect(screen).toContain('showsVerticalScrollIndicator');
+    expect(screen.indexOf('</ScrollView>')).toBeLessThan(screen.indexOf('testID="terms-changed-continue"'));
+    expect(screen).not.toContain('<Card');
   });
 });

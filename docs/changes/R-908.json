@@ -21,7 +21,8 @@
   "findings": [
     "Owner, 5 Dec 2026, Android 0.81.0: after ticking and 'Agree and continue' the same terms sheet showed again.",
     "Owner, 5 Dec 2026: the sharing part is 3 optional feature switches (board version 1796443248-f677, 'Yes to both' ~10:15 IST); corrected lines approved ~10:40 IST.",
-    "Later card: the join screen (shop/InviteScreen.tsx with JoinSharingBox and JoinAgreement) should get the same short shape (owner rule D:/Brain/How I Like Things/consent-screens-match-the-industry-minimum.md). Not changed here."
+    "Later card: the join screen (shop/InviteScreen.tsx with JoinSharingBox and JoinAgreement) should get the same short shape (owner rule D:/Brain/How I Like Things/consent-screens-match-the-industry-minimum.md). Not changed here.",
+    "G5 (5 Dec 2026), owner's yes needed, NOT shipped: replace 'Until you agree, your gym sees only your leaderboard numbers.' with 'Until you agree, the \"Optional features\" above are paused. Your gym still sees your name, check-ins, payments and leaderboard numbers.' Why: The old line is untrue: the gym always gets name, check-ins and leaderboard numbers, and keeps its own payment records (privacy notice 4B, section 2); only the trainer summary, machine use and gym news pop-ups wait for the tick. Back arrow: Kept (not on the board): the only visible way out on iPhone, and the 'If you go back without agreeing' line relies on it."
   ],
   "approved_by": "Owner, 5 Dec 2026 ~09:15 IST: \"Prepare this for next release\" right after the minimal board https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx (his ask ~09:00: \"Show me the most minimalistic version of this ... One title ... 2 simple checkboxes with minimal sentences, and then they can expand to learn a bit more\"). Board version 1796443248-f677 (3 feature switches + Gemini-checked words) approved by name, 5 Dec 2026 ~10:15 IST: \"Yes to both\" (answer to: yes or no to the board's 3 feature switches and new words). Corrected words (subtitle, trainer Learn more, the 3 bullets for 4 Dec, the \"If you go back...\" line) approved 5 Dec 2026 ~10:40 IST: \"Yes, approve\". Privacy notice wording fix (2 untrue lines, English and Hindi; no date or version bump) approved 5 Dec 2026 ~10:45 IST: \"Yes, fix them\". Owner, main chat, 5 Dec 2026 ~15:15 IST: \"Yes, hide it\" (option A): hide the round help button on the \"We've updated our terms\" screen and the \"Join your gym\" screen; Help stays in Settings > Help and feedback.",
   "design_board": "https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx",
@@ -151,6 +152,14 @@
       "A": 0,
       "B": 0,
       "C": 0
+    },
+    {
+      "time": "2026-12-05 ~16:30 IST",
+      "gate": "G5",
+      "A": 4,
+      "B": 2,
+      "C": 0,
+      "note": "G5 review findings fixed: (A1) a failed tick save closed the sheet as if agreed -> agreeFromReask/saveTermsAgreed return success; the sheet stays open with the app's existing 'Could not save. Please try again.' and Continue retries; the pause stays on. (A2) a switch hidden on this gym (busy machines off; news on iPhone) was saved with its old value (machine use defaults ON) and counted as consent -> choiceToSave saves hidden switches OFF. (A3) the sheet came back only after a full restart while its words say 'next time you open the app' -> recheckTermsOnReturn on a real return from the background (after this open's start-up check, never while the sheet shows, never over an open workout, never while a check runs). (A4) at largest text the agree box and Continue sat below the fold -> Continue pinned under a scrolling list with its scroll bar shown, as the board. (B1) layout differed from the board -> plain page, small capitals label, a line between parts, Learn more under the sentence. (B2) words differ from the board -> kept the true built lines (owner-approved 10:40 IST), listed for the owner with one untrue line ('Until you agree, your gym sees only your leaderboard numbers.') and a proposed replacement; not shipped. Tests: termsSheetOnce.test.ts (failed save, hidden switches off, return check + loop checks, pinned Continue), joinAgreement.test.ts (save says false). Flow: uat-rel-r630-b adds Home-and-back after Continue (stays gone)."
     }
   ],
   "escapes": [],
