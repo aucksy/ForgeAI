@@ -294,7 +294,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p7 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u729 u731 u750 u781 u782 u782b u891 u917 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 utour feel lbl"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u729 u731 u792 u750 u781 u782 u782b u891 u917 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 utour feel lbl"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -4753,6 +4753,26 @@ part_u366() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# R-792 (D-05 slice 1, 5 Dec 2026): one rule for "more, same or less than previous" on the finish screen.
+# Flow a (fresh install + demo) finishes bench 100 kg x 10; the phone's date moves ONE day on so flow b's
+# empty workouts compare with it: 98 kg reads "About the same as previous" (no reason line), 102.5 kg reads
+# "+25 kg more than previous" with "Mostly Barbell Bench Press: 2.5 kg heavier.", 90 kg stays "Lighter".
+# On a qa-before-* tag (the old app) flow b only takes the pictures (CHECK=0). Date put back afterwards.
+# Runs alone with only=u792. Pictures rel-r792-*.png.
+part_u792() {
+  local now check=1
+  case "${GITHUB_REF_NAME:-}" in qa-before-*) check=0 ;; esac
+  uat_flow uatr792a uat-rel-r792-a-previous.yaml || return 1
+  now=$(adb shell date +%s | tr -d '\r')
+  adb shell settings put global auto_time 0 >/dev/null 2>&1 || true
+  adb shell "su 0 date @$((now + 86400))" >/dev/null 2>&1 || true
+  log "UAT R-792: phone date moved to $(adb shell date +%F | tr -d '\r') for flow b (CHECK=$check)"
+  uat_flow uatr792b uat-rel-r792-b-verdict.yaml -e CHECK=$check
+  now=$(adb shell date +%s | tr -d '\r')
+  adb shell "su 0 date @$((now - 86400))" >/dev/null 2>&1 || true
+  adb shell settings put global auto_time 1 >/dev/null 2>&1 || true
+  log "UAT R-792: phone date back to $(adb shell date +%F | tr -d '\r')"
+}
 # R-344: also runs alone with only=u344 (flow a starts from a fresh install with the demo, gate-demo.yaml).
 part_u344() {
   # R-344 (5 Nov 2026): "Sleep and workouts" in Settings -> Health apps, then the finish screen's one line on
@@ -5027,6 +5047,7 @@ qa_runs u721 && ! qa_runs uat && { upart u721 part_u721; }
 qa_runs u727 && ! qa_runs uat && { upart u727 part_u727; }
 qa_runs u729 && ! qa_runs uat && { upart u729 part_u729; }
 qa_runs u731 && ! qa_runs uat && { upart u731 part_u731; }
+qa_runs u792 && ! qa_runs uat && { upart u792 part_u792; }
 qa_runs u750 && ! qa_runs uat && { upart u750 part_u750; }
 qa_runs u781 && ! qa_runs uat && { upart u781 part_u781; }
 qa_runs u782 && ! qa_runs uat && { upart u782 part_u782; }

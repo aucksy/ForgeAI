@@ -1,0 +1,21 @@
+# Part u792 (R-792, D-05 slice 1), flow 1 of 2: the previous workout. An empty workout with ONE ticked set of
+# Barbell Bench Press 100 kg x 10 (1,000 kg), today. run-device-qa.sh then moves the phone's date one day on,
+# so every workout of flow 2 compares with this one (the demo's workouts never count as "previous").
+# Starts afresh (a fresh install with the demo), so it runs alone (only=u792).
+appId: com.mettleup.app
+---
+- runFlow: gate-demo.yaml
+- runFlow:
+    file: sub-r792-bench.yaml
+    env:
+      KG: "100"
+      REPS: "10"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '.*1,000 kg.*'
+- takeScreenshot: rel-r792-01-previous-1000kg
+- scrollUntilVisible:
+    element: "^Done$"
+    timeout: 20000
+- tapOn: "^Done$"
