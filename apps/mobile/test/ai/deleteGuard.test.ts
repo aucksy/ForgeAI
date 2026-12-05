@@ -65,6 +65,8 @@ vi.mock('@/db/repos/nutritionRepo', async (orig) => ({
 vi.mock('@/db/repos/workoutRepo', async (orig) => ({
   ...((await orig()) as object),
   getSessionsBetween: async (a: string) => h.sessions.filter((s) => s.date === a),
+  getRecentSessionDetails: async (n: number) =>
+    h.sessions.slice(-n).map((s) => ({ ...s, dateISO: s.date, exercises: [] })),
   getSessionDetail: async (id: string) => {
     const s = h.sessions.find((x) => x.id === id);
     return s ? { ...s, exercises: [{ exercise: { name: 'Bench Press' } }] } : null;
@@ -83,6 +85,9 @@ vi.mock('@/tracker/services/prRebuild', async (orig) => ({
 vi.mock('@/db/repos/chatRepo', async (orig) => ({
   ...((await orig()) as object),
   getMessages: async () => h.added,
+  clearHistory: async () => {
+    h.added.length = 0;
+  },
   addMessage: async (m: Any) => {
     h.added.push(m);
     return { id: `m${h.added.length}`, createdAt: 0, imageUri: null, payload: null, ...m };
@@ -206,6 +211,37 @@ describe('R-795 T7: after an app restart the card remembers its answer (G5 revie
     h.routines.splice(0, 1);
     expect(await P.savedState('other-card', view)).toBe('gone');
     expect(h.calls).toEqual([]);
+  });
+});
+
+describe('R-795 G5: the coach opens in QA builds only (picture run); members keep it off', () => {
+  it('a member build: FEATURES.coach is off and the qa-plan link opens nothing', async () => {
+    const { FEATURES } = await import('@/lib/features');
+    const Q = await import('@/ai/qaCoach');
+    const S = await import('@/plan/memberPlanStore');
+    S.setQaPlanBuild(false);
+    expect(FEATURES.coach).toBe(false);
+    expect(await Q.applyQaCoach({ coach: 'cards' })).toBe(false);
+    expect(Q.coachOpen()).toBe(false);
+    expect(h.added).toEqual([]);
+  });
+
+  it('a QA build: the link writes the cards (nothing deleted) and opens the coach; QA off again closes it', async () => {
+    const Q = await import('@/ai/qaCoach');
+    const S = await import('@/plan/memberPlanStore');
+    S.setQaPlanBuild(true);
+    try {
+      expect(await Q.applyQaCoach({ coach: 'other' })).toBe(false);
+      expect(await Q.applyQaCoach({ coach: 'cards' })).toBe(true);
+      expect(Q.coachOpen()).toBe(true);
+      const cards = h.added.filter((m) => m.kind === 'confirm_delete').map((m) => m.payload);
+      expect(cards.map((c) => c.what)).toEqual(['routine', 'routine_exercise', 'workout', 'routine', 'meal']);
+      expect(cards[3].name).toBe(Q.QA_PLANTED_NAME);
+      expect(h.calls).toEqual([]);
+    } finally {
+      S.setQaPlanBuild(false);
+    }
+    expect(Q.coachOpen()).toBe(false);
   });
 });
 

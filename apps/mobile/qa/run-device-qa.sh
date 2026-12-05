@@ -294,7 +294,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p7 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u729 u731 u792 u750 u781 u782 u782b u891 u917 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 utour feel lbl"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u729 u731 u792 u750 u781 u782 u782b u891 u917 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 utour feel lbl"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -4202,6 +4202,42 @@ part_u917() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# R-795 G5 (5 Dec 2026): the coach's "Delete this?" card on the QA build (the coach is off for members; the link
+# mettleup://qa-plan?coach=cards opens it here only, src/ai/qaCoach.ts). From the demo data: the card waiting, after
+# Delete, Remove on a card whose routine is gone ("Already deleted"), after Keep, a long name written like an order,
+# a meal gone before the card opened. Then life events on the open chat: sideways and back, Home and back (the coach
+# line must stay). Runs alone with only=u795 (owner profile; env font=2.0 for the largest text). Pictures rel-r795-*
+# and qa-out/feel/r795-* (with screen trees for the screen facts pass).
+part_u795() {
+  local rc=0 s
+  mkdir -p "$OUT/uat-release" "$OUT/feel"
+  gate_flow u795_seed gate-demo.yaml || { status=1; return 1; }
+  uat_flow uatr795 uat-rel-r795-coach-delete-card.yaml || rc=1
+  feel_shot r795-end
+  # Life events: the chat must still show the coach's line after each.
+  : > "$OUT/r795-life.txt"
+  adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
+  adb shell wm set-ignore-orientation-request true >/dev/null 2>&1 || true
+  adb shell settings put system user_rotation 1; sleep 5; feel_shot r795-sideways
+  adb shell settings put system user_rotation 0; adb shell wm set-ignore-orientation-request false >/dev/null 2>&1 || true
+  sleep 5; feel_shot r795-upright
+  adb shell input keyevent 3 >/dev/null 2>&1; sleep 5
+  adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
+  sleep 6; feel_shot r795-home-back
+  for s in sideways upright home-back; do
+    if grep -q "Already deleted\|Kept your workout\|Tap Delete below" "$(feel_tree "r795-$s")" 2>/dev/null; then
+      echo "OK $s: the coach chat and its cards are still on screen" >> "$OUT/r795-life.txt"
+    else
+      echo "FAIL $s: the coach chat is not on screen" >> "$OUT/r795-life.txt"; rc=1
+    fi
+  done
+  sed 's/^/[r795] /' "$OUT/r795-life.txt" | tee -a "$OUT/timeline.txt"
+  cp "$OUT/feel/r795-"*.png "$OUT/uat-release/" 2>/dev/null || true
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r795-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r795-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  log "UAT R795: $(find "$OUT/uat-release" -name 'rel-r795-*.png' | wc -l | tr -d ' ') pictures"
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # R-878 G6 (3 Dec 2026): the gym scanner's other doors and the photo screens on this emulator, which has NO camera
 # (-camera-back none, no front camera). (b) the Gym tab's "Join your gym" card -> scanner -> no-camera line -> Close
 # back to the card; (c) Progress photos and the profile photo, camera ALLOWED, "Take a photo" -> "This phone has no
@@ -5083,6 +5119,7 @@ qa_runs u782 && ! qa_runs uat && { upart u782 part_u782; }
 qa_runs u782b && ! qa_runs uat && { upart u782b part_u782b; }
 qa_runs u891 && ! qa_runs uat && { upart u891 part_u891; }
 qa_runs u917 && ! qa_runs uat && { upart u917 part_u917; }
+qa_runs u795 && ! qa_runs uat && { upart u795 part_u795; }
 qa_runs u878 && ! qa_runs uat && { upart u878 part_u878; }
 qa_runs u788 && ! qa_runs uat && { upart u788 part_u788; }
 qa_runs u862 && ! qa_runs uat && { upart u862 part_u862; }

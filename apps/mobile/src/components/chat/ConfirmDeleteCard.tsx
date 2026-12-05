@@ -115,7 +115,7 @@ export function ConfirmDeleteCard({ cardId, view }: { cardId: string; view: Conf
 
   if (result) {
     return (
-      <View style={plate} accessible accessibilityLiveRegion="polite">
+      <View style={plate} accessibilityLiveRegion="polite">
         <ResultHeader view={view} result={result} />
       </View>
     );
@@ -131,7 +131,7 @@ export function ConfirmDeleteCard({ cardId, view }: { cardId: string; view: Conf
       <View style={{ flexDirection: 'row', gap: space.sm }}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Keep ${view.name}`}
+          accessibilityHint={`Keeps "${view.name}". Nothing is deleted.`}
           disabled={busy}
           onPress={() => void answer('keep')}
           style={({ pressed }) => ({
@@ -150,7 +150,7 @@ export function ConfirmDeleteCard({ cardId, view }: { cardId: string; view: Conf
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${act} ${view.name}`}
+          accessibilityHint={`${act}s "${view.name}". You can't undo this.`}
           disabled={busy}
           onPress={() => void answer('delete')}
           style={({ pressed }) => ({

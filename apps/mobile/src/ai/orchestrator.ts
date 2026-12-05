@@ -5,7 +5,7 @@
  */
 import * as FileSystem from 'expo-file-system/legacy';
 
-import { fenceInline, stripMarkers } from '@forgeai/theme';
+import { cleanUntrusted, fenceInline, stripMarkers } from '@forgeai/theme';
 
 import * as chatRepo from '@/db/repos/chatRepo';
 import * as userRepo from '@/db/repos/userRepo';
@@ -26,6 +26,8 @@ import type { CoachCard, ProviderMessage, ProviderTurn } from '@/ai/types';
 
 const MAX_TOOL_ROUNDS = 6;
 const HISTORY_LIMIT = 20;
+/** R-795: the most of a member's own message the coach reads back (cleaned, not fenced). */
+const OWN_MAX = 8000;
 
 const KEY_HINT =
   'Tip: I answered with the built-in local coach. Add a Claude, OpenAI or Groq API key in Settings for full conversational AI (and meal-photo estimation on Claude/OpenAI).';
@@ -113,7 +115,8 @@ async function persistReply(saved: ChatMessage[], text: string, cards: CoachCard
  * go back as they are (markers already stripped when saved). PURE.
  */
 export function historyLine(m: Pick<ChatMessage, 'role' | 'kind' | 'text'>): ProviderMessage {
-  if (m.role === 'user') return { role: 'user', text: m.text };
+  // The member's own words: not fenced, but cleaned (a typed marker opens or closes nothing; G5 review 6).
+  if (m.role === 'user') return { role: 'user', text: cleanUntrusted(m.text, OWN_MAX) };
   if (m.kind === 'text') return { role: 'assistant', text: stripMarkers(m.text) };
   return { role: 'assistant', text: `(card shown) ${fenceInline('data', m.text, 400)}` };
 }
@@ -203,7 +206,8 @@ export async function sendToCoach(
     // photo send has empty text and is dropped by the filter above, which would
     // leave a trailing assistant turn (rejected as a prefill — HTTP 400 on
     // Claude Sonnet 5 / Opus 4.8) and glue the image to a stale earlier message.
-    const caption = userText.trim();
+    // Cleaned as historyLine cleans it, so the comparison below still finds the current turn.
+    const caption = cleanUntrusted(userText, OWN_MAX);
     const last = msgs[msgs.length - 1];
     const endsWithCurrentTurn = caption.length > 0 && last?.role === 'user' && last.text === caption;
     if (!msgs.length || !endsWithCurrentTurn) {

@@ -5,10 +5,12 @@ import { FlatList, KeyboardAvoidingView, Platform, View } from 'react-native';
 import type { ListRenderItemInfo } from 'react-native';
 
 import { ChatSkeleton, InputBar, MessageBubble, SuggestedPrompts } from '@/components/chat';
+import { parseConfirmDelete } from '@/components/chat/payload';
 import { EmptyState, IconButton, Screen, askConfirm } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import * as userRepo from '@/db/repos/userRepo';
-import { FEATURES, linkedDraft } from '@/lib/features';
+import { coachOpen } from '@/ai/qaCoach';
+import { linkedDraft } from '@/lib/features';
 import { success, thud } from '@/lib/haptics';
 import { launchFor, takePendingPick } from '@/lib/pendingPick';
 import { speak } from '@/lib/voice';
@@ -32,7 +34,8 @@ const TIMESTAMP_GAP_MS = 12 * 60_000;
 /** D4 = A: the coach is hidden until its own phase — any route here (an old link,
  *  stale navigation) goes Home. The chat below stays intact for when it returns. */
 export default function CoachRoute() {
-  if (!FEATURES.coach) return <Redirect href="/workout" />;
+  // R-795: QA builds may open it after mettleup://qa-plan?coach=cards (ai/qaCoach.ts); members only by FEATURES.coach.
+  if (!coachOpen()) return <Redirect href="/workout" />;
   return <CoachScreen />;
 }
 
@@ -93,6 +96,8 @@ function CoachScreen() {
     const out: Row[] = [];
     let prev: ChatMessage | null = null;
     for (const message of messages) {
+      // R-795: the saved result of a "Delete this?" tap draws nothing, so it takes no row (and no time stamp).
+      if (message.kind === 'confirm_delete' && parseConfirmDelete(message.payload)?.state !== 'ask') continue;
       out.push({
         message,
         showTimestamp: !prev || message.createdAt - prev.createdAt > TIMESTAMP_GAP_MS,

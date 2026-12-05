@@ -2,13 +2,15 @@
  * F56 MettleUp Plus device UAT link (R-461), QA builds only (the 'memberPlan' stand-in written into app.json by
  * qa-device.yml): mettleup://qa-plan?gate=1&day=26 turns the plan on for this phone and makes today day 26 of
  * the free month. Also: bought=monthly|yearly|lifetime|none, staff=<gym>, gym=<gym>&ends=YYYY-MM-DD&lock=1|0,
- * today=YYYY-MM-DD, reset=1 (memberPlan.qaPlanFrom); find=found|none|off (&findGym, &findCode) for "Find my gym". Store and GitHub release builds ignore it. Goes straight
+ * today=YYYY-MM-DD, reset=1 (memberPlan.qaPlanFrom); coach=cards (R-795: the coach chat with "Delete this?" cards, ai/qaCoach.ts); find=found|none|off (&findGym, &findCode) for "Find my gym". Store and GitHub release builds ignore it. Goes straight
  * back to where the member was (a Redirect stacks a second copy of the tabs, R-336).
  */
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 
+import { applyQaCoach } from '@/ai/qaCoach';
 import { applyQaPlan } from '@/plan/memberPlanStore';
+import { useChat } from '@/store/chatStore';
 import { setQaFind } from '@/shop/findGymApi';
 
 export default function QaPlan() {
@@ -19,6 +21,18 @@ export default function QaPlan() {
     const p: Record<string, string | undefined> = {};
     for (const [k, v] of Object.entries(params)) p[k] = Array.isArray(v) ? v[0] : v;
     if (p.bought === 'none') p.bought = '';
+    // R-795 G5: coach=cards opens the coach chat with "Delete this?" cards to photograph (QA builds only).
+    if (p.coach === 'cards') {
+      void applyQaCoach(p)
+        .then(async (on) => {
+          if (!on) return router.replace('/workout');
+          await useChat.getState().load();
+          console.log('[QA] coach delete cards written');
+          router.replace('/coach');
+        })
+        .catch((e) => console.warn('[QA] coach delete cards not written', e));
+      return;
+    }
     if (applyQaPlan(p)) {
       console.log(`[QA] member plan: ${key}`);
       // "Find my gym": a made-up answer for the next check (find=found|none|off).
