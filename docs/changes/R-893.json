@@ -27,6 +27,11 @@
   "approved_by": "Owner, chat 7f322364, 4 Dec 2026: \"No, we are not limiting the amount of discount. No, it's up to them. It's just whatever they give, it's accurately recorded. And then, yeah, rest of it is all good. So go ahead.\" (board version 1796362052-79f3). Earlier the same day: staff alert once at 9:30, Remind me later with in-place calendar, names + phone numbers, section titled Due amount reminder.",
   "owner_decisions": [
     {
+      "date": "2026-12-05",
+      "words": "yes to putting the database change 0127",
+      "meaning": "Migration 0127_fee_due_desk_trainers applied to the live MettleUp database on 5 Dec 2026 at 02:51 UTC (08:21 India time) in the Supabase SQL editor, his personal Chrome; text checked byte for byte against git (sha256 f6a21a02...). Recorded as schema_migrations version 20261205025129. Proven read-only right after: trigger crm_records_fee_due_stamp exists, _fee_due_moves_clean exists, _fee_due_on reads 30 days back, _alert_visible shows 'dues' alerts to every staff key (trainers too), 0 memberships left with dueMoves above 1. Admin-panel deploy of R-893 not done (needs his yes)."
+    },
+    {
       "date": "2026-12-04",
       "words": "yes, put 0126 live",
       "meaning": "Migration 0126_fee_due_day applied to the live MettleUp database on 4 Dec 2026 at 08:26 UTC (13:56 India time) in the Supabase SQL editor, text checked byte for byte against git (sha256 cff9f930...). Recorded as schema_migrations version 20261204082622. Proven read-only: fee_due_alerts_run, _fee_due_on, _gym_has_upi (and _fee_due_members) exist; cron job mettleup-fee-due-alerts is scheduled at 0 4 * * * (9:30 am India), active. The alerts job was not run by hand; no gym or member data written."
