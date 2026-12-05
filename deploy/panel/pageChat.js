@@ -230,6 +230,7 @@ export function chatMessages(recent, question) {
     const last = out[out.length - 1];
     // R-795: the visitor's own words and our earlier answers, not fenced, but cleaned (a typed marker opens nothing).
     const text = cleanUntrusted(m.text, MAX_ANSWER);
+    if (!text) continue; // cleaned down to nothing (only a marker or control marks): an empty turn would fail (G5 review 3)
     if (last && last.role === role) last.content += `\n${text}`;
     else out.push({ role, content: text });
   }

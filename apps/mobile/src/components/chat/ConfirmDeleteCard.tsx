@@ -12,7 +12,18 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
-import { answerDelete, answeredResult, actionWord, confirmLine, confirmTitle, itemExists, resultLine, resultTitle, waitLine, type DeleteResult } from '@/ai/pendingDelete';
+import {
+  actionWord,
+  answerDelete,
+  answeredResult,
+  confirmLine,
+  confirmTitle,
+  resultLine,
+  resultTitle,
+  savedState,
+  waitLine,
+  type DeleteResult,
+} from '@/ai/pendingDelete';
 import { Icon } from '@/components/ui';
 import type { IconName } from '@/components/ui';
 import { success, tap, warn } from '@/lib/haptics';
@@ -55,19 +66,23 @@ export function ConfirmDeleteCard({ cardId, view }: { cardId: string; view: Conf
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  // An item deleted since the card was shown (Routines screen, an older card) is "Already deleted", with no button.
+  // Once per card when drawn: a card answered before an app restart shows its saved result, and an item deleted since
+  // (Routines screen, an older card) is "Already deleted", with no button. Never overrides a tap in progress.
   useEffect(() => {
-    if (result) return;
+    if (answeredResult(cardId)) return;
     let live = true;
-    itemExists(view)
-      .then((ok) => {
-        if (live && !ok) setResult('gone');
+    savedState(cardId, view)
+      .then((s) => {
+        // A tap that started meanwhile wins: its own answer is set when it finishes.
+        if (live && s) setResult(answeredResult(cardId) ?? s);
       })
       .catch(() => undefined);
     return () => {
       live = false;
     };
-  }, [view, result]);
+    // The card's item never changes for one message id; the payload object is rebuilt on each draw (G5 review 2).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cardId]);
 
   const answer = async (choice: 'delete' | 'keep') => {
     if (busy || result) return;

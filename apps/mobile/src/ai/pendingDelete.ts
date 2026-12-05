@@ -165,6 +165,25 @@ export function answeredResult(cardId: string): DeleteResult | null {
 }
 
 /**
+ * The card's state when it is drawn after an app restart (G5 review 1): the saved result line for this card if there
+ * is one (so a card the member kept does not offer Delete again), else "gone" when the item no longer exists, else
+ * null (still waiting for a tap).
+ */
+export async function savedState(cardId: string, v: ConfirmDeleteView): Promise<DeleteResult | null> {
+  const now = answered.get(cardId);
+  if (now) return now;
+  const recent = await chatRepo.getMessages(200);
+  for (const m of recent) {
+    const p = m.payload as { cardId?: unknown; state?: unknown } | null;
+    if (m.kind === 'confirm_delete' && p && p.cardId === cardId && (p.state === 'deleted' || p.state === 'kept' || p.state === 'gone')) {
+      answered.set(cardId, p.state);
+      return p.state;
+    }
+  }
+  return (await itemExists(v)) ? null : 'gone';
+}
+
+/**
  * The member's tap. Delete deletes by id; Keep deletes nothing. Either way one result line is saved for the
  * coach's next turn (its history replay fences the line as data). A card answers once.
  */
@@ -189,7 +208,7 @@ export async function answerDelete(
       role: 'coach',
       kind: 'confirm_delete',
       text: `${resultTitle(v, result)}. ${resultLine(v, result)}.`,
-      payload: { ...v, state: result },
+      payload: { ...v, state: result, cardId },
     });
     // Loaded here, not at the top: the chat store imports the coach, whose tools import this file's words.
     const { useChat } = await import('@/store/chatStore');

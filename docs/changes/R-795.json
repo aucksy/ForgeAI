@@ -84,7 +84,7 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": ""
+      "evidence": "Code review, one round (fresh helper adfad5cd009991ac3, 5 Dec 2026, read-only, given the code not the plan): nothing build-breaking, the delete guard holds. 7 findings: fixed now 1 (a card answered before an app restart offered Delete again: the result line now carries the card id and the card reads it when drawn), 2 (the existence check ran on every redraw: once per card now), 3 (a gym page chat line cleaned to nothing was sent empty: skipped), 4 (a removed marker joined two halves of a phone number after masking: a marker now becomes one space), 5 (small-form, angle-quote and CJK brackets and an accent inside the word were not caught: folded and skipped). Left as minor: 6 (the member's own coach messages are not cleaned; only their own chat) and 7 (a hidden result line can hide one time stamp). Still owed before this gate is done: the screen checks (pictures, screen facts, feel review, board match), which need the coach switched on in a QA build; the coach stays off until the owner approves the board."
     },
     "G6_proven": {
       "done": false,

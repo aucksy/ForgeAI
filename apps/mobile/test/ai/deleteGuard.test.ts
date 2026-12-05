@@ -82,6 +82,7 @@ vi.mock('@/tracker/services/prRebuild', async (orig) => ({
 
 vi.mock('@/db/repos/chatRepo', async (orig) => ({
   ...((await orig()) as object),
+  getMessages: async () => h.added,
   addMessage: async (m: Any) => {
     h.added.push(m);
     return { id: `m${h.added.length}`, createdAt: 0, imageUri: null, payload: null, ...m };
@@ -191,6 +192,20 @@ describe('R-795 T7: the tap deletes by the stored id, once', () => {
       ['confirm_delete', 'kept'],
       ['confirm_delete', 'deleted'],
     ]);
+  });
+});
+
+describe('R-795 T7: after an app restart the card remembers its answer (G5 review 1)', () => {
+  itBuilt('a kept card stays kept, a deleted item shows Already deleted, a waiting one still waits', async () => {
+    const P: Any = await import('@/ai/pendingDelete');
+    const view = { what: 'routine', id: 'r1', name: 'Push Day', state: 'ask' };
+    // A result line saved by an earlier app run (this run's memory does not know the card).
+    h.added.push({ kind: 'confirm_delete', payload: { ...view, state: 'kept', cardId: 'old-card' } });
+    expect(await P.savedState('old-card', view)).toBe('kept');
+    expect(await P.savedState('fresh-card', view)).toBeNull();
+    h.routines.splice(0, 1);
+    expect(await P.savedState('other-card', view)).toBe('gone');
+    expect(h.calls).toEqual([]);
   });
 });
 

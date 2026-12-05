@@ -97,8 +97,9 @@ const isTagPair = (hi: number, lo: number) => hi === 0xdb40 && lo >= 0xdc00 && l
 
 /** Folded for marker matching only: full-width forms to ASCII, upper to lower case. The text keeps its own characters. */
 function fold(c: number): string {
-  if (c === 0xff1c) return '<';
-  if (c === 0xff1e) return '>';
+  // Bracket look-alikes (G5 review 5): full-width, small-form, single angle quote, CJK and math angle brackets.
+  if (c === 0xff1c || c === 0xfe64 || c === 0x2039 || c === 0x3008 || c === 0x2329 || c === 0x27e8) return '<';
+  if (c === 0xff1e || c === 0xfe65 || c === 0x203a || c === 0x3009 || c === 0x232a || c === 0x27e9) return '>';
   if (c === 0xff0f) return '/';
   if (c === 0x3000) return ' ';
   if (c >= 0xff21 && c <= 0xff3a) return String.fromCharCode(c - 0xff21 + 0x61);
@@ -114,7 +115,7 @@ function fold(c: number): string {
  */
 const MARKER = /<\s*\/?\s*untrusted(?:\s[^<>\n]{0,40}>|\s*>)?|\/\s*untrusted\s*>/g;
 
-/** `s` with every marker look-alike removed; every other character kept exactly. PURE. */
+/** `s` with every marker look-alike replaced by one space; every other character kept exactly. PURE. */
 export function removeMarkers(s: string): string {
   let text = s;
   // A removal can join two halves into a new marker ("<untr<untrusted>usted>"): repeat until nothing is found. Every
@@ -125,6 +126,7 @@ export function removeMarkers(s: string): string {
     for (let i = 0; i < text.length; i++) {
       const c = text.charCodeAt(i);
       if (isJoiner(c) || isInvisible(c)) continue; // hidden between letters
+      if (c >= 0x0300 && c <= 0x036f) continue; // an accent placed on a letter of the word (G5 review 5)
       if (isTagPair(c, text.charCodeAt(i + 1))) {
         i++;
         continue;
@@ -138,10 +140,12 @@ export function removeMarkers(s: string): string {
       cuts.push([at[m.index], at[m.index + m[0].length - 1] + 1]);
     }
     if (!cuts.length) return text;
+    // Each marker becomes one space (G5 review 4): the two sides never join, so "98765<untrusted>43210" cannot become
+    // one unmasked phone number after the caller's masking ran, and two halves cannot join into a new marker.
     let out = '';
     let from = 0;
     for (const [a, b] of cuts) {
-      out += text.slice(from, a);
+      out += `${text.slice(from, a)} `;
       from = b;
     }
     text = out + text.slice(from);
