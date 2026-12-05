@@ -26,7 +26,7 @@
   ],
   "approved_by": "Owner, 5 Dec 2026 ~09:15 IST: \"Prepare this for next release\" right after the minimal board https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx (his ask ~09:00: \"Show me the most minimalistic version of this ... One title ... 2 simple checkboxes with minimal sentences, and then they can expand to learn a bit more\"). Board version 1796443248-f677 (3 feature switches + Gemini-checked words) approved by name, 5 Dec 2026 ~10:15 IST: \"Yes to both\" (answer to: yes or no to the board's 3 feature switches and new words). Corrected words (subtitle, trainer Learn more, the 3 bullets for 4 Dec, the \"If you go back...\" line) approved 5 Dec 2026 ~10:40 IST: \"Yes, approve\". Privacy notice wording fix (2 untrue lines, English and Hindi; no date or version bump) approved 5 Dec 2026 ~10:45 IST: \"Yes, fix them\". Owner, main chat, 5 Dec 2026 ~15:15 IST: \"Yes, hide it\" (option A): hide the round help button on the \"We've updated our terms\" screen and the \"Join your gym\" screen; Help stays in Settings > Help and feedback. | Owner 5 Dec 2026 ~19:30 IST: \"Yes\" to the true line: \"Until you agree, the optional features above are paused. Your gym still sees your name, check-ins, payments and leaderboard numbers.\" (replaces the untrue \"until\" line).",
   "design_board": "https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx",
-  "status": "active",
+  "status": "waiting",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "dark": false,
   "file_boundary": [
@@ -184,5 +184,6 @@
     }
   ],
   "escapes": [],
-  "notes_later": []
+  "notes_later": [],
+  "waiting_reason": "Parked 5 Dec 2026 ~23:05 IST under the 15-card cap (owner 'Yes', 4 Dec 2026) to free slots for his 5 Dec picks (R-698, R-688, R-792, R-795, R-731): only G7 is left, which waits for the release that carries it."
 }

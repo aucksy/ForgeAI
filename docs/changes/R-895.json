@@ -18,7 +18,7 @@
   },
   "findings": [],
   "approved_by": "Owner rule 4 Dec 2026 (a-red-test-must-mean-a-real-bug.md): every test fault gets a family fix and a machine gate; brief from the main chat.",
-  "status": "active",
+  "status": "waiting",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
   "project_path": "D:/Apps/ForgeAI/Codebase",
@@ -111,5 +111,6 @@
       "C": 0
     }
   ],
-  "escapes": []
+  "escapes": [],
+  "waiting_reason": "Parked 5 Dec 2026 ~23:05 IST under the 15-card cap (owner 'Yes', 4 Dec 2026) to free slots for his 5 Dec picks (R-698, R-688, R-792, R-795, R-731): nobody is working on it; it resumes from G2 when a slot is free."
 }
