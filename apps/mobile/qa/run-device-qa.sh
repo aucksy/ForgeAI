@@ -4186,7 +4186,7 @@ part_u891() {
 # opens on the gym's join screen first, "Join gym", "Verify your gym membership", the made-up answer "found" ->
 # "Opening <gym>…" -> the Gym tab; (d) scenario D: the same with "not on the list" -> Try another number, Continue to
 # the app, Skip backup?, the setup questions, the Workout tab, the Gym tab's verify button. Each starts from a fresh
-# install (the flow clears the app). Runs alone with only=u917. Pictures rel-r917-*.png.
+# install (the flow clears the app); (l) life events on both screens. Runs alone with only=u917. Pictures rel-r917-*.png.
 part_u917() {
   local rc=0
   mkdir -p "$OUT/uat-release"
@@ -4194,6 +4194,35 @@ part_u917() {
     uat_flow uatr917a uat-rel-r917-a-welcome-join.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e FIND=found -e SHOT=rel-r917-a || rc=1
     uat_flow uatr917d uat-rel-r917-a-welcome-join.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e FIND=none -e SHOT=rel-r917-d || rc=1
     inv_open "'mettleup://qa-plan?find=off'"
+    # (l) life events (G6, 6 Dec 2026): the join screen and the verify screen turned sideways and back, Home and
+    # back, the app killed on verify, Android Back on verify (uat-rel-r917-life.yaml, in stages; pictures
+    # rel-r917-life-*). The app is portrait-only: Android is told to ignore that while turned (as part_r783_life).
+    local rot life=(-e TCODE="$TCODE" -e TGYM="$TGYM" -e SHOT=rel-r917-life)
+    rot=$(adb shell settings get system accelerometer_rotation 2>/dev/null | tr -d '\r')
+    adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
+    r917_turn() {  # $1 = 1 sideways, 0 upright
+      if [ "$1" = 1 ]; then
+        adb shell wm set-ignore-orientation-request true >/dev/null 2>&1 || true
+        adb shell settings put system user_rotation 1 >/dev/null 2>&1
+      else
+        adb shell settings put system user_rotation 0 >/dev/null 2>&1
+        adb shell wm set-ignore-orientation-request false >/dev/null 2>&1 || true
+      fi
+      sleep 5
+    }
+    uat_flow uatr917l1 uat-rel-r917-life.yaml "${life[@]}" -e STAGE=join || rc=1
+    r917_turn 1
+    uat_flow uatr917l2 uat-rel-r917-life.yaml "${life[@]}" -e STAGE=join-turned -e TURN=sideways || rc=1
+    r917_turn 0
+    uat_flow uatr917l3 uat-rel-r917-life.yaml "${life[@]}" -e STAGE=join-turned -e TURN=upright || rc=1
+    uat_flow uatr917l4 uat-rel-r917-life.yaml "${life[@]}" -e STAGE=home-verify || rc=1
+    r917_turn 1
+    uat_flow uatr917l5 uat-rel-r917-life.yaml "${life[@]}" -e STAGE=verify-turned -e TURN=sideways || rc=1
+    r917_turn 0
+    uat_flow uatr917l6 uat-rel-r917-life.yaml "${life[@]}" -e STAGE=verify-turned -e TURN=upright || rc=1
+    adb shell settings put system user_rotation 0 >/dev/null 2>&1 || true
+    adb shell wm set-ignore-orientation-request false >/dev/null 2>&1 || true
+    adb shell settings put system accelerometer_rotation "${rot:-1}" >/dev/null 2>&1 || true
   else
     rc=1
   fi

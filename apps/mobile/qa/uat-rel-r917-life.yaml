@@ -1,0 +1,226 @@
+# R-917 life events (G6, 6 Dec 2026) on the two new welcome screens: the gym's join screen and "Verify your gym
+# membership". Run by part u917 in stages (STAGE), with the phone turned sideways and back by the script between
+# stages (the app is portrait-only: the script makes Android ignore that, as part r783_life does). TCODE / TGYM =
+# the run's shop gym, SHOT = picture prefix, TURN = sideways | upright (the turned stages only).
+#  join          fresh install, the gym's code -> the join screen; name "Riya Life", trainer coaching switched OFF,
+#                news ON, the 18+ box ticked. Picture.
+#  join-turned   (after a turn) still the join screen: the name, the switches and the box as left. Picture.
+#  home-verify   Home and back: still the join screen with the name. "Join gym" -> verify. The app killed and opened:
+#                the verify screen for the same gym, not the join screen, not the plain welcome. Android Back on
+#                verify: the app goes to the phone's home screen (the welcome's first screen leaves as any app's
+#                does; the member is already in the gym); opened again: the verify screen. Number typed. Pictures.
+#  verify-turned (after a turn) still the verify screen with the number typed. Picture.
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+# ================================================================ join: the join screen, filled in
+- runFlow:
+    when:
+      true: ${STAGE == 'join'}
+    commands:
+      - launchApp:
+          clearState: true
+      - tapOn:
+          text: "Wait"
+          optional: true
+      # in-view: the first screen of a fresh install
+      - extendedWaitUntil:
+          visible: "^Skip$|Get stronger every week"
+          timeout: 60000
+      - tapOn:
+          text: "^Skip$"
+          optional: true
+      - openLink: "mettleup://j/${TCODE}"
+      # in-view: the top of the welcome's join screen as it opens
+      - extendedWaitUntil:
+          visible: "Gym code ${TCODE}"
+          timeout: 60000
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "gym-first-name"
+      - tapOn:
+          id: gym-first-name
+      - eraseText: 70
+      - inputText: "Riya Life"
+      - runFlow:
+          when:
+            notVisible: "^Riya Life$"
+          commands:
+            - tapOn:
+                id: gym-first-name
+            - eraseText: 70
+            - inputText: "Riya Life"
+      - hideKeyboard
+      - runFlow: sub-share-all.yaml
+      # trainer coaching OFF, so a switch the member moved is proven kept (the others stay ON)
+      - tapOn:
+          id: "terms-feature-trainers"
+      - runFlow: sub-agree.yaml
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "terms-feature-trainers"
+      - assertVisible:
+          id: "terms-feature-trainers"
+          checked: false
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "gym-first-name"
+      - takeScreenshot: ${SHOT}-1-join-typed
+# ================================================================ join-turned: after sideways / upright
+- runFlow:
+    when:
+      true: ${STAGE == 'join-turned'}
+    commands:
+      # in-view: the whole join form (its box fills the screen), whatever the scroll
+      - extendedWaitUntil:
+          visible:
+            id: "gym-first-join"
+          timeout: 20000
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "gym-first-name"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^Riya Life$"
+      - takeScreenshot: ${SHOT}-2-join-${TURN}-top
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "terms-feature-trainers"
+      - assertVisible:
+          id: "terms-feature-trainers"
+          checked: false
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "terms-feature-messages"
+      - assertVisible:
+          id: "terms-feature-messages"
+          checked: true
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "I'm 18 or older.*"
+      - assertVisible:
+          text: "I'm 18 or older.*"
+          checked: true
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "gym-first-join-button"
+      - takeScreenshot: ${SHOT}-3-join-${TURN}-bottom
+# ================================================================ home-verify: Home, join, kill, Back
+- runFlow:
+    when:
+      true: ${STAGE == 'home-verify'}
+    commands:
+      # ---------------------------------------------------------------- Home and back on the join screen
+      - pressKey: Home
+      - launchApp:
+          stopApp: false
+      # in-view: the whole join form (its box fills the screen), whatever the scroll
+      - extendedWaitUntil:
+          visible:
+            id: "gym-first-join"
+          timeout: 20000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^Riya Life$"
+      - takeScreenshot: ${SHOT}-4-join-home-back
+      # ---------------------------------------------------------------- Join gym -> verify
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "gym-first-join-button"
+      - tapOn:
+          id: gym-first-join-button
+      # in-view: the title of the welcome's next step
+      - extendedWaitUntil:
+          visible: "^Verify your gym membership$"
+          timeout: 45000
+      - takeScreenshot: ${SHOT}-5-verify
+      # ---------------------------------------------------------------- killed and opened again
+      - stopApp
+      - launchApp
+      - tapOn:
+          text: "Wait"
+          optional: true
+      # in-view: whatever the app opens on first (a picture of it before the strict checks)
+      - extendedWaitUntil:
+          visible: "^Verify your gym membership$|^Skip$|Get stronger every week|Gym code ${TCODE}"
+          timeout: 60000
+          optional: true
+      - takeScreenshot: ${SHOT}-6-killed-reopened
+      # in-view: the title of the screen the app reopened on
+      - assertVisible: "^Verify your gym membership$"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "Use the phone number you gave ${TGYM}.*"
+      - assertNotVisible:
+          id: "gym-first-join"
+      - assertNotVisible: "Get stronger every week"
+      # ---------------------------------------------------------------- Android Back on verify
+      - pressKey: Back
+      - extendedWaitUntil:
+          notVisible: "^Verify your gym membership$"
+          timeout: 10000
+      - assertNotVisible:
+          id: "gym-first-join"
+      - takeScreenshot: ${SHOT}-7-verify-back
+      - launchApp:
+          stopApp: false
+      # in-view: the title of the screen the app comes back on
+      - extendedWaitUntil:
+          visible: "^Verify your gym membership$"
+          timeout: 30000
+      - assertNotVisible:
+          id: "gym-first-join"
+      - takeScreenshot: ${SHOT}-8-verify-back-reopened
+      # ---------------------------------------------------------------- a number typed (turned next)
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "verify-membership-number"
+      - tapOn:
+          id: verify-membership-number
+      - eraseText: 20
+      - inputText: "9876500003"
+      - hideKeyboard
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^9876500003$"
+      - takeScreenshot: ${SHOT}-9-verify-typed
+# ================================================================ verify-turned: after sideways / upright
+- runFlow:
+    when:
+      true: ${STAGE == 'verify-turned'}
+    commands:
+      # in-view: the whole verify form (its box fills the screen), whatever the scroll
+      - extendedWaitUntil:
+          visible:
+            id: "verify-membership"
+          timeout: 20000
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "verify-membership-number"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^9876500003$"
+      - assertNotVisible:
+          id: "gym-first-join"
+      - takeScreenshot: ${SHOT}-10-verify-${TURN}
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "verify-membership-later"
+      - takeScreenshot: ${SHOT}-11-verify-${TURN}-bottom
