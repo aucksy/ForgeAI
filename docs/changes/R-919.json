@@ -75,35 +75,35 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "Built 5 Dec 2026 from the board: 7e33b8796 (build, tests flipped from it.fails), a077e8dc2 (code-review fixes; also 'Fixes red: 47551612572', the journeys gate and a runner port fault). CI 47552350055 on a077e8dc2 green: typecheck, unit tests in 3 time zones incl. r919PausedWords, r731IdleEverywhere, liveClockAndSounds. Watch build 47552350074: first try failed on a plugin download (network), rerun pending.",
+      "done": true,
+      "evidence": "Built 5 Dec 2026 from the board: 7e33b8796 (build, tests flipped from it.fails), a077e8dc2 (code-review fixes; also 'Fixes red: 47551612572', the journeys gate and a runner port fault). CI 47552350055 on a077e8dc2 green: typecheck, unit tests in 3 time zones incl. r919PausedWords, r731IdleEverywhere, liveClockAndSounds. Watch build 47552350074 green on rerun (first try: a plugin download failed), incl. the Kotlin WorkoutClockTest (duration table, words, B1, old saved clock).",
       "checks": {
-        "iphone_build": "iPhone trial 47551678929 (ios-full-workout, ios-rest-alert) on 7e33b8796: pending"
+        "iphone_build": "iPhone trial 47551678929 on 7e33b8796 green: ios-full-workout and ios-rest-alert ok."
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "Code review 5 Dec 2026 ~23:40 IST (fresh helper, read-only) of build commit 7e33b8796: A0 B3 C4. Fixed in the follow-up commit: B1 the settings line now also reaches members who already have the channel (create again with the same id); B2 a clock saved before R-919 (only 'note') that pauses itself after an update still shows 'Paused · ' once (noted kept, Kotlin test); B3 part u731 now fails if the paused card still shows its clock view. C4 not taken: a timed set that ENDS after the pause began means the member was there, so resuming is right. C5 (one rest early) and C7 (folded line cuts the time; opened shows all) accepted in the design (A4, D6). C6 (JSON tree fallback skips opening) left: safe, logged.",
+      "done": true,
+      "evidence": "Code review 5 Dec 2026 ~23:40 IST (fresh helper, read-only) of build commit 7e33b8796: A0 B3 C4. Fixed in the follow-up commit: B1 the settings line now also reaches members who already have the channel (create again with the same id); B2 a clock saved before R-919 (only 'note') that pauses itself after an update still shows 'Paused · ' once (noted kept, Kotlin test); B3 part u731 now fails if the paused card still shows its clock view. C4 not taken: a timed set that ENDS after the pause began means the member was there, so resuming is right. C5 (one rest early) and C7 (folded line cuts the time; opened shows all) accepted in the design (A4, D6). C6 (when the screen dump comes as JSON the card is photographed folded, and the log says so) left as is; every run so far gave the XML dump and the opened picture. Pictures read for R-919: 9 (Android 7: lock screen x2, shade folded/opened, font 2.0 shade and lock; iPhone 2).",
       "checks": {
         "pictures": "Device QA part u731, all green: 47551623341 (his phone, 7e33b8796), 47551626915 (his phone + font 2.0, 7e33b8796), 47555543437 (his phone, real PIN lock screen, main 122a68f8b with the review fixes). Read: lock screen 'Workout paused / No sets for an hou...' (one folded line, as designed D6); shade 'Workout paused / No sets for an hour, so your workout timer stopped after 2 min. Tap to carry on or finish.' in full, no clock, no buttons; at font 2.0 the whole sentence wraps to 6 lines, all readable; the words the same 10 s later.",
         "screen_facts": "notif.py live-paused ok in all three runs: the live card alone, title 'Workout paused', text starting 'No sets for an hour, so your workout timer stopped after ', buttons=[]; 47555543437: no forge_live_time view in the shade tree (clock hidden).",
         "feel_review": "fresh-eyes-screens 6 Dec 2026, before/after pictures: AFTER clearer ('Workout paused' says what happened). Findings 8. Owner decisions already made, kept: no buttons (A2, decision 1), 'Tap to carry on or finish' words approved (C7). Accepted in the design: folded lock-screen line cut, the whole sentence when opened (A1, D6, Android 12+ fits one line). For the morning review (My view below): A3 'stopped after 2 min' reads oddly next to 'an hour' when the workout was short (the test workout was 2 min; real ones read '45 min'); B4 the exercise name and set no longer show while paused (design choice: the reason replaces them); B6 the picture sits centred beside a tall card.",
         "words": "Exact approved words shipped (board + coordinator 5 Dec ~23:40 IST): title 'Workout paused', app-paused and member-paused sentences, settings line; one source liveClock.ts, Kotlin fills {time} only (WorkoutClockTest table = JS table).",
-        "iphone_pictures": "Pending iPhone trial 47551678929 (the iPhone shows no workout notification; checks the shared store changes B3/B4 do not break a full workout).",
+        "iphone_pictures": "47551678929 read: ios-12 two sets ticked with the rest bar 'Resting 1:23', ios-15 'Workout complete' 2 min · 2 sets · 1,050 kg. The iPhone shows no workout notification; the shared store changes (B3, B4) leave a full workout as before. Largest text / small iPhone: test-system gap F330 (not this card's).",
         "design_match": "Matches the board https://claude.ai/artifact/BYn3Hn814urTHcgXU9xYiC: title and sentence as drawn, clock hidden while paused, one folded line then the full sentence opened, no buttons, picture kept."
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "Life events proven on Android (see life_events); iPhone and watch build pending before this gate closes.",
+      "done": true,
+      "evidence": "Proven: Android life events in three device runs (life_events), iPhone flows and the watch build green.",
       "checks": {
         "life_events": "Part u731 in 47551623341, 47551626915 and 47555543437: Home, off the charger, screen off, Doze forced, app process killed, clock +75 min across midnight IST; the card paused itself through Doze ~450-460 s after the jump and showed the new words; lock screen (real PIN, 47555543437), shade twice, reopened, Count it, saved.",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
-        "paired": "",
-        "iphone_flows": "",
-        "iphone_life_events": ""
+        "regression_30d": "CI 47552350055 green (all tracker unit tests in 3 time zones, incl. the R-731 idle tests and the R-55 clock test), watch build 47552350074 green, iPhone 47551678929 full workout green, device QA u731 x3 green.",
+        "untested_neighbours": "A member's own pause seen on the notification with the app closed (unit-tested words, not photographed); the folded line on Android 11 and older (two lines fit there); a channel line update shows after the next post of the card.",
+        "new_person": "fresh-eyes-screens first-time read of the before/after pictures: AFTER clearer; findings in G5 feel_review.",
+        "paired": "No paired watch on the cloud emulator: what the watch gets is locked unchanged by the unit test 'A1 (lock)' (title stays the exercise, 'Paused · ' text), green in CI 47552350055.",
+        "iphone_flows": "47551678929: ios-full-workout and ios-rest-alert green.",
+        "iphone_life_events": "47551678929: rest alert with the app in the background and closed (ios-31, ios-33 flows) green; the iPhone has no workout notification, so no closed-app pause card to photograph."
       }
     },
     "G7_delivered": {
@@ -133,9 +133,19 @@
       "A": 0,
       "B": 3,
       "C": 4
+    },
+    {
+      "at": "2026-12-06T02:00+05:30",
+      "gate": "G5",
+      "what": "feel review 8 findings (3 for the morning review), pictures 9, design match"
+    },
+    {
+      "at": "2026-12-06T02:00+05:30",
+      "gate": "G6",
+      "what": "life events x3 device runs, iPhone 47551678929, watch 47552350074"
     }
   ],
   "escapes": [],
   "notes": "Opened 5 Dec 2026 from R-731 (coordinator: one card for the 4 notification follow-ups plus anything the review finds; a design for the owner to approve, no screen change built). 6 Dec 2026 ~00:15 IST: set active to build tonight (owner rule). 6 Dec 2026: the tests-first commit 14d7ab398 carries another helper's message ('R-784, R-702 G5 words tests first...') because a shared scratch message file was overwritten; its content is R-919's r919PausedWords.test.ts. Main's history was not rewritten; message files are uniquely named since.",
-  "waiting_reason": ""
+  "waiting_reason": "G7 waits for the owner's morning release review (design approval at that review; nothing released before)."
 }
