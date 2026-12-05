@@ -78,8 +78,8 @@
    }
   },
   "G4_build": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "Pushed 1a78fd301 (tests + 2 referrer logs + baseline), 049efe505 (4 scroll-helper waits), f4a418e63 (rest card log). Lints green on CI: run 47530179476 passed silent-catch ratchet and phone-test scroll lint (then stopped at R-917's typecheck); run 47532903482 (24d454dfd) passed typecheck and stopped at Unit tests (mobile): 12 failures, all in R-917's in-progress welcome/backup/phone-box/r917Build work."
   },
   "G5_review": {
    "done": false,
@@ -87,7 +87,7 @@
   },
   "G6_proven": {
    "done": false,
-   "evidence": ""
+   "evidence": "OPEN: the admin journeys (R866-3, R-513 selfjoin x4, R911-1/2/3) run after the mobile unit tests; no main run has reached them since R-917's reds. Read them on the first main run past the unit tests. Local run not possible (local Chromium fails to start: spawn UNKNOWN)."
   },
   "G7_delivered": {
    "done": false,
