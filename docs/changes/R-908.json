@@ -146,6 +146,6 @@
   ],
   "escapes": [],
   "notes_later": [
-    "Floating help button covers right-edge controls on a short phone at big text (terms sheet news switch at font 2.0; join box switch at font 1.3 in the owner profile). Phone run 47485024837. Needs a decision before the big-text pass can go green."
+    "HELP BUTTON OVERLAP (A, phone run 47485024837), WAITING FOR THE OWNER'S YES (rule ask-before-removing-anything, 3 Dec 2026): the main chat chose to hide the floating help button on sheet and form screens. Hiding a button people see is a removal, so no code until his yes names it. G0 sibling list (routes where the bubble shows today and covers a right-edge control or a bottom main button): /terms-changed (news switch at font 2.0, agree sentence end at 1.3; pictures rel-r630-b-big-1-top, base-1-top); /j/[code] join screen (JoinSharingBox switch: the join-box flow opened Help in runs 47477948098, 47481761612, 47485024837 try 1). Checked, not siblings: under-18 ask (pushes the normal edit-profile form, no sheet); phone sign-in (WelcomePhone draws on the welcome screen before the app's screens; Settings AccountCard is on the normal Settings page); /connect-gym already hides it (R-782). The way it is built when he says yes: add the two routes to HIDDEN_ON in lib/feedbackButton.ts, one guard test over that list; help stays in Settings > Help and feedback. Other way (not a removal): keep the bubble on those two screens but dock it at the top right, beside the title."
   ]
 }
