@@ -86,9 +86,9 @@
       "evidence": "Driven run in CI run 47523593988 (commit 6d88e36a8, final code): Playwright r916-app-member-uat light + dark (10 steps each: add from the row, page note, sell, one row, Joined in the app opens her page, same-name yes/no with no leftover line, form same-name with one note, mismatch use-app-number, separate keep/confirm) + computer test, green; regression: r779 app-only Members spec (phone + computer) and the Joined in the app step, green. Also green in runs 47520106479 and 47520475751. The run's only reds are r866/r911/selfjoin link-page specs, red the same way before R-916 (run 47517761550). No deploy: G7 waits for the owner's deploy yes."
     },
     "G7_delivered": {
-      "done": false,
+      "done": true,
       "owner_ok": "Owner, main chat, Sat 5 Dec 2026 ~19:40 IST, answering \"Put the Seeta row fix live on the admin panel now?\": \"Deploy and fix\".",
-      "evidence": "ADMIN_NEWS line added to the 5 Dec 2026 entry (moved from pending). Deploy pending."
+      "evidence": "Deployed Sat 5 Dec 2026 ~21:50 IST (by the run's clock), Worker version 8c4008ab-8019-43b5-b584-aea4985aa793. Panel = CI dashboard-dist of 24cb09c06 (run 47539862314, artifact 15941940352: dashboard typecheck, unit tests, build green), with join.html, checkin.html, get-app.html and privacy.html replaced by the live copies (R-911/R-917/R-910 page changes held). Worker = the 94fd54e8 Worker (R-911 worker.js/appLink.js lines left out; helpArticles.js kept at 09933086c, so R-917's help text is held); packages unchanged since then. Invite: INVITE_GYM_FIRST=false, only caller uses the default, so the old 'Share app link' message shows. sha256 after deploy: join, checkin, get-app, privacy byte-equal to before the deploy; index.html equal to the build. Live JS carries 'Number not confirmed in the app', 'Not on your list yet. Tap to add them.', the What's new line and the old invite; the old dead-end line is gone. Live UAT on Crispy Curves NOT run: the built-in browser pane is not signed in to app.mettleup.fit (a PIN is the owner's)."
     }
   },
   "escapes": [],
