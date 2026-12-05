@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>R-916 Members: add an app member with no confirmed number, and show them as one person</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=Sora:wght@600;700&family=Space+Grotesk:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit}
+/* The admin panel's colour tokens (apps/dashboard/src/theme.ts). Light and dark differ ONLY here. */
+.light{--bg:#F3F4F7;--surface:#FFFFFF;--sunken:#ECEEF2;--ink:#14161C;--ink2:#464D5B;--muted:#5E6574;--faint:#B3B8C2;--accent:#D9571A;--accentBright:#A84200;--accentSoft:rgba(217,87,26,0.12);--border:rgba(20,22,28,0.20);--borderStrong:rgba(20,22,28,0.34);--warning:#8A5300;--critical:#C62828;--criticalText:#B42318;--goodText:#137333;--scrim:rgba(20,22,28,0.45)}
+.dark{--bg:#07080C;--surface:#10131C;--sunken:#0B0D14;--ink:#F4F5F7;--ink2:#A9AFBD;--muted:#868D9C;--faint:#3D4354;--accent:#FF7A3B;--accentBright:#FFA043;--accentSoft:rgba(255,122,59,0.14);--border:rgba(255,255,255,0.08);--borderStrong:rgba(255,255,255,0.14);--warning:#FAB219;--critical:#D03B3B;--criticalText:#F0716F;--goodText:#3DCB6C;--scrim:rgba(0,0,0,0.6)}
+.pill{display:inline-block;font-family:Manrope,system-ui,sans-serif;font-size:11px;font-weight:700;background:var(--sunken);border:1px solid var(--border);border-radius:999px;padding:3px 9px;white-space:nowrap}
+.av{width:52px;height:52px;border-radius:999px;background:var(--accentSoft);border:1px solid var(--border);display:grid;place-items:center;font-weight:700;font-size:17px;color:var(--accentBright);flex-shrink:0}
+.avs{width:36px;height:36px;font-size:13px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:16px}
+.btn{min-height:44px;padding:10px 18px;border-radius:999px;font-weight:700;font-size:14px;cursor:pointer}
+.ghost{border:1px solid var(--borderStrong);background:transparent;color:var(--ink)}
+.full{width:100%}
+.primary{border:none;background:linear-gradient(135deg,#FF8B4A,#F0570F);color:#1F0D05}
+.cell{padding:12px 16px;vertical-align:middle}
+.mono{font-size:12px;color:var(--muted);font-family:'Space Grotesk',monospace}
+.field{display:block;width:100%;box-sizing:border-box;min-height:44px;padding:10px 14px;border-radius:12px;border:1px solid var(--borderStrong);background:var(--surface);color:var(--ink);font-size:14px;font-family:inherit}
+.lbl{font-size:13px;font-weight:600;color:var(--ink2);margin:0 0 6px}
+.note{padding:12px 14px;border-radius:14px;background:var(--accentSoft);border:1px solid var(--border);font-size:14px;line-height:21px;color:var(--ink)}
+</style>
+</helmet>
+<div class="{{themeClass}}">
+<div style="width:960px;min-height:780px;box-sizing:border-box;background:var(--bg);color:var(--ink);font-family:Manrope,system-ui,sans-serif;padding:28px 32px;position:relative">
+
+<!-- ============ Members > All (states: today, same name, done) ============ -->
+<sc-if value="{{isList}}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;align-items:center;justify-content:space-between">
+<h1 style="margin:0;font-family:Sora,system-ui,sans-serif;font-size:26px;font-weight:700">Members</h1>
+<div style="display:flex;gap:8px"><button class="btn primary">+ Add member</button><button class="btn ghost">Import from Excel</button></div>
+</div>
+<sc-if value="{{showNotice}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="margin:16px 0 0;padding:12px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--borderStrong);font-size:14px">{{w.w6}}</div>
+</sc-if>
+<div style="margin:16px 0;display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:var(--sunken);border:1px solid var(--border)">
+<span style="padding:8px 16px;border-radius:999px;font-size:14px;font-weight:700;background:var(--surface);color:var(--ink);border:1px solid var(--borderStrong)">All members · {{countAll}}</span>
+<span style="padding:8px 16px;border-radius:999px;font-size:14px;font-weight:600;color:var(--ink2);border:1px solid transparent">Joined in the app</span>
+</div>
+<div class="card" style="padding:0;overflow:hidden">
+<table style="width:100%;border-collapse:collapse;font-size:14px">
+<thead><tr style="text-align:left;color:var(--muted);font-size:12px;border-bottom:1px solid var(--border)">
+<th class="cell">Member</th><th class="cell">Status</th><th class="cell" colspan="3">Plan · Ends · Dues</th><th class="cell">App</th><th class="cell"></th></tr></thead>
+<tbody>
+
+<!-- the app-only row: Seeta (today and after the fix) -->
+<sc-if value="{{showSeetaAppRow}}" hint-placeholder-val="{{ true }}">
+<tr onClick="{{tapSeeta}}" style="cursor:pointer;border-bottom:1px solid var(--border)">
+<td class="cell"><div style="display:flex;gap:12px;align-items:center"><div class="av avs">SP</div><div><div style="font-weight:600">Seeta Pahuja</div><div class="mono">Number not confirmed</div></div></div></td>
+<td class="cell"><span class="pill" style="color:var(--accentBright)">Only in the app</span></td>
+<td class="cell" colspan="3" style="font-size:13px;color:var(--ink2)">
+<sc-if value="{{seetaPlain}}" hint-placeholder-val="{{ true }}">{{seetaHint}}</sc-if>
+<sc-if value="{{seetaMismatch}}" hint-placeholder-val="{{ false }}">
+<div style="font-weight:700;font-size:14px;color:var(--ink)">{{w.w15}}</div>
+<div style="margin-top:4px;line-height:19px">{{w.w16}}</div>
+<div style="margin-top:8px;display:flex;gap:8px"><button class="btn primary">{{w.w17a}}</button><button class="btn ghost">{{w.no}}</button></div>
+</sc-if></td>
+<td class="cell" style="font-size:13px;color:var(--ink2)">Joined 2 days ago</td>
+<td class="cell" style="text-align:right;color:var(--muted);font-size:20px">›</td>
+</tr>
+</sc-if>
+
+<!-- the one row after the add: Seeta with a plan -->
+<sc-if value="{{showSeetaListRow}}" hint-placeholder-val="{{ false }}">
+<tr style="border-bottom:1px solid var(--border)">
+<td class="cell"><div style="display:flex;gap:12px;align-items:center"><div class="av avs">SP</div><div><div style="font-weight:600">Seeta Pahuja</div><div class="mono">+91 98XXX 55210</div></div></div></td>
+<td class="cell"><span class="pill" style="color:var(--goodText)">Active</span></td>
+<td class="cell">3 months</td><td class="cell">5 Mar</td><td class="cell">—</td>
+<td class="cell" style="font-size:13px;color:var(--ink2)">{{w.w7}}</td>
+<td class="cell" style="text-align:right;color:var(--muted);font-size:20px">›</td>
+</tr>
+</sc-if>
+
+<!-- the F322 app-only row with the same-name question -->
+<sc-if value="{{showDigAppRow}}" hint-placeholder-val="{{ false }}">
+<tr style="border-bottom:1px solid var(--border)">
+<td class="cell"><div style="display:flex;gap:12px;align-items:center"><div class="av avs">DS</div><div><div style="font-weight:600">Digvijay Singh</div><div class="mono">Number not confirmed</div></div></div></td>
+<td class="cell"><span class="pill" style="color:var(--accentBright)">Only in the app</span></td>
+<td class="cell" colspan="4">
+<sc-if value="{{askDig}}" hint-placeholder-val="{{ true }}">
+<div style="font-weight:700;font-size:14px">{{w.w3}}</div>
+<div style="margin-top:4px;font-size:13px;line-height:19px;color:var(--ink2)">{{w.w4}}</div>
+<div style="margin-top:8px;display:flex;gap:8px"><button class="btn primary" onClick="{{digYes}}">{{w.yes}}</button><button class="btn ghost" onClick="{{digNo}}">{{w.no}}</button></div>
+</sc-if>
+<sc-if value="{{digSaidNo}}" hint-placeholder-val="{{ false }}">
+<span style="font-size:13px;color:var(--ink2)">{{w.w1}}</span>
+</sc-if>
+</td>
+<td class="cell" style="text-align:right;color:var(--muted);font-size:20px">›</td>
+</tr>
+</sc-if>
+
+<tr style="border-bottom:1px solid var(--border)">
+<td class="cell"><div style="display:flex;gap:12px;align-items:center"><div class="av avs">DS</div><div><div style="font-weight:600">Digvijay Singh</div><div class="mono">+91 98XXX X8608</div></div></div></td>
+<td class="cell"><span class="pill" style="color:var(--goodText)">Active</span></td>
+<td class="cell">1 month</td><td class="cell">2 Jan</td><td class="cell">—</td>
+<td class="cell" style="font-size:13px;color:var(--ink2)">{{digAppText}}</td>
+<td class="cell" style="text-align:right;color:var(--muted);font-size:20px">›</td>
+</tr>
+<tr>
+<td class="cell"><div style="display:flex;gap:12px;align-items:center"><div class="av avs">AM</div><div><div style="font-weight:600">Anita Mehra</div><div class="mono">+91 98XXX 21456</div></div></div></td>
+<td class="cell"><span class="pill" style="color:var(--goodText)">Active</span></td>
+<td class="cell">3 months</td><td class="cell">12 Feb</td><td class="cell">—</td>
+<td class="cell" style="font-size:13px;color:var(--ink2)">In the app · seen 2 hours ago</td>
+<td class="cell" style="text-align:right;color:var(--muted);font-size:20px">›</td>
+</tr>
+</tbody></table>
+</div>
+<p style="margin:12px 0 0;font-size:12px;color:var(--muted)">{{boardNote}}</p>
+</sc-if>
+
+<!-- ============ Add member, opened from Seeta's row ============ -->
+<sc-if value="{{isForm}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;background:var(--scrim);display:grid;place-items:center">
+<div role="dialog" aria-label="Add member" style="width:520px;background:var(--surface);border:1px solid var(--border);border-radius:20px;overflow:hidden">
+<div style="padding:20px 20px 0;display:flex;justify-content:space-between;align-items:flex-start">
+<h2 style="margin:0;font-family:Sora,system-ui,sans-serif;font-size:20px;font-weight:700">Add member</h2>
+<button onClick="{{back}}" aria-label="Close" style="all:unset;cursor:pointer;font-size:22px;color:var(--muted);line-height:1">×</button>
+</div>
+<div style="padding:16px 20px;display:grid;gap:14px">
+<sc-if value="{{formSame}}" hint-placeholder-val="{{ false }}">
+<div class="note" style="background:var(--sunken)"><div style="font-weight:700">{{w.w18}}</div><div style="margin-top:4px;color:var(--ink2)">{{w.w19}}</div>
+<div style="margin-top:8px;display:flex;gap:8px"><button class="btn ghost">{{w.w20a}}</button><button class="btn ghost">{{w.w20b}}</button></div></div>
+</sc-if>
+<div><p class="lbl">Full name</p><input class="field" value="Seeta Pahuja"></div>
+<div class="note">{{w.w2}}</div>
+<div><p class="lbl">Mobile number</p><div style="display:flex;gap:8px"><input class="field" style="width:90px" value="+91"><input class="field" placeholder="10-digit mobile number"></div></div>
+<div><p class="lbl">Joined on</p><input class="field" value="5 Dec 2026"></div>
+</div>
+<div style="padding:12px 20px 20px;display:flex;justify-content:flex-end;gap:8px;border-top:1px solid var(--border)">
+<button class="btn ghost" onClick="{{back}}">Cancel</button>
+<button class="btn primary" onClick="{{saveForm}}">Add member</button>
+</div>
+</div>
+</div>
+<p style="position:absolute;left:32px;bottom:16px;margin:0;font-size:12px;color:#FFF">Board note: the name comes from the app; the desk types the number Seeta tells them. Rest of the form as today.</p>
+</sc-if>
+
+<!-- ============ Seeta's member page after saving ============ -->
+<sc-if value="{{isPage}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px">
+<div>
+<h1 style="margin:0;font-family:Sora,system-ui,sans-serif;font-size:26px;font-weight:700">Seeta Pahuja</h1>
+<div style="margin-top:4px;font-size:14px;color:var(--ink2)">Member since 5 Dec 2026</div>
+</div>
+<div style="display:flex;gap:8px"><button class="btn ghost">Edit</button><button class="btn primary" onClick="{{sell}}">Sell membership</button></div>
+</div>
+<div class="card" style="margin-top:20px">
+<div style="display:flex;gap:16px;align-items:flex-start">
+<div class="av">SP</div>
+<div style="flex:1;min-width:0">
+<div style="display:flex;gap:8px;flex-wrap:wrap"><span class="pill" style="color:var(--muted)">No plan</span><span class="pill" style="color:var(--accentBright)">In the app · number not confirmed</span></div>
+<div style="margin-top:10px;font-size:14px;color:var(--ink2)">+91 98XXX 55210</div>
+<div style="margin-top:4px;font-size:13px;color:var(--muted)">No visits yet</div>
+</div>
+<div style="display:grid;gap:8px;width:220px;flex-shrink:0">
+<button class="btn ghost full">Check in</button>
+<button class="btn ghost full">Member card</button>
+<button class="btn ghost full">Share app link</button>
+</div>
+</div>
+</div>
+<div class="card" style="margin-top:16px">
+<div style="font-family:Sora,system-ui,sans-serif;font-size:16px;font-weight:700">{{w.w8}}</div>
+<p style="margin:8px 0 0;font-size:14px;line-height:21px;color:var(--ink2)">{{w.w9}}</p>
+<div style="margin-top:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+<button class="btn ghost">{{w.w10}}</button>
+<button style="all:unset;cursor:pointer;font-size:13px;font-weight:600;color:var(--accentBright);text-decoration:underline">{{w.w12}}</button>
+</div>
+</div>
+<div class="card" style="margin-top:16px">
+<div style="font-family:Sora,system-ui,sans-serif;font-size:16px;font-weight:700">Memberships</div>
+<p style="margin:8px 0 0;font-size:14px;color:var(--ink2)">No membership yet. Sell one to start their plan.</p>
+</div>
+<p style="margin:12px 0 0;font-size:12px;color:var(--muted)">Board note: "Remind on WhatsApp" opens WhatsApp with this message ready; the desk presses send: "{{w.w11}}"</p>
+</sc-if>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["today","form","formSameName","page","done","sameName","sameNameNo","mismatch"],"default":"today"},"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":960,"height":780}}'>
+// R-916. Made-up numbers; names as in the owner's report (Seeta Pahuja, Digvijay Singh at Crispy Curves; today = 5 Dec 2026).
+// Every line passed member-words step 0 and a Gemini style pass; facts checked against docs/designs/R-916.md section 5.
+const W = {
+  w1: 'Not on your list yet. Tap to add them.',
+  w2: 'Seeta Pahuja joined in the MettleUp app but has not confirmed their mobile number. Ask them for their number and type it here. When you save, they show as one person in your member list.',
+  w3: 'Is this the Digvijay Singh on your list?',
+  w4: 'The person on your list has the mobile number +91 98XXX X8608. Check with them at the desk before you tap "Yes, same person".',
+  yes: 'Yes, same person',
+  no: 'Not the same person',
+  w6: 'Digvijay Singh now shows as one person in your member list. Their plan shows in their MettleUp app after they confirm their number at the desk.',
+  w7: 'In the app · number not confirmed',
+  w8: 'Number not confirmed in the app',
+  w9: "Seeta Pahuja's plan will show in their MettleUp app only after they confirm this mobile number. To do this now, ask them to scan your gym's check-in QR code in their app and type this number. Then tap \"Yes, it's theirs\" under \"Numbers to confirm\".",
+  w10: 'Remind on WhatsApp',
+  w11: 'Hi Seeta, please confirm your mobile number in the MettleUp app next time you visit Crispy Curves. Scan our check-in QR code in the app, type this number, and ask the front desk to confirm it. After that, your plan will show in the app.',
+  w12: 'Not the same person? Separate them',
+  w15: 'Is this the Seeta Pahuja on your list?',
+  w16: 'This person confirmed +91 98XXX 55201 in their app, but your list has +91 98XXX 55210 for that name. Ask them at the desk which number is theirs.',
+  w17a: "Use the app's number",
+  w18: 'Someone named Seeta Pahuja is already on your list.',
+  w19: 'Their number on your list is +91 98XXX 55210. If this is the same person, open their page instead of adding them again.',
+  w20a: 'Open their page',
+  w20b: 'Add as a new person',
+  today: 'Their mobile number is not confirmed yet, so it is not linked to a member on your list. It links when they confirm their number in the MettleUp app.',
+};
+const NOTES = {
+  today: 'Board note: TODAY. The hint is a dead end and the tap loops between this list and "Joined in the app". Tap the row to see the fix.',
+  fixed: 'Board note: AFTER. Same row, new hint; a tap opens "Add member" with the name filled in.',
+  done: 'Board note: DONE. One row for Seeta with her plan; her app row is gone (count 3, was 4). Her app shows the plan after she confirms her number at the desk.',
+  sameName: 'Board note: F322. An app entry with no confirmed number and ONE person on the list with the same full name: the row asks. Name alone never joins anything in the app.',
+  yes: 'Board note: after "Yes, same person": one row for Digvijay (count 3, was 4). This joins the rows on the panel only.',
+  mismatch: "Board note: Seeta later confirmed a DIFFERENT number in her app than the one the desk typed. The row asks; \"Use the app's number\" puts the confirmed number on her list entry, and she is joined in the app too.",
+  formSame: 'Board note: someone with the same full name is already on the list, so the form asks first.',
+  no: 'Board note: after "Not the same person": the question never comes back for this pair; the row offers the add.',
+};
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { st: (p && p.state) || 'today' }; }
+  renderVals() {
+    const st = this.state.st;
+    const same = st === 'sameName' || st === 'sameNameNo' || st === 'sameNameYes';
+    const list = st === 'today' || st === 'fixed' || st === 'done' || st === 'mismatch' || same;
+    const form = st === 'form' || st === 'formSameName';
+    return {
+      w: W,
+      themeClass: this.props.theme === 'dark' ? 'dark' : 'light',
+      isList: list, isForm: form, formSame: st === 'formSameName',
+      seetaMismatch: st === 'mismatch', seetaPlain: st !== 'mismatch', isPage: st === 'page',
+      showNotice: st === 'sameNameYes',
+      showSeetaAppRow: st === 'today' || st === 'fixed' || st === 'mismatch' || same,
+      showSeetaListRow: st === 'done',
+      seetaHint: st === 'today' ? W.today : W.w1,
+      showDigAppRow: st === 'sameName' || st === 'sameNameNo',
+      askDig: st === 'sameName', digSaidNo: st === 'sameNameNo',
+      digAppText: st === 'sameNameYes' ? W.w7 : 'Not in the app',
+      countAll: (st === 'done' || st === 'sameNameYes') ? 3 : 4,
+      boardNote: st === 'today' ? NOTES.today : st === 'fixed' ? NOTES.fixed : st === 'done' ? NOTES.done
+        : st === 'mismatch' ? NOTES.mismatch : st === 'sameName' ? NOTES.sameName : st === 'sameNameYes' ? NOTES.yes : NOTES.no,
+      tapSeeta: () => this.setState({ st: 'form' }),
+      back: () => this.setState({ st: 'fixed' }),
+      saveForm: () => this.setState({ st: 'page' }),
+      sell: () => this.setState({ st: 'done' }),
+      digYes: () => this.setState({ st: 'sameNameYes' }),
+      digNo: () => this.setState({ st: 'sameNameNo' }),
+    };
+  }
+}
+</script>
+</body>
+</html>

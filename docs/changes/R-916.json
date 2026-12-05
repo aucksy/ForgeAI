@@ -1,0 +1,80 @@
+{
+  "id": "R-916",
+  "framework": 3,
+  "title": "Members: an app member with no confirmed number can be added to the list (name filled in, the desk types the number) and sold a plan, and shows as one person; a same-name list person gets 'Is this the <name> on your list?'",
+  "lane": "full",
+  "family": "Since R-653 (0121) a typed number is never identity, so an app member with no confirmed number matches nobody on the gym's list, and the panel offers no next step: the 'Only in the app' row and the 'Joined in the app' card point at each other (a loop). Same cause: F322 (Digvijay Singh shows twice).",
+  "touches": [
+    "screen",
+    "words",
+    "links"
+  ],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "none",
+    "why": "Admin panel only (apps/dashboard). The member app is not changed: its first check-in already asks the number and the desk's 'Yes, it's theirs' finishes the join.",
+    "parity": "",
+    "real_iphone": [
+      "none: no phone-app code changes."
+    ]
+  },
+  "findings": [
+    "Owner, 5 Dec 2026, testing onboarding at Crispy Curves: Seeta Pahuja (no confirmed number) loops between Members and Joined in the app; he cannot add her or sell a plan. 'Fix now'.",
+    "Backlog F322: Digvijay Singh shows twice (same cause)."
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "waiting_reason": "Parked 5 Dec 2026: plan and board done (G0, G2); G1 waits for the owner's yes on docs/designs/R-916-board.dc.html and his Q1 answer (R-916.md section 4b). Back to active when he approves; then G3 tests first.",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/src/crm/ui/screens/Members.tsx",
+    "apps/dashboard/src/crm/shop/AppMembers.tsx",
+    "apps/dashboard/src/crm/shop/logic.ts",
+    "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx",
+    "apps/dashboard/src/crm/ui/forms/MemberFormSheet.tsx",
+    "apps/dashboard/src/crm/types.ts",
+    "apps/dashboard/test/**",
+    "docs/designs/R-916.md",
+    "docs/designs/R-916-board.dc.html",
+    "docs/changes/R-916.json",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "supabase/migrations/<next>_typed_number_asks_desk_once.sql (only if the owner picks Q1 = A)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/designs/R-916.md section 2: 6 places (list row, Joined in the app card, same-name pair, list row app column, member page, search)."
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": "docs/designs/R-916.md + docs/designs/R-916-board.dc.html drawn 5 Dec 2026; waiting for the owner's yes on the board."
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "5 Dec 2026: goldfish-critic + goldfish-promises (medium) on docs/designs/R-916.md. 3 A findings fixed in the plan: one shared split for the 'Joined in the app' tab (R8), number-mismatch question (R3b, W15-W17), typed-at-join number never re-asked -> owner Q1 (section 4b, server change recommended, not applied). B/C answered in section 9."
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
