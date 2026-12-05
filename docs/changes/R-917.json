@@ -195,9 +195,9 @@
     },
     "G3_tests_first": {
       "done": true,
-      "evidence": "apps/mobile/test/onboarding/r917GymFirst.test.ts: it.fails for every pure-code Sees / Must NOT see line of section 4 (start decision A/E/G, verify answer A-D incl. timeout -> check membership, sign-in-after-verify 18+/F290/no change to a signed-in account, prototype words incl. Skip backup sheet + Profile backup card, switches-ON constant + hidden switch saved off, NO_PHONE verify card, referrer mark vs install time, no intro slides, no verify pop-up after join, Stay at). SQL claim proof (supabase/tests/0917), panel invite and link-page tests are written with their slices 2 and 4 (CI-only). Not run locally (no node_modules in the worktree; laptop rule): proven in GitHub Actions.",
+      "evidence": "apps/mobile/test/onboarding/r917GymFirst.test.ts: it.fails for every pure-code Sees / Must NOT see line of section 4 (start decision A/E/G, verify answer A-D incl. timeout -> check membership, sign-in-after-verify 18+/F290/no change to a signed-in account, prototype words incl. backup-reminder sheet (backup question title) + Profile backup card, switches-ON constant + hidden switch saved off, NO_PHONE verify card, referrer mark vs install time, no intro slides, no verify pop-up after join, Stay at). SQL claim proof (supabase/tests/0917), panel invite and link-page tests are written with their slices 2 and 4 (CI-only). Run in CI, not locally (no node_modules in the worktree; laptop rule): proven in GitHub Actions.",
       "checks": {
-        "examples": "n/a: numbers touched only as the existing membership formatter (dates); no computed suggestion",
+        "examples": "docs/designs/R-917.md section 16: 8 member histories (running, future, ended 2 and 13 months ago, new 34 and 157 days with no plan, pass, archived) and the app answer for each, under the owner's 12-month limit (19:10 IST); the same cases are the CI SQL test supabase/tests/0917_claim_any_plan.sql.",
         "item_kinds": "n/a: touches has no watch",
         "platform_sides": "shared screens: the same tests cover iPhone; referrer test is Android-only (Apple has none)."
       }
