@@ -45,7 +45,7 @@ import org.json.JSONObject
  *
  * ONE ForgeAI workout notification at a time (13 Oct 2026, device QA): with the rest card beside
  * it Android grouped both under one "ForgeAI" header, both collapsed, hiding Done / +15 s / Skip
- * and Complete set. So while a rest card or "Rest is over" is up ([RestCard.restUp]) this card is
+ * and the card's own button (since removed). So while a rest card or "Rest is over" is up ([RestCard.restUp]) this card is
  * down: its words are kept ([hide], preferences, so a stopped app keeps them too) and it comes
  * back ([restore]) when the rest is skipped or settled, "Rest is over" is swiped away, or the
  * app comes back. The app also hides it itself as each rest starts (workoutPresence.ts).
@@ -60,6 +60,13 @@ object WorkoutCard {
    * no action (the app's finishCheck.IDLE_MS; a test reads both). The app works the moments out.
    */
   const val IDLE_MS = 60L * 60_000L
+  /** R-919: the "{time}" slot in the app's paused words (liveClock.ts TIME_SLOT). */
+  internal const val TIME_SLOT = "{time}"
+  /** R-919: lines the paused sentence may take in the expanded card. */
+  private const val BIG_LINES = 8
+  /** R-919: the channel's line in Android's notification settings (member-words checked). */
+  internal const val SETTINGS_LINE =
+    "This shows your exercise, your next set, and how long you have trained during an open workout. It never makes a sound."
   /** R-731: the card's own alarm at the clock's idle moment ([settleIdle], then [restore]). */
   const val ACTION_IDLE = "com.forgeai.rest.LIVE_IDLE"
   private const val IDLE_CODE = 10
@@ -80,7 +87,9 @@ object WorkoutCard {
     if (m.getNotificationChannel(CH) != null) return
     m.createNotificationChannel(
       NotificationChannel(CH, "Live workout", NotificationManager.IMPORTANCE_DEFAULT).apply {
-        description = "Your open workout: the next set, and Complete set. Never makes a sound."
+        // R-919: names no button (the card has none since 5 Dec 2026). Android keeps the words a
+        // channel was first made with; an existing channel shows the old line until reinstalled.
+        description = SETTINGS_LINE
         setSound(null, null)
         enableVibration(false)
         enableLights(false)
@@ -234,20 +243,27 @@ object WorkoutCard {
         b.setPriority(Notification.PRIORITY_DEFAULT).setSound(null).setVibrate(null)
       }
       // R-731: a workout left open an hour pauses itself here too, back-dated (the app has the say
-      // when it next runs, with "Count it"). Its card then says "Paused · ".
+      // when it next runs, with "Count it").
+      // R-919: a paused card says why and for how long ("Workout paused" + the app's sentence, with
+      // the time trained filled in); the next set's words are kept for when it runs again.
       val c = settleIdleNow(ctx)
-      val selfPaused = c is Clock.Paused && c.auto
-      val shown = if (selfPaused) noted(text, (c as Clock.Paused).note) else text
+      val words = pausedWords(c)
+      val shownTitle = words?.first ?: title
+      val shown = words?.second ?: text
+      b.setContentTitle(shownTitle)
       b.setContentText(shown)
       armIdle(ctx)
       // R-55: the workout time, drawn in the card's own view (liveView); else the plain card.
       val pic = bitmap(ctx, image)
-      val view = liveView(ctx, title, shown, pic, c)
+      val view = liveView(ctx, shownTitle, shown, pic, c, words != null, 1)
       if (view != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
         b.setStyle(Notification.DecoratedCustomViewStyle())
         b.setCustomContentView(view)
+        // R-919: folded, Android 12+ fits one line; opened, the whole sentence shows.
+        if (words != null) liveView(ctx, shownTitle, shown, pic, c, true, BIG_LINES)?.let { b.setCustomBigContentView(it) }
       } else {
         pic?.let { b.setLargeIcon(it) }
+        if (words != null) b.setStyle(Notification.BigTextStyle().bigText(shown))
       }
       // Owner decision (5 Dec 2026): no "Complete set" (or any button) here; a tap opens the app.
       RestCard.openIntent(ctx)?.let { b.setContentIntent(it) }
@@ -273,12 +289,28 @@ object WorkoutCard {
   internal sealed class Clock {
     /**
      * R-731: [idleAt] = when the card pauses itself if nothing happens first (0 = never: an older
-     * app, or no live workout), [pauseAt] = the moment that pause is back-dated to, [note] = the
-     * words the text then starts with (the app's, "Paused · ").
+     * app, or no live workout), [pauseAt] = the moment that pause is back-dated to.
+     * R-919: [title] and [text] = the app's words for that self-pause ([text] holds "{time}").
      */
-    data class Running(val base: Long, val idleAt: Long = 0L, val pauseAt: Long = 0L, val note: String = "") : Clock()
-    /** [auto] = the card paused itself ([settled]); [note] its words. */
-    data class Paused(val ms: Long, val auto: Boolean = false, val note: String = "") : Clock()
+    data class Running(
+      val base: Long,
+      val idleAt: Long = 0L,
+      val pauseAt: Long = 0L,
+      val title: String = "",
+      val text: String = "",
+    ) : Clock()
+    /**
+     * [auto] = the card paused itself ([settled]). R-919: [title] and [text] = the words shown now
+     * ("{time}" filled with [ms]); [idleText] = the self-pause words, for a running clock again
+     * after a tick with the app closed (OfflineTick.nextIdle, B1).
+     */
+    data class Paused(
+      val ms: Long,
+      val auto: Boolean = false,
+      val title: String = "",
+      val text: String = "",
+      val idleText: String = "",
+    ) : Clock()
   }
 
   /** [json] as a [Clock]; null when none or unreadable. PURE (but for org.json). */
@@ -288,9 +320,21 @@ object WorkoutCard {
       val o = JSONObject(json)
       when {
         o.has("base") -> o.optDouble("base", 0.0).toLong().takeIf { it > 0L }?.let {
-          Clock.Running(it, o.optDouble("idleAt", 0.0).toLong(), o.optDouble("pauseAt", 0.0).toLong(), o.optString("note", ""))
+          Clock.Running(
+            it,
+            o.optDouble("idleAt", 0.0).toLong(),
+            o.optDouble("pauseAt", 0.0).toLong(),
+            o.optString("title", ""),
+            o.optString("text", ""),
+          )
         }
-        o.has("paused") -> Clock.Paused(maxOf(0L, o.optDouble("paused", 0.0).toLong()), o.optBoolean("auto", false), o.optString("note", ""))
+        o.has("paused") -> Clock.Paused(
+          maxOf(0L, o.optDouble("paused", 0.0).toLong()),
+          o.optBoolean("auto", false),
+          o.optString("title", ""),
+          o.optString("text", ""),
+          o.optString("idleText", ""),
+        )
         else -> null
       }
     } catch (e: Exception) {
@@ -302,10 +346,12 @@ object WorkoutCard {
   /** [c] as the JSON kept in the preferences (the app's own shape). */
   internal fun clockJson(c: Clock): String = when (c) {
     is Clock.Running -> JSONObject().put("base", c.base).apply {
-      if (c.idleAt > 0L) put("idleAt", c.idleAt).put("pauseAt", c.pauseAt).put("note", c.note)
+      if (c.idleAt > 0L) put("idleAt", c.idleAt).put("pauseAt", c.pauseAt)
+      if (c.title.isNotEmpty()) put("title", c.title).put("text", c.text)
     }.toString()
     is Clock.Paused -> JSONObject().put("paused", c.ms).apply {
-      if (c.auto) put("auto", true).put("note", c.note)
+      if (c.auto) put("auto", true)
+      if (c.title.isNotEmpty()) put("title", c.title).put("text", c.text).put("idleText", c.idleText)
     }.toString()
   }
 
@@ -320,12 +366,32 @@ object WorkoutCard {
    */
   internal fun settled(c: Clock?, now: Long): Clock? {
     if (c !is Clock.Running || c.idleAt <= 0L || c.pauseAt <= 0L || now < c.idleAt) return c
-    return Clock.Paused(maxOf(0L, minOf(c.pauseAt, now) - c.base), auto = true, note = c.note)
+    return Clock.Paused(maxOf(0L, minOf(c.pauseAt, now) - c.base), auto = true, title = c.title, text = c.text, idleText = c.text)
   }
 
-  /** "Paused · Set 3 of 5 …": [text] with [note] in front, once. PURE. */
-  internal fun noted(text: String, note: String): String =
-    if (note.isEmpty() || text.startsWith(note)) text else note + text
+  /**
+   * R-919: the time trained in words, as the app writes it (liveClock.ts durationWords): whole
+   * minutes, rounded down, never under 1; "1 h", "1 h 12 min". PURE.
+   */
+  internal fun durationWords(ms: Long): String {
+    val min = maxOf(1L, maxOf(0L, ms) / 60_000L)
+    if (min < 60L) return "$min min"
+    val h = min / 60L
+    val m = min % 60L
+    return if (m > 0L) "$h h $m min" else "$h h"
+  }
+
+  /** R-919: [template] with every "{time}" filled with [ms] in words. PURE. */
+  internal fun fillTime(template: String, ms: Long): String = template.replace(TIME_SLOT, durationWords(ms))
+
+  /**
+   * R-919: the paused card's title and body (the app's words, time filled in); null when the clock
+   * runs, or the words are missing (an older app's clock: the card keeps its own words). PURE.
+   */
+  internal fun pausedWords(c: Clock?): Pair<String, String>? {
+    if (c !is Clock.Paused || c.title.isEmpty() || c.text.isEmpty()) return null
+    return c.title to fillTime(c.text, c.ms)
+  }
 
   /**
    * R-731: the kept clock settled now ([settled]); a self-pause is written back to the clock alone.
@@ -402,7 +468,17 @@ object WorkoutCard {
    * next set, the picture. Null (the plain card, no time) without a clock, before Android 7, or
    * when the layout is missing.
    */
-  private fun liveView(ctx: Context, title: String, text: String, pic: Bitmap?, c: Clock?): RemoteViews? {
+  private fun liveView(
+    ctx: Context,
+    title: String,
+    text: String,
+    pic: Bitmap?,
+    c: Clock?,
+    /** R-919: paused with its words: the sentence says the time, so the clock is hidden. */
+    hideTime: Boolean = false,
+    /** R-919: lines the body may take (1 folded; more in the expanded view). */
+    lines: Int = 1,
+  ): RemoteViews? {
     if (c == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return null
     return try {
       val res = ctx.resources
@@ -425,6 +501,8 @@ object WorkoutCard {
       // Review of R-55: a stopped Chronometer works its text out again from the base on every redraw
       // (dark mode, a font change), so a paused 42:15 could come back as 58:40. Its text is fixed here.
       if (c is Clock.Paused) v.setTextViewText(timeId, clockText(c.ms))
+      if (hideTime) v.setViewVisibility(timeId, View.GONE)
+      v.setInt(textId, "setMaxLines", maxOf(1, lines))
       v
     } catch (e: Exception) {
       android.util.Log.w("ForgeRest", "live card view not made; the plain card instead", e)

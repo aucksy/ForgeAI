@@ -138,11 +138,19 @@ describe('idleClock: when the shade card should pause itself (pure, the same rul
 
   it('the card clock carries the idle times while running, never while paused', () => {
     const idle = { idleAt: T0 + 70 * MIN + 1, pauseAt: T0 + 11.5 * MIN };
-    // G2 review: the "Paused · " words ride with it, so the phone side never keeps its own copy.
-    expect(liveClock4(T0, NO_PAUSE, T0 + 20 * MIN, idle)).toEqual({ base: T0, idleAt: idle.idleAt, pauseAt: idle.pauseAt, note: 'Paused · ' });
+    // G2 review: the pause words ride with it, so the phone side never keeps its own copy.
+    // R-919: the title and the self-pause sentence ("{time}" filled in by the card), not "Paused · ".
+    const { PAUSED_TITLE, IDLE_TEXT, MEMBER_TEXT } = liveClockMod as unknown as Record<string, string>;
+    expect(liveClock4(T0, NO_PAUSE, T0 + 20 * MIN, idle)).toEqual({
+      base: T0,
+      idleAt: idle.idleAt,
+      pauseAt: idle.pauseAt,
+      title: PAUSED_TITLE,
+      text: IDLE_TEXT,
+    });
     expect(liveClock4(T0, NO_PAUSE, T0 + 20 * MIN, null)).toEqual({ base: T0 });
     const paused = pauseAt(NO_PAUSE, T0 + 12 * MIN);
-    expect(liveClock4(T0, paused, T0 + 20 * MIN, idle)).toEqual({ paused: 12 * MIN });
+    expect(liveClock4(T0, paused, T0 + 20 * MIN, idle)).toEqual({ paused: 12 * MIN, title: PAUSED_TITLE, text: MEMBER_TEXT, idleText: IDLE_TEXT });
   });
 
   it('the phone card pauses after the same hour as the app (WorkoutCard.kt IDLE_MS)', () => {
@@ -310,7 +318,7 @@ describe('the hold timer blocks the pause only once its clock has started', () =
     expect(holdOpenAt(now + 60 * MIN + 1)).toBe(false);
   });
 
-  it('G2 review: starting the hold timer after an idle hour pauses first; finishing the set counts its seconds', () => {
+  it('G2 review: starting the hold timer after an idle hour pauses first, then ends that pause (R-919 B3); the set counts', () => {
     vi.useFakeTimers();
     const now = Date.now();
     vi.setSystemTime(now);
@@ -318,8 +326,10 @@ describe('the hold timer blocks the pause only once its clock has started', () =
     const last = start + 10 * MIN;
     live({ startedAt: start, exercises: [card('a', [row('a1', { weightKg: 60, reps: 8, done: true, doneAt: last }), row('a2')], { restSec: 90 })] });
     holdTimer.noteHoldTimer(true);
-    expect(useActiveWorkout.getState().pausedAt).toBe(last + 90_000);
-    expect(useActiveWorkout.getState().pausedAuto).toBe(true);
+    // R-919 (B3): the idle hour is paused back-dated, and starting the timer ends it now ("Count it").
+    expect(useActiveWorkout.getState().pausedAt).toBeNull();
+    expect(useActiveWorkout.getState().pausedAuto).toBe(false);
+    expect(useActiveWorkout.getState().autoSpan).toEqual({ from: last + 90_000, to: now });
     vi.setSystemTime(now + 60_000);
     useActiveWorkout.getState().completeTimedSet('a', 'a2', 60);
     expect(useActiveWorkout.getState().autoSpan).toEqual({ from: last + 90_000, to: now });

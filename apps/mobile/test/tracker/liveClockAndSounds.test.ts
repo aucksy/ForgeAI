@@ -29,8 +29,9 @@ describe('R-55: the workout time on the notification card', () => {
 
   it('paused: the time stands still', () => {
     const pause = { pausedAt: start + 20 * MIN, pausedTotalMs: 0, pauses: [] };
-    expect(liveClock(start, pause, start + 26 * MIN)).toEqual({ paused: 20 * MIN });
-    expect(liveClock(start, pause, start + 40 * MIN)).toEqual({ paused: 20 * MIN });
+    // R-919: the paused clock also carries the card's words (r919PausedWords.test.ts checks them).
+    expect(liveClock(start, pause, start + 26 * MIN)).toMatchObject({ paused: 20 * MIN });
+    expect(liveClock(start, pause, start + 40 * MIN)).toMatchObject({ paused: 20 * MIN });
   });
 
   it('no workout start: no clock', () => {

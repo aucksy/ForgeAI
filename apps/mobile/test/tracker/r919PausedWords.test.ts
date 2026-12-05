@@ -3,7 +3,7 @@
  * what to do next ("Workout paused" / "No sets for an hour, so your workout timer stopped after 45 min.
  * Tap to carry on or finish."), plus the pause fixes from R-731's code review (B1-B4).
  * Design: docs/designs/R-919.md (sections 4a, 12 and the plan). Board: https://claude.ai/artifact/BYn3Hn814urTHcgXU9xYiC
- * Tests first: every new behaviour is it.fails until the build turns it into a plain test.
+ * Tests first (commit 14d7ab398, it.fails); the build (R-919 G4) turned them into plain tests.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -122,25 +122,25 @@ afterEach(() => {
 });
 
 describe('the paused words (one source: liveClock.ts)', () => {
-  it.fails('workout time in words: whole minutes, rounded down, never under 1; hours as "1 h 12 min"', () => {
+  it('workout time in words: whole minutes, rounded down, never under 1; hours as "1 h 12 min"', () => {
     for (const [ms, words] of DURATIONS) expect(durationWords(ms)).toBe(words);
   });
 
-  it.fails('paused by the app: the reason, the time trained and the next step', () => {
+  it('paused by the app: the reason, the time trained and the next step', () => {
     expect(pausedWords(true, 45 * MIN + 12_000)).toEqual({
       title: 'Workout paused',
       text: 'No sets for an hour, so your workout timer stopped after 45 min. Tap to carry on or finish.',
     });
   });
 
-  it.fails('paused by the member', () => {
+  it('paused by the member', () => {
     expect(pausedWords(false, 72 * MIN)).toEqual({
       title: 'Workout paused',
       text: 'You paused your workout timer after 1 h 12 min. Tap to carry on or finish.',
     });
   });
 
-  it.fails('the Android fallback quiet notification uses the same words; running, it is unchanged', () => {
+  it('the Android fallback quiet notification uses the same words; running, it is unchanged', () => {
     expect(quietCard('1 of 3 sets done', { auto: true, ms: 45 * MIN })).toEqual({
       title: 'Workout paused',
       body: 'No sets for an hour, so your workout timer stopped after 45 min. Tap to carry on or finish.',
@@ -152,17 +152,17 @@ describe('the paused words (one source: liveClock.ts)', () => {
 describe('the words ride in the clock the Android notification keeps (the watch gets today\'s title and text)', () => {
   const T0 = 1_760_000_000_000;
 
-  it.fails('running with an idle time: the title and the self-pause text template, no old prefix', () => {
+  it('running with an idle time: the title and the self-pause text template, no old prefix', () => {
     const idle = { idleAt: T0 + 70 * MIN + 1, pauseAt: T0 + 11.5 * MIN };
     expect(liveClock(T0, NO_PAUSE, T0 + 20 * MIN, idle)).toEqual({ base: T0, idleAt: idle.idleAt, pauseAt: idle.pauseAt, title: 'Workout paused', text: IDLE_TEXT });
   });
 
-  it.fails('paused by the member: its own words, and the self-pause words for after a closed-app watch tick (B1)', () => {
+  it('paused by the member: its own words, and the self-pause words for after a closed-app watch tick (B1)', () => {
     const pause = { pausedAt: T0 + 12 * MIN, pausedTotalMs: 0, pauses: [], pausedAuto: false };
     expect(liveClock(T0, pause, T0 + 20 * MIN, null)).toEqual({ paused: 12 * MIN, title: 'Workout paused', text: MEMBER_TEXT, idleText: IDLE_TEXT });
   });
 
-  it.fails('paused by the app: the "No sets for an hour" words', () => {
+  it('paused by the app: the "No sets for an hour" words', () => {
     const pause = { pausedAt: T0 + 12 * MIN, pausedTotalMs: 0, pauses: [], pausedAuto: true };
     expect(liveClock(T0, pause, T0 + 20 * MIN, null)).toEqual({ paused: 12 * MIN, title: 'Workout paused', text: IDLE_TEXT, idleText: IDLE_TEXT });
   });
@@ -176,7 +176,7 @@ describe('the words ride in the clock the Android notification keeps (the watch 
 });
 
 describe('the Android side holds no copy of the words and draws the paused card', () => {
-  it.fails('Kotlin fills {time} with the same table (WorkoutClockTest.kt holds every pair)', () => {
+  it('Kotlin fills {time} with the same table (WorkoutClockTest.kt holds every pair)', () => {
     const kt = read(`${KT.replace('main', 'test')}WorkoutClockTest.kt`);
     for (const [ms, words] of DURATIONS) {
       expect(kt).toContain(`durationWords(${ms}L)`);
@@ -184,7 +184,7 @@ describe('the Android side holds no copy of the words and draws the paused card'
     }
   });
 
-  it.fails('no paused sentence is written in Kotlin; the expanded view is set; the settings line names no button', () => {
+  it('no paused sentence is written in Kotlin; the expanded view is set; the settings line names no button', () => {
     const wc = read(`${KT}WorkoutCard.kt`);
     expect(wc).not.toContain('No sets for an hour');
     expect(wc).not.toContain('You paused');
@@ -193,7 +193,7 @@ describe('the Android side holds no copy of the words and draws the paused card'
     expect(wc).not.toContain('and Complete set');
   });
 
-  it.fails('the body line can grow in the expanded view (not forced to one line)', () => {
+  it('the body line can grow in the expanded view (not forced to one line)', () => {
     const xml = read('modules/forge-rest/android/src/main/res/layout/forge_live_card.xml');
     const text = xml.slice(xml.indexOf('@+id/forge_live_text'));
     expect(text.slice(0, text.indexOf('/>'))).not.toContain('android:singleLine="true"');
@@ -205,7 +205,7 @@ describe.each(['android', 'ios'])('pause fixes from the R-731 code review (%s)',
     platform.OS = os;
   });
 
-  it.fails('B3: starting the hold timer after an idle hour ends the pause then; closing it unsaved keeps the workout running', () => {
+  it('B3: starting the hold timer after an idle hour ends the pause then; closing it unsaved keeps the workout running', () => {
     vi.useFakeTimers();
     const now = Date.now();
     vi.setSystemTime(now);
@@ -223,7 +223,7 @@ describe.each(['android', 'ios'])('pause fixes from the R-731 code review (%s)',
     expect(activeMs(start, s, now + 5 * MIN)).toBe(11.5 * MIN + 5 * MIN);
   });
 
-  it.fails('B2 (through B3): back after 70 min, the hold timer started, paused part-way, saved 5 min later: the real minutes count', () => {
+  it('B2 (through B3): back after 70 min, the hold timer started, paused part-way, saved 5 min later: the real minutes count', () => {
     vi.useFakeTimers();
     const now = Date.now();
     vi.setSystemTime(now);
@@ -238,7 +238,7 @@ describe.each(['android', 'ios'])('pause fixes from the R-731 code review (%s)',
     expect(activeMs(start, s, now + 5 * MIN)).toBe(11.5 * MIN + 5 * MIN);
   });
 
-  it.fails('B4: a number typed for a moment before the pause began leaves the pause alone ("Count it" kept)', () => {
+  it('B4: a number typed for a moment before the pause began leaves the pause alone ("Count it" kept)', () => {
     const now = Date.now();
     const start = now - 3 * 60 * MIN;
     const last = start + 10 * MIN;
@@ -251,7 +251,7 @@ describe.each(['android', 'ios'])('pause fixes from the R-731 code review (%s)',
     expect(s.pausedAuto).toBe(true);
   });
 
-  it.fails('B4: a watch set done before the pause began, received later, leaves the pause alone', () => {
+  it('B4: a watch set done before the pause began, received later, leaves the pause alone', () => {
     const now = Date.now();
     const start = now - 3 * 60 * MIN;
     const last = start + 10 * MIN;

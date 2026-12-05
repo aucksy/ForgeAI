@@ -34,13 +34,15 @@
     "apps/mobile/src/tracker/services/liveCard.ts",
     "apps/mobile/src/tracker/services/workoutPresence.ts",
     "apps/mobile/src/tracker/services/idlePause.ts",
-    "apps/mobile/src/tracker/store/activeWorkoutStore.ts (completeTimedSet, updateSet, toggleDone only)",
+    "apps/mobile/src/tracker/store/activeWorkoutStore.ts (completeTimedSet, updateSet, toggleDone, plus one small helper beforeAutoPause used by them)",
     "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WorkoutCard.kt",
     "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/OfflineTick.kt",
     "apps/mobile/modules/forge-rest/android/src/main/res/layout/forge_live_card.xml",
     "apps/mobile/modules/forge-rest/android/src/test/java/com/forgeai/rest/WorkoutClockTest.kt",
+    "WorkoutClock.kt is not a file - it is the subject WorkoutClockTest.kt is named after, the clock part of WorkoutCard.kt (Clock, settled, durationWords, pausedWords) and OfflineTick.nextIdle; its old note checks change on purpose (R-919 replaces the note with the words)",
     "apps/mobile/test/tracker/r919PausedWords.test.ts (new)",
     "apps/mobile/test/tracker/r731IdleEverywhere.test.ts, watchNextSet.test.ts, workoutPause.test.ts (they lock 'Paused · ')",
+    "apps/mobile/test/tracker/liveClockAndSounds.test.ts (R-55 paused-clock lock: toEqual to toMatchObject, the clock now carries the words; added during the build, 6 Dec 2026)",
     "apps/mobile/qa/run-device-qa.sh (part u731 only)",
     "docs/designs/R-919.md",
     "docs/changes/R-919.json"
@@ -126,6 +128,6 @@
     }
   ],
   "escapes": [],
-  "notes": "Opened 5 Dec 2026 from R-731 (coordinator: one card for the 4 notification follow-ups plus anything the review finds; a design for the owner to approve, no screen change built). 6 Dec 2026 ~00:15 IST: set active to build tonight (owner rule).",
+  "notes": "Opened 5 Dec 2026 from R-731 (coordinator: one card for the 4 notification follow-ups plus anything the review finds; a design for the owner to approve, no screen change built). 6 Dec 2026 ~00:15 IST: set active to build tonight (owner rule). 6 Dec 2026: the tests-first commit 14d7ab398 carries another helper's message ('R-784, R-702 G5 words tests first...') because a shared scratch message file was overwritten; its content is R-919's r919PausedWords.test.ts. Main's history was not rewritten; message files are uniquely named since.",
   "waiting_reason": ""
 }

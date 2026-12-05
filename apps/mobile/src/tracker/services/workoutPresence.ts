@@ -61,7 +61,8 @@ import { liveCardContent, liveCardKey, type LiveCard } from './liveCard';
 import { liveCardImage } from './liveCardImage';
 import { onHoldTimer } from './holdTimerState';
 import { idleClockNow } from './idlePause';
-import { liveClock, PAUSED_PREFIX } from './liveClock';
+import { liveClock, PAUSED_PREFIX, quietCard } from './liveClock';
+import { activeMs } from './workoutPause';
 import { livePlan, watchWithPlanRest } from './livePlan';
 import { rowFill } from './restDoneRun';
 
@@ -267,10 +268,15 @@ export function startWorkoutPresence(): () => void {
     }
     // RT-05: the rest card shows the rest (counting down); this card keeps the set count.
     const restForThisCard = r.endsAt != null && !restCardHolds() ? r.endsAt : null;
-    const body = ongoingText(w.exercises, restForThisCard, phoneUses24Hour() === true, w.pausedAt != null);
-    if (body === last) return;
-    last = body;
-    void showWorkoutOngoing('Workout in progress', body);
+    // R-919: a paused workout says why and for how long, in the title and body (liveClock.quietCard).
+    const running = ongoingText(w.exercises, restForThisCard, phoneUses24Hour() === true);
+    const paused =
+      w.pausedAt != null && w.startedAt != null ? { auto: w.pausedAuto === true, ms: activeMs(w.startedAt, w, Date.now()) } : null;
+    const q = quietCard(running, paused);
+    const qKey = `${q.title}|${q.body}`;
+    if (qKey === last) return;
+    last = qKey;
+    void showWorkoutOngoing(q.title, q.body);
   };
 
   // v0.26.1: the watch card. Its buttons change the app's timer while JS runs; when the app

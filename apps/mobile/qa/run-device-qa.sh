@@ -4443,6 +4443,9 @@ r775_kill() {
 # the app shows the same pause and "Count it" (uat-rel-r731-idle-closed.yaml runs uat-a2.yaml).
 # Also runs alone with only=u731. Pictures rel-r731-*.png, feel/r731-*.png.
 r731_clock() { grep -oE 'text="[0-9]{1,2}:[0-9]{2}(:[0-9]{2})?"' "$1" 2>/dev/null | head -1 | cut -d'"' -f2; }
+# R-919: the paused card's time in words ("stopped after 2 min") as the shade shows it, and where its title sits.
+r919_words() { grep -oE 'workout timer stopped after [0-9]+( h)?( [0-9]+ min| min)?' "$1" 2>/dev/null | head -1; }
+r919_title_at() { grep -oE 'text="Workout paused"[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' "$1" 2>/dev/null | head -1 | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | tr '[],' '   ' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'; }
 part_u731() {
   local rc=0 auto t0 h0 off i c1 c2 f
   mkdir -p "$OUT/feel" "$OUT/uat-release"
@@ -4479,7 +4482,8 @@ part_u731() {
     # Wait for the pause itself, checked every 10 s, up to 1860 s; scripts/ci/alarm_wait_lint.py refuses less.
     for i in $(seq 1 186); do
       adb shell dumpsys notification --noredact > "$OUT/u731-notif.txt" 2>/dev/null
-      python3 "$QA_DIR/notif.py" live-paused "$OUT/u731-notif.txt" "Paused · " "Complete set" > "$OUT/u731-check.txt" 2>&1 && break
+      # R-919: the card says why it paused ("No sets for an hour, ..."), no button.
+      python3 "$QA_DIR/notif.py" live-paused "$OUT/u731-notif.txt" "No sets for an hour, so your workout timer stopped after " "Complete set" > "$OUT/u731-check.txt" 2>&1 && break
       sleep 10
     done
     log "UAT R731: $(cat "$OUT/u731-check.txt") (after ~$(( i * 10 )) s)"
@@ -4500,12 +4504,23 @@ part_u731() {
     feel_shot r731-shade-paused-1
     sleep 10
     feel_shot r731-shade-paused-2
-    c1=$(r731_clock "$(feel_tree r731-shade-paused-1)"); c2=$(r731_clock "$(feel_tree r731-shade-paused-2)")
-    if [ -n "$c1" ] && [ "$c1" = "$c2" ] && ! echo "$c1" | grep -qE '^[0-9]+:[0-9]{2}:[0-9]{2}$'; then
-      log "UAT R731: the card's time stands still under an hour: $c1, 10 s later $c2"
+    # R-919: paused, the card shows no ticking clock; the time trained is in its sentence, the same 10 s later.
+    c1=$(r919_words "$(feel_tree r731-shade-paused-1)"); c2=$(r919_words "$(feel_tree r731-shade-paused-2)")
+    if [ -n "$c1" ] && [ "$c1" = "$c2" ]; then
+      log "UAT R731: the paused card says '$c1', the same 10 s later"
     else
-      uat_fail U731 "the card's time did not stand still under an hour: '$c1' then '$c2' (feel/r731-shade-paused-*)"; rc=1
+      uat_fail U731 "the paused card's words were missing or changed: '$c1' then '$c2' (feel/r731-shade-paused-*)"; rc=1
     fi
+    # R-919: opened (a swipe down on its title), the whole sentence shows. Picture for the eye check.
+    f=$(r919_title_at "$(feel_tree r731-shade-paused-2)")
+    if [ -n "$f" ]; then
+      set -- $f
+      adb shell input swipe "$1" "$2" "$1" $(( $2 + 400 )) 300
+      sleep 2
+    else
+      log "UAT R731: the paused card's title was not found to open it (picture taken as is)"
+    fi
+    feel_shot r731-shade-paused-open
     adb shell cmd statusbar collapse >/dev/null 2>&1 || true
     adb logcat -d -s ForgeRest:I > "$OUT/u731-logcat.txt" 2>/dev/null || true
     log "UAT R731: card log: $(grep -c 'paused itself' "$OUT/u731-logcat.txt") 'paused itself' line(s)"

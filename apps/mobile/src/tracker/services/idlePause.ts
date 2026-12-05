@@ -81,7 +81,18 @@ try {
   console.warn('[ForgeErr] idle pause door', e);
 }
 onHoldTimer((isOpen) => {
-  if (isOpen) checkIdlePause(Date.now(), true);
+  if (!isOpen) return;
+  const now = Date.now();
+  checkIdlePause(now, true);
+  // R-919 (B3): starting the hold timer is training again. An idle-hour pause (just found, or
+  // already running) ends now, with "Count it", so the timed set's minutes count even when the
+  // timer is closed unsaved or the set is saved later (B2). A pause the member chose stays.
+  try {
+    const s = useActiveWorkout.getState();
+    if (s.pausedAt != null && s.pausedAuto) s.resumeWorkout(now);
+  } catch (e) {
+    console.warn('[ForgeErr] idle pause hold timer', e);
+  }
 });
 
 /** Review: wait for sets ticked from the shade or watch while the app was closed to be saved first. */

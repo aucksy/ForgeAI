@@ -141,8 +141,10 @@ object OfflineTick {
     // card's next idle moment is an hour of training from this tick, back-dated to its rest's end.
     val clockJson = try {
       when (val c = WorkoutCard.settled(WorkoutCard.clock(ctx), now)) {
-        is WorkoutCard.Clock.Paused -> WorkoutCard.clockJson(nextIdle(now - c.ms, now, s.restSec, c.note))
-        is WorkoutCard.Clock.Running -> if (c.idleAt > 0L) WorkoutCard.clockJson(nextIdle(c.base, now, s.restSec, c.note)) else null
+        // R-919 (B1): a paused clock carries the self-pause words too ([WorkoutCard.Clock.Paused.idleText]),
+        // so a workout the member paused, then a tick with the app closed, can still pause itself later.
+        is WorkoutCard.Clock.Paused -> WorkoutCard.clockJson(nextIdle(now - c.ms, now, s.restSec, c.title, c.idleText))
+        is WorkoutCard.Clock.Running -> if (c.idleAt > 0L) WorkoutCard.clockJson(nextIdle(c.base, now, s.restSec, c.title, c.text)) else null
         null -> null
       }
     } catch (e: Exception) {
@@ -169,11 +171,11 @@ object OfflineTick {
   /**
    * R-731: a running clock from [base] after a tick at [now] whose rest is [restSec]: it pauses
    * itself an hour of training on ([WorkoutCard.IDLE_MS]), back-dated to the rest's end. A clock
-   * with no words for the pause ([note] empty: an older app's) never pauses itself. PURE.
+   * with no words for the pause ([title] or [text] empty: an older app's) never pauses itself. PURE.
    */
-  internal fun nextIdle(base: Long, now: Long, restSec: Int, note: String): WorkoutCard.Clock.Running =
-    if (note.isEmpty()) WorkoutCard.Clock.Running(base)
-    else WorkoutCard.Clock.Running(base, now + WorkoutCard.IDLE_MS + 1L, now + maxOf(0, restSec) * 1000L, note)
+  internal fun nextIdle(base: Long, now: Long, restSec: Int, title: String, text: String): WorkoutCard.Clock.Running =
+    if (title.isEmpty() || text.isEmpty()) WorkoutCard.Clock.Running(base)
+    else WorkoutCard.Clock.Running(base, now + WorkoutCard.IDLE_MS + 1L, now + maxOf(0, restSec) * 1000L, title, text)
 
   /** R-674: the watch Done time in a set logged on the watch ([WearWire.watchLog]); 0 when there is none. */
   private fun watchAt(log: String?): Long {
