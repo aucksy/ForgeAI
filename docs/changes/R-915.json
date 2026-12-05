@@ -114,7 +114,7 @@
     },
     "G7_delivered": {
       "done": false,
-      "evidence": ""
+      "evidence": "HELD 5 Dec 2026 ~21:00 IST, not deployed. Ready: 0132 live (line 2 updated), What's new 2026-12-05 (R-893, R-894) on main 8ce959457, J149 fix 09933086c. Hold reason: the deploy would also ship R-911's rebuilt gym link page (join/checkin/get-app + Worker), whose card G6 is not done, whose pre-deploy item (Android 0.81.0 at 100% production) is not met (public Play listing shows 0.80.0), and whose 8 admin journeys are red on main (R866-3, R911-1/2/3, R-513 x4). Main chat decides."
     }
   },
   "gate_log": [
