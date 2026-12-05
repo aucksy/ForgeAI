@@ -22,7 +22,7 @@
   ],
   "approved_by": "Standard lane: coordinator brief for the owner, 6 Dec 2026 (owner rule 6 Dec ~00:10 IST: 'Take best decisions')",
   "status": "waiting",
-  "waiting_reason": "Opened 6 Dec 2026 as waiting: the 15-card in-progress cap is full (owner 'Yes', 4 Dec 2026). Becomes active when the coordinator frees a slot.",
+  "waiting_reason": "G0-G6 done 6 Dec 2026 (CI 47568900240 green). Kept 'waiting' only because the 15-card in-progress cap was full when it opened; G7 (delivered) is for the coordinator to close.",
   "session_id": "",
   "also_sessions": [],
   "project_path": "D:/Apps/ForgeAI/Codebase",
@@ -60,16 +60,16 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Pushed 19063233f (retry script + database step) and a03219252 (check job step conditions) to main on 6 Dec 2026, after main went green (CI 47562527391). No 'Fixes red' needed. Local checks before push: ci.yml parsed with pyyaml (39 check steps, each id/if listed); scripts/ci tests that read ci.yml passed (alarm_wait_lint, card_check, ci_scope, e2e_lint, flows_gate, release_preflight, release_speed); card_check 0 problems."
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "touches none (CI workflow only, no screen or word): no feel review. Code review = the G2 goldfish-critic findings applied (A1-A3, B4-B7, C9/C11) plus the dry run in G3."
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "CI run 47568900240 on a03219252 (the push's own run): conclusion success. database job: 'Start a local Supabase (applies every migration)' success (through scripts/ci/supabase_start_retry.sh), then plpgsql lint, Security check and feature tests, Backup restore drill all success. check job: every test/check step ran and passed - steps 3-19 (all lints, card check, script tests), 20-23 setup, 24 Promise ratchet, 26 Typecheck mobile, 27-29 Unit tests mobile (UTC, Kolkata, New York), 30-31 dashboard typecheck + unit tests, 32 Panel Worker tests, 33 HQ tests, 34 Build, 36 Panel crawl, 37 Admin journeys, 40 Live claims; 38 traces skipped (no failure). Failure branch: the G3 dry run (busy port twice -> start on try 3; busy every time -> exit 1 after 3 tries; migration error -> exit 1 at once, no retry). The 'later steps run after a failure' path is GitHub's documented !cancelled() behaviour; it shows on the next red main run."
     },
     "G7_delivered": {
       "done": false,
