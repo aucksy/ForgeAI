@@ -207,7 +207,7 @@ describe('R-698 S1: a body-weight move at or past its top still adds one rep a s
       { weightKg: 0, reps: 40 },
     ]);
     expect(plan?.total).toBe(102);
-    expect(t.reason).toBe('You did 60 and 40 reps, past the top for Air Squat. Aim for one more rep on each set, or try Pistol Squat.');
+    expect(t.reason).toBe('You went past the top. Add a rep, or try Pistol Squat.');
     expect(t.reason).not.toContain('plenty');
     expect(plan?.why).toContainEqual({ kind: 'said', text: t.reason });
   });
@@ -250,7 +250,7 @@ describe('R-698 S2: a hold at its top gets 5 s more on each set, each from its o
     const t = plank([60, 60, 60], null);
     expect(holdRows(t, [60, 60, 60], keys(3).map((k) => row(k)))).toEqual([65, 65, 65]);
     expect(targetLine(t)).toBe('Hold 1 min 5 s');
-    expect(t.reason).toBe('You held 60, 60 and 60 seconds, at the top for Plank. Aim for 5 seconds more on each set, or make it harder.');
+    expect(t.reason).toBe('You hit the top. Add 5 seconds, or make it harder.');
   });
   it('3k-t: after a tick, capped by the hold above, never under its own last hold (65 -> 65; 60 -> 60; 45 -> 60)', () => {
     const t = plank([60, 60, 60]);
@@ -289,26 +289,26 @@ describe('R-698 G5 fix: the coach note in the box never repeats a number the box
       holdCapSec: 60,
       harder,
     });
-  it.fails('reps at the top, harder move linked: "You hit the top. Add a rep, or try Decline Push-Up."', () => {
+  it('reps at the top, harder move linked: "You hit the top. Add a rep, or try Decline Push-Up."', () => {
     const t = pushUp({ id: 'd', name: 'Decline Push-Up' });
     expect(t.setGoals).toEqual([26, 26, 26]);
     expect(t.reason).toBe('You hit the top. Add a rep, or try Decline Push-Up.');
     expect(t.reason).not.toMatch(digits);
   });
-  it.fails('reps past the top: "You went past the top. Add a rep, or try Pistol Squat."', () => {
+  it('reps past the top: "You went past the top. Add a rep, or try Pistol Squat."', () => {
     expect(squat([60, 40], 2).reason).toBe('You went past the top. Add a rep, or try Pistol Squat.');
   });
-  it.fails('reps at the top, nothing harder linked: "You hit the top. Add a rep, or make it harder."', () => {
+  it('reps at the top, nothing harder linked: "You hit the top. Add a rep, or make it harder."', () => {
     const t = pushUp(null);
     expect(t.reason).toBe('You hit the top. Add a rep, or make it harder.');
     expect(t.reason).not.toMatch(digits);
   });
-  it.fails('hold at the top, harder move linked: "You hit the top. Add 5 seconds, or try Side Plank." (never the 60 or 65)', () => {
+  it('hold at the top, harder move linked: "You hit the top. Add 5 seconds, or try Side Plank." (never the 60 or 65)', () => {
     const t = plank([60, 60, 60], { id: 's', name: 'Side Plank' });
     expect(t.reason).toBe('You hit the top. Add 5 seconds, or try Side Plank.');
     expect(t.reason).not.toMatch(/60|65|min/);
   });
-  it.fails('hold past the top, nothing harder linked: "You went past the top. Add 5 seconds, or make it harder."', () => {
+  it('hold past the top, nothing harder linked: "You went past the top. Add 5 seconds, or make it harder."', () => {
     expect(plank([60, 75, 70], null).reason).toBe('You went past the top. Add 5 seconds, or make it harder.');
   });
   it('the line the flows read is unchanged: "Bodyweight · aim for 26 · or try a harder version" (guard)', () => {

@@ -875,15 +875,16 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
       // and the harder version is offered beside the numbers. A set planned past last time's sets copies the one
       // above (61, 41 -> 61, 41, 41).
       const goals = pastTopGoals(L);
-      const where = lowestReps > cap ? 'past the top' : 'at the top';
-      const lead = `You did ${andList(L.mainSets.map((s) => s.reps))} reps, ${where} for ${name}.`;
+      // R-698 G5 (6 Dec 2026, feel review): the note repeats no number and no name (the box, the set row and the
+      // card title already show them; at the largest text the old four-line note pushed the set row under the bar).
+      const lead = lowestReps > cap ? 'You went past the top.' : 'You hit the top.';
       if (input.harder) {
         return {
-          ...out('B2cap', 0, Math.max(...goals), `${lead} Aim for one more rep on each set, or try ${input.harder.name}.`, { kind: 'harder', ...input.harder }, goals, Math.max(...goals)),
+          ...out('B2cap', 0, Math.max(...goals), `${lead} Add a rep, or try ${input.harder.name}.`, { kind: 'harder', ...input.harder }, goals, Math.max(...goals)),
           tipNumbers: true,
         };
       }
-      return out('B2cap', 0, Math.max(...goals), `${lead} Aim for one more rep on each set, or try a harder version or add a little weight.`, null, goals, Math.max(...goals));
+      return out('B2cap', 0, Math.max(...goals), `${lead} Add a rep, or make it harder.`, null, goals, Math.max(...goals));
     }
     const plain = plusOne(L, cap);
     // Four workouts running under the range at body weight → an easier version builds up to it.
@@ -1341,10 +1342,11 @@ function holdTarget(input: ProgressionInput): ProgressionTarget {
     const secs: number[] = [];
     for (let i = 0; i < n; i++) secs.push(i < L.times.length ? L.times[i] + HOLD_STEP_SEC : secs[i - 1] ?? L.times[L.times.length - 1] + HOLD_STEP_SEC);
     const goal = Math.min(...secs);
-    const heldLead = `You held ${andList(L.times)} seconds, ${lowest > cap ? 'past the top' : 'at the top'} for ${name}.`;
+    // R-698 G5 (6 Dec 2026): no hold times and no name in the note (the box and the rows show them).
+    const heldLead = lowest > cap ? 'You went past the top.' : 'You hit the top.';
     if (input.harder) {
       return {
-        ...mk('Tcap', goal, 'up', `${heldLead} Aim for 5 seconds more on each set, or try ${input.harder.name}.`, {
+        ...mk('Tcap', goal, 'up', `${heldLead} Add 5 seconds, or try ${input.harder.name}.`, {
           kind: 'harder',
           ...input.harder,
         }),
@@ -1352,7 +1354,7 @@ function holdTarget(input: ProgressionInput): ProgressionTarget {
         tipNumbers: true,
       };
     }
-    return { ...mk('Tcap', goal, 'up', `${heldLead} Aim for 5 seconds more on each set, or make it harder.`), holdSecs: secs };
+    return { ...mk('Tcap', goal, 'up', `${heldLead} Add 5 seconds, or make it harder.`), holdSecs: secs };
   }
   if (lastHit) {
     const up = before != null && next > before + 1e-9;
