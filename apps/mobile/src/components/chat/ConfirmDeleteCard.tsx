@@ -45,7 +45,9 @@ function Header({ icon, iconColor, iconBg, title, line }: { icon: IconName; icon
         <Icon name={icon} size={18} color={iconColor} />
       </View>
       <View style={{ flex: 1 }}>
-        <Text numberOfLines={2} accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: type.size.h3, lineHeight: 22, color: color.ink }}>
+        {/* 3 lines: at the largest text 2 lines cut 'Remove "Barbell Bench Press" from "Push Day"?' before the
+            routine's name (G5 pictures, run 47559718422). A planted long name is still cut, in quotes. */}
+        <Text numberOfLines={3} accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: type.size.h3, lineHeight: 22, color: color.ink }}>
           {title}
         </Text>
         <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.caption, color: color.inkMuted, marginTop: 2 }}>{line}</Text>
