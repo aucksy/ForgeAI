@@ -91,6 +91,16 @@ appId: com.mettleup.app
       FIND: "Load demo data instead"
 - assertNotVisible: "^Other ways to start$"
 - takeScreenshot: rel-f203-2-other-ways
+# R-910 (owner approved 5 Dec 2026): under a button that makes an account, the line says what the account saves.
+- scrollUntilVisible:
+    element:
+      id: "welcome-account-line"
+    centerElement: true
+    timeout: 15000
+- assertVisible:
+    id: "welcome-account-line"
+    text: "^Signing in makes a MettleUp account that saves your workouts, routines, body weight and measurements\\. They come back when you sign in on a new phone\\.$"
+- takeScreenshot: rel-f203-2b-account-line
 # ---------------------------------------------------------------- 3. Skip: back to the first screen
 - runFlow:
     file: sub-find.yaml
