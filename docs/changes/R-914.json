@@ -21,7 +21,8 @@
   "findings": [
     "Owner, 5 Dec 2026: reinstalling the member app makes a second member in the admin panel's Members list and its 'Joined in the app' tab.",
     "Live (read by the main chat in Supabase, 5 Dec 2026): gym Crispy Curves has 2 live gym_members rows with one name, joined 1 Dec 04:07 UTC (last_seen 04:33) and 1 Dec 04:36 UTC (last_seen 5 Dec); both left_at null; neither has phone or checkin_phone. The old install went quiet 3 minutes before the new one joined.",
-    "Cause: supabase/migrations/0020_gym_side_retries.sql member_join (still the latest definition) reuses a row only for the same p_join_id within 1 day, else inserts; owner_app_members (0121) lists every row with left_at null."
+    "Cause: supabase/migrations/0020_gym_side_retries.sql member_join (still the latest definition) reuses a row only for the same p_join_id within 1 day, else inserts; owner_app_members (0121) lists every row with left_at null.",
+    "ON HOLD (owner, 5 Dec 2026 ~16:50 IST): \"put a hold on this duplicate listed member ... It's not urgent. We can fix this later.\" Board and 4 picks NOT approved yet; nothing built."
   ],
   "approved_by": "Owner, main chat, 5 Dec 2026 ~15:50 IST: \"Yes, both\" (1: automatic merge when proven the same person, keeping the first join date; 2: a desk flag when there is no proof, with a way to remove the old row).",
   "status": "waiting",
@@ -116,8 +117,22 @@
     }
   },
   "gate_log": [
-    {"at": "2026-12-05", "gate": "G0", "A": 0, "B": 0, "C": 0, "note": "family searched; 8 siblings"},
-    {"at": "2026-12-05", "gate": "G1", "A": 0, "B": 0, "C": 0, "note": "note + board written; owner questions in section 6"}
+    {
+      "at": "2026-12-05",
+      "gate": "G0",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "family searched; 8 siblings"
+    },
+    {
+      "at": "2026-12-05",
+      "gate": "G1",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "note + board written; owner questions in section 6"
+    }
   ],
   "escapes": [],
   "notes_later": []
