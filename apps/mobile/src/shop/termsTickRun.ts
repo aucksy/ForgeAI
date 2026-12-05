@@ -76,8 +76,86 @@ export async function sendPendingTick(): Promise<void> {
   }
 }
 
+// ---------------------------------------------------------------- once per open (R-908)
+
+/**
+ * R-908 (owner, 5 Dec 2026, Android 0.81.0: "I agreed and I continued, and it showed me the same screen again"):
+ * the check had no guard, so a second run pushed a second copy, and the sheet closed one copy at a time. Now the
+ * check runs once per app open (a call while one runs gets the same run), the sheet is never pushed over itself,
+ * and closing it closes every copy (closeTermsSheet). Each push and close writes a log line.
+ */
+let checkRun: Promise<void> | null = null;
+let checkedThisOpen = false;
+let sheetsShowing = 0;
+
+/** The sheet tells us it is on screen (true on mount, false on unmount). */
+export function termsSheetShown(on: boolean): void {
+  sheetsShowing = Math.max(0, sheetsShowing + (on ? 1 : -1));
+}
+
+/** The root layout's start-up sheets (under-18, then terms): true once per app open, for the caller to run them. */
+let startupClaimed = false;
+export function claimStartupSheets(): boolean {
+  if (startupClaimed) return false;
+  startupClaimed = true;
+  return true;
+}
+
+/**
+ * G2 (5 Dec 2026): a new person on this phone (erase or "Delete and start fresh" back to the welcome, or a sign-out)
+ * is checked again: the once-per-open guards start over. Also a new app open in tests.
+ */
+export function resetStartupSheets(): void {
+  startupClaimed = false;
+  checkRun = null;
+  checkedThisOpen = false;
+}
+
+/** Tests only: a new app open. */
+export function resetTermsCheckForTests(): void {
+  resetStartupSheets();
+  sheetsShowing = 0;
+}
+
+/** How many copies of the sheet sit on top of the stack (route names, oldest first). PURE. */
+export function topSheetCopies(routeNames: readonly string[], name = 'terms-changed'): number {
+  let n = 0;
+  for (let i = routeNames.length - 1; i >= 0 && routeNames[i] === name; i--) n++;
+  return n;
+}
+
+/** The parts of the router the close needs (expo-router's `router` has them all). */
+export interface SheetNav {
+  canDismiss: () => boolean;
+  dismiss: (count?: number) => void;
+  replace: (href: '/') => void;
+}
+
+/**
+ * Close the sheet's own copies (G2: never a screen the member opened, like a workout or a gym page), or go home
+ * when the sheet is the only screen (opened alone by a link).
+ */
+export function closeTermsSheet(nav: SheetNav, copies: number, why: 'continue' | 'back'): void {
+  console.warn('[terms] closing the terms sheet', why, copies);
+  if (nav.canDismiss()) nav.dismiss(Math.max(1, copies));
+  else nav.replace('/');
+}
+
 /** At every open, after the under-18 check. Opens the sheet when the member must tick again. Never throws. */
-export async function startTermsCheck(): Promise<void> {
+export function startTermsCheck(): Promise<void> {
+  if (checkRun) return checkRun;
+  if (checkedThisOpen) {
+    console.warn('[terms] the start-up check already ran in this open');
+    return Promise.resolve();
+  }
+  checkedThisOpen = true;
+  checkRun = runTermsCheck().finally(() => {
+    checkRun = null;
+  });
+  return checkRun;
+}
+
+async function runTermsCheck(): Promise<void> {
   try {
     const { profileUnder18 } = await import('@/cloud/copySync');
     const under18 = await profileUnder18();
@@ -108,7 +186,12 @@ export async function startTermsCheck(): Promise<void> {
     setTermsPaused(ask && link != null);
     if (!(ask && link != null)) resumeSharing();
     if (!ask) return;
+    if (sheetsShowing > 0) {
+      console.warn('[terms] the terms sheet is already showing; not opened again');
+      return;
+    }
     const { router } = await import('expo-router');
+    console.warn('[terms] opening the terms sheet');
     router.push('/terms-changed');
   } catch (e) {
     // The pause stays on (the safe side); the next open asks again.
@@ -116,7 +199,7 @@ export async function startTermsCheck(): Promise<void> {
   }
 }
 
-/** "Agree and continue" on the sheet: the tick, the sharing choice (in a gym), and the server copy. Never throws. */
+/** "Continue" on the sheet: the tick, the sharing choice (in a gym), and the server copy. Never throws. */
 export async function agreeFromReask(choice: SharingChoice | null): Promise<void> {
   try {
     // G5 code review: the member's choice first, so nothing they said no to goes out once the pause opens.
@@ -124,7 +207,9 @@ export async function agreeFromReask(choice: SharingChoice | null): Promise<void
     const { saveTermsAgreed } = await import('./useTermsAgreement');
     await saveTermsAgreed(true, 'reask');
     resumeSharing();
-    await sendPendingTick();
+    // G2 (5 Dec 2026): the sheet closes once the phone keeps the tick; the server copy goes in the background
+    // (resent at every open until confirmed), never awaited on a weak signal.
+    void sendPendingTick();
   } catch (e) {
     console.warn('[terms] saving the tick from the sheet failed', e);
   }

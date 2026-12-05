@@ -359,7 +359,6 @@ staff-door-card-go  # R-874 batch 2 (4 Dec 2026, other phone screens): named ahe
 start-start  # R-874 batch 2 (4 Dec 2026, other phone screens): named ahead of the flow that will tap it
 straight-in-note-card-close  # R-874 batch 2 (4 Dec 2026, other phone screens): named ahead of the flow that will tap it
 straight-in-note-card-open  # R-874 batch 2 (4 Dec 2026, other phone screens): named ahead of the flow that will tap it
-terms-changed-agree  # R-874 batch 2 (4 Dec 2026, other phone screens): named ahead of the flow that will tap it
 today-start  # R-874 batch 2 (4 Dec 2026, other phone screens): named ahead of the flow that will tap it
 update-line-button  # R-874 batch 2 (4 Dec 2026, other phone screens): named ahead of the flow that will tap it
 update-line-button-2  # R-874 batch 2 (4 Dec 2026, other phone screens): named ahead of the flow that will tap it
@@ -421,3 +420,6 @@ plus-terms  # R-899 (4 Dec 2026, iPhone Plus screen): named for the iPhone Plus 
 plus-privacy  # R-899 (4 Dec 2026, iPhone Plus screen): named for the iPhone Plus flows in .maestro/ios (not in this check's corpus) and the G6 iPhone run
 plus-status  # R-899 (4 Dec 2026, iPhone Plus screen): named for the iPhone Plus flows in .maestro/ios (not in this check's corpus) and the G6 iPhone run
 plan-plus  # R-899 (4 Dec 2026, iPhone Plus screen): named for the iPhone Plus flows in .maestro/ios (not in this check's corpus) and the G6 iPhone run
+terms-changed-agree-words  # R-908 (5 Dec 2026): the sentence beside the box ticks it too; the flows tick the box itself (terms-changed-agree-box)
+terms-changed-terms-link  # R-908 (5 Dec 2026): opens the terms in the browser, leaving the app; same URL as join-agreement-read-the-terms
+terms-changed-privacy-link  # R-908 (5 Dec 2026): opens the privacy notice in the browser, leaving the app; same URL as the join screen link

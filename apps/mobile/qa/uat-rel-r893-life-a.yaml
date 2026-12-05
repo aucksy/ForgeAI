@@ -1,17 +1,23 @@
-# Part UAT u630 (after flow a joined the test gym), R-893 G6 (4 Dec 2026), flow a of the life events on the changed
-# phone screen: the "Our terms and privacy notice changed" sheet, with its new first line (the fee reminder: the gym
-# sends the pay-by day, never the amount). Opened by its link; picture rel-r893-l0-before. Part u630 then turns the
-# phone sideways and back, goes Home 10 s and back, and turns the screen off 20 s and on, with the sheet open;
+# Part UAT u630 (after flow a joined the test gym), R-893 G6, rebuilt for R-908 (5 Dec 2026): flow a of the life
+# events on the short terms sheet, with the agree box's Learn more open on the fee reminder line (the gym shares the
+# fee due date, never the amount). Opened by its link; picture rel-r893-l0-before. Part u630 then turns the phone
+# sideways and back, goes Home 10 s and back, and turns the screen off 20 s and on, with the sheet open;
 # uat-rel-r893-life-b.yaml checks it after.
 appId: com.mettleup.app
 ---
 - openLink: "mettleup://terms-changed"
 # in-view: the sheet opens at its top, where its title is
 - extendedWaitUntil:
-    visible: "^Our terms and privacy notice changed$"
+    visible: "^We've updated our terms$"
     timeout: 30000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "terms-changed-agree-more"
+- tapOn:
+    id: "terms-changed-agree-more"
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Your gym now sends the app the day you will pay the rest of a fee, never the amount, so the app can remind you\\.$"
+      FIND: "^Your gym can share your fee due date so the app can remind you\\. It never shares the fee amount\\.$"
 - takeScreenshot: rel-r893-l0-before

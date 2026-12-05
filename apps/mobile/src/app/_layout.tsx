@@ -40,6 +40,8 @@ import { startGymAddedYou } from '@/shop/gymAddedYouApi';
 import { connectGymAfterWelcome, takeWelcomeDone } from '@/onboarding/connectGym';
 import { memberAccessNow } from '@/plan/memberPlanStore';
 import { useGymShop } from '@/shop/gymStore';
+import { claimStartupSheets, resetStartupSheets } from '@/shop/termsTickRun';
+import { useAccount } from '@/store/accountStore';
 import { keepGymCodeFromPlay } from '@/shop/installReferrer';
 import { inviteCodeFromUrl, peekPendingInvite, restorePendingLinks, setPendingCheckIn, setPendingInvite, takePendingCheckIn, takePendingInvite } from '@/shop/pendingInvite';
 import { phoneNative } from '@/tracker/phone/native';
@@ -168,14 +170,27 @@ export default function RootLayout() {
   // R-630: an unfinished under-18 delete runs again; an age under 18 from before the update gets the sheet once.
   useEffect(() => {
     // R-630 3d: then the terms check (the "terms changed" sheet and the sharing pause), never before it.
-    if (ready && status === 'ready')
-      void import('@/cloud/under18Ask')
-        .then((m) => m.startUnder18Check())
-        .catch((e: unknown) => console.warn('[terms] the under-18 check failed', e))
-        .then(() => import('@/shop/termsTickRun'))
-        .then((m) => m.startTermsCheck())
-        .catch((e: unknown) => console.warn('[terms] could not start the terms check', e));
+    // R-908: once per app open. A second run (the layout drawn again, status back to 'ready') pushed a second sheet.
+    if (!(ready && status === 'ready') || !claimStartupSheets()) return;
+    void import('@/cloud/under18Ask')
+      .then((m) => m.startUnder18Check())
+      .catch((e: unknown) => console.warn('[terms] the under-18 check failed', e))
+      .then(() => import('@/shop/termsTickRun'))
+      .then((m) => m.startTermsCheck())
+      .catch((e: unknown) => console.warn('[terms] could not start the terms check', e));
   }, [ready, status]);
+  // R-908 G2: a new person on this phone (erase or "Delete and start fresh" lands on the welcome; or a sign-out) is
+  // checked again by the start-up sheets.
+  useEffect(() => {
+    if (status === 'welcome') resetStartupSheets();
+  }, [status]);
+  useEffect(
+    () =>
+      useAccount.subscribe((s, prev) => {
+        if (prev.account != null && s.account == null) resetStartupSheets();
+      }),
+    [],
+  );
 
   useEffect(() => {
     if (!ready) return;

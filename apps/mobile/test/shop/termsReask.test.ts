@@ -6,10 +6,10 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { reaskOptionalLine, SHARING_WORDS } from '@/shop/joinSharing';
 import { agreementKept, agreementRecord, TERMS_AGREED_VERSION } from '@/shop/joinTerms';
 import {
   REASK_WORDS,
+  reaskAgreeLabel,
   parsePendingTick,
   pendingTickRecord,
   reaskNeeded,
@@ -140,34 +140,35 @@ describe('R-630 3d: the tick is resent until the server keeps it', () => {
   });
 });
 
-describe('R-630 3d: the sheet', () => {
-  it('says what changed, that check-ins keep working, and asks for the same tick and the sharing box', () => {
-    expect(REASK_WORDS.title).toBe('Our terms and privacy notice changed');
-    expect(REASK_WORDS.when).toContain('4 Dec 2026');
-    expect(REASK_WORDS.changed.length).toBeGreaterThanOrEqual(3);
-    expect(REASK_WORDS.until).toMatch(/check-ins/i);
-    // G5 code review: the leaderboard keeps going while paused (the notice: "Always"), so the line says so.
-    expect(REASK_WORDS.until).toMatch(/only your leaderboard numbers/);
-    expect(REASK_WORDS.until).not.toMatch(/nothing new/);
-    for (const l of [REASK_WORDS.title, REASK_WORDS.when, REASK_WORDS.until, ...REASK_WORDS.changed]) {
-      expect(l.split(/\s+/).length, l).toBeLessThanOrEqual(30);
+describe('R-630 3d / R-908: the sheet (short, owner board 5 Dec 2026)', () => {
+  it('one title, one line, the required box, Continue; what changed and what waits live in Learn more', () => {
+    expect(REASK_WORDS.title).toBe("We've updated our terms");
+    expect(REASK_WORDS.sub).toBe('Please read the changes and agree below.');
+    expect(reaskAgreeLabel()).toBe("I'm 18 or older and agree to the Terms and Privacy notice");
+    expect(REASK_WORDS.changedTitle).toContain('4 Dec 2026');
+    // G2: exactly the notice's 4 Dec changes.
+    expect(REASK_WORDS.changed.length).toBe(3);
+    // R-893: the fee line stays: the day only, never the amount.
+    expect(REASK_WORDS.changed[0]).toMatch(/day a gym fee is due, and never the amount/);
+    expect(REASK_WORDS.changed[1]).toMatch(/MettleUp Plus/);
+    expect(REASK_WORDS.changed[2]).toMatch(/iPhone app/);
+    expect(REASK_WORDS.changed.join(' ')).not.toMatch(/You choose what the app shares|every company/);
+    // G5 code review (R-630): the leaderboard keeps going while paused, so the line says so.
+    expect(REASK_WORDS.until).toBe('Until you agree, your gym sees only your leaderboard numbers.');
+    expect(REASK_WORDS.continue).toBe('Continue');
+    for (const l of [REASK_WORDS.title, REASK_WORDS.sub, REASK_WORDS.until, REASK_WORDS.again, REASK_WORDS.stay, ...REASK_WORDS.changed]) {
+      expect(l.split(/\s+/).length, l).toBeLessThanOrEqual(40);
     }
-    // A fresh reader (29 Nov 2026): two boxes on the sheet, so each line names the tick; "Not now" says what follows.
-    expect(REASK_WORDS.until).toContain("I'm 18 or older, and I agree");
-    expect(REASK_WORDS.needTick).toContain("I'm 18 or older, and I agree");
-    expect(REASK_WORDS.laterNote).toMatch(/ask again/);
     const screen = src('app/terms-changed.tsx');
-    expect(screen).toContain('REASK_WORDS.laterNote');
-    expect(screen).toContain('reaskOptionalLine(choice)');
-    // G5 feel review: a box that opens ticked says it is on from before, and how to stop it.
-    expect(reaskOptionalLine({ trainers: true, machines: true, messages: true })).toMatch(/on from before.*Untick/);
-    expect(reaskOptionalLine({ trainers: true, machines: false, messages: false })).toMatch(/Part of this.*Choose one by one/);
-    expect(reaskOptionalLine({ trainers: false, machines: false, messages: false })).toBe(SHARING_WORDS.optionalReask);
-    expect(screen).toContain('<JoinAgreement');
-    // G5 feel review 29 Nov 2026: at the largest text the tick grew past its fixed 24 dp box and showed as a slash.
-    for (const f of ['shop/JoinSharingBox.tsx', 'shop/JoinAgreement.tsx']) expect(src(f), f).toContain('<Text allowFontScaling={false}');
-    expect(screen).toContain('<JoinSharingBox');
+    // No "Not now" button and no error line: Continue is dimmed until the box is ticked.
+    expect(screen).not.toContain('GhostButton');
+    expect(screen).toContain('disabled={!agreed}');
+    expect(screen).toContain('<AgreeBox');
     expect(screen).toContain('agreeFromReask(');
+    // G5 feel review 29 Nov 2026: at the largest text the tick grew past its fixed 24 dp box and showed as a slash.
+    for (const f of ['shop/JoinSharingBox.tsx', 'shop/JoinAgreement.tsx', 'shop/TermsSheetParts.tsx']) expect(src(f), f).toContain('<Text allowFontScaling={false}');
+    // The join screen is not changed by this card: it keeps its own box and agreement.
+    expect(src('shop/InviteScreen.tsx')).toContain('JoinSharingBox');
   });
 
   it('is checked at every open, after the under-18 check', () => {

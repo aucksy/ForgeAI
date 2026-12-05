@@ -43,7 +43,8 @@
     "docs/legal/privacy.body.html",
     "docs/legal/privacy-hi.body.html",
     "apps/dashboard/public/privacy.html",
-    "apps/dashboard/public/privacy-hi.html"
+    "apps/dashboard/public/privacy-hi.html",
+    "scripts/ci/button-names-baseline.json"
   ],
   "gates": {
     "G0_family": {

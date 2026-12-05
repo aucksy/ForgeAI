@@ -39,18 +39,10 @@ vi.mock('@/shop/gymStore', () => ({
   },
 }));
 
-import * as jsTyped from '@/shop/joinSharing';
+import { SHARING_NONE, withSwitch } from '@/shop/joinSharing';
 import { AGREED_KEY, agreementRecord } from '@/shop/joinTerms';
-import * as reaskTyped from '@/shop/termsReask';
-import * as runTyped from '@/shop/termsTickRun';
-
-// Tests first (R-908): the new names are not on main yet, so they are read loosely and every test that needs the
-// build is expected to fail. The build commit turns them into plain typed tests.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Loose = Record<string, any>;
-const run = runTyped as unknown as Loose;
-const { SHARING_NONE, withSwitch } = jsTyped as unknown as Loose;
-const { REASK_WORDS, reaskAfterList, sharingFromPrefs, shownFeatures } = reaskTyped as unknown as Loose;
+import { REASK_WORDS, reaskAfterList, sharingFromPrefs, shownFeatures } from '@/shop/termsReask';
+import * as run from '@/shop/termsTickRun';
 
 const src = (p: string) => readFileSync(resolve(__dirname, '../../src', p), 'utf8');
 
@@ -69,12 +61,18 @@ beforeAll(async () => {
 beforeEach(() => {
   meta.clear();
   push.mockClear();
-  run.resetTermsCheckForTests?.();
+  run.resetTermsCheckForTests();
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 });
 
 describe('R-908: the terms sheet opens once per app open', () => {
-  it.fails('a second check in the same open pushes nothing', async () => {
+  it('two overlapping start-up checks push the sheet once', async () => {
+    await Promise.all([run.startTermsCheck(), run.startTermsCheck()]);
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledWith('/terms-changed');
+  });
+
+  it('a second check in the same open pushes nothing', async () => {
     await run.startTermsCheck();
     await run.startTermsCheck();
     expect(push).toHaveBeenCalledTimes(1);
@@ -82,12 +80,12 @@ describe('R-908: the terms sheet opens once per app open', () => {
 
   it('after Agree, the check pushes nothing (the tick is kept)', async () => {
     await run.agreeFromReask({ trainers: true, machines: false, messages: true });
-    run.resetTermsCheckForTests?.();
+    run.resetTermsCheckForTests();
     await run.startTermsCheck();
     expect(push).not.toHaveBeenCalled();
   });
 
-  it.fails('never pushes the sheet while one is showing', async () => {
+  it('never pushes the sheet while one is showing', async () => {
     run.termsSheetShown(true);
     await run.startTermsCheck();
     expect(push).not.toHaveBeenCalled();
@@ -100,20 +98,20 @@ describe('R-908: the terms sheet opens once per app open', () => {
     expect(push).not.toHaveBeenCalled();
   });
 
-  it.fails('each push and close writes a log line', async () => {
+  it('each push and close writes a log line', async () => {
     await run.startTermsCheck();
     expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('[terms] opening the terms sheet'));
   });
 });
 
 describe('R-908: closing the sheet closes only its own copies (G2 A3)', () => {
-  it.fails('counts the copies on top of the stack, never a screen under them', () => {
+  it('counts the copies on top of the stack, never a screen under them', () => {
     expect(run.topSheetCopies(['(tabs)', 'terms-changed', 'terms-changed'])).toBe(2);
     expect(run.topSheetCopies(['(tabs)', 'workout/[id]', 'terms-changed'])).toBe(1);
     expect(run.topSheetCopies(['(tabs)', 'terms-changed', 'j/[code]'])).toBe(0);
   });
 
-  it.fails('dismisses exactly its copies, or goes home when it is the only screen', () => {
+  it('dismisses exactly its copies, or goes home when it is the only screen', () => {
     const nav = { canDismiss: vi.fn(() => true), dismiss: vi.fn(), replace: vi.fn() };
     run.closeTermsSheet(nav, 2, 'continue');
     expect(nav.dismiss).toHaveBeenCalledWith(2);
@@ -125,7 +123,7 @@ describe('R-908: closing the sheet closes only its own copies (G2 A3)', () => {
     expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('[terms] closing the terms sheet'), 'back', 1);
   });
 
-  it.fails('the sheet closes with closeTermsSheet and topSheetCopies (never router.back or dismissAll)', () => {
+  it('the sheet closes with closeTermsSheet and topSheetCopies (never router.back or dismissAll)', () => {
     const screen = src('app/terms-changed.tsx');
     expect(screen).toContain('closeTermsSheet(router, topSheetCopies(');
     expect(screen).not.toContain('leave(router');
@@ -135,21 +133,21 @@ describe('R-908: closing the sheet closes only its own copies (G2 A3)', () => {
 });
 
 describe('R-908 G2 A1: a new person on the phone is checked again', () => {
-  it.fails('the start-up sheets run once per open, and again after a reset', () => {
+  it('the start-up sheets run once per open, and again after a reset', () => {
     expect(run.claimStartupSheets()).toBe(true);
     expect(run.claimStartupSheets()).toBe(false);
     run.resetStartupSheets();
     expect(run.claimStartupSheets()).toBe(true);
   });
 
-  it.fails('after a reset the terms check runs again', async () => {
+  it('after a reset the terms check runs again', async () => {
     await run.startTermsCheck();
     run.resetStartupSheets();
     await run.startTermsCheck();
     expect(push).toHaveBeenCalledTimes(2);
   });
 
-  it.fails('the layout resets on the welcome (erase, start fresh) and on a sign-out', () => {
+  it('the layout resets on the welcome (erase, start fresh) and on a sign-out', () => {
     const layout = src('app/_layout.tsx');
     expect(layout).toContain('claimStartupSheets()');
     expect(layout).toMatch(/status === 'welcome'\) resetStartupSheets\(\)/);
@@ -158,7 +156,7 @@ describe('R-908 G2 A1: a new person on the phone is checked again', () => {
 });
 
 describe('R-908 G2 A2: Continue does not wait for the server', () => {
-  it.fails('agree finishes while the gym server never answers; the tick is kept on the phone', async () => {
+  it('agree finishes while the gym server never answers; the tick is kept on the phone', async () => {
     tickSent.mockImplementationOnce(() => new Promise(() => undefined));
     const done = await Promise.race([
       run.agreeFromReask({ trainers: true, machines: true, messages: true }).then(() => 'done'),
@@ -170,17 +168,17 @@ describe('R-908 G2 A2: Continue does not wait for the server', () => {
 });
 
 describe('R-908: the short sheet, 3 optional feature switches', () => {
-  it.fails('one switch for each of the three sharing parts, each starting as the member switch is now', () => {
+  it('one switch for each of the three sharing parts, each starting as the member switch is now', () => {
     expect(REASK_WORDS.features.map((f) => f.key)).toEqual(['trainers', 'machines', 'messages']);
     const now = sharingFromPrefs({ shareWithTrainers: true, shareMachineUse: false, gymMessagesOn: true });
     expect(REASK_WORDS.features.map((f) => now[f.key])).toEqual([true, false, true]);
   });
-  it.fails('a switch changes only its own part', () => {
+  it('a switch changes only its own part', () => {
     const all = { trainers: true, machines: true, messages: true };
     expect(withSwitch(all, 'machines', false)).toEqual({ trainers: true, machines: false, messages: true });
     expect(withSwitch(SHARING_NONE, 'messages', true)).toEqual({ ...SHARING_NONE, messages: true });
   });
-  it.fails('each feature says what it shares in Learn more; the trainer line keeps "never your body weight or photos"', () => {
+  it('each feature says what it shares in Learn more; the trainer line keeps "never your body weight or photos"', () => {
     for (const f of REASK_WORDS.features) expect(f.more.split(/\s+/).length, f.key).toBeLessThanOrEqual(40);
     expect(REASK_WORDS.features[0].more).toMatch(/up to the last 12 months/);
     expect(REASK_WORDS.features[0].more).toMatch(/never see your body weight or photos/);
@@ -190,17 +188,17 @@ describe('R-908: the short sheet, 3 optional feature switches', () => {
 
 describe('R-908 G2 A4/A5: which features show', () => {
   const keys = (os: string, machinesOn: boolean) => shownFeatures({ os, machinesOn }).map((f) => f.key);
-  it.fails('iPhone: no "Get news from your gym" (no gym pop-ups on iPhone)', () => {
+  it('iPhone: no "Get news from your gym" (no gym pop-ups on iPhone)', () => {
     expect(keys('ios', true)).toEqual(['trainers', 'machines']);
   });
-  it.fails('Android: all three when the gym has busy machines on', () => {
+  it('Android: all three when the gym has busy machines on', () => {
     expect(keys('android', true)).toEqual(['trainers', 'machines', 'messages']);
   });
-  it.fails('"See how busy the gym is" only when the gym has busy machines on', () => {
+  it('"See how busy the gym is" only when the gym has busy machines on', () => {
     expect(keys('android', false)).toEqual(['trainers', 'messages']);
     expect(keys('ios', false)).toEqual(['trainers']);
   });
-  it.fails('the line under What changed: the gym part only in a gym', () => {
+  it('the line under What changed: the gym part only in a gym', () => {
     expect(reaskAfterList(false)).toBe('If you go back without agreeing, we ask you again next time you open the app.');
     expect(reaskAfterList(true)).toBe(
       'If you go back without agreeing, we ask you again next time you open the app. Until you agree, your gym sees only your leaderboard numbers.',

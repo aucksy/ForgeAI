@@ -1,88 +1,168 @@
-# Part UAT u630, R-630 slice B (29 Nov 2026), flow b: the "Our terms and privacy notice changed" sheet
-# (app/terms-changed.tsx), opened by its link on a phone that is in the test gym (flow a joined it). The run calls it
-# twice: at the owner's font size and at Android's largest text (font scale 2.0), so the bottom of the sheet (the two
-# buttons and the quiet line) is photographed scrolled into view on a short phone at the largest text.
-#  - The top: the title, the date line and the 3 changes. The share box starts as the switches are now (all on after
-#    flow a), with "This is your choice. You stay in your gym either way." under it.
-#  - NEGATIVE: "Agree and continue" without the tick says "Please tick ... first." and the sheet stays.
-#  - "Not now" goes back to the app; the sheet can be opened again.
-#  - The tick, then "Agree and continue": the sheet closes.
-# BIG is "big" or "base" (picture names). Pictures rel-r630-b-<BIG>-*.png.
+# Part UAT u630, R-630 slice B, rebuilt for R-908 (5 Dec 2026, owner's short board + 3 optional feature switches):
+# the "We've updated our terms" sheet (app/terms-changed.tsx) on a phone in the test gym (flow a joined it with all
+# shared). The run calls it twice: at the run's font size (BIG=base) and on a short phone at Android's largest text
+# (BIG=big). Taps by hidden test name only. Pictures rel-r630-b-<BIG>-*.png.
+#  - The top: one title, one line, "Optional features" with 3 switches (as the switches are now), the agree box.
+#  - Learn more on a feature opens and closes; Learn more on the agree box shows what changed.
+#  - NEGATIVE: Continue is dimmed and does nothing until the agree box is ticked; no "Not now" button.
+#  - Back closes the sheet.
+#  - LOOP CHECK (owner, 5 Dec 2026: "I agreed and I continued, and it showed me the same screen again"): two copies
+#    opened, tick, Continue: every copy closes and stays gone (10 s), also after the app is closed and opened again.
 appId: com.mettleup.app
 ---
 - openLink: "mettleup://terms-changed"
 # in-view: the sheet opens at its top, where its title is
 - extendedWaitUntil:
-    visible: "^Our terms and privacy notice changed$"
+    visible: "^We've updated our terms$"
     timeout: 30000
+- assertVisible: "^Please read the changes and agree below to keep using MettleUp\\.$"
+- assertNotVisible: "^Not now$"
+- assertNotVisible: "^Our terms and privacy notice changed$"
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^They changed on 4 Dec 2026\\. Here is what is new:$"
-- takeScreenshot: rel-r630-b-${BIG}-1-top
+      FIND: "^Optional features$"
 - runFlow:
-    file: sub-see.yaml
+    file: sub-see-id.yaml
     env:
-      FIND: "^Share with my gym:.*"
+      FIND: "terms-feature-trainers"
 - assertVisible:
-    text: "^Share with my gym:.*"
+    id: "terms-feature-trainers"
+    checked: true
+- takeScreenshot: rel-r630-b-${BIG}-1-top
+# Learn more on a feature: opens with what it shares, closes again
+- tapOn:
+    id: "terms-feature-trainers-more"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Your trainers see a weekly summary of your exercises.*never see your body weight or photos\\.$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Show less$"
+- takeScreenshot: rel-r630-b-${BIG}-2-feature-more
+- tapOn:
+    id: "terms-feature-trainers-more"
+- assertNotVisible: "^Your trainers see a weekly summary of your exercises.*"
+# one switch off: only that one changes
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "terms-feature-machines"
+- tapOn:
+    id: "terms-feature-machines"
+- assertVisible:
+    id: "terms-feature-machines"
+    checked: false
+- assertVisible:
+    id: "terms-feature-messages"
     checked: true
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^This stays on from before\\. Untick it to stop sharing\\. You stay in your gym either way\\.$"
-- takeScreenshot: rel-r630-b-${BIG}-2-box
-# the bottom of the sheet: both buttons and the quiet line, fully on screen
+      FIND: "^You stay in your gym even if you leave these off\\. You can change them anytime in Settings\\.$"
+# Learn more on the agree box: what changed
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "terms-changed-agree-more"
+- tapOn:
+    id: "terms-changed-agree-more"
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^If you choose \"Not now\", you can keep using the app\\. We will ask again the next time you open it\\.$"
+      FIND: "^What changed on 4 Dec 2026:$"
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Agree and continue$"
+      FIND: "^Your gym can share your fee due date so the app can remind you\\. It never shares the fee amount\\.$"
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Not now$"
-- takeScreenshot: rel-r630-b-${BIG}-3-bottom
-# NEGATIVE: no tick, no agreement
-- tapOn: "^Agree and continue$"
+      FIND: "^Until you agree to the new terms, your gym sees only your leaderboard numbers\\.$"
+- takeScreenshot: rel-r630-b-${BIG}-3-changed
+- tapOn:
+    id: "terms-changed-agree-more"
+- assertNotVisible: "^What changed on 4 Dec 2026:$"
+# NEGATIVE: no tick, Continue is dimmed and does nothing
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "terms-changed-agree-box"
+# in-view: sub-see-id just brought the box on screen
+- assertVisible:
+    id: "terms-changed-agree-box"
+    checked: false
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "terms-changed-continue"
+# in-view: sub-see-id just brought the button on screen
+- assertVisible:
+    id: "terms-changed-continue"
+    enabled: false
+- tapOn:
+    id: "terms-changed-continue"
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Please tick \"I'm 18 or older, and I agree\" first\\.$"
-# G5 feel review 29 Nov 2026: take the picture while the message shows (it was taken after scrolling back up)
-- takeScreenshot: rel-r630-b-${BIG}-4-need-tick
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "^Our terms and privacy notice changed$"
-# Not now: back to the app
-- runFlow:
-    file: sub-find.yaml
-    env:
-      FIND: "^Not now$"
-- tapOn: "^Not now$"
+      FIND: "^We've updated our terms$"
+- takeScreenshot: rel-r630-b-${BIG}-4-not-ticked
+# Back: the way out (nothing new is shared; asked again at the next open)
+- back
 - extendedWaitUntil:
-    notVisible: "^Our terms and privacy notice changed$"
+    notVisible: "^We've updated our terms$"
     timeout: 15000
-- takeScreenshot: rel-r630-b-${BIG}-5-not-now
-# again, then agree
+- takeScreenshot: rel-r630-b-${BIG}-5-back
+# LOOP CHECK: two copies, tick, Continue: every copy closes and stays gone
 - openLink: "mettleup://terms-changed"
 # in-view: the sheet opens at its top, where its title is
 - extendedWaitUntil:
-    visible: "^Our terms and privacy notice changed$"
+    visible: "^We've updated our terms$"
     timeout: 30000
-- runFlow: sub-agree.yaml
-- runFlow:
-    file: sub-find.yaml
-    env:
-      FIND: "^Agree and continue$"
-- takeScreenshot: rel-r630-b-${BIG}-6-ticked
-- tapOn: "^Agree and continue$"
+- openLink: "mettleup://terms-changed"
+# in-view: the sheet opens at its top, where its title is
 - extendedWaitUntil:
-    notVisible: "^Our terms and privacy notice changed$"
+    visible: "^We've updated our terms$"
     timeout: 30000
-- assertNotVisible: "^Please tick .*"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "terms-changed-agree-box"
+- tapOn:
+    id: "terms-changed-agree-box"
+# in-view: the box was just tapped where it is
+- assertVisible:
+    id: "terms-changed-agree-box"
+    checked: true
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "terms-changed-continue"
+# in-view: sub-see-id just brought the button on screen
+- assertVisible:
+    id: "terms-changed-continue"
+    enabled: true
+- takeScreenshot: rel-r630-b-${BIG}-6-ticked
+- tapOn:
+    id: "terms-changed-continue"
+- extendedWaitUntil:
+    notVisible: "^We've updated our terms$"
+    timeout: 30000
+# stays gone: give a second copy or a new push 10 s to show
+- extendedWaitUntil:
+    visible: "^We've updated our terms$"
+    timeout: 10000
+    optional: true
+- assertNotVisible: "^We've updated our terms$"
 - takeScreenshot: rel-r630-b-${BIG}-7-agreed
+# and after the app is closed and opened again (the start-up check sees the tick)
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "^We've updated our terms$"
+    timeout: 15000
+    optional: true
+- assertNotVisible: "^We've updated our terms$"
+- takeScreenshot: rel-r630-b-${BIG}-8-reopened

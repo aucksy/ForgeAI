@@ -1,83 +1,126 @@
 /**
- * R-630 slice B (design note docs/designs/R-630.md 3d): "Our terms and privacy notice changed". Opened at an app open
- * (shop/termsTickRun.startTermsCheck) when a member in a gym, or signed in, has a tick older than the notice. It says
- * what changed, asks for the same tick as joining, and (in a gym) lets the member choose again what to share; the box
- * starts from the switches as they are now. "Not now" goes back: nothing new is shared with the gym until the tick,
- * and the sheet is shown again at the next open. Check-ins and payments keep working meanwhile.
+ * R-908 (owner, 5 Dec 2026; approved board https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx, then 3 optional
+ * feature switches in place of the one sharing box): the short "We've updated our terms" sheet. One title, one
+ * line; in a gym, 3 optional features (each starts as its switch is now, each with Learn more saying what it
+ * shares); the required box with the Terms and Privacy notice; Learn more with what changed; one "Continue",
+ * dimmed until the box is ticked. The back arrow (and Android's back) is the way out: nothing new is shared with
+ * the gym until the tick, and the sheet is shown again at the next open.
+ * Opened once per app open by shop/termsTickRun.startTermsCheck (R-630 slice B). Closing it closes every copy.
  * Shared code: Android and iPhone alike.
  */
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { BackHandler, Platform, Text, View } from 'react-native';
 
-import { Card, GhostButton, PrimaryButton, Screen } from '@/components/ui';
-import { InlineError } from '@/components/ui/InlineError';
-import { JoinAgreement } from '@/shop/JoinAgreement';
-import { JoinSharingBox } from '@/shop/JoinSharingBox';
-import { reaskOptionalLine } from '@/shop/joinSharing';
+import { BubbleRoom } from '@/components/BubbleRoom';
+import { Card, PrimaryButton, Screen } from '@/components/ui';
 import { useGymShop } from '@/shop/gymStore';
-import { leave } from '@/shop/ShopParts';
-import { REASK_WORDS, sharingFromPrefs } from '@/shop/termsReask';
-import { agreeFromReask } from '@/shop/termsTickRun';
+import { withSwitch } from '@/shop/joinSharing';
+import { AgreeBox, Bullet, FeatureSwitch, LearnMore, sheetText } from '@/shop/TermsSheetParts';
+import { reaskAfterList, REASK_WORDS, sharingFromPrefs, shownFeatures } from '@/shop/termsReask';
+import { agreeFromReask, closeTermsSheet, termsSheetShown, topSheetCopies } from '@/shop/termsTickRun';
 import { color, space, type } from '@/theme/tokens';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
-import { BubbleRoom } from '@/components/BubbleRoom';
 
 export default function TermsChangedScreen() {
   const router = useRouter();
-  const inGym = useGymShop((s) => s.link != null);
+  const navigation = useNavigation();
+  const link = useGymShop((s) => s.link);
+  const inGym = link != null;
+  // G2: "See how busy the gym is" only when the gym has busy machines on (as Settings -> What your gym sees).
+  const [machinesOn, setMachinesOn] = useState(false);
   const [choice, setChoice] = useState(() => sharingFromPrefs(usePhonePrefs.getState()));
   const [agreed, setAgreed] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
+  // A ref, not state: two fast taps in one frame must not run the tick twice (R-908).
+  const going = useRef(false);
 
-  const onAgree = async () => {
-    if (busy) return;
-    if (!agreed) {
-      setError(REASK_WORDS.needTick);
-      return;
-    }
+  useEffect(() => {
+    termsSheetShown(true);
+    return () => termsSheetShown(false);
+  }, []);
+
+  useEffect(() => {
+    if (!link) return;
+    let alive = true;
+    void import('@/shop/machineBusySync')
+      .then((m) => m.syncMachines(link, 'focus'))
+      .then((a) => {
+        if (alive) setMachinesOn(a?.on === true);
+      })
+      .catch((e: unknown) => console.warn('[terms] could not read the busy machines switch', e));
+    return () => {
+      alive = false;
+    };
+  }, [link]);
+
+  /** G2: close only the sheet's own copies on top of the stack, never a screen the member opened. */
+  const close = useCallback(
+    (why: 'continue' | 'back') => {
+      const names = navigation.getState()?.routes.map((r) => r.name) ?? [];
+      closeTermsSheet(router, topSheetCopies(names), why);
+    },
+    [navigation, router],
+  );
+
+  // Android's back closes every copy too, like the back arrow.
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        close('back');
+        return true;
+      });
+      return () => sub.remove();
+    }, [close]),
+  );
+
+  const toggle = (key: string) => setOpen((o) => (o === key ? null : key));
+
+  const onContinue = async () => {
+    if (going.current || !agreed) return;
+    going.current = true;
     setBusy(true);
     await agreeFromReask(inGym ? choice : null);
-    setBusy(false);
-    leave(router, '/');
+    close('continue');
   };
 
   return (
-    <Screen title={REASK_WORDS.title} onBack={() => leave(router, '/')}>
-      <Card style={{ gap: space.lg }}>
-        <View style={{ gap: space.sm }}>
-          <Text style={body()}>{REASK_WORDS.when}</Text>
-          {REASK_WORDS.changed.map((line) => (
-            <View key={line} style={{ flexDirection: 'row', gap: space.sm }}>
-              <Text style={body()}>•</Text>
-              <Text style={[body(), { flex: 1 }]}>{line}</Text>
-            </View>
-          ))}
-        </View>
+    <Screen title={REASK_WORDS.title} subtitle={REASK_WORDS.sub} onBack={() => close('back')}>
+      <View style={{ gap: space.lg }}>
         {inGym ? (
-          <>
-            <JoinSharingBox choice={choice} onChange={setChoice} optional={reaskOptionalLine(choice)} />
-            <Text style={quiet()}>{REASK_WORDS.until}</Text>
-          </>
+          <Card style={{ gap: space.xs }}>
+            <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.inkMuted }}>
+              {REASK_WORDS.featuresLabel}
+            </Text>
+            {shownFeatures({ os: Platform.OS, machinesOn }).map((f) => (
+              <FeatureSwitch
+                key={f.key}
+                id={f.key}
+                title={f.title}
+                more={f.more}
+                value={choice[f.key]}
+                onChange={(on) => setChoice((c) => withSwitch(c, f.key, on))}
+                open={open === f.key}
+                onToggle={() => toggle(f.key)}
+              />
+            ))}
+            <Text style={[sheetText(), { color: color.inkMuted }]}>{REASK_WORDS.stay}</Text>
+          </Card>
         ) : null}
-        <JoinAgreement
-          agreed={agreed}
-          onChange={(v) => {
-            setAgreed(v);
-            setError(null);
-          }}
-        />
-        <InlineError message={error} />
-        <PrimaryButton label={REASK_WORDS.agree} onPress={() => void onAgree()} loading={busy} testID="terms-changed-agree" />
-        <GhostButton label={REASK_WORDS.later} onPress={() => leave(router, '/')} />
-        <Text style={quiet()}>{REASK_WORDS.laterNote}</Text>
-      </Card>
+        <Card style={{ gap: space.xs }}>
+          <AgreeBox agreed={agreed} onChange={setAgreed} />
+          <LearnMore about="what changed" open={open === 'changed'} onToggle={() => toggle('changed')} testID="terms-changed-agree-more">
+            <Text style={[sheetText(), { fontFamily: type.bodySemi }]}>{REASK_WORDS.changedTitle}</Text>
+            {REASK_WORDS.changed.map((line) => (
+              <Bullet key={line}>{line}</Bullet>
+            ))}
+            <Text style={sheetText()}>{reaskAfterList(inGym)}</Text>
+          </LearnMore>
+        </Card>
+        <PrimaryButton label={REASK_WORDS.continue} onPress={() => void onContinue()} disabled={!agreed} loading={busy} testID="terms-changed-continue" />
+      </View>
       <BubbleRoom />
     </Screen>
   );
 }
-
-/** Read when drawn: gym branding repaints the tokens. */
-const body = () => ({ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 20 }) as const;
-const quiet = () => ({ fontFamily: type.body, fontSize: type.size.sub, color: color.inkMuted, lineHeight: 20 }) as const;

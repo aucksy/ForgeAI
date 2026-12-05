@@ -97,24 +97,68 @@ export function tickPartsToSend(p: PendingTick, now: { memberId: string | null; 
 
 // ---------------------------------------------------------------- the words
 
+/**
+ * R-908 (owner, 5 Dec 2026: "the most minimalistic version ... One title ... 2 simple checkboxes with minimal
+ * sentences, and then they can expand to learn a bit more"; then 3 optional feature switches in place of the one
+ * sharing box). Every word of the sheet is here, in one block, so the words can change after his answer.
+ * The meaning of the old paragraphs (what changed, what waits until the tick, "we ask again") lives in Learn more.
+ */
 export const REASK_WORDS = {
-  title: 'Our terms and privacy notice changed',
-  when: 'They changed on 4 Dec 2026. Here is what is new:',
-  changed: [
-    // R-893 (owner, 4 Dec 2026): the fee reminder; worded with member-words (Gemini style pass).
-    'Your gym now sends the app the day you will pay the rest of a fee, never the amount, so the app can remind you.',
-    'You now choose what the app shares with your gym.',
-    'If you sign in with your phone number, the notice says which details we keep.',
-    'The notice now lists every company that handles your data, and how long each thing is kept.',
+  title: "We've updated our terms",
+  sub: 'Please read the changes and agree below.',
+  featuresLabel: 'Optional features',
+  /** In a gym only. Each switch maps to one of the three sharing switches; it starts as the switch is now. */
+  features: [
+    {
+      key: 'trainers',
+      title: 'Get coaching from your trainers',
+      more: 'Your trainers see your workouts since you joined the gym, up to the last 12 months. They also get a weekly summary of your exercises, best sets and new bests. They never see your body weight or photos.',
+    },
+    {
+      key: 'machines',
+      title: 'See how busy the gym is',
+      more: 'The app shares when you use a machine, without your name. This lets you see when the gym is quiet.',
+    },
+    {
+      key: 'messages',
+      title: 'Get news from your gym',
+      more: 'Your gym can send news to your phone, such as new opening hours or a holiday.',
+    },
   ],
-  // Words checked by a fresh reader (29 Nov 2026): "the box" was unclear with two boxes on the sheet, and "Not now"
-  // did not say what happens next.
-  // G5 code review: the leaderboard numbers come with being in the gym and keep going, so the line names only the
-  // three things that wait.
-  // member-words fresh reader (29 Nov 2026): also say what waits, so the tick does not feel like a blank cheque.
-  until: `Until you tick "I'm 18 or older, and I agree" below, your gym gets only your leaderboard numbers, not your workout summary or machine use. Check-ins and payments still work.`,
-  agree: 'Agree and continue',
-  later: 'Not now',
-  laterNote: 'If you choose "Not now", you can keep using the app. We will ask again the next time you open it.',
-  needTick: `Please tick "I'm 18 or older, and I agree" first.`,
+  stay: 'You stay in your gym even if you leave these off. You can change them anytime in Settings.',
+  /** The required box: "I'm 18 or older and agree to the Terms and Privacy notice", the two names are links. */
+  agreeLead: "I'm 18 or older and agree to the ",
+  agreeTerms: 'Terms',
+  agreeAnd: ' and ',
+  agreePrivacy: 'Privacy notice',
+  changedTitle: 'What changed on 4 Dec 2026:',
+  // G2 (5 Dec 2026): exactly the notice's 4 Dec changes (docs/legal/privacy.body.html), Gemini-checked.
+  // Legal words: the owner's yes is needed before release.
+  changed: [
+    'The app reminds you of the day a gym fee is due, and never the amount. You can switch these reminders off.',
+    'The notice now says what we keep if you use the free month of MettleUp Plus or buy it from Apple or Google Play. It also says who checks the purchase and how long we keep this record.',
+    'The notice now also covers the iPhone app. Nothing has changed in what we collect or share.',
+  ],
+  /** Under the list, for everyone. "Next time" = the next full restart of the app. */
+  again: 'If you go back without agreeing, we ask you again next time you open the app.',
+  /** Added after `again` for members in a gym: the leaderboard comes with the gym and keeps going (R-630 G5). */
+  until: 'Until you agree, your gym sees only your leaderboard numbers.',
+  more: 'Learn more',
+  less: 'Show less',
+  continue: 'Continue',
 } as const;
+
+/** The line under "What changed": the gym part only for members in a gym. PURE. */
+export const reaskAfterList = (inGym: boolean): string => (inGym ? `${REASK_WORDS.again} ${REASK_WORDS.until}` : REASK_WORDS.again);
+
+/**
+ * Which optional features the sheet shows (G2, 5 Dec 2026). Gym news pop-ups do not exist on iPhone (the notice: no
+ * pop-ups on iPhone), and busy machines only when the member's gym has the feature on (machineBusySync answer.on,
+ * as Settings -> What your gym sees). A hidden feature keeps its switch as it is. PURE.
+ */
+export function shownFeatures(f: { os: string; machinesOn: boolean }): Array<(typeof REASK_WORDS.features)[number]> {
+  return REASK_WORDS.features.filter((x) => !(x.key === 'messages' && f.os === 'ios') && !(x.key === 'machines' && !f.machinesOn));
+}
+
+/** The full words of the required box (its TalkBack name). PURE. */
+export const reaskAgreeLabel = (): string => `${REASK_WORDS.agreeLead}${REASK_WORDS.agreeTerms}${REASK_WORDS.agreeAnd}${REASK_WORDS.agreePrivacy}`;
