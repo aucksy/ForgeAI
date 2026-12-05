@@ -126,6 +126,14 @@
       "B": 0,
       "C": 0,
       "note": "tests pushed expected-to-fail first"
+    },
+    {
+      "time": "2026-12-05 ~11:15 IST",
+      "gate": "G4",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "pushed 57d790428 (tests first), 85c9b1050 (build + G2 A1-A5), 184183c85 (privacy notice EN+HI, not deployed). CI 47477931681 red only on the R-895 journey word gate (J1/J5 'Not now' = the home-screen icon pop-up): recorded unaffected in the next commit. Phone run u630 owner 47477948098 started."
     }
   ],
   "escapes": []
