@@ -247,6 +247,8 @@ export type MessageKind =
   | 'nutrition_summary'
   | 'pr_list'
   | 'stats'
+  /** R-795: "Delete this?" card; only the member's tap deletes (ai/pendingDelete.ts). */
+  | 'confirm_delete'
   | 'error';
 
 export interface ChatMessage {

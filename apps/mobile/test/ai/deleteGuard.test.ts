@@ -11,7 +11,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Flipped to true by the build commit (tests first: before it, each check is expected to fail).
-const BUILT = false;
+const BUILT = true;
 const itBuilt = BUILT ? it : it.fails;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

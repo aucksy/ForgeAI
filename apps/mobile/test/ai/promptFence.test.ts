@@ -3,7 +3,7 @@
  *  - the system prompt: the gym name (from the gym server) and the display name are fenced; the rule line is there;
  *  - chat history: a card's caption (built from stored names) goes back fenced; the member's own words do not;
  *  - the post-workout note (coachNote.ts, Groq): the fact sheet (exercise names) is one fence;
- *  - the guard while slice 2 (the "Delete this?" card) is not built: the coach stays switched off.
+ *  - the guard until the owner approves slice 2 (the "Delete this?" card, built 5 Dec 2026): the coach stays off.
  * Worker builders: deploy/panel/promptFence.test.mjs. Design: docs/designs/R-795.md.
  */
 import { describe, expect, it } from 'vitest';
@@ -82,8 +82,9 @@ describe('R-795 T2: the post-workout note (Groq)', () => {
 describe('R-795 slice 2 guard', () => {
   it('the coach stays switched off until the "Delete this?" card (R-795 slice 2) is built and approved', async () => {
     const { FEATURES } = await import('@/lib/features');
-    // Switching the coach on before slice 2 ships would let a planted line in a stored name talk the AI into a delete
-    // with no tap from the member. Build slice 2 (docs/designs/R-795.md, section 8 step 5) first, then change this test.
+    // Slice 2 is built (the coach's delete tools only show a card; deleteGuard.test.ts). The coach stays off until the
+    // owner approves its board (https://claude.ai/artifact/RcbQefYMg4vsmUb11BYqgh) and the card passes UAT on both
+    // phones; only then change this test.
     expect(FEATURES.coach).toBe(false);
   });
 });

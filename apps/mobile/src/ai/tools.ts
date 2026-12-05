@@ -27,7 +27,8 @@ import * as routineRepo from '@/tracker/db/routineRepo';
 import { isRoutineLimitError } from '@/plan/routineLimit';
 import { FREE_OWN_ROUTINES } from '@forgeai/theme';
 import { getRecentSessionDetailsBatched } from '@/tracker/db/sessionDetails';
-import { deleteSessionAndReconcile } from '@/tracker/services/prRebuild';
+import type { ConfirmDeleteView } from '@/components/chat/payload';
+import { confirmTitle } from '@/ai/pendingDelete';
 import { getSessionSetMeta } from '@/tracker/db/trackerSets';
 import type { SetMeta } from '@/tracker/db/trackerSets';
 import type {
@@ -362,6 +363,26 @@ async function resolveRoutine(name: string): Promise<PlanDayFull | null> {
     routines.find((r) => r.dayType === q) ??
     null
   );
+}
+
+/**
+ * R-795: what a delete tool returns instead of deleting. The card carries the stored id; the member's tap on it is
+ * the only delete (ai/pendingDelete.ts). The AI is told not to say it is deleted.
+ */
+const NEEDS_CONFIRM = 'The member must tap Delete on the card. Do not say it is deleted.';
+function confirmDelete(view: ConfirmDeleteView, extra?: Record<string, unknown>): ToolRunResult {
+  const what = view.what === 'routine_exercise' ? 'remove' : 'delete';
+  return {
+    resultForModel: {
+      shownCard: `${what} ${view.what.replace('_', ' ')}`,
+      name: view.name,
+      ...(view.parentName ? { routine: view.parentName } : {}),
+      ...(view.dateISO ? { dateISO: view.dateISO } : {}),
+      ...(extra ?? {}),
+      needsConfirm: NEEDS_CONFIRM,
+    },
+    card: { kind: 'confirm_delete', text: confirmTitle(view), payload: view },
+  };
 }
 
 /** Find one exercise inside a routine by name/alias (for update / remove). */
@@ -1002,8 +1023,8 @@ export const COACH_TOOLS: CoachTool[] = [
   },
 
   // ------------------------------------------------- write / edit / delete tools
-  // These mutate stored data. Destructive ones (delete_*, remove_*) are
-  // confirm-first per the system prompt — the model asks before calling them.
+  // These mutate stored data. R-795: the destructive ones (delete_*, remove_*) never delete: they find the item
+  // and return a "Delete this?" card; only the member's tap deletes it (ai/pendingDelete.ts).
 
   {
     name: 'create_routine',
@@ -1191,7 +1212,7 @@ export const COACH_TOOLS: CoachTool[] = [
   {
     name: 'remove_exercise_from_routine',
     description:
-      'Remove an exercise from a routine. Destructive — confirm with the member first unless they clearly asked to remove it.',
+      'Ask to remove an exercise from a routine. Never removes by itself: shows the member a card, and only their tap on it removes.',
     parameters: {
       type: 'object',
       properties: {
@@ -1216,22 +1237,22 @@ export const COACH_TOOLS: CoachTool[] = [
       if (!pe) {
         return { resultForModel: { error: `"${exerciseName}" is not in "${routine.name}".` } };
       }
-      const removedName = pe.exercise.name;
-      await routineRepo.removeRoutineExercise(pe.id);
-      const updated = await routineRepo.getRoutine(routine.id);
-      return {
-        resultForModel: {
-          removed: removedName,
-          routine: updated ? await routineSummary(updated) : null,
-        },
-      };
+      // R-795: the tool only asks. The member's tap on the card removes this one row by its id.
+      return confirmDelete({
+        what: 'routine_exercise',
+        id: pe.id,
+        name: pe.exercise.name,
+        parentId: routine.id,
+        parentName: routine.name,
+        state: 'ask',
+      });
     },
   },
 
   {
     name: 'delete_routine',
     description:
-      'Delete an entire routine and all its exercises. Destructive — confirm with the member first unless they clearly asked to delete it.',
+      'Ask to delete an entire routine and all its exercises. Never deletes by itself: shows the member a card, and only their tap on it deletes.',
     parameters: {
       type: 'object',
       properties: { routineName: { type: 'string' } },
@@ -1242,9 +1263,14 @@ export const COACH_TOOLS: CoachTool[] = [
       if (!routineName) return { resultForModel: { error: 'delete_routine needs routineName.' } };
       const routine = await resolveRoutine(routineName);
       if (!routine) return { resultForModel: { error: `No routine named "${routineName}".` } };
-      const deletedName = routine.name;
-      await routineRepo.deleteRoutine(routine.id);
-      return { resultForModel: { deleted: deletedName } };
+      // R-795: the tool only asks. The member's tap on the card deletes this routine by its id.
+      return confirmDelete({
+        what: 'routine',
+        id: routine.id,
+        name: routine.name,
+        count: routine.exercises.length,
+        state: 'ask',
+      });
     },
   },
 
@@ -1304,7 +1330,7 @@ export const COACH_TOOLS: CoachTool[] = [
   {
     name: 'delete_meal',
     description:
-      "Delete a logged meal, identified by a word or two from its description (and optionally the day). Destructive — confirm with the member first unless they clearly asked to delete it. Call get_nutrition to see the day's meals.",
+      "Ask to delete a logged meal, identified by a word or two from its description (and optionally the day). Never deletes by itself: shows the member a card, and only their tap on it deletes. Call get_nutrition to see the day's meals.",
     parameters: {
       type: 'object',
       properties: {
@@ -1342,30 +1368,21 @@ export const COACH_TOOLS: CoachTool[] = [
           },
         };
       }
-      await nutritionRepo.deleteMeal(target.id);
-      const snap = await nutritionSnapshot(dateISO);
-      return {
-        resultForModel: {
-          deleted: target.description,
-          dateISO,
-          // Let the coach mention leftovers rather than assume it cleared them all.
-          ...(otherMatches > 0
-            ? { note: `${otherMatches} other meal(s) also matched "${query}" and were kept.` }
-            : {}),
-          dayTotals: {
-            calories: Math.round(snap.day.calories),
-            proteinG: Math.round(snap.day.proteinG),
-          },
-          remaining: snap.remaining,
-        },
-      };
+      // R-795: the tool only asks. The member's tap on the card deletes this meal by its id.
+      return confirmDelete(
+        { what: 'meal', id: target.id, name: target.description, dateISO, state: 'ask' },
+        // Let the coach mention the others rather than assume the card covers them all.
+        otherMatches > 0
+          ? { note: `${otherMatches} other meal(s) also matched "${query}"; the card is for the latest one.` }
+          : undefined,
+      );
     },
   },
 
   {
     name: 'delete_session',
     description:
-      'Delete a logged workout session (all its sets) on a given day. Destructive — confirm with the member first unless they clearly asked to delete it. Call get_recent_workouts to see recent sessions and their dates.',
+      'Ask to delete a logged workout session (all its sets) on a given day. Never deletes by itself: shows the member a card, and only their tap on it deletes. Call get_recent_workouts to see recent sessions and their dates.',
     parameters: {
       type: 'object',
       properties: {
@@ -1385,20 +1402,17 @@ export const COACH_TOOLS: CoachTool[] = [
       if (!sessions.length) return { resultForModel: { error: `No workout logged on ${dateISO}.` } };
       const target = sessions[sessions.length - 1]; // most recent that day (asc order)
       const detail = await workoutRepo.getSessionDetail(target.id);
-      // Reconcile PRs after the delete (the event log can otherwise understate the
-      // best surviving set) — same path as the History-screen delete.
-      await deleteSessionAndReconcile(target.id);
-      return {
-        resultForModel: {
-          deleted: true,
-          dateISO,
-          dayType: target.dayType,
+      // R-795: the tool only asks. The member's tap deletes by id through deleteSessionAndReconcile
+      // (ai/pendingDelete.ts), the same path as the History-screen delete, so records are rebuilt.
+      return confirmDelete(
+        { what: 'workout', id: target.id, name: target.dayType || 'workout', dateISO, state: 'ask' },
+        {
           exercises: detail ? detail.exercises.map((e) => e.exercise.name) : [],
           ...(sessions.length > 1
-            ? { note: `${sessions.length} workouts were on ${dateISO}; deleted the most recent.` }
+            ? { note: `${sessions.length} workouts were on ${dateISO}; the card is for the most recent.` }
             : {}),
         },
-      };
+      );
     },
   },
 ];

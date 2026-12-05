@@ -323,3 +323,48 @@ export function parseStats(payload: unknown): StatRowView[] | null {
   }
   return out.length > 0 ? out : null;
 }
+
+// ------------------------------------------------- R-795: "Delete this?" card
+
+/** What a confirm_delete card can delete. A workout is the latest one of its day; a routine exercise is one row. */
+export type DeleteWhat = 'routine' | 'meal' | 'workout' | 'routine_exercise';
+/** ask = buttons shown; the other three are the saved result after the member's one tap. */
+export type DeleteState = 'ask' | 'deleted' | 'kept' | 'gone';
+
+export interface ConfirmDeleteView {
+  what: DeleteWhat;
+  /** The stored id the tap deletes. The tap never looks anything up by name. */
+  id: string;
+  /** The stored name shown in quotes (a meal's description; a workout's day type). */
+  name: string;
+  state: DeleteState;
+  /** The routine a routine exercise sits in. */
+  parentId?: string;
+  parentName?: string;
+  /** A meal's or a workout's day. */
+  dateISO?: string;
+  /** A routine's exercise count. */
+  count?: number;
+}
+
+const DELETE_WHATS: readonly string[] = ['routine', 'meal', 'workout', 'routine_exercise'];
+const DELETE_STATES: readonly string[] = ['ask', 'deleted', 'kept', 'gone'];
+
+/** 'confirm_delete' -> ConfirmDeleteView. Anything off (no id, an unknown kind) = no card, so no button. */
+export function parseConfirmDelete(payload: unknown): ConfirmDeleteView | null {
+  if (!isRecord(payload)) return null;
+  const { what, id, name, state } = payload;
+  if (!str(what) || !DELETE_WHATS.includes(what)) return null;
+  if (!str(id) || !str(name)) return null;
+  const st: DeleteState = str(state) && DELETE_STATES.includes(state) ? (state as DeleteState) : 'ask';
+  const view: ConfirmDeleteView = { what: what as DeleteWhat, id, name, state: st };
+  if (what === 'routine_exercise') {
+    if (!str(payload.parentId) || !str(payload.parentName)) return null;
+    view.parentId = payload.parentId;
+    view.parentName = payload.parentName;
+  }
+  const d = dateStr(payload.dateISO);
+  if (d) view.dateISO = d;
+  if (num(payload.count) && payload.count >= 0) view.count = Math.round(payload.count);
+  return view;
+}

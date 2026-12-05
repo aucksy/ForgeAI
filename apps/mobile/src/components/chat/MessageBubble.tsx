@@ -10,12 +10,14 @@ import { color, motion, radius, space, type } from '@/theme/tokens';
 import type { ChatMessage } from '@/types/models';
 
 import { MealCard } from './cards/MealCard';
+import { ConfirmDeleteCard } from './ConfirmDeleteCard';
 import { NutritionSummaryCard } from './cards/NutritionSummaryCard';
 import { PrListCard } from './cards/PrListCard';
 import { StatsCard } from './cards/StatsCard';
 import { WorkoutLoggedCard } from './cards/WorkoutLoggedCard';
 import { WorkoutPlanCard } from './cards/WorkoutPlanCard';
 import {
+  parseConfirmDelete,
   parseMeal,
   parseNutritionSummary,
   parsePrList,
@@ -77,6 +79,11 @@ function renderCard(message: ChatMessage): ReactElement | null {
       const rows = parseStats(message.payload);
       return rows ? <StatsCard rows={rows} /> : null;
     }
+    case 'confirm_delete': {
+      // R-795: only the member's tap on this card deletes; a card without a whole payload shows no button.
+      const view = parseConfirmDelete(message.payload);
+      return view && view.state === 'ask' ? <ConfirmDeleteCard cardId={message.id} view={view} /> : null;
+    }
     default:
       return null;
   }
@@ -128,7 +135,8 @@ function CoachContent({ message }: { message: ChatMessage }) {
   }
 
   const card = message.kind !== 'text' ? renderCard(message) : null;
-  const hasText = message.text.trim().length > 0;
+  // R-795: a "Delete this?" card's text is its own title (for the coach's history), not a second bubble.
+  const hasText = message.kind !== 'confirm_delete' && message.text.trim().length > 0;
 
   return (
     <View style={{ alignItems: 'flex-start', gap: space.sm }}>
@@ -147,7 +155,15 @@ function CoachContent({ message }: { message: ChatMessage }) {
   );
 }
 
+/** R-795: the saved result of a "Delete this?" tap is for the coach; the card above already shows it. */
+function isDeleteResult(message: ChatMessage): boolean {
+  if (message.kind !== 'confirm_delete') return false;
+  const view = parseConfirmDelete(message.payload);
+  return !view || view.state !== 'ask';
+}
+
 export function MessageBubble({ message, showTimestamp }: MessageBubbleProps) {
+  if (isDeleteResult(message)) return null;
   return (
     <Animated.View
       entering={FadeInDown.duration(motion.base)}
