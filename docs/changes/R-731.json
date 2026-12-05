@@ -42,7 +42,8 @@
     "apps/mobile/modules/forge-rest/android/src/test/java/com/forgeai/rest/WorkoutClockTest.kt (JVM tests)",
     "apps/mobile/test/tracker/r731IdleEverywhere.test.ts (new) and any existing idle-pause test whose lock this reverses",
     "apps/mobile/qa/run-device-qa.sh (part u731) and apps/mobile/qa/uat-rel-r731-idle-closed.yaml (new)",
-    "docs/designs/R-731.md, docs/changes/R-731.json"
+    "docs/designs/R-731.md, docs/changes/R-731.json",
+    ".github/workflows/ios.yml (one step: R-731 full workout at the largest text on the big iPhone, and on a small iPhone at normal and largest text; coordinator 5 Dec 2026 ~23:45 IST)"
   ],
   "gates": {
     "G0_family": {

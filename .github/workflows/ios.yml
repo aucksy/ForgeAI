@@ -510,6 +510,64 @@ jobs:
           ls -la "$OUT/shots"
           exit $rc
 
+      # R-731 G5/G6 iPhone sizes (5 Dec 2026, tag check): the same full workout (the shared idle-pause check runs before
+      # every tick) at the LARGEST text on this big iPhone, then on a small iPhone (SE, 16e or mini) at normal and
+      # largest text. Runs with the whole run and the ios-full-workout trial. Pictures shots/r731-<size>-ios-1*.png.
+      # Its own result shows in the step; it never stops later steps or the whole run's gates.
+      - name: R-731 full workout at the largest text and on a small iPhone (Maestro)
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && (env.TRIAL != '1' || contains(env.ONLY, ',ios-full-workout,'))
+        continue-on-error: true
+        timeout-minutes: 60
+        working-directory: ${{ env.OUT }}/shots
+        run: |
+          export MAESTRO_CLI_NO_ANALYTICS=1
+          bad=0
+          run_r731() {  # $1 = simulator, $2 = size tag
+            local d="$OUT/r731-$2" rc
+            mkdir -p "$d"; touch "$d/.start"
+            set +e
+            ( cd "$d" && maestro --device "$1" test "$GITHUB_WORKSPACE/apps/mobile/qa/ios-full-workout.yaml" \
+                --test-output-dir "$d" --debug-output "$d" > "$OUT/maestro-r731-$2.log" 2>&1 )
+            rc=$?
+            set -e
+            . "$RUNNER_TEMP/save_tree.sh"; save_tree "ios-r731-$2" $rc
+            if [ $rc -eq 0 ]; then echo "ok      full workout ($2)"; else echo "::error::full workout ($2) failed (exit $rc), see maestro-r731-$2.log"; bad=1; tail -30 "$OUT/maestro-r731-$2.log"; fi
+            for f in $(find "$d" "$GITHUB_WORKSPACE" "$HOME/.maestro" -name 'ios-1*.png' -newer "$d/.start" -not -path "$OUT/shots/*" 2>/dev/null); do
+              cp "$f" "$OUT/shots/r731-$2-$(basename "$f")"
+            done
+          }
+          xcrun simctl ui "$UDID" content_size accessibility-extra-extra-extra-large || true
+          run_r731 "$UDID" bigxl
+          xcrun simctl ui "$UDID" content_size large || true
+          rt=$(xcrun simctl list runtimes -j | python3 -c "
+          import json, sys
+          rs = [r for r in json.load(sys.stdin)['runtimes'] if r.get('isAvailable') and r['name'].startswith('iOS')]
+          rs.sort(key=lambda r: [int(x) for x in r['version'].split('.')])
+          print(rs[-1]['identifier'] if rs else '')")
+          SMALL=""
+          for t in "iPhone SE (3rd generation)" "iPhone 16e" "iPhone 13 mini" "iPhone SE (2nd generation)"; do
+            SMALL=$(xcrun simctl create "R731 small" "$t" "$rt" 2>/dev/null) && { echo "small iPhone: $t ($rt)"; break; }
+            SMALL=""
+          done
+          if [ -z "$SMALL" ]; then
+            echo "::error::no small iPhone simulator could be made"; bad=1
+          else
+            pkill -f "maestro-driver-ios" 2>/dev/null || true
+            xcrun simctl boot "$SMALL"
+            xcrun simctl bootstatus "$SMALL" -b
+            xcrun simctl ui "$SMALL" content_size large || true
+            xcrun simctl status_bar "$SMALL" override --time "9:41" --batteryState charged --batteryLevel 100 || true
+            xcrun simctl install "$SMALL" "$APP"
+            run_r731 "$SMALL" small
+            xcrun simctl ui "$SMALL" content_size accessibility-extra-extra-extra-large || true
+            run_r731 "$SMALL" smallxl
+            pkill -f "maestro-driver-ios" 2>/dev/null || true
+            xcrun simctl shutdown "$SMALL" || true
+            xcrun simctl delete "$SMALL" || true
+          fi
+          ls -la "$OUT/shots" | grep "r731-" || true
+          exit $bad
+
       # R-902 (owner, 4 Dec 2026: "I approve the iphone listing images"): the App Store pictures' app screens, real
       # captures on this Pro Max simulator (1320x2868, dark, 9:41), with NO demo data: the twin of the Android store
       # run (qa/run-store-shots.sh). ios-store-a1.yaml does the real onboarding through the welcome's "From Hevy";
