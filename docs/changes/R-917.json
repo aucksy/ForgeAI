@@ -267,6 +267,16 @@
       "time": "2026-12-05 ~20:10 IST",
       "gate": "owner",
       "note": "owner answers to all 8 points: 'Yes, your picks' (19:10 IST); recorded in owner_decisions"
+    },
+    {
+      "time": "2026-12-05 ~21:45 IST",
+      "gate": "G4",
+      "note": "built and pushed: slice 1a ab791f2a5; native referrer + profile photo fa88666fc; slices 2/4 8edda3fea (0133 not applied); privacy + backup card + Welcome back b85b71428; slice 1 UI 13807b604..fd947508a; invite behind INVITE_GYM_FIRST=false 03bd41503 + 24cb09c06"
+    },
+    {
+      "time": "2026-12-05 ~21:50 IST",
+      "gate": "G6",
+      "note": "phone run started: qa-device 47541356714 only=u917,u203,u239,u704,inv,invf,utour profile owner"
     }
   ],
   "escapes": []

@@ -2,8 +2,8 @@
 # the end. Run by .github/workflows/ios.yml on a SMALL iPhone simulator of its own (normal text size), with a fresh
 # ONLINE test gym the workflow made ("QA Invite Gym"): CODE.
 # The path: a fresh install (clearState), the app NOT running, then the invite link opens it (as tapping the link in
-# WhatsApp does once the app is installed). The welcome comes first (no account: "Use without an account"), and the
-# kept link then opens "Join QA Invite Gym"; the person joins. A real App Store install cannot be done in the cloud (the
+# WhatsApp does once the app is installed). R-917: the welcome opens on "Join QA Invite Gym" first; the person joins,
+# taps "Verify later", and answers the setup questions. A real App Store install cannot be done in the cloud (the
 # iPhone app is not on the App Store yet): that part is the owner's 2-minute check on the R-866 card.
 # Pictures ios-80..84 (the evidence is reading them).
 appId: com.mettleup.app
@@ -20,29 +20,64 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Open$"
     optional: true
-# in-view: the first screen of a fresh install, opened by the link
+# R-917 (owner-approved prototype, 5 Dec 2026): a gym code waiting on a new phone opens the gym's join screen FIRST
+# (no "Other ways to start", no setup questions before it); the WhatsApp check comes after the join ("Verify later" here).
+# in-view: the top of the welcome's join screen as it opens
 - extendedWaitUntil:
-    visible: "^Skip$|Get stronger every week"
+    visible: "Gym code ${CODE}"
     timeout: 60000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Join QA Invite Gym$"
 - takeScreenshot: ios-80-link-opens-fresh-app
 - tapOn:
-    text: "^Skip$"
-    optional: true
-- runFlow: sub-other-ways.yaml
+    id: gym-first-name
+- eraseText: 70
+- inputText: "Neha QA"
+- hideKeyboard
+- runFlow: sub-agree.yaml
 - scrollUntilVisible:
-    element: "^Use without an account$"
+    element:
+      id: gym-first-join-button
+    centerElement: true
     timeout: 15000
-- tapOn: "^Use without an account$"
+- takeScreenshot: ios-81-join-page-after-welcome
+- takeScreenshot: ios-82-join-ready
+- tapOn:
+    id: gym-first-join-button
+# in-view: the title of the welcome's next step
+- extendedWaitUntil:
+    visible: "^Verify your gym membership$"
+    timeout: 45000
+- scrollUntilVisible:
+    element:
+      id: verify-membership-later
+    centerElement: true
+    timeout: 15000
+- tapOn:
+    id: verify-membership-later
+- extendedWaitUntil:
+    visible: '^Skip backup.$'
+    timeout: 5000
+    optional: true
 - runFlow:
-    file: step-onboard-name.yaml
-    env:
-      NAME: "Neha"
+    when:
+      visible: '^Skip backup.$'
+    commands:
+      - tapOn:
+          id: welcome-skip-anyway
+# The setup questions; the name is known, so no name box.
+- extendedWaitUntil:
+    visible: 'Kilograms or pounds[?]'
+    timeout: 20000
 - runFlow:
     file: sub-find.yaml
     env:
       FIND: "^Kilograms(, kg and km)?$"
 - tapOn: "^Kilograms(, kg and km)?$"
-- tapOn: "^Next$"
+- tapOn:
+    id: "onboard-next"
 - runFlow:
     file: sub-find.yaml
     env:
@@ -59,35 +94,6 @@ appId: com.mettleup.app
     element: "^Start training$"
     timeout: 10000
 - tapOn: "^Start training$"
-# The kept invite link opens the gym's join page after the welcome.
-# in-view: the top of the Join page as it opens
-- extendedWaitUntil:
-    visible: "Gym code .*|Your name|Joining as .*"
-    timeout: 60000
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "^(Join )?QA Invite Gym$"
-- takeScreenshot: ios-81-join-page-after-welcome
-- runFlow: sub-join-name-box.yaml
-- tapOn: "Your name"
-- eraseText: 70
-- inputText: "Neha QA"
-- hideKeyboard
-- scrollUntilVisible:
-    element: "I'm 18 or older.*"
-    centerElement: true
-    timeout: 15000
-- tapOn: "I'm 18 or older.*"
-- scrollUntilVisible:
-    element: "^Join gym$"
-    centerElement: true
-    timeout: 15000
-- takeScreenshot: ios-82-join-ready
-- tapOn: "^Join gym$"
-- extendedWaitUntil:
-    notVisible: "Your name|Joining as .*"
-    timeout: 30000
 - extendedWaitUntil:
     notVisible:
       id: "brand-opening"
