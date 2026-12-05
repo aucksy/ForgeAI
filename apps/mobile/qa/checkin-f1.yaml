@@ -6,9 +6,10 @@
 # shop), so its Gym tab page says "Your gym" (no bag, no product grid).
 appId: com.mettleup.app
 ---
-- extendedWaitUntil:
-    visible: 'Gym code .*'
-    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Gym code .*'
 - runFlow: sub-join-name-box.yaml
 - tapOn: 'Your name'
 - eraseText: 70

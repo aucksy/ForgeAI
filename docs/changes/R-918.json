@@ -23,7 +23,8 @@
   "CI run 47517761550 (f90c5a39b): admin journeys red: R866-3, R911-1/2/3, R-513 selfjoin x4.",
   "selfjoin x4: line 128 expects 'Join Shakti Gym on MettleUp' on /m/QA0002, which serves join-online.html (the join form, not changed by R-911; its title is the gym name). R-911's build commit 5896a10df changed this line by mistake while updating the /j/ page tests. TEST stale/wrong; page right.",
   "R866-3: expects #play-late visible without ever tapping #open; join.html shows it only ~2 s after a Join tap that leaves the page in front (R-911 G2 A5, as R911-1 tests). TEST wrong; page right.",
-  "R911-1/2/3: R-917 (8edda3fea) rewrote r911-uat.spec.mjs and the three pages for Hinglish after the failing run; their state is read again once the run reaches the admin journeys."
+  "R911-1/2/3: R-917 (8edda3fea) rewrote r911-uat.spec.mjs and the three pages for Hinglish after the failing run; their state is read again once the run reaches the admin journeys.",
+  "Coordinator, 5 Dec ~20:15 IST: main's check also stops at the phone-test scroll lint: 4 bare waits for 'Gym code .*' (checkin-f1, invite-e, store-d, uat-rel-r782-d-join; left by 25e802dcb). They turned red when R-917 slice 1a (ab791f2a5) added the text 'Gym code <code>' (gymFirst.ts codeLine) to a screen that scrolls, so the lint now counts that text as one that can be off screen. R-917's work is kept; the 4 waits go through sub-see.yaml (scroll only when out of view, then assertVisible; up to 35 s of looking vs the old 30 s wait), as the lint asks. Lint not switched off, baseline unchanged."
  ],
  "approved_by": "Standard lane: owner \"fix\", Sat 5 Dec 2026 ~19:40 IST (main chat).",
  "status": "active",
@@ -41,7 +42,11 @@
   "scripts/ci/silent-catch-baseline.json",
   "apps/dashboard/public/join.html",
   "apps/dashboard/public/checkin.html",
-  "apps/dashboard/public/get-app.html"
+  "apps/dashboard/public/get-app.html",
+  "apps/mobile/qa/checkin-f1.yaml",
+  "apps/mobile/qa/invite-e.yaml",
+  "apps/mobile/qa/store-d.yaml",
+  "apps/mobile/qa/uat-rel-r782-d-join.yaml"
  ],
  "gates": {
   "G0_family": {
@@ -50,7 +55,7 @@
   },
   "G1_design": {
    "done": true,
-   "evidence": "PLAN: (1) selfjoin-uat.spec.mjs line 128: back to toHaveText('Shakti Gym') - the /m/ join form's title is the gym name (join-online.html line 896, unchanged since R-658); the /j/ lines R-911 changed stay. (2) r866-uat.spec.mjs R866-3: before expecting #play-late, assert it is hidden, then tap #open with noWaitAfter (the intent:// link does not leave a desktop-Chromium page), then expect #play-late visible with the Play link - the same order R911-1 uses; nothing removed. (3) InstallReferrer.kt lines 60/65: add android.util.Log.w(\"ForgeReferrer\", ..., e) before the fallback value (behaviour unchanged). (4) After push: read the check job; if R911-1/2/3 or anything else in the link-page journey is still red, read each failure and fix test or page here (pages stay undeployed; R-917 owns the Hinglish wording, so only selectors/flow, not words). (5) OWNER-INBOX backlog row (admin panel Members group): 'Members count does not match the filter chip', Idea. No test weakened; no test deleted. REVIEW (fresh goldfish-critic, 5 Dec): B1 R911-1's tap is unproven -> checked: in run 47517761550 R911-1 failed later, at the #lang tap (spec line 140), so its #open tap + #play-late steps (lines 144-148) passed in CI; the same order is safe for R866-3. B2 page edits outside the boundary -> join/checkin/get-app added to the boundary, used only if a link-page journey stays red, and only after reading origin/main for R-917's edits. C3 ratchet slot -> baseline lowered to the new count with --update. C5 the backlog row is a separate owner ask, recorded here only because it ships in the same push.",
+   "evidence": "PLAN: (1) selfjoin-uat.spec.mjs line 128: back to toHaveText('Shakti Gym') - the /m/ join form's title is the gym name (join-online.html line 896, unchanged since R-658); the /j/ lines R-911 changed stay. (2) r866-uat.spec.mjs R866-3: before expecting #play-late, assert it is hidden, then tap #open with noWaitAfter (the intent:// link does not leave a desktop-Chromium page), then expect #play-late visible with the Play link - the same order R911-1 uses; nothing removed. (3) InstallReferrer.kt lines 60/65: add android.util.Log.w(\"ForgeReferrer\", ..., e) before the fallback value (behaviour unchanged). (4) After push: read the check job; if R911-1/2/3 or anything else in the link-page journey is still red, read each failure and fix test or page here (pages stay undeployed; R-917 owns the Hinglish wording, so only selectors/flow, not words). (5) OWNER-INBOX backlog row (admin panel Members group): 'Members count does not match the filter chip', Idea. No test weakened; no test deleted. REVIEW (fresh goldfish-critic, 5 Dec): B1 R911-1's tap is unproven -> checked: in run 47517761550 R911-1 failed later, at the #lang tap (spec line 140), so its #open tap + #play-late steps (lines 144-148) passed in CI; the same order is safe for R866-3. B2 page edits outside the boundary -> join/checkin/get-app added to the boundary, used only if a link-page journey stays red, and only after reading origin/main for R-917's edits. C3 ratchet slot -> baseline lowered to the new count with --update. C5 the backlog row is a separate owner ask, recorded here only because it ships in the same push. ADDED (6): the 4 bare 'Gym code .*' waits become runFlow sub-see.yaml with the same FIND (no weaker check; same or longer wait).",
    "checks": {
     "moment": "n/a: touches none",
     "picture": "n/a: touches none",

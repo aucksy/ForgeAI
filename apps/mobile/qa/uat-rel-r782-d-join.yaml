@@ -2,9 +2,10 @@
 # join offers "Verify your gym membership" (a sheet over the Workout tab). It is left OPEN here for the life events.
 appId: com.mettleup.app
 ---
-- extendedWaitUntil:
-    visible: 'Gym code .*'
-    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Gym code .*'
 - runFlow: sub-join-name-box.yaml
 - tapOn: 'Your name'
 - eraseText: 70
