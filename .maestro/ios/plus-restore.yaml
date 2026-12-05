@@ -34,7 +34,7 @@ appId: com.mettleup.app
 - tapOn: "^Restore purchases$"
 # Apple may ask to sign in to the App Store for a real sync. Close it if it shows.
 - extendedWaitUntil:
-    visible: "^(Cancel|Not Now|Sign in to Apple Account)$"
+    visible: "^(Cancel|Not Now|Sign in to Apple.Account)$"
     timeout: 60000
     optional: true
 - takeScreenshot: plus-restore-02-apple-window
@@ -44,7 +44,7 @@ appId: com.mettleup.app
     optional: true
 # in-view: the app's notice after the check. Apple's sign-in box may open late: close it and wait again.
 - extendedWaitUntil:
-    visible: "^(This Apple Account has no MettleUp Plus\\..*|The App Store is not available right now\\. Try again later\\.|Sign in to Apple Account)$"
+    visible: "^(This Apple Account has no MettleUp Plus\\..*|The App Store is not available right now\\. Try again later\\.|Sign in to Apple.Account)$"
     timeout: 60000
 - runFlow: apple-signin-close.yaml
 - extendedWaitUntil:

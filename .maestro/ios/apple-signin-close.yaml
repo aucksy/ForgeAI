@@ -3,10 +3,15 @@
 # it. It belongs to the phone, not to MettleUp, so it stayed over every later flow (they could not see the app's
 # first screen). The cloud simulator has no Apple ID, so the box is always closed with Cancel, never filled in.
 appId: com.mettleup.app
+# Run 47571014743 (small iPhone, largest text): Apple wrote the title with a no-break space ("Apple\u00a0Account"), so
+# "Apple Account" with a plain space never matched and the box stayed open; "." matches either space. Its keyboard also
+# covered part of Cancel, so the keyboard is closed first.
 ---
 - runFlow:
     when:
-      visible: "^Sign in to Apple Account$"
+      visible: "^Sign in to Apple.Account$"
     commands:
       - takeScreenshot: plus-apple-signin-box
+      - hideKeyboard:
+          optional: true
       - tapOn: "^Cancel$"

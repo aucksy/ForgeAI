@@ -80,7 +80,8 @@
     "docs/legal/contact.body.html",
     "docs/ios/APP-STORE-LISTING.md",
     "apps/mobile/src/components/settings/AccountCard.tsx",
-    "apps/mobile/qa/step-onboard-name.yaml"
+    "apps/mobile/qa/step-onboard-name.yaml",
+    ".maestro/ios/apple-signin-close.yaml"
   ],
   "gates": {
     "G0_family": {
@@ -214,6 +215,14 @@
       "time": "2026-12-06T10:00+05:30",
       "gate": "G5",
       "note": "iPhone sizes run 47559125743: PASS plus-monthly xl, plus-restore xl, plus-monthly small (small iPhone SE, normal text; 6 pictures read: no cut words, the calm 'You did not pay. Nothing was charged.' sheet shows; feedback button over the end of one line, already on R-906). Red: the light pass failed after 'Start training' (home screen not seen; it passed in 3 earlier runs; cause unknown, no picture: a failure picture is now taken); smallxl plus-monthly failed at the calm message after Apple's window closed (no picture: the 80-minute step limit hit during it). Step limit raised to 120.",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    {
+      "time": "2026-12-06T11:00+05:30",
+      "gate": "G5",
+      "note": "Run 47571014743 attempt 1: pod install could not clone a Google repo (network, not ours); attempt 2: PASS 4 dark flows, light, xl monthly, xl restore, small monthly. smallxl monthly and restore red: TEST FAULT. Apple's own 'Sign in to Apple Account' box at the largest text writes 'Apple Account' (no-break space), so the close flow never matched it and the box stayed over the restore flow too; its keyboard also covered part of Cancel. Regexes now use 'Apple.Account' and the keyboard is closed first. smallxl pictures 01-03 read: no cut words, price buttons fit; feedback button over the end of a heading (R-906).",
       "A": 0,
       "B": 0,
       "C": 0
