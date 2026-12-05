@@ -12,6 +12,7 @@ import {
   BACKUP_MIN_AGE,
   PHONE_ACCOUNT_WORDS,
   backupAllowedForAge,
+  backupCardDue,
   phoneAccountAnswerFrom,
   phoneAccountProblemWords,
   phoneEnd,
@@ -155,5 +156,32 @@ describe('the words (member-words)', () => {
       expect(s).not.toMatch(/\b(session|sync|volume|PR|e-?mail)\b/i);
       expect(s.trim()).toMatch(/[.…]$|^Continue with|^Use Google|^Turn on/);
     }
+  });
+});
+
+describe('R-917: the Profile tab's "Back up your workouts" card', () => {
+  const base = { workouts: 1, signedIn: false, accountAvailable: true, age: 30 };
+  it('shows after the first saved workout while not signed in', () => {
+    expect(backupCardDue(base)).toBe(true);
+    expect(backupCardDue({ ...base, age: null })).toBe(true);
+  });
+  it('not before a workout, not once signed in, not on a build that cannot sign in', () => {
+    expect(backupCardDue({ ...base, workouts: 0 })).toBe(false);
+    expect(backupCardDue({ ...base, signedIn: true })).toBe(false);
+    expect(backupCardDue({ ...base, accountAvailable: false })).toBe(false);
+  });
+  it('never for a profile under 18', () => {
+    expect(backupCardDue({ ...base, age: 17 })).toBe(false);
+    expect(backupCardDue({ ...base, age: 18 })).toBe(true);
+  });
+  it('the Profile tab draws the card, and its button opens the sign-in (Backup and restore)', () => {
+    const card = readFileSync(join(__dirname, '../../src/components/BackupReminderCard.tsx'), 'utf8');
+    expect(card).toContain('GYM_FIRST_WORDS.backupCardTitle');
+    expect(card).toContain('GYM_FIRST_WORDS.backupCardBody');
+    expect(card).toContain('GYM_FIRST_WORDS.backupCardButton');
+    expect(card).toContain("'/settings/backup'");
+    expect(card).toContain('backupCardDue(');
+    const profile = readFileSync(join(__dirname, '../../src/app/(tabs)/profile.tsx'), 'utf8');
+    expect(profile).toContain('<BackupReminderCard />');
   });
 });

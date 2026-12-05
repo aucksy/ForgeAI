@@ -1,7 +1,8 @@
 /**
  * R-680 (owner, 29 Nov 2026): "when they log in with the phone number, we ask them that we have detected your data, do
  * you want to restore? Or they can skip this and start over fresh." A sign-in on a phone that is still empty, while
- * the MettleUp account holds saved workouts, asks "Restore" or "Don't restore" before anything comes back.
+ * the MettleUp account holds saved workouts, asks before anything comes back. R-917 (scenario H): "Welcome back, <name>",
+ * what comes back (the photo and the gym only when they really do), "Bring back my workouts" or "Not now".
  *
  * The rule (shouldAsk): the account's copy holds at least one workout, and this phone has no profile yet, no workouts
  * of its own, and is not showing the demo data. A phone that is already set up merges as before, with no question:
@@ -9,7 +10,7 @@
  *
  * Kill-safe (design note R-680, "Kill-safety"): RESTORE_ASK is written before the sheet shows, and the copy does
  * nothing while it is set (copySync.restoreMarks). Killed before an answer: the question comes back at the next start
- * (resumeRestoreAsk), unless workouts were logged since; then today's merge runs. "Don't restore" needs a second tap
+ * (resumeRestoreAsk), unless workouts were logged since; then today's merge runs. "Not now" needs a second tap
  * on the same sheet ("Delete and start fresh"); it then writes FRESH_PENDING, which the copy sends to the server
  * before anything else.
  */
@@ -21,17 +22,51 @@ import { enqueueWrite } from '@/db/writeQueue';
 import { FRESH_PENDING_KEY, getStoredAccount, MERGE_PENDING_KEY, RESTORE_ASK_KEY } from './accountMeta';
 import type { ServerItem } from './copyPlan';
 import { initCloudCopySchema } from './copyLocal';
-import { packHash } from './pack';
+import { packHash, unpackProfile } from './pack';
 
 const plural = (n: number): string => (n === 1 ? '1 workout' : `${n} workouts`);
 
-/** The sheet's words (member-words pass, 29 Nov 2026). The 7 days are never left out of the delete. */
+/** What the question says comes back (R-917 scenario H). Only what really comes back is named. */
+export interface RestoreFacts {
+  /** The saved workouts in the account's copy. */
+  n: number;
+  /** The member's first name, or null (then "Welcome back" alone). */
+  name: string | null;
+  /** The profile photo really comes back on this phone (its backup copy is here, F325). */
+  photo: boolean;
+  /** The gym this phone is a member of, or null. */
+  gym: string | null;
+}
+
+/** "a", "a and b", "a, b and c". PURE. */
+function listOf(parts: readonly string[]): string {
+  if (parts.length <= 1) return parts[0] ?? '';
+  return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+}
+
+/** The first word of a name, or ''. PURE. */
+const firstWord = (name: string | null | undefined): string => (name ?? '').trim().split(/\s+/)[0] ?? '';
+
+/**
+ * The sheet's words. R-917 (owner approved the prototype's "Welcome back" screen, Sat 5 Dec 2026): the question says
+ * whose account was found and what comes back; the profile photo and the gym are named only when they really come
+ * back. The confirm (R-680, member-words pass 29 Nov 2026) is unchanged: the 7 days are never left out of the delete.
+ */
 export const RESTORE_WORDS = {
-  askTitle: 'We found your saved workouts',
-  askBody: (n: number): string =>
-    `${plural(n)} ${n === 1 ? 'is' : 'are'} saved in your MettleUp account. Restore ${n === 1 ? 'it' : 'them'} to this phone?`,
-  restore: 'Restore',
-  fresh: "Don't restore",
+  askTitle: (name: string | null | undefined): string => {
+    const first = firstWord(name);
+    return first ? `Welcome back, ${first}` : 'Welcome back';
+  },
+  askBody: (f: Pick<RestoreFacts, 'n' | 'photo' | 'gym'>): string => {
+    const parts = [`Your ${plural(f.n)}`];
+    if (f.photo) parts.push('your profile photo');
+    const gym = (f.gym ?? '').trim();
+    if (gym) parts.push(`your membership at ${gym}`);
+    const verb = parts.length === 1 && f.n === 1 ? 'comes' : 'come';
+    return `We found your MettleUp account. ${listOf(parts)} ${verb} back to this phone.`;
+  },
+  restore: 'Bring back my workouts',
+  fresh: 'Not now',
   confirmTitle: 'Delete your saved data?',
   confirmBody: (n: number): string =>
     `This removes your saved data, including ${plural(n)}, from your account right away, and from any other phone signed in to it. It is deleted permanently after 7 days. To get it back, write to contact@mettleup.fit within those 7 days.`,
@@ -51,6 +86,10 @@ interface RestoreAskState {
   /** 'ask': Restore or Don't restore. 'confirm': the delete, said plainly, before anything happens. */
   step: 'ask' | 'confirm';
   n: number;
+  /** R-917: the first name, the photo and the gym the question names (n is above). */
+  name: string | null;
+  photo: boolean;
+  gym: string | null;
   /** "Don't restore": the confirm, on the same sheet. */
   toConfirm: () => void;
   /** "Go back" from the confirm. */
@@ -64,6 +103,9 @@ export const useRestoreAsk = create<RestoreAskState>()((set) => ({
   open: false,
   step: 'ask',
   n: 0,
+  name: null,
+  photo: false,
+  gym: null,
   toConfirm: () => set({ step: 'confirm' }),
   back: () => set({ step: 'ask' }),
   answer: (choice) => {
@@ -75,14 +117,14 @@ export const useRestoreAsk = create<RestoreAskState>()((set) => ({
 }));
 
 /** Show the question and wait for the answer. A second ask while one is open waits for the same answer. */
-export function openRestoreAsk(n: number): Promise<RestoreAnswer> {
+export function openRestoreAsk(n: number, more: Partial<Omit<RestoreFacts, 'n'>> = {}): Promise<RestoreAnswer> {
   if (waiting) return waiting.promise;
   let resolve: (a: RestoreAnswer) => void = () => undefined;
   const promise = new Promise<RestoreAnswer>((r) => {
     resolve = r;
   });
   waiting = { promise, resolve };
-  useRestoreAsk.setState({ open: true, step: 'ask', n });
+  useRestoreAsk.setState({ open: true, step: 'ask', n, name: more.name ?? null, photo: more.photo === true, gym: more.gym ?? null });
   return promise;
 }
 
@@ -102,7 +144,48 @@ export const restoreRules = {
   ownWorkouts: async (): Promise<number> =>
     (await getDb().getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM workout_sessions'))?.n ?? 0,
   hasProfile: async (): Promise<boolean> => (await import('@/onboarding/db/dataActions')).hasMemberProfile(),
+  /**
+   * R-917 (F325): the profile photo comes back only when a photo is saved AND its backup copy is on this phone (the
+   * start-up check relinks it from there). Anything unreadable = not named.
+   */
+  photoComesBack: async (): Promise<boolean> => {
+    try {
+      const { getProfileExtras } = await import('@/tracker/db/profileExtras');
+      if (!(await getProfileExtras()).photoUri) return false;
+      const FileSystem = await import('expo-file-system/legacy');
+      const { PROFILE_BACKUP_FOLDER, PROFILE_BACKUP_NAME } = await import('@/tracker/services/photoBackup');
+      const dir = FileSystem.documentDirectory;
+      if (!dir) return false;
+      const info = await FileSystem.getInfoAsync(`${dir}${PROFILE_BACKUP_FOLDER}${PROFILE_BACKUP_NAME}`);
+      return info.exists && !info.isDirectory;
+    } catch (e) {
+      console.warn('[cloud copy] restore question: could not check the profile photo copy', e);
+      return false;
+    }
+  },
+  /** R-917: the gym this phone is a member of (its name), or null. */
+  gymName: async (): Promise<string | null> => {
+    try {
+      const { useGymShop } = await import('@/shop/gymStore');
+      return useGymShop.getState().link?.gymName?.trim() || null;
+    } catch (e) {
+      console.warn('[cloud copy] restore question: could not read the gym', e);
+      return null;
+    }
+  },
 };
+
+/** The first name in the account's copy (its profile), or null. PURE. */
+export function savedFirstName(items: readonly ServerItem[]): string | null {
+  const u = items.find((s) => s.kind === 'u' && s.id === 'me' && s.data != null);
+  return firstWord(u?.data ? unpackProfile(u.data)?.name : null) || null;
+}
+
+/** What the question names besides the count (R-917). Never throws. */
+async function askFacts(name: string | null): Promise<Omit<RestoreFacts, 'n'>> {
+  const [photo, gym] = await Promise.all([restoreRules.photoComesBack(), restoreRules.gymName()]);
+  return { name, photo, gym };
+}
 
 /** Ask only when the account holds saved workouts and this phone is still empty (see the file note). */
 export async function shouldAsk(n: number): Promise<boolean> {
@@ -138,11 +221,15 @@ export async function recordRestoreAnswer(userId: string, a: RestoreAnswer): Pro
  * At a sign-in, after the copy was read: ask when the rule holds, wait for the answer and write it. 'none' = not asked
  * (today's merge). The caller keeps the background copy paused meanwhile.
  */
-export async function askRestoreIfNeeded(userId: string, pulled: readonly ServerItem[]): Promise<'none' | RestoreChoice> {
+export async function askRestoreIfNeeded(
+  userId: string,
+  pulled: readonly ServerItem[],
+  accountName: string | null = null,
+): Promise<'none' | RestoreChoice> {
   const n = savedWorkoutCount(pulled);
   if (!(await shouldAsk(n))) return 'none';
   await setMeta(RESTORE_ASK_KEY, JSON.stringify({ user: userId, n }));
-  const a = await openRestoreAsk(n);
+  const a = await openRestoreAsk(n, await askFacts(savedFirstName(pulled) ?? accountName));
   await recordRestoreAnswer(userId, a);
   return a.choice;
 }
@@ -170,7 +257,7 @@ export async function resumeRestoreAsk(): Promise<void> {
       console.log('[cloud copy] the restore question was dropped: this phone is not empty any more');
       return;
     }
-    const a = await openRestoreAsk(marks.ask.n);
+    const a = await openRestoreAsk(marks.ask.n, await askFacts(firstWord(account.name) || null));
     await recordRestoreAnswer(account.userId, a);
     if (a.choice === 'restore') {
       const { finishRestoreAfterRelaunch } = await import('@/store/accountStore');

@@ -29,7 +29,9 @@ export function agreementWords(agreed: boolean): string | null {
  */
 // R-630 slice B (29 Nov 2026): raised to the new privacy notice (its "Last updated" date; a test ties the two), so
 // every member with a gym or an account is asked once more (shop/termsReask.ts).
-export const TERMS_AGREED_VERSION = '2026-12-04';
+// R-917 (owner, 5 Dec 2026): the notice's 5 Dec lines (gym verify signs in, join features start on, profile photo in
+// Android's backup). 4 Dec was never released, so members still tick only once.
+export const TERMS_AGREED_VERSION = '2026-12-05';
 
 /**
  * The `meta` key that remembers the tick on this phone. In `meta` on purpose: "Erase all data" and

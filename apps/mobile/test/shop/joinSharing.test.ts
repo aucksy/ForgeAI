@@ -155,9 +155,11 @@ describe('R-630 G5: the join line, the share box and the privacy notice agree', 
     expect(SHARING_WORDS.info.trainers).not.toMatch(/how often|total weight|weights you lift/i);
   });
 
-  it('the notice says the same: leaderboard numbers always, the trainer summary only when ticked', () => {
+  it('the notice says the same: leaderboard numbers always; R-917: the optional features start on, each can be switched off', () => {
     expect(notice).toMatch(/Leaderboard numbers: how many workouts you logged and kg you lifted, each day[^<]*<\/td><td>[^<]*<\/td><td>Always</);
-    expect(notice).toMatch(/one box lets you share it[^<]*It is off unless you tick/);
+    expect(notice).toContain('start switched on. You can switch each one off before you tap "Join gym".');
+    expect(notice).toContain('If the app does not show you one of these features, that feature is never switched on.');
+    expect(notice).not.toMatch(/It is off unless you tick/);
   });
 
   it('the join screen shows the join line next to the box', () => {

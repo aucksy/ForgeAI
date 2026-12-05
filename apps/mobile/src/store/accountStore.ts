@@ -199,7 +199,7 @@ export const useAccount = create<AccountState>()((set, get) => ({
       }
       // R-680: an empty phone asks before anything comes back (the copy stays paused while the member decides).
       const { askRestoreIfNeeded } = await import('@/cloud/restoreAsk');
-      if ((await askRestoreIfNeeded(account.userId, pulled.data)) === 'fresh') {
+      if ((await askRestoreIfNeeded(account.userId, pulled.data, account.name ?? null)) === 'fresh') {
         const { hasMemberProfile } = await import('@/onboarding/db/dataActions');
         await refreshScreens();
         return { kind: 'signed-in', broughtBack: 0, setUp: !(await hasMemberProfile()), name: account.name, note: null };

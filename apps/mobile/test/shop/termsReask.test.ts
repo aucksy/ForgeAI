@@ -33,8 +33,9 @@ describe('R-630 3d: the tick version is the notice date', () => {
     const iso = `${m![3]}-${String(MONTHS.indexOf(m![2]) + 1).padStart(2, '0')}-${m![1].padStart(2, '0')}`;
     expect(TERMS_AGREED_VERSION).toBe(iso);
     // R-893 (owner, 4 Dec 2026): the fee reminder line; members are asked to tick again.
-    expect(TERMS_AGREED_VERSION).toBe('2026-12-04');
-    expect(repo('docs/legal/privacy-hi.body.html')).toContain('आखिरी बदलाव: 4 दिसंबर 2026।');
+    // R-917 (owner, 5 Dec 2026): the 5 Dec lines; 4 Dec was never released, so members tick once.
+    expect(TERMS_AGREED_VERSION).toBe('2026-12-05');
+    expect(repo('docs/legal/privacy-hi.body.html')).toContain('आखिरी बदलाव: 5 दिसंबर 2026।');
   });
 
   it('a tick for the old version no longer counts', () => {
@@ -145,9 +146,12 @@ describe('R-630 3d / R-908: the sheet (short, owner board 5 Dec 2026)', () => {
     expect(REASK_WORDS.title).toBe("We've updated our terms");
     expect(REASK_WORDS.sub).toBe('Please read the changes and agree below.');
     expect(reaskAgreeLabel()).toBe("I'm 18 or older and agree to the Terms and Privacy notice");
-    expect(REASK_WORDS.changedTitle).toContain('4 Dec 2026');
-    // G2: exactly the notice's 4 Dec changes.
-    expect(REASK_WORDS.changed.length).toBe(3);
+    expect(REASK_WORDS.changedTitle).toBe('What changed on 4 and 5 Dec 2026:');
+    // G2: exactly the notice's 4 Dec changes, then R-917's 5 Dec ones.
+    expect(REASK_WORDS.changed.length).toBe(6);
+    expect(REASK_WORDS.changed[3]).toMatch(/gym membership with one WhatsApp message also signs you in/);
+    expect(REASK_WORDS.changed[4]).toMatch(/start switched on/);
+    expect(REASK_WORDS.changed[5]).toMatch(/profile photo/);
     // R-893: the fee line stays: the day only, never the amount.
     expect(REASK_WORDS.changed[0]).toMatch(/day a gym fee is due, and never the amount/);
     expect(REASK_WORDS.changed[1]).toMatch(/MettleUp Plus/);

@@ -1,10 +1,10 @@
 /**
  * R-680: the restore question after a sign-in on an empty phone (cloud/restoreAsk.ts holds the rule, the words and
  * the answer). One sheet, two steps:
- *   ask      "We found your saved workouts": Restore (main button) or Don't restore.
+ *   ask      "Welcome back, <name>" (R-917): what comes back; "Bring back my workouts" (main button) or "Not now".
  *   confirm  "Delete your saved data?": the delete said plainly, with the 7 days; "Delete and start fresh" (red) or
  *            "Go back".
- * Nothing is deleted from the first step: Don't restore, the ×, the back button and a tap outside all lead to the
+ * Nothing is deleted from the first step: Not now, the ×, the back button and a tap outside all lead to the
  * confirm; from the confirm they all lead back to the question. A double tap never answers twice.
  *
  * Mounted once at the app root (outside the welcome/app switch), so the question stays on screen while the welcome
@@ -28,6 +28,9 @@ export function RestoreChoiceHost() {
   const open = useRestoreAsk((s) => s.open);
   const step = useRestoreAsk((s) => s.step);
   const n = useRestoreAsk((s) => s.n);
+  const name = useRestoreAsk((s) => s.name);
+  const photo = useRestoreAsk((s) => s.photo);
+  const gym = useRestoreAsk((s) => s.gym);
   // A sheet that just closed (the welcome's code sheet) slides away first: two Modals in one frame can lose this one.
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -43,7 +46,7 @@ export function RestoreChoiceHost() {
     const t = setTimeout(() => setReady(true), wait);
     return () => clearTimeout(t);
   }, [open]);
-  // One answer per step: a double tap on Don't restore never lands on "Delete and start fresh".
+  // One answer per step: a double tap on Not now never lands on "Delete and start fresh".
   const done = useRef(false);
   useEffect(() => {
     done.current = false;
@@ -57,8 +60,8 @@ export function RestoreChoiceHost() {
 
   if (step === 'ask') {
     return (
-      <Sheet visible={open && ready} title={RESTORE_WORDS.askTitle} onClose={once(s.toConfirm)} closeLabel={RESTORE_WORDS.fresh}>
-        <Text style={bodyStyle()}>{RESTORE_WORDS.askBody(n)}</Text>
+      <Sheet visible={open && ready} title={RESTORE_WORDS.askTitle(name)} onClose={once(s.toConfirm)} closeLabel={RESTORE_WORDS.fresh}>
+        <Text style={bodyStyle()}>{RESTORE_WORDS.askBody({ n, photo, gym })}</Text>
         <PrimaryButton label={RESTORE_WORDS.restore} onPress={once(() => s.answer('restore'))} testID="restore-choice-host-once" />
         <GhostButton label={RESTORE_WORDS.fresh} onPress={once(s.toConfirm)} />
       </Sheet>

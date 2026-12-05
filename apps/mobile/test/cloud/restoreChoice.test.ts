@@ -1,6 +1,6 @@
 /**
  * R-680: signing in on a phone with no workouts, while the MettleUp account holds saved workouts, asks
- * "Restore" or "Don't restore". On a REAL database, with a stand-in server that follows 0032 (newest edit wins)
+ * "Bring back my workouts" or "Not now" (R-917; R-680 said "Restore" or "Don't restore"). On a REAL database, with a stand-in server that follows 0032 (newest edit wins)
  * and 0125 (Start fresh moves the saved rows into a 7-day trash and leaves empty markers). Made-up data.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -341,13 +341,33 @@ describe('R-680: marks on the phone', () => {
 });
 
 describe('R-680: the words', () => {
-  it('the question, with the number of workouts', async () => {
+  it('R-917: "Welcome back, <name>", with the number of workouts; the photo and the gym only when they come back', async () => {
     const { RESTORE_WORDS } = await import('@/cloud/restoreAsk');
-    expect(RESTORE_WORDS.askTitle).toBe('We found your saved workouts');
-    expect(RESTORE_WORDS.askBody(12)).toBe('12 workouts are saved in your MettleUp account. Restore them to this phone?');
-    expect(RESTORE_WORDS.askBody(1)).toBe('1 workout is saved in your MettleUp account. Restore it to this phone?');
-    expect(RESTORE_WORDS.restore).toBe('Restore');
-    expect(RESTORE_WORDS.fresh).toBe("Don't restore");
+    expect(RESTORE_WORDS.askTitle('Priya Sharma')).toBe('Welcome back, Priya');
+    expect(RESTORE_WORDS.askTitle(null)).toBe('Welcome back');
+    expect(RESTORE_WORDS.askTitle('  ')).toBe('Welcome back');
+    expect(RESTORE_WORDS.askBody({ n: 12, photo: true, gym: 'Iron Den' })).toBe(
+      'We found your MettleUp account. Your 12 workouts, your profile photo and your membership at Iron Den come back to this phone.',
+    );
+    expect(RESTORE_WORDS.askBody({ n: 12, photo: false, gym: 'Iron Den' })).toBe(
+      'We found your MettleUp account. Your 12 workouts and your membership at Iron Den come back to this phone.',
+    );
+    expect(RESTORE_WORDS.askBody({ n: 12, photo: true, gym: null })).toBe(
+      'We found your MettleUp account. Your 12 workouts and your profile photo come back to this phone.',
+    );
+    expect(RESTORE_WORDS.askBody({ n: 12, photo: false, gym: ' ' })).toBe('We found your MettleUp account. Your 12 workouts come back to this phone.');
+    expect(RESTORE_WORDS.askBody({ n: 1, photo: false, gym: null })).toBe('We found your MettleUp account. Your 1 workout comes back to this phone.');
+    expect(RESTORE_WORDS.restore).toBe('Bring back my workouts');
+    expect(RESTORE_WORDS.fresh).toBe('Not now');
+  });
+
+  it('R-917: the name comes from the saved profile; nothing unreadable is named', async () => {
+    const { savedFirstName } = await import('@/cloud/restoreAsk');
+    // The packed profile: [name, age, …] (cloud/pack.ts).
+    const data = JSON.stringify(['Priya Sharma', 30]);
+    expect(savedFirstName([{ kind: 'u', id: 'me', v: 1, data, editedAt: 1 }])).toBe('Priya');
+    expect(savedFirstName([{ kind: 'u', id: 'me', v: 1, data: null, editedAt: 1 }])).toBeNull();
+    expect(savedFirstName([])).toBeNull();
   });
 
   it('the confirm says the data is deleted permanently after 7 days, and how to get it back before then', async () => {

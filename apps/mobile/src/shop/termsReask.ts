@@ -131,13 +131,17 @@ export const REASK_WORDS = {
   agreeTerms: 'Terms',
   agreeAnd: ' and ',
   agreePrivacy: 'Privacy notice',
-  changedTitle: 'What changed on 4 Dec 2026:',
+  changedTitle: 'What changed on 4 and 5 Dec 2026:',
   // G2 (5 Dec 2026): exactly the notice's 4 Dec changes (docs/legal/privacy.body.html), Gemini-checked.
   // Legal words: the owner's yes is needed before release.
   changed: [
     'The app reminds you of the day a gym fee is due, and never the amount. You can switch these reminders off.',
     'The notice now says what we keep if you use the free month of MettleUp Plus or buy it from Apple or Google Play. It also says who checks the purchase and how long we keep this record.',
     'The notice now also covers the iPhone app. Nothing has changed in what we collect or share.',
+    // R-917 (owner yes to the notice lines, 5 Dec 2026): the 5 Dec changes, in the notice's own words, shortened.
+    'Verifying your gym membership with one WhatsApp message also signs you in to MettleUp with that number, so your workouts are backed up.',
+    'When you join a gym, the three optional features start switched on. You can switch each one off before you tap "Join gym", or later in Settings.',
+    "On Android, a small copy of your profile photo is kept in your phone's own backup, so it comes back when you install the app again.",
   ],
   /** Under the list, for everyone. "Next time" = the next start of the app, or its next return from the background (G5). */
   again: 'If you go back without agreeing, we ask you again next time you open the app.',

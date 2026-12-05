@@ -22,6 +22,7 @@ import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Linking, Pressable, Text, View } from 'react-native';
 
+import { BackupReminderCard } from '@/components/BackupReminderCard';
 import { GymBrandMark } from '@/components/GymBrandMark';
 import { NewDot } from '@/components/NewDot';
 import { LinkRow } from '@/components/stats/parts';
@@ -445,6 +446,9 @@ export default function ProfileScreen() {
           </View>
         </View>
       )}
+
+      {/* R-917: "Back up your workouts", after the first saved workout while not signed in (never under 18). */}
+      <BackupReminderCard />
 
       {progressHint ? (
         <Card style={{ gap: space.sm }}>

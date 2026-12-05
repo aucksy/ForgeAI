@@ -23,6 +23,25 @@ export function backupAllowedForAge(age: number | null | undefined): boolean {
   return !(typeof age === 'number' && age > 0 && age < BACKUP_MIN_AGE);
 }
 
+/**
+ * R-917 (owner, Sat 5 Dec 2026, section 14 S-B): the Profile tab's one "Back up your workouts" card. It shows after the
+ * member's first own saved workout, while they are not signed in (no Google, no phone account), on a build that can
+ * sign in, and never for a profile under 18 (nothing of theirs goes to MettleUp's server). It goes once they sign in.
+ * PURE.
+ */
+export interface BackupCardFacts {
+  /** The member's own saved workouts on this phone (the demo's left out). */
+  workouts: number;
+  signedIn: boolean;
+  /** This build can sign in to a MettleUp account (useAccount.configured). */
+  accountAvailable: boolean;
+  /** The profile's age now, or null when unknown. */
+  age: number | null;
+}
+export function backupCardDue(f: BackupCardFacts): boolean {
+  return f.accountAvailable && !f.signedIn && f.workouts >= 1 && backupAllowedForAge(f.age);
+}
+
 /** What the Edge Function answered, in one shape. PURE. */
 export type PhoneAccountAnswer = { ok: true; tokenHash: string; fresh: boolean } | { ok: false; problem: PhoneAccountProblem };
 export type PhoneAccountProblem = 'off' | 'bad-proof' | 'no-name' | 'offline' | 'server';
