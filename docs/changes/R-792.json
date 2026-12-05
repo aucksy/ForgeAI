@@ -50,7 +50,8 @@
     "docs/designs/R-792.md",
     "apps/mobile/qa/uat-rel-r792-a-previous.yaml",
     "apps/mobile/qa/uat-rel-r792-b-verdict.yaml",
-    "apps/mobile/qa/sub-r792-bench.yaml"
+    "apps/mobile/qa/sub-r792-bench.yaml",
+    "apps/mobile/test/tracker/r858OutboundBodyWeight.test.ts"
   ],
   "later_slices": [
     "2 records count: Profile 'Records 40' vs Records page vs Charts; two record rules (FN-B-truth-phone-screens-1-b-01, FN-L16-phone-tracker-services-2-01, FN-B-truth-phone-lib-core-b-02, FN-L16-phone-onboarding-db-02)",

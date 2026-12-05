@@ -284,10 +284,12 @@ describe('R-858: the picture line counts in the picture\'s own box', () => {
 // ---------------------------------------------------------------- 3. card and picture never contradict
 
 describe('R-858: the picture line shows only when the finish card says "up"', () => {
-  it('body weight 80 -> 78, bench +37.5 kg, pull-ups flat: card "Lighter", no picture line', () => {
+  it('body weight 80 -> 78, bench +37.5 kg, pull-ups flat: card "About the same" (about 1 % lighter), no picture line', () => {
     const g = HISTORY['bench 60 -> 62.5 kg x 5 x 3, pull-ups flat at 40'];
     const f = finish(g.prev, g.today, 80, 78);
-    expect(f.hero?.tone).toBe('down');
+    // R-792 (owner's Q1 yes): a dip under 5 % reads "About the same as previous", no longer "Lighter".
+    expect(f.hero?.tone).toBe('same');
+    expect(f.hero?.line).toBe('About the same as previous');
     expect(f.line).toBeNull();
   });
 
