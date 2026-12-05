@@ -440,7 +440,7 @@ export const ALL_HELP_ARTICLES = [
     text:
       '1. Check the member app is on: tap More, then "Invite members". If it asks to turn the member app on first, only the owner can do it, with "Turn on the shop". ' +
       '2. Give the member the gym code shown there. It has 6 letters or numbers. "No gym has this code" means it was typed wrong. ' +
-      '3. In the app, the member must type their name and tick the box saying they are 18 or older and agree to the terms, then tap "Join this gym". ' +
+      '3. In the app, the member must type their name and tick the box saying they are 18 or older and agree to the terms, then tap "Join gym". ' +
       '4. The phone needs internet. ' +
       'For QR check-in, the member\'s mobile number must be in your Members list. Add or fix it, then they scan again.',
   },
@@ -551,8 +551,9 @@ export const ALL_HELP_ARTICLES = [
     text:
       '1. Open the Gym tab. ' +
       '2. Tap "Scan the poster" and scan the poster at your gym\'s desk. Or type your gym\'s code and tap Next. ' +
-      '3. Check the gym name, type your name, and tick the box: you are 18 or older and agree to the terms. ' +
-      '4. Tap "Join this gym". ' +
+      '3. Check the gym name and type your name. Under "Optional features", switch off anything you do not want. Tick the box: you are 18 or older and agree to the terms. ' +
+      '4. Tap "Join gym". ' +
+      '5. On "Verify your gym membership", type the phone number you gave your gym and tap "Verify with WhatsApp". You send one WhatsApp message, and your plan shows in the app. To do it later, tap "Verify later". The Gym tab offers it again. ' +
       'On Android, a new app asks you to connect your gym. Tap "Scan the QR code at your gym" or "Type a gym code". To do it later, tap "Continue without gym membership". ' +
       'To check in, open the Gym tab, tap "Check in" and scan the poster at the desk. ' +
       'Is your gym not on MettleUp yet? Tap "Recommend MettleUp to my gym" in the Gym tab.',
@@ -562,6 +563,7 @@ export const ALL_HELP_ARTICLES = [
       'apps/mobile/src/app/c/[code].tsx',
       'apps/mobile/src/app/scan.tsx',
       'apps/mobile/src/app/connect-gym.tsx',
+      'apps/mobile/src/app/verify-gym.tsx',
     ],
   },
   {
