@@ -344,10 +344,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Gym code ${CODE}"
     timeout: 60000
+# R-917: the join screen's heading is "Join <gym>".
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^${GYM}$"
+      FIND: "^Join ${GYM}$"
 - takeScreenshot: rel-f203-9-gym-join-screen
 - runFlow: sub-join-name-box.yaml
 - tapOn: "Your name"
@@ -404,6 +405,11 @@ appId: com.mettleup.app
     env:
       FIND: "^Used MettleUp before. Bring back your workouts$"
 - tapOn: "^Used MettleUp before. Bring back your workouts$"
+# R-917: the form can open scrolled down (the link sat at the bottom): back up to the number box first.
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "welcome-phone-number"
 - tapOn:
     id: "welcome-phone-number"
 - inputText: "9000000293"
@@ -416,6 +422,10 @@ appId: com.mettleup.app
       - eraseText: 20
       - inputText: "9000000293"
 - hideKeyboard
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "welcome-phone-name"
 - tapOn:
     id: "welcome-phone-name"
 - inputText: "Pia"
