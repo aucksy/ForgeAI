@@ -16,12 +16,16 @@ const buttonLabels = (text: string): string[] =>
 describe('C9-34: shop buttons never carry the gym name', () => {
   it('invite screen: Join / Switch to / Open your gym', () => {
     const t = src('InviteScreen.tsx');
-    expect(t).toContain("'Join this gym'");
-    expect(t).toContain("'Switch to this gym'");
+    // R-917 (approved prototype): "Join gym", and "Switch to <new gym>" / "Stay at <old gym>" (the two gyms are named
+    // on purpose there, so a switch never happens by mistake). The heading is "Join <gym>".
+    expect(t).toContain('GYM_FIRST_WORDS.joinButton');
+    expect(t).toContain('GYM_FIRST_WORDS.switchTo(look.gym.gymName)');
+    expect(t).toContain('GYM_FIRST_WORDS.stayAt(link.gymName)');
     expect(t).toContain('label="Open your gym"');
-    // The name is still on screen, as the heading.
-    expect(t).toMatch(/accessibilityRole="header"[^>]*>\s*\{gym\.gymName\}/);
-    for (const l of buttonLabels(t)) expect(l).not.toMatch(/gymName/);
+    // The name is still on screen, as the heading (JoinHead, shared with the welcome's join screen).
+    expect(t).toContain('<JoinHead gym={look.gym} title={GYM_FIRST_WORDS.joinTitle(look.gym.gymName)} />');
+    // Only Switch / Stay name a gym (approved: each button names its gym, so the choice is never a mistake).
+    for (const l of buttonLabels(t)) if (!/switchTo|stayAt/.test(l)) expect(l).not.toMatch(/gymName/);
   });
 
   it('check-in screen: Join this gym, under the "Check in at <gym>" heading', () => {

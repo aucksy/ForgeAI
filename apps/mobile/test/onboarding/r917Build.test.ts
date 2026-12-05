@@ -1,0 +1,204 @@
+/**
+ * R-917 slice 1 build: the "Sees" / "Must NOT see" lines of docs/designs/R-917.md section 4 that the join, verify and
+ * welcome screens decide. Logic where it is pure; source checks for the wiring (no React Native render in this lane).
+ */
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
+import { GYM_FIRST_WORDS } from '@/onboarding/gymFirst';
+import { startButtons } from '@/onboarding/welcomeStart';
+import { choiceToSave, shownFeatures } from '@/shop/termsReask';
+import { afterMembershipRead, shownNumber, verifyNumber, verifyPrivacyLine, verifyView } from '@/shop/verifyMembership';
+
+const SRC = path.resolve(__dirname, '../../src');
+const read = (rel: string): string => readFileSync(path.join(SRC, rel), 'utf8');
+
+describe('R-917 A: a gym code waiting opens the join screen first', () => {
+  const welcome = read('onboarding/components/WelcomeScreen.tsx');
+  it('the welcome draws the join screen when a code waits, before the main screen and never phone sign-in first', () => {
+    const join = welcome.indexOf('!started && gymCodeWaiting ? (');
+    const main = welcome.indexOf('testID="welcome-main"');
+    expect(join).toBeGreaterThan(0);
+    expect(main).toBeGreaterThan(join);
+    expect(welcome).toContain('<GymFirstJoin');
+  });
+  it('the join screen has the approved words: Join <gym>, Gym code, Your name, Optional features, Join gym, Not your gym?', () => {
+    const j = read('onboarding/components/GymFirstJoin.tsx');
+    for (const w of ['GYM_FIRST_WORDS.joinTitle(', 'GYM_FIRST_WORDS.codeLine(', 'GYM_FIRST_WORDS.nameLabel', 'GYM_FIRST_WORDS.featuresHeading', 'GYM_FIRST_WORDS.joinButton', 'GYM_FIRST_WORDS.notYourGym', '<AgreeBox']) {
+      expect(j, w).toContain(w);
+    }
+  });
+  it('a join saves the member\'s choice first, then the verify step is next (kept in the store and on the phone)', () => {
+    const j = read('onboarding/components/GymFirstJoin.tsx');
+    const at = (w: string) => j.indexOf(w);
+    expect(at('applyJoinSharing(saved')).toBeLessThan(at('await joinGym(code, typed)'));
+    expect(at('void saveTermsAgreed(true)')).toBeLessThan(at('await joinGym(code, typed)'));
+    expect(at('noteJoined({')).toBeGreaterThan(at('await joinGym(code, typed)'));
+    // The code did its job: the old join screen must not open again after the welcome.
+    expect(j).toContain('takePendingInvite();');
+  });
+  it('"Not your gym? Other ways to start" always leaves: the code goes and every way in shows (no dead end)', () => {
+    expect(welcome).toMatch(/onOtherWays=\{\(\) => \{[\s\S]{0,160}gym\.clear\(\);\s*setOthersOpen\(true\);/);
+  });
+  it('the verify step is drawn from the store, so a gym-colour redraw keeps it', () => {
+    expect(welcome).toContain('const joined = useGymFirst((s) => s.joined);');
+    expect(welcome).toContain('!started && joined ? (');
+    expect(welcome).toContain('void resumeJoined();');
+  });
+});
+
+describe('R-917 the switches start ON; a hidden one is never saved ON', () => {
+  it('iPhone shows no news switch, so it is saved off there', () => {
+    const shown = shownFeatures({ os: 'ios', machinesOn: true });
+    expect(choiceToSave({ trainers: true, machines: true, messages: true }, shown)).toEqual({ trainers: true, machines: true, messages: false });
+  });
+  it('busy machines, off at the gym, is saved off after the join (dropHiddenMachines)', () => {
+    const api = read('onboarding/phoneSignInApi.ts');
+    expect(api).toContain("if (a && a.on !== true) usePhonePrefs.getState().setShareMachineUse(false);");
+    expect(read('onboarding/components/GymFirstJoin.tsx')).toContain('void dropHiddenMachines();');
+    expect(read('shop/InviteScreen.tsx')).toContain('void dropHiddenMachines();');
+  });
+});
+
+describe('R-917 the verify screen', () => {
+  it('the approved privacy line, and its sign-in sentence only when the check also signs in', () => {
+    expect(verifyPrivacyLine(true)).toBe(
+      "This one message links you to your gym's member list, so your plan shows in the app. It also signs you in to your MettleUp account with this number, so your workouts are backed up and come back on a new phone.",
+    );
+    expect(verifyPrivacyLine(false)).toBe("This one message links you to your gym's member list, so your plan shows in the app.");
+    // Never Find my gym's "delete that record after 2 days" (untrue here: the gym keeps the number).
+    expect(verifyPrivacyLine(true)).not.toMatch(/2 days/);
+  });
+  it('one number box only (owner: no second name box)', () => {
+    const v = read('shop/VerifyMembership.tsx');
+    expect(v.match(/<TextInput/g)?.length).toBe(1);
+    expect(v).toContain('GYM_FIRST_WORDS.verifyButton');
+    expect(v).toContain('GYM_FIRST_WORDS.verifyLater');
+    expect(v).toContain('GYM_FIRST_WORDS.verifyBody(gymName)');
+  });
+  it('a typed number is 10 digits, or the existing error', () => {
+    expect(verifyNumber('+91 98765 43210')).toEqual({ ok: true, mobile: '9876543210' });
+    expect(verifyNumber('123')).toEqual({ ok: false, error: 'Type your 10-digit mobile number.' });
+    expect(shownNumber('9876543210')).toBe('98765 43210');
+  });
+  it('D: not on the list names the gym and the number, with two next steps', () => {
+    expect(verifyView('notOnList')).toBe('notOnList');
+    expect(verifyView('checking')).toBe('verify');
+    expect(GYM_FIRST_WORDS.notOnListBody('Rams Gym', '98765 43210')).toBe(
+      'Rams Gym does not have 98765 43210 on its member list. It may have another number for you. Try that number, or ask the front desk to add this one.',
+    );
+    const v = read('shop/VerifyMembership.tsx');
+    expect(v).toContain('GYM_FIRST_WORDS.tryAnother');
+    expect(v).toContain('GYM_FIRST_WORDS.continueApp');
+    expect(v).toContain('GYM_FIRST_WORDS.verifyOther(gymName)');
+  });
+  it('no claim answer: one membership read decides; a used proof is never sent again (G2 A1)', () => {
+    expect(afterMembershipRead({ ok: true } as never)).toBe('found');
+    expect(afterMembershipRead({ ok: false, problem: 'NO_PHONE' } as never)).toBe('retry');
+    expect(afterMembershipRead(null)).toBe('retry');
+    const api = read('onboarding/gymFirstApi.ts');
+    expect(api.match(/await apiClaimPhone\(/g)?.length).toBe(1);
+  });
+  it('the check signs in before the claim, never longer than 20 s, waiting for the R-680 question', () => {
+    const api = read('onboarding/gymFirstApi.ts');
+    expect(api.indexOf('await signInWithProof(')).toBeLessThan(api.indexOf('await apiClaimPhone('));
+    expect(api).toContain('const BACKUP_WAIT_MS = 20_000;');
+    expect(api).toContain('if (useRestoreAsk.getState().open) await done;');
+    expect(api).toContain('signInAfterVerify({ signedIn: acc.account != null, under18: await profileUnder18() })');
+  });
+  it('the check runs from the store (the poll is not in a screen)', () => {
+    expect(read('shop/VerifyMembership.tsx')).not.toMatch(/setInterval|checkStatus\(/);
+    expect(read('onboarding/gymFirstApi.ts')).toContain('const s = await checkStatus(id);');
+  });
+});
+
+describe('R-917 after the verify', () => {
+  it('found on the welcome: straight into the app, then the Gym tab once (no setup questions)', () => {
+    const api = read('onboarding/gymFirstApi.ts');
+    expect(api).toContain('await finishStraightIn(firstNameOf(j.firstName), j.gymName)');
+    expect(api).toContain('landOnGym: true');
+    const layout = read('app/_layout.tsx');
+    expect(layout).toContain("if (takeLandOnGym()) router.replace('/shop');");
+  });
+  it('"Verify later" / "Continue to the app": "Skip backup?" when not signed in, then 2 steps (name known)', () => {
+    const w = read('onboarding/components/WelcomeScreen.tsx');
+    expect(w).toContain('if (acc.configured && acc.account == null) setSkipAsk(true);');
+    expect(w).toContain('title={GYM_FIRST_WORDS.skipTitle}');
+    expect(w).toContain('label={GYM_FIRST_WORDS.skipSignIn}');
+    expect(w).toContain('label={GYM_FIRST_WORDS.skipAnyway}');
+    expect(w).toContain('beginSteps(first.length > 0 || draft.name.trim().length > 0);');
+    expect(w).toContain('backupOnly={backupOnly}');
+  });
+  it('the welcome is done: nothing waits any more', () => {
+    expect(read('onboarding/components/WelcomeScreen.tsx')).toContain('clearJoined();');
+  });
+});
+
+describe('R-917 G: the welcome with no code', () => {
+  it('"Join my gym" first, then "Used MettleUp before? Bring back your workouts", then "Other ways to start"', () => {
+    expect(startButtons({ phoneOn: true, others: false, googleShown: true })).toEqual(['joinGymMain', 'returning', 'otherWays']);
+    const w = read('onboarding/components/WelcomeScreen.tsx');
+    expect(w).toContain("<OrangePill label={START_WORDS.joinGym} onPress={() => goView('gym')} />");
+    expect(w).toContain("{has('returning') ? <TextLink label={SIGN_IN.returning} onPress={() => goView('phone')} /> : null}");
+    expect(w).toContain('testID="welcome-main"');
+  });
+  it('a code typed or scanned on "Join my gym" opens the join screen now, not after the setup', () => {
+    expect(read('onboarding/components/WelcomeScreen.tsx')).toContain("<WelcomeGymCode gym={gym} onJoin={() => goView('main')} />");
+  });
+});
+
+describe('R-917 E: a member of another gym (F324)', () => {
+  const invite = read('shop/InviteScreen.tsx');
+  it('"Switch to <new gym>" and "Stay at <old gym>"; Stay changes nothing', () => {
+    expect(invite).toContain('GYM_FIRST_WORDS.switchTo(look.gym.gymName)');
+    expect(invite).toContain('<GhostButton label={GYM_FIRST_WORDS.stayAt(link.gymName)} onPress={toShop} />');
+    expect(invite).toContain('GYM_FIRST_WORDS.switchNote(link.gymName)');
+  });
+  it('a set-up start reads Play\'s referrer and asks gymFirstStart (another gym = the switch screen; same gym = nothing)', () => {
+    const layout = read('app/_layout.tsx');
+    expect(layout).toContain('readDetails: nat.installReferrerDetails');
+    expect(layout).toContain("const where = gymFirstStart({ codeWaiting: code, setUp: true, linkedGymCode: link?.joinCode ?? null });");
+    expect(layout).toContain("if ((status !== 'welcome' && status !== 'ready') || referrerAsked) return;");
+  });
+  it('after a join without a proof: the verify screen, never the old pop-up', () => {
+    expect(invite).not.toContain('offerVerifyAfterJoin(');
+    expect(invite).toContain("'/verify-gym'");
+  });
+});
+
+describe('R-917 issue B: phone sign-in\'s straight-in join shows the switches and saves the choice', () => {
+  it('the phone form shows the Optional features (start ON) and hands the choice to the join', () => {
+    const phone = read('onboarding/components/WelcomePhone.tsx');
+    expect(phone).toContain('<FeatureSwitch');
+    expect(phone).toContain('joinStartChoice(');
+    expect(phone).toContain('await goStraightIn(m, first, proof, choiceToSave(sharingRef.current, features))');
+  });
+  it('A5: never straight into another gym while a code for a different gym waits', async () => {
+    const { straightInHeld } = await import('@/onboarding/phoneSignInApi');
+    expect(straightInHeld('IRON01', 'RAMS01')).toBe(true);
+    expect(straightInHeld('RAMS01', 'rams01')).toBe(false);
+    expect(straightInHeld('IRON01', null)).toBe(false);
+  });
+});
+
+describe('R-917 the Gym tab verify card (D)', () => {
+  it('NO_PHONE shows "Verify with WhatsApp", opening /verify-gym', () => {
+    const card = read('shop/MembershipCard.tsx');
+    expect(card).toContain("v.action === 'verify'");
+    expect(card).toContain("router.push('/verify-gym' as never)");
+  });
+});
+
+describe('R-917 "joined, verify next" kept on the phone (G2 A4)', () => {
+  it('a fresh record comes back; an old or broken one does not', async () => {
+    const { parseJoined } = await import('@/onboarding/gymFirstApi');
+    const now = 1_000_000_000;
+    const raw = JSON.stringify({ code: 'RAMS01', gymName: 'Rams Gym', firstName: 'Riya', at: now - 60_000 });
+    expect(parseJoined(raw, now)).toEqual({ code: 'RAMS01', gymName: 'Rams Gym', firstName: 'Riya' });
+    expect(parseJoined(JSON.stringify({ code: 'RAMS01', gymName: 'Rams Gym', at: now - 2 * 86_400_000 }), now)).toBeNull();
+    expect(parseJoined('not json', now)).toBeNull();
+    expect(parseJoined(null, now)).toBeNull();
+  });
+});

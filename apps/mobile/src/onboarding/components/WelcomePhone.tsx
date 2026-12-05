@@ -21,7 +21,7 @@
 import { Image } from 'expo-image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { mobileInput } from '@forgeai/theme';
-import { ActivityIndicator, AppState, Linking, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, AppState, Linking, Platform, Text, TextInput, View } from 'react-native';
 
 import { pictureUrl } from '@/cloud/picture';
 import { Card, GhostButton, PrimaryButton } from '@/components/ui';
@@ -34,6 +34,9 @@ import { firstNameOf, mobile10, stateWords, whatsAppLink, type CheckStart } from
 import { checkStatus, startCheck } from '@/shop/findGymApi';
 import { gymInitial } from '@/shop/gym';
 import { JoinAgreement } from '@/shop/JoinAgreement';
+import { joinStartChoice, withSwitch, type SharingChoice } from '@/shop/joinSharing';
+import { FeatureSwitch, sheetText } from '@/shop/TermsSheetParts';
+import { choiceToSave, REASK_WORDS, shownFeatures } from '@/shop/termsReask';
 import { useTermsAgreement } from '@/shop/useTermsAgreement';
 import { useAccount } from '@/store/accountStore';
 import { useRestoreAsk } from '@/cloud/restoreAsk';
@@ -55,7 +58,7 @@ import {
   straightInMatch,
   type SignInMatch,
 } from '../phoneSignIn';
-import { findMe, goStraightIn, notePicked, qaSignInAnswer, qaSignInWait } from '../phoneSignInApi';
+import { findMe, goStraightIn, notePicked, qaSignInAnswer, qaSignInWait, straightInHeld } from '../phoneSignInApi';
 import { useOnboarding } from '../store/onboardingStore';
 import { useWaCheckPhase, WaCheckWaiting } from './WaCheckWaiting';
 
@@ -87,11 +90,20 @@ const inputStyle = () =>
     fontSize: type.size.body,
   }) as const;
 
+/**
+ * R-917 issue B: the Optional features a straight-in join saves. Which gym is not known before the check, so busy
+ * machines shows; a gym that has it off gets it saved off after the join (phoneSignInApi.dropHiddenMachines). PURE.
+ */
+export function phoneJoinFeatures(os: string) {
+  return shownFeatures({ os, machinesOn: true });
+}
+
 export function WelcomePhone({
   initialName,
   onPicked,
   onSetUp,
   onSkip,
+  backupOnly = false,
 }: {
   /** The name the welcome already has (Google, or typed), so the box starts filled. */
   initialName: string;
@@ -101,6 +113,11 @@ export function WelcomePhone({
   /** R-782 item 4: gets the name typed here, so the welcome does not ask for it again. */
   onSetUp: (name: string) => void;
   onSkip: () => void;
+  /**
+   * R-917 (owner 18:50, "Skip backup?" -> "Sign in to back up"): the member already joined their gym; this check only
+   * signs in (the backup), then the setup questions (onSetUp). No gym search, no join, no feature switches.
+   */
+  backupOnly?: boolean;
 }) {
   const [step, setStep] = useState<Step>({ kind: 'form' });
   const [phone, setPhone] = useState('');
@@ -113,6 +130,12 @@ export function WelcomePhone({
   const asking = useRef(false);
   const plusOn = useMemberAccess().why !== 'off';
   const agreement = useTermsAgreement('phone');
+  // R-917 issue B: the switches start ON (owner, 18:35 IST); one not shown is never saved on.
+  const features = phoneJoinFeatures(Platform.OS);
+  const [sharing, setSharing] = useState<SharingChoice>(() => joinStartChoice({ trainers: true, machines: true, messages: Platform.OS !== 'ios' }));
+  const [open, setOpen] = useState<string | null>(null);
+  const sharingRef = useRef(sharing);
+  sharingRef.current = sharing;
   // Read when the gym answers (a change of the boxes while waiting is fine).
   const typed = useRef({ name: '' });
   typed.current = { name };
@@ -167,7 +190,7 @@ export function WelcomePhone({
       setError(null);
       setStep({ kind: 'entering', gymName: m.gymName });
       // Never the number: the form promises it is not kept (R-587 review G5).
-      const r = await goStraightIn(m, first, proof);
+      const r = await goStraightIn(m, first, proof, choiceToSave(sharingRef.current, features));
       // 'steps': the welcome screen opens the 3 questions from the store (useStraightIn.needsSteps), also when the
       // gym's colours rebuilt it and this screen is gone (R-587 review, G1).
       if (r === 'in' || r === 'steps') return;
@@ -186,7 +209,9 @@ export function WelcomePhone({
       return;
     }
     setError(null);
-    const straight = straightInMatch(a.matches);
+    const found = straightInMatch(a.matches);
+    // R-917 A5: never straight into a gym other than the one whose code waits; the member's tap decides.
+    const straight = found && !straightInHeld(found.joinCode) ? found : null;
     if (straight) {
       await enter(straight, proof);
       return;
@@ -217,7 +242,8 @@ export function WelcomePhone({
       const stand = qaSignInAnswer();
       if (stand) {
         setQa(true);
-        const straight = straightInMatch(stand);
+        const standFound = straightInMatch(stand);
+        const straight = standFound && !straightInHeld(standFound.joinCode) ? standFound : null;
         if (straight) {
           await enter(straight, null);
           return;
@@ -255,6 +281,10 @@ export function WelcomePhone({
         if (s.state === 'verified' && s.proof) {
           live = false;
           await backUp(s.proof, firstNameOf(name));
+          if (backupOnly) {
+            onSetUp(typed.current.name.trim());
+            return;
+          }
           await search(s.proof, firstNameOf(name));
           return;
         }
@@ -281,7 +311,8 @@ export function WelcomePhone({
 
   const pick = (m: SignInMatch, proof: string | null): void => {
     // R-587: a member's tap joins at once; the gym's own people go on to the setup and the gym's join screen.
-    if (goesStraightIn(m)) {
+    // R-917 A5: a code for another gym waits: the old path (the code of the gym tapped is kept, then its join screen).
+    if (goesStraightIn(m) && !straightInHeld(m.joinCode)) {
       void enter(m, proof);
       return;
     }
@@ -349,6 +380,24 @@ export function WelcomePhone({
               }}
             />
           ) : null}
+          {backupOnly ? null : (
+            <View style={{ paddingTop: space.sm }} testID="welcome-phone-features">
+              <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.inkSecondary }}>{REASK_WORDS.featuresLabel}</Text>
+              {features.map((f) => (
+                <FeatureSwitch
+                  key={f.key}
+                  id={f.key}
+                  title={f.title}
+                  more={f.more}
+                  value={sharing[f.key]}
+                  onChange={(on) => setSharing((c) => withSwitch(c, f.key, on))}
+                  open={open === f.key}
+                  onToggle={() => setOpen((o) => (o === f.key ? null : f.key))}
+                />
+              ))}
+              <Text style={[sheetText(), { color: color.inkMuted }]}>{REASK_WORDS.stay}</Text>
+            </View>
+          )}
           <InlineError message={error} />
           <PrimaryButton label={SIGN_IN.go} loading={busy} onPress={() => void go()} testID="welcome-phone-go" />
           <Text style={small}>{SIGN_IN.how}</Text>

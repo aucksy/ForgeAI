@@ -79,6 +79,13 @@ describe('R-630 3e: the sharing box at joining', () => {
     expect(at(invite, 'applyJoinSharing(')).toBeGreaterThan(0);
     expect(at(invite, 'applyJoinSharing(')).toBeLessThan(at(invite, 'void saveTermsAgreed(true)'));
     expect(at(invite, 'applyJoinSharing(')).toBeLessThan(at(invite, 'joinFromInvite(code, name)'));
+    // R-917: the welcome's join screen and phone sign-in's straight-in join set it before their join too.
+    const welcomeJoin = srcOf('onboarding/components/GymFirstJoin.tsx');
+    expect(at(welcomeJoin, 'applyJoinSharing(')).toBeGreaterThan(0);
+    expect(at(welcomeJoin, 'applyJoinSharing(')).toBeLessThan(at(welcomeJoin, 'await joinGym(code, typed)'));
+    const straight = srcOf('onboarding/phoneSignInApi.ts');
+    expect(at(straight, 'applyJoinSharing(sharing')).toBeGreaterThan(0);
+    expect(at(straight, 'applyJoinSharing(sharing')).toBeLessThan(at(straight, 'await joinGym(m.joinCode, firstName)'));
     const tick = srcOf('shop/termsTickRun.ts');
     const reask = tick.slice(at(tick, 'export async function agreeFromReask'));
     expect(at(reask, 'applyJoinSharing(')).toBeGreaterThan(0);
@@ -116,12 +123,13 @@ describe('R-630 3e: the sharing box at joining', () => {
   });
 });
 
-describe('R-630 3e: the invite screen uses the box, not an automatic trainer share', () => {
+describe('R-630 3e / R-917: the invite screen shows the Optional features, not an automatic trainer share', () => {
   const src = readFileSync(resolve(__dirname, '../../src/shop/InviteScreen.tsx'), 'utf8');
 
-  it('shows the box and applies the choice after joining', () => {
-    expect(src).toContain('<JoinSharingBox');
+  it('shows the switches (R-908 join look) and applies the choice, a hidden switch saved off', () => {
+    expect(src).toContain('<JoinChoices');
     expect(src).toContain('applyJoinSharing(');
+    expect(src).toContain('choiceToSave(sharing, joinFeatures(Platform.OS))');
   });
 
   it('never turns the trainer summary on by itself any more', () => {
@@ -162,8 +170,9 @@ describe('R-630 G5: the join line, the share box and the privacy notice agree', 
     expect(notice).not.toMatch(/It is off unless you tick/);
   });
 
-  it('the join screen shows the join line next to the box', () => {
-    const invite = readFileSync(resolve(__dirname, '../../src/shop/InviteScreen.tsx'), 'utf8');
-    expect(invite).toContain('{BOARD_WORDS.joinNote}');
+  it('R-917: the join screens say the 2 day numbers under the 18+ box ("Learn more", approved prototype)', () => {
+    const join = readFileSync(resolve(__dirname, '../../src/onboarding/components/GymFirstJoin.tsx'), 'utf8');
+    expect(join).toContain('GYM_FIRST_WORDS.agreeMore.map');
+    expect(readFileSync(resolve(__dirname, '../../src/shop/InviteScreen.tsx'), 'utf8')).toContain('<JoinChoices');
   });
 });

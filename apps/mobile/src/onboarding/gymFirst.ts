@@ -73,6 +73,16 @@ export const GYM_FIRST_WORDS = {
   checking: 'Checking your number…',
   opening: (gym: string) => `Opening ${gym}…`,
   verifyError: 'We could not check your number. Please try again.',
+  // Owner's yes, 19:10 IST ("ship exactly as drafted"; design note section 14, Gemini-checked 5 Dec).
+  privacyLink: "This one message links you to your gym's member list, so your plan shows in the app.",
+  privacySignIn: 'It also signs you in to your MettleUp account with this number, so your workouts are backed up and come back on a new phone.',
+  // The approved prototype's join screen: the name is needed, and "Learn more" under the 18+ box.
+  nameError: 'Type your name, so the desk knows who you are.',
+  agreeMore: [
+    'You see your membership details and messages from your gym in the app.',
+    "Each day, the app sends your gym's leaderboard 2 numbers: how many workouts you did and how much weight you lifted.",
+    'Other members see your name on the leaderboard only if you switch this on.',
+  ],
   tryAgain: 'Try again',
 
   notOnListTitle: (gym: string) => `Not on ${gym}'s list yet`,

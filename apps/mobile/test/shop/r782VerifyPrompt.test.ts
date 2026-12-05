@@ -98,12 +98,13 @@ describe('R-782 verify-membership pop-up: wiring', () => {
     forgetFound();
     expect(proofWaiting()).toBe(false);
   });
-  it('the host sits outside the rebuilt screen; the join offers it; Find my gym reads from=verify', () => {
+  it('the host sits outside the rebuilt screen; R-917: a join opens /verify-gym, never the pop-up; Find my gym reads from=verify', () => {
     const layout = readFileSync(join(__dirname, '../../src/app/_layout.tsx'), 'utf8');
     expect(layout).toMatch(/<VerifyPromptHost \/>/);
     expect(layout.indexOf('<VerifyPromptHost />')).toBeGreaterThan(layout.indexOf('<RootFrame key={epoch}'));
     const invite = readFileSync(join(__dirname, '../../src/shop/InviteScreen.tsx'), 'utf8');
-    expect(invite).toContain('offerVerifyAfterJoin(');
+    expect(invite).not.toContain('offerVerifyAfterJoin(');
+    expect(invite).toContain('/verify-gym');
     const find = readFileSync(join(__dirname, '../../src/app/find-gym.tsx'), 'utf8');
     // R-891: the list card is chosen by findNoneCard (verify and connect), pinned to 'list' for verify here.
     expect(find).toContain("findNoneCard(from) === 'list'");

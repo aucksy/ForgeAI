@@ -1,6 +1,6 @@
 /**
  * R-917 (G3, tests first): new member onboarding from the approved prototype (owner, Sat 5 Dec 2026 ~18:15 IST).
- * Pushed as it.fails so main stays green; the build turns each one into a plain `it`.
+ * Pushed as it.fails so main stays green; the slice 1 build turned the last two into a plain `it`.
  * One test per "Sees" / "Must NOT see" line of docs/designs/R-917.md section 4 that pure code can prove.
  */
 import { readFileSync } from 'node:fs';
@@ -160,12 +160,12 @@ describe('R-917 Must NOT see (source checks)', () => {
     expect(src).not.toMatch(/INTRO_SLIDES\.beat,/);
     expect(src).not.toMatch(/INTRO_SLIDES\.gym\]/);
   });
-  it.fails('the join flow never offers the old verify pop-up after an R-917 join', () => {
+  it('the join flow never offers the old verify pop-up after an R-917 join', () => {
     const src = read('shop/InviteScreen.tsx');
     expect(src).not.toMatch(/offerVerifyAfterJoin\(/);
     expect(src).toMatch(/verify-gym/);
   });
-  it.fails('the invite screen has "Stay at <old gym>"', () => {
+  it('the invite screen has "Stay at <old gym>"', () => {
     expect(read('shop/InviteScreen.tsx')).toMatch(/stayAt\(/);
   });
 });

@@ -14,6 +14,9 @@ import { rememberFound } from '@/shop/findGymApi';
 import { joinGym } from '@/shop/gymActions';
 import { apiPhoneSignIn } from '@/shop/gymApi';
 import { useGymShop } from '@/shop/gymStore';
+import { applyJoinSharing, type SharingChoice } from '@/shop/joinSharing';
+import { peekPendingInvite } from '@/shop/pendingInvite';
+import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 import { useAccount } from '@/store/accountStore';
 import { useSettings } from '@/store/settingsStore';
 
@@ -125,42 +128,80 @@ export type StraightInOutcome = 'in' | 'steps' | { words: string };
  * straightInDraft's answers (changeable in Profile). Not joined (offline, a refused code): the words, and the card's
  * "Join <gym>" stays. Joined but the save failed: 'steps' (the 3 questions, the gym is already joined). Never throws.
  */
-export async function goStraightIn(m: SignInMatch, firstName: string, proof: string | null): Promise<StraightInOutcome> {
+export async function goStraightIn(m: SignInMatch, firstName: string, proof: string | null, sharing: SharingChoice): Promise<StraightInOutcome> {
   if (useStraightIn.getState().gymName != null) return { words: 'That did not work. Try again.' };
   useStraightIn.setState({ gymName: m.gymName });
   try {
     notePicked(m, proof);
+    // R-917 issue B (owner "fix now", 19:10 IST): the member's own Optional features choice, set BEFORE the join
+    // (the join starts the sends); before, the phonePrefs defaults applied silently.
+    applyJoinSharing(sharing, usePhonePrefs.getState());
     const words = await joinGym(m.joinCode, firstName);
     if (words) return { words };
-    // F237: a profile saved on MettleUp (the phone sign-in brought it back) is used as it was, in this gym.
-    const saved = useAccount.getState().welcomeProfile;
-    let input: OnboardingInput;
-    if (saved) {
-      input = { ...saved, gymName: m.gymName };
-    } else {
-      // No number: the phone form promised it is not kept (G5).
-      const v = validateOnboarding(straightInDraft(firstName, m.gymName), 'metric');
-      if (!v.ok) {
-        console.warn('[phone sign-in] the setup answers were refused; asking the 3 questions', v.field);
-        return askSteps(firstName, m.gymName);
-      }
-      useSettings.getState().setUnitSystem('metric');
-      input = v.value;
-    }
-    // Before the save: the Workout tab may open before a later write lands (the note says what was picked).
-    await markStraightInNote('due');
-    await useOnboarding.getState().complete(input);
-    // R-782: a member the gym already knows went straight in: no "connect your gym" screen.
-    takeWelcomeDone();
-    if (saved) await useAccount.getState().takeSavedProfile();
-    void saveWelcomeResume(null);
-    console.log('[phone sign-in] a found member went straight into the gym');
-    return 'in';
+    void dropHiddenMachines();
+    return await finishStraightIn(firstName, m.gymName);
   } catch (e) {
     console.warn('[phone sign-in] going straight into the gym failed', e);
     markStraightInNote('done').catch((e2: unknown) => console.warn('[phone sign-in] could not clear the setup note', e2));
     return useGymShop.getState().link ? askSteps(firstName, m.gymName) : { words: 'That did not work. Try again.' };
   } finally {
     useStraightIn.setState({ gymName: null });
+  }
+}
+
+/**
+ * R-587 / R-917: the gym is joined; the app is set up with straightInDraft's answers (changeable in Profile), or a
+ * profile saved on MettleUp, and opens. Shared by phone sign-in's straight-in and the gym-first verify ("found").
+ * 'steps' = the save was refused (the questions are asked). Throws on a failed save (the caller decides).
+ */
+export async function finishStraightIn(firstName: string, gymName: string): Promise<StraightInOutcome> {
+  // F237: a profile saved on MettleUp (the phone sign-in brought it back) is used as it was, in this gym.
+  const saved = useAccount.getState().welcomeProfile;
+  let input: OnboardingInput;
+  if (saved) {
+    input = { ...saved, gymName };
+  } else {
+    // No number: the phone form promised it is not kept (G5).
+    const v = validateOnboarding(straightInDraft(firstName, gymName), 'metric');
+    if (!v.ok) {
+      console.warn('[phone sign-in] the setup answers were refused; asking the questions', v.field);
+      return askSteps(firstName, gymName);
+    }
+    useSettings.getState().setUnitSystem('metric');
+    input = v.value;
+  }
+  // Before the save: the Workout tab may open before a later write lands (the note says what was picked).
+  await markStraightInNote('due');
+  await useOnboarding.getState().complete(input);
+  // R-782: a member the gym already knows went straight in: no "connect your gym" screen.
+  takeWelcomeDone();
+  if (saved) await useAccount.getState().takeSavedProfile();
+  void saveWelcomeResume(null);
+  console.log('[phone sign-in] a found member went straight into the gym');
+  return 'in';
+}
+
+/**
+ * R-917 A5: a gym code for ANOTHER gym waits (a QR, a link, Play): phone sign-in never joins a found gym by itself
+ * then; the member's own tap on "Join <gym>" decides (the old path). PURE apart from reading the waiting code.
+ */
+export function straightInHeld(joinCode: string, waiting: string | null = peekPendingInvite()): boolean {
+  return waiting != null && waiting.trim().toUpperCase() !== joinCode.trim().toUpperCase();
+}
+
+/**
+ * R-917: "See how busy the gym is" can only be known after the join (the gym's own switch). A gym that has it off
+ * never gets the member's machine use: the switch is saved off (termsReask rule: a hidden feature is never ON).
+ * Never throws.
+ */
+export async function dropHiddenMachines(): Promise<void> {
+  try {
+    const link = useGymShop.getState().link;
+    if (!link || !usePhonePrefs.getState().shareMachineUse) return;
+    const { syncMachines } = await import('@/shop/machineBusySync');
+    const a = await syncMachines(link, 'focus');
+    if (a && a.on !== true) usePhonePrefs.getState().setShareMachineUse(false);
+  } catch (e) {
+    console.warn('[join] could not read the gym busy-machines switch', e);
   }
 }

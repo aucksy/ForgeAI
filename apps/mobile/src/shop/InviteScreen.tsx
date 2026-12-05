@@ -12,34 +12,35 @@
  * A code no gym has, or a link that is not a gym's, says so and points at Settings → Your gym's code box
  * (R-77: no gym, no Shop tab).
  * Joining is never automatic: a link anyone can forward must not move a member by itself.
+ * R-917 (owner-approved prototype, 5 Dec 2026; screens joinW / joinSwitch): the R-908 join look, shared with the
+ * welcome's join screen (onboarding/components/GymFirstJoin: JoinHead, JoinChoices): "Join <gym>", "Gym code",
+ * the name, "Optional features" (3 switches that start ON, owner 18:35 IST), the 18+ box, "Join gym". A member of
+ * another gym sees "You're in <old gym> now...", "Switch to <new gym>" and "Stay at <old gym>" (Stay = back to the
+ * old gym's Gym tab, nothing changes). After a join: "Verify your gym membership" (/verify-gym), not the old pop-up.
  */
-import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, Text, TextInput, View } from 'react-native';
 
-import { pictureUrl } from '@/cloud/picture';
 import { Card, GhostButton, PrimaryButton, Screen } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { getProfile } from '@/db/repos/userRepo';
-import { color, radius, space, type } from '@/theme/tokens';
+import { color, space, type } from '@/theme/tokens';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 import { ensureAlertPermission } from '@/tracker/services/workoutAlerts';
 
-import { afterJoinPath, codeFromInvite, gymInitial, inviteStanding, previewErrorText, type GymPreview } from './gym';
+import { afterJoinPath, codeFromInvite, inviteStanding, previewErrorText, type GymPreview } from './gym';
 import { GymNotFoundCard } from './GymNotFoundCard';
 import { joinFromInvite } from './gymActions';
 import { JoinAgreement } from './JoinAgreement';
 import { JOIN_NAME, showJoiningAs } from './joinName';
-import { applyJoinSharing, SHARING_NONE, UNDER18_JOIN_WORDS, type SharingChoice } from './joinSharing';
-import { JoinSharingBox } from './JoinSharingBox';
+import { applyJoinSharing, UNDER18_JOIN_WORDS, type SharingChoice } from './joinSharing';
 import { agreementWords } from './joinTerms';
+import { choiceToSave } from './termsReask';
 import { saveTermsAgreed } from './useTermsAgreement';
-import { BOARD_WORDS } from './boardWords';
 import { askAndSwitchGym } from './leaveFlow';
 import { apiPreview } from './gymApi';
 import { claimIfJoined, proofWaiting } from './findGymApi';
-import { offerVerifyAfterJoin } from './VerifyPromptHost';
 import { useGymShop } from './gymStore';
 import { takePendingInvite } from './pendingInvite';
 import { sendPendingTick } from './termsTickRun';
@@ -48,6 +49,9 @@ import { useGymHydrated } from './shopSource';
 import { armCheckInNow, CHECK_IN_NOW, checkInNowPath } from './checkInNow';
 import { BubbleRoom } from '@/components/BubbleRoom';
 import { joinClearsConnect } from '@/onboarding/connectGym';
+import { joinFeatures, joinFeaturesStart, JoinChoices, JoinHead } from '@/onboarding/components/GymFirstJoin';
+import { GYM_FIRST_WORDS } from '@/onboarding/gymFirst';
+import { dropHiddenMachines } from '@/onboarding/phoneSignInApi';
 
 type Look = { state: 'loading' } | { state: 'found'; gym: GymPreview } | { state: 'none' } | { state: 'failed'; words: string };
 
@@ -69,8 +73,8 @@ export function InviteScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [agreed, setAgreed] = useState(false);
-  // R-630 3e: empty at first; nothing is shared with the gym until the member ticks.
-  const [sharing, setSharing] = useState<SharingChoice>(SHARING_NONE);
+  // R-917 (owner, 18:35 IST "On by default"): the shown switches start ON; a hidden one is never saved on.
+  const [sharing, setSharing] = useState<SharingChoice>(() => joinFeaturesStart(Platform.OS));
   const nameTouched = useRef(false);
   // R-782 item 4: the name box shows only after "Change" (or when the app does not know the name).
   const [editingName, setEditingName] = useState(false);
@@ -134,7 +138,8 @@ export function InviteScreen() {
     }
     // R-630 3e + G5 code review: the member's choice is set BEFORE the join, because the join itself starts the
     // pop-up code and the other sends; afterwards was too late for a "no".
-    applyJoinSharing(sharing, usePhonePrefs.getState());
+    const saved = choiceToSave(sharing, joinFeatures(Platform.OS));
+    applyJoinSharing(saved, usePhonePrefs.getState());
     // D7: the same tick as "Continue with Google": remembered, so a later sign-in does not ask again.
     void saveTermsAgreed(true);
     // UAT U-G1: a switch leaves the old gym, so its open orders are asked about and cancelled first.
@@ -150,9 +155,9 @@ export function InviteScreen() {
     }
     // R-630 3d: the tick goes to the new gym's member record now (resent at the next open if this fails).
     void sendPendingTick();
-    // R-782: Android, gym not linked yet: one pop-up offers "Verify with WhatsApp" once the screen settles.
-    offerVerifyAfterJoin(gymName, hadProof);
-    if (sharing.messages) {
+    // R-917: busy machines is the new gym's own switch: saved off when that gym has it off.
+    void dropHiddenMachines();
+    if (saved.messages) {
       // Chosen by the member: the one moment the app may ask for notifications for the gym's messages.
       void ensureAlertPermission().catch((e: unknown) => console.warn('[ForgeErr] gym notices: asking for notifications', e));
     }
@@ -162,6 +167,13 @@ export function InviteScreen() {
       router.dismissAll();
       // replace, not navigate: if Connect your gym was the first page (the app opened on it), it goes too.
       router.replace('/workout');
+      return;
+    }
+    // R-917: not linked yet (no Find my gym proof handed in): "Verify your gym membership" next, once, never the old
+    // pop-up. It goes on to where a join went before (the check-in poster's check-in, or the Workout tab).
+    if (!hadProof) {
+      const then = Array.isArray(params.then) ? params.then[0] : params.then;
+      router.replace((then === 'checkin' ? '/verify-gym?then=checkin' : '/verify-gym') as never);
       return;
     }
     // C6-16: opened from the check-in poster → straight back to the check-in, not the Shop.
@@ -193,10 +205,9 @@ export function InviteScreen() {
         <GymNotFoundCard code={code} onClose={toCodeBox} />
       ) : (
         <Card style={{ gap: space.lg }}>
-          <GymFace gym={look.gym} />
-
           {standing === 'same' ? (
             <>
+              <GymFace gym={look.gym} />
               <Text style={body()}>You're already in {look.gym.gymName}.</Text>
               {/* R-781 (owner, 1 Dec 2026: "keep it one QR"): the join QR on the gate also checks in, with this tap. */}
               {code && !fromFind ? (
@@ -213,13 +224,7 @@ export function InviteScreen() {
             </>
           ) : (
             <>
-              <Text style={body()}>
-                {standing === 'other' && link
-                  ? `You're in ${link.gymName} now. Switching takes you out of ${link.gymName} on this phone.`
-                  : "Join to see your membership and your gym's messages here. Your workouts stay on this phone."}
-              </Text>
-              {/* R-133 (owner, 26 Oct: automatic + a line at join): said before joining, as the privacy notice does. */}
-              <Text style={body()}>{BOARD_WORDS.joinNote}</Text>
+              <JoinHead gym={look.gym} title={GYM_FIRST_WORDS.joinTitle(look.gym.gymName)} />
               {showJoiningAs({ name, editing: editingName }) ? (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }} testID="joining-as">
                   <Text style={[body(), { flex: 1, color: color.ink }]} numberOfLines={2}>
@@ -241,7 +246,7 @@ export function InviteScreen() {
                 </View>
               ) : (
               <View>
-                <Text style={label()}>Your name</Text>
+                <Text style={label()}>{GYM_FIRST_WORDS.nameLabel}</Text>
                 <TextInput
                   value={name}
                   onChangeText={(t) => {
@@ -256,20 +261,30 @@ export function InviteScreen() {
                   onSubmitEditing={() => void onJoin()}
                   placeholder="So the desk knows who you are"
                   placeholderTextColor={color.inkFaint}
-                  accessibilityLabel="Your name"
+                  accessibilityLabel={GYM_FIRST_WORDS.nameLabel}
                   style={shopInputStyle()}
                 />
               </View>
               )}
-              <JoinSharingBox choice={sharing} onChange={setSharing} />
-              <JoinAgreement agreed={agreed} onChange={(v) => { setAgreed(v); setError(null); }} />
+              {standing === 'other' && link ? <Text style={body()}>{GYM_FIRST_WORDS.switchNote(link.gymName)}</Text> : null}
+              <JoinChoices
+                choice={sharing}
+                onChoice={setSharing}
+                agreed={agreed}
+                onAgreed={(v) => {
+                  setAgreed(v);
+                  setError(null);
+                }}
+              />
               <InlineError message={error ?? null} />
               <PrimaryButton
                 testID="join-this-gym"
-                label={standing === 'other' ? 'Switch to this gym' : 'Join this gym'}
+                label={standing === 'other' ? GYM_FIRST_WORDS.switchTo(look.gym.gymName) : GYM_FIRST_WORDS.joinButton}
                 onPress={() => void onJoin()}
                 loading={busy}
               />
+              {/* R-917 (E, F324): a switch never moves the member by itself; Stay changes nothing. */}
+              {standing === 'other' && link ? <GhostButton label={GYM_FIRST_WORDS.stayAt(link.gymName)} onPress={toShop} /> : null}
             </>
           )}
         </Card>
@@ -279,43 +294,12 @@ export function InviteScreen() {
   );
 }
 
-/** The gym as the link names it: its logo (on its own background tone) and name, and the code. */
+/** The gym as the link names it (the "already in" view): the R-908 head with the gym's name. */
 function GymFace({ gym }: { gym: GymPreview }) {
-  const [failed, setFailed] = useState(false);
-  const logo = gym.brand?.logoUrl && !failed ? gym.brand.logoUrl : null;
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-      <View
-        style={{
-          width: 64,
-          height: 64,
-          borderRadius: radius.md,
-          backgroundColor: gym.brand?.bg ?? color.surfaceSunken,
-          alignItems: 'center',
-          justifyContent: 'center',
-          overflow: 'hidden',
-        }}
-      >
-        {logo ? (
-          <Image source={{ uri: pictureUrl(logo) }} contentFit="contain" style={{ width: 56, height: 56 }} onError={() => setFailed(true)} accessibilityIgnoresInvertColors />
-        ) : (
-          <Text style={{ fontFamily: type.display, fontSize: 28, color: gym.brand?.accent ?? color.accent }}>
-            {gymInitial(gym.gymName)}
-          </Text>
-        )}
-      </View>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text accessibilityRole="header" style={heading()} numberOfLines={3}>
-          {gym.gymName}
-        </Text>
-        <Text style={quiet()}>Gym code {gym.joinCode}</Text>
-      </View>
-    </View>
-  );
+  return <JoinHead gym={gym} title={gym.gymName} />;
 }
 
 /** Read when drawn: gym branding repaints the tokens. */
-const heading = () => ({ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }) as const;
 const body = () => ({ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 20 }) as const;
 const quiet = () => ({ fontFamily: type.body, fontSize: type.size.sub, color: color.inkMuted }) as const;
 const label = () => ({ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.inkSecondary, marginBottom: space.xs }) as const;

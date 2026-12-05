@@ -242,10 +242,11 @@ describe('[source-text check] the welcome wiring', () => {
     // R-782 item 4: the name typed on the phone screen is kept, so the name step is not asked again.
     expect(screen).toMatch(/onSetUp=\{\(typedName\) => \{/);
     expect(screen).toContain('beginSteps(Boolean(draft.name.trim() || typedName));');
-    expect(screen).toMatch(/onSkip=\{\(\) => goView\('main'\)\}/);
+    // R-917: Skip also ends the "Sign in to back up" mode.
+    expect(screen).toMatch(/onSkip=\{\(\) => \{\s*setBackupOnly\(false\);\s*goView\('main'\);/);
   });
   it('the QA link is read on the welcome before any gym link', () => {
-    expect(layout).toMatch(/if \(applyQaSignInLink\(url\)\) return;\s*const code = inviteCodeFromUrl\(url\);/);
+    expect(layout).toMatch(/if \(applyQaSignInLink\(url\)\) return;[\s\S]{0,200}if \(applyQaFindLink\(url\)\) return;\s*const code = inviteCodeFromUrl\(url\);/);
   });
   it('a member pick hands the proof in after the join; staff are kept as staff (T89)', () => {
     const api = read('onboarding/phoneSignInApi.ts');

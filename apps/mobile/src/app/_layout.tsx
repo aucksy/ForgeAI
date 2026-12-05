@@ -42,12 +42,55 @@ import { memberAccessNow } from '@/plan/memberPlanStore';
 import { useGymShop } from '@/shop/gymStore';
 import { claimStartupSheets, resetStartupSheets } from '@/shop/termsTickRun';
 import { useAccount } from '@/store/accountStore';
-import { keepGymCodeFromPlay } from '@/shop/installReferrer';
+import { keepGymCodeFromPlay, REFERRER_READ_KEY } from '@/shop/installReferrer';
+import { gymFirstStart } from '@/onboarding/gymFirst';
+import { applyQaFindLink, noteFinding, takeLandOnGym } from '@/onboarding/gymFirstApi';
 import { inviteCodeFromUrl, peekPendingInvite, restorePendingLinks, setPendingCheckIn, setPendingInvite, takePendingCheckIn, takePendingInvite } from '@/shop/pendingInvite';
 import { phoneNative } from '@/tracker/phone/native';
 
 /** The link the app was started with is read once per run: an erase later must not bring it back. */
 let launchLinkRead = false;
+/** R-917 / R-912: Play's install referrer is asked once per run, at EVERY start (welcome or set up), not only the welcome. */
+let referrerAsked = false;
+
+/**
+ * R-917 / R-912 (F324): read Play's install referrer at this start. On the welcome, a gym code is kept like a link (the
+ * join screen opens; "Finding your gym…" while Play answers, only before the first read). On a set-up phone,
+ * gymFirstStart decides: another gym's code opens the join screen in its switch state ("Switch to" / "Stay at"), never
+ * a silent move; the same gym does nothing. Never throws, never waits more than 3 s.
+ */
+async function readPlayReferrer(welcome: boolean): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  const nat = phoneNative();
+  if (!nat?.installReferrer && !nat?.installReferrerDetails) return;
+  try {
+    const marked = await AsyncStorage.getItem(REFERRER_READ_KEY);
+    if (welcome && !marked) noteFinding(true);
+    await keepGymCodeFromPlay({
+      platform: Platform.OS,
+      read: nat.installReferrer ? () => nat.installReferrer?.() ?? Promise.resolve(null) : null,
+      readDetails: nat.installReferrerDetails ? () => nat.installReferrerDetails?.() ?? Promise.resolve(null) : null,
+      getItem: (k) => AsyncStorage.getItem(k),
+      setItem: (k, v) => AsyncStorage.setItem(k, v),
+      waiting: peekPendingInvite,
+      keep: (code) => {
+        if (useOnboarding.getState().status === 'welcome') {
+          setPendingInvite(code);
+          noteFinding(false, code);
+          return;
+        }
+        const link = useGymShop.getState().link;
+        const where = gymFirstStart({ codeWaiting: code, setUp: true, linkedGymCode: link?.joinCode ?? null });
+        // After the first screen has drawn (Play can answer before the navigator is up).
+        if (where === 'switch' || where === 'join') setTimeout(() => router.push(`/j/${code}`), 1000);
+      },
+    });
+  } catch (e) {
+    console.warn('[ForgeErr] play referrer at start', e);
+  } finally {
+    noteFinding(false);
+  }
+}
 import { followLook, startAppearance, useAppearance } from '@/theme/appearance';
 import { NO_SWIPE_BACK } from '@/lib/swipeBack';
 import { tokenScheme } from '@/theme/brandTokens';
@@ -268,6 +311,8 @@ export default function RootLayout() {
       // R-587, QA builds only: mettleup://qa-intro?watch=... stands in for Wear OS on the welcome's watch screen.
       if (applyQaIntroLink(url)) return;
       if (applyQaSignInLink(url)) return;
+      // R-917, QA builds only: mettleup://qa-plan?find=found|none sets the verify step's made-up answer on the welcome.
+      if (applyQaFindLink(url)) return;
       const code = inviteCodeFromUrl(url);
       if (code) setPendingInvite(code);
       // QR self check-in: a check-in poster scanned before setup opens "Check in at <gym>" after it.
@@ -277,20 +322,15 @@ export default function RootLayout() {
     if (!launchLinkRead) {
       launchLinkRead = true;
       void Linking.getInitialURL().then(keep).catch((e) => reportCaught('start/launch-link', e));
-      // R-782: installed from a gym's QR poster? Play's referrer carries the gym code; keep it like an
-      // invite link (once per install, Android only, a tapped link wins, never waits more than 3 s).
-      const nat = phoneNative();
-      void keepGymCodeFromPlay({
-        platform: Platform.OS,
-        read: nat?.installReferrer ? () => nat.installReferrer?.() ?? Promise.resolve(null) : null,
-        getItem: (k) => AsyncStorage.getItem(k),
-        setItem: (k, v) => AsyncStorage.setItem(k, v),
-        waiting: peekPendingInvite,
-        keep: setPendingInvite,
-      });
     }
     const sub = Linking.addEventListener('url', ({ url }) => keep(url));
     return () => sub.remove();
+  }, [status]);
+  // R-917 / R-912: Play's referrer at EVERY start (welcome or set up), once per run (readPlayReferrer).
+  useEffect(() => {
+    if ((status !== 'welcome' && status !== 'ready') || referrerAsked) return;
+    referrerAsked = true;
+    void readPlayReferrer(status === 'welcome');
   }, [status]);
   useEffect(() => {
     if (status !== 'ready') return;
@@ -299,6 +339,8 @@ export default function RootLayout() {
       // C6-7: a link saved before the app was closed during setup comes back first (never throws).
       void restorePendingLinks().then(() => {
         if (!live) return;
+        // R-917: verified on the welcome and straight in: the Gym tab with the plan, once.
+        if (takeLandOnGym()) router.replace('/shop');
         const code = takePendingInvite();
         if (code) router.push(`/j/${code}`);
         const checkIn = takePendingCheckIn();

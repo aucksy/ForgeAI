@@ -171,8 +171,9 @@ describe('R-630 3d / R-908: the sheet (short, owner board 5 Dec 2026)', () => {
     expect(screen).toContain('agreeFromReask(');
     // G5 feel review 29 Nov 2026: at the largest text the tick grew past its fixed 24 dp box and showed as a slash.
     for (const f of ['shop/JoinSharingBox.tsx', 'shop/JoinAgreement.tsx', 'shop/TermsSheetParts.tsx']) expect(src(f), f).toContain('<Text allowFontScaling={false}');
-    // The join screen is not changed by this card: it keeps its own box and agreement.
-    expect(src('shop/InviteScreen.tsx')).toContain('JoinSharingBox');
+    // R-917: the join screen now uses the same parts (owner's change 2: the R-908 terms design on the join screen).
+    expect(src('onboarding/components/GymFirstJoin.tsx')).toContain('<AgreeBox');
+    expect(src('shop/InviteScreen.tsx')).toContain('<JoinChoices');
   });
 
   it('is checked at every open, after the under-18 check', () => {

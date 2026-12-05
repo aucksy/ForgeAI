@@ -7,11 +7,12 @@
  * offerActions.ts) adds the free days by itself, so the desk code was not needed any more.
  */
 import Constants from 'expo-constants';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { Card } from '@/components/ui';
+import { Card, PrimaryButton } from '@/components/ui';
+import { GYM_FIRST_WORDS } from '@/onboarding/gymFirst';
 import { clockTime } from '@/lib/date';
 import { color, space, type } from '@/theme/tokens';
 
@@ -30,6 +31,7 @@ type Shown = { answer: MembershipAnswer; keptAt: number | null } | null;
 const toneColor = (t: MembershipTone): string => (t === 'good' ? color.goodText : t === 'soon' ? color.warning : t === 'ended' ? color.criticalText : color.inkSecondary);
 
 export function MembershipCard({ link }: { link: GymLink }) {
+  const router = useRouter();
   const [shown, setShown] = useState<Shown>(null);
   // Another gym (or a rejoin) on a screen that stays open: never keep the last member's plan.
   const [forMember, setForMember] = useState(link.memberId);
@@ -90,6 +92,12 @@ export function MembershipCard({ link }: { link: GymLink }) {
           <Text style={{ fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted, marginTop: space.xs }}>{keptLine(shown.keptAt, Date.now(), clockTime)}</Text>
         ) : null}
       </View>
+      {/* R-917 (D, F326): the gym has no number for this member yet: "Verify with WhatsApp" opens the verify screen. */}
+      {v.action === 'verify' ? (
+        <View style={{ marginTop: space.sm }}>
+          <PrimaryButton label={GYM_FIRST_WORDS.verifyButton} onPress={() => router.push('/verify-gym' as never)} testID="membership-verify" />
+        </View>
+      ) : null}
       {/* F150: "Pause my plan" / "Renew my plan" - only for a member the gym's list knows, and only
           once the server has 0044 (the panel hides itself until then). Not on a kept (offline) plan. */}
       {/* F123: not for a pass member (FITPASS, cultpass...): there is no plan to pause or renew. */}

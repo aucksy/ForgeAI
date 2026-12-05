@@ -41,6 +41,11 @@
  * sign-in card"): the first welcome screen already shows one. A found member who goes straight into the gym
  * (phoneSignInApi.goStraightIn) sees "Opening <gym>..." here until the app opens, also when the gym's colours draw
  * this screen afresh.
+ * R-917 (owner-approved prototype, 5 Dec 2026): a gym code waiting opens the gym's join screen first (GymFirstJoin),
+ * then "Verify your gym membership" (shop/VerifyMembership; found = straight into the app on the Gym tab). "Verify
+ * later" / "Continue to the app" ask "Skip backup?" when not signed in, then the 2 setup questions (the name is
+ * known). With no code, the first button is "Join my gym", then "Used MettleUp before? Bring back your workouts"
+ * (the phone sign-in screen), then "Other ways to start". The flow's state lives in gymFirstApi.useGymFirst.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { anyCountryMobileInput } from '@forgeai/theme';
@@ -66,7 +71,7 @@ import { isDriveConfigured } from '@/cloud/drive';
 import { RestoreBackupPanel } from '@/components/settings/BackupFilePanels';
 import { useGymShop } from '@/shop/gymStore';
 import { useAccount } from '@/store/accountStore';
-import { ConfirmSheet, Icon, IconButton, PrimaryButton, Screen } from '@/components/ui';
+import { ConfirmSheet, GhostButton, Icon, IconButton, PrimaryButton, Screen, Sheet } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { MettleUpLogo } from '@/components/brand/MettleUpLogo';
 import { success, thud } from '@/lib/haptics';
@@ -105,6 +110,10 @@ import { welcomeGoogleShown, WelcomeGoogle } from './WelcomeGoogle';
 import { useWaitingGym, WelcomeGymCode } from './WelcomeGymCode';
 import { BackRow, OrangePill, OutlinePill, SubHeading, TextLink } from './WelcomeParts';
 import { WelcomePhone } from './WelcomePhone';
+import { GymFirstJoin } from './GymFirstJoin';
+import { GYM_FIRST_WORDS } from '../gymFirst';
+import { clearJoined, resumeJoined, useGymFirst } from '../gymFirstApi';
+import { VerifyMembership } from '@/shop/VerifyMembership';
 import { phoneBackupWords } from '@/cloud/ageRule';
 
 const GOAL_OPTIONS: readonly RadioOption<Goal>[] = [
@@ -280,6 +289,15 @@ export function WelcomeScreen() {
   const [stepsNote, setStepsNote] = useState<string | null>(null);
   // R-587 review (G2): "Used MettleUp before?" opened on the phone screen (the Google backup, as before).
   const [returningOpen, setReturningOpen] = useState(false);
+  // R-917: joined on this welcome, verify next (kept in the store and on the phone: a redraw or a killed app keeps it).
+  const joined = useGymFirst((s) => s.joined);
+  // R-917: Play's install referrer is being read on the first start (at most 3 s): "Finding your gym…".
+  const finding = useGymFirst((s) => s.finding);
+  const playCode = useGymFirst((s) => s.playCode);
+  // R-917 (owner 18:50): "Skip backup?" on "Verify later" / "Continue to the app" when not signed in.
+  const [skipAsk, setSkipAsk] = useState(false);
+  // R-917: "Sign in to back up" opens the phone screen only to sign in (no gym search: the gym is joined).
+  const [backupOnly, setBackupOnly] = useState(false);
   const [step, setStep] = useState<WelcomeStep>(0);
   // R-782 item 4: the WhatsApp sign-in gave the name, so step 1 (name and phone) is not shown.
   const [skipName, setSkipName] = useState(false);
@@ -418,6 +436,30 @@ export function WelcomeScreen() {
     goTo(firstStep(skip), skip);
   }
 
+  // R-917: an app killed while in WhatsApp (or a redraw) opens on the verify step for the joined gym.
+  useEffect(() => {
+    void resumeJoined();
+  }, []);
+  // R-917: a gym code Play's referrer kept during the welcome is kept like a link (the join screen opens).
+  useEffect(() => {
+    if (playCode && !gym.code && !joined) gym.keep(playCode, null, null);
+    // gym.keep only sets state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playCode]);
+
+  /** R-917: verify later: the 2 setup questions (the name is known from the join screen). */
+  const stepsAfterJoin = (): void => {
+    const first = useGymFirst.getState().joined?.firstName.trim() ?? '';
+    if (first) setDraft((d) => (d.name.trim() ? d : { ...d, name: first }));
+    beginSteps(first.length > 0 || draft.name.trim().length > 0);
+  };
+  /** "Verify later" / "Continue to the app": "Skip backup?" first when signing in is possible and not done. */
+  const verifyLater = (): void => {
+    const acc = useAccount.getState();
+    if (acc.configured && acc.account == null) setSkipAsk(true);
+    else stepsAfterJoin();
+  };
+
   // R-587 review (G1): read from the store, so it also works on a welcome rebuilt by the gym's colours.
   useEffect(() => {
     if (!needsSteps) return;
@@ -512,6 +554,8 @@ export function WelcomeScreen() {
     setSaveProblem(null);
     try {
       await complete(result.value);
+      // R-917: the welcome is done; a "joined, verify next" waits no more (the Gym tab's card offers it).
+      clearJoined();
       void saveWelcomeResume(null);
       success();
     } catch {
@@ -598,9 +642,15 @@ export function WelcomeScreen() {
           {!started && view === 'phone' && phoneOn ? (
             <Animated.View key="phone" entering={FadeIn.duration(motion.base)} style={{ gap: space.xl }}>
               {/* ---------------------------------------------------------------- F203 "Continue with your phone number" */}
-              <BackRow onPress={() => goView('main')} />
+              <BackRow
+                onPress={() => {
+                  setBackupOnly(false);
+                  goView('main');
+                }}
+              />
               <SubHeading title={SIGN_IN.title} body={SIGN_IN.intro} />
               <WelcomePhone
+                backupOnly={backupOnly}
                 initialName={draft.name}
                 onPicked={(m, first) => {
                   // Exactly as a code typed on "Join my gym": kept, then the gym's join screen after setup.
@@ -614,7 +664,10 @@ export function WelcomeScreen() {
                   if (!draft.name.trim() && typedName) patch({ name: typedName });
                   beginSteps(Boolean(draft.name.trim() || typedName));
                 }}
-                onSkip={() => goView('main')}
+                onSkip={() => {
+                  setBackupOnly(false);
+                  goView('main');
+                }}
               />
               {/* R-587 review (G2): a member on a new phone gets their workouts back from Google, as before; the phone
                   number stays the main button. */}
@@ -627,7 +680,7 @@ export function WelcomeScreen() {
                     keptWorkouts={kept}
                     onBusy={onGoogleBusy}
                     onBeforeRestore={forgetSwitch}
-                    onContinue={startSteps}
+                    onContinue={backupOnly ? stepsAfterJoin : startSteps}
                   />
                 ) : (
                   <TextLink label={SIGN_IN.returning} onPress={() => setReturningOpen(true)} />
@@ -639,7 +692,8 @@ export function WelcomeScreen() {
               {/* ---------------------------------------------------------------- R-277 "Join my gym" */}
               <BackRow onPress={() => goView('main')} />
               <SubHeading title={START_WORDS.gymTitle} body={START_WORDS.gymBody} />
-              <WelcomeGymCode gym={gym} onJoin={startSteps} />
+              {/* R-917: the kept code opens the gym's join screen now (gym first), not after the setup questions. */}
+              <WelcomeGymCode gym={gym} onJoin={() => goView('main')} />
             </Animated.View>
           ) : !started && view === 'bring' ? (
             <Animated.View key="bring" entering={FadeIn.duration(motion.base)} style={{ gap: space.xl }}>
@@ -684,8 +738,32 @@ export function WelcomeScreen() {
                 <Text style={{ fontFamily: type.body, fontSize: 14, color: color.inkMuted, lineHeight: 21 }}>{START_WORDS.driveNoteIphone}</Text>
               ) : null}
             </Animated.View>
+          ) : !started && joined ? (
+            <Animated.View key="verify" entering={FadeIn.duration(motion.base)} style={{ gap: space.xl, paddingTop: space.lg }}>
+              {/* ---------------------------------------------------------------- R-917 verify after the join */}
+              <VerifyMembership gymName={joined.gymName} onLater={verifyLater} />
+            </Animated.View>
+          ) : !started && gymCodeWaiting ? (
+            <Animated.View key="join" entering={FadeIn.duration(motion.base)} style={{ gap: space.xl, paddingTop: space.lg }}>
+              {/* ---------------------------------------------------------------- R-917 the gym's join screen first */}
+              <GymFirstJoin
+                key={gymCodeWaiting}
+                code={gymCodeWaiting}
+                initialName={draft.name}
+                onOtherWays={() => {
+                  // "Not your gym? Other ways to start": the code goes; every other way in shows.
+                  gym.clear();
+                  setOthersOpen(true);
+                }}
+              />
+            </Animated.View>
+          ) : !started && finding ? (
+            <View key="finding" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.md }} testID="welcome-finding">
+              <ActivityIndicator color={color.accent} />
+              <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkMuted }}>{GYM_FIRST_WORDS.finding}</Text>
+            </View>
           ) : !started ? (
-            <Animated.View key="start" entering={FadeIn.duration(motion.base)} style={{ flexGrow: 1 }}>
+            <Animated.View key="start" entering={FadeIn.duration(motion.base)} style={{ flexGrow: 1 }} testID="welcome-main">
               {/* ---------------------------------------------------------------- R-277 main screen */}
               <View style={{ minHeight: 48, justifyContent: 'center' }}>
                 <MettleUpLogo height={26} />
@@ -723,6 +801,13 @@ export function WelcomeScreen() {
                     <OrangePill label={SIGN_IN.button} onPress={() => goView('phone')} />
                   </View>
                 ) : null}
+                {/* R-917 (prototype welcomeMain): "Join my gym" first, then the way back for a returning member. */}
+                {has('joinGymMain') ? (
+                  <View pointerEvents={googleRestoring ? 'none' : 'auto'} style={{ opacity: googleRestoring ? 0.5 : 1 }}>
+                    <OrangePill label={START_WORDS.joinGym} onPress={() => goView('gym')} />
+                  </View>
+                ) : null}
+                {has('returning') ? <TextLink label={SIGN_IN.returning} onPress={() => goView('phone')} /> : null}
                 {has('otherWays') ? <TextLink label={SIGN_IN.otherWays} onPress={() => setOthersOpen(true)} /> : null}
                 {/* Google: finds the member's Drive backup and offers it (gym members: the server copy). A build
                     that cannot sign in has no Google button: "Use without an account" is the orange one. */}
@@ -760,6 +845,9 @@ export function WelcomeScreen() {
                         <OutlinePill label={START_WORDS.bringWorkouts} icon="import" onPress={() => goView('bring')} />
                       </View>
                     </View>
+                  ) : null}
+                  {has('bringWorkouts') && !has('joinGym') ? (
+                    <OutlinePill label={START_WORDS.bringWorkouts} icon="import" onPress={() => goView('bring')} />
                   ) : null}
                   {has('useWithoutLink') ? <TextLink label={START_WORDS.useWithout} onPress={startSteps} /> : null}
                   {/* For showing MettleUp off (it asks first). The phone tests' way into a filled app. */}
@@ -963,6 +1051,36 @@ export function WelcomeScreen() {
           )}
         </ScrollView>
       </KeyboardAvoidingView>
+      {/* R-917 (owner 18:50, prototype v3): "Skip backup?" on the gym paths' "Verify later" / "Continue to the app". */}
+      <Sheet
+        visible={skipAsk}
+        title={GYM_FIRST_WORDS.skipTitle}
+        onClose={() => setSkipAsk(false)}
+        footer={
+          <View style={{ gap: space.sm }}>
+            <PrimaryButton
+              label={GYM_FIRST_WORDS.skipSignIn}
+              onPress={() => {
+                setSkipAsk(false);
+                setBackupOnly(true);
+                goView('phone');
+              }}
+              testID="welcome-skip-sign-in"
+            />
+            <GhostButton
+              label={GYM_FIRST_WORDS.skipAnyway}
+              onPress={() => {
+                setSkipAsk(false);
+                stepsAfterJoin();
+              }}
+            />
+          </View>
+        }
+      >
+        <Text style={{ fontFamily: type.body, fontSize: type.size.body, color: color.inkSecondary, lineHeight: 22 }} testID="welcome-skip-backup">
+          {GYM_FIRST_WORDS.skipBody}
+        </Text>
+      </Sheet>
       <ConfirmSheet
         visible={askDemo}
         title="Load demo data?"

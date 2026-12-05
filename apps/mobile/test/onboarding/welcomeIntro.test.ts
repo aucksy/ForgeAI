@@ -160,14 +160,14 @@ describe('[source-text check] the welcome screens behave as the design', () => {
 });
 
 describe('the first sign-in screen (phone number first)', () => {
-  it('only the phone number and "Other ways to start" until that is opened', () => {
-    expect(startButtons({ phoneOn: true, others: false, googleShown: true })).toEqual(['phone', 'otherWays']);
-    expect(startButtons({ phoneOn: true, others: false, googleShown: false })).toEqual(['phone', 'otherWays']);
+  it('R-917 (prototype welcomeMain): "Join my gym" first, then "Used MettleUp before?", then "Other ways to start"', () => {
+    expect(startButtons({ phoneOn: true, others: false, googleShown: true })).toEqual(['joinGymMain', 'returning', 'otherWays']);
+    expect(startButtons({ phoneOn: true, others: false, googleShown: false })).toEqual(['joinGymMain', 'returning', 'otherWays']);
   });
-  it('"Other ways to start" opens every way in there was: Google, Join my gym, Bring workouts, Use without an account, the demo', () => {
-    expect(startButtons({ phoneOn: true, others: true, googleShown: true })).toEqual(['phone', 'google', 'joinGym', 'bringWorkouts', 'useWithoutLink', 'demo']);
+  it('"Other ways to start" opens every other way in: Google, Bring workouts, Use without an account, the demo', () => {
+    expect(startButtons({ phoneOn: true, others: true, googleShown: true })).toEqual(['joinGymMain', 'returning', 'google', 'bringWorkouts', 'useWithoutLink', 'demo']);
     // A build that cannot sign in with Google: the rest stays.
-    expect(startButtons({ phoneOn: true, others: true, googleShown: false })).toEqual(['phone', 'joinGym', 'bringWorkouts', 'useWithoutLink', 'demo']);
+    expect(startButtons({ phoneOn: true, others: true, googleShown: false })).toEqual(['joinGymMain', 'returning', 'bringWorkouts', 'useWithoutLink', 'demo']);
   });
   it('switched off: the screen exactly as before (regression)', () => {
     expect(startButtons({ phoneOn: false, others: false, googleShown: true })).toEqual(['google', 'joinGym', 'bringWorkouts', 'useWithoutLink', 'demo']);
@@ -282,7 +282,7 @@ describe('fresh-eyes review fixes (R-587, 15 Nov 2026)', () => {
   it('G1: a failed setup after a join is kept in the store and opens the 3 questions with why, never a silent return', () => {
     const api = read('onboarding/phoneSignInApi.ts');
     expect(api).toContain('useStraightIn.setState({ needsSteps: { firstName, gymName } });');
-    expect(api).toContain('return askSteps(firstName, m.gymName);');
+    expect(api).toContain('return askSteps(firstName, gymName);');
     expect(api).toContain("return useGymShop.getState().link ? askSteps(firstName, m.gymName) : { words: 'That did not work. Try again.' };");
     const screen = read('onboarding/components/WelcomeScreen.tsx');
     expect(screen).toContain('const needsSteps = useStraightIn((s) => s.needsSteps);');
@@ -336,10 +336,10 @@ describe('fresh-eyes review fixes (R-587, 15 Nov 2026)', () => {
     }
     // [source-text check] the number is never handed to the straight-in setup, nor written anywhere by the phone path.
     const api = read('onboarding/phoneSignInApi.ts');
-    expect(api).toContain('export async function goStraightIn(m: SignInMatch, firstName: string, proof: string | null)');
-    expect(api).toContain('straightInDraft(firstName, m.gymName)');
+    expect(api).toContain('export async function goStraightIn(m: SignInMatch, firstName: string, proof: string | null, sharing: SharingChoice)');
+    expect(api).toContain('straightInDraft(firstName, gymName)');
     const phone = read('onboarding/components/WelcomePhone.tsx');
-    expect(phone).toContain('await goStraightIn(m, first, proof)');
+    expect(phone).toContain('await goStraightIn(m, first, proof, choiceToSave(sharingRef.current, features))');
     for (const [file, src] of [['phoneSignInApi.ts', api], ['WelcomePhone.tsx', phone], ['phoneSignIn.ts', read('onboarding/phoneSignIn.ts')]] as const) {
       expect(src, `${file} writes to storage`).not.toMatch(/setMeta\(|AsyncStorage|SecureStore|saveWelcomeResume\(\{/);
       expect(src, `${file} puts a number into a profile`).not.toMatch(/phone:\s*(mobile|phone|typed)/);

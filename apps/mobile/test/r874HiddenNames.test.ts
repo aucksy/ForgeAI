@@ -56,7 +56,7 @@ describe('R-874: the named controls keep their ids and words', () => {
     ['shop/CheckInScreen.tsx', /<PrimaryButton testID="join-this-gym" label="Join this gym" onPress=\{toJoin\} \/>/g],
     ['shop/CheckInScreen.tsx', /<PrimaryButton testID="check-in" label="Check in" /g],
     ['shop/CheckInScreen.tsx', /testID="checkin-phone"\s+accessibilityLabel="Your mobile number"/g],
-    ['shop/InviteScreen.tsx', /testID="join-this-gym"\s+label=\{standing === 'other' \? 'Switch to this gym' : 'Join this gym'\}/g],
+    ['shop/InviteScreen.tsx', /testID="join-this-gym"\s+label=\{standing === 'other' \? GYM_FIRST_WORDS\.switchTo\(look\.gym\.gymName\) : GYM_FIRST_WORDS\.joinButton\}/g],
     ['app/session/active.tsx', /testID="finish-workout"\s+accessibilityLabel=\{primaryLong\}/g],
     ['tracker/components/FinishSheet.tsx', /testID="finish-save"\s+accessibilityLabel=\{finishLong\}/g],
     ['components/feedback/FeedbackButton.tsx', /testID="feedback-button"\s+accessibilityLabel=\{buttonLabel\(unread\)\}/g],
