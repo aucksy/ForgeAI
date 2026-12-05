@@ -159,7 +159,7 @@ describe('the words (member-words)', () => {
   });
 });
 
-describe('R-917: the Profile tab's "Back up your workouts" card', () => {
+describe(`R-917: the Profile tab's "Back up your workouts" card`, () => {
   const base = { workouts: 1, signedIn: false, accountAvailable: true, age: 30 };
   it('shows after the first saved workout while not signed in', () => {
     expect(backupCardDue(base)).toBe(true);
