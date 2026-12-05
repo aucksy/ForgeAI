@@ -70,11 +70,11 @@ export function waitLine(v: ConfirmDeleteView): string {
 function itemWords(v: ConfirmDeleteView): string {
   switch (v.what) {
     case 'routine':
-      return `Routine "${v.name}"`;
+      return `routine "${v.name}"`;
     case 'meal':
-      return `Meal "${v.name}"`;
+      return `meal "${v.name}"`;
     case 'workout':
-      return `Workout from ${dayWords(v.dateISO, todayISO())}`;
+      return `your workout from ${dayWords(v.dateISO, todayISO())}`;
     case 'routine_exercise':
       return `"${v.name}"`;
   }
@@ -96,8 +96,9 @@ function placeWords(v: ConfirmDeleteView): string {
 export function resultTitle(v: ConfirmDeleteView, r: DeleteResult): string {
   if (r === 'gone') return 'Already deleted';
   if (r === 'kept') return v.what === 'workout' ? 'Kept your workout' : `Kept "${v.name}"`;
-  if (v.what === 'routine_exercise') return `"${v.name}" removed from "${v.parentName ?? 'this routine'}"`;
-  return `${itemWords(v)} deleted`;
+  // The outcome word first (G5 feel review, 6 Dec 2026): a long name is cut at the end, so "deleted" never goes with it.
+  if (v.what === 'routine_exercise') return `Removed "${v.name}" from "${v.parentName ?? 'this routine'}"`;
+  return `Deleted ${itemWords(v)}`;
 }
 
 export function resultLine(v: ConfirmDeleteView, r: DeleteResult): string {

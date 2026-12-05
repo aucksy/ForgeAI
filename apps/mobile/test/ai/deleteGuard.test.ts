@@ -263,7 +263,8 @@ describe('R-795 T7: the card words match the board', () => {
     expect(P.confirmLine(e, today)).toBe('Your past workouts keep it');
     expect(P.actionWord(e)).toBe('Remove');
     expect(P.actionWord(r)).toBe('Delete');
-    expect(P.resultTitle(r, 'deleted')).toBe('Routine "Push Day" deleted');
+    expect(P.resultTitle(r, 'deleted')).toBe('Deleted routine "Push Day"');
+    expect(P.resultTitle(e, 'deleted')).toBe('Removed "Bench Press" from "Push Day"');
     expect(P.resultLine(r, 'deleted')).toBe('Removed from your routines');
     expect(P.resultTitle(r, 'kept')).toBe('Kept "Push Day"');
     expect(P.resultLine(r, 'kept')).toBe('Nothing was deleted');
