@@ -86,10 +86,20 @@ const SPELLING: Record<string, string> = {
   treadmil: 'treadmill',
   excercise: 'exercise',
   machin: 'machine',
+  // R-788 G2: short one-handed misspellings of body areas (typos only start at 5 letters), and "belly",
+  // which is not an area word because "bell" (dumb bell) is its start.
+  lag: 'leg',
+  bak: 'back',
+  belly: 'stomach',
 };
 
 /** Words that say nothing about which exercise ("with", "the", "exercise"). */
-const STOP = new Set(['with', 'the', 'and', 'a', 'an', 'on', 'of', 'for', 'exercise', 'exercises', 'workout', 'using', 'to']);
+const STOP = new Set([
+  'with', 'the', 'and', 'a', 'an', 'on', 'of', 'for', 'exercise', 'exercises', 'workout', 'using', 'to',
+  // R-788 G2: "leg day", "peeth ki exercise", "pet ke liye", "belly fat" said nothing about the exercise but
+  // emptied the list (every word must match).
+  'day', 'ki', 'ke', 'ka', 'liye', 'wala', 'wali', 'fat',
+]);
 
 /** One word to its base: plurals off, then the common spelling. */
 export function stem(w: string): string {

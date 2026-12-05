@@ -281,8 +281,8 @@ describe('searchExercises', () => {
     expect(inArea('पीठ', ['lats', 'upper_back', 'traps', 'lower_back'])).toBe(true);
   });
 
-  // R-788 G2 (6 Dec 2026): filler words and more Hindi gym words. Tests first (expected to fail).
-  it.fails('filler words and more Hindi words find the area ("leg day", "peeth ki exercise", "seena", "tange")', () => {
+  // R-788 G2 (6 Dec 2026): filler words and more Hindi gym words. Tests first in b74c5d3c6.
+  it('filler words and more Hindi words find the area ("leg day", "peeth ki exercise", "seena", "tange")', () => {
     expect(picker('leg day').map((e) => e.key)).toContain('leg_press');
     expect(picker('peeth ki exercise').map((e) => e.key)).toContain('lat_pulldown');
     expect(picker('belly fat').map((e) => e.key)).toContain('plank');

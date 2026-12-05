@@ -24,7 +24,7 @@
  */
 
 import { catalogExercise, EXERCISE_CATALOG, type CatalogExercise } from './exerciseCatalog';
-import { areaWordHit, areaWordsOf, isAreaOnly } from './bodyAreas';
+import { areaWordHit, areaWordsOf, isAreaOnly, searchWords } from './bodyAreas';
 import READY_PLAN_FILE from './programTemplates.json';
 import { countOf } from './plural';
 import { cleanVideoUrl, VIDEO_URL_PROBLEM, videoUrlOk } from './trainerVideos';
@@ -517,7 +517,7 @@ const SEARCH_INDEX = EXERCISE_CATALOG.map((e) => ({
 export function searchExercises(query: string, limit = 12): CatalogExercise[] {
   const q = norm(query);
   if (!q) return EXERCISE_CATALOG.slice(0, limit);
-  const words = q.split(' ');
+  const words = searchWords(q.split(' '));
   const areaOnly = isAreaOnly(words);
   const scored: { e: CatalogExercise; score: number; inArea: boolean; i: number }[] = [];
   SEARCH_INDEX.forEach(({ e, name, aliases, all, areas }, i) => {

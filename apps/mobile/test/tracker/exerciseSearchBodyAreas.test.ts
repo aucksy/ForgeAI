@@ -34,25 +34,25 @@ const keys = (q: string): string[] => search(q).map((r) => r.key);
 
 /** The words for each body area (what the app and the gym panel must both hold). */
 const EXPECTED_AREAS: Record<string, readonly string[]> = {
-  chest: ['chest', 'pec', 'chhati', 'chati', 'chhaati', 'छाती'],
-  front_delts: ['shoulder', 'kandha', 'kandhe', 'कंधा', 'कंधे'],
-  side_delts: ['shoulder', 'kandha', 'kandhe', 'कंधा', 'कंधे'],
-  rear_delts: ['shoulder', 'kandha', 'kandhe', 'कंधा', 'कंधे'],
+  chest: ['chest', 'pec', 'chhati', 'chati', 'chhaati', 'छाती', 'chaati', 'seena', 'सीना'],
+  front_delts: ['shoulder', 'kandha', 'kandhe', 'कंधा', 'कंधे', 'kandhon'],
+  side_delts: ['shoulder', 'kandha', 'kandhe', 'कंधा', 'कंधे', 'kandhon'],
+  rear_delts: ['shoulder', 'kandha', 'kandhe', 'कंधा', 'कंधे', 'kandhon'],
   lats: ['back', 'peeth', 'pith', 'पीठ'],
   upper_back: ['back', 'peeth', 'pith', 'पीठ'],
   traps: ['back', 'peeth', 'pith', 'पीठ'],
   lower_back: ['back', 'peeth', 'pith', 'पीठ', 'kamar', 'कमर'],
-  biceps: ['arm', 'baju', 'bazu', 'बाजू', 'dole', 'डोले'],
-  triceps: ['arm', 'baju', 'bazu', 'बाजू'],
-  forearms: ['arm', 'baju', 'bazu', 'बाजू'],
-  abs: ['core', 'stomach', 'belly', 'pet', 'पेट'],
-  obliques: ['core', 'stomach', 'belly', 'pet', 'पेट'],
-  glutes: ['leg', 'taang', 'टांग', 'टाँग', 'butt', 'hip'],
-  quads: ['leg', 'taang', 'टांग', 'टाँग', 'thigh', 'jangh', 'जांघ'],
-  hamstrings: ['leg', 'taang', 'टांग', 'टाँग', 'thigh', 'jangh', 'जांघ'],
-  adductors: ['leg', 'taang', 'टांग', 'टाँग', 'thigh', 'jangh', 'जांघ'],
-  abductors: ['leg', 'taang', 'टांग', 'टाँग'],
-  calves: ['leg', 'taang', 'टांग', 'टाँग', 'pindli', 'पिंडली'],
+  biceps: ['arm', 'baju', 'bazu', 'बाजू', 'dole', 'डोले', 'baaju', 'baazu', 'haath', 'हाथ'],
+  triceps: ['arm', 'baju', 'bazu', 'बाजू', 'baaju', 'baazu', 'haath', 'हाथ'],
+  forearms: ['arm', 'baju', 'bazu', 'बाजू', 'baaju', 'baazu', 'haath', 'हाथ'],
+  abs: ['core', 'stomach', 'pet', 'पेट', 'tummy'],
+  obliques: ['core', 'stomach', 'pet', 'पेट', 'tummy', 'kamar', 'कमर'],
+  glutes: ['leg', 'taang', 'टांग', 'टाँग', 'butt', 'hip', 'tang', 'tange', 'taange'],
+  quads: ['leg', 'taang', 'टांग', 'टाँग', 'thigh', 'jangh', 'जांघ', 'tang', 'tange', 'taange', 'जाँघ'],
+  hamstrings: ['leg', 'taang', 'टांग', 'टाँग', 'thigh', 'jangh', 'जांघ', 'tang', 'tange', 'taange', 'जाँघ'],
+  adductors: ['leg', 'taang', 'टांग', 'टाँग', 'thigh', 'jangh', 'जांघ', 'tang', 'tange', 'taange', 'जाँघ'],
+  abductors: ['leg', 'taang', 'टांग', 'टाँग', 'tang', 'tange', 'taange', 'hip', 'thigh'],
+  calves: ['leg', 'taang', 'टांग', 'टाँग', 'pindli', 'पिंडली', 'tang', 'tange', 'taange'],
   cardio: [],
 };
 
@@ -150,11 +150,11 @@ describe('R-788 what must not change', () => {
 });
 
 // R-788 G2 goldfish review (6 Dec 2026): words a new Indian member really types that still found nothing or the
-// wrong area. Tests first (expected to fail); the build turns each into a plain test.
+// wrong area. Tests first (b74c5d3c6, expected to fail); the build made each a plain test.
 describe('R-788 G2 everyday words', () => {
   const topAreas = (q: string, n: number) => search(q).slice(0, n).flatMap((r) => r.muscles.primary as string[]);
 
-  it.fails('filler words do not empty the list ("leg day", "chest day", "peeth ki exercise", "belly fat")', () => {
+  it('filler words do not empty the list ("leg day", "chest day", "peeth ki exercise", "belly fat")', () => {
     expect(keys('leg day')).toEqual(expect.arrayContaining(['leg_press', 'barbell_back_squat']));
     expect(keys('chest day')).toEqual(expect.arrayContaining(['barbell_bench_press']));
     expect(keys('peeth ki exercise')).toEqual(expect.arrayContaining(['lat_pulldown']));
@@ -162,7 +162,7 @@ describe('R-788 G2 everyday words', () => {
     expect(keys('belly fat')).toEqual(expect.arrayContaining(['plank', 'crunch']));
   });
 
-  it.fails('more Hindi gym words: seena, chaati, kandhon, haath, baaju, baazu, tang, tange, taange, जाँघ', () => {
+  it('more Hindi gym words: seena, chaati, kandhon, haath, baaju, baazu, tang, tange, taange, जाँघ', () => {
     expect(keys('seena')).toEqual(expect.arrayContaining(['barbell_bench_press']));
     expect(keys('chaati')).toEqual(expect.arrayContaining(['barbell_bench_press']));
     expect(keys('kandhon')).toEqual(expect.arrayContaining(['lateral_raise']));
@@ -172,22 +172,22 @@ describe('R-788 G2 everyday words', () => {
     for (const q of ['tang', 'tange', 'taange', 'जाँघ']) expect(keys(q), q).toEqual(expect.arrayContaining(['leg_press']));
   });
 
-  it.fails('short one-handed misspellings: "lags" finds legs, "bak" finds back', () => {
+  it('short one-handed misspellings: "lags" finds legs, "bak" finds back', () => {
     expect(keys('lags')).toEqual(expect.arrayContaining(['leg_press']));
     expect(keys('bak')).toEqual(expect.arrayContaining(['lat_pulldown']));
   });
 
-  it.fails('"dumb bell" and "bar bell" do not open on stomach exercises ("bell" is not "belly")', () => {
+  it('"dumb bell" and "bar bell" do not open on stomach exercises ("bell" is not "belly")', () => {
     expect(topAreas('dumb bell', 3).filter((m) => m === 'abs' || m === 'obliques')).toEqual([]);
     expect(topAreas('bar bell', 3).filter((m) => m === 'abs' || m === 'obliques')).toEqual([]);
   });
 
-  it.fails('"kamar" (waist) also lists side bends, as the library already says ("kamar ki exercise")', () => {
+  it('"kamar" (waist) also lists side bends, as the library already says ("kamar ki exercise")', () => {
     expect(keys('kamar').slice(0, 8)).toContain('dumbbell_side_bend');
     expect(keys('kamar')).toEqual(expect.arrayContaining(['back_extension']));
   });
 
-  it.fails('outer hip and thigh words reach the outer-hip exercises (abductors)', () => {
+  it('outer hip and thigh words reach the outer-hip exercises (abductors)', () => {
     // Clamshell and Banded Lateral Walk train the outer hip; neither name says "hip" or "thigh".
     expect(keys('hip')).toEqual(expect.arrayContaining(['clamshell', 'banded_lateral_walk']));
     expect(keys('thigh')).toEqual(expect.arrayContaining(['clamshell', 'banded_lateral_walk']));

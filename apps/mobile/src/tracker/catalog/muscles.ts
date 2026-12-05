@@ -91,27 +91,30 @@ export const MUSCLE_LABEL: Record<Muscle, string> = {
  * The search lists every exercise whose MAIN muscle is in the area typed. The gym panel's
  * trainer picker holds the same list (apps/dashboard/src/crm/logic/bodyAreas.ts); a test keeps
  * them the same.
+ * R-788 G2 (6 Dec 2026): more spellings members use (seena, haath, tange, kandhon...). "belly" is not
+ * here: "bell" (dumb bell) is its start and opened on stomach exercises; search reads it as "stomach".
+ * "kamar" (waist) is lower back AND obliques: the library calls Side Bend "kamar ki exercise".
  */
 export const BODY_AREA: Record<Muscle, readonly string[]> = {
-  chest: ['chest', 'pec', 'chhati', 'chati', 'chhaati', 'छाती'],
-  front_delts: ['shoulder', 'kandha', 'kandhe', 'कंधा', 'कंधे'],
-  side_delts: ['shoulder', 'kandha', 'kandhe', 'कंधा', 'कंधे'],
-  rear_delts: ['shoulder', 'kandha', 'kandhe', 'कंधा', 'कंधे'],
+  chest: ['chest', 'pec', 'chhati', 'chati', 'chhaati', 'छाती', 'chaati', 'seena', 'सीना'],
+  front_delts: ['shoulder', 'kandha', 'kandhe', 'कंधा', 'कंधे', 'kandhon'],
+  side_delts: ['shoulder', 'kandha', 'kandhe', 'कंधा', 'कंधे', 'kandhon'],
+  rear_delts: ['shoulder', 'kandha', 'kandhe', 'कंधा', 'कंधे', 'kandhon'],
   lats: ['back', 'peeth', 'pith', 'पीठ'],
   upper_back: ['back', 'peeth', 'pith', 'पीठ'],
   traps: ['back', 'peeth', 'pith', 'पीठ'],
   lower_back: ['back', 'peeth', 'pith', 'पीठ', 'kamar', 'कमर'],
-  biceps: ['arm', 'baju', 'bazu', 'बाजू', 'dole', 'डोले'],
-  triceps: ['arm', 'baju', 'bazu', 'बाजू'],
-  forearms: ['arm', 'baju', 'bazu', 'बाजू'],
-  abs: ['core', 'stomach', 'belly', 'pet', 'पेट'],
-  obliques: ['core', 'stomach', 'belly', 'pet', 'पेट'],
-  glutes: ['leg', 'taang', 'टांग', 'टाँग', 'butt', 'hip'],
-  quads: ['leg', 'taang', 'टांग', 'टाँग', 'thigh', 'jangh', 'जांघ'],
-  hamstrings: ['leg', 'taang', 'टांग', 'टाँग', 'thigh', 'jangh', 'जांघ'],
-  adductors: ['leg', 'taang', 'टांग', 'टाँग', 'thigh', 'jangh', 'जांघ'],
-  abductors: ['leg', 'taang', 'टांग', 'टाँग'],
-  calves: ['leg', 'taang', 'टांग', 'टाँग', 'pindli', 'पिंडली'],
+  biceps: ['arm', 'baju', 'bazu', 'बाजू', 'dole', 'डोले', 'baaju', 'baazu', 'haath', 'हाथ'],
+  triceps: ['arm', 'baju', 'bazu', 'बाजू', 'baaju', 'baazu', 'haath', 'हाथ'],
+  forearms: ['arm', 'baju', 'bazu', 'बाजू', 'baaju', 'baazu', 'haath', 'हाथ'],
+  abs: ['core', 'stomach', 'pet', 'पेट', 'tummy'],
+  obliques: ['core', 'stomach', 'pet', 'पेट', 'tummy', 'kamar', 'कमर'],
+  glutes: ['leg', 'taang', 'टांग', 'टाँग', 'butt', 'hip', 'tang', 'tange', 'taange'],
+  quads: ['leg', 'taang', 'टांग', 'टाँग', 'thigh', 'jangh', 'जांघ', 'tang', 'tange', 'taange', 'जाँघ'],
+  hamstrings: ['leg', 'taang', 'टांग', 'टाँग', 'thigh', 'jangh', 'जांघ', 'tang', 'tange', 'taange', 'जाँघ'],
+  adductors: ['leg', 'taang', 'टांग', 'टाँग', 'thigh', 'jangh', 'जांघ', 'tang', 'tange', 'taange', 'जाँघ'],
+  abductors: ['leg', 'taang', 'टांग', 'टाँग', 'tang', 'tange', 'taange', 'hip', 'thigh'],
+  calves: ['leg', 'taang', 'टांग', 'टाँग', 'pindli', 'पिंडली', 'tang', 'tange', 'taange'],
   cardio: [],
 };
 
