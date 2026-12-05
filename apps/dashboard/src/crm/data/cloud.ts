@@ -57,6 +57,7 @@ import {
   deskClaimRecord,
   isDeskClaim,
   isMoneyPush,
+  isRemovedRefusal,
   moneyMemberId,
   nextDeskNo,
   overlay,
@@ -429,7 +430,8 @@ export interface DeskState {
 /** A refusal is final: kept as "pending" it would be sent again before every later action. */
 // SUSPENDED (#51): MettleUp paused the gym; sending the same save again cannot help.
 // Billing step 1 (0062): a plan refusal stays until the owner pays; resending cannot help either.
-const FINAL_REFUSAL = new RegExp(`(^|[^A-Z_])(BAD_KEY|INVALID|OWNER_ONLY|SUSPENDED|${RECEIPT_REFUSALS.join('|')}|${PLAN_REFUSALS.join('|')})($|[^A-Z_])`);
+// R-915 G2 A2: MEMBER_REMOVED (0132): the person was removed completely on a test gym; sending again cannot help.
+const FINAL_REFUSAL = new RegExp(`(^|[^A-Z_])(BAD_KEY|INVALID|OWNER_ONLY|SUSPENDED|MEMBER_REMOVED|${RECEIPT_REFUSALS.join('|')}|${PLAN_REFUSALS.join('|')})($|[^A-Z_])`);
 
 const MAX_TRIES = 4;
 
@@ -788,6 +790,14 @@ export class CloudCrmData implements CrmData {
           continue;
         }
         const msg = messageOf(e);
+        // R-915 G2 A2: its person was removed completely ("Remove test member", 0132). It can never be sent and must
+        // never bring them back: taken off this device's list (logged), not held for ever.
+        if (isRemovedRefusal(msg)) {
+          console.warn('[offline desk] its member was removed completely; taken off the list', item.kind, item.id);
+          await this.changeOutbox((doc) => ({ ...doc, items: doc.items.filter((i) => i.id !== item.id) }));
+          sent = true;
+          continue;
+        }
         // Billing step 1 (0062): the plan ran out (basic mode, read-only): kept, sent once the owner pays.
         if (e instanceof BusyError || isSuspended(e) || /\bBAD_KEY\b/.test(msg) || /\bPLAN_(READ_ONLY|BASIC|NO_NEW_MEMBERS)\b/.test(msg) || !FINAL_REFUSAL.test(msg)) {
           // #51 paused, signed out, busy, or not a refusal at all (503, 429, a wifi login page):

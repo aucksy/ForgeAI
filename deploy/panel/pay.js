@@ -22,6 +22,7 @@ import { answer } from './feedback.js';
 import { hasMasterKey, hmac256, lastFour, randomId, sameText, seal, toHex, unseal } from './payCrypto.js';
 import { OFFERED, PROVIDERS, PROVIDER_ORDER, PayError, requestIdOf } from './payProviders.js';
 import { saveSwitches, switchesOf, switchesReady } from './paySwitches.js';
+import { removeTestPayments } from './removeTestMember.js';
 
 const SUPABASE = 'https://hdxzqbdiokjklnypfisq.supabase.co';
 // The public, read-only app key (the same one in the panel and the app).
@@ -787,6 +788,9 @@ export async function handlePay(request, env, url, deps = {}) {
         return await setSwitches(env, db, b, f, now);
       case '/api/pay/joins':
         return await joinList(env, db, b, f, now);
+      // R-915 G2 A5: after "Remove test member" (test gyms only), that person's payment rows here go too.
+      case '/api/pay/remove-test-member':
+        return await removeTestPayments(env, db, b, f, { url: env.SUPABASE_URL || SUPABASE, anon: ANON });
       default:
         return no(404, 'Not found');
     }

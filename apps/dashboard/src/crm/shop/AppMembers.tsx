@@ -5,7 +5,7 @@
  * member's page, matched by mobile (R-85), or the add form when they are not in the list.
  */
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { foundExactly } from '../logic/alertInbox';
 import { formatINR } from '../logic/money';
@@ -25,6 +25,7 @@ export const APP_MEMBER_WORDS = {
 } as const;
 import { prefillNextAdd } from '../ui/screens/Members';
 import { usePoll, useShop } from './ShopProvider';
+import { RemoveTestMemberButton, useRemovedCount } from '../ui/RemoveTestMember';
 
 /**
  * R-779: the gym's app members, read live and refreshed every minute while the screen is open. `members` is null
@@ -48,6 +49,11 @@ export function useAppMembers(): { members: AppMember[] | null; error: string | 
   }, [key, handleError]);
 
   usePoll(load, 60_000, key !== null); // R-522: was 15 s; in view only
+  // R-915: someone removed on the test gym leaves this list at once, not at the next minute's read.
+  const removed = useRemovedCount();
+  useEffect(() => {
+    if (removed > 0) void load();
+  }, [removed, load]);
   return { members: key ? members : null, error };
 }
 
@@ -95,8 +101,8 @@ export function AppMembersSection({ find }: { find?: string } = {}) {
             // make a second record for someone already on the list, so the tap opens the member list instead.
             const unchecked = !rosterId && !m.phone;
             return (
+            <div key={m.memberId} style={{ display: 'grid', gap: space.xs }}>
             <button
-              key={m.memberId}
               data-found-row={found?.memberId === m.memberId ? '' : undefined}
               // The card inside draws the look, so the ring's tint goes on it (ui/landOn.ts).
               data-ring-child=""
@@ -146,6 +152,9 @@ export function AppMembersSection({ find }: { find?: string } = {}) {
               )}
             </Card>
             </button>
+            {/* R-915: someone not on the list has no member page, so the owner's test gym offers it here, under the card. */}
+            {!rosterId && <RemoveTestMemberButton name={m.name} target={{ appMemberId: m.memberId }} compactCaption />}
+            </div>
             );
           })}
         </div>

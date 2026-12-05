@@ -44,6 +44,7 @@ import { Link, navigate, useReopenCount } from '../router';
 import { useLandOnFound } from '../landOn';
 import { foundExactly } from '../../logic/alertInbox';
 import { t } from '../../lang/lang';
+import { RemovedNotice, RemoveTestMemberButton, useShowsRemove } from '../RemoveTestMember';
 import { passCompanyOf } from '../../logic/passMembers';
 
 /**
@@ -108,6 +109,7 @@ export function MembersScreen({
           )
         }
       />
+      <RemovedNotice />
       <div style={{ marginBottom: space.lg }}>
         <ChipToggle
           variant="tabs"
@@ -606,6 +608,7 @@ function appOnlyHint(m: AppMember): string {
 }
 
 function AppOnlyRow({ m, now, appOn }: { m: AppMember; now: number; appOn: boolean }) {
+  const testGym = useShowsRemove();
   return (
     <tr onClick={() => openAppOnly(m)} style={{ cursor: 'pointer', borderBottom: `1px solid ${color.border}` }}>
       <td style={cell}>
@@ -641,14 +644,21 @@ function AppOnlyRow({ m, now, appOn }: { m: AppMember; now: number; appOn: boole
         </td>
       )}
       <td style={{ ...cell, textAlign: 'right' }}>
-        <span style={{ color: color.inkFaint }}>—</span>
+        {/* R-915: the owner's test gym only; everywhere else the dash as before. */}
+        {testGym ? (
+          <RemoveTestMemberButton name={m.name} target={{ appMemberId: m.memberId }} compactCaption />
+        ) : (
+          <span style={{ color: color.inkFaint }}>—</span>
+        )}
       </td>
     </tr>
   );
 }
 
 function AppOnlyCard({ m, now }: { m: AppMember; now: number }) {
+  // R-915: the remove button sits under the card, never inside it (the card is itself a button).
   return (
+    <div style={{ display: 'grid', gap: space.xs }}>
     <button
       type="button"
       onClick={() => openAppOnly(m)}
@@ -675,6 +685,8 @@ function AppOnlyCard({ m, now }: { m: AppMember; now: number }) {
         </Row>
       </Card>
     </button>
+    <RemoveTestMemberButton name={m.name} target={{ appMemberId: m.memberId }} compactCaption />
+    </div>
   );
 }
 

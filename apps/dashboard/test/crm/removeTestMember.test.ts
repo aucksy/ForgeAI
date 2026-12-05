@@ -32,7 +32,7 @@ describe('R-915 words (approved board, 5 Dec 2026)', () => {
 });
 
 describe('R-915 who sees the button', () => {
-  it.fails('only the owner, on a gym the server calls a test gym, never in the demo', () => {
+  it('only the owner, on a gym the server calls a test gym, never in the demo', () => {
     expect(canShowRemove({ status: true, role: 'owner', demo: false })).toBe(true);
     expect(canShowRemove({ status: false, role: 'owner', demo: false })).toBe(false); // a real gym
     expect(canShowRemove({ status: null, role: 'owner', demo: false })).toBe(false); // older server, or not read yet
@@ -42,7 +42,7 @@ describe('R-915 who sees the button', () => {
 });
 
 describe('R-915 refusals in words', () => {
-  it.fails('each server refusal gets its own line; anything else says check the internet', () => {
+  it('each server refusal gets its own line; anything else says check the internet', () => {
     expect(removeRefusal(new Error('NOT_TEST_GYM'))).toBe('NOT_TEST_GYM');
     expect(removeRefusal({ message: 'OWNER_ONLY' })).toBe('OWNER_ONLY');
     expect(removeRefusal(new Error('SAVING'))).toBe('SAVING');
@@ -60,7 +60,7 @@ describe('R-915 G2 A3: the lock covers every waiting row of the person', () => {
     payments: [{ id: 'pay-1', memberId: 'm-ravi' }, { id: 'pay-2', memberId: 'm-anita' }],
     visits: [{ id: 'v-1', memberId: 'm-ravi' }],
   };
-  it.fails('member, membership, payment or visit waiting: locked; another member waiting: not', () => {
+  it('member, membership, payment or visit waiting: locked; another member waiting: not', () => {
     expect(removeBlockedByWaiting('m-ravi', new Set(['m-ravi']), rows)).toBe(true);
     expect(removeBlockedByWaiting('m-ravi', new Set(['ms-1']), rows)).toBe(true);
     expect(removeBlockedByWaiting('m-ravi', new Set(['pay-1']), rows)).toBe(true);
@@ -73,14 +73,14 @@ describe('R-915 G2 A3: the lock covers every waiting row of the person', () => {
 // ------------------------------------------------------------------ G2 A2: no way back from a waiting change
 
 describe('R-915 G2 A2: a removed person never comes back from another desk', () => {
-  it.fails('MEMBER_REMOVED is the removed refusal (and nothing else is)', () => {
+  it('MEMBER_REMOVED is the removed refusal (and nothing else is)', () => {
     expect(isRemovedRefusal('MEMBER_REMOVED')).toBe(true);
     expect(isRemovedRefusal('P0001: MEMBER_REMOVED')).toBe(true);
     expect(isRemovedRefusal('INVALID')).toBe(false);
     expect(isRemovedRefusal('NOT_MEMBER_REMOVED_X')).toBe(false);
   });
 
-  it.fails('a payment whose member and plan are both gone is sent for the server to judge, not held for ever', () => {
+  it('a payment whose member and plan are both gone is sent for the server to judge, not held for ever', () => {
     const pay: Payment = {
       id: 'pay-x', memberId: 'm-gone', membershipId: 'ms-gone', amountP: 50_000, method: 'cash', paidOn: TODAY,
       reference: null, note: null, receiptNo: '2026-27/D1-0001', voided: false, offline: true,
@@ -92,7 +92,7 @@ describe('R-915 G2 A2: a removed person never comes back from another desk', () 
     expect(r.records.map((x) => x.id)).toEqual(['pay-x']);
   });
 
-  it.fails('an offline payment for a person removed meanwhile is taken off the list, nothing saved, no endless error', async () => {
+  it('an offline payment for a person removed meanwhile is taken off the list, nothing saved, no endless error', async () => {
     const { server, desk, outbox, ravi, membership } = await gymWithDue();
     await goOffline(server, desk);
     await desk.recordPayment(pay(ravi.id, membership.id, 50_000));
@@ -108,7 +108,7 @@ describe('R-915 G2 A2: a removed person never comes back from another desk', () 
     expect(outbox.docs.get('g1')?.items ?? []).toEqual([]);
   });
 
-  it.fails('a live save for a removed person is refused once, never kept to send again', async () => {
+  it('a live save for a removed person is refused once, never kept to send again', async () => {
     const { server, desk, ravi, membership } = await gymWithDue();
     server.remove(ravi.id);
     await expect(desk.recordPayment(pay(ravi.id, membership.id, 10_000))).rejects.toThrow();

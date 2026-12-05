@@ -1747,4 +1747,26 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Not on your list yet. Tap to add them.': 'Abhi aapki list mein nahi. Add karne ke liye tap karein.',
   'Number not confirmed': 'Number confirm nahi hua',
   'Joined {when}': 'Join kiya {when}',
+  // R-915 "Remove test member" (5 Dec 2026, English approved with the board; words: owner checks at UAT).
+  'Remove test member': 'Test member hatao',
+  'This button only shows on your test gym.': 'Yeh button sirf aapke test gym par dikhta hai.',
+  'Remove {name} completely?': '{name} ko poori tarah hatana hai?',
+  'This removes {name} from this gym and deletes everything about them here: memberships, payments and receipts, check-ins, enquiries, app link, messages, shop orders and alerts.':
+    '{name} is gym se hat jayenge aur yahan unki saari jaankari mit jayegi: memberships, payments aur receipts, check-ins, enquiries, app link, messages, shop orders aur alerts.',
+  'You cannot undo this.': 'Yeh wapas nahi ho sakta.',
+  'Their workouts stay in their own MettleUp app, and they can join again as a new member with your gym code.':
+    'Unke workouts unki apni MettleUp app mein rahenge, aur woh aapke gym code se naye member ki tarah phir se join kar sakte hain.',
+  'Keep member': 'Member rakho',
+  'Remove member': 'Member hatao',
+  'Removing…': 'Hata rahe hain…',
+  'You removed {name} completely. They can now join again as a new member.':
+    'Aapne {name} ko poori tarah hata diya. Ab woh naye member ki tarah phir se join kar sakte hain.',
+  'We could not remove {name}. Check your internet connection and try again.':
+    '{name} ko hata nahi paaye. Apna internet check karke phir try karein.',
+  'You can only remove a member completely on a test gym. On a real gym, use "Archive member" to hide them while keeping their details.':
+    'Member ko poori tarah sirf test gym par hata sakte hain. Asli gym par "Archive member" use karein: woh list se chhup jayenge aur unki jaankari bachi rahegi.',
+  'Only the gym owner can remove a test member. Ask the owner to sign in and try again.':
+    'Test member sirf gym owner hata sakte hain. Owner se sign in karke phir try karne ko kahein.',
+  'Some edits for {name} on this computer are still saving to the internet. Wait a moment for them to finish saving, then try again.':
+    '{name} ke kuch badlav is computer se abhi internet par save ho rahe hain. Thoda rukiye, save hone ke baad phir try karein.',
 };

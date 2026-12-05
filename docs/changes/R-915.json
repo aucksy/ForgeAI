@@ -34,6 +34,7 @@
     "supabase/tests/security.sql",
     "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx",
     "apps/dashboard/src/crm/ui/screens/Members.tsx",
+    "apps/dashboard/src/crm/shop/AppMembers.tsx",
     "apps/dashboard/src/crm/ui/RemoveTestMember.tsx",
     "apps/dashboard/src/crm/logic/removeTestMember.ts",
     "apps/dashboard/src/crm/shop/api.ts",

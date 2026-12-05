@@ -390,8 +390,8 @@ export function overPaidP(pay: Payment, plan: Membership, server: CrmSnapshot): 
  * R-915 G2 A2: the server refused a save because its person was removed completely ("Remove test member", 0132).
  * Final, and the item can never be sent: it is taken off the waiting list (never held for ever). PURE.
  */
-export function isRemovedRefusal(_msg: string): boolean {
-  return false; // R-915: not built yet
+export function isRemovedRefusal(msg: string): boolean {
+  return /(^|[^A-Z_])MEMBER_REMOVED($|[^A-Z_])/.test(msg);
 }
 
 /** Same value, as the server keeps it (JSON). */
@@ -516,6 +516,9 @@ export function replayRecords(item: OutboxItem, server: CrmSnapshot, opts: { ren
         const taken = server.payments.some((x) => x.id !== made.id && x.receiptNo.trim() === made.receiptNo.trim());
         const pay: Payment = taken && item.kind === 'push' && opts.renumber && !made.offline ? { ...made, receiptNo: opts.renumber(made, server) } : made;
         const plan = server.memberships.find((x) => x.id === pay.membershipId) ?? (ms && ms.id === pay.membershipId ? ms : undefined);
+        // R-915 G2 A2: the member AND the plan are gone from the server (removed completely on a test gym, or an import
+        // undone): the server says which (MEMBER_REMOVED = taken off this list), instead of holding it here for ever.
+        if (!plan && !members.has(pay.memberId)) return { records: [...out, rec('payment', pay)] };
         if (!plan || plan.memberId !== pay.memberId) {
           return { records: [], hold: 'The plan this payment is for is not on the server.' };
         }

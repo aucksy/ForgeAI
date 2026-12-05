@@ -88,6 +88,7 @@ import {
 } from '../kit';
 import { Link, navigate } from '../router';
 import { WaitingPill } from '../offline';
+import { RemoveTestMemberButton } from '../RemoveTestMember';
 import { NEEDS_INTERNET_WORDS, useOffline } from '../offlineContext';
 import { DeskCameraSheet } from '../DeskCameraSheet';
 import { GymReportCard } from '../GymReportCard';
@@ -396,6 +397,8 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
           {SHARE_APP_LINK}
         </Button>
       </div>
+      {/* R-915 (owner, 5 Dec 2026): the owner's test gym only; draws nothing anywhere else. */}
+      <RemoveTestMemberButton name={member.fullName} target={{ memberId }} />
     </div>
   );
 

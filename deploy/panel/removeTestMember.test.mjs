@@ -44,7 +44,7 @@ const post = (body) =>
 
 const ids = async (db) => (await db.prepare('SELECT id FROM pay_requests ORDER BY id').all()).results.map((r) => r.id);
 
-test('removes only the removed person\'s rows at that test gym', { todo: 'R-915 not built yet' }, async () => {
+test('removes only the removed person\'s rows at that test gym', async () => {
   const env = { WEB: sqliteD1() };
   await seed(env.WEB);
   const server = gymServer(() => json({ ok: true, gymId: 'gym-t', ids: ['m-x', 'ms-x', 'app-x', 'order-x', 'enq-x2'] }));
@@ -60,7 +60,7 @@ test('removes only the removed person\'s rows at that test gym', { todo: 'R-915 
   assert.deepEqual(server.calls[0], { fn: 'owner_test_removed_ids', body: { p_key: OWNER_KEY } });
 });
 
-test('a real gym, a desk key or a bad key deletes nothing', { todo: 'R-915 not built yet' }, async () => {
+test('a real gym, a desk key or a bad key deletes nothing', async () => {
   for (const [message, status, code] of [
     ['NOT_TEST_GYM', 400, 'NOT_TEST_GYM'],
     ['OWNER_ONLY', 400, 'OWNER_ONLY'],
@@ -75,7 +75,7 @@ test('a real gym, a desk key or a bad key deletes nothing', { todo: 'R-915 not b
   }
 });
 
-test('a short or missing key is refused before the gym server is asked', { todo: 'R-915 not built yet' }, async () => {
+test('a short or missing key is refused before the gym server is asked', async () => {
   const env = { WEB: sqliteD1() };
   const server = gymServer(() => json({ ok: true, gymId: 'gym-t', ids: [] }));
   const res = await handlePay(post({}), env, new URL('https://app.mettleup.fit/api/pay/remove-test-member'), { fetch: server.f });

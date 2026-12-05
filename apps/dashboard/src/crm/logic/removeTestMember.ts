@@ -5,26 +5,56 @@
  * The server (supabase 0132 owner_remove_test_member) decides everything again; these only shape the screen.
  */
 
-/** Every line the owner reads. member-words: approved with the board; keep exactly. */
+import { t } from '../lang/lang';
+
+/**
+ * Every line the owner reads. member-words: approved with the board; keep exactly. Each goes through t() (Hinglish twin in
+ * lang/hinglish.ts), so these are getters / functions read at the moment the screen draws.
+ */
 export const REMOVE_TEST_WORDS = {
-  button: 'Remove test member', // member-words
-  caption: 'This button only shows on your test gym.', // member-words
-  title: (name: string) => `Remove ${name} completely?`, // member-words
+  get button() {
+    return t('Remove test member'); // member-words
+  },
+  get caption() {
+    return t('This button only shows on your test gym.'); // member-words
+  },
+  title: (name: string) => t('Remove {name} completely?', { name }), // member-words
   body1: (name: string) =>
-    `This removes ${name} from this gym and deletes everything about them here: memberships, payments and receipts, check-ins, enquiries, app link, messages, shop orders and alerts.`, // member-words
-  body2a: 'You cannot undo this.', // member-words
-  body2b: 'Their workouts stay in their own MettleUp app, and they can join again as a new member with your gym code.', // member-words
-  keep: 'Keep member', // member-words
-  remove: 'Remove member', // member-words
-  removing: 'Removing…', // member-words
-  done: (name: string) => `You removed ${name} completely. They can now join again as a new member.`, // member-words
-  errOther: (name: string) => `We could not remove ${name}. Check your internet connection and try again.`, // member-words
-  errRealGym:
-    'You can only remove a member completely on a test gym. On a real gym, use "Archive member" to hide them while keeping their details.', // member-words
-  errOwnerOnly: 'Only the gym owner can remove a test member. Ask the owner to sign in and try again.', // member-words
+    t(
+      'This removes {name} from this gym and deletes everything about them here: memberships, payments and receipts, check-ins, enquiries, app link, messages, shop orders and alerts.',
+      { name },
+    ), // member-words
+  get body2a() {
+    return t('You cannot undo this.'); // member-words
+  },
+  get body2b() {
+    return t('Their workouts stay in their own MettleUp app, and they can join again as a new member with your gym code.'); // member-words
+  },
+  get keep() {
+    return t('Keep member'); // member-words
+  },
+  get remove() {
+    return t('Remove member'); // member-words
+  },
+  get removing() {
+    return t('Removing…'); // member-words
+  },
+  done: (name: string) => t('You removed {name} completely. They can now join again as a new member.', { name }), // member-words
+  errOther: (name: string) => t('We could not remove {name}. Check your internet connection and try again.', { name }), // member-words
+  get errRealGym() {
+    return t(
+      'You can only remove a member completely on a test gym. On a real gym, use "Archive member" to hide them while keeping their details.',
+    ); // member-words
+  },
+  get errOwnerOnly() {
+    return t('Only the gym owner can remove a test member. Ask the owner to sign in and try again.'); // member-words
+  },
   errSaving: (name: string) =>
-    `Some edits for ${name} on this computer are still saving to the internet. Wait a moment for them to finish saving, then try again.`, // member-words
-} as const;
+    t(
+      'Some edits for {name} on this computer are still saving to the internet. Wait a moment for them to finish saving, then try again.',
+      { name },
+    ), // member-words
+};
 
 /** What the button needs to know. `status`: the server's owner_test_gym_status (null = not known / older server). */
 export interface RemoveShowInput {
@@ -34,21 +64,35 @@ export interface RemoveShowInput {
 }
 
 /** The button shows only for the owner, on a gym the server calls a test gym, never in the "Start demo" gym. PURE. */
-export function canShowRemove(_i: RemoveShowInput): boolean {
-  throw new Error('R-915: not built yet');
+export function canShowRemove(i: RemoveShowInput): boolean {
+  return i.status === true && i.role === 'owner' && !i.demo;
 }
 
 /** The refusal codes the server sends, plus the panel's own "changes still saving". */
 export type RemoveRefusal = 'NOT_TEST_GYM' | 'OWNER_ONLY' | 'SAVING' | 'OTHER';
 
 /** Which refusal an error is. PURE. */
-export function removeRefusal(_err: unknown): RemoveRefusal {
-  throw new Error('R-915: not built yet');
+export function removeRefusal(err: unknown): RemoveRefusal {
+  const msg =
+    typeof err === 'string' ? err : err && typeof (err as { message?: unknown }).message === 'string' ? (err as { message: string }).message : '';
+  for (const code of ['NOT_TEST_GYM', 'OWNER_ONLY', 'SAVING'] as const) {
+    if (new RegExp(`(^|[^A-Z_])${code}($|[^A-Z_])`).test(msg)) return code;
+  }
+  return 'OTHER';
 }
 
 /** The pop-up's error line for an error, naming the member. PURE. */
-export function removeErrorWords(_err: unknown, _name: string): string {
-  throw new Error('R-915: not built yet');
+export function removeErrorWords(err: unknown, name: string): string {
+  switch (removeRefusal(err)) {
+    case 'NOT_TEST_GYM':
+      return REMOVE_TEST_WORDS.errRealGym;
+    case 'OWNER_ONLY':
+      return REMOVE_TEST_WORDS.errOwnerOnly;
+    case 'SAVING':
+      return REMOVE_TEST_WORDS.errSaving(name);
+    default:
+      return REMOVE_TEST_WORDS.errOther(name);
+  }
 }
 
 interface Linked {
@@ -62,9 +106,12 @@ interface Linked {
  * but the desk would lose what it typed without being told). PURE.
  */
 export function removeBlockedByWaiting(
-  _memberId: string,
-  _waitingIds: ReadonlySet<string>,
-  _rows: { memberships: readonly Linked[]; payments: readonly Linked[]; visits: readonly Linked[] },
+  memberId: string,
+  waitingIds: ReadonlySet<string>,
+  rows: { memberships: readonly Linked[]; payments: readonly Linked[]; visits: readonly Linked[] },
 ): boolean {
-  throw new Error('R-915: not built yet');
+  if (waitingIds.size === 0) return false;
+  if (waitingIds.has(memberId)) return true;
+  const mine = (list: readonly Linked[]) => list.some((r) => r.memberId === memberId && waitingIds.has(r.id));
+  return mine(rows.memberships) || mine(rows.payments) || mine(rows.visits);
 }

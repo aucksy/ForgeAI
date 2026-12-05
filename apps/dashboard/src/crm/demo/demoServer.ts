@@ -511,6 +511,13 @@ export function makeDemoServer(showcase: DemoShowcase, today: DateISO, now: () =
         return { ok: true, thread: threadOut(t) };
       }
 
+      // R-915: the pretend gym is never the owner's test gym: no "Remove test member" here, and the server says why.
+      case 'owner_test_gym_status':
+        return false;
+      case 'owner_remove_test_member':
+      case 'owner_test_removed_ids':
+        throw refusal('NOT_TEST_GYM');
+
       // Messages & offers
       case 'owner_app_members':
         return app.map(appMemberRow);

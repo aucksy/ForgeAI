@@ -138,6 +138,45 @@ export async function listAppMembers(key: string): Promise<AppMember[]> {
   return (rows ?? []).map(appMemberFromRow);
 }
 
+// ---------------------------------------------------------------- "Remove test member" (0132, R-915)
+
+/**
+ * True only for the OWNER of the owner's test gym (gyms.owner_test_gym). False for a real gym, the front desk, a
+ * trainer, the demo gym, and a server without 0132 (PGRST202): the button then stays hidden.
+ */
+export async function testGymStatus(key: string): Promise<boolean> {
+  try {
+    return (await call<boolean>('owner_test_gym_status', { p_key: key })) === true;
+  } catch (e) {
+    console.warn('[ForgeErr] test gym status not read; the remove button stays hidden', e);
+    return false;
+  }
+}
+
+/** Who to remove: their list id (member page), or their app member id ("Joined in the app"), or an enquiry id. */
+export type RemoveTarget = { memberId: string } | { appMemberId: string } | { enquiryId: string };
+
+export interface RemoveAnswer {
+  version: number | null;
+  removed: { appLinks: number; records: number; alerts: number; orders: number };
+}
+
+/** Removes one person completely (test gyms only). Throws NOT_TEST_GYM / OWNER_ONLY / NOT_FOUND / ... as-is. */
+export async function removeTestMember(key: string, target: RemoveTarget): Promise<RemoveAnswer> {
+  const r = await call<Row>('owner_remove_test_member', {
+    p_key: key,
+    p_member: 'memberId' in target ? target.memberId : null,
+    p_app_member: 'appMemberId' in target ? target.appMemberId : null,
+    p_enquiry: 'enquiryId' in target ? target.enquiryId : null,
+  });
+  const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+  const removed = (r?.removed ?? {}) as Row;
+  return {
+    version: typeof r?.version === 'number' ? r.version : null,
+    removed: { appLinks: n(removed.appLinks), records: n(removed.records), alerts: n(removed.alerts), orders: n(removed.orders) },
+  };
+}
+
 // ---------------------------------------------------------------- gym messages (0008)
 
 /**
