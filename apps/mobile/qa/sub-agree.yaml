@@ -5,9 +5,19 @@ appId: com.mettleup.app
 # No hideKeyboard here: with no keyboard open, Android takes it as Back and leaves the screen (it
 # left the old join card in journeys run 39599886082, J1 step 3). Callers close the keyboard
 # themselves after typing.
+# R-917: the box can sit ABOVE the screen (the phone sign-in form puts it over the optional features): look down,
+# then up, then it must be there.
 - scrollUntilVisible:
     element: "I'm 18 or older.*"
+    direction: DOWN
     timeout: 15000
+    optional: true
+- scrollUntilVisible:
+    element: "I'm 18 or older.*"
+    direction: UP
+    timeout: 20000
+    optional: true
+- assertVisible: "I'm 18 or older.*"
 - runFlow:
     when:
       visible:

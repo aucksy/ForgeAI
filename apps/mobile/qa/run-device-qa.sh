@@ -1267,14 +1267,16 @@ else
         demo_key=$(printf '%s' "$demo" | python3 -c "import json,sys;print(json.load(sys.stdin).get('ownerKey',''))" 2>/dev/null)
         demo_code=$(printf '%s' "$demo" | python3 -c "import json,sys;print(json.load(sys.stdin).get('joinCode',''))" 2>/dev/null)
         [ -n "$demo_code" ] && python3 "$QA_DIR/qa_gyms.py" register INVE "$demo_code" "QA Inbox Gym" 2>&1 | sed 's/^/[qa gyms] /' | tee -a "$OUT/timeline.txt"
-        sent=$(inv_rpc owner_send_message "{\"p_key\":\"$demo_key\",\"p_kind\":\"closed\",\"p_title\":\"QA: gym closed on Sunday\",\"p_body\":\"Sent by the phone test.\"}")
+        sent=$(inv_rpc owner_send_message "{\"p_key\":\"$demo_key\",\"p_kind\":\"timing\",\"p_title\":\"QA: sent before you joined\",\"p_body\":\"Sent by the phone test before the join (0106: it comes already read).\"}")
+        # The after-join message is sent by the flow itself (js/gym-message.js) with this key: masked in the log.
+        [ -n "${GITHUB_ACTIONS:-}" ] && [ -n "$demo_key" ] && echo "::add-mask::$demo_key"
         log "INV-e: demo gym $demo_code, message: $(printf '%s' "$sent" | head -c 80)"
         inv_open "https://forgeai.aakashpahuja.in/j/$demo_code"
         ;;
     esac
     free_maestro
     log "part INV-$step start (gym_preview probe: $INV_PROBE)"
-    maestro test -e "TCODE=$TCODE" -e "TGYM=$TGYM" -e "BCODE=$BCODE" -e "BGYM=$BGYM" --format junit --output "$OUT/part-inv-$step.xml" --test-output-dir "$OUT/part-inv-$step" "$QA_DIR/invite-$step.yaml"       > "$OUT/part-inv-$step.log" 2>&1 || { status=1; adb exec-out screencap -p > "$OUT/inv-$step-failed.png"; log "PART INV-$step FAILED (part-inv-$step.log, inv-$step-failed.png)"; }
+    maestro test -e "TCODE=$TCODE" -e "TGYM=$TGYM" -e "BCODE=$BCODE" -e "BGYM=$BGYM" -e "MSG_URL=$inv_url" -e "MSG_APIKEY=$inv_key" -e "MSG_KEY=${demo_key:-none}" --format junit --output "$OUT/part-inv-$step.xml" --test-output-dir "$OUT/part-inv-$step" "$QA_DIR/invite-$step.yaml"       > "$OUT/part-inv-$step.log" 2>&1 || { status=1; adb exec-out screencap -p > "$OUT/inv-$step-failed.png"; log "PART INV-$step FAILED (part-inv-$step.log, inv-$step-failed.png)"; }
   done
   mkdir -p "$OUT/invite"
   { find "$OUT"/part-inv-* -name "inv-*.png" 2>/dev/null; find "$PWD" -maxdepth 1 -name "inv-*.png" 2>/dev/null; }     | while read -r f; do cp "$f" "$OUT/invite/" 2>/dev/null; done

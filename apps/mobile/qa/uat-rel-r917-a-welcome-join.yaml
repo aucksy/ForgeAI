@@ -50,6 +50,11 @@ appId: com.mettleup.app
     file: sub-see-id.yaml
     env:
       FIND: "gym-first-other-ways"
+# the name box sits at the top: after the look at the bottom link, back up to it before typing
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "gym-first-name"
 - tapOn:
     id: gym-first-name
 - eraseText: 70
