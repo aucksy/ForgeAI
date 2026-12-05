@@ -209,6 +209,14 @@
       "A": 0,
       "B": 1,
       "C": 0
+    },
+    {
+      "time": "2026-12-06T10:00+05:30",
+      "gate": "G5",
+      "note": "iPhone sizes run 47559125743: PASS plus-monthly xl, plus-restore xl, plus-monthly small (small iPhone SE, normal text; 6 pictures read: no cut words, the calm 'You did not pay. Nothing was charged.' sheet shows; feedback button over the end of one line, already on R-906). Red: the light pass failed after 'Start training' (home screen not seen; it passed in 3 earlier runs; cause unknown, no picture: a failure picture is now taken); smallxl plus-monthly failed at the calm message after Apple's window closed (no picture: the 80-minute step limit hit during it). Step limit raised to 120.",
+      "A": 0,
+      "B": 0,
+      "C": 0
     }
   ]
 }

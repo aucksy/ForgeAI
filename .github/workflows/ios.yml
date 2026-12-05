@@ -943,7 +943,8 @@ jobs:
         id: r899_plus
         if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && (env.TRIAL != '1' || contains(env.ONLY, ',ios-r899-plus,'))
         continue-on-error: true
-        timeout-minutes: 80
+        # 80 ran out in run 47559125743 during the small iPhone at the largest text (8 flows on 2 phones).
+        timeout-minutes: 120
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
@@ -983,6 +984,8 @@ jobs:
             --test-output-dir "$OUT/r899-light" --debug-output "$OUT/r899-light" > "$OUT/maestro-r899-light-plus-monthly.log" 2>&1
           rc=$?
           set -e
+          # Run 47559125743: the light pass failed with no picture; a failure now photographs the screen.
+          if [ $rc -ne 0 ]; then xcrun simctl io "$UDID" screenshot "$OUT/shots/light-plus-monthly-FAILED.png" 2>/dev/null || true; fi
           if [ $rc -eq 0 ]; then echo "ok      plus-monthly (light)"; else echo "::error::plus-monthly in light mode failed (exit $rc)"; bad=1; fi
           for f in $(find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/r899-light" -name 'plus-monthly-*.png' -newer "$OUT/r899-light/.start" -not -path "$OUT/shots/*" 2>/dev/null); do
             cp "$f" "$OUT/shots/light-$(basename "$f")"
